@@ -5,7 +5,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
 import oe
 from no_ibis_sites import call_counts, find
-import make_no_ibis as mk
+import make as mk
 
 
 def header(length: int, model=b"\x08\x50") -> bytes:
@@ -163,38 +163,73 @@ def patchable(getter_calls=8, req30=1) -> bytes:
     return two_blocks(bytes(code))
 
 
-class MakeNoIbis(unittest.TestCase):
-    def test_patch_changes_exactly_the_two_sites(self):
+NO_IBIS = [{"block": 0, "offset": "0x101", "expect": "01", "new": "00"},
+           {"block": 0, "offset": "0x30B", "expect": "c916", "new": "cbcb"}]
+
+
+class Make(unittest.TestCase):
+    def test_apply_changes_exactly_the_spec_bytes(self):
         stock = patchable()
-        patched, edits = mk.patch(stock)
-        self.assertEqual(edits, {0x101: 0x00, 0x30B: 0xCB, 0x30C: 0xCB})
+        patched, edits = mk.apply(stock, NO_IBIS)
+        self.assertEqual(edits, {(0, 0x101): 0x00, (0, 0x30B): 0xCB, (0, 0x30C): 0xCB})
         self.assertEqual(mk.verify(stock, patched, edits), [])
         code = oe.unpack(patched)[0][0].code
         self.assertEqual((code[0x101], code[0x30B:0x30D]), (0x00, b"\xcb\xcb"))
 
-    def test_patch_refuses_missing_or_ambiguous_sites(self):
-        for bad in (patchable(getter_calls=7), patchable(req30=0), patchable(req30=2)):
-            with self.assertRaises(SystemExit):
-                mk.patch(bad)
+    def test_apply_refusals(self):
+        cases = {
+            "refusing: block 0 0x101 holds 00, not 01": [{"block": 0, "offset": "0x101", "expect": "01", "new": "00"}] * 2,
+            "refusing: block 0 0x100 holds 80, not 01": [{"block": 0, "offset": "0x100", "expect": "01", "new": "00"}],
+            "refusing: op at block 0 0x101 changes length": [{"block": 0, "offset": "0x101", "expect": "01", "new": "0000"}],
+            "refusing: two ops touch block 0 0x30c": [{"block": 0, "offset": "0x30B", "expect": "c916", "new": "cbcb"},
+                                                      {"block": 0, "offset": "0x30C", "expect": "cb", "new": "cc"}],
+        }
+        cases_second_byte = [{"block": 0, "offset": "0x30C", "expect": "16", "new": "cb"},
+                             {"block": 0, "offset": "0x30B", "expect": "c9cb", "new": "cbcc"}]
+        with self.assertRaises(SystemExit) as c:
+            mk.apply(patchable(), cases_second_byte)
+        self.assertEqual(str(c.exception), "refusing: two ops touch block 0 0x30c")
+        for msg, ops in cases.items():
+            with self.assertRaises(SystemExit) as c:
+                mk.apply(patchable(), ops)
+            self.assertEqual(str(c.exception), msg)
 
-    def test_patch_refuses_unexpected_stock_bytes(self):
-        code = bytearray(firmware(8)[0]); code[0x300:0x300 + len(REQ30)] = REQ30
-        code[0x101] = 0x01
-        stock = two_blocks(bytes(code))
-        real = mk.find
-        try:
-            mk.find = lambda c: {"edit1": [0x100], "edit2": [0x30B]}   # a site whose byte is not 01
-            with self.assertRaises(SystemExit):
-                mk.patch(stock)
-        finally:
-            mk.find = real
+    def test_an_op_that_rewrites_a_byte_unchanged_is_not_an_edit(self):
+        patched, edits = mk.apply(patchable(), [{"block": 0, "offset": "0x100", "expect": "8001", "new": "8000"}])
+        self.assertEqual(edits, {(0, 0x101): 0x00})
+
+    def test_edits_in_a_third_block_are_placed_by_every_block_before(self):
+        b = [oe.Block(header(n), bytes([x]) * n, header(n)[:28] + b"\0" * 4) for n, x in ((0x40, 1), (0x20, 2), (0x30, 3))]
+        stock = oe.repack(b, b"OM")
+        patched, edits = mk.apply(stock, [{"block": 2, "offset": "0x7", "expect": "03", "new": "09"}])
+        self.assertEqual(mk.verify(stock, patched, edits), [])
+        self.assertIn(64 + 0x40 + 64 + 0x20 + 32 + 7 - 7 + oe.LANES[7], {i for i, (x, y) in enumerate(zip(stock, patched)) if x != y})
+
+    def test_long_ops_list_at_most_8_offsets(self):
+        stock = patchable()
+        ops = [{"block": 1, "offset": "0x0", "expect": "11" * 10, "new": "22" * 10}]
+        patched, edits = mk.apply(stock, ops)
+        blocks, tail = oe.unpack(patched)
+        blocks[1].code = b"\x11" + blocks[1].code[1:]
+        msg = mk.verify(stock, oe.repack(blocks, tail), edits)[0]
+        self.assertEqual(msg.split(" != intended ")[1].count("0x"), 8)
+
+    def test_edits_in_another_block(self):
+        stock = patchable()
+        patched, edits = mk.apply(stock, [{"block": 1, "offset": "0x5", "expect": "11", "new": "22"}])
+        self.assertEqual(edits, {(1, 5): 0x22})
+        self.assertEqual(mk.verify(stock, patched, edits), [])
+        self.assertEqual(oe.unpack(patched)[0][1].code[5], 0x22)
+        changed = {i for i, (a, b) in enumerate(zip(stock, patched)) if a != b}
+        start1 = 64 + 0x400
+        self.assertTrue(changed <= {start1 + 32 + oe.LANES[5]} | set(range(start1 + 60 + 32, start1 + 64 + 32)))
+        self.assertIn(start1 + 32 + oe.LANES[5], changed)
 
     def tampered(self, change) -> list[str]:
         stock = patchable()
-        patched, edits = mk.patch(stock)
+        patched, edits = mk.apply(stock, NO_IBIS)
         blocks, tail = oe.unpack(patched)
-        out = change(blocks, tail, patched)
-        return mk.verify(stock, out, edits)
+        return mk.verify(stock, change(blocks, tail, patched), edits)
 
     def test_verify_catches_each_kind_of_unintended_change(self):
         def extra_code(b, t, p): b[0].code = b[0].code[:0x10] + b"\x55" + b[0].code[0x11:]; return oe.repack(b, t)
@@ -204,63 +239,89 @@ class MakeNoIbis(unittest.TestCase):
             h = bytearray(b[0].header); h[16] ^= 1; b[0].header = bytes(h)
             tr = bytearray(b[0].trailer); tr[16] ^= 1; b[0].trailer = bytes(tr); return oe.repack(b, t)
         def missing_edit(b, t, p): b[0].code = b[0].code[:0x101] + b"\x01" + b[0].code[0x102:]; return oe.repack(b, t)
+        def wrong_value(b, t, p): b[0].code = b[0].code[:0x101] + b"\x02" + b[0].code[0x102:]; return oe.repack(b, t)
         def longer(b, t, p): return p + b"\0"
         def one_block(b, t, p): return oe.repack(b[:1], t)
+        def many(b, t, p): b[1].code = bytes(x ^ 0xFF for x in b[1].code); return oe.repack(b, t)
+        def near_end(b, t, p): b[0].code = b[0].code[:0x3F0] + b"\x77" + b[0].code[0x3F1:]; return oe.repack(b, t)
         def model(b, t, p):
             for blk in b:
                 h = bytearray(blk.header); h[2] ^= 1; blk.header = bytes(h)
                 tr = bytearray(blk.trailer); tr[2] ^= 1; blk.trailer = bytes(tr)
             return oe.repack(b, t)
         hexes = lambda offs: sorted(map(hex, offs))
-        expect = {
-            extra_code: [f"block 0 changes {hexes([0x10, 0x101, 0x30B, 0x30C])} != intended {hexes([0x101, 0x30B, 0x30C])}",
-                         f"file bytes changed outside the edits and the checksum: ['{hex(32 + 0x10 + oe.LANES[0])}']"],
-            missing_edit: [f"block 0 changes {hexes([0x30B, 0x30C])} != intended {hexes([0x101, 0x30B, 0x30C])}"],
-            longer: [f"size {len(patchable()) + 1} != stock {len(patchable())}", "tail differs"],
-        }
-        for change, failures in expect.items():
-            self.assertEqual(self.tampered(change), failures, change.__name__)
+        outside = "file bytes changed outside the edits and the checksums: "
+        self.assertEqual(self.tampered(extra_code), [
+            f"block 0 changes {hexes([0x10, 0x101, 0x30B, 0x30C])} != intended {hexes([0x101, 0x30B, 0x30C])}",
+            outside + f"['{hex(32 + 0x10 + oe.LANES[0])}']"])
+        self.assertEqual(self.tampered(missing_edit), [f"block 0 changes {hexes([0x30B, 0x30C])} != intended {hexes([0x101, 0x30B, 0x30C])}"])
+        self.assertEqual(self.tampered(wrong_value), [f"block 0 changes {hexes([0x101, 0x30B, 0x30C])} != intended {hexes([0x101, 0x30B, 0x30C])}"])
+        self.assertEqual(self.tampered(longer), [f"size {len(patchable()) + 1} != stock {len(patchable())}", "tail differs"])
         got = self.tampered(one_block)
         self.assertEqual(got[:2], [f"size {len(patchable()) - 96} != stock {len(patchable())}", "block count differs"])
-        self.assertTrue(got[2].startswith("file bytes changed outside the edits and the checksum: ") and len(got) == 3)
-        def many(b, t, p): b[1].code = bytes(x ^ 0xFF for x in b[1].code); return oe.repack(b, t)
-        listed = self.tampered(many)[1].split(": ", 1)[1]
-        self.assertEqual(listed.count("0x"), 8)                   # at most 8 offsets in the message
-        # block 1 starts after block 0 (64 + 0x400 bytes); its byte 0 is scrambled to LANES[0]
+        self.assertTrue(got[2].startswith(outside) and len(got) == 3)
         got = self.tampered(other_block)
-        self.assertEqual(got[0], "block 1 code differs")
+        self.assertEqual(got[0], "block 1 changes ['0x0'] != intended []")
         self.assertIn(hex(64 + 0x400 + 32 + oe.LANES[0]), got[1])
-        self.assertTrue(got[1].startswith("file bytes changed outside the edits and the checksum: "))
+        self.assertTrue(got[1].startswith(outside))
+        self.assertEqual(self.tampered(many)[1].split(": ", 1)[1].count("0x"), 8)          # at most 8 offsets listed
+        self.assertEqual(self.tampered(many)[0].split(" != ")[0].count("0x"), 8)
         got = self.tampered(tail)
         self.assertEqual(got[0], "tail differs")
-        self.assertIn(hex(2 * 64 + 0x400 + 32 + 4), got[1])           # "tail" -> "TAIL": its first changed byte
-        got = self.tampered(header0)
-        self.assertEqual(got[0], "block 0 header differs")
-        self.assertEqual(got[1], "block 0 trailer differs")
+        self.assertIn(hex(2 * 64 + 0x400 + 32 + 4), got[1])
+        self.assertEqual(self.tampered(near_end)[1], outside + f"['{hex(32 + 0x3F0 + oe.LANES[0])}']")
+        self.assertEqual(self.tampered(header0)[:2], ["block 0 header differs", "block 0 trailer differs"])
         got = self.tampered(model)
         self.assertEqual(got[:2], ["block 0 header differs", "block 0 trailer differs"])
         self.assertEqual(got[-1], "model bytes differ")
 
-    def test_refusal_messages(self):
-        with self.assertRaises(SystemExit) as c:
-            mk.patch(patchable(req30=0))
-        self.assertEqual(str(c.exception), "refusing: edits found {'edit1': [257], 'edit2': []}, need exactly one of each")
-        real = mk.find
-        try:
-            mk.find = lambda c: {"edit1": [0x100], "edit2": [0x30B]}
-            with self.assertRaises(SystemExit) as c:
-                mk.patch(patchable())
-            self.assertEqual(str(c.exception), "refusing: stock bytes at the sites are not 01 / C9")
-        finally:
-            mk.find = real
-
-    def test_only_the_scrambled_edit_places_and_the_checksum_change_in_the_file(self):
+    def write_spec(self, d: Path, **over) -> Path:
         stock = patchable()
-        patched, edits = mk.patch(stock)
-        changed = {i for i, (a, b) in enumerate(zip(stock, patched)) if a != b}
-        L = len(oe.unpack(stock)[0][0].code)
-        self.assertTrue(changed <= {32 + o - o % 16 + oe.LANES[o % 16] for o in edits} | set(range(60 + L, 64 + L)))
-        self.assertTrue({32 + 0x100 + oe.LANES[1], 32 + 0x300 + oe.LANES[11], 32 + 0x300 + oe.LANES[12]} <= changed)
+        (d / "firmware").mkdir()
+        (d / "firmware" / "OLY_E_085_1600_0000_0000.BIN").write_bytes(stock)
+        import hashlib
+        spec = {"name": "t", "stock": "OLY_E_085_1600_0000_0000.BIN", "stock_sha256": hashlib.sha256(stock).hexdigest(),
+                "ops": NO_IBIS, **over}
+        p = d / "t.json"; p.write_text(__import__("json").dumps(spec)); return p
+
+    def test_build_writes_only_its_own_folder_and_honours_the_pin(self):
+        import hashlib
+        with tempfile.TemporaryDirectory() as d:
+            d = Path(d); root = mk.ROOT; mk.ROOT = d
+            try:
+                with contextlib.redirect_stdout(io.StringIO()) as out:
+                    card, digest = mk.build(self.write_spec(d))
+                self.assertEqual(card, d / "build/t/card/DCOLYMP/E0859999.BIN")
+                self.assertEqual(sorted(str(p.relative_to(d)) for p in (d / "build").rglob("*") if p.is_file()),
+                                 ["build/t/OLY_E_085_1600_0000_0000.BIN", "build/t/card/DCOLYMP/E0859999.BIN"])
+                self.assertEqual(hashlib.sha256(card.read_bytes()).hexdigest(), digest)
+                n = sum(a != b for a, b in zip(patchable(), card.read_bytes()))
+                self.assertEqual(out.getvalue().splitlines(), [f"t: 3 bytes in 1 block(s), {n} file bytes changed, model 0850",
+                                                               f"  {card}", f"  sha256 {digest} (not pinned: untested)"])
+                (d / "t.json").unlink(); import shutil; shutil.rmtree(d / "firmware")
+                with contextlib.redirect_stdout(io.StringIO()) as out:
+                    mk.build(self.write_spec(d, sha256=digest))
+                self.assertEqual(out.getvalue().splitlines()[-1], f"  sha256 {digest} (pinned)")
+                (d / "t.json").unlink(); shutil.rmtree(d / "firmware")
+                with self.assertRaises(SystemExit) as c:
+                    mk.build(self.write_spec(d, sha256="0" * 64))
+                self.assertEqual(str(c.exception), f"refusing: result {digest} is not the pinned {'0' * 64} (a tested build must not change)")
+                (d / "t.json").unlink(); shutil.rmtree(d / "firmware")
+                with self.assertRaises(SystemExit) as c:
+                    mk.build(self.write_spec(d, stock_sha256="0" * 64))
+                self.assertEqual(str(c.exception), "refusing: firmware/OLY_E_085_1600_0000_0000.BIN is not the stock file the spec names")
+                (d / "t.json").unlink(); shutil.rmtree(d / "firmware")
+                bad = [{"block": 0, "offset": "0x101", "expect": "01", "new": "00"}]
+                orig = mk.verify
+                mk.verify = lambda *a: ["x", "y"]
+                try:
+                    with self.assertRaises(SystemExit) as c:
+                        mk.build(self.write_spec(d, ops=bad))
+                    self.assertEqual(str(c.exception), "refusing:\n  x\n  y")
+                finally:
+                    mk.verify = orig
+            finally:
+                mk.ROOT = root
 
 
 if __name__ == "__main__":

@@ -24,7 +24,7 @@ Round trip through `tools/oe.py` is byte-identical. Updater pattern table lists 
 
 ## Check 1: the built file (2026-12-03)
 
-`tools/make_no_ibis.py` → `build/card/DCOLYMP/E0859999.BIN`, sha256 `5791cff00e68c693dde3241930b5296aa20aed8e480bccf56920ad6067902e61`.
+`tools/make.py builds/e-p3-no-ibis.json` → `build/e-p3-no-ibis/card/DCOLYMP/E0859999.BIN`, sha256 `5791cff00e68c693dde3241930b5296aa20aed8e480bccf56920ad6067902e61`.
 6 raw bytes differ from stock (3 edit bytes + 3 of block 0's checksum word); model `0850`, size, headers, trailers,
 blocks 1–3 and the tail equal stock; every checksum valid. EPM2Mod's own container code (`epm2mod.container`) with the
 same edits gives the same bytes; with EPM2Mod's `no-ibis.json` on E-PM2 stock it gives the same bytes as our tool.
@@ -89,7 +89,7 @@ there leaves the old firmware. EPM2Mod's owner installed no-ibis this way on an 
 
 1. Flash the **unmodified** stock file first (`firmware/OLY_E_085_1600_0000_0000.BIN` as `DCOLYMP/E0859999.BIN`,
    alone in the folder; hold OK at power-on): confirms the card updater and the lamp sequence on this body.
-2. Flash `build/card-E085/DCOLYMP/E0859999.BIN` (sha256 `5791cff0…902e61`), then EPM2Mod's camera test
+2. Flash `build/e-p3-no-ibis/card/DCOLYMP/E0859999.BIN` (sha256 `5791cff0…902e61`), then EPM2Mod's camera test
    (`third_party/EPM2Mod/experiments/2026-11-27-no-ibis/NOTES.md`, "Camera test").
 3. Optional: the 7-byte menu graying (`no-ibis-menu.json`) needs the menu check tables found.
 

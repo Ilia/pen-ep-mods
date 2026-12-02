@@ -1,6 +1,6 @@
 """Check 3 for an E-P3 build: the emulator runs a camera can't be bricked by. Exit 0 when every check passes.
 
-    python3 -I emulator/check_e085.py [PATCHED_BIN]      (default build/no-ibis-OLY_E_085_1600_0000_0000.BIN)
+    python3 -I emulator/check_e085.py [PATCHED_BIN]      (default build/e-p3-no-ibis/OLY_E_085_1600_0000_0000.BIN)
 
 1 boot      stock and patched both finish start-up (Usr1_3, ':-)', no fault, no updater detour, no refused access)
 2 differs   the patched report differs from stock only in the stabiliser lines EPM2Mod declares for its no-ibis
@@ -41,7 +41,7 @@ def body(report: str) -> list[str]:
 
 
 def main() -> int:
-    patched = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "build/no-ibis-OLY_E_085_1600_0000_0000.BIN"
+    patched = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "build/e-p3-no-ibis/OLY_E_085_1600_0000_0000.BIN"
     TMP.mkdir(parents=True, exist_ok=True)
     results = []
     try:

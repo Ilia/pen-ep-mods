@@ -3,6 +3,14 @@
 Porting features from [EPM2Mod](https://github.com/cfu288/EPM2Mod) (Olympus PEN E-PM2 custom firmware, MIT) to the
 **E-P1, E-P2 and E-P3**. First goal: **Disable IBIS** for a body with a broken stabilizer. Second: film looks.
 
+## Rules
+
+- **Stills only.** No movie features (recording limit, movie effects, bit rates).
+- **One build per feature, each separate.** A build is a spec in `builds/<name>.json`; it writes only to
+  `build/<name>/`. A new feature is a new spec, never an edit of a tested one. A tested build's spec pins its
+  sha256, and `tools/make.py` refuses to produce anything else. Combining features is its own new spec, made only
+  once each part has been tested alone.
+
 ## Layout
 
 | Path | What |
@@ -11,12 +19,13 @@ Porting features from [EPM2Mod](https://github.com/cfu288/EPM2Mod) (Olympus PEN 
 | `tools/fetch.py` | Downloads stock firmware from OM's updater catalog into `firmware/`, checks pinned sha256 |
 | `tools/oe.py` | OE container: `check` (byte-identical round trip), `unpack` (decoded blocks to `build/`) |
 | `tools/no_ibis_sites.py` | Finds EPM2Mod's two Disable IBIS edits in any body's firmware |
-| `tools/make_no_ibis.py` | Builds the Disable IBIS BIN and proves it differs from stock only at the edits and the checksum |
+| `builds/<name>.json` | One build: stock file and hash, the byte edits with the stock bytes each expects, the pinned result |
+| `tools/make.py` | Builds a spec into `build/<name>/` and proves the file differs from stock only at the edits and checksums |
 | `tools/compare_dis.py` | E-PM2 vs E-P3 disassembly of the patch sites, addresses masked (check 2) |
 | `tools/test_tools.py` | Self-checks for the tools (`python3 -I tools/test_tools.py`; mutation: `tools/pyproject.toml`) |
 | `emulator/` | The E-P3 in om-emu's boot lab (check 3): `check_e085.py` runs every check; `boot-e085.mjs` the runs |
 | `firmware/` | Stock BINs (git-ignored), `SHA256SUMS` tracked |
-| `build/` | Decoded blocks, patched BINs, `card-E085/`, the toolchain and Node (git-ignored) |
+| `build/` | Decoded blocks, one folder per build (`build/<name>/card/DCOLYMP/`), the toolchain and Node (git-ignored) |
 | `third_party/EPM2Mod` | Reference: docs, specs (submodule) |
 | `third_party/om-emu` | The emulator, EPM2Mod's fork at its pinned commit, unchanged (submodule) |
 
@@ -25,7 +34,7 @@ git submodule update --init          # not --recursive: EPM2Mod's binutils submo
 python3 -I tools/fetch.py            # all five bodies
 python3 -I tools/oe.py check firmware/*.BIN
 python3 -I tools/no_ibis_sites.py firmware/*.BIN
-python3 -I tools/make_no_ibis.py firmware/OLY_E_085_1600_0000_0000.BIN   # -> build/card-E085/DCOLYMP/E0859999.BIN
+python3 -I tools/make.py builds/e-p3-no-ibis.json   # -> build/e-p3-no-ibis/card/DCOLYMP/E0859999.BIN
 ```
 
 Check 2 needs GNU binutils for `mn10300-elf` in `build/toolchain` (binutils 2.43.1, `configure --target=mn10300-elf
@@ -43,7 +52,7 @@ python3 -I emulator/check_e085.py        # 10 checks, about 3 minutes
 |---|---|---|---|---|---|---|
 | E-P1 | E068 | 1.4 | V | 5.2 MB @ 0x40060000 | `DCOLYMP/E0689999.BIN` | edit 1 found, edit 2 missing |
 | E-P2 | E070 | 1.3 | V | 5.3 MB @ 0x40060000 | `DCOLYMP/E0709999.BIN` | edit 1 found, edit 2 missing |
-| E-P3 | E085 | 1.6 | VI | 14.0 MB @ 0x402C0000 | `DCOLYMP/E0859999.BIN` | built; checks 1–3 pass; not flashed |
+| E-P3 | E085 | 1.6 | VI | 14.0 MB @ 0x402C0000 | `DCOLYMP/E0859999.BIN` | `builds/e-p3-no-ibis.json`: checks 1–3 pass; not flashed |
 | E-PL3 | E086 | 1.6 | VI | reference (E-P3 sibling, fenykl target) | | both edits found |
 | E-PM2 | E101 | 1.6 | VI | reference (EPM2Mod's base) | `DCOLYMP/E1019999.BIN` | the original patch |
 
@@ -53,6 +62,6 @@ python3 -I emulator/check_e085.py        # 10 checks, about 3 minutes
 - Before flashing, check header bytes 2–3 of the file match the body (`0850` E-P3, `0700` E-P2, `0680` E-P1).
 - Recovery is flashing the stock BIN the same way. Full battery, small card formatted in the camera, nothing else
   in `DCOLYMP`.
-- Each body gets its own card folder (`build/card-E085/`): `DCOLYMP` must hold that body's file alone.
+- Each build has its own card folder (`build/<name>/card/`): `DCOLYMP` must hold that one file alone.
 - Card flashing (hold OK at power-on) is confirmed on the E-PM2 only, and in the emulator on the E-P3. Every body here has the card updater code
   (`DCOLYMP`, `E0xx????BIN`), but the first flash on each body should be an **unmodified** stock file.

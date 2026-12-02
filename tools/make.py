@@ -1,0 +1,103 @@
+"""Build one firmware from a build spec, and prove it differs from stock only where the spec says.
+
+    python3 -I tools/make.py builds/e-p3-no-ibis.json
+
+A spec (builds/*.json): {"name", "stock" (file in firmware/), "stock_sha256", "ops": [{"block", "offset", "expect",
+"new", "note"}], "sha256"}. Each op replaces the bytes `expect` (hex, the stock bytes) at `offset` of a decoded block
+with `new`. "sha256", once a build is tested, pins the result: the build then refuses to produce anything else.
+
+Every build writes only into build/<name>/: the BIN, and card/DCOLYMP/E<code>9999.BIN (the folder to copy to the
+card; DCOLYMP must hold that one file). Builds never share an output.
+"""
+import hashlib, json, sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).parent))
+from oe import LANES, ROOT, repack, unpack
+
+
+def apply(stock: bytes, ops: list[dict]) -> tuple[bytes, dict[tuple[int, int], int]]:
+    """Return (patched file, {(block, offset): new byte}). Refuses an op whose expect is not the stock bytes, or two
+    ops that touch the same byte."""
+    blocks, tail = unpack(stock)
+    codes = [bytearray(b.code) for b in blocks]
+    edits: dict[tuple[int, int], int] = {}
+    for op in ops:
+        k, off = op["block"], int(op["offset"], 16)
+        exp, new = bytes.fromhex(op["expect"]), bytes.fromhex(op["new"])
+        if len(exp) != len(new):
+            raise SystemExit(f"refusing: op at block {k} {off:#x} changes length")
+        if bytes(codes[k][off:off + len(exp)]) != exp:
+            raise SystemExit(f"refusing: block {k} {off:#x} holds {codes[k][off:off + len(exp)].hex()}, not {exp.hex()}")
+        for i, v in enumerate(new):
+            if (k, off + i) in edits:
+                raise SystemExit(f"refusing: two ops touch block {k} {off + i:#x}")
+            if v != exp[i]:
+                edits[(k, off + i)] = v
+        codes[k][off:off + len(new)] = new
+    for b, c in zip(blocks, codes):
+        b.code = bytes(c)
+    return repack(blocks, tail), edits
+
+
+def verify(stock: bytes, patched: bytes, edits: dict[tuple[int, int], int]) -> list[str]:
+    """Every check a flash depends on. Returns the failures (empty = good)."""
+    bad = []
+    if len(patched) != len(stock):
+        bad.append(f"size {len(patched)} != stock {len(stock)}")
+    sb, st = unpack(stock)
+    pb, pt = unpack(patched)              # raises on a bad checksum or trailer
+    if len(pb) != len(sb):
+        bad.append("block count differs")
+    if pt != st:
+        bad.append("tail differs")
+    allowed, start = set(), 0
+    for i, (s, p) in enumerate(zip(sb, pb)):
+        if p.header != s.header:
+            bad.append(f"block {i} header differs")
+        if p.trailer[:28] != s.trailer[:28]:
+            bad.append(f"block {i} trailer differs")
+        mine = {o: v for (k, o), v in edits.items() if k == i}
+        diff = {o for o, (a, b) in enumerate(zip(s.code, p.code)) if a != b}
+        if diff != set(mine) or any(p.code[o] != v for o, v in mine.items()):
+            bad.append(f"block {i} changes {sorted(map(hex, diff))[:8]} != intended {sorted(map(hex, mine))[:8]}")
+        # in the file, only the scrambled places of the edits and the block's checksum word may change
+        allowed |= {start + 32 + o - o % 16 + LANES[o % 16] for o in mine}
+        if mine:
+            allowed |= set(range(start + 60 + len(s.code), start + 64 + len(s.code)))
+        start += 64 + len(s.code)
+    raw = {i for i, (a, b) in enumerate(zip(stock, patched)) if a != b}
+    if raw - allowed:
+        bad.append(f"file bytes changed outside the edits and the checksums: {sorted(map(hex, raw - allowed))[:8]}")
+    if patched[:4] != stock[:4]:
+        bad.append("model bytes differ")
+    return bad
+
+
+def build(spec_path: Path) -> tuple[Path, str]:
+    spec = json.loads(spec_path.read_text())
+    stock = (ROOT / "firmware" / spec["stock"]).read_bytes()
+    if hashlib.sha256(stock).hexdigest() != spec["stock_sha256"]:
+        raise SystemExit(f"refusing: firmware/{spec['stock']} is not the stock file the spec names")
+    patched, edits = apply(stock, spec["ops"])
+    failures = verify(stock, patched, edits)
+    if failures:
+        raise SystemExit("refusing:\n  " + "\n  ".join(failures))
+    digest = hashlib.sha256(patched).hexdigest()
+    if spec.get("sha256") and digest != spec["sha256"]:
+        raise SystemExit(f"refusing: result {digest} is not the pinned {spec['sha256']} (a tested build must not change)")
+    out = ROOT / "build" / spec["name"]
+    code = spec["stock"].split("_")[2]
+    card = out / "card" / "DCOLYMP" / f"E{code}9999.BIN"
+    card.parent.mkdir(parents=True, exist_ok=True)
+    (out / spec["stock"]).write_bytes(patched)
+    card.write_bytes(patched)
+    print(f"{spec['name']}: {len(edits)} bytes in {len({k for k, _ in edits})} block(s), "
+          f"{sum(a != b for a, b in zip(stock, patched))} file bytes changed, model {patched[2:4].hex()}")
+    print(f"  {card}\n  sha256 {digest}{' (pinned)' if spec.get('sha256') else ' (not pinned: untested)'}")
+    return card, digest
+
+
+if __name__ == "__main__":
+    for p in sys.argv[1:]:
+        build(Path(p))

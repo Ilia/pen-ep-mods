@@ -1,0 +1,8 @@
+[submodule "third_party/EPM2Mod"]
+	path = third_party/EPM2Mod
+	url = https://github.com/cfu288/EPM2Mod
+	shallow = true
+[submodule "third_party/om-emu"]
+	path = third_party/om-emu
+	url = https://github.com/cfu288/om-emu
+	branch = e101

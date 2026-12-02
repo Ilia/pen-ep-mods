@@ -1,0 +1,7 @@
+firmware/*.BIN
+build/
+__pycache__/
+!firmware/SHA256SUMS
+mutants/
+.venv/
+.coverage

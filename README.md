@@ -20,6 +20,7 @@ Porting features from [EPM2Mod](https://github.com/cfu288/EPM2Mod) (Olympus PEN 
 | `tools/oe.py` | OE container: `check` (byte-identical round trip), `unpack` (decoded blocks to `build/`) |
 | `tools/no_ibis_sites.py` | Finds EPM2Mod's two Disable IBIS edits in any body's firmware |
 | `builds/<name>.json` | One build: stock file and hash, the byte edits with the stock bytes each expects, the pinned result |
+| `tools/check_no_ibis_v.py` | Check 2 for Disable IBIS on the E-P1 and E-P2 (edit 1 only: no request 30 there) |
 | `tools/port_film_xp.py` | Writes `builds/e-p3-film-portra-xp.json` from EPM2Mod's camera-tested E-PM2 film build |
 | `tools/make.py` | Builds a spec into `build/<name>/` and proves the file differs from stock only at the edits and checksums |
 | `tools/compare_dis.py` | E-PM2 vs E-P3 disassembly of the patch sites, addresses masked (check 2) |
@@ -37,6 +38,8 @@ python3 -I tools/oe.py check firmware/*.BIN
 python3 -I tools/no_ibis_sites.py firmware/*.BIN
 python3 -I tools/make.py builds/e-p3-no-ibis.json   # -> build/e-p3-no-ibis/card/DCOLYMP/E0859999.BIN
 python3 -I tools/make.py builds/e-p3-film-portra-xp.json
+python3 -I tools/make.py builds/e-p2-no-ibis.json builds/e-p1-no-ibis.json
+python3 -I tools/check_no_ibis_v.py                  # check 2 for the E-P1 and E-P2 builds
 ```
 
 Check 2 needs GNU binutils for `mn10300-elf` in `build/toolchain` (binutils 2.43.1, `configure --target=mn10300-elf
@@ -53,8 +56,8 @@ python3 -I emulator/check_e085.py build/e-p3-film-portra-xp/OLY_E_085_1600_0000_
 
 | Body | Code | Stock fw | TruePic | Main code | Card file (inferred) | Builds |
 |---|---|---|---|---|---|---|
-| E-P1 | E068 | 1.4 | V | 5.2 MB @ 0x40060000 | `DCOLYMP/E0689999.BIN` | edit 1 found, edit 2 missing |
-| E-P2 | E070 | 1.3 | V | 5.3 MB @ 0x40060000 | `DCOLYMP/E0709999.BIN` | edit 1 found, edit 2 missing |
+| E-P1 | E068 | 1.4 | V | 5.2 MB @ 0x40060000 | `DCOLYMP/E0689999.BIN` | `e-p1-no-ibis` (edit 1 only): checks 1–2 pass, no emulator; not flashed |
+| E-P2 | E070 | 1.3 | V | 5.3 MB @ 0x40060000 | `DCOLYMP/E0709999.BIN` | `e-p2-no-ibis` (edit 1 only): checks 1–2 pass, no emulator; not flashed |
 | E-P3 | E085 | 1.6 | VI | 14.0 MB @ 0x402C0000 | `DCOLYMP/E0859999.BIN` | `e-p3-no-ibis`: checks 1–3 pass; `e-p3-film-portra-xp`: checks pass; neither flashed |
 | E-PL3 | E086 | 1.6 | VI | reference (E-P3 sibling, fenykl target) | | both edits found |
 | E-PM2 | E101 | 1.6 | VI | reference (EPM2Mod's base) | `DCOLYMP/E1019999.BIN` | the original patch |

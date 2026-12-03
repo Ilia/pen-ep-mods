@@ -7,6 +7,7 @@ import oe
 from no_ibis_sites import call_counts, find
 import make as mk
 import port_film_xp as pf
+import check_no_ibis_v as cv
 
 
 def header(length: int, model=b"\x08\x50") -> bytes:
@@ -370,6 +371,95 @@ class PortFilm(unittest.TestCase):
         self.assertEqual((ops[24]["offset"], ops[25]["offset"], ops[25]["expect"], ops[25]["new"]),
                          ("0x348444", "0x34F928", "19011901", "f500f500"))
 
+
+V_BASE = 0x6F000000
+
+
+def v_body(sync=True, setter_calls=1, bad_branch=None, short_call=0, back=False, base=V_BASE) -> bytes:
+    """A TruePic V main block: setter, 8 getter calls (two of them the updater's type tests, each branching to the
+    load of its message), the messages, and the sync-request entry."""
+    code = bytearray(0x800)
+    s = 0x100
+    code[s:s + len(SETTER)] = SETTER
+    for k in range(setter_calls):
+        code[0x180 + 8 * k:0x185 + 8 * k] = call16(0x180 + 8 * k, s)
+    for k, msg in enumerate((b"[firmup]NON_STAB\n\0", b"[firmup]...BURE_FUZAI\n\0")):
+        at, text = 0x200 + 0x40 * k, 0x600 + 0x20 * k
+        call = call16(at, s + 11) if k == short_call - 1 else call32(at, s + 11)
+        load = at - 0x10 if back and k == 1 else at + len(call) + 3 + 10       # back: a branch to lower addresses
+        rel = load - (at + len(call) + 3) + (1 if bad_branch == k else 0)
+        code[at:at + len(call) + 5] = call + b"\x1c\xa0\x01\xc9" + struct.pack("<b", rel)
+        code[load:load + 6] = b"\xfc\xcc" + struct.pack("<I", base + text)
+        code[text:text + len(msg)] = msg
+    for k in range(6):
+        code[0x300 + 0x10 * k:0x305 + 0x10 * k] = call16(0x300 + 0x10 * k, s + 11)
+    if sync:
+        code[0x700:0x714] = bytes.fromhex("f062a002c800a007c800a00ac800a014c800ca00")
+    return bytes(code)
+
+
+class NoIbisV(unittest.TestCase):
+    def test_calls_to_both_forms_and_the_end(self):
+        code = bytearray(32)
+        code[2:7] = call16(2, 20)
+        code[10:17] = call32(10, 20)
+        code[27:32] = call32(27, 20)[:5]
+        self.assertEqual(cv.calls_to(bytes(code), 20), [2, 10, 27])
+        self.assertEqual(cv.calls_to(bytes(code[:31]), 20), [2, 10])
+
+    def test_synthetic_body_passes_and_each_fact_can_fail(self):
+        self.assertEqual(cv.check(v_body(), V_BASE), [])
+        self.assertEqual(cv.check(v_body(short_call=1), V_BASE), [])
+        self.assertEqual(cv.check(v_body(short_call=2), V_BASE), [])
+        self.assertEqual(cv.check(v_body(back=True), V_BASE), [])
+        self.assertEqual(cv.check(v_body(sync=False), V_BASE),
+                         ["BC sync-request entry accepting only 2, 7, 10, 20 not found exactly once"])
+        self.assertEqual(cv.check(v_body(bad_branch=0), V_BASE), ["type != 1 does not branch to the NON_STAB message"])
+        self.assertEqual(cv.check(v_body(bad_branch=1), V_BASE), ["type != 1 does not branch to the BURE_FUZAI message"])
+        self.assertEqual(cv.check(v_body(), V_BASE + 4), ["type != 1 does not branch to the NON_STAB message",
+                                                           "type != 1 does not branch to the BURE_FUZAI message"])
+        self.assertEqual(cv.check(v_body(setter_calls=2), V_BASE),
+                         ["edit 1 (stabiliser-type setter) found 0 times, not once"])
+        two = v_body()[:0x700] + bytes.fromhex("f062a002c800a007c800a00ac800a014c800ca00") * 2 + bytes(0xd8)
+        self.assertEqual(cv.check(two, V_BASE), ["BC sync-request entry accepting only 2, 7, 10, 20 not found exactly once"])
+        no_msg = v_body().replace(b"[firmup]NON_STAB", b"[firmup]NON_STAX")
+        self.assertEqual(cv.check(no_msg, V_BASE), ["type != 1 does not branch to the NON_STAB message"])
+
+    FW = PortFilm.REPO / "firmware"
+
+    @unittest.skipUnless((FW / "OLY_E_070_1302_0000_0000.BIN").exists(), "stock firmware not fetched")
+    def test_real_bodies(self):
+        saved, cv.ROOT = cv.ROOT, PortFilm.REPO
+        try:
+            with contextlib.redirect_stdout(io.StringIO()) as out:
+                self.assertEqual(cv.main(), 0)
+        finally:
+            cv.ROOT = saved
+        self.assertEqual(out.getvalue(), "OLY_E_070_1302_0000_0000.BIN: edit 1 at 0x3bd59: PASS\n"
+                                         "OLY_E_068_1402_0000_0000.BIN: edit 1 at 0x2b8fe: PASS\n")
+        e_p3 = oe.unpack((self.FW / "OLY_E_085_1600_0000_0000.BIN").read_bytes())[0][0].code
+        self.assertEqual(cv.check(e_p3, 0x6E601420), ["BC sync-request entry accepting only 2, 7, 10, 20 not found exactly once"])
+
+    def test_main_reports_a_failure_in_either_body(self):
+        names = list(cv.BASES)
+        for broken in names:
+            with tempfile.TemporaryDirectory() as t:
+                root = Path(t)
+                (root / "firmware").mkdir()
+                for name, base in cv.BASES.items():
+                    (root / "firmware" / name).write_bytes(two_blocks(v_body(sync=name != broken, base=base + 4 * (name == broken))))
+                saved, cv.ROOT = cv.ROOT, root
+                try:
+                    with contextlib.redirect_stdout(io.StringIO()) as out:
+                        self.assertEqual(cv.main(), 1)
+                finally:
+                    cv.ROOT = saved
+            lines = {n: (f"{n}: edit 1 at 0x101: PASS\n" if n != broken else
+                         f"{n}: FAIL\n  type != 1 does not branch to the NON_STAB message\n"
+                         f"  type != 1 does not branch to the BURE_FUZAI message\n"
+                         f"  BC sync-request entry accepting only 2, 7, 10, 20 not found exactly once\n")
+                     for n in names}
+            self.assertEqual(out.getvalue(), "".join(lines[n] for n in names))
 
 if __name__ == "__main__":
     unittest.main(verbosity=1)

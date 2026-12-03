@@ -23,6 +23,22 @@ same bytes; **2** disassembly of every edited site against the E-PM2, where EPM2
 **3** the firmware booted and updated in [om-emu](https://github.com/cfu288/om-emu) (E-P3 only). Details and camera
 test steps per body: `bodies/<body>/NOTES.md`.
 
+## Tested on cameras
+
+As of 2026-12-04. "Tested" means flashed on a real camera; the emulator does not count.
+
+| Camera | Build | Tested on a camera? | By whom, and what |
+|---|---|---|---|
+| **E-P1** | `e-p1-no-ibis-v15` | **Yes, one camera** | [MrJoshMurray](https://github.com/MrJoshMurray/ep1-no-ibis-mod), on an E-P1 with a broken stabilizer: the card update ran, FIRMWARE showed BODY 1.5, the red IS icon stopped blinking. Start-up only: shooting, the stabilizer menu and going back to stock were not tested. Our build is the same file byte for byte |
+| E-P1 | `e-p1-no-ibis` | No | Same stabilizer edit as above, without the marker |
+| **E-P2** | `e-p2-no-ibis` | **No** | Static checks only; no emulator exists for this generation |
+| **E-P3** | `e-p3-no-ibis` | **No** | Emulator only (boot, update, way back to stock) |
+| E-P3 | `e-p3-film-portra-xp` | **No** | Emulator only; whether the look is right can only be judged on a camera |
+| E-PM2 (reference) | EPM2Mod's `no-ibis` and `film-portra-xp` | Yes, by EPM2Mod | The edits and film method these builds port; tested on E-PM2 bodies by EPM2Mod's owner and a reporter |
+
+No camera in this table was flashed by this project yet. Camera results go in each body's test log
+(`bodies/<body>/NOTES.md`); please report yours in an issue, with the build name and sha256.
+
 ## Quick start
 
 Python 3.9+, macOS or Linux. Nothing else is needed to build.
@@ -121,6 +137,59 @@ python3 -I emulator/check_e085.py build/e-p3-film-portra-xp/OLY_E_085_1600_0000_
 - Card flashing (hold OK at power-on) is confirmed on the E-PM2 (EPM2Mod), on one E-P1 (ep1-no-ibis-mod) and in the
   emulator on the E-P3. Every body here has the card updater code (`DCOLYMP`, `E0xx????BIN`); the first flash on each
   body should be an **unmodified** stock file.
+
+## Acknowledgements
+
+Thank you to everyone whose work made this possible. None of these projects or people are connected with this one or
+responsible for it.
+
+**Built directly on**
+
+- **[EPM2Mod](https://github.com/cfu288/EPM2Mod)** by Christopher Fu: the Disable IBIS edits, the film-look method and
+  the Portra data, the container format, and lab notes thorough enough to port from. This project would not exist
+  without it.
+- **[om-emu](https://github.com/flatpanda/om-emu)** by the om-emu contributors, and EPM2Mod's
+  [fork](https://github.com/cfu288/om-emu) with the E-PM2 boot lab: the emulator that ran the E-P3 firmware.
+- **[ep1-no-ibis-mod](https://github.com/MrJoshMurray/ep1-no-ibis-mod)** by MrJoshMurray: the first camera test on an
+  E-P1, and the file `e-p1-no-ibis-v15` reproduces.
+- **[spektrafilm](https://github.com/andreavolpato/spektrafilm)** by Andrea Volpato: the film simulation the Portra look
+  was fitted to (CC BY-SA 4.0).
+- **[GRKit](https://github.com/ahonn/GRKit)** by ahonn and **[gr3-film-mods](https://github.com/idontknownihil/gr3-film-mods)**
+  by idontknownihil: the film-look fitting method EPM2Mod followed.
+- **[fenykl](https://github.com/atx/fenykl)** by atx: a mod loader, now for the E-M10 Mark II; its earlier E-PL3 work
+  (the `epl3` branch) showed that this PEN generation can run mods.
+- **GNU binutils** (`mn10300-elf` objdump), and mutmut, coverage and radon for the test checks.
+- **OM Digital Solutions / Olympus**, for still serving the official firmware for cameras from 2009–2011.
+
+**Research that informed the notes** (details in [the report](reports/)): thank you to
+
+- firmware tools and notes: [fishcu/oly_fw_analysis](https://github.com/fishcu/oly_fw_analysis),
+  [nsud-dev/olympus-firmware-notes](https://github.com/nsud-dev/olympus-firmware-notes),
+  [nsud-dev/ghidra-mn103](https://github.com/nsud-dev/ghidra-mn103),
+  [michaelbrandi/ghidra-mn103-extension](https://github.com/michaelbrandi/ghidra-mn103-extension),
+  [txt231/GhidraMn10300](https://github.com/txt231/GhidraMn10300), [Hendi48/MN103_IDA](https://github.com/Hendi48/MN103_IDA),
+  [AndThePickles/MN10300-IDA-9](https://github.com/AndThePickles/MN10300-IDA-9),
+  [Meghnus/oly-truepic-harness](https://github.com/Meghnus/oly-truepic-harness), [cmdada/em10-fw](https://github.com/cmdada/em10-fw),
+  [volticks/Suigetsu](https://github.com/volticks/Suigetsu), [xulfr/om-firmware-atlas](https://github.com/xulfr/om-firmware-atlas),
+  the [xdel.ru firmware archive](http://xdel.ru/downloads/olympus-firmware), and the CHDK forum's early container work
+  (Altsoph, mx3) and lightsnowdev's 2014 E-M10 notes;
+- other bodies: [thrains0220-byte/ep5-fw-reverse](https://github.com/thrains0220-byte/ep5-fw-reverse) (E-P5),
+  [sympho-ru/olympus-e-pl3-research](https://github.com/sympho-ru/olympus-e-pl3-research) (E-PL3),
+  [cakelesscoder/caduceus-ep7](https://github.com/cakelesscoder/caduceus-ep7) (E-P7),
+  [azqeurio/om-c-firmware](https://github.com/azqeurio/om-c-firmware),
+  [nivag8899/olympus-em1m3-research](https://github.com/nivag8899/olympus-em1m3-research);
+- protocols: [libgphoto2](https://github.com/gphoto/libgphoto2), [0l.de libqt-omd](https://0l.de/projects/omd),
+  [joergmlpts/olympus-wifi](https://github.com/joergmlpts/olympus-wifi), [HolmHaensel/omcap](https://github.com/HolmHaensel/omcap);
+- Panasonic: [iampaulc/open-camera-firmware](https://github.com/iampaulc/open-camera-firmware);
+- colour work on other brands: [horshack-dpreview/NikonPictureControlsDev](https://github.com/horshack-dpreview/NikonPictureControlsDev),
+  [Pinksert/Nikon-Picture-Control-NCP-Analysis](https://github.com/Pinksert/Nikon-Picture-Control-NCP-Analysis),
+  [YCX81/lut-to-np3](https://github.com/YCX81/lut-to-np3), [BangBOOM/gr-tools](https://github.com/BangBOOM/gr-tools),
+  [Spectral Film LUT](https://pypi.org/project/spectral_film_lut/) by Jan Lohse;
+- hidden menu, repair and hardware knowledge: [biofos.powweb.com](https://biofos.powweb.com/cornucop/hidden.html),
+  [sansmirror.com](https://sansmirror.com), [iFixit](https://www.ifixit.com), and the photographers on DPReview and
+  kakaku.com who shared their stabilizer failures and repairs.
+
+If your work is used here and is missing or wrongly credited, please open an issue.
 
 ## Licence
 

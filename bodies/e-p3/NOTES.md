@@ -1,7 +1,7 @@
 # E-P3 (E085, fw 1.6, TruePic VI)
 
 Stock: `OLY_E_085_1600_0000_0000.BIN`, 46,596,160 bytes, sha256 `1fb43cbd…2a1e13`. Model bytes `08 50`.
-Closest relative: E-PL3 (E086), same release; [fenykl](https://github.com/atx/fenykl) runs on the E-PL3.
+Closest relative: E-PL3 (E086), same release; [fenykl](https://github.com/atx/fenykl) ran on the E-PL3 (support ended; `epl3` branch).
 
 ## Container (2026-12-02)
 

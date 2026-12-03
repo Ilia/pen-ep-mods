@@ -8,7 +8,7 @@ and the saturation pair. G_c is read back from the E-PM2 build (default value ->
 to the E-P3's own default tables, so every column keeps the E-P3's stock behaviour, as EPM2Mod did on the E-PM2.
 Addresses: bodies/e-p3/NOTES.md, "Film: Cross Process I".
 """
-import bisect, json, struct, sys
+import bisect, hashlib, json, struct, sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
@@ -20,6 +20,7 @@ CROSS = {E101: (0x7E78B41C, 0x7E78B43C, 0x7E78B45C),      # Cross Process I reco
          E085: (0x6E967814, 0x6E967834, 0x6E967854)}
 LOOK = {0x7E75F2F0: 0x6E949864}                           # Cross Process I look curve (stock bytes identical)
 SAT = {0x7E7696B4: 0x6E950D48}                            # Cross Process I saturation pair
+QUOTE = 16                                                # longest stock run quoted in a spec
 SPEC = ROOT / "third_party/EPM2Mod/data/specs/film-portra-xp.json"
 
 
@@ -68,9 +69,11 @@ def ops(a: bytes, b: bytes, new: dict[int, bytes]) -> list[dict]:
 
 
 def op(b: bytes, addr: int, new: bytes, note: str) -> dict:
+    """One op; a run longer than QUOTE bytes is checked by its sha256, so the public spec does not quote Olympus data."""
     o = addr - E085
-    return {"block": 0, "offset": f"{o:#X}".replace("0X", "0x"), "expect": b[o:o + len(new)].hex(), "new": new.hex(),
-            "note": note}
+    stock = b[o:o + len(new)]
+    expect = {"expect": stock.hex()} if len(new) <= QUOTE else {"expect_sha256": hashlib.sha256(stock).hexdigest()}
+    return {"block": 0, "offset": f"{o:#X}".replace("0X", "0x"), **expect, "new": new.hex(), "note": note}
 
 
 def main() -> None:

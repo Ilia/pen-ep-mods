@@ -2,9 +2,10 @@
 
     python3 -I tools/make.py builds/e-p3-no-ibis.json
 
-A spec (builds/*.json): {"name", "stock" (file in firmware/), "stock_sha256", "ops": [{"block", "offset", "expect",
-"new", "note"}], "sha256"}. Each op replaces the bytes `expect` (hex, the stock bytes) at `offset` of a decoded block
-with `new`. "sha256", once a build is tested, pins the result: the build then refuses to produce anything else.
+A spec (builds/*.json): {"name", "stock" (file in firmware/), "stock_sha256", "ops": [{"block", "offset", "expect" or
+"expect_sha256", "new", "note"}], "sha256"}. Each op replaces the stock bytes at `offset` of a decoded block with `new`
+(hex). `expect` quotes those stock bytes; `expect_sha256` (for long runs, so a public spec need not quote Olympus data)
+is the sha256 of the len(new) stock bytes there. "sha256", once a build is tested, pins the result: the build then refuses to produce anything else.
 
 Every build writes only into build/<name>/: the BIN, and card/DCOLYMP/E<code>9999.BIN (the folder to copy to the
 card; DCOLYMP must hold that one file). Builds never share an output.
@@ -24,11 +25,15 @@ def apply(stock: bytes, ops: list[dict]) -> tuple[bytes, dict[tuple[int, int], i
     edits: dict[tuple[int, int], int] = {}
     for op in ops:
         k, off = op["block"], int(op["offset"], 16)
-        exp, new = bytes.fromhex(op["expect"]), bytes.fromhex(op["new"])
-        if len(exp) != len(new):
-            raise SystemExit(f"refusing: op at block {k} {off:#x} changes length")
-        if bytes(codes[k][off:off + len(exp)]) != exp:
-            raise SystemExit(f"refusing: block {k} {off:#x} holds {codes[k][off:off + len(exp)].hex()}, not {exp.hex()}")
+        new = bytes.fromhex(op["new"])
+        exp = bytes(codes[k][off:off + len(new)])
+        if "expect" in op:
+            if len(op["expect"]) != 2 * len(new):
+                raise SystemExit(f"refusing: op at block {k} {off:#x} changes length")
+            if exp.hex() != op["expect"].lower():
+                raise SystemExit(f"refusing: block {k} {off:#x} holds {exp.hex()}, not {op['expect']}")
+        elif hashlib.sha256(exp).hexdigest() != op["expect_sha256"] or len(exp) != len(new):
+            raise SystemExit(f"refusing: block {k} {off:#x}: the {len(new)} stock bytes there do not have the expected sha256")
         for i, v in enumerate(new):
             if (k, off + i) in edits:
                 raise SystemExit(f"refusing: two ops touch block {k} {off + i:#x}")

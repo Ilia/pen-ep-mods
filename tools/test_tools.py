@@ -1,5 +1,5 @@
 """Self-checks for oe.py and no_ibis_sites.py on synthetic data.  python3 -I tools/test_tools.py"""
-import contextlib, io, json, os, struct, sys, tempfile, unittest
+import contextlib, hashlib, io, json, os, struct, sys, tempfile, unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
@@ -196,6 +196,26 @@ class Make(unittest.TestCase):
                 mk.apply(patchable(), ops)
             self.assertEqual(str(c.exception), msg)
 
+    def test_expect_by_sha256_and_case(self):
+        stock = patchable()
+        code = oe.unpack(stock)[0][0].code
+        sha = lambda b: hashlib.sha256(b).hexdigest()
+        hashed = [{"block": 0, "offset": "0x101", "expect_sha256": sha(code[0x101:0x102]), "new": "00"},
+                  {"block": 0, "offset": "0x30B", "expect": "C916", "new": "cbcb"}]
+        self.assertEqual(mk.apply(stock, hashed), mk.apply(stock, NO_IBIS))
+        refusals = {
+            "refusing: block 0 0x101: the 1 stock bytes there do not have the expected sha256":
+                {"offset": "0x101", "expect_sha256": sha(b"\x00"), "new": "00"},
+            "refusing: block 0 0x3ff: the 2 stock bytes there do not have the expected sha256":
+                {"offset": "0x3FF", "expect_sha256": sha(code[0x3FF:]), "new": "0000"},
+            f"refusing: block 0 0x3ff holds {code[0x3FF:].hex()}, not {code[0x3FF:].hex()}00":
+                {"offset": "0x3FF", "expect": code[0x3FF:].hex() + "00", "new": "0000"},
+        }
+        for msg, op in refusals.items():
+            with self.assertRaises(SystemExit) as c:
+                mk.apply(stock, [{"block": 0, **op}])
+            self.assertEqual(str(c.exception), msg)
+
     def test_an_op_that_rewrites_a_byte_unchanged_is_not_an_edit(self):
         patched, edits = mk.apply(patchable(), [{"block": 0, "offset": "0x100", "expect": "8001", "new": "8000"}])
         self.assertEqual(edits, {(0, 0x101): 0x00})
@@ -338,6 +358,14 @@ class PortFilm(unittest.TestCase):
         self.assertEqual(pf.apply_map(m, (15, 26, 21)), [150, 236, 206])
         self.assertEqual(pf.apply_map(m, (0, 9, 31, 99)), [100, 100, 260, 260])
 
+    def test_op_quotes_up_to_16_bytes_and_hashes_longer(self):
+        b = bytes(range(64))
+        at16 = pf.op(b, pf.E085 + 8, b"\xaa" * 16, "n")
+        self.assertEqual(at16, {"block": 0, "offset": "0x8", "expect": b[8:24].hex(), "new": "aa" * 16, "note": "n"})
+        at17 = pf.op(b, pf.E085 + 0x1A, b"\xaa" * 17, "n")
+        self.assertEqual(at17, {"block": 0, "offset": "0x1A", "expect_sha256": hashlib.sha256(b[0x1A:0x2B]).hexdigest(),
+                                "new": "aa" * 17, "note": "n"})
+
     REPO = next((d for d in Path(__file__).resolve().parents if (d / "builds").is_dir()), oe.ROOT)   # also from mutants/
     FW = REPO / "firmware"
 
@@ -368,6 +396,12 @@ class PortFilm(unittest.TestCase):
             for col in (0, 2):
                 self.assertEqual(ops[k + col]["new"], src[ta[col] - pf.E101])
         self.assertEqual(ops[24]["new"], src[0x7E75F2F0 - pf.E101])
+        stock_b = oe.unpack((self.FW / "OLY_E_085_1600_0000_0000.BIN").read_bytes())[0][0].code
+        for o in ops[:25]:                                   # 512-byte runs: checked by hash, not quoted
+            off = int(o["offset"], 16)
+            self.assertNotIn("expect", o)
+            self.assertEqual(o["expect_sha256"], hashlib.sha256(stock_b[off:off + 512]).hexdigest())
+        self.assertNotIn("expect_sha256", ops[25])
         self.assertEqual((ops[24]["offset"], ops[25]["offset"], ops[25]["expect"], ops[25]["new"]),
                          ("0x348444", "0x34F928", "19011901", "f500f500"))
 

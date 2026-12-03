@@ -28,7 +28,41 @@ Same as the E-P2 (its notes give the evidence); the E-P1's addresses (block-0 ru
 | Damage report | one reference per `[damage info]` string | same |
 | Card file | updater accepts `E068????BIN` → `DCOLYMP/E0689999.BIN` | `E0709999.BIN` |
 
-## Build `e-p1-no-ibis` (2026-12-04)
+## Independent camera test: MrJoshMurray/ep1-no-ibis-mod (checked 2026-12-04)
+
+[ep1-no-ibis-mod](https://github.com/MrJoshMurray/ep1-no-ibis-mod) (MIT, commit e495778, 2026-12-02; container
+code from EPM2Mod) builds an E-P1 1.4 file with two edits:
+
+| Edit | Block-0 offset | Stock → new | Ours? |
+|---|---|---|---|
+| Stabiliser type setter | `0x2B8FE` | `01` → `00` | **the same byte as `e-p1-no-ibis`** |
+| Firmware screen shows BODY 1.5 | `0x1DC652` (0x6F36DA72) | `f8b825` → `2c3500` | not in ours. The version text is built digit by digit; `movbu (37,sp),d0` (the minor digit) becomes `mov 0x35,d0` ('5'). Display only |
+
+`tools/make.py` with those two ops gives their pinned, camera-tested file byte for byte: sha256
+`285a498496943da9da52ca28312931e65fb08af7d6474d667c680a61c5a44626` (V). Their code was read, not run.
+
+Their result (one E-P1 with a broken stabiliser, their report): the card update ran with OK held at power-on (the lamp
+steady a few minutes, then blinking about twice a second); FIRMWARE showed BODY 1.5; at start-up "IS OFF" showed
+briefly, then the red icon no longer blinked. Not tested by them: shooting, the stabiliser menu, going back to stock.
+
+So on the E-P1: the stabiliser edit of `e-p1-no-ibis` has been flashed and booted on a camera (in a file that also
+carries the marker), and the TruePic V card updater accepts a modified, checksum-repaired file.
+
+## Build `e-p1-no-ibis-v15` (2026-12-04): the one to flash
+
+`builds/e-p1-no-ibis-v15.json`: the two edits above, pinned to the camera-tested sha256 `285a4984…a5c44626`.
+`tools/make.py` refuses to produce anything else from it. The marker edit is in
+`app_dataosd_program_version_indicator` (the OSD version text, body branch; the function's own strings say so), so it
+changes the screen only (V, disassembly). `check_no_ibis_v.py` covers the stabiliser edit, as for `e-p1-no-ibis`.
+
+**Camera test.** 1. Full battery; `build/e-p1-no-ibis-v15/card/DCOLYMP/E0689999.BIN` alone in `DCOLYMP`; hold OK,
+switch on, release; wait for the lamp to blink (a few minutes); off and on. 2. FIRMWARE shows BODY 1.5; no blinking
+red IS icon; photos of a flat target at 1/60 and 1/250, edges sharp; off and on twice. 3. **Way back** (untested
+anywhere): the stock file as `DCOLYMP/E0689999.BIN`, same steps; FIRMWARE must show BODY 1.4. The patched updater
+takes the type ≠ 1 branch (`[firmup]:NON_STAB`, skip the stabiliser step), as on the E-P3, where the emulator ran it to
+the end. 4. Flash v15 again. Record each result in the test log.
+
+## Build `e-p1-no-ibis` (2026-12-04), superseded by v15 for flashing
 
 `builds/e-p1-no-ibis.json`: one op, block 0 `0x2B8FE` `01` → `00`.
 

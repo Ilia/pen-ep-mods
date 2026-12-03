@@ -1,0 +1,13 @@
+{
+ "name": "e-p1-no-ibis-v15",
+ "description": "E-P1 1.4 with Disable IBIS and a BODY 1.5 marker on the FIRMWARE screen: byte for byte the file MrJoshMurray/ep1-no-ibis-mod (commit e495778) flashed and booted on an E-P1 with a broken stabiliser. Pinned to that camera-tested file. Same stabiliser edit as e-p1-no-ibis; separate from it.",
+ "stock": "OLY_E_068_1402_0000_0000.BIN",
+ "stock_sha256": "5d132d8482714294a8157f3dc857a93550fdd9a3c3e2cb42714daf4c2dcbe654",
+ "ops": [
+  {"block": 0, "offset": "0x1DC652", "expect": "f8b825", "new": "2c3500",
+   "note": "0x6F36DA72 in app_dataosd_program_version_indicator: movbu (37,sp),d0 (body minor version digit) -> mov 0x35,d0 ('5'), so FIRMWARE shows BODY 1.5. Display only"},
+  {"block": 0, "offset": "0x2B8FE", "expect": "01", "new": "00",
+   "note": "setter 0x6F1BCD1D (E-PM2 0x7E506FE2, E-P3 0x6E70C20D): mov 1,d0 -> mov 0,d0, stabiliser type 0"}
+ ],
+ "sha256": "285a498496943da9da52ca28312931e65fb08af7d6474d667c680a61c5a44626"
+}

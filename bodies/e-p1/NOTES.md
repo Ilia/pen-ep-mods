@@ -20,9 +20,9 @@ Round trip through `tools/oe.py` is byte-identical.
 | Edit | Block-0 offset | Stock → new | Status |
 |---|---|---|---|
 | 1, stabiliser type | `0x2B8FE` | `01` → `00` | Found: same fingerprint as E-PM2 |
-| 2, request 30 | — | — | Missing, as on the E-P2 |
+| 2, request 30 | — | — | As on the E-P2: no sync-request dispatcher (pattern search, 2026-12-04); see the E-P2 notes |
 
-Getter callers: `0x54A02`–`0x5B21B` (BC module), `0x4C051A`. Same open question as the E-P2.
+Getter callers: `0x54A02`–`0x5B21B` (BC module), `0x4C051A`. Damage report 0x6F1E1F9F-area, same as the E-P2's (one reference per `[damage info]` string). Same open question as the E-P2.
 
 ## Next
 

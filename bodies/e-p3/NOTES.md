@@ -85,6 +85,50 @@ stock updater first reprograms the stabiliser's controller (BC FUP), and no stab
 there leaves the old firmware. EPM2Mod's owner installed no-ibis this way on an E-PM2 with a broken stabiliser.
 (b) Whether the noise and blinking icon go: hardware. (c) Live view, shooting, the mechanism: not modelled.
 
+## Film: Cross Process I as Portra 400 (2026-12-03)
+
+Build `builds/e-p3-film-portra-xp.json` (stills; separate from `e-p3-no-ibis`, which it does not contain): the E-P3
+version of EPM2Mod's `film-portra-xp`, the first film build camera-tested on the E-PM2 (its NOTES §14.4, §15, §17.1:
+RAW Data Edit and live shots behave as modelled; against the Portra target on real colours ΔE 6.8 → 5.2). Data only.
+
+**Where the slot's data is.** Each colour stage of the E-P3 was found from its own code (`emulator/xdata.py` placed the
+stage functions; their table loads read straight from the disassembly). The E-P3 selects by art code like the E-PM2
+but often with compare chains or hashes where the E-PM2 has jump tables:
+
+| Stage | E-PM2 | E-P3 selector | Cross Process I (codes 85/87) on the E-P3 |
+|---|---|---|---|
+| Base gamma (tone) | hash 0x7E78C154 | compare chain at 0x6E7632A4 (71, 80, 72, 81, 85, 87, 102, 103) | records R 0x6E967814, G 0x6E967834, B 0x6E967854 (E-PM2 0x7E78B41C/3C/5C), 8 tables each, every table referenced only by its record |
+| Look curve | jump table 0x7E78C8E4 (code − 8) | jump table 0x6E967F6C (code − 8), 9..146 | stub 0x6E76574D → 0x6E949864; stock bytes equal E-PM2 0x7E75F2F0; one reference |
+| Saturation | jump table 0x7E78C514 (code − 69) | 32-slot hash 0x6E967DEC (key code − 68) | stub 0x6E764F5B → pair 0x6E950D48 = 281/281 (E-PM2 0x7E7696B4); second reader 0x6E757E14 copies the whole table, as E-PM2 0x7E55D737 |
+| Six-axis | jump table 0x7E78C254 | jump table 0x6E967BEC, 9..146 | not changed by this build |
+| 12-region | hash 0x7E78C6E4 | hash 0x6E967EEC | not changed by this build |
+
+**How the tables were made** (`tools/port_film_xp.py`). On the E-PM2 each of the 24 film tables is one per-channel
+curve G_c applied to the same column of the default record (checked: 506 default values per channel, no two film
+values more than 1 apart). Half the E-P3's default tables equal the E-PM2's; the other half are different curves from
+the same library (the E-P3's default column-1 curve is the E-PM2's column-5 curve). So each E-P3 film table = G_c
+(read back from EPM2Mod's build) applied to the E-P3's own default table of that column, linear between known values:
+where the defaults are equal the bytes equal EPM2Mod's exactly (`test_tools.py` checks it). Look curve and saturation
+(281 → 245): EPM2Mod's bytes. 26 ops, 7,885 bytes, block 0 only.
+
+| Check | Result |
+|---|---|
+| 1, the file (`tools/make.py`) | sha256 `8bc635d810864231013eba03b31c563d79b112684a527d6d3fa1c51a9542d1f6`; differs from stock only in the 26 ranges and block 0's checksum; 24 curves monotone, 0..1023 |
+| 2, the route | above: each target reached only through codes 85/87 (or, for the saturation pair, a whole-table copy present on the E-PM2 too) |
+| 3, emulator (`emulator/check_e085.py BIN`) | 10/10. Boot report equal to stock's (same 7 stabiliser transactions). Way back (film installed, stock on the card): stops at `TYPE_FIRMUP_WRITE_BURE` (8306) with the same updater lines as stock installed, before any block is written: the emulator cannot model the stabiliser controller step any build that keeps the stabiliser runs. Accepted by the stock updater; a damaged copy is refused with the firmware untouched. no-ibis rerun with the generalised script: 10/10 |
+
+**What this cannot show without the camera.** Whether the look lands where it does on the E-PM2: the E-P3's sensor and
+default curves differ, and the fit was made on E-PM2 shots. Expect "Portra-like" (lower contrast, lifted blacks, less
+saturated reds), not a match. The build keeps the stabiliser (it is the stock E-P3 plus a look): on the owner's body
+the stabiliser fault shows as on stock firmware. Side effects as on the E-PM2: the menu still says Cross Process;
+art filters make RAW-only shots RAW+JPEG and lock sRGB; Cross Process II is untouched.
+
+**Camera test** (after `e-p3-no-ibis` is tested, or from stock): flash `build/e-p3-film-portra-xp/card/DCOLYMP/E0859999.BIN`
+as for no-ibis. Mode dial ART → Cross Process → I. Shoot the same scene in Natural and in Cross Process I, and RAW
+Data Edit one ORF both ways. Expected: Cross Process I is no longer green/yellow cross-processed but a soft, neutral,
+lower-contrast colour image. Going back: flash stock or `e-p3-no-ibis`. If the look is right, the combination is a
+new spec (`e-p3-no-ibis-film-portra-xp`), checked again.
+
 ## Next
 
 1. Flash the **unmodified** stock file first (`firmware/OLY_E_085_1600_0000_0000.BIN` as `DCOLYMP/E0859999.BIN`,

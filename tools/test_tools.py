@@ -1,11 +1,12 @@
 """Self-checks for oe.py and no_ibis_sites.py on synthetic data.  python3 -I tools/test_tools.py"""
-import contextlib, io, os, struct, sys, tempfile, unittest
+import contextlib, io, json, os, struct, sys, tempfile, unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
 import oe
 from no_ibis_sites import call_counts, find
 import make as mk
+import port_film_xp as pf
 
 
 def header(length: int, model=b"\x08\x50") -> bytes:
@@ -322,6 +323,52 @@ class Make(unittest.TestCase):
                     mk.verify = orig
             finally:
                 mk.ROOT = root
+
+
+class PortFilm(unittest.TestCase):
+    def test_curve_map_pairs_and_tolerance(self):
+        self.assertEqual(pf.curve_map([(0, 5, 9), (5, 9)], [(1, 6, 10), (7, 10)]), {0: 1, 5: 6, 9: 10})
+        with self.assertRaisesRegex(SystemExit, "default 5 maps to 6 and 8: not one curve"):
+            pf.curve_map([(0, 5), (5,)], [(1, 6), (8,)])
+
+    def test_apply_map_exact_between_and_ends(self):
+        m = {10: 100, 20: 200, 30: 260}
+        self.assertEqual(pf.apply_map(m, (10, 20, 30)), [100, 200, 260])
+        self.assertEqual(pf.apply_map(m, (15, 26, 21)), [150, 236, 206])
+        self.assertEqual(pf.apply_map(m, (0, 9, 31, 99)), [100, 100, 260, 260])
+
+    REPO = next((d for d in Path(__file__).resolve().parents if (d / "builds").is_dir()), oe.ROOT)   # also from mutants/
+    FW = REPO / "firmware"
+
+    @unittest.skipUnless((FW / "OLY_E_085_1600_0000_0000.BIN").exists(), "stock firmware not fetched")
+    def test_spec_reproduces_and_matches_epm2mod_where_tables_agree(self):
+        with tempfile.TemporaryDirectory() as t:
+            root = Path(t)
+            (root / "firmware").symlink_to(self.FW)
+            (root / "builds").mkdir()
+            saved = pf.ROOT, pf.SPEC
+            pf.ROOT, pf.SPEC = root, self.REPO / "third_party/EPM2Mod/data/specs/film-portra-xp.json"
+            try:
+                with contextlib.redirect_stdout(io.StringIO()) as out:
+                    pf.main()
+            finally:
+                src = {int(o["offset"], 16): o["new"] for o in json.loads(pf.SPEC.read_text())["ops"]}
+                pf.ROOT, pf.SPEC = saved
+            text = (root / "builds/e-p3-film-portra-xp.json").read_text()
+        self.assertEqual(text, (self.REPO / "builds/e-p3-film-portra-xp.json").read_text())   # byte for byte
+        self.assertTrue(out.getvalue().endswith("builds/e-p3-film-portra-xp.json: 26 ops\n"))
+        spec = json.loads(text)
+        ops = spec["ops"]
+        self.assertEqual(len(ops), 26)
+        # columns 0 and 2 of every channel: the E-P3 default table is the E-PM2's, so the bytes are EPM2Mod's
+        for k, ra in zip((0, 8, 16), pf.CROSS[pf.E101]):
+            a = oe.unpack((self.FW / "OLY_E_101_1600_0000_0000.BIN").read_bytes())[0][0].code
+            ta = struct.unpack_from("<8I", a, ra - pf.E101)
+            for col in (0, 2):
+                self.assertEqual(ops[k + col]["new"], src[ta[col] - pf.E101])
+        self.assertEqual(ops[24]["new"], src[0x7E75F2F0 - pf.E101])
+        self.assertEqual((ops[24]["offset"], ops[25]["offset"], ops[25]["expect"], ops[25]["new"]),
+                         ("0x348444", "0x34F928", "19011901", "f500f500"))
 
 
 if __name__ == "__main__":

@@ -1,0 +1,94 @@
+"""Port EPM2Mod's camera-tested film-portra-xp (E-PM2) to the E-P3 as builds/e-p3-film-portra-xp.json.
+
+    python3 -I tools/port_film_xp.py
+
+film-portra-xp rebuilds Cross Process I (art codes 85/87) as a Portra 400 look, data only: each of the slot's 24
+per-channel base-gamma tables := a fitted curve G_c applied to the same column of the default record, the look curve,
+and the saturation pair. G_c is read back from the E-PM2 build (default value -> film value, per channel) and applied
+to the E-P3's own default tables, so every column keeps the E-P3's stock behaviour, as EPM2Mod did on the E-PM2.
+Addresses: bodies/e-p3/NOTES.md, "Film: Cross Process I".
+"""
+import bisect, json, struct, sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).parent))
+from oe import ROOT, unpack
+
+E101, E085 = 0x7E421020, 0x6E601420                     # block-0 runtime bases
+DEFAULT = {E101: 0x7E78B39C, E085: 0x6E967794}            # default base-gamma record (8 table pointers)
+CROSS = {E101: (0x7E78B41C, 0x7E78B43C, 0x7E78B45C),      # Cross Process I records, R G B
+         E085: (0x6E967814, 0x6E967834, 0x6E967854)}
+LOOK = {0x7E75F2F0: 0x6E949864}                           # Cross Process I look curve (stock bytes identical)
+SAT = {0x7E7696B4: 0x6E950D48}                            # Cross Process I saturation pair
+SPEC = ROOT / "third_party/EPM2Mod/data/specs/film-portra-xp.json"
+
+
+def curve_map(defaults: list[tuple[int, ...]], films: list[tuple[int, ...]]) -> dict[int, int]:
+    """G_c as {default value: film value}. Refuses two film values more than 1 apart for one default value."""
+    m: dict[int, int] = {}
+    for d, f in zip(defaults, films):
+        for dv, fv in zip(d, f):
+            if abs(m.setdefault(dv, fv) - fv) > 1:
+                raise SystemExit(f"refusing: default {dv} maps to {m[dv]} and {fv}: not one curve")
+    return m
+
+
+def apply_map(m: dict[int, int], curve: tuple[int, ...]) -> list[int]:
+    """G_c(curve), linear between the nearest known default values, held flat past the ends."""
+    keys = sorted(m)
+    out = []
+    for v in curve:
+        i = bisect.bisect_left(keys, v)
+        if i < len(keys) and keys[i] == v:
+            out.append(m[v])
+        elif i == 0 or i == len(keys):
+            out.append(m[keys[min(i, len(keys) - 1)]])
+        else:
+            lo, hi = keys[i - 1], keys[i]
+            out.append(round(m[lo] + (m[hi] - m[lo]) * (v - lo) / (hi - lo)))
+    return out
+
+
+def ops(a: bytes, b: bytes, new: dict[int, bytes]) -> list[dict]:
+    """The E-P3 ops, from E-PM2 block 0 `a`, E-P3 block 0 `b` and the E-PM2 build's {block-0 offset: new bytes}."""
+    words = lambda d, base, x, n: struct.unpack_from(f"<{n}I", d, x - base)
+    curve = lambda d, base, x: struct.unpack_from("<256H", d, x - base)
+    dA, dB = words(a, E101, DEFAULT[E101], 8), words(b, E085, DEFAULT[E085], 8)
+    out = []
+    for ch, ra, rb in zip("RGB", CROSS[E101], CROSS[E085]):
+        ta, tb = words(a, E101, ra, 8), words(b, E085, rb, 8)
+        m = curve_map([curve(a, E101, x) for x in dA], [struct.unpack("<256H", new[x - E101]) for x in ta])
+        for k, x in enumerate(tb):
+            out.append(op(b, x, struct.pack("<256H", *apply_map(m, curve(b, E085, dB[k]))),
+                          f"Cross Process I {ch} column {k}: G_{ch}(default {dB[k]:#x})"))
+    for src, dst in {**LOOK, **SAT}.items():
+        out.append(op(b, dst, new[src - E101], f"Cross Process I {'look curve' if src in LOOK else 'saturation'} "
+                                               f"(E-PM2 {src:#x}), film-portra-xp's bytes"))
+    return out
+
+
+def op(b: bytes, addr: int, new: bytes, note: str) -> dict:
+    o = addr - E085
+    return {"block": 0, "offset": f"{o:#X}".replace("0X", "0x"), "expect": b[o:o + len(new)].hex(), "new": new.hex(),
+            "note": note}
+
+
+def main() -> None:
+    src = json.loads(SPEC.read_text())
+    a = unpack((ROOT / "firmware/OLY_E_101_1600_0000_0000.BIN").read_bytes())[0][0].code
+    b = unpack((ROOT / "firmware/OLY_E_085_1600_0000_0000.BIN").read_bytes())[0][0].code
+    new = {int(o["offset"], 16): bytes.fromhex(o["new"]) for o in src["ops"]}
+    spec = {"name": "e-p3-film-portra-xp",
+            "description": "E-P3 1.6, Cross Process I rebuilt as EPM2Mod's Portra 400 look (film-portra-xp, camera-tested "
+                           "on the E-PM2): 24 per-channel base-gamma tables, look curve, saturation 281 -> 245. Data only. "
+                           "Separate from e-p3-no-ibis.",
+            "stock": "OLY_E_085_1600_0000_0000.BIN",
+            "stock_sha256": "1fb43cbd58ba5d16672bcf304546c4787c279a29f6eb5c5e7626351a5a2a1e13",
+            "ops": ops(a, b, new)}
+    out = ROOT / "builds/e-p3-film-portra-xp.json"
+    out.write_text(json.dumps(spec, indent=1) + "\n")
+    print(f"{out}: {len(spec['ops'])} ops")
+
+
+if __name__ == "__main__":
+    main()

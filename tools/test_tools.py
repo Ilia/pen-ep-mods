@@ -370,6 +370,8 @@ class PortFilm(unittest.TestCase):
     FW = REPO / "firmware"
 
     @unittest.skipUnless((FW / "OLY_E_085_1600_0000_0000.BIN").exists(), "stock firmware not fetched")
+    @unittest.skipUnless((REPO / "third_party/EPM2Mod/data/specs/film-portra-xp.json").exists(),
+                         "EPM2Mod submodule not checked out (git submodule update --init)")
     def test_spec_reproduces_and_matches_epm2mod_where_tables_agree(self):
         with tempfile.TemporaryDirectory() as t:
             root = Path(t)

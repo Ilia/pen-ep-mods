@@ -1,6 +1,6 @@
 {
  "name": "e-p1-no-ibis-peaking-menu",
- "description": "E-P1 1.4, focus peaking stage C: e-p1-no-ibis-peaking-menu-row with the peaking stub reading the PEAKING row: OFF hides the marks, R:RED / Ye:YELLOW / WHITE set their colour, a change applies on the next live-view pass. FIRMWARE shows BODY 1.H. Separate from the stage-B build.",
+ "description": "E-P1 1.4, focus peaking stage C: e-p1-no-ibis-peaking-menu-row with the peaking stub reading the PEAKING row: OFF hides the marks, R:RED / Ye:YELLOW / WHITE set their colour, a change applies on the next live-view pass. English 'Ye:YELLOW' is shortened to 'YELLOW' so it fits the row (the Monochrome filter list shows YELLOW too). FIRMWARE shows BODY 1.H. Separate from the stage-B build.",
  "stock": "OLY_E_068_1402_0000_0000.BIN",
  "stock_sha256": "5d132d8482714294a8157f3dc857a93550fdd9a3c3e2cb42714daf4c2dcbe654",
  "ops": [
@@ -418,6 +418,13 @@
    "expect": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
    "new": "dd15000000f00c3e5298fccc61d8d70adc27dc3700fccc219a0000900004ddc3e40000c00c14a000c815a004c611fca9101f1bafa1c829fc82101f1baffca809b92560a002c916fca869672660a000c80c800404dda3ef3600e010dff00cfca8a5791f60a001c9d7fca8ad791f60a001c9cdfca428d32560a03cc9c3dd112338000000a000c9b8fca869672660a000c877fca809b92560a002c916fca8111f1baf40fc82111f1baff8e001c95bca5cddfc003700800814a000c94d2cff00fc82d4d12560fca8101f1baf04a002c4052dff00fc86d5d1256004a003c9052dff00fc86d6d12560ca23fca809b92560a002c916fca869672660a000c80c800404ddf8ee3600e010dff00cfca464d62560a003c6f52802a003c40428fd54fcdce05b596ff380fcdd0000e2aefcde88ffffff2d60ffdbf040f84c05f1038ef8ca1ff22bf10bfa48000ff10288f8c81ff222f102ee2ad8f8ca1ff232fae20202f079fa794001200c210244d9fad08016fad140012201ba00c9bbfca809b92560a002c80e80022d011fdd71ee3600e010dff00c",
    "note": "stage-C peaking stub 0x6F1B1F20-0x6F1B20AF (stubs/stage5_peaking_menu.py, research_notes/E-P1 focus peaking/menu.md): each pass reads setting 264 (prm 0x9A21, the PEAKING row) with the settings getter 0x6F1C0401 ([d2,d3],12 as its 1,398 stock calls); 0 OFF or out of range: hide; a changed value: store it in LAST 0x6F1B1F10 (via 0xAF1B1F10) and hide once, the next pass shows it; else the camera-tested yy peaking (luma Y0 Y1 Cb Cr, right +5, T 40 at 0x6F1B2073, every 2nd pass, counter 0x6F1B1F11) with palette entry 2 = R 255, G 255 if value >= 2, B 255 if value == 3 (red / yellow / white)"
+  },
+  {
+   "block": 1,
+   "offset": "0x21E1D4",
+   "expect_sha256": "55da6a1bc650da5d1a30f25f354d56fa8f55e26e337df81e3bf8ef7868b18050",
+   "new": "06000100590045004c004c004f0057000000",
+   "note": "English text 371 'Ye:YELLOW' -> 'YELLOW' in place (18 of 24 B): it did not fit the PEAKING row's value box (camera test of the stage-B build). The text's only other user is the Monochrome filter list (element 1290, beside N:NEUTRAL, Or:ORANGE, R:RED, G:GREEN), which then reads YELLOW"
   }
  ]
 }

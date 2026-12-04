@@ -48,7 +48,7 @@ From [TODO.md](TODO.md).
 | Art filters (film looks) in P/A/S/M via the Picture Mode list | E-P1 | Test build works (PORTRAIT → LEICA M); menu list next |
 | Film looks loaded from the SD card, no reflashing | E-P1 | Step 1 (read a file from the card) being researched |
 | Focus peaking: dim-light test, threshold tuning | E-P1 | Open |
-| Grey out the Image Stabilizer menu | E-P1, E-P2 | Done on E-P3 (1.9), same method |
+| Grey out the Image Stabilizer menu | E-P1, E-P2 | Not started; the E-P3 method (built into 1.9) should carry over |
 | Focus peaking | E-P2 | Port of the E-P1 code |
 | Film looks | E-P2 | Port of ep1-film-mod's tables |
 | Camera test of 1.9 and 1.10 | E-P3 | On the card, not flashed |

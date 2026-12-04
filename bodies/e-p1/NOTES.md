@@ -62,6 +62,32 @@ anywhere): the stock file as `DCOLYMP/E0689999.BIN`, same steps; FIRMWARE must s
 takes the type ≠ 1 branch (`[firmup]:NON_STAB`, skip the stabiliser step), as on the E-P3, where the emulator ran it to
 the end. 4. Flash v15 again. Record each result in the test log.
 
+## Build `e-p1-no-ibis-zebra-v18` (2026-12-04): stage 3, the live image read by new code
+
+`builds/e-p1-no-ibis-zebra-v18.json`: stage 2 with the start-up digit '8' (**BODY 1.8**) and the live-view hook moved to
+a 257-byte zebra stub at 0x6F1B1AE0 (the stage-2 stub stays, unused). Design and evidence:
+`research_notes/E-P1 focus peaking/frame-format.md`. sha256 `2d5c4171953eec85767d14bce5bf6d6398d8648710b635b7c9721f0934c3bd58`.
+
+In MF live view (the stage-2 conditions, plus the LCD display size), every 4th pass of the mov task it reads the
+on-screen live-view buffer (table[(idx+2) mod 3]) as Y0 Cb Y1 Cr, stride 3840, 960×240, and marks in **red** (palette
+entry 2, set to (255,0,0)) every LCD pixel whose luma is 235 or more.
+
+Re-checked by the coordinating session (V): the stub's calls use the frames of their stock callers (0x6F5342AD [],0 as
+all 6 stock calls; 0x6F5220CB, 0x6F520F17 as stage 2); the palette RGB table starts at 0x6025D1CC (entry 1 white at
+0x6025D1D0), so entry 2 is 0x6025D1D4, which no stock code addresses directly; the build differs from stage 2 only in
+the digit, the hook target and the stub.
+
+**Camera test** (face detection off). What the marks look like tells us what is right:
+
+| Seen in MF live view | Means |
+|---|---|
+| Red on the brightest areas (sky, lamps, white walls), in the right places | address, layout, stride and luma byte right: stage 4 can follow |
+| Red on saturated colours (deep blue or red) instead of bright areas | the luma byte is the next one (Cb Y Cr Y order): change the Y offset |
+| Marks stretched sideways, about 1.5× | the image is 640 wide, not 960 |
+| The picture squashed into the top half | the stride is 1920 bytes |
+| No marks at all, even on a lamp | palette entry 2 not opaque, or the read finds nothing: fall back to white |
+| Live view jerky in MF | redraws too costly: redraw less often |
+
 ## Build `e-p1-no-ibis-overlay-v17` (2026-12-04): stage 2, a box over live view in MF
 
 `builds/e-p1-no-ibis-overlay-v17.json`: `e-p1-no-ibis-canary` with its start-up stub writing '7' (FIRMWARE shows

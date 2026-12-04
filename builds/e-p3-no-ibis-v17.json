@@ -1,0 +1,17 @@
+{
+ "name": "e-p3-no-ibis-v17",
+ "description": "E-P3 1.6 with Disable IBIS (the two ops of e-p3-no-ibis, unchanged) and a BODY 1.7 marker on the FIRMWARE screen. The marker is display only: the Body line formats with L\"%X.7\" instead of the shared L\"%X.%X\", the way EPM2Mod's build label changes the same line on the E-PM2. The version number itself (block 0 header, prm 0xC082, Exif) stays 1.6. Camera-tested 2026-12-04 on one E-P3 with a broken stabiliser (bodies/e-p3/NOTES.md, test log); pinned to that file. Separate from e-p3-no-ibis.",
+ "stock": "OLY_E_085_1600_0000_0000.BIN",
+ "stock_sha256": "1fb43cbd58ba5d16672bcf304546c4787c279a29f6eb5c5e7626351a5a2a1e13",
+ "ops": [
+  {"block": 0, "offset": "0x10ADEE", "expect": "01", "new": "00",
+   "note": "setter 0x6E70C20D (E-PM2 0x7E506FE2): mov 1,d0 -> mov 0,d0, stabiliser type 0"},
+  {"block": 0, "offset": "0x137BB9", "expect": "c916", "new": "cbcb",
+   "note": "request 30 handler 0x6E738FCE (E-PM2 0x7E53DCD3): bne after cmp 2,d0 -> nop nop, always the 'unavailable' path"},
+  {"block": 0, "offset": "0x8FEDA0", "expect": "2449643a206e746f732e", "new": "250058002e0037000000",
+   "note": "0x6EF001C0: the RCS stamp '$Id: ntos.cpp 1.83 ...' (no word in any block points within 16 bytes of it) -> L\"%X.7\". E-PM2 counterpart 0x7EC91BBC, in segment 2 (loaded by Usr1 before the GUI)"},
+  {"block": 0, "offset": "0xA56F06", "expect": "0888186f", "new": "c001f06e",
+   "note": "0x6F058324 in panel 99 (Firmware screen), Body line (d3 = 0): mov 0x6F188808,d0 (L\"%X.%X\", shared by Body, Lens, Flash, Acc) -> mov 0x6EF001C0,d0. swprintf(obj+928, fmt, v>>12 & 15, v>>8 & 15) then writes '1.7', same length as '1.6'. E-PM2: 0x7ED78BD4, the pointer EPM2Mod's build-label changes. Display only"}
+ ],
+ "sha256": "f704fd5e9f262d8bc9a305f8e71205030f99892a11fefd77b02da8ecb5dfe464"
+}

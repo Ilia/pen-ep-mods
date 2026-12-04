@@ -129,11 +129,38 @@ Data Edit one ORF both ways. Expected: Cross Process I is no longer green/yellow
 lower-contrast colour image. Going back: flash stock or `e-p3-no-ibis`. If the look is right, the combination is a
 new spec (`e-p3-no-ibis-film-portra-xp`), checked again.
 
+## Build `e-p3-no-ibis-v17` (2026-12-04): the one to flash
+
+`builds/e-p3-no-ibis-v17.json`: the two ops of `e-p3-no-ibis`, unchanged, plus a BODY 1.7 marker on the FIRMWARE
+screen. Pinned to the camera-tested sha256 `f704fd5e9f262d8bc9a305f8e71205030f99892a11fefd77b02da8ecb5dfe464`.
+
+**The marker.** The E-P1 marker (a digit load in `app_dataosd_program_version_indicator`) has no counterpart here: the
+E-P3 draws the screen as the E-PM2 does (EPM2Mod `experiments/2026-11-19-build-label/NOTES.md`). Panel 99 is the same
+code at a different base (V, disassembly): per line, `mov <format>,d0; mov d0,(4,sp); jmp 0x6F0584B4`, and there
+`swprintf(obj+928, fmt, v>>12 & 15, v>>8 & 15)`. The four lines share L"%X.%X" at 0x6F188808 (references at
+0x6F058326 Body, 0x6F0583A6, 0x6F05842A, 0x6F0584AE). Two data edits, no code:
+
+| Offset | Address | Stock → new | What |
+|---|---|---|---|
+| `0x8FEDA0` | 0x6EF001C0 | `$Id: ntos.` → L"%X.7" (10 bytes) | An RCS stamp, `$Id: ntos.cpp 1.83 2006/02/20 ...`: no 4-byte word in any block, at any alignment, points within 16 bytes of it (V, scan). E-PM2 counterpart 0x7EC91BBC is in segment 2, loaded by Usr1 before the GUI |
+| `0xA56F06` | 0x6F058326 | `0x6F188808` → `0x6EF001C0` | The Body line's format pointer only; Lens, Flash and Acc keep L"%X.%X". E-PM2: 0x7ED78BD6, the pointer EPM2Mod's build label changes |
+
+"1.7" is as long as "1.6", so the 4-character value buffer is enough (EPM2Mod had to widen it for its longer label).
+The second argument is no longer printed. The version number itself (container header, prm 0xC082, Exif "Version
+1.6") is unchanged. Not used: the Bluetooth debug text EPM2Mod overwrites on the E-PM2 (0x6EE26FCC here): on the E-P3
+four words point into it (block 0, 0x6EE26F99..0x6EE26FFF).
+
+| Check | Result |
+|---|---|
+| 1, the file | 17 decoded bytes in block 0, nothing else; differs from `e-p3-no-ibis` in the 14 marker bytes only; `make.verify` passes |
+| 2, disassembly | 0x6F058324 `mov 0x6EF001C0,d0`; the text decodes as L"%X.7" |
+| 3, emulator | 10/10 (`check_e085.py`), the same results as `e-p3-no-ibis`: 7 → 0 stabiliser transactions, way back writes the stock file. The emulator does not open the FIRMWARE screen: the marker was checked on the camera |
+
 ## Next
 
-1. Flash the **unmodified** stock file first (`firmware/OLY_E_085_1600_0000_0000.BIN` as `DCOLYMP/E0859999.BIN`,
+1. Done 2026-12-04 (test log). Flash the **unmodified** stock file first (`firmware/OLY_E_085_1600_0000_0000.BIN` as `DCOLYMP/E0859999.BIN`,
    alone in the folder; hold OK at power-on): confirms the card updater and the lamp sequence on this body.
-2. Flash `build/e-p3-no-ibis/card/DCOLYMP/E0859999.BIN` (sha256 `5791cff0…902e61`), then EPM2Mod's camera test
+2. Done 2026-12-04 as `e-p3-no-ibis-v17` (test log). Flash `build/e-p3-no-ibis/card/DCOLYMP/E0859999.BIN` (sha256 `5791cff0…902e61`), then EPM2Mod's camera test
    (`third_party/EPM2Mod/experiments/2026-11-27-no-ibis/NOTES.md`, "Camera test").
 3. Optional: the 7-byte menu graying (`no-ibis-menu.json`) needs the menu check tables found.
 
@@ -141,3 +168,5 @@ new spec (`e-p3-no-ibis-film-portra-xp`), checked again.
 
 | Date | Build | Result |
 |---|---|---|
+| 2026-12-04 | stock `OLY_E_085_1600_0000_0000.BIN` | Camera on BODY 1.2, broken stabiliser (red IS icon blinking), no lens, full battery. 128 GB exFAT card, file alone in `DCOLYMP`, OK held at power-on: the update ran to the end; FIRMWARE shows BODY 1.6. So the 1.2 card updater takes the 1.6 file, from exFAT |
+| 2026-12-04 | `e-p3-no-ibis-v17`, sha256 `f704fd5e…5dfe464`, checked on the card (read uncached) before flashing | From stock 1.6, same card and steps: the update ran to the end. FIRMWARE: BODY 1.7. The red IS icon no longer blinks. Photos sharp. No sound at start-up any more (I: the stabiliser unit is no longer started). **Pass.** Not yet done: going back to stock |

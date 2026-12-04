@@ -69,6 +69,12 @@ update.
 
 Only for a body whose stabilizer is broken: a no-IBIS build gives a working body no stabilization.
 
+## What's next
+
+[TODO.md](TODO.md): open camera tests, and features seen in other Olympus mods (focus peaking, more aspect
+ratios, a picture-in-picture magnifier, film looks for the E-P1 and E-P2, and more), with their sources and a size
+estimate.
+
 ## Rules (for contributors)
 
 - **Stills only.** No movie features (recording limit, movie effects, bit rates).

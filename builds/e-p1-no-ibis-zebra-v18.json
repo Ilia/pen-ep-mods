@@ -1,6 +1,6 @@
 {
  "name": "e-p1-no-ibis-zebra-v18",
- "description": "E-P1 1.4, focus-peaking stage 3: e-p1-no-ibis-overlay-v17 with the live-view hook moved to a zebra stub: in MF live view it marks in red the pixels of the live image whose luma is 235 or more, read from the on-screen live-view buffer; FIRMWARE shows BODY 1.8. Tests the frame's address, layout, stride and luma byte. Separate from e-p1-no-ibis-overlay-v17.",
+ "description": "E-P1 1.4, focus-peaking stage 3: e-p1-no-ibis-overlay-v17 with the live-view hook moved to a zebra stub: in MF live view it marks in red the pixels of the live image whose luma is 235 or more, read from the on-screen live-view buffer; FIRMWARE shows BODY 1.8. Tests the frame's address, layout, stride and luma byte. Camera-tested 2026-12-04 (bodies/e-p1/NOTES.md, test log); pinned to that file. Separate from e-p1-no-ibis-overlay-v17.",
  "stock": "OLY_E_068_1402_0000_0000.BIN",
  "stock_sha256": "5d132d8482714294a8157f3dc857a93550fdd9a3c3e2cb42714daf4c2dcbe654",
  "ops": [
@@ -53,5 +53,6 @@
    "new": "dd15000000f00c3e5298fccc61d8d70adc67e03700fca8a5791f60a001c96dfca8ad791f60a001c963fca428d32560a03cc959dd9a2738000000a000c94efca869672660a000c862fca809b92560a002c916fca8f01b1baf40fc82f01b1baff8e003c946ca47dd85053700800814a000c9382cff00fc82d4d1256000fc82d5d12560fc82d6d12560ca23fca809b92560a002c916fca869672660a000c80c800404dd96f33600e010dff00cfca464d62560a003c6f52802a003c40428fd54fcdce05b596ff380fcdd0000e2ae2e10ff2dc0fedbf0402815f8c408e0f05120064544d9fad0800748c9e8fca809b92560a002c8b780022d011fdd3ff33600e010caa9",
    "note": "stage-3 zebra stub 0x6F1B1AE0-0x6F1B1BE0 (research_notes/E-P1 focus peaking/frame-format.md): the stage-2 checks (MF 0x601F79A5, live view 0x601F79AD, mov time-out 60, face task 0x60266769, gate 0x6F5220CB), plus display size index 0 (0x6F5342AD, the LCD); on first show sets palette RGB entry 2 at 0x6025D1D4 to red; every 4th pass (counter byte 0x6F1B1BF0, through the uncached alias 0xAF1B1BF0) reads the on-screen live-view buffer table[(idx+2) mod 3] (table 0x6F595BE0, idx 0x6025D664) as Y0 Cb Y1 Cr, stride 3840, 960x240 (luma of LCD pixel (x,y) at base + 3840y + 6x) and writes the face plane 0xAEE20000 (320x240, stride 320): index 2 where Y >= 235, else 0; shows it with 0x6F520F17(2, 0x1F01), hides with kind 4 as stage 2. Calls use the frames of their stock callers"
   }
- ]
+ ],
+ "sha256": "2d5c4171953eec85767d14bce5bf6d6398d8648710b635b7c9721f0934c3bd58"
 }

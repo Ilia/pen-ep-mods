@@ -1,7 +1,8 @@
 # E-P3 (E085, fw 1.6, TruePic VI)
 
 Stock: `OLY_E_085_1600_0000_0000.BIN`, 46,596,160 bytes, sha256 `1fb43cbd…2a1e13`. Model bytes `08 50`.
-Closest relative: E-PL3 (E086), same release; [fenykl](https://github.com/atx/fenykl) ran on the E-PL3 (support ended; `epl3` branch).
+Closest relative: E-PL3 (E086), same release; [fenykl](https://github.com/atx/fenykl) is now an E-M10 Mark II mod loader; its repository has no E-PL3 branch any more
+(checked 2026-12-04: master, staging, feat-dsp), so its earlier E-PL3 work can no longer be checked.
 
 ## Container (2026-12-02)
 

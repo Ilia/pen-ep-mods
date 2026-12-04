@@ -126,7 +126,7 @@ python3 -I emulator/check_e085.py build/e-p3-no-ibis-portra-v18/card/DCOLYMP/E08
 | E-P1 | E068 | 1.4 | V | 5.2 MB @ 0x40060000 | `DCOLYMP/E0689999.BIN` | `e-p1-no-ibis-v15` (edit 1 + BODY 1.5 marker): byte for byte the file camera-tested by MrJoshMurray/ep1-no-ibis-mod; pinned; camera-tested by this project too |
 | E-P2 | E070 | 1.3 | V | 5.3 MB @ 0x40060000 | `DCOLYMP/E0709999.BIN` | `e-p2-no-ibis-v14`: checks 1–2 pass, camera-tested |
 | E-P3 | E085 | 1.6 | VI | 14.0 MB @ 0x402C0000 | `DCOLYMP/E0859999.BIN` | `e-p3-no-ibis-v17`: checks 1–3 pass, camera-tested; `e-p3-no-ibis-portra-v18`: checks 1–3 pass, flashed; look being checked |
-| E-PL3 | E086 | 1.6 | VI | reference (E-P3 sibling, fenykl target) | | both edits found |
+| E-PL3 | E086 | 1.6 | VI | reference (E-P3 sibling) | | both edits found |
 | E-PM2 | E101 | 1.6 | VI | reference (EPM2Mod's base) | `DCOLYMP/E1019999.BIN` | the original patch |
 
 ## Safety
@@ -158,8 +158,9 @@ responsible for it.
   was fitted to (CC BY-SA 4.0).
 - **[GRKit](https://github.com/ahonn/GRKit)** by ahonn and **[gr3-film-mods](https://github.com/idontknownihil/gr3-film-mods)**
   by idontknownihil: the film-look fitting method EPM2Mod followed.
-- **[fenykl](https://github.com/atx/fenykl)** by atx: a mod loader, now for the E-M10 Mark II; its earlier E-PL3 work
-  (the `epl3` branch) showed that this PEN generation can run mods.
+- **[fenykl](https://github.com/atx/fenykl)** by atx: a mod loader for the E-M10 Mark II: a small firmware patch that loads
+  plugins from the SD card. It is the model for running new code on these bodies; its "focus meter" (a contrast bar) is
+  a focus aid that needs no edge detection.
 - **GNU binutils** (`mn10300-elf` objdump), and mutmut, coverage and radon for the test checks.
 - **OM Digital Solutions / Olympus**, for still serving the official firmware for cameras from 2009–2011.
 

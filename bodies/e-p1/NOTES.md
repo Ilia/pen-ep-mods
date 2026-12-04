@@ -85,6 +85,17 @@ sha256 `82747c926873f151dfdc39c24957f38661a38e6710850ad334c8870f57e9808a`.
 **Camera test** (after stage B passes): PEAKING = OFF: no marks in MF; R:RED / Ye:YELLOW / WHITE: marks in that colour,
 changing within a second of leaving the menu; off and on: the colour kept.
 
+## Build `e-p1-no-ibis-peaking-films-v22` (2026-12-05): smooth ART 6 preview
+
+v21 stuttered in the ART 6 (CINE 800, Pin Hole processing) preview, independent of peaking. Cause
+([pin-hole.md](../../research_notes/E-P1%20art%20filter%20live%20view/pin-hole.md)): the live-view art dispatcher
+(jump table 0x6F595A98, one reference 0x6F531DA5, index code − 69) sends Pin Hole (73, 82) to 0x6F531DEA, which sets
+a frame cap of 180 / 230 / 470 ms (0x6F531E84) and leads to a CPU vignette pass over the whole frame per frame
+(0x6F1ED781 via 0x6F534C59); Pop Art, Pale&Light and Light Tone go to 0x6F531DAD, no cap (V). v22 points entries 73
+and 82 at 0x6F531DAD (2 bytes, `ea` → `ad`). Expected: a smooth preview without the vignette; photos keep it (the
+still path 0x6F56F8C2 has its own art code and map, V per the study). Untested. BODY 2.2, sha256
+`2402130083c97c54c92771789570ced4192980009f47a59759c4ffcfac49b921`; against v21 only those 2 bytes and the digit.
+
 ## Build `e-p1-no-ibis-peaking-films-v21` (2026-12-05): peaking + six film looks
 
 `e-p1-no-ibis-peaking-v20` plus the 35 film edits of [ep1-film-mod](https://github.com/MrJoshMurray/ep1-film-mod)

@@ -1,6 +1,6 @@
 {
  "name": "e-p1-no-ibis-canary",
- "description": "E-P1 1.4: e-p1-no-ibis-v15 (Disable IBIS, BODY 1.5 marker; its two ops unchanged) plus the first new code on this body: an 18-byte stub that runs once on a normal start and rewrites, in RAM, the marker digit from '5' to '6'. FIRMWARE shows BODY 1.6 if the new code ran, BODY 1.5 if it did not. The stub is reached only from task uS2_2, which the start-up decision creates only when no card update is requested, so the OK-held card updater is unaffected (research_notes/E-P1 focus peaking/). Separate from e-p1-no-ibis-v15.",
+ "description": "E-P1 1.4: e-p1-no-ibis-v15 (Disable IBIS, BODY 1.5 marker; its two ops unchanged) plus the first new code on this body: an 18-byte stub that runs once on a normal start and rewrites, in RAM, the marker digit from '5' to '6'. FIRMWARE shows BODY 1.6 if the new code ran, BODY 1.5 if it did not. The stub is reached only from task uS2_2, which the start-up decision creates only when no card update is requested, so the OK-held card updater is unaffected (research_notes/E-P1 focus peaking/). Camera-tested 2026-12-04: FIRMWARE showed BODY 1.6, so the new code ran; pinned to that file. Separate from e-p1-no-ibis-v15.",
  "stock": "OLY_E_068_1402_0000_0000.BIN",
  "stock_sha256": "5d132d8482714294a8157f3dc857a93550fdd9a3c3e2cb42714daf4c2dcbe654",
  "ops": [
@@ -32,5 +32,6 @@
    "new": "dd1669ffff0004",
    "note": "0x6F1BB0EA in task uS2_2 (entry 0x6F1BB092), after both segment copies: call 0x6F52072E,[],4 -> call 0x6F1B1A00,[],4. uS2_2 is created only on the no-update branch of 0x6F1BB018; the update branch creates the updater task 0x6F1EB9A7 instead"
   }
- ]
+ ],
+ "sha256": "ec695a4fd1afcdc1ab8e757f35f0c63798bc2b8396ff741ee72c97af0708f396"
 }

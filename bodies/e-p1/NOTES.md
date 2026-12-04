@@ -104,3 +104,4 @@ Do the E-P2 first if both bodies are to be patched: their code is the same here.
 | Date | Build | Result |
 |---|---|---|
 | 2026-12-04 | `e-p1-no-ibis-v15`, sha256 `285a4984…a5c44626`, card file checked on the card before flashing | Camera on stock BODY 1.4, no lens, full battery. Card update with OK held at power-on ran to the end. FIRMWARE: BODY 1.5. The red IS icon no longer blinks. Start-up is faster than before. Photos sharp. The stabilizer menu still lists its settings; they have no effect. **Pass.** Not yet done: going back to stock |
+| 2026-12-04 | `e-p1-no-ibis-canary`, sha256 `ec695a4f…0708f396`, checked on the card (read uncached) before flashing | From v15, same card and steps: the update ran to the end and the camera started. FIRMWARE: **BODY 1.6**, so the 18-byte stub ran on the normal start and its write through the uncached alias reached the code that draws the screen. **Pass**: the first new code run on this body |

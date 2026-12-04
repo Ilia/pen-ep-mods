@@ -1,3 +1,7 @@
+> **Correction (2026-12-04, camera tests of the peaking builds):** the luma is at **+1** (Cb Y0 Cr Y1), not +0.
+> The peaking builds v19 and t80 marked strongly coloured areas solid in and out of focus; reading +1 is
+> `e-p1-no-ibis-peaking-y1` (bodies/e-p1/NOTES.md). The buffer, stride 3840 and 960×240 hold.
+
 # E-P1 stage 3: the live-view frame (address, layout, luma) and a zebra on the face plane (static design, 2026-12-04)
 
 Static study of firmware 1.4 (`OLY_E_068_1402_0000_0000.BIN`, block 0, runtime base 0x6F191420). Nothing was built or

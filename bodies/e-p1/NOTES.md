@@ -62,6 +62,22 @@ anywhere): the stock file as `DCOLYMP/E0689999.BIN`, same steps; FIRMWARE must s
 takes the type ≠ 1 branch (`[firmup]:NON_STAB`, skip the stabiliser step), as on the E-P3, where the emulator ran it to
 the end. 4. Flash v15 again. Record each result in the test log.
 
+## Build `e-p1-no-ibis-peaking-y1` (2026-12-04): luma read one byte later
+
+`builds/e-p1-no-ibis-peaking-y1.json`: v19 with the start-up digit 'B' (**BODY 1.B**) and the stage-4 stub rebuilt
+with one `inc a0` after the buffer address is loaded (`research_notes/E-P1 focus peaking/stubs/stage4_peaking_y1.py`,
+`YOFF = 1`), so every read (here, right, below) takes the byte after: luma in a **Cb Y0 Cr Y1** layout. T back to 40
+(0x6F1B1CF6, offset 0x208D6, 0xD8). 307 bytes, same address and hook; the builder's bounds check includes the +1.
+sha256 `4a81a741f005470bff3520290409d0f511ac3d0ebea1fa6065f2ba6c28c70b65`.
+
+**Correction.** Stage 3 was read as "luma at +0, verified"; the T = 80 test shows +0/+2 are Cb/Cr. What stage 3 did
+prove still holds: the on-screen buffer, the stride 3840 and the 960×240 geometry (the marks landed in place and to
+scale). The frame-format study's colour word `Y | Cb<<8 | Y<<16 | Cr<<24` (0x6F5365B5) is then not the layout of these
+buffers as the display reads them (U: byte order on the bus, or another format for the fill).
+
+**Camera test.** Expected: neutral and coloured flat areas clean; edges marked in focus, fading out of focus. If dark
+areas still mark, the next step is a smoothed difference or skipping very dark cells.
+
 ## Build `e-p1-no-ibis-peaking-t80` (2026-12-04): v19 with the threshold raised to 80
 
 `builds/e-p1-no-ibis-peaking-t80.json`: v19 with two bytes changed: the start-up digit 'A' (**BODY 1.A**) and T at
@@ -187,3 +203,4 @@ Do the E-P2 first if both bodies are to be patched: their code is the same here.
 | 2026-12-04 | `e-p1-no-ibis-overlay-v17`, sha256 `7694c683…4e543782`, checked on the card (read uncached) before flashing | From the canary, same card and steps; face detection off. FIRMWARE: **BODY 1.7**. AF works. **MF: a white box over live view, the image visible around and inside it** (palette index 0 transparent, plane full screen); back to AF: the box goes, MF again: it returns. MENU and playback in MF: no box over them. Magnify ×7/×10 in MF: the box stays, nothing hangs. A photo in MF is taken and stored. Off and on in MF: starts normally, the box returns. **Pass**: new code draws over live view (stage 2). Not checked: whether the box is absent from the saved photo |
 | 2026-12-04 | `e-p1-no-ibis-zebra-v18`, sha256 `2d5c4171…34c3bd58`, checked on the card (read uncached) before flashing | From stage 2, same card and steps; face detection off; MF, aperture priority, a lit chandelier. **Red marks exactly on the brightest areas (the crystals), in place and to scale**, fewer as the lens is focused away (highlights spread below the threshold). So the on-screen buffer (table[(idx+2) mod 3]), the layout Y0 Cb Y1 Cr, stride 3840 and 960×240, and palette entry 2 are right (V on the camera). The red shows as fine vertical stripes (I: how the plane maps onto the LCD). **Pass** (stage 3). Live-view smoothness in MF: not yet reported |
 | 2026-12-04 | `e-p1-no-ibis-peaking-v19`, sha256 `2d64edc6…5b265d15`, checked on the card before flashing | Runs; dim room at night, MF, 25 mm f/1.7 manual lens, a plate on a blue tablecloth. **In focus: the plate rim and the cloth texture are marked; out of focus: the plate interior is clean**, so the edge test follows focus. **But the darkest areas (background, shadowed table) are solid red in and out of focus, and so are clipped highlights out of focus.** The cell arithmetic re-read (V: three loads, abs by sign mask, sum − T, sign → mark, 2×2 writes) is right, so these are real neighbour differences in the live-view image: most likely live-view noise in dim light (I). The red shows as vertical stripes: a red overlay lights only the LCD's red sub-pixels (I). **Partial**: next `e-p1-no-ibis-peaking-t80` (T = 80) |
+| 2026-12-04 | `e-p1-no-ibis-peaking-t80`, sha256 `1d0d0254…f8752164` | Same room and light, kitchen counter with a clear bowl, a navy book, a paper bag, a wooden cabinet. **Still solid red, in and out of focus, on the strongly coloured areas** (navy book, brown cabinet, paper bag, the dark window reflecting the warm room); the white bowl and neutral counter stay clean; in focus a few marks on the bowl rim. Not noise: **the bytes read are chroma**, Cb at +0 and Cr at +2, so the layout is **Cb Y0 Cr Y1** and luma is at +1/+3 (I, strong: marks follow colour, not brightness or focus). This also re-reads stage 3: its marks on the chandelier were Cr ≥ 235 (warm, saturated light), and its vertical stripes were the alternate Cb/Cr columns. Next: `e-p1-no-ibis-peaking-y1` |

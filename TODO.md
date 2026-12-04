@@ -23,8 +23,8 @@ image processing, or work no emulator can check.
 
 | Item | Body | State |
 |---|---|---|
-| Focus peaking: tune the threshold (`e-p1-no-ibis-peaking-t80`, BODY 1.A) | E-P1 | On the camera; v19 marked dark and clipped areas solid (`bodies/e-p1/NOTES.md`) |
-| Focus peaking: skip very dark and clipped cells, or a smoothed difference, if T alone does not fix it | E-P1 | Next, after the T = 80 result |
+| Focus peaking with the luma read at +1 (`e-p1-no-ibis-peaking-y1`, BODY 1.B) | E-P1 | On the card; v19 and T = 80 read chroma (coloured areas solid) |
+| Focus peaking: threshold, smoothing or skipping dark cells, after the y1 result | E-P1 | Next |
 | v1.10 camera test: BODY 1.10, Tri-X and Velvia looks, menu names | E-P3 | On the card, not flashed |
 | Image Stabilizer menu row grayed (v19): check Shooting Menu 2 and Live Control | E-P3 | Built into v1.10, unchecked |
 | Portra 400 look: judge it on photos (Natural vs Portra 400) | E-P3 | Unchecked |

@@ -13,7 +13,8 @@ mainly the PEN line and the E-P3's own generation:
 [E-P5 film simulation](https://github.com/thrains0220-byte/ep5-fw-reverse),
 [PEN-F HSL](https://github.com/fishcu/oly_fw_analysis),
 [fenykl](https://github.com/atx/fenykl) (E-M10 Mark II),
-[Mark One](https://github.com/superhighfives/mark-one) (E-M5, TruePic VI).
+[Mark One](https://github.com/superhighfives/mark-one) (E-M5, TruePic VI),
+[ep1-film-mod](https://github.com/MrJoshMurray/ep1-film-mod) (E-P1, MrJoshMurray, MIT).
 
 Difficulty: **S** data edits only (tables, texts, single bytes), as the films and the menu graying were;
 **M** a small piece of new code at one hook, as the E-P1 peaking stages; **L** several hooks or new code paths in
@@ -62,8 +63,8 @@ image processing, or work no emulator can check.
 
 | Feature | Body | Seen in | Notes | Size |
 |---|---|---|---|---|
-| **Film looks on the E-P1 and E-P2** | E-P1, E-P2 | – | The TruePic V colour stages are unmapped; the E-P3 method (tone tables from EPM2Mod's fits) needs their equivalents first | L |
-| More films on the E-P3 in Pin Hole and Diorama | E-P3 | EPM2Mod | Their vignette and blur must be switched off (EPM2Mod changes job-block compares on the E-PM2), and they have no tone record of their own | M–L |
+| **Film looks on the E-P1 and E-P2** | E-P1, E-P2 | [ep1-film-mod](https://github.com/MrJoshMurray/ep1-film-mod) | Already done on the E-P1 1.4 by MrJoshMurray, camera-tested (BODY 1.9): all six ART slots become film looks (Leica M, Pro-Mist, Orange & Teal, Everything, Tri-X 400, Cine 800), with no-IBIS. Its [pipeline reference](https://github.com/MrJoshMurray/ep1-film-mod/blob/main/docs/dev/ep1-truepic-iv-architecture.md) maps the E-P1's colour tables (axis order, formats, addresses). Next here: read it, check whether its edits overlap the peaking stubs and the start-up label, a combined E-P1 build (films + peaking) as a new spec, and an E-P2 port of its tables | M |
+| More films on the E-P3 in Pin Hole and Diorama | E-P3 | EPM2Mod, ep1-film-mod | Their vignette and blur must be switched off (EPM2Mod changes job-block compares on the E-PM2), and they have no tone record of their own. ep1-film-mod keeps the effects but tames them on the E-P1: Pin Hole's 64-step vignette table reshaped to about −0.6 stop, Soft Focus's diffusion blend 41.4 % → 14.8 %; the same tables may exist on the E-P3 | M–L |
 | Colour matrix per look (for Velvia, Kodachrome, cinema stocks) | E-P3 | EPM2Mod, Caduceus | The fits' 3×3 matrix A is not ported; needs the art-matrix stage found on the E-P3 | M–L |
 | Six-axis S/H per look | E-P3 | EPM2Mod | The E-P3 tables hold 6+6 signed values like the fits' S/H; the order is unconfirmed | S |
 | Per-channel tone in Light Tone and Pale & Light | E-P3 | – | Both slots have one tone record for all channels; per-channel needs a code change in the compare chain at 0x6E7632A4 | M |

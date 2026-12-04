@@ -1,0 +1,13 @@
+{
+ "name": "e-p2-no-ibis-v14",
+ "description": "E-P2 1.3 with Disable IBIS (the op of e-p2-no-ibis, unchanged) and a BODY 1.4 marker on the FIRMWARE screen, the same marker edit as the camera-tested e-p1-no-ibis-v15 (the body branch of the version text is the same 84 instructions, addresses aside). Display only. Checks 1 and 2: no emulator for this generation. Camera-tested 2026-12-04 on one E-P2 with a broken stabiliser (bodies/e-p2/NOTES.md, test log); pinned to that file. Separate from e-p2-no-ibis.",
+ "stock": "OLY_E_070_1302_0000_0000.BIN",
+ "stock_sha256": "c2b0adb18a84a8e45d1c8b646d1b59b0a59479bd6202477a89ab7effc6c51df7",
+ "ops": [
+  {"block": 0, "offset": "0x2147B8", "expect": "f8b825", "new": "2c3400",
+   "note": "0x6F395BD8 in app_dataosd_program_version_indicator: movbu (37,sp),d0 (body minor version digit) -> mov 0x34,d0 ('4'), so FIRMWARE shows BODY 1.4. E-P1: 0x6F36DA72, camera-tested in e-p1-no-ibis-v15. Display only"},
+  {"block": 0, "offset": "0x3BD59", "expect": "01", "new": "00",
+   "note": "setter 0x6F1BD178 (E-PM2 0x7E506FE2, E-P3 0x6E70C20D): mov 1,d0 -> mov 0,d0, stabiliser type 0"}
+ ],
+ "sha256": "272004208976f0a276ee604bf99357184b5a53623e0b146525eb15e209627e9c"
+}

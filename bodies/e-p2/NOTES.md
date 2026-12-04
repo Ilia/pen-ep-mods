@@ -82,11 +82,29 @@ power off and on twice. 4. Go back: flash stock again; it must succeed (the patc
 The far getter caller 0x6F6518DA only packs the type into bit 4 of a flags byte with other feature bits; it sends
 nothing. The same code on the E-P1 (0x6F65193A) and E-P3 (0x6F3004BC), where it runs under e-p3-no-ibis (V).
 
+## Build `e-p2-no-ibis-v14` (2026-12-04): the one to flash
+
+`builds/e-p2-no-ibis-v14.json`: the op of `e-p2-no-ibis`, unchanged, plus a BODY 1.4 marker. Pinned to the
+camera-tested sha256 `272004208976f0a276ee604bf99357184b5a53623e0b146525eb15e209627e9c`.
+
+The marker is the E-P1's (`e-p1-no-ibis-v15`, camera-tested): in `app_dataosd_program_version_indicator`, the body
+branch (`cmp 1`) builds the text digit by digit; `movbu (37,sp),d0` (the minor digit) at `0x2147B8` (0x6F395BD8)
+becomes `mov 0x34,d0` ('4'), `f8b825` → `2c3400`. That branch is the same 84 instructions as the E-P1's
+(0x6F36DA72) with addresses masked (V, disassembly). Display only.
+
+| Check | Result |
+|---|---|
+| 1, the file | 4 decoded bytes in block 0 (the stabiliser byte, the 3 marker bytes), nothing else; differs from `e-p2-no-ibis` in the marker only; `make.verify` passes |
+| 2, disassembly | `check_no_ibis_v.py` PASS; 0x6F395BD8 `mov 52,d0` |
+| 3, emulator | none for this generation |
+
 ## Next
 
-1. Camera test above.
+1. Done 2026-12-04 with `e-p2-no-ibis-v14` (test log). Not yet done: going back to stock.
 
 ## Test log
 
 | Date | Build | Result |
 |---|---|---|
+| 2026-12-04 | stock `OLY_E_070_1302_0000_0000.BIN` | Camera on BODY 1.0, broken stabiliser (red IS icon blinking), no lens, full battery. 8 GB FAT32 card, file alone in `DCOLYMP`, OK held at power-on: the update ran to the end; FIRMWARE shows BODY 1.3. So the 1.0 card updater takes the 1.3 file |
+| 2026-12-04 | `e-p2-no-ibis-v14`, sha256 `27200420…627e9c`, checked on the card (read uncached) twice before flashing | From stock 1.3, same card and steps: the update ran to the end. FIRMWARE: BODY 1.4. The red IS icon no longer blinks. Photos sharp. **Pass**: the first camera run of the E-P2 stabiliser edit. Not yet done: going back to stock |

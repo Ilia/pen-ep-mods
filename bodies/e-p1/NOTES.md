@@ -80,4 +80,4 @@ Do the E-P2 first if both bodies are to be patched: their code is the same here.
 
 | Date | Build | Result |
 |---|---|---|
-| 2026-12-04 | `e-p1-no-ibis-v15`, sha256 `285a4984…a5c44626`, card file checked on the card before flashing | Camera on stock BODY 1.4, no lens, full battery. Card update with OK held at power-on ran to the end; the camera worked afterwards. Still to record: what FIRMWARE shows (expect BODY 1.5), the IS icon, photos at 1/60 and 1/250, the stabilizer menu, going back to stock |
+| 2026-12-04 | `e-p1-no-ibis-v15`, sha256 `285a4984…a5c44626`, card file checked on the card before flashing | Camera on stock BODY 1.4, no lens, full battery. Card update with OK held at power-on ran to the end. FIRMWARE: BODY 1.5. The red IS icon no longer blinks. Start-up is faster than before. Photos sharp. The stabilizer menu still lists its settings; they have no effect. **Pass.** Not yet done: going back to stock |

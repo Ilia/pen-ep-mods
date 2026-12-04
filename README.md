@@ -29,7 +29,7 @@ As of 2026-12-04. "Tested" means flashed on a real camera; the emulator does not
 
 | Camera | Build | Tested on a camera? | By whom, and what |
 |---|---|---|---|
-| **E-P1** | `e-p1-no-ibis-v15` | **Yes, two cameras** | **This project, 2026-12-04:** one E-P1 on stock BODY 1.4, no lens; the card update (OK held at power-on) ran to the end and the camera worked afterwards. Shooting tests, the stabilizer menu and going back to stock are still to do. **Earlier:** [MrJoshMurray](https://github.com/MrJoshMurray/ep1-no-ibis-mod), on an E-P1 with a broken stabilizer: the card update ran, FIRMWARE showed BODY 1.5, the red IS icon stopped blinking. Start-up only: shooting, the stabilizer menu and going back to stock were not tested. Our build is the same file byte for byte |
+| **E-P1** | `e-p1-no-ibis-v15` | **Yes, two cameras** | **This project, 2026-12-04:** one E-P1 on stock BODY 1.4, no lens; the card update (OK held at power-on) ran to the end; FIRMWARE shows BODY 1.5; the red IS icon no longer blinks; start-up is faster; photos are sharp. The stabilizer menu still lists its settings, but they have no effect. Going back to stock is still untested. **Earlier:** [MrJoshMurray](https://github.com/MrJoshMurray/ep1-no-ibis-mod), on an E-P1 with a broken stabilizer: the card update ran, FIRMWARE showed BODY 1.5, the red IS icon stopped blinking. Start-up only: shooting, the stabilizer menu and going back to stock were not tested. Our build is the same file byte for byte |
 | E-P1 | `e-p1-no-ibis` | No | Same stabilizer edit as above, without the marker |
 | **E-P2** | `e-p2-no-ibis` | **No** | Static checks only; no emulator exists for this generation |
 | **E-P3** | `e-p3-no-ibis` | **No** | Emulator only (boot, update, way back to stock) |

@@ -53,8 +53,14 @@ def main() -> int:
         rs, rp = run("report", STOCK), run("report", patched)
         results.append(("boot: stock", "STAGE 2: PASS" in rs))
         results.append(("boot: patched", "STAGE 2: PASS" in rp))
-        sb, pb = unpack(STOCK.read_bytes())[0][0].code, unpack(patched.read_bytes())[0][0].code
-        changed = sum(x != y for x, y in zip(sb, pb))
+        sbl, pbl = unpack(STOCK.read_bytes())[0], unpack(patched.read_bytes())[0]
+        sb, pb = sbl[0].code, pbl[0].code
+        diffs = {s.kind: sum(x != y for x, y in zip(s.code, p.code)) for s, p in zip(sbl, pbl)}
+        changed = diffs[0x100]
+        # the emulator's flash comparison: each changed block differs by its changed bytes, every other block IDENTICAL
+        same_but = lambda out: out.count("IDENTICAL") == sum(d == 0 for d in diffs.values()) and all(
+            re.search(rf"OE {k:#06x} at 0x[0-9a-f]+: {d} bytes differ", out) for k, d in diffs.items() if d)
+        where = ", ".join(f"{d} in block {k:#06x}" for k, d in diffs.items() if d)
         stab = re.compile(r"damage info\]:(Not SUCCESS|Damage OFF) : 823c")
         only = [l for l in body(rs) if l not in body(rp)], [l for l in body(rp) if l not in body(rs)]
         bc_s = re.search(r"BC transactions (\d+)", rs).group(1)
@@ -72,16 +78,15 @@ def main() -> int:
             results.append(("way back: BURE_FUZAI, WRITE_OK", "BURE_FUZAI" in back and "TYPE_FIRMUP_WRITE_OK" in back))
             results.append(("way back: flash == stock file", "FLASH: every block of the expected file is in flash" in back))
             ctl = run("update", patched, "--card", TMP / "stock", "--ms", 6000, "--expect", patched)
-            results.append((f"control: {changed} bytes differ in the main block only",
-                            f"OE 0x0100 at 0x402c0000: {changed} bytes differ" in ctl and ctl.count("IDENTICAL") == 3 and "FLASH: MISMATCH" in ctl))
+            results.append((f"control: the changed bytes differ ({where}), no other block does",
+                            same_but(ctl) and "FLASH: MISMATCH" in ctl))
         else:
             # the build keeps the stabiliser, so its updater first reprograms the stabiliser controller, which the
             # emulator does not model: it must stop there exactly as stock's own updater does, before any block is written
             same = run("update", STOCK, "--card", TMP / "stock", "--ms", 6000, "--expect", STOCK)
             step = lambda o: [l.strip() for l in o.splitlines() if "[firmup]" in l or "USBFUP" in l or "Shippai" in l]
             results.append(("way back: stops at WRITE_BURE as stock does", "TYPE_FIRMUP_WRITE_BURE" in back and step(back) == step(same)))
-            results.append((f"way back: no block written (main block still {changed} bytes from stock)",
-                            f"OE 0x0100 at 0x402c0000: {changed} bytes differ" in back and back.count("IDENTICAL") == 3))
+            results.append((f"way back: no block written (still {where} from stock)", same_but(back)))
             results.append(("control: stock stops there with its flash unchanged", "FLASH: every block of the expected file is in flash" in same))
 
         acc = run("update", STOCK, "--card", card("patched", patched.read_bytes()), "--ms", 3000)

@@ -163,18 +163,27 @@ four words point into it (block 0, 0x6EE26F99..0x6EE26FFF).
 
 `builds/e-p3-no-ibis-portra-v18.json`, written by `tools/port_film_xp.py`: the four ops of the camera-tested
 `e-p3-no-ibis-v17` (Disable IBIS, the BODY marker) with the marker text L"%X.7" → L"%X.8", then the 26 film ops of the
-section above, unchanged. `builds/e-p3-film-portra-xp.json` (film only) is removed; git history has it.
-sha256 `ff5e2c8852317077ef154346ac53e085111a86116757c0c719cdbc1a2d27dbb8`, not pinned until camera-tested.
+section above, unchanged, then 20 menu-name ops in block 1. `builds/e-p3-film-portra-xp.json` (film only) is removed;
+git history has it. sha256 `8a89e5b232f7de0e714e52399157a92bfe99ffb2140efa63a2056177158dc229`, not pinned until
+camera-tested.
+
+**Menu name.** Block 1 (kind 0x101, the menu texts, 34 languages, UTF-16) holds "Cross Process" as a whole text 20
+times: alone and after its icon code ("@A047@Cross Process"), in the 10 languages that use the English name (Danish,
+Greek, English, Slovenian, Italian, Norwegian, Polish, Romanian, Swedish, Turkish; V, scan). Each becomes "Portra 400",
+the icon code kept, padded with NULs to the old length: shorter, so in place, no pointer moves, as EPM2Mod's camera-tested
+'Pop Art' -> 'Portra' (`seven-labels.json`) and its '@A040@Portra' names. The other 24 languages keep their own
+translation. There is no separate "Cross Process II" text, so Cross Process II (its look unchanged) is named Portra 400
+too, with its II (I: the numeral is drawn apart from the name). `port_film_xp.py` refuses unless it finds exactly 20.
 
 | Check | Result |
 |---|---|
-| 1, the file | 7,902 decoded bytes in block 0, nothing else = the film build's 7,885 + v17's 17 (no overlap); the film bytes equal those of the old film build (sha256 `8bc635d8…`); against v17 the only non-film difference is the marker digit '7' → '8' (0x6EF001C6) |
+| 1, the file | 7,902 decoded bytes in block 0 = the film build's 7,885 + v17's 17 (no overlap), and 260 in block 1 (the 20 names; each following text unchanged), nothing else; the film bytes equal those of the old film build (sha256 `8bc635d8…`); against v17 the only non-film difference is the marker digit '7' → '8' (0x6EF001C6) |
 | 2, disassembly | as v17 and the film section; the marker text decodes as L"%X.8" |
-| 3, emulator | 10/10 (`check_e085.py`): boot differs from stock only in the stabiliser fault lines, 7 → 0 stabiliser transactions, the way back writes the stock file, damaged file refused |
+| 3, emulator | 10/10 (`check_e085.py`, now per block): boot differs from stock only in the stabiliser fault lines, 7 → 0 stabiliser transactions, the way back writes the stock file (both changed blocks), control 7,902 + 260 bytes, damaged file refused. The emulator does not draw menus: the name is checked on the camera |
 | Tests | `port_film_xp.py` refuses a v17 spec without exactly one marker op writing L"%X.7" |
 
 **Camera test.** From v17 (or stock): flash `build/e-p3-no-ibis-portra-v18/card/DCOLYMP/E0859999.BIN` as before.
-FIRMWARE shows BODY 1.8; the IS icon stays steady; then the film test above (Natural vs Cross Process I, and RAW Data
+FIRMWARE shows BODY 1.8; the IS icon stays steady; ART menu: Portra 400 where Cross Process was; then the film test above (Natural vs Cross Process I, and RAW Data
 Edit of one ORF both ways).
 
 ## Next

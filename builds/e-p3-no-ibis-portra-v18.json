@@ -1,6 +1,6 @@
 {
  "name": "e-p3-no-ibis-portra-v18",
- "description": "E-P3 1.6 with Disable IBIS and a BODY 1.8 marker (the ops of the camera-tested e-p3-no-ibis-v17, the marker text L\"%X.8\"), and Cross Process I rebuilt as EPM2Mod's Portra 400 look (film-portra-xp, camera-tested on the E-PM2): 24 per-channel base-gamma tables, look curve, saturation 281 -> 245. Film part data only.",
+ "description": "E-P3 1.6 with Disable IBIS and a BODY 1.8 marker (the ops of the camera-tested e-p3-no-ibis-v17, the marker text L\"%X.8\"), and Cross Process I rebuilt as EPM2Mod's Portra 400 look (film-portra-xp, camera-tested on the E-PM2): 24 per-channel base-gamma tables, look curve, saturation 281 -> 245; its menu name 'Cross Process' -> 'Portra 400' (block 1, the 10 languages that use the English name). Film part data only.",
  "stock": "OLY_E_085_1600_0000_0000.BIN",
  "stock_sha256": "1fb43cbd58ba5d16672bcf304546c4787c279a29f6eb5c5e7626351a5a2a1e13",
  "ops": [
@@ -213,6 +213,146 @@
    "expect": "19011901",
    "new": "f500f500",
    "note": "Cross Process I saturation (E-PM2 0x7e7696b4), film-portra-xp's bytes"
+  },
+  {
+   "block": 1,
+   "offset": "0x560236",
+   "expect_sha256": "d7f2fec99270e7d40e72392136d57cb0c2cb25b17860b3ef1bac5b2cadbec6be",
+   "new": "50006f0072007400720061002000340030003000000000000000",
+   "note": "menu text 'Cross Process' -> 'Portra 400', in place"
+  },
+  {
+   "block": 1,
+   "offset": "0x565494",
+   "expect_sha256": "d7f2fec99270e7d40e72392136d57cb0c2cb25b17860b3ef1bac5b2cadbec6be",
+   "new": "50006f0072007400720061002000340030003000000000000000",
+   "note": "menu text '@A047@Cross Process' -> '@A047@Portra 400', in place"
+  },
+  {
+   "block": 1,
+   "offset": "0x57EC72",
+   "expect_sha256": "d7f2fec99270e7d40e72392136d57cb0c2cb25b17860b3ef1bac5b2cadbec6be",
+   "new": "50006f0072007400720061002000340030003000000000000000",
+   "note": "menu text 'Cross Process' -> 'Portra 400', in place"
+  },
+  {
+   "block": 1,
+   "offset": "0x584D14",
+   "expect_sha256": "d7f2fec99270e7d40e72392136d57cb0c2cb25b17860b3ef1bac5b2cadbec6be",
+   "new": "50006f0072007400720061002000340030003000000000000000",
+   "note": "menu text '@A047@Cross Process' -> '@A047@Portra 400', in place"
+  },
+  {
+   "block": 1,
+   "offset": "0x58F62A",
+   "expect_sha256": "d7f2fec99270e7d40e72392136d57cb0c2cb25b17860b3ef1bac5b2cadbec6be",
+   "new": "50006f0072007400720061002000340030003000000000000000",
+   "note": "menu text 'Cross Process' -> 'Portra 400', in place"
+  },
+  {
+   "block": 1,
+   "offset": "0x594AEE",
+   "expect_sha256": "d7f2fec99270e7d40e72392136d57cb0c2cb25b17860b3ef1bac5b2cadbec6be",
+   "new": "50006f0072007400720061002000340030003000000000000000",
+   "note": "menu text '@A047@Cross Process' -> '@A047@Portra 400', in place"
+  },
+  {
+   "block": 1,
+   "offset": "0x5DB046",
+   "expect_sha256": "d7f2fec99270e7d40e72392136d57cb0c2cb25b17860b3ef1bac5b2cadbec6be",
+   "new": "50006f0072007400720061002000340030003000000000000000",
+   "note": "menu text 'Cross Process' -> 'Portra 400', in place"
+  },
+  {
+   "block": 1,
+   "offset": "0x5E0B38",
+   "expect_sha256": "d7f2fec99270e7d40e72392136d57cb0c2cb25b17860b3ef1bac5b2cadbec6be",
+   "new": "50006f0072007400720061002000340030003000000000000000",
+   "note": "menu text '@A047@Cross Process' -> '@A047@Portra 400', in place"
+  },
+  {
+   "block": 1,
+   "offset": "0x60A846",
+   "expect_sha256": "d7f2fec99270e7d40e72392136d57cb0c2cb25b17860b3ef1bac5b2cadbec6be",
+   "new": "50006f0072007400720061002000340030003000000000000000",
+   "note": "menu text 'Cross Process' -> 'Portra 400', in place"
+  },
+  {
+   "block": 1,
+   "offset": "0x6102B0",
+   "expect_sha256": "d7f2fec99270e7d40e72392136d57cb0c2cb25b17860b3ef1bac5b2cadbec6be",
+   "new": "50006f0072007400720061002000340030003000000000000000",
+   "note": "menu text '@A047@Cross Process' -> '@A047@Portra 400', in place"
+  },
+  {
+   "block": 1,
+   "offset": "0x66DC36",
+   "expect_sha256": "d7f2fec99270e7d40e72392136d57cb0c2cb25b17860b3ef1bac5b2cadbec6be",
+   "new": "50006f0072007400720061002000340030003000000000000000",
+   "note": "menu text 'Cross Process' -> 'Portra 400', in place"
+  },
+  {
+   "block": 1,
+   "offset": "0x672BF2",
+   "expect_sha256": "d7f2fec99270e7d40e72392136d57cb0c2cb25b17860b3ef1bac5b2cadbec6be",
+   "new": "50006f0072007400720061002000340030003000000000000000",
+   "note": "menu text '@A047@Cross Process' -> '@A047@Portra 400', in place"
+  },
+  {
+   "block": 1,
+   "offset": "0x67C230",
+   "expect_sha256": "d7f2fec99270e7d40e72392136d57cb0c2cb25b17860b3ef1bac5b2cadbec6be",
+   "new": "50006f0072007400720061002000340030003000000000000000",
+   "note": "menu text 'Cross Process' -> 'Portra 400', in place"
+  },
+  {
+   "block": 1,
+   "offset": "0x681D3A",
+   "expect_sha256": "d7f2fec99270e7d40e72392136d57cb0c2cb25b17860b3ef1bac5b2cadbec6be",
+   "new": "50006f0072007400720061002000340030003000000000000000",
+   "note": "menu text '@A047@Cross Process' -> '@A047@Portra 400', in place"
+  },
+  {
+   "block": 1,
+   "offset": "0x69CA5A",
+   "expect_sha256": "d7f2fec99270e7d40e72392136d57cb0c2cb25b17860b3ef1bac5b2cadbec6be",
+   "new": "50006f0072007400720061002000340030003000000000000000",
+   "note": "menu text 'Cross Process' -> 'Portra 400', in place"
+  },
+  {
+   "block": 1,
+   "offset": "0x6A2770",
+   "expect_sha256": "d7f2fec99270e7d40e72392136d57cb0c2cb25b17860b3ef1bac5b2cadbec6be",
+   "new": "50006f0072007400720061002000340030003000000000000000",
+   "note": "menu text '@A047@Cross Process' -> '@A047@Portra 400', in place"
+  },
+  {
+   "block": 1,
+   "offset": "0x6E983C",
+   "expect_sha256": "d7f2fec99270e7d40e72392136d57cb0c2cb25b17860b3ef1bac5b2cadbec6be",
+   "new": "50006f0072007400720061002000340030003000000000000000",
+   "note": "menu text 'Cross Process' -> 'Portra 400', in place"
+  },
+  {
+   "block": 1,
+   "offset": "0x6EEE12",
+   "expect_sha256": "d7f2fec99270e7d40e72392136d57cb0c2cb25b17860b3ef1bac5b2cadbec6be",
+   "new": "50006f0072007400720061002000340030003000000000000000",
+   "note": "menu text '@A047@Cross Process' -> '@A047@Portra 400', in place"
+  },
+  {
+   "block": 1,
+   "offset": "0x705A32",
+   "expect_sha256": "d7f2fec99270e7d40e72392136d57cb0c2cb25b17860b3ef1bac5b2cadbec6be",
+   "new": "50006f0072007400720061002000340030003000000000000000",
+   "note": "menu text 'Cross Process' -> 'Portra 400', in place"
+  },
+  {
+   "block": 1,
+   "offset": "0x70ABC2",
+   "expect_sha256": "d7f2fec99270e7d40e72392136d57cb0c2cb25b17860b3ef1bac5b2cadbec6be",
+   "new": "50006f0072007400720061002000340030003000000000000000",
+   "note": "menu text '@A047@Cross Process' -> '@A047@Portra 400', in place"
   }
  ]
 }

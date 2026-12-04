@@ -8,9 +8,11 @@ per-channel base-gamma tables := a fitted curve G_c applied to the same column o
 and the saturation pair. G_c is read back from the E-PM2 build (default value -> film value, per channel) and applied
 to the E-P3's own default tables, so every column keeps the E-P3's stock behaviour, as EPM2Mod did on the E-PM2.
 The spec starts with v17's ops (Disable IBIS, BODY marker), the marker text changed to L"%X.8": FIRMWARE shows BODY 1.8.
+It ends with the menu name: in block 1 (the menu texts), "Cross Process" -> "Portra 400" wherever it is a whole text, alone
+or after its icon code ("@A047@Cross Process"), in the 10 languages that use the English name; shorter, so in place.
 Addresses: bodies/e-p3/NOTES.md, "Film: Cross Process I".
 """
-import bisect, hashlib, json, struct, sys
+import bisect, hashlib, json, re, struct, sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
@@ -26,6 +28,7 @@ QUOTE = 16                                                # longest stock run qu
 SPEC = ROOT / "third_party/EPM2Mod/data/specs/film-portra-xp.json"
 BASE = ROOT / "builds/e-p3-no-ibis-v17.json"              # camera-tested: Disable IBIS + BODY 1.7
 LABEL = "0x8FEDA0", "250058002e0037000000", "250058002e0038000000"   # its marker text: L"%X.7" -> L"%X.8"
+OLD, NEW, ICON = "Cross Process", "Portra 400", "@A047@"                # menu name, block 1 (UTF-16)
 
 
 def curve_map(defaults: list[tuple[int, ...]], films: list[tuple[int, ...]]) -> dict[int, int]:
@@ -72,18 +75,34 @@ def ops(a: bytes, b: bytes, new: dict[int, bytes]) -> list[dict]:
     return out
 
 
-def op(b: bytes, addr: int, new: bytes, note: str) -> dict:
+def op(b: bytes, addr: int, new: bytes, note: str, block: int = 0, base: int = E085) -> dict:
     """One op; a run longer than QUOTE bytes is checked by its sha256, so the public spec does not quote Olympus data."""
-    o = addr - E085
+    o = addr - base
     stock = b[o:o + len(new)]
     expect = {"expect": stock.hex()} if len(new) <= QUOTE else {"expect_sha256": hashlib.sha256(stock).hexdigest()}
-    return {"block": 0, "offset": f"{o:#X}".replace("0X", "0x"), **expect, "new": new.hex(), "note": note}
+    return {"block": block, "offset": f"{o:#X}".replace("0X", "0x"), **expect, "new": new.hex(), "note": note}
+
+
+def names(t: bytes) -> list[dict]:
+    """Block 1 ops: each whole UTF-16 text OLD, alone or after ICON, becomes NEW padded with NULs to OLD's length."""
+    old, prefix = OLD.encode("utf-16-le"), ICON.encode("utf-16-le")
+    new = NEW.encode("utf-16-le").ljust(len(old), b"\0")
+    out = []
+    for m in re.finditer(re.escape(old + b"\0\0"), t):
+        s = m.start()
+        if s % 2 == 0 and (t[s - 2:s] == b"\0\0" or t[s - len(prefix):s] == prefix and t[s - len(prefix) - 2:s - len(prefix)] == b"\0\0"):
+            icon = ICON if t[s - 2:s] != b"\0\0" else ""
+            out.append(op(t, s, new, f"menu text '{icon}{OLD}' -> '{icon}{NEW}', in place", 1, 0))
+    if len(out) != 20:
+        raise SystemExit(f"refusing: {len(out)} whole '{OLD}' texts in block 1, not 20 (10 languages x 2)")
+    return out
 
 
 def main() -> None:
     src = json.loads(SPEC.read_text())
     a = unpack((ROOT / "firmware/OLY_E_101_1600_0000_0000.BIN").read_bytes())[0][0].code
-    b = unpack((ROOT / "firmware/OLY_E_085_1600_0000_0000.BIN").read_bytes())[0][0].code
+    blocks = unpack((ROOT / "firmware/OLY_E_085_1600_0000_0000.BIN").read_bytes())[0]
+    b = blocks[0].code
     new = {int(o["offset"], 16): bytes.fromhex(o["new"]) for o in src["ops"]}
     base = json.loads(BASE.read_text())["ops"]
     marker = [o for o in base if o["offset"] == LABEL[0]]
@@ -96,10 +115,11 @@ def main() -> None:
             "description": "E-P3 1.6 with Disable IBIS and a BODY 1.8 marker (the ops of the camera-tested e-p3-no-ibis-v17, "
                            "the marker text L\"%X.8\"), and Cross Process I rebuilt as EPM2Mod's Portra 400 look "
                            "(film-portra-xp, camera-tested on the E-PM2): 24 per-channel base-gamma tables, look curve, "
-                           "saturation 281 -> 245. Film part data only.",
+                           "saturation 281 -> 245; its menu name 'Cross Process' -> 'Portra 400' (block 1, the 10 languages "
+                           "that use the English name). Film part data only.",
             "stock": "OLY_E_085_1600_0000_0000.BIN",
             "stock_sha256": "1fb43cbd58ba5d16672bcf304546c4787c279a29f6eb5c5e7626351a5a2a1e13",
-            "ops": base + ops(a, b, new)}
+            "ops": base + ops(a, b, new) + names(blocks[1].code)}
     out = ROOT / "builds/e-p3-no-ibis-portra-v18.json"
     out.write_text(json.dumps(spec, indent=1) + "\n")
     print(f"{out}: {len(spec['ops'])} ops")

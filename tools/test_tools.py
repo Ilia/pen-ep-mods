@@ -358,6 +358,28 @@ class PortFilm(unittest.TestCase):
         self.assertEqual(pf.apply_map(m, (15, 26, 21)), [150, 236, 206])
         self.assertEqual(pf.apply_map(m, (0, 9, 31, 99)), [100, 100, 260, 260])
 
+    def test_names_renames_whole_texts_alone_or_after_the_icon_code(self):
+        u = lambda s: s.encode("utf-16-le")
+        z = b"\0\0"
+        lang = (z + u("Cross Process") + z + u("Diorama") + z + u("@A047@Cross Process") + z + u("@A040@Dramatic Tone") + z
+                + u("Cross Processing") + z + u("@A048@Cross Process") + z + u("Big Cross Process") + z)
+        t = b"\0" + lang * 10                                   # odd start: the real texts sit at even offsets only
+        with self.assertRaisesRegex(SystemExit, "refusing: 0 whole 'Cross Process' texts in block 1, not 20"):
+            pf.names(t)
+        t = lang * 10
+        ops = pf.names(t)
+        self.assertEqual(len(ops), 20)
+        new = u("Portra 400") + bytes(6)
+        for k, o in enumerate(ops):
+            off = int(o["offset"], 16)
+            self.assertEqual((o["block"], o["new"]), (1, new.hex()))
+            self.assertEqual(o["expect_sha256"], hashlib.sha256(u("Cross Process")).hexdigest())
+            self.assertEqual(off % len(lang), (2 if k % 2 == 0 else 2 + 26 + 2 + 14 + 2 + 12))
+            self.assertEqual(o["note"], "menu text 'Cross Process' -> 'Portra 400', in place" if k % 2 == 0 else
+                             "menu text '@A047@Cross Process' -> '@A047@Portra 400', in place")
+        with self.assertRaisesRegex(SystemExit, "refusing: 22 whole"):
+            pf.names(t + lang)
+
     def test_op_quotes_up_to_16_bytes_and_hashes_longer(self):
         b = bytes(range(64))
         at16 = pf.op(b, pf.E085 + 8, b"\xaa" * 16, "n")
@@ -412,11 +434,13 @@ class PortFilm(unittest.TestCase):
             out, src = self.run_main(root)
             text = (root / "builds/e-p3-no-ibis-portra-v18.json").read_text()
         self.assertEqual(text, (self.REPO / "builds/e-p3-no-ibis-portra-v18.json").read_text())   # byte for byte
-        self.assertTrue(out.getvalue().endswith("builds/e-p3-no-ibis-portra-v18.json: 30 ops\n"))
+        self.assertTrue(out.getvalue().endswith("builds/e-p3-no-ibis-portra-v18.json: 50 ops\n"))
         spec = json.loads(text)
         self.assertEqual(spec["name"], "e-p3-no-ibis-portra-v18")
         v17 = json.loads((self.REPO / "builds/e-p3-no-ibis-v17.json").read_text())["ops"]
-        base, ops = spec["ops"][:4], spec["ops"][4:]
+        base, ops, menu = spec["ops"][:4], spec["ops"][4:30], spec["ops"][30:]
+        self.assertEqual(len(menu), 20)
+        self.assertEqual({(o["block"], o["new"]) for o in menu}, {(1, ("Portra 400".encode("utf-16-le") + bytes(6)).hex())})
         self.assertEqual(base[:2], v17[:2])                                  # Disable IBIS: v17's ops as they are
         self.assertEqual([{**o, "note": ""} for o in base[3:]], [{**o, "note": ""} for o in v17[3:]])
         self.assertEqual({**base[2], "new": "", "note": ""}, {**v17[2], "new": "", "note": ""})

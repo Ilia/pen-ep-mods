@@ -15,7 +15,7 @@ stabilizer, and **film looks**. A port of [EPM2Mod](https://github.com/cfu288/EP
 | E-P1 (fw 1.4) | `e-p1-no-ibis-v15` | Stabilizer off at start-up; FIRMWARE shows BODY 1.5 | Byte for byte the file [ep1-no-ibis-mod](https://github.com/MrJoshMurray/ep1-no-ibis-mod) booted on one E-P1 | yes: by that project, and by this project on a second E-P1 (2026-12-04) |
 | E-P2 (fw 1.3) | `e-p2-no-ibis-v14` | Stabilizer off at start-up; FIRMWARE shows BODY 1.4 | checks 1–2 (no emulator for this generation) | yes, by this project on one E-P2 (2026-12-04) |
 | E-P3 (fw 1.6) | `e-p3-no-ibis-v17` | Stabilizer off: EPM2Mod's two edits; FIRMWARE shows BODY 1.7 | checks 1–3, emulator 10/10 | yes, by this project on one E-P3 (2026-12-04) |
-| E-P3 (fw 1.6) | `e-p3-no-ibis-portra-v18` | Everything in `e-p3-no-ibis-v17`, plus art filter Cross Process I becomes a Portra 400 look; FIRMWARE shows BODY 1.8 | checks 1–3, emulator 10/10 | no |
+| E-P3 (fw 1.6) | `e-p3-no-ibis-portra-v18` | Everything in `e-p3-no-ibis-v17`, plus art filter Cross Process I becomes a Portra 400 look, named Portra 400 in the menu; FIRMWARE shows BODY 1.8 | checks 1–3, emulator 10/10 | no |
 
 Checks: **1** the file differs from stock only at the edits and checksums, and independent container code gives the
 same bytes; **2** disassembly of every edited site against the E-PM2, where EPM2Mod's edits are camera-tested;
@@ -83,7 +83,7 @@ Only for a body whose stabilizer is broken: a no-IBIS build gives a working body
 | `tools/no_ibis_sites.py` | Finds EPM2Mod's two Disable IBIS edits in any body's firmware |
 | `builds/<name>.json` | One build: stock file and hash, the byte edits with the stock bytes each expects, the pinned result |
 | `tools/check_no_ibis_v.py` | Check 2 for Disable IBIS on the E-P1 and E-P2 (edit 1 only: no request 30 there) |
-| `tools/port_film_xp.py` | Writes `builds/e-p3-no-ibis-portra-v18.json`: `e-p3-no-ibis-v17`'s ops (marker 1.8) plus the port of EPM2Mod's camera-tested E-PM2 film build |
+| `tools/port_film_xp.py` | Writes `builds/e-p3-no-ibis-portra-v18.json`: `e-p3-no-ibis-v17`'s ops (marker 1.8), the port of EPM2Mod's camera-tested E-PM2 film build, and the menu name |
 | `tools/make.py` | Builds a spec into `build/<name>/` and proves the file differs from stock only at the edits and checksums |
 | `tools/compare_dis.py` | E-PM2 vs E-P3 disassembly of the patch sites, addresses masked (check 2) |
 | `tools/test_tools.py` | Self-checks for the tools (`python3 -I tools/test_tools.py`; mutation: `tools/pyproject.toml`) |

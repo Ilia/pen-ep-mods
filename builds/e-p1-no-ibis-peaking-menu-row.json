@@ -1,6 +1,6 @@
 {
  "name": "e-p1-no-ibis-peaking-menu-row",
- "description": "E-P1 1.4, focus peaking stage B: e-p1-no-ibis-peaking-yy (red peaking, unchanged) plus a Custom Menu A row 'PEAKING' with OFF / R:RED / Ye:YELLOW / WHITE, made from the dormant setting 264 (prm 0x9A21) and its hidden row; the peaking code does not read it yet. Tests that the row appears, changes and persists. Two English texts are overwritten (EYEPIECE SHUTTER -> PEAKING, DIAL MENU -> WHITE). FIRMWARE shows BODY 1.G. research_notes/E-P1 focus peaking/menu.md. Separate from e-p1-no-ibis-peaking-yy.",
+ "description": "E-P1 1.4, focus peaking stage B: e-p1-no-ibis-peaking-yy (red peaking, unchanged) plus a Custom Menu A row 'PEAKING' with OFF / R:RED / Ye:YELLOW / WHITE, made from the dormant setting 264 (prm 0x9A21) and its hidden row; the peaking code does not read it yet. Tests that the row appears, changes and persists. Two English texts are overwritten (EYEPIECE SHUTTER -> PEAKING, DIAL MENU -> WHITE). FIRMWARE shows BODY 1.G. research_notes/E-P1 focus peaking/menu.md. Camera-tested 2026-12-05: the row appears after MF ASSIST with its four values, the choice persists across power-off, the other menus work; pinned to that file. Separate from e-p1-no-ibis-peaking-yy.",
  "stock": "OLY_E_068_1402_0000_0000.BIN",
  "stock_sha256": "5d132d8482714294a8157f3dc857a93550fdd9a3c3e2cb42714daf4c2dcbe654",
  "ops": [
@@ -412,5 +412,6 @@
    "new": "05000100570048004900540045000000",
    "note": "English text 422 (DIAL MENU) -> WHITE, in place (24 B record)"
   }
- ]
+ ],
+ "sha256": "cfe61146929d2d462703fa603c6b4bb6a81e48246811c36c43d7a9f69c564032"
 }

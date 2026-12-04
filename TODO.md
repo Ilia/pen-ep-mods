@@ -25,7 +25,7 @@ image processing, or work no emulator can check.
 | Item | Body | State |
 |---|---|---|
 | Focus peaking release `e-p1-no-ibis-peaking-v20` (BODY 2.0): peaking, three colours, PEAKING menu row | E-P1 | **Done** (2026-12-05), camera-tested as BODY 1.H; dim-light test to do; flash v20 once to see BODY 2.0 |
-| Film looks + peaking `e-p1-no-ibis-peaking-films-v21` (BODY 2.1): ep1-film-mod's six ART looks on v20 | E-P1 | Looks work (2026-12-05); ART 6 (Pin Hole) preview staggers: being studied |
+| Film looks + peaking `e-p1-no-ibis-peaking-films-v21` (BODY 2.1): ep1-film-mod's six ART looks on v20 | E-P1 | Looks work (2026-12-05). The ART 6 stagger is fixed in `e-p1-no-ibis-peaking-films-v22` (BODY 2.2): smooth preview; check the photo keeps the vignette, then pin |
 | Art filters in the P/A/S/M Picture Mode list (OK panel and menu) | E-P1 | Research started 2026-12-05 (`research_notes/E-P1 art filters in PASM/`) |
 | Focus peaking: threshold, smoothing or skipping dark cells, after the y1 result | E-P1 | Next |
 | v1.10 camera test: BODY 1.10, Tri-X and Velvia looks, menu names | E-P3 | On the card, not flashed |

@@ -93,7 +93,7 @@ v21 stuttered in the ART 6 (CINE 800, Pin Hole processing) preview, independent 
 a frame cap of 180 / 230 / 470 ms (0x6F531E84) and leads to a CPU vignette pass over the whole frame per frame
 (0x6F1ED781 via 0x6F534C59); Pop Art, Pale&Light and Light Tone go to 0x6F531DAD, no cap (V). v22 points entries 73
 and 82 at 0x6F531DAD (2 bytes, `ea` → `ad`). Expected: a smooth preview without the vignette; photos keep it (the
-still path 0x6F56F8C2 has its own art code and map, V per the study). Untested. BODY 2.2, sha256
+still path 0x6F56F8C2 has its own art code and map, V per the study). Camera: the preview is smooth (2026-12-05). BODY 2.2, sha256
 `2402130083c97c54c92771789570ced4192980009f47a59759c4ffcfac49b921`; against v21 only those 2 bytes and the digit.
 
 ## Build `e-p1-no-ibis-peaking-films-v21` (2026-12-05): peaking + six film looks
@@ -331,3 +331,4 @@ Do the E-P2 first if both bodies are to be patched: their code is the same here.
 | 2026-12-05 | `e-p1-no-ibis-peaking-menu` as of commit 0f58978, sha256 `c6f657b3…f58b01af` (the draft with "Ye:YELLOW" shortened to "YELLOW"), checked on the card before flashing | BODY 1.H. **The PEAKING row controls peaking: OFF hides the marks; R:RED, YELLOW and WHITE each give marks in that colour.** **Pass** (stage C behaviour). The final text scheme (popup W:WHITE, row value Ye, Ye:YELLOW back to stock; sha256 `5427f304…a8c66f0b`) differs from it only in block-1 texts and one value element's text id; not yet flashed |
 | 2026-12-05 | `e-p1-no-ibis-peaking-menu`, final, sha256 `82747c92…a8c66f0b`, checked on the card before flashing | BODY 1.H. **Row value R / Ye / W, pop-up OFF / R:RED / Ye:YELLOW / W:WHITE, peaking follows the row, Monochrome filter list stock.** **Pass**; pinned. Released as `e-p1-no-ibis-peaking-v20` (BODY 2.0), which differs only in the version label: major digit `movbu (36,sp),d0` at 0x6F36DA66 → `mov 0x32,d0`, start-up digit `0x30`; sha256 `e17965ef…2d4cbca0` |
 | 2026-12-05 | `e-p1-no-ibis-peaking-films-v21`, sha256 `c8f5d811…d49011`, checked on the card before flashing | **The film looks work. ART 6 (CINE 800, the Pin Hole processing) staggers in the preview; the other slots do not; PEAKING OFF makes no difference.** Partial pass: not pinned while the ART 6 preview is studied (`research_notes/E-P1 art filter live view/`). Whether stock PIN HOLE previews the same way is untested |
+| 2026-12-05 | `e-p1-no-ibis-peaking-films-v22`, sha256 `24021300…ac49b921`, checked on the card before flashing | **ART 6 (CINE 800) preview no longer staggers.** Pass for the preview; whether photos keep the vignette is not yet reported |

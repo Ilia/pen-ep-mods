@@ -12,7 +12,7 @@ stabilizer, and **film looks**. A port of [EPM2Mod](https://github.com/cfu288/EP
 
 | Body | Build | What it does | Evidence | Flashed on a camera |
 |---|---|---|---|---|
-| E-P1 (fw 1.4) | `e-p1-no-ibis-v15` | Stabilizer off at start-up; FIRMWARE shows BODY 1.5 | Byte for byte the file [ep1-no-ibis-mod](https://github.com/MrJoshMurray/ep1-no-ibis-mod) booted on one E-P1 | yes, by that project (start-up only) |
+| E-P1 (fw 1.4) | `e-p1-no-ibis-v15` | Stabilizer off at start-up; FIRMWARE shows BODY 1.5 | Byte for byte the file [ep1-no-ibis-mod](https://github.com/MrJoshMurray/ep1-no-ibis-mod) booted on one E-P1 | yes: by that project, and by this project on a second E-P1 (2026-12-04) |
 | E-P1 (fw 1.4) | `e-p1-no-ibis` | Stabilizer off, no marker | checks 1–2 | no |
 | E-P2 (fw 1.3) | `e-p2-no-ibis` | Stabilizer off at start-up | checks 1–2 (no emulator for this generation) | no |
 | E-P3 (fw 1.6) | `e-p3-no-ibis` | Stabilizer off: EPM2Mod's two edits | checks 1–3, emulator 10/10 | no |
@@ -29,14 +29,14 @@ As of 2026-12-04. "Tested" means flashed on a real camera; the emulator does not
 
 | Camera | Build | Tested on a camera? | By whom, and what |
 |---|---|---|---|
-| **E-P1** | `e-p1-no-ibis-v15` | **Yes, one camera** | [MrJoshMurray](https://github.com/MrJoshMurray/ep1-no-ibis-mod), on an E-P1 with a broken stabilizer: the card update ran, FIRMWARE showed BODY 1.5, the red IS icon stopped blinking. Start-up only: shooting, the stabilizer menu and going back to stock were not tested. Our build is the same file byte for byte |
+| **E-P1** | `e-p1-no-ibis-v15` | **Yes, two cameras** | **This project, 2026-12-04:** one E-P1 on stock BODY 1.4, no lens; the card update (OK held at power-on) ran to the end and the camera worked afterwards. Shooting tests, the stabilizer menu and going back to stock are still to do. **Earlier:** [MrJoshMurray](https://github.com/MrJoshMurray/ep1-no-ibis-mod), on an E-P1 with a broken stabilizer: the card update ran, FIRMWARE showed BODY 1.5, the red IS icon stopped blinking. Start-up only: shooting, the stabilizer menu and going back to stock were not tested. Our build is the same file byte for byte |
 | E-P1 | `e-p1-no-ibis` | No | Same stabilizer edit as above, without the marker |
 | **E-P2** | `e-p2-no-ibis` | **No** | Static checks only; no emulator exists for this generation |
 | **E-P3** | `e-p3-no-ibis` | **No** | Emulator only (boot, update, way back to stock) |
 | E-P3 | `e-p3-film-portra-xp` | **No** | Emulator only; whether the look is right can only be judged on a camera |
 | E-PM2 (reference) | EPM2Mod's `no-ibis` and `film-portra-xp` | Yes, by EPM2Mod | The edits and film method these builds port; tested on E-PM2 bodies by EPM2Mod's owner and a reporter |
 
-No camera in this table was flashed by this project yet. Camera results go in each body's test log
+This project has flashed one camera so far: the E-P1 above. Camera results go in each body's test log
 (`bodies/<body>/NOTES.md`); please report yours in an issue, with the build name and sha256.
 
 ## Quick start

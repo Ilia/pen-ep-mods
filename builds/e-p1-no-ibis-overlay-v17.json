@@ -1,6 +1,6 @@
 {
  "name": "e-p1-no-ibis-overlay-v17",
- "description": "E-P1 1.4, focus-peaking stage 2: e-p1-no-ibis-canary (v15 + the start-up stub, here writing '7': FIRMWARE shows BODY 1.7 when the new code runs) plus a live-view hook that draws a white 120x80 box on the face-detection overlay in manual focus, and hides it when MF or live view ends. Proves that new code can draw over live view. Separate from e-p1-no-ibis-canary.",
+ "description": "E-P1 1.4, focus-peaking stage 2: e-p1-no-ibis-canary (v15 + the start-up stub, here writing '7': FIRMWARE shows BODY 1.7 when the new code runs) plus a live-view hook that draws a white 120x80 box on the face-detection overlay in manual focus, and hides it when MF or live view ends. Proves that new code can draw over live view. Camera-tested 2026-12-04 (bodies/e-p1/NOTES.md, test log); pinned to that file. Separate from e-p1-no-ibis-canary.",
  "stock": "OLY_E_068_1402_0000_0000.BIN",
  "stock_sha256": "5d132d8482714294a8157f3dc857a93550fdd9a3c3e2cb42714daf4c2dcbe654",
  "ops": [
@@ -46,5 +46,6 @@
    "new": "dcd21ec8ffcbcbcbcb",
    "note": "0x6F52FB4E, the mov task's wait wrapper (one caller 0x6F52F9AE, no pointer; segment B, loaded only on a normal start): its first 4 instructions (mov sp,a2; inc4 a2; mov a2,a0; mov 0x0AD7D861,d0; it reads no incoming register) -> jmp 0x6F1B1A20 + 4 nops"
   }
- ]
+ ],
+ "sha256": "7694c683f05d129afae6a54aba488fa6a7047b7e353ecf48a58297bb4e543782"
 }

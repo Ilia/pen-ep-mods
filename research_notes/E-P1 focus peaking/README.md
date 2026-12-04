@@ -45,7 +45,7 @@ first three need a camera or an emulator; there is no emulator for this processo
 | Stage | What | Shows on the camera | Risk |
 |---|---|---|---|
 | 1. Canary | Start hook 0x6F1BB0EA → a stub in free space that calls the original and does one harmless visible thing | the visible thing; normal use | **Done 2026-12-04** (`e-p1-no-ibis-canary`): BODY 1.6 shown, the new code ran |
-| 2. Overlay test | Draw a fixed pattern (a box) into the face-detection plane in MF live view, flip it | a box in live view | Built: `e-p1-no-ibis-overlay-v17` ([overlay.md](overlay.md)); camera test pending |
+| 2. Overlay test | Draw a fixed pattern (a box) into the face-detection plane in MF live view, flip it | a box in live view | **Done 2026-12-04** (`e-p1-no-ibis-overlay-v17`, [overlay.md](overlay.md)): box shown in MF live view, hidden in AF, menu and playback; no hang |
 | 3. Frame dump | Copy one live-view frame to the card (format, stride, rate) | a file to analyse | Medium |
 | 4. Peaking | Per frame: luma gradient at 320×240, threshold, palette index into the plane | edges marked in MF | Medium: CPU time per frame |
 

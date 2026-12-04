@@ -72,11 +72,13 @@ entry 2 to (255,0,0) / (255,255,0) / (255,255,255). The peaking itself is the ca
 branch on an instruction, calls and frames as the tested stages plus the getter, memory as stage 4 plus LAST and the
 counter (0xFF in stock); the build differs from stage B only in the stub, the hook target and the digit.
 
-**Text fix (2026-12-05).** Stage B showed "Ye:YELLOW" clipped in the row's value box. No English text is safely free to
-overwrite (the unreferenced candidates Y/M/D, ISO 1000–6400, VIVID, NATURAL, BODY are members of indexed lists), so
-stage C shortens text 371 "Ye:YELLOW" to "YELLOW" in place (block 1 0x21E1D4, 18 of 24 B). Its only other user is the
-Monochrome filter list (element 1290: N:NEUTRAL, Ye:YELLOW, Or:ORANGE, R:RED, G:GREEN), which then shows YELLOW.
-sha256 of the stage-C build with it: `c6f657b34aa5f3bf1d4e86d305da0b96e4bb41499cc9506da1169a64f58b01af`.
+**Texts (2026-12-05).** Stage B showed "Ye:YELLOW" clipped to "Ye:YELLOV" in the row's value box. No English text is
+safely free (the unreferenced candidates Y/M/D, ISO 1000–6400, VIVID, NATURAL, BODY belong to indexed lists). The
+popup draws its own texts (cmd 8 sub-op 45) and the row's value comes from the op-52 value elements, so they can
+differ (V). Stage C: popup **OFF / R:RED / Ye:YELLOW / W:WHITE** (text 422 "DIAL MENU" → "W:WHITE", 20 of 24 B);
+row value **OFF / R:RED / Ye / W:WHITE**, the yellow value element showing text 663 "Ye" (the Monochrome filter's
+short label, GUI 719). "Ye:YELLOW" itself is not changed (an earlier draft shortened it, which also changed the
+Monochrome filter list). sha256 `5427f3045839189e039fe0ad70042f7be2ed3e41b29d72fdb6ec4d25a8c66f0b`.
 
 **Camera test** (after stage B passes): PEAKING = OFF: no marks in MF; R:RED / Ye:YELLOW / WHITE: marks in that colour,
 changing within a second of leaving the menu; off and on: the colour kept.

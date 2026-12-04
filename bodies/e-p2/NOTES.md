@@ -56,6 +56,8 @@ callers, as on the E-PM2 and E-P3 (5 in the BC module, 2 in the updater, 1 far o
 
 ## Build `e-p2-no-ibis` (2026-12-04)
 
+**Spec removed 2026-12-04**: `builds/e-p2-no-ibis.json` is no longer in the repository; `e-p2-no-ibis-v14` carries its ops unchanged (git history has the file).
+
 `builds/e-p2-no-ibis.json`: one op, block 0 `0x3BD59` `01` → `00`.
 
 | Check | Result |

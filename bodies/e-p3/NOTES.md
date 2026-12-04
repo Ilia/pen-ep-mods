@@ -25,6 +25,8 @@ Round trip through `tools/oe.py` is byte-identical. Updater pattern table lists 
 ## Check 1: the built file (2026-12-03)
 
 `tools/make.py builds/e-p3-no-ibis.json` → `build/e-p3-no-ibis/card/DCOLYMP/E0859999.BIN`, sha256 `5791cff00e68c693dde3241930b5296aa20aed8e480bccf56920ad6067902e61`.
+
+**Spec removed 2026-12-04**: `builds/e-p3-no-ibis.json` is no longer in the repository; `e-p3-no-ibis-v17` carries its ops unchanged (git history has the file).
 6 raw bytes differ from stock (3 edit bytes + 3 of block 0's checksum word); model `0850`, size, headers, trailers,
 blocks 1–3 and the tail equal stock; every checksum valid. EPM2Mod's own container code (`epm2mod.container`) with the
 same edits gives the same bytes; with EPM2Mod's `no-ibis.json` on E-PM2 stock it gives the same bytes as our tool.

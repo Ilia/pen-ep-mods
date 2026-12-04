@@ -100,10 +100,8 @@ python3 -I tools/fetch.py            # all five bodies
 python3 -I tools/oe.py check firmware/*.BIN
 python3 -I tools/no_ibis_sites.py firmware/*.BIN
 python3 -I tools/make.py builds/e-p3-no-ibis-v17.json  # -> build/e-p3-no-ibis-v17/card/DCOLYMP/E0859999.BIN
-python3 -I tools/make.py builds/e-p3-no-ibis.json
 python3 -I tools/make.py builds/e-p3-film-portra-xp.json
 python3 -I tools/make.py builds/e-p2-no-ibis-v14.json builds/e-p1-no-ibis-v15.json
-python3 -I tools/make.py builds/e-p2-no-ibis.json builds/e-p1-no-ibis.json
 python3 -I tools/check_no_ibis_v.py                  # check 2 for the E-P1 and E-P2 builds
 ```
 
@@ -121,9 +119,9 @@ python3 -I emulator/check_e085.py build/e-p3-film-portra-xp/OLY_E_085_1600_0000_
 
 | Body | Code | Stock fw | TruePic | Main code | Card file (inferred) | Builds |
 |---|---|---|---|---|---|---|
-| E-P1 | E068 | 1.4 | V | 5.2 MB @ 0x40060000 | `DCOLYMP/E0689999.BIN` | `e-p1-no-ibis-v15` (edit 1 + BODY 1.5 marker): byte for byte the file camera-tested by MrJoshMurray/ep1-no-ibis-mod; pinned. `e-p1-no-ibis` (edit 1 only): checks 1–2 pass |
-| E-P2 | E070 | 1.3 | V | 5.3 MB @ 0x40060000 | `DCOLYMP/E0709999.BIN` | `e-p2-no-ibis-v14`: checks 1–2 pass, camera-tested; `e-p2-no-ibis`: checks 1–2 pass, not flashed |
-| E-P3 | E085 | 1.6 | VI | 14.0 MB @ 0x402C0000 | `DCOLYMP/E0859999.BIN` | `e-p3-no-ibis-v17`: checks 1–3 pass, camera-tested; `e-p3-no-ibis`, `e-p3-film-portra-xp`: checks pass, not flashed |
+| E-P1 | E068 | 1.4 | V | 5.2 MB @ 0x40060000 | `DCOLYMP/E0689999.BIN` | `e-p1-no-ibis-v15` (edit 1 + BODY 1.5 marker): byte for byte the file camera-tested by MrJoshMurray/ep1-no-ibis-mod; pinned; camera-tested by this project too |
+| E-P2 | E070 | 1.3 | V | 5.3 MB @ 0x40060000 | `DCOLYMP/E0709999.BIN` | `e-p2-no-ibis-v14`: checks 1–2 pass, camera-tested |
+| E-P3 | E085 | 1.6 | VI | 14.0 MB @ 0x402C0000 | `DCOLYMP/E0859999.BIN` | `e-p3-no-ibis-v17`: checks 1–3 pass, camera-tested; `e-p3-film-portra-xp`: checks pass, not flashed |
 | E-PL3 | E086 | 1.6 | VI | reference (E-P3 sibling, fenykl target) | | both edits found |
 | E-PM2 | E101 | 1.6 | VI | reference (EPM2Mod's base) | `DCOLYMP/E1019999.BIN` | the original patch |
 

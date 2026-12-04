@@ -64,6 +64,8 @@ the end. 4. Flash v15 again. Record each result in the test log.
 
 ## Build `e-p1-no-ibis` (2026-12-04), superseded by v15 for flashing
 
+**Spec removed 2026-12-04**: `builds/e-p1-no-ibis.json` is no longer in the repository; `e-p1-no-ibis-v15` carries its ops unchanged (git history has the file).
+
 `builds/e-p1-no-ibis.json`: one op, block 0 `0x2B8FE` `01` → `00`.
 
 | Check | Result |

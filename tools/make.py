@@ -1,6 +1,6 @@
 """Build one firmware from a build spec, and prove it differs from stock only where the spec says.
 
-    python3 -I tools/make.py builds/e-p3-no-ibis.json
+    python3 -I tools/make.py builds/e-p3-no-ibis-v17.json
 
 A spec (builds/*.json): {"name", "stock" (file in firmware/), "stock_sha256", "ops": [{"block", "offset", "expect" or
 "expect_sha256", "new", "note"}], "sha256"}. Each op replaces the stock bytes at `offset` of a decoded block with `new`

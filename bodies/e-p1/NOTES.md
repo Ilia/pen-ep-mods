@@ -62,6 +62,15 @@ anywhere): the stock file as `DCOLYMP/E0689999.BIN`, same steps; FIRMWARE must s
 takes the type ≠ 1 branch (`[firmup]:NON_STAB`, skip the stabiliser step), as on the E-P3, where the emulator ran it to
 the end. 4. Flash v15 again. Record each result in the test log.
 
+## Build `e-p1-no-ibis-peaking-yy` (2026-12-04): peaking on luma only
+
+`builds/e-p1-no-ibis-peaking-yy.json`: v19 with two bytes changed: the start-up digit 'D' (**BODY 1.D**) and the
+stage-4 stub's right-neighbour read `movbu (6,a0)` → `movbu (5,a0)` at 0x6F1B1CDA (builder
+`research_notes/E-P1 focus peaking/stubs/stage4_peaking_yy.py`). In the measured Y0 Y1 Cb Cr layout, LCD pixel x is
+sample 3x, whose luma is byte 4·⌊3x/2⌋ + (3x mod 2): a cell x = 2bx reads +12bx (Y0), its right neighbour +12bx+5
+(Y1 of the next pair) and the pixel below +3840. All three reads are now luma. T = 40.
+sha256 `617437997f3272984834896466e9244c981f15f8b885bc63d1622ac8cd78fc97`.
+
 ## Build `e-p1-no-ibis-diag-channels` (2026-12-04): which byte is luma
 
 `builds/e-p1-no-ibis-diag-channels.json`: v19 with the start-up digit 'C' (**BODY 1.C**) and the hook moved to a
@@ -217,3 +226,4 @@ Do the E-P2 first if both bodies are to be patched: their code is the same here.
 | 2026-12-04 | `e-p1-no-ibis-peaking-v19`, sha256 `2d64edc6…5b265d15`, checked on the card before flashing | Runs; dim room at night, MF, 25 mm f/1.7 manual lens, a plate on a blue tablecloth. **In focus: the plate rim and the cloth texture are marked; out of focus: the plate interior is clean**, so the edge test follows focus. **But the darkest areas (background, shadowed table) are solid red in and out of focus, and so are clipped highlights out of focus.** The cell arithmetic re-read (V: three loads, abs by sign mask, sum − T, sign → mark, 2×2 writes) is right, so these are real neighbour differences in the live-view image: most likely live-view noise in dim light (I). The red shows as vertical stripes: a red overlay lights only the LCD's red sub-pixels (I). **Partial**: next `e-p1-no-ibis-peaking-t80` (T = 80) |
 | 2026-12-04 | `e-p1-no-ibis-peaking-t80`, sha256 `1d0d0254…f8752164` | Same room and light, kitchen counter with a clear bowl, a navy book, a paper bag, a wooden cabinet. **Still solid red, in and out of focus, on the strongly coloured areas** (navy book, brown cabinet, paper bag, the dark window reflecting the warm room); the white bowl and neutral counter stay clean; in focus a few marks on the bowl rim. Not noise: **the bytes read are chroma**, Cb at +0 and Cr at +2, so the layout is **Cb Y0 Cr Y1** and luma is at +1/+3 (I, strong: marks follow colour, not brightness or focus). This also re-reads stage 3: its marks on the chandelier were Cr ≥ 235 (warm, saturated light), and its vertical stripes were the alternate Cb/Cr columns. Next: `e-p1-no-ibis-peaking-y1` |
 | 2026-12-04 | `e-p1-no-ibis-peaking-y1`, sha256 `4a81a741…6c28c70b65`, checked on the card before flashing | Same scene. In focus: the bowl rim marked; **the brown wooden cabinet and dark areas still solid red in and out of focus**. So reading +1 is not clean luma either, and the "chroma at 0/2" reading of the t80 result was a guess the camera did not confirm. Next: a diagnostic that shows, per screen quadrant, where each byte position 0–3 of a 4-byte pair is ≥ 160, to measure the layout instead of inferring it |
+| 2026-12-04 | `e-p1-no-ibis-diag-channels`, sha256 `13932d0f…258163ec` | Same counter scene. **Byte 0** (top left): the light paper bag, bright counter specks, bowl and jug highlights = **luma**. **Byte 1** (top right): out of focus, only the brightest highlight (a neutral white spot, so not chroma) = **luma**. **Byte 3** (bottom right): the dark wooden cabinet (dark, warm) = **Cr**. **Byte 2** (bottom left): nothing on the counter = **Cb** by elimination. **Layout: Y0 Y1 Cb Cr** (V on the camera). It explains every earlier result: the zebra read byte 0 and byte 2 in alternate columns (luma, Cb: the stripes); v19/t80 compared Y with Cb (right neighbour at +6 = byte 2), y1 compared Y1 with Cr (+7 = byte 3). Next: `e-p1-no-ibis-peaking-yy`, right neighbour at +5 |

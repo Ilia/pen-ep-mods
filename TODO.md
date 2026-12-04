@@ -23,7 +23,7 @@ image processing, or work no emulator can check.
 
 | Item | Body | State |
 |---|---|---|
-| Focus peaking with the luma read at +1 (`e-p1-no-ibis-peaking-y1`, BODY 1.B) | E-P1 | On the card; v19 and T = 80 read chroma (coloured areas solid) |
+| Focus peaking on luma only (`e-p1-no-ibis-peaking-yy`, BODY 1.D) | E-P1 | Built; layout measured as Y0 Y1 Cb Cr |
 | Focus peaking: threshold, smoothing or skipping dark cells, after the y1 result | E-P1 | Next |
 | v1.10 camera test: BODY 1.10, Tri-X and Velvia looks, menu names | E-P3 | On the card, not flashed |
 | Image Stabilizer menu row grayed (v19): check Shooting Menu 2 and Live Control | E-P3 | Built into v1.10, unchecked |

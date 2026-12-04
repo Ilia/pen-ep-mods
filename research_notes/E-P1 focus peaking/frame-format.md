@@ -1,6 +1,7 @@
-> **Correction (2026-12-04, camera tests of the peaking builds):** the luma is at **+1** (Cb Y0 Cr Y1), not +0.
-> The peaking builds v19 and t80 marked strongly coloured areas solid in and out of focus; reading +1 is
-> `e-p1-no-ibis-peaking-y1` (bodies/e-p1/NOTES.md). The buffer, stride 3840 and 960×240 hold.
+> **Correction (2026-12-04, measured on the camera with `e-p1-no-ibis-diag-channels`):** the live-view buffer is
+> **Y0 Y1 Cb Cr** per 4-byte pair (bytes 0 and 1 luma, 2 Cb, 3 Cr). Luma of LCD pixel x (sample 3x) is at byte
+> 4·⌊3x/2⌋ + (3x mod 2). The buffer, stride 3840 and 960×240 hold. The earlier readings (luma at +0/+2, then at +1)
+> were wrong; see bodies/e-p1/NOTES.md test log.
 
 # E-P1 stage 3: the live-view frame (address, layout, luma) and a zebra on the face plane (static design, 2026-12-04)
 

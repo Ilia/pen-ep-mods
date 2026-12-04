@@ -24,7 +24,7 @@ image processing, or work no emulator can check.
 
 | Item | Body | State |
 |---|---|---|
-| Focus peaking on luma only (`e-p1-no-ibis-peaking-yy`, BODY 1.D) | E-P1 | **Works** in daylight (2026-12-05), pinned; night test to do |
+| Focus peaking on luma only, red / yellow / white (`e-p1-no-ibis-peaking-yy`, `-yellow`, `-white`; BODY 1.D/E/F) | E-P1 | **Work** (2026-12-05), pinned; night test to do |
 | Peaking menu row (Off / Red / Yellow / White) | E-P1 | Texts and settings mapped, menu row table not found yet (`research_notes/E-P1 focus peaking/menu.md`); next: a study to find it. Until then, colour as a build-time byte |
 | Focus peaking: threshold, smoothing or skipping dark cells, after the y1 result | E-P1 | Next |
 | v1.10 camera test: BODY 1.10, Tri-X and Velvia looks, menu names | E-P3 | On the card, not flashed |

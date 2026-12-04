@@ -257,3 +257,209 @@ or the canary on the card.
 Scratch (`/private/tmp/claude-501/-Users-ilia-Source-shuttertime-marketing/5869423d-1ecb-4f20-98bf-3f8149e0a18a/scratchpad/ep1-frame/`):
 `stub3.py` (builder + self-checks), `stub3.bin`, `stub3.lst`, `b0s3.bin`, `d.sh`, `shadow.py` (VSC shadow-register
 writers), `who.py`, `rd.py`, `all.dis`.
+
+## Stage 4: edge peaking (static design, 2026-12-04)
+
+Stage 3 passed on the camera (`e-p1-no-ibis-zebra-v18`). The red marks landed on the brightest areas, in place and to
+scale. That confirms the layout above: the on-screen buffer is `table[(idx+2) mod 3]`, the bytes are Y0 Cb Y1 Cr, the
+stride is 3840, the image is 960×240 with the luma of LCD pixel (x,y) at base + 3840y + 6x, and palette entry 2 (red)
+shows opaque. The only remark was that the marks lag when the camera moves (redraw every 4th pass). Stage 4 keeps the
+stage-3 frame and replaces the zebra with a gradient test.
+
+**What changes from stage 3:**
+
+| Item | Stage 3 | Stage 4 |
+|---|---|---|
+| Stub | 0x6F1B1AE0–0x6F1B1BE0 (257 B) | **0x6F1B1C00–0x6F1B1D31 (306 B), block offset 0x207E0** |
+| Hook 0x6F52FB4E (offset 0x39E72E, stock `3e5298fccc61d8d70a`) | `dc921fc8ffcbcbcbcb` | **`dcb220c8ffcbcbcbcb`** (jmp 0x6F1B1C00; 4 × nop) |
+| Pass counter | 0x6F1B1BF0 | **new byte 0x6F1B1D40** (offset 0x20920, 0xFF in stock), through 0xAF1B1D40. The stage-3 stub is no longer reached after the retarget, so 0x6F1B1BF0 could be reused. A new byte keeps the dead stage-3 bytes and the stage-4 state independent |
+| Redraw period | every 4th pass | **every 2nd pass**: `and 1,d0`, the byte at **0x6F1B1C61** (offset 0x20841) = 1 (0 = every pass, 3 = every 4th) |
+| Test | Y ≥ 235 | **d = \|Y(x,y)−Y(x+1,y)\| + \|Y(x,y)−Y(x,y+1)\| ≥ T**, T = 40: `add -T,d2`, the byte at **0x6F1B1CF5** (offset 0x208D5) = 0xD8 = −40, signed imm8, so T = 1…128 |
+| Grid | 320×240, 1 px | **160×120 cells**, cell (bx,by) → LCD pixel (2bx, 2by), result written as a 2×2 block |
+
+Kept unchanged: the trampoline (replays 0x6F52FB4E…56, jmp 0x6F52FB57), all guards (MF 0x601F79A5, focus-LV 0x601F79AD,
+mov time-out 60, display size index 0 via 0x6F5342AD, face task 0x60266769, gate 0x6F5220CB), the palette-entry-2 red
+set-up before the first show, show (kind 2, 0x1F01) and hide (kind 4) exactly as in stage 3, and the idx range check.
+
+**Per cell** (a0 → Y(x,y) = base + 7680·by + 12·bx; a1 → plane + 640·by + 2·bx):
+`d3 = |Y(a0+6) − Y(a0)|`, `d2 = |Y(a0+3840) − Y(a0)|` (branch-free abs: `t = v>>31 (asr); v = (v^t) − t`),
+`d2 = ~((d3 + d2 − T) >> 31) & 0x0202`, giving 0x0202 (two pixels of index 2) if d ≥ T, else 0. Then `movhu` to
+(a1) and (320,a1). Halfword stores are aligned, because 2bx and 320 are even.
+
+**Bounds (asserted in `stub4.py`):** x = 2bx ≤ 318, so x+1 ≤ 319, and y = 2by ≤ 238, so y+1 ≤ 239. The neighbours are
+always inside the 960×240 image, so no clamp code is needed. The last read is base + 3840·239 + 6·319 = base + 919,674
+(the same bound as stage 3, inside the 4,147,200-byte buffer). The last write is plane byte 640·119 + 318 + 320 + 1 =
+76,799, the end of 0x1F01.
+
+**Calls and frames, against stock callers (V, all stock call sites in `all.dis`):**
+
+| Call in the stub | Stock call sites | Callee's return |
+|---|---|---|
+| `call 0x6F5342AD,[],0` | 6 × `[],0` | `retf [],0` |
+| `call 0x6F5220CB,[d2],8` | 1 × `[d2],8` | `ret [d2],8` (0x6F5220EB) |
+| `call 0x6F520F17,[d2,d3,a2],16` | 3 × `[d2,d3,a2],16` | `ret [d2,d3,a2],16` (0x6F520F62) |
+| trampoline `call S,[d2,d3,a2,a3],12` | own | both exits `ret [d2,d3,a2,a3],12` (0x6F1B1CA8, 0x6F1B1D2F) |
+
+The loop uses d0–d3 and a0–a2. d2, d3 and a2 are saved by the trampoline's call. LIR/LAR (setlb) are clobbered as by
+stock leaf loops.
+
+**Cost:**
+
+| | Stage 3 (camera-tested, live view fine) | Stage 4 |
+|---|---|---|
+| Work units per redraw | 76,800 pixels | 19,200 cells |
+| Instructions per unit (incl. `lne`) | 9 | 24 |
+| Instructions per redraw | 0.69 M | **0.46 M** (+120 rows × 5) |
+| Uncached loads / stores per redraw | 76,800 / 76,800 bytes | **57,600 / 38,400 halfwords** |
+| Time per redraw (I, from the stage-3 estimate 4–7 ms) | 4–7 ms | **~3–5 ms** |
+| Average per pass | ~1–1.75 ms (1 in 4) | **~1.5–2.5 ms (1 in 2)**, about 1.4× stage 3 |
+| Lag of the marks | up to ~4 frames | up to ~2 frames (every pass: ~1) |
+
+Listing (`stub4.py` → `stub4.bin`, disassembled from the patched block `b0s4.bin` at these addresses; byte-exact in
+`stub4.lst`):
+
+```
+; ---- T: trampoline (as stage 3)
+6f1b1c00: dd 15 00 00 00 f0 0c   call 0x6f1b1c15,[d2,d3,a2,a3],12   ; S
+6f1b1c07: 3e                     mov  sp,a2                 ; replay 0x6F52FB4E..56
+6f1b1c08: 52                     inc4 a2
+6f1b1c09: 98                     mov  a2,a0
+6f1b1c0a: fc cc 61 d8 d7 0a      mov  0x0AD7D861,d0
+6f1b1c10: dc 47 df 37 00         jmp  0x6f52fb57
+; ---- S: guards (as stage 3)
+6f1b1c15: fc a8 a5 79 1f 60      movbu (0x601f79a5),d0      ; 1 = MF
+6f1b1c1b: a0 01                  cmp  1,d0
+6f1b1c1d: c9 6d                  bne  OFF
+6f1b1c1f: fc a8 ad 79 1f 60      movbu (0x601f79ad),d0      ; focus task: live view
+6f1b1c25: a0 01                  cmp  1,d0
+6f1b1c27: c9 63                  bne  OFF
+6f1b1c29: fc a4 28 d3 25 60      mov  (0x6025d328),d0       ; 60 = through running
+6f1b1c2f: a0 3c                  cmp  60,d0
+6f1b1c31: c9 59                  bne  OFF
+6f1b1c33: dd 7a 26 38 00 00 00   call 0x6f5342ad,[],0       ; display size index
+6f1b1c3a: a0 00                  cmp  0,d0                  ; 0 = 960x240
+6f1b1c3c: c9 4e                  bne  OFF
+6f1b1c3e: fc a8 69 67 26 60      movbu (0x60266769),d0      ; 0 = face task holds the plane
+6f1b1c44: a0 00                  cmp  0,d0
+6f1b1c46: c8 62                  beq  DONE
+6f1b1c48: fc a8 09 b9 25 60      movbu (0x6025b909),d0      ; last kind
+6f1b1c4e: a0 02                  cmp  2,d0
+6f1b1c50: c9 16                  bne  FIRST
+6f1b1c52: fc a8 40 1d 1b af      movbu (0xaf1b1d40),d0      ; shown: new pass counter
+6f1b1c58: 40                     inc  d0
+6f1b1c59: fc 82 40 1d 1b af      movbu d0,(0xaf1b1d40)
+6f1b1c5f: f8 e0 01               and  1,d0                  ; PERIOD byte at 0x6f1b1c61: every 2nd pass
+6f1b1c62: c9 46                  bne  DONE
+6f1b1c64: ca 47                  bra  DRAW
+FIRST:
+6f1b1c66: dd 65 04 37 00 80 08   call 0x6f5220cb,[d2],8     ; gate
+6f1b1c6d: 14                     extbu d0
+6f1b1c6e: a0 00                  cmp  0,d0
+6f1b1c70: c9 38                  bne  DONE
+6f1b1c72: 2c ff 00               mov  255,d0                ; palette RGB entry 2 = (255,0,0)
+6f1b1c75: fc 82 d4 d1 25 60      movbu d0,(0x6025d1d4)
+6f1b1c7b: 00                     clr  d0
+6f1b1c7c: fc 82 d5 d1 25 60      movbu d0,(0x6025d1d5)
+6f1b1c82: fc 82 d6 d1 25 60      movbu d0,(0x6025d1d6)
+6f1b1c88: ca 23                  bra  DRAW
+OFF:
+6f1b1c8a: fc a8 09 b9 25 60      movbu (0x6025b909),d0
+6f1b1c90: a0 02                  cmp  2,d0
+6f1b1c92: c9 16                  bne  DONE                  ; not shown: nothing
+6f1b1c94: fc a8 69 67 26 60      movbu (0x60266769),d0
+6f1b1c9a: a0 00                  cmp  0,d0
+6f1b1c9c: c8 0c                  beq  DONE                  ; the face task's show
+6f1b1c9e: 80 04 04               mov  4,d0 ; clr d1         ; kind 4 = disable + restore
+6f1b1ca1: dd 76 f2 36 00 e0 10   call 0x6f520f17,[d2,d3,a2],16
+DONE:
+6f1b1ca8: df f0 0c               ret  [d2,d3,a2,a3],12
+DRAW:
+6f1b1cab: fc a4 64 d6 25 60      mov  (0x6025d664),d0       ; idx
+6f1b1cb1: a0 03                  cmp  3,d0
+6f1b1cb3: c6 f5                  bcc  DONE                  ; idx >= 3: skip
+6f1b1cb5: 28 02                  add  2,d0
+6f1b1cb7: a0 03                  cmp  3,d0
+6f1b1cb9: c4 04                  bcs  L1
+6f1b1cbb: 28 fd                  add  -3,d0                 ; (idx+2) mod 3 = on screen
+L1:
+6f1b1cbd: 54                     asl2 d0
+6f1b1cbe: fc dc e0 5b 59 6f      mov  0x6f595be0,a0
+6f1b1cc4: f3 80                  mov  (d0,a0),a0            ; a0 -> Y(0,0)
+6f1b1cc6: fc dd 00 00 e2 ae      mov  0xaee20000,a1         ; a1 -> plane 0x1F01
+6f1b1ccc: fc de 88 ff ff ff      mov  -120,a2               ; cell rows
+ROW:
+6f1b1cd2: 2d 60 ff               mov  -160,d1               ; cells per row
+6f1b1cd5: db                     setlb
+6f1b1cd6: f0 40                  movbu (a0),d0              ; Y(x,y)
+6f1b1cd8: f8 4c 06               movbu (6,a0),d3            ; Y(x+1,y)
+6f1b1cdb: f1 03                  sub  d0,d3
+6f1b1cdd: 8e                     mov  d3,d2
+6f1b1cde: f8 ca 1f               asr  31,d2
+6f1b1ce1: f2 2b                  xor  d2,d3
+6f1b1ce3: f1 0b                  sub  d2,d3                 ; d3 = |dx|
+6f1b1ce5: fa 48 00 0f            movbu (3840,a0),d2         ; Y(x,y+1)
+6f1b1ce9: f1 02                  sub  d0,d2
+6f1b1ceb: 88                     mov  d2,d0
+6f1b1cec: f8 c8 1f               asr  31,d0
+6f1b1cef: f2 22                  xor  d0,d2
+6f1b1cf1: f1 02                  sub  d0,d2                 ; d2 = |dy|
+6f1b1cf3: ee                     add  d3,d2                 ; d = |dx| + |dy|  (0..510)
+6f1b1cf4: 2a d8                  add  -40,d2                ; T byte at 0x6f1b1cf5 (= -T)
+6f1b1cf6: f8 ca 1f               asr  31,d2                 ; -1 if d < T, else 0
+6f1b1cf9: f2 32                  not  d2
+6f1b1cfb: fa e2 02 02            and  0x0202,d2             ; 2 px of index 2, or 0
+6f1b1cff: f0 79                  movhu d2,(a1)              ; plane (2bx..2bx+1, 2by)
+6f1b1d01: fa 79 40 01            movhu d2,(320,a1)          ; plane (2bx..2bx+1, 2by+1)
+6f1b1d05: 20 0c                  add  12,a0                 ; 2 LCD px = 6 samples x 2 B
+6f1b1d07: 21 02                  add  2,a1
+6f1b1d09: 44                     inc  d1
+6f1b1d0a: d9                     lne
+6f1b1d0b: fa d0 80 16            add  5760,a0               ; 2 x 3840 - 160 x 12
+6f1b1d0f: fa d1 40 01            add  320,a1                ; skip the block's second plane line
+6f1b1d13: 22 01                  add  1,a2
+6f1b1d15: ba 00                  cmp  0,a2
+6f1b1d17: c9 bb                  bne  ROW
+6f1b1d19: fc a8 09 b9 25 60      movbu (0x6025b909),d0
+6f1b1d1f: a0 02                  cmp  2,d0
+6f1b1d21: c8 0e                  beq  DONE2                 ; already shown: done
+6f1b1d23: 80 02                  mov  2,d0                  ; kind 2 = show
+6f1b1d25: 2d 01 1f               mov  0x1f01,d1
+6f1b1d28: dd ef f1 36 00 e0 10   call 0x6f520f17,[d2,d3,a2],16
+DONE2:
+6f1b1d2f: df f0 0c               ret  [d2,d3,a2,a3],12      ; second exit (DONE is out of disp8 range)
+```
+
+Ops against the stock file (block 0), on top of the v18 ops: offset **0x39E72E** expect `3e5298fccc61d8d70a`, new
+`dcb220c8ffcbcbcbcb` (replaces v18's hook op). Offset **0x207E0** expect 306 × `ff`, new `stub4.bin`:
+
+```
+dd15000000f00c3e5298fccc61d8d70adc47df3700fca8a5791f60a001c96dfca8ad791f60a001c963fca428d32560a0
+3cc959dd7a2638000000a000c94efca869672660a000c862fca809b92560a002c916fca8401d1baf40fc82401d1baff8
+e001c946ca47dd65043700800814a000c9382cff00fc82d4d1256000fc82d5d12560fc82d6d12560ca23fca809b92560
+a002c916fca869672660a000c80c800404dd76f23600e010dff00cfca464d62560a003c6f52802a003c40428fd54fcdc
+e05b596ff380fcdd0000e2aefcde88ffffff2d60ffdbf040f84c06f1038ef8ca1ff22bf10bfa48000ff10288f8c81ff2
+22f102ee2ad8f8ca1ff232fae20202f079fa794001200c210244d9fad08016fad140012201ba00c9bbfca809b92560a0
+02c80e80022d011fddeff13600e010dff00c
+```
+
+The counter at 0x20920 stays `ff` (no op). `stub4.py` asserts that the whole range 0x6F1B1C00–0x6F1B1D40 (stub, gap,
+counter) is 0xFF in stock, the stock hook bytes, the read and write bounds, and the two tunable bytes. It writes
+`stub4.bin`, `hook4.bin` and `b0s4.bin`.
+
+**Camera test** (face detection off, MF): focus on a high-contrast subject and turn the ring. Red marks should appear
+along edges and be densest at best focus, and thin or vanish when defocused. The stage-3 checks (AF, menu, playback,
+magnify, photo, power cycle, OK-held update) apply as before.
+
+**Risks:**
+
+| Risk | What the camera shows | Tune |
+|---|---|---|
+| T too low (noise, high ISO, dim light) | Red speckle over flat areas and textures that does not change with focus | raise T (byte 0x6F1B1CF5 = −T): 60 → 0xC4, 80 → 0xB0 |
+| T too high (low-contrast or dim subjects) | Few or no marks even in focus | lower T: 25 → 0xE7, 20 → 0xEC |
+| Lag still too much at every 2nd pass | Marks trail moving edges by ~2 frames | byte 0x6F1B1C61 = 0 (every pass): cost about doubles, ~3–5 ms per pass |
+| Every pass too slow | Live view stutters in MF | back to 1. The next steps are word stores or a cached read, both new work |
+| Display already sharpened or scaled, so the gradient is not a pure focus measure | Marks on strong edges even when slightly out of focus | raise T, judge by mark density rather than presence |
+| 2×2 blocks and 1-pixel spacing | Coarse marks that cover the very edge being judged | inherent at 160×120 |
+| Counter, face race, palette, updater | as stage 3 | – |
+
+Scratch (`…/scratchpad/ep1-frame/`): `stub4.py`, `stub4.bin`, `hook4.bin`, `stub4.lst`, `b0s4.bin`.

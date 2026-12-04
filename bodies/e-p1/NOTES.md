@@ -62,6 +62,30 @@ anywhere): the stock file as `DCOLYMP/E0689999.BIN`, same steps; FIRMWARE must s
 takes the type ≠ 1 branch (`[firmup]:NON_STAB`, skip the stabiliser step), as on the E-P3, where the emulator ran it to
 the end. 4. Flash v15 again. Record each result in the test log.
 
+## Build `e-p1-no-ibis-peaking-v19` (2026-12-04): stage 4, focus peaking
+
+`builds/e-p1-no-ibis-peaking-v19.json`: stage 3 with the start-up digit '9' (**BODY 1.9**) and the live-view hook moved
+to a 306-byte edge-peaking stub at 0x6F1B1C00 (the stage-2 and stage-3 stubs stay, unused). Design:
+`research_notes/E-P1 focus peaking/frame-format.md`, "Stage 4: edge peaking". sha256
+`2d64edc69933377fee946afe7eecfcb2af971b0721a6ef39166776f45b265d15`.
+
+In MF live view (the stage-3 conditions), every 2nd pass of the mov task: on a 160×120 grid over the on-screen frame,
+d = |Y(x,y) − Y(x+1,y)| + |Y(x,y) − Y(x,y+1)|; d ≥ T marks the 2×2 block red. Re-checked by the coordinating session
+(V): every internal branch lands on an instruction; the external calls and their frames are those of the
+camera-tested stages; memory touched is stage 3's plus the new counter byte 0x6F1B1D40 (0xFF in stock); the build
+differs from stage 3 only in the digit, the hook target and the stub.
+
+**Tunable bytes** (the next build changes one byte, nothing else):
+
+| Byte | Offset | Now | Meaning |
+|---|---|---|---|
+| 0x6F1B1CF5 | `0x208D5` | 0xD8 (−40) | threshold T as −T: 0xC4 = 60, 0xB0 = 80 (fewer marks); 0xE7 = 25 (more) |
+| 0x6F1B1C61 | `0x20841` | 1 | redraw every 2nd pass; 0 = every pass (less lag, more CPU) |
+
+**Camera test** (face detection off, MF): turn the focus ring through focus on a subject with edges (text, a fence,
+branches). Expected: red outlines on edges that thicken at best focus and fade out of focus. Speckle everywhere that
+does not change with focus: T too low. Hardly any marks in focus: T too high. Lag or stutter: report it.
+
 ## Build `e-p1-no-ibis-zebra-v18` (2026-12-04): stage 3, the live image read by new code
 
 `builds/e-p1-no-ibis-zebra-v18.json`: stage 2 with the start-up digit '8' (**BODY 1.8**) and the live-view hook moved to

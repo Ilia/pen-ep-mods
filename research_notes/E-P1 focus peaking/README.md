@@ -47,6 +47,6 @@ first three need a camera or an emulator; there is no emulator for this processo
 | 1. Canary | Start hook 0x6F1BB0EA → a stub in free space that calls the original and does one harmless visible thing | the visible thing; normal use | **Done 2026-12-04** (`e-p1-no-ibis-canary`): BODY 1.6 shown, the new code ran |
 | 2. Overlay test | Draw a fixed pattern (a box) into the face-detection plane in MF live view, flip it | a box in live view | **Done 2026-12-04** (`e-p1-no-ibis-overlay-v17`, [overlay.md](overlay.md)): box shown in MF live view, hidden in AF, menu and playback; no hang |
 | 3. Zebra (in place of a frame dump) | Read the on-screen live-view frame, mark luma ≥ 235 in red on the overlay | where the marks land shows the layout | **Done 2026-12-04** (`e-p1-no-ibis-zebra-v18`, [frame-format.md](frame-format.md)): red on the bright areas, in place and to scale: the frame layout is right |
-| 4. Peaking | Per frame: luma gradient at 320×240, threshold, palette index into the plane | edges marked in MF | Medium: CPU time per frame |
+| 4. Peaking | Per redraw: luma gradient on a 160×120 grid, threshold, palette index into the plane | edges marked in MF | Built: `e-p1-no-ibis-peaking-v19`; camera test pending |
 
 Each stage keeps the card updater reachable and is a separate spec, as for the film builds.

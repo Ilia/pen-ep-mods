@@ -1,5 +1,5 @@
 """Self-checks for oe.py and no_ibis_sites.py on synthetic data.  python3 -I tools/test_tools.py"""
-import contextlib, hashlib, io, json, os, struct, sys, tempfile, unittest
+import contextlib, hashlib, io, json, os, struct, sys, tempfile, unittest, zipfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
@@ -380,6 +380,97 @@ class PortFilm(unittest.TestCase):
         with self.assertRaisesRegex(SystemExit, "refusing: 22 whole"):
             pf.names(t + lang)
 
+    @staticmethod
+    def npz(path, g_descr="<f8", gain=157):
+        def npy(descr, shape, body):
+            h = f"{{'descr': '{descr}', 'fortran_order': False, 'shape': {shape}, }}".encode()
+            h += b" " * (63 - len(h) % 64) + b"\n"
+            return b"\x93NUMPY\x01\x00" + len(h).to_bytes(2, "little") + h + body
+        with zipfile.ZipFile(path, "w") as z:
+            z.writestr("G.npy", npy(g_descr, "(3, 1024)", struct.pack("<3072d", *[i + ch * 3 for ch in range(3) for i in range(1024)])))
+            z.writestr("gain.npy", npy("<i8", "()", struct.pack("<q", gain)))
+
+    def test_fit_averages_the_three_curves_and_reads_the_gain(self):
+        with tempfile.TemporaryDirectory() as t:
+            self.npz(Path(t) / "f.npz")
+            curve, gain = pf.fit(Path(t) / "f.npz")
+            self.assertEqual((len(curve), curve[0], curve[1023], gain), (1024, 3.0, 1026.0, 157))
+            self.npz(Path(t) / "g.npz", g_descr="<f4")
+            with self.assertRaisesRegex(SystemExit, r"^refusing: g.npz G.npy is not <f8 \(3, 1024\)$"):
+                pf.fit(Path(t) / "g.npz")
+
+    def slot_body(self):
+        """A block 0 with a default record, the Light Tone slot's record, tables and six-axis entries; a block 1."""
+        b = bytearray(0xA60000)
+        put = lambda a, fmt, *v: struct.pack_into(fmt, b, a - pf.E085, *v)
+        slot = pf.SLOTS[0]
+        for k in range(8):
+            put(pf.DEFAULT[pf.E085] + 4 * k, "<I", 0x6E900000 + 0x200 * k)
+            put(0x6E900000 + 0x200 * k, "<256H", *[min(1023, 4 * i + k) for i in range(256)])
+            put(slot["record"] + 4 * k, "<I", 0x6E910000 + 0x200 * k)
+        for code, s in zip(slot["codes"], slot["six"]):
+            put(s, "<II", code - 8, slot["six_stock"])
+        u = lambda s: s.encode("utf-16-le")
+        t = b"\0\0" + u("Light Tone") + b"\0\0" + u("@A043@Light Tone") + b"\0\0"
+        return b, t, slot
+
+    def test_slot_ops_tables_look_saturation_six_axis_and_names(self):
+        b, t, slot = self.slot_body()
+        curve = [i / 2 for i in range(1024)]
+        ops = pf.slot_ops(bytes(b), t, slot, curve, 0, b"\x11" * 512)
+        self.assertEqual(len(ops), 14)
+        for k in range(8):
+            self.assertEqual((ops[k]["block"], ops[k]["offset"]), (0, f"{0x6E910000 + 0x200 * k - pf.E085:#X}".replace("0X", "0x")))
+            self.assertEqual(struct.unpack("<256H", bytes.fromhex(ops[k]["new"])), tuple(round(min(1023, 4 * i + k) / 2) for i in range(256)))
+            self.assertEqual(ops[k]["note"], f"Light Tone tone column {k}: Tri-X(default {0x6E900000 + 0x200 * k:#x})")
+        self.assertEqual((ops[8]["offset"], ops[8]["new"]), (f"{slot['look'] - pf.E085:#X}".replace("0X", "0x"), "11" * 512))
+        self.assertEqual((ops[9]["offset"], ops[9]["new"], ops[9]["note"]),
+                         (f"{slot['sat'] - pf.E085:#X}".replace("0X", "0x"), "00000000", "Light Tone saturation pair: Tri-X's gain 0"))
+        for o, code, s in zip(ops[10:12], slot["codes"], slot["six"]):
+            self.assertEqual((o["offset"], o["expect"], o["new"]), (f"{s + 4 - pf.E085:#X}".replace("0X", "0x"),
+                             struct.pack("<I", slot["six_stock"]).hex(), struct.pack("<I", pf.SIX_DEFAULT).hex()))
+            self.assertEqual(o["note"], f"six-axis entry of code {code} (key {code - 8}): {slot['six_stock']:#x} -> 0x6e764c4b, Natural's neutral default")
+        self.assertEqual([o["note"] for o in ops[12:]], ["menu text 'Light Tone' -> 'Tri-X', in place",
+                                                         "menu text '@A043@Light Tone' -> '@A043@Tri-X', in place"])
+        high = struct.unpack("<256H", bytes.fromhex(pf.slot_ops(bytes(b), t, slot, [i * 2 for i in range(1024)], 0, b"")[0]["new"]))
+        low = struct.unpack("<256H", bytes.fromhex(pf.slot_ops(bytes(b), t, slot, [i - 100 for i in range(1024)], 0, b"")[0]["new"]))
+        self.assertEqual((high[255], high[100], low[0], low[30]), (1023, 800, 0, 20))       # clamped to 0..1023
+
+    def test_slot_ops_refuses_a_falling_curve_and_a_wrong_six_axis_entry(self):
+        b, t, slot = self.slot_body()
+        with self.assertRaisesRegex(SystemExit, r"^refusing: Tri-X column 0 does not rise$"):
+            pf.slot_ops(bytes(b), t, slot, [1023 - i for i in range(1024)], 0, b"")
+        dip = [float(i) for i in range(1024)]
+        dip[8] = 3.0                                          # column 0 reads 0, 4, 8, ...: one step down, then up again
+        with self.assertRaisesRegex(SystemExit, r"^refusing: Tri-X column 0 does not rise$"):
+            pf.slot_ops(bytes(b), t, slot, dip, 0, b"")
+        struct.pack_into("<I", b, slot["six"][1] + 4 - pf.E085, 0x6E764AC2)
+        with self.assertRaisesRegex(SystemExit, r"^refusing: six-axis slot 0x6e967c34 is not code 81's entry 0x6e764ad1$"):
+            pf.slot_ops(bytes(b), t, slot, [i / 2 for i in range(1024)], 0, b"")
+        b2, t2, _ = self.slot_body()
+        with self.assertRaisesRegex(SystemExit, r"^refusing: 1 whole 'Light Tone' texts in block 1, not 2$"):
+            pf.slot_ops(bytes(b2), t2[:-34], slot, [i / 2 for i in range(1024)], 0, b"")
+
+    def test_v110_label_object_and_refusal(self):
+        label = {"block": 0, "offset": pf.LABEL[0], "expect": "x", "new": "250058002e0039000000", "note": "L\"%X.9\" writes '1.9', same length as '1.6'. x"}
+        other = {"block": 0, "offset": "0x1", "expect": "01", "new": "00", "note": "shows '1.9' on the FIRMWARE screen"}
+        v19 = {"name": "e-p3-no-ibis-portra-v19", "description": "d", "ops": [label, other]}
+        saved = pf.SLOTS
+        pf.SLOTS = ()
+        try:
+            s = pf.v110(v19, b"", b"", {}, b"")
+            with self.assertRaisesRegex(SystemExit, r'^refusing: v19 does not have one marker op writing L"%X\.9"$'):
+                pf.v110({**v19, "ops": [label, label]}, b"", b"", {}, b"")
+        finally:
+            pf.SLOTS = saved
+        self.assertEqual(s["name"], "e-p3-no-ibis-films-v110")
+        self.assertEqual(s["ops"], [{**label, "expect": "2449643a206e746f732e6370", "new": "250058002e00310030000000",
+                                     "note": "L\"%X.10\" writes '1.10', which the object-size op makes room for. x"},
+                                    {**other, "note": "shows '1.10' on the FIRMWARE screen"}, pf.OBJECT])
+        self.assertIsNot(s["ops"][2], pf.OBJECT)
+        self.assertEqual(v19["ops"][0]["new"], "250058002e0039000000")
+        self.assertIn("Light Tone -> Tri-X", s["description"])
+
     def test_v19_adds_the_menu_op_and_marker_9(self):
         label = {"block": 0, "offset": pf.LABEL[0], "expect": "x", "new": pf.LABEL[2], "note": "L\"%X.8\" writes '1.8'"}
         other = {"block": 0, "offset": "0x1", "expect": "01", "new": "00", "note": "n"}
@@ -410,8 +501,9 @@ class PortFilm(unittest.TestCase):
 
     def run_main(self, root):
         """pf.main() with ROOT = root (stock firmware linked in) and the repository's v17 spec as the base."""
-        saved = pf.ROOT, pf.SPEC, pf.BASE
+        saved = pf.ROOT, pf.SPEC, pf.BASE, pf.FITS
         pf.ROOT, pf.SPEC = root, self.REPO / "third_party/EPM2Mod/data/specs/film-portra-xp.json"
+        pf.FITS = self.REPO / "third_party/EPM2Mod/data/films/fits"
         pf.BASE = root / "builds/e-p3-no-ibis-v17.json"
         if not pf.BASE.exists():
             pf.BASE.write_text((self.REPO / "builds/e-p3-no-ibis-v17.json").read_text())
@@ -420,7 +512,7 @@ class PortFilm(unittest.TestCase):
                 pf.main()
         finally:
             src = {int(o["offset"], 16): o["new"] for o in json.loads(pf.SPEC.read_text())["ops"]}
-            pf.ROOT, pf.SPEC, pf.BASE = saved
+            pf.ROOT, pf.SPEC, pf.BASE, pf.FITS = saved
         return out, src
 
     @unittest.skipUnless((FW / "OLY_E_085_1600_0000_0000.BIN").exists(), "stock firmware not fetched")
@@ -451,10 +543,14 @@ class PortFilm(unittest.TestCase):
             out, src = self.run_main(root)
             text = (root / "builds/e-p3-no-ibis-portra-v18.json").read_text()
             text19 = (root / "builds/e-p3-no-ibis-portra-v19.json").read_text()
+            text110 = (root / "builds/e-p3-no-ibis-films-v110.json").read_text()
+        self.assertEqual(text110, (self.REPO / "builds/e-p3-no-ibis-films-v110.json").read_text())   # byte for byte
+        self.assertEqual(len(json.loads(text110)["ops"]), 80)
         self.assertEqual(text, (self.REPO / "builds/e-p3-no-ibis-portra-v18.json").read_text())   # byte for byte
         self.assertEqual(text19, (self.REPO / "builds/e-p3-no-ibis-portra-v19.json").read_text())   # byte for byte
         self.assertTrue(out.getvalue().endswith("builds/e-p3-no-ibis-portra-v18.json: 50 ops\n"
-                                                + str(root / "builds/e-p3-no-ibis-portra-v19.json") + ": 51 ops\n"))
+                                                + str(root / "builds/e-p3-no-ibis-portra-v19.json") + ": 51 ops\n"
+                                                + str(root / "builds/e-p3-no-ibis-films-v110.json") + ": 80 ops\n"))
         stock_a = oe.unpack((self.FW / "OLY_E_085_1600_0000_0000.BIN").read_bytes())[0][0].code
         self.assertEqual((stock_a[0x88729D], stock_a[0x88729E], stock_a[0x88729F]), (2, 79, 2))   # [2, 79], then the next list
         spec = json.loads(text)

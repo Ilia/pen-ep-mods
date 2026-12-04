@@ -12,7 +12,7 @@ It ends with the menu name: in block 1 (the menu texts), "Cross Process" -> "Por
 or after its icon code ("@A047@Cross Process"), in the 10 languages that use the English name; shorter, so in place.
 Addresses: bodies/e-p3/NOTES.md, "Film: Cross Process I".
 """
-import bisect, copy, hashlib, json, re, struct, sys
+import bisect, copy, hashlib, json, re, struct, sys, zipfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
@@ -29,6 +29,19 @@ SPEC = ROOT / "third_party/EPM2Mod/data/specs/film-portra-xp.json"
 BASE = ROOT / "builds/e-p3-no-ibis-v17.json"              # camera-tested: Disable IBIS + BODY 1.7
 LABEL = "0x8FEDA0", "250058002e0037000000", "250058002e0038000000"   # its marker text: L"%X.7" -> L"%X.8"
 OLD, NEW, ICON = "Cross Process", "Portra 400", "@A047@"                # menu name, block 1 (UTF-16)
+FITS = ROOT / "third_party/EPM2Mod/data/films/fits"
+SIX_DEFAULT = 0x6E764C4B                                  # six-axis stub of codes without an entry, Natural's
+SLOTS = (  # v1.10: art filter -> film; tone record, look curve, saturation pair, six-axis hash slots (codes, key code-8)
+    {"filter": "Light Tone", "icon": "@A043@", "film": "Tri-X", "fit": "trix.npz", "codes": (72, 81),
+     "record": 0x6E9677F4, "look": 0x6E949264, "sat": 0x6E950D3C, "six": (0x6E967BEC, 0x6E967C34), "six_stock": 0x6E764AD1},
+    {"filter": "Pale&Light Color", "icon": "@A042@", "film": "Velvia", "fit": "velvia100-n2.npz", "codes": (71, 80),
+     "record": 0x6E9677D4, "look": 0x6E949064, "sat": 0x6E950D38, "six": (0x6E967DE4, 0x6E967C2C), "six_stock": 0x6E764AC2},
+)
+LABEL110 = "2449643a206e746f732e6370", "250058002e00310030000000"   # '$Id: ntos.cp' -> L"%X.10"
+OBJECT = {"block": 0, "offset": "0xA0138C", "expect": "2ca803", "new": "2c0004",
+          "note": "0x6F0027AC: mov 936,d0 -> mov 1024,d0, the FIRMWARE screen's object (constructor 0x6F05802F): its last "
+                  "field, the value text at +928, grows from 4 to 48 UTF-16 characters so '1.10' fits. As EPM2Mod's "
+                  "build-label (E-PM2 0x7ED1936E)"}
 MENU = {"block": 0, "offset": "0x88729E", "expect": "4f", "new": "62",  # v19: setting 425's check list [2, 79] -> [2, 98]
         "note": "0x6EE886BE: check list of setting 425 (Shooting Menu 2 -> Image Stabilizer, label 147, top-menu row "
                 "0x6F1E01EE), [2, 79] at 0x6EE886BD, used by no other setting: 79 (E-PM2 check 84) -> 98, the existing "
@@ -87,19 +100,74 @@ def op(b: bytes, addr: int, new: bytes, note: str, block: int = 0, base: int = E
     return {"block": block, "offset": f"{o:#X}".replace("0X", "0x"), **expect, "new": new.hex(), "note": note}
 
 
-def names(t: bytes) -> list[dict]:
-    """Block 1 ops: each whole UTF-16 text OLD, alone or after ICON, becomes NEW padded with NULs to OLD's length."""
-    old, prefix = OLD.encode("utf-16-le"), ICON.encode("utf-16-le")
-    new = NEW.encode("utf-16-le").ljust(len(old), b"\0")
+def names(t: bytes, old_s: str = OLD, new_s: str = NEW, icon_s: str = ICON, count: int = 20) -> list[dict]:
+    """Block 1 ops: each whole UTF-16 text old_s, alone or after icon_s, becomes new_s padded with NULs to its length."""
+    old, prefix = old_s.encode("utf-16-le"), icon_s.encode("utf-16-le")
+    new = new_s.encode("utf-16-le").ljust(len(old), b"\0")
     out = []
     for m in re.finditer(re.escape(old + b"\0\0"), t):
         s = m.start()
         if s % 2 == 0 and (t[s - 2:s] == b"\0\0" or t[s - len(prefix):s] == prefix and t[s - len(prefix) - 2:s - len(prefix)] == b"\0\0"):
-            icon = ICON if t[s - 2:s] != b"\0\0" else ""
-            out.append(op(t, s, new, f"menu text '{icon}{OLD}' -> '{icon}{NEW}', in place", 1, 0))
-    if len(out) != 20:
-        raise SystemExit(f"refusing: {len(out)} whole '{OLD}' texts in block 1, not 20 (10 languages x 2)")
+            icon = icon_s if t[s - 2:s] != b"\0\0" else ""
+            out.append(op(t, s, new, f"menu text '{icon}{old_s}' -> '{icon}{new_s}', in place", 1, 0))
+    if len(out) != count:
+        raise SystemExit(f"refusing: {len(out)} whole '{old_s}' texts in block 1, not {count}")
     return out
+
+
+def fit(path: Path) -> tuple[list[float], int]:
+    """An EPM2Mod fit (.npz): the mean of its three tone curves G (3 x 1,024, default value -> film value), and its
+    saturation gain. Read with the standard library: each .npy member is a header and raw little-endian values."""
+    z = zipfile.ZipFile(path)
+    def npy(name: str, descr: str, shape: str) -> bytes:
+        d = z.read(name)
+        n = int.from_bytes(d[8:10], "little")
+        if d[:6] != b"\x93NUMPY" or f"'descr': '{descr}'" not in d[10:10 + n].decode() or f"'shape': {shape}" not in d[10:10 + n].decode():
+            raise SystemExit(f"refusing: {path.name} {name} is not {descr} {shape}")
+        return d[10 + n:]
+    g = struct.unpack("<3072d", npy("G.npy", "<f8", "(3, 1024)"))
+    return [(g[i] + g[1024 + i] + g[2048 + i]) / 3 for i in range(1024)], struct.unpack("<q", npy("gain.npy", "<i8", "()"))[0]
+
+
+def slot_ops(b: bytes, t: bytes, slot: dict, curve: list[float], gain: int, identity: bytes) -> list[dict]:
+    """One art filter becomes a film (bodies/e-p3/NOTES.md, v1.10): its 8 tone tables := curve(the default record's
+    table of that column), the identity look curve, saturation gain, the neutral six-axis of Natural, its menu name."""
+    out = []
+    for k, (x, d) in enumerate(zip(struct.unpack_from("<8I", b, slot["record"] - E085),
+                                   struct.unpack_from("<8I", b, DEFAULT[E085] - E085))):
+        vals = [min(1023, max(0, round(curve[v]))) for v in struct.unpack_from("<256H", b, d - E085)]
+        if any(y < x0 for x0, y in zip(vals, vals[1:])):
+            raise SystemExit(f"refusing: {slot['film']} column {k} does not rise")
+        out.append(op(b, x, struct.pack("<256H", *vals), f"{slot['filter']} tone column {k}: {slot['film']}(default {d:#x})"))
+    out.append(op(b, slot["look"], identity, f"{slot['filter']} look curve: the identity curve of EPM2Mod's film-portra-xp"))
+    out.append(op(b, slot["sat"], struct.pack("<2H", gain, gain), f"{slot['filter']} saturation pair: {slot['film']}'s gain {gain}"))
+    for code, s in zip(slot["codes"], slot["six"]):
+        if struct.unpack_from("<II", b, s - E085) != (code - 8, slot["six_stock"]):
+            raise SystemExit(f"refusing: six-axis slot {s:#x} is not code {code}'s entry {slot['six_stock']:#x}")
+        out.append(op(b, s + 4, struct.pack("<I", SIX_DEFAULT), f"six-axis entry of code {code} (key {code - 8}): "
+                                                                  f"{slot['six_stock']:#x} -> {SIX_DEFAULT:#x}, Natural's neutral default"))
+    return out + names(t, slot["filter"], slot["film"], slot["icon"], 2)
+
+
+def v110(v19: dict, b: bytes, t: bytes, curves: dict, identity: bytes) -> dict:
+    """v19 plus Tri-X in Light Tone and Velvia in Pale&Light Color, FIRMWARE shows BODY 1.10."""
+    spec = copy.deepcopy(v19)
+    marker = [o for o in spec["ops"] if o["offset"] == LABEL[0]]
+    if [o["new"] for o in marker] != [LABEL[2][:-8] + "39" + LABEL[2][-6:]]:
+        raise SystemExit('refusing: v19 does not have one marker op writing L"%X.9"')
+    marker[0]["expect"], marker[0]["new"] = LABEL110
+    for o in spec["ops"]:
+        o["note"] = (o["note"].replace("%X.9", "%X.10").replace("'1.9', same length as '1.6'", "'1.10', which the "
+                     "object-size op makes room for").replace("'1.9'", "'1.10'"))
+    spec["name"] = "e-p3-no-ibis-films-v110"
+    spec["description"] = ("e-p3-no-ibis-portra-v19 with two more film looks, ported as Portra was (tone tables from the "
+                           "film's curve, saturation gain; neutral six-axis): Light Tone -> Tri-X (Kodak Tri-X Reversal "
+                           "7266, black and white: gain 0), Pale&Light Color -> Velvia (Fujifilm Velvia 100, no colour "
+                           "matrix), named so in the English menu; FIRMWARE shows BODY 1.10.")
+    spec["ops"].append(dict(OBJECT))
+    for slot in SLOTS:
+        spec["ops"] += slot_ops(b, t, slot, *curves[slot["fit"]], identity)
+    return spec
 
 
 def v19(v18: dict) -> dict:
@@ -141,7 +209,9 @@ def main() -> None:
             "stock": "OLY_E_085_1600_0000_0000.BIN",
             "stock_sha256": "1fb43cbd58ba5d16672bcf304546c4787c279a29f6eb5c5e7626351a5a2a1e13",
             "ops": base + ops(a, b, new) + names(blocks[1].code)}
-    for s in (spec, v19(spec)):
+    s19 = v19(spec)
+    curves = {slot["fit"]: fit(FITS / slot["fit"]) for slot in SLOTS}
+    for s in (spec, s19, v110(s19, b, blocks[1].code, curves, new[0x7E75F2F0 - E101])):
         out = ROOT / f"builds/{s['name']}.json"
         out.write_text(json.dumps(s, indent=1) + "\n")
         print(f"{out}: {len(s['ops'])} ops")

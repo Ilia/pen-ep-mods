@@ -220,6 +220,54 @@ Still-I.S./Movie-I.S.); whether Live Control's IS item follows the same setting 
 **Camera test.** FIRMWARE: BODY 1.9. MENU → Shooting Menu 2: Image Stabilizer gray, the cursor skips it. Live Control
 (OK in shooting): note whether the IS item is gray or still changes.
 
+## Build `e-p3-no-ibis-films-v110` (2026-12-04): v19 + Tri-X in Light Tone, Velvia in Pale & Light Color
+
+`builds/e-p3-no-ibis-films-v110.json`, written by `tools/port_film_xp.py` with v18 and v19 (`slot_ops`, `v110`): v19's
+ops, the label L"%X.10" (BODY 1.10), and two art filters turned into films. sha256
+`5828f18a6067a5396cdf3d429652b3293dd572f880d0d413cb469b58dbffe820`.
+
+**The slots** (V, disassembly and table scans; looked up as the camera's own code does):
+
+| Stage | Pale & Light Color (codes 71/80) | Light Tone (72/81) | Reader, lookup |
+|---|---|---|---|
+| Tone | record 0x6E9677D4: **one** record for all three channels (Cross Process has three) | record 0x6E9677F4, one record | compare chain 0x6E7632A4; each of the 16 tables referenced only by its record |
+| Look curve | 0x6E949064 | 0x6E949264 | jump table 0x6E967F6C (code − 8), stubs 0x6E7656FF / 0x6E765708; one reference each |
+| Saturation | pair 0x6E950D38 = 256 | pair 0x6E950D3C = 281 | 32-slot hash 0x6E967DEC, key code − 68; stubs 0x6E764F38 / 0x6E764F41, only these codes |
+| Six-axis | own entry, stub 0x6E764AC2 (sat 0, 25, 0, 15, −5, 5; hue 0, 2, 0, 0, 2, −2) | own entry, stub 0x6E764AD1 | 64-slot hash 0x6E967BEC, key code − 8 (reader 0x6E764882); empty → 0x6E764C4B, Natural's |
+| 12-region | default | default | 16-slot hash 0x6E967EEC, key code − 20 |
+
+Cross Process (85/87) also has its own six-axis entry (stub 0x6E764AFE), which v18 left as it is, as EPM2Mod's
+film-portra-xp did on the E-PM2 (V).
+
+**The films.** EPM2Mod's fits (`data/films/fits/*.npz`) hold three 1,024-point curves G (default value → film value),
+the curve each tone table is made from: G applied to EPM2Mod's camera-tested Portra tables gives back G within 3–5
+levels on average (V). A single-record slot takes one curve, the mean of the three:
+
+| Slot | Film, fit | Curves | Saturation | Left out |
+|---|---|---|---|---|
+| Light Tone → **Tri-X** | Kodak Tri-X Reversal 7266, `trix.npz` (model2-bw-colour) | identical (spread 0) | **0**: black and white, as EPM2Mod's camera-tested Double-X colour look | the art matrix (only the grey mix) |
+| Pale & Light Color → **Velvia** | Fujifilm Velvia 100, `velvia100-n2.npz` | mean spread 2.5, max 5.8 of 1,023 | 295 | the art matrix and six-axis S/H: expect Velvia's contrast and saturation, less of its colour |
+
+Per slot (`slot_ops`): the 8 tables := G(the default record's table of the column), clamped to 0..1023 and refused if
+not rising; the look curve := film-portra-xp's identity curve; the saturation pair := the gain; the two six-axis
+entries (71: slots 0x6E967DE4, 0x6E967C2C; 72: 0x6E967BEC, 0x6E967C34) → 0x6E764C4B, checked against their stock
+key and stub first; the English menu name ("Light Tone", "@A043@Light Tone" → "Tri-X"; "Pale&Light Color",
+"@A042@Pale&Light Color" → "Velvia"), the only language that uses these names verbatim.
+
+**BODY 1.10.** "1.10" needs 5 UTF-16 characters with the end mark; the value buffer is the last 8 bytes of a 936-byte
+object. `0xA0138C` (0x6F0027AC) `mov 936,d0` → `mov 1024,d0`, before the call of the screen's constructor 0x6F05802F,
+as EPM2Mod's build-label (E-PM2 0x7ED1936E, camera-tested); the label text becomes L"%X.10" (12 bytes of the RCS stamp).
+
+| Check | Result |
+|---|---|
+| 1, the file | v19 + 5,258 bytes in block 0 (16 tables, one look curve, 2 saturation pairs, 4 six-axis entries, label, object size) and 50 in block 1 (names); read back: Tri-X saturation (0, 0), Velvia (295, 295), all four six-axis entries 0x6E764C4B, no "Light Tone" or "Pale&Light Color" left |
+| 3, emulator | 10/10: boot differs from stock only in the stabiliser fault lines, 7 → 0 stabiliser transactions, the way back writes the stock file (13,159 bytes in block 0 and 310 in block 1 changed), damaged file refused. The emulator does not take photos or draw menus |
+| Tests | `fit` (stdlib .npy reader), `slot_ops` (tables, clamping, refusals), `v110` (label, object op, refusal), and the generated spec byte for byte |
+
+**Camera test.** FIRMWARE: BODY 1.10 (the box is wide enough for 4 characters: U until seen). ART menu: Tri-X where
+Light Tone was, Velvia where Pale & Light Color was. Shoot one scene in Natural, Tri-X and Velvia: Tri-X black and
+white with a reversal-film shoulder, Velvia more saturated and contrasty than Natural.
+
 ## Next
 
 1. Done 2026-12-04 (test log). Flash the **unmodified** stock file first (`firmware/OLY_E_085_1600_0000_0000.BIN` as `DCOLYMP/E0859999.BIN`,

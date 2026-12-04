@@ -29,11 +29,8 @@ As of 2026-12-04. "Tested" means flashed on a real camera; the emulator does not
 | Camera | Build | Tested on a camera? | By whom, and what |
 |---|---|---|---|
 | **E-P1** | `e-p1-no-ibis-v15` | **Yes, two cameras** | **This project, 2026-12-04:** one E-P1 on stock BODY 1.4, no lens; the card update (OK held at power-on) ran to the end; FIRMWARE shows BODY 1.5; the red IS icon no longer blinks; start-up is faster; photos are sharp. The stabilizer menu still lists its settings, but they have no effect. Going back to stock is still untested. **Earlier:** [MrJoshMurray](https://github.com/MrJoshMurray/ep1-no-ibis-mod), on an E-P1 with a broken stabilizer: the card update ran, FIRMWARE showed BODY 1.5, the red IS icon stopped blinking. Start-up only: shooting, the stabilizer menu and going back to stock were not tested. Our build is the same file byte for byte |
-| E-P1 | `e-p1-no-ibis` | No | Same stabilizer edit as above, without the marker |
 | **E-P2** | `e-p2-no-ibis-v14` | **Yes, one camera** | **This project, 2026-12-04:** one E-P2 with a broken stabilizer, first updated from BODY 1.0 to stock 1.3 by the card updater, then this file the same way. FIRMWARE shows BODY 1.4; the red IS icon no longer blinks; photos are sharp. The first camera run of the E-P2 stabilizer edit (no emulator exists for this generation). Going back to stock is still untested |
-| E-P2 | `e-p2-no-ibis` | No | The same stabilizer edit as above, without the marker |
 | **E-P3** | `e-p3-no-ibis-v17` | **Yes, one camera** | **This project, 2026-12-04:** one E-P3 with a broken stabilizer, first updated from BODY 1.2 to stock 1.6 by the card updater, then this file the same way. FIRMWARE shows BODY 1.7; the red IS icon no longer blinks; photos are sharp; no sound at start-up any more. Going back to stock is still untested |
-| E-P3 | `e-p3-no-ibis` | No | The same stabilizer edits as above, without the marker |
 | E-P3 | `e-p3-film-portra-xp` | **No** | Emulator only; whether the look is right can only be judged on a camera |
 | E-PM2 (reference) | EPM2Mod's `no-ibis` and `film-portra-xp` | Yes, by EPM2Mod | The edits and film method these builds port; tested on E-PM2 bodies by EPM2Mod's owner and a reporter |
 

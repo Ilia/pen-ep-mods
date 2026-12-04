@@ -62,6 +62,14 @@ anywhere): the stock file as `DCOLYMP/E0689999.BIN`, same steps; FIRMWARE must s
 takes the type ≠ 1 branch (`[firmup]:NON_STAB`, skip the stabiliser step), as on the E-P3, where the emulator ran it to
 the end. 4. Flash v15 again. Record each result in the test log.
 
+## Build `e-p1-no-ibis-peaking-t80` (2026-12-04): v19 with the threshold raised to 80
+
+`builds/e-p1-no-ibis-peaking-t80.json`: v19 with two bytes changed: the start-up digit 'A' (**BODY 1.A**) and T at
+0x6F1B1CF5 0xD8 → 0xB0 (40 → 80). sha256 `1d0d0254740a4cfe1b82562fadeaea114c9386288f7fe8a38706c48bf8752164`.
+Tests the noise reading of the v19 result: if the solid dark and clipped areas go and the in-focus edges stay, it is
+noise and T (or a smoothed difference, or skipping very dark and clipped cells) is the tuning; if they stay, the
+differences are systematic (dither or the way the camera renders the LCD image) and need another look.
+
 ## Build `e-p1-no-ibis-peaking-v19` (2026-12-04): stage 4, focus peaking
 
 `builds/e-p1-no-ibis-peaking-v19.json`: stage 3 with the start-up digit '9' (**BODY 1.9**) and the live-view hook moved
@@ -178,3 +186,4 @@ Do the E-P2 first if both bodies are to be patched: their code is the same here.
 | 2026-12-04 | `e-p1-no-ibis-canary`, sha256 `ec695a4f…0708f396`, checked on the card (read uncached) before flashing | From v15, same card and steps: the update ran to the end and the camera started. FIRMWARE: **BODY 1.6**, so the 18-byte stub ran on the normal start and its write through the uncached alias reached the code that draws the screen. **Pass**: the first new code run on this body |
 | 2026-12-04 | `e-p1-no-ibis-overlay-v17`, sha256 `7694c683…4e543782`, checked on the card (read uncached) before flashing | From the canary, same card and steps; face detection off. FIRMWARE: **BODY 1.7**. AF works. **MF: a white box over live view, the image visible around and inside it** (palette index 0 transparent, plane full screen); back to AF: the box goes, MF again: it returns. MENU and playback in MF: no box over them. Magnify ×7/×10 in MF: the box stays, nothing hangs. A photo in MF is taken and stored. Off and on in MF: starts normally, the box returns. **Pass**: new code draws over live view (stage 2). Not checked: whether the box is absent from the saved photo |
 | 2026-12-04 | `e-p1-no-ibis-zebra-v18`, sha256 `2d5c4171…34c3bd58`, checked on the card (read uncached) before flashing | From stage 2, same card and steps; face detection off; MF, aperture priority, a lit chandelier. **Red marks exactly on the brightest areas (the crystals), in place and to scale**, fewer as the lens is focused away (highlights spread below the threshold). So the on-screen buffer (table[(idx+2) mod 3]), the layout Y0 Cb Y1 Cr, stride 3840 and 960×240, and palette entry 2 are right (V on the camera). The red shows as fine vertical stripes (I: how the plane maps onto the LCD). **Pass** (stage 3). Live-view smoothness in MF: not yet reported |
+| 2026-12-04 | `e-p1-no-ibis-peaking-v19`, sha256 `2d64edc6…5b265d15`, checked on the card before flashing | Runs; dim room at night, MF, 25 mm f/1.7 manual lens, a plate on a blue tablecloth. **In focus: the plate rim and the cloth texture are marked; out of focus: the plate interior is clean**, so the edge test follows focus. **But the darkest areas (background, shadowed table) are solid red in and out of focus, and so are clipped highlights out of focus.** The cell arithmetic re-read (V: three loads, abs by sign mask, sum − T, sign → mark, 2×2 writes) is right, so these are real neighbour differences in the live-view image: most likely live-view noise in dim light (I). The red shows as vertical stripes: a red overlay lights only the LCD's red sub-pixels (I). **Partial**: next `e-p1-no-ibis-peaking-t80` (T = 80) |

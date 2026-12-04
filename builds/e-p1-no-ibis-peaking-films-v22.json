@@ -1,6 +1,6 @@
 {
  "name": "e-p1-no-ibis-peaking-films-v22",
- "description": "E-P1 1.4: e-p1-no-ibis-peaking-films-v21 with a smooth ART 6 (CINE 800) preview: the live-view jump-table entries of the Pin Hole codes 73 and 82 point at the uncapped handler of Pop Art, so the preview runs without the 180 ms frame cap and without the CPU vignette (the preview shows no vignette; photos keep it). FIRMWARE shows BODY 2.2. Separate from v21.",
+ "description": "E-P1 1.4: e-p1-no-ibis-peaking-films-v21 with a smooth ART 6 (CINE 800) preview: the live-view jump-table entries of the Pin Hole codes 73 and 82 point at the uncapped handler of Pop Art, so the preview runs without the 180 ms frame cap and without the CPU vignette (the preview shows no vignette; photos keep it). FIRMWARE shows BODY 2.2. Separate from v21. Camera-tested 2026-12-05: ART 6 preview smooth; the owner sees the photo keep the vignette; pinned to that file.",
  "stock": "OLY_E_068_1402_0000_0000.BIN",
  "stock_sha256": "5d132d8482714294a8157f3dc857a93550fdd9a3c3e2cb42714daf4c2dcbe654",
  "ops": [
@@ -720,5 +720,6 @@
    "new": "ad",
    "note": "art live-view jump table 0x6F595A98 (one reference, 0x6F531DA5), entry for code 82 (PIN HOLE slot, ART 6 CINE 800): 0x6F531DEA -> 0x6F531DAD, the handler of POP ART / PALE&LIGHT / LIGHT TONE. The preview no longer gets the 180/230/470 ms frame cap (0x6F531E84) nor the per-frame CPU vignette (0x6F1ED781 via 0x6F534C59); the still path (0x6F56F8C2) is separate, so photos keep the vignette. research_notes/E-P1 art filter live view/pin-hole.md"
   }
- ]
+ ],
+ "sha256": "2402130083c97c54c92771789570ced4192980009f47a59759c4ffcfac49b921"
 }

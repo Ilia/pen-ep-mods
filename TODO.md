@@ -1,6 +1,6 @@
 # TODO
 
-What is planned or worth trying for the E-P1, E-P2 and E-P3, as of 2026-12-04. Stills first: movie-only features are
+What is planned or worth trying for the E-P1, E-P2 and E-P3, as of 2026-12-05. Stills first: movie-only features are
 listed last and are not planned. Each feature becomes its own build spec and is camera-tested alone before it is
 combined (README, "Rules").
 
@@ -24,8 +24,7 @@ image processing, or work no emulator can check.
 
 | Item | Body | State |
 |---|---|---|
-| Focus peaking on luma only, red / yellow / white (`e-p1-no-ibis-peaking-yy`, `-yellow`, `-white`; BODY 1.D/E/F) | E-P1 | **Work** (2026-12-05), pinned; night test to do |
-| Peaking menu row (Off / Red / Yellow / White) | E-P1 | **Works** (2026-12-05): the row selects OFF / red / yellow / white. Final texts (W:WHITE, Ye) to flash once, then pin |
+| Focus peaking release `e-p1-no-ibis-peaking-v20` (BODY 2.0): peaking, three colours, PEAKING menu row | E-P1 | **Done** (2026-12-05), camera-tested as BODY 1.H; dim-light test to do; flash v20 once to see BODY 2.0 |
 | Focus peaking: threshold, smoothing or skipping dark cells, after the y1 result | E-P1 | Next |
 | v1.10 camera test: BODY 1.10, Tri-X and Velvia looks, menu names | E-P3 | On the card, not flashed |
 | Image Stabilizer menu row grayed (v19): check Shooting Menu 2 and Live Control | E-P3 | Built into v1.10, unchecked |
@@ -37,7 +36,7 @@ image processing, or work no emulator can check.
 
 | Feature | Body | Seen in | Notes | Size |
 |---|---|---|---|---|
-| **Focus peaking** | E-P1 | EPM2Mod, fovea, built in on VII+ | Stages 1–4 done (new code, overlay, frame read, edge marks); tuning open | M |
+| **Focus peaking** | E-P1 | EPM2Mod, fovea, built in on VII+ | **Done**: `e-p1-no-ibis-peaking-v20`, with a menu row for off and colour; threshold tuning open | M |
 | Focus peaking | E-P2 | – | Same TruePic V generation as the E-P1: port the four E-P1 stubs by finding the same functions (stabiliser edit, version text and hook sites already matched) | M |
 | Focus peaking | E-P3 | fovea (E-PL3), EPM2Mod (E-PM2) | EPM2Mod uses the Key Line edge hardware, which the E-P3 lacks (no `line_yc`); fovea's E-PL3 approach or the E-P1 CPU method | M–L |
 | **Picture-in-picture magnifier** (a magnified window over the full view, as the GM1) | E-P1 first | Caduceus (open, issue #18: "needs a second, cropped output from the LV job") | The E-P1 has a second 320×240 live-view output (`research_notes/E-P1 focus peaking/frame-format.md`, three buffers at 0xADCF6400): a crop of it could be drawn into the overlay. The overlay has 8 palette colours, so a grey-scale window needs a palette of grey steps | L |

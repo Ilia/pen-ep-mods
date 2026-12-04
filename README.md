@@ -1,7 +1,7 @@
 # pen-ep-mods
 
 Custom firmware builds for the **Olympus PEN E-P1, E-P2 and E-P3**: **Disable IBIS** for bodies with a broken image
-stabilizer, and **film looks**. A port of [EPM2Mod](https://github.com/cfu288/EPM2Mod) (E-PM2) to the E-P line.
+stabilizer, **film looks** (E-P3) and **focus peaking** (E-P1). Disable IBIS and the film looks are a port of [EPM2Mod](https://github.com/cfu288/EPM2Mod) (E-PM2) to the E-P line.
 
 > [!CAUTION]
 > **Experimental, unofficial firmware. It can brick your camera.** Olympus and OM Digital Solutions did not make or
@@ -13,6 +13,7 @@ stabilizer, and **film looks**. A port of [EPM2Mod](https://github.com/cfu288/EP
 | Body | Build | What it does | Evidence | Flashed on a camera |
 |---|---|---|---|---|
 | E-P1 (fw 1.4) | `e-p1-no-ibis-v15` | Stabilizer off at start-up; FIRMWARE shows BODY 1.5 | Byte for byte the file [ep1-no-ibis-mod](https://github.com/MrJoshMurray/ep1-no-ibis-mod) booted on one E-P1 | yes: by that project, and by this project on a second E-P1 (2026-12-04) |
+| E-P1 (fw 1.4) | `e-p1-no-ibis-peaking-v20` | Everything in `e-p1-no-ibis-v15`, plus **focus peaking** in manual focus: in-focus edges of the live view are marked in red, yellow or white. A new row **PEAKING** in Custom Menu A (after MF ASSIST) turns it off or picks the colour (OFF / R:RED / Ye:YELLOW / W:WHITE). FIRMWARE shows BODY 2.0. Overwrites three English menu texts the E-P1 does not use (EYEPIECE SHUTTER, DIAL MENU, DIAL S) | new code on the camera only: there is no emulator for this generation ([research notes](<research_notes/E-P1 focus peaking/README.md>)) | yes, by this project on one E-P1 (2026-12-05), as the same build labelled BODY 1.H |
 | E-P2 (fw 1.3) | `e-p2-no-ibis-v14` | Stabilizer off at start-up; FIRMWARE shows BODY 1.4 | checks 1–2 (no emulator for this generation) | yes, by this project on one E-P2 (2026-12-04) |
 | E-P3 (fw 1.6) | `e-p3-no-ibis-v17` | Stabilizer off: EPM2Mod's two edits; FIRMWARE shows BODY 1.7 | checks 1–3, emulator 10/10 | yes, by this project on one E-P3 (2026-12-04) |
 | E-P3 (fw 1.6) | `e-p3-no-ibis-portra-v18` | Everything in `e-p3-no-ibis-v17`, plus art filter Cross Process becomes a Portra 400 look, named Portra 400 in the menu; FIRMWARE shows BODY 1.8 | checks 1–3, emulator 10/10 | yes, by this project on one E-P3 (2026-12-04); the look is still being checked |
@@ -26,11 +27,12 @@ test steps per body: `bodies/<body>/NOTES.md`.
 
 ## Tested on cameras
 
-As of 2026-12-04. "Tested" means flashed on a real camera; the emulator does not count.
+As of 2026-12-05. "Tested" means flashed on a real camera; the emulator does not count.
 
 | Camera | Build | Tested on a camera? | By whom, and what |
 |---|---|---|---|
 | **E-P1** | `e-p1-no-ibis-v15` | **Yes, two cameras** | **This project, 2026-12-04:** one E-P1 on stock BODY 1.4, no lens; the card update (OK held at power-on) ran to the end; FIRMWARE shows BODY 1.5; the red IS icon no longer blinks; start-up is faster; photos are sharp. The stabilizer menu still lists its settings, but they have no effect. Going back to stock is still untested. **Earlier:** [MrJoshMurray](https://github.com/MrJoshMurray/ep1-no-ibis-mod), on an E-P1 with a broken stabilizer: the card update ran, FIRMWARE showed BODY 1.5, the red IS icon stopped blinking. Start-up only: shooting, the stabilizer menu and going back to stock were not tested. Our build is the same file byte for byte |
+| **E-P1** | `e-p1-no-ibis-peaking-v20` | **Yes, one camera** | **This project, 2026-12-05:** the same E-P1, built up in stages (overlay, frame read, edge marks, colours, menu row), each flashed and checked. In MF live view, edges in focus are marked and out-of-focus areas are not; red, yellow and white work; the PEAKING row shows R / Ye / W, its pop-up lists OFF / R:RED / Ye:YELLOW / W:WHITE, OFF hides the marks, the choice is kept after power-off, and the other menus work. Tested in daylight; a dim-light test is still to do. The tested file was labelled BODY 1.H; `v20` differs from it only in the version label (2.0) |
 | **E-P2** | `e-p2-no-ibis-v14` | **Yes, one camera** | **This project, 2026-12-04:** one E-P2 with a broken stabilizer, first updated from BODY 1.0 to stock 1.3 by the card updater, then this file the same way. FIRMWARE shows BODY 1.4; the red IS icon no longer blinks; photos are sharp. The first camera run of the E-P2 stabilizer edit (no emulator exists for this generation). Going back to stock is still untested |
 | **E-P3** | `e-p3-no-ibis-v17` | **Yes, one camera** | **This project, 2026-12-04:** one E-P3 with a broken stabilizer, first updated from BODY 1.2 to stock 1.6 by the card updater, then this file the same way. FIRMWARE shows BODY 1.7; the red IS icon no longer blinks; photos are sharp; no sound at start-up any more. Going back to stock is still untested |
 | E-P3 | `e-p3-no-ibis-portra-v18` | **Yes, one camera (in progress)** | **This project, 2026-12-04:** flashed on the same E-P3 over v17. FIRMWARE shows BODY 1.8; the red IS icon no longer blinks; the ART menu shows Portra 400. Whether the look is right is still being checked |
@@ -129,7 +131,7 @@ python3 -I emulator/check_e085.py build/e-p3-no-ibis-portra-v18/card/DCOLYMP/E08
 
 | Body | Code | Stock fw | TruePic | Main code | Card file (inferred) | Builds |
 |---|---|---|---|---|---|---|
-| E-P1 | E068 | 1.4 | V | 5.2 MB @ 0x40060000 | `DCOLYMP/E0689999.BIN` | `e-p1-no-ibis-v15` (edit 1 + BODY 1.5 marker): byte for byte the file camera-tested by MrJoshMurray/ep1-no-ibis-mod; pinned; camera-tested by this project too |
+| E-P1 | E068 | 1.4 | V | 5.2 MB @ 0x40060000 | `DCOLYMP/E0689999.BIN` | `e-p1-no-ibis-v15` (edit 1 + BODY 1.5 marker): byte for byte the file camera-tested by MrJoshMurray/ep1-no-ibis-mod; pinned; camera-tested by this project too. `e-p1-no-ibis-peaking-v20`: v15 plus focus peaking and its menu row, camera-tested |
 | E-P2 | E070 | 1.3 | V | 5.3 MB @ 0x40060000 | `DCOLYMP/E0709999.BIN` | `e-p2-no-ibis-v14`: checks 1–2 pass, camera-tested |
 | E-P3 | E085 | 1.6 | VI | 14.0 MB @ 0x402C0000 | `DCOLYMP/E0859999.BIN` | `e-p3-no-ibis-v17`: checks 1–3 pass, camera-tested; `e-p3-no-ibis-portra-v18`: checks 1–3 pass, flashed; look being checked |
 | E-PL3 | E086 | 1.6 | VI | reference (E-P3 sibling) | | both edits found |

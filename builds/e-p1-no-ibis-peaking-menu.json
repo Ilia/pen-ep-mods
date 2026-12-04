@@ -1,6 +1,6 @@
 {
  "name": "e-p1-no-ibis-peaking-menu",
- "description": "E-P1 1.4, focus peaking stage C: e-p1-no-ibis-peaking-menu-row with the peaking stub reading the PEAKING row: OFF hides the marks, red / yellow / white set their colour, a change applies on the next live-view pass. Popup: OFF / R:RED / Ye:YELLOW / W:WHITE; the row's value: OFF / R / Ye / W (English DIAL MENU -> W:WHITE, DIAL S -> W). FIRMWARE shows BODY 1.H.",
+ "description": "E-P1 1.4, focus peaking stage C: e-p1-no-ibis-peaking-menu-row with the peaking stub reading the PEAKING row: OFF hides the marks, red / yellow / white set their colour, a change applies on the next live-view pass. Popup: OFF / R:RED / Ye:YELLOW / W:WHITE; the row's value: OFF / R / Ye / W (English DIAL MENU -> W:WHITE, DIAL S -> W). FIRMWARE shows BODY 1.H. Camera-tested 2026-12-05: the row (R / Ye / W) and its popup show as intended, peaking follows it, OFF hides it, the Monochrome filter list is stock; pinned to that file.",
  "stock": "OLY_E_068_1402_0000_0000.BIN",
  "stock_sha256": "5d132d8482714294a8157f3dc857a93550fdd9a3c3e2cb42714daf4c2dcbe654",
  "ops": [
@@ -434,5 +434,6 @@
    "new": "0100010057000000",
    "note": "English text 421 'DIAL S' -> 'W', in place (8 of 18 B): the row's value for white. 'DIAL S' belongs to the DIAL P/M/A/S/MENU family (elements 2899-2903, one user each, as DIAL MENU which is W:WHITE)"
   }
- ]
+ ],
+ "sha256": "82747c926873f151dfdc39c24957f38661a38e6710850ad334c8870f57e9808a"
 }

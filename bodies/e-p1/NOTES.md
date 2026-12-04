@@ -72,13 +72,15 @@ entry 2 to (255,0,0) / (255,255,0) / (255,255,255). The peaking itself is the ca
 branch on an instruction, calls and frames as the tested stages plus the getter, memory as stage 4 plus LAST and the
 counter (0xFF in stock); the build differs from stage B only in the stub, the hook target and the digit.
 
-**Texts (2026-12-05).** Stage B showed "Ye:YELLOW" clipped to "Ye:YELLOV" in the row's value box. No English text is
-safely free (the unreferenced candidates Y/M/D, ISO 1000–6400, VIVID, NATURAL, BODY belong to indexed lists). The
-popup draws its own texts (cmd 8 sub-op 45) and the row's value comes from the op-52 value elements, so they can
-differ (V). Stage C: popup **OFF / R:RED / Ye:YELLOW / W:WHITE** (text 422 "DIAL MENU" → "W:WHITE", 20 of 24 B);
-row value **OFF / R:RED / Ye / W:WHITE**, the yellow value element showing text 663 "Ye" (the Monochrome filter's
-short label, GUI 719). "Ye:YELLOW" itself is not changed (an earlier draft shortened it, which also changed the
-Monochrome filter list). sha256 `5427f3045839189e039fe0ad70042f7be2ed3e41b29d72fdb6ec4d25a8c66f0b`.
+**Texts (2026-12-05).** Stage B showed "Ye:YELLOW" clipped to "Ye:YELLOV" in the row's value box. The popup draws its
+own texts (cmd 8 sub-op 45) and the row's value comes from the op-52 value elements, so they can differ (V). Final:
+popup **OFF / R:RED / Ye:YELLOW / W:WHITE**; row value **OFF / R / Ye / W** (the owner's choice). R and Ye are the
+Monochrome filter's short labels (texts 665, 663); there is no W, so the DIAL family gives two English texts:
+422 "DIAL MENU" → "W:WHITE" (20 of 24 B) and 421 "DIAL S" → "W" (8 of 18 B); both are used by single elements of the
+DIAL P/M/A/S/MENU set (2899–2903, I: a hidden dial test screen). Stock texts "Ye:YELLOW" and "R:RED" are unchanged
+(an earlier draft shortened Ye:YELLOW, which also changed the Monochrome filter list). No other English text is
+safely free (the unreferenced candidates Y/M/D, ISO 1000–6400, VIVID, NATURAL, BODY belong to indexed lists).
+sha256 `82747c926873f151dfdc39c24957f38661a38e6710850ad334c8870f57e9808a`.
 
 **Camera test** (after stage B passes): PEAKING = OFF: no marks in MF; R:RED / Ye:YELLOW / WHITE: marks in that colour,
 changing within a second of leaving the menu; off and on: the colour kept.

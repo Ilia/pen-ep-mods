@@ -1,6 +1,6 @@
 {
  "name": "e-p1-no-ibis-peaking-menu",
- "description": "E-P1 1.4, focus peaking stage C: e-p1-no-ibis-peaking-menu-row with the peaking stub reading the PEAKING row: OFF hides the marks, red / yellow / white set their colour, a change applies on the next live-view pass. Popup: OFF / R:RED / Ye:YELLOW / W:WHITE; the row's value: OFF / R:RED / Ye / W:WHITE (English DIAL MENU -> W:WHITE). FIRMWARE shows BODY 1.H.",
+ "description": "E-P1 1.4, focus peaking stage C: e-p1-no-ibis-peaking-menu-row with the peaking stub reading the PEAKING row: OFF hides the marks, red / yellow / white set their colour, a change applies on the next live-view pass. Popup: OFF / R:RED / Ye:YELLOW / W:WHITE; the row's value: OFF / R / Ye / W (English DIAL MENU -> W:WHITE, DIAL S -> W). FIRMWARE shows BODY 1.H.",
  "stock": "OLY_E_068_1402_0000_0000.BIN",
  "stock_sha256": "5d132d8482714294a8157f3dc857a93550fdd9a3c3e2cb42714daf4c2dcbe654",
  "ops": [
@@ -226,14 +226,18 @@
    "expect_sha256": "80a76a18acf8cb64fec3a659ffc4bab4a87cd9a6fde4dab2161a8751d136c9d2",
    "parts": [
     {
-     "hex": "08002d00dc001000de01"
+     "copy": "0x26101C",
+     "length": 8
+    },
+    {
+     "hex": "dd01"
     },
     {
      "copy": "0x26D1D2",
      "length": 38
     }
    ],
-   "note": "stage-B menu row: new elemWhite (48 B) in free space (research_notes/E-P1 focus peaking/menu.md)"
+   "note": "stage-B menu row: new elemWhite (48 B) in free space (research_notes/E-P1 focus peaking/menu.md); its text is 421 ('DIAL S', rewritten to 'W'), so the row's value is W"
   },
   {
    "block": 0,
@@ -399,8 +403,8 @@
    "block": 0,
    "offset": "0x26D200",
    "expect": "9a00",
-   "new": "ad01",
-   "note": "stage-B menu row: element 591: ON -> R:RED"
+   "new": "d102",
+   "note": "element 591 (the row's RED value): ON -> 'R' (text 665, GUI 721, the Monochrome filter's short label)"
   },
   {
    "block": 1,
@@ -422,6 +426,13 @@
    "expect": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
    "new": "dd15000000f00c3e5298fccc61d8d70adc27dc3700fccc219a0000900004ddc3e40000c00c14a000c815a004c611fca9101f1bafa1c829fc82101f1baffca809b92560a002c916fca869672660a000c80c800404dda3ef3600e010dff00cfca8a5791f60a001c9d7fca8ad791f60a001c9cdfca428d32560a03cc9c3dd112338000000a000c9b8fca869672660a000c877fca809b92560a002c916fca8111f1baf40fc82111f1baff8e001c95bca5cddfc003700800814a000c94d2cff00fc82d4d12560fca8101f1baf04a002c4052dff00fc86d5d1256004a003c9052dff00fc86d6d12560ca23fca809b92560a002c916fca869672660a000c80c800404ddf8ee3600e010dff00cfca464d62560a003c6f52802a003c40428fd54fcdce05b596ff380fcdd0000e2aefcde88ffffff2d60ffdbf040f84c05f1038ef8ca1ff22bf10bfa48000ff10288f8c81ff222f102ee2ad8f8ca1ff232fae20202f079fa794001200c210244d9fad08016fad140012201ba00c9bbfca809b92560a002c80e80022d011fdd71ee3600e010dff00c",
    "note": "stage-C peaking stub 0x6F1B1F20-0x6F1B20AF (stubs/stage5_peaking_menu.py, research_notes/E-P1 focus peaking/menu.md): each pass reads setting 264 (prm 0x9A21, the PEAKING row) with the settings getter 0x6F1C0401 ([d2,d3],12 as its 1,398 stock calls); 0 OFF or out of range: hide; a changed value: store it in LAST 0x6F1B1F10 (via 0xAF1B1F10) and hide once, the next pass shows it; else the camera-tested yy peaking (luma Y0 Y1 Cb Cr, right +5, T 40 at 0x6F1B2073, every 2nd pass, counter 0x6F1B1F11) with palette entry 2 = R 255, G 255 if value >= 2, B 255 if value == 3 (red / yellow / white)"
+  },
+  {
+   "block": 1,
+   "offset": "0x21E652",
+   "expect_sha256": "6da7c6cb24cb4f3437b5bc1a258159dbb158e4c8ee945d0fb1064affb0a7ee07",
+   "new": "0100010057000000",
+   "note": "English text 421 'DIAL S' -> 'W', in place (8 of 18 B): the row's value for white. 'DIAL S' belongs to the DIAL P/M/A/S/MENU family (elements 2899-2903, one user each, as DIAL MENU which is W:WHITE)"
   }
  ]
 }

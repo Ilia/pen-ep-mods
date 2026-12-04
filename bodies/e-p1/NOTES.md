@@ -85,6 +85,33 @@ sha256 `82747c926873f151dfdc39c24957f38661a38e6710850ad334c8870f57e9808a`.
 **Camera test** (after stage B passes): PEAKING = OFF: no marks in MF; R:RED / Ye:YELLOW / WHITE: marks in that colour,
 changing within a second of leaving the menu; off and on: the colour kept.
 
+## Build `e-p1-no-ibis-peaking-films-v21` (2026-12-05): peaking + six film looks
+
+`e-p1-no-ibis-peaking-v20` plus the 35 film edits of [ep1-film-mod](https://github.com/MrJoshMurray/ep1-film-mod)
+BODY 1.9 (camera-tested by its author on an E-P1, 2026-12-04). Its no-IBIS byte (0x2B8FE, the same as ours) and its
+version marker are left out. FIRMWARE shows BODY 2.1 (start-up digit 0x31).
+
+| ART slot | Stock | Becomes |
+|---|---|---|
+| 1 | POP ART | LEICA M (monochrome, yellow-orange filter) |
+| 2 | SOFT FOCUS | PRO-MIST (diffusion 41.4 % → 14.8 %, warm tone) |
+| 3 | PALE&LIGHT COLOR | ORANGE & TEAL |
+| 4 | LIGHT TONE | EVERYTHING |
+| 5 | GRAINY FILM | TRI-X 400 |
+| 6 | PIN HOLE | CINE 800 (vignette about −0.6 stop) |
+
+- `tools/port_ep1_film_mod.py` converts its `build.json` (commit 1d2e765) to make.py ops and first rebuilds its own
+  file: sha256 `ae427ef7…b96f3`, its published result, byte for byte (V). Then it refuses any film edit on a byte a v20
+  edit covers; there is none (V).
+- Where the edits are: film tables 0x6F2F7B60–0x6F302D80 (block 0 0x166740–0x171960), the PRO-MIST blend immediates
+  at 0x6F534A54/5A and 0x6F56F879/7F, and English ART labels in block 1 0x21C09C–0x21C13C. The peaking code, the
+  hook at 0x6F52FB4E, the menu tables and our three texts are elsewhere. Against v20: block 0 3,401 bytes, block 1
+  59 bytes differ; blocks 2–3 none.
+- Camera result (2026-12-05): looks work; ART 6 preview staggers, independent of peaking (test log). Things checked: each ART slot's name and look; peaking in MF with an ART filter active (the
+  live view is what the filter makes, so PRO-MIST's blur or CINE 800's vignette may change where marks appear); the
+  PEAKING row still works.
+- sha256 `c8f5d81171cd6727eacd807d61a1ff28c8fca07bf323788c54ac5d5234d49011`.
+
 ## Build `e-p1-no-ibis-peaking-menu-row` (2026-12-05): the PEAKING menu row (stage B)
 
 `builds/e-p1-no-ibis-peaking-menu-row.json`, written by `research_notes/E-P1 focus peaking/stubs/stageB_spec.py` from
@@ -292,3 +319,4 @@ Do the E-P2 first if both bodies are to be patched: their code is the same here.
 | 2026-12-05 | `e-p1-no-ibis-peaking-menu-row`, sha256 `cfe61146…9c564032`, checked on the card before flashing | BODY 1.G. **Custom Menu A shows PEAKING right after MF ASSIST; its pop-up lists OFF / R:RED / Ye:YELLOW / WHITE; the row shows the chosen value (Ye:YELLOW); the choice persists across power-off; the other menus work.** **Pass** (stage B): the dormant setting 264 is saved, and the menu edits are sound One issue: the row's value box clips "Ye:YELLOW" to "Ye:YELLOV" (9 characters too wide; WHITE and R:RED fit) |
 | 2026-12-05 | `e-p1-no-ibis-peaking-menu` as of commit 0f58978, sha256 `c6f657b3…f58b01af` (the draft with "Ye:YELLOW" shortened to "YELLOW"), checked on the card before flashing | BODY 1.H. **The PEAKING row controls peaking: OFF hides the marks; R:RED, YELLOW and WHITE each give marks in that colour.** **Pass** (stage C behaviour). The final text scheme (popup W:WHITE, row value Ye, Ye:YELLOW back to stock; sha256 `5427f304…a8c66f0b`) differs from it only in block-1 texts and one value element's text id; not yet flashed |
 | 2026-12-05 | `e-p1-no-ibis-peaking-menu`, final, sha256 `82747c92…a8c66f0b`, checked on the card before flashing | BODY 1.H. **Row value R / Ye / W, pop-up OFF / R:RED / Ye:YELLOW / W:WHITE, peaking follows the row, Monochrome filter list stock.** **Pass**; pinned. Released as `e-p1-no-ibis-peaking-v20` (BODY 2.0), which differs only in the version label: major digit `movbu (36,sp),d0` at 0x6F36DA66 → `mov 0x32,d0`, start-up digit `0x30`; sha256 `e17965ef…2d4cbca0` |
+| 2026-12-05 | `e-p1-no-ibis-peaking-films-v21`, sha256 `c8f5d811…d49011`, checked on the card before flashing | **The film looks work. ART 6 (CINE 800, the Pin Hole processing) staggers in the preview; the other slots do not; PEAKING OFF makes no difference.** Partial pass: not pinned while the ART 6 preview is studied (`research_notes/E-P1 art filter live view/`). Whether stock PIN HOLE previews the same way is untested |

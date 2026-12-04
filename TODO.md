@@ -25,6 +25,8 @@ image processing, or work no emulator can check.
 | Item | Body | State |
 |---|---|---|
 | Focus peaking release `e-p1-no-ibis-peaking-v20` (BODY 2.0): peaking, three colours, PEAKING menu row | E-P1 | **Done** (2026-12-05), camera-tested as BODY 1.H; dim-light test to do; flash v20 once to see BODY 2.0 |
+| Film looks + peaking `e-p1-no-ibis-peaking-films-v21` (BODY 2.1): ep1-film-mod's six ART looks on v20 | E-P1 | Looks work (2026-12-05); ART 6 (Pin Hole) preview staggers: being studied |
+| Art filters in the P/A/S/M Picture Mode list (OK panel and menu) | E-P1 | Research started 2026-12-05 (`research_notes/E-P1 art filters in PASM/`) |
 | Focus peaking: threshold, smoothing or skipping dark cells, after the y1 result | E-P1 | Next |
 | v1.10 camera test: BODY 1.10, Tri-X and Velvia looks, menu names | E-P3 | On the card, not flashed |
 | Image Stabilizer menu row grayed (v19): check Shooting Menu 2 and Live Control | E-P3 | Built into v1.10, unchecked |
@@ -62,7 +64,7 @@ image processing, or work no emulator can check.
 
 | Feature | Body | Seen in | Notes | Size |
 |---|---|---|---|---|
-| **Film looks on the E-P1 and E-P2** | E-P1, E-P2 | [ep1-film-mod](https://github.com/MrJoshMurray/ep1-film-mod) | Already done on the E-P1 1.4 by MrJoshMurray, camera-tested (BODY 1.9): all six ART slots become film looks (Leica M, Pro-Mist, Orange & Teal, Everything, Tri-X 400, Cine 800), with no-IBIS. Its [pipeline reference](https://github.com/MrJoshMurray/ep1-film-mod/blob/main/docs/dev/ep1-truepic-iv-architecture.md) maps the E-P1's colour tables (axis order, formats, addresses). Next here: read it, check whether its edits overlap the peaking stubs and the start-up label, a combined E-P1 build (films + peaking) as a new spec, and an E-P2 port of its tables | M |
+| **Film looks on the E-P1 and E-P2** | E-P1, E-P2 | [ep1-film-mod](https://github.com/MrJoshMurray/ep1-film-mod) | Done on the E-P1 1.4 by MrJoshMurray, camera-tested (BODY 1.9): all six ART slots become film looks (Leica M, Pro-Mist, Orange & Teal, Everything, Tri-X 400, Cine 800), with no-IBIS. Its [pipeline reference](https://github.com/MrJoshMurray/ep1-film-mod/blob/main/docs/dev/ep1-truepic-iv-architecture.md) maps the E-P1's colour tables. **E-P1: combined with peaking as `e-p1-no-ibis-peaking-films-v21`** (no overlap, built, camera test to do). Next: an E-P2 port of its tables | M |
 | More films on the E-P3 in Pin Hole and Diorama | E-P3 | EPM2Mod, ep1-film-mod | Their vignette and blur must be switched off (EPM2Mod changes job-block compares on the E-PM2), and they have no tone record of their own. ep1-film-mod keeps the effects but tames them on the E-P1: Pin Hole's 64-step vignette table reshaped to about −0.6 stop, Soft Focus's diffusion blend 41.4 % → 14.8 %; the same tables may exist on the E-P3 | M–L |
 | Colour matrix per look (for Velvia, Kodachrome, cinema stocks) | E-P3 | EPM2Mod, Caduceus | The fits' 3×3 matrix A is not ported; needs the art-matrix stage found on the E-P3 | M–L |
 | Six-axis S/H per look | E-P3 | EPM2Mod | The E-P3 tables hold 6+6 signed values like the fits' S/H; the order is unconfirmed | S |

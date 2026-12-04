@@ -8,6 +8,7 @@ from no_ibis_sites import call_counts, find
 import make as mk
 import port_film_xp as pf
 import check_no_ibis_v as cv
+import port_ep1_film_mod as fm
 
 
 def header(length: int, model=b"\x08\x50") -> bytes:
@@ -693,6 +694,96 @@ class NoIbisV(unittest.TestCase):
                          f"  BC sync-request entry accepting only 2, 7, 10, 20 not found exactly once\n")
                      for n in names}
             self.assertEqual(out.getvalue(), "".join(lines[n] for n in names))
+
+
+class FilmMod(unittest.TestCase):
+    def test_vignette_scales_clamps_and_never_rises(self):
+        stock = struct.pack("<64H", 1024, 0, 1000, 500, *([10] * 60))
+        got = struct.unpack("<64H", fm.vignette(stock, 0.5, 600, 1024))
+        self.assertEqual(got[:5], (1024, 600, 600, 600, 600))     # 512 -> 600 (clamp), 1012 kept below 600 (no rise)
+        got = struct.unpack("<64H", fm.vignette(struct.pack("<64H", *([1000] * 64)), 0.5, 0, 1024))
+        self.assertEqual(set(got), {1012})
+        got = struct.unpack("<64H", fm.vignette(struct.pack("<64H", 2000, 1001, *([0] * 62)), 0.5, 0, 1024))
+        self.assertEqual(got[:3], (1024, 1012, 512))              # clamped to hi; round(1012.5) = 1012
+        got = struct.unpack("<64H", fm.vignette(struct.pack("<64H", 100, 200, *([0] * 62)), 1.0, 0, 1024))
+        self.assertEqual(got[:3], (100, 100, 0))                  # step 1 may not rise above step 0
+
+    def test_op_forms(self):
+        codes = [bytes(range(256)) * 2]
+        base = {"block": 0, "offset": "0x10", "length": 2, "expect_sha256": "e", "id": "x", "note": "n"}
+        self.assertEqual(fm.op({**base, "new_hex": "aabb"}, codes),
+                         {"block": 0, "offset": "0x10", "expect_sha256": "e", "new": "aabb", "note": "ep1-film-mod x: n"})
+        self.assertEqual(fm.op({**base, "copy_from_block0_offset": "0x40"}, codes)["parts"], [{"copy": "0x40", "length": 2}])
+        v = fm.op({**base, "offset": "0x0", "length": 128,
+                   "scale_vignette_from_stock": {"depth_scale": 1.0, "min_gain": 0, "max_gain": 1024}}, codes)
+        self.assertEqual(v["new"], fm.vignette(codes[0][:128], 1.0, 0, 1024).hex())
+        with self.assertRaisesRegex(SystemExit, "^refusing: x is not 2 bytes$"):
+            fm.op({**base, "new_hex": "aa"}, codes)
+
+    FW = PortFilm.REPO / "firmware" / "OLY_E_068_1402_0000_0000.BIN"
+
+    def run_main(self, patches, result=None, base_sha=None):
+        stock = self.FW.read_bytes()
+        codes = [b.code for b in oe.unpack(stock)[0]]
+        film = {"base_sha256": base_sha or hashlib.sha256(stock).hexdigest(), "patches": patches,
+                "result_sha256": result or hashlib.sha256(mk.apply(stock, [fm.op(p, codes) for p in patches])[0]).hexdigest()}
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d); (root / "builds").mkdir(); (root / "firmware").mkdir()
+            (root / "firmware" / self.FW.name).symlink_to(self.FW)
+            (root / "builds" / f"{fm.BASE}.json").write_text((PortFilm.REPO / "builds" / f"{fm.BASE}.json").read_text())
+            (root / "film.json").write_text(json.dumps(film))
+            saved, fm.ROOT = fm.ROOT, root
+            try:
+                with contextlib.redirect_stdout(io.StringIO()) as out:
+                    fm.main(str(root / "film.json"))
+                text = (root / "builds" / f"{fm.OUT}.json").read_text()
+                self.assertTrue(text.startswith('{\n "name": ') and text.endswith("}\n"))   # indent=1, as every spec
+                return json.loads(text), out.getvalue()
+            finally:
+                fm.ROOT = saved
+
+    def patch(self, pid, off, new, block=0):
+        code = oe.unpack(self.FW.read_bytes())[0][block].code
+        return {"id": pid, "block": block, "offset": hex(off), "length": len(new) // 2, "note": "n", "new_hex": new,
+                "expect_sha256": hashlib.sha256(code[off:off + len(new) // 2]).hexdigest()}
+
+    @unittest.skipUnless(FW.exists(), "stock firmware not fetched")
+    def test_main_combines_and_refuses(self):
+        base = json.loads((PortFilm.REPO / "builds" / f"{fm.BASE}.json").read_text())
+        look, label = self.patch("look", 0x171930, "aa" * 12), self.patch("label", 0x21c0f2, "bb" * 4, block=1)
+        skipped = [self.patch("disable_ibis_startup", 0x2b8fe, "00"), self.patch("firmware_version_marker_1_9", 0x1dc652, "2c3900")]
+        code = oe.unpack(self.FW.read_bytes())[0][0].code
+        vig = {"id": "vig", "block": 0, "offset": "0x166740", "length": 128, "note": "n",
+               "expect_sha256": hashlib.sha256(code[0x166740:0x1667C0]).hexdigest(),
+               "scale_vignette_from_stock": {"depth_scale": 0.34, "min_gain": 676, "max_gain": 1024}}
+        spec, out = self.run_main([skipped[0], look, skipped[1], label, vig])
+        self.assertEqual(out, f"{fm.OUT}: {len(base['ops']) + 3} ops (3 from ep1-film-mod)\n")
+        self.assertEqual([o["offset"] for o in spec["ops"][len(base["ops"]):]], ["0x171930", "0x21c0f2", "0x166740"])
+        self.assertEqual(spec["ops"][-1]["new"], fm.vignette(code[0x166740:0x1667C0], 0.34, 676, 1024).hex())
+        self.assertEqual((spec["name"], spec["stock"], spec["stock_sha256"]), (fm.OUT, base["stock"], base["stock_sha256"]))
+        self.assertIn("MrJoshMurray/ep1-film-mod BODY 1.9 in the ART slots: LEICA M, PRO-MIST, ORANGE & TEAL, EVERYTHING, "
+                      "TRI-X 400, CINE 800. FIRMWARE shows BODY 2.1. Separate from both.", spec["description"])
+        digit = [o for o in spec["ops"] if o["offset"] == fm.DIGIT]
+        self.assertEqual(len(digit), 1)
+        self.assertEqual(digit[0]["note"], "start-up stub: mov 0x31,d0 (minor digit '1': FIRMWARE shows BODY 2.1)")
+        self.assertTrue(digit[0]["new"].startswith("8031") and digit[0]["new"][4:] == next(o for o in base["ops"] if o["offset"] == fm.DIGIT)["new"][4:])
+        self.assertEqual([o for o in spec["ops"][:len(base["ops"])] if o["offset"] != fm.DIGIT],
+                         [o for o in base["ops"] if o["offset"] != fm.DIGIT])
+        with self.assertRaisesRegex(SystemExit, "^refusing: ep1-film-mod is not built on this stock file$"):
+            self.run_main([look], base_sha="0" * 64)
+        with self.assertRaisesRegex(SystemExit, "^refusing: the converted patches do not rebuild"):
+            self.run_main([look], result="0" * 64)
+        with self.assertRaisesRegex(SystemExit, "^refusing: ep1-film-mod hook overlaps this project's edits$"):
+            self.run_main([self.patch("hook", 0x39E72E, "cb")])          # the peaking hook's first byte
+        for off, n in ((0x39E72E - 1, 1), (0x39E72E + 9, 1)):            # just outside the 9-byte hook: allowed
+            self.run_main([self.patch("near", off, "00" * n)])
+        with self.assertRaisesRegex(SystemExit, "^refusing: ep1-film-mod end overlaps"):
+            self.run_main([self.patch("end", 0x39E72E - 1, "0000")])      # its last byte is the hook's first
+        menu_tail = next(o for o in base["ops"] if "parts" in o)          # a parts op (copy + hex) is measured too
+        k, a, n = fm.span(menu_tail)
+        self.assertEqual(n, len(b"".join(mk.part(oe.unpack(self.FW.read_bytes())[0][k].code, q) for q in menu_tail["parts"])))
+        with self.assertRaisesRegex(SystemExit, "overlaps"):
+            self.run_main([self.patch("last", a + n - 1, "ff", block=k)])
 
 if __name__ == "__main__":
     unittest.main(verbosity=1)

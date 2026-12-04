@@ -62,6 +62,18 @@ anywhere): the stock file as `DCOLYMP/E0689999.BIN`, same steps; FIRMWARE must s
 takes the type ≠ 1 branch (`[firmup]:NON_STAB`, skip the stabiliser step), as on the E-P3, where the emulator ran it to
 the end. 4. Flash v15 again. Record each result in the test log.
 
+## Build `e-p1-no-ibis-diag-channels` (2026-12-04): which byte is luma
+
+`builds/e-p1-no-ibis-diag-channels.json`: v19 with the start-up digit 'C' (**BODY 1.C**) and the hook moved to a
+322-byte diagnostic at 0x6F1B1D60 (`research_notes/E-P1 focus peaking/stubs/diag_channels.py`; design in
+frame-format.md, "Byte-channel diagnostic"). Each screen quadrant marks red where one byte position of the buffer's
+4-byte pairs is ≥ 160, read at the same position in every pair: **top left byte 0, top right byte 1, bottom left
+byte 2, bottom right byte 3**. Re-checked (V): branches on instructions, calls and frames as the tested stages, memory as
+stage 4 plus its own counter 0x6F1B1F00. sha256 `13932d0f767d9171cd5c1781dd5f5c339fc80a8e21ed0efa67b8b29d258163ec`.
+
+**Camera test.** Point each quadrant in turn at the white bowl (or a lamp), the navy book and the wooden cabinet. A
+luma byte marks bright things; Cb marks blue things; Cr marks warm/red things (frame-format.md has the full table).
+
 ## Build `e-p1-no-ibis-peaking-y1` (2026-12-04): luma read one byte later
 
 `builds/e-p1-no-ibis-peaking-y1.json`: v19 with the start-up digit 'B' (**BODY 1.B**) and the stage-4 stub rebuilt

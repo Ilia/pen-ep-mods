@@ -15,3 +15,4 @@ cd "$(mktemp -d)" && python3 -I "<repo>/research_notes/E-P1 focus peaking/stubs/
 | `stage3_zebra.py` | `e-p1-no-ibis-zebra-v18` | 0x6F1B1AE0, threshold marks |
 | `stage4_peaking.py` | `e-p1-no-ibis-peaking-v19`, `-t80` (T changed in the spec) | 0x6F1B1C00, edge marks, luma read at +0 |
 | `stage4_peaking_y1.py` | `e-p1-no-ibis-peaking-y1` | 0x6F1B1C00, edge marks, luma read at +1 (`YOFF = 1`) |
+| `diag_channels.py` | `e-p1-no-ibis-diag-channels` | 0x6F1B1D60, byte position 0–3 of each pair ≥ 160, one per screen quadrant |

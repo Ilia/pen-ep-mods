@@ -467,3 +467,211 @@ magnify, photo, power cycle, OK-held update) apply as before.
 | Counter, face race, palette, updater | as stage 3 | – |
 
 Scratch (`…/scratchpad/ep1-frame/`): `stub4.py`, `stub4.bin`, `hook4.bin`, `stub4.lst`, `b0s4.bin`.
+
+## Byte-channel diagnostic (static design, 2026-12-04)
+
+**Why.** Camera results after stage 4 (`bodies/e-p1/NOTES.md`) contradict a plain Y0 Cb Y1 Cr reading:
+- **v19** (T=40) and **t80** (T=80) read +0, right +6, below +3840. Dark and coloured areas were solid red in and out
+  of focus, while neutral white areas were clean.
+- **y1** (every read +1) still showed brown wood and dark areas as solid red.
+- **Stage 3** read +0 at 6x, which is byte 0 for even x and byte 2 for odd x. It marked warm-lit crystals as alternate
+  columns.
+
+So bytes 0 and 2 (and 1 and 3) do not carry the same quantity, and the meaning of each byte is unresolved. This stub
+**shows each byte position on its own**, with no inference in the stub.
+
+**What it draws.** For plane pixel (x, y), x 0…319, y 0…239:
+`v = buf[3840·y + 12·(x>>1) + 4·(x&1) + o]`, with `o = (x ≥ 160) + 2·(y ≥ 120)`. The pixel gets palette index 2 (red) if
+v ≥ V (V = 160), otherwise 0.
+
+| Quadrant | Byte read |
+|---|---|
+| top left | o = 0 |
+| top right | o = 1 |
+| bottom left | o = 2 |
+| bottom right | o = 3 |
+
+Pixels 2k and 2k+1 read groups 3k and 3k+1 (12k and 12k+4) at the **same** byte position. So each quadrant shows
+one byte position across the whole picture in the 960-sample geometry, and a group-to-group change of meaning shows
+up as stripes inside a quadrant, not as a mix. Each quadrant is that quarter of the picture: the top-left quadrant
+shows the top-left quarter of the scene through byte 0, and so on. Point the camera so that the test objects fall in
+each quadrant, or pan them through all four.
+
+**What each byte should show** (unsigned, neutral chroma = 128, as the stock fill word builds it):
+
+| If the byte is | Marked (≥ 160) | Not marked |
+|---|---|---|
+| Luma Y | bright areas of any colour: white bowl, lamp, window, warm-lit crystals | dark areas, navy book, dark wood |
+| Cb (B−Y) | blue objects: blue sky, navy book if saturated enough, blue cloth | neutral white, grey, black, red, yellow, brown |
+| Cr (R−Y) | red, orange, warm-lit objects: brown wood (weak), skin, red cloth, tungsten-lit crystals | neutral, blue, green |
+
+Other outcomes:
+- **Stripes inside a quadrant** (every other column marked): the byte changes meaning from group to group, so the
+  layout is not 4-byte YC groups at these addresses.
+- **Dark areas marked:** the byte is inverted, or it is signed chroma (neutral = 0x00, negative ≥ 0x80). Signed Cb would
+  mark yellow, brown and dark-warm areas, not blue; signed Cr would mark green and cyan.
+- **All four quadrants marking only bright areas:** every byte is luma (8-bit Y only, or 4:4:4 groups). The stage-4
+  failures would then come from the 3840 stride or the row/column pairing.
+
+**Calibration:** V = 160 (one tunable byte, 256 − V, at **0x6F1B1E2D**, offset 0x20A0D = 0x60, V = 1…255, for example
+0xA0 → V = 96; 0x30 → V = 208). Redraw period at **0x6F1B1DC1** (offset 0x209A1) = 1, every 2nd pass.
+
+**Addresses and bytes:**
+
+| Item | Value |
+|---|---|
+| Stub | **0x6F1B1D60–0x6F1B1EA1 (322 B), block offset 0x20940** |
+| Counter | **0x6F1B1F00** (offset 0x20AE0), through 0xAF1B1F00 |
+| Free-space check | 0x6F1B1D60–0x6F1B1F00 is all 0xFF in stock (asserted) |
+| Hook | offset **0x39E72E**, stock `3e5298fccc61d8d70a`, new **`dc1222c8ffcbcbcbcb`** (jmp 0x6F1B1D60; replaces the stage-4 hook op) |
+| Builder | `research_notes/E-P1 focus peaking/stubs/diag_channels.py` (Asm from `stage2_overlay.py`), copy in scratch as `ep1-frame/stub6.py` → `stub6.bin`, `hook6.bin` |
+
+**Self-checks in the builder:** a Python model replays the loop's pointer arithmetic for all 76,800 pixels. It asserts
+that every plane byte is written exactly once (indices 0…76,799), that every read is the specified
+`3840y + 12(x>>1) + 4(x&1) + o`, and that the largest read is 3840·239 + 12·159 + 4 + 3 = 919,675 < 4,147,200. It
+also asserts the stock 0xFF range, the stock hook bytes and the tunable bytes. Separately, every non-branch
+instruction of the listing re-assembles with `mn10300-elf-as` to the same bytes. The one exception is `mov 96,d3`,
+kept on purpose in the 3-byte imm16 form `2f 60 00` (gas picks `8f 60`) so that V can go down to 1. The building
+check caught one hand encoding: `cmp 0,a3` is `bf 00`, not `bb 00`.
+
+**Calls (same as stage 4, matching all stock call sites):** `0x6F5342AD [],0` (6 sites, `retf [],0`), `0x6F5220CB
+[d2],8` (1 site), `0x6F520F17 [d2,d3,a2],16` (3 sites). The trampoline uses `[d2,d3,a2,a3],12`, with both exits
+`ret [d2,d3,a2,a3],12`. The loop uses d0–d3 and a0–a3, all saved by the trampoline's call.
+
+**Cost:** 14 instructions per 2 pixels (7 per pixel), 76,800 uncached byte loads and 76,800 byte stores per redraw:
+about 0.54 M instructions, close to stage 3 (0.69 M, 9 per pixel), so ~4–6 ms per redraw (I). At every 2nd pass that
+averages ~2–3 ms per pass, about 2× stage 3's average and ~1.2× stage 4's.
+
+**Listing** (assembled by the builder, disassembled from the patched block at these addresses; byte-exact in
+`ep1-frame/stub6.lst`):
+
+```
+6f1b1d60: dd 15 00 00 00 f0 0c   call 0x6f1b1d75,[d2,d3,a2,a3],12 ; S; trampoline as stages 3/4
+6f1b1d67: 3e                     mov sp,a2                   ; replay 0x6F52FB4E..56
+6f1b1d68: 52                     inc4 a2
+6f1b1d69: 98                     mov a2,a0
+6f1b1d6a: fc cc 61 d8 d7 0a      mov 0x0ad7d861,d0
+6f1b1d70: dc e7 dd 37 00         jmp 0x6f52fb57              ; back into the wait wrapper
+6f1b1d75: fc a8 a5 79 1f 60      movbu (0x601f79a5),d0       ; 1 = MF
+6f1b1d7b: a0 01                  cmp 1,d0
+6f1b1d7d: c9 6d                  bne 0x6f1b1dea
+6f1b1d7f: fc a8 ad 79 1f 60      movbu (0x601f79ad),d0       ; focus task: live view
+6f1b1d85: a0 01                  cmp 1,d0
+6f1b1d87: c9 63                  bne 0x6f1b1dea
+6f1b1d89: fc a4 28 d3 25 60      mov (0x6025d328),d0         ; 60 = through running
+6f1b1d8f: a0 3c                  cmp 60,d0
+6f1b1d91: c9 59                  bne 0x6f1b1dea
+6f1b1d93: dd 1a 25 38 00 00 00   call 0x6f5342ad,[],0        ; display size index (0 = 960x240)
+6f1b1d9a: a0 00                  cmp 0,d0
+6f1b1d9c: c9 4e                  bne 0x6f1b1dea
+6f1b1d9e: fc a8 69 67 26 60      movbu (0x60266769),d0       ; 0 = face task holds the plane
+6f1b1da4: a0 00                  cmp 0,d0
+6f1b1da6: c8 62                  beq 0x6f1b1e08
+6f1b1da8: fc a8 09 b9 25 60      movbu (0x6025b909),d0       ; last kind (2 = shown)
+6f1b1dae: a0 02                  cmp 2,d0
+6f1b1db0: c9 16                  bne 0x6f1b1dc6
+6f1b1db2: fc a8 00 1f 1b af      movbu (0xaf1b1f00),d0       ; new pass counter 0x6F1B1F00
+6f1b1db8: 40                     inc d0
+6f1b1db9: fc 82 00 1f 1b af      movbu d0,(0xaf1b1f00)
+6f1b1dbf: f8 e0 01               and 1,d0                    ; MASK byte at 0x6f1b1dc1: every 2nd pass
+6f1b1dc2: c9 46                  bne 0x6f1b1e08
+6f1b1dc4: ca 47                  bra 0x6f1b1e0b
+6f1b1dc6: dd 05 03 37 00 80 08   call 0x6f5220cb,[d2],8      ; FIRST: gate
+6f1b1dcd: 14                     extbu d0
+6f1b1dce: a0 00                  cmp 0,d0
+6f1b1dd0: c9 38                  bne 0x6f1b1e08
+6f1b1dd2: 2c ff 00               mov 255,d0                  ; palette RGB entry 2 = (255,0,0)
+6f1b1dd5: fc 82 d4 d1 25 60      movbu d0,(0x6025d1d4)
+6f1b1ddb: 00                     clr d0
+6f1b1ddc: fc 82 d5 d1 25 60      movbu d0,(0x6025d1d5)
+6f1b1de2: fc 82 d6 d1 25 60      movbu d0,(0x6025d1d6)
+6f1b1de8: ca 23                  bra 0x6f1b1e0b
+6f1b1dea: fc a8 09 b9 25 60      movbu (0x6025b909),d0       ; OFF: as stage 2
+6f1b1df0: a0 02                  cmp 2,d0
+6f1b1df2: c9 16                  bne 0x6f1b1e08
+6f1b1df4: fc a8 69 67 26 60      movbu (0x60266769),d0
+6f1b1dfa: a0 00                  cmp 0,d0
+6f1b1dfc: c8 0c                  beq 0x6f1b1e08
+6f1b1dfe: 80 04                  mov 4,d0                    ; kind 4 = hide + restore
+6f1b1e00: 04                     clr d1
+6f1b1e01: dd 16 f1 36 00 e0 10   call 0x6f520f17,[d2,d3,a2],16
+6f1b1e08: df f0 0c               ret [d2,d3,a2,a3],12        ; DONE
+6f1b1e0b: fc a4 64 d6 25 60      mov (0x6025d664),d0         ; DRAW: idx
+6f1b1e11: a0 03                  cmp 3,d0
+6f1b1e13: c6 f5                  bcc 0x6f1b1e08
+6f1b1e15: 28 02                  add 2,d0
+6f1b1e17: a0 03                  cmp 3,d0
+6f1b1e19: c4 04                  bcs 0x6f1b1e1d
+6f1b1e1b: 28 fd                  add -3,d0                   ; (idx+2) mod 3 = on screen
+6f1b1e1d: 54                     asl2 d0
+6f1b1e1e: fc dc e0 5b 59 6f      mov 0x6f595be0,a0
+6f1b1e24: f3 80                  mov (d0,a0),a0              ; a0 = buffer, o = 0
+6f1b1e26: fc dd 00 00 e2 ae      mov 0xaee20000,a1           ; a1 = plane 0x1F01
+6f1b1e2c: 2f 60 00               mov 96,d3                   ; V byte at 0x6f1b1e2d = 256 - V (imm16 form kept on purpose)
+6f1b1e2f: fc df fe ff ff ff      mov -2,a3                   ; 2 row blocks: o_y = 0, 2
+6f1b1e35: fc de 88 ff ff ff      mov -120,a2                 ; BLK: 120 rows
+6f1b1e3b: 85 b0                  mov -80,d1                  ; ROW: 80 pairs, x 0..159 (o_x = 0)
+6f1b1e3d: db                     setlb
+6f1b1e3e: f0 40                  movbu (a0),d0               ; byte 12k+o
+6f1b1e40: ec                     add d3,d0
+6f1b1e41: f8 c4 08               lsr 8,d0
+6f1b1e44: e0                     add d0,d0                   ; d0 = 2 if >= V
+6f1b1e45: f8 48 04               movbu (4,a0),d2             ; byte 12k+4+o
+6f1b1e48: ee                     add d3,d2
+6f1b1e49: f8 c6 08               lsr 8,d2
+6f1b1e4c: ea                     add d2,d2                   ; d2 = 2 if >= V
+6f1b1e4d: f0 51                  movbu d0,(a1)               ; plane (2k, y)
+6f1b1e4f: f8 59 01               movbu d2,(1,a1)             ; plane (2k+1, y)
+6f1b1e52: 20 0c                  add 12,a0
+6f1b1e54: 21 02                  add 2,a1
+6f1b1e56: 44                     inc d1
+6f1b1e57: d9                     lne
+6f1b1e58: 20 01                  add 1,a0                    ; o_x = 1
+6f1b1e5a: 85 b0                  mov -80,d1                  ; 80 pairs, x 160..319
+6f1b1e5c: db                     setlb
+6f1b1e5d: f0 40                  movbu (a0),d0
+6f1b1e5f: ec                     add d3,d0
+6f1b1e60: f8 c4 08               lsr 8,d0
+6f1b1e63: e0                     add d0,d0
+6f1b1e64: f8 48 04               movbu (4,a0),d2
+6f1b1e67: ee                     add d3,d2
+6f1b1e68: f8 c6 08               lsr 8,d2
+6f1b1e6b: ea                     add d2,d2
+6f1b1e6c: f0 51                  movbu d0,(a1)
+6f1b1e6e: f8 59 01               movbu d2,(1,a1)
+6f1b1e71: 20 0c                  add 12,a0
+6f1b1e73: 21 02                  add 2,a1
+6f1b1e75: 44                     inc d1
+6f1b1e76: d9                     lne
+6f1b1e77: fa d0 7f 07            add 1919,a0                 ; next line, o_x = 0 (3840-1920-1)
+6f1b1e7b: 22 01                  add 1,a2
+6f1b1e7d: ba 00                  cmp 0,a2
+6f1b1e7f: c9 bc                  bne 0x6f1b1e3b
+6f1b1e81: 20 02                  add 2,a0                    ; o_y = 2 (unused after block 2)
+6f1b1e83: 23 01                  add 1,a3
+6f1b1e85: bf 00                  cmp 0,a3
+6f1b1e87: c9 ae                  bne 0x6f1b1e35
+6f1b1e89: fc a8 09 b9 25 60      movbu (0x6025b909),d0       ; already shown: done
+6f1b1e8f: a0 02                  cmp 2,d0
+6f1b1e91: c8 0e                  beq 0x6f1b1e9f
+6f1b1e93: 80 02                  mov 2,d0                    ; kind 2 = show 0x1F01
+6f1b1e95: 2d 01 1f               mov 0x1f01,d1
+6f1b1e98: dd 7f f0 36 00 e0 10   call 0x6f520f17,[d2,d3,a2],16
+6f1b1e9f: df f0 0c               ret [d2,d3,a2,a3],12        ; DONE2
+```
+
+**Stub bytes** (`stub6.bin`):
+
+```
+dd15000000f00c3e5298fccc61d8d70adce7dd3700fca8a5791f60a001c96dfca8ad791f60a001c963fca428d32560a0
+3cc959dd1a2538000000a000c94efca869672660a000c862fca809b92560a002c916fca8001f1baf40fc82001f1baff8
+e001c946ca47dd05033700800814a000c9382cff00fc82d4d1256000fc82d5d12560fc82d6d12560ca23fca809b92560
+a002c916fca869672660a000c80c800404dd16f13600e010dff00cfca464d62560a003c6f52802a003c40428fd54fcdc
+e05b596ff380fcdd0000e2ae2f6000fcdffefffffffcde88ffffff85b0dbf040ecf8c408e0f84804eef8c608eaf051f8
+5901200c210244d9200185b0dbf040ecf8c408e0f84804eef8c608eaf051f85901200c210244d9fad07f072201ba00c9
+bc20022301bf00c9aefca809b92560a002c80e80022d011fdd7ff03600e010dff00c
+```
+
+**Risks:** the same as stage 4 for the hook, guards, plane and updater. The cost is close to stage 3. The diagnostic
+itself is read-only on the frame and writes only plane 0x1F01. If nothing at all shows in any quadrant, lower V
+(0xA0 → 96) before concluding anything.

@@ -62,6 +62,27 @@ anywhere): the stock file as `DCOLYMP/E0689999.BIN`, same steps; FIRMWARE must s
 takes the type ≠ 1 branch (`[firmup]:NON_STAB`, skip the stabiliser step), as on the E-P3, where the emulator ran it to
 the end. 4. Flash v15 again. Record each result in the test log.
 
+## Build `e-p1-no-ibis-canary` (2026-12-04): the first new code on this body
+
+`builds/e-p1-no-ibis-canary.json`: the two ops of the camera-tested `e-p1-no-ibis-v15`, unchanged, plus an 18-byte stub
+and a 7-byte call. Stage 1 of the focus-peaking plan (`research_notes/E-P1 focus peaking/README.md`): it proves that
+new code runs on the E-P1, and nothing else. sha256 `ec695a4fd1afcdc1ab8e757f35f0c63798bc2b8396ff741ee72c97af0708f396`.
+
+| Item | Fact | Label |
+|---|---|---|
+| Stub, 0x6F1B1A00 (offset `0x205E0`) | `mov 0x36,d0` · `movbu d0,(0xAF36DA73)` · `call 0x6F52072E,[],4` · `ret [],4`; 18 bytes of 0xFF before, with no reference on 0x6F or its uncached alias 0xAF | V (disassembled in the built file) |
+| What it writes | the digit byte of v15's marker `mov 0x35,d0` at 0x6F36DA72 (FIRMWARE screen, body line): '5' → '6', through the uncached alias, as the segment copies at 0x6F1BB0D0/0x6F1BB0E5 write (destinations 0xAF34A000, 0xAF50C000) | V bytes; that the instruction cache holds no older copy is I (the FIRMWARE code has not run yet) |
+| Hook, 0x6F1BB0EA (offset `0x29CCA`) | `call 0x6F52072E,[],4` → `call 0x6F1B1A00,[],4`. 0x6F52072E takes no arguments (it sets d0 itself) and returns `ret [],4` | V |
+| Only on a normal start | 0x6F1BB018 decides: card update → creates the updater task 0x6F1EB9A7 ("[usr]firmup") and returns; otherwise creates task uS2_2 (entry 0x6F1BB092), which holds the hook | V |
+| The file | v15 + 22 decoded bytes in block 0; the marker in the file still says '5'; `make.verify` and `check_no_ibis_v.py` pass | V |
+
+**Camera test.** Flash as v15 (OK held at power-on). Then:
+1. FIRMWARE: **BODY 1.6** = the new code ran. **BODY 1.5** = the camera works but the stub did not run or its write did
+   not land (instruction cache or an alias assumption wrong): report it, nothing else changes.
+2. Start-up, the IS icon, shooting: as on v15.
+3. If the camera does not start: hold OK at power-on with v15's file (or stock) on the card. The updater decision runs
+   before the hook can (V), so the way back is unaffected.
+
 ## Build `e-p1-no-ibis` (2026-12-04), superseded by v15 for flashing
 
 **Spec removed 2026-12-04**: `builds/e-p1-no-ibis.json` is no longer in the repository; `e-p1-no-ibis-v15` carries its ops unchanged (git history has the file).

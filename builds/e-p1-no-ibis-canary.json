@@ -1,0 +1,36 @@
+{
+ "name": "e-p1-no-ibis-canary",
+ "description": "E-P1 1.4: e-p1-no-ibis-v15 (Disable IBIS, BODY 1.5 marker; its two ops unchanged) plus the first new code on this body: an 18-byte stub that runs once on a normal start and rewrites, in RAM, the marker digit from '5' to '6'. FIRMWARE shows BODY 1.6 if the new code ran, BODY 1.5 if it did not. The stub is reached only from task uS2_2, which the start-up decision creates only when no card update is requested, so the OK-held card updater is unaffected (research_notes/E-P1 focus peaking/). Separate from e-p1-no-ibis-v15.",
+ "stock": "OLY_E_068_1402_0000_0000.BIN",
+ "stock_sha256": "5d132d8482714294a8157f3dc857a93550fdd9a3c3e2cb42714daf4c2dcbe654",
+ "ops": [
+  {
+   "block": 0,
+   "offset": "0x1DC652",
+   "expect": "f8b825",
+   "new": "2c3500",
+   "note": "0x6F36DA72 in app_dataosd_program_version_indicator: movbu (37,sp),d0 (body minor version digit) -> mov 0x35,d0 ('5'), so FIRMWARE shows BODY 1.5. Display only"
+  },
+  {
+   "block": 0,
+   "offset": "0x2B8FE",
+   "expect": "01",
+   "new": "00",
+   "note": "setter 0x6F1BCD1D (E-PM2 0x7E506FE2, E-P3 0x6E70C20D): mov 1,d0 -> mov 0,d0, stabiliser type 0"
+  },
+  {
+   "block": 0,
+   "offset": "0x205E0",
+   "expect": "ffffffffffffffffffffffffffffffffffff",
+   "new": "8036fc8273da36afdd26ed36000004df0004",
+   "note": "stub at 0x6F1B1A00, in 0xFF space with no reference on 0x6F or its uncached alias 0xAF (research_notes/E-P1 focus peaking/code-space-hooks.md): mov 0x36,d0; movbu d0,(0xAF36DA73) = the digit of the marker's mov 0x35,d0 at 0x6F36DA72, written through the uncached alias as the segment copies write; call 0x6F52072E,[],4 (the original, no arguments, returns); ret [],4"
+  },
+  {
+   "block": 0,
+   "offset": "0x29CCA",
+   "expect": "dd445636000004",
+   "new": "dd1669ffff0004",
+   "note": "0x6F1BB0EA in task uS2_2 (entry 0x6F1BB092), after both segment copies: call 0x6F52072E,[],4 -> call 0x6F1B1A00,[],4. uS2_2 is created only on the no-update branch of 0x6F1BB018; the update branch creates the updater task 0x6F1EB9A7 instead"
+  }
+ ]
+}

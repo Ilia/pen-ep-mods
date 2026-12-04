@@ -1,6 +1,6 @@
 {
  "name": "e-p1-no-ibis-peaking-yy",
- "description": "E-P1 1.4, focus peaking: e-p1-no-ibis-peaking-v19 with the right-neighbour read at +5 instead of +6 (one byte), because the live-view buffer is Y0 Y1 Cb Cr (measured with e-p1-no-ibis-diag-channels): v19 compared luma with Cb. T = 40; FIRMWARE shows BODY 1.D. Separate from e-p1-no-ibis-peaking-v19.",
+ "description": "E-P1 1.4, focus peaking: e-p1-no-ibis-peaking-v19 with the right-neighbour read at +5 instead of +6 (one byte), because the live-view buffer is Y0 Y1 Cb Cr (measured with e-p1-no-ibis-diag-channels): v19 compared luma with Cb. T = 40; FIRMWARE shows BODY 1.D. Camera-tested 2026-12-05 in daylight: edges marked in focus, no marks out of focus (bodies/e-p1/NOTES.md, test log); pinned to that file. Separate from e-p1-no-ibis-peaking-v19.",
  "stock": "OLY_E_068_1402_0000_0000.BIN",
  "stock_sha256": "5d132d8482714294a8157f3dc857a93550fdd9a3c3e2cb42714daf4c2dcbe654",
  "ops": [
@@ -60,5 +60,6 @@
    "new": "dd15000000f00c3e5298fccc61d8d70adc47df3700fca8a5791f60a001c96dfca8ad791f60a001c963fca428d32560a03cc959dd7a2638000000a000c94efca869672660a000c862fca809b92560a002c916fca8401d1baf40fc82401d1baff8e001c946ca47dd65043700800814a000c9382cff00fc82d4d1256000fc82d5d12560fc82d6d12560ca23fca809b92560a002c916fca869672660a000c80c800404dd76f23600e010dff00cfca464d62560a003c6f52802a003c40428fd54fcdce05b596ff380fcdd0000e2aefcde88ffffff2d60ffdbf040f84c05f1038ef8ca1ff22bf10bfa48000ff10288f8c81ff222f102ee2ad8f8ca1ff232fae20202f079fa794001200c210244d9fad08016fad140012201ba00c9bbfca809b92560a002c80e80022d011fddeff13600e010dff00c",
    "note": "stage-4 peaking stub 0x6F1B1C00-0x6F1B1D31 (research_notes/E-P1 focus peaking/frame-format.md, 'Stage 4: edge peaking'): the stage-3 checks, show/hide and red palette entry 2; per redraw a 160x120 grid over the on-screen live-view buffer (layout Y0 Y1 Cb Cr, measured by e-p1-no-ibis-diag-channels: luma of LCD pixel x at base + 3840y + 4*(3x div 2) + (3x mod 2); for a cell x = 2bx: here +12bx, right +12bx+5, below +3840; builder stubs/stage4_peaking_yy.py): d = |Y(x,y) - Y(x+1,y)| + |Y(x,y) - Y(x,y+1)| at x = 2bx, y = 2by; d >= T marks the 2x2 plane block with index 2 (plane 0xAEE20000, stride 320), else 0. Tunable bytes: T as -T at 0x6F1B1CF5 (offset 0x208D5, 0xD8 = 40); redraw mask at 0x6F1B1C61 (offset 0x20841, 1 = every 2nd pass, 0 = every pass). Counter byte 0x6F1B1D40 (0xFF in stock), through 0xAF1B1D40. Calls use the frames of their stock callers"
   }
- ]
+ ],
+ "sha256": "617437997f3272984834896466e9244c981f15f8b885bc63d1622ac8cd78fc97"
 }

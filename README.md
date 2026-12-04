@@ -1,52 +1,62 @@
 # pen-ep-mods
 
-Custom firmware builds for the **Olympus PEN E-P1, E-P2 and E-P3**: **Disable IBIS** for bodies with a broken image
-stabilizer, **film looks** (E-P3, E-P1) and **focus peaking** (E-P1). Disable IBIS and the E-P3 film looks are a port of
-[EPM2Mod](https://github.com/cfu288/EPM2Mod) (E-PM2) to the E-P line; the E-P1 film looks are
-[ep1-film-mod](https://github.com/MrJoshMurray/ep1-film-mod)'s.
+Custom firmware for the **Olympus PEN E-P1, E-P2 and E-P3**: stabiliser off for bodies with a broken IBIS, film looks,
+and focus peaking. You build each file yourself from the official firmware; no firmware is published here.
 
 > [!CAUTION]
-> **Experimental, unofficial firmware. It can brick your camera.** Olympus and OM Digital Solutions did not make or
-> check it and are not connected with it. No firmware is published here: you download the official file and build
-> the modified one yourself. Use it at your own risk.
+> **Experimental, unofficial firmware. It can brick your camera.** Not made or checked by Olympus or OM Digital
+> Solutions. Use it at your own risk.
 
-## Builds
+"Tested" = flashed and checked on a real camera by this project. Build names are the files in `builds/`.
 
-| Body | Build | What it does | Evidence | Flashed on a camera |
-|---|---|---|---|---|
-| E-P1 (fw 1.4) | `e-p1-no-ibis-v15` | Stabilizer off at start-up; FIRMWARE shows BODY 1.5 | Byte for byte the file [ep1-no-ibis-mod](https://github.com/MrJoshMurray/ep1-no-ibis-mod) booted on one E-P1 | yes: by that project, and by this project on a second E-P1 (2026-12-04) |
-| E-P1 (fw 1.4) | `e-p1-no-ibis-peaking-v20` | Everything in `e-p1-no-ibis-v15`, plus **focus peaking** in manual focus: in-focus edges of the live view are marked in red, yellow or white. A new row **PEAKING** in Custom Menu A (after MF ASSIST) turns it off or picks the colour (OFF / R:RED / Ye:YELLOW / W:WHITE). FIRMWARE shows BODY 2.0. Overwrites three English menu texts the E-P1 does not use (EYEPIECE SHUTTER, DIAL MENU, DIAL S) | new code on the camera only: there is no emulator for this generation ([research notes](<research_notes/E-P1 focus peaking/README.md>)) | yes, by this project on one E-P1 (2026-12-05), as the same build labelled BODY 1.H |
-| E-P1 (fw 1.4) | `e-p1-no-ibis-peaking-films-v21` | Everything in `e-p1-no-ibis-peaking-v20`, plus the six film looks of [ep1-film-mod](https://github.com/MrJoshMurray/ep1-film-mod) in the ART slots: LEICA M, PRO-MIST, ORANGE & TEAL, EVERYTHING, TRI-X 400, CINE 800. FIRMWARE shows BODY 2.1 | checks 1–2; the film edits rebuild ep1-film-mod's camera-tested BODY 1.9 file byte for byte and touch no byte of v20 | yes, by this project on one E-P1 (2026-12-05): the looks work; the ART 6 (CINE 800) preview staggers, being studied |
-| E-P1 (fw 1.4) | `e-p1-no-ibis-peaking-films-v22` | `e-p1-no-ibis-peaking-films-v21` with a smooth ART 6 (CINE 800) preview: its live view uses the uncapped Pop Art path, so the preview has no vignette; photos keep it. FIRMWARE shows BODY 2.2. **The recommended E-P1 build** | checks 1–2; 2 table bytes against v21 | yes, by this project on one E-P1 (2026-12-05) |
-| E-P2 (fw 1.3) | `e-p2-no-ibis-v14` | Stabilizer off at start-up; FIRMWARE shows BODY 1.4 | checks 1–2 (no emulator for this generation) | yes, by this project on one E-P2 (2026-12-04) |
-| E-P3 (fw 1.6) | `e-p3-no-ibis-v17` | Stabilizer off: EPM2Mod's two edits; FIRMWARE shows BODY 1.7 | checks 1–3, emulator 10/10 | yes, by this project on one E-P3 (2026-12-04) |
-| E-P3 (fw 1.6) | `e-p3-no-ibis-portra-v18` | Everything in `e-p3-no-ibis-v17`, plus art filter Cross Process becomes a Portra 400 look, named Portra 400 in the menu; FIRMWARE shows BODY 1.8 | checks 1–3, emulator 10/10 | yes, by this project on one E-P3 (2026-12-04); the look is still being checked |
-| E-P3 (fw 1.6) | `e-p3-no-ibis-portra-v19` | Everything in v18, plus the Image Stabilizer menu row grayed out; FIRMWARE shows BODY 1.9 | checks 1–3, emulator 10/10 | no |
-| E-P3 (fw 1.6) | `e-p3-no-ibis-films-v110` | Everything in v19, plus Light Tone becomes Tri-X (black and white) and Pale & Light Color becomes Velvia; FIRMWARE shows BODY 1.10 | checks 1–3, emulator 10/10 | no |
+## E-P1 (stock firmware 1.4)
 
-Checks: **1** the file differs from stock only at the edits and checksums, and independent container code gives the
-same bytes; **2** disassembly of every edited site against the E-PM2, where EPM2Mod's edits are camera-tested;
-**3** the firmware booted and updated in [om-emu](https://github.com/cfu288/om-emu) (E-P3 only). Details and camera
-test steps per body: `bodies/<body>/NOTES.md`.
+<img src="docs/images/e-p1.jpg" alt="Olympus PEN E-P1" width="360">
 
-## Tested on cameras
-
-As of 2026-12-05. "Tested" means flashed on a real camera; the emulator does not count.
-
-| Camera | Build | Tested on a camera? | By whom, and what |
+| Version | Build | Features / fixes | Tested |
 |---|---|---|---|
-| **E-P1** | `e-p1-no-ibis-v15` | **Yes, two cameras** | **This project, 2026-12-04:** one E-P1 on stock BODY 1.4, no lens; the card update (OK held at power-on) ran to the end; FIRMWARE shows BODY 1.5; the red IS icon no longer blinks; start-up is faster; photos are sharp. The stabilizer menu still lists its settings, but they have no effect. Going back to stock is still untested. **Earlier:** [MrJoshMurray](https://github.com/MrJoshMurray/ep1-no-ibis-mod), on an E-P1 with a broken stabilizer: the card update ran, FIRMWARE showed BODY 1.5, the red IS icon stopped blinking. Start-up only: shooting, the stabilizer menu and going back to stock were not tested. Our build is the same file byte for byte |
-| **E-P1** | `e-p1-no-ibis-peaking-v20` | **Yes, one camera** | **This project, 2026-12-05:** the same E-P1, built up in stages (overlay, frame read, edge marks, colours, menu row), each flashed and checked. In MF live view, edges in focus are marked and out-of-focus areas are not; red, yellow and white work; the PEAKING row shows R / Ye / W, its pop-up lists OFF / R:RED / Ye:YELLOW / W:WHITE, OFF hides the marks, the choice is kept after power-off, and the other menus work. Tested in daylight; a dim-light test is still to do. The tested file was labelled BODY 1.H; `v20` differs from it only in the version label (2.0) |
-| **E-P1** | `e-p1-no-ibis-peaking-films-v22` | **Yes, one camera** | **This project, 2026-12-05:** v21 (focus peaking plus ep1-film-mod's six ART looks) showed all six looks; ART 6 staggered in the preview because the firmware caps Pin Hole's preview at about 5 fps and applies the vignette on the CPU. v22 gives ART 6 the uncapped preview path: smooth, and photos keep the vignette |
-| **E-P2** | `e-p2-no-ibis-v14` | **Yes, one camera** | **This project, 2026-12-04:** one E-P2 with a broken stabilizer, first updated from BODY 1.0 to stock 1.3 by the card updater, then this file the same way. FIRMWARE shows BODY 1.4; the red IS icon no longer blinks; photos are sharp. The first camera run of the E-P2 stabilizer edit (no emulator exists for this generation). Going back to stock is still untested |
-| **E-P3** | `e-p3-no-ibis-v17` | **Yes, one camera** | **This project, 2026-12-04:** one E-P3 with a broken stabilizer, first updated from BODY 1.2 to stock 1.6 by the card updater, then this file the same way. FIRMWARE shows BODY 1.7; the red IS icon no longer blinks; photos are sharp; no sound at start-up any more. Going back to stock is still untested |
-| E-P3 | `e-p3-no-ibis-portra-v18` | **Yes, one camera (in progress)** | **This project, 2026-12-04:** flashed on the same E-P3 over v17. FIRMWARE shows BODY 1.8; the red IS icon no longer blinks; the ART menu shows Portra 400. Whether the look is right is still being checked |
-| E-P3 | `e-p3-no-ibis-portra-v19` | **No** | Emulator only. v18 plus one byte of menu data; the emulator does not draw menus, so the grayed row is checked on the camera |
-| E-P3 | `e-p3-no-ibis-films-v110` | **No** | Emulator only. v19 plus two film looks; how they look can only be judged on a camera |
-| E-PM2 (reference) | EPM2Mod's `no-ibis` and `film-portra-xp` | Yes, by EPM2Mod | The edits and film method these builds port; tested on E-PM2 bodies by EPM2Mod's owner and a reporter |
+| **2.2** (recommended) | `e-p1-no-ibis-peaking-films-v22` | Everything in 2.1; smooth ART 6 preview (preview without vignette, photos keep it) | Yes |
+| 2.1 | `e-p1-no-ibis-peaking-films-v21` | 2.0 + six film looks in ART 1–6: LEICA M, PRO-MIST, ORANGE & TEAL, EVERYTHING, TRI-X 400, CINE 800 (from [ep1-film-mod](https://github.com/MrJoshMurray/ep1-film-mod)). ART 6 preview stutters | Yes |
+| 2.0 | `e-p1-no-ibis-peaking-v20` | 1.5 + focus peaking in MF (red, yellow or white) + PEAKING row in Custom Menu A (OFF / R / Ye / W) | Yes (as BODY 1.H, same code) |
+| 1.5 | `e-p1-no-ibis-v15` | Stabiliser off at start-up: no blinking IS icon, faster start, sharp photos | Yes |
 
-This project has flashed three cameras so far: one each of the E-P1, E-P2 and E-P3. Camera results go in each body's test log
-(`bodies/<body>/NOTES.md`); please report yours in an issue, with the build name and sha256.
+## E-P2 (stock firmware 1.3)
+
+<img src="docs/images/e-p2.jpg" alt="Olympus PEN E-P2" width="360">
+
+| Version | Build | Features / fixes | Tested |
+|---|---|---|---|
+| **1.4** | `e-p2-no-ibis-v14` | Stabiliser off at start-up: no blinking IS icon, sharp photos | Yes |
+
+## E-P3 (stock firmware 1.6)
+
+<img src="docs/images/e-p3.jpg" alt="Olympus PEN E-P3" width="360">
+
+| Version | Build | Features / fixes | Tested |
+|---|---|---|---|
+| 1.10 | `e-p3-no-ibis-films-v110` | 1.9 + Light Tone → Tri-X (B&W), Pale & Light Color → Velvia | No |
+| 1.9 | `e-p3-no-ibis-portra-v19` | 1.8 + Image Stabilizer menu row greyed out | No |
+| **1.8** | `e-p3-no-ibis-portra-v18` | 1.7 + Cross Process → Portra 400 look, named Portra 400 in the menu | Yes (look still being judged) |
+| 1.7 | `e-p3-no-ibis-v17` | Stabiliser off ([EPM2Mod](https://github.com/cfu288/EPM2Mod)'s edits): no blinking IS icon, sharp photos, no start-up sound | Yes |
+
+## Roadmap
+
+From [TODO.md](TODO.md).
+
+| Item | Body | Status |
+|---|---|---|
+| Art filters (film looks) in P/A/S/M via the Picture Mode list | E-P1 | Test build works (PORTRAIT → LEICA M); menu list next |
+| Film looks loaded from the SD card, no reflashing | E-P1 | Step 1 (read a file from the card) being researched |
+| Focus peaking: dim-light test, threshold tuning | E-P1 | Open |
+| Grey out the Image Stabilizer menu | E-P1, E-P2 | Done on E-P3 (1.9), same method |
+| Focus peaking | E-P2 | Port of the E-P1 code |
+| Film looks | E-P2 | Port of ep1-film-mod's tables |
+| Camera test of 1.9 and 1.10 | E-P3 | On the card, not flashed |
+| Film name in photo EXIF | E-P3 | Not started |
+| More aspect ratios (XPan 65:24, 21:9, 5:4) | all | Not started |
+| Framing lines for crop aspects in live view | all | Not started (reuses the peaking overlay) |
+| Picture-in-picture magnifier | E-P1 | Not started |
+| Going back to stock firmware | all | Not yet tried on a camera |
 
 ## Quick start
 
@@ -55,7 +65,7 @@ Python 3.9+, macOS or Linux. Nothing else is needed to build.
 ```sh
 git clone https://github.com/Ilia/pen-ep-mods && cd pen-ep-mods
 python3 -I tools/fetch.py                            # official firmware into firmware/, sha256 checked
-python3 -I tools/make.py builds/e-p1-no-ibis-v15.json  # -> build/e-p1-no-ibis-v15/card/DCOLYMP/E0689999.BIN
+python3 -I tools/make.py builds/e-p1-no-ibis-peaking-films-v22.json  # -> build/<name>/card/DCOLYMP/E0689999.BIN
 ```
 
 `make.py` checks the stock file's sha256, every expected byte, the block layout and checksums, and (for a pinned
@@ -75,12 +85,6 @@ yet tested on any of these bodies. A body with no stabilizer (all no-IBIS builds
 update.
 
 Only for a body whose stabilizer is broken: a no-IBIS build gives a working body no stabilization.
-
-## What's next
-
-[TODO.md](TODO.md): open camera tests, and features seen in other Olympus mods (focus peaking, more aspect
-ratios, a picture-in-picture magnifier, film looks for the E-P1 and E-P2, and more), with their sources and a size
-estimate.
 
 ## Rules (for contributors)
 
@@ -134,13 +138,13 @@ python3 -I emulator/check_e085.py build/e-p3-no-ibis-portra-v18/card/DCOLYMP/E08
 
 ## Bodies
 
-| Body | Code | Stock fw | TruePic | Main code | Card file (inferred) | Builds |
-|---|---|---|---|---|---|---|
-| E-P1 | E068 | 1.4 | V | 5.2 MB @ 0x40060000 | `DCOLYMP/E0689999.BIN` | `e-p1-no-ibis-v15` (edit 1 + BODY 1.5 marker): byte for byte the file camera-tested by MrJoshMurray/ep1-no-ibis-mod; pinned; camera-tested by this project too. `e-p1-no-ibis-peaking-v20`: v15 plus focus peaking and its menu row, camera-tested |
-| E-P2 | E070 | 1.3 | V | 5.3 MB @ 0x40060000 | `DCOLYMP/E0709999.BIN` | `e-p2-no-ibis-v14`: checks 1–2 pass, camera-tested |
-| E-P3 | E085 | 1.6 | VI | 14.0 MB @ 0x402C0000 | `DCOLYMP/E0859999.BIN` | `e-p3-no-ibis-v17`: checks 1–3 pass, camera-tested; `e-p3-no-ibis-portra-v18`: checks 1–3 pass, flashed; look being checked |
-| E-PL3 | E086 | 1.6 | VI | reference (E-P3 sibling) | | both edits found |
-| E-PM2 | E101 | 1.6 | VI | reference (EPM2Mod's base) | `DCOLYMP/E1019999.BIN` | the original patch |
+| Body | Code | Stock fw | TruePic | Main code | Card file (inferred) |
+|---|---|---|---|---|---|
+| E-P1 | E068 | 1.4 | V | 5.2 MB @ 0x40060000 | `DCOLYMP/E0689999.BIN` |
+| E-P2 | E070 | 1.3 | V | 5.3 MB @ 0x40060000 | `DCOLYMP/E0709999.BIN` |
+| E-P3 | E085 | 1.6 | VI | 14.0 MB @ 0x402C0000 | `DCOLYMP/E0859999.BIN` |
+| E-PL3 | E086 | 1.6 | VI | reference (E-P3 sibling) | |
+| E-PM2 | E101 | 1.6 | VI | reference (EPM2Mod's base) | `DCOLYMP/E1019999.BIN` |
 
 ## Safety
 
@@ -175,6 +179,8 @@ responsible for it.
   plugins from the SD card. It is the model for running new code on these bodies; its "focus meter" (a contrast bar) is
   a focus aid that needs no edge detection.
 - **GNU binutils** (`mn10300-elf` objdump), and mutmut, coverage and radon for the test checks.
+- **Camera photos** in this README, from Wikimedia Commons: E-P1 by Julien Min GONG ([CC BY 2.0](https://commons.wikimedia.org/wiki/File:Bfishadow_Olympus_E-P1.jpg)), E-P2 by Martin Taylor ([CC BY 2.0](https://commons.wikimedia.org/wiki/File:Olympus_E-P2.jpg)), E-P3 by Frode Inge Helland ([CC BY-SA 3.0](https://commons.wikimedia.org/wiki/File:Olympus_E-P3_001.JPG)); resized to 500 px wide.
+- **[ep1-film-mod](https://github.com/MrJoshMurray/ep1-film-mod)** by MrJoshMurray: the six E-P1 film looks and its E-P1 colour-pipeline map.
 - **OM Digital Solutions / Olympus**, for still serving the official firmware for cameras from 2009–2011.
 
 **Research that informed the notes** (details in [the report](reports/)): thank you to
@@ -210,4 +216,5 @@ If your work is used here and is missing or wrongly credited, please open an iss
 ## Licence
 
 MIT ([LICENSE](LICENSE)), except the material listed in [NOTICE.md](NOTICE.md): Olympus firmware facts, the film
-look data (CC BY-SA 4.0, from spektrafilm via EPM2Mod) and the om-emu-derived emulator files.
+look data (CC BY-SA 4.0, from spektrafilm via EPM2Mod; MIT, from ep1-film-mod), the om-emu-derived emulator files and
+the camera photos (CC BY / CC BY-SA).

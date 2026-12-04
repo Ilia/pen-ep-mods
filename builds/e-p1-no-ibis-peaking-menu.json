@@ -1,0 +1,423 @@
+{
+ "name": "e-p1-no-ibis-peaking-menu",
+ "description": "E-P1 1.4, focus peaking stage C: e-p1-no-ibis-peaking-menu-row with the peaking stub reading the PEAKING row: OFF hides the marks, R:RED / Ye:YELLOW / WHITE set their colour, a change applies on the next live-view pass. FIRMWARE shows BODY 1.H. Separate from the stage-B build.",
+ "stock": "OLY_E_068_1402_0000_0000.BIN",
+ "stock_sha256": "5d132d8482714294a8157f3dc857a93550fdd9a3c3e2cb42714daf4c2dcbe654",
+ "ops": [
+  {
+   "block": 0,
+   "offset": "0x1DC652",
+   "expect": "f8b825",
+   "new": "2c3500",
+   "note": "0x6F36DA72 in app_dataosd_program_version_indicator: movbu (37,sp),d0 (body minor version digit) -> mov 0x35,d0 ('5'), so FIRMWARE shows BODY 1.5. Display only"
+  },
+  {
+   "block": 0,
+   "offset": "0x2B8FE",
+   "expect": "01",
+   "new": "00",
+   "note": "setter 0x6F1BCD1D (E-PM2 0x7E506FE2, E-P3 0x6E70C20D): mov 1,d0 -> mov 0,d0, stabiliser type 0"
+  },
+  {
+   "block": 0,
+   "offset": "0x205E0",
+   "expect": "ffffffffffffffffffffffffffffffffffff",
+   "new": "8048fc8273da36afdd26ed36000004df0004",
+   "note": "stub at 0x6F1B1A00, in 0xFF space with no reference on 0x6F or its uncached alias 0xAF (research_notes/E-P1 focus peaking/code-space-hooks.md): mov 0x48,d0 ('H': this build); movbu d0,(0xAF36DA73) = the digit of the marker's mov 0x35,d0 at 0x6F36DA72, written through the uncached alias as the segment copies write; call 0x6F52072E,[],4 (the original, no arguments, returns); ret [],4"
+  },
+  {
+   "block": 0,
+   "offset": "0x29CCA",
+   "expect": "dd445636000004",
+   "new": "dd1669ffff0004",
+   "note": "0x6F1BB0EA in task uS2_2 (entry 0x6F1BB092), after both segment copies: call 0x6F52072E,[],4 -> call 0x6F1B1A00,[],4. uS2_2 is created only on the no-update branch of 0x6F1BB018; the update branch creates the updater task 0x6F1EB9A7 instead"
+  },
+  {
+   "block": 0,
+   "offset": "0x20600",
+   "expect": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+   "new": "dd15000000000c3e5298fccc61d8d70adc27e13700fca8a5791f60a001c969fca8ad791f60a001c95ffca428d32560a03cc955fca869672660a000c869fca809b92560a002c85fdd64063700800814a000c9538064f893048050f893068078f893088050f8930a2c011f85013c20049501dd34d83700f04480022d011fdd7af43600e010ca20fca809b92560a002c916fca869672660a000c80c800404dd5af43600e010df000c",
+   "note": "overlay stub 0x6F1B1A20-0x6F1B1AC6 (research_notes/E-P1 focus peaking/overlay.md, Q5): trampoline (call the body, replay the 4 replaced instructions of 0x6F52FB4E, jmp 0x6F52FB57) and body: if 0x601F79A5 == 1 (MF, TakeFcs copy of prm 0xC021) and 0x601F79AD == 1 (live view) and the mov wait time-out 0x6025D328 == 60, and the face task does not hold the plane (0x60266769 != 0) and the plane is not shown yet (0x6025B909 != 2) and the gate 0x6F5220CB passes: draw a 2 px hollow 120x80 box, palette index 1 (white), into buffer 0x1F01 (0xAEE20000) with 0x6F52F2C5 and show it with 0x6F520F17(2, 0x1F01); otherwise, if it is shown and is ours, hide it with 0x6F520F17(4). Calls use the register lists and frames of their stock callers"
+  },
+  {
+   "block": 0,
+   "offset": "0x39E72E",
+   "expect": "3e5298fccc61d8d70a",
+   "new": "dcd223c8ffcbcbcbcb",
+   "note": "0x6F52FB4E, the mov task's wait wrapper (one caller 0x6F52F9AE, no pointer; segment B, loaded only on a normal start): its first 4 instructions (mov sp,a2; inc4 a2; mov a2,a0; mov 0x0AD7D861,d0; it reads no incoming register) -> jmp 0x6F1B1F20 (the menu-driven peaking stub; the stage-2, -3 and -4 stubs stay, unused) + 4 nops"
+  },
+  {
+   "block": 0,
+   "offset": "0x206C0",
+   "expect": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+   "new": "dd15000000f00c3e5298fccc61d8d70adc67e03700fca8a5791f60a001c96dfca8ad791f60a001c963fca428d32560a03cc959dd9a2738000000a000c94efca869672660a000c862fca809b92560a002c916fca8f01b1baf40fc82f01b1baff8e003c946ca47dd85053700800814a000c9382cff00fc82d4d1256000fc82d5d12560fc82d6d12560ca23fca809b92560a002c916fca869672660a000c80c800404dd96f33600e010dff00cfca464d62560a003c6f52802a003c40428fd54fcdce05b596ff380fcdd0000e2ae2e10ff2dc0fedbf0402815f8c408e0f05120064544d9fad0800748c9e8fca809b92560a002c8b780022d011fdd3ff33600e010caa9",
+   "note": "stage-3 zebra stub 0x6F1B1AE0-0x6F1B1BE0 (research_notes/E-P1 focus peaking/frame-format.md): the stage-2 checks (MF 0x601F79A5, live view 0x601F79AD, mov time-out 60, face task 0x60266769, gate 0x6F5220CB), plus display size index 0 (0x6F5342AD, the LCD); on first show sets palette RGB entry 2 at 0x6025D1D4 to red; every 4th pass (counter byte 0x6F1B1BF0, through the uncached alias 0xAF1B1BF0) reads the on-screen live-view buffer table[(idx+2) mod 3] (table 0x6F595BE0, idx 0x6025D664) as Y0 Cb Y1 Cr, stride 3840, 960x240 (luma of LCD pixel (x,y) at base + 3840y + 6x) and writes the face plane 0xAEE20000 (320x240, stride 320): index 2 where Y >= 235, else 0; shows it with 0x6F520F17(2, 0x1F01), hides with kind 4 as stage 2. Calls use the frames of their stock callers"
+  },
+  {
+   "block": 0,
+   "offset": "0x207E0",
+   "expect": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+   "new": "dd15000000f00c3e5298fccc61d8d70adc47df3700fca8a5791f60a001c96dfca8ad791f60a001c963fca428d32560a03cc959dd7a2638000000a000c94efca869672660a000c862fca809b92560a002c916fca8401d1baf40fc82401d1baff8e001c946ca47dd65043700800814a000c9382cff00fc82d4d1256000fc82d5d12560fc82d6d12560ca23fca809b92560a002c916fca869672660a000c80c800404dd76f23600e010dff00cfca464d62560a003c6f52802a003c40428fd54fcdce05b596ff380fcdd0000e2aefcde88ffffff2d60ffdbf040f84c05f1038ef8ca1ff22bf10bfa48000ff10288f8c81ff222f102ee2ad8f8ca1ff232fae20202f079fa794001200c210244d9fad08016fad140012201ba00c9bbfca809b92560a002c80e80022d011fddeff13600e010dff00c",
+   "note": "stage-4 peaking stub 0x6F1B1C00-0x6F1B1D31 (research_notes/E-P1 focus peaking/frame-format.md, 'Stage 4: edge peaking'): the stage-3 checks, show/hide and red palette entry 2; per redraw a 160x120 grid over the on-screen live-view buffer (layout Y0 Y1 Cb Cr, measured by e-p1-no-ibis-diag-channels: luma of LCD pixel x at base + 3840y + 4*(3x div 2) + (3x mod 2); for a cell x = 2bx: here +12bx, right +12bx+5, below +3840; builder stubs/stage4_peaking_yy.py): d = |Y(x,y) - Y(x+1,y)| + |Y(x,y) - Y(x,y+1)| at x = 2bx, y = 2by; d >= T marks the 2x2 plane block with index 2 (plane 0xAEE20000, stride 320), else 0. Tunable bytes: T as -T at 0x6F1B1CF5 (offset 0x208D5, 0xD8 = 40); redraw mask at 0x6F1B1C61 (offset 0x20841, 1 = every 2nd pass, 0 = every pass). Counter byte 0x6F1B1D40 (0xFF in stock), through 0xAF1B1D40. Calls use the frames of their stock callers"
+  },
+  {
+   "block": 0,
+   "offset": "0x19CFE0",
+   "expect_sha256": "563aa8e077b385c9a4e0e6e054429926224ee485aace7a7079f5c3d034b1bb21",
+   "parts": [
+    {
+     "copy": "0x2DB824",
+     "length": 788
+    },
+    {
+     "hex": "81"
+    },
+    {
+     "copy": "0x2DBB39",
+     "length": 43
+    },
+    {
+     "hex": "81"
+    },
+    {
+     "copy": "0x2DBB65",
+     "length": 5875
+    },
+    {
+     "hex": "0f"
+    },
+    {
+     "copy": "0x2DBB31",
+     "length": 23
+    },
+    {
+     "hex": "82000000781c396f82"
+    },
+    {
+     "copy": "0x2DBA4D",
+     "length": 19
+    },
+    {
+     "hex": "82002000331e396f82002000051e396f810000004d1f396fffff00000000000081000000e91e396f810000004d1f396f6c000000"
+    }
+   ],
+   "note": "stage-B menu row: new states (6812 B) in free space (research_notes/E-P1 focus peaking/menu.md)"
+  },
+  {
+   "block": 0,
+   "offset": "0x19EA7C",
+   "expect_sha256": "1812cc7a6c9919c6e7404bcc1c94d188c4e59ddae1a97cf2d81e45d19c241abd",
+   "parts": [
+    {
+     "copy": "0x14B0AE",
+     "length": 18
+    },
+    {
+     "copy": "0x2DD26A",
+     "length": 498
+    },
+    {
+     "hex": "0008010001080100"
+    }
+   ],
+   "note": "stage-B menu row: new statemap (524 B) in free space (research_notes/E-P1 focus peaking/menu.md)"
+  },
+  {
+   "block": 0,
+   "offset": "0x19EC88",
+   "expect_sha256": "5ac6a5945f16500911219129984ba8b387a06f24fe383ce4e81a73294065461b",
+   "parts": [
+    {
+     "hex": "24000001010176000b013700a1010801"
+    }
+   ],
+   "note": "stage-B menu row: new items (16 B) in free space (research_notes/E-P1 focus peaking/menu.md)"
+  },
+  {
+   "block": 0,
+   "offset": "0x19EC98",
+   "expect_sha256": "5ac6a5945f16500911219129984ba8b387a06f24fe383ce4e81a73294065461b",
+   "parts": [
+    {
+     "copy": "0x121864",
+     "length": 16
+    }
+   ],
+   "note": "stage-B menu row: new flags (16 B) in free space (research_notes/E-P1 focus peaking/menu.md)"
+  },
+  {
+   "block": 0,
+   "offset": "0x19ECA8",
+   "expect_sha256": "5263250339d3961c91f0bb1150e95ff862f8cd6a4ca873bc8d274dbe86fd6ce7",
+   "parts": [
+    {
+     "copy": "0x2DD6E0",
+     "length": 292
+    },
+    {
+     "hex": "08018100d0070000"
+    }
+   ],
+   "note": "stage-B menu row: new p3 (300 B) in free space (research_notes/E-P1 focus peaking/menu.md)"
+  },
+  {
+   "block": 0,
+   "offset": "0x19EDD4",
+   "expect_sha256": "d0f9b20e11b4dee02da0e8da52ebeda2c6f00792f241238819f2b280ad10ba33",
+   "parts": [
+    {
+     "copy": "0x2DD61C",
+     "length": 192
+    },
+    {
+     "hex": "08018200d0070000"
+    }
+   ],
+   "note": "stage-B menu row: new p4 (200 B) in free space (research_notes/E-P1 focus peaking/menu.md)"
+  },
+  {
+   "block": 0,
+   "offset": "0x19EE9C",
+   "expect_sha256": "ad95131bc0b799c0b1af477fb14fcf26a6a9f76079e48bf090acb7e8367bfd0e",
+   "parts": [
+    {
+     "hex": "00010203"
+    }
+   ],
+   "note": "stage-B menu row: new values (4 B) in free space (research_notes/E-P1 focus peaking/menu.md)"
+  },
+  {
+   "block": 0,
+   "offset": "0x19EEA0",
+   "expect_sha256": "80a76a18acf8cb64fec3a659ffc4bab4a87cd9a6fde4dab2161a8751d136c9d2",
+   "parts": [
+    {
+     "copy": "0x2CF0A4",
+     "length": 20
+    },
+    {
+     "hex": "4f0200000100000002000000d70400000100000003000000d8040000"
+    }
+   ],
+   "note": "stage-B menu row: new op52 (48 B) in free space (research_notes/E-P1 focus peaking/menu.md)"
+  },
+  {
+   "block": 0,
+   "offset": "0x19EED0",
+   "expect_sha256": "80a76a18acf8cb64fec3a659ffc4bab4a87cd9a6fde4dab2161a8751d136c9d2",
+   "parts": [
+    {
+     "hex": "08002d00dc001000ab01"
+    },
+    {
+     "copy": "0x26D1D2",
+     "length": 38
+    }
+   ],
+   "note": "stage-B menu row: new elemYellow (48 B) in free space (research_notes/E-P1 focus peaking/menu.md)"
+  },
+  {
+   "block": 0,
+   "offset": "0x19EF00",
+   "expect_sha256": "80a76a18acf8cb64fec3a659ffc4bab4a87cd9a6fde4dab2161a8751d136c9d2",
+   "parts": [
+    {
+     "hex": "08002d00dc001000de01"
+    },
+    {
+     "copy": "0x26D1D2",
+     "length": 38
+    }
+   ],
+   "note": "stage-B menu row: new elemWhite (48 B) in free space (research_notes/E-P1 focus peaking/menu.md)"
+  },
+  {
+   "block": 0,
+   "offset": "0x19EF30",
+   "expect_sha256": "107d83b356cec4dfa3f441e7906af332fd9a75704750b5ca2ab98c4a1b3aab44",
+   "parts": [
+    {
+     "copy": "0x26107C",
+     "length": 26
+    },
+    {
+     "hex": "fb"
+    },
+    {
+     "copy": "0x262603",
+     "length": 23
+    },
+    {
+     "copy": "0x261FBA",
+     "length": 70
+    },
+    {
+     "copy": "0x26417C",
+     "length": 152
+    },
+    {
+     "hex": "ad"
+    },
+    {
+     "copy": "0x26AFF9",
+     "length": 23
+    },
+    {
+     "hex": "ab"
+    },
+    {
+     "copy": "0x26B9D5",
+     "length": 23
+    },
+    {
+     "hex": "de"
+    },
+    {
+     "copy": "0x26B029",
+     "length": 39
+    }
+   ],
+   "note": "stage-B menu row: new popup (360 B) in free space (research_notes/E-P1 focus peaking/menu.md)"
+  },
+  {
+   "block": 0,
+   "offset": "0x2E6504",
+   "expect": "81000000",
+   "new": "83000000",
+   "note": "stage-B menu row: screen 5: number of states 129 -> 131"
+  },
+  {
+   "block": 0,
+   "offset": "0x2E650C",
+   "expect": "44cc466f",
+   "new": "00e4326f",
+   "note": "stage-B menu row: screen 5: state table -> copy with rows 129/130"
+  },
+  {
+   "block": 0,
+   "offset": "0x2E6510",
+   "expect": "00eb466f",
+   "new": "c800336f",
+   "note": "stage-B menu row: screen 5: row-state->item list"
+  },
+  {
+   "block": 0,
+   "offset": "0x2E6514",
+   "expect": "3cea466f",
+   "new": "f401336f",
+   "note": "stage-B menu row: screen 5: list-state->item list"
+  },
+  {
+   "block": 0,
+   "offset": "0x2DD614",
+   "expect": "78e6466f",
+   "new": "9cfe326f",
+   "note": "stage-B menu row: Custom Menu template: state map"
+  },
+  {
+   "block": 0,
+   "offset": "0x2DD47C",
+   "expect": "7ce8466f",
+   "new": "a800336f",
+   "note": "stage-B menu row: group A items"
+  },
+  {
+   "block": 0,
+   "offset": "0x2DD480",
+   "expect": "07000000",
+   "new": "08000000",
+   "note": "stage-B menu row: group A rows 7 -> 8"
+  },
+  {
+   "block": 0,
+   "offset": "0x2DD484",
+   "expect": "8ae8466f",
+   "new": "b800336f",
+   "note": "stage-B menu row: group A flags"
+  },
+  {
+   "block": 0,
+   "offset": "0x313C54",
+   "expect": "6afe496f",
+   "new": "bc02336f",
+   "note": "stage-B menu row: value list of info 264: [0,1] -> [0,1,2,3]"
+  },
+  {
+   "block": 0,
+   "offset": "0x313C5C",
+   "expect": "0200",
+   "new": "0400",
+   "note": "stage-B menu row: value count 2 -> 4"
+  },
+  {
+   "block": 0,
+   "offset": "0x2CFE84",
+   "expect": "b804466f",
+   "new": "c002336f",
+   "note": "stage-B menu row: op-52 value->element list of 264"
+  },
+  {
+   "block": 0,
+   "offset": "0x2CFE88",
+   "expect": "02000000",
+   "new": "04000000",
+   "note": "stage-B menu row: op-52 count 2 -> 4"
+  },
+  {
+   "block": 0,
+   "offset": "0x2C9F1C",
+   "expect": "b0e43f6f",
+   "new": "5003336f",
+   "note": "stage-B menu row: element 588 (popup of 264) -> 4-entry popup"
+  },
+  {
+   "block": 0,
+   "offset": "0x2CA948",
+   "expect": "f0a2456f",
+   "new": "f002336f",
+   "note": "stage-B menu row: free element 1239 -> YELLOW"
+  },
+  {
+   "block": 0,
+   "offset": "0x2CA94C",
+   "expect": "f0a2456f",
+   "new": "2003336f",
+   "note": "stage-B menu row: free element 1240 -> WHITE"
+  },
+  {
+   "block": 0,
+   "offset": "0x26D020",
+   "expect": "da02",
+   "new": "fb01",
+   "note": "stage-B menu row: row element 587: label 730 (blank) -> text 451"
+  },
+  {
+   "block": 0,
+   "offset": "0x26D200",
+   "expect": "9a00",
+   "new": "ad01",
+   "note": "stage-B menu row: element 591: ON -> R:RED"
+  },
+  {
+   "block": 1,
+   "offset": "0x21E8C0",
+   "expect_sha256": "ffc31dcda8bd2f7eaa8f71a5b83be256ba91ec09c0a04fca5040f969ae195701",
+   "new": "070001005000450041004b0049004e0047000000",
+   "note": "English text 451 (EYEPIECE SHUTTER) -> PEAKING, in place (38 B record)"
+  },
+  {
+   "block": 1,
+   "offset": "0x21E664",
+   "expect_sha256": "26a269e6e51bbe126df8e554496145df51bd860ee9fdce43cfc8cb75c0270865",
+   "new": "05000100570048004900540045000000",
+   "note": "English text 422 (DIAL MENU) -> WHITE, in place (24 B record)"
+  },
+  {
+   "block": 0,
+   "offset": "0x20B00",
+   "expect": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+   "new": "dd15000000f00c3e5298fccc61d8d70adc27dc3700fccc219a0000900004ddc3e40000c00c14a000c815a004c611fca9101f1bafa1c829fc82101f1baffca809b92560a002c916fca869672660a000c80c800404dda3ef3600e010dff00cfca8a5791f60a001c9d7fca8ad791f60a001c9cdfca428d32560a03cc9c3dd112338000000a000c9b8fca869672660a000c877fca809b92560a002c916fca8111f1baf40fc82111f1baff8e001c95bca5cddfc003700800814a000c94d2cff00fc82d4d12560fca8101f1baf04a002c4052dff00fc86d5d1256004a003c9052dff00fc86d6d12560ca23fca809b92560a002c916fca869672660a000c80c800404ddf8ee3600e010dff00cfca464d62560a003c6f52802a003c40428fd54fcdce05b596ff380fcdd0000e2aefcde88ffffff2d60ffdbf040f84c05f1038ef8ca1ff22bf10bfa48000ff10288f8c81ff222f102ee2ad8f8ca1ff232fae20202f079fa794001200c210244d9fad08016fad140012201ba00c9bbfca809b92560a002c80e80022d011fdd71ee3600e010dff00c",
+   "note": "stage-C peaking stub 0x6F1B1F20-0x6F1B20AF (stubs/stage5_peaking_menu.py, research_notes/E-P1 focus peaking/menu.md): each pass reads setting 264 (prm 0x9A21, the PEAKING row) with the settings getter 0x6F1C0401 ([d2,d3],12 as its 1,398 stock calls); 0 OFF or out of range: hide; a changed value: store it in LAST 0x6F1B1F10 (via 0xAF1B1F10) and hide once, the next pass shows it; else the camera-tested yy peaking (luma Y0 Y1 Cb Cr, right +5, T 40 at 0x6F1B2073, every 2nd pass, counter 0x6F1B1F11) with palette entry 2 = R 255, G 255 if value >= 2, B 255 if value == 3 (red / yellow / white)"
+  }
+ ]
+}

@@ -62,6 +62,19 @@ anywhere): the stock file as `DCOLYMP/E0689999.BIN`, same steps; FIRMWARE must s
 takes the type ≠ 1 branch (`[firmup]:NON_STAB`, skip the stabiliser step), as on the E-P3, where the emulator ran it to
 the end. 4. Flash v15 again. Record each result in the test log.
 
+## Build `e-p1-no-ibis-peaking-menu` (2026-12-05): the PEAKING row drives peaking (stage C)
+
+`builds/e-p1-no-ibis-peaking-menu.json`: stage B with the start-up digit 'H' (**BODY 1.H**), the hook moved to a
+400-byte stub at 0x6F1B1F20 (`stubs/stage5_peaking_menu.py`). Each pass it reads setting 264 with the settings getter
+(frame `[d2,d3],12` as all 1,398 stock calls): **OFF** hides the marks; a **changed** value is stored (LAST,
+0x6F1B1F10) and hides once, so the next pass shows it in the new colour; **R:RED / Ye:YELLOW / WHITE** set palette
+entry 2 to (255,0,0) / (255,255,0) / (255,255,255). The peaking itself is the camera-tested yy code. Checked (V): every
+branch on an instruction, calls and frames as the tested stages plus the getter, memory as stage 4 plus LAST and the
+counter (0xFF in stock); the build differs from stage B only in the stub, the hook target and the digit.
+
+**Camera test** (after stage B passes): PEAKING = OFF: no marks in MF; R:RED / Ye:YELLOW / WHITE: marks in that colour,
+changing within a second of leaving the menu; off and on: the colour kept.
+
 ## Build `e-p1-no-ibis-peaking-menu-row` (2026-12-05): the PEAKING menu row (stage B)
 
 `builds/e-p1-no-ibis-peaking-menu-row.json`, written by `research_notes/E-P1 focus peaking/stubs/stageB_spec.py` from

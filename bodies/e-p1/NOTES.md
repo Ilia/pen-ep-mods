@@ -62,6 +62,14 @@ anywhere): the stock file as `DCOLYMP/E0689999.BIN`, same steps; FIRMWARE must s
 takes the type ≠ 1 branch (`[firmup]:NON_STAB`, skip the stabiliser step), as on the E-P3, where the emulator ran it to
 the end. 4. Flash v15 again. Record each result in the test log.
 
+## Builds `e-p1-no-ibis-peaking-yellow` and `-white` (2026-12-05): the mark colour
+
+The working `e-p1-no-ibis-peaking-yy` with only the palette set-up changed (V, disassembled): the stub writes palette
+entry 2 at 0x6025D1D4..D6 as `mov 255,d0; R ← d0; clr d0; G ← d0; B ← d0` (red). **Yellow** (BODY 1.E): `clr d0`
+moved after the green store, (255,255,0), 7 bytes reordered at 0x6F1B1C7B; sha256 `40152a5d…ad75f55b9`. **White**
+(BODY 1.F): `clr d0` → `nop`, (255,255,255), 1 byte; sha256 `83d595e4…8bdabd5a`. No branch lands in those bytes. These
+are the colours the planned PEAKING menu row will choose between; until then, one build per colour.
+
 ## Build `e-p1-no-ibis-peaking-yy` (2026-12-04): peaking on luma only
 
 `builds/e-p1-no-ibis-peaking-yy.json`: v19 with two bytes changed: the start-up digit 'D' (**BODY 1.D**) and the

@@ -113,7 +113,7 @@ def main() -> None:
         o["note"] = o["note"].replace("%X.7", "%X.8").replace("'1.7'", "'1.8'")
     spec = {"name": "e-p3-no-ibis-portra-v18",
             "description": "E-P3 1.6 with Disable IBIS and a BODY 1.8 marker (the ops of the camera-tested e-p3-no-ibis-v17, "
-                           "the marker text L\"%X.8\"), and Cross Process I rebuilt as EPM2Mod's Portra 400 look "
+                           "the marker text L\"%X.8\"), and Cross Process (the E-P3 has one; E-PM2: Cross Process I) rebuilt as EPM2Mod's Portra 400 look "
                            "(film-portra-xp, camera-tested on the E-PM2): 24 per-channel base-gamma tables, look curve, "
                            "saturation 281 -> 245; its menu name 'Cross Process' -> 'Portra 400' (block 1, the 10 languages "
                            "that use the English name). Film part data only.",

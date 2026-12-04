@@ -123,13 +123,15 @@ where the defaults are equal the bytes equal EPM2Mod's exactly (`test_tools.py` 
 default curves differ, and the fit was made on E-PM2 shots. Expect "Portra-like" (lower contrast, lifted blacks, less
 saturated reds), not a match. The build keeps the stabiliser (it is the stock E-P3 plus a look): on the owner's body
 the stabiliser fault shows as on stock firmware. Side effects as on the E-PM2: the menu still says Cross Process;
-art filters make RAW-only shots RAW+JPEG and lock sRGB; Cross Process II is untouched.
+art filters make RAW-only shots RAW+JPEG and lock sRGB. (Corrected 2026-12-04: the E-P3 has one Cross Process, codes
+85/87, no II; the I/II naming is the E-PM2's. So the whole filter becomes the Portra look.)
+The E-P3 has 10 art filters (camera-checked), so each further film look would take the place of one of them.
 
 **Spec removed 2026-12-04**: `builds/e-p3-film-portra-xp.json` is replaced by `e-p3-no-ibis-portra-v18` (below), which
 carries these 26 ops unchanged.
 
-**Film test** (in v18): flash the build as for no-ibis. Mode dial ART → Cross Process → I. Shoot the same scene in Natural and in Cross Process I, and RAW
-Data Edit one ORF both ways. Expected: Cross Process I is no longer green/yellow cross-processed but a soft, neutral,
+**Film test** (in v18): flash the build as for no-ibis. Mode dial ART → Portra 400 (was Cross Process). Shoot the same scene in Natural and in Cross Process I, and RAW
+Data Edit one ORF both ways. Expected: the filter is no longer green/yellow cross-processed but a soft, neutral,
 lower-contrast colour image. Going back: flash stock or `e-p3-no-ibis-v17`.
 
 ## Build `e-p3-no-ibis-v17` (2026-12-04): the one to flash
@@ -172,8 +174,8 @@ times: alone and after its icon code ("@A047@Cross Process"), in the 10 language
 Greek, English, Slovenian, Italian, Norwegian, Polish, Romanian, Swedish, Turkish; V, scan). Each becomes "Portra 400",
 the icon code kept, padded with NULs to the old length: shorter, so in place, no pointer moves, as EPM2Mod's camera-tested
 'Pop Art' -> 'Portra' (`seven-labels.json`) and its '@A040@Portra' names. The other 24 languages keep their own
-translation. There is no separate "Cross Process II" text, so Cross Process II (its look unchanged) is named Portra 400
-too, with its II (I: the numeral is drawn apart from the name). `port_film_xp.py` refuses unless it finds exactly 20.
+translation. The E-P3 has one Cross Process (no II, camera-checked 2026-12-04), so the name and the look cover the whole
+filter. `port_film_xp.py` refuses unless it finds exactly 20.
 
 | Check | Result |
 |---|---|

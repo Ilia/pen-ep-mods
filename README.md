@@ -15,7 +15,7 @@ stabilizer, and **film looks**. A port of [EPM2Mod](https://github.com/cfu288/EP
 | E-P1 (fw 1.4) | `e-p1-no-ibis-v15` | Stabilizer off at start-up; FIRMWARE shows BODY 1.5 | Byte for byte the file [ep1-no-ibis-mod](https://github.com/MrJoshMurray/ep1-no-ibis-mod) booted on one E-P1 | yes: by that project, and by this project on a second E-P1 (2026-12-04) |
 | E-P2 (fw 1.3) | `e-p2-no-ibis-v14` | Stabilizer off at start-up; FIRMWARE shows BODY 1.4 | checks 1–2 (no emulator for this generation) | yes, by this project on one E-P2 (2026-12-04) |
 | E-P3 (fw 1.6) | `e-p3-no-ibis-v17` | Stabilizer off: EPM2Mod's two edits; FIRMWARE shows BODY 1.7 | checks 1–3, emulator 10/10 | yes, by this project on one E-P3 (2026-12-04) |
-| E-P3 (fw 1.6) | `e-p3-no-ibis-portra-v18` | Everything in `e-p3-no-ibis-v17`, plus art filter Cross Process I becomes a Portra 400 look, named Portra 400 in the menu; FIRMWARE shows BODY 1.8 | checks 1–3, emulator 10/10 | yes, by this project on one E-P3 (2026-12-04); the look is still being checked |
+| E-P3 (fw 1.6) | `e-p3-no-ibis-portra-v18` | Everything in `e-p3-no-ibis-v17`, plus art filter Cross Process becomes a Portra 400 look, named Portra 400 in the menu; FIRMWARE shows BODY 1.8 | checks 1–3, emulator 10/10 | yes, by this project on one E-P3 (2026-12-04); the look is still being checked |
 
 Checks: **1** the file differs from stock only at the edits and checksums, and independent container code gives the
 same bytes; **2** disassembly of every edited site against the E-PM2, where EPM2Mod's edits are camera-tested;

@@ -25,7 +25,7 @@ image processing, or work no emulator can check.
 | Item | Body | State |
 |---|---|---|
 | Focus peaking on luma only, red / yellow / white (`e-p1-no-ibis-peaking-yy`, `-yellow`, `-white`; BODY 1.D/E/F) | E-P1 | **Work** (2026-12-05), pinned; night test to do |
-| Peaking menu row (Off / Red / Yellow / White) | E-P1 | Stage B **works** (row shown, value kept); stage C (`e-p1-no-ibis-peaking-menu`, BODY 1.H) on test |
+| Peaking menu row (Off / Red / Yellow / White) | E-P1 | **Works** (2026-12-05): the row selects OFF / red / yellow / white. Final texts (W:WHITE, Ye) to flash once, then pin |
 | Focus peaking: threshold, smoothing or skipping dark cells, after the y1 result | E-P1 | Next |
 | v1.10 camera test: BODY 1.10, Tri-X and Velvia looks, menu names | E-P3 | On the card, not flashed |
 | Image Stabilizer menu row grayed (v19): check Shooting Menu 2 and Live Control | E-P3 | Built into v1.10, unchecked |

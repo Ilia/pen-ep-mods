@@ -50,3 +50,6 @@ first three need a camera or an emulator; there is no emulator for this processo
 | 4. Peaking | Per redraw: luma gradient on a 160×120 grid, threshold, palette index into the plane | edges marked in MF | **Done 2026-12-05** (`e-p1-no-ibis-peaking-yy`, after v19/t80/y1 read chroma and `e-p1-no-ibis-diag-channels` measured the layout Y0 Y1 Cb Cr): edges marked in focus, nothing out of focus (daylight; night test to do) |
 
 Each stage keeps the card updater reachable and is a separate spec, as for the film builds.
+
+**Menu (2026-12-05).** Custom Menu A row PEAKING (OFF / R:RED / Ye:YELLOW / W:WHITE), made from the dormant setting 264,
+drives the peaking stub: camera-tested (bodies/e-p1/NOTES.md; design in [menu.md](menu.md)).

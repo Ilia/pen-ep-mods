@@ -1,0 +1,50 @@
+{
+ "name": "e-p1-no-ibis-overlay-v17",
+ "description": "E-P1 1.4, focus-peaking stage 2: e-p1-no-ibis-canary (v15 + the start-up stub, here writing '7': FIRMWARE shows BODY 1.7 when the new code runs) plus a live-view hook that draws a white 120x80 box on the face-detection overlay in manual focus, and hides it when MF or live view ends. Proves that new code can draw over live view. Separate from e-p1-no-ibis-canary.",
+ "stock": "OLY_E_068_1402_0000_0000.BIN",
+ "stock_sha256": "5d132d8482714294a8157f3dc857a93550fdd9a3c3e2cb42714daf4c2dcbe654",
+ "ops": [
+  {
+   "block": 0,
+   "offset": "0x1DC652",
+   "expect": "f8b825",
+   "new": "2c3500",
+   "note": "0x6F36DA72 in app_dataosd_program_version_indicator: movbu (37,sp),d0 (body minor version digit) -> mov 0x35,d0 ('5'), so FIRMWARE shows BODY 1.5. Display only"
+  },
+  {
+   "block": 0,
+   "offset": "0x2B8FE",
+   "expect": "01",
+   "new": "00",
+   "note": "setter 0x6F1BCD1D (E-PM2 0x7E506FE2, E-P3 0x6E70C20D): mov 1,d0 -> mov 0,d0, stabiliser type 0"
+  },
+  {
+   "block": 0,
+   "offset": "0x205E0",
+   "expect": "ffffffffffffffffffffffffffffffffffff",
+   "new": "8037fc8273da36afdd26ed36000004df0004",
+   "note": "stub at 0x6F1B1A00, in 0xFF space with no reference on 0x6F or its uncached alias 0xAF (research_notes/E-P1 focus peaking/code-space-hooks.md): mov 0x37,d0 ('7': this build); movbu d0,(0xAF36DA73) = the digit of the marker's mov 0x35,d0 at 0x6F36DA72, written through the uncached alias as the segment copies write; call 0x6F52072E,[],4 (the original, no arguments, returns); ret [],4"
+  },
+  {
+   "block": 0,
+   "offset": "0x29CCA",
+   "expect": "dd445636000004",
+   "new": "dd1669ffff0004",
+   "note": "0x6F1BB0EA in task uS2_2 (entry 0x6F1BB092), after both segment copies: call 0x6F52072E,[],4 -> call 0x6F1B1A00,[],4. uS2_2 is created only on the no-update branch of 0x6F1BB018; the update branch creates the updater task 0x6F1EB9A7 instead"
+  },
+  {
+   "block": 0,
+   "offset": "0x20600",
+   "expect": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+   "new": "dd15000000000c3e5298fccc61d8d70adc27e13700fca8a5791f60a001c969fca8ad791f60a001c95ffca428d32560a03cc955fca869672660a000c869fca809b92560a002c85fdd64063700800814a000c9538064f893048050f893068078f893088050f8930a2c011f85013c20049501dd34d83700f04480022d011fdd7af43600e010ca20fca809b92560a002c916fca869672660a000c80c800404dd5af43600e010df000c",
+   "note": "overlay stub 0x6F1B1A20-0x6F1B1AC6 (research_notes/E-P1 focus peaking/overlay.md, Q5): trampoline (call the body, replay the 4 replaced instructions of 0x6F52FB4E, jmp 0x6F52FB57) and body: if 0x601F79A5 == 1 (MF, TakeFcs copy of prm 0xC021) and 0x601F79AD == 1 (live view) and the mov wait time-out 0x6025D328 == 60, and the face task does not hold the plane (0x60266769 != 0) and the plane is not shown yet (0x6025B909 != 2) and the gate 0x6F5220CB passes: draw a 2 px hollow 120x80 box, palette index 1 (white), into buffer 0x1F01 (0xAEE20000) with 0x6F52F2C5 and show it with 0x6F520F17(2, 0x1F01); otherwise, if it is shown and is ours, hide it with 0x6F520F17(4). Calls use the register lists and frames of their stock callers"
+  },
+  {
+   "block": 0,
+   "offset": "0x39E72E",
+   "expect": "3e5298fccc61d8d70a",
+   "new": "dcd21ec8ffcbcbcbcb",
+   "note": "0x6F52FB4E, the mov task's wait wrapper (one caller 0x6F52F9AE, no pointer; segment B, loaded only on a normal start): its first 4 instructions (mov sp,a2; inc4 a2; mov a2,a0; mov 0x0AD7D861,d0; it reads no incoming register) -> jmp 0x6F1B1A20 + 4 nops"
+  }
+ ]
+}

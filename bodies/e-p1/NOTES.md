@@ -62,6 +62,27 @@ anywhere): the stock file as `DCOLYMP/E0689999.BIN`, same steps; FIRMWARE must s
 takes the type ≠ 1 branch (`[firmup]:NON_STAB`, skip the stabiliser step), as on the E-P3, where the emulator ran it to
 the end. 4. Flash v15 again. Record each result in the test log.
 
+## Build `e-p1-no-ibis-overlay-v17` (2026-12-04): stage 2, a box over live view in MF
+
+`builds/e-p1-no-ibis-overlay-v17.json`: `e-p1-no-ibis-canary` with its start-up stub writing '7' (FIRMWARE shows
+**BODY 1.7** when the new code runs), plus a 167-byte stub at 0x6F1B1A20 and a 9-byte hook at 0x6F52FB4E. Design and
+evidence: `research_notes/E-P1 focus peaking/overlay.md`. sha256 `7694c683f05d129afae6a54aba488fa6a7047b7e353ecf48a58297bb4e543782`.
+
+Re-checked by the coordinating session before building (V): the hook site's 9 bytes are 4 whole instructions of the
+mov task's wait wrapper, which reads no incoming register and has one caller (0x6F52F9AE) and no pointer; it is in
+segment B (loaded only on a normal start); the stub's 3 calls use the same register lists and frames as every stock
+call of those functions (0x6F5220CB [d2],8; 0x6F52F2C5 [d2,d3,a2,a3],68; 0x6F520F17 [d2,d3,a2],16); TakeFcs mode_start
+0x6F20C836–0x6F20C84F stores get(0xC021) at struct +1 = 0x601F79A5; the build differs from the canary in 177 bytes
+(digit, stub, hook), blocks 1–3 unchanged.
+
+**Camera test** (face detection **off**; each item checks an assumption in overlay.md):
+1. FIRMWARE: BODY 1.7.
+2. MF, live view: a white hollow box 120×80 with 2 px edges at the centre, live view visible inside and around it.
+3. S-AF or C-AF: no box; back to MF: the box returns.
+4. MENU, playback, sleep, in MF: the box goes and does not stay over them.
+5. Magnify ×7/×10 and a photo in MF: no hang.
+6. If live view hangs or the screen goes black in MF: switch off, hold OK at power-on with v15 or the canary on the card.
+
 ## Build `e-p1-no-ibis-canary` (2026-12-04): the first new code on this body
 
 `builds/e-p1-no-ibis-canary.json`: the two ops of the camera-tested `e-p1-no-ibis-v15`, unchanged, plus an 18-byte stub

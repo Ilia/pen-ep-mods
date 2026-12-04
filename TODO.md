@@ -26,7 +26,7 @@ image processing, or work no emulator can check.
 |---|---|---|
 | Focus peaking release `e-p1-no-ibis-peaking-v20` (BODY 2.0): peaking, three colours, PEAKING menu row | E-P1 | **Done** (2026-12-05), camera-tested as BODY 1.H; dim-light test to do; flash v20 once to see BODY 2.0 |
 | Film looks + peaking `e-p1-no-ibis-peaking-films-v21` (BODY 2.1): ep1-film-mod's six ART looks on v20 | E-P1 | Looks work (2026-12-05). **Done**: `e-p1-no-ibis-peaking-films-v22` (BODY 2.2), smooth ART 6 preview, photos keep the vignette; pinned |
-| Art filters in the P/A/S/M Picture Mode list (OK panel and menu) | E-P1 | Research started 2026-12-05 (`research_notes/E-P1 art filters in PASM/`) |
+| Art filters in the P/A/S/M Picture Mode list (OK panel and menu) | E-P1 | Studied 2026-12-05 (`research_notes/E-P1 art filters in PASM/`): feasible; the art filter is a shooting-mode code, not a picture mode, so it needs a 102-byte getter stub, 14 redirected calls and a 12-entry Picture Mode menu list. Not built |
 | Focus peaking: threshold, smoothing or skipping dark cells, after the y1 result | E-P1 | Next |
 | v1.10 camera test: BODY 1.10, Tri-X and Velvia looks, menu names | E-P3 | On the card, not flashed |
 | Image Stabilizer menu row grayed (v19): check Shooting Menu 2 and Live Control | E-P3 | Built into v1.10, unchecked |

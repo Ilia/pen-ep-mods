@@ -85,6 +85,21 @@ sha256 `82747c926873f151dfdc39c24957f38661a38e6710850ad334c8870f57e9808a`.
 **Camera test** (after stage B passes): PEAKING = OFF: no marks in MF; R:RED / Ye:YELLOW / WHITE: marks in that colour,
 changing within a second of leaving the menu; off and on: the colour kept.
 
+## Builds `e-p1-no-ibis-peaking-films-pasm-a1` and `-a2` (2026-12-05): art filters in P/A/S/M
+
+Study: [research_notes/E-P1 art filters in PASM](../../research_notes/E-P1%20art%20filters%20in%20PASM/README.md).
+The art filter is a shooting-mode code (prm 0xC011 / setting 37), not a Picture Mode value, so both builds wrap the
+settings getter 0x6F1C0401 with a stub at 0x6F1B2200 and redirect the pipeline's reads to it.
+
+- **A1** (BODY 2.3): 9 shooting-mode reads redirected; in P/A/S/M, Picture Mode PORTRAIT returns art code 70
+  (LEICA M). Camera: works for single shots (test log).
+- **A2** (BODY 2.4): the study's full stub (Picture Mode 7–12 → art 70, 69, 71, 72, 74, 73; reads of Picture Mode
+  itself see 7–12 as NATURAL), all 14 reads redirected, and the shooting-menu PICTURE MODE list grown to 12 entries
+  (values, display codes, current-value list, 6 value elements 1241–1244/536/537, a 46-record pop-up at 5 per
+  page). 2,400 B of new data at 0x6F330600. Generator: `research_notes/E-P1 art filters in PASM/a2_spec.py`.
+  sha256 `1f051ccd1445cd9f5092503b073e7d90b14939f9421aab72b89e1a066b2b205d`. Super Control Panel and Live Control
+  are not changed (what they show for 7–12 is unknown). Set a stock picture mode before flashing other firmware.
+
 ## Build `e-p1-no-ibis-peaking-films-v22` (2026-12-05): smooth ART 6 preview
 
 v21 stuttered in the ART 6 (CINE 800, Pin Hole processing) preview, independent of peaking. Cause

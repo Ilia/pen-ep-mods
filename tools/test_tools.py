@@ -369,6 +369,38 @@ class PortFilm(unittest.TestCase):
     REPO = next((d for d in Path(__file__).resolve().parents if (d / "builds").is_dir()), oe.ROOT)   # also from mutants/
     FW = REPO / "firmware"
 
+    def run_main(self, root):
+        """pf.main() with ROOT = root (stock firmware linked in) and the repository's v17 spec as the base."""
+        saved = pf.ROOT, pf.SPEC, pf.BASE
+        pf.ROOT, pf.SPEC = root, self.REPO / "third_party/EPM2Mod/data/specs/film-portra-xp.json"
+        pf.BASE = root / "builds/e-p3-no-ibis-v17.json"
+        if not pf.BASE.exists():
+            pf.BASE.write_text((self.REPO / "builds/e-p3-no-ibis-v17.json").read_text())
+        try:
+            with contextlib.redirect_stdout(io.StringIO()) as out:
+                pf.main()
+        finally:
+            src = {int(o["offset"], 16): o["new"] for o in json.loads(pf.SPEC.read_text())["ops"]}
+            pf.ROOT, pf.SPEC, pf.BASE = saved
+        return out, src
+
+    @unittest.skipUnless((FW / "OLY_E_085_1600_0000_0000.BIN").exists(), "stock firmware not fetched")
+    @unittest.skipUnless((REPO / "third_party/EPM2Mod/data/specs/film-portra-xp.json").exists(),
+                         "EPM2Mod submodule not checked out (git submodule update --init)")
+    def test_refuses_a_base_without_one_1_7_marker_op(self):
+        v17 = json.loads((self.REPO / "builds/e-p3-no-ibis-v17.json").read_text())
+        for case, ops in {"other text": v17["ops"][:2] + [{**v17["ops"][2], "new": "250058002e0038000000"}] + v17["ops"][3:],
+                          "missing": v17["ops"][:2] + v17["ops"][3:],
+                          "twice": v17["ops"] + [v17["ops"][2]]}.items():
+            with self.subTest(case), tempfile.TemporaryDirectory() as t:
+                root = Path(t)
+                (root / "firmware").symlink_to(self.FW)
+                (root / "builds").mkdir()
+                (root / "builds/e-p3-no-ibis-v17.json").write_text(json.dumps({**v17, "ops": ops}))
+                with self.assertRaisesRegex(SystemExit, r'refusing: e-p3-no-ibis-v17.json does not have one marker op writing L"%X.7"'):
+                    self.run_main(root)
+                self.assertFalse((root / "builds/e-p3-no-ibis-portra-v18.json").exists())
+
     @unittest.skipUnless((FW / "OLY_E_085_1600_0000_0000.BIN").exists(), "stock firmware not fetched")
     @unittest.skipUnless((REPO / "third_party/EPM2Mod/data/specs/film-portra-xp.json").exists(),
                          "EPM2Mod submodule not checked out (git submodule update --init)")
@@ -377,19 +409,21 @@ class PortFilm(unittest.TestCase):
             root = Path(t)
             (root / "firmware").symlink_to(self.FW)
             (root / "builds").mkdir()
-            saved = pf.ROOT, pf.SPEC
-            pf.ROOT, pf.SPEC = root, self.REPO / "third_party/EPM2Mod/data/specs/film-portra-xp.json"
-            try:
-                with contextlib.redirect_stdout(io.StringIO()) as out:
-                    pf.main()
-            finally:
-                src = {int(o["offset"], 16): o["new"] for o in json.loads(pf.SPEC.read_text())["ops"]}
-                pf.ROOT, pf.SPEC = saved
-            text = (root / "builds/e-p3-film-portra-xp.json").read_text()
-        self.assertEqual(text, (self.REPO / "builds/e-p3-film-portra-xp.json").read_text())   # byte for byte
-        self.assertTrue(out.getvalue().endswith("builds/e-p3-film-portra-xp.json: 26 ops\n"))
+            out, src = self.run_main(root)
+            text = (root / "builds/e-p3-no-ibis-portra-v18.json").read_text()
+        self.assertEqual(text, (self.REPO / "builds/e-p3-no-ibis-portra-v18.json").read_text())   # byte for byte
+        self.assertTrue(out.getvalue().endswith("builds/e-p3-no-ibis-portra-v18.json: 30 ops\n"))
         spec = json.loads(text)
-        ops = spec["ops"]
+        self.assertEqual(spec["name"], "e-p3-no-ibis-portra-v18")
+        v17 = json.loads((self.REPO / "builds/e-p3-no-ibis-v17.json").read_text())["ops"]
+        base, ops = spec["ops"][:4], spec["ops"][4:]
+        self.assertEqual(base[:2], v17[:2])                                  # Disable IBIS: v17's ops as they are
+        self.assertEqual([{**o, "note": ""} for o in base[3:]], [{**o, "note": ""} for o in v17[3:]])
+        self.assertEqual({**base[2], "new": "", "note": ""}, {**v17[2], "new": "", "note": ""})
+        self.assertEqual(bytes.fromhex(base[2]["new"]).decode("utf-16-le"), "%X.8\0")
+        self.assertEqual(base[2]["note"], v17[2]["note"].replace("%X.7", "%X.8"))
+        self.assertEqual(base[3]["note"], v17[3]["note"].replace("%X.7", "%X.8").replace("'1.7'", "'1.8'"))
+        self.assertIn("'1.8'", base[3]["note"])
         self.assertEqual(len(ops), 26)
         # columns 0 and 2 of every channel: the E-P3 default table is the E-PM2's, so the bytes are EPM2Mod's
         for k, ra in zip((0, 8, 16), pf.CROSS[pf.E101]):

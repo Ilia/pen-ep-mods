@@ -15,7 +15,7 @@ stabilizer, and **film looks**. A port of [EPM2Mod](https://github.com/cfu288/EP
 | E-P1 (fw 1.4) | `e-p1-no-ibis-v15` | Stabilizer off at start-up; FIRMWARE shows BODY 1.5 | Byte for byte the file [ep1-no-ibis-mod](https://github.com/MrJoshMurray/ep1-no-ibis-mod) booted on one E-P1 | yes: by that project, and by this project on a second E-P1 (2026-12-04) |
 | E-P2 (fw 1.3) | `e-p2-no-ibis-v14` | Stabilizer off at start-up; FIRMWARE shows BODY 1.4 | checks 1–2 (no emulator for this generation) | yes, by this project on one E-P2 (2026-12-04) |
 | E-P3 (fw 1.6) | `e-p3-no-ibis-v17` | Stabilizer off: EPM2Mod's two edits; FIRMWARE shows BODY 1.7 | checks 1–3, emulator 10/10 | yes, by this project on one E-P3 (2026-12-04) |
-| E-P3 (fw 1.6) | `e-p3-film-portra-xp` | Art filter Cross Process I becomes a Portra 400 look | checks 1–3, emulator 10/10 | no |
+| E-P3 (fw 1.6) | `e-p3-no-ibis-portra-v18` | Everything in `e-p3-no-ibis-v17`, plus art filter Cross Process I becomes a Portra 400 look; FIRMWARE shows BODY 1.8 | checks 1–3, emulator 10/10 | no |
 
 Checks: **1** the file differs from stock only at the edits and checksums, and independent container code gives the
 same bytes; **2** disassembly of every edited site against the E-PM2, where EPM2Mod's edits are camera-tested;
@@ -31,7 +31,7 @@ As of 2026-12-04. "Tested" means flashed on a real camera; the emulator does not
 | **E-P1** | `e-p1-no-ibis-v15` | **Yes, two cameras** | **This project, 2026-12-04:** one E-P1 on stock BODY 1.4, no lens; the card update (OK held at power-on) ran to the end; FIRMWARE shows BODY 1.5; the red IS icon no longer blinks; start-up is faster; photos are sharp. The stabilizer menu still lists its settings, but they have no effect. Going back to stock is still untested. **Earlier:** [MrJoshMurray](https://github.com/MrJoshMurray/ep1-no-ibis-mod), on an E-P1 with a broken stabilizer: the card update ran, FIRMWARE showed BODY 1.5, the red IS icon stopped blinking. Start-up only: shooting, the stabilizer menu and going back to stock were not tested. Our build is the same file byte for byte |
 | **E-P2** | `e-p2-no-ibis-v14` | **Yes, one camera** | **This project, 2026-12-04:** one E-P2 with a broken stabilizer, first updated from BODY 1.0 to stock 1.3 by the card updater, then this file the same way. FIRMWARE shows BODY 1.4; the red IS icon no longer blinks; photos are sharp. The first camera run of the E-P2 stabilizer edit (no emulator exists for this generation). Going back to stock is still untested |
 | **E-P3** | `e-p3-no-ibis-v17` | **Yes, one camera** | **This project, 2026-12-04:** one E-P3 with a broken stabilizer, first updated from BODY 1.2 to stock 1.6 by the card updater, then this file the same way. FIRMWARE shows BODY 1.7; the red IS icon no longer blinks; photos are sharp; no sound at start-up any more. Going back to stock is still untested |
-| E-P3 | `e-p3-film-portra-xp` | **No** | Emulator only; whether the look is right can only be judged on a camera |
+| E-P3 | `e-p3-no-ibis-portra-v18` | **No** | Emulator only. Its no-IBIS and marker part is v17's, camera-tested; whether the Portra look is right can only be judged on a camera |
 | E-PM2 (reference) | EPM2Mod's `no-ibis` and `film-portra-xp` | Yes, by EPM2Mod | The edits and film method these builds port; tested on E-PM2 bodies by EPM2Mod's owner and a reporter |
 
 This project has flashed three cameras so far: one each of the E-P1, E-P2 and E-P3. Camera results go in each body's test log
@@ -83,7 +83,7 @@ Only for a body whose stabilizer is broken: a no-IBIS build gives a working body
 | `tools/no_ibis_sites.py` | Finds EPM2Mod's two Disable IBIS edits in any body's firmware |
 | `builds/<name>.json` | One build: stock file and hash, the byte edits with the stock bytes each expects, the pinned result |
 | `tools/check_no_ibis_v.py` | Check 2 for Disable IBIS on the E-P1 and E-P2 (edit 1 only: no request 30 there) |
-| `tools/port_film_xp.py` | Writes `builds/e-p3-film-portra-xp.json` from EPM2Mod's camera-tested E-PM2 film build |
+| `tools/port_film_xp.py` | Writes `builds/e-p3-no-ibis-portra-v18.json`: `e-p3-no-ibis-v17`'s ops (marker 1.8) plus the port of EPM2Mod's camera-tested E-PM2 film build |
 | `tools/make.py` | Builds a spec into `build/<name>/` and proves the file differs from stock only at the edits and checksums |
 | `tools/compare_dis.py` | E-PM2 vs E-P3 disassembly of the patch sites, addresses masked (check 2) |
 | `tools/test_tools.py` | Self-checks for the tools (`python3 -I tools/test_tools.py`; mutation: `tools/pyproject.toml`) |
@@ -100,7 +100,7 @@ python3 -I tools/fetch.py            # all five bodies
 python3 -I tools/oe.py check firmware/*.BIN
 python3 -I tools/no_ibis_sites.py firmware/*.BIN
 python3 -I tools/make.py builds/e-p3-no-ibis-v17.json  # -> build/e-p3-no-ibis-v17/card/DCOLYMP/E0859999.BIN
-python3 -I tools/make.py builds/e-p3-film-portra-xp.json
+python3 -I tools/make.py builds/e-p3-no-ibis-portra-v18.json
 python3 -I tools/make.py builds/e-p2-no-ibis-v14.json builds/e-p1-no-ibis-v15.json
 python3 -I tools/check_no_ibis_v.py                  # check 2 for the E-P1 and E-P2 builds
 ```
@@ -112,7 +112,7 @@ Check 2 needs GNU binutils for `mn10300-elf` in `build/toolchain` (binutils 2.43
 ```sh
 python3 -I tools/compare_dis.py
 python3 -I emulator/check_e085.py        # 10 checks, about 3 minutes (default: the no-ibis build)
-python3 -I emulator/check_e085.py build/e-p3-film-portra-xp/OLY_E_085_1600_0000_0000.BIN
+python3 -I emulator/check_e085.py build/e-p3-no-ibis-portra-v18/card/DCOLYMP/E0859999.BIN
 ```
 
 ## Bodies
@@ -121,7 +121,7 @@ python3 -I emulator/check_e085.py build/e-p3-film-portra-xp/OLY_E_085_1600_0000_
 |---|---|---|---|---|---|---|
 | E-P1 | E068 | 1.4 | V | 5.2 MB @ 0x40060000 | `DCOLYMP/E0689999.BIN` | `e-p1-no-ibis-v15` (edit 1 + BODY 1.5 marker): byte for byte the file camera-tested by MrJoshMurray/ep1-no-ibis-mod; pinned; camera-tested by this project too |
 | E-P2 | E070 | 1.3 | V | 5.3 MB @ 0x40060000 | `DCOLYMP/E0709999.BIN` | `e-p2-no-ibis-v14`: checks 1–2 pass, camera-tested |
-| E-P3 | E085 | 1.6 | VI | 14.0 MB @ 0x402C0000 | `DCOLYMP/E0859999.BIN` | `e-p3-no-ibis-v17`: checks 1–3 pass, camera-tested; `e-p3-film-portra-xp`: checks pass, not flashed |
+| E-P3 | E085 | 1.6 | VI | 14.0 MB @ 0x402C0000 | `DCOLYMP/E0859999.BIN` | `e-p3-no-ibis-v17`: checks 1–3 pass, camera-tested; `e-p3-no-ibis-portra-v18`: checks 1–3 pass, not flashed |
 | E-PL3 | E086 | 1.6 | VI | reference (E-P3 sibling, fenykl target) | | both edits found |
 | E-PM2 | E101 | 1.6 | VI | reference (EPM2Mod's base) | `DCOLYMP/E1019999.BIN` | the original patch |
 

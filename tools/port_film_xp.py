@@ -1,4 +1,5 @@
-"""Port EPM2Mod's camera-tested film-portra-xp (E-PM2) to the E-P3 as builds/e-p3-film-portra-xp.json.
+"""Port EPM2Mod's camera-tested film-portra-xp (E-PM2) to the E-P3, on top of the camera-tested e-p3-no-ibis-v17,
+as builds/e-p3-no-ibis-portra-v18.json.
 
     python3 -I tools/port_film_xp.py
 
@@ -6,6 +7,7 @@ film-portra-xp rebuilds Cross Process I (art codes 85/87) as a Portra 400 look, 
 per-channel base-gamma tables := a fitted curve G_c applied to the same column of the default record, the look curve,
 and the saturation pair. G_c is read back from the E-PM2 build (default value -> film value, per channel) and applied
 to the E-P3's own default tables, so every column keeps the E-P3's stock behaviour, as EPM2Mod did on the E-PM2.
+The spec starts with v17's ops (Disable IBIS, BODY marker), the marker text changed to L"%X.8": FIRMWARE shows BODY 1.8.
 Addresses: bodies/e-p3/NOTES.md, "Film: Cross Process I".
 """
 import bisect, hashlib, json, struct, sys
@@ -22,6 +24,8 @@ LOOK = {0x7E75F2F0: 0x6E949864}                           # Cross Process I look
 SAT = {0x7E7696B4: 0x6E950D48}                            # Cross Process I saturation pair
 QUOTE = 16                                                # longest stock run quoted in a spec
 SPEC = ROOT / "third_party/EPM2Mod/data/specs/film-portra-xp.json"
+BASE = ROOT / "builds/e-p3-no-ibis-v17.json"              # camera-tested: Disable IBIS + BODY 1.7
+LABEL = "0x8FEDA0", "250058002e0037000000", "250058002e0038000000"   # its marker text: L"%X.7" -> L"%X.8"
 
 
 def curve_map(defaults: list[tuple[int, ...]], films: list[tuple[int, ...]]) -> dict[int, int]:
@@ -81,14 +85,22 @@ def main() -> None:
     a = unpack((ROOT / "firmware/OLY_E_101_1600_0000_0000.BIN").read_bytes())[0][0].code
     b = unpack((ROOT / "firmware/OLY_E_085_1600_0000_0000.BIN").read_bytes())[0][0].code
     new = {int(o["offset"], 16): bytes.fromhex(o["new"]) for o in src["ops"]}
-    spec = {"name": "e-p3-film-portra-xp",
-            "description": "E-P3 1.6, Cross Process I rebuilt as EPM2Mod's Portra 400 look (film-portra-xp, camera-tested "
-                           "on the E-PM2): 24 per-channel base-gamma tables, look curve, saturation 281 -> 245. Data only. "
-                           "Separate from e-p3-no-ibis.",
+    base = json.loads(BASE.read_text())["ops"]
+    marker = [o for o in base if o["offset"] == LABEL[0]]
+    if [o["new"] for o in marker] != [LABEL[1]]:
+        raise SystemExit(f"refusing: {BASE.name} does not have one marker op writing L\"%X.7\"")
+    marker[0]["new"] = LABEL[2]
+    for o in base:
+        o["note"] = o["note"].replace("%X.7", "%X.8").replace("'1.7'", "'1.8'")
+    spec = {"name": "e-p3-no-ibis-portra-v18",
+            "description": "E-P3 1.6 with Disable IBIS and a BODY 1.8 marker (the ops of the camera-tested e-p3-no-ibis-v17, "
+                           "the marker text L\"%X.8\"), and Cross Process I rebuilt as EPM2Mod's Portra 400 look "
+                           "(film-portra-xp, camera-tested on the E-PM2): 24 per-channel base-gamma tables, look curve, "
+                           "saturation 281 -> 245. Film part data only.",
             "stock": "OLY_E_085_1600_0000_0000.BIN",
             "stock_sha256": "1fb43cbd58ba5d16672bcf304546c4787c279a29f6eb5c5e7626351a5a2a1e13",
-            "ops": ops(a, b, new)}
-    out = ROOT / "builds/e-p3-film-portra-xp.json"
+            "ops": base + ops(a, b, new)}
+    out = ROOT / "builds/e-p3-no-ibis-portra-v18.json"
     out.write_text(json.dumps(spec, indent=1) + "\n")
     print(f"{out}: {len(spec['ops'])} ops")
 

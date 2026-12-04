@@ -1,9 +1,37 @@
 {
- "name": "e-p3-film-portra-xp",
- "description": "E-P3 1.6, Cross Process I rebuilt as EPM2Mod's Portra 400 look (film-portra-xp, camera-tested on the E-PM2): 24 per-channel base-gamma tables, look curve, saturation 281 -> 245. Data only. Separate from e-p3-no-ibis.",
+ "name": "e-p3-no-ibis-portra-v18",
+ "description": "E-P3 1.6 with Disable IBIS and a BODY 1.8 marker (the ops of the camera-tested e-p3-no-ibis-v17, the marker text L\"%X.8\"), and Cross Process I rebuilt as EPM2Mod's Portra 400 look (film-portra-xp, camera-tested on the E-PM2): 24 per-channel base-gamma tables, look curve, saturation 281 -> 245. Film part data only.",
  "stock": "OLY_E_085_1600_0000_0000.BIN",
  "stock_sha256": "1fb43cbd58ba5d16672bcf304546c4787c279a29f6eb5c5e7626351a5a2a1e13",
  "ops": [
+  {
+   "block": 0,
+   "offset": "0x10ADEE",
+   "expect": "01",
+   "new": "00",
+   "note": "setter 0x6E70C20D (E-PM2 0x7E506FE2): mov 1,d0 -> mov 0,d0, stabiliser type 0"
+  },
+  {
+   "block": 0,
+   "offset": "0x137BB9",
+   "expect": "c916",
+   "new": "cbcb",
+   "note": "request 30 handler 0x6E738FCE (E-PM2 0x7E53DCD3): bne after cmp 2,d0 -> nop nop, always the 'unavailable' path"
+  },
+  {
+   "block": 0,
+   "offset": "0x8FEDA0",
+   "expect": "2449643a206e746f732e",
+   "new": "250058002e0038000000",
+   "note": "0x6EF001C0: the RCS stamp '$Id: ntos.cpp 1.83 ...' (no word in any block points within 16 bytes of it) -> L\"%X.8\". E-PM2 counterpart 0x7EC91BBC, in segment 2 (loaded by Usr1 before the GUI)"
+  },
+  {
+   "block": 0,
+   "offset": "0xA56F06",
+   "expect": "0888186f",
+   "new": "c001f06e",
+   "note": "0x6F058324 in panel 99 (Firmware screen), Body line (d3 = 0): mov 0x6F188808,d0 (L\"%X.%X\", shared by Body, Lens, Flash, Acc) -> mov 0x6EF001C0,d0. swprintf(obj+928, fmt, v>>12 & 15, v>>8 & 15) then writes '1.8', same length as '1.6'. E-PM2: 0x7ED78BD4, the pointer EPM2Mod's build-label changes. Display only"
+  },
   {
    "block": 0,
    "offset": "0x33C310",

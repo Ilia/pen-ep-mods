@@ -125,11 +125,12 @@ saturated reds), not a match. The build keeps the stabiliser (it is the stock E-
 the stabiliser fault shows as on stock firmware. Side effects as on the E-PM2: the menu still says Cross Process;
 art filters make RAW-only shots RAW+JPEG and lock sRGB; Cross Process II is untouched.
 
-**Camera test** (after `e-p3-no-ibis` is tested, or from stock): flash `build/e-p3-film-portra-xp/card/DCOLYMP/E0859999.BIN`
-as for no-ibis. Mode dial ART → Cross Process → I. Shoot the same scene in Natural and in Cross Process I, and RAW
+**Spec removed 2026-12-04**: `builds/e-p3-film-portra-xp.json` is replaced by `e-p3-no-ibis-portra-v18` (below), which
+carries these 26 ops unchanged.
+
+**Film test** (in v18): flash the build as for no-ibis. Mode dial ART → Cross Process → I. Shoot the same scene in Natural and in Cross Process I, and RAW
 Data Edit one ORF both ways. Expected: Cross Process I is no longer green/yellow cross-processed but a soft, neutral,
-lower-contrast colour image. Going back: flash stock or `e-p3-no-ibis`. If the look is right, the combination is a
-new spec (`e-p3-no-ibis-film-portra-xp`), checked again.
+lower-contrast colour image. Going back: flash stock or `e-p3-no-ibis-v17`.
 
 ## Build `e-p3-no-ibis-v17` (2026-12-04): the one to flash
 
@@ -158,13 +159,32 @@ four words point into it (block 0, 0x6EE26F99..0x6EE26FFF).
 | 2, disassembly | 0x6F058324 `mov 0x6EF001C0,d0`; the text decodes as L"%X.7" |
 | 3, emulator | 10/10 (`check_e085.py`), the same results as `e-p3-no-ibis`: 7 → 0 stabiliser transactions, way back writes the stock file. The emulator does not open the FIRMWARE screen: the marker was checked on the camera |
 
+## Build `e-p3-no-ibis-portra-v18` (2026-12-04): no-IBIS + Portra, replaces `e-p3-film-portra-xp`
+
+`builds/e-p3-no-ibis-portra-v18.json`, written by `tools/port_film_xp.py`: the four ops of the camera-tested
+`e-p3-no-ibis-v17` (Disable IBIS, the BODY marker) with the marker text L"%X.7" → L"%X.8", then the 26 film ops of the
+section above, unchanged. `builds/e-p3-film-portra-xp.json` (film only) is removed; git history has it.
+sha256 `ff5e2c8852317077ef154346ac53e085111a86116757c0c719cdbc1a2d27dbb8`, not pinned until camera-tested.
+
+| Check | Result |
+|---|---|
+| 1, the file | 7,902 decoded bytes in block 0, nothing else = the film build's 7,885 + v17's 17 (no overlap); the film bytes equal those of the old film build (sha256 `8bc635d8…`); against v17 the only non-film difference is the marker digit '7' → '8' (0x6EF001C6) |
+| 2, disassembly | as v17 and the film section; the marker text decodes as L"%X.8" |
+| 3, emulator | 10/10 (`check_e085.py`): boot differs from stock only in the stabiliser fault lines, 7 → 0 stabiliser transactions, the way back writes the stock file, damaged file refused |
+| Tests | `port_film_xp.py` refuses a v17 spec without exactly one marker op writing L"%X.7" |
+
+**Camera test.** From v17 (or stock): flash `build/e-p3-no-ibis-portra-v18/card/DCOLYMP/E0859999.BIN` as before.
+FIRMWARE shows BODY 1.8; the IS icon stays steady; then the film test above (Natural vs Cross Process I, and RAW Data
+Edit of one ORF both ways).
+
 ## Next
 
 1. Done 2026-12-04 (test log). Flash the **unmodified** stock file first (`firmware/OLY_E_085_1600_0000_0000.BIN` as `DCOLYMP/E0859999.BIN`,
    alone in the folder; hold OK at power-on): confirms the card updater and the lamp sequence on this body.
 2. Done 2026-12-04 as `e-p3-no-ibis-v17` (test log). Flash `build/e-p3-no-ibis/card/DCOLYMP/E0859999.BIN` (sha256 `5791cff0…902e61`), then EPM2Mod's camera test
    (`third_party/EPM2Mod/experiments/2026-11-27-no-ibis/NOTES.md`, "Camera test").
-3. Optional: the 7-byte menu graying (`no-ibis-menu.json`) needs the menu check tables found.
+3. Camera test of `e-p3-no-ibis-portra-v18` (its section above).
+4. Optional: the 7-byte menu graying (`no-ibis-menu.json`) needs the menu check tables found.
 
 ## Test log
 

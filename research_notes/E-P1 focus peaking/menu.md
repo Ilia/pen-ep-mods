@@ -2,181 +2,149 @@
 
 Scope: `firmware/OLY_E_068_1402_0000_0000.BIN`, block 0 (runtime 0x6F191420 + offset) and block 1 (languages).
 Read-only: nothing built or flashed. Labels: **V** verified from bytes or disassembly, **I** inferred, **U** unknown.
-Scratch scripts: `$SCRATCH/ep1-menu/` (`txt.py` text ids, `regs.py` prm image, `refs.py` reference counts,
-`lab.py` table dumper); outputs `ids.txt`, `info.txt`, `inforefs.txt`, `prm.txt`.
+Builders: `stubs/stageB_menu_row.py` (stage B edit list, asserts every stock byte) and `stubs/stage5_peaking_menu.py`
+(stage C stub). Scratch: `$SCRATCH/ep1-menu/` (`txt.py`, `regs.py`, `refs.py`, `menus.py`, `elem.py`, `lab2.py`).
 
 ## Short answer
 
-1. **Texts (V):** block 1 has one entry per language; English is loaded at 0xAFE5F100 and its header word +0x10
-   points to a table of 674 16-byte records `{ptr, w, h, x}`; text id = record index (I, strong). English has "OFF"
-   (99, 100, 624) and "ON" (97, 98). No "PEAKING", "RED", "YELLOW" or "WHITE" on their own; there are "R:RED" (373),
-   "Ye:YELLOW" (371), "N:NEUTRAL" (370), "R" (665), "Ye" (663) (B&W filter words). 172 zero bytes follow the English
-   table: room for four new ids (674–677) and their strings.
-2. **Settings (V):** the GUI uses 431 "CameraInfo" ids (Get 0x6F34CA1E, Set 0x6F34CA65), each mapped to a prm tag
-   (table 0x6F3E4850) with a default (0x6F49E3A8) and a per-mode value list (0x6F4A40A8). It matches focus-af.md:
-   info 36 = prm 0xC021, 252 = 0x98D1, 245 = 0x9812[1].
-3. **Dormant setting:** best candidate **info 344 = prm 0x9EA1**: 1 byte, values {1, 2, 3, 4}, default 1, no code
-   reads it by constant (V). Whether a menu shows it is **U**: it is in about 70 data lists that were not decoded.
-4. **Menu rows: U.** The E-P1's row tables were not found. Searched and ruled out: E-P3/E-PM2-style
-   `{item, label, help, kind, param}` records, label-id runs at any stride up to 64 B, and label ids with flag bits.
-   The GUI is a set of state-machine screens (0x6F390F2A), not the newer table-driven menu. So I cannot list the
-   edits for a new row yet. **Adding the row is not small. It first needs the row table found** (stage 0 below).
-5. **Fallback, cheap and ready now:** keep "Off = not MF" (the stub already hides outside MF) and set the colour
-   as a build-time byte in the stub: White = 1 byte, Yellow = 7 bytes, both at 0x6F1B1C7B (block-0 `0x2085B`).
-   A menu-driven colour needs a v2 stub (≈60 B more) that reads one prm tag per pass. That stub is designed in Q4.
+1. **The row is feasible, with no new code in the menu.** The E-P1 already has a **dormant row** for setting
+   **264 (prm 0x9A21)**: 1 byte, default 0. It has a complete row display (element 587, label blanked to
+   "nothing"), an OFF/ON pop-up (588), a current-value display (589), and its entries in the value-text and
+   item→display tables. But it is in no menu list, and no code reads it by constant (V). Re-enabling it in Custom
+   Menu A (AF/MF) after MF ASSIST as "PEAKING: OFF / RED / YELLOW / WHITE" takes **17 field edits (62 bytes) in
+   segment A, 8.4 KB of new data in free space, and 2 in-place English text edits** (stage B). Stage C is a
+   400-byte stub v2 at 0x6F1B1F20 and a 9-byte hook.
+2. **Setting 344 is not dormant (V):** screen 24 shows it (with 334–345, 336 and 337). Use 264.
+3. **How the menu works (V):** a menu screen is a state machine (52-byte states) plus a template of groups. Each
+   group lists **setting ids**. Each id has a display element (a 24-byte-record display list) that draws the label,
+   the current value and the pop-up. Texts are **GUI id = text index + 56** (0x6F52BEEA).
+4. **Texts:** OFF (GUI 156), "R:RED" (429), "Ye:YELLOW" (427) exist. There is no PEAKING and no WHITE, and the GUI
+   cannot reach new ids (anything ≥ 730 is an image). So two existing English strings are overwritten in place:
+   "EYEPIECE SHUTTER" (451) → PEAKING and "DIAL MENU" (422) → WHITE. As far as found, neither is used (I).
+5. **Recovery (V static):** all menu edits are segment-A data or new data used only by segment A. The language is
+   loaded only by segment-B code (0x6F52BBE3…), after the card-update decision. A broken menu leaves the OK-held
+   update working.
 
-## Q1. Menu system and texts
+## Stage 0 findings (2026-12-05)
 
-### Block-1 text format (V)
+### Text ids (V; corrects the first version of this note)
 
-| Item | Fact | Label |
+- 0x6F52BFC6/0x6F52BEEA turn a GUI id g into a text index: g < 31 → index g; 31 ≤ g < 87 → image; **87 ≤ g < 730 →
+  index g − 56**; g ≥ 730 → image. The text table comes from (0x6018BF14)+0x10, the loaded language header.
+  Example: MF ASSIST is text 498 = GUI 554; OFF is text 100 = GUI 156.
+- The first version searched for raw text indices, which is why it found nothing. Appending new text ids is not
+  possible (they would land in the image range). Overwriting in place is the only cheap way.
+- Language load: 0x6F293250 type 0/1 (load a language entry to 0xAFE5F100) is called only from segment B
+  (0x6F52BBE3, 0x6F52BC3B, 0x6F52BC8B). The pre-decision call 0x6F29313D only reads resource directory headers
+  (V). The loader accepts sizes < 0x13AB00 (0x6F29340D).
+
+### Menu structure (V)
+
+| Part | Where | Format |
 |---|---|---|
-| Directory | block-1 offset 0: 16-byte records `{u32 flash address, u32 size, 0, 0}`. File offset = flash − 0x40700020 (block 1 sits at 0x40700000 with a 32-byte header) | V |
-| Language entries | entries 3.. each start with `{u32 lang id, char[4] code, 6 × u32 runtime pointers}`. English: id 1, "ENU", flash 0x408EF800, file `0x1EF7E0`, size 0x32B54. Every entry's pointers assume the same base: **the selected language is loaded at 0xAFE5F100** (code 0x6F293420 uses 0xAFE5F100) | V bytes; the load I |
-| Text table | header +0x10 = 0xAFE8F234 → file `0x21F914`: 674 records `{u32 ptr, u32, u32, u32}` (22/46/16 for most labels, 23/46/17 for the help texts). Ids 236–266 have ptr 0 (icon-only records `{0, code, code, 70}`) | V |
-| String record | runs `{u16 n, u16 kind, n × u16}` ended by u16 0. kind 1 = UTF-16 text (CR = new line), kind 0x46 = icon codes (e.g. 0x447 = face icon in "{447} FACE DETECT"). The pool is `0x21AFE4`–`0x21F914` | V |
-| Id = index | consistent across the whole table (674 records, every pointer lands on a string start). The code that indexes it was not traced (0x6F2933C6/0x6F293473 index 16-byte *font* tables at 0x60232E38, not this one) | I (strong) |
-| Slack | `0x222334`–`0x2223E0` (172 B) between the English table end and the German entry are 0 | V |
+| Screen descriptors | 0x6F4778AC, 41 × 24 B (0x6F392900, index 1–40) | `{u32 n_states, template, state table, p3, p4, flag}`. **Screen 5 = the Custom Menu** (9 groups A–I; 129 states). Screens 6 and 7 are reduced variants; screens 1–4 are the main menu (5 tabs) for different modes |
+| Template (copied to RAM when the screen opens) | screen 5: 0x6F46EA0C | 9 group pointers, u32 group count, state map pointer, 0 |
+| Group record | group A: 0x6F46E898 | `{u32 header item, ptr items (u16[n]), u32 n, ptr flags (u16[n])}`. A = [36 AF MODE, 256 AF AREA, 257 {⋯} SET UP, 118 RESET LENS, 267 BULB FOCUSING, 55 FOCUS RING, 417 MF ASSIST] |
+| State table | screen 5: 0x6F46CC44, 129 × 52 B | 13 words `{up, h, down, h, left, h, right, h, OK, h, back, h, page 0x6C}` (target state, handler). States 0–8 = tabs A–I, 9–72 = rows, 73–128 = value lists. A value-list state's up/down are 0x200000 + its own index (stay, the handler changes the value) |
+| State map | 0x6F46E678, u32 per state | g << 16 \| r << 8 \| (1 for a value list). 0x6F391BAF gives the item = group[g−1].items[r−1] |
+| p3 / p4 | 0x6F46EB00 / 0x6F46EA3C | `(state << 16 \| item)` for row states / list states, ended by 2000 |
+| Item → row element | 0x6F4616D2, 125 × `{u16 item, u16 element}`, ended by 2000; read at 0x6F365C69/0x6F365C97 | the row drawer 0x6F365BEE draws this element at each row position |
+| Elements | pointer table at (0x6F3ECA80) = 0x6F45AA0C; drawn by 0x6F39DFCB | display lists of 24-byte records, cmd 0 = end. cmd 3 = text/image `{3, GUI id, x, y}`. cmd 8 = callback by sub-op (table 0x6F461F98): 43 bind a setting, 45 text, 49 `{current-value element, pop-up element}`, 52 value text via table 0x6F460E60 (122 × 16 B), 88 value → element list |
+| Value lists (mode controller) | 0x6F4A40A8, 275 × 20 B | `{u16 info, u16 flags, ptr values, ptr, u16 n, u16 width, u16}` |
+| Empty element ids | 536, 537, 1239–1244 → the empty list 0x6F45A2F0 | free for new elements (I) |
 
-English ids worth knowing (V): 97/98 ON, 99/100/624 OFF, 101 IMAGE STABILIZER, 103 AF MODE, 105 "{447} FACE
-DETECT", 106/107 FACE DETECT ON/OFF, 447 LIVE VIEW BOOST, 459–467 the Custom Menu group names (AF/MF … UTILITY),
-495 Fn FACE DETECT, 496 ART FILTER, 497 BACKLIT LCD, 498 MF ASSIST, 351–367 the help texts ("AF mode direct
-setting" 356 …), 370 N:NEUTRAL, 371 Ye:YELLOW, 373 R:RED, 663 Ye, 665 R. Full list: `ids.txt`.
+**Decoded row: MF ASSIST (setting 417, prm 0x4FB1, values 0/1).** It is in group A, row 7 → state 15 (down 16,
+right/OK → list state 78). Item→element: 847. Element 847: `{8,43, info 417}` binds it, `{8,45, x 6, y 16, GUI 554
+"MF ASSIST"}` is the label, `{8,49, 849, 848}` holds the current value (849) and the pop-up (848). Element 849 uses
+`{8,88, kind 4, info 417, 2 → [0→850, 1→851]}`; 850 and 851 draw OFF (156) and ON (154). Pop-up 848 has a title
+`{3, 554}`, 2 cursor slots and `{8,45, 216, 86/118, OFF/ON, idx 0/1}`. State 78 has handlers 0x6F391E33/0x6F391E05
+(change value), 0x6F391EE9 (OK) and 0x6F391F4D (back).
 
-### Where rows are defined: U
+**Decoded row with 3+ values: USB MODE (setting 119, prm 0x8951, values 255/0/4/2).** It is in group D, element
+281. Its current value uses op 52: table entry 13 at 0x6F460F30 → list 0x6F45F84C `{1,0,value,element,0}` ×6.
+Pop-up 283 has 4 entries (AUTO, STORAGE, MTP, PRINT). The 3-value {⋯} SET UP pop-up 603 is the layout copied below.
 
-| Searched | Result | Label |
-|---|---|---|
-| u16 runs of the group names 459–467 at strides 2–48 B, plain and with flag bits 0x1000/0x2000/0x4000/0x8000, and as u32 | only linear 0..N tables (0x6F2FF8DC …) | V negative |
-| u16 runs of ≥ 5 known row labels (61 labels) at strides 4–64 B | only per-language glyph and layout lists (0x6F490000–0x6F49E000) and sorted lists of info ids. Info ids and text ids share the range 0–673, so many hits are info lists | V negative |
-| label/help pairs (e.g. 101 with 367 "Sets Image Stabilizer.") | not adjacent anywhere | V negative |
-| Text ids as code immediates | 447 and 495 appear only as display-timing values (0x6F543274, 0x6F543292) | V |
+### Setting 344 and the alternative (V)
 
-What the GUI looks like instead (V unless marked):
-
-- Screens are state machines. 0x6F390F2A(a0 = state table of 52-byte records, d0 = screen id such as
-  0x02000085, d1 = first state) creates a 28-byte screen object in the stack at 0x60240F9C/0x60240FC4.
-  Example: 0x6F3865AC starts screen 0x02000085 with table 0x6F471A58.
-- 0x6F391087 ("appmenu::appmenu", string 0x6F469FCC) runs a screen from a context. Contexts are built at
-  0x6F3618D9 → 0x6023ECFC, 0x6F3620B2 → 0x6023ED34, 0x6F386550 → 0x602406AC.
-- Per-setting tables keyed by info id. They are not rows, but a row will point into them (I):
-  - value lists 0x6F4A40A8–0x6F4A5624: 275 × 20 B `{u16 info, u16 flags, ptr A, ptr B, u16 n, u16 w, u16}`. With
-    w = 1 or 2, A holds n byte or halfword values; with w = 64, A is an n × 64 per-mode bitmap.
-  - dependency lists of 34 B ending in 2000 (0x6F47AD16…). Example: `{36, 36, 115, 2000}` = AF mode → S-AF+MF.
-  - records `{34, 33, 32, info, group}` at 0x6F4B6740….
-
-**No fully decoded example row** can be given. Next static step: follow the MENU key's screen (the screen ids
-compared at 0x6F391204–0x6F391247 dispatch through the 8-byte table 0x6F469FF4) down to the code that draws a
-row's label, and read the table it indexes.
-
-## Q2. Persistent settings
-
-| Layer | Fact | Label |
-|---|---|---|
-| CameraInfo (GUI) | ids 0–430. Get **0x6F34CA1E** (d0 = info) → tag 0x6F34CB25, index 0x6F34CBAE → prm getter. Set **0x6F34CA65** (d0 info, d1 value) → 0x6F1C044E. Ids 1000–1026 and 3000–3015 use small extra tables; 6000 is a RAM word. 3,134 constant-id call sites cover 284 of the 431 ids | V |
-| Map | 0x6F3E4850: 431 × `{u16 prm tag, u16 index}` (`info.txt`). Defaults 0x6F49E3A8: 431 × u32 (0x6F39B6D2) | V |
-| Per-user / bank / My Mode | USER = prm 0x8B54[info] (0x6F34CCC6); BANK = 0x8B64[bank·431 + info] (0x6F34CC7C, 2 banks); MY = 0x85D4[info + k·431] (k = 0..3, dump 0x6F38F6CE) | V |
-| prm tags | bits 0–2 = element size (1/2/4), bit 3 = signed, tag >> 4 = slot in the RAM directory 0x60182114 (8 B per slot: `{tag, count, data ptr}`), or 0x6018A114 when 0x60192110 ≠ 0 (0x6F1BFB67). Getter 0x6F1C0401 → 0x6F1C053F | V |
-| Registration image | 0x6F2D4950–0x6F2DC074 (kernel range): 534 records `{u16 tag, u16 count, defaults padded to 4}` (`prm.txt`). Registered by 0x6F1BFAB7… into the directory. The bank of a tag follows its data address (0x6F1C0327: 1–7) | V |
-| Saved at power-off | flash banks with checksums (strings "Mode_Bank0/1", "Bank0 chksum OK", 0x6F1B1785…). CameraInfo settings survive power-off as on every body | V strings, I mechanism |
-
-**Cross-check (V):** focus-af.md's prm 0xC021 is info 36 here, and 37 call sites load 0xC021 before the getter, as
-it says. 0x98D1 is info 252 (values 1, 0) and 0x9812[1] is info 245. 0x5021, the E-PM2's AF-mode menu value, is
-info 424 here (values: a 4 × 64 bitmap). It has no constant reader, which fits focus-af.md's "U" for it.
-
-**Dormant candidates.** Criteria: no constant-id Get/Set and no constant-tag prm call (98 of 431 infos pass,
-`inforefs.txt`); a 1-byte tag; a value list with ≥ 4 values.
-
-| Info | Tag | Values (list) | Default | Note | Label |
+| Setting | prm | Shown? | Code reads (constant) | Values | Verdict |
 |---|---|---|---|---|---|
-| **344** | 0x9EA1 (1 B) | 1, 2, 3, 4 | 1 | exactly 4 values; registered (0x6F2DBF84) | V tables; dormant U |
-| 336, 337 | 0x9E21, 0x9E31 | 1, 2, 3, 4, 5, 0 | 0 | a pair (same group in 0x6F4B6790) | V; U |
-| 345 | 0x9EB1 | 0, 1, 2 | 0 | 3 values only | V |
+| 344 | 0x9EA1 | **yes**: screen 24's list (334–345) | 0 | 1–4 | not dormant |
+| 336/337 | 0x9E21/0x9E31 | **yes**, the same list | 0 | 1–5, 0 | not dormant |
+| **264** | **0x9A21** (1 B, default 0, registered 0x6F2DBD44) | **no** list on any of the 40 screens | **0** setting-id, **0** prm-tag | [0,1] → [0,1,2,3] | **use it** |
 
-"No code reads it" is V for constant ids only. These infos are in about 70 data lists each (per-mode lists
-0x6F49B358…, 0x6F4ABF86, 0x6F4ACC6C, 0x6F4B6822 …). A menu row would reach its setting through such a list, so
-**whether any shown row uses 344 is U** until the row table is known. Do not use it before that is checked.
+264 is one of 20 "blank-label" dormant rows (all labels 730), probably features of the E-P2/E-620 family left in
+the code (I). It is the only one with no code reader. Saved at power-off like its neighbours: I, checked by
+stage B.
 
-A new tag is **not** simple (I): the registration image lives in the kernel range and runs at boot (0x6F1BFAxx),
-on the same path as the updater decision. A changed image also changes the size and checksum of the flash bank
-image, and the stock code may then reset the settings. Spare array slots exist (0x8B54[431..499], 0x8B64[862..999],
-0x85D4[1724..4999], 4 B each), but no info id reaches them, so a row cannot bind to one.
+## Stage B: the row alone (appears, changes, persists; the stub ignores it)
 
-## Q3. Cheapest way to add the row
+Builder `stubs/stageB_menu_row.py`; every stock byte below is asserted.
 
-The exact edits are **U** because the row table was not found. By analogy with EPM2Mod and the E-P3 (I), they
-would be: an enlarged copy of the page's row table with one new row, the loads of its address re-pointed, the row
-count, last-index and row-state constants, the group size, a value list (reuse an existing 4-value one if one with
-values 1–4 exists, e.g. info 344's own list), and the label ids. Until the table is found the size cannot be
-estimated; EPM2Mod's took 44 edits and 2.2 KB.
+**New data (8,376 B) at 0x6F32E400–0x6F3304B8.** This is free space: 0xFF, unreferenced, copied at reset (see
+code-space-hooks.md).
 
-Texts:
+| Item | Address | Size |
+|---|---|---|
+| State table: a copy of screen 5's, with state 15 down → 129, state 16 up → 129, new row state 129 (up 15, down 16, left 0, right/OK 130, the handlers of state 15) and list state 130 (a copy of 78 with self 130, back/OK 129) | 0x6F32E400 | 6,812 |
+| State map + 0x10800, 0x10801 | 0x6F32FE9C | 524 |
+| Group A items (+264) and flags (+1) | 0x6F3300A8 / 0x6F3300B8 | 16 + 16 |
+| p3 + (129 << 16 \| 264), p4 + (130 << 16 \| 264) | 0x6F3300C8 / 0x6F3301F4 | 300 / 200 |
+| Value list [0, 1, 2, 3] | 0x6F3302BC | 4 |
+| Op-52 list: 0→590 OFF, 1→591 RED, 2→1239 YELLOW, 3→1240 WHITE | 0x6F3302C0 | 48 |
+| Elements YELLOW, WHITE (copies of 590 with the text changed) | 0x6F3302F0 / 0x6F330320 | 48 + 48 |
+| Pop-up, 4 entries, in the layout of 603: title PEAKING, OFF / R:RED / Ye:YELLOW / WHITE at y 54–150 | 0x6F330350 | 360 |
 
-| Option | Cost | Risk | Label |
-|---|---|---|---|
-| Reuse: OFF 99, "R:RED" 373, "Ye:YELLOW" 371, "N:NEUTRAL" 370 for white; no label word exists, so the row name still needs a new text | 0 B for the values | "N:NEUTRAL" reads oddly | V ids |
-| Append 4 records (ids 674–677: PEAKING, RED, YELLOW, WHITE) in the 172 B slack after the English table: 64 B of records + ≈ 66 B of strings | ≈ 130 B, English only | the directory size (block-1 `0x34`, 0x32B54) must grow, or the bytes are never copied. Whether the loader checks an id count, and whether something else uses the RAM just past 0xAFE5F100 + 0x32B54, is U. The language load may run before the updater decision (U), so a bad size could stop the start-up before recovery is possible | I |
-| Overwrite strings in place (as EPM2Mod) | no size change | needs texts that are never shown. None identified | U |
+**Edits of stock bytes (block-0 offset in brackets):**
 
-## Q4. How the stub reads the value and applies the colour
+| Address | Stock → new | What |
+|---|---|---|
+| 0x6F477924 (`0x2E6504`) | `81000000` → `83000000` | screen 5: 129 → 131 states |
+| 0x6F47792C (`0x2E650C`) | `44cc466f` → `00e4326f` | state table |
+| 0x6F477930 (`0x2E6510`) | `00eb466f` → `c800336f` | p3 |
+| 0x6F477934 (`0x2E6514`) | `3cea466f` → `f401336f` | p4 |
+| 0x6F46EA34 (`0x2DD614`) | `78e6466f` → `9cfe326f` | state map |
+| 0x6F46E89C / A0 / A4 (`0x2DD47C`…) | `7ce8466f`, `07000000`, `8ae8466f` → `a800336f`, `08000000`, `b800336f` | group A items, 7 → 8 rows, flags |
+| 0x6F4A5074 / 7C (`0x313C54`, `0x313C5C`) | `6afe496f`, `0200` → `bc02336f`, `0400` | value list of 264 |
+| 0x6F4612A4 / A8 (`0x2CFE84`, `0x2CFE88`) | `b804466f`, `02000000` → `c002336f`, `04000000` | op-52 list of 264 |
+| 0x6F45B33C (`0x2C9F1C`) | `b0e43f6f` → `5003336f` | element 588 → 4-entry pop-up |
+| 0x6F45BD68 / 6C (`0x2CA948`, `0x2CA94C`) | `f0a2456f` ×2 → `f002336f`, `2003336f` | free elements 1239, 1240 → YELLOW, WHITE |
+| 0x6F3FE440 (`0x26D020`) | `da02` → `fb01` | row 587 label 730 (blank) → GUI 507 (text 451) |
+| 0x6F3FE620 (`0x26D200`) | `9a00` → `ad01` | element 591: ON → R:RED |
+| block 1 `0x21E8C0` | text 451 "EYEPIECE SHUTTER" → `0700 0100` "PEAKING" `0000` (20 of 38 B) | label (English only) |
+| block 1 `0x21E664` | text 422 "DIAL MENU" → `0500 0100` "WHITE" `0000` (16 of 24 B) | value (English only) |
 
-- **Read:** call the prm getter once per pass at the top of the stub: `mov TAG,d0` (`fc cc` imm32, because tags
-  ≥ 0x8000 must not be sign-extended), `mov 0,a0` (`90 00`), `clr d1` (`04`), `call 0x6F1C0401,[d2,d3],12` (the
-  frame of the stock caller 0x6F34CEEE). Cost ≈ 25 instructions (directory lookup and one load). Next to the
-  19,200-cell loop this is nothing. The data pointer is fixed after registration (I), so a cached address would
-  also work, but it is not needed.
-- **Colour:** the palette is taken when the plane is shown (stub comment, camera-tested): the FIRST path writes
-  entry 2 (0x6025D1D4–D6) and then shows. So a colour change has to go through hide → FIRST:
+Not changed: screens 6 and 7 (the reduced Custom Menus; when they are used is U, and the row is absent there),
+other languages (they show their old words for ids 451 and 422).
 
-```
-    v = get(TAG)
-    if v not in {Red, Yellow, White}: goto OFF        ; Off = hide, as when not MF
-    if v != LAST: LAST = v; goto OFF                   ; hides; the next pass takes FIRST with the new colour
-    (existing MF / live-view / display-size / face-task guards)
-FIRST: R = 255; G = (v != Red) ? 255 : 0; B = (v == White) ? 255 : 0 ; store D4, D5, D6; show
-```
+**Camera test.** 1. MENU → Custom → A, page 2: PEAKING, value OFF. 2. Set RED, YELLOW, WHITE: the pop-up and the row
+show them. 3. Power off/on: the value stays. 4. Rows 1–7 of A and group B open as before, and wrap-around
+(A1 ↔ I last) still works. 5. Peaking is still red, because the stub ignores the row.
 
-  LAST is one byte in the free run, e.g. 0x6F1B1F10, accessed through 0xAF1B1F10 as the counters are. It is 0xFF
-  at boot, so the first pass always resets. Off = "treat as not MF" is the existing OFF path. Size: about
-  +60 B over the 306 B stub. Put v2 at 0x6F1B1F20 (free 0xFF up to 0x6F1B6CF0 in stock). Hook 0x6F52FB4E as
-  now.
+## Stage C: wire the stub (`stubs/stage5_peaking_menu.py`)
 
-## Q5. Staged plan
+stage4_peaking_yy plus, at S: `get(0x9A21)` via 0x6F1C0401 (frame `[d2,d3],12`, as 0x6F34CEEE).
+- 0 or ≥ 4 → a local copy of the OFF path (hide).
+- A value different from LAST (0xAF1B1F10, 0xFF at boot) → store it and hide, so the next pass takes FIRST.
+- FIRST writes palette entry 2: R = 255, G = 255 if value ≥ 2, B = 255 if value = 3. Red, yellow and white are
+  values 1, 2 and 3.
 
-**Stage 0 (study, no build): find the row table.** Start from the MENU screen's draw code (Q1 leads). Decode one
-Custom Menu row: label id, info id, value list, help, group. List every reader of the table's address and of its
-counts. Then check whether info 344, 336 or 337 appears in any row or page list. Without this, stages B and C
-cannot be specified.
+400 B at **0x6F1B1F20–0x6F1B20AF** (block-0 `0x20B00`); counter 0x6F1B1F11; hook 0x6F52FB4E (`0x39E72E`)
+`dcd223c8ffcbcbcbcb`. The region 0x6F1B1F10–0x6F1B20B0 is 0xFF in stock (V). Disassembled: branches land on
+instructions (V). The stock OFF block in the copy is now unreferenced (dead, harmless). Tunables: T at 0x6F1B2073
+(`0x20C53`), MASK at 0x6F1B1FCA (`0x20BAA`).
 
-**Stage A (now, no menu): build-time colour.** On `e-p1-no-ibis-peaking-yy` (or its successor), at the FIRST path:
+## Risks
 
-| Colour | Address (block-0 offset) | Stock | New |
-|---|---|---|---|
-| Red | – | – | unchanged |
-| White | 0x6F1B1C7B (`0x2085B`) | `00` (clr d0) | `cb` (nop): G = B = 255 |
-| Yellow | 0x6F1B1C7B–81 (`0x2085B`–`0x20861`) | `00 fc 82 d5 d1 25 60` | `fc 82 d5 d1 25 60 00`: store G = 255, then clr, then B = 0 |
+| Risk | What the camera shows | Label |
+|---|---|---|
+| A wrong state link | the cursor jumps to a wrong row, or the menu hangs; the OK-held update still works (segment A only) | I |
+| Handlers or code that assume screen 5 has 129 states or a fixed list order (p3/p4 order, RAM sized by state count: 0x6F3619BC allocates n bytes at open) | menu glitch | U |
+| The 4-entry pop-up layout copied from 603 (field 0) and its cursor callbacks | drawing glitches in the pop-up | I |
+| 451/422 used somewhere not found (code tables, Fn lists) | that place shows PEAKING/WHITE | I |
+| 264 read by computed id, or reset by a mode rule | the value changes by itself | I (no reader found) |
+| Screens 6/7 | no row in those menu variants | V for the lists, U for when they are used |
 
-No branch lands inside these 7 bytes (they are straight-line code between FIRST's gate call and `bra DRAW`, V from
-the builder). Risk: none beyond the current build. A wrong byte gives a wrong colour or none.
-
-**Stage B (after stage 0): the row alone, read but unused.** Add the row bound to the chosen dormant info. The stub
-is unchanged. Proof: the row shows OFF/RED/YELLOW/WHITE, the value survives power-off, and the other rows are
-unchanged. Edits: from stage 0 (U). Camera shows if wrong: wrong row text, a row that opens the wrong list, or a
-menu crash or hang.
-
-**Stage C: wire it.** The stub v2 from Q4 at 0x6F1B1F20, with the hook 0x6F52FB4E re-pointed. Mapping for info 344
-(values 1–4, default 1 after a full reset): 1 Off, 2 Red, 3 Yellow, 4 White. A camera that has never set it gets
-Off (I: the stored value on the owner's camera is unknown).
-
-**Risks and recovery.**
-
-| Risk | Label |
-|---|---|
-| Menu and row-table edits are seg A/B data. Seg A/B are copied only on the normal start, after the OK-held decision 0x6F1BB018, so a broken menu cannot stop the card updater (code-space-hooks.md) | V static |
-| Block-1 edits: the E-P3's block-1 text change flashed and ran (bodies/e-p3). On the E-P1, when the language is loaded relative to the decision is U. Keep block-1 edits in place or inside the entry; a changed entry size is the risky one | I |
-| A new prm tag or a changed registration image: kernel range, start-up path, flash-bank layout | I, avoid |
-| Using info 344 while some screen or mode rule also uses it | U until stage 0 |
-| The getter in the mov task: read-only, no lock (EPM2Mod does the same on the E-PM2) | I |
-
-Not changed: no build, tool or emulator file. Mutation testing and CRAP do not apply: no code in the repository was
-changed (scratch scripts only).
+The first version's Q1–Q5 are replaced by this note. Kept from it: settings layer (Get_CameraInfo 0x6F34CA1E, Set
+0x6F34CA65, info→tag 0x6F3E4850, defaults 0x6F49E3A8, prm image 0x6F2D4950), the block-1 format (directory,
+English entry `0x1EF7E0`, table `0x21F914`, string runs), stage A (build-time colour bytes at 0x6F1B1C7B).
+No repository code changed (notes and two research builders); mutation testing and CRAP do not apply.

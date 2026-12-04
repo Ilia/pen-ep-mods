@@ -62,6 +62,34 @@ anywhere): the stock file as `DCOLYMP/E0689999.BIN`, same steps; FIRMWARE must s
 takes the type ≠ 1 branch (`[firmup]:NON_STAB`, skip the stabiliser step), as on the E-P3, where the emulator ran it to
 the end. 4. Flash v15 again. Record each result in the test log.
 
+## Build `e-p1-no-ibis-peaking-menu-row` (2026-12-05): the PEAKING menu row (stage B)
+
+`builds/e-p1-no-ibis-peaking-menu-row.json`, written by `research_notes/E-P1 focus peaking/stubs/stageB_spec.py` from
+the study's edit list (`stageB_menu_row.py`, design in `menu.md`, "Stage 0"): the working red peaking
+(`e-p1-no-ibis-peaking-yy`, its stub unchanged and not reading the row yet) plus **Custom Menu A row "PEAKING" with
+OFF / R:RED / Ye:YELLOW / WHITE**, made from the dormant setting **264** (prm 0x9A21) and its hidden row element 587.
+Start-up digit 'G' (**BODY 1.G**). sha256 `cfe61146929d2d462703fa603c6b4bb6a81e48246811c36c43d7a9f69c564032`.
+
+- 8,376 B of new data at 0x6F32E400–0x6F3304B8 (free, unreferenced): a copy of the Custom Menu state table with 2 new
+  states, the state map, group A's items and flags (7 → 8 rows), the row/list item lists, setting 264's value list
+  (2 → 4 values), the value → element list, a 4-entry pop-up, elements for YELLOW and WHITE. In the spec as `parts`:
+  copies of stock ranges (make.py's copy op) and 160 B of new hex, so the public spec quotes no Olympus table.
+- 17 in-place edits in segment A (62 B): screen 5's state count and table pointers, the template's state map, group A,
+  264's value list and count, the op-52 list, element 588's pop-up, free elements 1239/1240, row 587's label
+  (blank → text 451) and element 591 (ON → R:RED).
+- Block 1, English only: text 451 "EYEPIECE SHUTTER" → "PEAKING", text 422 "DIAL MENU" → "WHITE", in place. **Both are
+  also the text of a plain text element (type 3: elements 3801 and 2903), so if any screen shows those elements it
+  will read PEAKING / WHITE** (I: E-P1 has no eyepiece; not verified). Other languages keep their words.
+- Recovery (V, study): the menu data is segment A or used only by segment A, and the language block is loaded by
+  segment B code, both after the card-update decision 0x6F1BB018.
+- Checked here (V): the built file equals the study's bytes for every new blob and edit; block 0 differs from
+  `e-p1-no-ibis-peaking-yy` only in those ranges and the digit, block 1 only in the two records, blocks 2–3 not at all.
+
+**Camera test.** FIRMWARE: BODY 1.G. MENU → Custom Menu A: a row PEAKING after MF ASSIST; open it: OFF / R:RED /
+Ye:YELLOW / WHITE; pick one, leave the menu, switch off and on, check it kept the value. Peaking stays red whatever is
+chosen (stage C wires it). Also: every other menu still opens and moves normally. A hang or wrong navigation in the
+menu: switch off, card update with v15 or the yellow/white build.
+
 ## Builds `e-p1-no-ibis-peaking-yellow` and `-white` (2026-12-05): the mark colour
 
 The working `e-p1-no-ibis-peaking-yy` with only the palette set-up changed (V, disassembled): the stub writes palette

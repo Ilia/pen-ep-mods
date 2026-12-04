@@ -216,6 +216,27 @@ class Make(unittest.TestCase):
                 mk.apply(stock, [{"block": 0, **op}])
             self.assertEqual(str(c.exception), msg)
 
+    def test_parts_copy_stock_bytes_and_hex(self):
+        stock = patchable()
+        code = oe.unpack(stock)[0][0].code
+        sha = lambda b: hashlib.sha256(b).hexdigest()
+        dst = 0x200
+        want = code[0x100:0x104] + bytes.fromhex("aabb") + code[0x300:0x302]
+        op = {"block": 0, "offset": hex(dst), "expect_sha256": sha(code[dst:dst + 8]),
+              "parts": [{"copy": "0x100", "length": 4}, {"hex": "AABB"}, {"copy": "0x300", "length": 2}]}
+        patched, edits = mk.apply(stock, [op])
+        self.assertEqual(oe.unpack(patched)[0][0].code[dst:dst + 8], want)
+        self.assertEqual(edits, {(0, dst + i): v for i, v in enumerate(want) if code[dst + i] != v})
+        # the copy reads the STOCK block, not bytes an earlier op changed
+        first = {"block": 0, "offset": "0x100", "expect": code[0x100:0x102].hex(), "new": "ffff"}
+        self.assertEqual(oe.unpack(mk.apply(stock, [first, op])[0])[0][0].code[dst:dst + 8], want)
+        for src, n in (("0x3FF", 2), ("0x10", 0), ("0x10", -1)):
+            with self.assertRaises(SystemExit) as c:
+                mk.apply(stock, [{**op, "parts": [{"copy": src, "length": n}], "expect_sha256": sha(code[dst:dst + max(n, 0)])}])
+            self.assertEqual(str(c.exception), f"refusing: copy of {n} bytes from {int(src, 16):#x} is outside the block")
+        self.assertEqual(mk.part(code, {"copy": "0x3FE", "length": 2}), code[0x3FE:0x400])
+        self.assertEqual(mk.part(code, {"copy": "0x10", "length": 1}), code[0x10:0x11])     # the shortest copy
+
     def test_an_op_that_rewrites_a_byte_unchanged_is_not_an_edit(self):
         patched, edits = mk.apply(patchable(), [{"block": 0, "offset": "0x100", "expect": "8001", "new": "8000"}])
         self.assertEqual(edits, {(0, 0x101): 0x00})

@@ -5,7 +5,10 @@
 A spec (builds/*.json): {"name", "stock" (file in firmware/), "stock_sha256", "ops": [{"block", "offset", "expect" or
 "expect_sha256", "new", "note"}], "sha256"}. Each op replaces the stock bytes at `offset` of a decoded block with `new`
 (hex). `expect` quotes those stock bytes; `expect_sha256` (for long runs, so a public spec need not quote Olympus data)
-is the sha256 of the len(new) stock bytes there. "sha256", once a build is tested, pins the result: the build then refuses to produce anything else.
+is the sha256 of the len(new) stock bytes there. Instead of "new", an op may give "parts": a list of {"hex": ...} and
+{"copy": "0x<offset>", "length": n} pieces, joined in order, where a copy takes n bytes of the same block of the STOCK file,
+so a spec can move or extend Olympus tables without quoting them. "sha256", once a build is tested, pins the result:
+the build then refuses to produce anything else.
 
 Every build writes only into build/<name>/: the BIN, and card/DCOLYMP/E<code>9999.BIN (the folder to copy to the
 card; DCOLYMP must hold that one file). Builds never share an output.
@@ -22,10 +25,11 @@ def apply(stock: bytes, ops: list[dict]) -> tuple[bytes, dict[tuple[int, int], i
     ops that touch the same byte."""
     blocks, tail = unpack(stock)
     codes = [bytearray(b.code) for b in blocks]
+    stock_codes = [b.code for b in blocks]
     edits: dict[tuple[int, int], int] = {}
     for op in ops:
         k, off = op["block"], int(op["offset"], 16)
-        new = bytes.fromhex(op["new"])
+        new = bytes.fromhex(op["new"]) if "new" in op else b"".join(part(stock_codes[k], p) for p in op["parts"])
         exp = bytes(codes[k][off:off + len(new)])
         if "expect" in op:
             if len(op["expect"]) != 2 * len(new):
@@ -77,6 +81,16 @@ def verify(stock: bytes, patched: bytes, edits: dict[tuple[int, int], int]) -> l
     if patched[:4] != stock[:4]:
         bad.append("model bytes differ")
     return bad
+
+
+def part(code: bytes, p: dict) -> bytes:
+    """One piece of an op's "parts": its hex, or `length` bytes copied from `copy` in the stock block."""
+    if "hex" in p:
+        return bytes.fromhex(p["hex"])
+    src = int(p["copy"], 16)
+    if p["length"] <= 0 or src + p["length"] > len(code):
+        raise SystemExit(f"refusing: copy of {p['length']} bytes from {src:#x} is outside the block")
+    return code[src:src + p["length"]]
 
 
 def build(spec_path: Path) -> tuple[Path, str]:

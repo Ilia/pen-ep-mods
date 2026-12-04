@@ -12,7 +12,7 @@ It ends with the menu name: in block 1 (the menu texts), "Cross Process" -> "Por
 or after its icon code ("@A047@Cross Process"), in the 10 languages that use the English name; shorter, so in place.
 Addresses: bodies/e-p3/NOTES.md, "Film: Cross Process I".
 """
-import bisect, hashlib, json, re, struct, sys
+import bisect, copy, hashlib, json, re, struct, sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
@@ -29,6 +29,10 @@ SPEC = ROOT / "third_party/EPM2Mod/data/specs/film-portra-xp.json"
 BASE = ROOT / "builds/e-p3-no-ibis-v17.json"              # camera-tested: Disable IBIS + BODY 1.7
 LABEL = "0x8FEDA0", "250058002e0037000000", "250058002e0038000000"   # its marker text: L"%X.7" -> L"%X.8"
 OLD, NEW, ICON = "Cross Process", "Portra 400", "@A047@"                # menu name, block 1 (UTF-16)
+MENU = {"block": 0, "offset": "0x88729E", "expect": "4f", "new": "62",  # v19: setting 425's check list [2, 79] -> [2, 98]
+        "note": "0x6EE886BE: check list of setting 425 (Shooting Menu 2 -> Image Stabilizer, label 147, top-menu row "
+                "0x6F1E01EE), [2, 79] at 0x6EE886BD, used by no other setting: 79 (E-PM2 check 84) -> 98, the existing "
+                "check 0x6EC0C2C7 `mov 1,d0; retf` (as setting 2217 uses it): the row is grayed. E-PM2: no-ibis-menu"}
 
 
 def curve_map(defaults: list[tuple[int, ...]], films: list[tuple[int, ...]]) -> dict[int, int]:
@@ -98,6 +102,23 @@ def names(t: bytes) -> list[dict]:
     return out
 
 
+def v19(v18: dict) -> dict:
+    """v18 plus the grayed Image Stabilizer row (MENU), FIRMWARE shows BODY 1.9."""
+    spec = copy.deepcopy(v18)
+    marker = [o for o in spec["ops"] if o["offset"] == LABEL[0]]
+    if [o["new"] for o in marker] != [LABEL[2]]:
+        raise SystemExit('refusing: v18 does not have one marker op writing L"%X.8"')
+    marker[0]["new"] = LABEL[2][:-8] + "39" + LABEL[2][-6:]
+    for o in spec["ops"]:
+        o["note"] = o["note"].replace("%X.8", "%X.9").replace("'1.8'", "'1.9'")
+    spec["name"] = "e-p3-no-ibis-portra-v19"
+    spec["description"] = ("e-p3-no-ibis-portra-v18 with the Image Stabilizer row of Shooting Menu 2 grayed (one byte of menu "
+                           "data, as EPM2Mod's no-ibis-menu) and a BODY 1.9 marker. " + v18["description"].split(" Film part")[0]
+                           .replace("BODY 1.8 marker", "BODY marker").replace('L\"%X.8\"', 'L\"%X.9\"'))
+    spec["ops"].append(dict(MENU))
+    return spec
+
+
 def main() -> None:
     src = json.loads(SPEC.read_text())
     a = unpack((ROOT / "firmware/OLY_E_101_1600_0000_0000.BIN").read_bytes())[0][0].code
@@ -120,9 +141,10 @@ def main() -> None:
             "stock": "OLY_E_085_1600_0000_0000.BIN",
             "stock_sha256": "1fb43cbd58ba5d16672bcf304546c4787c279a29f6eb5c5e7626351a5a2a1e13",
             "ops": base + ops(a, b, new) + names(blocks[1].code)}
-    out = ROOT / "builds/e-p3-no-ibis-portra-v18.json"
-    out.write_text(json.dumps(spec, indent=1) + "\n")
-    print(f"{out}: {len(spec['ops'])} ops")
+    for s in (spec, v19(spec)):
+        out = ROOT / f"builds/{s['name']}.json"
+        out.write_text(json.dumps(s, indent=1) + "\n")
+        print(f"{out}: {len(s['ops'])} ops")
 
 
 if __name__ == "__main__":

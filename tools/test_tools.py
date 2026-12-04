@@ -380,6 +380,23 @@ class PortFilm(unittest.TestCase):
         with self.assertRaisesRegex(SystemExit, "refusing: 22 whole"):
             pf.names(t + lang)
 
+    def test_v19_adds_the_menu_op_and_marker_9(self):
+        label = {"block": 0, "offset": pf.LABEL[0], "expect": "x", "new": pf.LABEL[2], "note": "L\"%X.8\" writes '1.8'"}
+        other = {"block": 0, "offset": "0x1", "expect": "01", "new": "00", "note": "n"}
+        v18 = {"name": "e-p3-no-ibis-portra-v18", "description": 'Disable IBIS and a BODY 1.8 marker (L\"%X.8\") x. Film part data only.',
+               "ops": [other, label]}
+        s = pf.v19(v18)
+        self.assertEqual(s["name"], "e-p3-no-ibis-portra-v19")
+        self.assertEqual(s["ops"], [other, {**label, "new": "250058002e0039000000", "note": "L\"%X.9\" writes '1.9'"}, pf.MENU])
+        self.assertEqual(s["description"], "e-p3-no-ibis-portra-v18 with the Image Stabilizer row of Shooting Menu 2 grayed "
+                         "(one byte of menu data, as EPM2Mod's no-ibis-menu) and a BODY 1.9 marker. "
+                         'Disable IBIS and a BODY marker (L\"%X.9\") x.')
+        self.assertEqual(v18["ops"][1]["new"], pf.LABEL[2])                 # v18 itself is left as it was
+        self.assertIsNot(s["ops"][2], pf.MENU)
+        for bad in ([other], [other, label, label], [other, {**label, "new": pf.LABEL[1]}]):
+            with self.assertRaisesRegex(SystemExit, r'^refusing: v18 does not have one marker op writing L"%X\.8"$'):
+                pf.v19({**v18, "ops": bad})
+
     def test_op_quotes_up_to_16_bytes_and_hashes_longer(self):
         b = bytes(range(64))
         at16 = pf.op(b, pf.E085 + 8, b"\xaa" * 16, "n")
@@ -433,8 +450,13 @@ class PortFilm(unittest.TestCase):
             (root / "builds").mkdir()
             out, src = self.run_main(root)
             text = (root / "builds/e-p3-no-ibis-portra-v18.json").read_text()
+            text19 = (root / "builds/e-p3-no-ibis-portra-v19.json").read_text()
         self.assertEqual(text, (self.REPO / "builds/e-p3-no-ibis-portra-v18.json").read_text())   # byte for byte
-        self.assertTrue(out.getvalue().endswith("builds/e-p3-no-ibis-portra-v18.json: 50 ops\n"))
+        self.assertEqual(text19, (self.REPO / "builds/e-p3-no-ibis-portra-v19.json").read_text())   # byte for byte
+        self.assertTrue(out.getvalue().endswith("builds/e-p3-no-ibis-portra-v18.json: 50 ops\n"
+                                                + str(root / "builds/e-p3-no-ibis-portra-v19.json") + ": 51 ops\n"))
+        stock_a = oe.unpack((self.FW / "OLY_E_085_1600_0000_0000.BIN").read_bytes())[0][0].code
+        self.assertEqual((stock_a[0x88729D], stock_a[0x88729E], stock_a[0x88729F]), (2, 79, 2))   # [2, 79], then the next list
         spec = json.loads(text)
         self.assertEqual(spec["name"], "e-p3-no-ibis-portra-v18")
         v17 = json.loads((self.REPO / "builds/e-p3-no-ibis-v17.json").read_text())["ops"]

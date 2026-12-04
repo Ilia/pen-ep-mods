@@ -188,6 +188,38 @@ filter. `port_film_xp.py` refuses unless it finds exactly 20.
 FIRMWARE shows BODY 1.8; the IS icon stays steady; ART menu: Portra 400 where Cross Process was; then the film test above (Natural vs Cross Process I, and RAW Data
 Edit of one ORF both ways).
 
+## Build `e-p3-no-ibis-portra-v19` (2026-12-04): v18 + the Image Stabilizer row grayed
+
+`builds/e-p3-no-ibis-portra-v19.json`, written by `tools/port_film_xp.py` with v18: v18's ops, the marker text L"%X.9"
+(BODY 1.9), and one byte of menu data. sha256 `770c8ac44c19f8e418531aa3a9a38415924e4b3d0c8228ff3541c8f78a53ec2a`.
+
+**How the E-P3 grays a menu row** (as the E-PM2, EPM2Mod `experiments/2026-11-27-no-ibis/NOTES.md` "no-ibis-2"): each
+setting has a record (12 bytes at 0x6EE88DF0, 410 records: u16 setting, +4 its check list, +8 the list length); the
+menus run the checks of the list through the function table 0x6EE882A4 (readers 0x6EC0ADA7, 0x6EC0AE41, 0x6EC0B326,
+0x6EC0C3E8); a check that returns not 0 grays the row (V, disassembly; the E-PM2's records 0x7EC1D098 and table
+0x7EC1C368).
+
+| Fact | Where | Label |
+|---|---|---|
+| "Image Stabilizer" is text id 147 in English, as on the E-PM2 | block 1, English pointer array (1,341 ids, blob at block-1 offset 0x58F3E0, runtime base 0xAFF7D000) | V |
+| Shooting Menu 2's row: `{0, label 147, help 399, kind 2, param 425}` in the top menu table, between Drive (label 340, param 2073) and Bracketing (76) | 0x6F1E01EE | V |
+| Setting 425's list is [2, 79] at 0x6EE886BD, its own: no other record points into it (scan of all blocks) | records | V |
+| Check 79 = the E-PM2's check 84 (the same code, call targets aside) | 0x6EC0BE06 | V |
+| Check 98 = `mov 1,d0; retf [],0`, already in setting 2217's list (the E-PM2 has the same function as its check 103) | 0x6EC0C2C7 | V |
+
+So the E-P3 needs no table change (EPM2Mod repointed an unused table entry on the E-PM2): `0x88729E` (0x6EE886BE)
+`4f` → `62`, the list becomes [2, 98]. The E-P3 has one stabilizer setting in the menus (the English texts have no
+Still-I.S./Movie-I.S.); whether Live Control's IS item follows the same setting is for the camera test (U).
+
+| Check | Result |
+|---|---|
+| 1, the file | v18's bytes + 2: the list byte and the marker digit (0x6EF001C6); `make.verify` passes |
+| 3, emulator | 10/10: 7,903 bytes in block 0 and 260 in block 1, the way back writes the stock file. The emulator does not draw menus |
+| Tests | `v19()` refuses a v18 without exactly one L"%X.8" marker op |
+
+**Camera test.** FIRMWARE: BODY 1.9. MENU → Shooting Menu 2: Image Stabilizer gray, the cursor skips it. Live Control
+(OK in shooting): note whether the IS item is gray or still changes.
+
 ## Next
 
 1. Done 2026-12-04 (test log). Flash the **unmodified** stock file first (`firmware/OLY_E_085_1600_0000_0000.BIN` as `DCOLYMP/E0859999.BIN`,
@@ -195,7 +227,7 @@ Edit of one ORF both ways).
 2. Done 2026-12-04 as `e-p3-no-ibis-v17` (test log). Flash `build/e-p3-no-ibis/card/DCOLYMP/E0859999.BIN` (sha256 `5791cff0…902e61`), then EPM2Mod's camera test
    (`third_party/EPM2Mod/experiments/2026-11-27-no-ibis/NOTES.md`, "Camera test").
 3. Camera test of `e-p3-no-ibis-portra-v18` (its section above).
-4. Optional: the 7-byte menu graying (`no-ibis-menu.json`) needs the menu check tables found.
+4. Done as `e-p3-no-ibis-portra-v19` (one byte on the E-P3); camera test pending.
 
 ## Test log
 

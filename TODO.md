@@ -79,7 +79,7 @@ image processing, or work no emulator can check.
 
 | Item | Body | Notes |
 |---|---|---|
-| A mod loader (code from the card), as fenykl and fovea | E-P1 first | New code is now proven on the E-P1 (canary); a loader would let features change without reflashing |
+| A mod loader (code or looks from the card), as fenykl and fovea | E-P1 first | Stage 1 done 2026-12-05: new code reads `LOOKS/TEST.TXT` from the card (`e-p1-no-ibis-peaking-films-sd-canary`, `research_notes/E-P1 SD loader/`). Next: load a tone curve into an ART slot |
 | Live-view screenshot to the card | all | fenykl and fovea have it; would make the docs and peaking tuning easier |
 | An emulator for TruePic V | E-P1, E-P2 | None exists; every E-P1/E-P2 code change is checked only on a camera |
 | Stabiliser menu graying on the E-P1 and E-P2 | E-P1, E-P2 | The E-P3 method (one byte in the setting's check list) |

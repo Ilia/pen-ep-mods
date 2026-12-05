@@ -1,6 +1,6 @@
 {
  "name": "e-p1-v23-rc2",
- "description": "E-P1 1.4, release candidate for BODY 2.3: e-p1-no-ibis-peaking-films-sd-loader5 (stabiliser off, focus peaking + menu row, six built-in film looks, smooth ART 6 preview, no built-in vignette, looks from LOOKS/ART1-6.LUT with curve/colour/matrix/tint/sharpness/saturation/noise/vignette/name) with the loader no longer changing the version, plus e-p1-no-ibis-peaking-films-pasm-a2 (the six film looks as Picture Mode entries in P/A/S/M), and the settings hook reading the shooting mode through A2's mapping. The loader clears the pipeline parameter caches when done (fix for a stale black-and-white ART 1). Candidate 2. FIRMWARE shows BODY 2.3.",
+ "description": "E-P1 1.4, release candidate for BODY 2.3: e-p1-no-ibis-peaking-films-sd-loader5 (stabiliser off, focus peaking + menu row, six built-in film looks, smooth ART 6 preview, no built-in vignette, looks from LOOKS/ART1-6.LUT with curve/colour/matrix/tint/sharpness/saturation/noise/vignette/name) with the loader no longer changing the version, plus e-p1-no-ibis-peaking-films-pasm-a2 (the six film looks as Picture Mode entries in P/A/S/M), and the settings hook reading the shooting mode through A2's mapping. The loader clears the pipeline parameter caches when done (fix for a stale black-and-white ART 1). Candidate 2. FIRMWARE shows BODY 2.3. Camera-tested 2026-12-05: BODY 2.3, Picture Mode film looks in P and S, choice kept, ART1 colour after other slots with vignette, burst (TRI-X, slow write); pinned to that file.",
  "stock": "OLY_E_068_1402_0000_0000.BIN",
  "stock_sha256": "5d132d8482714294a8157f3dc857a93550fdd9a3c3e2cb42714daf4c2dcbe654",
  "ops": [
@@ -1589,5 +1589,6 @@
    "new": "300f336f",
    "note": "free element 537 -> the row's value text of a film look"
   }
- ]
+ ],
+ "sha256": "6df00d346dcea90cd4f6669ce349b9a4d7e19fb85faae62d7f0a908403366db0"
 }

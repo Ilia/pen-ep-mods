@@ -24,7 +24,7 @@ image processing, or work no emulator can check.
 
 | Item | Body | State |
 |---|---|---|
-| **Shooting aids from [fovea](https://github.com/leanderkuehnel0/fovea) (E-PL3)**: focus distance and depth of field on screen, focus meter, battery percentage, manual lens data in the EXIF (focal length, aperture, lens model) — focus peaking is done | E-P1 first | Owner's picks (2026-12-06). Decide: hand-written hooks per feature, or fovea's C-plugin loader + SDK ported to the E-P1 |
+| **Shooting aids from [fovea](https://github.com/leanderkuehnel0/fovea) (E-PL3)**: focus distance and depth of field on screen, focus meter, battery percentage, manual lens data in the EXIF (focal length, aperture, lens model), **a film panel on the Fn button** (fovea's quick panel: change look, and later strength/warmth/grain, without the menu) — focus peaking is done | E-P1 first | Owner's picks (2026-12-06). Decide: hand-written hooks per feature, or fovea's C-plugin loader + SDK ported to the E-P1 |
 | **Look-file tool**: make `LOOKS/ARTn.LUT` from simple settings (contrast, saturation, sharpness, tint, vignette, name), convert EPM2Mod-style film fits or the built-in looks, and validate a file | E-P1 | Next. Format: `docs/look-files.md` |
 | Focus peaking: dim-light test, then threshold / smoothing if it speckles | E-P1 | Owner's test |
 | Port 2.3 to the E-P2: focus peaking, film looks, SD looks, P/A/S/M looks | E-P2 | Same TruePic V generation; find the same functions and tables |

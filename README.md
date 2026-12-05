@@ -20,6 +20,12 @@ and focus peaking. You build each file yourself from the official firmware; no f
 | 2.0 | `e-p1-no-ibis-peaking-v20` | 1.5 + focus peaking in MF (red, yellow or white) + PEAKING row in Custom Menu A (OFF / R / Ye / W) | Yes (as BODY 1.H, same code) |
 | 1.5 | `e-p1-no-ibis-v15` | Stabiliser off at start-up: no blinking IS icon, faster start, sharp photos | Yes |
 
+> [!WARNING]
+> **Avoid burst (sequential) shooting with film looks on the E-P1**, from the ART dial or the Picture Mode list,
+> especially looks with a vignette or in the PRO-MIST (ART 2) and TRI-X 400 (ART 5) slots. Each frame gets a full CPU
+> processing pass; with RAW+JPEG a 5–6 frame burst kept the card lamp blinking for over a minute. Never switch off or
+> open the card door while the lamp blinks. Shoot single frames with these looks.
+
 ## E-P2 (stock firmware 1.3)
 
 <img src="docs/images/e-p2.jpg" alt="Olympus PEN E-P2" width="360">

@@ -2101,6 +2101,457 @@
    "expect": "d8e63f6f",
    "new": "a82b336f",
    "note": "Live Control PICTURE MODE item: element 593 (pop-up of dormant row 265) -> PICTURE MODE strip + value text"
+  },
+  {
+   "block": 0,
+   "offset": "0x1a23e0",
+   "expect_sha256": "c3df60e53ce74c8edb67c6ab235fe16c4df7e7064502ab254425444e9705d99c",
+   "parts": [
+    {
+     "copy": "0x2ebff8",
+     "length": 737
+    },
+    {
+     "hex": "3c33"
+    },
+    {
+     "copy": "0x2ebffb",
+     "length": 13
+    },
+    {
+     "hex": "403c33"
+    },
+    {
+     "copy": "0x2ec15b",
+     "length": 13
+    },
+    {
+     "hex": "603c33"
+    },
+    {
+     "copy": "0x2ebffb",
+     "length": 13
+    },
+    {
+     "hex": "803c33"
+    },
+    {
+     "copy": "0x2ec15b",
+     "length": 13
+    },
+    {
+     "hex": "a03c33"
+    },
+    {
+     "copy": "0x2ebffb",
+     "length": 13
+    },
+    {
+     "hex": "c03c33"
+    },
+    {
+     "copy": "0x2ec15b",
+     "length": 13
+    },
+    {
+     "hex": "e03c33"
+    },
+    {
+     "copy": "0x2ebffb",
+     "length": 13
+    },
+    {
+     "hex": "003d33"
+    },
+    {
+     "copy": "0x2ec15b",
+     "length": 13
+    },
+    {
+     "hex": "203d33"
+    },
+    {
+     "copy": "0x2ebffb",
+     "length": 13
+    },
+    {
+     "hex": "403d33"
+    },
+    {
+     "copy": "0x2ec15b",
+     "length": 13
+    },
+    {
+     "hex": "603d33"
+    },
+    {
+     "copy": "0x2ebffb",
+     "length": 13
+    },
+    {
+     "hex": "803d33"
+    },
+    {
+     "copy": "0x2ec15b",
+     "length": 13
+    },
+    {
+     "hex": "a03d33"
+    },
+    {
+     "copy": "0x2ebffb",
+     "length": 13
+    },
+    {
+     "hex": "c03d33"
+    },
+    {
+     "copy": "0x2ec15b",
+     "length": 13
+    },
+    {
+     "hex": "e03d33"
+    },
+    {
+     "copy": "0x2ebffb",
+     "length": 13
+    },
+    {
+     "hex": "003e33"
+    },
+    {
+     "copy": "0x2ec15b",
+     "length": 13
+    },
+    {
+     "hex": "203e33"
+    },
+    {
+     "copy": "0x2ebffb",
+     "length": 13
+    },
+    {
+     "hex": "403e33"
+    },
+    {
+     "copy": "0x2ec15b",
+     "length": 13
+    },
+    {
+     "copy": "0x2ec2d8",
+     "length": 34
+    },
+    {
+     "copy": "0x18f738",
+     "length": 14
+    },
+    {
+     "copy": "0x1b377c",
+     "length": 8
+    },
+    {
+     "hex": "ae0007"
+    },
+    {
+     "copy": "0x190661",
+     "length": 13
+    },
+    {
+     "copy": "0x140f76",
+     "length": 8
+    },
+    {
+     "copy": "0x19a0dd",
+     "length": 8
+    },
+    {
+     "hex": "ae0007"
+    },
+    {
+     "copy": "0x190661",
+     "length": 13
+    },
+    {
+     "copy": "0x140f76",
+     "length": 8
+    },
+    {
+     "copy": "0x1b377c",
+     "length": 8
+    },
+    {
+     "hex": "ae0008"
+    },
+    {
+     "copy": "0x190661",
+     "length": 13
+    },
+    {
+     "copy": "0x140f76",
+     "length": 8
+    },
+    {
+     "copy": "0x19a0dd",
+     "length": 8
+    },
+    {
+     "hex": "ae0008"
+    },
+    {
+     "copy": "0x190661",
+     "length": 13
+    },
+    {
+     "copy": "0x140f76",
+     "length": 8
+    },
+    {
+     "copy": "0x1b377c",
+     "length": 8
+    },
+    {
+     "hex": "ae0009"
+    },
+    {
+     "copy": "0x190661",
+     "length": 13
+    },
+    {
+     "copy": "0x140f76",
+     "length": 8
+    },
+    {
+     "copy": "0x19a0dd",
+     "length": 8
+    },
+    {
+     "hex": "ae0009"
+    },
+    {
+     "copy": "0x190661",
+     "length": 13
+    },
+    {
+     "copy": "0x140f76",
+     "length": 8
+    },
+    {
+     "copy": "0x1b377c",
+     "length": 8
+    },
+    {
+     "hex": "ae000a"
+    },
+    {
+     "copy": "0x190661",
+     "length": 13
+    },
+    {
+     "copy": "0x140f76",
+     "length": 8
+    },
+    {
+     "copy": "0x19a0dd",
+     "length": 8
+    },
+    {
+     "hex": "ae000a"
+    },
+    {
+     "copy": "0x190661",
+     "length": 13
+    },
+    {
+     "copy": "0x140f76",
+     "length": 8
+    },
+    {
+     "copy": "0x1b377c",
+     "length": 8
+    },
+    {
+     "hex": "ae000b"
+    },
+    {
+     "copy": "0x190661",
+     "length": 13
+    },
+    {
+     "copy": "0x140f76",
+     "length": 8
+    },
+    {
+     "copy": "0x19a0dd",
+     "length": 8
+    },
+    {
+     "hex": "ae000b"
+    },
+    {
+     "copy": "0x190661",
+     "length": 13
+    },
+    {
+     "copy": "0x140f76",
+     "length": 8
+    },
+    {
+     "copy": "0x1b377c",
+     "length": 8
+    },
+    {
+     "hex": "ae"
+    },
+    {
+     "copy": "0x2ea9a1",
+     "length": 9
+    },
+    {
+     "copy": "0x18f738",
+     "length": 14
+    },
+    {
+     "copy": "0x19a0dd",
+     "length": 8
+    },
+    {
+     "hex": "ae"
+    },
+    {
+     "copy": "0x2ea9a1",
+     "length": 17
+    },
+    {
+     "hex": "46"
+    },
+    {
+     "copy": "0x26c487",
+     "length": 11
+    },
+    {
+     "copy": "0x18f73c",
+     "length": 10
+    },
+    {
+     "copy": "0x2ea668",
+     "length": 16
+    },
+    {
+     "copy": "0x19a0dd",
+     "length": 8
+    },
+    {
+     "copy": "0x140f76",
+     "length": 8
+    },
+    {
+     "copy": "0x2ea668",
+     "length": 10
+    },
+    {
+     "hex": "47"
+    },
+    {
+     "copy": "0x26c487",
+     "length": 11
+    },
+    {
+     "copy": "0x18f73c",
+     "length": 10
+    },
+    {
+     "copy": "0x2ea668",
+     "length": 10
+    },
+    {
+     "hex": "47"
+    },
+    {
+     "copy": "0x26c2d7",
+     "length": 10
+    },
+    {
+     "copy": "0x18f73b",
+     "length": 11
+    },
+    {
+     "copy": "0x2ea668",
+     "length": 10
+    },
+    {
+     "hex": "48"
+    },
+    {
+     "copy": "0x26c487",
+     "length": 11
+    },
+    {
+     "copy": "0x18f73c",
+     "length": 10
+    },
+    {
+     "copy": "0x2ea668",
+     "length": 10
+    },
+    {
+     "hex": "48"
+    },
+    {
+     "copy": "0x26c2d7",
+     "length": 10
+    },
+    {
+     "copy": "0x18f73b",
+     "length": 11
+    },
+    {
+     "copy": "0x2e95f8",
+     "length": 552
+    },
+    {
+     "hex": "ae0000009440336f"
+    },
+    {
+     "copy": "0x2cf4e8",
+     "length": 8
+    }
+   ],
+   "note": "burst block: drive rules (stock 0-45, 12 new P/A/S/M + Picture Mode 7-12 rules, 6 new ART 70/71/72 rules, stock 46-47), their conditions, and the dependency table + {174 -> 2053} (2200 B; research_notes/E-P1 art filters in PASM/burst-block.md, burst/burst_block.py)"
+  },
+  {
+   "block": 0,
+   "offset": "0x2fe3ec",
+   "expect": "18d4476f",
+   "new": "0038336f",
+   "note": "burst block: rule entry 2053: rules pointer"
+  },
+  {
+   "block": 0,
+   "offset": "0x2fe3f0",
+   "expect": "3000",
+   "new": "4200",
+   "note": "burst block: rule entry 2053: rule count"
+  },
+  {
+   "block": 0,
+   "offset": "0x204393",
+   "expect": "18aa476f",
+   "new": "603e336f",
+   "note": "burst block: imm32 of mov 0x6F47AA18,a1 (dependency table)"
+  },
+  {
+   "block": 0,
+   "offset": "0x2043a7",
+   "expect": "2e",
+   "new": "2f",
+   "note": "burst block: cmp 46,d2 (loop bound) -> 47"
+  },
+  {
+   "block": 0,
+   "offset": "0x2043aa",
+   "expect": "2e",
+   "new": "2f",
+   "note": "burst block: cmp 46,d2 (not-found test) -> 47"
   }
  ]
 }

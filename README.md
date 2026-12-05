@@ -45,7 +45,7 @@ From [TODO.md](TODO.md).
 
 | Item | Body | Status |
 |---|---|---|
-| Art filters (film looks) in P/A/S/M via the Picture Mode list | E-P1 | Test build works (PORTRAIT → LEICA M); menu list next |
+| Art filters (film looks) in P/A/S/M via the Picture Mode list | E-P1 | **Works** in the shooting menu (2.3 candidate); OK-panel (Live Control) item next |
 | Film looks loaded from the SD card, no reflashing | E-P1 | **Works**: `LOOKS/ART1–6.LUT`, any look in any ART slot (tone curve, colour wheel, matrix, WB). Per-look sharpness, saturation and noise filter work too. Next: per-look vignette, menu names, a Mac tool to make files |
 | Focus peaking: dim-light test, threshold tuning | E-P1 | Open |
 | ART 6 vignette off option (faster saving) | E-P1 | Idea |

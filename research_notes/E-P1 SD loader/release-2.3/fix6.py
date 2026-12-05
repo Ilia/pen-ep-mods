@@ -18,5 +18,5 @@ def build(name, base, fixes):
         t = sy[target] if isinstance(target, str) else target - base
         struct.pack_into('<i', b, sy[lab] + 1, t - sy[lab])
     open(name + '.bin', 'wb').write(b); print(name, len(b), 'B')
-build('loader6', 0x6F1B3000, {'c0': (0xdd, 'C'), 'j0': (0xdc, 0x6F1B1F20), 'c1': (0xdd, 0x6F1BC9E7)})
+build('loader6', 0x6F1B3000, {'c0': (0xdd, 'C'), 'j0': (0xdc, 0x6F1B1F20), 'c1': (0xdd, 0x6F1BC9E7), 'c2': (0xdd, 0x6F1F74F7)})
 build('setstub6', 0x6F1B4000, {'g0': (0xdd, 0x6F1C0401), 'g1': (0xdd, 0x6F1B2200)})

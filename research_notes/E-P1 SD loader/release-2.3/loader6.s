@@ -289,5 +289,8 @@ NEXT:	add	44,a3
 	cmp	DESCEND,a3
 	beq	FIN
 	jmp	SLOT
-FIN:	add	60,sp			# release: the FIRMWARE version is not changed (names show what loaded)
+FIN:
+c2:	.byte 0xdd,0,0,0,0,0x00,0x04	# call 0x6F1F74F7,[],4: clear the three pipeline parameter caches (0x601F665C/70/84),
+					# filled before the loader ran (research_notes/E-P1 SD loader/buffered-path.md)
+	add	60,sp			# release: the FIRMWARE version is not changed (names show what loaded)
 	ret	[d2,d3,a2,a3],20

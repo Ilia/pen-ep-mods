@@ -15,19 +15,25 @@ and focus peaking. You build each file yourself from the official firmware; no f
 
 | Version | Build | Features / fixes | Tested |
 |---|---|---|---|
-| **2.2** (recommended) | `e-p1-no-ibis-peaking-films-v22` | Everything in 2.1; smooth ART 6 preview (preview without vignette, photos keep it) | Yes |
+| **2.3** (recommended) | `e-p1-v23` | 2.2 + **film looks from the SD card**: `LOOKS/ART1.LUT`…`ART6.LUT`, any look in any ART slot, loaded at start-up, no reflashing ([format](docs/look-files.md)). A look sets the tone curve (contrast, gradation), per-colour saturation and hue, colour matrix (ART 1), white-balance tint (ART 3, 6), sharpness, saturation, noise filter, vignette (ART 1, 3, 4, 6) and the menu name. **The six film looks in P/A/S/M**: in the Picture Mode list and as a PICTURE MODE item in Live Control (OK), with P/A/S/M exposure. Built-in looks have no vignette (faster ART 6). **Bursts blocked** while any film look is active | Yes |
+| 2.2 | `e-p1-no-ibis-peaking-films-v22` | Everything in 2.1; smooth ART 6 preview (preview without vignette, photos keep it) | Yes |
 | 2.1 | `e-p1-no-ibis-peaking-films-v21` | 2.0 + six film looks in ART 1–6: LEICA M, PRO-MIST, ORANGE & TEAL, EVERYTHING, TRI-X 400, CINE 800 (from [ep1-film-mod](https://github.com/MrJoshMurray/ep1-film-mod)). ART 6 preview stutters | Yes |
 | 2.0 | `e-p1-no-ibis-peaking-v20` | 1.5 + focus peaking in MF (red, yellow or white) + PEAKING row in Custom Menu A (OFF / R / Ye / W) | Yes (as BODY 1.H, same code) |
 | 1.5 | `e-p1-no-ibis-v15` | Stabiliser off at start-up: no blinking IS icon, faster start, sharp photos | Yes |
 
-> [!WARNING]
-> **No burst (sequential) shooting with film looks on the E-P1.** The stock firmware does not allow bursts in ART
-> mode: the art filters' photo processing uses a work buffer that a burst also needs. The 2.3 test builds, which add
-> the film looks to the Picture Mode list in P/A/S/M, do not yet apply that block there: a burst in P/A/S/M with a
-> film look picked **truncates the RAW files after the first frame** (cut at 1.4 MB), and with TRI-X 400 the camera
-> **hangs** until the battery is pulled. Until 2.3 ships with the block, use single frames whenever a film look is
-> picked, and never switch off or open the card door while the card lamp blinks. Bursts with the stock picture modes
-> (Natural, Vivid, …) are not affected.
+**Notes for 2.3**
+
+- **Bursts:** the art filters' photo processing uses a work buffer that bursts also need, so stock firmware blocks
+  bursts in ART mode. 2.3 blocks them whenever a film look is active: all six ART slots, and the six film looks in
+  P/A/S/M. Bursts with the stock picture modes work as before. After switching back to a stock picture mode, select
+  burst again.
+- **Vignette:** photos only (the preview never shows it); a look with a vignette saves more slowly.
+- **Looks from the card:** read once at start-up, so restart after changing them. A missing or invalid file keeps
+  that slot's built-in look. Names show in the English menus only. ART 5 (the Grainy Film slot) always gives black
+  and white, and ART 2 and ART 5 ignore a vignette. Nothing is ever written to the camera.
+- **Before flashing any other firmware,** set Picture Mode back to a stock entry (e.g. Natural): other firmware does
+  not know the film-look entries.
+- Never switch off or open the card door while the card lamp blinks.
 
 ## E-P2 (stock firmware 1.3)
 
@@ -54,13 +60,10 @@ From [TODO.md](TODO.md).
 
 | Item | Body | Status |
 |---|---|---|
-| Art filters (film looks) in P/A/S/M via the Picture Mode list | E-P1 | **Works** in the shooting menu (2.3 candidate); OK-panel (Live Control) item next |
-| Film looks loaded from the SD card, no reflashing | E-P1 | **Works**: `LOOKS/ART1–6.LUT`, any look in any ART slot (tone curve, colour wheel, matrix, WB). Per-look sharpness, saturation and noise filter work too. Next: per-look vignette, menu names, a Mac tool to make files |
+| A tool to make look files (from simple settings or existing film profiles) | E-P1 | Next |
 | Focus peaking: dim-light test, threshold tuning | E-P1 | Open |
-| ART 6 vignette off option (faster saving) | E-P1 | Idea |
 | Grey out the Image Stabilizer menu | E-P1, E-P2 | Not started; the E-P3 method (built into 1.9) should carry over |
-| Focus peaking | E-P2 | Port of the E-P1 code |
-| Film looks | E-P2 | Port of ep1-film-mod's tables |
+| Focus peaking, film looks, SD looks | E-P2 | Port of the E-P1 code |
 | Camera test of 1.9 and 1.10 | E-P3 | On the card, not flashed |
 | Film name in photo EXIF | E-P3 | Not started |
 | More aspect ratios (XPan 65:24, 21:9, 5:4) | all | Not started |
@@ -75,7 +78,7 @@ Python 3.9+, macOS or Linux. Nothing else is needed to build.
 ```sh
 git clone https://github.com/Ilia/pen-ep-mods && cd pen-ep-mods
 python3 -I tools/fetch.py                            # official firmware into firmware/, sha256 checked
-python3 -I tools/make.py builds/e-p1-no-ibis-peaking-films-v22.json  # -> build/<name>/card/DCOLYMP/E0689999.BIN
+python3 -I tools/make.py builds/e-p1-v23.json  # -> build/e-p1-v23/card/DCOLYMP/E0689999.BIN
 ```
 
 `make.py` checks the stock file's sha256, every expected byte, the block layout and checksums, and (for a pinned

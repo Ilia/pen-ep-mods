@@ -66,8 +66,7 @@ From [TODO.md](TODO.md).
 | Focus peaking, film looks, SD looks | E-P2 | Port of the E-P1 code |
 | Camera test of 1.9 and 1.10 | E-P3 | On the card, not flashed |
 | Film name in photo EXIF | E-P3 | Not started |
-| More aspect ratios (XPan 65:24, 21:9, 5:4) | all | Not started |
-| Framing lines for crop aspects in live view | all | Not started (reuses the peaking overlay) |
+| More aspect ratios (XPan 65:24, 21:9, 5:4) as new Image Aspect entries | E-P1 first | Not started |
 | Picture-in-picture magnifier | E-P1 | Not started |
 | Going back to stock firmware | all | Not yet tried on a camera |
 

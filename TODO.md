@@ -48,13 +48,12 @@ film looks, SD-card looks (any look in any slot), film looks in P/A/S/M (menu + 
 | Focus distance and depth of field on screen | all | fenykl, fovea | Needs the lens's focus position (E-P1: lens poll reply +50, debug path only) | M–L |
 | Battery percentage | all | fenykl, fovea | Find the battery voltage reading and the icon drawing | M |
 | Electronic level gauge | E-P1, E-P2, E-P3 | EPM2Mod (E-PM2) | Needs a tilt sensor: check what these bodies have | ? |
-| Framing lines for crop aspects (65:24, 21:9) in live view | all | Caduceus | Can reuse the E-P1 overlay drawing (stage 2) | M |
 
 ## Image and aspect
 
 | Feature | Body | Seen in | Notes | Size |
 |---|---|---|---|---|
-| **More aspect ratios: XPan 65:24, 21:9, 5:4** | all | Caduceus E-P7 and OM-3 | Stock E-P1/E-P2/E-P3 offer 4:3, 16:9, 3:2, 6:6 (check). Find the aspect crop table and the Image Aspect menu; Caduceus adds menu and Super Control Panel entries and playback framing | S–M |
+| **More aspect ratios: XPan 65:24, 21:9, 5:4** | E-P1 first, then all | Caduceus E-P7 and OM-3 | **New entries in the camera's own Image Aspect setting, next to the stock 4:3 / 16:9 / 3:2 / 6:6**, working like them: the JPEG cropped to the ratio, the live view masked to it, playback framed. Not framing lines. Find the aspect crop table, the masks and the menu / Live Control / SCP lists; RAW stays full frame as in stock | S–M |
 | Manual lens data in EXIF (focal length, aperture, lens name) | all | fovea | For lenses without contacts: a setting, written into the EXIF | M |
 | Lowest shutter speed for Auto ISO | all | EPM2Mod, Caduceus, db firmware | EPM2Mod: a hidden setting given a menu row | S–M |
 | Spot metering at the AF point | all | EPM2Mod | – | M |

@@ -1,6 +1,6 @@
 {
  "name": "e-p1-no-ibis-peaking-films-sd-loader3",
- "description": "E-P1 1.4, SD loader stage 3: e-p1-no-ibis-peaking-films-sd-canary with the canary replaced by a loader for all six ART slots: LOOKS/ART1.LUT .. ART6.LUT, any look file in any slot. Each file sets the slot's tone curve and, optionally, colour wheel, colour matrix (ART 1) and white-balance gains (ART 3, ART 6); sections left out become neutral. The slot's own effect (grain, glow, vignette) stays. FIRMWARE shows BODY 2.<files loaded>, 2.E if a file is invalid, 2.7 if the loader never ran. Separate from the canary.",
+ "description": "E-P1 1.4, SD loader stage 3: e-p1-no-ibis-peaking-films-sd-canary with the canary replaced by a loader for all six ART slots: LOOKS/ART1.LUT .. ART6.LUT, any look file in any slot. Each file sets the slot's tone curve and, optionally, colour wheel, colour matrix (ART 1) and white-balance gains (ART 3, ART 6); sections left out become neutral. The slot's own effect (grain, glow, vignette) stays. FIRMWARE shows BODY 2.<files loaded>, 2.E if a file is invalid, 2.7 if the loader never ran. Separate from the canary. Camera-tested 2026-12-05: three looks in ART 1/3/6 as expected; pinned to that file.",
  "stock": "OLY_E_068_1402_0000_0000.BIN",
  "stock_sha256": "5d132d8482714294a8157f3dc857a93550fdd9a3c3e2cb42714daf4c2dcbe654",
  "ops": [
@@ -755,5 +755,6 @@
    "new": "00000000000000000000000000000000000000000000000000010000000000000001000000000000000100010001",
    "expect_sha256": "cbff675e9513e3e961ce496b9d764a4526b3a44219628943fd49f00fcba9e67f"
   }
- ]
+ ],
+ "sha256": "ac2f1d321992898bb51423822d0de1797a9d9a22c2a91ea153bfa81b54e58bfb"
 }

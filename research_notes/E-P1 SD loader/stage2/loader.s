@@ -81,8 +81,40 @@ CL:	movhu	(a0),d0
 	add	2,a2
 	add	-1,d1
 	bne	CL
-	mov	0x4c,d3			# 'L' loaded
+	mov	0x4c,d3			# 'L' curve loaded
+	movhu	(0xaf1b3406),d0		# flags
+	and	1,d0			# bit 0: a colour wheel follows the curve
+	bne	COL
 OUT:	mov	d3,d0
 	movbu	d0,(0xaf36da73)		# FIRMWARE minor digit
 	add	52,sp
 	ret	[d2,d3,a2,a3],20
+COL:	mov	0x48,d3			# 'H' file too short for the colour wheel
+	mov	(32,sp),d0
+	cmp	552,d0
+	bcs	OUT
+	mov	0x56,d3			# 'V' a value outside -128..127
+	mov	0xAF1B3610,a0		# 6 saturation + 6 hue, int16, after the curve (16 + 512)
+	mov	12,d1
+CV:	movhu	(a0),d0
+	exth	d0
+	add	128,d0
+	cmp	255,d0
+	bhi	OUT
+	add	2,a0
+	add	-1,d1
+	bne	CV
+	mov	0xAF1B3610,a0
+	mov	0xAF302D68,a1		# ART 6 (PIN HOLE slot) saturation then hue, uncached
+	mov	0x6F302D68,a2		# and cached
+	mov	12,d1
+CC:	movhu	(a0),d0
+	movhu	d0,(a1)
+	movhu	d0,(a2)
+	add	2,a0
+	add	2,a1
+	add	2,a2
+	add	-1,d1
+	bne	CC
+	mov	0x43,d3			# 'C' curve and colour loaded
+	bra	OUT

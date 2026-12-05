@@ -1,6 +1,6 @@
 {
  "name": "e-p1-no-ibis-peaking-films-sd-loader2",
- "description": "E-P1 1.4, SD loader stage 2: e-p1-no-ibis-peaking-films-sd-canary with the canary replaced by a loader that reads LOOKS/ART6.LUT (header 'LUT1', target 6, 256 tone values 0-1023) once after the card is mounted and, if valid, copies it over the ART 6 (CINE 800) tone curve in RAM. FIRMWARE shows BODY 2.L loaded, 2.N no file, 2.H bad header, 2.V bad values (2.6 if it never ran). Separate from the canary.",
+ "description": "E-P1 1.4, SD loader stage 2: e-p1-no-ibis-peaking-films-sd-canary with the canary replaced by a loader that reads LOOKS/ART6.LUT (header 'LUT1', target 6, flags; 256 tone values 0-1023; optionally ART 6's 6-axis saturation and hue) once after the card is mounted and, if valid, copies it over the ART 6 (CINE 800) tone curve in RAM. FIRMWARE shows BODY 2.L curve loaded, 2.C curve and colour loaded, 2.N no file, 2.H bad header, 2.V bad values (2.6 if it never ran). Separate from the canary.",
  "stock": "OLY_E_068_1402_0000_0000.BIN",
  "stock_sha256": "5d132d8482714294a8157f3dc857a93550fdd9a3c3e2cb42714daf4c2dcbe654",
  "ops": [
@@ -723,9 +723,9 @@
   {
    "block": 0,
    "offset": "0x21be0",
-   "expect_sha256": "d0e58b2b56b917140512e75422d45520ce2881d70b6b5bd52c46f8c40a62a535",
-   "new": "dd0c000000f014dc19effffffca8f0311bafa000c905dff014fcaccc902060a000c905dff01400fc82f0311baff8fecc3c2004850c605029ffc9fc8001f8930880ff420cfccc80311b6f4210fccca0311b6f4214fccc00341baf42188002421c2c000442203c20048572fccca50e6622dd77990000f04c1c8f4ea000c9638f485820fac81002c459fcdc00341baf70fcc84c555431c94af86004a006c9438f5620102d000108f060fac8ff03c533a8c43082200229ffc9f0fcdc10341baffcdd74eb2faffcde74eb2f6f2d0001f060f071f07220022102220229ffc9f28f4c8cfc8273da36aff8fe34dff014",
-   "note": "SD loader stage 2 (236 B, source research_notes/E-P1 SD loader/stage2/loader.s): trampoline call C,[d2,d3,a2,a3],20 then jmp 0x6F1B1F20. C runs once when the card is mounted: reads LOOKS/ART6.LUT (2 sectors) to 0xAF1B3400; needs size >= 528, magic 'LUT1', target u16 6, then 256 u16 values 0..1023 never falling; copies them over ART 6's tone curve 0x6F2FEB74 (uncached and cached). Reports in the FIRMWARE minor digit: L loaded, N no file, H bad header/size, V bad values"
+   "expect_sha256": "bc8755b8dcb2298a2c989677c13c4af1d7a693079821647f6377796b86ba33f7",
+   "new": "dd0c000000f014dc19effffffca8f0311bafa000c905dff014fcaccc902060a000c905dff01400fc82f0311baff8fecc3c2004850c605029ffc9fc8001f8930880ff420cfccc80311b6f4210fccca0311b6f4214fccc00341baf42188002421c2c000442203c20048572fccca50e6622dd77990000f04c1c8f4ea000c96e8f485820fac81002c464fcdc00341baf70fcc84c555431c955f86004a006c94e8f5620102d000108f060fac8ff03c53ea8c43b82200229ffc9f0fcdc10341baffcdd74eb2faffcde74eb2f6f2d0001f060f071f07220022102220229ffc9f28f4cfcac06341baff8e001c90f8cfc8273da36aff8fe34dff0148f485820fac82802c4eb8f56fcdc10361baf850cf06018fac08000fac8ff00c5d4200229ffc9effcdc10361baffcdd682d30affcde682d306f850cf060f071f07220022102220229ffc9f28f43caa6",
+   "note": "SD loader stage 2 (326 B, source research_notes/E-P1 SD loader/stage2/loader.s): trampoline call C,[d2,d3,a2,a3],20 then jmp 0x6F1B1F20. C runs once when the card is mounted: reads LOOKS/ART6.LUT (2 sectors) to 0xAF1B3400. Header: 'LUT1', u16 target 6, u16 flags. Needs size >= 528 and 256 u16 tone values 0..1023 never falling, copied over ART 6's tone curve 0x6F2FEB74 (uncached and cached). If flags bit 0: 6 saturation + 6 hue int16 (-128..127) at +528, copied over ART 6's colour wheel 0x6F302D68 (size >= 552). Reports in the FIRMWARE minor digit: L curve loaded, C curve and colour loaded, N no file, H bad header/size, V bad values"
   },
   {
    "block": 0,

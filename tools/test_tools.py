@@ -9,6 +9,7 @@ import make as mk
 import port_film_xp as pf
 import check_no_ibis_v as cv
 import port_ep1_film_mod as fm
+import epm2mod_luts as el
 
 
 def header(length: int, model=b"\x08\x50") -> bytes:
@@ -784,6 +785,79 @@ class FilmMod(unittest.TestCase):
         self.assertEqual(n, len(b"".join(mk.part(oe.unpack(self.FW.read_bytes())[0][k].code, q) for q in menu_tail["parts"])))
         with self.assertRaisesRegex(SystemExit, "overlaps"):
             self.run_main([self.patch("last", a + n - 1, "ff", block=k)])
+
+
+class EPM2ModLuts(unittest.TestCase):
+    def test_curve_mean_interpolation_clamp_and_never_falling(self):
+        g = [float(i) for i in range(1024)] * 3
+        c = el.curve(g)
+        self.assertEqual((len(c), c[0], c[1], c[128], c[255]), (256, 0, 4, 514, 1023))     # 1*1023/255 = 4.01; 128*4.0118 = 513.5
+        g = [2000.0] * 1024 + [-50.0] * 1024 + [0.0] * 1024                              # mean 650, flat
+        self.assertEqual(set(el.curve(g)), {650})
+        g = [1500.0] * 3072                                                              # clamped to 1023
+        self.assertEqual(set(el.curve(g)), {1023})
+        g = [-10.0] * 3072
+        self.assertEqual(set(el.curve(g)), {0})
+        dip = [float(i) for i in range(1024)]; dip[512] = 0.0                            # a dip never makes the curve fall
+        c = el.curve(dip * 3); self.assertTrue(all(a <= b for a, b in zip(c, c[1:])))
+        self.assertEqual(c[127], 509)                                                    # x = 509.6 interpolates 509..510
+        g = [0.0] * 1024 + [float(i) for i in range(1024)] + [0.0] * 1024               # each channel counts a third
+        self.assertEqual(el.curve(g)[255], 341)
+        with self.assertRaisesRegex(SystemExit, "^refusing: a fit needs three 1,024-point curves$"):
+            el.curve([0.0] * 3071)
+
+    def test_saturation(self):
+        self.assertEqual([el.saturation(s, False) for s in (1.0, 1.229, 0.599, 0.0, 3.0, 1.0039)], [0, 29, -51, -128, 127, 0])
+        self.assertEqual(el.saturation(1.229, True), -128)
+        self.assertEqual(el.saturation(-1.0, False), -128)                               # clamped below
+
+    def test_look_layout_and_name_checks(self):
+        b = el.look(list(range(256)), 29, "PORTRA 400")
+        self.assertEqual(len(b), 722)
+        self.assertEqual((b[:4], struct.unpack_from("<HH", b, 4)), (b"LUT1", (0, 33)))
+        self.assertEqual(struct.unpack_from("<256H", b, 16), tuple(range(256)))
+        self.assertEqual(struct.unpack_from("<12h", b, 528), (29,) * 6 + (0,) * 6)
+        self.assertEqual(b[552:706], bytes(154))
+        self.assertEqual(b[706:722], b"PORTRA 400" + bytes(6))
+        self.assertEqual(el.look([0] * 256, -128, "A" * 15)[706:722], b"A" * 15 + b"\0")
+        self.assertEqual(el.look([0] * 256, 0, "A")[706:708], b"A\0")                     # one character is enough
+        for bad in ("", "A" * 16, "T\u00e9", "TAB\t", "DEL\x7f"):
+            with self.assertRaisesRegex(SystemExit, "^refusing: name .* must be 1-15 printable ASCII characters$"):
+                el.look([0] * 256, 0, bad)
+        self.assertEqual(el.look([0] * 256, 0, " ~")[706:708], b" ~")                   # the printable range ends
+
+    FITS = PortFilm.REPO / "third_party/EPM2Mod/data/films/catalogue.json"
+
+    @unittest.skipUnless(FITS.exists(), "EPM2Mod submodule not checked out")
+    def test_main_writes_the_slots_and_refuses_bad_input(self):
+        saved, el.ROOT, el.FILMS = (el.ROOT, el.FILMS), PortFilm.REPO, PortFilm.REPO / "third_party/EPM2Mod/data/films"
+        try:
+            with tempfile.TemporaryDirectory() as d:
+                with contextlib.redirect_stdout(io.StringIO()) as out:
+                    el.main([d + "/a/b", "ART3=velvia-50", "ART5=tri-x"])
+                d = d + "/a/b"                                                                  # nested folders are made
+                files = sorted(p.name for p in Path(d).iterdir())
+                self.assertEqual(files, [f"ART{i}.LUT" for i in range(1, 7)])
+                art5, art3, art6 = (Path(d, f"ART{i}.LUT").read_bytes() for i in (5, 3, 6))
+                self.assertEqual((art5[706:712], struct.unpack_from("<h", art5, 528)[0]), (b"TRI-X\0", -128))   # fit sat 0.6: mono by kind
+                self.assertIn("ART5.LUT  Kodak Tri-X Reversal 7266  (TRI-X, saturation -128)", out.getvalue())
+                self.assertEqual(art3[706:715], b"VELVIA 50")
+                self.assertEqual(art6[706:718], b"VISION3 500T")                          # the short catalogue name is expanded
+                self.assertIn("ART1.LUT  Kodak Portra 400  (PORTRA 400, saturation 29)", out.getvalue())
+                for argv, msg in (([d, "ART7=tri-x"], "is not ART<1-6>="), ([d, "art1=tri-x"], "is not ART<1-6>="),
+                                  ([d, "ART1=nope"], "unknown film 'nope'")):
+                    with self.assertRaisesRegex(SystemExit, msg):
+                        el.main(argv)
+                with self.assertRaisesRegex(SystemExit, "E-P1 look files"):
+                    el.main([])
+                z = Path(d, "bad.npz")
+                import zipfile as zf
+                with zf.ZipFile(z, "w") as w:
+                    w.writestr("G.npy", b"\x93NUMPY\x01\x00" + struct.pack("<H", 40) + b"{'descr': '<i8', 'shape': (1,)}".ljust(40) + bytes(8))
+                with zf.ZipFile(z) as r, self.assertRaisesRegex(SystemExit, "^refusing: G.npy is not a little-endian float64 array$"):
+                    el.npy(r, "G.npy")
+        finally:
+            el.ROOT, el.FILMS = saved
 
 if __name__ == "__main__":
     unittest.main(verbosity=1)

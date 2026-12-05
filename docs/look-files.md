@@ -53,3 +53,14 @@ open('ART3.LUT', 'wb').write(look(linear, wheel=[-128] * 6 + [0] * 6, settings=[
 ```
 
 Copy the files to `LOOKS/` at the top of the card (8.3 names, upper case) and restart the camera.
+
+## From EPM2Mod's film fits
+
+`python3 -I tools/epm2mod_luts.py OUT_DIR [ART1=portra-400 ART3=velvia ...]` writes `ART1.LUT`…`ART6.LUT` from the
+film fits of [EPM2Mod](https://github.com/cfu288/EPM2Mod) (`git submodule update --init third_party/EPM2Mod`; film ids
+from its `data/films/catalogue.json`). Defaults: Portra 400, Portra 160, Velvia, Kodachrome, Tri-X, Vision3 500T.
+This is an approximation: each look gets the film's tone curve (the mean of the fit's three curves) and its overall
+saturation; the fits' per-colour values and matrix, made for the E-PM2, are left out, so colour casts are weaker than
+the film's. Black-and-white films get full desaturation. The fit data is CC BY-SA 4.0 (spektrafilm, via EPM2Mod), and
+so are the look files made from it.
+

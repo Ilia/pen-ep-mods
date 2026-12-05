@@ -187,6 +187,9 @@ responsible for it.
   was fitted to (CC BY-SA 4.0).
 - **[GRKit](https://github.com/ahonn/GRKit)** by ahonn and **[gr3-film-mods](https://github.com/idontknownihil/gr3-film-mods)**
   by idontknownihil: the film-look fitting method EPM2Mod followed.
+- **[fovea](https://github.com/leanderkuehnel0/fovea)** by Leander Kühnel, a fork of fenykl: a mod loader and C plugin SDK for the
+  E-PL3 (the E-P3's sibling) and E-M10 Mark II, with film looks, grain, focus aids, battery percentage and lens EXIF; the
+  reference for the shooting aids on the roadmap.
 - **[fenykl](https://github.com/atx/fenykl)** by atx: a mod loader for the E-M10 Mark II: a small firmware patch that loads
   plugins from the SD card. It is the model for running new code on these bodies; its "focus meter" (a contrast bar) is
   a focus aid that needs no edge detection.

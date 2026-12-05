@@ -24,15 +24,17 @@ image processing, or work no emulator can check.
 
 | Item | Body | State |
 |---|---|---|
-| Focus peaking release `e-p1-no-ibis-peaking-v20` (BODY 2.0): peaking, three colours, PEAKING menu row | E-P1 | **Done** (2026-12-05), camera-tested as BODY 1.H; dim-light test to do; flash v20 once to see BODY 2.0 |
-| Film looks + peaking `e-p1-no-ibis-peaking-films-v21` (BODY 2.1): ep1-film-mod's six ART looks on v20 | E-P1 | Looks work (2026-12-05). **Done**: `e-p1-no-ibis-peaking-films-v22` (BODY 2.2), smooth ART 6 preview, photos keep the vignette; pinned |
-| Art filters in the P/A/S/M Picture Mode list (OK panel and menu) | E-P1 | **Menu works** (2.3 candidate 1, 2026-12-05): 12 entries, the look applies in P, choice kept. Live Control (OK panel) item: under study |
-| Focus peaking: threshold, smoothing or skipping dark cells, after the y1 result | E-P1 | Next |
-| v1.10 camera test: BODY 1.10, Tri-X and Velvia looks, menu names | E-P3 | On the card, not flashed |
-| Image Stabilizer menu row grayed (v19): check Shooting Menu 2 and Live Control | E-P3 | Built into v1.10, unchecked |
+| **Look-file tool**: make `LOOKS/ARTn.LUT` from simple settings (contrast, saturation, sharpness, tint, vignette, name), convert EPM2Mod-style film fits or the built-in looks, and validate a file | E-P1 | Next. Format: `docs/look-files.md` |
+| Focus peaking: dim-light test, then threshold / smoothing if it speckles | E-P1 | Owner's test |
+| Port 2.3 to the E-P2: focus peaking, film looks, SD looks, P/A/S/M looks | E-P2 | Same TruePic V generation; find the same functions and tables |
+| Stabiliser menu row greyed (the E-P3 v19 method) | E-P1, E-P2 | Not started |
+| v1.9 / v1.10 camera test: greyed IS row, Tri-X and Velvia looks, BODY 1.10 | E-P3 | Built, never flashed |
 | Portra 400 look: judge it on photos (Natural vs Portra 400) | E-P3 | Unchecked |
+| Lock (pin) v19/v1.10 once camera-tested | E-P3 | – |
 | Going back to stock, once on each body | all | Emulator only (E-P3); never on a camera |
-| Lock (pin) v18/v19/v1.10 once camera-tested | E-P3 | – |
+
+Done 2026-12-05 (E-P1): release **2.3** (`e-p1-v23`, tag `e-p1-v2.3`): stabiliser off, focus peaking + menu row, six
+film looks, SD-card looks (any look in any slot), film looks in P/A/S/M (menu + Live Control), burst block.
 
 ## Shooting aids
 

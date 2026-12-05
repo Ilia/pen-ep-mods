@@ -1,6 +1,6 @@
 {
  "name": "e-p1-no-ibis-peaking-films-sd-canary",
- "description": "E-P1 1.4, SD loader stage 1: e-p1-no-ibis-peaking-films-v22 plus (a) the peaking trampoline's frame fixed (12 -> 20) and (b) a canary that, once after the card is mounted, reads LOOKS/TEST.TXT and shows its first character (0-9) as the FIRMWARE minor digit. Without the file FIRMWARE shows BODY 2.5. research_notes/E-P1 SD loader/. Separate from v22.",
+ "description": "E-P1 1.4, SD loader stage 1: e-p1-no-ibis-peaking-films-v22 plus (a) the peaking trampoline's frame fixed (12 -> 20) and (b) a canary that, once after the card is mounted, reads LOOKS/TEST.TXT and shows its first character (0-9) as the FIRMWARE minor digit. Without the file FIRMWARE shows BODY 2.5. research_notes/E-P1 SD loader/. Separate from v22. Camera-tested 2026-12-05: BODY 2.7 with LOOKS/TEST.TXT = 7, BODY 2.5 without it, normal start-up; pinned to that file.",
  "stock": "OLY_E_068_1402_0000_0000.BIN",
  "stock_sha256": "5d132d8482714294a8157f3dc857a93550fdd9a3c3e2cb42714daf4c2dcbe654",
  "ops": [
@@ -741,5 +741,6 @@
    "new": "544553542020202054585400",
    "note": "SD canary: file name LOOKS/TEST.TXT"
   }
- ]
+ ],
+ "sha256": "071258b295a8631395e3a2d75d31f08038a5fc87533a512a06a71ea2ed7be912"
 }

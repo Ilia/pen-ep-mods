@@ -1,6 +1,6 @@
 {
  "name": "e-p1-no-ibis-peaking-films-sd-loader4",
- "description": "E-P1 1.4, SD loader stage 4: e-p1-no-ibis-peaking-films-sd-loader3 plus per-slot sharpness (-4..4), saturation (-5..4) and noise filter (-2..1) from the look file (flags bit 4), applied in ART modes through a getter stub at the 11 read sites; -128 or no section keeps the camera's settings. FIRMWARE shows BODY 2.<files loaded>, 2.E if a file is invalid, 2.8 if the loader never ran. Separate from loader3.",
+ "description": "E-P1 1.4, SD loader stage 4: e-p1-no-ibis-peaking-films-sd-loader3 plus per-slot sharpness (-4..4), saturation (-5..4) and noise filter (-2..1) from the look file (flags bit 4), applied in ART modes through a getter stub at the 11 read sites; -128 or no section keeps the camera's settings. FIRMWARE shows BODY 2.<files loaded>, 2.E if a file is invalid, 2.8 if the loader never ran. Separate from loader3. Camera-tested 2026-12-05: sharpness and saturation overrides measured on photos (ART 1 vs ART 4); pinned to that file.",
  "stock": "OLY_E_068_1402_0000_0000.BIN",
  "stock_sha256": "5d132d8482714294a8157f3dc857a93550fdd9a3c3e2cb42714daf4c2dcbe654",
  "ops": [
@@ -853,5 +853,6 @@
    "new": "ddd831c8ffc00c",
    "note": "getter call reading prm 0x9719 -> the per-slot settings stub 0x6F1B4000"
   }
- ]
+ ],
+ "sha256": "256a26883dbeeeabbc8c386eaaa5f5d380011fe466af64ecea2adc8d88d385bb"
 }

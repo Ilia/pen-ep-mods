@@ -66,7 +66,7 @@ film looks, SD-card looks (any look in any slot), film looks in P/A/S/M (menu + 
 
 | Feature | Body | Seen in | Notes | Size |
 |---|---|---|---|---|
-| **Film looks on the E-P1 and E-P2** | E-P1, E-P2 | [ep1-film-mod](https://github.com/MrJoshMurray/ep1-film-mod) | Done on the E-P1 1.4 by MrJoshMurray, camera-tested (BODY 1.9): all six ART slots become film looks (Leica M, Pro-Mist, Orange & Teal, Everything, Tri-X 400, Cine 800), with no-IBIS. Its [pipeline reference](https://github.com/MrJoshMurray/ep1-film-mod/blob/main/docs/dev/ep1-truepic-iv-architecture.md) maps the E-P1's colour tables. **E-P1: combined with peaking as `e-p1-no-ibis-peaking-films-v21`** (no overlap, built, camera test to do). Next: an E-P2 port of its tables | M |
+| **Film looks on the E-P2** | E-P2 | [ep1-film-mod](https://github.com/MrJoshMurray/ep1-film-mod) | **E-P1 done** (2.3: six looks, SD looks, P/A/S/M looks). E-P2: port the same tables and the loader | M |
 | More films on the E-P3 in Pin Hole and Diorama | E-P3 | EPM2Mod, ep1-film-mod | Their vignette and blur must be switched off (EPM2Mod changes job-block compares on the E-PM2), and they have no tone record of their own. ep1-film-mod keeps the effects but tames them on the E-P1: Pin Hole's 64-step vignette table reshaped to about −0.6 stop, Soft Focus's diffusion blend 41.4 % → 14.8 %; the same tables may exist on the E-P3 | M–L |
 | Colour matrix per look (for Velvia, Kodachrome, cinema stocks) | E-P3 | EPM2Mod, Caduceus | The fits' 3×3 matrix A is not ported; needs the art-matrix stage found on the E-P3 | M–L |
 | Six-axis S/H per look | E-P3 | EPM2Mod | The E-P3 tables hold 6+6 signed values like the fits' S/H; the order is unconfirmed | S |
@@ -81,10 +81,9 @@ film looks, SD-card looks (any look in any slot), film looks in P/A/S/M (menu + 
 
 | Item | Body | Notes |
 |---|---|---|
-| A mod loader (code or looks from the card), as fenykl and fovea | E-P1 first | Stage 1 done 2026-12-05: new code reads `LOOKS/TEST.TXT` from the card (`e-p1-no-ibis-peaking-films-sd-canary`, `research_notes/E-P1 SD loader/`). Next: load a tone curve into an ART slot |
+| A mod loader (code or looks from the card), as fenykl and fovea | E-P1 first | **Looks done** (2.3: `LOOKS/ART1–6.LUT`). Loading code from the card: not started |
 | Live-view screenshot to the card | all | fenykl and fovea have it; would make the docs and peaking tuning easier |
 | An emulator for TruePic V | E-P1, E-P2 | None exists; every E-P1/E-P2 code change is checked only on a camera |
-| Stabiliser menu graying on the E-P1 and E-P2 | E-P1, E-P2 | The E-P3 method (one byte in the setting's check list) |
 
 ## Not planned (movie)
 

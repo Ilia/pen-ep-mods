@@ -1,6 +1,6 @@
 {
- "name": "e-p1-v24-lc1",
- "description": "E-P1 1.4, candidate for BODY 2.4: e-p1-v23-rc2 plus PICTURE MODE as a 13th Live Control item (OK panel in P/A/S/M), row 3 after WB, listing the six stock picture modes and the six film looks (art icons, the look's name as the value text). IS stays. Data only. research_notes/E-P1 art filters in PASM/live-control.md.",
+ "name": "e-p1-v23-rc3",
+ "description": "E-P1 1.4, release candidate 3 for BODY 2.3: e-p1-v23-rc2 (camera-tested) plus PICTURE MODE as a 13th Live Control item (OK panel in P/A/S/M), row 3 after WB, listing the six stock picture modes and the six film looks (art icons, the look's name as the value text). IS stays. research_notes/E-P1 art filters in PASM/live-control.md.",
  "stock": "OLY_E_068_1402_0000_0000.BIN",
  "stock_sha256": "5d132d8482714294a8157f3dc857a93550fdd9a3c3e2cb42714daf4c2dcbe654",
  "ops": [
@@ -29,8 +29,8 @@
    "block": 0,
    "offset": "0x205E0",
    "expect": "ffffffffffffffffffffffffffffffffffff",
-   "new": "8034fc8273da36afdd26ed36000004df0004",
-   "note": "start-up stub: mov 0x34,d0 (minor digit '4': FIRMWARE shows BODY 2.4)"
+   "new": "8033fc8273da36afdd26ed36000004df0004",
+   "note": "start-up stub: mov 0x33,d0 (minor digit '3': FIRMWARE shows BODY 2.3)"
   },
   {
    "block": 0,

@@ -21,10 +21,13 @@ and focus peaking. You build each file yourself from the official firmware; no f
 | 1.5 | `e-p1-no-ibis-v15` | Stabiliser off at start-up: no blinking IS icon, faster start, sharp photos | Yes |
 
 > [!WARNING]
-> **Avoid burst (sequential) shooting with film looks on the E-P1**, from the ART dial or the Picture Mode list,
-> especially looks with a vignette or in the PRO-MIST (ART 2) and TRI-X 400 (ART 5) slots. Each frame gets a full CPU
-> processing pass; with RAW+JPEG a 5–6 frame burst kept the card lamp blinking for over a minute. Never switch off or
-> open the card door while the lamp blinks. Shoot single frames with these looks.
+> **No burst (sequential) shooting with film looks on the E-P1.** The stock firmware does not allow bursts in ART
+> mode: the art filters' photo processing uses a work buffer that a burst also needs. The 2.3 test builds, which add
+> the film looks to the Picture Mode list in P/A/S/M, do not yet apply that block there: a burst in P/A/S/M with a
+> film look picked **truncates the RAW files after the first frame** (cut at 1.4 MB), and with TRI-X 400 the camera
+> **hangs** until the battery is pulled. Until 2.3 ships with the block, use single frames whenever a film look is
+> picked, and never switch off or open the card door while the card lamp blinks. Bursts with the stock picture modes
+> (Natural, Vivid, …) are not affected.
 
 ## E-P2 (stock firmware 1.3)
 

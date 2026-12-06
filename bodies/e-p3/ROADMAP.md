@@ -12,15 +12,19 @@ Use E-PL3 sibling research and EPM2Mod where compatible. Evaluate fovea's C SDK 
 
 Related roadmaps: [E-P1](../e-p1/ROADMAP.md) · [E-P2](../e-p2/ROADMAP.md) · [E-P5](../e-p5/ROADMAP.md)
 
+## Project boundary
+
+Create, edit, organise, rename, share, convert, calibrate and assign film recipes to SD export slots outside the camera in PENluts. Do not implement a parallel LUT editor, library, catalogue, compiler or in-camera recipe authoring UI. Firmware must read the exported files, select and render installed looks, expose active-look names and metadata, and document actual per-body capabilities. Increasing the number of selectable installed looks and reloading files without restarting remain firmware work. IDs FL-04–07, FL-11–12, FL-22–23 are retired from this roadmap (owned externally); do not reuse them.
+
 ## Delivery milestones
 
 1. A: test 1.9 and 1.10 independently, assess Portra, pin verified builds, verify recovery and optional IBIS.
-2. B: map E-PL3 fovea hooks; demonstrate a harmless adapter canary; port catalogue and peaking.
+2. B: map E-PL3 fovea hooks; demonstrate a harmless adapter canary; port native film rendering and peaking.
 3. C: deliver SD recipes, P/A/S/M integration, P1 extended Fn assignment and quick panel.
 4. D: port shooting aids, aspect ratios and manual lens/exposure features.
 5. E: investigate advanced colour, grain and halation using E-PL3 evidence; require E-P3 hardware tests.
 
-## Feature backlog (116 shared IDs)
+## Feature backlog (108 shared IDs)
 
 P0 = safety/stability; P1 = core; P2 = enhancement; P3 = experimental. Tested = physical evidence in this project; Candidate = untested build; Partial = incomplete implementation/evidence; Prototype = experimental build; Native = reuse stock functionality; External = reported outside repository; Port = candidate adaptation; Planned = proposed; Research = unresolved feasibility. None implies release readiness.
 
@@ -39,33 +43,25 @@ P0 = safety/stability; P1 = core; P2 = enhancement; P3 = experimental. Tested = 
 | ST-09 | P1 | Low-light focus peaking tuning | Planned | Proposed; target implementation not verified |
 | ST-10 | P0 | Firmware compatibility and regression tests | Partial | Container/disassembly/boot lab; capture tests required |
 
-### 2.5 — Film Studio
+### 2.5 — On-camera film simulation
 
 | ID | Priority | Feature | Status | Body-specific evidence / note |
 |---|---|---|---|---|
 | FL-01 | P1 | Built-in film simulations | Partial | Portra tested; Tri-X and Velvia in untested 1.10 |
 | FL-02 | P1 | Film simulations in P/A/S/M | Planned | Proposed; target implementation not verified |
 | FL-03 | P1 | Load custom film looks from SD | Research | Evaluate fovea-style SD loading |
-| FL-04 | P1 | Universal film recipe format | Planned | Proposed; target implementation not verified |
-| FL-05 | P1 | Shared film catalogue | Planned | Proposed; target implementation not verified |
-| FL-06 | P1 | Desktop/web film recipe editor | Planned | Proposed; target implementation not verified |
-| FL-07 | P1 | Import external film profiles | Planned | Proposed; target implementation not verified |
 | FL-08 | P1 | Film simulation name in EXIF | Planned | Proposed; target implementation not verified |
 | FL-09 | P1 | Active film name on screen | Planned | Proposed; target implementation not verified |
 | FL-10 | P1 | Fn film selection panel | Planned | Proposed; target implementation not verified |
-| FL-11 | P1 | Adjust film strength | Planned | Proposed; target implementation not verified |
-| FL-12 | P1 | Adjust film warmth | Planned | Proposed; target implementation not verified |
-| FL-13 | P1 | Custom tone curves | Partial | Fixed film tone tables; not user-configurable |
-| FL-14 | P1 | Custom colour saturation and hue | Research | Six-axis order unconfirmed |
-| FL-15 | P1 | Custom colour matrix | Research | Locate native art-matrix stage |
-| FL-16 | P1 | Custom white-balance tint | Planned | Proposed; target implementation not verified |
-| FL-17 | P1 | Per-film sharpness and noise reduction | Planned | Proposed; target implementation not verified |
-| FL-18 | P1 | Configurable vignette | Research | Pin Hole/Diorama processing paths |
+| FL-13 | P1 | Apply exported tone curves | Partial | Fixed film tone tables; not user-configurable |
+| FL-14 | P1 | Apply exported colour saturation and hue | Research | Six-axis order unconfirmed |
+| FL-15 | P1 | Apply exported colour matrix | Research | Locate native art-matrix stage |
+| FL-16 | P1 | Apply exported white-balance tint | Planned | Proposed; target implementation not verified |
+| FL-17 | P1 | Apply exported per-film sharpness and noise reduction | Planned | Proposed; target implementation not verified |
+| FL-18 | P1 | Apply exported vignette parameters | Research | Pin Hole/Diorama processing paths |
 | FL-19 | P2 | Remove ART slot-specific limitations | Research | Target feasibility unresolved |
 | FL-20 | P2 | Reload film looks without restarting | Research | Target feasibility unresolved |
 | FL-21 | P2 | More than six selectable film looks | Research | Target feasibility unresolved |
-| FL-22 | P2 | Film simulation groups and favourites | Planned | Proposed; target implementation not verified |
-| FL-23 | P1 | Camera-specific colour calibration | Planned | Proposed; target implementation not verified |
 
 ### 2.6 — Extended button and control customisation
 
@@ -171,13 +167,13 @@ P0 = safety/stability; P1 = core; P2 = enhancement; P3 = experimental. Tested = 
 
 | ID | Priority | Feature | Status | Body-specific evidence / note |
 |---|---|---|---|---|
-| AP-01 | P2 | Adjustable film grain | Port | Fovea E-PL3 reference only |
-| AP-02 | P2 | Film grain size and intensity | Port | Fovea E-PL3 reference only |
-| AP-03 | P2 | Halation | Port | Fovea E-PL3 reference only |
-| AP-04 | P2 | Colour Chrome-style effect | Research | Target feasibility unresolved |
-| AP-05 | P2 | Advanced per-channel tone curves | Research | Light Tone/Pale & Light share channel curves |
-| AP-06 | P2 | Extended colour-wheel adjustments | Research | Target feasibility unresolved |
-| AP-07 | P3 | General-purpose 3D LUT processing | Research | Target feasibility unresolved |
+| AP-01 | P2 | Apply exported film grain parameters | Port | Fovea E-PL3 reference only |
+| AP-02 | P2 | Render exported grain size and intensity | Port | Fovea E-PL3 reference only |
+| AP-03 | P2 | Apply exported halation parameters | Port | Fovea E-PL3 reference only |
+| AP-04 | P2 | Apply exported Colour Chrome-style effect | Research | Target feasibility unresolved |
+| AP-05 | P2 | Apply exported per-channel tone curves | Research | Light Tone/Pale & Light share channel curves |
+| AP-06 | P2 | Apply exported extended colour-wheel parameters | Research | Target feasibility unresolved |
+| AP-07 | P3 | On-camera 3D LUT processing feasibility | Research | Target feasibility unresolved |
 | AP-08 | P2 | In-camera RAW redevelopment with film looks | Research | Target feasibility unresolved |
 | AP-09 | P3 | Multiple JPEG looks from one RAW capture | Research | Target feasibility unresolved |
 | AP-10 | P2 | Film simulation bracketing | Research | Target feasibility unresolved |
@@ -188,9 +184,9 @@ P0 = safety/stability; P1 = core; P2 = enhancement; P3 = experimental. Tested = 
 ## Acceptance criteria and dependencies
 
 - **Stability:** preserve pinned tested builds; validate expected bytes, model ID, stock hash, block layout and checksums. Prove restoration on each body before declaring release-ready; no recovery procedure guarantees against bricking. Test functional IBIS and bypass variants independently. Maintain burst protection whenever the image path is unsafe for sequential capture.
-- **Film:** versioned shared recipes and catalogue, camera-specific compilers and calibration. Initial candidates: Portra 400/160, Gold 200, Ektar 100, Kodachrome, Vision3 500T, CineStill 800T, Superia 400, Velvia 50, Tri-X 400, Acros 100, HP5 Plus, T-Max 100, Double-X, Provia 100F. These are intended styles, not calibrated results. Report unsupported parameters rather than silently discard them. Test JPEG colour, preview, EXIF, switching, missing/invalid SD files and restart. E-P1 LUT1 is not a general 3D LUT and has slot-specific constraints.
+- **Film:** PENluts (external companion application) owns recipe authoring, editing, catalogue/library, import/export, conversion, camera profiles, preview/calibration, and SD package preparation. Firmware owns bounded file loading and validation, selecting installed looks, native image-processing integration, live-view and JPEG rendering, EXIF, and safe fallback. Document the supported file contract, parameter ranges, slot limitations and physical-camera rendering evidence so the external editor can maintain accurate profiles. Test switching, missing/invalid files, neutral defaults, restart and RAW/JPEG integrity. E-P1 LUT1 is not a general 3D LUT and has slot-specific constraints. New imaging effects are rendering capabilities driven by exported parameters, not camera-side editing tools.
 - **Controls (P1):** expand native assignment lists first, preserve every original assignment, then quick panel, then long/double press and button/dial combinations. Map only physically present controls. Preserve native navigation, half-press exit, shutter responsiveness, playback and defaults. Save/restore mappings safely. Expose actions only when the underlying feature works.
-- **Assignable actions:** film panel, next/previous/toggle film, strength/warmth, peaking toggle/colour, native/PiP magnifier, select/cycle aspect, zebras, focus meter, histogram, level gauge, clean view/all overlays, lens selection, ISO, exposure compensation, IBIS (functional units only), screenshots, interval shooting. Single/long press P1; double press and button+dial P2. FL-10 depends on CT-01/03/04; AR-13 depends on AR-07; ML-05 depends on ML-01.
+- **Assignable actions:** film selection panel, next/previous/toggle installed film, peaking toggle/colour, native/PiP magnifier, select/cycle aspect, zebras, focus meter, histogram, level gauge, clean view/all overlays, lens selection, ISO, exposure compensation, IBIS (functional units only), screenshots, interval shooting. Single/long press P1; double press and button+dial P2. FL-10 depends on CT-01/03/04; AR-13 depends on AR-07; ML-05 depends on ML-01.
 - **Shooting aids:** verify luma format, overlay memory/palette, AF/MF, face detection, INFO, playback and capture; overlays must not contaminate photos. Compare preview performance and power use. Focus distance requires reliable lens telemetry or manual input; battery percentage requires calibration. Audit native features before replacing them.
 - **Aspects:** native Image Aspect entries, not only framing lines. Start with XPan then 21:9 and 5:4. Validate live-view mask, JPEG dimensions, playback, metadata, orientation, film combinations and full-frame RAW preservation. Check target buffer alignment.
 - **Lens/exposure:** preserve native metering and metadata; user-entered lens name, focal length and aperture for lenses without contacts. DOF/hyperfocal estimates depend on lens and distance. Verify actual hardware support for snap focus, interval and bracketing.
@@ -210,4 +206,4 @@ Do not mark a feature tested merely because a build exists, a sibling supports i
 
 ## Maintaining parity
 
-All four roadmaps share the same 116 feature IDs and priorities. Change shared scope or priorities in all four files in the same PR; update body status/evidence independently. Reuse native capability or document hardware limitations instead of forcing ports. E-P1 phase numbers are reference milestones, not required version numbers for other bodies or calendar commitments.
+All four roadmaps share the same 108 feature IDs and priorities. Change shared scope or priorities in all four files in the same PR; update body status/evidence independently. Reuse native capability or document hardware limitations instead of forcing ports. E-P1 phase numbers are reference milestones, not required version numbers for other bodies or calendar commitments.

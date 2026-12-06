@@ -12,6 +12,8 @@ Lead feature development. Preserve pinned 2.3. Use existing CPU overlay and test
 
 Related roadmaps: [E-P2](../e-p2/ROADMAP.md) · [E-P3](../e-p3/ROADMAP.md) · [E-P5](../e-p5/ROADMAP.md)
 
+PEN Lite alignment: [TruePic V architecture roadmap](../../architectures/truepic-v/ROADMAP.md) · [Full E-PL compatibility matrix](../../docs/PEN-L-COMPATIBILITY.md).
+
 ## Project boundary
 
 Create, edit, organise, rename, share, convert, calibrate and assign film recipes to SD export slots outside the camera in PENluts. Do not implement a parallel LUT editor, library, catalogue, compiler or in-camera recipe authoring UI. Firmware must read the exported files, select and render installed looks, expose active-look names and metadata, and document actual per-body capabilities. Increasing the number of selectable installed looks and reloading files without restarting remain firmware work. IDs FL-05–07, FL-11–12, FL-22–23 are retired from this roadmap (owned externally); do not reuse them.

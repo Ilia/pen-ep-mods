@@ -14,7 +14,11 @@ Related roadmaps: [E-P1](../e-p1/ROADMAP.md) · [E-P2](../e-p2/ROADMAP.md) · [E
 
 ## Project boundary
 
-Create, edit, organise, rename, share, convert, calibrate and assign film recipes to SD export slots outside the camera in PENluts. Do not implement a parallel LUT editor, library, catalogue, compiler or in-camera recipe authoring UI. Firmware must read the exported files, select and render installed looks, expose active-look names and metadata, and document actual per-body capabilities. Increasing the number of selectable installed looks and reloading files without restarting remain firmware work. IDs FL-04–07, FL-11–12, FL-22–23 are retired from this roadmap (owned externally); do not reuse them.
+Create, edit, organise, rename, share, convert, calibrate and assign film recipes to SD export slots outside the camera in PENluts. Do not implement a parallel LUT editor, library, catalogue, compiler or in-camera recipe authoring UI. Firmware must read the exported files, select and render installed looks, expose active-look names and metadata, and document actual per-body capabilities. Increasing the number of selectable installed looks and reloading files without restarting remain firmware work. IDs FL-05–07, FL-11–12, FL-22–23 are retired from this roadmap (owned externally); do not reuse them.
+
+### Shared recipe compatibility contract (FL-04, P1)
+
+Define and version a common recipe schema and parameter semantics jointly with PENluts so a look authored once can target E-P1, E-P2, E-P3 and E-P5. PENluts remains the owner of editable recipes, file-format documentation, camera profiles, compilers, conversion and authoring UI. Firmware owns the corresponding runtime capabilities, supported ranges, slot restrictions, binary input validation and rendering evidence. Share stable property IDs, units, defaults, supported ranges, format versions and per-build capability information; coordinate changes and maintain golden-file compatibility tests. PENluts compiles the common recipe into the appropriate camera/firmware file; do not require a JSON parser, identical binary format, identical colour response or unsupported processing on every body. Preserve compatibility with existing LUT1 files, and explicitly report unsupported features or approximations in PENluts. No on-camera LUT management is introduced.
 
 ## Delivery milestones
 
@@ -24,7 +28,7 @@ Create, edit, organise, rename, share, convert, calibrate and assign film recipe
 4. D: close shooting aid, crop and manual lens/exposure gaps; reuse native features.
 5. E: evaluate executable loader and external 17³ LUT work; require physical buffer, scheduling, capture and recovery evidence.
 
-## Feature backlog (108 shared IDs)
+## Feature backlog (109 shared IDs)
 
 P0 = safety/stability; P1 = core; P2 = enhancement; P3 = experimental. Tested = physical evidence in this project; Candidate = untested build; Partial = incomplete implementation/evidence; Prototype = experimental build; Native = reuse stock functionality; External = reported outside repository; Port = candidate adaptation; Planned = proposed; Research = unresolved feasibility. None implies release readiness.
 
@@ -50,6 +54,7 @@ P0 = safety/stability; P1 = core; P2 = enhancement; P3 = experimental. Tested = 
 | FL-01 | P1 | Built-in film simulations | External | Fixed Soft Chrome RC2 reported tested externally |
 | FL-02 | P1 | Film simulations in P/A/S/M | Planned | Proposed; target implementation not verified |
 | FL-03 | P1 | Load custom film looks from SD | Research | External 32-look SD data pack is not flashable firmware |
+| FL-04 | P1 | Universal film recipe format | Planned | Map shared recipe semantics to validated native processing; 3D LUT execution remains separate research |
 | FL-08 | P1 | Film simulation name in EXIF | Planned | Proposed; target implementation not verified |
 | FL-09 | P1 | Active film name on screen | Planned | Proposed; target implementation not verified |
 | FL-10 | P1 | Fn film selection panel | Planned | Proposed; target implementation not verified |
@@ -184,7 +189,7 @@ P0 = safety/stability; P1 = core; P2 = enhancement; P3 = experimental. Tested = 
 ## Acceptance criteria and dependencies
 
 - **Stability:** preserve pinned tested builds; validate expected bytes, model ID, stock hash, block layout and checksums. Prove restoration on each body before declaring release-ready; no recovery procedure guarantees against bricking. Test functional IBIS and bypass variants independently. Maintain burst protection whenever the image path is unsafe for sequential capture.
-- **Film:** PENluts (external companion application) owns recipe authoring, editing, catalogue/library, import/export, conversion, camera profiles, preview/calibration, and SD package preparation. Firmware owns bounded file loading and validation, selecting installed looks, native image-processing integration, live-view and JPEG rendering, EXIF, and safe fallback. Document the supported file contract, parameter ranges, slot limitations and physical-camera rendering evidence so the external editor can maintain accurate profiles. Test switching, missing/invalid files, neutral defaults, restart and RAW/JPEG integrity. E-P1 LUT1 is not a general 3D LUT and has slot-specific constraints. New imaging effects are rendering capabilities driven by exported parameters, not camera-side editing tools.
+- **Film:** FL-04 is a P1 cross-project compatibility contract; PENluts (external companion application) owns recipe authoring, editing, catalogue/library, import/export, conversion, camera profiles, preview/calibration, and SD package preparation. Firmware owns bounded file loading and validation, selecting installed looks, native image-processing integration, live-view and JPEG rendering, EXIF, and safe fallback. Document the supported file contract, parameter ranges, slot limitations and physical-camera rendering evidence so the external editor can maintain accurate profiles. Test switching, missing/invalid files, neutral defaults, restart and RAW/JPEG integrity. E-P1 LUT1 is not a general 3D LUT and has slot-specific constraints. New imaging effects are rendering capabilities driven by exported parameters, not camera-side editing tools.
 - **Controls (P1):** expand native assignment lists first, preserve every original assignment, then quick panel, then long/double press and button/dial combinations. Map only physically present controls. Preserve native navigation, half-press exit, shutter responsiveness, playback and defaults. Save/restore mappings safely. Expose actions only when the underlying feature works.
 - **Assignable actions:** film selection panel, next/previous/toggle installed film, peaking toggle/colour, native/PiP magnifier, select/cycle aspect, zebras, focus meter, histogram, level gauge, clean view/all overlays, lens selection, ISO, exposure compensation, IBIS (functional units only), screenshots, interval shooting. Single/long press P1; double press and button+dial P2. FL-10 depends on CT-01/03/04; AR-13 depends on AR-07; ML-05 depends on ML-01.
 - **Shooting aids:** verify luma format, overlay memory/palette, AF/MF, face detection, INFO, playback and capture; overlays must not contaminate photos. Compare preview performance and power use. Focus distance requires reliable lens telemetry or manual input; battery percentage requires calibration. Audit native features before replacing them.
@@ -206,4 +211,4 @@ Do not mark a feature tested merely because a build exists, a sibling supports i
 
 ## Maintaining parity
 
-All four roadmaps share the same 108 feature IDs and priorities. Change shared scope or priorities in all four files in the same PR; update body status/evidence independently. Reuse native capability or document hardware limitations instead of forcing ports. E-P1 phase numbers are reference milestones, not required version numbers for other bodies or calendar commitments.
+All four roadmaps share the same 109 feature IDs and priorities. Change shared scope or priorities in all four files in the same PR; update body status/evidence independently. Reuse native capability or document hardware limitations instead of forcing ports. E-P1 phase numbers are reference milestones, not required version numbers for other bodies or calendar commitments.

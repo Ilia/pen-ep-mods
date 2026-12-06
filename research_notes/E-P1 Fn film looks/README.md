@@ -270,3 +270,147 @@ Mutation testing and CRAP do not apply (no repository code changed; the stub is 
 5. Text 456 unreferenced (I); element 3884 unreferenced (I); value 174 unreferenced as a function value (V in the searched code).
 6. Names of stock Fn values 162, 246, 121, 2097, 178, 418, 2123 (icons only).
 7. Whether the physical Fn button is key 0x0D (I; strong: key 0x0D pairs with the setting whose default is face detect, event 0x0200000D is the "AEL" app key).
+
+## Independent verification (Opus)
+
+2026-12-07, a second reader re-derived the findings from the bytes: stock `p1.bin` (= block 0 of the official file, checked) and
+v24 block 0 decoded from `build/e-p1-v24/card/DCOLYMP/E0689999.BIN`. Nothing was built, flashed or committed. Scratch:
+`$SCRATCH/ver/` (`build.py` applies the corrected set below to v24 block 0 and asserts every stock byte and every 0xFF
+range; `stub/stub.s` + `fix.py` assemble the stub; output `b0_fn_opus.bin`).
+
+**Verdict: CONFIRMED WITH CHANGES.** The tables, the dispatch and the setter call are right. Three changes are needed:
+the text edit would corrupt a stock Picture Mode name, element 3884 is not free, and the Fn function screen needs one more list
+entry to show the new value. The hook also moves, so the stock gating stays in place.
+
+### 1. What was re-checked and holds (V)
+
+- Key→setting table 0x6F3E9470 (`0x0D→71` first, 8 records with the `0→71` end); value list record 0x6F4A4800
+  `47008000 7afa496f 00000000 1400 0200 0005 0000` (kind byte +17 = 5 → kind 2); 10 values at 0x6F49FA7A, followed directly by
+  another list; value→code table 0x6F3E94B0 (51 records + `{2000,0,0}` at 0x6F3E9714, no 174). The lookups 0x6F361C9F / 0x6F361CD8 /
+  0x6F361D14 / 0x6F361C5E behave as described: an unknown value gives code 0.
+- Op-52 entry 22 at 0x6F460FC0 `{71, 0, 0x6F45F9F0, 16, 0x6F36331E}`; slot 3884 at 0x6F45E6BC and slot 4003 at 0x6F45E898 are
+  both the empty list 0x6F45A2F0 (stock and v24).
+- The press records `{0x0200000D, 0x6F3B78E1}` + `{0x0201000D, 0x6F3B7A3C}` at 0x6F4B3480 / 0x6F4B3B7C / 0x6F4B3ED8. They are the only
+  three word references to 0x6F3B78E1.
+- The author's 104-byte stub disassembles as listed. Its branches, frames and replayed prologue are correct, and so is
+  `ret [d2],12` at 0x6F3B792C.
+- **Setter convention (V):** 0x6F39524F(d0 = item, d1 = value). For kind 1 (174) d1 is a pointer to a 64-byte record. 0x6F394801
+  reads word i of the record into each component of 0x6F3953C6(item) via 0x6F394645 and never writes the record. The stock LC/menu
+  stepper 0x6F39445D (kind 1 branch 0x6F3944CC–0x6F39450B) copies the next list record into a stack buffer (0x6F39BBEF) and passes
+  `mov a2,d1`. Passing the list record in place is equivalent, because stock records also hold only word 0 (stock 0x6F4A2AA4:
+  `01000000` + 60 × 00). In v24, (0x6F4A432C) = 0x6F330600: 12 × 64 B, word 0 = 1…12. Dependents fire inside the setter
+  (0x6F39564E, then the item hook at +24, then notify 0x6F3957DD).
+- **The greyed check is the LC one (V):** stock LC left/right 0x6F3E34E8 / 0x6F3E355D call exactly `0x6F35D71F(item, 1, 1, 1)`,
+  then the stepper.
+- **Free space (V):** v24 data ends at 0x6F330F60 (A2 element 537). 0x6F330F60–0x6F331200 and 0x6F334100–0x6F334200 are 0xFF in
+  stock and v24, and no v24 op touches them (the burst rules start at 0x6F333800). There is no overlap with the 2.5 stub at
+  0x6F1B4800 (29 B, also 0xFF) or with the 2.3 LC data range 0x6F332600–0x6F332D28.
+
+### 2. Discrepancies
+
+| # | README claim | Bytes say | Label |
+|---|---|---|---|
+| D1 | Text 456 ("{492} MONOTONE", GUI 512) is unused | **Used.** Element 4470 = `{8,88, kind 4 on setting 174, n 6, list 0x6F456458}` maps Picture Mode codes 0,1,2,3,5,6 → elements 4471–4476. 4474 = `{8,177, 256,85, 9,1, GUI 512, 51}` at 0x6F456530. The texts 692/693/463/512/694/513 are the glyph-prefixed Picture Mode names. 4470 is included by element 4452 (`{21,4470}` at 0x6F455E04). So with Picture Mode = MONOTONE, that display would read "FILM LOOK". The scan missed sub-op 177 | V (which screen 4452 is: U) |
+| D2 | Element 3884 is free | **Not free.** Table 0x6F4619BA (50 × `{u16 key, e1, e2, e3}`, read at 0x6F36C4B6 / 0x6F36C8F0) holds `{3, 3884, 3885, 3886}`, and 3885–3934 are all in it. Key 3 is shooting mode P (0xC011 numbering; 69–74 / 78–83 are the ART slots in the same table). Repointing 3884 would draw our text on that mode display in P | V table, I key meaning |
+| D3 | The Fn function screen was not decoded; the value would "probably" appear | **Decoded (below):** the value is reachable automatically, but the screen shows nothing for it without one more list entry | V/I |
+| D4 | Q1 point 3 describes the press handler as "reads the function code …" | The body first calls 0x6F3C978A (clears setting 418 when Fn is not 418) and gates on 0x6F37E1CC(122) (if it returns 0, the press becomes event 0x0200010A). Only then (0x6F3B792F) does it read the code. The author's hook at the entry skips both | V |
+
+### 3. The Fn function screen (handler 0x6F3BC88F) (V unless marked)
+
+- 0x6F3BC88F → 0x6F391F7A → `0x6F35D71F(71,1,1,1)` → **0x6F3CF9E2(event 0x02000085, item 71)**. That function looks up the item in two
+  registries of 116 records: 0x6F4B5FBC (10 B; record 76 at 0x6F4B62B4 = `{71, 185, 34, 33, 32}`) and 0x6F4B8AB0 (12 B; record 76 at
+  0x6F4B8E40 = `{71, 0, 0x6F4B7C00, 0}`). It then runs the generic modal value editor 0x6F3CFADE. That editor stores the item in
+  0x602440AC, and its key handlers call the generic per-item editors with that item: 0x6F394A7E / 0x6F394B53 (prev/next: kind 2 →
+  0x6F39AFB8 and 0x6F39BC2A / 0x6F39BBEF, which walk **the item's value-list record**, skipping values for which 0x6F396DB2 returns 256),
+  0x6F395584 (commit) and 0x6F394F16 (index; cap 30). The same 0x6F4B7C00 state table serves 79, 74, 360, 364, 251, 398, 399, 30, 396, 414 and 388.
+  **So the grown list (0x6F4A4800 → 11 values) makes 174 reachable and storable with no screen edit** (I for the commit path, V for
+  the walkers). 174 has no per-value grey rule that I found (I).
+- **The screen is element 1539** (`{21,968}` background, then three `{8,88, 0,0, kind 2, info 71, n, list}` records and two
+  texts). Kind 2 = the value being edited (I: it is the only keyed record set for 71 on that screen). The lists are:
+  A icon at 58,71 (n 10, 0x6F429A0C, e.g. 362→1574 `{3, GUI 1095, 58,71}`), **B name at 178,71** (n 15, 0x6F429A34, e.g. 362→1554
+  `{3, 551 "Fn FACE DETECT", 178,71}`, 2000→1547 "OFF"), C description at 44,108 (n 15, 0x6F429A70). A value with no entry draws
+  nothing (I, as the other op-88 lists). So without an edit, FILM LOOK is a blank page that can still be selected.
+- **Minimum edit:** a copy of list B with `{174 → 4003}` appended (the lists are packed back to back up to element 1539 at 0x6F429AAC,
+  so there is no room in place). Count 15 → 16, and the pointer moves to the copy. Element 4003 = 1547's record with GUI 424
+  "PICTURE MODE" (an existing text, so every language reads correctly and no block-1 edit is needed). The icon (A) and description (C)
+  stay blank (stage 1b if wanted).
+- Element 4003 is the id the LC study verified free, and v23 shipped it (LC column cell) and was camera-tested with no stray drawing.
+
+### 4. Hook moved to the code-0 path (recommended)
+
+Hooking 0x6F3B78E1 bypasses 0x6F3C978A and the 0x6F37E1CC(122) gate (D4). The better site is **0x6F3B7938**: the return point of
+`call 0x6F361C5E` (function code), with bytes `82 aa00 c905` = `mov d0,d2; cmp 0,d2; bne 0x6F3B7940`. No branch or word targets
+0x6F3B7938–0x6F3B793F (V). The 3-byte `jmp 0x6F3B79CA` at 0x6F3B793D becomes dead. The stub replays the three instructions. With code 0
+and setting 71 == 174 it steps Picture Mode exactly as the author's stub does. It always leaves through the stock "no function" tail
+0x6F3B79CA (pending = 2000, 0x6F34AB05(0x6F4B11D4), return d2 = 0), so OFF and unknown values behave as in stock. Same frame as stock
+(no prologue replay), 103 B:
+
+```
+6f334100 mov d0,d2 / cmp 0,d2 / beq zero / jmp 0x6f3b7940          ; replay; code != 0 -> stock
+zero:    mov 71,d0 / call 0x6f34ca1e,[d2,d3],12 / exthu d0 / cmp 174,d0 / bne out
+         mov 174,d0 / mov 1,d1 / mov 1,a0 / mov a0,a1 / call 0x6f35d71f,[d2,d3,a2,a3],24 / exthu d0 / cmp 0,d0 / bne out
+         mov 174,d0 / call 0x6f34ca1e,[d2,d3],12 / exthu d0 / mov d0,d1
+         r<7 -> 7 ; r>11 -> 2 ; else r+1 ; d1 = (0x6f4a432c) + (n-1)*64
+         mov 174,d0 / call 0x6f39524f,[d2,d3,a2,a3],20
+out:     jmp 0x6f3b79ca                                              ; stock tail, d2 = 0
+```
+Hex: `82aa00c807dc3b3808008047dd12890100c00c1cfac8ae00c94a2cae008501900191ddfd950200f0181ca000c9362cae00dded880100c00c1c81a507c00aa50bc10a2901ca088507ca04850229fff8c106fca42c434a6fe12cae00ddf4100600f014dc68380800`
+(sha256 `db810e62…7ce629b`).
+
+### 5. Corrected edit list (block 0 only; all asserted against stock and v24 by `ver/build.py`)
+
+| Address (offset) | Stock → new / content |
+|---|---|
+| 0x6F330F60 (0x19FB40) | new 22 B: `6a01a20079004b08810021003108b200a201ae00d007` |
+| 0x6F330F78 (0x19FB58) | new 204 B: stock 0x6F45F9F0 (192 B) + `01000000ae0000006e010000` = {1,174,**366**} (the existing Picture Mode icon element at x220,y16, GUI 966. It replaces new element 3884, because a 12-letter text at x220 may overflow the row) |
+| 0x6F331048 (0x19FC28) | new 64 B: stock 0x6F429A34 (60 B) + `ae00a30f` = {174, 4003} |
+| 0x6F331088 (0x19FC68) | new 48 B: `0300a801b20047000000000022000000ffffff0600000000` + 24 × 00 (element 4003) |
+| 0x6F334100 (0x1A2CE0) | new 103 B: stub above |
+| 0x6F4A4804 / 0x6F4A480C | `7afa496f`→`600f336f` / `1400`→`1600` |
+| 0x6F460FC4 / 0x6F460FC8 | `f0f9456f`→`780f336f` / `10000000`→`11000000` |
+| 0x6F429AE8 / 0x6F429AF0 (0x2986C8 / 0x2986D0) | element 1539 list B: `0f00`→`1000` / `349a426f`→`4810336f` |
+| 0x6F45E898 (0x2CD478) | slot 4003: `f0a2456f`→`8810336f` |
+| 0x6F3B7938 (0x226518) | `82aa00c905`→`dcc8c7f7ff` (`jmp 0x6F334100`; MN10300 jmp displacement is from the instruction start) |
+| ~~block 1 0x21E95A, slot 3884, hook 0x6F3B78E1~~ | dropped (D1, D2, D4) |
+
+### 6. Live view after the step
+
+The stub's call is the same as LC's generic left/right (0x6F3E34E8: `0x6F35D71F` → stepper → 0x6F39524F, with no 0x6F397058). The
+2.3 LC PICTURE MODE row was camera-tested ("works in P, A, S and M", rc4), so the generic setter is enough for the preview (I).
+0x6F397058 is called only by the ART/shooting-mode handlers (0x6F3E3622/3692, 0x6F37BBA8…). Keep it as the fallback, added before
+`out:`, only if camera check 4 shows a stale preview.
+
+### 7. The owner's strip variant (Fn opens a Live-Control-style Picture Mode strip)
+
+- **How LC opens (V):** OK press `{0x02000004, 1, 0x6F3B7203}` (0x6F4B10E8) → 0x6F3B720E → if (0x60243E4C) == 1:
+  **0x6F3CF9E2(0x02000085, key 39, a0 = handler argument, a1 = 0)**. This is the same modal opener as the Fn screen. Registry record 2:
+  `{39, 30, 34, 33, 32}` / `{39, 0, 0x6F4B717C, 0}`. LC's open handler 0x6F3E33C1 goes to the remembered item (settings 387/430/391 via
+  0x6F3B823A) through p3 and 0x6F39229F.
+- **(a) Recommended: Fn opens stock LC on the PICTURE MODE row.** The pieces exist: the 2.3 LC row data (`lc/lc_pm.py`, 1,832 B at
+  0x6F332600 + 14 fields, camera-tested in 2.3) and the 2.4-rc1 hide-outside-P/A/S/M stubs (live-control-modes.md: navigation stub H,
+  open handler J, op-193 gate on element 594). New for Fn is a small stub on the same code-0 hook. When 71 == 174 and P/A/S/M, it writes
+  the remembered item = 174 (the setting 0x6F3B823A selects), then calls 0x6F3B720E with the handler's a0, then jumps to 0x6F3B79CA.
+  Name and preview come for free: the value text shows the film names, and the strip pages 7 at a time.
+  "Row only when entered via Fn" = H's predicate also tests a RAM flag that the Fn stub sets and LC exit clears (where to clear: U).
+  Unknowns: what a0 the 8-byte-table dispatcher passes to 0x6F3B78E1, and whether 0x6F3B720E needs the OK state's context (U). If
+  0x60243E4C != 1 (the SCP display style), 0x6F3B720E opens the other panel instead (U).
+  Element ids: (a) uses 4003 (column cell) and 593 (strip), and rc1's gate uses 594. So the Fn-screen name element above must then move
+  to another id (candidates with no u16 or `mov` reference in v24: 827, 959, 1085 …, I) or stay blank.
+- **(b) A separate one-item screen: not recommended.** It needs a new screen descriptor (the table at 0x6F4778AC has no free
+  index: screen 185 is `{0,0,0,0x6F396191}`, and entries past the end are other data). It also needs a new registry key in both 116-record
+  tables (relocation + the two `cmp 116` immediates in 0x6F3CF9E2, and the 0x6F3CFA57 variant). On top of that come a template, group, state
+  table and layer entry for the new screen id (0x6F3EB354), whose sizing and RAM state array (0x6F3619BC) were not decoded. Many U's for the
+  same visible result as (a).
+- **Step-through vs strip:** the strip (a) gives the owner names and the preview, using camera-tested data. Step-through gives no name feedback
+  (README Q3), and its only gain is one press per look. I would build (a) and treat step-through as the fallback (the edits in §5).
+
+### Camera checks (corrected set)
+
+1. Custom Menu B > Fn FUNCTION: ◀▶ walk 11 values; the 11th shows "PICTURE MODE" at the name position (icon and description blank);
+   select it; the row shows the Picture Mode icon. MENU > Picture Mode > MONOTONE still reads MONOTONE everywhere (D1 not hit).
+2. P mode, mode display: nothing new is drawn (D2 not hit).
+3. Stock Fn values unchanged (face detect, MF, RAW, the hold types, OFF). Function 418 still resets when Fn is reassigned.
+4. FILM LOOK, P/A/S/M: each press steps NATURAL → 7 … 12 → NATURAL; the preview changes at once (else add 0x6F397058); MENU shows the same
+   value; bursts are blocked with a look. iAUTO/ART/SCN/movie: nothing changes (greyed). A held Fn gives one step.
+
+No repository code changed except this section. Mutation testing and CRAP do not apply (firmware bytes, no repo code).

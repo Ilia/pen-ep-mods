@@ -32,6 +32,10 @@ Define and version a common recipe schema and parameter semantics jointly with P
 6. 3.0: safe SD executable loader and SDK; research early, do not block simple patches.
 7. 3.x: advanced image-processing experiments only after evidence gates.
 
+## Feature specifications
+
+[Individual E-P1 feature specifications](specs/README.md) · [Common implementation and acceptance contract](specs/COMMON.md). Each feature ID links to its own requirements, dependencies, investigation and acceptance tests.
+
 ## Feature backlog (109 shared IDs)
 
 P0 = safety/stability; P1 = core; P2 = enhancement; P3 = experimental. Tested = physical evidence in this project; Candidate = untested build; Partial = incomplete implementation/evidence; Prototype = experimental build; Native = reuse stock functionality; External = reported outside repository; Port = candidate adaptation; Planned = proposed; Research = unresolved feasibility. None implies release readiness.
@@ -40,155 +44,155 @@ P0 = safety/stability; P1 = core; P2 = enhancement; P3 = experimental. Tested = 
 
 | ID | Priority | Feature | Status | Body-specific evidence / note |
 |---|---|---|---|---|
-| ST-01 | P0 | Broken IBIS bypass | Tested | 2.3 includes bypass |
-| ST-02 | P0 | Optional IBIS bypass; retain working stabilisation | Planned | Proposed; target implementation not verified |
-| ST-03 | P0 | Grey out unavailable IBIS controls | Planned | Adapt E-P3 menu method |
-| ST-04 | P0 | Correct Picture Mode visibility in Live Control | Candidate | 2.4 RC1 hides row outside P/A/S/M |
-| ST-05 | P0 | Stock firmware restoration | Research | Stock restoration untested |
-| ST-06 | P0 | RAW/JPEG integrity validation | Partial | Earlier RC2 truncated burst RAW; verify all paths |
-| ST-07 | P0 | Prevent incompatible burst modes | Tested | 2.3 blocks bursts with film looks |
-| ST-08 | P0 | Film preview performance | Partial | 2.2 fixed ART6 preview stutter; vignette can slow saves |
-| ST-09 | P1 | Low-light focus peaking tuning | Partial | Dim-light tuning open |
-| ST-10 | P0 | Firmware compatibility and regression tests | Partial | Pinned hashes and expected-byte checks; no TruePic V emulator |
+| [ST-01](specs/ST-01.md) | P0 | Broken IBIS bypass | Tested | 2.3 includes bypass |
+| [ST-02](specs/ST-02.md) | P0 | Optional IBIS bypass; retain working stabilisation | Planned | Proposed; target implementation not verified |
+| [ST-03](specs/ST-03.md) | P0 | Grey out unavailable IBIS controls | Planned | Adapt E-P3 menu method |
+| [ST-04](specs/ST-04.md) | P0 | Correct Picture Mode visibility in Live Control | Candidate | 2.4 RC1 hides row outside P/A/S/M |
+| [ST-05](specs/ST-05.md) | P0 | Stock firmware restoration | Research | Stock restoration untested |
+| [ST-06](specs/ST-06.md) | P0 | RAW/JPEG integrity validation | Partial | Earlier RC2 truncated burst RAW; verify all paths |
+| [ST-07](specs/ST-07.md) | P0 | Prevent incompatible burst modes | Tested | 2.3 blocks bursts with film looks |
+| [ST-08](specs/ST-08.md) | P0 | Film preview performance | Partial | 2.2 fixed ART6 preview stutter; vignette can slow saves |
+| [ST-09](specs/ST-09.md) | P1 | Low-light focus peaking tuning | Partial | Dim-light tuning open |
+| [ST-10](specs/ST-10.md) | P0 | Firmware compatibility and regression tests | Partial | Pinned hashes and expected-byte checks; no TruePic V emulator |
 
 ### 2.5 — On-camera film simulation
 
 | ID | Priority | Feature | Status | Body-specific evidence / note |
 |---|---|---|---|---|
-| FL-01 | P1 | Built-in film simulations | Tested | Six built-in ART looks |
-| FL-02 | P1 | Film simulations in P/A/S/M | Tested | P/A/S/M Picture Mode and Live Control |
-| FL-03 | P1 | Load custom film looks from SD | Tested | LOOKS/ART1.LUT through ART6.LUT at startup |
-| FL-04 | P1 | Universal film recipe format | Planned | Preserve existing LUT1 compatibility; document slot-specific ranges and fixed effects |
-| FL-08 | P1 | Film simulation name in EXIF | Planned | Proposed; target implementation not verified |
-| FL-09 | P1 | Active film name on screen | Planned | Proposed; target implementation not verified |
-| FL-10 | P1 | Fn film selection panel | Planned | Proposed; target implementation not verified |
-| FL-13 | P1 | Apply exported tone curves | Tested | LUT1 256-point luma curve |
-| FL-14 | P1 | Apply exported colour saturation and hue | Partial | Slot-specific wheel; verify hue independently |
-| FL-15 | P1 | Apply exported colour matrix | Partial | ART1 matrix only |
-| FL-16 | P1 | Apply exported white-balance tint | Partial | ART3 and ART6 tint |
-| FL-17 | P1 | Apply exported per-film sharpness and noise reduction | Partial | Sharpness and saturation tested; NR needs verification |
-| FL-18 | P1 | Apply exported vignette parameters | Partial | Photos only; ART2/5 ignore vignette |
-| FL-19 | P2 | Remove ART slot-specific limitations | Research | Target feasibility unresolved |
-| FL-20 | P2 | Reload film looks without restarting | Research | Target feasibility unresolved |
-| FL-21 | P2 | More than six selectable film looks | Research | Target feasibility unresolved |
+| [FL-01](specs/FL-01.md) | P1 | Built-in film simulations | Tested | Six built-in ART looks |
+| [FL-02](specs/FL-02.md) | P1 | Film simulations in P/A/S/M | Tested | P/A/S/M Picture Mode and Live Control |
+| [FL-03](specs/FL-03.md) | P1 | Load custom film looks from SD | Tested | LOOKS/ART1.LUT through ART6.LUT at startup |
+| [FL-04](specs/FL-04.md) | P1 | Universal film recipe format | Planned | Preserve existing LUT1 compatibility; document slot-specific ranges and fixed effects |
+| [FL-08](specs/FL-08.md) | P1 | Film simulation name in EXIF | Planned | Proposed; target implementation not verified |
+| [FL-09](specs/FL-09.md) | P1 | Active film name on screen | Planned | Proposed; target implementation not verified |
+| [FL-10](specs/FL-10.md) | P1 | Fn film selection panel | Planned | Proposed; target implementation not verified |
+| [FL-13](specs/FL-13.md) | P1 | Apply exported tone curves | Tested | LUT1 256-point luma curve |
+| [FL-14](specs/FL-14.md) | P1 | Apply exported colour saturation and hue | Partial | Slot-specific wheel; verify hue independently |
+| [FL-15](specs/FL-15.md) | P1 | Apply exported colour matrix | Partial | ART1 matrix only |
+| [FL-16](specs/FL-16.md) | P1 | Apply exported white-balance tint | Partial | ART3 and ART6 tint |
+| [FL-17](specs/FL-17.md) | P1 | Apply exported per-film sharpness and noise reduction | Partial | Sharpness and saturation tested; NR needs verification |
+| [FL-18](specs/FL-18.md) | P1 | Apply exported vignette parameters | Partial | Photos only; ART2/5 ignore vignette |
+| [FL-19](specs/FL-19.md) | P2 | Remove ART slot-specific limitations | Research | Target feasibility unresolved |
+| [FL-20](specs/FL-20.md) | P2 | Reload film looks without restarting | Research | Target feasibility unresolved |
+| [FL-21](specs/FL-21.md) | P2 | More than six selectable film looks | Research | Target feasibility unresolved |
 
 ### 2.6 — Extended button and control customisation
 
 | ID | Priority | Feature | Status | Body-specific evidence / note |
 |---|---|---|---|---|
-| CT-01 | P1 | Expand native Fn function assignment menu | Planned | Proposed; target implementation not verified |
-| CT-02 | P1 | Additional assignable buttons | Planned | Proposed; target implementation not verified |
-| CT-03 | P1 | Customisable quick-access panel | Planned | Proposed; target implementation not verified |
-| CT-04 | P1 | Configurable single-press actions | Planned | Proposed; target implementation not verified |
-| CT-05 | P1 | Configurable long-press actions | Research | Target feasibility unresolved |
-| CT-06 | P2 | Configurable double-press actions | Research | Target feasibility unresolved |
-| CT-07 | P2 | Button and dial combinations | Research | Target feasibility unresolved |
-| CT-08 | P2 | Additional dial assignments | Research | Target feasibility unresolved |
-| CT-09 | P2 | Save and restore control configurations | Planned | Proposed; target implementation not verified |
-| CT-10 | P0 | Preserve original button assignments | Planned | Proposed; target implementation not verified |
+| [CT-01](specs/CT-01.md) | P1 | Expand native Fn function assignment menu | Planned | Proposed; target implementation not verified |
+| [CT-02](specs/CT-02.md) | P1 | Additional assignable buttons | Planned | Proposed; target implementation not verified |
+| [CT-03](specs/CT-03.md) | P1 | Customisable quick-access panel | Planned | Proposed; target implementation not verified |
+| [CT-04](specs/CT-04.md) | P1 | Configurable single-press actions | Planned | Proposed; target implementation not verified |
+| [CT-05](specs/CT-05.md) | P1 | Configurable long-press actions | Research | Target feasibility unresolved |
+| [CT-06](specs/CT-06.md) | P2 | Configurable double-press actions | Research | Target feasibility unresolved |
+| [CT-07](specs/CT-07.md) | P2 | Button and dial combinations | Research | Target feasibility unresolved |
+| [CT-08](specs/CT-08.md) | P2 | Additional dial assignments | Research | Target feasibility unresolved |
+| [CT-09](specs/CT-09.md) | P2 | Save and restore control configurations | Planned | Proposed; target implementation not verified |
+| [CT-10](specs/CT-10.md) | P0 | Preserve original button assignments | Planned | Proposed; target implementation not verified |
 
 ### 2.6 — Shooting aids and live view
 
 | ID | Priority | Feature | Status | Body-specific evidence / note |
 |---|---|---|---|---|
-| SA-01 | P1 | Focus peaking | Tested | MF CPU overlay |
-| SA-02 | P1 | Selectable peaking colour | Tested | Off/red/yellow/white menu |
-| SA-03 | P1 | Adjustable peaking sensitivity | Planned | Proposed; target implementation not verified |
-| SA-04 | P1 | Focus contrast meter | Planned | Proposed; target implementation not verified |
-| SA-05 | P1 | Battery percentage | Planned | Proposed; target implementation not verified |
-| SA-06 | P1 | Exposure zebras | Prototype | Earlier zebra build, not released feature |
-| SA-07 | P2 | Configurable zebra threshold | Planned | Proposed; target implementation not verified |
-| SA-08 | P2 | Highlight and shadow warnings | Planned | Proposed; target implementation not verified |
-| SA-09 | P2 | Focus distance indicator | Research | Target feasibility unresolved |
-| SA-10 | P2 | Depth of field indicator | Research | Target feasibility unresolved |
-| SA-11 | P1 | Picture-in-picture magnifier | Research | Second 320x240 LV output candidate; limited overlay palette |
-| SA-12 | P1 | Configurable live-view overlays | Planned | Proposed; target implementation not verified |
-| SA-13 | P1 | Toggle individual overlays | Planned | Proposed; target implementation not verified |
-| SA-14 | P1 | Clean live-view display | Planned | Proposed; target implementation not verified |
-| SA-15 | P2 | Live-view screenshot to SD | Planned | Proposed; target implementation not verified |
-| SA-16 | P2 | Enhanced electronic level gauge | Planned | Proposed; target implementation not verified |
+| [SA-01](specs/SA-01.md) | P1 | Focus peaking | Tested | MF CPU overlay |
+| [SA-02](specs/SA-02.md) | P1 | Selectable peaking colour | Tested | Off/red/yellow/white menu |
+| [SA-03](specs/SA-03.md) | P1 | Adjustable peaking sensitivity | Planned | Proposed; target implementation not verified |
+| [SA-04](specs/SA-04.md) | P1 | Focus contrast meter | Planned | Proposed; target implementation not verified |
+| [SA-05](specs/SA-05.md) | P1 | Battery percentage | Planned | Proposed; target implementation not verified |
+| [SA-06](specs/SA-06.md) | P1 | Exposure zebras | Prototype | Earlier zebra build, not released feature |
+| [SA-07](specs/SA-07.md) | P2 | Configurable zebra threshold | Planned | Proposed; target implementation not verified |
+| [SA-08](specs/SA-08.md) | P2 | Highlight and shadow warnings | Planned | Proposed; target implementation not verified |
+| [SA-09](specs/SA-09.md) | P2 | Focus distance indicator | Research | Target feasibility unresolved |
+| [SA-10](specs/SA-10.md) | P2 | Depth of field indicator | Research | Target feasibility unresolved |
+| [SA-11](specs/SA-11.md) | P1 | Picture-in-picture magnifier | Research | Second 320x240 LV output candidate; limited overlay palette |
+| [SA-12](specs/SA-12.md) | P1 | Configurable live-view overlays | Planned | Proposed; target implementation not verified |
+| [SA-13](specs/SA-13.md) | P1 | Toggle individual overlays | Planned | Proposed; target implementation not verified |
+| [SA-14](specs/SA-14.md) | P1 | Clean live-view display | Planned | Proposed; target implementation not verified |
+| [SA-15](specs/SA-15.md) | P2 | Live-view screenshot to SD | Planned | Proposed; target implementation not verified |
+| [SA-16](specs/SA-16.md) | P2 | Enhanced electronic level gauge | Planned | Proposed; target implementation not verified |
 
 ### 2.7 — Creative aspect ratios
 
 | ID | Priority | Feature | Status | Body-specific evidence / note |
 |---|---|---|---|---|
-| AR-01 | P1 | XPan 65:24 | Planned | Proposed; target implementation not verified |
-| AR-02 | P1 | Cinematic 21:9 | Planned | Proposed; target implementation not verified |
-| AR-03 | P1 | Medium-format 5:4 | Planned | Proposed; target implementation not verified |
-| AR-04 | P2 | Panoramic 2:1 | Planned | Proposed; target implementation not verified |
-| AR-05 | P2 | Vertical portrait 4:5 | Planned | Proposed; target implementation not verified |
-| AR-06 | P3 | Custom aspect ratio definition | Research | Target feasibility unresolved |
-| AR-07 | P1 | Native Image Aspect menu integration | Planned | Proposed; target implementation not verified |
-| AR-08 | P1 | Masked live-view preview | Planned | Proposed; target implementation not verified |
-| AR-09 | P1 | Correct JPEG cropping | Planned | Proposed; target implementation not verified |
-| AR-10 | P1 | Correct playback framing | Planned | Proposed; target implementation not verified |
-| AR-11 | P0 | Preserve full-frame RAW | Planned | Proposed; target implementation not verified |
-| AR-12 | P1 | Aspect ratio and film combination | Planned | Proposed; target implementation not verified |
-| AR-13 | P1 | Aspect ratio assigned to Fn | Planned | Proposed; target implementation not verified |
+| [AR-01](specs/AR-01.md) | P1 | XPan 65:24 | Planned | Proposed; target implementation not verified |
+| [AR-02](specs/AR-02.md) | P1 | Cinematic 21:9 | Planned | Proposed; target implementation not verified |
+| [AR-03](specs/AR-03.md) | P1 | Medium-format 5:4 | Planned | Proposed; target implementation not verified |
+| [AR-04](specs/AR-04.md) | P2 | Panoramic 2:1 | Planned | Proposed; target implementation not verified |
+| [AR-05](specs/AR-05.md) | P2 | Vertical portrait 4:5 | Planned | Proposed; target implementation not verified |
+| [AR-06](specs/AR-06.md) | P3 | Custom aspect ratio definition | Research | Target feasibility unresolved |
+| [AR-07](specs/AR-07.md) | P1 | Native Image Aspect menu integration | Planned | Proposed; target implementation not verified |
+| [AR-08](specs/AR-08.md) | P1 | Masked live-view preview | Planned | Proposed; target implementation not verified |
+| [AR-09](specs/AR-09.md) | P1 | Correct JPEG cropping | Planned | Proposed; target implementation not verified |
+| [AR-10](specs/AR-10.md) | P1 | Correct playback framing | Planned | Proposed; target implementation not verified |
+| [AR-11](specs/AR-11.md) | P0 | Preserve full-frame RAW | Planned | Proposed; target implementation not verified |
+| [AR-12](specs/AR-12.md) | P1 | Aspect ratio and film combination | Planned | Proposed; target implementation not verified |
+| [AR-13](specs/AR-13.md) | P1 | Aspect ratio assigned to Fn | Planned | Proposed; target implementation not verified |
 
 ### 2.8 — Manual lenses
 
 | ID | Priority | Feature | Status | Body-specific evidence / note |
 |---|---|---|---|---|
-| ML-01 | P1 | Manual lens profile management | Planned | Proposed; target implementation not verified |
-| ML-02 | P1 | Manual lens name in EXIF | Planned | Proposed; target implementation not verified |
-| ML-03 | P1 | Manual focal length in EXIF | Planned | Proposed; target implementation not verified |
-| ML-04 | P1 | Manual aperture in EXIF | Planned | Proposed; target implementation not verified |
-| ML-05 | P1 | Quick lens selection through Fn | Planned | Proposed; target implementation not verified |
-| ML-06 | P2 | Manual focus distance entry | Planned | Proposed; target implementation not verified |
-| ML-07 | P2 | Depth of field calculation | Planned | Proposed; target implementation not verified |
-| ML-08 | P2 | Hyperfocal distance indicator | Planned | Proposed; target implementation not verified |
-| ML-09 | P3 | Snap focus for compatible electronic lenses | Research | Target feasibility unresolved |
+| [ML-01](specs/ML-01.md) | P1 | Manual lens profile management | Planned | Proposed; target implementation not verified |
+| [ML-02](specs/ML-02.md) | P1 | Manual lens name in EXIF | Planned | Proposed; target implementation not verified |
+| [ML-03](specs/ML-03.md) | P1 | Manual focal length in EXIF | Planned | Proposed; target implementation not verified |
+| [ML-04](specs/ML-04.md) | P1 | Manual aperture in EXIF | Planned | Proposed; target implementation not verified |
+| [ML-05](specs/ML-05.md) | P1 | Quick lens selection through Fn | Planned | Proposed; target implementation not verified |
+| [ML-06](specs/ML-06.md) | P2 | Manual focus distance entry | Planned | Proposed; target implementation not verified |
+| [ML-07](specs/ML-07.md) | P2 | Depth of field calculation | Planned | Proposed; target implementation not verified |
+| [ML-08](specs/ML-08.md) | P2 | Hyperfocal distance indicator | Planned | Proposed; target implementation not verified |
+| [ML-09](specs/ML-09.md) | P3 | Snap focus for compatible electronic lenses | Research | Target feasibility unresolved |
 
 ### 2.8 — Exposure
 
 | ID | Priority | Feature | Status | Body-specific evidence / note |
 |---|---|---|---|---|
-| EX-01 | P1 | Minimum shutter speed for Auto ISO | Research | Target feasibility unresolved |
-| EX-02 | P2 | Additional Auto ISO configuration | Research | Target feasibility unresolved |
-| EX-03 | P2 | Spot metering at active AF point | Research | Target feasibility unresolved |
-| EX-04 | P2 | ISO control through free dial in M | Research | Target feasibility unresolved |
-| EX-05 | P2 | Exposure compensation in supported Auto ISO modes | Research | Target feasibility unresolved |
-| EX-06 | P2 | Interval shooting | Research | Target feasibility unresolved |
-| EX-07 | P3 | Focus bracketing | Research | Target feasibility unresolved |
+| [EX-01](specs/EX-01.md) | P1 | Minimum shutter speed for Auto ISO | Research | Target feasibility unresolved |
+| [EX-02](specs/EX-02.md) | P2 | Additional Auto ISO configuration | Research | Target feasibility unresolved |
+| [EX-03](specs/EX-03.md) | P2 | Spot metering at active AF point | Research | Target feasibility unresolved |
+| [EX-04](specs/EX-04.md) | P2 | ISO control through free dial in M | Research | Target feasibility unresolved |
+| [EX-05](specs/EX-05.md) | P2 | Exposure compensation in supported Auto ISO modes | Research | Target feasibility unresolved |
+| [EX-06](specs/EX-06.md) | P2 | Interval shooting | Research | Target feasibility unresolved |
+| [EX-07](specs/EX-07.md) | P3 | Focus bracketing | Research | Target feasibility unresolved |
 
 ### 3.0 — Extensible firmware platform
 
 | ID | Priority | Feature | Status | Body-specific evidence / note |
 |---|---|---|---|---|
-| PL-01 | P1 | SD-card executable plugin loader | Research | Target feasibility unresolved |
-| PL-02 | P1 | Shared C plugin SDK | Planned | Proposed; target implementation not verified |
-| PL-03 | P1 | Camera-specific firmware adapters | Planned | Proposed; target implementation not verified |
-| PL-04 | P1 | Shared display and overlay API | Planned | Proposed; target implementation not verified |
-| PL-05 | P1 | Shared button event API | Planned | Proposed; target implementation not verified |
-| PL-06 | P1 | Shared SD-card access API | Partial | SD read path proven; shared API not built |
-| PL-07 | P1 | Shared menu registration API | Planned | Proposed; target implementation not verified |
-| PL-08 | P1 | Shared image pipeline API | Planned | Proposed; target implementation not verified |
-| PL-09 | P1 | Shared EXIF API | Planned | Proposed; target implementation not verified |
-| PL-10 | P1 | Plugin configuration persistence | Planned | Proposed; target implementation not verified |
-| PL-11 | P0 | Plugin disable and safe boot | Planned | Proposed; target implementation not verified |
-| PL-12 | P0 | Plugin compatibility validation | Planned | Proposed; target implementation not verified |
-| PL-13 | P1 | Diagnostic logging to SD | Planned | Proposed; target implementation not verified |
-| PL-14 | P1 | Firmware build configurator | Planned | Proposed; target implementation not verified |
-| PL-15 | P2 | Emulator or partial target execution harness | Research | No suitable TruePic V emulator identified |
+| [PL-01](specs/PL-01.md) | P1 | SD-card executable plugin loader | Research | Target feasibility unresolved |
+| [PL-02](specs/PL-02.md) | P1 | Shared C plugin SDK | Planned | Proposed; target implementation not verified |
+| [PL-03](specs/PL-03.md) | P1 | Camera-specific firmware adapters | Planned | Proposed; target implementation not verified |
+| [PL-04](specs/PL-04.md) | P1 | Shared display and overlay API | Planned | Proposed; target implementation not verified |
+| [PL-05](specs/PL-05.md) | P1 | Shared button event API | Planned | Proposed; target implementation not verified |
+| [PL-06](specs/PL-06.md) | P1 | Shared SD-card access API | Partial | SD read path proven; shared API not built |
+| [PL-07](specs/PL-07.md) | P1 | Shared menu registration API | Planned | Proposed; target implementation not verified |
+| [PL-08](specs/PL-08.md) | P1 | Shared image pipeline API | Planned | Proposed; target implementation not verified |
+| [PL-09](specs/PL-09.md) | P1 | Shared EXIF API | Planned | Proposed; target implementation not verified |
+| [PL-10](specs/PL-10.md) | P1 | Plugin configuration persistence | Planned | Proposed; target implementation not verified |
+| [PL-11](specs/PL-11.md) | P0 | Plugin disable and safe boot | Planned | Proposed; target implementation not verified |
+| [PL-12](specs/PL-12.md) | P0 | Plugin compatibility validation | Planned | Proposed; target implementation not verified |
+| [PL-13](specs/PL-13.md) | P1 | Diagnostic logging to SD | Planned | Proposed; target implementation not verified |
+| [PL-14](specs/PL-14.md) | P1 | Firmware build configurator | Planned | Proposed; target implementation not verified |
+| [PL-15](specs/PL-15.md) | P2 | Emulator or partial target execution harness | Research | No suitable TruePic V emulator identified |
 
 ### 3.x — Advanced photography
 
 | ID | Priority | Feature | Status | Body-specific evidence / note |
 |---|---|---|---|---|
-| AP-01 | P2 | Apply exported film grain parameters | Research | Target feasibility unresolved |
-| AP-02 | P2 | Render exported grain size and intensity | Research | Target feasibility unresolved |
-| AP-03 | P2 | Apply exported halation parameters | Research | Target feasibility unresolved |
-| AP-04 | P2 | Apply exported Colour Chrome-style effect | Research | Target feasibility unresolved |
-| AP-05 | P2 | Apply exported per-channel tone curves | Research | Target feasibility unresolved |
-| AP-06 | P2 | Apply exported extended colour-wheel parameters | Research | Target feasibility unresolved |
-| AP-07 | P3 | On-camera 3D LUT processing feasibility | Research | Target feasibility unresolved |
-| AP-08 | P2 | In-camera RAW redevelopment with film looks | Research | Target feasibility unresolved |
-| AP-09 | P3 | Multiple JPEG looks from one RAW capture | Research | Target feasibility unresolved |
-| AP-10 | P2 | Film simulation bracketing | Research | Target feasibility unresolved |
-| AP-11 | P3 | Electronic shutter feasibility | Research | Target feasibility unresolved |
-| AP-12 | P3 | Pre-capture feasibility | Research | Target feasibility unresolved |
-| AP-13 | P3 | Burst shooting with film simulations | Research | Retain burst guard until buffer isolation is proven |
+| [AP-01](specs/AP-01.md) | P2 | Apply exported film grain parameters | Research | Target feasibility unresolved |
+| [AP-02](specs/AP-02.md) | P2 | Render exported grain size and intensity | Research | Target feasibility unresolved |
+| [AP-03](specs/AP-03.md) | P2 | Apply exported halation parameters | Research | Target feasibility unresolved |
+| [AP-04](specs/AP-04.md) | P2 | Apply exported Colour Chrome-style effect | Research | Target feasibility unresolved |
+| [AP-05](specs/AP-05.md) | P2 | Apply exported per-channel tone curves | Research | Target feasibility unresolved |
+| [AP-06](specs/AP-06.md) | P2 | Apply exported extended colour-wheel parameters | Research | Target feasibility unresolved |
+| [AP-07](specs/AP-07.md) | P3 | On-camera 3D LUT processing feasibility | Research | Target feasibility unresolved |
+| [AP-08](specs/AP-08.md) | P2 | In-camera RAW redevelopment with film looks | Research | Target feasibility unresolved |
+| [AP-09](specs/AP-09.md) | P3 | Multiple JPEG looks from one RAW capture | Research | Target feasibility unresolved |
+| [AP-10](specs/AP-10.md) | P2 | Film simulation bracketing | Research | Target feasibility unresolved |
+| [AP-11](specs/AP-11.md) | P3 | Electronic shutter feasibility | Research | Target feasibility unresolved |
+| [AP-12](specs/AP-12.md) | P3 | Pre-capture feasibility | Research | Target feasibility unresolved |
+| [AP-13](specs/AP-13.md) | P3 | Burst shooting with film simulations | Research | Retain burst guard until buffer isolation is proven |
 
 ## Acceptance criteria and dependencies
 

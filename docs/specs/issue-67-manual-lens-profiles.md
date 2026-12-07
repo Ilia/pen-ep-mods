@@ -40,7 +40,7 @@ Non-goals: aperture control, focus distance in EXIF (no tag, section 2.3), 35 mm
 
 | Fact | Where | Label |
 |---|---|---|
-| `0x6F1CDCED(d0 lens)` returns the halfword `0x601E7E4E[lens]`; `0x6F1CF5C9(lens)` returns the lens record (lens 0 = 0x601E7EA0) only when it is non-zero, else a0 = 0 | 0x6F1CDCED, 0x6F1CF5C9 | V (code), I (non-zero = an electronic lens is attached) |
+| `0x6F1CDCED(d0 lens)` returns the halfword `0x601E754E[lens]`; `0x6F1CF5C9(lens)` returns the lens record (lens 0 = 0x601E7EA0) only when it is non-zero, else a0 = 0 | 0x6F1CDCED, 0x6F1CF5C9 | V (code), I (non-zero = an electronic lens is attached) |
 | The EXIF lens fill 0x6F1D9B95 (one caller, 0x6F218E78, shot-context builder) returns **early** when `0x6F1CF5C9(0)` is 0: it writes only MaxAperture (ctx+2240 = 0 / 256) and ctx+9344, nothing else | disassembled | V |
 | Otherwise it writes ctx+2240 (MaxApertureValue, den 256), **ctx+2256 FocalLength {mm, 1}**, ctx+2526 LensType (6 B), ctx+2532 serial (32 B), **ctx+2564 LensModel (32 B)**, ctx+2596..2626 Equipment values (0x6F1D9C37-0x6F1D9D3A) | disassembled | V |
 | Template defaults, refilled for every shot by 0x6F567136: FocalLength ctx+2256 = {0, 10}; FNumber ctx+2264 = {0, 10}; MaxApertureValue ctx+2240 = {prm 0x6534, 100} (builder 0x6F56795F-0x6F5679A4, 0x6F5383D6-0x6F538433) | disassembled | V |
@@ -105,7 +105,7 @@ Everything else of this build: boot buffer **0xAF339000-0xAF3393FF** (1,024 B, 5
 | Item | Contract |
 |---|---|
 | Entry table | `0x6F338000` hook entry `lens_lv`; **`0x6F338020` `lens_find`** (`call 0x6F338020,[],0`, returns a0 = profile pointer in the 0xAF alias or 0; clobbers d0, d1, a0, a1; keeps d2, d3, a2, a3); 0x6F338040-0x6F33807F reserved for `lens_select` / `lens_next` (#71) |
-| EXIF stub | one stub at the serialiser hook, shared with FL-08 (section 7, clash 2). Apply only if `lens_find() != 0`, `u16 0x601E7E4E == 0` and ctx[2256..2259] == 0. #68 writes ctx+2564 (name); #69 ctx+2256 = {focal, 1}; #70 ctx+2264 = {f100, 100} when `f100` != 0 (MaxApertureValue 0x8C0 stays stock) |
+| EXIF stub | one stub at the serialiser hook, shared with FL-08 (section 7, clash 2). Apply only if `lens_find() != 0`, `u16 0x601E754E == 0` and ctx[2256..2259] == 0. #68 writes ctx+2564 (name); #69 ctx+2256 = {focal, 1}; #70 ctx+2264 = {f100, 100} when `f100` != 0 (MaxApertureValue 0x8C0 stays stock) |
 | Select / reset (#71) | write the profile's `key` to tag 0x9122 (`0x6F1C044E`, or the item setter `0x6F39524F(388, key)` which also runs the dependants) and reset = any key without a profile. #71 owns the Fn value and the picker; the stock stepper 0x6F394534(388) would walk all 36 list values, so #71 must skip keys that have no profile |
 | UTF-16 names for stock menus | not stored here. #71 builds `{u16 n, u16 1, UTF-16..., 0}` records from `name` if it repoints text-table entries as the SD loader does |
 
@@ -173,7 +173,7 @@ Set up: language English, **RAW+JPEG**, an empty card, a manual lens on an adapt
 | D3 | Folder and name | `LENS/LENSES.TXT` proposed; alternative `LOOKS/LENSES.TXT` (no new directory, one lookup less) |
 | D4 | Max lines | 8 proposed (RAM 336 B; the key list has 36 values). More needs a bigger buffer and table |
 | D5 | Duplicate focal lengths | Proposed: the nearest key, a taken key rejects the line, explicit `,KEY` resolves it. Alternative: reject duplicate FOCAL |
-| D6 | "Native data unavailable" test | Proposed: lens flag 0x601E7E4E == 0 **and** ctx focal numerator == 0. Settled by M2 |
+| D6 | "Native data unavailable" test | Proposed: lens flag 0x601E754E == 0 **and** ctx focal numerator == 0. Settled by M2 |
 | D7 | Version digit | 6 (as fl08 / s0) |
 | D8 | Optional focus distance | Stored as reserved `dist`, never written: no EXIF tag (section 2.3) |
 | D9 | MaxApertureValue 0x8C0 for #70 | Stays stock (needs 2 log2(F) x 256 in fixed point); decide with #70 |

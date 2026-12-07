@@ -48,7 +48,7 @@ Non-goals: aperture control, ApertureValue 0x9202 (no such entry in the template
 
 ### 2.3 Shared from #67 (do not re-derive)
 
-Lens present = u16 0x601E7E4E != 0. `lens_find()` at 0x6F338020 returns the profile (0xAF alias) or 0; profile = `{u16 key, u16 focal, u16 f100, u16 dist, char name[32]}`; `f100` = aperture x 100, 0 = unknown, range 70-9999. The stub hooks 0x6F567151 (offset 0x3D5D31, `430c2c4949` -> `dcaf0fddff`, jmp 0x6F338100), chained with FL-08's stub if both are built.
+Lens present = u16 0x601E754E != 0. `lens_find()` at 0x6F338020 returns the profile (0xAF alias) or 0; profile = `{u16 key, u16 focal, u16 f100, u16 dist, char name[32]}`; `f100` = aperture x 100, 0 = unknown, range 70-9999. The stub hooks 0x6F567151 (offset 0x3D5D31, `430c2c4949` -> `dcaf0fddff`, jmp 0x6F338100), chained with FL-08's stub if both are built.
 
 ## 3. Design
 
@@ -56,7 +56,7 @@ Lens present = u16 0x601E7E4E != 0. `lens_find()` at 0x6F338020 returns the prof
 
 In the shared EXIF stub, after the electronic-lens test and `lens_find`:
 
-1. If `u16 0x601E7E4E != 0` (electronic lens): do nothing (stock FNumber stays).
+1. If `u16 0x601E754E != 0` (electronic lens): do nothing (stock FNumber stays).
 2. `p = lens_find()`; if `p == 0` or `p->f100 == 0`: do nothing.
 3. `t = (p->f100 + 5) / 10` (tenths of a stop, rounded half up); write `u32 ctx[2264] = t`, `u32 ctx[2268] = 10`. Nothing else. 70 -> 7/10, 185 -> 19/10, 350 -> 35/10, 9999 -> 1000/10.
 
@@ -98,7 +98,7 @@ static void exif_fno(uint8_t *ctx, const struct prof *p) {
     }
 }
 ```
-Called from `lens_exif` when `*(u16*)0x601E7E4E == 0` and `lens_find() != 0`, independent of the #68 / #69 gates.
+Called from `lens_exif` when `*(u16*)0x601E754E == 0` and `lens_find() != 0`, independent of the #68 / #69 gates.
 
 **Free space:** no new claim. 0x6F338000-0x6F3397FF is #67's (0xFF in stock, no reference points in, no `builds/*.json` touches it; 2026-12-08, `git pull`). Row to add to `docs/specs/README.md`: "0x6F338000-0x6F3380FF sub-budget of #67's range, 256 B for #70 (the linker places it)".
 
@@ -106,7 +106,7 @@ Called from `lens_exif` when `*(u16*)0x601E7E4E == 0` and `lens_find() != 0`, in
 
 1. `build_lens.py` (the #67 builder): flag `--fno` (or the `e-p1-v26-lensfno` spec name) compiles `lens.c` with `-DLENS_FNO=1`; asserts op 4 length <= 4,096 B and the claimed range stays 0xFF in stock; output `builds/e-p1-v26-lensfno.json`. No pin until the camera passes.
 2. Host reference `tools/lens_profiles.py`: `tenths(f100)` = `(f100 + 5) // 10`; the C result is compared byte for byte for every f100 in 70-9999 (all 9,930 values, cheap).
-3. Simulator cases (the #67 rig): f100 = 0 writes nothing; 70, 74, 75, 185, 350, 560, 800, 9999 give 7, 7, 8, 19, 35, 56, 80, 1000 with den 10; lens present (0x601E7E4E != 0) writes nothing; no profile writes nothing; writes only ctx+2264..2271 (canaries at 2256..2263 and 2272..2279, including the FocalLength record at 2256 that #69 writes); d2/d3/a2/a3/sp preserved; the hooked bytes replayed; the stock numerator being non-zero does not block the write.
+3. Simulator cases (the #67 rig): f100 = 0 writes nothing; 70, 74, 75, 185, 350, 560, 800, 9999 give 7, 7, 8, 19, 35, 56, 80, 1000 with den 10; lens present (0x601E754E != 0) writes nothing; no profile writes nothing; writes only ctx+2264..2271 (canaries at 2256..2263 and 2272..2279, including the FocalLength record at 2256 that #69 writes); d2/d3/a2/a3/sp preserved; the hooked bytes replayed; the stock numerator being non-zero does not block the write.
 4. Serialiser test (extend `emu_serialiser.mjs`, FL-08 / #67): ctx+2264 = {35, 10} gives a FNumber entry of 35/10 in the TIFF for types 0, 1 and 2; whole-output diff against stock only inside the 8 B at TIFF base + 2264 (V gate for 2.1).
 5. Mutation: `tools/lens_profiles.py` and the builder with `mutmut` (target >= 90 %); the C block with the throwaway text mutator of s0 (operators, the `+ 5`, `/ 10`, `10`, the offsets 2264 / 2268, the lens-present compare, the `f100` test) against the simulator cases. Expected survivors: none; any is a missing test or an equivalent mutant stated with the reason. The `+ 5` mutants (`+4`, `+6`) die on f100 = 74 / 75 / 185.
 6. CRAP (threshold 30): `exif_fno` complexity 2; `lens_exif` stays <= 10 (it gained one call). Report per function from the simulator coverage.

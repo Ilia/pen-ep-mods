@@ -42,7 +42,7 @@ Non-goals: 35 mm equivalent (no tag in the template, 2.3), aperture (#70), lens 
 | Template default: **{0, 10}** (builder 0x6F56799E-0x6F5679A4); the context is refilled from the template for every shot (0x6F567136, FL-08 note) | disassembled | V |
 | With an electronic lens, 0x6F1D9B95 (one caller 0x6F218E78, in the shot-context builder) writes ctx+2256 = {value from 0x6F1E0022, **1**} (0x6F1D9C37-0x6F1D9C42). With **no** lens record (`0x6F1CF5C9(0)` = 0) it returns early and writes only ctx+2240 / ctx+9344: FocalLength stays {0, 10} | disassembled | V |
 | Second writer: 0x6F538575 (ctx fill from the capture's exif block) writes ctx+2256 from block bytes +116 / +120 (0x6F538646-0x6F538679). What it writes for a no-contact lens: not traced | | **U** (M2) |
-| Lens-present word: `u16 0x601E7E4E` (lens 0, read by 0x6F1CDCED; 0x6F1CF5C9 returns the lens record only when it is non-zero) | disassembled | V code, I meaning |
+| Lens-present word: `u16 0x601E754E` (lens 0, read by 0x6F1CDCED; 0x6F1CF5C9 returns the lens record only when it is non-zero) | disassembled | V code, I meaning |
 | The serialiser 0x6F567151 (`[d2,d3,a2,a3],36`, 4 callers, JPEG and ORF) copies ctx[0..2360) into the TIFF as the data area, and ctx+2256 lies in that **first region**, which FL-08 already proved on the camera (ImageDescription at ctx+1384) | FL-08 notes | V |
 | **No** FocalLengthIn35mmFilm (0xA405), no SubjectDistance, no standard LensModel (0xA434) in the template (scan 0x6F5A7300-0x6F5A9C00: Exif IFD tags are 0x829A 0x829D 0x8822 0x8827 0x9000 0x9003 0x9004 0x9101 0x9204 0x9205 0x9207-0x920A 0x927C 0x9286 0xA000-0xA005 0xA300 0xA302 0xA401-0xA404 0xA406-0xA40A 0xA500) | scan | V |
 | Olympus Equipment (not part of this issue): MinFocalLength 0x207 at ctx+0xA2C, MaxFocalLength 0x208 at ctx+0xA2E, u16, second region | table | V |
@@ -55,14 +55,14 @@ The real serialiser 0x6F567151 was run with the hook and the stub patched into a
 
 ### 3.1 Behaviour
 
-At the serialiser entry, if all three hold: ctx FocalLength numerator (ctx+2256) is 0, `u16 0x601E7E4E` is 0 (no electronic lens), and tag 0x9122 read through the stock getter is in 1..2000, then write ctx+2256 = value and ctx+2260 = 1 (n/1, the same encoding the electronic-lens path writes). Otherwise change nothing. JPEG and ORF share the code, so both get it.
+At the serialiser entry, if all three hold: ctx FocalLength numerator (ctx+2256) is 0, `u16 0x601E754E` is 0 (no electronic lens), and tag 0x9122 read through the stock getter is in 1..2000, then write ctx+2256 = value and ctx+2260 = 1 (n/1, the same encoding the electronic-lens path writes). Otherwise change nothing. JPEG and ORF share the code, so both get it.
 
 ### 3.2 Stub (70 bytes, `focal.s`; assemble with `build/toolchain/bin/mn10300-elf-as`, then hand-fix the two rel32 as below, because gas does not resolve a call to an absolute address)
 
 ```
 	.am33_2
 	.set	FL, 2256
-	.set	LENS, 0x601E7E4E
+	.set	LENS, 0x601E754E
 S:	mov	a0,(12,sp)		# replay 43 0c
 	mov	a0,a2			# ctx
 	mov	a1,a3			# out
@@ -96,7 +96,7 @@ Final bytes at 0x6F33E000 (70 B): `430c929787fa02d008a000c930fcac4e7e1e60a000c92
 
 ### 3.3 Merged with #67 / #68 / #70
 
-One shared serialiser stub is the plan in #67 section 3.4. Rule for #69 inside it: after the gate (`lens_find() != 0`, `u16 0x601E7E4E == 0`, ctx num == 0), write `ctx+2256 = profile.focal`, `ctx+2260 = 1` (the profile's true focal length, e.g. 58 for a Helios, not the stock list value 55 that selects it). Without a profile use the 0x9122 value only if D1 says so. If the stub stays separate, **chain** it: change FL-08's last `jmp 0x6F567156` (bytes `dcf4d02200` at 0x6F33A062, FL-08 stub offset 0x62, block-0 offset 0x1A8C42) to `jmp 0x6F33E000` (`dc9e3f0000`, rel32 = 0x6F33E000 - 0x6F33A062 = 0x3F9E), in a new merged spec (FL-08's own spec is pinned and stays as it is); this stub replays `mov a0,(12,sp)` again, which is harmless (a0 is unchanged), and ends with the real return.
+One shared serialiser stub is the plan in #67 section 3.4. Rule for #69 inside it: after the gate (`lens_find() != 0`, `u16 0x601E754E == 0`, ctx num == 0), write `ctx+2256 = profile.focal`, `ctx+2260 = 1` (the profile's true focal length, e.g. 58 for a Helios, not the stock list value 55 that selects it). Without a profile use the 0x9122 value only if D1 says so. If the stub stays separate, **chain** it: change FL-08's last `jmp 0x6F567156` (bytes `dcf4d02200` at 0x6F33A062, FL-08 stub offset 0x62, block-0 offset 0x1A8C42) to `jmp 0x6F33E000` (`dc9e3f0000`, rel32 = 0x6F33E000 - 0x6F33A062 = 0x3F9E), in a new merged spec (FL-08's own spec is pinned and stays as it is); this stub replays `mov a0,(12,sp)` again, which is harmless (a0 is unchanged), and ends with the real return.
 
 ## 4. Patch sites (base `builds/e-p1-v25.json`, 193 ops; new spec `builds/e-p1-v26-focal.json`, never edit an existing spec; result 193 + 2 new + 1 changed = 195 ops)
 
@@ -113,7 +113,7 @@ One shared serialiser stub is the plan in #67 section 3.4. Rule for #69 inside i
 1. `research_notes/E-P1 manual focal length/build_focal.py` (pattern of `E-P1 film name EXIF/fix.py` and `E-P1 2.6 stage 0/build_s0.py`): load `builds/e-p1-v25.json`, assert every `expect`, apply the three ops, assemble `focal.s` with the repo toolchain, patch the two rel32 (call target must decode to 0x6F1C0401, jump target to 0x6F567156), assert the range is 0xFF and unreferenced, write the spec JSON (no pin until the camera passes).
 2. pytest `test_focal.py`: op list = v25 plus the three named ops and nothing else; hook bytes; stub bytes equal the assembled file; **decoded call target 0x6F1C0401 and jump target 0x6F567156** (kills the one mutant the emulator cannot, see below); every op inside its range; `tools/make.py` output differs from stock only at the three sites.
 3. Emulator tests (adapt `E-P1 film name EXIF/emu_serialiser.mjs` and `emu_desc.mjs`): the 39-case real-serialiser comparison of 2.3 (whole-output equality against a stock run with the value pre-filled) and the 4-case register test. Cases to keep: types 0/1/2; values 1, 8, 50, 1000, 2000 written; 0, 2001, 0x8000, 0xFFFF refused; lens flag set; native 25/1 kept; native with lens flag; den 0.
-4. **Mutation** (run 2026-12-08, byte-level, one bit flipped in each of the 69 stub bytes, the 39-case comparison plus the register test): **63 of 69 killed (91.3 %)**. Survivors, each triaged: 0x6F33E00C and 0x6F33E016 (a `bne OUT` displacement + 1 skips only `mov a2,a0`, which is a no-op on those paths: **equivalent**); 0x6F33E01B and 0x6F33E01C (upper bytes of the 32-bit `mov 0x9122,d0`; the real getter masks with `exthu`, 0x6F1C0407: **equivalent**); 0x6F33E027 (`exthu` -> `exth`: values 0x8000-0xFFFF are refused either way: **equivalent**); 0x6F33E021 (call target off by one: **missing test**, the fake getter hides it; the builder test in item 2 kills it). With that test: 64 of 69, the 5 survivors equivalent. Operator set was bit flips only; the implementer adds branch inversion and constant +1 / -1 mutants (1999 -> 2000 / 1998, 0x601E7E4E, 2256 / 2260) and records the result.
+4. **Mutation** (run 2026-12-08, byte-level, one bit flipped in each of the 69 stub bytes, the 39-case comparison plus the register test): **63 of 69 killed (91.3 %)**. Survivors, each triaged: 0x6F33E00C and 0x6F33E016 (a `bne OUT` displacement + 1 skips only `mov a2,a0`, which is a no-op on those paths: **equivalent**); 0x6F33E01B and 0x6F33E01C (upper bytes of the 32-bit `mov 0x9122,d0`; the real getter masks with `exthu`, 0x6F1C0407: **equivalent**); 0x6F33E027 (`exthu` -> `exth`: values 0x8000-0xFFFF are refused either way: **equivalent**); 0x6F33E021 (call target off by one: **missing test**, the fake getter hides it; the builder test in item 2 kills it). With that test: 64 of 69, the 5 survivors equivalent. Operator set was bit flips only; the implementer adds branch inversion and constant +1 / -1 mutants (1999 -> 2000 / 1998, 0x601E754E, 2256 / 2260) and records the result.
 5. **CRAP** (threshold 30): the stub has 3 decision points (complexity 4), the 39 + 4 cases cover every instruction: CRAP = 4. The builder is straight-line Python, complexity under 10, covered by item 2.
 
 ## 6. Camera test checklist (owner)

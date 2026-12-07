@@ -3,6 +3,7 @@
  "description": "E-P1 1.4, 2.6 aspect ratios stage 6 (ar6): ar5p + 65:24 with its own live-view look (320x118 window, bars 61/179, LV ratio 65:24, AF/face rows, rect record 8). research_notes/E-P1 aspect ratios/",
  "stock": "OLY_E_068_1402_0000_0000.BIN",
  "stock_sha256": "5d132d8482714294a8157f3dc857a93550fdd9a3c3e2cb42714daf4c2dcbe654",
+ "sha256": "3af1039abc8b4a3b79c3a495b9e63edd69280c3ef7e2fb5750750e25dde5fdbd",
  "ops": [
   {
    "block": 0,

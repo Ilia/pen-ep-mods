@@ -3,6 +3,7 @@
  "description": "E-P1 1.4, 2.6 aspect ratios: ar6 (65:24 own live-view window, camera-passed) + the 65:24 label renamed 'XPAN' (English text 534, in place; the ar5t op, Opus-confirmed in stage 5). Files stay 65:24.",
  "stock": "OLY_E_068_1402_0000_0000.BIN",
  "stock_sha256": "5d132d8482714294a8157f3dc857a93550fdd9a3c3e2cb42714daf4c2dcbe654",
+ "sha256": "132d0e59ed5c948f86052bc02df3962dc870bf19807399affb8b2becf6ed187a",
  "ops": [
   {
    "block": 0,

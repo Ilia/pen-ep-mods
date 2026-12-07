@@ -3,6 +3,7 @@
  "description": "E-P1 1.4, 2.6 stage 0 alone on 2.5: first C code (GCC 16.2 mn10300-elf) and the live-view overlay. Canary: FIRMWARE shows BODY 2.6 if the C code ran and the free run keeps writes (2.? = self-check failed, 2.5 = not run). Demo: white '2.6' at the left edge of live view (not in MF with peaking on, not with face detection). research_notes/E-P1 2.6 stage 0/ (Opus-verified).",
  "stock": "OLY_E_068_1402_0000_0000.BIN",
  "stock_sha256": "5d132d8482714294a8157f3dc857a93550fdd9a3c3e2cb42714daf4c2dcbe654",
+  "sha256": "ed100c41c38efd3d96bccc6136d2e7ccbb5c721135d5b03af452bcff3aa7601f",
  "ops": [
   {
    "block": 0,

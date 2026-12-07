@@ -266,3 +266,92 @@ documentation and camera checks. No bytes change.
 
 The screen's state count of 135 against any fixed-size buffer in the menu engine: v25's 131 works, and no reader of the count was found.
 Also U: cadence with both rows on, whether index 3 is opaque, and the DIAL FUNCTION title screens.
+
+## PEAKING LVL label (2026-12-07)
+
+The pinned `builds/e-p1-v26-sa-sens.json` (sha256 16d2cdcb...) shows the row as **PK LVL** (text 419 overwritten in place: its record is 18 B = 6 chars). The wish is
+**PEAKING LVL** (11 chars = 4 + 22 + 2 = 28 B). The pinned builds are untouched; two new lists carry the new label.
+
+**Method (V: bytes read, built, read back).** The English text table (block 1 `0x21F914`, 676 x 16 B, entry = `{ptr, 22|23, 46, 16|17}`, ptr = block-1 offset + `0xAFE5F120 - 0x1EF800`;
+GUI id = text + 56) is a **pointer table**; strings are `{n, kind 1, n UTF-16 chars}...{0}` records, found only through it. The string pool 0x21AFE8-0x21F914 has no
+gaps (every byte belongs to a record) and the entry ends at the table's end (0x222354), so there is no free space to relocate into. But texts 419-421 (DIAL M, DIAL A, DIAL S) are
+three records of 18 B in one run (0x21E62E-0x21E664, 54 B) and v25 already shrank 421 to 'W' (8 B). The run is rewritten, in table order, as
+`PEAKING LVL` (28 B) | `DIAL A` (18 B, unchanged, moved) | `W` (8 B, v25's, moved) = 54 B exactly, and **table entries 420 and 421 are re-pointed** (8 B of pointer change). 418 (ZEBRA in `both`),
+422 (W:WHITE), every other entry and every other byte stay. `build_sa.py`: `relocate_dial_texts`, `build_list(..., labels={"sens": text})`, CLI `--label TEXT` (writes
+`e-p1-sa-{sens2,both2}.json`; v25's own in-place 'W' op at 0x21E652 is replaced by the combined op). Without `--label` the three pinned lists come out byte for byte as before
+(regression tests: lists equal the pinned specs' ops apart from the 0x205E0 start-up op, and the sens build equals the pinned sha256). Capacity of the run: label <= 28 B = 11 chars, so
+`PEAKING LVL` is the longest label that fits this way; `PK LEVEL` (22 B) works the same way and is the fallback.
+
+**Why it is safe.**
+- Reads of text 419/420/421: only `GUI -> index (0x6F52BEEA) -> table + 16 * index (0x6F52BFC6)`; the entry pointer is data. No word in blocks 0, 2, 3 or in the English entry of block 1 other than
+  table entries 418-422 holds a pointer (aliases 0xAF/0x6F/0x60/0xAE) to any record of 0x21E61C-0x21E67C (scan in `test_nothing_else_points_at_the_moved_records`).
+- GUI users: 474-478 (texts 418-422) each have exactly one element reference (2899-2903, the DIAL P/M/A/S/MENU titles of the DIAL FUNCTION screen, plus row 764's label); the moved texts keep their wording
+  ('DIAL A', 'W'), so those elements read as in the pinned build. 419 itself is the same text id (GUI 475) the row already uses.
+- The table stays ascending and 419-422 stay back to back with exact lengths (a reader that took the length from the next pointer would also work); the other 673 entries decode identically.
+- Block 0 is byte-identical to the pinned list; block 1 differs only in 0x21E62E-0x21E660 and in one byte each of table entries 420 and 421. Texts are read when a language is loaded (segment-B code, after
+  the card-update decision), so a text mistake cannot block the OK-held updater (menu.md).
+- Why not the alternatives: no existing text reads "PEAKING LVL"; the only unreferenced (by element) texts >= 28 B are 501/502 'MOVIE <icon> ON/OFF' (movie menu, not provable unused); the pool has no padding; growing the language entry's size in the
+  directory would move 28 other languages' entries or run past the loaded image (U).
+
+**Row width.** Rows put the label at x = 6 and the value at x = 220 (element records `{8,45,6,16,GUI..}` and `{8,45,220,16,..}`, screen space 320 x 240, `0x6F37E7C9` divides by 320 / 240), so the label has **214 px**.
+Stock Custom Menu rows share the same columns with labels up to 15-19 characters (`LIVE VIEW BOOST`, `RLS PRIORITY S`, `RAW+JPEG ERASE`, `EXPOSURE SHIFT`, `ANTI-SHOCK <icon>`, `<icon> FACE DETECT`, `<icon> SLOW LIMIT`).
+The glyph advance table was **not** located, so the pixel width is **U**: with Helvetica-like cap widths `PEAKING LVL` is about 74 % of `LIVE VIEW BOOST` (6.5 vs 8.8 em) and `PK LEVEL` about 60 %; both have far more room than the
+longest stock rows. Check on the camera: the label must end well left of the value (MENU > Custom > A). If it ever overlaps, `PK LEVEL` is the proposal (`build_sa.py <dir> --label "PK LEVEL"`).
+
+**Other languages (as before).** Each language has its own table; the row label is that language's text 419, i.e. its "DIAL M" word: DEU `EINSTELLRAD M`, FRA `MOLETTE M`, ESP `MAND CONTR. M`, ITA `SELETTORE M`, RUS `ДИСК M`, JPN `ダイヤル`,
+CHS `拨盘` and so on (SKY shows `DIAL M`). Unchanged by this work (the pinned build does the same); only English shows PEAKING LVL / PK LVL.
+
+**Side effect (as in the pinned build, I):** on MENU > Custom B > DIAL FUNCTION the title that read DIAL M reads PEAKING LVL (ZEBRA for DIAL P, `W` for DIAL S, W:WHITE for MENU); DIAL A is intact.
+
+Files and results (scratch `$SCRATCH/sa2/`): `e-p1-sa-sens2.json` (216 ops), `e-p1-sa-both2.json` (233), draft specs `e-p1-v26-sa-sens2.json` / `e-p1-v26-sa-both2.json` (no pin; the pinned specs' 0x205E0 start-up op, FIRMWARE shows BODY 2.6).
+`tools/make.py` builds both. sha256: sens2 `a4f8ebd9...2eee`, both2 `37d75adc...632f` (unflashed, untested on the camera). Camera checks: as the list above, plus the label with PEAKING LVL fully
+visible and not touching the value, DIAL FUNCTION pages.
+
+Tests for the label path (27 tests now, about 10 min under load; `test_long_label_*`, `test_default_lists_are_the_pinned_ones`, `test_nothing_else_points_at_the_moved_records`, `test_main_with_label_*` ...). AST mutation of
+`relocate_dial_texts`, the label branch of `build_row`, `build_list`/`Plan` label plumbing and `main` (53 + 44 mutants): all killed except equivalents: a bound that only matters if a second one is also wrong
+(removed the redundant assert so it no longer shadows the first), the `8` in `utf16_record("W", 8)` (an upper bound), and an f-string in a note. Branch coverage of `build_sa.py` 100 % for every function but `build_list` (96 %); CRAP max 20 (`build_rows`), `relocate_dial_texts` 7.
+
+## Independent verification (Opus), PEAKING LVL
+
+2026-12-07/08, separate agent, from the bytes (stock via `tools/oe.py`, block 0 disassembled whole with `mn10300-elf-objdump -m am33-2`). Scratch `$SCRATCH/sa2-opus/`.
+**Verdict: CONFIRMED.** No byte of `sens2` / `both2` changes; the drafts in `$SCRATCH/sa2/` stand as delivered (sha256 sens2 `a4f8ebd997d5ca3bc3a3f79028a44d19892bf26368e020e9c6b0cf68c6322eee`,
+both2 `37d75adc322575727b9ac03313d81ca604c4776e3fbb0422ad14c6ca0e68632f`). Two corrections to the text above, the row width is now measured, and two missing tests were added (`test/test_build_sa_opus.py`).
+
+**Lookup (V).** 0x6F52BFC6 maps GUI -> text index through 0x6F52BEEA and returns the *entry address* `(0x6018BF14)->+0x10 + 16 * index`; its only two callers (0x6F52C098, 0x6F52CE28)
+hand the entry to 0x6F52C0FB, which reads entry +0 (record pointer), +4/+8 (indexed, 0x16 / 0x2E) and +12 (font id 0x10/0x11), then walks the record by its own counts `{n, kind, n chars}...{0}`.
+Nothing reads entry + 16 or derives a length from a neighbour. The language-header field +0x10 is read at exactly one place (0x6F52C012); the other header fields (+8, +0xC, +0x14, +0x18, +0x1C) are
+image/font tables. No code holds the table address 0xAFE8F234, any entry address 416-423 or any record address (any high byte, RAM, block-offset and flash 0x40700020 aliases) in blocks 0, 2, 3, stock or patched;
+the 77 other block-1 hits are entries of other languages' tables (16-B `{ptr,small,small,..}` rows), which describe their own records when that language is loaded.
+
+**Load / checksum (V, one I).** The language directory (block 1 offset 0, 16-B rows `{flash, size, 0, 0}`, flash = 0x40700020 + block offset) gives English `0x408EF800` = offset 0x1EF7E0, size 0x32B54; 0x6F2933C6 checks
+size < 0x13AB00 and copies it to 0xAFE5F100 through 0x6F293836 / 0x6F1BE54D. No sum or compare over the data on that path (I for the inner flash-read routine, which is generic). The only checksum is the container's
+block word, which `make.apply`/`repack` recompute, exactly as for v25's ten in-place block-1 text edits. No earlier build changed a table *pointer* in flash, but the loader treats the table as plain bytes.
+**Correction 1:** the loaded English entry ends at **0x222334** = 674 entries, not 676 / 0x222354 (entries 674-675 lie outside it). Nothing depends on it.
+
+**Layout (V).** Stock pool 0x21AFE8-0x21F914 is tiled exactly (every record length = next pointer - pointer). In sens2/both2: 419 `PEAKING LVL` (28 B at 0x21E62E), 420 `DIAL A` (0x21E64A, 18 B),
+421 `W` (0x21E65C, 8 B), 422 `W:WHITE` 0x21E664: back to back, ascending, no record overlaps its successor anywhere. Pointer maths: 0x21E64A + 0xAFC6F920 = 0xAFE8DF6A, 0x21E65C -> 0xAFE8DF7C (one byte changes in each entry).
+The other 673 entries decode identically to the pinned builds (text and fields +4..+15). v25 already leaves slack after five records, so a gap-based reader would have been exercised.
+
+**Diffs (V).** Regenerated with `build_sa.py` (no label, `--label "PEAKING LVL"`, `--label "PK LEVEL"`). Default lists equal the pinned specs apart from the 0x205E0 start-up op; applied with that op they give sens
+16d2cdcb… and zebra 1248d60b… (= pins), both 9141b4bf… (unpinned). Drafts sens2/both2 = my regeneration + the pinned 0x205E0 op. Against the pinned sens/both: ops removed `(1, 0x21E652)` (v25's W) and the 18-B `(1, 0x21e62e)`;
+added the 54-B `(1, 0x21e62e)` and the two table words `0x221354`, `0x221364`. Block 0 identical; block 1 differs in 26 bytes, all inside 0x21E62E-0x21E664 and the two pointer words. `make.verify`: clean for all five.
+
+**Width (V for the tables, I for which variant is drawn).** Glyphs: header +0x18 -> page-table pairs (identical for font ids 1/0x10/0x11): small 0xAFE63EA8, large 0xAFE642A8; page = table[char >> 8], glyph = page + 8 * (char & 0xFF),
+`{u16 advance, u16 height, ptr bitmap}` (0x6F52BF5F). Small font (height 23): `PEAKING LVL` **111 px**, `PK LEVEL` 83, `PK LVL` 63; stock Custom rows `LIVE VIEW BOOST` 146, `RAW+JPEG ERASE` 149,
+`EXPOSURE SHIFT` 141. Large font (height 41, presumably HDMI): 196 / 142 / 106 against 252 / 265. Label column 6..220 = 214 px: PEAKING LVL ends near x = 117 (small), and fits even if the large font were drawn 1:1 (6 + 196 = 202).
+**Correction 2 (new user):** text 419 is also the **pop-up title** of the sens row (element 682 `{3, 475, 216, 17}`) and text 418 of the zebra pop-up (683). All 168 stock pop-up titles sit at x = 216 too, with
+titles up to 163 px (`HIGHLIGHT&SHADOW`, `IMAGE STABILIZER` 152, `LIVE VIEW BOOST` 146), so 111 px there is within stock practice. Users of GUI 476/477 (elements 2901, 2902, 1240 'W' value) read the same words as before.
+
+**Tests.** pytest 27 passed (14 min); branch coverage of `build_sa.py` 98.7 %. CRAP (own McCabe count from the AST, coverage.py branches): `build_rows` 21, `build_list` 14 (96 %, missed branch 303->305),
+`build_row` 13, `parts_from` 11, `relocate_dial_texts` 9, `main` 5, rest <= 6: none over 30.
+Mutation (own AST mutator, operators different from `sa2/mutate.py`: statement deletion, int - 1, comparison negation, +/- swap, tuple/concat order swap; 112 mutants over the changed lines 45-48, 94-95, 237-246, 251-273,
+291, 293, 310, 321-323; tests = the label tests, default lists, main, pointer scan): **98 killed, 14 survived**, now **102 / 112** with the two new tests. Survivors:
+- missing test, fixed: deleting `assert f == "sens"` (a 7-11 char zebra label would silently relocate 419-421 and leave 418 as DIAL P) -> `test_mid_length_zebra_label_is_refused`; swapping name/feature pairs
+  in `main`'s default `todo` (3 mutants: `main()` without `--label` had no test) -> `test_main_without_label_writes_the_three_pinned_lists`. Both new tests fail on those mutants.
+- equivalent (10): the order of the two pointer ops; `lo + DIAL_A_LEN + len(lab)` (commutative); `[0]` -> `[-1]` on a 1-tuple; `label is None` -> `== None` (2); the order of writing sens2/both2;
+  `(label_max - 5) // 2` = 6 = `(label_max - 6) // 2`; the cap `- 7` instead of `- 8` (29 vs 28 B: records are even, still 11 chars max); `at - TEXT_BASE` inside a note string; deleting the
+  stock-pointer assert (it can only fail on another stock; the stock is fixed by `stock_sha256`).
+
+**Camera (U), sens2 or both2 on top of the usual first-flash rule:** MENU > Custom A: the row reads `PEAKING LVL`, fully visible, ending well left of the value; its pop-up title reads `PEAKING LVL`;
+values LOW / NORMAL / HIGH as before; MENU > Custom B > DIAL FUNCTION: titles PEAKING LVL / DIAL A / W (and ZEBRA in both2); PEAKING row value 'W' shows as before; OK-held updater still runs.
+Fallback if anything clips: `build_sa.py <dir> --label "PK LEVEL"` (83 px).

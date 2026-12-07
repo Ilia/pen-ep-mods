@@ -25,8 +25,8 @@ def elf(tmp_path_factory):
     return sa.assemble(tmp_path_factory.mktemp("sa"))
 
 
-def patched(feats, elf):
-    ops = sa.build_list(feats, SPEC, STOCK, V25_BIN, elf)
+def patched(feats, elf, labels=None):
+    ops = sa.build_list(feats, SPEC, STOCK, V25_BIN, elf, labels)
     data, edits = make.apply(STOCK, ops)
     assert make.verify(STOCK, data, edits) == []
     blocks = unpack(data)[0]
@@ -280,3 +280,124 @@ def test_state_bytes_free_and_only_v25_names_the_first_two():
             a = w & 0xFFFFFF
             if 0x1B1F12 <= a < 0x1B1F20:
                 assert False, f"v25 names {w:#x} at {B + i:#x}"   # LAST/CNT (0x1B1F10/11) are v25's, 12-15 must be free
+
+
+# ---- the long label (relocated DIAL texts)
+PINNED = {n: json.loads((ROOT / f"builds/e-p1-v26-sa-{n}.json").read_text()) for n in ("sens", "both", "zebra")}
+WIDE = {"sens": "PEAKING LVL"}
+NTEXT = 676                                         # entries of the English text table (it ends where the language entry ends, 0x222354)
+
+
+def ptrs(c1): return [struct.unpack_from("<I", c1, sa.TEXT_T + 16 * i)[0] for i in range(NTEXT)]
+def rec_len(c1, idx):
+    off, n = ptrs(c1)[idx] - sa.TEXT_BASE, 0
+    while struct.unpack_from("<H", c1, off + n)[0]:
+        n += 4 + 2 * struct.unpack_from("<H", c1, off + n)[0]
+    return n + 2
+
+
+def test_utf16_record_eleven_chars_is_28_bytes_and_twelve_refused():
+    assert len(sa.utf16_record("PEAKING LVL", 28)) == 28
+    with pytest.raises(AssertionError):
+        sa.utf16_record("PEAKING LVL!", 28)
+
+
+def swapped_pinned(name, lst):
+    """The pinned spec's ops are the list with its start-up stub op (0x205E0, FIRMWARE shows BODY 2.6) replaced."""
+    stub = next(o for o in PINNED[name]["ops"] if o["offset"] == "0x205E0")
+    return [stub if (o["block"], o["offset"]) == (0, "0x205E0") else o for o in lst]
+
+
+@pytest.mark.parametrize("name,feats", [("sens", ["sens"]), ("zebra", ["zebra"]), ("both", ["sens", "zebra"])])
+def test_default_lists_are_the_pinned_ones(name, feats, elf):
+    ops, _, _ = patched(feats, elf)
+    assert swapped_pinned(name, ops) == PINNED[name]["ops"]
+    assert not any(o["block"] == 1 and o["offset"] == hex(sa.TEXT_T + 16 * 420) for o in ops)     # no table edit without a long label
+
+
+def test_default_sens_build_is_the_pinned_sha256(elf):
+    import hashlib
+    ops = swapped_pinned("sens", sa.build_list(["sens"], SPEC, STOCK, V25_BIN, elf))
+    assert hashlib.sha256(make.apply(STOCK, ops)[0]).hexdigest() == PINNED["sens"]["sha256"]
+
+
+@pytest.mark.parametrize("feats", [["sens"], ["sens", "zebra"]])
+def test_long_label_shows_and_the_other_texts_stay(feats, elf):
+    ops, c, c1 = patched(feats, elf, WIDE)
+    _, c_old, c1_old = patched(feats, elf)
+    assert text_of(c1, 419) == "PEAKING LVL"
+    assert [text_of(c1, i) for i in (420, 421, 422)] == ["DIAL A", "W", "W:WHITE"]
+    assert text_of(c1, 418) == ("ZEBRA" if "zebra" in feats else "DIAL P")
+    assert text_of(c1, 451) == "PEAKING"
+    assert c == c_old                                           # block 0 untouched by the label
+    p = ptrs(c1)                                                # ascending table; 419-421 back to back; 422 starts where 421 ends
+    for i in range(NTEXT):                                      # every other entry decodes as before (entries 236-255 are null: no text)
+        if i not in (419, 420, 421) and p[i]:
+            assert text_of(c1, i) == text_of(c1_old, i), i
+    assert p[:420] == ptrs(c1_old)[:420] and p[422:] == ptrs(c1_old)[422:]
+    assert [x for x in p if x] == sorted(x for x in p if x)
+    assert p[419] + rec_len(c1, 419) == p[420] and p[420] + rec_len(c1, 420) == p[421] and p[421] + rec_len(c1, 421) == p[422]
+    assert (p[419] - sa.TEXT_BASE, p[422] - sa.TEXT_BASE) == (0x21E62E, 0x21E664)
+    diff = [i for i in range(len(c1)) if c1[i] != c1_old[i]]    # block 1 differs only in the three records and two table entries
+    t420, t421 = sa.TEXT_T + 16 * 420, sa.TEXT_T + 16 * 421
+    assert diff and all(0x21E62E <= i < 0x21E664 or t420 <= i < t420 + 4 or t421 <= i < t421 + 4 for i in diff)
+    assert element(c, sa.FEATURES["sens"]["row"])[1][4] == 475  # the row reads the label through text 419 (GUI 475), as before
+    assert not any(o["block"] == 1 and o["offset"].lower() == "0x21e652" for o in ops)
+    assert [o["offset"] for o in SPEC["ops"] if o not in ops and o["block"] == 1] == ["0x21E652"]   # v25's 'W' op is the only v25 text op gone
+
+
+def test_fallback_label_pk_level_also_relocates(elf):
+    _, c, c1 = patched(["sens"], elf, {"sens": "PK LEVEL"})
+    assert text_of(c1, 419) == "PK LEVEL" and text_of(c1, 420) == "DIAL A" and text_of(c1, 421) == "W"
+    p = ptrs(c1)
+    assert p[420] - sa.TEXT_BASE == 0x21E62E + 22 and p[421] - sa.TEXT_BASE == 0x21E62E + 22 + 18
+
+
+def test_short_label_stays_in_place(elf):
+    ops, _, c1 = patched(["sens"], elf, {"sens": "PK LV"})
+    assert text_of(c1, 419) == "PK LV"
+    assert ptrs(c1) == ptrs(unpack(STOCK)[0][1].code)
+    assert [o for o in ops if o["block"] == 1 and "419" in o["note"]][0]["note"].endswith("PK LV, in place")
+
+
+def test_label_too_long_or_on_another_feature_is_refused(elf):
+    with pytest.raises(AssertionError):
+        sa.build_list(["sens"], SPEC, STOCK, V25_BIN, elf, {"sens": "PEAKING LVL!"})
+    with pytest.raises(AssertionError):
+        sa.build_list(["zebra"], SPEC, STOCK, V25_BIN, elf, {"zebra": "ZEBRA STRIPES"})
+
+
+def test_nothing_else_points_at_the_moved_records():
+    """Texts 420 / 421 are reached only through their table entries: in blocks 0, 2, 3 and in the English language entry of block 1 no word
+    holds a pointer to a record of 0x21E61C-0x21E67C (aliases 0xAF/0x6F/0x60/0xAE) except the table entries 418-422. Other hits in
+    block 1 lie in other languages' areas (their own data)."""
+    blocks = [b.code for b in unpack(STOCK)[0]]
+    table = {sa.TEXT_T + 16 * i for i in range(418, 423)}
+    for off in range(0x21E61C, 0x21E67C, 2):
+        for alias in (0xAF000000, 0x6F000000, 0x60000000, 0xAE000000):
+            pat = struct.pack("<I", ((off + sa.TEXT_BASE) & 0xFFFFFF) | alias)
+            for bi, b in enumerate(blocks):
+                i = b.find(pat)
+                while i >= 0:
+                    english = bi == 1 and 0x1EF800 <= i < 0x222354
+                    assert (not english and bi == 1) or (english and i in table), (bi, hex(i), hex(off))
+                    i = b.find(pat, i + 1)
+
+
+def test_main_with_label_writes_sens2_and_both2_only(tmp_path):
+    sa.main(tmp_path, "PEAKING LVL")
+    assert sorted(p.name for p in tmp_path.glob("e-p1-sa-*.json")) == ["e-p1-sa-both2.json", "e-p1-sa-sens2.json"]
+    lst = json.loads((tmp_path / "e-p1-sa-sens2.json").read_text())
+    assert lst["name"] == "e-p1-sa-sens2" and "sha256" not in lst
+    data, edits = make.apply(STOCK, lst["ops"])
+    assert text_of(unpack(data)[0][1].code, 419) == "PEAKING LVL" and make.verify(STOCK, data, edits) == []
+    both = json.loads((tmp_path / "e-p1-sa-both2.json").read_text())["ops"]
+    assert [o for o in both if o["block"] == 1 and o["offset"] == "0x21e61c"]      # ZEBRA text 418 still in place in both2
+
+
+def test_relocation_refuses_a_v25_w_record_it_does_not_know(elf):
+    spec = json.loads(json.dumps(SPEC))
+    w = next(o for o in spec["ops"] if o["block"] == 1 and o["offset"] == "0x21E652")
+    w["new"] = "0100010058000000"                                   # 'X' instead of 'W'
+    with pytest.raises(AssertionError):
+        sa.build_list(["sens"], spec, STOCK, V25_BIN, elf, WIDE)

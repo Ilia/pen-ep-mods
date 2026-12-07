@@ -6,6 +6,8 @@ Writes <out-dir>/e-p1-sa-{sens,zebra,both}.json: full op lists (v25's ops, a few
 build written) and checks each with tools/make.py apply + verify. Features:
   sens  Custom Menu A row "PK LVL" LOW/NORMAL/HIGH (setting 399, prm 0x30C1) -> the peaking threshold (#40, #10)
   zebra Custom Menu A row "ZEBRA" OFF/LOW/NORMAL/HIGH (setting 30, prm 0x81F1) -> Y >= 250/235/220 marked (#43)
+A longer sens label ("PEAKING LVL", 11 chars) does not fit text 419's 18 B record: see relocate_dial_texts (build_sa.py <out-dir> --label TEXT
+writes e-p1-sa-{sens2,both2}.json with that label; without --label the three pinned lists are written exactly as before).
 Both read by research_notes/E-P1 screen aids/src/sa.S, linked at 0x6F1B5F00 and entered by a jmp from the v25 peaking body.
 Menu method: research_notes/E-P1 focus peaking/menu.md, stubs/stageB_menu_row.py (one more dormant row per feature).
 """
@@ -39,6 +41,11 @@ FEATURES = {
                   text_ids=(788, 789, 790)),
 }
 ORDER = ["sens", "zebra"]
+# English text table (block 1): 16 B entries {ptr, ..}, ptr = block-1 offset + TEXT_BASE (RAM image at 0xAFE5F120 = offset 0x1EF800)
+TEXT_T, TEXT_BASE = 0x21F914, 0xAFE5F120 - 0x1EF800
+# the DIAL P/M/A/S/MENU records (texts 418-422, 18/18/18/18/24 B, contiguous from 0x21E61C); v25 shortens 421 'DIAL S' -> 'W' in place
+DIAL_SPAN = (0x21E62E, 0x21E664)        # texts 419-421: 54 B, none of them referenced except by the table entries and elements 2900-2902
+DIAL_A, DIAL_A_LEN, W_AT, W_TEXT = 420, 18, 0x21E652, 421
 P32 = lambda *v: struct.pack("<" + "I" * len(v), *v)
 P16 = lambda *v: struct.pack("<" + "H" * len(v), *v)
 
@@ -81,9 +88,11 @@ def utf16_record(text: str, size: int) -> bytes:
 class Plan:
     """Collects ops. `put` allocates in my data run; `edit` is a stock-bytes-asserted overwrite."""
 
-    def __init__(self, stock_code: bytes, v25_code: bytes):
+    def __init__(self, stock_code: bytes, v25_code: bytes, labels: dict | None = None):
         self.sc, self.vc, self.ops, self.next = stock_code, v25_code, [], R1[0]
         self.data = {}
+        self.labels = labels or {}      # feature -> row label text, overriding FEATURES[f]["label_text"]
+        self.drop_v25 = set()           # (block, offset) of v25 ops this plan replaces
 
     def rd(self, addr: int, n: int, v25: bool = False) -> bytes:
         c = self.vc if v25 else self.sc
@@ -226,12 +235,42 @@ def build_row(plan: Plan, f: str, sc1: bytes) -> None:
     plan.edit(rec + 12, P16(nv), f"value record: count -> {nv}")
     # block 1 text
     code1 = d["label_at"]
+    text = plan.labels.get(f, d["label_text"])
     old = sc1[code1:code1 + d["label_max"]]
-    new = utf16_record(d["label_text"], d["label_max"])
-    plan.ops.append({"block": 1, "offset": hex(code1), "expect": old[:len(new)].hex(), "new": new.hex(),
-                     "note": f"English text {d['label']} ({old[4:4 + 12].decode('utf-16-le', 'ignore')}...) -> {d['label_text']}, in place"})
+    if len(text) <= (d["label_max"] - 6) // 2:           # fits the old record: overwrite in place (the pinned lists)
+        new = utf16_record(text, d["label_max"])
+        plan.ops.append({"block": 1, "offset": hex(code1), "expect": old[:len(new)].hex(), "new": new.hex(),
+                         "note": f"English text {d['label']} ({old[4:4 + 12].decode('utf-16-le', 'ignore')}...) -> {text}, in place"})
+    else:
+        assert f == "sens", "only the sens label has room to grow (texts 419-421)"
+        relocate_dial_texts(plan, sc1, text)
     if item == 399:
         plan.edit(0x6F49E3A8 + 4 * 399, P32(0), "default of setting 399: 1 -> 0 (the prm image holds 0; raw 0 is NORMAL)")
+
+
+def relocate_dial_texts(plan: Plan, sc1: bytes, text: str) -> None:
+    """A row label longer than text 419's 18 B record. The English text table is a pointer table (entry = {ptr, ..}, 16 B), and texts 419-421
+    sit in one 54 B run (0x21E62E-0x21E664, the DIAL M / A / S records; v25's 'W' for 421 sits in its first 8 B). Rewrite that run as
+    label (419) | 'DIAL A' (420, moved, unchanged) | 'W' (421, moved, as v25 wrote it), in table order, and re-point entries 420 and 421.
+    Nothing else moves: 418 and 422 keep their records, no other entry or byte changes."""
+    lo, hi = DIAL_SPAN
+    lab = utf16_record(text, hi - lo - DIAL_A_LEN - 8)       # 28 B at most = 11 characters; then DIAL A and 'W' (8 B) end at or before `hi`
+    a_at, w_at = lo + len(lab), lo + len(lab) + DIAL_A_LEN
+    rec_a = sc1[0x21E640:0x21E640 + DIAL_A_LEN]
+    v25_w = next(o for o in plan.v25_ops if o["block"] == 1 and o["offset"].lower() == hex(W_AT))
+    rec_w = bytes.fromhex(v25_w["new"])
+    assert rec_a == struct.pack("<2H", 6, 1) + "DIAL A".encode("utf-16-le") + b"\0\0" and rec_w == utf16_record("W", 8)
+    new = lab + rec_a + rec_w
+    plan.drop_v25.add((1, v25_w["offset"]))
+    plan.ops.append({"block": 1, "offset": hex(lo), "expect": sc1[lo:lo + len(new)].hex(), "new": new.hex(),
+                     "note": f"English texts 419-421 (DIAL M / DIAL A / 'W') rewritten in their own 54 B run as {text!r} | DIAL A | 'W' (v25's), in table order; "
+                             f"replaces v25's in-place 'W' op at {v25_w['offset']}"})
+    for idx, at in ((DIAL_A, a_at), (W_TEXT, w_at)):
+        e = TEXT_T + 16 * idx
+        old_ptr = struct.unpack_from("<I", sc1, e)[0]
+        assert old_ptr == 0xAFE5F120 + (0x21E640 if idx == DIAL_A else W_AT) - 0x1EF800, hex(old_ptr)
+        plan.ops.append({"block": 1, "offset": hex(e), "expect": sc1[e:e + 4].hex(), "new": struct.pack("<I", at + TEXT_BASE).hex(),
+                         "note": f"English text table entry {idx}: pointer 0x{old_ptr:08X} -> 0x{at + TEXT_BASE:08X} (record moved to block-1 0x{at:X})"})
 
 
 def plan_rec(sc: bytes, eid: int) -> int:
@@ -245,12 +284,13 @@ def assemble(scratch: Path) -> bytes:
     return (scratch / "sa.elf").read_bytes()
 
 
-def build_list(feats: list[str], spec: dict, stock: bytes, v25: bytes, elf: bytes) -> list[dict]:
+def build_list(feats: list[str], spec: dict, stock: bytes, v25: bytes, elf: bytes, labels: dict | None = None) -> list[dict]:
     sc = unpack(stock)[0][0].code
     sc1 = unpack(stock)[0][1].code
     vc = unpack(v25)[0][0].code
-    plan = Plan(sc, vc)
+    plan = Plan(sc, vc, labels)
     ops = spec["ops"]
+    plan.v25_ops = ops
     drop = []
     # the peaking body of v25 hands over to sa_body (v25 op 38: stub 0x6F1B1F20; its body starts at +0x15)
     o38 = next(o for o in ops if o["block"] == 0 and o["offset"] == "0x20B00")
@@ -267,17 +307,20 @@ def build_list(feats: list[str], spec: dict, stock: bytes, v25: bytes, elf: byte
     a = B + int(new_code[0]["offset"], 16)
     assert a == R2[0] and a + len(new_code[0]["new"]) // 2 <= R2[1]
     new_code[0]["note"] = "screen aids: sa_body (research_notes/E-P1 screen aids/src/sa.S)"
+    drop += [i for i, o in enumerate(ops) if (o["block"], o["offset"]) in plan.drop_v25]
     return [o for i, o in enumerate(ops) if i not in set(drop)] + plan.ops + new_code
 
 
-def main(out: Path) -> None:
+def main(out: Path, label: str | None = None) -> None:
+    """No `label`: the pinned lists e-p1-sa-{sens,zebra,both}. With `label`: e-p1-sa-{sens2,both2} (PK LVL row reads `label`)."""
     out.mkdir(parents=True, exist_ok=True)
     spec = json.loads((ROOT / "builds/e-p1-v25.json").read_text())
     stock = (ROOT / "firmware" / STOCK).read_bytes()
     v25, _ = make.apply(stock, spec["ops"])
     elf = assemble(out)
-    for name, feats in (("sens", ["sens"]), ("zebra", ["zebra"]), ("both", ["sens", "zebra"])):
-        ops = build_list(feats if name != "zebra" else ["zebra"], spec, stock, v25, elf)
+    todo = (("sens", ["sens"]), ("zebra", ["zebra"]), ("both", ["sens", "zebra"])) if label is None else (("sens2", ["sens"]), ("both2", ["sens", "zebra"]))
+    for name, feats in todo:
+        ops = build_list(feats, spec, stock, v25, elf, None if label is None else {"sens": label})
         patched, edits = make.apply(stock, ops)
         bad = make.verify(stock, patched, edits)
         assert not bad, bad
@@ -288,4 +331,5 @@ def main(out: Path) -> None:
 
 
 if __name__ == "__main__":
-    main(Path(sys.argv[1]))
+    args = sys.argv[1:]
+    main(Path(args[0]), args[args.index("--label") + 1] if "--label" in args else None)

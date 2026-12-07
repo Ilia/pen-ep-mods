@@ -42,6 +42,10 @@ An Opus check of each spec happens before it is built.
 - **PICTURE MODE codes up to 36:** every spec that draws or tests the Picture Mode code (#17, #65, #49) must accept 7-36.
 - **SD write path (#52 screenshot, #95 diagnostic log):** one shared `sd_put(dir, name, buf, bytes)` at 0x6F341D40-0x6F341E3F (256 B; 0x6F341E40-0x6F341FFF held for #95's log code), calling the stock file task with cmd 0x71 (whole-file write, no append). #95 must not write its own request; it rewrites a whole bounded file (two alternating names). Never run on the camera yet (U); first test is `issue-52-live-view-screenshot.md` S0. #52 adds one call to `s0_lv` (the #49 line) and one Fn value, 2172 (needs #28 D10 for a 16th slot and a name text); #35's fallback 0x6F33DC00-0x6F33DFFF is now partly taken by #52 (0x6F33DC00-0x6F33DEFF): #35 uses 0x6F340100-0x6F3403FF instead.
 
+- **Depth of field #47 (SA-10):** no new `ov_user` bit: DoF text is drawn only while #46's DIST bit (bit 5) is on; layout rect {96, 200, 180, 14} next to #46's {8, 200, 84, 14}. Calls #46's `dist_mm` (0x6F336800) and `dist_fmt` (0x6F336805), `0x6F1E0022` (focal length) and settings 0x80CA / 0xC10A read-only. The shared DoF / hyperfocal math module (entry table at 0x6F33E200, used by #73 and #74) is `issue-47-depth-of-field.md`. 0x6F333800-0x6F334097 is v25's burst-rule op (0xFF in stock, not free in v25-based builds).
+
+- **#53 level gauge (read-only tap):** hooks the stock gauge update 0x6F362EF5 (5 B, block-0 0x1D1AD5, only #53). Text widget in the shared s0 / #49 link: code 512 B at 0x6F335400-0x6F3355FF (raises the shared `.text` assert to 0x1400), RAM 0xAF339E80-0xAF339E8F (#52 has 0xAF339E60-7F). **No `ov_user` bit** (#47 took bit 5; the level text follows the stock LEVEL GAUGE row). No setting, element, Fn value or palette entry. Settings 398 / 407 are read, never written (Fn value 398 in #28 / #31 is another id space).
+
 ## Claimed free space (one line per spec, add yours)
 
 | Range | Spec |
@@ -74,3 +78,5 @@ An Opus check of each spec happens before it is built.
 | 0x6F4C7000-0x6F4C7FFF (3,456 B used at K = 3: rows, lists, pairs; read-only data; fallback per mode 0x6F33DC00-0x6F33DFFF / 0x6F340100-0x6F3403FF) | #35 dial assignments (data only) |
 | 0x6F33DC00-0x6F33DEFF (768 B code), 0x6F341D40-0x6F341E3F (256 B, shared `sd_put`), RAM 0xAF339E60-0xAF339E7F (16 B used) | #52 live-view screenshot (and #95 uses `sd_put`; 0x6F341E40-0x6F341FFF held for #95) |
 | 0x6F336800-0x6F336BFF, RAM 0xAF339FC0-0xAF339FFF (optional) | #46 focus distance (shared distance function for #47/#73/#74) |
+| 0x6F33E200-0x6F33E3FF (512 B, about 340 B used; no RAM) | #47 depth of field (shared DoF / hyperfocal math for #73, #74) |
+| 0x6F335400-0x6F3355FF (512 B, inside the shared s0 / #49 link; standalone diag build: s0 link after 0x6F33454B), RAM 0xAF339E80-0xAF339E8F (16 B) | #53 level gauge readout (hook 0x6F362EF5) |

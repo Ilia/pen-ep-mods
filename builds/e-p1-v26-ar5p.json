@@ -3,6 +3,7 @@
  "description": "E-P1 1.4, 2.6 aspect ratios: ar4a + the LCD rectangle table 0x6F595288 copied to 0x6F33A230 with 9 records (0-7 as read today, 8 = 7) and its two readers repointed; keeps index 8 for 65:24. Flash only after ar5i works. research_notes/E-P1 aspect ratios/ (Opus stage 5).",
  "stock": "OLY_E_068_1402_0000_0000.BIN",
  "stock_sha256": "5d132d8482714294a8157f3dc857a93550fdd9a3c3e2cb42714daf4c2dcbe654",
+ "sha256": "d5bc22c8588e356fdc1b958afb97977c136972256a67dbd218d2569f43395958",
  "ops": [
   {
    "block": 0,

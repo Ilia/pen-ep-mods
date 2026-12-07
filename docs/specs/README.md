@@ -7,6 +7,7 @@ An Opus check of each spec happens before it is built.
 
 - **Screen-aids body 0x6F1B5F00:** #10, #41 and #49 all extend it. The #41 meter code must start at 0x6F1B6132,
   because `sa_body` ends there. The #41 spec says 0x6F1B6130.
+- **#45 shadow marks grow `sa_body` too (+144 B max, in place, no new RAM, no state byte):** a merged #10 + #41 + #45 body is one `sa.S` of about 1,134 B (ends about 0x6F1B6366). #45 needs two plane palette indices (shadow 5 and 7 = 5 | 2, the peaking colour copy) or one with a priority mask; #49 lists 4-7 as outline / warning red / green / yellow and #17 wants entry 4: settle in the #49 merge.
 - **s0 free run 0x6F334200:** shared by #17, #42 and #49. Each needs its own sub-range and a byte budget.
 - **Fn value list 0x6F330F60 (setting 71):** #28, #50, #51, #66 and #71 all add Fn values. **Resolved in `issue-28-fn-builder.md` (research, not built):** one builder, one dispatch table (`jmp DISP` at 0x6F3B7A67, no NR, no GATE patch), list order `... 174 175 396 388 176 2000`; the lists move to 0x6F331400-0x6F3317FF. #50 rows 1-8, #66 rows 1-15 and #71 rows 1-2 and 5-16 are withdrawn once the owner agrees.
 - **Element ids 3884-3939:** #50 and #51 list them as free, but table 0x6F4619BA uses them (V, #66 research). The #28 spec gives a vetted donor pool instead (reuse of the elements of dead Fn values: R 337 / 343 / 712 / 334, B 2262 / 2263 / 1565 / 1564, A 1573 / 2261); 1552-1555 are not free.
@@ -66,3 +67,4 @@ An Opus check of each spec happens before it is built.
 | 0x6F346660-0x6F349FDF, 0x6F340C00-0x6F341D3F, 0x6F1B4C00-0x6F1B577F (look store, accessed uncached) | #27 more film looks |
 | 0x6F33C800-0x6F33CFFF (names, ids, state) | #27 more film looks |
 | 0x6F4BF000-0x6F4C6FFF (about 12 KB used, read-only menu data) | #27 more film looks |
+| 0x6F1B5F00-0x6F1B61BF (body grows 561 B -> at most 705 B, in place; no RAM, shadow limit is a stack local; palette entries 0x6025D1E0 and 0x6025D1E8) | #45 highlight and shadow warnings (adds to #10 and #41 in a merged `sa.S`) |

@@ -1,0 +1,14 @@
+# Implementation specs
+
+One file per issue: `issue-N-<slug>.md`, written from static research (2026-12-08, not yet verified on the camera).
+An Opus check of each spec happens before it is built.
+
+## Cross-spec clashes to resolve before building
+
+- **Screen-aids body 0x6F1B5F00:** #10, #41 and #49 all extend it. The #41 meter code must start at 0x6F1B6132,
+  because `sa_body` ends there. The #41 spec says 0x6F1B6130.
+- **s0 free run 0x6F334200:** shared by #17, #42 and #49. Each needs its own sub-range and a byte budget.
+- **Fn value list 0x6F330F60 (setting 71):** #28, #50, #51 and #66 all add Fn values. They need one shared builder.
+- **Element ids 3884-3939:** #50 and #51 list them as free, but table 0x6F4619BA uses them (V, #66 research).
+- **LCD rect table:** ar5p's copy is at 0x6F33A230. #65 proposes a second table at 0x6F33A290. Drop it if ar6/ar6b
+  fixes records 4 and 7 in the copy.

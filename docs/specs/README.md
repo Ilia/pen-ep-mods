@@ -30,6 +30,8 @@ An Opus check of each spec happens before it is built.
 
 - **Fn DOWN site 0x6F3B7938 (block-0 0x226518, 5 B) and UP prologue in #28's DISP:** #33 takes the DOWN site; #32 as written senses through the key-post tap, #33 proposes both use the DOWN / UP sites with one `gest` module (see `issue-33-double-press.md` 3.1). A button with a double action holds its single back by the window W and replays it; with no double configured there is no delay. #28 must add a `gest_up` prologue, `fn_has` and an `ovr` value to `fn_dispatch`.
 
+- **Dial-event hooks (#34):** #34 hooks the three dial handler entries 0x6F3BE890, 0x6F3BE97E and 0x6F3C63B8 (11 / 11 / 9 B, block-0 0x22D470, 0x22D55E, 0x234F98) and reads the held-key state byte 0x601E5CE0 (Fn = bit 0). #35 (dial assignments, no spec yet) will probably touch the function lookup 0x6F3B9042 (5 B `8a041ca03a`) or the same entries: one stub per site, no second `jmp`. #34 sets a `cmb_used` flag that #28's `fn_dispatch` and the #32 / #33 gesture module must test, so a press that produced a combo is not also a tap, long or double press. See `issue-34-button-dial-combos.md` 3.3.
+
 ## Claimed free space (one line per spec, add yours)
 
 | Range | Spec |
@@ -53,3 +55,4 @@ An Opus check of each spec happens before it is built.
 | 0x6F1B2300-0x6F1B25FF (code 0x6F1B2300-0x6F1B23FF, 118 B used; data 0x6F1B2500-0x6F1B25BF, 136 B used; 0x6F1B2400-0x6F1B24FF held for the stage-B ART 5 sharpness stub) | #25 ART slot limits |
 | 0x6F340000-0x6F3400FF (256 B, 50 B used), no RAM | #116 ART live-view EV (`ev_lv`, hook 0x6F5631A4) |
 | 0x6F340400-0x6F3407FF (code to 0x6F3406FF, RAM 0xAF3407C0-0xAF3407FF) | #33 double press (dropped if merged into #32's module, D2) |
+| 0x6F340800-0x6F340BFF (code and data to 0x6F340BBF, RAM 0xAF340BC0-0xAF340BFF) | #34 button and dial combinations |

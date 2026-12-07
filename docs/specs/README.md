@@ -15,6 +15,7 @@ An Opus check of each spec happens before it is built.
 - **Wait hook 0x6F52FB4E:** s0, #17, #42, #49 and #67 all hang off it. One dispatcher.
 - **EXIF serialiser 0x6F567151:** FL-08 (pinned) and #67-#70 share it.
 - **#67 uses the IS focal-length setting (388) as the lens key.** Check the menu row is still reachable with IBIS disabled.
+- **#67/#70 FNumber denominator:** #70 says 10 and #67 says 100. Use the stock filler's denominator (0x6F569F27). Profile limit is 16 lines (#70 needs one line per stop).
 
 ## Claimed free space (one line per spec, add yours)
 

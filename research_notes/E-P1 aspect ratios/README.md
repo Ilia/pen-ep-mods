@@ -285,3 +285,117 @@ EXIF thumbnail 160x120 with bars. 4. The right-hand icon column screen (4695) wi
 shots-remaining larger at 21:9. 6. Playback resize (1280 / 640 / 320) of a 21:9 file, if the camera offers it.
 
 **Risks.** Same as stage 2 list; plus: op 161 / 4703 draw text GUIs in icon slots (I); T1/T2 extrapolated (U, metering only); D 1 px (I).
+
+## Camera test of ar2 and stage 3 fix (2026-12-07)
+
+Camera result of `builds/e-p1-v26-ar2.json` (340 ops, sha256 cc0c04ca... base 2.5): 21:9 works (live view, shot, rec-view ends). 65:24: live view looks like 21:9, and after a shot the
+rec-view picture stays on screen, also over live view, while the camera still shoots. 5:4 (stock-hidden code 5): in P-mode live view two evenly dotted dark diagonal lines across the
+picture and a thin dark band on the left edge; not in the photo. Fix: `build_ar3.py` + `test_ar3.py`, op list `$S/ar3/out/e-p1-ar3-oplist.json` (**345 ops = the 340 ar2 ops (2 with a new value) + 5 added**, `make.apply` + `verify` clean,
+patched sha256 `8f44c4c2a1b7a8ac361288c40a515878ba42f64828d831775e12757b6e03c869`, unpinned). Nothing in `builds/`, nothing flashed, no commit.
+Labels: V read from bytes/disassembly of the patched ar2 image, I inferred, U needs the camera. **No root cause could be proven without the camera; the ranking below is the best evidence.**
+
+### Symptom 1: 65:24 live view equals 21:9
+
+Every live-view reader of the ratio table gives index 8 a different window from index 7 (V; all six chains and both jump tables disassembled in the patched image):
+
+| chain | 21:9 (idx 7) | 65:24 (idx 8) |
+|---|---|---|
+| 0x6F5322A7 (80x60 struct, bytes 232/234) and 0x6F532417 (bytes 154/155), height class | 34 of 60 | 29 of 60 |
+| 0x6F5331E6 / 0x6F53372E (`cmp 7; blt`), 0x6F533BD1 table (grid byte 147, even-ified `and -2`) | 34 | 29 (28 where `and -2` follows; per-chain split inferred from the code, I) |
+| 1920-based (0x6F533BDD: field 134, even-ified; 0x6F532C65 table) | 274 of 480 | 236 of 480 |
+| LCD bars (element 3206 / 3207) | y 0-51, 189-240 (138 px) | y 0-61, 179-240 (118 px) |
+
+All paths treat index 8 as height class (V), so there is **no missed reader** and no minimum-height clamp in these functions (V: only `and -2` even-ification, 29 -> 28). The expected difference is
+38 of 480 LCD rows (8 %), plus 20 px of the 240 px bars: visible side by side, small in isolation. Ranking:
+1. (I) The window request for 65:24 (28/29 cells = 224-232 rows; stock never ran a window below 45 cells, 21:9 runs at 34) is refused or ignored somewhere below these functions (sensor readout / display
+   layer limit, U) and the previous window stays. This also fits symptom 2 (LV restart after the shot). No byte evidence either way.
+2. (I) The user compared the two without noticing 8 %; weak (the bars alone differ).
+3. Heights differ between chains (29 / 28) for 65:24; stock 3:2 has the same kind of 53 / 52 split (V), so unlikely.
+
+### Symptom 2: rec-view of 65:24 never ends
+
+Code 8 (works) and code 9 differ in exactly these places (V, list of ar2 ops 240-339): LV window (above); table B (80x60 job height) 34 vs 29 (B equals the LV window height for every stock row: 45, 53, 57, 60); D 137 vs 118; T1/T2 (18,14) vs (18,13); preview caps 2560x1096 vs 2560x944;
+and **new code**: code 8 only changed an immediate, code 9 jumps to five stubs at 0x6F1B4B00. Re-read in the patched image: still crop stub (3024*32/65 = 1488, joins 0x6F55681E), three crop-chain stubs (`udf00 24,d1` then the stock tail `ext; div`), cap stub (d2 saved by `retf [d2,d3]`, same shape as code 8's block), class list 0x6F5767E3 and AspectFrame jump table: all correct, no remaining width-class handling of code 9 found (V for the sites above; the 97-site `cmp 8/9` scan of stage 2 not repeated, I).
+Ranking:
+1. (I) LV window of index 8 outside what the engine can restart (symptom 1, item 1). The user sees live view running behind the stuck rec-view picture, i.e. the rec-view layer is not torn down by the LV-restart notification; a refused/changed window is the only thing that differs in the LV restart between 8 and 9 (V). Fix: window = the working 21:9 window.
+2. (I) B[9] = 29 differs from the LV window (28 / 29): B tracks the LV window height for all stock rows. ar3 sets B[9] = 34 with the new window.
+3. (I) A code-9-only job value in the rec-view path: D 118, T2 13, caps 944, 160x60 thumbnail, 304x112 quick-view set. None is an alignment problem (944, 1184, 568, 472, 376, 240 are multiples of 8; 1488 of 16) but U; the dependence of rec-view end on them is unknown. If ar3 still hangs, the next build copies code 8's values into code 9 for B, D, T1/T2, pairs, caps (still JPEG crop unchanged) to bisect.
+4. (I, low) udf00 32-bit products (96768) in the new chain stubs: Opus argued 32-bit (0x6F54FFFE); stock 3:2 uses 36288 only. JPEG of 65:24 would be wrong, not a hang.
+
+### Symptom 3: 5:4 dotted diagonals
+
+5:4 is stock code 5, never shown by the E-P1 UI, so live view at index 4 is stock data that never ran (V that it is table driven: ratio (5,4), width class, jump tables entry 4 unchanged by ar2).
+V: window width for (5,4): 80 * 3*5 / (4*4) = **75 cells** in the chains that do not even-ify (0x6F5322A7, 0x6F532417: 240*5/16 = 75), **74** where `and 65534` follows (0x6F5331E6, 0x6F53372E and the 640/1920 chains), i.e. an odd width and two different widths for one picture; stock only ever ran 6:6 (60) in the width class. Overlay bars 3203 (op 7 rectangles) are 10 px pillars at x 0 and 310: stock widths used were 40 (6:6), none of 10/20/16 ever ran on a camera. AF row 5 (10-310) and face row 5 (x 9) are consistent with 300 px (V).
+Ranking: 1. (I, strong) odd/inconsistent LV window width (75 vs 74 cells; 600 px in the 640 frame is not a multiple of 16) = a stride/line-pitch mismatch, which draws the picture or an overlay with a diagonal shear/dotted pattern; 2. (I) 10 px pillar rectangles at x 310 (not 8-aligned); 3. (U) something else in an unused index-4 path. The line pattern on the photo looks like a drawn pattern, not noise; not in the JPEG (V: JPEG path is separate, 5:4 uses stock code 5 tables, Opus-checked).
+Fix in ar3: ratio entry (19,15): 3*19/(4*15) = 0.95 exactly: width 76 of 80 (608 of 640, 1824 of 1920; even, multiple of 16 in every chain, no rounding), pillars 8 px at x 0/312 (8-aligned), AF row 5 x 8-312, face row 5 x 7. Picture is 304 x 240 (1.267) instead of 300 (1.25): 1.3 % wider than 5:4 on the LCD only, JPEG stays 3776x3024. If the diagonals persist, try 72 cells (the 6:5 numbers, pillars 16 as stock element 3205): then the cause is not the width parity.
+
+### Stage 3 fix (ar3) = ar2 + these ops
+
+| op | change |
+|---|---|
+| replace ar2 op (block 0 offset 0x403e5e) | LV ratio idx 7, 8: (21,9) (65,24) -> (21,9) (21,9): 65:24 live view uses the working 21:9 window; the bars 3207 (y 0-61 / 179-240, kept from ar2) crop it to 65:24 on the LCD; JPEG/EXIF/menus untouched |
+| replace ar2 op (offset 0x41cc6c) | table B code 9: 29 -> 34 |
+| +1 (offset 0x403e58) | LV ratio idx 4 (5,4) -> (19,15) |
+| +2 @0x6F410BFC, @0x6F410C10 | element 3203 pillars: x 0 w 8, x 312 w 8 |
+| +1 @AF row 5 (0x6F5AD364), +1 @face row 5 (0x6F5AD47C) | x 8-312, face x 7 |
+
+Fallback character: 65:24 live view is a 21:9 window with 10 px bars drawn over it, i.e. the real picture is 21:9 behind a black overlay (framing is right, no hardware change). Risk: if the rec-view hang is not the LV window, ar3 will still hang at 65:24.
+
+### Camera test steps for ar3 (flash the ar3 build, set 4:3 first)
+1. 5:4 live view in P: dotted diagonals gone, left/right dark bands 8 px, picture centred; shoot, rec-view ends; JPEG 3776x3024; AF frame inside the picture.
+2. 21:9: unchanged from ar2 (regression: live view, shot, rec-view ends).
+3. 65:24: live view looks like 21:9 with thicker black bars (118 px picture); shoot (L, then 640): rec-view must end and live view must continue; JPEG 4032x1488; half-press AF.
+4. If 65:24 rec-view still stays: report whether live view is running behind it, and whether it happens at every JPEG size and with RAW only; we then build the code-9-as-code-8 job tables bisect (B, D, T1/T2, pairs, caps).
+5. If the diagonals at 5:4 remain: report their slope/position; next variant 72 cells.
+6. Also 3:2, 16:9, 6:6, 4:3 live view and a shot each (regression of the LV chains).
+
+## Independent verification (Opus), stage 3
+
+Verdict: **CONFIRMED WITH CHANGES** (same op count, 2 values differ from Sonnet's ar3). Reproduced: `build_ar3.py` gives a byte-identical op list and block 0 (345 ops,
+sha256 `8f44c4c2…`); ar2 -> ar3 block-0 diff is exactly the 11 claimed bytes. Corrected list: `$S/ar3-opus/final/e-p1-ar3-opus-oplist.json`
+(**345 ops = 340 ar2 (1 with a new value) + 5**, `make.apply` + `verify` clean, patched sha256 `7d85846aa4a872928e50bd9ec605ac81a2b414e62520eb1792dbbc0d83afb45c`, unpinned),
+built by `build_ar3_opus.py`, tests `test_ar3_opus.py` (6 tests) + `test_ar3.py` (9): 15 passed. Nothing in `builds/`, nothing flashed, no commit.
+
+**Changes against Sonnet's ar3**
+1. **Table B code 9 stays 29 (ar2), not 34.** V: B (0x6F5AE07C, accessor 0x6F57550E) has 25 call sites, all in the still / art-filter job code 0x6F56E30B-0x6F5768A0;
+   no LV function reads it (the LV chains compute their own grid). It sizes the 80 x B statistics/blend grid of still jobs (fields 154/155, 186/187, 218/219, same
+   hardware unit as LV chain 0x6F532417). Every stock row is B = floor(60 * crop rows / 3024) (53, 45, 57, 60) and never exceeds the picture; 34 would ask for 34
+   grid rows on a 1488-row (29.5-row) picture. "B equals the LV window" holds only because both derive from the same ratio. Keeping 29 also keeps ar3 a
+   live-view-only test (the still pipeline is byte-identical to ar2).
+2. **Face row 5 w 320 -> 304** (op widened from 2 to 6 B: x 7, y 0, w 304). V: stock rows 4/6/7 are x = pillar - 1, w = 320 - 2*pillar (39/240, 19/280, 15/288);
+   stock row 5 alone has w 320 (x 9 + 320 = 329, past the screen). Effect U (face frames clamp), cosmetic.
+
+**Ratio table readers (V).** Raw 32-bit scan of all of block 0 (every alias, every alignment): 0x6F595270 is referenced at exactly six sites, all LV
+(0x6F5322B4, 0x6F53241D, 0x6F532C17, 0x6F533157, 0x6F5336EB, 0x6F533BB3); no base+offset pointer reaches it (the references below it are strings ending at
+0x6F59526C); no RAM copy (the bytes are not copied by any found routine). So entries 4 and 8 do not reach the JPEG crop, EXIF, playback, AF/face tables or
+rec-view jobs, which use the size rows / explicit chains / ar2 stubs. **A second copy of the table** exists at **0x6F595B98** (stock bytes, incl. 7:5 / 3:4) with its
+own class jump table 0x6F595BB0 (index 8 in the width class), read only at 0x6F534B76 in **0x6F534A7C = the Pin Hole LV art-task handler** (message 'I'/'R' =
+art codes 73/82). ar2 (v25 base) routes codes 73 and 82 to 0x6F531DAD in jump table 0x6F595A98, so that handler is not reached (V); left unpatched. If a future
+base drops that reroute, this copy needs the same edits (idx 4 (19,15), idx 7/8 (21,9), 0x6F595BD0 -> 0x6F534BD0).
+Class scan of all bounded jump tables (`cmp 8/9` + `jmp (a)`) and of byte/u16/u32 tables with the stock {1,2,7} / {3,4,5,6,8} signature: only 0x6F595BB0 still puts
+index 8 in the width class; every other aspect dispatch has it in the height class.
+
+**(19,15) (V unless marked).** Formulas per reader (width class): 0x6F533BA4 `W*3*num/(4*den)` on the display-type width (LCD 960, video 640, 800) and grid
+`240*num/(4*den)`, both `and -2`; 0x6F532C17 `1920*num/(4*den)`; 0x6F532417 grid `240*num/(4*den)`; 0x6F5331E6 / 0x6F53372E `W*3*num/(4*den)` (`divu`, `and 65534`)
+on struct field 78 and the RAM table 0x6025D37C (runtime values, U); 0x6F5322A7 on a 112- or 92-wide statistics grid. With (19,15): 76 cells, 608/640, 912/960,
+1824/1920, offsets 16/24/48, all exact and 16-aligned; stock (5,4) gives 900/960 and 600/640 (not 16-aligned, the stock UI only ever ran 6:6 = 720/480) and 75 vs 74
+cells. Not exact everywhere: the statistics grid gives 106 (112 base) / 87 (92 base), stock 6:6 already gives odd 69 there (not a display path). JPEG of code 5 unchanged (V).
+
+**Symptom 3 (I).** Element 3203 is two op-7 filled rectangles and nothing else (V); no element in the op-193 list 3200-3207 has a line primitive, so the overlay
+cannot draw diagonals. The photo fits a line-pitch shear: the two dotted lines are parallel, slope ~2 LCD px per row, and their vertical spacing (~150 rows)
+equals the picture width divided by the slope, i.e. one feature wrapping around the row; the dark area in the scene runs parallel to them. That is what a window
+width that is not a multiple of the DMA/line unit produces (900 in the 960 LCD domain). Consistent with Sonnet's diagnosis; not provable without the camera.
+
+**Symptoms 1 and 2 (I/U).** With ar3, every LV reader computes bit-identical windows for index 7 and 8 (same table bytes, same class in all six chains and both jump
+tables, V), so 65:24 LV = the 21:9 LV that works on the camera, plus bars 3207, AF row 9, face row 9. The visible strip is unchanged from ar2 (bars 61/179 either way),
+so if the ar2 "looks like 21:9" was perception (118 vs 138 rows), ar3 looks the same. A single cause for both symptoms is plausible: LV not accepting the index-8
+window, so LV keeps the previous (21:9) window before the shot and shows the last frame (the rec-view picture) after it. Rec-view's own work still differs from
+code 8 (W/H rows, caps 2560x944, D 118, T1/T2 18/13, B 29, 160x60 thumb, 304x112 set); ar3 does not touch it. If 65:24 rec-view still sticks with ar3, the cause is
+there, not in LV: bisect by copying code 8's D/T/caps/B into code 9 one at a time.
+
+**Camera test (flash ar3-opus; set 4:3 first).** 1. 5:4 in P with and without a film look: no diagonals, 8 px pillars; shot, rec-view ends; JPEG 3776x3024.
+2. 21:9 regression. 3. 65:24: live view (strip of 118 rows), shot at L and 640, rec-view must end, LV continues; JPEG 4032x1488. Report: does LV move behind a stuck
+picture. 4. 4:3, 3:2, 16:9, 6:6 LV + one shot each. 5. A face in frame at 5:4: face frame inside the picture.
+
+**Risks.** Rec-view hang may be in the still/rec-view tables (U, see above); RAM base widths of chains 0x6F5331E6/0x6F53372E unknown (U, results even either way);
+Pin Hole copy 0x6F595B98 stale if the reroute goes (V, documented); 5:4 LCD picture 1.3 % wider than 5:4 (V).

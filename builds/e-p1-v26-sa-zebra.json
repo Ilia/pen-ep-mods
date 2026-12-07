@@ -3,6 +3,7 @@
  "description": "E-P1 1.4, 2.6 screen aids alone on 2.5: ZEBRA row in Custom Menu A (OFF/LOW/NORMAL/HIGH: magenta marks on pixels with luma >= 250/235/220, AF and MF live view). Shared live-view body at 0x6F1B5F00. research_notes/E-P1 screen aids/ (Opus-verified). FIRMWARE shows BODY 2.6.",
  "stock": "OLY_E_068_1402_0000_0000.BIN",
  "stock_sha256": "5d132d8482714294a8157f3dc857a93550fdd9a3c3e2cb42714daf4c2dcbe654",
+ "sha256": "1248d60bacee347511f37399409061828805fae16899f0310b7cfb9c208f4a5d",
  "ops": [
   {
    "block": 0,

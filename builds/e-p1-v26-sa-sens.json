@@ -3,6 +3,7 @@
  "description": "E-P1 1.4, 2.6 screen aids alone on 2.5: PK LVL row in Custom Menu A (LOW/NORMAL/HIGH: peaking edge threshold 64/40/24; NORMAL = v25). The stored value may read LOW after flashing on a camera that was ever reset (per-mode bank default); set NORMAL. Shared live-view body at 0x6F1B5F00. research_notes/E-P1 screen aids/ (Opus-verified). FIRMWARE shows BODY 2.6.",
  "stock": "OLY_E_068_1402_0000_0000.BIN",
  "stock_sha256": "5d132d8482714294a8157f3dc857a93550fdd9a3c3e2cb42714daf4c2dcbe654",
+ "sha256": "16d2cdcb31a1dc8e1011275ab4b72dbacd9b62e9d6f780b5e6db70752493dae9",
  "ops": [
   {
    "block": 0,

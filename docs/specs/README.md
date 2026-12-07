@@ -40,6 +40,7 @@ An Opus check of each spec happens before it is built.
 - **Picture Mode value record 0x6F4A4328, op-52 0x6F461040, element 363, burst entry 0x6F48F80C (count 66 -> 114), dependency imm 0x6F3957B3:** #27 replaces v25's route A menu-data ops and burst op; nobody else may edit them.
 - **Option-C blob 0x6F332600 (element 593 / 4003 list pointers):** #27 edits 9 pointers; #28 / #30 / #66 must not move the blob without the same edits.
 - **PICTURE MODE codes up to 36:** every spec that draws or tests the Picture Mode code (#17, #65, #49) must accept 7-36.
+- **SD write path (#52 screenshot, #95 diagnostic log):** one shared `sd_put(dir, name, buf, bytes)` at 0x6F341D40-0x6F341E3F (256 B; 0x6F341E40-0x6F341FFF held for #95's log code), calling the stock file task with cmd 0x71 (whole-file write, no append). #95 must not write its own request; it rewrites a whole bounded file (two alternating names). Never run on the camera yet (U); first test is `issue-52-live-view-screenshot.md` S0. #52 adds one call to `s0_lv` (the #49 line) and one Fn value, 2172 (needs #28 D10 for a 16th slot and a name text); #35's fallback 0x6F33DC00-0x6F33DFFF is now partly taken by #52 (0x6F33DC00-0x6F33DEFF): #35 uses 0x6F340100-0x6F3403FF instead.
 
 ## Claimed free space (one line per spec, add yours)
 
@@ -71,3 +72,4 @@ An Opus check of each spec happens before it is built.
 | 0x6F4BF000-0x6F4C6FFF (about 12 KB used, read-only menu data) | #27 more film looks |
 | 0x6F1B5F00-0x6F1B61BF (body grows 561 B -> at most 705 B, in place; no RAM, shadow limit is a stack local; palette entries 0x6025D1E0 and 0x6025D1E8) | #45 highlight and shadow warnings (adds to #10 and #41 in a merged `sa.S`) |
 | 0x6F4C7000-0x6F4C7FFF (3,456 B used at K = 3: rows, lists, pairs; read-only data; fallback per mode 0x6F33DC00-0x6F33DFFF / 0x6F340100-0x6F3403FF) | #35 dial assignments (data only) |
+| 0x6F33DC00-0x6F33DEFF (768 B code), 0x6F341D40-0x6F341E3F (256 B, shared `sd_put`), RAM 0xAF339E60-0xAF339E7F (16 B used) | #52 live-view screenshot (and #95 uses `sd_put`; 0x6F341E40-0x6F341FFF held for #95) |

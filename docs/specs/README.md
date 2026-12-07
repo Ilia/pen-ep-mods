@@ -58,6 +58,7 @@ An Opus check of each spec happens before it is built.
 - **#59 custom aspect (`issue-59-custom-aspect.md`): no new code; code 9 (XPAN) becomes re-definable from `LOOKS/ASPECT.TXT`** (default stays 65:24). It replaces the five code-9 stub ops at 0x6F1B4B00-0x6F1B4B52 (stubs move to 0x6F33A800; the old range returns to 0xFF, so #57 / #58 may still use 0x6F1B4B60) and rewrites the five code-9 hook ops (0x6F5567F3, 0x6F56ECF4, 0x6F56F062, 0x6F56F9C9, 0x6F54FF1F). At run time it writes about 56 cells of the code-9 row (rect record 8 at 0x6F33A280, LV ratio idx 8 at 0x6F595280, AF / face rows, bars 3207, size rows / lists / sets, tables A-H) and the text-534 pointer (0xAFE91394). **Nobody else may edit the code-9 cells or stubs.** With #59 a fixed 2:1 is also reachable as a file value of code 9; #58 = code 7 and #57 = code 6 stay as decided. If #65's second rect table (0x6F33A290) is built, #59 must also write its record 8. Needs a 4-byte retarget of the loader trampoline `jmp` (0x6F1B3008) on top of #119 / #26 / #27's loader op (their head stays 12 B).
 
 
+- **(#77) Value records 175 / 271 (HIGH LIMIT / DEFAULT of ISO-AUTO SET) and lists 0x6F49FD24 / 0x6F4A405C:** only #77 edits them, and both must keep one shared list (the HIGH >= DEFAULT routines compare list indices). Fallback range 0x6F332240-0x6F3325FF named by #35 / #27 D12 is now partly claimed (0x6F332240-0x6F3322BF). Fill end 0x6F20B838 (per-mode step C) is #76's hook: one stub chain.
 
 ## Claimed free space (one line per spec, add yours)
 
@@ -97,3 +98,4 @@ An Opus check of each spec happens before it is built.
 | 0x6F338080-0x6F3380BF (entries, 64 B), about 190-380 B inside #67's `.text`, RAM 0xAF339448-0xAF33944F (stage B, 8 B); no other range | #72 manual focus distance |
 | 0x6F337000-0x6F3371FF (512 B) | #74 hyperfocal widget (calls #47's hyper_calc / coc_um) |
 | 0x6F33A500-0x6F33AFFF (PM 0x6F33A500-0x6F33A50F, stubs and `AR` code from 0x6F33A800 about 2 KB; RAM 0xAF33A5C0-0xAF33A7FF: label buffer, flag 0xAF33A5F0, 512 B file buffer) | #59 custom aspect (code 9 re-definable from `LOOKS/ASPECT.TXT`) |
+| 0x6F332240-0x6F3322BF (128 B, 102 used: HIGH / DEFAULT list 34 B at 0x6F332240, display table 68 B at 0x6F332264; read-only data, no RAM). #35's fallback shrinks to 0x6F3322C0-0x6F3325FF | #77 Auto ISO ISO 100 floor (`e-p1-v26-isolim`) |

@@ -73,3 +73,4 @@ An Opus check of each spec happens before it is built.
 | 0x6F1B5F00-0x6F1B61BF (body grows 561 B -> at most 705 B, in place; no RAM, shadow limit is a stack local; palette entries 0x6025D1E0 and 0x6025D1E8) | #45 highlight and shadow warnings (adds to #10 and #41 in a merged `sa.S`) |
 | 0x6F4C7000-0x6F4C7FFF (3,456 B used at K = 3: rows, lists, pairs; read-only data; fallback per mode 0x6F33DC00-0x6F33DFFF / 0x6F340100-0x6F3403FF) | #35 dial assignments (data only) |
 | 0x6F33DC00-0x6F33DEFF (768 B code), 0x6F341D40-0x6F341E3F (256 B, shared `sd_put`), RAM 0xAF339E60-0xAF339E7F (16 B used) | #52 live-view screenshot (and #95 uses `sd_put`; 0x6F341E40-0x6F341FFF held for #95) |
+| 0x6F336800-0x6F336BFF, RAM 0xAF339FC0-0xAF339FFF (optional) | #46 focus distance (shared distance function for #47/#73/#74) |

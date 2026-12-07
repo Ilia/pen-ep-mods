@@ -94,3 +94,4 @@ An Opus check of each spec happens before it is built.
 | 0x6F33E200-0x6F33E3FF (512 B, about 340 B used; no RAM) | #47 depth of field (shared DoF / hyperfocal math for #73, #74) |
 | 0x6F335400-0x6F3355FF (512 B, inside the shared s0 / #49 link; standalone diag build: s0 link after 0x6F33454B), RAM 0xAF339E80-0xAF339E8F (16 B) | #53 level gauge readout (hook 0x6F362EF5) |
 | 0x6F338080-0x6F3380BF (entries, 64 B), about 190-380 B inside #67's `.text`, RAM 0xAF339448-0xAF33944F (stage B, 8 B); no other range | #72 manual focus distance |
+| 0x6F337000-0x6F3371FF (512 B) | #74 hyperfocal widget (calls #47's hyper_calc / coc_um) |

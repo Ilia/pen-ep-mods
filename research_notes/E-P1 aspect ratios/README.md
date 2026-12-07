@@ -756,3 +756,15 @@ Both builds use only 0x6F33A230-0x6F33A289 (ar5p's range); 0x6F33A290 and up are
 **Verification of the builder (ar6).** `test_ar6.py`: 9 passed (decode-back of every changed value written by hand, exact 21-byte diff against ar5p, records 0-7 and the two readers unchanged, jump-table entries 7 = 8, ar6b = ar6 + records 4 and 7 only, stock 0xFF + pointer scan, stdout / sha, refusal of another base and of each changed ar5p input, CLI; 90-170 s depending on machine load).
 **Mutation** (AST mutator as in stage 4/5: ints +1, hex last digit, arithmetic / compare swaps; 98 mutants, run without the CLI test): **95 killed, 3 survived**. A first pass (103 mutants) had 8: an unused constant `REC8` (4 mutants; deleted), `rec(8, ...)` whose index is ignored (replaced by a direct `struct.pack`), and the ar6b description text (test added). Survivors left: `sys.path.insert(0 -> 1)` (search order only, equivalent), `json.dumps(indent=1 -> 2)` (whitespace, equivalent), `sys.argv[1:] -> [2:]` under `__main__` (killed by `test_cli`, which the mutation run leaves out for speed; checked by reasoning: `main()` without an output directory raises). **No missing test.**
 **CRAP** (coverage 97 % lines + branches, only the `main(...)` line under `__main__` unexecuted in-process): `rec` comp 1 CRAP 1.0, `ar6` 4 / 4.0, `ar6b` 2 / 2.0, `main` 5 / 5.0. Nothing over 30.
+
+## Independent verification (Opus), stage 6
+
+**Verdict: ar6 CONFIRMED, ar6b CONFIRMED.** No byte changes. Rebuilt shas match (ar6 `3af1039a…fdbd`, ar6b `8a2609d1…d27a`). The diff against ar5p is exactly 21 bytes for ar6 and 41 for ar6b; blocks 1-3 are identical. test_ar6.py 9 passed.
+
+Two corrections to stage 6 above, both making the builds safer than stated:
+- **B[9] is already 29.** Table B at 0x6F5AE07C, indexed by code−1, reads (60,53,45,60,60,60,60,34,29). The "34" was ar5s. D[9] = 118, H[9] = 30. Rec-view needs no change.
+- **The rect record's code/x/y fields are live.** 0x6F530394 → 0x6F535835 caches +4..+14. LV message 33 (handler 0x6F52FD9A) returns the cache to the face task (0x6F56C795), which stores W−2x and H−2y and compares the record's code with prm 0x3081 at 0x6F56C548. On a mismatch it resets at 0x6F56C355 / 0x6F56C38E. The code field must equal the aspect code: ar6 record 8 = 9; ar6b records 4/7 = 5/8. In ar5p and ar6, 21:9 and 5:4 still hit that reset on every pass. ar6b stops it.
+- The 118 rows vs 29 cells is not a risk: 29 is only the 80×60 statistics grid. Every display window is exactly 118 (61+118+61 = 240).
+- ar6b records 4 (5,304,240,8,0) and 7 (8,320,138,0,51) match the art path (0x6F532CB9), the AF/face rows and the pillars/bars. The 5:4 and 21:9 LCD look may change from today's (out-of-range) values: compare ar6b with ar6.
+
+Flash order: ar6 first (set 4:3 before flashing); if it passes, ar6b and compare 5:4 / 21:9 and ART2/ART5 live view.

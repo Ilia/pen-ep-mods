@@ -52,10 +52,15 @@ An Opus check of each spec happens before it is built.
 - **(#72) Fn value 2174 is a stock menu item (INFO SETTING, #51)**: the README / #31 "free 2171-2176" list is wrong for 2174. Free candidates are 2173, 2175, 2176 after a reference scan.
 - **(#72) EXIF stub:** one shared stub (#67-#70); #72 adds `exif_dist` to it, no second hook.
 
+- **Aspect codes (#58 4:5, #57 2:1):** codes 1-5, 8, 9 are used (4:3, 3:2, 16:9, 6:6, 5:4, 21:9, XPAN). Only **6 (7:6) and 7 (6:5)** are left and there is no code 10 (the size tables, ratio table and jump tables have 9 rows). #58 claims **code 7** (width class: 4:5 is a pillarbox, one-byte immediates in the chains, no class flip). #57 (2:1, height class, needs the ar1/ar2 class flip) should take **code 6**. #59 (custom aspect) has no code left.
+- **Rect record 6 (#58):** the 9-record LCD rect table (0x6F33A230, base ar5p / ar6x / ar6bx) holds stock garbage in records 5 and 6. Any aspect that uses code 6 or 7 must write its own record (code, w, h, x, y) or live view freezes (ar5i). #58 writes record 6 as (7,192,240,64,0); #57 must write record 5 for code 6. Both replace the one 90 B table op: merge by record.
+- **Text 538 (GUI 594):** #58 repoints it at a spare 12 B in the XPAN slot (block-1 0x21EFF4). Texts 534 / 535 / 537 are the aspect labels, 536 is #30's.
+
 ## Claimed free space (one line per spec, add yours)
 
 | Range | Spec |
 |---|---|
+| 0x6F33A300-0x6F33A47F (312 B: value list, strip lists, element 2773), optional stub 0x6F1B4B60-0x6F1B4B7F, block-1 text 0x21EFF4-0x21EFFF, no RAM | #58 4:5 aspect (code 7) |
 | 0x6F33D000-0x6F33DBFF, RAM 0xAF33D7C0-0xAF33D7FF | #117 lens ring |
 | 0x6F336000 (512 B) | #48 loupe |
 | 0x6F332B00-0x6F3331FF | #66 aspect Fn (GATE') |

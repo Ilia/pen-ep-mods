@@ -399,3 +399,141 @@ picture. 4. 4:3, 3:2, 16:9, 6:6 LV + one shot each. 5. A face in frame at 5:4: f
 
 **Risks.** Rec-view hang may be in the still/rec-view tables (U, see above); RAM base widths of chains 0x6F5331E6/0x6F53372E unknown (U, results even either way);
 Pin Hole copy 0x6F595B98 stale if the reroute goes (V, documented); 5:4 LCD picture 1.3 % wider than 5:4 (V).
+
+## Camera test of ar3 and stage 4 fix (2026-12-07)
+
+Camera result of `builds/e-p1-v26-ar3.json` (345 ops, sha256 `7d85846a…`): **5:4 correct** (diagonal shear gone, ar3 5:4 ops stay unchanged). **21:9 (code 8) works** (user confirmed). **65:24 (code 9): live view frozen on one frame in 21:9 shape, shots still work** (files correct), after a shot the rec-view picture stays.
+Nothing in `builds/`, nothing flashed, no commit. Labels: **V** read from bytes/disassembly of the patched ar3 image, **I** inferred, **U** needs the camera. Builder `build_ar4.py`, tests `test_ar4.py`, op lists `$S/ar4/out/` (`$S` = the session scratchpad), disassembly helpers `$S/ar4/d`, `dd`, `up.py`, `cg.py`.
+
+### Does ar3 touch code 8 / index 7? (V: no)
+The ar2 -> ar3 byte diff (Opus-verified ar3) is exactly: LV ratio entry idx 4 and idx 8, pillars 3203, AF row 5, face row 5 (B[9] stays 29). Code 8 / idx 7 is not among them, so a code-8 freeze cannot come from ar3. (The user has since confirmed 21:9 works.)
+
+### What code 9 drives in live view, other than the six ratio chains (V)
+The aspect index for LV is made by exactly one function, 0x6F533D6C (prm 0x3081 code - 1 -> jump table 0x6F595B4C; movie/other modes return 0 or 2). It has **three callers**: 0x6F531F48 (in 0x6F531ED3), 0x6F53212A (in 0x6F5320DC), 0x6F532F15 (in 0x6F532F0F); no data reference. The index goes to (a) the six ratio-table readers (equal for idx 7 and 8 since ar3, V), (b) the LV mode state array (0x6F535811 stores it, 0x6F5357FF compares, no index-keyed table), (c) the LV message struct (+4) which only 0x6F53297B passes on to 0x6F533E14, a jump table by *mode* (0x6F595B70), not by index. The other tables in this code (0x6F5952B0/C4, 0x6F595328, RAM 0x6018D27C/0x6018D444) are indexed by display type. No `cmp 8` / `cmp 9` on the index exists outside the chains and tables ar1-ar3 already patched.
+
+All 12 real prm 0x3081 readers (immediate 12417) and what they key:
+
+| site | role | code 9 value vs code 8 | freeze-capable? |
+|---|---|---|---|
+| 0x6F533DCC | LV index (above) | same window | no |
+| 0x6F56B77D (fn 0x6F56B754) | AF frame clamp to area row, called per AF frame from the contrast-AF result handler 0x6F56B8FE (cache byte (18,a3) compared at 0x6F56B971) | row 9 y 61-179 vs row 8 51-189 | no loop on the values (V) |
+| 0x6F56CB82, 0x6F56CD65, 0x6F56CEA0 | face frame clamp / area test (rows 16 B at 0x6F56CB9E/0x6F56CD82/0x6F56CEB7) | row 9 y 61-179 vs 51-189 | loops are bounded by the face count (V) |
+| 0x6F220632 | shots-remaining estimate (area % column) | 49 vs 57 etc. | no loop on the code (V) |
+| 0x6F2184A3 / 0x6F55333F | copy to still context ctx[28274] at shutter time | - | still only |
+| 0x6F55677D | still crop rectangle (stub 0x6F1B4B00, proven by the correct files) | h*32/65 | still only |
+| 0x6F1F54F5 / 0x6F1F56A3 / 0x6F20EFFB | error code / capture message | - | no |
+
+Also LV-time but keyed by code: the LCD bar element 3207 (draw only). Everything else code-9 specific lies **after the shutter**: size rows, `{code,w,h}` lists, the ten size-set ROM images (referenced only from 0x6F550xxx / 0x6F558xxx / 0x6F559xxx, the playback / resize job engine 0x6F55217C, plus 0x6F54AD2B and 0x6F567015), T1/T2 + pair table (still jobs 0x6F56E3C3..EB24, playback 0x6F54D333/0x6F54DD88), tables A-H (job accessors 0x6F5754FE..0x6F575552, all callers in 0x6F56E-0x6F576), playback caps, op 161, area %. The RAM size sets and the table accessors have **no reader inside the LV code 0x6F531C80-0x6F534300** (V, whole-image scan of immediates 0x6018C000-0x6018C240 and of the accessor call sites).
+
+### Ranking of causes
+1. **(I, best) A rec-view / quick-view / thumbnail job for code 9 never completes, so the LV restart that follows a shot (and the one after an aspect change) never runs.** Fits: the picture stays after a shot in ar2 and ar3, JPEG is written correctly (the capture path is done), LV window of 9 = window of 8 and cannot be the difference. Code-9-only inputs of that job (all differ from code 8; all still the ar2 values): size sets 1920x712 / 1280x472 / 640x240 / 304x112 / 160x60 (code 8: 824, 552, 272, 144, 68), playback cap 2560x944, crop box T2 13 / pair (18,13), area %, tables B (29), D (118), G/H (30). Which one blocks is U (a size the image processor refuses is the classic reason; 944/472/376/240/112/60 are all multiples of 4 but not of 16, 1096/552/440/272/144/68 are no more aligned, so alignment is not it, V).
+2. **(I) AF row 9 / face row 9 / bars 3207 (the only LV-time code-9 values that differ).** Reasons against: the clamp functions have no loop on the values (V); bars are two op-7 rectangles like 3206 (V). Reasons for: they are the only difference left in the LV code itself. Cheap to rule out.
+3. **(I, low) the 65:24 stubs (still crop, three chains, cap)**: shape-checked against code 8's blocks, run on the camera with correct output for the crop and the chains; the cap stub only runs in playback.
+4. **(U, ruled out as far as bytes go)** the LV window request: 7 and 8 identical in all six chains and both jump tables.
+
+### Stage 4 fix (ar4) = ar3 with 35 values changed, same op count 345
+Smallest change that makes every non-JPEG code-9 value equal to code 8's. Each changed op keeps its offset and stock `expect`; only `new` differs.
+
+| group | ops | change |
+|---|---|---|
+| LV | AF row 9, face row 9, bars 3207 (2 ops) | = row 8 / bars 3206 (y 0-51 and 189-240); **65:24 live view now looks exactly like 21:9 on the LCD (picture 138 px)** |
+| REC | T2 code 9, pair table code 9 | 13 -> 14 (= code 8) |
+| REC | size-set ROM images, 10 ops | code 9 := code 8 (1920x824, 1280x552 x2, 640x272 x2, 336x144 x2, 160x68 x3) |
+| REC | playback cap stub 0x6F1B4B38 | height 944 -> 1096 |
+| REC | area % column 9, 18 ops | = column 8 |
+
+Kept exactly as ar3 (V, test `test_jpeg_path_is_exactly_ar3`): W/H rows, `{code,w,h}` lists, still crop stub and the three chain stubs, class list, AspectFrame jump table, tables B, D, E, F, G, H, T1, op 161, LV ratio table. Byte diff ar4 vs ar3 = 48 bytes (test `test_exact_byte_diff_against_ar3`). JPEG files should be identical to ar3's; the rec-view picture of a 65:24 shot may be 8-16 % stretched (336x144 / 2560x1096 against a 2.71:1 picture), the 65:24 look in LV is gone. Both are test-build costs; the follow-up after a pass is to bisect back (below) and restore the bars.
+
+Bisect (also built, same builder, `$S/ar4/out/`): **ar4a** = LV group only (9 bytes), **ar4b** = REC group only (39 bytes). Camera: if ar4a unfreezes, the cause is AF/face/bars (then test the three separately); if only ar4b does, flip its parts: sets, cap, T2/pair, area % (the sets are the most likely). If **both** still freeze, the culprit is one of the values ar4 deliberately keeps (all JPEG-path): next build `ar4c` = ar4 + B[9] 34, D[9] 137, H[9] 26 (the file's thumbnail canvas then has the 160x68 geometry, stills stay correct), and last the code-9 stubs / W/H rows (compare against a build that gives code 9 exactly code 8's file sizes, which proves the file path as the cause).
+
+### Verification of the builder
+- `test_ar4.py`: 13 tests (decode-back of every changed value against code 8, exact 48-byte diff vs ar3, JPEG-path ranges byte-identical to ar3, bisect parts partition the diff, 21:9/65:24 LV window equal, rejection of bad input, spec header kept, CLI). With the real tools about 70 s.
+- **Mutation** (AST mutator `$S/ar4/mut.py`, 102 mutants: ints +1, arithmetic / compare / `in` swaps, hex and part-name strings): **98 killed, 4 survived (96.1 %)** after one added test (the first pass had 5 survivors; `k != "sha256"` showed the output spec header was untested, now `test_spec_keeps_ar3_header`). Survivors, all equivalent: `sys.path.insert(0 -> 1)` (search order only), `"lv"` and `"rec"` renamed (internal labels, used only through the constants `LV`/`REC`), `json.dumps(indent=1 -> 2)` (whitespace). No missing test left.
+- **CRAP** (coverage 98 % lines+branches, only `main(...)` under `__main__` unexecuted): every function comp <= 5, CRAP <= 5.0 (`find` 5.0, `lv_group` / `rec_group` / `build` / `main` 4.0). Nothing over 30.
+- Result: `$S/ar4/out/e-p1-ar4-oplist.json` (**345 ops**, `make.apply` + `verify` clean, patched sha256 `32f250ae9ffe6d1dd26e13f292e2cd2af97a21c69de430246c51d86d1ff565b8`, unpinned), ar4a `288de348…5bee`, ar4b `9f36e363…2178`. Not copied to `builds/` (read-only task).
+
+### Risks
+| Risk | Label |
+|---|---|
+| Cause not proven; ranking 1 (rec-view job inputs) is inference | I/U |
+| Rec-view / playback of a 65:24 file is stretched a little (336x144 set, 2560x1096 cap), thumbnails in playback may use the 160x68 set | I |
+| If a capture-time thumbnail job reads the 160 set, the EXIF thumbnail of 65:24 becomes 160x68 (file picture unaffected); ar4a does not carry this risk | U |
+| 65:24 in LV looks like 21:9 (bars restored only after the bisect) | V |
+| Pin Hole LV copy of the ratio table 0x6F595B98 still stale (as ar3 documented) | V |
+
+### Camera steps for ar4 (flash ar4, set 4:3 first)
+1. 65:24: live view must move (wave a hand); look = 21:9. Half-press AF, face in frame.
+2. Shoot at L and 640: rec-view must end and live view continue; second shot. JPEG 4032x1488 and 640x240 (as ar3), AspectFrame as before.
+3. If it still freezes: report whether LV moves **before** the first shot, then flash ar4a, then ar4b; report for each: LV moving, rec-view ends.
+4. Regression: 4:3, 3:2, 16:9, 6:6, 5:4, 21:9 live view + one shot each (nothing but rows of code 9 changed).
+5. Playback of the 65:24 JPEG: picture and info (text "65:24").
+
+## Independent verification (Opus), stage 4
+
+Verdict: **ar4 CONFIRMED AS BUILT, premise INCOMPLETE; freeze cause NOT proven.** Reproduced: `build_ar4.py` on `builds/e-p1-v26-ar3.json` gives byte-identical
+op lists and `p0-ar4.bin` (sha256 ar4 `32f250ae…65b8`, ar4a `288de348…5bee`, ar4b `9f36e363…2178`; `make.apply` + `verify` clean in the builder). Diff
+against ar3: ar4 35 ops / 48 bytes, ar4a 4 ops / 9 bytes (AF row 9, face row 9, bars 3207 = 2 ops; the README table says "2 ops" for 3 items), ar4b 31 ops / 39
+bytes; every changed byte lies in the claimed groups (AF 2, face 4, bars 3, T2 1, pair 1, sets 17, cap stub 2, area % 18) and offsets/`expect` are ar3's (V).
+Corrected list: **ar4-opus** / **ar4a-opus** = ar4 / ar4a + 4 ops (7 bytes), built by `build_ar4_opus.py` (reuses `build_ar4.py`), tests `test_ar4_opus.py`;
+output `$S/ar4-opus/out/`. ar4b is unchanged. Nothing in `builds/`, nothing flashed, no commit.
+
+**Discrepancy (V): the aspect is also read through the setting getters, which no stage scanned.** ar1-ar4 found readers by the prm getter (immediate
+12417 -> 0x6F1C0401). The GUI reads setting **396** via 0x6F34CA1E / 0x6F394668 / 0x6F394D5C (`mov 396,d0` at 0x6F34FA77, 0x6F34FB60, 0x6F350D58, 0x6F350E68,
+0x6F35176F, 0x6F35C345, 0x6F36D3B3, 0x6F371D0B, 0x6F373F71/94, 0x6F37DF06/31, 0x6F3858DF, 0x6F3B9EB0, 0x6F3D98DF, plus setters in 0x6F3C75xx / 0x6F3D25xx /
+0x6F3D6xxx that force 4:3 temporarily). Most feed data that stage 2 already set (size lists, shots-remaining, tag-0x1112 stand-in 0x602405E8 for rec-view
+GUI). Two key a per-code value nobody touched:
+1. **0x6F350E68**: jump table **0x6F3E57E0** (value 0-9) -> margins of the AF/face bounding-box clamp **0x6F350DF9** (called by the task path 0x6F1C5EB0 and
+   GUI 0x6F3D9AA3, i.e. while live view runs): code 8 -> y 7 (7:5), **code 9 -> x 70 (3:4 pillars)**, code 5 -> x 10. Straight-line clamp, no loop (V).
+2. **0x6F3D98DF**: records `{code, x0, x1, y0, y1}` (AF target limits, 256 grid) in 0x6F4BC144 / 0x6F4BC176 / 0x6F4BC1A8 (chosen by setting 245 / 100 via
+   the RAM pointer table 0x6018DD08, ROM image 0x6F346628, the only references): code 9 = 3:4 limits (x 45-211 etc.), code 8 = 4:3. Every code 1-9 has a
+   record, so the lookup never returns 0 for 9 (V); loop bound is the caller's count (V).
+Neither can hang (V for the code read); both are LV-time code-9 values, so ar4's premise "every non-JPEG code-9 value := code 8's" was not met.
+ar4-opus: jump-table entry 9 -> code 8's block 0x6F350EA3; code-9 record bytes := code 8's in the three tables. Code 8 keeps its stock margins (y 7) and
+4:3 limits (cosmetic; proper 21:9/65:24 values can follow later). Also stock: code 5 margin is x 10 while ar3 pillars are 8 (cosmetic).
+
+**Size sets (question 2).** All readers of 0x6018C010-0x6018C1A3 (immediate scan of all block 0; RAM <- ROM 0x6F344930.. mapping I) are the accessors
+0x6F55011A/30/46/5C, 0x6F5509FB/0x6F550A5F, 0x6F558B61/0x6F558BA5/0x6F558D1A and the EXIF-frame writer 0x6F559037; all run under the image-task job
+dispatcher **0x6F55217C** (task loop 0x6F5543C1, mailbox fed by the LV-side display controller 0x6F536A36, playback GUI 0x6F34D5xx and 0x6F388818). The
+still pipeline that writes JPEG main + thumbnail (0x6F56E000-0x6F577000) has no reference to them (V; pointer-based access not excluded, I). So **files
+written at capture cannot change** (I strong). Files **written in playback** (resize / in-camera edit of a 65:24 file via 0x6F558A0A + 0x6F559037) would get
+code 8's sizes, i.e. stretched (I); playback display of 65:24 files may look ~16 % stretched (sets 1920x824 / 336x144, cap 2560x1096). Keep the sets in
+ar4/ar4b for the test; do not use playback resize / RAW edit on these builds. Area % only rises (49 -> 57), so any buffer estimate from it only grows (I).
+0x6018C1A4 (0x6F567015) is an EXIF tag table, not a size set (V).
+
+**Freeze cause (U).** Not found. Checked and ruled out as a code-9 difference: the LV index map 0x6F533D6C (9 -> 8 via the bounded table, V), all six
+ratio readers and both class tables (identical for 7/8 since ar3), the `{code,w,h}` lookups 0x6F362DF1 / 0x6F362D99 / 0x6F362E5E (forward: key + code;
+reverse: (w,h) only, first key wins, returns 128 if absent): every code-9 size in the W/H rows is present in the lists, no (w,h) collides with another
+code (V); the setting-396 readers above; the still-job crop / cap stubs (re-read, consistent); prm table hits of 0x3081 (default/save lists only).
+No setting-change hook for 396 could be resolved statically (hooks live in the RAM hash table at 0x6024F934, filled at run time).
+**Camera fact (V, user, reported during this check):** on ar3 the live view freezes **as soon as 65:24 is selected**, before any shot (ar2 apparently
+the same: frozen on the last 21:9-shaped frame). So the cause is LV-time, not rec-view. Selection-time code-9 differences left after ar3, complete as far as
+these scans go: AF row 9, face row 9, bars 3207 (ar4a), the AF/face box margins and the AF target limits (the two missed readers above), and the area %
+column read by the shots-remaining estimate at selection (0x6F220632 -> 0x6F2204B9; the only ar4b item read at selection, I). Size sets, T2/pairs and the
+cap are read only by image-task jobs (playback / rec-view), not at selection (V for direct references). The face-detection task re-inits on an aspect
+change (cache 0x602674EA at 0x6F56C548 -> 0x6F56C355 / 0x6F56CC14, face rows), bounded loops (V); the AF-target clamp loops 0x6F3D96FE..0x6F3D98DC are
+bounded by 11/20 steps and code 9's limits are wider than 4:3's, so a centred target is not moved (V). No hang path found in any of them; the cause stays U.
+A per-code record-table scan (u8/u16/u32 keys 1-9, strides 4-24, whole block 0) finds no other unpatched table whose code-9 row differs from code 8's
+besides 0x6F4BC144/176/1A8.
+
+**Flash order (set 4:3 before each flash; then select 65:24 with no shot and wave a hand).** 1. **ar4a-opus**: every known LV-time code-9 value := code 8's
+(AF row, face row, bars, box margins, AF target limits; 65:24 LV looks like 21:9). If it unfreezes, bisect back (bars / AF+face rows / the two GUI readers).
+2. If still frozen: **ar4-opus** (adds the REC group; only area % is read at selection). 3. If still frozen: all code-9-keyed values found equal code 8's
+except the JPEG path (W/H rows, `{code,w,h}` lists, A-H, still stubs); next build gives code 9 code 8's W/H rows and lists too (files then 21:9) to test
+whether a JPEG-path value is read at selection. Also report: film look / art filter active? does MENU / playback / power cycle bring LV back?
+ar4 / ar4a are superseded by the -opus variants; ar4b alone is not worth a flash.
+
+| build | ops | sha256 (patched firmware) |
+|---|---|---|
+| ar4-opus | 349 | `a6e3b982d995baa08cfa784fef1723c310656ac3829cd3bb36a6ccc07d2e4eb3` |
+| ar4a-opus | 349 | `899ff014b2428ecb4a7032f6a086173c631648a3c633728137c644ca759e559d` |
+| ar4b (Sonnet, unchanged) | 345 | `9f36e363eb6428e14923e20032c1e5c231565202d36f3683ba088dc2c38e2178` |
+
+**Tests.** `test_ar4_opus.py` 6 tests (ops = ar4 + exactly 4 with stock `expect`, the exact 7-byte diff against ar4, ar4a-opus = ar4a + the same bytes
+and nothing outside AF/face/bars/GUI, decode-back of the jump table and the three record tables incl. 0xFF terminators, refusal of a no-op edit), 46 s.
+Coverage 96 % lines / branches (only `main(...)` under `__main__`); CRAP: `gui_ops` 6.0, `main` 3.0, `build` 2.0, `op` 2.0 — nothing over 30.
+**Mutation** (`$S/ar4-opus/mut_opus.py`, AST: ints +1, hex last digit, arithmetic / compare swaps; 48 mutants): 45 killed, 3 survived; one was a
+missing CLI test (`sys.argv[1:]` -> `[2:]`), now killed by `test_cli_passes_out_dir_and_spec` (checked by hand) -> **46/48 (95.8 %)**. Remaining two are
+equivalent: `sys.path.insert(0 -> 1)` (search order only) and `json.dumps(indent=1 -> 2)` (whitespace). `test_ar4_opus.py` now 7 tests.
+
+**Risks.** Cause unproven (U); ar4b playback stretch / playback-made files (I); code 8 keeps stock y-7 margin and 4:3 AF limits (cosmetic, V); Pin Hole
+ratio-table copy 0x6F595B98 still stale (as stage 3); no static view of run-time setting hooks.

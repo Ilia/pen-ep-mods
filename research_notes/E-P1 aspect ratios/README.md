@@ -537,3 +537,162 @@ equivalent: `sys.path.insert(0 -> 1)` (search order only) and `json.dumps(indent
 
 **Risks.** Cause unproven (U); ar4b playback stretch / playback-made files (I); code 8 keeps stock y-7 margin and 4:3 AF limits (cosmetic, V); Pin Hole
 ratio-table copy 0x6F595B98 still stale (as stage 3); no static view of run-time setting hooks.
+
+## Camera test of ar4a and stage 5 (2026-12-07)
+
+Camera result of `builds/e-p1-v26-ar4a.json` (349 ops, sha256 `899ff014…e559d`): **live view freezes the moment 65:24 is selected** (Natural, L and S), in **every INFO display mode**; MENU draws, shots work and are correct (4032x1488).
+Added during this stage: in the white-balance / comparison screen whose INFO shows the **4-tile multi live view all four tiles move** at 65:24, so the sensor, the LV engine and AE run; only the normal single LV display path is stuck.
+Nothing in `builds/`, nothing flashed, no commit. Labels: **V** read from bytes/disassembly of the patched ar4a image, **I** inferred, **U** needs the camera. Builder `build_ar5.py`, tests `test_ar5.py`; op lists and patched block 0 in the session scratchpad `ar5/out/` (`python3 -I build_ar5.py <out-dir>` regenerates them from `builds/e-p1-v26-ar4a.json`). Helpers: `ar5/d` (disassembly of the ar4a block 0).
+
+### What the multi-view fact says (V unless marked)
+
+- LV message handler 0x6F531ED3 (`0x6F531F3A`): for message value **0x820000C1** the aspect index is forced to **0** and the mode to 3, and 0x6F533D6C (the one function that maps prm 0x3081 to the LV index) is **not called**. The other two callers (0x6F53212A, 0x6F532F15) call it. I that 0x820000C1 is the 4-tile path (it is the only branch that skips the index; not proven which screen sends it). Index 0 (4:3) skips every ratio window chain (V: all six chains and both jump tables treat 0 as "no crop").
+- So the multi-view path does **not** use: the per-index window chains (0x6F5322A7, 0x6F532417, 0x6F53314C, 0x6F5336D5 -> 0x6F1ECD84 frame/window hand-off with the cropped 80x60 / 640 / 1920 windows), the LCD bars (element 3200-3207, op 193 list keyed by setting 396), the info overlay (its icons / texts, incl. the aspect label), the AF-area / face-frame clamps. It uses the full-frame window.
+- Everything the **index** reaches is identical for code 8 and 9 since ar3: ratio table entries 7 and 8 = (21,9), both jump tables, all chains (V, re-read in this stage: 0x6F53314C chain `cmp 1/2/7 ... blt` puts 7 and 8 in the height branch; the `cmp 8` after it is dead). The window rectangle given to 0x6F1ECD84 is therefore bit-identical for 21:9 (works) and 65:24 (frozen), and the freeze shows the 21:9-shaped last frame, i.e. the window request was applied once.
+- The index itself, the label text (590 vs 591) and the still/preview tables are what still differs between 21:9 and 65:24 in ar4a. Multi-view does not discriminate between the last two (neither reaches it), but it discriminates **against** any cause in the sensor / AE / still data path and **for** a cause in the single-view display path (index consumers, overlay, bars, AF/face overlay).
+- INFO modes: the freeze is the same in every INFO mode. Not every INFO layout shows the aspect label (the E-P1 icon column is in the detailed layouts), and the bars (identical to 21:9's: element 3207 and 3206 decode to the same two 320x51 rectangles, V) are drawn in all. This weakens the label hypothesis (it needs the label in every mode, or an LC strip drawn on top of all of them); U which layouts draw it.
+
+### Label draw path (hypothesis 1), what was read
+
+Op 194 (0x6F37464E) and ops 177 / 207 (0x6F373392) draw an icon-or-text GUI id from the op-51 list: size of the id by 0x6F3626E5 (id 730 = blank, else 0x6F37E94C -> 0x6F35243F -> 0x6F52E129 -> text metrics 0x6F52CE0E / 0x6F52C0FB: 16 B GUI table entries `{ptr,w,h,x}`, per-character glyph lookup 0x6F52BF5F, layout flags in the result struct at +152 (64 = glyph missing, 128 = more than 32 lines)), placement by 0x6F370347, draw by 0x6F37E7C9 -> 0x6F3522AD. The text records are run lists `{n, kind}` + UTF-16 + 0 terminator (V: 'ids.txt' decoding; "100mm" header 11 = its 11 characters), so a 5-character record is well formed. Glyphs '6', '5', ':', '2', '4' all occur in other stock texts (V). I found **no width clamp and no fixed-size buffer keyed by the string length** in the part read (the 32-line cap is a line count), but did not read 0x6F52C500-0x6F52DE5E or the draw functions to the bottom (U). A glyph or width problem would be a draw fault, not obviously an LV freeze, and 21:9 / 5:4 use the same slots (V). Menu pop-up, SCP value, strip step 39 and op 161 draw the same text without a freeze that anyone reported (MENU works), which is evidence against a text-specific fault.
+
+### Ranking (probability my estimate, I/U)
+
+| # | Hypothesis | P | For | Against |
+|---|---|---|---|---|
+| 1 | **LV index 8 in the single-view display path** (a consumer of the index that no static scan found: RAM state, a hook, a bit mask `1 << index` in a byte, a table with 8 entries, a message field) | ~40 % | the only code-9-specific value left in the LV path after ar4a is the index itself (the window values are equal); multi-view runs at index 0 and works; 21:9 = index 7 works; stock never ran index 8 on an E-P1 | no reader found (all 3 callers of 0x6F533D6C, the chains and tables read) |
+| 2 | **The "65:24" label draw** (5 chars in an icon / text slot of the info overlay or LC strip) | ~20 % | only 5-character label; overlay absent in multi-view | frozen in every INFO mode (not all show it); menus and SCP draw it; no width check found |
+| 3 | **Still / preview data or the five 0x6F1B4B00 stubs** read at selection by an LV set-up job | ~10 % | the only code-9-only code | no reader inside the LV code (stage 4 scans); ctx[28274] is written at shutter time only; multi-view cannot discriminate |
+| 4 | **A prm-9-keyed setting-change hook / RAM table** filled at run time (hash table 0x6024F934), unresolvable statically | ~15 % | nothing static explains the freeze | pure speculation |
+| 5 | Everything else (hardware window really refused at 138 rows after ar3-ar4a, i.e. the 21:9 window works only by luck of the previous state) | ~15 % | none | 21:9 runs the same window |
+
+### Builds (each on top of ar4a, own op list, unpinned; `make.apply` + `verify` clean)
+
+| build | what | ops | bytes vs ar4a | sha256 (patched firmware) |
+|---|---|---|---|---|
+| **ar5i** (index) | code 9 -> LV index 7: code->index jump table 0x6F595B4C entry 9 (`0x6F595B6C`) -> code 8's block 0x6F533E07 (`mov 7,d2`); 1 op | 350 | 1 | `0b459e47d16df6d0fca4b2bf40634311bd137e3d3a185b4abdd522f4a5485e06` |
+| **ar5t** (text) | text 534 / GUI 590 "65:24" -> "XPAN" (4 chars, 'X' occurs in EXIT / EXPOSURE); every use is by id, so one record | 349 | 6 | `9725382c13140c0d3864dbd5ec1c0ac530af9e9456ee15139822e55ae91a7bd4` |
+| **ar5s** (routing) | code 9 sends the four crop chains to code 8's block (`beq` displacement of code 9: 0x6F5567B2, 0x6F56ECA7, 0x6F56F011, 0x6F56F989), the cap chain `cmp 9` -> `mov 8,d0; jmp 0x6F54FF05` (re-enters code 8's test, an exact code 8 pass), all five stubs and their five hooks dropped (stock bytes back, 0x6F1B4B00-0x6F1B4B52 0xFF), 50 table cells := code 8's (W/H rows, 9 size-list entries, 10 size sets, A-H, T1/T2, pair table, 18 area %). Label "65:24" kept. Files at 65:24 are 21:9 | 344 | 192 | `97d28137bf39f2760dbc668a06592de21c1d3a9d5ba7796143fb64bb455b47c5` |
+| ar5x (all) | ar5t + ar5s + ar5i | 345 | - | `254b5cfcd1487bb687d45dff4f2e9d5ecca24a8f281ee1426d94f662c9bbf2eb` |
+
+**If ar5i unfreezes it is the candidate `ar5`**: 65:24 files, 65:24 label, LV with 21:9's window (bars 3207 = 3206 as in ar4a, so 65:24 still looks like 21:9 on the LCD; restoring 118-row bars is then a drawing-only follow-up to test separately). If ar5t unfreezes: keep the 4-char label, recommend **"XPAN"** (the 65:24 format's name, 4 characters like "21:9"), and ar5t is the fix. If only ar5s unfreezes: the stubs or a code-9 still / preview value is read at selection; bisect by re-adding the groups (cap, chains, tables). ar5x only if none of the three alone works; if ar5x also freezes, the cause is prm-9-specific (hypothesis 4) and no table edit can reach it, and the next build must trace the setting-change path (the camera cannot do that; an emulator run of the LV start can).
+
+### Camera steps (set 4:3 before each flash; between tests do not leave 65:24 selected at power-off)
+
+1. **ar5i**: select 65:24 from 4:3 in the Live Control (OK) and, separately, from MENU > IMAGE ASPECT. Hand in front of the lens: does live view move? Look = 21:9 window with bars (138 rows). Half-press AF, face. Shoot L and 640: JPEG 4032x1488 / 640x240, rec-view ends. Regression 21:9, 5:4, 4:3.
+2. If still frozen: **ar5t** (same steps; the menu / SCP / LC / info show "XPAN" instead of "65:24"; files unchanged).
+3. If still frozen: **ar5s** (files are 4032x1728 etc. at "65:24"; test only, do not use playback resize).
+4. If all three freeze: **ar5x**.
+5. Free diagnostics on any frozen build: (a) movie mode with 65:24 stored (index 0 there: LV must run); (b) does the freeze also occur when 65:24 is selected from MENU and LV is entered afterwards (display path) vs from the LC while LV runs (window change at run time)? (c) an INFO mode with every overlay off; (d) does a half-press, the INFO button, or MENU > back restore the picture (display stuck vs engine stuck)? Report each.
+
+### Verification of the builder
+
+- `test_ar5.py`: 11 tests (decode-back of the text record, the one index byte, the four chain displacements and their targets, the dead blocks back to stock and the stubs 0xFF, the cap chain bytes and jump target, all 50 code-9 cells equal code 8's with hand-written spot values, exact diff vs ar4a per build (ar5t 6 B, ar5i 1 B, ar5s 192 B in the allowed regions and none in the LV / menu / AF / face / bars / GUI ranges, ar5x = union), refusal of a longer label and of another base, CLI). About 60 s with the real tools.
+- **Mutation** (AST mutator, same as stage 4: ints +1, hex last digit, arithmetic / compare swaps; 137 mutants): **134 killed, 3 survived (97.8 %)**. A first pass (142 mutants) had 9 survivors; 4 were a redundant defensive assert in `label` (removed, its job is done by `len(new) == n`; a boundary test now covers 14 B ok / 12 B refused), 1 the stdout line of `main` (now asserted). Survivors left, all equivalent: `sys.path.insert(0 -> 1)` (search order only), `json.dumps(indent=1 -> 2)` (whitespace), T1 stride `1 -> 2` in `STRIDE` (code 7's T1 byte equals code 8's, 18, so the value copied is the same; the cell test checks stride 1 directly).
+- **CRAP** (coverage 98 % lines+branches, only `main(...)` under `__main__` unexecuted): `route` comp 8 CRAP 8.0, every other function <= 5. Nothing over 30.
+
+### Risks
+
+| Risk | Label |
+|---|---|
+| None of the three single-factor builds may unfreeze (cause = hypothesis 4 or 5) | U |
+| ar5s: code 9 files are 21:9 (4032x1728), the label still says 65:24; do not use playback resize / RAW edit | V |
+| ar5i: 65:24 LV looks like 21:9 (bars 3207 = 3206); the 118-row look is a later, drawing-only step | V |
+| ar5t: "XPAN" appears in menu, SCP, LC, op 161 info (all by GUI id 590); other languages keep the paper-size strings (stage 1 risk) | V |
+| Index 7 for code 9 also feeds the Pin Hole copy / mode state paths exactly as 21:9 does (no new path) | I |
+| Static scans cannot see run-time setting hooks (hash table 0x6024F934) | U |
+
+## Independent verification (Opus), stage 5
+
+Verdict: **ar5i CONFIRMED (flash first; expected to unfreeze, I strong). Root cause of the 65:24 freeze FOUND (V for the bytes, I for the hang mechanism): an
+unbounded 4-record table read by the LV index, which no stage scanned.** ar5t / ar5s / ar5x confirmed as built, but now unlikely to matter. One extra build,
+**ar5p**, fixes the table and keeps index 8. Reproduced: `build_ar5.py` gives byte-identical op lists and `p0-*.bin` for all four builds (shas as in the
+stage 5 table); `test_ar5.py` 11 passed (83 s). Nothing in `builds/`, nothing flashed, no commit. Output `$S/ar5-opus/` (`repro/`, `out/`).
+
+**0x6F533D6C and its jump table (V).** If prm 0x8551 == 1 or (0x6025D24C) == 1 (movie), it returns 2 or 0 without reading the aspect. Otherwise it reads prm 0x3081 (code),
+`cmp 1 / bcs`, `cmp 9 / bhi` (outside 1-9 -> `clr d2`, index 0), then `jmp ((code-1)*4 + 0x6F595B4C)`. The table has 9 absolute u32 entries (same 0x6F alias as the
+others): code 1 -> 0x6F533E0F `clr d2`, 2 -> 0x6F533DF0 `mov d1,d2` (d1 = 1), 3..9 -> 0x6F533DF3..0x6F533E0B `mov N-1,d2; bra 0x6F533E10`. **Code 9's entry is at
+0x6F595B6C** (the README's "entry 9" = code 9, slot 8). ar4a: 0x6F533E0B `mov 8,d2` -> index 8. ar5i: `0b -> 07` (1 byte) -> 0x6F533E07 `mov 7,d2; bra`, which is
+code 8's block. The two blocks are identical apart from the immediate: no side effect, no state write, no fall-through, same `ret [d2],8`. 0x6F595B4C has one
+reference (0x6F533DE8). 0x6F533D6C has three callers (0x6F531F48, 0x6F53212A, 0x6F532F15), all in the LV message handlers, and no data reference. Whole-firmware diff
+ar5i vs ar4a: **1 byte, block 0 offset 0x40474C.** So no still / JPEG path changes (V). The still path reads prm 0x3081 / ctx[28274] directly, so files stay
+4032x1488 (I strong, same bytes).
+
+**The missed index-8 consumer (V): table 0x6F595288.** Right after the ratio table (0x6F595270, 10 x 2 B, ends 0x6F595284) is a stock table of **4** records
+`{code, w, h, x, y}` (u16, 10 B; one per stock aspect, in the 320x240 LCD frame): `(1,320,240,0,0) (2,320,212,0,14) (3,320,180,0,30) (4,240,240,40,0)`.
+Two functions read it as `table + 10*index` with **no bound**, where index = LV index (message +4, set by both callers 0x6F531ED3 / 0x6F5320DC from 0x6F533D6C):
+- **0x6F532B33** (`mov 0x6F595288,a3` at 0x6F532B62). It is called from 0x6F532E60, the per-message LV configurator, whenever message flags 4 and 32 are clear and
+  the display type (msg+24) is not 4 (i.e. the normal single view). It writes w/h to the LV work struct fields 124/126 (destination rectangle; 108/110 := 320x240,
+  120/122 := 0), sets bit 0x2000000 of field 52, and stores code/x/y in 0x6025D25C/58/5A. That struct then goes to 0x6F1ECD84 (0x6F532A76).
+- **0x6F532BEB** (`mov 0x6F595288,a2` at 0x6F532CB7; the art-filter path from 0x6F532D4E): w/h -> the 0x6F1ECD84 message, code/x/y -> the same globals.
+
+Indexes 4-8 read the bytes behind the table (display-type tables 0x6F5952B0 / 0x6F5952C4 ...):
+
+| idx | aspect | record read (code, w, h, x, y) |
+|---|---|---|
+| 4 | 5:4 | (960, 240, 640, 436, 640) |
+| 7 | 21:9 | (392, 800, 450, 640, 360) |
+| **8** | **65:24** | **(0, 0, 0, 0, 0): a 0 x 0 picture rectangle** |
+
+This fits every camera fact. The freeze happens at selection (LV configuration). It happens in every INFO mode (the rectangle does not depend on overlays).
+MENU draws (OSD layer). Photos are fine (not in the still path). 21:9 = index 7 works (an oversized 800x450 rectangle is evidently tolerated; I). The 4-tile
+view works because message 0x820000C1 forces index 0, which reads a valid record. Before ar3 the ratio entries differed, but the rectangle was 0 x 0 for 65:24 in ar2
+as well (ar2 also froze). How a 0 x 0 destination stops the display (a division by zero in the scaler set-up, or a rejected window that is never retried) is U: 0x6F1ECD84
+was not traced to the hardware.
+
+Why the earlier scans missed it: they searched for references to 0x6F595270 (the ratio table), not to the 4-record table 24 bytes later. A raw 32-bit scan of
+0x6F595270-0x6F5952B0 (all aliases) gives exactly 8 references: the six known ratio readers plus 0x6F532B64 and 0x6F532CB9 (V). I traced every function the index
+reaches: 0x6F533E14 (it feeds the index only to 0x6F533BA4 and to the scaler cache), 0x6F533BA4 (ratio + 9-entry jump table 0x6F595B28), 0x6F5322A7 / 0x6F532417 /
+0x6F53314C / 0x6F5336D5 (ratio + chains; the 0x6F5952D8 table in 0x6F5322A7 is keyed by display type), 0x6F532BEB (ratio + 9-entry jump table 0x6F595AD8 +
+**0x6F595288**), 0x6F532B33 (**0x6F595288**), the art-task message (index at +8, used only by the Pin Hole handler 0x6F534A7C, rerouted since v25), and the scaler
+cache 0x6025D670[3] (0x6F5357FF / 0x6F535811). The cache holds the last index (or the constants 0, 2, 11) and is only tested for equality, so it is not index-8 specific.
+No other per-index table found (V for the functions listed).
+
+**What ar5i implies.** For code 9, ar5i changes exactly one thing: the index. Every LV consumer then gets index 7's values, and index 7's values in the ratio
+tables and chains are identical to index 8's (since ar3). The only consumer where 7 and 8 differ is 0x6F595288 (800x450 vs 0x0). So **if ar5i unfreezes, the table is
+the cause** (it is the only difference). If ar5i still freezes, this analysis is wrong. Then go on with ar5t -> ar5s -> ar5x as planned.
+
+**ar5p (new, optional; the proper fix keeping index 8).** ar4a + 3 ops (352 ops, 96 bytes): a 9-record copy of the table at **0x6F33A230-0x6F33A289** (records 0-7 =
+the bytes each index reads today, so 4:3 ... 5:4 ... 21:9 are bit-identical in behaviour; **record 8 := record 7**, so 65:24 gets the same rectangle as with ar5i), and
+the two immediates 0x6F532B64 / 0x6F532CB9 `0x6F595288 -> 0x6F33A230` (disassembled after patching: `mov 0x6F33A230,a3` / `,a2`). The free space is 0xFF in stock
+and in all 48 `builds/*.json` images (each applied), and no word in block 0 points into it. Patched sha256
+`d5bc22c8588e356fdc1b958afb97977c136972256a67dbd218d2569f43395958`, `make.apply` + `verify` clean, unpinned. Built by `build_ar5_opus.py`, tests `test_ar5_opus.py`.
+Next steps once the cause is confirmed (not built): give records 4, 7, 8 proper values (e.g. 5:4 `(5,304,240,8,0)`, 21:9 `(8,320,138,0,51)`). With index 8 kept, a
+real 65:24 LV look also becomes possible (ratio entry 8 back to (65,24), bars 3207 at 61/179, record `(9,320,118,0,61)`). Test that separately.
+
+**ar5t / ar5s / ar5x (V).** ar5t: block 1 only, 6 bytes at 0x21EFE6: `05 00 01 00 "65:24"` -> `04 00 01 00 "XPAN" 00 00`. It uses the same record format as the "21:9" text
+(`04 00 01 00 ... 00 00`). ar5s: 192 bytes in block 0, all in the claimed places. The stubs at 0x6F1B4B00-4B52 and the four 7/9/6-byte hooks are back to stock bytes. The four
+`beq` of code 9 now go to code 8's blocks (0x6F556817, 0x6F56ECC4, 0x6F56F027, 0x6F56F99D; disassembled). Cap chain: `cmp 9; bne` -> `mov 8,d0; jmp 0x6F54FF05`,
+which re-enters `cmp 8`. That cannot loop (d0 = 8 fails `cmp 9`) and gives exactly code 8's clamp. Table cells: W/H rows, 9 size-list entries, size sets, B 29->34,
+D 118->137, F 1488->1728, H 30->26, T2 / pair 13->14, area % 18 cells. A / C / E / G / T1 were already equal to code 8. ar5x = the union (193 + 6 bytes).
+`make.apply` + `verify` clean for all (builder), shas reproduced.
+
+**Tests / quality (this stage's code).** `test_ar5_opus.py`, 5 tests: the op list is ar4a + exactly 3 ops with hand-written records, an exact byte diff against ar4a,
+the readers point to the copy, the ar4a records read as listed (incl. index 8 = zeros), stdout / sha, and refusal of used space and of another base. 5 passed, 45 s.
+Coverage 95 % lines+branches (only the `__main__` line). CRAP: `table` 1.0, `ops` 2.0, `main` 1.0. Nothing over 30.
+Mutation (AST, as stage 4: ints +1, hex last digit, arithmetic / compare swaps): **36 mutants, 33 killed, 3 survived (91.7 %)**. All 3 are equivalent or outside the
+tests: `sys.path.insert(0 -> 1)` (search order only), `json.dumps(indent=1 -> 2)` (whitespace), and `sys.argv[1:] -> [2:]` under `__main__` (CLI only; checked by hand,
+`python3 -I build_ar5_opus.py <out>` builds the list).
+
+**Flash order (set 4:3 before each flash).**
+1. **ar5i** (`0b459e47…5e06`). Select 65:24 from the LC and from MENU. Live view must move. Look = 21:9. Then AF, face, shots at L and 640 (4032x1488 / 640x240),
+   rec-view ends. Regression: 21:9, 5:4, 4:3.
+2. If ar5i works: **ar5p** (`d5bc22c8…5958`), same steps. If it also works, the table is the proven cause, and ar5p is the better base (index 8 kept, LV of 65:24
+   can be made its own later). If ar5p freezes but ar5i works, report it: then something else keyed by index 8 exists.
+3. If ar5i freezes: ar5t, ar5s, ar5x as in the stage 5 plan, plus the free diagnostics listed there. Skip ar5p.
+
+| build | ops | sha256 (patched firmware) | verdict |
+|---|---|---|---|
+| ar5i | 350 | `0b459e47d16df6d0fca4b2bf40634311bd137e3d3a185b4abdd522f4a5485e06` | confirmed, flash first |
+| ar5p (Opus) | 352 | `d5bc22c8588e356fdc1b958afb97977c136972256a67dbd218d2569f43395958` | new, flash second |
+| ar5t | 349 | `9725382c13140c0d3864dbd5ec1c0ac530af9e9456ee15139822e55ae91a7bd4` | confirmed, low expectation |
+| ar5s | 344 | `97d28137bf39f2760dbc668a06592de21c1d3a9d5ba7796143fb64bb455b47c5` | confirmed, low expectation |
+| ar5x | 345 | `254b5cfcd1487bb687d45dff4f2e9d5ecca24a8f281ee1426d94f662c9bbf2eb` | confirmed, redundant if ar5i works |
+
+**Risks.**
+- The mechanism from a 0x0 rectangle to the freeze is U.
+- 21:9 and 5:4 run on garbage rectangles (800x450, 240x640) in every build so far. The camera tolerates them (V by use), but the LCD picture geometry of 21:9 / 5:4
+  may not be what the table intends (U).
+- ar5i makes 65:24 share index 7 everywhere in LV (scaler cache key included). That is harmless (I).
+- ar5p uses 90 B of the aspect free space at 0x6F33A230.
+- The Pin Hole copy tables (0x6F595B98 ...) are still stale (as in stage 3).

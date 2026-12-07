@@ -1,6 +1,6 @@
 # TODO
 
-What is planned or worth trying for the E-P1, E-P2 and E-P3, as of 2026-12-05. Stills first: movie-only features are
+What is planned or worth trying for the E-P1, E-P2 and E-P3, as of 2026-12-07. Stills first: movie-only features are
 listed last and are not planned. Each feature becomes its own build spec and is camera-tested alone before it is
 combined (README, "Rules").
 
@@ -24,16 +24,18 @@ image processing, or work no emulator can check.
 
 | Item | Body | State |
 |---|---|---|
-| **Exposure compensation has no effect in ART mode** (owner, 2.3: neither live view nor photo; issue #116, unconfirmed) | E-P1 | Study paused 2026-12-06 at the owner's request; partial notes may be in `research_notes/E-P1 art filters in PASM/exposure-compensation.md`. Suspect: the burst block's moved dependency table. Check first: does ±EV work in P on 2.3, and in ART on v22? |
-| **Shooting aids from [fovea](https://github.com/leanderkuehnel0/fovea) (E-PL3)**: focus distance and depth of field on screen, focus meter, battery percentage, manual lens data in the EXIF (focal length, aperture, lens model), **a film panel on the Fn button** (fovea's quick panel: change look, and later strength/warmth/grain, without the menu) — focus peaking is done | E-P1 first | Owner's picks (2026-12-06). Built into the firmware (no plugin). Study done (`research_notes/E-P1 E-P2 fovea port/README.md`): all feasible on the E-P1, E-P2 shares the functions; hooks in assembly, feature logic in C (fovea's toolchain), ~11–13 KB. Milestones M0 toolchain + canary, M1 raw battery value, M2 battery %, M3 plane in all modes, M4 focus distance + DOF, M5 lens EXIF, M6 focus meter, M7 Fn panel |
-| **Look-file tool**: make `LOOKS/ARTn.LUT` from simple settings (contrast, saturation, sharpness, tint, vignette, name), convert EPM2Mod-style film fits or the built-in looks, and validate a file | E-P1 | Next. Format: `docs/look-files.md` |
+| **Show exposure compensation in the ART live view** (#116, enhancement) | E-P1 | Reclassified 2026-12-07: happens in all six ART slots, most likely stock behaviour (photos take the compensation, the art-filter live view does not). Notes: `research_notes/E-P1 art filters in PASM/exposure-compensation.md` |
+| **Shooting aids from [fovea](https://github.com/leanderkuehnel0/fovea) (E-PL3)**: focus distance and depth of field on screen, focus meter, battery percentage, manual lens data in the EXIF (focal length, aperture, lens model), **a film panel on the Fn button** (fovea's quick panel: change look, and later strength/warmth/grain, without the menu) — focus peaking is done | E-P1 first | Owner's picks (2026-12-06). Built into the firmware (no plugin). Study done (`research_notes/E-P1 E-P2 fovea port/README.md`): all feasible on the E-P1, E-P2 shares the functions; hooks in assembly, feature logic in C (fovea's toolchain), ~11–13 KB. Milestones M0 toolchain + canary, M1 raw battery value, M2 battery %, M3 plane in all modes, M4 focus distance + DOF, M5 lens EXIF, M6 focus meter, M7 Fn panel. **Fn film menu done in 2.5** (#18: one-row PICTURE MODE menu); strength/warmth/grain on it still open |
+| **Look-file tool**: make `LOOKS/ARTn.LUT` from simple settings (contrast, saturation, sharpness, tint, vignette, name), convert the built-in looks, and validate a file | E-P1 | EPM2Mod fits done (`tools/epm2mod_luts.py`); the rest open. Format: `docs/look-files.md` |
 | Focus peaking: dim-light test, then threshold / smoothing if it speckles | E-P1 | Owner's test |
 | Port 2.3 to the E-P2: focus peaking, film looks, SD looks, P/A/S/M looks | E-P2 | Same TruePic V generation; find the same functions and tables |
-| Stabiliser menu row greyed (the E-P3 v19 method) | E-P1, E-P2 | Not started |
+| Stabiliser follows IS (the 2.5 E-P1 method) | E-P2 | E-P1 done in 2.5 (#3), replacing the greyed-row plan |
 | v1.9 / v1.10 camera test: greyed IS row, Tri-X and Velvia looks, BODY 1.10 | E-P3 | Built, never flashed |
 | Portra 400 look: judge it on photos (Natural vs Portra 400) | E-P3 | Unchecked |
 | Lock (pin) v19/v1.10 once camera-tested | E-P3 | – |
 | Going back to stock, once on each body | all | Emulator only (E-P3); never on a camera |
+
+Done 2026-12-07 (E-P1): release **2.5** (`e-p1-v25`, tag `e-p1-v2.5`): stabiliser follows IS (instant blink stop when set OFF), Fn opens a one-row PICTURE MODE menu (#18), photo_check and release_check (#7, #11). Release **2.4**: Live Control back to stock.
 
 Done 2026-12-05 (E-P1): release **2.3** (`e-p1-v23`, tag `e-p1-v2.3`): stabiliser off, focus peaking + menu row, six
 film looks, SD-card looks (any look in any slot), film looks in P/A/S/M (menu + Live Control), burst block.

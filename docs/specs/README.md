@@ -12,6 +12,9 @@ An Opus check of each spec happens before it is built.
 - **Element ids 3884-3939:** #50 and #51 list them as free, but table 0x6F4619BA uses them (V, #66 research).
 - **LCD rect table:** ar5p's copy is at 0x6F33A230. #65 proposes a second table at 0x6F33A290. Drop it if ar6/ar6b
   fixes records 4 and 7 in the copy.
+- **Wait hook 0x6F52FB4E:** s0, #17, #42, #49 and #67 all hang off it. One dispatcher.
+- **EXIF serialiser 0x6F567151:** FL-08 (pinned) and #67-#70 share it.
+- **#67 uses the IS focal-length setting (388) as the lens key.** Check the menu row is still reachable with IBIS disabled.
 
 ## Claimed free space (one line per spec, add yours)
 
@@ -22,3 +25,4 @@ An Opus check of each spec happens before it is built.
 | 0x6F332B00-0x6F3331FF | #66 aspect Fn (GATE') |
 | 0x6F1B3000-0x6F1B37FF, 0x6F1B3990-39FF, RAM 0xAF1B7000-7FFF | #119 LUT loader |
 | 0x6F33A230-0x6F33A289 (ar5p, pinned), 0x6F33A290+ | aspect rect table / #65 |
+| 0x6F338000-0x6F3397FF, RAM table 0xAF339500 | #67 lens profiles |

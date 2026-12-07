@@ -26,6 +26,7 @@ An Opus check of each spec happens before it is built.
 - **#31 single press (Fn dispatch is #28's alone):** #31 adds no hook, no FNTAB row and no stub. Native actions (a value of 0x6F3E94B0 with a press record in the default shooting table 0x6F4B1988: ISO 9, WB 12, metering 2, flash 24, AF 424, drive 2053, IS 429) need only a value-list entry and a name element in #28's builder, and never enter DISP / GATE (code != 0 takes the stock path). Fn value ids are one registry for all buttons: free ids (absent from 0x6F3E94B0 and the lists of settings 71, 74, 79) are 174-177, 388, 396, 2171-2176. The DOWN site 0x6F3B7938 is reserved for #32 / #33; #31 does not write it.
 - **#26 reload and #119 share the loader op 0x6F1B3000-0x6F1B37FF.** #26 is a source diff (gate, name fix, result bytes, about 135 B) on the loader; build it on `loader6.s` first, re-apply on #119's `loader7.s`; total stays under 2,048 B. #26 also claims the single bytes 0xAF1B3921-23 (counter, results); FLAG 0xAF1B3920 gets a third value 0xFE. Option B (Fn value **2171**; 177 is #30's) needs a fifth donor set and a 16-entry list from #28 (donor limit k <= 4, list of 15).
 - **Slot descriptors DESC 0x6F1B4100 (#25, #119):** #25 changes 8 four-byte pointer fields (matrix +16 of ART 2/3/4/6, WB +20 of ART 1/2/4/5) in the v25 descriptor op at 0x22CE0; #119 keeps DESC unchanged and rewrites only the loader. Merge #119's loader op first, then the #25 descriptor fields. #25 also needs the descriptor `new` bytes regenerated if #27 (more than six looks) moves DESC.
+- **Live-view AE target hook 0x6F5631A4 (#116):** only #116 hooks it (5 B at block-0 0x3D1D84, `jmp 0x6F340000`). No other spec uses the live-view AE engine (task 0x6F5615DF, 0x6F561000-0x6F567000). Free range 0x6F340000-0x6F3400FF is claimed in the table below; #29's range ends at 0x6F33FFFF.
 
 ## Claimed free space (one line per spec, add yours)
 
@@ -48,3 +49,4 @@ An Opus check of each spec happens before it is built.
 | 0x6F332000-0x6F3321FF (512 B, only if a longer Fn value list is needed) | #31 single press (native Fn values; no code) |
 | 0x6F1B3921-0x6F1B3923 (3 B, RAM bytes), loader op growth inside 0x6F1B3000-0x6F1B37FF, 0x6F332200-0x6F33223F (64 B, Fn handler, option B), Fn value 2171 | #26 reload looks |
 | 0x6F1B2300-0x6F1B25FF (code 0x6F1B2300-0x6F1B23FF, 118 B used; data 0x6F1B2500-0x6F1B25BF, 136 B used; 0x6F1B2400-0x6F1B24FF held for the stage-B ART 5 sharpness stub) | #25 ART slot limits |
+| 0x6F340000-0x6F3400FF (256 B, 50 B used), no RAM | #116 ART live-view EV (`ev_lv`, hook 0x6F5631A4) |

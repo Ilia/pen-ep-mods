@@ -696,3 +696,63 @@ tests: `sys.path.insert(0 -> 1)` (search order only), `json.dumps(indent=1 -> 2)
 - ar5i makes 65:24 share index 7 everywhere in LV (scaler cache key included). That is harmless (I).
 - ar5p uses 90 B of the aspect free space at 0x6F33A230.
 - The Pin Hole copy tables (0x6F595B98 ...) are still stale (as in stage 3).
+
+## Stage 6 (ar6): 65:24 gets its own live-view look (2026-12-08)
+
+Camera facts: ar5i (code 9 -> LV index 7) works, so the freeze was the unbounded rect table; **ar5p (index 8 kept, table copy at 0x6F33A230) passed on the camera and is pinned** (`d5bc22c8…5958`).
+`ar6` = ar5p with every LV value of index 8 / code 9 turned from 21:9's into 65:24's. Builder `build_ar6.py` (reuses `build_ar4.Edit`/`finish` and `build_ar5_opus.NEW/SIZE`), tests `test_ar6.py`.
+`python3 -I build_ar6.py <out-dir>` writes ar6 and ar6b op lists and patched block 0. No op is added: each change is the `new` value of an existing ar5p op (same offset, same stock `expect`), 352 ops, 11 bytes + 10 bytes of the rect table differ from ar5p.
+Not pinned, not flashed, not committed. Labels: V read from bytes / disassembly of the patched image.
+
+| op (ar5p op replaced) | address | ar5p value | ar6 value |
+|---|---|---|---|
+| LV ratio table entry 8 `{num,den}` (reader 1-6 below) | 0x6F595280 | (21,9) | **(65,24)** (entry 7 stays (21,9)) |
+| AF area row code 9 `{x0,x1,y0,y1}` | 0x6F5AD384 | 0,320,51,189 | **0,320,61,179** |
+| face-frame row code 9 (16 B, u16: 0, y, 320, h, 39, ymin, 279, ymax) | 0x6F5AD4BC | 0,51,320,138,39,51,279,189 | **0,61,320,118,39,61,279,179** |
+| element 3207 top bar (320 x h) | 0x6F410D1C | h 51 | **h 61** |
+| element 3207 bottom bar (x 0, y, w 320, h) | 0x6F410D30 | y 189, h 51 | **y 179, h 61** |
+| rect table record 8 (idx 8 reads it, 0x6F33A280) | 0x6F33A280 | (392,800,450,640,360) = record 7 | **(9,320,118,0,61)** |
+
+Records 0-7 are bit-identical to ar5p (test: exact 21-byte diff, 10 of them in record 8).
+
+**Readers of index 8 that must agree with a 320x118 picture at y 61 (V, disassembled in the patched image; the code is unchanged from ar5p, only data moved):**
+
+| reader | address | what it does with index 8 | value now |
+|---|---|---|---|
+| 0x6F5322A7 (ratio imm 0x6F5322B4) | chain `cmp 8; beq 0x6F5323AB` at 0x6F5323A5 | height class: 240*24/(3*65) | 29 of 60 cells (bytes 232/234 of the 80x60 struct) |
+| 0x6F532417 (imm 0x6F53241D) | chain `cmp 8; beq 0x6F53248A` at 0x6F532484 | height class | 29 (byte 155) |
+| 0x6F53314C (imm 0x6F533157) | `cmp 7; blt` at 0x6F5331EE: index >= 7 falls to the height block 0x6F5331F2 (`cmp 8` at 0x6F533241 is dead) | height class | 29 (28 where `lsr 1`/`and -2` follows) |
+| 0x6F5336D5 (imm 0x6F5336EB) | `cmp 7; blt` at 0x6F53372E, same shape | height class | 29 / 28 |
+| 0x6F533BA4 (imm 0x6F533BB3) | bound `cmp 8; bls`, jump table 0x6F595B28 entry 8 = 0x6F533BDD (same as 1, 2, 7) | height class (grid byte 147 and 1920-based field 134, even-ified) | 28-29 cells / 236 of 480 |
+| 0x6F532BEB (imm 0x6F532C17) | jump table 0x6F595AD8 entry 8 = 0x6F532C65 (same as 1, 2, 7) | height class (640 / 1920 x 480 window) | 236 of 480 |
+| rect readers 0x6F532B33 (`mov 0x6F33A230,a3` at 0x6F532B62) and 0x6F532BEB art path (`mov ...,a2` at 0x6F532CB7) | table + 10 * index | w/h -> LV fields 124/126 (code/x/y go to 0x6025D25C/58/5A, which no other code references directly: immediate scan of the patched image) | 320 x 118 |
+| AF clamp 0x6F56B754 (row = code 9) | table 0x6F5AD33C | AF y 61-179 | set |
+| face clamp 0x6F56CB82 / 0x6F56CD65 / 0x6F56CEA0 (rows at 0x6F5AD4BC) | | y 61, h 118, 61-179 | set |
+| LCD bars (op 193 list keyed by setting 396 -> element 3207) | | 0-61 and 179-240 | set |
+
+No other index-8 consumer exists (stage 5: scaler cache only tests equality; Pin Hole copy tables still stale, as before).
+Note the picture is 118 rows on the LCD, the hardware window is 29 cells = 116 rows (28 cells = 112 where it is even-ified): 2-6 rows of difference, the same kind as stock 3:2 (53 / 52 cells for 212 rows). Not a new risk, but U.
+
+**Builds (unpinned; `make.apply` + `verify` clean):**
+
+| build | what | ops | sha256 (patched firmware) |
+|---|---|---|---|
+| **ar6** | ar5p + the six rows above, 65:24 only | 352 | `3af1039abc8b4a3b79c3a495b9e63edd69280c3ef7e2fb5750750e25dde5fdbd` (`builds/e-p1-v26-ar6.json`) |
+| ar6b | ar6 + rect records 4 (5:4) = (5,304,240,8,0) and 7 (21:9) = (8,320,138,0,51) | 352 | `8a2609d13e334388c2d566364e3cbb0fc22958edb303e0ebd659c82ebd32d27a` (`builds/e-p1-v26-ar6b.json`) |
+
+ar6b changes two ratios that work today (their records were bytes behind the stock table: 5:4 read (960,240,640,436,640), 21:9 (392,800,450,640,360)); the new values are in the stock domain (inside the 320x240 frame, like records 1-3 and 6:6). Records 4 and 7 matter also for the art-filter live view (reader 0x6F532CB9 is the art-task path), which still reads the garbage in ar6. Flash ar6b only after ar6 passes, and compare 5:4 / 21:9 against ar6.
+Both builds use only 0x6F33A230-0x6F33A289 (ar5p's range); 0x6F33A290 and up are untouched and free.
+
+**Free space / conflicts (V):** nothing new is claimed. 0x6F33A230-0x6F33A289 is 0xFF in stock; no op of any of the 57 `builds/*.json` (nor of the new specs) writes a block 0 byte in it except ar5p's (an image differs from stock only where an op writes, so the range is 0xFF in every other image; checked by op ranges, `parts` ops by their lengths), and a scan of all 4-byte words of ar6 / ar6b block 0 (any 0x?F alias, 16 B of slack below) finds exactly two words pointing into it: the two rect-reader immediates 0x6F532B64 and 0x6F532CB9 (`mov 0x6F33A230,a3` / `,a2`, disassembled after patching). Test `test_no_new_space_and_no_pointer_into_the_table` repeats the stock-0xFF and pointer checks.
+
+**Camera test plan (set 4:3 before flashing; do not leave 65:24 selected at power-off):**
+1. 65:24 from the Live Control (OK) and, separately, from MENU > IMAGE ASPECT: live view must move (hand in front of the lens) and show a 65:24-shaped window, 118 rows between thicker bars (look different from 21:9's 138 rows). If it freezes, ar6 is wrong (not ar5p): report.
+2. Half-press AF and face detection: boxes inside the 118-row window (y 61-179), not on the bars.
+3. Shoot at L and at S: JPEG 4032x1488 and 640x240; rec-view ends, LV continues, a second shot works. Playback of the file.
+4. Regression 21:9 (LV, shot), 5:4 (no diagonals), 4:3, 3:2, 16:9, 6:6: LV moves, one shot each; they must look as in ar5p.
+5. Then ar6b: same, and compare 5:4 / 21:9 LV placement and bars with ar6; art filter LV (ART 2, ART 5) at 5:4 and 21:9.
+6. Risks to report: the 2-6 row mismatch window vs picture; B[9] = 34 (table B, rec-view job height) is still 21:9's while the LV window is now 29 cells (ar2 had B[9] = 29 and froze for the rect-table reason, so this is untested: if rec-view of a 65:24 shot hangs, next build sets B[9] 29).
+
+**Verification of the builder (ar6).** `test_ar6.py`: 9 passed (decode-back of every changed value written by hand, exact 21-byte diff against ar5p, records 0-7 and the two readers unchanged, jump-table entries 7 = 8, ar6b = ar6 + records 4 and 7 only, stock 0xFF + pointer scan, stdout / sha, refusal of another base and of each changed ar5p input, CLI; 90-170 s depending on machine load).
+**Mutation** (AST mutator as in stage 4/5: ints +1, hex last digit, arithmetic / compare swaps; 98 mutants, run without the CLI test): **95 killed, 3 survived**. A first pass (103 mutants) had 8: an unused constant `REC8` (4 mutants; deleted), `rec(8, ...)` whose index is ignored (replaced by a direct `struct.pack`), and the ar6b description text (test added). Survivors left: `sys.path.insert(0 -> 1)` (search order only, equivalent), `json.dumps(indent=1 -> 2)` (whitespace, equivalent), `sys.argv[1:] -> [2:]` under `__main__` (killed by `test_cli`, which the mutation run leaves out for speed; checked by reasoning: `main()` without an output directory raises). **No missing test.**
+**CRAP** (coverage 97 % lines + branches, only the `main(...)` line under `__main__` unexecuted in-process): `rec` comp 1 CRAP 1.0, `ar6` 4 / 4.0, `ar6b` 2 / 2.0, `main` 5 / 5.0. Nothing over 30.

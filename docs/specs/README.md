@@ -56,6 +56,8 @@ An Opus check of each spec happens before it is built.
 - **Rect record 6 (#58):** the 9-record LCD rect table (0x6F33A230, base ar5p / ar6x / ar6bx) holds stock garbage in records 5 and 6. Any aspect that uses code 6 or 7 must write its own record (code, w, h, x, y) or live view freezes (ar5i). #58 writes record 6 as (7,192,240,64,0); #57 must write record 5 for code 6. Both replace the one 90 B table op: merge by record.
 - **Text 538 (GUI 594):** #58 repoints it at a spare 12 B in the XPAN slot (block-1 0x21EFF4). Texts 534 / 535 / 537 are the aspect labels, 536 is #30's.
 
+
+
 ## Claimed free space (one line per spec, add yours)
 
 | Range | Spec |

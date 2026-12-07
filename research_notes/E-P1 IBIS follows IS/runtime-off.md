@@ -92,3 +92,73 @@ OFF does not stabilise until restart; documented).
 - Senders of BC commands 0-2 not found.
 - Tests: no code in this repo changed (notes only), so no mutation/CRAP run applies. Stub bytes need `tools/make.py` expect
   fields (`dd7454e9ff`, 37 x `ff`) and a camera test (broken body, IS ON boot, then OFF; and healthy body regression).
+
+## Independent verification (Opus)
+
+Second reviewer, did not design the edit. Static only, against stock block 0 (sha of the BIN matches `e-p1-v25-ibis.json`;
+the scratch `p1.bin` equals block 0 of `firmware/OLY_E_068_1402_0000_0000.BIN`). Nothing built into `builds/`, flashed or committed.
+
+**Verdict: CONFIRMED.** Bytes unchanged; two small corrections to the text above (marked *).
+
+1. **Wrapper 0x6F350C34** (seg A). No prologue of its own: the previous function ends `ret [d2],28` at 0x6F350C31, and the
+   wrapper's first instruction is `dd 74 54 e9 ff 80 08` = `call 0x6F1E60A8,[d2],8` (7 B; the `[d2],8` is the *getter's* frame).
+   It ends `ret [d2,d3],12`, and all six callers enter it with `call 0x6F350C34,[d2,d3],12` (V). The hook overwrites the first
+   5 B with `dc 0c 3c e6 ff` = `jmp 0x6F1B4840` (V, disassembled); `80 08` at 0x6F350C39 becomes dead. A brute-force scan of
+   block 0 (every rel8 Bcc, rel16/rel32 call/jmp, and every aligned/unaligned u32) finds **no** reference to 0x6F350C35..0x6F350C3B
+   other than the stock fall-through; the only references to 0x6F350C34 are the six rel32 calls (V). Equivalence at 0x6F350C3B:
+   stock has d0 = getter status, d2/d3 = wrapper-entry values; the stub arrives with d0 = status (bit 15 possibly cleared),
+   d2 = status, d3 unchanged, sp unchanged (jmp/jmp, all nested calls balanced). The stock code from 0x6F350C3B overwrites d1,
+   d2, d3 before reading them, so the incoming d2 does not matter (V).
+2. **Getter 0x6F1E60A8** (V): low bits = mode {0,1,2,4} from 0x6F1E9319/0x6F1E9322; `|0x4000` if (0x601F3520) != 0 (0x6F1E4EAB),
+   *else* `|0x8000` if byte (0x601F3579) != 0. Bits are exclusive; the mask cannot touch 0x4000. "Damage"/"overheat" names are I
+   (manual), the bits are V.
+   *Callers: **four**, not three: 0x6F1E6365 (rel16, inside `bc_main`'s debug dump: prints "--bc_main--", "state : %d",
+   "enableS: %d" through 0x6F1EA5E7), 0x6F214B2A, 0x6F217BB5, 0x6F350C34. No word pointers (V). None of the first three goes
+   through the wrapper. Safety path (V): 0x6F214B2A keeps the direct status in d2 (callee-saved across the intermediate calls) and
+   sends mailbox 0x222180B8 command 5 at 0x6F214B48 only if status == 0, and command 6 at 0x6F214C0A only if the same d2 == 0;
+   0x6F217BB5 compares the direct status with 2 (record field). So the mask cannot cause command 5/6 to a damaged unit.
+   Six wrapper callers and their use of bit 15 (V code; "UI" is I from the tables they sit in):
+   - 0x6F37E524 (fn): icon state 4 (bit15) / 3 (bit14) / 2 / 0. Used by 0x6F376E58 (thunk in the GUI getter table
+     0x6F345EFC), 0x6F3852DE (table 0x6F3460E8; tests only state 3), 0x6F385673 (tests 4/3/2). Display only.
+   - 0x6F3846D3 / 0x6F384733 (handlers in the null-terminated handler lists 0x6F4666C8..0x6F46681C): on bit15 write the IS menu
+     value mapped 0/1->1, 2->2, 3->4 into byte (156,a2). No other writer of (156,a2) in 0x6F37E000..0x6F386000. With the mask
+     and IS OFF, the byte is simply not written, which is exactly what a healthy body with IS OFF produces.
+   - 0x6F39A5C9, 0x6F3C894B, 0x6F3C8B04: `and -49153` (clear bits 14/15) before testing == 1. Bit 15 ignored; unaffected.
+     (0x6F3C894B/0x6F3C8B04 may call 0x6F350BF6, which posts kind 1/5/6 to a GUI queue via 0x6F34B953, and write 429; the
+     decision does not depend on bit 15.)
+3. **Stub** (V): assembled independently with `mn10300-elf-as` (opcodes identical; rel fields computed by hand since there is no
+   `ld`): call 0x6F1E60A8-0x6F1B4840 = `68 18 03 00`; call 0x6F1C0401-0x6F1B484E = `b3 bb 00 00`; bne disp 8 (0x6F1B4857 ->
+   0x6F1B485F); jmp 0x6F350C3B-0x6F1B4860 = `db c3 19 00`; hook 0x6F1B4840-0x6F350C34 = `0c 3c e6 ff`. Disassembled back at real
+   addresses in a patched copy: matches the listing in section 3. The settings read is the same 13-byte sequence as the v25 boot
+   stub and stock 0x6F34CEEC path (stock UI reads 429 by 0x6F394668 -> 0x6F34CA1E -> ... -> 0x6F1C0401, so the stub sees the
+   value the menu just stored). 0x6F1C0401 with a0 = 0: 0x6F1BFB67 lookup (frame `[d2],16`), then 0x6F1C053F (signed byte,
+   `retf [],0`), `ret [d2,d3],12`, no locks, no task calls; d2 (status) and d3 survive; a2/a3 untouched.
+   *Clobbered: d0, d1, a0 **and a1** (0x6F1BFB67 loads a1); all call-clobbered, and none of the six callers reads a0/a1 after
+   the call (V). Extra stack below the wrapper ~28 B (+44 only on the tag-not-found log path), shallower than the stock
+   0x6F394668 chain that the same callers run right after (V). If the tag lookup ever failed, 0x6F1C0401 returns 0 and the stub
+   masks (fails toward "hide"); 0x3151 is registered at boot before seg A exists (README), so I it never happens at run time.
+4. **Space** (V): offsets 0x23420..0x23444 are `ff` in stock; applying all 2.5 IBIS ops plus these two with `tools/make.py`'s own
+   `apply()` (scratch, no output to `build/`) gives no expect failure and no byte collision; v25 leaves 0x233FD..0x2341F `ff` between
+   the two stubs. No op in any `builds/*.json` writes or `copy`-reads 0x23420..0x23445 or 0x1BF814..0x1BF81B. In the v25 image no
+   absolute word (either alias, 0x6F../0xAF..) points into 0x6F1B4820..0x6F1B4880 and the only rel32 into it is the hook. SD loader
+   buffer is exactly 2 sectors / 1024 B at 0xAF1B4400 (`loader6.s`), ending at 0x6F1B4800; flag 0xAF1B3920, name/descriptor
+   buffers 0x6F1B3930..0x6F1B4208, peaking counters 0x6F1B1BF0/0x6F1B1D40 are all clear. Kernel range 0x6F1A0000..0x6F34A000
+   is copied at reset, so the stub is in RAM before seg A (and the wrapper) exists.
+   Note for later builds: `E-P1 Fn film looks/README.md` lists 0x6F1B4800..0x6F1B6CF0 as free; 0x6F1B4800..0x6F1B4864 is now taken.
+5. **What the mask can hide** (I): only bit 15, only while 429 == 0. A healthy body with IS ON: unaffected (mask off, bit never set).
+   Overheat (bit 14): never masked. A body that booted IS ON and later hits a run-time damage (flag 2) while the menu is OFF: the
+   blink is hidden until IS is set ON again; the shot path still sees damage and skips commands 5/6 as stock. That is the intended
+   trade-off. No BC/hardware state changes.
+
+Final ops (block 0):
+
+| offset | expect | new |
+|---|---|---|
+| 0x1BF814 | `dd7454e9ff` | `dc0c3ce6ff` |
+| 0x23420 | 37 x `ff` | `dd681803008008822c5131900004ddb3bb0000c00ca000c908fce2ff7fffff88dcdbc31900` |
+
+Camera checks: (a) broken body, boot IS ON (blinks), set IS OFF in the menu: blinking stops (note whether at once or at the next
+live-view/info refresh), take a shot (no noise from the unit, no hang); set IS ON again: blinking returns. (b) Same body, boot IS OFF:
+no icon, unchanged from v25. (c) Healthy body, IS ON: stabilises, icon normal; switch OFF then ON: no blink at any point.
+(d) Check the info/Super Control Panel and the IS pop-up for the IS item with IS OFF on the broken body (the (156,a2) field).
+(e) Overheat is not testable on demand; nothing to do.

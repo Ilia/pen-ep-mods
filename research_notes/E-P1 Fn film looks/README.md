@@ -243,7 +243,7 @@ Hex (104 B, `ep1-fn/stub_fixed.bin`):
 | 9 | 0 / 0x6F3B78E1 (0x2264C1) | 5 | hook |
 
 Total: 378 B of new data/code, 23 B of edited stock bytes (+ the 24-byte text). Free-space check: every range above is 0xFF in the v24 file (V,
-`0x6F1B4800–0x6F1B6CF0`, `0x6F330F60–0x6F333800`, `0x6F334098–0x6F33C800` all `ff`). The stub region 0x6F334100–0x6F334167 lies in the third run.
+`0x6F1B4870–0x6F1B6CF0 (0x6F1B4800–0x6F1B4864: IS stubs; 0x6F1B4900–0x6F1B4A34: option B)`, `0x6F330F60–0x6F333800`, `0x6F334098–0x6F33C800` all `ff`). The stub region 0x6F334100–0x6F334167 lies in the third run.
 All stock/v24 bytes quoted above were asserted when applying the edit set to the v24 block (`ep1-fn/b0_fn.bin`).
 Mutation testing and CRAP do not apply (no repository code changed; the stub is firmware bytes).
 

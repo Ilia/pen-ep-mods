@@ -21,6 +21,7 @@ An Opus check of each spec happens before it is built.
 - **#71 Fn value 388 (LENS):** no fixed slot in the Fn list at 0x6F330F60; its data lives in 0x6F333500-0x6F3336FF. In a merged build it is one case of the shared GATE' (#66) and one entry of the shared Fn builder (order `... 174 175 396 388 <#51> 2000`). Element ids 598/599 (#66 uses 600/601, #117 proposes 600/601).
 - **Key post hook 0x6F1C201F (block-0 0x30BFF, 5 B):** #51 (key stub B, probe), #32 (long press) and, when written, #31 / #29 all hook it. One shared stub with a filter chain; do not write two `jmp`s. #32 claims 0x6F33E400-0x6F33E7FF for its part.
 - **Arrow release call returns 0x6F3B7BE9, 0x6F3B7C1B, 0x6F3B7C4D, 0x6F3B7C7F (#29 step 2):** only #29 hooks them. They call the shared Fn builder (#28) through a `fn_dispatch_key(ctx, setting)` twin of `fn_dispatch`; #28's `fn_dispatch` reads setting 71 only. #29 step 4 adds a filter link to the shared key-post stub at 0x6F1C201F (#32, #51, #31); #32 says arrows are excluded there (hold-off).
+- **Decided (2026-12-08): #28 is the one Fn builder.** Its value list (0x6F331400-0x6F3317FF) and dispatch at 0x6F3B7A67 replace the Fn-list ops in #50 (rows 1-8), #66 (rows 1-15) and #71 (rows 1-2, 5-16). Those features register a handler in #28's table.
 
 ## Claimed free space (one line per spec, add yours)
 

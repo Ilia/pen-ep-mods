@@ -1,6 +1,6 @@
 {
  "name": "e-p1-v26-fl08",
- "description": "E-P1 1.4, 2.6 feature #16 (FL-08) alone on 2.5: the active film look's menu name (ART 1-6 incl. SD-loaded names, and Picture Mode 7-12) written into Exif ImageDescription of the JPEG and ORF; stock 'OLYMPUS DIGITAL CAMERA' otherwise. Hook at the Exif serialiser 0x6F567151, stub 0x6F33A000. research_notes/E-P1 film name EXIF/ (Opus-verified). FIRMWARE shows BODY 2.6.",
+ "description": "E-P1 1.4, 2.6 feature #16 (FL-08) alone on 2.5: the active film look's menu name (ART 1-6 incl. SD-loaded names, and Picture Mode 7-12) written into Exif ImageDescription of the JPEG and ORF; stock 'OLYMPUS DIGITAL CAMERA' otherwise. Hook at the Exif serialiser 0x6F567151, stub 0x6F33A000. research_notes/E-P1 film name EXIF/ (Opus-verified). FIRMWARE shows BODY 2.6. Camera-tested 2026-12-07; pinned.",
  "stock": "OLY_E_068_1402_0000_0000.BIN",
  "stock_sha256": "5d132d8482714294a8157f3dc857a93550fdd9a3c3e2cb42714daf4c2dcbe654",
  "ops": [
@@ -2343,5 +2343,6 @@
    "new": "430cfa68386e2abbaa0fc655aa09c4042af7aa06c64b56fcde80a0336ff16af00af00af06eaf00c838af1fc53493fad368052204f062a020c406a07ec704803ff053220223012bffc9ecf1d2fac287058020f1abc808f0532301caf800f0532c4949dcf4d02200ffffffffffffffffffffffffffffffffffffffffffffffffffd4f5e8af04f6e8aff4f5e8af14f6e8afe4f5e8af24f6e8af",
    "note": "FL-08: ImageDescription stub 0x6F33A000-0x6F33A066 (research_notes/E-P1 film name EXIF/desc.s): ctx[28216] art code 69-74/78-83 -> the live text-table record of that look (current camera language; SD-loaded names appear only in English) (0x6F33A080 table of 6 entries) -> ctx+1384 (IFD0 ImageDescription, 32 B: name, spaces, NUL), else untouched; table at 0x6F33A080-0x6F33A097"
   }
- ]
+ ],
+ "sha256": "c8049bdc0d465909ed8c11c498b3a991fcc609e5829c483c5a1e85642ce650a6"
 }

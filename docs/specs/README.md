@@ -16,6 +16,8 @@ An Opus check of each spec happens before it is built.
 - **EXIF serialiser 0x6F567151:** FL-08 (pinned) and #67-#70 share it.
 - **#67 uses the IS focal-length setting (388) as the lens key.** Check the menu row is still reachable with IBIS disabled.
 - **#67/#70 FNumber denominator:** #70 says 10 and #67 says 100. Use the stock filler's denominator (0x6F569F27). Profile limit is 16 lines (#70 needs one line per stop).
+- **Lens-present flag:** #68 reads it as 0x601E754E. #67, #69 and #70 say 0x601E7E4E. Check the bytes and fix the wrong specs.
+- **#68 hooks a different site (call 0x6F218F72) from #67/#69/#70 (serialiser 0x6F567151).** Pick one hook for all lens EXIF fields.
 
 ## Claimed free space (one line per spec, add yours)
 
@@ -29,3 +31,4 @@ An Opus check of each spec happens before it is built.
 | 0x6F338000-0x6F3397FF, RAM table 0xAF339500 | #67 lens profiles |
 | 0x6F3310C0-0x6F3313FF | #76 min shutter (next to the Fn list 0x6F330F60: check the Fn list end) |
 | 0x6F33E000-0x6F33E0FF (256 B, 70 B used) | #69 manual focal length (could live inside #67's range instead) |
+| 0x6F33E100-0x6F33E1FF | #68 manual lens name |

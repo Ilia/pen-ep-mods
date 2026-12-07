@@ -3,6 +3,7 @@
  "description": "E-P1 1.4, 2.6 aspect ratios: ar4a + 1 byte: code 9 (65:24) live-view index -> 7 (21:9's), avoiding the 4-record LCD rectangle table 0x6F595288 that gives index 8 a 0x0 rectangle (probable 65:24 freeze cause). Files stay 65:24. research_notes/E-P1 aspect ratios/ (Opus stage 5).",
  "stock": "OLY_E_068_1402_0000_0000.BIN",
  "stock_sha256": "5d132d8482714294a8157f3dc857a93550fdd9a3c3e2cb42714daf4c2dcbe654",
+ "sha256": "0b459e47d16df6d0fca4b2bf40634311bd137e3d3a185b4abdd522f4a5485e06",
  "ops": [
   {
    "block": 0,

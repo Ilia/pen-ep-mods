@@ -1,0 +1,142 @@
+# Spec: issue #50, toggle individual overlays (SA-13): `e-p1-v26-ovt`
+
+Issue: https://github.com/Ilia/pen-ep-mods/issues/50 (SA-13). Prerequisites in the issue: #49 (SA-12, `docs/specs/issue-49-overlay-compositor.md`) and #28 (CT-01, Fn list).
+Related: #41 meter, #42 battery, #17 film name, #51 clean view. Date 2026-12-08. Static research, nothing built, nothing flashed.
+Labels: **V** read from the bytes (address given) or from a verified note, **I** inferred, **U** needs a camera measurement.
+Block 0 runtime base 0x6F191420; block-0 offset = address - 0x6F191420. "v25 op N" = index N in `builds/e-p1-v25.json`.
+
+## 1. Goal and acceptance (from the issue)
+
+Let the owner switch each implemented overlay on and off on its own, from the menu and optionally from an assignable action; respect a persistent default and safe contexts; keep stock behaviour and stored settings when not used.
+
+| ID | Criterion (SA-13-AT) | Pass if |
+|---|---|---|
+| T1 | Toggle every supported overlay independently, reopen the menu, power-cycle | each overlay follows its own switch; the others do not change; state after power-cycle = the chosen persistence (D1); entries for unsupported overlays do not exist |
+| T1b | Clean view | with #51 CLEAN set, nothing is drawn; clearing CLEAN brings back exactly the same overlays (preferences untouched) |
+| T2 | Negative / fallback | action pressed in menu, playback, Live Control, face detection, magnify, HDMI: no change of state, no hang, no unrelated setting changed; Fn set to any stock value behaves as stock |
+| T3 | Regression | `docs/camera-checklist.md` rows 1-13; Fn PICTURE MODE (v25) still works; `tools/photo_check.py` 0 errors, no overlay pixels in any JPEG/RAW |
+| T4 | Evidence | sha256 of stock and build, readings, open items in `research_notes/E-P1 overlay toggles/README.md` |
+
+Non-goals: new menu rows, a setting per overlay, a card config file (that is PL-10), changes to peaking colour logic.
+
+## 2. What exists and what does not (facts)
+
+| Fact | Where | Label |
+|---|---|---|
+| PEAKING (OFF / R / Ye / W, setting 264, tag 0x9A21) and ZEBRA (OFF / LOW / NORMAL / HIGH, setting 30, tag 0x81F1) already have Custom Menu A rows and are saved by the camera. They already toggle independently of everything else | `e-p1-v26-sa-both2`; screen aids README | V (camera: PEAKING; ZEBRA built, sa-zebra passed) |
+| No setting is left for a new menu row: 30, 399, 264 are all used; 73 and 74 are not usable for a row | #49 spec s2; screen aids README Part B | V |
+| So a menu toggle for METER / BATT / LABEL cannot exist unless a row is given up (#49 D2 option b) | | I |
+| #49 state: `ov_user` byte at 0xAF339E02 (.data), bits 2 BATT, 3 METER, 4 LABEL, 7 CLEAN; one writer `ov_set(bit, on)`; `ov_effective()` builds the enable mask each pass | #49 spec s3.1 | V (design) |
+| Fn button = key 0x0D, assignment = setting 71 (tag 0x8612, 2 bytes). Release handler 0x6F3B7A3C calls 0x6F361C5E(13) for the function code; a value not in the 52-record table 0x6F3E94B0 gives code 0 | Fn film looks README | V |
+| v25 hooks the return of that call: 0x6F3B7A67 (offset 0x226647) = `dc 99 ce df ff` = `jmp 0x6F1B4900` (stock `82 aa 00 c8 32`). R at 0x6F1B4900 (148 B, v25 op 168): `mov d0,d2; cmp 0,d2; beq +7`; non-zero code -> `jmp 0x6F3B7A6C`; code 0 -> GATE 0x6F332B00 (compares setting 71 with 174) -> flag 90 + post OK press; the common end is `clr d2; jmp 0x6F3B7A9C` | disassembled from the v25 image | V |
+| Value 175 and value 2171 are in no record of the table 0x6F3E94B0, so they map to code 0 like OFF | table read, 52 records | V |
+| Fn value list of setting 71 in v25: 11 entries at 0x6F330F60 (22 B, next data starts at 0x6F330F78, so 12 entries = 24 B fit exactly); record 71 at 0x6F4A4800 (pointer 0x6F4A4804, size 0x6F4A480C = 22) | v25 ops 153, 164, 165 | V |
+| Hidden persistent byte candidates: setting 265 (tag 0x9A31) and 279 (tag 0x9B11). Both have a 1-byte prm record next to PEAKING's (264: 0x6F2DBD44; 265: 0x6F2DBD4C; 266: 0x6F2DBD54; 279: 0x6F2DBDBC), are in the ALL RESET list 0x6F49EC4C (266 ids), default 0 in table 0x6F49E3A8 (265: 0x6F49E5BA, offset 0x30D19A, stock `00 00`). 266 is excluded: `mov 266,d0` at 0x6F36D48D reads it | prm list, reset list, defaults table | V |
+| 265's, 266's and 279's menu rows were never in a menu; their old value records were taken over by ZEBRA / PEAKING LVL. Whether any code reads 265 or 279 by constant is not traced (the screen-aids note lists them among "read") | screen aids README s Part B and C2 | U |
+| Info setter 0x6F34CA65 (d0 = id, d1 = value) and getter 0x6F34CA1E (d0 = id) go through the tag layer 0x6F1C044E / 0x6F1C0401 that the menu rows use | disassembled | V |
+| Free text 456 (English "{492} MONOTONE", block 1 offset 0x21E95A, 30 B record, GUI 512): no element references it, v25 and sa-both2 do not edit it. A 3-run record of 11 chars is 28 B and fits | Fn film looks README; block-1 bytes read; both specs' block-1 ops | V (bytes, ops), I (unused) |
+| No free help text is left (350 is v25's). Free element ids: 3884-3939 (56) | Fn film looks README | V |
+| The Fn assignment screen with 11 entries is camera-passed (rc6); the layout with 12 is not known | NOTES 2026-12-07 | U |
+
+## 3. Design
+
+### 3.1 The state and the trigger
+
+| Piece | Choice | Why |
+|---|---|---|
+| Overlays on the ring | BATT, METER, LABEL (the three that have no row). PEAKING and ZEBRA stay on their rows | their rows already persist and toggle; a ring entry would have to remember the colour / level |
+| Trigger | new Fn FUNCTION value **175** "SCREEN AIDS" (opt-in: no stock value changes) | the only assignable button the repo can add a value to (v25 method); CT-01 is the same job |
+| What one Fn press does | ring step in **Gray order**: position `i` = inverse-Gray of the 3 bits `(ov >> 2) & 7`; new bits = Gray((i + 1) & 7). Exactly one overlay flips per press, all 8 combinations visited in 8 presses | no extra state byte; works whatever the current bits are; "individual toggle" holds on every press |
+| Feedback | toast "METER ON" / "BATT OFF" / "LABEL ON" for about 2 s as a #49 text widget at a fixed rect | METER only shows in MF, so a flip made in AF would otherwise show nothing |
+| Safe context | the stub runs only inside the Fn release handler (live-view shooting states, V) and requires `0x601F79AD == 1` and setting 71 == 175; any other state or value leaves through R unchanged | stock reach of Fn is unchanged |
+| CLEAN (#51) | bit 7 is never touched by the ring; `ov_effective` forces 0 while it is set | preferences are untouched, T1b |
+
+### 3.2 Persistence (decide before build, D1)
+
+| Option | How | Survives power-off | Cost / risk |
+|---|---|---|---|
+| P0 | `ov_user` stays the RAM byte of #49, initial value baked as `OV_DEFAULT` | no (back to `OV_DEFAULT` at every start) | none; fails the "restart" wording of T1 only if the owner wants it kept |
+| P1 (recommended) | the 3 bits live in setting 265 (tag 0x9A31): `ov_user` bits 2-4 = `fw_get(0x9A31) & 7` each pass; the stub writes with the info setter 0x6F34CA65(265, new). CLEAN stays in RAM | yes (I: same prm mechanism and neighbour tags as PEAKING; U until the canary passes) | readers of 265 not traced (U); ALL RESET writes the default (V reset list), so it returns to `OV_DEFAULT`; to make that default nonzero patch u16 at 0x6F49E5BA (offset 0x30D19A) |
+| P2 | one preset row replaces ZEBRA or PEAKING LVL | yes | gives up a row; owner decision in #49 D2(b) |
+
+`OV_DEFAULT` for the release = 0 (all three off = exactly v25 behaviour, no patch of the defaults table needed).
+
+## 4. Patch sites (build spec `e-p1-v26-ovt`)
+
+Start from the ops of `e-p1-v26-ov` (#49: sa-both2 + s0 + compositor). If #49 is not built yet, build `e-p1-v26-ovt` as sa-both2 + s0 + #49's ops + these; never edit any existing spec. Each row below is a new op or a replacement of a v25 op (the v25 op is dropped, same offset).
+
+| # | Address / block-0 offset | Stock -> v25 -> new | Size |
+|---|---|---|---|
+| 1 | 0x6F3B7A67 / 0x226647 (v25 op 172) | `82 aa 00 c8 32` -> `dc 99 ce df ff` (jmp R) -> `jmp NR` (5 B, rel32 to the new stub) | 5 B |
+| 2 | NR + `ov_fn_release` in the compositor text run from 0x6F334200 (after #49's code; budget +256 B, `SIZEOF(.text) <= 0x1000` assert of #49 stays) | 0xFF -> code | about 120 B |
+| 2a | NR (asm): `mov d0,d2; cmp 0,d2; bne -> jmp 0x6F1B4900` (code != 0: unchanged path); `call ov_fn_release` (returns 1 if setting 71 == 175 and `0x601F79AD == 1`, after doing the ring step); if 1 -> `clr d2; jmp 0x6F3B7A9C` (R's own tail, V 0x6F1B4943-44); else restore d0 and `jmp 0x6F1B4900` | | about 30 B |
+| 2b | `ov_fn_release()` C: read 71 via `fw_get`-style thunk of 0x6F34CA1E, test 175, `ring_next(bits)`, `ov_set` / P1 setter call, arm the toast | | about 90 B |
+| 3 | value list of 71 -> 0x6F330F60 (V free: 24 B available): v25's 11 entries `362 162 121 2123 129 33 2097 178 418 174 2000` + 175 before 2000 = 12 entries, 24 B (u16 each). Record 71 size 0x6F4A480C (offset 0x3133EC) `1600` -> `1800` | 22 -> 24 B | 24 B + 2 B |
+| 4 | op-52 current-value list of 71: v25's 17 records at 0x6F330F78 (204 B) -> 18 records (216 B) in a new run (the old place has only 208 B); pointer 0x6F460FC4 (offset 0x2CFBA4) re-issued, count 0x6F460FC8 (offset 0x2CFBA8) 17 -> 18; new record `{1, 175, <elem R>}` | +12 B | 216 B |
+| 5 | key function of the op-52 entry (v25 op 190, 0x6F3341D0, 33 B): 174 -> key 35 (`{1,35,711}`) stays; add 175 -> key 36 (`{1,36,<elem R>}` in the list); re-assembled (about 45 B), it no longer fits before 0x6F3341F1: move it, re-issue the entry pointer 0x6F460FCC (offset 0x2CFBAC, v25 op 191) | | about 45 B |
+| 6 | Fn assignment screen (element 1539): lists A (icons) 11 -> 12, B (names) 16 -> 17, C (help) 16 -> 17 entries, each `{175, element}`; copies in the new run; counts at 0x6F429AD0 (A), 0x6F429AE8 (B), 0x6F429B00 (C) and pointers at 0x6F429AD8, 0x6F429AF0, 0x6F429B08 re-issued (replace v25 ops 183-186, 157, 158) | | about 190 B |
+| 7 | three new elements from the free ids 3884-3939 (slots 0x6F45AA0C + 4 x id; id 3884 = 0x6F45E6BC): name `{3, GUI 512, 178, 71}`, icon `{3, GUI <icon>, 58, 71}`, row value `{8,45,220,16,GUI <icon>,0xFF00,71,1}`; each ends with the end record, 24 B each plus the end record | | about 150 B |
+| 8 | text: block 1 0x21E95A, 30 B: `0b 00 01 00` + "SCREEN AIDS" UTF-16 + `00 00` (28 B). expect = the 30 stock bytes read above | 30 B | 28 B |
+| 9 | help text for the picker (list C entry): **no free text**: use an existing generic element or no entry (D5) | | 0-48 B |
+| 10 | P1 only: nothing to patch for the byte; the registry record 0x6F2DBD4C already exists (V). If `OV_DEFAULT != 0`: u16 at 0x6F49E5BA (offset 0x30D19A) `0000` -> default | | 2 B |
+| 11 | version digit ops: copy the two ops of `e-p1-v26-sa-sens2` (0x1DC646 and 0x205E0 merged as #49 row 2) so FIRMWARE shows 2.6 | | |
+
+All new data goes in 0xFF runs that v25/sa-both2/s0 leave free; the builder asserts every stock byte (`expect` / `expect_sha256`), asserts the run is 0xFF in stock and every v25 op, and refuses overlaps with the reserved ranges listed in #49 s2.
+
+## 5. Build and tests before any flash
+
+1. `research_notes/E-P1 overlay toggles/build_ovt.py <dir>` (new; imports the helpers of `build_s0.py` and `build_sa.py`): builds the op list, runs `tools/make.py` `apply` + `verify`; any failure is a hard stop.
+2. pytest (`test/test_build_ovt.py`): the list = `e-p1-v26-ov` ops + exactly rows 1-11 (dropped v25 ops named); list lengths and counts agree (12 / 18 / 12 / 17 / 17); every `{175, e}` pair resolves to an element whose first command is 3 or 8; the new text record is exactly within 30 B and its first 30 bytes `expect` matches; no pointer into a moved run is stale (scan like the screen-aids test); no op in a reserved range.
+3. Simulator (`mn10300-elf-run`, harness of stage 0): `ov_fn_release` against a C model. Cases: all 8 starting masks x 8 presses = Gray order, exactly one bit flips per press, 8 presses return to the start; CLEAN bit and bits 0, 1, 5, 6 never change; setting 71 = 174 / 2000 / 362 / 175 (only 175 steps); `0x601F79AD == 0` = no step and returns 0 (R runs); code != 0 never enters; d2/d3/a2/a3/sp preserved; toast armed only on a step; P1: the setter is called with (265, new) once, never with other ids.
+4. Mutation: text mutator over `ov_fn_release` and NR (constants, branch senses, shifts of the Gray function, the compare with 175): target all killed; every survivor listed as a missing test (write it) or an equivalent mutant (say why). `build_ovt.py`: mutmut or the AST mutator, same rule.
+5. CRAP (threshold 30) over `build_ovt.py` functions (coverage.py branch + radon); `ov_fn_release` complexity must stay under 10 (ring step in its own function). Report numbers.
+
+## 6. Camera test checklist (first flash: stock or v25, one build)
+
+| # | Do | Pass if |
+|---|---|---|
+| 0 | (P1 only, canary build first) write 5 to setting 265 at start-up, read after a power cycle and show it in the plane | value 5 returns after power-off; ALL RESET returns 0 |
+| 1 | Flash. FIRMWARE > BODY | 2.6, normal start-up |
+| 2 | Custom Menu B > Fn FUNCTION: open the list | 12 entries, "SCREEN AIDS" with its icon, no glitch, stock entries as before; PICTURE MODE still listed (**U** layout of 12) |
+| 3 | Assign SCREEN AIDS; P mode, MF live view; press Fn 8 times | each press flips exactly one of BATT / METER / LABEL, the toast names it, the 9th state = the 1st; peaking and zebra untouched |
+| 4 | Same in AF live view, ART, iAUTO with face detection | no hang; in face detection the state still steps but nothing is drawn over the face frames |
+| 5 | Power off and on (P1) | the 3 states kept; (P0) back to `OV_DEFAULT` |
+| 6 | PEAKING and ZEBRA row set to other values, toggles repeated | the rows keep their values; ALL RESET returns the three overlays to `OV_DEFAULT` (and PEAKING LVL to LOW: expected, stock) |
+| 7 | Fn set to PICTURE MODE, to FACE DETECT, to OFF | exactly as v25 / stock |
+| 8 | Fn pressed in MENU, playback, Live Control (OK), during half-press, magnify x7 / x10, movie button, HDMI | no state change, no hang, nothing drawn outside live view |
+| 9 | #51 CLEAN on (when built): the ring still steps, nothing shows; CLEAN off | the same overlays return |
+| 10 | Shoot 10 JPEG+RAW with all three on; `cd tools && uv run --no-project --with pillow --with rawpy python -I photo_check.py "<card>/DCIM"` | 0 errors, no overlay in any image |
+| 11 | Regression: `docs/camera-checklist.md` rows 1-13; hold OK at power-on with the card | all pass; the updater runs |
+
+## 7. Risks and rollback
+
+| Risk | Effect | Label |
+|---|---|---|
+| 12 Fn entries break the assignment screen (paging / layout) | picker drawn wrong; Fn still works | U |
+| Setting 265 or 279 has a reader | a camera behaviour changes with the toggles | U (trace readers first, or use P0) |
+| 265 is not saved at power-off | toggles lost at restart | U (canary step 0) |
+| Text 456 is shown somewhere | "SCREEN AIDS" appears in another menu | I (zero element references found) |
+| Release handler path: d0 / d2 not preserved by NR | Fn stock values break | I (simulator test; the same replay as R) |
+| Toast collides with stock OSD | cosmetic | U (#49 layout probe) |
+| ALL RESET clears the three overlays | surprise | V, documented |
+
+Rollback: power off, flash the previous file; hold OK at power-on with the card: the updater runs before segment B is loaded, and every changed byte is in segment A data, segment-B hooks or unreferenced 0xFF runs (V: stage 0 README s3).
+
+## 8. Decide before build
+
+| ID | Decision | Options |
+|---|---|---|
+| D1 | Persistence | P0, P1 (recommended after canary), P2 |
+| D2 | Trigger | Fn value (recommended) or no trigger in this build (state API only, tested by a diagnostic build) |
+| D3 | Ring | Gray over 3 overlays (recommended), or a cursor that steps overlay by overlay |
+| D4 | Toast | yes (recommended) / no |
+| D5 | Icon GUI id and the picker help text | pick from owner photos of the picker; no free help text exists: reuse an element or leave the entry out |
+| D6 | Name | "SCREEN AIDS" (11 chars, 28 B) or "OVERLAYS" |
+| D7 | Should PEAKING / ZEBRA join the ring | no (recommended): they would need a remembered colour / level |
+
+## 9. Dependencies
+
+- Needs #49 (`ov_user`, `ov_set`, text widgets, the merged s0 + sa-both2 base). Cannot be built before it.
+- Shares the Fn-value method with #28 (CT-01): do one builder that adds N Fn values, so 174 and 175 are made the same way; coordinate before either is built.
+- #41 / #42 / #17 provide the widgets that the ring switches. #51 owns bit 7.
+- Effort: S for the state and the ring after #49; M for the Fn value (about ten ops, one U layout). Overall **M**.

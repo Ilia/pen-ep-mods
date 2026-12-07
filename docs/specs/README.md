@@ -33,6 +33,8 @@ An Opus check of each spec happens before it is built.
 
 - **Dial-event hooks (#34):** #34 hooks the three dial handler entries 0x6F3BE890, 0x6F3BE97E and 0x6F3C63B8 (11 / 11 / 9 B, block-0 0x22D470, 0x22D55E, 0x234F98) and reads the held-key state byte 0x601E5CE0 (Fn = bit 0). #35 (dial assignments, no spec yet) will probably touch the function lookup 0x6F3B9042 (5 B `8a041ca03a`) or the same entries: one stub per site, no second `jmp`. #34 sets a `cmb_used` flag that #28's `fn_dispatch` and the #32 / #33 gesture module must test, so a press that produced a combo is not also a tap, long or double press. See `issue-34-button-dial-combos.md` 3.3.
 
+- **DIAL FUNCTION tables (#35, `issue-35-dial-assignments.md`):** #35 is data only: it re-points the four composite value records 0x6F4A4350 / 4364 / 4378 / 438C (rows, list, byte count) and the eight element records 0x6F42ADC0 / ADD8 / AEF0 / AF08 / B020 / B038 / B138 / B150 (count, list pointer), and rewrites three unreferenced elements (3495, 3496, 3509; 3510 / 3511 spare) as dial labels. It adds **no hook** and does not touch 0x6F3B9042 or the three #34 sites. No other spec writes these records; the stock tables stay in place. If #34's D10 or a manual-lens auto swap later wants 0x6F3B9042, that is one shared stub (D3 of #35). Settings 107-114 hold function ids: #117's ring posts the dial events, so it follows whatever dial 1 / dial 2 is set to, ISO included.
+
 - **#27 uses the loader op 0x6F1B3000-0x6F1B37FF together with #119 and #26** (loader8 = loader7 + gate + store; APPLY at 0x6F1B2600). Merge order #119, #26, #27.
 - **Route A stub 0x6F1B2200: byte 0x6F1B223B (cmp 6 -> 30), jump at 0x6F1B223F, table 0x6F1B2260 (6 -> 30 B).** Any spec reading the table (FL-08, #17) reads art codes only; the table is runtime-written by the #27 loader.
 - **Picture Mode value record 0x6F4A4328, op-52 0x6F461040, element 363, burst entry 0x6F48F80C (count 66 -> 114), dependency imm 0x6F3957B3:** #27 replaces v25's route A menu-data ops and burst op; nobody else may edit them.
@@ -68,3 +70,4 @@ An Opus check of each spec happens before it is built.
 | 0x6F33C800-0x6F33CFFF (names, ids, state) | #27 more film looks |
 | 0x6F4BF000-0x6F4C6FFF (about 12 KB used, read-only menu data) | #27 more film looks |
 | 0x6F1B5F00-0x6F1B61BF (body grows 561 B -> at most 705 B, in place; no RAM, shadow limit is a stack local; palette entries 0x6025D1E0 and 0x6025D1E8) | #45 highlight and shadow warnings (adds to #10 and #41 in a merged `sa.S`) |
+| 0x6F4C7000-0x6F4C7FFF (3,456 B used at K = 3: rows, lists, pairs; read-only data; fallback per mode 0x6F33DC00-0x6F33DFFF / 0x6F340100-0x6F3403FF) | #35 dial assignments (data only) |

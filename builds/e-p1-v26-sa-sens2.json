@@ -3,6 +3,7 @@
  "description": "E-P1 1.4, 2.6 screen aids alone on 2.5: PEAKING LVL row in Custom Menu A (LOW/NORMAL/HIGH: peaking edge threshold 64/40/24; NORMAL = v25). The stored value may read LOW after flashing on a camera that was ever reset (per-mode bank default); set NORMAL. Shared live-view body at 0x6F1B5F00. research_notes/E-P1 screen aids/ (Opus-verified). FIRMWARE shows BODY 2.6. Label 'PEAKING LVL' (11 chars) does not fit text 419's 18 B record: texts 419-421 are rewritten in their own 54 B run (DIAL A and 'W' moved, table entries 420/421 re-pointed); everything else equals e-p1-v26-sa-sens.",
  "stock": "OLY_E_068_1402_0000_0000.BIN",
  "stock_sha256": "5d132d8482714294a8157f3dc857a93550fdd9a3c3e2cb42714daf4c2dcbe654",
+ "sha256": "a4f8ebd997d5ca3bc3a3f79028a44d19892bf26368e020e9c6b0cf68c6322eee",
  "ops": [
   {
    "block": 0,

@@ -1,0 +1,195 @@
+# Spec: issue #117 (CT-11) lens focus-by-wire ring as aperture control, builds `e-p1-v26-ringprobe` then `e-p1-v26-ringav`
+
+Issue: https://github.com/Ilia/pen-ep-mods/issues/117 (CT-11). Written 2026-12-08 from static research. Nothing here is built or camera-tested.
+Labels: **V** read from the bytes (address given) or from a verified repo note (cited), **I** inferred, **U** needs a camera measurement or an owner choice.
+Block 0 runtime base 0x6F191420; block-0 offset = address - 0x6F191420. Stock = `firmware/OLY_E_068_1402_0000_0000.BIN`.
+"Decide before build" items (section 9) are open choices, not guesses: the implementer settles each one with the owner first.
+
+## 0. Verdict
+
+**Partly feasible, effort L, in three stages.** The aperture side is cheap and uses only stock code: post the dial-detent events the real control dial posts, and the stock handler steps the aperture, clamps at the lens limits, refreshes the UI and writes the EXIF. The ring side is not provable statically: in S-AF the stock firmware never switches ring reporting on, and I cannot tell from the bytes whether the lens then sends ring data at all. So: **stage P** (probe, numbers on screen) decides go / no-go; **stage A** (feature as a build constant, the build is the opt-in); **stage B** (menu setting). If the probe shows no usable ring signal in A + S-AF, the result is the documented no-go the issue asks for (AC1), stock behaviour intact.
+
+## 1. Goal and acceptance (from the issue)
+
+Use the focus-by-wire ring of a native electronic MFT lens as a virtual aperture control in A mode with S-AF; default = stock focus behaviour; MF and S-AF+MF stay stock; no arbitrary diaphragm commands; no global suppression of focus events.
+
+| Id | Criterion (issue AC) | Pass if |
+|---|---|---|
+| AC1 | A real ring event, distinct from AF lens movement, or a documented blocker | Probe table (section 7, P5-P9) filled in with photos; verdict written to `research_notes/E-P1 lens ring/README.md` |
+| AC2 | A + S-AF: ring changes aperture in the intended direction and step; clamps at the ends, also after zoom or lens change | Section 7, A3-A7 |
+| AC3 | AF without ring turn never changes aperture; AF and body dial still work | A8-A10: 20 AF cycles, aperture unchanged; dial still steps aperture |
+| AC4 | MF and S-AF+MF keep native focusing; mode switch, lens removal, power cycle, menu, playback, half and full press leave no stale mapping | A11-A16 |
+| AC5 | Default, reset, unsupported lens, feature off = stock ring behaviour; tested lens list published | B-stage tests; lens list in README |
+| AC6 | Screen aperture, real exposure and EXIF agree; full RAW/JPEG decode; film burst guard kept | A17: `tools/photo_check.py` 0 errors, EXIF FNumber = screen |
+| AC7 | Hashes, hooks, event evidence, results recorded; recovery and regression gates pass | `bodies/e-p1/NOTES.md` test log; `docs/camera-checklist.md` rows 1-13 |
+
+Non-goals (issue): physical aperture-ring lenses, lens firmware changes, manual lenses, other bodies, movie, LUT editing. Not in v1: shutter in S, program shift in P, aperture in M, Fn toggle (section 8).
+
+## 2. How stock works (facts to reuse, do not re-derive)
+
+### 2.1 Ring reporting
+
+| Fact | Address | Label |
+|---|---|---|
+| Lens poll-reply handlers call the compare function 0x6F1CFC38 (callers 0x6F1DC325, 0x6F1DC7EA). It compares byte 0x601E75A8 with its last value 0x601E9B3E and, if different, posts event **0x04060051** (post sink 0x6F1CFEA2, site 0x6F1CFC47) | 0x6F1CFC38 | V |
+| Same function: if gate halfword **0x601E9B36 == 1**, and the lens-class predicate 0x6F1D11F8(0) == 0 with halfword **0x601E75C6** differing from the last value (0x601E9B40) by more than 1 (or predicate 1 and bit 0x10000 of word 0x601E75A4), and halfword 0x601E9B38 == 0: posts event **0x04060053** (site 0x6F1CFD04). 0x601E75C6 is then copied to 0x601E9B40 | 0x6F1CFCA8-0x6F1CFD1B | V |
+| Gate setter `0x6F1CFB49(d0)`: stores 0x601E9B36; if it was 0 and the new value is 1, sets 0x601E9B38 = 1 (suppresses the first event). Reader 0x6F1CFB6A. Direction byte store 0x6F1CFB73 -> 0x601E9B3A, reader 0x6F1CFB7C | 0x6F1CFB49 | V |
+| Lens command opcode **0x60** (halfword 96 at packet +0). Sub 1: packet type 6, byte 22 = direction, `0x6F1CFB49(1)`. Sub 2: type 0xFF, `0x6F1CFB49(0)`. Sub 4: type 0xFF or 6 by `0x6F1CFB6A`. Anything else: error event 0x14000087-class path (0x6F1DBAE7) | lens task 0x6F1DB9C6 (cases 0x6F1DBA30, 0x6F1DBA6B, 0x6F1DBAAB) | V code, I meaning ("ring reporting on / off") |
+| The packet is built by `0x6F23D886(a0 = {u16 cmd, u8 dir})`: cmd 256 -> sub 1, 257 -> sub 2, 259 -> 3, else error 10017. It queues a type-17 message and blocks on a reply flag with timeout -1 (0x6F23D8E5) | 0x6F23D886 | V |
+| `take_focus_manual` (0x6F20ED53) sends cmd 256 only if TakeFcs +1 == 1 (MF) or +2 == 1 (S-AF+MF) (else jump 0x6F20EEC9). Direction = `get(prm 0x8481)` at 0x6F20EDA8 / 0x6F20EE0A / 0x6F20EE68 / 0x6F20EEFF (each `call 0x6F1C0401,[d2,d3],12` at 0x6F20EDB1 / 0x6F20EE13 / 0x6F20EE71 / 0x6F20EF08, then `movbu d0,(22,sp)`) | 0x6F20ED53 | V |
+| **So with A + S-AF the gate 0x601E9B36 is 0 and no ring event is posted.** Whether 0x601E75C6 still follows the ring then | - | **U** |
+| What 0x601E75C6 is (ring count, or lens focus position that also moves in AF): copied to the lens state record +34 (0x6F1D2138-0x6F1D214B); the record dump prints FC_ENC at +50 | 0x6F1D2D4D | I / **U** |
+| Direction preference: row FOCUS RING = setting 55, prm **0x8481**, values 0/1, Custom Menu A (group A item 6). The byte goes into the lens command, so the lens probably applies it | menu.md; 0x6F1DBA8C | V route, I effect |
+| Consumers of the two events: `{0x04060053, 1, 0x6F3C9344, 0}` at 0x6F4B1E28 (enter MF Assist: reads setting 417 at 0x6F3C9366, sets state 40 -> 11); `{0x04060051, 1, 0x6F3C93D8, 0}` at 0x6F4B2868 / 0x6F4B2BB8 (leave). 0x6F4B3538/0x6F4B3540 table has other handlers (0x6F3B9DE6, 0x6F3BDA29) | tables | V |
+| No per-turn callback; lens poll dump 0x6F1D2D4D is a debug path | `focus-af.md` Q2 | V |
+
+### 2.2 Dial and aperture
+
+| Fact | Address | Label |
+|---|---|---|
+| Dial detent events: 0x02030040, 0x02030041, 0x02030042, 0x02030043 (table `{event, aux}`: 0x20000, 0x10001, 0x10102, 0x10103) | 0x6F2DC254 | V |
+| Poster: jog table at 0x601E597C (28 B entries, queue id at entry +12 = word 0x601E5988); `0x6F1C112D(count, kind)` builds `0x0200 | kind << 16 | code`; `0x6F1C1170(d0 event, d1 queue id)` queues it (`call 0x6F1A04C5`); called as `call 0x6F1C1170,[d2,a2],44` | 0x6F1C10DE, 0x6F1C1170, 0x6F1C11C4 | V |
+| Live-view main state table has records `{0x02030040..43, 1, handler, 0}` -> 0x6F3BE84C / 0x6F3BE85D / 0x6F3BE86E / 0x6F3BE87F, all into 0x6F3BE890 | 0x6F4B3CBC | V |
+| 0x6F3BE890 reads mode `get(35)`, maps (mode, event) to a dial-function setting with 0x6F3B9042 (lists `{u16 mode, u16 setting}` at 0x6F4B15C4 for events ..40/..42 and 0x6F4B15E4 for ..41/..43): P 107 / 108, **A 111 / 112**, S 109 / 110, M 113 / 114; movie 76 = P-like, 77 = A-like | 0x6F3B9042 | V |
+| Defaults of those settings (decoded info table): 107, 108 = 123; 111, 112 = **4**; 109, 110 = 5; 113 = 5, 114 = 4. Function descriptors (36 B, pointer array at 0x6F465B1C, ids 4 / 5 / 123 at 0x6F464628 / 0x6F46464C / 0x6F464694). Reading: 4 = aperture, 5 = shutter, 123 = program shift (fits M: dial 1 shutter, dial 2 aperture) | `ep1-menu/info.txt` (research scratch), descriptors | V data, I meaning |
+| Events are consumed with a coalescing peek `0x6F35446B(event)` -> `0x6F1C0F2E`, so N queued identical events = count N | 0x6F35446B | V |
+| The function that performs the aperture step (below 0x6F37AA6B / 0x6F37AADC / 0x6F37ABBA) was **not traced**; the posted-event route does not need it | - | not found (U) |
+| App event poster used by v25's Fn menu | 0x6F34ABFA | V |
+| Mode codes (setting 35 / prm 0xC011): P 3, A 4, S 5, M 6 | `E-P1 art filters in PASM/README.md`, 0x6F4B15C4 | V |
+| Focus mode prm **0xC021** (0 S-AF, 1 MF, 2 C-AF), S-AF+MF prm **0x8DE1** == 1; live-view flag **0x601F79AD**; getter `fw_get` = 0x6F1C0401 (d0 prm, a0 0, d1 0); setting-id getter 0x6F34CA1E | `focus-af.md` | V |
+| Release / AF state candidates (print order of `app_control_release` dump 0x6F360AA5-0x6F360B2A): halfword 0x6023EC70 (g_take_ready_mode), byte 0x6023EC72 (g_mf_operetion_receptionist_flag, set by the MF Assist handler), halfword 0x6023EC74 (g_af_status), byte 0x6023EC76 (g_take_ready_exec_flag); all cleared by 0x6F35FF30 | - | V addresses, I meaning, idle = 0 is **U** |
+| Lens present: u16 table 0x601E9830[lens] != 0 (fovea getter 0x6F1CF5F7) | `E-P1 E-P2 fovea port` | V code, I meaning |
+
+## 3. Design
+
+### Stage P: probe `e-p1-v26-ringprobe` (from `builds/e-p1-v26-s0.json`, camera-passed)
+New C `ring_probe()` called from `s0_lv` before `_s0_tick`. It draws on the s0 overlay plane (own 5x7 font: digits and A-Z are enough for hex) a block of hex values, refreshed each pass: 0x601E75C6 (u16), 0x601E75A8 (u8), 0x601E75A4 (u32), 0x601E9B36, 0x601E9B38, 0x601E9B3A, 0x6023EC70, 0x6023EC72, 0x6023EC74, 0x6023EC76, `fw_get(0xC011)`, `fw_get(0xC021)`, `fw_get(0x8DE1)`, plus max |delta| of 0x601E75C6 since power-on and a count of passes where it changed. **Reads only; no write to the camera, no post, no lens command.** Size budget 1,024 B.
+
+### Stage A: `e-p1-v26-ringav` (feature as a build constant)
+`ring_tick()` in the same hook. State: `last` u16, `valid` u8, `acc` s16, `idle` u8 (64 B reserved). Per pass:
+1. Gates, all must hold, else `valid = 0; acc = 0; return` (no post): lens present; `fw_get(0xC011) == 4` (A); `fw_get(0xC021) == 0` and `fw_get(0x8DE1) == 0` (S-AF, not +MF); `*(u8*)0x601F79AD == 1` (live view); display gates of s0 (`0x6025D328 == 60`, `0x60266769 != 0`, LCD, gate 0x6F5220CB == 0 as in `s0_tick`); idle: 0x6023EC70, 0x6023EC74, 0x6023EC76 all 0 (**U**, check with probe).
+2. `cur = *(u16*)0x601E75C6`; first pass after a gate fail only sets `last`.
+3. `d = (s16)(cur - last)`; `|d| > JUMP_MAX` -> `acc = 0` (treated as AF / lens change, not a turn); `d == 0` -> `idle++`, after `IDLE_MAX` passes `acc = 0`.
+4. `acc += SIGN * d`; `n = acc / COUNTS_PER_STEP` (toward zero), `acc -= n * COUNTS_PER_STEP`, `n` capped to +-`MAXPOST` (3) per pass.
+5. For `|n|` times: post event `0x02030040 + (n < 0)` through `0x6F1C1170(event, *(u32*)0x601E5988)` (alternative `0x6F34ABFA`, D4). Stock then does the step per the user's DIAL FUNCTION for A (default 4 = aperture), the clamp, the UI and EXIF.
+Constants `COUNTS_PER_STEP`, `JUMP_MAX`, `IDLE_MAX`, `SIGN`, event base: **U**, fixed by the probe and the first A test (D2, D3).
+Fallback (D1) if the probe shows no ring data in S-AF: send the ring-on command ourselves (`0x6F23D886({256, dir})` on entering the gates, `{257}` on leaving). Blocks on a reply with timeout -1 and the lens may then also drive focus from the ring: only after a separate probe, otherwise no-go.
+
+### Stage B: menu setting (persisted)
+No unread setting id is left for a new row (specs #49 / #50, V). Proposal: extend the existing FOCUS RING row (setting 55, prm 0x8481, 1 byte, default 0): values 2 and 3 = ring is aperture (normal / reversed). Stock rows 0 / 1 unchanged. Everything the row needs already exists and is extended the way `research_notes/E-P1 focus peaking/stubs/stageB_menu_row.py` extends setting 264:
+- value record (20 B at 0x6F4A4BC0, stock `3700 8000 4cfc496f 00000000 0200 0100 0001 0000`): `n` 2 -> 4, pointer 0x6F49FC4C -> new list `[0,1,2,3]` (4 B);
+- op-52 table entry 17 at 0x6F460F70 `{0x37, 0x6F45F8F4, 2, 0x6F36331E}`: list `{1,0,320}{1,1,321}` -> 4 records `{1,2,E2}{1,3,E3}`, count 2 -> 4;
+- pop-up element 256 (two value rows at y 86 / 118, images GUI 790 / 791): copy with 4 rows (layout of the 4-entry pop-up in `menu.md`);
+- two new value elements E2, E3 (copies of 320 / 321 with other GUI ids). **No element id is verified free** (536, 537, 1239-1244 are taken by v24 / v25 / PEAKING, 3884-3934 by table 0x6F4619BA, per #66): D5.
+- the direction byte sent to the lens must stay 0 / 1: retarget the 4 getter calls (0x6F20EDB1, 0x6F20EE13, 0x6F20EE71, 0x6F20EF08, 7-byte `dd rel32 regs frame`, rel32 only) to a thunk in our run: `add -4,sp; call 0x6F1C0401,[d2,d3],12; and 1,d0; add 4,sp; ret [d2,d3],12` (pattern of the stage-0 thunks; needs a simulator test). The two other 0x8481 immediates (0x6F27C3B2, 0x6F27C415) look like change-notification registrations (I, not examined; check before build).
+- `ring_tick` reads `fw_get(0x8481) >= 2` as the enable and `== 3` as the reversed sign.
+
+## 4. Patch sites and new code
+
+Stage P (`e-p1-v26-ringprobe`) and stage A (`e-p1-v26-ringav`) start from the ops of `builds/e-p1-v26-s0.json` (195 ops). Replace exactly two s0 ops; everything else verbatim.
+
+| # | Address (block-0 offset) | Stock / base bytes | New | Size |
+|---|---|---|---|---|
+| 1 | s0 `.text` op, 0x6F334200 (0x1A2DE0), 843 B in s0 | base = s0 build's op (relinked) | relink of `s0.c` + `entry.S` where `s0_lv` gets `call _ring_probe,[],0` (P) or `call _ring_tick,[],0` (A) **before** `call _s0_tick,[],0` (d0 of the tick decides the peaking call, so the new call must not sit between them); about +6 B | 843 -> about 849 B, inside the 0x6F334200-0x6F339E00 budget of s0 |
+| 2 | 0x6F33D000-0x6F33D5FF (0x1ABBE0) | 0xFF x N | `.text` + `.rodata` of `ring.c` (P: <= 1,024 B; A: <= 1,536 B) | budget 1,536 B |
+| 3 | 0xAF33D7C0-0xAF33D7FF (uncached alias of 0x6F33D7C0, 0x1AC3A0) | 0xFF | `.data` of `ring.c`: `valid`, `last`, `acc`, `idle` initial values as explicit ops (no `.bss`) | 64 B |
+| 4 | stage B only: 0x6F33D800-0x6F33DBFF (0x1AC3E0) | 0xFF | value list (4 B), op-52 list (48 B), pop-up (about 360 B), two elements (48 B each), the thunk (12 B), 4 retargeted calls | 1,024 B |
+| 5 | stage B only: 0x6F4A4BC0 (0x3137A0) | `37 00 80 00 4c fc 49 6f 00 00 00 00 02 00 01 00 00 01 00 00` | n = 4, new pointer | 20 B |
+| 6 | stage B only: 0x6F460F70 (0x2CFB50) entry (op-52) and its list pointer / count | `37 00 00 00 f4 f8 45 6f 02 00 00 00 1e 33 36 6f` | list pointer, count 4 | 16 B |
+| 7 | stage B only: the element-table slots of 256 (pop-up), E2, E3 | stock pointers | new element addresses | 4 B each |
+| 8 | stage B only: call rel32 at 0x6F20EDB1+1, 0x6F20EE13+1, 0x6F20EE71+1, 0x6F20EF08+1 (offsets 0x7D991, 0x7D9F3, 0x7DA51, 0x7DAE8, +1) | `dd 50 16 fb ff c0 0c` form (rel32 to 0x6F1C0401) | rel32 to the thunk | 4 B each |
+| 9 | stage B only: block 1 English texts or icons for the two values | - | none if existing icons are reused (D5) | - |
+
+Note: the builder computes offsets as `addr - 0x6F191420` and asserts every range is 0xFF in stock and in every `builds/e-p1-v26-*.json` op list.
+
+**Free-space claim of this spec: 0x6F33D000-0x6F33DBFF (3,072 B) and RAM 0xAF33D7C0-0xAF33D7FF.** Checked 2026-12-08: 0xFF in stock (free run 0x6F32E3B2-0x6F341FFF); not used by any `builds/e-p1-v26-*.json`; not claimed in `docs/specs/` (claims seen: 0x6F334200-0x6F339E00 shared by #17 / #42 / #49, #48 0x6F336000-0x6F3361FF, FL-08 0x6F33A000-0x6F33A0FF, aspect 0x6F33A100-0x6F33B800, screen aids 0x6F33B800-0x6F33C800 and 0x6F1B5F00-0x6F1B6CF0, #66 0x6F332B00-0x6F3331FF, #119 0x6F1B7000-0x6F1B8FFF, #10 / #41 state 0xAF1B1F1x, #42 state 0xAF339E10+). Please add this range to the clash list in `docs/specs/README.md`.
+
+## 5. Build specs and builder
+
+| Build spec (new files, never edit an existing one) | From | Adds |
+|---|---|---|
+| `builds/e-p1-v26-ringprobe.json` | ops of `e-p1-v26-s0` | rows 1-3, probe `ring.c` |
+| `builds/e-p1-v26-ringav.json` | ops of `e-p1-v26-s0` | rows 1-3 with `ring_tick` (stage A, constant on) |
+| `builds/e-p1-v26-ringav-menu.json` | `e-p1-v26-ringav` after its camera pass | rows 4-9 (stage B) |
+
+Builder `research_notes/E-P1 lens ring/build_ring.py`, sources `src/ring.c`, `src/ring.ld`, `src/entry.S` (copy of stage 0's with the one added call), tests `test/`. Pattern: `research_notes/E-P1 screen aids/build_sa.py` (asserts every stock byte, ranges, no overlap) and `research_notes/E-P1 2.6 stage 0/build_s0.py` (link, `tools/elf_ops.py`). Toolchain: `build/toolchain` (GCC 16.2.0, flags of stage 0). No pin until the camera passes; then pin the sha256 as for the other v26 specs.
+
+## 6. Unit tests, mutation, CRAP
+
+- Simulator (`mn10300-elf-run`, harness like `research_notes/E-P1 2.6 stage 0/test/run.sh`): the real `ring.c` with fakes of `fw_get` (0x6F1C0401), the poster (0x6F1C1170) and memory cells for 0x601E75C6 etc., entered the stock way. Cases: every gate false posts nothing and clears `acc`; first pass only sets `last`; positive and negative deltas; u16 wrap (0xFFFE -> 0x0002 = +4); `|d| > JUMP_MAX` ignored; accumulation: the sum of posted steps times COUNTS_PER_STEP plus `acc` equals the sum of deltas; the per-pass cap; `idle` reset; sign constant; stage B: thunk returns `get & 1`, `get == 2 / 3` enable and reverse; registers d2 / d3 / a2 / a3 preserved.
+- pytest `test/test_build_ring.py`: op list equals the s0 list in every op but the two replaced; new ranges inside the claim and 0xFF in stock; `jmp` / `call` bytes; no overlap with the reserved ranges above; stage B edits assert their stock bytes (rows 5, 6, 8).
+- Mutation (CLAUDE.md rule): `mutmut` on `build_ring.py` (target >= 90 %, every survivor triaged); throwaway text mutator on `ring.c` operators and constants (as for `s0.c`: 93 mutants, 85 killed) with the simulator tests as the oracle; every survivor listed as missing test or equivalent.
+- CRAP (threshold 30, `comp^2 * (1 - cov)^3 + comp`): `ring_tick` complexity <= 10 (split gates into `ring_gates()` and the arithmetic into `ring_steps()`); builder functions from coverage.py branch data and radon. Report the numbers.
+
+## 7. Camera test plan (each step has a pass / fail)
+
+Setup: the stock file first (README flashing steps), then each build alone. Native electronic MFT lens (note the model), A mode, face detection off. Photograph or video the screen for every probe reading.
+
+| # | Do this | Pass if |
+|---|---|---|
+| P1 | Flash `ringprobe`; FIRMWARE | BODY 2.6; start-up as v25 |
+| P2 | A mode, S-AF, live view, ring still, 10 s | Values stable; note all |
+| P3 | Turn the ring slowly CW 5 detents, then CCW 5 | Record whether 0x601E75C6 changes, per detent, sign; max delta |
+| P4 | Fast turn both ways | Record deltas, wrap, jumps |
+| P5 | Half-press, let AF run, ring still | Does 0x601E75C6 change in AF? (AC1) |
+| P6 | Ring turn during and after AF lock (S-AF) | As P3 |
+| P7 | MF, then S-AF+MF | Gate 0x601E9B36 reads 1 in MF (expected); same deltas as P3 |
+| P8 | Zoom the lens, change lens, remove lens | Which cells change; no hang |
+| P9 | Second lens if available | Same table |
+| P10 | Verdict | Go: in S-AF the ring moves 0x601E75C6 with a stable sign and AF does not (or is separable by 0x6023EC7x / jump size). No-go otherwise: write the blocker (AC1) and stop |
+| A1 | Flash `ringav` | BODY 2.6, normal start |
+| A2 | A mode, S-AF, turn the ring one detent | The aperture changes one step (or `COUNTS_PER_STEP` counts); direction as intended (else D2: flip constant, new build) |
+| A3 | Turn through the whole range both ways | Clamps at the lens minimum and maximum; no wrap; no beep or stall |
+| A4 | Zoom a zoom lens, repeat A3 | Limits follow the new focal length |
+| A5 | Fast turns | Steps follow the turn, at most 3 per pass; no stuck aperture, no queue backlog after stopping |
+| A6 | Change lens, power cycle | Works again after the first lens poll; no stale step |
+| A7 | Body dial in A | Still steps the aperture |
+| A8 | 20 AF cycles (half-press, release) with the ring untouched, then 20 with the camera moved | Aperture never changes |
+| A9 | Half-press held, turn the ring | No aperture change during AF / hold (as gated) |
+| A10 | Shutter full press, burst off | One photo, aperture as shown |
+| A11 | MF (switch AF/MF): turn the ring | Focus changes as stock; aperture unchanged |
+| A12 | S-AF+MF: AF lock, then ring | Focus changes as stock; aperture unchanged |
+| A13 | Switch A -> P/S/M/ART/iAUTO | Ring does nothing to aperture; stock behaviour |
+| A14 | Open MENU, playback, Live Control, then back | No stale step or state |
+| A15 | Magnify x7 / x10, movie button, HDMI | No hang, no aperture change |
+| A16 | Peaking MF, zebra, overlay text of other builds if merged | Unchanged |
+| A17 | Three shots at three apertures, RAW+JPEG; copy the card; `cd tools && uv run --no-project --with pillow --with rawpy python -I photo_check.py "/Volumes/NO NAME/DCIM"` | 0 errors; EXIF FNumber equals the screen value |
+| A18 | Regression: `docs/camera-checklist.md` rows 1-13; film burst guard (row 6) | All pass |
+| B1-B8 | (stage B) Row values 0 / 1 behave as stock (FOCUS RING direction in MF); 2 / 3 enable the ring aperture; pop-up shows 4 entries; power cycle keeps the value; MENU reset gives 0; direction byte seen by the lens stays 0 / 1 (MF direction unchanged with values 2 / 3 in MF: **U**, what MF does with 2 / 3); Custom Menu A rows 1-7 and wrap-around as before | each as written |
+
+## 8. Dependencies and follow-ons
+
+- Same mechanism, later builds: S (shutter, function 5, events ..40/..42 or ..41/..43 per 0x6F4B15C4 / 0x6F4B15E4), P (program shift), M (aperture = second dial: events ..41/..43). Needs one mode check each; not in v1.
+- #35 (dial assignments): the ring follows whatever DIAL FUNCTION says for A; if the owner sets another function, the ring does that. #37: this work does not touch the Fn or button assignments. #28 / #50 / #51 / #66 (Fn values): a future "Fn toggles ring function" needs their shared Fn-value builder; not in v1. #11 / #7: regression gates and photo checks.
+- `s0_lv` is edited by #17, #42, #49, #51 as well: this spec adds one call; the final order is fixed when #49's compositor tick exists (D6).
+
+## 9. Decide before build
+
+| Id | Decision | Options / what settles it |
+|---|---|---|
+| D1 | Does the lens report ring turns in S-AF without the ring-on command? | Probe P3-P6. If no: fallback command (blocks; lens may drive focus) or no-go |
+| D2 | Which of 0x02030040-43 is CW, and which direction closes the aperture | First A test; constants `EVBASE`, `SIGN`; rebuild if wrong |
+| D3 | `COUNTS_PER_STEP`, `JUMP_MAX`, `IDLE_MAX` | From P3 / P4 numbers (counts per detent, AF jump size) |
+| D4 | Post path | `0x6F1C1170(event, word 0x601E5988)` (the jog task's own call, preferred) or `0x6F34ABFA` (used by v25 from the app task); posting from the mov task context is **U** (hang risk): test in A2 |
+| D5 | Menu: extend FOCUS RING (setting 55, Custom Menu A, no new setting) or a new row in Custom Menu B (no free setting found); two free element ids and icons / texts for values 2 and 3 | Owner choice; candidates for ids: 600 / 601 (dormant row of setting 266, claimed pending in #66), empty-list ids 4003 / 4005 / 4014 (use by the Fn picker not checked), or reuse elements 320 / 321 (two values look alike) |
+| D6 | Order inside `s0_lv` with #17 / #42 / #49 / #51 | Merge after those specs build; this spec only inserts one call |
+| D7 | Idle gate: are 0x6023EC70 / EC74 / EC76 all 0 in A + S-AF live view and non-zero from half-press to shot | Probe P2, P5 |
+| D8 | Whether the lens-present test 0x601E9830[0] is right | Probe P8 |
+| D9 | Stage B before or after a camera pass of stage A | Recommended: after |
+
+## 10. Risks and rollback
+
+| Risk | Effect | Mitigation |
+|---|---|---|
+| No usable ring signal in S-AF | feature not buildable | documented no-go, stock intact (AC1) |
+| AF looks like a ring turn | aperture changes in AF | gates (D7), jump limit, probe P5 |
+| Post from the mov task | hang or lost event | D4; stage A has no settings written, so a power cycle clears everything |
+| Fallback command | lens drives focus in S-AF | not in v1 |
+| Stage B value 2 / 3 stored in prm 0x8481, then stock or v25 flashed | stock sends direction byte 2 / 3 to the lens (never seen) | reset FOCUS RING to 0 / 1 in the menu before flashing any other firmware (as the Picture Mode warning in the README); the thunk keeps our own build safe |
+| New code in the free run | boot failure | the code sits after the OK-held updater decision (segment-order proof in `code-space-hooks.md`): hold OK at power-on with the stock file alone in `DCOLYMP` |
+
+Rollback: flash the stock file (README "Going back"), stage A / P write nothing to the camera's settings; for stage B set FOCUS RING to 0 / 1 first.
+
+## 11. Evidence to record
+
+sha256 of stock and each build, lens models, probe photos and the filled table, constants chosen, test results, `photo_check` output, in `research_notes/E-P1 lens ring/README.md` and the `bodies/e-p1/NOTES.md` test log. Failed or unrun tests stay open.

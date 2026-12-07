@@ -22,6 +22,7 @@ An Opus check of each spec happens before it is built.
 - **Key post hook 0x6F1C201F (block-0 0x30BFF, 5 B):** #51 (key stub B, probe), #32 (long press) and, when written, #31 / #29 all hook it. One shared stub with a filter chain; do not write two `jmp`s. #32 claims 0x6F33E400-0x6F33E7FF for its part.
 - **Arrow release call returns 0x6F3B7BE9, 0x6F3B7C1B, 0x6F3B7C4D, 0x6F3B7C7F (#29 step 2):** only #29 hooks them. They call the shared Fn builder (#28) through a `fn_dispatch_key(ctx, setting)` twin of `fn_dispatch`; #28's `fn_dispatch` reads setting 71 only. #29 step 4 adds a filter link to the shared key-post stub at 0x6F1C201F (#32, #51, #31); #32 says arrows are excluded there (hold-off).
 - **Decided (2026-12-08): #28 is the one Fn builder.** Its value list (0x6F331400-0x6F3317FF) and dispatch at 0x6F3B7A67 replace the Fn-list ops in #50 (rows 1-8), #66 (rows 1-15) and #71 (rows 1-2, 5-16). Those features register a handler in #28's table.
+- **#30 quick panel (Fn value 177 "PANEL"):** patches two places inside GATE / BODY (ar5p op 170: 0x6F332B37 and 0x6F332B88) to make BODY record-driven (REC per modal panel). #66 L (one-row aspect strip) replaces the same op wholesale: it should become a second REC instead. Element 601 (dormant, #66 no longer needs it after #28) and text 536 (`4"x6"`, block 1 0x21F016) are taken by #30; #28's Fn value list then has 16 entries (15-slot layout to extend). Claims 0x6F331800-0x6F331FFF.
 
 ## Claimed free space (one line per spec, add yours)
 
@@ -40,3 +41,4 @@ An Opus check of each spec happens before it is built.
 | 0x6F333500-0x6F3336FF (512 B), 0x6F338040 + about 150 B inside #67's `.text`, RAM 0xAF339444 (2 B) | #71 Fn lens selection (leaves 0x6F333200-0x6F3334FF for #50 / #51 / #28) |
 | 0x6F33E400-0x6F33E7FF (code up to 0x6F33E7BF, RAM state 0xAF33E7C0-0xAF33E7FF) | #32 long press |
 | 0x6F33E800-0x6F33FFFF (6,144 B; code 0x6F33E800-0x6F33EEFF, spare for rows to 0x6F33FFFF), RAM 0xAF33FFC0-0xAF33FFFF if needed | #29 extra buttons |
+| 0x6F331800-0x6F331FFF (2,048 B: RECs 0x6F331800, code 0x6F331840-0x6F331977, panel tables 0x6F331980-0x6F331CFF, element 601 data 0x6F331E00) | #30 quick panel |

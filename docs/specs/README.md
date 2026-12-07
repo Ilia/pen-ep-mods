@@ -32,6 +32,12 @@ An Opus check of each spec happens before it is built.
 
 - **Dial-event hooks (#34):** #34 hooks the three dial handler entries 0x6F3BE890, 0x6F3BE97E and 0x6F3C63B8 (11 / 11 / 9 B, block-0 0x22D470, 0x22D55E, 0x234F98) and reads the held-key state byte 0x601E5CE0 (Fn = bit 0). #35 (dial assignments, no spec yet) will probably touch the function lookup 0x6F3B9042 (5 B `8a041ca03a`) or the same entries: one stub per site, no second `jmp`. #34 sets a `cmb_used` flag that #28's `fn_dispatch` and the #32 / #33 gesture module must test, so a press that produced a combo is not also a tap, long or double press. See `issue-34-button-dial-combos.md` 3.3.
 
+- **#27 uses the loader op 0x6F1B3000-0x6F1B37FF together with #119 and #26** (loader8 = loader7 + gate + store; APPLY at 0x6F1B2600). Merge order #119, #26, #27.
+- **Route A stub 0x6F1B2200: byte 0x6F1B223B (cmp 6 -> 30), jump at 0x6F1B223F, table 0x6F1B2260 (6 -> 30 B).** Any spec reading the table (FL-08, #17) reads art codes only; the table is runtime-written by the #27 loader.
+- **Picture Mode value record 0x6F4A4328, op-52 0x6F461040, element 363, burst entry 0x6F48F80C (count 66 -> 114), dependency imm 0x6F3957B3:** #27 replaces v25's route A menu-data ops and burst op; nobody else may edit them.
+- **Option-C blob 0x6F332600 (element 593 / 4003 list pointers):** #27 edits 9 pointers; #28 / #30 / #66 must not move the blob without the same edits.
+- **PICTURE MODE codes up to 36:** every spec that draws or tests the Picture Mode code (#17, #65, #49) must accept 7-36.
+
 ## Claimed free space (one line per spec, add yours)
 
 | Range | Spec |
@@ -56,3 +62,7 @@ An Opus check of each spec happens before it is built.
 | 0x6F340000-0x6F3400FF (256 B, 50 B used), no RAM | #116 ART live-view EV (`ev_lv`, hook 0x6F5631A4) |
 | 0x6F340400-0x6F3407FF (code to 0x6F3406FF, RAM 0xAF3407C0-0xAF3407FF) | #33 double press (dropped if merged into #32's module, D2) |
 | 0x6F340800-0x6F340BFF (code and data to 0x6F340BBF, RAM 0xAF340BC0-0xAF340BFF) | #34 button and dial combinations |
+| 0x6F1B2260-0x6F1B227D, 0x6F1B2600-0x6F1B2BFF | #27 more film looks (art table, APPLY / STUB2) |
+| 0x6F346660-0x6F349FDF, 0x6F340C00-0x6F341D3F, 0x6F1B4C00-0x6F1B577F (look store, accessed uncached) | #27 more film looks |
+| 0x6F33C800-0x6F33CFFF (names, ids, state) | #27 more film looks |
+| 0x6F4BF000-0x6F4C6FFF (about 12 KB used, read-only menu data) | #27 more film looks |

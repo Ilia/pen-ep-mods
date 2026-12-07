@@ -28,6 +28,8 @@ An Opus check of each spec happens before it is built.
 - **Slot descriptors DESC 0x6F1B4100 (#25, #119):** #25 changes 8 four-byte pointer fields (matrix +16 of ART 2/3/4/6, WB +20 of ART 1/2/4/5) in the v25 descriptor op at 0x22CE0; #119 keeps DESC unchanged and rewrites only the loader. Merge #119's loader op first, then the #25 descriptor fields. #25 also needs the descriptor `new` bytes regenerated if #27 (more than six looks) moves DESC.
 - **Live-view AE target hook 0x6F5631A4 (#116):** only #116 hooks it (5 B at block-0 0x3D1D84, `jmp 0x6F340000`). No other spec uses the live-view AE engine (task 0x6F5615DF, 0x6F561000-0x6F567000). Free range 0x6F340000-0x6F3400FF is claimed in the table below; #29's range ends at 0x6F33FFFF.
 
+- **Fn DOWN site 0x6F3B7938 (block-0 0x226518, 5 B) and UP prologue in #28's DISP:** #33 takes the DOWN site; #32 as written senses through the key-post tap, #33 proposes both use the DOWN / UP sites with one `gest` module (see `issue-33-double-press.md` 3.1). A button with a double action holds its single back by the window W and replays it; with no double configured there is no delay. #28 must add a `gest_up` prologue, `fn_has` and an `ovr` value to `fn_dispatch`.
+
 ## Claimed free space (one line per spec, add yours)
 
 | Range | Spec |
@@ -50,3 +52,4 @@ An Opus check of each spec happens before it is built.
 | 0x6F1B3921-0x6F1B3923 (3 B, RAM bytes), loader op growth inside 0x6F1B3000-0x6F1B37FF, 0x6F332200-0x6F33223F (64 B, Fn handler, option B), Fn value 2171 | #26 reload looks |
 | 0x6F1B2300-0x6F1B25FF (code 0x6F1B2300-0x6F1B23FF, 118 B used; data 0x6F1B2500-0x6F1B25BF, 136 B used; 0x6F1B2400-0x6F1B24FF held for the stage-B ART 5 sharpness stub) | #25 ART slot limits |
 | 0x6F340000-0x6F3400FF (256 B, 50 B used), no RAM | #116 ART live-view EV (`ev_lv`, hook 0x6F5631A4) |
+| 0x6F340400-0x6F3407FF (code to 0x6F3406FF, RAM 0xAF3407C0-0xAF3407FF) | #33 double press (dropped if merged into #32's module, D2) |

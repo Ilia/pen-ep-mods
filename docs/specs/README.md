@@ -46,6 +46,12 @@ An Opus check of each spec happens before it is built.
 
 - **#53 level gauge (read-only tap):** hooks the stock gauge update 0x6F362EF5 (5 B, block-0 0x1D1AD5, only #53). Text widget in the shared s0 / #49 link: code 512 B at 0x6F335400-0x6F3355FF (raises the shared `.text` assert to 0x1400), RAM 0xAF339E80-0xAF339E8F (#52 has 0xAF339E60-7F). **No `ov_user` bit** (#47 took bit 5; the level text follows the stock LEVEL GAUGE row). No setting, element, Fn value or palette entry. Settings 398 / 407 are read, never written (Fn value 398 in #28 / #31 is another id space).
 
+- **(#72) #67 grammar:** #67 says "a 5th field = line rejected"; #72 makes DIST the 5th field. One parser; update #67's reject list and test cases in the merge.
+- **(#72) #46 `dist_mm` D6:** the manual branch is `man_dist()` of this spec; INF is 0xFFFF there (not 0xFFFFFFFE). #46's probe should also read 0x601E9918 (stock EXIF reads that cell, section 2).
+- **(#72) #70 README wording:** "0x6F338000-0x6F3380FF sub-budget of #67's range, 256 B for #70" reads as a fixed address range; it is a linker-placed budget. #72 uses fixed entry slots 0x6F338080-0x6F3380BF. Reword #70's row.
+- **(#72) Fn value 2174 is a stock menu item (INFO SETTING, #51)**: the README / #31 "free 2171-2176" list is wrong for 2174. Free candidates are 2173, 2175, 2176 after a reference scan.
+- **(#72) EXIF stub:** one shared stub (#67-#70); #72 adds `exif_dist` to it, no second hook.
+
 ## Claimed free space (one line per spec, add yours)
 
 | Range | Spec |
@@ -80,3 +86,4 @@ An Opus check of each spec happens before it is built.
 | 0x6F336800-0x6F336BFF, RAM 0xAF339FC0-0xAF339FFF (optional) | #46 focus distance (shared distance function for #47/#73/#74) |
 | 0x6F33E200-0x6F33E3FF (512 B, about 340 B used; no RAM) | #47 depth of field (shared DoF / hyperfocal math for #73, #74) |
 | 0x6F335400-0x6F3355FF (512 B, inside the shared s0 / #49 link; standalone diag build: s0 link after 0x6F33454B), RAM 0xAF339E80-0xAF339E8F (16 B) | #53 level gauge readout (hook 0x6F362EF5) |
+| 0x6F338080-0x6F3380BF (entries, 64 B), about 190-380 B inside #67's `.text`, RAM 0xAF339448-0xAF33944F (stage B, 8 B); no other range | #72 manual focus distance |

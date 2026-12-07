@@ -28,3 +28,4 @@ An Opus check of each spec happens before it is built.
 | 0x6F33A230-0x6F33A289 (ar5p, pinned), 0x6F33A290+ | aspect rect table / #65 |
 | 0x6F338000-0x6F3397FF, RAM table 0xAF339500 | #67 lens profiles |
 | 0x6F3310C0-0x6F3313FF | #76 min shutter (next to the Fn list 0x6F330F60: check the Fn list end) |
+| 0x6F33E000-0x6F33E0FF (256 B, 70 B used) | #69 manual focal length (could live inside #67's range instead) |

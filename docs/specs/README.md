@@ -60,6 +60,7 @@ An Opus check of each spec happens before it is built.
 
 
 - **(#77) Value records 175 / 271 (HIGH LIMIT / DEFAULT of ISO-AUTO SET) and lists 0x6F49FD24 / 0x6F4A405C:** only #77 edits them, and both must keep one shared list (the HIGH >= DEFAULT routines compare list indices). Fallback range 0x6F332240-0x6F3325FF named by #35 / #27 D12 is now partly claimed (0x6F332240-0x6F3322BF). Fill end 0x6F20B838 (per-mode step C) is #76's hook: one stub chain.
+- **(#79) Lookup tail 0x6F3B908D (block-0 0x227C6D, 5 B `88 1c df 80 08`, the common exit of 0x6F3B9042):** #79 writes it (`jmp 0x6F3322C0`; stub `iso_swap`, 37 B: in M with no electronic lens (`u16 0x601E754E == 0`) the aperture function 4 becomes ISO 9). #35 D3 (auto swap for no-contact lenses) and #34 D10 (substitution hook) name the same tail: **one stub, one `jmp`**; later users add their test to #79's stub. #35's M rows (data) and #79 can coexist (the stub acts only on fn == 4). #35's fallback range shrinks again to 0x6F332300-0x6F3325FF.
 
 ## Claimed free space (one line per spec, add yours)
 
@@ -101,3 +102,4 @@ An Opus check of each spec happens before it is built.
 | 0x6F33A500-0x6F33AFFF (PM 0x6F33A500-0x6F33A50F, stubs and `AR` code from 0x6F33A800 about 2 KB; RAM 0xAF33A5C0-0xAF33A7FF: label buffer, flag 0xAF33A5F0, 512 B file buffer) | #59 custom aspect (code 9 re-definable from `LOOKS/ASPECT.TXT`) |
 | 0x6F332240-0x6F3322BF (128 B, 102 used: HIGH / DEFAULT list 34 B at 0x6F332240, display table 68 B at 0x6F332264; read-only data, no RAM). #35's fallback shrinks to 0x6F3322C0-0x6F3325FF | #77 Auto ISO ISO 100 floor (`e-p1-v26-isolim`) |
 | 0x6F33B000-0x6F33B0FF (256 B, 144 used: value list, 4 strip / icon lists), 0x6F1B4B80-0x6F1B4BCF (80 B, 70 used: two LV chain stubs and the playback cap stub) | #57 panoramic 2:1 (aspect code 6) |
+| 0x6F3322C0-0x6F3322FF (64 B, 37 used: `iso_swap` stub; no RAM), 5 B patch at 0x6F3B908D | #79 ISO on a dial in M |

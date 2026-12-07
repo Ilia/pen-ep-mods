@@ -3,6 +3,7 @@
  "description": "E-P1 1.4, 2.6 aspect ratios: ar6b (ar6 + proper LCD rect records 4 = 5:4 and 7 = 21:9, Opus-confirmed) + the XPAN label from ar6x (camera-passed). Files stay 65:24.",
  "stock": "OLY_E_068_1402_0000_0000.BIN",
  "stock_sha256": "5d132d8482714294a8157f3dc857a93550fdd9a3c3e2cb42714daf4c2dcbe654",
+ "sha256": "a7aee05d9a72ef6477ea49ca829e7746279084f17aa971cecfbf8e70440c6e80",
  "ops": [
   {
    "block": 0,

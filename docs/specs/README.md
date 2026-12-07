@@ -8,8 +8,8 @@ An Opus check of each spec happens before it is built.
 - **Screen-aids body 0x6F1B5F00:** #10, #41 and #49 all extend it. The #41 meter code must start at 0x6F1B6132,
   because `sa_body` ends there. The #41 spec says 0x6F1B6130.
 - **s0 free run 0x6F334200:** shared by #17, #42 and #49. Each needs its own sub-range and a byte budget.
-- **Fn value list 0x6F330F60 (setting 71):** #28, #50, #51 and #66 all add Fn values. They need one shared builder.
-- **Element ids 3884-3939:** #50 and #51 list them as free, but table 0x6F4619BA uses them (V, #66 research).
+- **Fn value list 0x6F330F60 (setting 71):** #28, #50, #51, #66 and #71 all add Fn values. **Resolved in `issue-28-fn-builder.md` (research, not built):** one builder, one dispatch table (`jmp DISP` at 0x6F3B7A67, no NR, no GATE patch), list order `... 174 175 396 388 176 2000`; the lists move to 0x6F331400-0x6F3317FF. #50 rows 1-8, #66 rows 1-15 and #71 rows 1-2 and 5-16 are withdrawn once the owner agrees.
+- **Element ids 3884-3939:** #50 and #51 list them as free, but table 0x6F4619BA uses them (V, #66 research). The #28 spec gives a vetted donor pool instead (reuse of the elements of dead Fn values: R 337 / 343 / 712 / 334, B 2262 / 2263 / 1565 / 1564, A 1573 / 2261); 1552-1555 are not free.
 - **LCD rect table:** ar5p's copy is at 0x6F33A230. #65 proposes a second table at 0x6F33A290. Drop it if ar6/ar6b
   fixes records 4 and 7 in the copy.
 - **Wait hook 0x6F52FB4E:** s0, #17, #42, #49 and #67 all hang off it. One dispatcher.
@@ -20,6 +20,7 @@ An Opus check of each spec happens before it is built.
 - **#68 hooks a different site (call 0x6F218F72) from #67/#69/#70 (serialiser 0x6F567151).** Pick one hook for all lens EXIF fields.
 - **#71 Fn value 388 (LENS):** no fixed slot in the Fn list at 0x6F330F60; its data lives in 0x6F333500-0x6F3336FF. In a merged build it is one case of the shared GATE' (#66) and one entry of the shared Fn builder (order `... 174 175 396 388 <#51> 2000`). Element ids 598/599 (#66 uses 600/601, #117 proposes 600/601).
 - **Key post hook 0x6F1C201F (block-0 0x30BFF, 5 B):** #51 (key stub B, probe), #32 (long press) and, when written, #31 / #29 all hook it. One shared stub with a filter chain; do not write two `jmp`s. #32 claims 0x6F33E400-0x6F33E7FF for its part.
+- **Arrow release call returns 0x6F3B7BE9, 0x6F3B7C1B, 0x6F3B7C4D, 0x6F3B7C7F (#29 step 2):** only #29 hooks them. They call the shared Fn builder (#28) through a `fn_dispatch_key(ctx, setting)` twin of `fn_dispatch`; #28's `fn_dispatch` reads setting 71 only. #29 step 4 adds a filter link to the shared key-post stub at 0x6F1C201F (#32, #51, #31); #32 says arrows are excluded there (hold-off).
 
 ## Claimed free space (one line per spec, add yours)
 
@@ -32,7 +33,9 @@ An Opus check of each spec happens before it is built.
 | 0x6F33A230-0x6F33A289 (ar5p, pinned), 0x6F33A290+ | aspect rect table / #65 |
 | 0x6F338000-0x6F3397FF, RAM table 0xAF339500 | #67 lens profiles |
 | 0x6F3310C0-0x6F3313FF | #76 min shutter (next to the Fn list 0x6F330F60: check the Fn list end) |
+| 0x6F331400-0x6F3317FF (1,024 B, about 450 used) | #28 shared Fn builder (value list, picker / row lists, FNTAB, DISP, `fn_act`). Also frees v25's Fn data 0x6F330F60-0x6F331087 and 0x6F334160-0x6F3341CF; 0x6F331800-0x6F3325FF stays unclaimed |
 | 0x6F33E000-0x6F33E0FF (256 B, 70 B used) | #69 manual focal length (could live inside #67's range instead) |
 | 0x6F33E100-0x6F33E1FF | #68 manual lens name |
 | 0x6F333500-0x6F3336FF (512 B), 0x6F338040 + about 150 B inside #67's `.text`, RAM 0xAF339444 (2 B) | #71 Fn lens selection (leaves 0x6F333200-0x6F3334FF for #50 / #51 / #28) |
 | 0x6F33E400-0x6F33E7FF (code up to 0x6F33E7BF, RAM state 0xAF33E7C0-0xAF33E7FF) | #32 long press |
+| 0x6F33E800-0x6F33FFFF (6,144 B; code 0x6F33E800-0x6F33EEFF, spare for rows to 0x6F33FFFF), RAM 0xAF33FFC0-0xAF33FFFF if needed | #29 extra buttons |

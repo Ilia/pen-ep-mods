@@ -161,6 +161,9 @@ An Opus check of each spec happens before it is built.
 - **PENluts export grain size = cells of 2-18 px at 4032 px long side** (default 30 = 7 px); stock 1 px is not reachable by any exported size (D1).
 - **`gx` 0x6F1B6D40-0x6F1B6E3F, `KTAB` 0x6F1B6E40-0x6F1B6EA4, reserve to 0x6F1B6EFF** are taken from the gap 0x6F1B6D38-0x6F1B6EFF that #100 / #101 left free.
 
+- **RAW DATA EDIT job (#105, `issue-105-raw-redevelopment.md`):** the edit job is image-task command 130 (0x6F552247 -> body 0x6F552299 -> 0x6F552574 -> context builder 0x6F55305E -> REC message 0x1003, handler 0x6F574EF7, dispatcher call 0x6F575334). **It reads the same getter sites as capture (0x6F5531D7, 0x6F553274, 0x6F55319B, 0x6F55321E, 0x6F55324C), so every look feature (#25, #27, #98-#103) applies to a redeveloped JPEG with no hook.** #105 stage 0 writes nothing. Stage 1 (conditional) would write only the 7 B call at 0x6F55227A (block-0 0x3C0E5A); nobody else may hook the job entry 0x6F552247 / 0x6F552299.
+- **A look feature's camera steps should include one RAW DATA EDIT > Current run** (#98-#103, #25, #27).
+
 ## Claimed free space (one line per spec, add yours)
 
 | Range | Spec |
@@ -227,3 +230,4 @@ An Opus check of each spec happens before it is built.
 | 0x6F4C8B10-0x6F4C8FFF (1,264 B, seg A tail, needs the seg A copy end raised: `wheel2` 0x6F4C8B10, about 940 B used; probe record 0x6F4C8FDC-0x6F4C8FFF, probe build only); RAM 0x6F5CE800-0x6F5CE8FF (256 B, `WHL2R`, no image bytes); edits to #90's `avail` bit 4, `STAB[4]`, PX stage-4 pointers; no hook, element, setting, Fn value or palette entry | #103 extended wheel (`e-p1-v26-wheel2p`, `e-p1-v26-wheel2`) |
 | 0x6F32E3D0-0x6F32E3E8 (25 B, `fdget`, code only, no RAM, no element, setting, Fn value or palette entry); four 4-byte call displacements at 0x6F2116DE, 0x6F219B40, 0x6F235A56, 0x6F2530CC (stock `call 0x6F1C0401` of the FACE DETECT read) | #120 face detection off in MF (`e-p1-v26-fdmf`; sits just below sa-both2's 0x6F32E400) |
 | 0x6F1B6D40-0x6F1B6E3F (256 B, 211 used: `gx`), 0x6F1B6E40-0x6F1B6EA4 (101 B, `KTAB`), reserve 0x6F1B6EA5-0x6F1B6EFF (91 B); hook 0x6F56FB20 (6 B); no RAM (reads #98's `GRN`); no element, setting, Fn value or palette entry | #99 grain size (`e-p1-v26-grainsz`, `-s000/-s030/-s060/-s100`) |
+| 0x6F332340-0x6F33243F (256 B, `rawlook` stub; no RAM; carved from #35's fallback; 7 B patch at 0x6F55227A) | #105 RAW redevelopment (`e-p1-v26-rawdev`, only if stage 0 fails or a picker is wanted; **no bytes claimed while stage 0 passes**) |

@@ -189,6 +189,8 @@ An Opus check of each spec happens before it is built.
 
 - **Electronic shutter probe (#108):** `e-p1-v26-esprobe` reads RAM 0x601E7328, 0x601E7330, 0x601E7338, 0x601E73FE, 0x601E73E8-0x601E73FA and 0x6025F5B4 only; it must not post to the MEC queue (0x6F1CA1A7), call the `mec shutter` handlers (0x6F1C8FD0-0x6F1C921C) or hook any shutter, trig or take site (0x6F354310, 0x6F3C4B9C stay with #81). It shares the overlay widget of #86 / #118.
 
+- **Pre-capture (#109):** `e-p1-v26-preroll` (not recommended yet) is a client of #52 (`sd_put`), #84 (`SDK_PRE_TICK`) and #118 (`get_time` 0x6F2A4326). It patches **no stock byte**, hooks no shutter, trig or take site (0x6F354310 and 0x6F3C4B9C stay with #81), posts nothing to the MEC queue (0x6F1CA1A7) and writes no MEC cell (0x601E7328-0x601E73FE). It reads the trig state word 0x6024482C. Its ring (307,712 B for N = 4) needs the **#83 pool 0x6F5D0000-0x6F61FFFF** or the unused rows of the live-view buffers (D1); the unclaimed scratch 0x6F620000-0x6F625200 (20,992 B) and 0x6F5CE900-0x6F5CEFFF are too small for a frame. Seg A tail untouched.
+
 ## Claimed free space (one line per spec, add yours)
 
 | Range | Spec |
@@ -271,3 +273,4 @@ An Opus check of each spec happens before it is built.
 | 0x6F33C600-0x6F33C63F (64 B, `zinv` 53 B; read-only image bytes, no RAM), 10 B in place at 0x6F1B6079 inside `sa_body` (the #44 `zslot`); no element, setting, text, Fn value or palette entry | #124 zebra in ART (`e-p1-v26-sa-zinv`, `-w`, `-m6`) |
 | 0x6F333700-0x6F3337FF (256 B budget, about 200 used: `FBK` thunk, `film_step`, 6-byte `LIST`, 1-byte `FBKT`; no RAM; 5 B patch at 0x6F570B85; no element, setting, text, Fn value or palette entry in stage P; stage 1 adds one `cfg` byte via #92) | #107 film bracketing (`e-p1-v26-fbkt-probe`, `e-p1-v26-fbkt`; **conditional on camera test E0**) |
 | none claimed yet; request 256 B code + 16 B RAM at D1 (inside #118's perf unit or an agreed slice; no hook of its own) | #108 electronic shutter probe (`e-p1-v26-esprobe`) |
+| none claimed; request **256 B** as a sub-budget of the shared C image `.text` 0x6F334200-0x6F335FFF (or #52's 0x6F33DC00-0x6F33DEFF unit), no fixed RAM; ring RAM per D1 (#83 pool 0x6F5D0000-0x6F61FFFF if released, N = 4) | #109 pre-capture (`e-p1-v26-preroll`, diagnostic only, deferred) |

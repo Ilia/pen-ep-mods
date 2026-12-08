@@ -135,6 +135,13 @@ An Opus check of each spec happens before it is built.
 - **0x6F5CC830-0x6F625200 is not a code home:** the seg-B copy ends at 0x6F5CC82C (#83 2.1), so image bytes there never reach RAM. It is scratch only (#90 D4 "record-body RAM" must not put code or initialised data there).
 - **Stage order:** halation (1) before grain (6). Both inherit #90 R0 (a slot with a PX stage takes the buffered path with a flat vignette), so a look with halation and grain pays that flat apply once.
 
+- **CHROME stage (#101, AP-04):** stage id 5 of #90's pipeline; no hook of its own. The record is **`{u8 deepen, 0, 0, 0}`** (PENluts export `deepen` 0-100), replacing #90 3.6's `{strength, knee, axis mask}` sketch. `avail` bit 5, `STAB[5]` 0x6F1B2CE4, PX stage-5 pointers (row + 24) 0x6F1B2C18 + 32 s are edited only by `e-p1-v26-chrome` / `chromep`, derived from `e-p1-v26-pipe`.
+- **`DEEP` 0x6F1B6D20-0x6F1B6D37 (6 x `{u8 deepen, 0, 0, 0}`, image bytes 0, both aliases):** written by #119 `deepen_h`, #27 `APPLY`, #26; read by the stage. Same gap as #100's `HALR` (0x6F1B6D00-0x6F1B6D1F); 0x6F1B6D38-0x6F1B6EFF stays free.
+- **Table `T` 0x6F1B9000-0x6F1B9EFF (3,840 B, read-only image bytes):** 0x6F1B9F1C is a stock variable (one literal reference at 0x6F36C5EB); nobody may take 0x6F1B9F00-0x6F1B9FFF.
+- **0x6F33FE00-0x6F33FFBF is taken out of #29's step-8 budget** (after #100's 0x6F33F800-0x6F33FDFF); #29's RAM 0xAF33FFC0-0xAF33FFFF is untouched.
+- **The buffer layout of the still is Y0 Cb Y1 Cr; live view is Y0 Y1 Cb Cr.** A stage reads the still buffer only through #90's struct; never reuse peaking / zebra code on it.
+- **#100 D11 and #101 D6 are the same question** (colour space and luma range of the buffer): one camera answer (K2 / H6).
+
 ## Claimed free space (one line per spec, add yours)
 
 | Range | Spec |
@@ -196,3 +203,4 @@ An Opus check of each spec happens before it is built.
 | 0x6F336400-0x6F3366FF (768 B: `cfg` unit <= 512 B at 0x6F336400-0x6F3365FF; `cfgr` stub and `cfg_commit` reserve 0x6F336600-0x6F3366FF), RAM 8 B linker-placed in `data_b`, **stock array tag 0x85D4 indices 4936-4999** (no image bytes), 7 B patch at 0x6F38D507 (`cfgr`) | #92 configuration persistence (`e-p1-v26-cfg0`, `e-p1-v26-cfg`, `e-p1-v26-cfgr`) |
 | 0x6F1B2CF0-0x6F1B2CFB (12 B, GRN, RAM through 0xAF1B2CF0), 0x6F1B2F80-0x6F1B2FFF (128 B, 71 used; probe 112 B: stubs `gr_still`, `gr_lv`); patch sites 0x6F56FAB0 (11 B) and 0x6F534D2F (6 B); no element, setting, Fn value or palette entry | #98 grain amount (`e-p1-v26-grainp`, `e-p1-v26-grain`) |
 | 0x6F33F800-0x6F33FDFF (1,536 B budget, about 1.0-1.3 KB used: `hala_stage`; no RAM; heap scratch up to 192,280 B per shot, freed), 0x6F1B6D00-0x6F1B6D1F (32 B, `HALR`, RAM through 0xAF1B6D00); edits to #90's `avail` 0x6F1B2CC2, `STAB[1]` 0x6F1B2CD4 and PX stage-1 pointers 0x6F1B2C08 + 32 s; no hook, element, setting, Fn value or palette entry | #100 halation (`e-p1-v26-halap`, `e-p1-v26-hala`) |
+| 0x6F33FE00-0x6F33FFBF (448 B, 347 used: `chrome`; no RAM), 0x6F1B9000-0x6F1B9EFF (3,840 B read-only table `T`), 0x6F1B6D20-0x6F1B6D37 (24 B, `DEEP`, RAM through 0xAF1B6D20); edits to #90's `avail` 0x6F1B2CC2, `STAB[5]` 0x6F1B2CE4 and PX stage-5 pointers 0x6F1B2C18 + 32 s; no hook, element, setting, Fn value or palette entry | #101 Colour Chrome-style deepen (`e-p1-v26-chromep`, `e-p1-v26-chrome`) |

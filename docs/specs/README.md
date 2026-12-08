@@ -65,6 +65,7 @@ An Opus check of each spec happens before it is built.
 - **Spot metering at the AF point (#78):** one hook, the call `cd3200f030` at 0x6F55AC9C (block-0 0x3C987C) in the zone builder 0x6F55AC8B; only #78 touches it. Stub 0x6F33DF00-0x6F33DFFF (the tail of #35's old fallback, free since #52 ended at 0x6F33DEFF and #35 moved to 0x6F340100). Same live-view AE engine as #116 (0x6F5631A4), different function: merge as is. Reads settings 0x80A1, 0x3081, 0x84D1, 0x88B2 only; the aspect gate tests code 1 (4:3), so #57 / #58 / #59 need no change.
 - **(#80) Still-AE bias function 0x6F55EB50, hook 0x6F55EB69 (block-0 0x3CD749, 6 B `a506c806a53a`):** only #80 writes it (`jmp 0x6F332300`; stub `evm`, 41 B: in M with ISO AUTO and no flash the stock EV-less M branch is replaced by the P/A/S branch, so EV moves ISO). Free range 0x6F332300-0x6F33233F; #35's fallback shrinks to 0x6F332340-0x6F3325FF. Shares no site with #76 (0x6F20B838), #77, #79 (0x6F3B908D), #116 (0x6F5631A4). #116's text "builder stores 1 in ctx+42 in M" is wrong: it stores 0 (`clr d0`, 0x6F20AF2B).
 
+- **Shutter-key poll hook 0x6F354310 (block-0 0x1C2EF0, 7 B) and the release API at 0x6F33B200 (#81):** #81 overrides the physical-state poll for the two shutter events (0x02000100 / 0x02000101) only while its virtual-hold flag is set. #82 (focus bracketing) calls the same four entries and must not write its own hook. Nobody else may hook 0x6F354310. #81 only *posts* key events through 0x6F1C201F (a call, not the shared key stub).
 
 ## Claimed free space (one line per spec, add yours)
 
@@ -109,3 +110,4 @@ An Opus check of each spec happens before it is built.
 | 0x6F3322C0-0x6F3322FF (64 B, 37 used: `iso_swap` stub; no RAM), 5 B patch at 0x6F3B908D | #79 ISO on a dial in M |
 | 0x6F33DF00-0x6F33DFFF (256 B, 153 B used: stub 133 B + 20 B key table; no RAM; hook 0x6F55AC9C) | #78 spot metering at the AF point |
 | 0x6F332300-0x6F33233F (64 B, 41 used: `evm` stub; no RAM), 6 B patch at 0x6F55EB69 | #80 EV in M with Auto ISO (`e-p1-v26-evm`) |
+| 0x6F33B200-0x6F33B7FF (1,536 B: code to 0x6F33B7BF, about 600 used; RAM state 0xAF33B7C0-0xAF33B7FF; hook 0x6F354310, 7 B, shutter-key state poll) | #81 interval shooting (release API `rel_ready / rel_start / rel_busy / rel_abort`, reused by #82) |

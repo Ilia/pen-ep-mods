@@ -1,0 +1,11 @@
+{
+ "name": "e-p5-v28-noop",
+ "description": "E-P5 1.8 with one byte changed inside the 743,841-byte FF run at block-0 offset 0xE4A61F (runtime 0x7EF4B63F-0x7F000FE0), 4 KiB in. No code or table points there; flash round-trip test only (issue #149 step C6). Run-time residency of that run is unproven (U), so this is not proof the byte survives boot.",
+ "stock": "OLY_E_108_1800_0000_0000.BIN",
+ "stock_sha256": "cc59a4e13b3bf6c46405bd396975cb9c93a7634b7a4a36822259b1fc498b5cfd",
+ "sha256": "b207e93a35b264039192408a9d3510b4476d4f85ac613efad36f1531cfbaa745",
+ "ops": [
+  {"block": 0, "offset": "0xE4B61F", "expect": "ff", "new": "fe",
+   "note": "runtime 0x7EF4C63F, inside the unused FF run; erased 1 -> 0 on one bit"}
+ ]
+}

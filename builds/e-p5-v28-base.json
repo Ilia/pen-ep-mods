@@ -1,0 +1,8 @@
+{
+ "name": "e-p5-v28-base",
+ "description": "E-P5 1.8 with zero ops: the stock file rebuilt by tools/make.py. Proves the container round trip for the flash test (issue #149 step C4). Not a feature build.",
+ "stock": "OLY_E_108_1800_0000_0000.BIN",
+ "stock_sha256": "cc59a4e13b3bf6c46405bd396975cb9c93a7634b7a4a36822259b1fc498b5cfd",
+ "sha256": "cc59a4e13b3bf6c46405bd396975cb9c93a7634b7a4a36822259b1fc498b5cfd",
+ "ops": []
+}

@@ -15,6 +15,7 @@ BODIES = {
     "e-p2":  ("E070", "OLY_E_070_1302_0000_0000.BIN", "c2b0adb18a84a8e45d1c8b646d1b59b0a59479bd6202477a89ab7effc6c51df7"),
     "e-p3":  ("E085", "OLY_E_085_1600_0000_0000.BIN", "1fb43cbd58ba5d16672bcf304546c4787c279a29f6eb5c5e7626351a5a2a1e13"),
     "e-pl3": ("E086", "OLY_E_086_1600_0000_0000.BIN", "89b70dd65c6739de1cd762777205953ee15864df73369b84815df7ed8a0eb4b1"),
+    "e-p5":  ("E108", "OLY_E_108_1800_0000_0000.BIN", "cc59a4e13b3bf6c46405bd396975cb9c93a7634b7a4a36822259b1fc498b5cfd"),
     "e-pm2": ("E101", "OLY_E_101_1600_0000_0000.BIN", "34d339ac3986ba8c10f494dbe2e4ae8f143ebf5bbfaa356e3ff9b7f40fc3e300"),
 }
 URL = "https://fw01.om-digitalsolutions.net/ww_inform/fcache.do"

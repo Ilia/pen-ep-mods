@@ -175,8 +175,7 @@ An Opus check of each spec happens before it is built.
 
 - **Timer and stamps (#118):** the free-running timer is `get_time()` 0x6F2A4326 (reads 0x99200050, 30-bit, up-counting, wrap 0x3FFFFFFF via 0x6F2A432E; V). Use it (fw_api row `fw_time`) for any elapsed time; #95 3.3 "no tick counter found" and #32 2 are superseded. Boot sites 0x6F1BB0A9 and 0x6F1BB0D5 are written only by #118 (diag builds); 0x6F1BB0C3 stays #89's M0. #118's unit is linked only in builds marked diag and shares the PROBE widget: one probe user per diag build. `log_ev` codes 0x60-0x6F belong to #118.
 
-- "Claimed free space": `0x6F1B2380-0x6F1B23C2 (WSTUB), 0x6F1B2520-0x6F1B2537 (WBPTR), 0x6F1B25A0-0x6F1B25AF (WBREC), sub-ranges of #25's row; site 0x6F2028C3 (18 B, block-0 0x714A3) | #112 WB tint for ART 1, 2, 4, 5` (no RAM, no element, setting, text, Fn value or palette entry).
-- Clash index: "#112 writes four DESC WB fields (block-0 0x22CF4, 0x22D20, 0x22D78, 0x22DA4) through the shared builder; the WB site 0x6F2028C3 is written only by #112 / #25 stage A; the tint pairs 0x6F302988 / 0x6F30298C are also written by the loader (ART 3, 6 files) and by v25 ops 0x171568 / 0x17156C."
+- **#112** writes four DESC WB fields (block-0 0x22CF4, 0x22D20, 0x22D78, 0x22DA4) through the shared builder; the WB site 0x6F2028C3 is written only by #112 / #25 stage A; the tint pairs 0x6F302988 / 0x6F30298C are also written by the loader (ART 3, 6 files) and by v25 ops 0x171568 / 0x17156C."
 
 ## Claimed free space (one line per spec, add yours)
 
@@ -254,4 +253,4 @@ An Opus check of each spec happens before it is built.
 | 0x6F336700-0x6F3367BF (192 B parser, shared window with #84 `core_cold`; about 12 B of #88's job table row J8); no RAM | #44 stage F (`e-p1-v26-zfile`) |
 | 0x6F33BFC0-0x6F33C4FF (1,344 B: pop-up, lists, value elements; about 1,100 used), element-slot edits (683 and the new ids), op-52 entry 0x6F4614F0, value record 0x6F4A5098, texts 539-546 in place, 5 ids from #89's 4780-4807 | #44 stage L (`e-p1-v26-zlvl`) |
 | 0x6F334200-0x6F335FFF sub-budget **perf unit <= 1,536 B (+512 B for the bench)** inside the shared C image, boot stubs 2 x 24 B in the same `.text`; RAM **0xAF339F40-0xAF339FBF (128 B)** in #84 `data_b`; patch sites 0x6F1BB0A9 (6 B) and 0x6F1BB0D5 (6 B); `fw_time` row; PROBE widget (diag only); `log_ev` codes 0x60-0x6F. Stage K (optional, owner decision): 0x6F22B7E7 (6 B, kernel range) + 40 B stub + 256 B ring, **home not found** | #118 performance probe (`e-p1-v26-perf`, `-perfw`, `-perfk`) |
-
+| 0x6F1B2380-0x6F1B23C2 (WSTUB), 0x6F1B2520-0x6F1B2537 (WBPTR), 0x6F1B25A0-0x6F1B25AF (WBREC), sub-ranges of #25's row; site 0x6F2028C3 (18 B, block-0 0x714A3); no RAM | #112 WB tint for ART 1, 2, 4, 5 |

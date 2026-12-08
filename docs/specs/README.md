@@ -183,6 +183,10 @@ An Opus check of each spec happens before it is built.
 
 - **`zinv` (#124) in the `sa_body` zebra slot (#44, #124, #45):** `zslot` at 0x6F1B6079 (block-0 0x24C59, 10 B) becomes `dd876518000000cbcbcb` (`call 0x6F33C600,[],0` + 3 nops). Code at 0x6F33C600-0x6F33C63F, no RAM. `zinv` clobbers d0, d1, a0, a1 only and changes a2 to a look-based value, so **#45 must read its shadow limit from `ZT` before the slot, not from a2 after it**. Nobody else edits the slot or the 64 B. Note: 0x6F33C600-0x6F33C63F is inside the run #44 left free as #105's fallback (0x6F33C500-0x6F33C7FF); #105 keeps 0x6F33C500-0x6F33C5FF and 0x6F33C640-0x6F33C7FF.
 
+- **Still frame loop hook (#107, `issue-107-film-bracketing.md`):** the capture task's per-frame prep 0x6F570B40 calls `0x6F570CDF` at **0x6F570B85** (5 B, block-0 0x3DF765); #107 replaces it with a `jmp` to a thunk at 0x6F333700 that makes the same call. Nobody else may hook 0x6F570B85 or the loop call 0x6F571AA8. **`film_step` writes ctx[28216] / ctx[28218] / ctx+28206 / +28224 / +28232 / +28238 / +28239 per frame**: add it to #90's list of ctx[28216] writers.
+- **Bracketing is not covered by the burst guard (#107 F3 / F4):** stock WB / AE BKT with a buffered film look in P may truncate RAWs like the 2.3 bursts; camera E1 decides whether a rule for item 2215 is needed.
+- **Free run 0x6F333700-0x6F3337FF** is inside #66's D7 and #83's D1 proposals: #107 takes 256 B of it.
+
 ## Claimed free space (one line per spec, add yours)
 
 | Range | Spec |
@@ -263,3 +267,4 @@ An Opus check of each spec happens before it is built.
 | 0x6F1B3F92-0x6F1B3FCF (62 B budget, 54 B used: SS / GS gate stubs; no RAM, no element, setting, text, Fn value or palette entry); sites 0x6F56F89A and 0x6F56FB15 (5 B each, block-0 0x3DE47A, 0x3DE6F5) | #113 vignette for ART 2 and ART 5 (`e-p1-v26-artvig`, `--vignette` of the shared ART builder) |
 | 0x6F1B37A0-0x6F1B37FF (96 B, `KNOWN[]`, 8 rows x 12 B, sub-range of the #119 / #26 / #27 loader-growth range; loader code must end at 0x6F1B379F), RAM 0x6F1B39F0-0x6F1B39FF (16 B, section-present mask and saved aspect, carved from #119's 0x6F1B3990-0x6F1B39FF scratch; alias 0xAF1B39F0); no element, setting, text, Fn value or palette entry | #114 recipe contract (`e-p1-v26-recipe`) |
 | 0x6F33C600-0x6F33C63F (64 B, `zinv` 53 B; read-only image bytes, no RAM), 10 B in place at 0x6F1B6079 inside `sa_body` (the #44 `zslot`); no element, setting, text, Fn value or palette entry | #124 zebra in ART (`e-p1-v26-sa-zinv`, `-w`, `-m6`) |
+| 0x6F333700-0x6F3337FF (256 B budget, about 200 used: `FBK` thunk, `film_step`, 6-byte `LIST`, 1-byte `FBKT`; no RAM; 5 B patch at 0x6F570B85; no element, setting, text, Fn value or palette entry in stage P; stage 1 adds one `cfg` byte via #92) | #107 film bracketing (`e-p1-v26-fbkt-probe`, `e-p1-v26-fbkt`; **conditional on camera test E0**) |

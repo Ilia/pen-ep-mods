@@ -116,6 +116,12 @@ An Opus check of each spec happens before it is built.
 - **Power-off save:** stock saves the MODE device (settings, tag 0x85D4 included) in the handlers 0x6F28F7AF and 0x6F565150; nobody else hooks them.
 - **Settings 265 and 279 are read by stock code (#92, V):** 265 at 0x6F386080/0x6F386156/0x6F3863C8, 279 at 0x6F2055F8/0x6F20AE88/0x6F218718. #50 P1 and the 265/279 notes in #49/#77 must not use them as free storage; use the #92 config store instead.
 
+- **Start-up stub 0x6F1B1A00 (block-0 0x205E0) is written by every part** (fl08, sa-*, ar6bx: the same 18 B; s0: 23 B). #96's rule: identical in all selected parts, or exactly one `take` part. A new spec that writes it differently must be declared `take` in `bodies/e-p1/features.json` and must not be combined with another `take`.
+- **Byte-clean is not compatible (rc1):** s0 + zebra merge without a byte conflict and still break ZEBRA outside MF + peaking. Every spec that owns a shared resource (overlay plane, key hooks, EXIF hook) states its behavioural conflicts so they go into the catalogue's `conflicts`. The README clash index is the source for them until #96 exists.
+- **Shipped 2.6 parts are missing from "Claimed free space":** fl08 (0x6F33A000-0x6F33A097), sa-both2 (0x6F32E400-0x6F32FF6C, 0x6F33B800-0x6F33BF8C, 0x6F1B5F00-0x6F1B6131), ar6bx (0x6F1B4B00-0x6F1B4B52, 0x6F33A100-0x6F33A28A, 0x6F344950-0x6F344AC4). No overlap with a claimed row was found (manual); #96's `--derive` and `--lint` make it a check.
+- **Variants that replace a part (D9):** #91 `exif` replaces fl08's hook; #89's builds start from sa-both2; #90 and the SDK parts add stages. The catalogue models each as a slot variant plus `requires`, never as two parts that both write the same hook.
+- **Build name clash fixed:** #92 owns `e-p1-v26-cfg`/`cfg0`/`cfgr`; #96's sample build is renamed `e-p1-v26-kit`.
+
 ## Claimed free space (one line per spec, add yours)
 
 | Range | Spec |

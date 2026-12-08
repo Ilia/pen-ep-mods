@@ -91,6 +91,13 @@ An Opus check of each spec happens before it is built.
 - **Make-directory exists (cmd 0x67, dir-layer op 5, V):** #52 D4 and #36 D6 ("no mkdir known") are superseded; writes use `SD_MKDIR`. Reads never create folders.
 - **#95 moves** to code 0x6F336E00-0x6F336FFF and ring 0x6F337600-0x6F337DFF; the 0x6F341E40-0x6F341FFF reserve is released to this module.
 
+- **Pipeline seam 0x6F56F9F0 (block-0 0x3DE5D0, 7 B `dd 0adfc7fff048`, the stock vignette apply call):** only #90 writes it (`call PIPE`). #25 stage B / #113 (sites S 0x6F56F89A, G 0x6F56FB15), #65 (crop chains) and AP-01..AP-07 feed it and never hook it. AP-01..AP-07 add a stage function, a bit in the `avail` mask and a record layout (`issue-90-image-pipeline-api.md` 3.4, 3.6).
+- **PX per-slot table 0x6F1B2C00 (6 x 32 B), header 0x6F1B2CC0, STAB 0x6F1B2CD0, `busy` 0xAF1B2CC4:** the one place for per-slot data of new stages. Image bytes 0. #119 loader7 / #27 APPLY fill rows through non-zero pointers to both aliases; #27 APPLY and #26 must test `busy`.
+- **Buffered-path routing:** the slot record enable word (0x6F1B3A00 + 192 s) is the only routing flag; a look with a PX stage and no vignette sets it with a flat table (R0). VH 0x6F1B3EC0 and its five `dd` callers (0x6F3D2650, 0x6F3DFB16, 0x6F57212E, 0x6F5725BD, 0x6F576647) stay as in v25.
+- **Scratch rule:** no stage uses 0xA33E4A60 (vignette map, glow and grain scratch) without calling 0x6F56F429 afterwards; scratch comes from the stock heap 0x6F2001A6 / 0x6F200224.
+- **#27 D12 fallback 0x6F1B2C00-0x6F1B2FFF is taken by #90.** #27 keeps its data at 0x6F4BF000 (D12 there).
+- **LV has no software stage** (#25 L10, #90 L1): no spec adds a CPU pass to LV.
+
 ## Claimed free space (one line per spec, add yours)
 
 | Range | Spec |
@@ -145,3 +152,4 @@ An Opus check of each spec happens before it is built.
 | **E-P2 image only (not an E-P1 range):** 0x6F1B4000-0x6F1B41FF (512 B stubs), 0x6F340400-0x6F3421FF (7,680 B shared C image), 0x6F342200-0x6F3427FF (1,536 B cold), RAM 0xAF342C00-0xAF342CFF; no E-P1 byte | #85 body adapters (`e-p2-v26-s0`) |
 | 0x6F341D40-0x6F341FFF (704 B, `sdio` unit: `sd_put` 0x6F341D40, `sd_get` 0x6F341D48; replaces #52's 0x6F341D40-0x6F341E3F and #95's 0x6F341E40-0x6F341FFF reserve), 0x6F336200-0x6F3363FF (512 B inside #84 `core_cold`: scheduler, job table, canary), RAM 0xAF339E70-0xAF339E7F (16 B, carved from #52's 0xAF339E60-0xAF339E7F), `SD_BUF` 0x6F1B7000-0x6F1B7FFF (4,096 B, shared, was #119's) | #88 shared SD contract (`e-p1-v26-sdio`, `e-p1-v26-sdiow`) |
 | 0x6F336E00-0x6F336FFF (512 B code), 0x6F337600-0x6F337DFF (2,048 B ring, RAM through 0xAF alias), state 0xAF339E7A-0xAF339E7F | #95 diagnostic log (proposed, no spec yet) |
+| 0x6F1B2C00-0x6F1B2FFF (1,024 B: PX 0x6F1B2C00-0x6F1B2CBF, header 0x6F1B2CC0-CF, STAB 0x6F1B2CD0-EF, PIPE 0x6F1B2D00-FF about 110 B used, canary 0x6F1B2E00-0x6F1B2FFF about 120 B used; RAM `busy` 0xAF1B2CC4; hook 0x6F56F9F0, 7 B) | #90 shared image pipeline contract (`e-p1-v26-pipe`, `e-p1-v26-pipec`) |

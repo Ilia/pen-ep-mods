@@ -179,6 +179,8 @@ An Opus check of each spec happens before it is built.
 
 - **#113** writes only the two jmp sites S 0x6F56F89A and G 0x6F56FB15 and the 54 B pocket 0x6F1B3F92-0x6F1B3FC7; it calls v25's TS 0x6F1B3F7E / TG 0x6F1B3F88 unchanged, and does not touch #25's 0x6F1B2300-0x6F1B25FF (incl. the held 0x6F1B2400-0x6F1B24FF), the DESC op 0x22CE0, #90's seam 0x6F56F9F0, #98's 0x6F56FAB0 or #99's 0x6F56FB20. #90 R0 depends on it for ART 2 / ART 5.
 
+- **Recipe contract and `KNOWN[]` (#114, #119, #26, #27, #98-#103):** the published PENluts standard (`docs/FORMAT.md`, 2026-12-08) closes #119 D0. The section types and layouts in #98 (GRAIN type 7, u16 per mille), #99, #100 (GLOW type 8), #102 (RGBCURVES type 2, u16) and #103 (HSL type 3, hue / sat / lum in tenths) replace their own assumed layouts; #101 (DEEPEN) and #27 (path) need draft types 14 / 15 (#114 section 6). `KNOWN[]` rows are `{type, exact version, check, commit}` (12 B), the table sits at 0x6F1B37A0-0x6F1B37FF, so **the merged loader op (#119 + #26 + #27 + #114) must end at 0x6F1B379F** (estimate 1,915 B of 1,952 B). The PENluts profile `e-p1-fl22` declares `crop` but no E-P1 spec reads it: the first FL-22 build rejects such a look (#114 D2).
+
 ## Claimed free space (one line per spec, add yours)
 
 | Range | Spec |
@@ -257,3 +259,4 @@ An Opus check of each spec happens before it is built.
 | 0x6F334200-0x6F335FFF sub-budget **perf unit <= 1,536 B (+512 B for the bench)** inside the shared C image, boot stubs 2 x 24 B in the same `.text`; RAM **0xAF339F40-0xAF339FBF (128 B)** in #84 `data_b`; patch sites 0x6F1BB0A9 (6 B) and 0x6F1BB0D5 (6 B); `fw_time` row; PROBE widget (diag only); `log_ev` codes 0x60-0x6F. Stage K (optional, owner decision): 0x6F22B7E7 (6 B, kernel range) + 40 B stub + 256 B ring, **home not found** | #118 performance probe (`e-p1-v26-perf`, `-perfw`, `-perfk`) |
 | 0x6F1B2380-0x6F1B23C2 (WSTUB), 0x6F1B2520-0x6F1B2537 (WBPTR), 0x6F1B25A0-0x6F1B25AF (WBREC), sub-ranges of #25's row; site 0x6F2028C3 (18 B, block-0 0x714A3); no RAM | #112 WB tint for ART 1, 2, 4, 5 |
 | 0x6F1B3F92-0x6F1B3FCF (62 B budget, 54 B used: SS / GS gate stubs; no RAM, no element, setting, text, Fn value or palette entry); sites 0x6F56F89A and 0x6F56FB15 (5 B each, block-0 0x3DE47A, 0x3DE6F5) | #113 vignette for ART 2 and ART 5 (`e-p1-v26-artvig`, `--vignette` of the shared ART builder) |
+| 0x6F1B37A0-0x6F1B37FF (96 B, `KNOWN[]`, 8 rows x 12 B, sub-range of the #119 / #26 / #27 loader-growth range; loader code must end at 0x6F1B379F), RAM 0x6F1B39F0-0x6F1B39FF (16 B, section-present mask and saved aspect, carved from #119's 0x6F1B3990-0x6F1B39FF scratch; alias 0xAF1B39F0); no element, setting, text, Fn value or palette entry | #114 recipe contract (`e-p1-v26-recipe`) |

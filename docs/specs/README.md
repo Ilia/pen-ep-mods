@@ -82,6 +82,8 @@ An Opus check of each spec happens before it is built.
 
 
 
+- **Decided by #87 (key/dial event contract):** Fn gestures (#31/#32/#33) sense at DOWN 0x6F3B7938 and UP 0x6F3B7A67 in one `gest` module; the key-post tap 0x6F1C201F is observer-only and written once, by #87. #32's own tap design is superseded. #87's RAM 0xAF33E7F0-0xAF33E7FF lies inside #32's 0xAF33E7C0-0xAF33E7FF: resolve when gest is built (one owner).
+
 ## Claimed free space (one line per spec, add yours)
 
 | Range | Spec |
@@ -132,3 +134,4 @@ An Opus check of each spec happens before it is built.
 | 0x6F334200-0x6F335FFF (7,680 B, the shared C image; #53's 0x6F335400-0x6F3355FF is inside it), 0x6F336200-0x6F3367FF (1,536 B, `core_cold`), RAM 0xAF339E00-0xAF339E5F and 0xAF339E90-0xAF339FBF (linker-placed) | #84 shared C build layer (`e-p1-v26-sdk0`; used by #17, #42, #49, #50, #51, #53, #46/#47 widgets) |
 
 | 0x6F334300-0x6F33437F (API thunk table, inside the shared s0/#49 link 0x6F334200-0x6F335FFF), RAM 0xAF339EC0-0xAF339F3F; ov_user widened to u16 at 0xAF339E02 | #86 overlay API contract |
+| 0x6F336C00-0x6F336DFF, RAM 0xAF33E7F0-0xAF33E7FF (see clash note) | #87 key/dial event contract |

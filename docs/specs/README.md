@@ -74,6 +74,8 @@ An Opus check of each spec happens before it is built.
 - **Card-file loader and sector buffer (#29, #36 stage 2, #119):** one loader, one 512-B buffer; start-up through the shared hook 0x6F52FB4E.
 - **SD write (#52 `sd_put`, #95, #36 stage 2):** #36 stage 2 is a third caller of #52's `sd_put` (0x6F341D40); it writes no request of its own and takes no range in 0x6F33DC00-0x6F33DFFF or 0x6F341D40-0x6F341FFF.
 
+- **Large free region (#83 research, V static):** 0x6F5CC830-0x6F625200 (362,960 B), 0xFF in stock, no references, no build or spec touches it. A better home for large code than the crowded 0x6F33xxxx pockets; verify executable/RAM-resident before use. Not claimed by #83 (future only).
+
 ## Claimed free space (one line per spec, add yours)
 
 | Range | Spec |

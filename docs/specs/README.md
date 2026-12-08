@@ -85,6 +85,12 @@ An Opus check of each spec happens before it is built.
 - **Decided by #87 (key/dial event contract):** Fn gestures (#31/#32/#33) sense at DOWN 0x6F3B7938 and UP 0x6F3B7A67 in one `gest` module; the key-post tap 0x6F1C201F is observer-only and written once, by #87. #32's own tap design is superseded. #87's RAM 0xAF33E7F0-0xAF33E7FF lies inside #32's 0xAF33E7C0-0xAF33E7FF: resolve when gest is built (one owner).
 - **E-P2 body tables (#85, `issue-85-body-adapters.md`):** every address in this README and in the other specs is an **E-P1** address; none of the claimed ranges below exists as free space on the E-P2 (the pocket 0x6F330F60-0x6F341FFF is stock code there). A spec that wants to run on the E-P2 adds its rows to `bodies/e-p2/adapter.toml` (function, hook, data, id, region), not a second copy of its ops. Ids are renumbered on the E-P2 (Fn values and items +1 from about 129, +2 from about 270, element ids +96 in the sampled list): never copy an id. #85 claims E-P2 ranges only (row below) and no E-P1 byte. Hook 0x6F52FB4E has no accepted E-P2 counterpart yet (0x6F559FF4 or 0x6F55A037).
 
+- **One SD contract (#88):** `sd_get` / `sd_put` / `SD_BUF` / job table are the only code allowed to send file-task cmd 0x72, 0x71 or 0x67. #119, #26, #27, #36 stage 2, #29, #30, #59, #67-#73, #81, #52 and #95 call them; none builds its own 48-byte request, buffer, mount gate or trampoline retarget. **#52's `sd_put` signature changes to the request block** (D1); entry stays 0x6F341D40.
+- **`SD_BUF` 0x6F1B7000-0x6F1B7FFF** is shared by every reader and by export writes (content undefined after any call, mov task only). #36's 0x6F339C00-0x6F339DFF, #59's 0xAF33A600-0xAF33A7FF and #67's 0xAF339000-0xAF33944F are released.
+- **#59's retarget of the loader trampoline 0x6F1B3008 is dropped**; #26's FLAG / CNT mount watch and #67's "second mounted pass" move into the job table and `sd_idle`.
+- **Make-directory exists (cmd 0x67, dir-layer op 5, V):** #52 D4 and #36 D6 ("no mkdir known") are superseded; writes use `SD_MKDIR`. Reads never create folders.
+- **#95 moves** to code 0x6F336E00-0x6F336FFF and ring 0x6F337600-0x6F337DFF; the 0x6F341E40-0x6F341FFF reserve is released to this module.
+
 ## Claimed free space (one line per spec, add yours)
 
 | Range | Spec |
@@ -137,3 +143,5 @@ An Opus check of each spec happens before it is built.
 | 0x6F334300-0x6F33437F (API thunk table, inside the shared s0/#49 link 0x6F334200-0x6F335FFF), RAM 0xAF339EC0-0xAF339F3F; ov_user widened to u16 at 0xAF339E02 | #86 overlay API contract |
 | 0x6F336C00-0x6F336DFF, RAM 0xAF33E7F0-0xAF33E7FF (see clash note) | #87 key/dial event contract |
 | **E-P2 image only (not an E-P1 range):** 0x6F1B4000-0x6F1B41FF (512 B stubs), 0x6F340400-0x6F3421FF (7,680 B shared C image), 0x6F342200-0x6F3427FF (1,536 B cold), RAM 0xAF342C00-0xAF342CFF; no E-P1 byte | #85 body adapters (`e-p2-v26-s0`) |
+| 0x6F341D40-0x6F341FFF (704 B, `sdio` unit: `sd_put` 0x6F341D40, `sd_get` 0x6F341D48; replaces #52's 0x6F341D40-0x6F341E3F and #95's 0x6F341E40-0x6F341FFF reserve), 0x6F336200-0x6F3363FF (512 B inside #84 `core_cold`: scheduler, job table, canary), RAM 0xAF339E70-0xAF339E7F (16 B, carved from #52's 0xAF339E60-0xAF339E7F), `SD_BUF` 0x6F1B7000-0x6F1B7FFF (4,096 B, shared, was #119's) | #88 shared SD contract (`e-p1-v26-sdio`, `e-p1-v26-sdiow`) |
+| 0x6F336E00-0x6F336FFF (512 B code), 0x6F337600-0x6F337DFF (2,048 B ring, RAM through 0xAF alias), state 0xAF339E7A-0xAF339E7F | #95 diagnostic log (proposed, no spec yet) |

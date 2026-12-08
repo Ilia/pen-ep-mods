@@ -122,6 +122,8 @@ An Opus check of each spec happens before it is built.
 - **Variants that replace a part (D9):** #91 `exif` replaces fl08's hook; #89's builds start from sa-both2; #90 and the SDK parts add stages. The catalogue models each as a slot variant plus `requires`, never as two parts that both write the same hook.
 - **Build name clash fixed:** #92 owns `e-p1-v26-cfg`/`cfg0`/`cfgr`; #96's sample build is renamed `e-p1-v26-kit`.
 
+- **Host harness (#97, `issue-97-emulator-harness.md`):** host-only, no camera byte, no claimed range. Its scratch RAM (0x60200000-0x6031FFFF and alias) is an emulator address and is **not** camera free space; no spec may cite it. Fixtures live in `emulator/ep1/cases/`; per-spec "simulator" and "emulator" test lists (#86-#88, #90, #91, #95, #87) should use `emulator/ep1/` for runs of the real stock routine and `mn10300-elf-run` (#84) for new C / asm. Fakes of stock functions use the 7-byte `dd` call form only; a spec that hooks a stock call through another form says so.
+
 ## Claimed free space (one line per spec, add yours)
 
 | Range | Spec |

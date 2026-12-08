@@ -169,6 +169,10 @@ An Opus check of each spec happens before it is built.
 
 - **#111 / #112 / #25 share the 264 B ART descriptor op at block-0 0x22CE0** (each replaces it whole; merge_specs.py refuses). Decision: one shared builder emits artmat (#111), artwb (#112) and artslots (#25) so the descriptor op is generated once.
 
+- **Zebra threshold block of `sa_body` (#44, #124, #45):** one `sa-both3`. #44 stage 0 replaces the 26 B ladder at 0x6F1B606B (block-0 0x24C4B) with a table read (`ZT`, 0xAF33BF90, a2 = 256 - T) and a 10 B `zslot` for #124's call; the clamp byte 0x6F1B5F2E becomes 16. #124 uses `zslot`, #45 reads the shadow limit as a2 - 1. Nobody else edits those bytes.
+- **`ZT` 0x6F33BF90-0x6F33BF9F (16 B, read through 0xAF33BF90):** written only by the build, the #44 `zfile` loader and (stage A) the #92 copy step.
+- **File `LOOKS/ZEBRA.TXT`** is read only by #88 job J8 (#44); three numbers 160..255.
+
 ## Claimed free space (one line per spec, add yours)
 
 | Range | Spec |
@@ -241,3 +245,6 @@ An Opus check of each spec happens before it is built.
 | 0x6F332340-0x6F33243F (256 B, `rawlook` stub; no RAM; carved from #35's fallback; 7 B patch at 0x6F55227A) | #105 RAW redevelopment (`e-p1-v26-rawdev`, only if stage 0 fails or a picker is wanted; **no bytes claimed while stage 0 passes**) |
 | 0x6F4BF000-0x6F4BF015, 0x6F4C9000-0x6F4C9015, 0x6F4CFFEA-0x6F4CFFFF (three 22 B probe records, seg A tail, inside the claims of #27 / #89; test build only); imm32 0x6F1BB0C3 (4 B, seg A copy end -> 0x6F4D0000, M0); block-1 English text table entries 322, 336, 383 (word 0 only: 0x220D34, 0x220E14, 0x221104); no RAM, no element, setting, Fn value or palette entry | #89 memory probe (`e-p1-v27-memprobe`) |
 | 0x6F1B2300-0x6F1B237F (MSTUB), 0x6F1B2500-0x6F1B251F (MATPTR), 0x6F1B2540-0x6F1B259F (MATREC), sub-ranges of #25's row | #111 colour matrix for ART 2-6 |
+| 0x6F33BF90-0x6F33BF9F (16 B, `ZT`; RAM through 0xAF33BF90), in place 0x6F1B606B-0x6F1B6084 (26 B) and 0x6F1B5F2E (1 B) inside `sa_body`; no element, setting, text, Fn value or palette entry | #44 zebra threshold stage 0 (`e-p1-v26-sa-both3`, `e-p1-v26-zprobe-a` / `-b`) |
+| 0x6F336700-0x6F3367BF (192 B parser, shared window with #84 `core_cold`; about 12 B of #88's job table row J8); no RAM | #44 stage F (`e-p1-v26-zfile`) |
+| 0x6F33BFC0-0x6F33C4FF (1,344 B: pop-up, lists, value elements; about 1,100 used), element-slot edits (683 and the new ids), op-52 entry 0x6F4614F0, value record 0x6F4A5098, texts 539-546 in place, 5 ids from #89's 4780-4807 | #44 stage L (`e-p1-v26-zlvl`) |

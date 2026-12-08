@@ -74,7 +74,7 @@ An Opus check of each spec happens before it is built.
 - **Card-file loader and sector buffer (#29, #36 stage 2, #119):** one loader, one 512-B buffer; start-up through the shared hook 0x6F52FB4E.
 - **SD write (#52 `sd_put`, #95, #36 stage 2):** #36 stage 2 is a third caller of #52's `sd_put` (0x6F341D40); it writes no request of its own and takes no range in 0x6F33DC00-0x6F33DFFF or 0x6F341D40-0x6F341FFF.
 
-- **Large free region (#83 research, V static):** 0x6F5CC830-0x6F625200 (362,960 B), 0xFF in stock, no references, no build or spec touches it. A better home for large code than the crowded 0x6F33xxxx pockets; verify executable/RAM-resident before use. Not claimed by #83 (future only).
+- **Large free region 0x6F5CC830-0x6F625200 (#83 found it; #100 corrected it, V):** it is **not image-loaded**: the seg-B copy ends at 0x6F5CC82C, so nothing from the firmware file lands there. Usable as run-time scratch RAM only, **not** as a home for code or tables.
 
 - **Shared C image (#84):** s0, #49, #50, #51, #17, #42, #53 and the #46/#47 text widgets link as **one** `.text` at 0x6F334200 through `sdk/build.py`; nobody copies `build_s0.py`, `fw.S` or `s0.ld`. The `.text` assert is **0x1E00** (end 0x6F335FFF), not 0x1000/0x1200/0x1400; overflow and read-only data go to 0x6F336200-0x6F3367FF. Stock-function thunks are rows of `sdk/fw_api.toml`, not per-spec `fw.S` lines.
 - **`s0_lv` edits (#46, #67, #82, #117, #49):** replaced by registered pre-ticks (`SDK_PRE_TICK`); only the owner tick (`s0_tick` / #49's compositor) keeps its return value. Write no `call _x,[],0` into `entry.S`.
@@ -128,6 +128,12 @@ An Opus check of each spec happens before it is built.
 - **`GRN` table 0x6F1B2CF0-0x6F1B2CFB (6 x `{u8 amount, u8 size}`, image bytes 0, read through 0xAF1B2CF0):** inside #90's 0x6F1B2C00-0x6F1B2FFF block, in the gap between STAB (ends 0x6F1B2CEF) and PIPE (0x6F1B2D00). #90 must keep it free; #119 `grain_h` and #27 `APPLY` / #26 write it (0 when the look has no grain section); Part 2 (stage 6) reads it.
 - **#98 stub range 0x6F1B2F80-0x6F1B2FFF (128 B, 71 used; probe 112 B)** inside #90's canary region (0x6F1B2E00-0x6F1B2FFF): the canary must stay below 0x6F1B2F80.
 - **Grain section is read by the E-P1 loader only for amount** (`size` stored, ignored until #99). The section type id is U (#119 D0).
+
+- **Halation stage (#100, AP-03):** stage id 1 (HALA) of #90's pipeline; no hook of its own. The record is **`[amount, red, from]`** (PENluts export), not #90 3.6's `{threshold, radius, strength, r, g, b}`. `avail` bit 1, `STAB[1]` 0x6F1B2CD4, PX stage-1 pointers (row + 8) are edited only by `e-p1-v26-hala` / `halap`, derived from `e-p1-v26-pipe`.
+- **`HALR` 0x6F1B6D00-0x6F1B6D1F (6 x `{u8 amount, u8 red, u8 from, u8 radius}`, image bytes 0, both aliases):** written by #119 `hala_h`, #27 `APPLY`, #26; read by the stage. Gap 0x6F1B6CF1-0x6F1B6EFF otherwise free (527 B).
+- **0x6F33F800-0x6F33FDFF is taken out of #29's step-8 menu-row budget (0x6F33F000-0x6F33FFFF, "not in v1").** #29 v1 code ends 0x6F33EEFF.
+- **0x6F5CC830-0x6F625200 is not a code home:** the seg-B copy ends at 0x6F5CC82C (#83 2.1), so image bytes there never reach RAM. It is scratch only (#90 D4 "record-body RAM" must not put code or initialised data there).
+- **Stage order:** halation (1) before grain (6). Both inherit #90 R0 (a slot with a PX stage takes the buffered path with a flat vignette), so a look with halation and grain pays that flat apply once.
 
 ## Claimed free space (one line per spec, add yours)
 
@@ -189,3 +195,4 @@ An Opus check of each spec happens before it is built.
 | 0x6F336E00-0x6F336FFF (512 B code, `log_ev` at 0x6F336E00), 0x6F337600-0x6F337DF7 (2,040 B ring, RAM through 0xAF alias), 0x6F337DF8-0x6F337DFF (8 B mailbox, stage B), RAM 0xAF339E7A-0xAF339E7F (6 B, #88's spare); **stage B only:** 0x6F337E00-0x6F337FFF (512 B stubs), kernel sites 0x6F1A0BC9 (5 B) and 0x6F1A0DA3 (6 B) | #95 diagnostic log (`e-p1-v26-log`, `e-p1-v26-logk`) |
 | 0x6F336400-0x6F3366FF (768 B: `cfg` unit <= 512 B at 0x6F336400-0x6F3365FF; `cfgr` stub and `cfg_commit` reserve 0x6F336600-0x6F3366FF), RAM 8 B linker-placed in `data_b`, **stock array tag 0x85D4 indices 4936-4999** (no image bytes), 7 B patch at 0x6F38D507 (`cfgr`) | #92 configuration persistence (`e-p1-v26-cfg0`, `e-p1-v26-cfg`, `e-p1-v26-cfgr`) |
 | 0x6F1B2CF0-0x6F1B2CFB (12 B, GRN, RAM through 0xAF1B2CF0), 0x6F1B2F80-0x6F1B2FFF (128 B, 71 used; probe 112 B: stubs `gr_still`, `gr_lv`); patch sites 0x6F56FAB0 (11 B) and 0x6F534D2F (6 B); no element, setting, Fn value or palette entry | #98 grain amount (`e-p1-v26-grainp`, `e-p1-v26-grain`) |
+| 0x6F33F800-0x6F33FDFF (1,536 B budget, about 1.0-1.3 KB used: `hala_stage`; no RAM; heap scratch up to 192,280 B per shot, freed), 0x6F1B6D00-0x6F1B6D1F (32 B, `HALR`, RAM through 0xAF1B6D00); edits to #90's `avail` 0x6F1B2CC2, `STAB[1]` 0x6F1B2CD4 and PX stage-1 pointers 0x6F1B2C08 + 32 s; no hook, element, setting, Fn value or palette entry | #100 halation (`e-p1-v26-halap`, `e-p1-v26-hala`) |

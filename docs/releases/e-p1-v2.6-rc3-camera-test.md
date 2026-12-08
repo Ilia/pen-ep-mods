@@ -1,7 +1,7 @@
 # E-P1 firmware 2.6 rc3: camera test plan
 
-Build spec: `builds/e-p1-v26-rc2.json` (not pinned), built from the official E-P1 1.4 firmware:
-`python3 -I tools/make.py builds/e-p1-v26-rc2.json` gives `build/e-p1-v26-rc2/card/DCOLYMP/E0689999.BIN`.
+Build spec: `builds/e-p1-v26-rc3.json` (not pinned), built from the official E-P1 1.4 firmware:
+`python3 -I tools/make.py builds/e-p1-v26-rc3.json` gives `build/e-p1-v26-rc3/card/DCOLYMP/E0689999.BIN`.
 Result sha256: `26e28be9836ca4d20307b64c1b7a8147ecffc81a8c82ba74a3ba132386da6001`
 
 2.6 ships lean (owner decision 2026-12-08): film looks (name in EXIF) + screen aids + aspect ratios, plus two fixes from the sa-both2 camera test (2026-12-08): **#120 face detection off in MF** (`e-p1-v26-fdmf`, cdc1cccf...) and **#121 peaking/zebra rows in ART** (`e-p1-v26-artmenu`, 3e92459c...). rc3 = rc2 + those two; neither fix has run on a camera alone. sa-both2 itself passed its own camera test on 2026-12-08 (menus, PEAKING LVL, zebra in AF and MF, power cycle, updater) apart from ART (#121) and face detection (#120). rc2 is rc1 **without
@@ -17,6 +17,8 @@ and rc2 is also the first flash of sa-both2's combined code: this plan is that t
 | Film name in EXIF (#16) | `e-p1-v26-fl08` | `c8049bdc0d465909ed8c11c498b3a991fcc609e5829c483c5a1e85642ce650a6` |
 | Screen aids: PEAKING LVL + ZEBRA | `e-p1-v26-sa-both2` (unpinned, **not camera-tested**; combines sa-sens2 `a4f8ebd9...` and sa-zebra `1248d60b...` with a shared live-view body) | `37d75adc322575727b9ac03313d81ca604c4776e3fbb0422ad14c6ca0e68632f` |
 | Aspect ratios 21:9, XPAN, 5:4 (#54-#63) | `e-p1-v26-ar6bx` | `a7aee05d9a72ef6477ea49ca829e7746279084f17aa971cecfbf8e70440c6e80` |
+| Face detection off in MF (#120) | `e-p1-v26-fdmf` (unpinned, not camera-tested) | `cdc1cccfce069c31bc654b7003e38125348c2208b032ba45d4501f0cadebde3e` |
+| Peaking/zebra rows in ART (#121) | `e-p1-v26-artmenu` (unpinned, not camera-tested) | `3e92459cb1987e1813647ae7b1d791d3ae9da3784aa4f152c2a77f391befc192` |
 
 How the parts were merged: `tools/merge_specs.py` (three-way against 2.5). No two parts write the same bytes differently. The start-up
 op at block 0 `0x205E0` (minor digit 6, so FIRMWARE shows BODY 2.6) is byte-identical in all three and kept once. v25's mov-task hook
@@ -26,13 +28,13 @@ op at block 0 `0x205E0` (minor digit 6, so FIRMWARE shows BODY 2.6) is byte-iden
 
 - ZEBRA is expected in AF live view and in MF with PEAKING on or off (it was not in rc1). PEAKING LVL only changes the peaking threshold (MF with PEAKING on).
 - A camera that was ever reset may start PEAKING LVL at LOW: set NORMAL first.
-- There is no "2.6" overlay in rc2: its absence is correct.
+- There is no "2.6" overlay in rc3: its absence is correct.
 
 ## Set up
 
-Computer first (about a minute per build for the full gate; the gate skips rc2 because it is unpinned, so rc2's own check is the build):
+Computer first (about a minute per build for the full gate; the gate skips rc3 because it is unpinned, so rc3's own check is the build):
 
-1. `python3 -I tools/make.py builds/e-p1-v26-rc2.json` prints the sha256 above (any other: stop).
+1. `python3 -I tools/make.py builds/e-p1-v26-rc3.json` prints the sha256 above (any other: stop).
 2. `python3 -I tools/release_check.py`: every pinned build OK, last line `0 failed, 0 skipped`.
 
 Camera: language English, image quality **RAW+JPEG**, an empty card, the look files you ship in `LOOKS/` at the top of the
@@ -110,6 +112,12 @@ AF live view, then a shot at L and at S in RAW+JPEG. Photo sizes: `exiftool -Ima
 | F8 | Dial on **ART** → MENU → Custom Menu | The P/A/S/M Custom Menu: PEAKING, PEAKING LVL, ZEBRA rows present and settable. Note what BULB FOCUSING and BRACKETING do in ART (greyed, or settable: then try one bracketed shot in ART and note the result) |
 | F9 | ART 5, ART 2, then ART 1, 3, 4, 6: MF (AF MODE row), PEAKING Ye, ZEBRA NORMAL, FACE DETECT OFF, then ON | Peaking and zebra show in each slot (with FACE DETECT ON too, in MF); live view keeps moving. If no marks in ART with FACE DETECT OFF: record which slots (a live-view gate in ART, separate fix) |
 | F10 | Dial on SCN → MENU → Custom Menu; dial on P | SCN menu as 2.5 (no change); P/A/S/M menu as in test 4 |
+| F11 | MF, a face against a bright window (or a dark background): one shot with FACE DETECT ON, one with OFF | Same exposure both times (no face-weighted metering in MF) |
+| F12 | Custom Menu: AEL/AFL set to give AF in MF (mode 3 / AF on the button), MF, FACE DETECT ON, press AEL/AFL with a face in frame | AF runs, no hang; note whether a face box appears (stock reads face results on this path) |
+| F13 | MF + FACE DETECT ON: movie (record 5 s), magnify x7 / x10, playback of a face shot | As 2.5, no freeze |
+| F14 | Fn button set to FACE DETECT; press it in S-AF, then in MF | Toggles as stock in S-AF; in MF the setting toggles (check in the menu) but no boxes show |
+| F15 | Set PEAKING LVL to HIGH in ART, then turn the dial to P and look at PEAKING LVL | Write down the value in P (expected: P keeps its own value, the level is stored per mode group) |
+| F16 | Leave the Custom Menu cursor on PEAKING LVL, then on ZEBRA, then on BULB FOCUSING in ART; turn the dial to SCN, to movie ART (expect the stock ART menu without the screen aids), and back to ART and P, opening the menu each time | Menus open without a hang, garbled rows or a cursor off the list |
 
 ### #65: film looks in the new ratios
 

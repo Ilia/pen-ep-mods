@@ -187,6 +187,8 @@ An Opus check of each spec happens before it is built.
 - **Bracketing is not covered by the burst guard (#107 F3 / F4):** stock WB / AE BKT with a buffered film look in P may truncate RAWs like the 2.3 bursts; camera E1 decides whether a rule for item 2215 is needed.
 - **Free run 0x6F333700-0x6F3337FF** is inside #66's D7 and #83's D1 proposals: #107 takes 256 B of it.
 
+- **Electronic shutter probe (#108):** `e-p1-v26-esprobe` reads RAM 0x601E7328, 0x601E7330, 0x601E7338, 0x601E73FE, 0x601E73E8-0x601E73FA and 0x6025F5B4 only; it must not post to the MEC queue (0x6F1CA1A7), call the `mec shutter` handlers (0x6F1C8FD0-0x6F1C921C) or hook any shutter, trig or take site (0x6F354310, 0x6F3C4B9C stay with #81). It shares the overlay widget of #86 / #118.
+
 ## Claimed free space (one line per spec, add yours)
 
 | Range | Spec |
@@ -268,3 +270,4 @@ An Opus check of each spec happens before it is built.
 | 0x6F1B37A0-0x6F1B37FF (96 B, `KNOWN[]`, 8 rows x 12 B, sub-range of the #119 / #26 / #27 loader-growth range; loader code must end at 0x6F1B379F), RAM 0x6F1B39F0-0x6F1B39FF (16 B, section-present mask and saved aspect, carved from #119's 0x6F1B3990-0x6F1B39FF scratch; alias 0xAF1B39F0); no element, setting, text, Fn value or palette entry | #114 recipe contract (`e-p1-v26-recipe`) |
 | 0x6F33C600-0x6F33C63F (64 B, `zinv` 53 B; read-only image bytes, no RAM), 10 B in place at 0x6F1B6079 inside `sa_body` (the #44 `zslot`); no element, setting, text, Fn value or palette entry | #124 zebra in ART (`e-p1-v26-sa-zinv`, `-w`, `-m6`) |
 | 0x6F333700-0x6F3337FF (256 B budget, about 200 used: `FBK` thunk, `film_step`, 6-byte `LIST`, 1-byte `FBKT`; no RAM; 5 B patch at 0x6F570B85; no element, setting, text, Fn value or palette entry in stage P; stage 1 adds one `cfg` byte via #92) | #107 film bracketing (`e-p1-v26-fbkt-probe`, `e-p1-v26-fbkt`; **conditional on camera test E0**) |
+| none claimed yet; request 256 B code + 16 B RAM at D1 (inside #118's perf unit or an agreed slice; no hook of its own) | #108 electronic shutter probe (`e-p1-v26-esprobe`) |

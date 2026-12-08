@@ -173,6 +173,8 @@ An Opus check of each spec happens before it is built.
 - **`ZT` 0x6F33BF90-0x6F33BF9F (16 B, read through 0xAF33BF90):** written only by the build, the #44 `zfile` loader and (stage A) the #92 copy step.
 - **File `LOOKS/ZEBRA.TXT`** is read only by #88 job J8 (#44); three numbers 160..255.
 
+- **Timer and stamps (#118):** the free-running timer is `get_time()` 0x6F2A4326 (reads 0x99200050, 30-bit, up-counting, wrap 0x3FFFFFFF via 0x6F2A432E; V). Use it (fw_api row `fw_time`) for any elapsed time; #95 3.3 "no tick counter found" and #32 2 are superseded. Boot sites 0x6F1BB0A9 and 0x6F1BB0D5 are written only by #118 (diag builds); 0x6F1BB0C3 stays #89's M0. #118's unit is linked only in builds marked diag and shares the PROBE widget: one probe user per diag build. `log_ev` codes 0x60-0x6F belong to #118.
+
 ## Claimed free space (one line per spec, add yours)
 
 | Range | Spec |
@@ -248,3 +250,4 @@ An Opus check of each spec happens before it is built.
 | 0x6F33BF90-0x6F33BF9F (16 B, `ZT`; RAM through 0xAF33BF90), in place 0x6F1B606B-0x6F1B6084 (26 B) and 0x6F1B5F2E (1 B) inside `sa_body`; no element, setting, text, Fn value or palette entry | #44 zebra threshold stage 0 (`e-p1-v26-sa-both3`, `e-p1-v26-zprobe-a` / `-b`) |
 | 0x6F336700-0x6F3367BF (192 B parser, shared window with #84 `core_cold`; about 12 B of #88's job table row J8); no RAM | #44 stage F (`e-p1-v26-zfile`) |
 | 0x6F33BFC0-0x6F33C4FF (1,344 B: pop-up, lists, value elements; about 1,100 used), element-slot edits (683 and the new ids), op-52 entry 0x6F4614F0, value record 0x6F4A5098, texts 539-546 in place, 5 ids from #89's 4780-4807 | #44 stage L (`e-p1-v26-zlvl`) |
+| 0x6F334200-0x6F335FFF sub-budget **perf unit <= 1,536 B (+512 B for the bench)** inside the shared C image, boot stubs 2 x 24 B in the same `.text`; RAM **0xAF339F40-0xAF339FBF (128 B)** in #84 `data_b`; patch sites 0x6F1BB0A9 (6 B) and 0x6F1BB0D5 (6 B); `fw_time` row; PROBE widget (diag only); `log_ev` codes 0x60-0x6F. Stage K (optional, owner decision): 0x6F22B7E7 (6 B, kernel range) + 40 B stub + 256 B ring, **home not found** | #118 performance probe (`e-p1-v26-perf`, `-perfw`, `-perfk`) |

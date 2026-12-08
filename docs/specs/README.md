@@ -124,6 +124,11 @@ An Opus check of each spec happens before it is built.
 
 - **Host harness (#97, `issue-97-emulator-harness.md`):** host-only, no camera byte, no claimed range. Its scratch RAM (0x60200000-0x6031FFFF and alias) is an emulator address and is **not** camera free space; no spec may cite it. Fixtures live in `emulator/ep1/cases/`; per-spec "simulator" and "emulator" test lists (#86-#88, #90, #91, #95, #87) should use `emulator/ep1/` for runs of the real stock routine and `mn10300-elf-run` (#84) for new C / asm. Fakes of stock functions use the 7-byte `dd` call form only; a spec that hooks a stock call through another form says so.
 
+- **Grain blend weights (#98, AP-01):** the still sites 0x6F56FAB0 (block-0 0x3DE690, 11 B) and the LV site 0x6F534D2F (0x3A390F, 6 B) are written only by #98 (stubs at 0x6F1B2F80 / 0x6F1B2FA6). #99 (grain size) extends the same stub, no second hook. #25 L8 is answered by `issue-98-grain-amount.md`; #25 D8 sends the grain field to #98.
+- **`GRN` table 0x6F1B2CF0-0x6F1B2CFB (6 x `{u8 amount, u8 size}`, image bytes 0, read through 0xAF1B2CF0):** inside #90's 0x6F1B2C00-0x6F1B2FFF block, in the gap between STAB (ends 0x6F1B2CEF) and PIPE (0x6F1B2D00). #90 must keep it free; #119 `grain_h` and #27 `APPLY` / #26 write it (0 when the look has no grain section); Part 2 (stage 6) reads it.
+- **#98 stub range 0x6F1B2F80-0x6F1B2FFF (128 B, 71 used; probe 112 B)** inside #90's canary region (0x6F1B2E00-0x6F1B2FFF): the canary must stay below 0x6F1B2F80.
+- **Grain section is read by the E-P1 loader only for amount** (`size` stored, ignored until #99). The section type id is U (#119 D0).
+
 ## Claimed free space (one line per spec, add yours)
 
 | Range | Spec |
@@ -183,3 +188,4 @@ An Opus check of each spec happens before it is built.
 | 0x6F4C9000-0x6F4CFFFF (28,672 B: element pointer table 0x6F4C9000-0x6F4CDFFF, op-52 copy 0x6F4CE000-0x6F4CE9FF, item table copy 0x6F4CEA00-0x6F4CEDFF, new elements 0x6F4CEE00-0x6F4CFFFF); reserve 0x6F4D0000-0x6F4DFFFF; no code, no RAM; data cells 0x6F3ECA80 and 0x6F3ECA84 patched; imm32 at 0x6F3633D8, 0x6F365C6B, 0x6F365C99, imm8 at 0x6F3633F3 | #89 menu contract |
 | 0x6F336E00-0x6F336FFF (512 B code, `log_ev` at 0x6F336E00), 0x6F337600-0x6F337DF7 (2,040 B ring, RAM through 0xAF alias), 0x6F337DF8-0x6F337DFF (8 B mailbox, stage B), RAM 0xAF339E7A-0xAF339E7F (6 B, #88's spare); **stage B only:** 0x6F337E00-0x6F337FFF (512 B stubs), kernel sites 0x6F1A0BC9 (5 B) and 0x6F1A0DA3 (6 B) | #95 diagnostic log (`e-p1-v26-log`, `e-p1-v26-logk`) |
 | 0x6F336400-0x6F3366FF (768 B: `cfg` unit <= 512 B at 0x6F336400-0x6F3365FF; `cfgr` stub and `cfg_commit` reserve 0x6F336600-0x6F3366FF), RAM 8 B linker-placed in `data_b`, **stock array tag 0x85D4 indices 4936-4999** (no image bytes), 7 B patch at 0x6F38D507 (`cfgr`) | #92 configuration persistence (`e-p1-v26-cfg0`, `e-p1-v26-cfg`, `e-p1-v26-cfgr`) |
+| 0x6F1B2CF0-0x6F1B2CFB (12 B, GRN, RAM through 0xAF1B2CF0), 0x6F1B2F80-0x6F1B2FFF (128 B, 71 used; probe 112 B: stubs `gr_still`, `gr_lv`); patch sites 0x6F56FAB0 (11 B) and 0x6F534D2F (6 B); no element, setting, Fn value or palette entry | #98 grain amount (`e-p1-v26-grainp`, `e-p1-v26-grain`) |

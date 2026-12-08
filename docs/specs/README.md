@@ -142,6 +142,12 @@ An Opus check of each spec happens before it is built.
 - **The buffer layout of the still is Y0 Cb Y1 Cr; live view is Y0 Y1 Cb Cr.** A stage reads the still buffer only through #90's struct; never reuse peaking / zebra code on it.
 - **#100 D11 and #101 D6 are the same question** (colour space and luma range of the buffer): one camera answer (K2 / H6).
 
+- **RGBC stage (#102, AP-05):** stage id 3 of #90's pipeline, no hook of its own. `avail` bit 3 (0x6F1B2CC2), `STAB[3]` 0x6F1B2CDC and PX stage-3 pointers (row + 16 = 0x6F1B2C10 + 32 s) are edited only by `e-p1-v26-rgbc` / `rgbcp`, derived from `e-p1-v26-pipe`; with #100 and #101 the three stages share `avail`, `STAB` and the PX rows: one merged op per word.
+- **Record `RGBR` 0x6F5CD000-0x6F5CE7FF (6 x 1 KB, RAM only, no image bytes):** written by #119 `rgbc_h`, #27 `APPLY`, #26 through both aliases; read by the stage. Below #83's pool (0x6F5D0000).
+- **Stage code 0x6F4C8400-0x6F4C87FF in the seg A tail:** valid only after the seg A copy end is raised (#27 D12 / #89 M0). #83's conditional 1 KB at 0x6F4C8000-0x6F4C83FF is next to it, no overlap.
+- **ISP LUT area 0x9B610000-0x9B612FFF:** stock writes only table A (0x9B610000), B (0x9B612800) and four small tables (0x9B611000 / 1400 / 1800 / 1C00). Only the `rgbhw` probe build writes anywhere else, and only through the hook at 0x6F1F47FA; nobody else hooks that entry.
+- **Unclaimed after this spec:** 0x6F1B6D38-0x6F1B6EFF (456 B) and 0x6F4C8B10-0x6F4C8FFF (1,264 B, seg A tail, needs M0).
+
 ## Claimed free space (one line per spec, add yours)
 
 | Range | Spec |
@@ -204,3 +210,4 @@ An Opus check of each spec happens before it is built.
 | 0x6F1B2CF0-0x6F1B2CFB (12 B, GRN, RAM through 0xAF1B2CF0), 0x6F1B2F80-0x6F1B2FFF (128 B, 71 used; probe 112 B: stubs `gr_still`, `gr_lv`); patch sites 0x6F56FAB0 (11 B) and 0x6F534D2F (6 B); no element, setting, Fn value or palette entry | #98 grain amount (`e-p1-v26-grainp`, `e-p1-v26-grain`) |
 | 0x6F33F800-0x6F33FDFF (1,536 B budget, about 1.0-1.3 KB used: `hala_stage`; no RAM; heap scratch up to 192,280 B per shot, freed), 0x6F1B6D00-0x6F1B6D1F (32 B, `HALR`, RAM through 0xAF1B6D00); edits to #90's `avail` 0x6F1B2CC2, `STAB[1]` 0x6F1B2CD4 and PX stage-1 pointers 0x6F1B2C08 + 32 s; no hook, element, setting, Fn value or palette entry | #100 halation (`e-p1-v26-halap`, `e-p1-v26-hala`) |
 | 0x6F33FE00-0x6F33FFBF (448 B, 347 used: `chrome`; no RAM), 0x6F1B9000-0x6F1B9EFF (3,840 B read-only table `T`), 0x6F1B6D20-0x6F1B6D37 (24 B, `DEEP`, RAM through 0xAF1B6D20); edits to #90's `avail` 0x6F1B2CC2, `STAB[5]` 0x6F1B2CE4 and PX stage-5 pointers 0x6F1B2C18 + 32 s; no hook, element, setting, Fn value or palette entry | #101 Colour Chrome-style deepen (`e-p1-v26-chromep`, `e-p1-v26-chrome`) |
+| 0x6F4C8400-0x6F4C8B0F (1,808 B, seg A tail, needs the seg A copy end raised: `rgbc` 0x6F4C8400, optional `rgbc_grey` 0x6F4C8680, probe 0x6F4C87C0-0x6F4C87FF, probe record 0x6F4C8800-0x6F4C8B0F); RAM 0x6F5CD000-0x6F5CE7FF (6,144 B, `RGBR`, no image bytes); edits to #90's `avail` bit 3, `STAB[3]`, PX stage-3 pointers; probe-only hook 0x6F1F47FA (6 B); no element, setting, Fn value or palette entry | #102 per-channel curves (`e-p1-v26-rgbhw`, `e-p1-v26-rgbcp`, `e-p1-v26-rgbc`) |

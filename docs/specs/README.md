@@ -67,6 +67,9 @@ An Opus check of each spec happens before it is built.
 
 - **Shutter-key poll hook 0x6F354310 (block-0 0x1C2EF0, 7 B) and the release API at 0x6F33B200 (#81):** #81 overrides the physical-state poll for the two shutter events (0x02000100 / 0x02000101) only while its virtual-hold flag is set. #82 (focus bracketing) calls the same four entries and must not write its own hook. Nobody else may hook 0x6F354310. #81 only *posts* key events through 0x6F1C201F (a call, not the shared key stub).
 
+
+- **#82 shutter release:** use #81's release API (rel_ready/rel_start/rel_busy/rel_abort, 0x6F33B200), which was written after #82's research.
+
 ## Claimed free space (one line per spec, add yours)
 
 | Range | Spec |
@@ -111,3 +114,4 @@ An Opus check of each spec happens before it is built.
 | 0x6F33DF00-0x6F33DFFF (256 B, 153 B used: stub 133 B + 20 B key table; no RAM; hook 0x6F55AC9C) | #78 spot metering at the AF point |
 | 0x6F332300-0x6F33233F (64 B, 41 used: `evm` stub; no RAM), 6 B patch at 0x6F55EB69 | #80 EV in M with Auto ISO (`e-p1-v26-evm`) |
 | 0x6F33B200-0x6F33B7FF (1,536 B: code to 0x6F33B7BF, about 600 used; RAM state 0xAF33B7C0-0xAF33B7FF; hook 0x6F354310, 7 B, shutter-key state poll) | #81 interval shooting (release API `rel_ready / rel_start / rel_busy / rel_abort`, reused by #82) |
+

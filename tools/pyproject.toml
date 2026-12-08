@@ -1,4 +1,4 @@
 # mutation testing only:  cd tools && uv run --no-project --python cpython-3.12-macos-aarch64-none --with mutmut --with pytest mutmut run
 [tool.mutmut]
-source_paths = ["oe.py", "no_ibis_sites.py", "make.py", "port_film_xp.py", "check_no_ibis_v.py", "port_ep1_film_mod.py", "epm2mod_luts.py", "photo_check.py", "release_check.py", "elf_ops.py"]
-pytest_add_cli_args_test_selection = ["test_tools.py", "test_photo_check.py", "test_release_check.py", "test_elf_ops.py"]
+source_paths = ["oe.py", "no_ibis_sites.py", "make.py", "port_film_xp.py", "check_no_ibis_v.py", "port_ep1_film_mod.py", "epm2mod_luts.py", "photo_check.py", "release_check.py", "elf_ops.py", "merge_specs.py"]
+pytest_add_cli_args_test_selection = ["test_tools.py", "test_photo_check.py", "test_release_check.py", "test_elf_ops.py", "test_merge_specs.py"]

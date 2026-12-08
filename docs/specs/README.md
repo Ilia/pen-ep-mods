@@ -131,3 +131,4 @@ An Opus check of each spec happens before it is built.
 | 0x6F339800-0x6F339DFF (1,536 B: stage 1 list 0x6F339800-0x6F3399CD; stage 2 code 0x6F339800-0x6F339BFF and 512-B sector buffer 0x6F339C00-0x6F339DFF, RAM alias 0xAF339C00; the two stages are separate builds) | #36 control profiles (stage 1, stage 2) |
 | 0x6F334200-0x6F335FFF (7,680 B, the shared C image; #53's 0x6F335400-0x6F3355FF is inside it), 0x6F336200-0x6F3367FF (1,536 B, `core_cold`), RAM 0xAF339E00-0xAF339E5F and 0xAF339E90-0xAF339FBF (linker-placed) | #84 shared C build layer (`e-p1-v26-sdk0`; used by #17, #42, #49, #50, #51, #53, #46/#47 widgets) |
 
+| 0x6F334300-0x6F33437F (API thunk table, inside the shared s0/#49 link 0x6F334200-0x6F335FFF), RAM 0xAF339EC0-0xAF339F3F; ov_user widened to u16 at 0xAF339E02 | #86 overlay API contract |

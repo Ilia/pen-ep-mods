@@ -1,0 +1,5 @@
+# mutation testing only:  uv run --no-project --python cpython-3.12-macos-aarch64-none --with mutmut --with pytest mutmut run
+[tool.mutmut]
+source_paths = ["build_ring.py"]
+pytest_add_cli_args_test_selection = ["test_build_ring.py"]
+timeout_constant = 120.0     # the tests share one slow fixture (a full build, 15-20 s): the default limit read it as a timeout

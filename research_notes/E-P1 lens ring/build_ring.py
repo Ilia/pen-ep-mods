@@ -1,0 +1,145 @@
+"""E-P1 2.7 stage P (issue #117): build the lens-ring probe, e-p1-v27-ringprobe.
+
+    python3 -I build_ring.py <scratch-dir> [out-spec]        (default out: builds/e-p1-v27-ringprobe.json)
+
+The spec is the op list of builds/e-p1-v26-s0.json (e-p1-v25 plus stage 0, camera-passed; not modified) with its one text op
+(stage 0's C code, 843 B at 0x6F334200) and the start-up stub (one call displacement) replaced by the relink of the same s0.c / fw.S with this folder's entry.S, plus two new
+ops: the probe's code (src/ring.c, 0x6F33D000...) and its zeroed state (0xAF33D7C0). Stage 0's live-view hook
+and data ops and the FIRMWARE digit op, and the start-up stub but for the moved call displacement, are checked to stay byte for byte the same, so FIRMWARE shows BODY 2.6 as in s0.
+Every check is a hard failure: the new bytes are inside spec #117's claim and 0xFF in stock, v25 and every other spec, the
+claim is not referenced by v25, stage 0's own range is not outgrown, make.py apply + verify accept the list.
+Nothing is written in builds/ or build/ except the spec you name.
+"""
+import hashlib, json, subprocess, sys
+from pathlib import Path
+
+ROOT = next(p for p in Path(__file__).resolve().parents if (p / "tools/make.py").exists())      # (mutmut runs a copy of this file)
+HOME = ROOT / "research_notes/E-P1 lens ring"
+S0 = ROOT / "research_notes/E-P1 2.6 stage 0"
+sys.path.insert(0, str(ROOT / "tools"))
+sys.path.insert(0, str(S0))
+import elf_ops, make, merge_specs
+import build_s0
+from oe import unpack
+
+BASE = build_s0.BASE
+NAME = "e-p1-v27-ringprobe"
+CLAIM = (0x6F33D000, 0x6F33DC00)          # spec #117: code + state + (stage B menu data, unused here)
+S0_RANGE = (0x6F334200, 0x6F33A000)        # stage 0's own run
+KEPT = (".lvhook", ".data")                # ops that must equal stage 0's byte for byte (.startup too, but for one displacement)
+NEW = (".ring", ".ringdata")               # ops that are new
+S0_SPEC = "builds/e-p1-v26-s0.json"
+DIGIT_OFFSET = "0x1dc646"                  # FIRMWARE major digit op (v15 / v25); the minor digit comes from the start-up stub
+CFLAGS = build_s0.CFLAGS
+
+
+def sh(*a):
+    subprocess.run([str(x) for x in a], check=True)
+
+
+def link(scratch: Path) -> Path:
+    scratch.mkdir(parents=True, exist_ok=True)
+    b = ROOT / "build/toolchain/bin/mn10300-elf-"
+    sh(f"{b}gcc", *CFLAGS, f"-I{S0 / 'src'}", "-c", HOME / "src/ring.c", "-o", scratch / "ring.o")      # ring.c includes stage 0's fw.h
+    sh(f"{b}gcc", *CFLAGS, "-c", S0 / "src/s0.c", "-o", scratch / "s0.o")
+    sh(f"{b}as", S0 / "src/fw.S", "-o", scratch / "fw.o")
+    sh(f"{b}as", HOME / "src/entry.S", "-o", scratch / "entry.o")
+    sh(f"{b}ld", "-T", HOME / "src/ring.ld", "--gc-sections", f"-Map={scratch / 'ring.map'}", "-o", scratch / "ring.elf",
+       *(scratch / f"{n}.o" for n in ("entry", "fw", "s0", "ring")))
+    return scratch / "ring.elf"
+
+
+def span(op: dict) -> tuple[int, int]:
+    """(first address, one past the last) of a block 0 op, as a 0x6F.. runtime address"""
+    _, a, b = merge_specs.span(op)
+    return BASE + a, BASE + b
+
+
+def overlaps(a: tuple[int, int], b: tuple[int, int]) -> bool:
+    return a[0] < b[1] and b[0] < a[1]
+
+
+def kind(op: dict) -> str:
+    return op["note"].split(" ")[0]
+
+
+def startup_shifted(new: str, old: str, delta: int) -> bool:
+    """the start-up stub is stage 0's with the displacement of its first `call _s0_canary` (dd + rel32) moved by `delta`"""
+    rel = lambda h: int.from_bytes(bytes.fromhex(h[2:10]), "little", signed=True)
+    return new[:2] == old[:2] == "dd" and new[10:] == old[10:] and rel(new) - rel(old) == delta
+
+
+def merge_ops(s0: dict, new: list[dict]) -> list[dict]:
+    """s0's list with its text op replaced, its other three C ops proved unchanged, and the probe's ops added"""
+    by = {kind(o): o for o in new}
+    assert sorted(by) == sorted((".text", ".startup") + KEPT + NEW), f"unexpected sections {sorted(by)}"
+    ours = {kind(o): o for o in s0["ops"] if o["note"].startswith(".") and kind(o) in (".text", ".startup") + KEPT}
+    assert sorted(ours) == sorted((".text", ".startup") + KEPT), "stage 0's ops changed shape"
+    for k in KEPT:
+        assert {f: by[k][f] for f in ("offset", "expect", "new")} == {f: ours[k][f] for f in ("offset", "expect", "new")}, \
+            f"{k} differs from stage 0's"
+    assert by[".text"]["offset"] == ours[".text"]["offset"], "stage 0's text moved"
+    grown = (len(by[".text"]["new"]) - len(ours[".text"]["new"])) // 2          # the entry grew, the C code behind it moved by that
+    place = lambda o: (o["offset"], o["expect"])
+    assert place(by[".startup"]) == place(ours[".startup"]), "the start-up stub is not at stage 0's place"
+    assert startup_shifted(by[".startup"]["new"], ours[".startup"]["new"], grown), "the start-up stub differs from stage 0's"
+    swap = {id(ours[".text"]): by[".text"], id(ours[".startup"]): by[".startup"]}
+    ops = [swap.get(id(o), o) for o in s0["ops"]]
+    return ops + [by[k] for k in NEW]
+
+
+def check_places(ops: list[dict], others: dict[str, list[dict]]) -> None:
+    """the probe's bytes: inside the claim, 0xFF in stock; nobody else writes there; stage 0 stays in its run"""
+    for o in ops:
+        if kind(o) in NEW:
+            s = span(o)
+            assert CLAIM[0] <= s[0] and s[1] <= CLAIM[1], f"{kind(o)} leaves the #117 claim"
+            assert o["expect"] == "ff" * (len(o["new"]) // 2), f"{kind(o)}: stock is not 0xFF"
+    text = next(o for o in ops if kind(o) == ".text")
+    assert S0_RANGE[0] <= span(text)[0] and span(text)[1] <= S0_RANGE[1], "stage 0's text outgrew its run"
+    for name, other in others.items():
+        for o in other:
+            assert merge_specs.span(o)[0] != 0 or not overlaps(span(o), CLAIM), f"{name} writes in the #117 claim"
+
+
+def check_unreferenced(code: bytes) -> None:
+    """nothing in this code (v25, block 0) points into the #117 claim: a word with any 0x?F alias, or a dd / dc rel32"""
+    assert not build_s0.refs(code, CLAIM[0], CLAIM[1], range(0)), "v25 references the #117 claim"
+
+
+def check_digit(ops: list[dict], s0: dict) -> None:
+    """the FIRMWARE major-digit op is stage 0's, untouched"""
+    digit = next(o for o in ops if o["offset"].lower() == DIGIT_OFFSET)
+    assert digit in s0["ops"], "the FIRMWARE digit op is not stage 0's"
+
+
+def spec_text(s0: dict, ops: list[dict], sha: str) -> dict:
+    desc = ("E-P1 1.4, 2.7 stage P of issue #117: the lens-ring probe on v25 + stage 0 (e-p1-v26-s0). Reads only, writes nothing "
+            "to the camera. Live view shows 12 lines of hex on the overlay plane: mode / focus mode, TakeFcs bytes, the lens "
+            "count 0x601E75C6 and its neighbours, the ring gate, the AF / release cells, and counters of changes. FIRMWARE shows "
+            f"BODY 2.6 (the stage 0 canary, unchanged). research_notes/E-P1 lens ring/. sha256 of the build: {sha}")
+    return {"name": NAME, "description": desc, "stock": s0["stock"], "stock_sha256": s0["stock_sha256"], "ops": ops}
+
+
+def main(scratch: Path, out: Path) -> str:
+    s0 = json.loads((ROOT / S0_SPEC).read_text())
+    v25 = json.loads((ROOT / "builds/e-p1-v25.json").read_text())
+    stock = (ROOT / "firmware" / s0["stock"]).read_bytes()
+    assert hashlib.sha256(stock).hexdigest() == s0["stock_sha256"]
+    sc = unpack(stock)[0][0].code
+    ops = merge_ops(s0, elf_ops.to_ops(link(scratch).read_bytes(), sc))
+    others = {p.name: json.loads(p.read_text())["ops"] for p in sorted((ROOT / "builds").glob("*.json")) if p.stem != NAME}
+    check_places(ops, others)
+    check_digit(ops, s0)
+    v25c = unpack(make.apply(stock, v25["ops"])[0])[0][0].code
+    check_unreferenced(v25c)
+    patched, edits = make.apply(stock, ops)
+    assert make.verify(stock, patched, edits) == []
+    sha = hashlib.sha256(patched).hexdigest()
+    out.write_text(json.dumps(spec_text(s0, ops, sha), indent=1) + "\n")
+    print(f"ops: {len(s0['ops'])} (stage 0) - 0 + 2 new = {len(ops)}; {len(edits)} stock bytes changed; sha256 {sha}")
+    return sha
+
+
+if __name__ == "__main__":
+    main(Path(sys.argv[1]), Path(sys.argv[2]) if len(sys.argv) > 2 else ROOT / f"builds/{NAME}.json")

@@ -70,6 +70,10 @@ An Opus check of each spec happens before it is built.
 
 - **#82 shutter release:** use #81's release API (rel_ready/rel_start/rel_busy/rel_abort, 0x6F33B200), which was written after #82's research.
 
+- **Myset id list B (0x6F49F0E2) and its four users 0x6F39B456 / 0x6F39B45D / 0x6F39B53D / 0x6F39B544 (#36 stage 1):** only #36 edits them. B' (231 ids) lives at 0x6F339800. A and C are read-only.
+- **Card-file loader and sector buffer (#29, #36 stage 2, #119):** one loader, one 512-B buffer; start-up through the shared hook 0x6F52FB4E.
+- **SD write (#52 `sd_put`, #95, #36 stage 2):** #36 stage 2 is a third caller of #52's `sd_put` (0x6F341D40); it writes no request of its own and takes no range in 0x6F33DC00-0x6F33DFFF or 0x6F341D40-0x6F341FFF.
+
 ## Claimed free space (one line per spec, add yours)
 
 | Range | Spec |
@@ -116,3 +120,4 @@ An Opus check of each spec happens before it is built.
 | 0x6F33B200-0x6F33B7FF (1,536 B: code to 0x6F33B7BF, about 600 used; RAM state 0xAF33B7C0-0xAF33B7FF; hook 0x6F354310, 7 B, shutter-key state poll) | #81 interval shooting (release API `rel_ready / rel_start / rel_busy / rel_abort`, reused by #82) |
 
 | 0x6F337200-0x6F3375BF, RAM 0xAF3375C0-0xAF3375FF | #82 focus bracketing (lens drive 0x6F264409 / 0x6F264486 / 0x6F264503) |
+| 0x6F339800-0x6F339DFF (1,536 B: stage 1 list 0x6F339800-0x6F3399CD; stage 2 code 0x6F339800-0x6F339BFF and 512-B sector buffer 0x6F339C00-0x6F339DFF, RAM alias 0xAF339C00; the two stages are separate builds) | #36 control profiles (stage 1, stage 2) |

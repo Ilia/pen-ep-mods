@@ -36,7 +36,9 @@ Verdict: spec value **confirmed**, no correction. (E-P3 comparison: 0x6E601420; 
 | `builds/e-p5-v28-base.json` | none | `cc59a4e1…8b5cfd` = stock exactly (`cmp` equal; make.py output byte-identical) |
 | `builds/e-p5-v28-noop.json` | block 0 `0xE4B61F` `ff`→`fe` (runtime 0x7EF4C63F, 4 KiB into the 743,841-byte FF run 0x7EF4B63F-0x7F000FE0) | `b207e93a35b264039192408a9d3510b4476d4f85ac613efad36f1531cfbaa745`; 2 file bytes differ (the byte and the last checksum byte) |
 
-Neither is pinned (`sha256` field) until the camera test. Residency of that FF run at run time is U, so the no-op shows flashing, not that the byte survives boot.
+Both are pinned (`sha256` field) so the card copy can be checked; they are not camera-tested yet. The no-op shows flashing, not that the byte survives boot.
+
+Opus review 2026-12-09 (FLASH WITH CHANGES, procedure only): the boot copy at 0x7E1011C5 copies four segments; the last is flash 0x4110A000 -> 0xBEF4B000, 0x820 B (to 0x7EF4B820). So the first 481 B of the FF run (0x7EF4B63F-0x7EF4B820) are part of a copied segment, and nothing past 0x7EF4B820 is copied by this routine: the run is **not** free resident code space (D4). No pointer, checksum or partition touches 0xE4B61F. Updater: u32 sum over the whole file = 0, per-block magic `OE`/0x1080/type, all blocks checked before any erase, no signature, no version or downgrade check (stock reflashes over a same-version build). Card pattern `E108????BIN`, max 0x5000000 B.
 
 ## First site list (static; none changed or tested)
 

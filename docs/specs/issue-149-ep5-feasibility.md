@@ -86,17 +86,23 @@ Host side (before the camera):
 5. Unit tests: add the E-P5 row to `test_tools.py` (size, hash, block table); no new builder code, so mutation / CRAP numbers are reported for the touched `tools/fetch.py` row only (expect 100 % of reachable lines covered; if the tooling is absent for Python, say so and offer mutmut).
 6. Emulator (optional, M): port `emulator/gen_e085.py` approach with E101 (E-PM2) as the reference, since E108 is in the same OSD-engine group; E143 pairing failed (fact 26).
 
-Camera (owner, one body; full battery; small card formatted in the camera; one file alone in `DCOLYMP`):
+Camera (owner, one body). Revised after the Opus review of 2026-12-09 (verdict FLASH WITH CHANGES; no byte changes).
+
+**Before any flash:** fully charged genuine battery (no USB or dummy power); write down menu and custom settings; small card formatted in the camera. Coordinator copies the file, then after remount checks `ls -la DCOLYMP` shows only `E1089999.BIN` and its uncached sha256 equals the pin: stock / base `cc59a4e1…5cfd`, no-op `b207e93a…a745`. Stock card file = `build/e-p5-v28-base/card/DCOLYMP/E1089999.BIN` (byte-identical to stock).
+
+**Flash sequence (E-P5):** the lamp is the **front AF-assist lamp**; the screen stays black. Hold OK, switch on, **keep holding OK**. Steady lamp = writing: do not switch off, open a door or pull the card. When the even blink (about 2/s) starts: switch OFF, wait 5 s, release OK, switch on normally. (Differs from the E-P1 README step "release OK".)
+**If it fails:** a faster blink (about 2.5x; film the lamp to count) = checksum failure, which happens before any erase: switch off, boot normally without OK, then reflash stock. A steady lamp that never ends: keep power on for at least 30 min before doing anything; pulling power mid-write likely kills the card updater (section 7).
+
 | # | Step | Pass |
 |---|---|---|
-| C1 | Setup > firmware shows 1.8 | 1.8, else update with OM Workspace first |
+| C1 | Setup > firmware shows 1.8 | 1.8 (owner: assume 1.8, check before flashing) |
 | C2 | Shoot RAW+JPEG of a fixed scene (reference) | files exist |
-| C3 | Stock `E1089999.BIN` in `DCOLYMP`, OK held at power-on | steady lamp, then slow even blink; no fast or grouped blink; power off after the blink starts, wait 5 s, release OK, boot normally; firmware still 1.8 |
-| C4 | Flash `e-p5-v28-base` the same way | boots, same lamp pattern, firmware 1.8 |
-| C5 | Shoot the C2 scene; `tools/photo_check.py` JPEG and ORF against C2 | identical settings, same size 4608x3456, ORF decodes; JPEG colours equal within noise |
-| C6 | Flash `e-p5-v28-noop` | boots; C5 again |
-| C7 | Flash stock back | firmware 1.8, C5 again |
-| C8 | IS OFF, peaking menu, MF face detect, aspect list: write down what the menu shows | notes for #150, #151, #156, #157 |
+| C3 | Flash stock (card file verified as above) | steady lamp, then even blink; boots normally; firmware 1.8 |
+| C4 | (dropped: `e-p5-v28-base` is byte-identical to stock, so it repeats C3) | |
+| C5 | Shoot the C2 scene; `tools/photo_check.py` JPEG and ORF against C2 | identical settings, 4608x3456, ORF decodes; JPEG colours equal within noise |
+| C6 | Flash `e-p5-v28-noop` (card file verified) | boots; C5 again |
+| C7 | Flash stock back (card file verified) | firmware 1.8, C5 again |
+| C8 | Peaking menu, MF face detect, aspect list: write down what the menu shows | notes for #151, #156, #157 (#150 closed) |
 Regression after each flash: boot time, live view, AF, shutter, card write, playback, menus, Wi-Fi off.
 
 ## 7. Rollback

@@ -163,3 +163,8 @@ Rollback: power off, flash the previous file; hold OK at power-on with the card:
 | D7 | Base | v25 only, or the merged v26 once the others are built |
 
 Dependencies: ST-10 (#11) regression suite; shares nothing with #17/#41/#42/#48-#51/#65/#66/#117 except the version-digit op. Effort: S for Step A; **M** for Step B (about 10 ops, one 26 B stub, no new ids).
+
+## Owner decisions (2026-12-08)
+
+- **Step 0 passed:** stock `# SLOW LIMIT` works as the Auto ISO minimum shutter without flash (camera test by the owner). The first 1/10 / ISO 800 shot hit the ISO ceiling.
+- **Move the row to the ISO settings.** Show setting 273 in Custom E next to ISO-AUTO SET (HIGH LIMIT 175 / DEFAULT 271), with a label without the flash `#` (e.g. "MIN SHUTTER"; a text record must fit in place, as with PEAKING LVL in `research_notes/E-P1 screen aids/`). Decide before build: keep the Custom F row too (simplest: add an item id to the Custom E group record), or remove it there. Research needed: the Custom E group record and item→element table (the Custom F group is at 0x6F46E984, item table 0x6F4616D2), and whether one setting can appear in two groups.

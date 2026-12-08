@@ -64,7 +64,7 @@ Non-goals: sensor (RAW) clipping, a histogram, movie, other bodies, LUT manageme
 8:  movbu (ZB),d0        ; fc a8 14 1f 1b af
     mov   ZT,a0          ; fc dc 90 bf 33 af     ZT = 0xAF33BF90
     movbu (d0,a0),d0     ; f4 00
-zslot: nop x10           ; cb x10  (free slot: #124 puts `call zinv,[],0` here, 5 B, it may change d0 = a2)
+zslot: nop x10           ; cb x10  (free slot: #124 puts `call zinv,[],0` here (a far call, 7 B: `dd876518000000`, then 3 nops; #124 spec), it may change d0 = a2)
     mov   d0,a2          ; f1 e2
 ```
 Assembled with `build/toolchain` (V): same 561 B, 26 B in place; the 16-B form leaves 10 B for `zslot`. (Without the slot the body is 551 B.) a0 is free here (loaded with the frame table

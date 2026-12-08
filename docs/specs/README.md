@@ -181,6 +181,8 @@ An Opus check of each spec happens before it is built.
 
 - **Recipe contract and `KNOWN[]` (#114, #119, #26, #27, #98-#103):** the published PENluts standard (`docs/FORMAT.md`, 2026-12-08) closes #119 D0. The section types and layouts in #98 (GRAIN type 7, u16 per mille), #99, #100 (GLOW type 8), #102 (RGBCURVES type 2, u16) and #103 (HSL type 3, hue / sat / lum in tenths) replace their own assumed layouts; #101 (DEEPEN) and #27 (path) need draft types 14 / 15 (#114 section 6). `KNOWN[]` rows are `{type, exact version, check, commit}` (12 B), the table sits at 0x6F1B37A0-0x6F1B37FF, so **the merged loader op (#119 + #26 + #27 + #114) must end at 0x6F1B379F** (estimate 1,915 B of 1,952 B). The PENluts profile `e-p1-fl22` declares `crop` but no E-P1 spec reads it: the first FL-22 build rejects such a look (#114 D2).
 
+- **`zinv` (#124) in the `sa_body` zebra slot (#44, #124, #45):** `zslot` at 0x6F1B6079 (block-0 0x24C59, 10 B) becomes `dd876518000000cbcbcb` (`call 0x6F33C600,[],0` + 3 nops). Code at 0x6F33C600-0x6F33C63F, no RAM. `zinv` clobbers d0, d1, a0, a1 only and changes a2 to a look-based value, so **#45 must read its shadow limit from `ZT` before the slot, not from a2 after it**. Nobody else edits the slot or the 64 B. Note: 0x6F33C600-0x6F33C63F is inside the run #44 left free as #105's fallback (0x6F33C500-0x6F33C7FF); #105 keeps 0x6F33C500-0x6F33C5FF and 0x6F33C640-0x6F33C7FF.
+
 ## Claimed free space (one line per spec, add yours)
 
 | Range | Spec |
@@ -260,3 +262,4 @@ An Opus check of each spec happens before it is built.
 | 0x6F1B2380-0x6F1B23C2 (WSTUB), 0x6F1B2520-0x6F1B2537 (WBPTR), 0x6F1B25A0-0x6F1B25AF (WBREC), sub-ranges of #25's row; site 0x6F2028C3 (18 B, block-0 0x714A3); no RAM | #112 WB tint for ART 1, 2, 4, 5 |
 | 0x6F1B3F92-0x6F1B3FCF (62 B budget, 54 B used: SS / GS gate stubs; no RAM, no element, setting, text, Fn value or palette entry); sites 0x6F56F89A and 0x6F56FB15 (5 B each, block-0 0x3DE47A, 0x3DE6F5) | #113 vignette for ART 2 and ART 5 (`e-p1-v26-artvig`, `--vignette` of the shared ART builder) |
 | 0x6F1B37A0-0x6F1B37FF (96 B, `KNOWN[]`, 8 rows x 12 B, sub-range of the #119 / #26 / #27 loader-growth range; loader code must end at 0x6F1B379F), RAM 0x6F1B39F0-0x6F1B39FF (16 B, section-present mask and saved aspect, carved from #119's 0x6F1B3990-0x6F1B39FF scratch; alias 0xAF1B39F0); no element, setting, text, Fn value or palette entry | #114 recipe contract (`e-p1-v26-recipe`) |
+| 0x6F33C600-0x6F33C63F (64 B, `zinv` 53 B; read-only image bytes, no RAM), 10 B in place at 0x6F1B6079 inside `sa_body` (the #44 `zslot`); no element, setting, text, Fn value or palette entry | #124 zebra in ART (`e-p1-v26-sa-zinv`, `-w`, `-m6`) |

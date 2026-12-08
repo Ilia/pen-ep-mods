@@ -191,8 +191,8 @@ The tool changes no firmware, so there is no camera step for the tool itself. Ca
 
 | # | Step | Pass |
 |---|---|---|
-| H1 | `python3 -I tools/configure.py --body e-p1 --name e-p1-v26-cfg-default` | prints output sha `840790c4...`, `camera_tested: true (= e-p1-v25)`; no flash needed |
-| H2 | `... --name e-p1-v26-cfg --set film-name=fl08 --set screen-aids=both2 --set aspect=ar6bx` | output sha `e2d7711c...` = rc2; manifest says `camera_tested: false` (rc2 is unpinned) |
+| H1 | `python3 -I tools/configure.py --body e-p1 --name e-p1-v26-kit-default` | prints output sha `840790c4...`, `camera_tested: true (= e-p1-v25)`; no flash needed |
+| H2 | `... --name e-p1-v26-kit --set film-name=fl08 --set screen-aids=both2 --set aspect=ar6bx` | output sha `e2d7711c...` = rc2; manifest says `camera_tested: false` (rc2 is unpinned) |
 | H3 | Rejects: `--set screen-aids=sens2 --set screen-aids=zebra` (slot twice); `--set overlay=s0 --set screen-aids=zebra` (declared conflict); `--set ibis=off` without the flag; `--body e-p2`; `--set aspect=nope`; reuse of `e-p1-v25` as `--name` | each exits 1 with one line; `builds/` and `build/` unchanged (`git status`) |
 | H4 | Flash the H2 build as rc2: follow `docs/releases/e-p1-v2.6-rc2-camera-test.md` (same sha, so that test is this test) | that plan's pass criteria; then pin by hand |
 | H5 | Only if D4 keeps the `off` variant: configure `--set ibis=off --accept-no-stabiliser`, flash | BODY shows the build's label; IS icon never blinks with IS 1/2/3 (stabiliser type 0); Fn menu (v25) works; photos sharp |

@@ -209,6 +209,8 @@ An Opus check of each spec happens before it is built.
 
 - **0x6F33C500-0x6F33C7FF, #105's fallback run, is now used up:** #124 takes 0x6F33C600-0x6F33C63F, #75 takes 0x6F33C640-0x6F33C7FF (code and RAM). #105 keeps only 0x6F33C500-0x6F33C5FF as a fallback.
 
+- **Lens distance command (#75):** type-3 lens command 3 (handler 0x6F1D7DEA, bus byte 0xA3, argument = mm / 5, E-PM2 "DST_ABS") is sent only by #75's async wrapper `dst_abs` (static request, own callback, no stock event 0x0A61CDAC / 0x1261CDAC). #82's blocking wrappers (0x6F264409 / 0x6F264486 / 0x6F264503) and #75 must not have a request in flight at the same time: #82's `busy` flag and #75's `st == 2` are one shared byte if both are built (D6). #75 also owns the focus-mode switch sequence (setter 0x6F1C044E on prm 0xC021 / 0x8DE1, then post mode_update 0x6F1BC9E7(0x23459873, 2, 0)): #82 and #117 must reuse it, not write their own. Fn value id: 2176 proposed (2173 is #72 stage B, 2175 is asked by #81): decide in #28's merge after a reference scan.
+
 ## Claimed free space (one line per spec, add yours)
 
 | Range | Spec |
@@ -295,4 +297,4 @@ An Opus check of each spec happens before it is built.
 | RAM 0x6F5E0000-0x6F5FFFFF (131,072 B scratch, 118,080 B used at N = 17: 6 records x 19,680 B, runtime-filled, no image bytes); edits to #90's `avail` bit 2 (0x6F1B2CC2), `STAB[2]` (0x6F1B2CD8), PX stage-2 pointers (0x6F1B2C0C + 32 s); **no image range claimed (stage about 1.3 KB, home is D1)**; no hook, element, setting, Fn value or palette entry | #104 3D LUT (deferred, conditional `e-p1-v26-lut3d`) |
 | 0x6F333200-0x6F33327F (128 B budget, about 110 used: `film_set`, 1-byte `SETMASK`; no RAM; no hook, element, setting, text, Fn value or palette entry; stage 1 adds one `cfg` bit via #92; carved from the unused #66 / #71 proposal 0x6F333200-0x6F3334FF) | #106 look set (`e-p1-v26-lset-probe`, `e-p1-v26-lset`; **conditional on #107 camera tests E0 / E1**) |
 | 0x6F333E60-0x6F333EBF (96 B budget, about 55 used: `SEQG` capture stub; inside the burst op's own range 0x6F333800-0x6F334097; the op shrinks, 0x6F333EC0-0x6F334097 = 472 B returned free; no RAM, no setting, element, text or Fn value; one 7 B patch at 0x6F218536) | #110 burst with film looks (`e-p1-v26-burst`; **conditional on camera test B0**) |
-
+| 0x6F33C640-0x6F33C7BF (384 B code), RAM 0xAF33C7C0-0xAF33C7FF (64 B) | #75 snap focus (probe and feature, never both; lens command 3 wrapper `dst_abs` async, no stock byte changed) |

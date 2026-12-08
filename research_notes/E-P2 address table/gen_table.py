@@ -38,16 +38,10 @@ def is_call_site(m: Mapper, a1: int, n: int) -> bool:
     return m.p1.at(a1, 1) in (b"\xdd", b"\xcd", b"\xdc", b"\xcc") and n in (5, 7, 9)
 
 
-def map_patch_site(m: Mapper, a1: int, n: int) -> dict:
-    """The cascade for one stock site. Methods: pair (om-emu instruction pair), call (the call's target is mapped, then
-    its E-P2 caller between the paired neighbours), run (masked instruction run between the paired neighbours), anchor
-    (delta of unique 24-byte windows on both sides), fuzzy (best local delta by byte similarity, addresses masked),
-    pointer (translated address words of the record)."""
-    p1, p2 = m.p1, m.p2
-    stock = p1.at(a1, n)
-    off = a1 - p1.base
+def site_candidates(m: Mapper, a1: int, n: int, codeish: bool) -> dict[str, int]:
+    """Method name -> E-P2 address for every method of the cascade that finds the site."""
     cands: dict[str, int] = {}
-    codeish = is_call_site(m, a1, n) or m.insn_start(a1) is not None
+    off = a1 - m.p1.base
     c = m.site_pair(a1, n)
     if c is not None:
         cands["pair"] = c
@@ -64,11 +58,36 @@ def map_patch_site(m: Mapper, a1: int, n: int) -> dict:
         cands["anchor"] = an[0]
     sc, sc2, d = m.best_delta(off, n)
     if d is not None and sc >= AGREE_MIN and sc - sc2 >= 0.1:
-        cands["fuzzy"] = p2.base + off + d
+        cands["fuzzy"] = m.p2.base + off + d
     if not codeish:
         pt = m.site_by_pointer(a1, n)
         if pt:
             cands["pointer"] = pt[0]
+    return cands
+
+
+def site_conf(ms: list[str], others: bool, eq: bool, ctx: float, codeish: bool) -> str:
+    """V / I / U grade of the winning address: ms its methods, others whether other addresses were proposed, eq whether the
+    E-P2 bytes equal the stock ones, ctx the surrounding-bytes similarity."""
+    if others and len(ms) < 2:
+        return "U"
+    if len(ms) >= 2 and eq:
+        return "V"
+    if eq and (ctx >= AGREE_MIN or codeish):
+        return "V" if "pair" in ms or "call" in ms else "I"
+    return "I" if ctx >= AGREE_MIN else "U"
+
+
+def map_patch_site(m: Mapper, a1: int, n: int) -> dict:
+    """The cascade for one stock site. Methods: pair (om-emu instruction pair), call (the call's target is mapped, then
+    its E-P2 caller between the paired neighbours), run (masked instruction run between the paired neighbours), anchor
+    (delta of unique 24-byte windows on both sides), fuzzy (best local delta by byte similarity, addresses masked),
+    pointer (translated address words of the record)."""
+    p1, p2 = m.p1, m.p2
+    stock = p1.at(a1, n)
+    off = a1 - p1.base
+    codeish = is_call_site(m, a1, n) or m.insn_start(a1) is not None
+    cands = site_candidates(m, a1, n, codeish)
     by_addr: dict[int, list[str]] = {}
     for k, v in cands.items():
         by_addr.setdefault(v, []).append(k)
@@ -79,17 +98,7 @@ def map_patch_site(m: Mapper, a1: int, n: int) -> dict:
     ms = by_addr[best]
     eq = m.masked_equal(a1, best, n) if codeish else p2.at(best, n) == stock
     ctx = fuzzy(p1.code, p2.code, off, n, best - p2.base - off)
-    others = len(by_addr) > 1
-    if others and len(ms) < 2:
-        conf = "U"
-    elif len(ms) >= 2 and eq:
-        conf = "V"
-    elif eq and (ctx >= AGREE_MIN or codeish):
-        conf = "V" if "pair" in ms or "call" in ms else "I"
-    elif ctx >= AGREE_MIN:
-        conf = "I"
-    else:
-        conf = "U"
+    conf = site_conf(ms, len(by_addr) > 1, eq, ctx, codeish)
     return {**row, "e_p2": best, "stock_p2": p2.at(best, n).hex(), "same_stock": eq, "context": round(ctx, 2),
             "conf": conf, "methods": ms}
 

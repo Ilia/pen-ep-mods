@@ -191,6 +191,11 @@ An Opus check of each spec happens before it is built.
 
 - **Pre-capture (#109):** `e-p1-v26-preroll` (not recommended yet) is a client of #52 (`sd_put`), #84 (`SDK_PRE_TICK`) and #118 (`get_time` 0x6F2A4326). It patches **no stock byte**, hooks no shutter, trig or take site (0x6F354310 and 0x6F3C4B9C stay with #81), posts nothing to the MEC queue (0x6F1CA1A7) and writes no MEC cell (0x601E7328-0x601E73FE). It reads the trig state word 0x6024482C. Its ring (307,712 B for N = 4) needs the **#83 pool 0x6F5D0000-0x6F61FFFF** or the unused rows of the live-view buffers (D1); the unclaimed scratch 0x6F620000-0x6F625200 (20,992 B) and 0x6F5CE900-0x6F5CEFFF are too small for a frame. Seg A tail untouched.
 
+- **LUT3D = #90 stage id 2 (#104, AP-07, deferred):** no hook of its own. Would edit `avail` bit 2 (0x6F1B2CC2), `STAB[2]` 0x6F1B2CD8 and PX stage-2 pointers (0x6F1B2C0C + 32 s) only in `e-p1-v26-lut3d`, merged one op per word with #100-#103. PENluts order is LUT last; #90 S8 has it before RGBC / WHEEL2 / CHROME (D3).
+- **Record store 0x6F5E0000-0x6F5FFFFF (scratch RAM, runtime-filled, no image bytes):** clashes with #83's pool 0x6F5D0000-0x6F61FFFF (not built since the owner rule of 2026-12-07); #102 (0x6F5CD000-0x6F5CE7FF) and #103 (0x6F5CE800-0x6F5CE8FF) lie below.
+- **PLX1 type 12 LUT3D needs a `KNOWN[]` row (#114 5.2) and a read above the 4,096-byte `SD_BUF` (#88) for N > 7;** `maxFile` 4,096 allows N = 7 only.
+- **No code range is claimed:** a 1.3-1.5 KB home does not exist today (D1).
+
 ## Claimed free space (one line per spec, add yours)
 
 | Range | Spec |
@@ -274,3 +279,4 @@ An Opus check of each spec happens before it is built.
 | 0x6F333700-0x6F3337FF (256 B budget, about 200 used: `FBK` thunk, `film_step`, 6-byte `LIST`, 1-byte `FBKT`; no RAM; 5 B patch at 0x6F570B85; no element, setting, text, Fn value or palette entry in stage P; stage 1 adds one `cfg` byte via #92) | #107 film bracketing (`e-p1-v26-fbkt-probe`, `e-p1-v26-fbkt`; **conditional on camera test E0**) |
 | none claimed yet; request 256 B code + 16 B RAM at D1 (inside #118's perf unit or an agreed slice; no hook of its own) | #108 electronic shutter probe (`e-p1-v26-esprobe`) |
 | none claimed; request **256 B** as a sub-budget of the shared C image `.text` 0x6F334200-0x6F335FFF (or #52's 0x6F33DC00-0x6F33DEFF unit), no fixed RAM; ring RAM per D1 (#83 pool 0x6F5D0000-0x6F61FFFF if released, N = 4) | #109 pre-capture (`e-p1-v26-preroll`, diagnostic only, deferred) |
+| RAM 0x6F5E0000-0x6F5FFFFF (131,072 B scratch, 118,080 B used at N = 17: 6 records x 19,680 B, runtime-filled, no image bytes); edits to #90's `avail` bit 2 (0x6F1B2CC2), `STAB[2]` (0x6F1B2CD8), PX stage-2 pointers (0x6F1B2C0C + 32 s); **no image range claimed (stage about 1.3 KB, home is D1)**; no hook, element, setting, Fn value or palette entry | #104 3D LUT (deferred, conditional `e-p1-v26-lut3d`) |

@@ -80,6 +80,8 @@ An Opus check of each spec happens before it is built.
 - **`s0_lv` edits (#46, #67, #82, #117, #49):** replaced by registered pre-ticks (`SDK_PRE_TICK`); only the owner tick (`s0_tick` / #49's compositor) keeps its return value. Write no `call _x,[],0` into `entry.S`.
 - **RAM window 0xAF339E00-0xAF339E5F is too small for #49 + #42 + #51 (about 140 B):** the shared image also uses 0xAF339E90-0xAF339FBF. Fixed bytes quoted in #49/#50/#51/#42 (0xAF339E02, E10-E5F) become linker symbols; #52 (0xAF339E60-7F), #53's 16 B and #46 (0xAF339FC0-FF) stay where they are.
 
+
+
 ## Claimed free space (one line per spec, add yours)
 
 | Range | Spec |
@@ -128,3 +130,4 @@ An Opus check of each spec happens before it is built.
 | 0x6F337200-0x6F3375BF, RAM 0xAF3375C0-0xAF3375FF | #82 focus bracketing (lens drive 0x6F264409 / 0x6F264486 / 0x6F264503) |
 | 0x6F339800-0x6F339DFF (1,536 B: stage 1 list 0x6F339800-0x6F3399CD; stage 2 code 0x6F339800-0x6F339BFF and 512-B sector buffer 0x6F339C00-0x6F339DFF, RAM alias 0xAF339C00; the two stages are separate builds) | #36 control profiles (stage 1, stage 2) |
 | 0x6F334200-0x6F335FFF (7,680 B, the shared C image; #53's 0x6F335400-0x6F3355FF is inside it), 0x6F336200-0x6F3367FF (1,536 B, `core_cold`), RAM 0xAF339E00-0xAF339E5F and 0xAF339E90-0xAF339FBF (linker-placed) | #84 shared C build layer (`e-p1-v26-sdk0`; used by #17, #42, #49, #50, #51, #53, #46/#47 widgets) |
+

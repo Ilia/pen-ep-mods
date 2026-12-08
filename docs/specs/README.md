@@ -83,6 +83,7 @@ An Opus check of each spec happens before it is built.
 
 
 - **Decided by #87 (key/dial event contract):** Fn gestures (#31/#32/#33) sense at DOWN 0x6F3B7938 and UP 0x6F3B7A67 in one `gest` module; the key-post tap 0x6F1C201F is observer-only and written once, by #87. #32's own tap design is superseded. #87's RAM 0xAF33E7F0-0xAF33E7FF lies inside #32's 0xAF33E7C0-0xAF33E7FF: resolve when gest is built (one owner).
+- **E-P2 body tables (#85, `issue-85-body-adapters.md`):** every address in this README and in the other specs is an **E-P1** address; none of the claimed ranges below exists as free space on the E-P2 (the pocket 0x6F330F60-0x6F341FFF is stock code there). A spec that wants to run on the E-P2 adds its rows to `bodies/e-p2/adapter.toml` (function, hook, data, id, region), not a second copy of its ops. Ids are renumbered on the E-P2 (Fn values and items +1 from about 129, +2 from about 270, element ids +96 in the sampled list): never copy an id. #85 claims E-P2 ranges only (row below) and no E-P1 byte. Hook 0x6F52FB4E has no accepted E-P2 counterpart yet (0x6F559FF4 or 0x6F55A037).
 
 ## Claimed free space (one line per spec, add yours)
 
@@ -135,3 +136,4 @@ An Opus check of each spec happens before it is built.
 
 | 0x6F334300-0x6F33437F (API thunk table, inside the shared s0/#49 link 0x6F334200-0x6F335FFF), RAM 0xAF339EC0-0xAF339F3F; ov_user widened to u16 at 0xAF339E02 | #86 overlay API contract |
 | 0x6F336C00-0x6F336DFF, RAM 0xAF33E7F0-0xAF33E7FF (see clash note) | #87 key/dial event contract |
+| **E-P2 image only (not an E-P1 range):** 0x6F1B4000-0x6F1B41FF (512 B stubs), 0x6F340400-0x6F3421FF (7,680 B shared C image), 0x6F342200-0x6F3427FF (1,536 B cold), RAM 0xAF342C00-0xAF342CFF; no E-P1 byte | #85 body adapters (`e-p2-v26-s0`) |

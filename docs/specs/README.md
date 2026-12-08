@@ -110,6 +110,12 @@ An Opus check of each spec happens before it is built.
 - **Stage B kernel taps:** printf entry 0x6F1A0BC9 (block-0 0xF7A9, 5 B) and Kernel Stop 0x6F1A0DA3 (block-0 0xF983, 6 B) are written only by `e-p1-v26-logk`; nobody else hooks them. Kernel code the updater runs: owner decision D3 first.
 - **`fw_fat_now` (0x6F22B019, frame `[a2],24`, pointer in the first stack argument)** is one `fw_api.toml` row shared with #52.
 
+- **Feature configuration store (#92):** the one persistent home for built-in feature preferences is **tag 0x85D4, indices 4936-4999** (two 128-B slots, CRC-32, `cfg_get` / `cfg_set`, 0x6F336400-0x6F3365FF). No spec takes another index of 4310-4999 and none writes a stock setting for its own preference. #49 D2, #50 D1 (P1), #67 D1, #77 D4 and #17 D2 point here.
+- **Settings 265 (tag 0x9A31) and 279 (tag 0x9B11) are not free (V):** stock reads 265 at 0x6F386080 / 0x6F386156 / 0x6F3863C8 (guards of functions at 0x6F38607D, 0x6F386151, 0x6F3863C3) and tag 0x9B11 at 0x6F2055F8, 0x6F20AE88, 0x6F218718. #50 P1 and the "dormant ids 265 / 279" notes in #77 and #49 are superseded.
+- **ALL RESET 0x6F38D4DC (call at 0x6F38D507, block-0 0x1FC0E7, 7 B):** only #92 stage `cfgr` hooks it.
+- **Power-off save:** stock saves the MODE device (settings, tag 0x85D4 included) in the handlers 0x6F28F7AF and 0x6F565150; nobody else hooks them.
+- **Settings 265 and 279 are read by stock code (#92, V):** 265 at 0x6F386080/0x6F386156/0x6F3863C8, 279 at 0x6F2055F8/0x6F20AE88/0x6F218718. #50 P1 and the 265/279 notes in #49/#77 must not use them as free storage; use the #92 config store instead.
+
 ## Claimed free space (one line per spec, add yours)
 
 | Range | Spec |
@@ -168,3 +174,4 @@ An Opus check of each spec happens before it is built.
 | 0x6F33E000-0x6F33E0FF (256 B, 172 used: `xf`), 0x6F33E100-0x6F33E19F held reserve; replaces #69's 0x6F33E000-0x6F33E0FF and #68's 0x6F33E100-0x6F33E19F (#68 keeps 0x6F33E1A0-0x6F33E1FF) | #91 shared EXIF stub (`e-p1-v26-exif`, `e-p1-v26-exiffix`) |
 | 0x6F4C9000-0x6F4CFFFF (28,672 B: element pointer table 0x6F4C9000-0x6F4CDFFF, op-52 copy 0x6F4CE000-0x6F4CE9FF, item table copy 0x6F4CEA00-0x6F4CEDFF, new elements 0x6F4CEE00-0x6F4CFFFF); reserve 0x6F4D0000-0x6F4DFFFF; no code, no RAM; data cells 0x6F3ECA80 and 0x6F3ECA84 patched; imm32 at 0x6F3633D8, 0x6F365C6B, 0x6F365C99, imm8 at 0x6F3633F3 | #89 menu contract |
 | 0x6F336E00-0x6F336FFF (512 B code, `log_ev` at 0x6F336E00), 0x6F337600-0x6F337DF7 (2,040 B ring, RAM through 0xAF alias), 0x6F337DF8-0x6F337DFF (8 B mailbox, stage B), RAM 0xAF339E7A-0xAF339E7F (6 B, #88's spare); **stage B only:** 0x6F337E00-0x6F337FFF (512 B stubs), kernel sites 0x6F1A0BC9 (5 B) and 0x6F1A0DA3 (6 B) | #95 diagnostic log (`e-p1-v26-log`, `e-p1-v26-logk`) |
+| 0x6F336400-0x6F3366FF (768 B: `cfg` unit <= 512 B at 0x6F336400-0x6F3365FF; `cfgr` stub and `cfg_commit` reserve 0x6F336600-0x6F3366FF), RAM 8 B linker-placed in `data_b`, **stock array tag 0x85D4 indices 4936-4999** (no image bytes), 7 B patch at 0x6F38D507 (`cfgr`) | #92 configuration persistence (`e-p1-v26-cfg0`, `e-p1-v26-cfg`, `e-p1-v26-cfgr`) |

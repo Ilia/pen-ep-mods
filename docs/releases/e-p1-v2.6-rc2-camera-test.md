@@ -6,14 +6,16 @@ Result sha256: `e2d7711c09ae9711d19595a3f17432345a27c85670f3cf7478ef02ae461ca84f
 
 2.6 ships lean (owner decision 2026-12-08): film looks (name in EXIF) + screen aids + aspect ratios. rc2 is rc1 **without
 stage 0 (s0)**: rc1 (`builds/e-p1-v26-rc1.json`, kept as a record) made ZEBRA run only in MF with PEAKING on, because s0's
-"2.6" overlay owned the overlay plane elsewhere; the overlays moved to 2.7. rc2 is a merge of three specs that were each
-camera-tested alone on top of 2.5 (`builds/e-p1-v25.json`, 840790c4...), and **the merge itself has never run on a camera**:
-this plan is that test.
+"2.6" overlay owned the overlay plane elsewhere; the overlays moved to 2.7. rc2 is a merge of three specs on top of 2.5
+(`builds/e-p1-v25.json`, 840790c4...). fl08 and ar6bx were camera-tested alone. **sa-both2 was not**: it is not a byte sum of
+sa-sens2 + sa-zebra (Opus check 2026-12-08: 156 bytes differ from both, 391 bytes are in neither, a shared live-view body at
+0x6F1B5F00 and a text rewrite), so about 391 bytes of rc2 come from no tested build. **The merge has never run on a camera**,
+and rc2 is also the first flash of sa-both2's combined code: this plan is that test.
 
 | Part | Spec | sha256 of the part's own build |
 |---|---|---|
 | Film name in EXIF (#16) | `e-p1-v26-fl08` | `c8049bdc0d465909ed8c11c498b3a991fcc609e5829c483c5a1e85642ce650a6` |
-| Screen aids: PEAKING LVL + ZEBRA | `e-p1-v26-sa-both2` (unpinned; = sa-sens2 `a4f8ebd9...` + sa-zebra `1248d60b...`) | `37d75adc322575727b9ac03313d81ca604c4776e3fbb0422ad14c6ca0e68632f` |
+| Screen aids: PEAKING LVL + ZEBRA | `e-p1-v26-sa-both2` (unpinned, **not camera-tested**; combines sa-sens2 `a4f8ebd9...` and sa-zebra `1248d60b...` with a shared live-view body) | `37d75adc322575727b9ac03313d81ca604c4776e3fbb0422ad14c6ca0e68632f` |
 | Aspect ratios 21:9, XPAN, 5:4 (#54-#63) | `e-p1-v26-ar6bx` | `a7aee05d9a72ef6477ea49ca829e7746279084f17aa971cecfbf8e70440c6e80` |
 
 How the parts were merged: `tools/merge_specs.py` (three-way against 2.5). No two parts write the same bytes differently. The start-up
@@ -62,6 +64,9 @@ row 3 and 12 as written; row 9 is the PEAKING row (colours), tested again in B. 
 | 6 | ZEBRA OFF / LOW / NORMAL / HIGH on a bright area (white card, sky), MF with PEAKING on | OFF none; magenta marks on the bright parts, the area grows LOW (luma 250) < NORMAL (235) < HIGH (220); a pixel that is both peaking and zebra shows magenta |
 | 7 | ZEBRA NORMAL, then LOW and HIGH, **in AF live view**, and in MF with PEAKING OFF | Magenta marks show on the bright area in AF live view and in MF with PEAKING OFF, as with ZEBRA set in MF with PEAKING on (test 6); OFF shows none. Live view stays smooth in all states (cadence close to 2.5 with peaking on) |
 | 8 | Power off and on | PEAKING LVL, ZEBRA, PEAKING and aspect keep their values |
+| 8a | Power off. Hold **OK** and power on | The firmware updater starts (recovery path intact). Cancel it / power off; normal start-up after |
+| 8b | ZEBRA NORMAL and PEAKING Ye (MF), at **21:9, XPAN and 5:4** | Marks sit on the right parts of the picture inside the letterbox / pillars, none on the bars, no diagonal or shifted marks, live view keeps moving |
+| 8c | ZEBRA NORMAL and PEAKING Ye (MF) in **ART 5, ART 2**, then ART 1, 3, 4, 6 (4:3) | Marks show and line up with the subject in each slot; live view keeps moving; no freeze. If a slot freezes: stop, set 4:3 and Natural before power-off |
 
 ### Film name in EXIF (#16)
 
@@ -114,6 +119,6 @@ Bursts stay blocked while a film look is active (checklist rows 6 and 7).
 
 ## Result
 
-Any failed row or tick = no pin. Record per row: pass, fail, or what was seen (especially tests 7, 14, 17, 18 and the #65 table).
+Any failed row or tick = no pin. Record per row: pass, fail, or what was seen (especially tests 7, 8a-8c, 14, 17, 18 and the #65 table).
 If a part fails only in the merge (works in its own spec), the cause is an interaction: the first suspect is the shared free space
 and the shared live-view body (peaking, zebra). Before flashing other firmware: Picture Mode to Natural, IS to OFF, Fn FUNCTION stock, Image Aspect 4:3.

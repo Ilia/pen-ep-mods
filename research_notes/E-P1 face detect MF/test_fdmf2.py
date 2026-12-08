@@ -173,7 +173,7 @@ def test_free_space_is_free():
         assert not (v >> 28 in (6, 0xA) and lo - 4 <= (v & 0x0FFFFFFF | 0x60000000) < hi), hex(BASE + i)
     for f in sorted((B.ROOT / "builds").glob("*.json")):         # no other build writes there, except fdmf and rc3 (= the merge with fdmf), which fdmf2 replaces (same run)
         for o in json.loads(f.read_text())["ops"]:
-            if f.name not in (SPEC.name, "e-p1-v26-fdmf.json", "e-p1-v26-rc3.json") and o["block"] == 0 and "new" in o:
+            if f.name not in (SPEC.name, "e-p1-v26-fdmf.json", "e-p1-v26-rc3.json") and not f.name.startswith("e-p1-v26-rc") and o["block"] == 0 and "new" in o:
                 s = int(o["offset"], 16) + BASE
                 assert not (s < hi and lo < s + len(o["new"]) // 2), (f.name, o["offset"])
                 assert not (s < SLOT + 4 and SLOT < s + len(o["new"]) // 2), (f.name, o["offset"])    # nor in the table slot

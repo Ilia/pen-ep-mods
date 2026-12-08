@@ -282,7 +282,7 @@ def test_free_space_is_free_unreferenced_loaded_and_unclaimed():
     claims = []
     for f in sorted((B.ROOT / "builds").glob("*.json")):                   # no other build writes there
         for o in json.loads(f.read_text())["ops"]:
-            if f.name != SPEC.name and o["block"] == 0:
+            if f.name != SPEC.name and not f.name.startswith("e-p1-v26-rc") and o["block"] == 0:
                 n = len(o["new"]) // 2 if "new" in o else sum(p.get("length", len(p.get("hex", "")) // 2) for p in o["parts"])
                 s = int(o["offset"], 16) + BASE
                 assert not (s < hi and lo < s + n), (f.name, o["offset"])

@@ -7,10 +7,9 @@ Result sha256: `772f95cddabbc1875fbc87313cdcab21aec2bb925c0035cdca3d0bbe8a7e1f1d
 2.6 ships lean (owner decision 2026-12-08): film looks (name in EXIF) + screen aids + aspect ratios, plus two fixes required by the owner before 2.6: **#122 FACE DETECT greyed and off in MF, untouched in AF** (`e-p1-v26-fdmf2`, e0e2ba8f...) and **#123 peaking/zebra rows in ART** (`e-p1-v26-artmenu2`, eb1720d3...). rc4 = rc2 + those two (rc3 had the first attempts, fdmf and artmenu: in rc3 FACE DETECT still showed ON in MF and the ART menu had no screen-aid rows); neither fix has run on a camera alone. sa-both2 itself passed its own camera test on 2026-12-08 (menus, PEAKING LVL, zebra in AF and MF, power cycle, updater) apart from ART (#121) and face detection (#120). rc2 is rc1 **without
 stage 0 (s0)**: rc1 (`builds/e-p1-v26-rc1.json`, kept as a record) made ZEBRA run only in MF with PEAKING on, because s0's
 "2.6" overlay owned the overlay plane elsewhere; the overlays moved to 2.7. rc2 is a merge of three specs on top of 2.5
-(`builds/e-p1-v25.json`, 840790c4...). fl08 and ar6bx were camera-tested alone. **sa-both2 was not**: it is not a byte sum of
-sa-sens2 + sa-zebra (Opus check 2026-12-08: 156 bytes differ from both, 391 bytes are in neither, a shared live-view body at
-0x6F1B5F00 and a text rewrite), so about 391 bytes of rc2 come from no tested build. **The merge has never run on a camera**,
-and rc2 is also the first flash of sa-both2's combined code: this plan is that test.
+(`builds/e-p1-v25.json`, 840790c4...). fl08 and ar6bx were camera-tested alone; sa-both2 was camera-tested alone on 2026-12-08
+(passed apart from the ART and face-detection behaviour that #122/#123 fix). rc4 adds fdmf2 and artmenu2, which have **not** run
+on a camera alone. **The rc4 merge has never run on a camera**: this plan is that test.
 
 | Part | Spec | sha256 of the part's own build |
 |---|---|---|
@@ -20,8 +19,8 @@ and rc2 is also the first flash of sa-both2's combined code: this plan is that t
 | FACE DETECT greyed and off in MF (#122, replaces #120's fdmf) | `e-p1-v26-fdmf2` (unpinned, not camera-tested) | `e0e2ba8f5a8e5da0b2bcd29f809e0b41651b7a993466cadfd3c93d2eaf316065` |
 | Screen-aid rows in ART (#123, replaces #121's artmenu) | `e-p1-v26-artmenu2` (unpinned, not camera-tested) | `eb1720d35e286ed051cb8a2f4b271e559e0ef87544263c06a7c2f2e74d287290` |
 
-How the parts were merged: `tools/merge_specs.py` (three-way against 2.5). No two parts write the same bytes differently. The start-up
-op at block 0 `0x205E0` (minor digit 6, so FIRMWARE shows BODY 2.6) is byte-identical in all three and kept once. v25's mov-task hook
+How the parts were merged: `tools/merge_specs.py` (five parts, three-way against 2.5; Opus union check 2026-12-08: 4146 bytes vs 2.5 = fl08 132 + sa-both2 3029 + ar6bx 879 + fdmf2 91 + artmenu2 19, 1 shared digit byte, 0 missing / extra / conflicts). No two parts write the same bytes differently. The start-up
+op at block 0 `0x205E0` (minor digit 6, so FIRMWARE shows BODY 2.6) is byte-identical in all five parts and kept once. v25's mov-task hook
 (`0x39E72E`) is v25's own, as in pinned sa-zebra; the screen aids replace v25's peaking stub, menu and text ops, as in their own specs.
 
 ## Read first
@@ -64,7 +63,7 @@ row 3 and 12 as written; row 9 is the PEAKING row (colours), tested again in B. 
 | 4 | MENU > Custom Menu A | Rows PEAKING, **PEAKING LVL** (label fully visible, ends left of its value) and **ZEBRA**; MENU > Custom Menu B > DIAL FUNCTION titles read PEAKING LVL / DIAL A / W and ZEBRA (not DIAL P), no garbled text |
 | 5 | PEAKING LVL: set NORMAL; MF on a textured subject, PEAKING Ye; then LOW, NORMAL, HIGH | Edge marks: fewest at LOW, more at HIGH. NORMAL looks like 2.5's peaking |
 | 6 | ZEBRA OFF / LOW / NORMAL / HIGH on a bright area (white card, sky), MF with PEAKING on | OFF none; magenta marks on the bright parts, the area grows LOW (luma 250) < NORMAL (235) < HIGH (220); a pixel that is both peaking and zebra shows magenta |
-| 7 | ZEBRA NORMAL, then LOW and HIGH, **in AF live view**, and in MF with PEAKING OFF | Magenta marks show on the bright area in AF live view and in MF with PEAKING OFF, as with ZEBRA set in MF with PEAKING on (test 6); OFF shows none. Live view stays smooth in all states (cadence close to 2.5 with peaking on) |
+| 7 | FACE DETECT **OFF**. ZEBRA NORMAL, then LOW and HIGH, **in AF live view**, and in MF with PEAKING OFF | Magenta marks show on the bright area in AF live view and in MF with PEAKING OFF, as with ZEBRA set in MF with PEAKING on (test 6); OFF shows none. Live view stays smooth in all states (cadence close to 2.5 with peaking on) |
 | 8 | Power off and on | PEAKING LVL, ZEBRA, PEAKING and aspect keep their values |
 | 8a | Power off. Hold **OK** and power on | The firmware updater starts (recovery path intact). Cancel it / power off; normal start-up after |
 | 8b | ZEBRA NORMAL and PEAKING Ye (MF), at **21:9, XPAN and 5:4** | Marks sit on the right parts of the picture inside the letterbox / pillars, none on the bars, no diagonal or shifted marks, live view keeps moving |
@@ -116,6 +115,9 @@ AF live view, then a shot at L and at S in RAW+JPEG. Photo sizes: `exiftool -Ima
 | F12 | PEAKING LVL HIGH in ART, then dial to P and look at PEAKING LVL | Write down the value in P (it may be stored per mode group) |
 | F13 | Dial on SCN, movie ART, iAUTO, P → Custom Menu each | SCN / movie ART / iAUTO menus as 2.5; P menu as test 4 |
 | F14 | Leave the cursor on PEAKING LVL, ZEBRA, BULB FOCUSING in ART; dial to SCN, movie ART, P and back, opening the menu each time | No hang, no garbled rows, cursor on the list |
+| F15 | iAUTO with focus set to MF before entering (if iAUTO allows it), then leave iAUTO back to P in MF, then S-AF | FACE DETECT in S-AF is the value it had before iAUTO (note any change; stock forces face detection in iAUTO) |
+| F16 | In MF: MENU > RESET (basic), then a custom reset bank: save in MF, switch to S-AF, recall | FACE DETECT after recall in S-AF matches what was set in AF before saving (note the value) |
+| F17 | ART: press OK on the greyed BULB FOCUSING and BRACKETING rows | Nothing happens (no submenu, no hang) |
 
 ### #65: film looks in the new ratios
 

@@ -108,3 +108,118 @@ the fix is a second hook on the TakeFcs focus-mode change (not built).
 - Face-priority AF and AE in S-AF / C-AF / S-AF+MF are untouched (stub is the identity there).
 - The 4 AF-side and the 0x6F56E4BA readers are not patched on purpose.
 - rc3 (merge with fl08, sa-both2, ar6bx) is deferred by the coordinator; `test_no_conflict_with_the_other_2_6_parts` shows 0 conflicts today.
+
+
+---
+
+# fdmf2: FACE DETECT disabled and greyed in MF (issue #122, `e-p1-v26-fdmf2`)
+
+Static research and build, 2026-12-08, same labels (**V** verified from bytes / disassembly / simulator, **I** inferred, **U** unknown, camera). Replaces `e-p1-v26-fdmf` (which stays as built; it only
+stopped the face engine and left the menu showing ON). Build: `python3 -I tools/make.py builds/e-p1-v26-fdmf2.json` (not pinned), sha256 `e0e2ba8f5a8e5da0b2bcd29f809e0b41651b7a993466cadfd3c93d2eaf316065`. Nothing here has run on a camera.
+
+## Short answer
+
+Stock already has the machinery, so there is **no new menu data, element, setting or text**:
+
+1. **Grey rule engine (V).** `0x6F35D71F(item, 1, 1, 1)` answers "is this item greyed?": it reads the shooting mode (setting 34), finds the item's record in the 12-byte table 0x6F3E7DAC
+   (`{item, ptr to a list of condition numbers, count}`, 256 records) and calls each condition (`calls (a0)`, function table 0x6F3E7780, one u32 per number); the first one that returns 1 greys the item.
+   124 call sites use it: the menu row drawer (0x6F37AA4F, only for items whose descriptor in 0x6F465B1C has flag 0x10), the menu value-change handlers (0x6F391E17, 0x6F391E45, 0x6F391EB0, ...), Live Control
+   left/right (0x6F3E34FA, 0x6F3E356F), the Fn picker steps and the film-look Fn press (`E-P1 Fn film looks`). **FACE DETECT (item 362) has descriptor flag 0x10 and a record `[4, 11, 14, 15, 16, 62]`**: it is already
+   greyed by stock in some modes (11: setting 35 == 14, 14: setting 65 == 1, 15: setting 168 == 2, 16: setting 35 == 67). Condition 16 is used by **item 362 only**, and its function has no other reference than its table slot.
+2. **Value display (V).** Every read of a setting by id (menu value cell, Live Control, the info icon at 0x6F3AB7C0 / 0x6F3AD48A, the face-frame code at 0x6F35653D, 0x6F35A33F, 0x6F35A481, 0x6F35BA0D, 0x6F3AA70B, 0x6F3AA78D,
+   0x6F3AE3BC, 0x6F3B4C4F ...) goes through the info getter 0x6F34CA1E -> 0x6F34CEEC -> **`call 0x6F1C0401` at 0x6F34CEEE**. The write side (0x6F34CA65 -> 0x6F1C044E) does not read it.
+3. **Fn FACE DETECT (V / I).** Fn value 362 is `{362, 0x113}` in 0x6F3E94B0; the press (0x6F3B792F) posts event 0x02000113, registered in 0x6F4B1DA8 as handler 0x6F3C8D52, which makes 362 the current Fn item and runs the generic value
+   picker; its steps are the same greyed-checking handlers as the menu (I that the picker uses them; **U** on the camera).
+4. **Focus mode (V).** Setting 36 = prm 0xC021 (0 S-AF, 1 MF, 2 C-AF); setting 115 = prm 0x8DE1 (S-AF+MF) leaves 0xC021 at 0; tag table 0x6F3E4850.
+
+The patch makes **"MF" = info(36) == 1, read live** (not the TakeFcs copy 0x601F79A5, which lags until TakeFcs runs and may never be refreshed while the menu is open) and uses it in two places:
+
+| What | How | Effect |
+|---|---|---|
+| `fdget2` replaces the target of **five** `call 0x6F1C0401,[d2,d3],12`: fdmf's four (face engine start/draw predicate, three exposure packet fills) **and the info getter's own call 0x6F34CEEE** | prm != 0x9111: stock getter, nothing touched. prm == 0x9111: info(36) == 1 -> return 0, else the stock getter with the same d0 / d1 / a0 | In MF FACE DETECT **reads OFF everywhere**: no face engine / task / boxes, plane free for peaking and zebra, menu value cell, Live Control, info icon, face-frame drawing. The stored value is never written, so AF's value returns when the mode returns |
+| `cnd16` replaces **grey condition 16** (function table slot 0x6F3E77C0) | info(36) == 1 -> 1 (greyed), else the stock condition (`calls` into 0x6F35DB34) | the stock rule engine greys item 362 in MF: the Custom Menu row cannot be opened or changed, Live Control and the Fn picker refuse left/right |
+
+No hook into live code besides the five retargeted calls, no RAM, no state, no copy of the focus mode. (c) "takes effect at the focus-mode change": there is nothing to refresh, every read sees the new mode at once.
+For the engine the predicate 0x6F2116D3 is re-evaluated by TakeFcs; TakeFcs itself refreshes its copy not only in `mode_start` (0x6F20C80A) but also in **`mode_update` 0x6F20C905** (message key 3 of the table 0x6F30636C
+-> 0x6F20C4A7, rewrites +0 prm 0x8C61, +1 0xC021 at 0x6F20C937, +2 0x8DE1, +3 0x8551 and calls 0x6F20ED53(256 / 257 / 259)); the earlier note that mode_start is the only writer was incomplete (V).
+Who posts mode_update on a setting change was not traced (**U**).
+
+## Patch table (block 0, base 0x6F191420; every op quotes its stock bytes, `tools/make.py` refuses another file)
+
+| # | Address (block-0 op) | Stock | New | Role |
+|---|---|---|---|---|
+| code | 0x6F32E3B2 (0x19CF92), 69 B | 69 x 0xFF | `fdget2` 42 B + `cnd16` 27 B (`fdmf2.S`) | run 0x6F32E3B2-0x6F32E3FF is 0xFF, unreferenced, unclaimed; reuses fdmf's region |
+| 1 | 0x6F2116DD (0x802BD) | `dd 24 ed fa ff c0 0c` | `call fdget2` (same frame) | face start / draw predicate (**required**) |
+| 2 | 0x6F219B3F (0x8871F) | `dd c2 68 fa ff c0 0c` | `call fdget2` | exposure packet fill (hardening, as fdmf) |
+| 3 | 0x6F235A55 (0xA4635) | `dd ac a9 f8 ff c0 0c` | `call fdget2` | exposure packet fill (hardening) |
+| 4 | 0x6F2530CB (0xC1CAB) | `dd 36 d3 f6 ff c0 0c` | `call fdget2` | packet byte 14 (hardening) |
+| 5 | **0x6F34CEEE (0x1BBACE)** | `dd 13 35 e7 ff c0 0c` | `call fdget2` | **the info getter: display, Live Control, icon, face-frame code** |
+| slot | 0x6F3E77C0 (0x2563A0) | `34 db 35 6f` (0x6F35DB34) | `dc e3 32 6f` (0x6F32E3DC `cnd16`) | **grey condition 16 (item 362 only)** |
+| digit | 0x205E0 | v25 | 2.6 | start-up op, identical to fl08 / sa-both2 / ar6bx |
+
+The three exposure rows are droppable if the camera shows an exposure problem (spec stays valid with row 1, 5 and the slot).
+Left stock on purpose: the AF face-priority readers (0x6F20BEB3, 0x6F20EB53, 0x6F20F02B), 0x6F56E4BA, and the setter / persistence path.
+
+A found trap (simulator): a function entered by `calls` that makes its own `call` must have a frame (`add -4,sp ... ret [],4`); a bare `rets` after a nested call does not return. `cnd16` follows the stock shape; `fdget2` is entered by `call`, like the getter.
+
+## Free space
+
+0x6F32E3B2-0x6F32E3F6 (69 B), inside the stock 0xFF run 0x6F32E3B2-0x6F341FFF below sa-both2's first byte 0x6F32E400; no other `builds/*.json` except fdmf and rc3 (which contains fdmf) writes there, no 32-bit word of stock
+points into it (both tested). The slot 0x6F3E77C0 is written by no other build. Row added to `docs/specs/README.md`. **fdmf2 replaces fdmf: never merge both** (same bytes, different stub).
+`merge_specs.py` with fl08 + sa-both2 + ar6bx + artmenu + fdmf2: 0 conflicts (checked in `test_no_conflict_with_the_other_2_6_parts`, not committed).
+
+## Tests
+
+`uv run --no-project --python cpython-3.12-macos-aarch64-none --with pytest python -m pytest test_fdmf2.py -q` (about 15 s) and `run2.sh <scratch>` (the simulator alone, mn10300-elf-run, the real bytes at their addresses with fakes of the
+getter 0x6F1C0401, the info getter 0x6F34CA1E and stock condition 0x6F35DB34; the fakes clobber a0 / d1 / d2 / d3 like the real ones):
+
+| Test | Proves |
+|---|---|
+| code = assembled `fdmf2.S` = `build_fdmf2.code()` = hand-written hex | source, builder and spec agree |
+| simulator: `fdget2` | MF (even with stored value 7 / 0): 0, the getter is never asked for 0x9111; S-AF, C-AF, 3, 255: the getter gets d0 = 0x9111 and the caller's a0 / d1 and its value comes back; other prm (0x8DE1, 0x9110, 0x9112): straight to the getter, info never asked, nothing changed; d2, d3, sp the caller's; info asked for setting 36 only; the getter never asked for 0xC021 |
+| simulator: `cnd16` | setting 36 == 1: 1 without calling the stock condition (also when it would say 0); 0, 2, 3: the stock condition's value, called once; info asked once, for 36; d2, d3, sp preserved |
+| ops = v25 ops with only the 0x205E0 op replaced + code + 5 sites + slot; committed JSON = regenerated; command line | no stray edit |
+| block 0 diff v25 -> fdmf2 = digit bytes, code, the changed displacement bytes, the slot | nothing else |
+| stock context: engine sites (`mov 37137,d0 / mov 0,a0 / clr d1`), info getter bytes, tag table (362 -> 0x9111, 36 -> 0xC021, 115 -> 0x8DE1) | sites are what the notes say |
+| grey rule data: record of 362 = `[4,11,14,15,16,62]`, 16 is used by 362 only, slot 16 = 0x6F35DB34 is the only reference, stock condition bytes, descriptor flag 0x10 for 362 and 36, rule engine call bytes | the grey hook touches nothing else |
+| all 8 stock readers of prm 0x9111 listed | no reader missed |
+| patched disassembly (objdump) | both stubs and five `call 0x6f32e3b2,[d2,d3],12` |
+| free space, merge with fl08 + sa-both2 + ar6bx + artmenu | no clash |
+
+### Mutation and CRAP (2026-12-08)
+
+| Target | Mutants | Killed | Survivors, triaged |
+|---|---|---|---|
+| `build_fdmf2.py` (AST mutator in-process: every int +1, every bytes literal first byte xor 1, `==` / `!=` / `<` / `<=` flips, `+` / `-` swaps, every string <= 20 chars; pytest fail-fast) against `test_fdmf2.py` | 152 | 151 | **1 equivalent**: `sys.argv[1:2]` -> `[1:3]` (the script takes one argument). First run: 6 survivors: (a) `AF_ID = 36` was an unused constant (the code wrote `\x24` literally): **dead code, fixed** (the builder now uses it); (b) two `print` text pieces: **missing test, fixed** (`test_main_reports_the_file_and_the_op_count`), both killed on re-run; (c) three in the `if __name__ == "__main__"` guard and the argv slice (`==` -> `!=`, the name string, `[1:2]` -> `[2:2]`): an in-process run cannot reach the guard, so each was re-run as a mutated copy of the script through the command-line check: **all three killed** |
+| `fdmf2.S` (text mutator: each instruction deleted, branch sense flipped, each immediate +1 (`cmp 0x9111`, `mov 36`, `cmp 1`, `add -4`, `ret [],4`, frame sizes), `ret` / `call` register lists, `mov` register swaps d2 <-> d3) against the simulator alone (`run2.sh`) | 45 | 45 | none. First run: **1 survivor, a missing test, fixed**: deleting `mov d2,a0` (restoring the caller's a0 before the tail call) survived because the fake info getter left a0 alone; the real one clobbers a0 / d1, the fake now does too (`0x7777`, `0x6666`), the mutant dies |
+
+CRAP (comp^2 * (1-cov)^3 + comp, threshold 30; coverage.py branch coverage of `build_fdmf2.py` 96%, radon complexity): `ops` 8 (cov 100%), `code` 2, `main` 2, every other function 1. None over 30. The only uncovered line is the `__main__` guard (runs in a subprocess).
+`test_fdmf.py` was touched in one place (its free-space scan now also skips fdmf2 and rc3, which contains fdmf; it failed on rc3 before): the whole folder runs 25 tests, all green.
+
+## Camera test plan (fdmf2 alone on 2.5)
+
+Build `builds/e-p1-v26-fdmf2.json` (sha256 above), flash by the usual card route. fdmf2 alone has **v25's peaking** (colour R / Ye / W; no PEAKING LVL, no ZEBRA row). Set Image Aspect 4:3, Picture Mode Natural, IS OFF first.
+
+| # | Do this | Pass if |
+|---|---|---|
+| 1 | MENU > Setup > FIRMWARE | BODY **2.6** |
+| 2 | AF mode S-AF, Custom Menu FACE DETECT ON, a face in frame, half-press | face boxes and face-priority AF as 2.5 |
+| 3 | Switch to MF in live view (control or menu), face still in frame, **no half-press** | boxes vanish at once (write down: at once / after leaving a menu / after half-press); LV info FACE DETECT icon shows off (write down if it lags) |
+| 4 | In MF: open Custom Menu and look at FACE DETECT; press OK / right | row **greyed and shows OFF**; cannot be opened or changed |
+| 5 | In MF: Live Control / Super Control Panel, FACE DETECT item, left / right | greyed, shows OFF, does nothing |
+| 6 | In MF with Fn set to FACE DETECT: press Fn, then arrows | nothing changes (picker may open greyed or not open: write down which); value stays |
+| 7 | Back to S-AF, then C-AF, then S-AF+MF, **no half-press** | row ungreyed and shows **ON** (the AF value from step 2), boxes return, AF as stock; change it OFF and ON by hand: works |
+| 8 | Set OFF in AF, go to MF, back to AF | still OFF (the MF period never writes) |
+| 9 | Power cycle in MF, then in AF | MF: greyed OFF; AF: the stored value |
+| 10 | MF, PEAKING Red / Yellow / White, textured subject, then a face | peaking continuous, no boxes (as fdmf) |
+| 11 | MF: half-press, shutter, 5 shots, a burst | no hang, no stray boxes, exposure as with FACE DETECT OFF |
+| 12 | MF + stored ON: switch to iAUTO, ART 1-6 (live view), movie (record 5 s), playback, magnify x7 / x10, AF-assist lamp; MENU > RESET / ALL RESET and the custom reset banks if used | as 2.5, no freeze; note FACE DETECT value after leaving iAUTO (iAUTO writes setting 362 itself, 0x6F38D261 / 0x6F38D38D) |
+| 13 | Power off, hold OK, power on | the firmware updater starts |
+
+## U that can block or change a camera test
+
+- **Engine re-evaluation timing** (row 3): the engine stops when the predicate 0x6F2116D3 is next evaluated; if boxes only go at the next half-press, add a hook at TakeFcs `mode_update` (0x6F20C905 / its re-start call 0x6F20ED53); not built.
+- **Fn picker** (row 6): it should refuse through the greyed check (I); if it still toggles, add one gate at the Fn event handler 0x6F3C8D52 (`info(36) == 1` -> `jmp 0x6F3B78B7`, the stock "close" path); not built.
+- **LV info icon** (row 3): drawn at redraw from the value; may lag until the next redraw (U).
+- **MYSET / custom reset banks and ALL RESET read the value through the info getter**: a bank saved while in MF would store OFF for FACE DETECT (I; not tested). The persistence layer itself is not patched.
+- iAUTO / ART / movie with a stored AF mode of MF: FACE DETECT is greyed and reads OFF there too (stock AF mode rules not traced).

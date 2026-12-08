@@ -119,7 +119,7 @@ def test_free_space_is_free():
         assert not (v >> 28 in (6, 0xA) and lo - 4 <= (v & 0x0FFFFFFF | 0x60000000) < hi), hex(BASE + i)
     for f in sorted((B.ROOT / "builds").glob("*.json")):         # no other build writes there
         for o in json.loads(f.read_text())["ops"]:
-            if f.name != SPEC.name and o["block"] == 0 and "new" in o:
+            if f.name not in (SPEC.name, "e-p1-v26-fdmf2.json", "e-p1-v26-rc3.json") and o["block"] == 0 and "new" in o:      # fdmf2 replaces fdmf and reuses the region; rc3 is the merge that contains fdmf
                 s = int(o["offset"], 16) + BASE
                 assert not (s < hi and lo < s + len(o["new"]) // 2), (f.name, o["offset"])
 

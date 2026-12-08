@@ -101,6 +101,10 @@ An Opus check of each spec happens before it is built.
 - **Decided (2026-12-08, #91): one EXIF hook, the serialiser entry 0x6F567151 (FL-08's).** #68's call-site hook (0x6F218F72) is withdrawn; #67 op 3 / stub 0x6F338100, #69's hook + stub, #70 `exif_fno`, #72 `exif_dist` are replaced by writers W1-W4 of `xf` (`issue-91-shared-exif-api.md`). FNumber denominator is 10 (#70 D2), as the stock filler writes (0x6F1BC10A).
 - **ctx fields written by `exif`:** 1384 (FL-08 only), 2256, 2264, 2564, 9344. Nobody else writes them. 2244 = 256 is the capture gate: never overwrite it. Aspect 5538-5547 stays stock-written.
 
+- **Element ids 3884-3934 are not free** (table 0x6F4619BA reads them); text 456 is MONOTONE; setting 265 is read by code; Fn 2174 is stock INFO SETTING. Specs that list them (#27, #28, #50, #51, #66, #35) are corrected by `issue-89-menu-contract.md` section 5.
+- **Element table is full (4,708 ids, no free slot, data follows at 0x6F45F39C).** Every feature that needs a new element id asks #89 for one in 4708-4807 after stage 0; until then only the dormant ids of section 4.2.
+- **Seg A tail above 0x6F4BE850** is shared by #27, #35, #83 and #89: one camera step (M0, D1) answers all.
+
 ## Claimed free space (one line per spec, add yours)
 
 | Range | Spec |
@@ -157,3 +161,4 @@ An Opus check of each spec happens before it is built.
 | 0x6F336E00-0x6F336FFF (512 B code), 0x6F337600-0x6F337DFF (2,048 B ring, RAM through 0xAF alias), state 0xAF339E7A-0xAF339E7F | #95 diagnostic log (proposed, no spec yet) |
 | 0x6F1B2C00-0x6F1B2FFF (1,024 B: PX 0x6F1B2C00-0x6F1B2CBF, header 0x6F1B2CC0-CF, STAB 0x6F1B2CD0-EF, PIPE 0x6F1B2D00-FF about 110 B used, canary 0x6F1B2E00-0x6F1B2FFF about 120 B used; RAM `busy` 0xAF1B2CC4; hook 0x6F56F9F0, 7 B) | #90 shared image pipeline contract (`e-p1-v26-pipe`, `e-p1-v26-pipec`) |
 | 0x6F33E000-0x6F33E0FF (256 B, 172 used: `xf`), 0x6F33E100-0x6F33E19F held reserve; replaces #69's 0x6F33E000-0x6F33E0FF and #68's 0x6F33E100-0x6F33E19F (#68 keeps 0x6F33E1A0-0x6F33E1FF) | #91 shared EXIF stub (`e-p1-v26-exif`, `e-p1-v26-exiffix`) |
+| 0x6F4C9000-0x6F4CFFFF (28,672 B: element pointer table 0x6F4C9000-0x6F4CDFFF, op-52 copy 0x6F4CE000-0x6F4CE9FF, item table copy 0x6F4CEA00-0x6F4CEDFF, new elements 0x6F4CEE00-0x6F4CFFFF); reserve 0x6F4D0000-0x6F4DFFFF; no code, no RAM; data cells 0x6F3ECA80 and 0x6F3ECA84 patched; imm32 at 0x6F3633D8, 0x6F365C6B, 0x6F365C99, imm8 at 0x6F3633F3 | #89 menu contract |

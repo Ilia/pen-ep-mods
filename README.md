@@ -15,7 +15,8 @@ and focus peaking. You build each file yourself from the official firmware; no f
 
 | Version | Build | Features / fixes | Tested |
 |---|---|---|---|
-| **2.5** (recommended) | `e-p1-v25` | 2.4 + **the stabiliser follows the IS setting**: IS OFF = not started (no blinking icon; setting OFF in the menu stops the blinking at once), I.S. 1/2/3 = stock (a body that cannot stabilise blinks). **Fn opens the film looks**: Custom Menu B > Fn FUNCTION > PICTURE MODE, then Fn in P/A/S/M opens a one-row menu with the picture modes and film looks (◀ ▶). Live Control (OK) stays stock | Yes |
+| **2.6** (recommended) | `e-p1-v26` | 2.5 + **film look name in EXIF** (ImageDescription, JPEG and ORF). **PEAKING LVL** (LOW / NORMAL / HIGH) and **ZEBRA** (OFF / LOW / NORMAL / HIGH, magenta) in Custom Menu A, also reachable from the ART dial. **Aspect ratios 5:4, 21:9 and XPAN (65:24)**: own live-view frame, cropped JPEG, full ORF with the crop in the maker note. **FACE DETECT is off and greyed in MF**, so peaking and zebra keep the screen; AF keeps your setting. [Release notes](docs/releases/e-p1-v2.6.md) | Yes |
+| 2.5 | `e-p1-v25` | 2.4 + **the stabiliser follows the IS setting**: IS OFF = not started (no blinking icon; setting OFF in the menu stops the blinking at once), I.S. 1/2/3 = stock (a body that cannot stabilise blinks). **Fn opens the film looks**: Custom Menu B > Fn FUNCTION > PICTURE MODE, then Fn in P/A/S/M opens a one-row menu with the picture modes and film looks (◀ ▶). Live Control (OK) stays stock | Yes |
 | 2.4 | `e-p1-v24` | 2.3 with **Live Control back to stock** (no PICTURE MODE row): film looks in P/A/S/M are picked in MENU > Picture Mode | Yes |
 | 2.3 | `e-p1-v23` | 2.2 + **film looks from the SD card**: `LOOKS/ART1.LUT`…`ART6.LUT`, any look in any ART slot, loaded at start-up, no reflashing ([format](docs/look-files.md)). A look sets the tone curve (contrast, gradation), per-colour saturation and hue, colour matrix (ART 1), white-balance tint (ART 3, 6), sharpness, saturation, noise filter, vignette (ART 1, 3, 4, 6) and the menu name. **The six film looks in P/A/S/M**: in the Picture Mode list and as a PICTURE MODE item in Live Control (OK; removed in 2.4), with P/A/S/M exposure. Built-in looks have no vignette (faster ART 6). **Bursts blocked** while any film look is active | Yes |
 | 2.2 | `e-p1-no-ibis-peaking-films-v22` | Everything in 2.1; smooth ART 6 preview (preview without vignette, photos keep it) | Yes |
@@ -23,7 +24,11 @@ and focus peaking. You build each file yourself from the official firmware; no f
 | 2.0 | `e-p1-no-ibis-peaking-v20` | 1.5 + focus peaking in MF (red, yellow or white) + PEAKING row in Custom Menu A (OFF / R / Ye / W) | Yes (as BODY 1.H, same code) |
 | 1.5 | `e-p1-no-ibis-v15` | Stabiliser off at start-up: no blinking IS icon, faster start, sharp photos | Yes |
 
-**Notes for 2.3 to 2.5**
+**Notes for 2.3 to 2.6**
+
+- **Zebra in ART (2.6):** zebra marks the finished look, not the sensor. SD-card looks whose curve ends below white
+  (often ART 2–5) show few or no marks; check exposure in P/A/S/M. See the [2.6 notes](docs/releases/e-p1-v2.6.md).
+- **Before flashing other firmware (2.6):** set Image Aspect to 4:3; 5:4, 21:9 and XPAN are unknown to older firmware.
 
 - **Stabiliser (2.5):** with IS OFF the stabiliser is not started at all. Switching IS on after starting with it off
   makes the IS icon blink (the stabiliser is not running) until the next restart.

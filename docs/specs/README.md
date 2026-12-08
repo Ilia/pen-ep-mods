@@ -115,3 +115,4 @@ An Opus check of each spec happens before it is built.
 | 0x6F332300-0x6F33233F (64 B, 41 used: `evm` stub; no RAM), 6 B patch at 0x6F55EB69 | #80 EV in M with Auto ISO (`e-p1-v26-evm`) |
 | 0x6F33B200-0x6F33B7FF (1,536 B: code to 0x6F33B7BF, about 600 used; RAM state 0xAF33B7C0-0xAF33B7FF; hook 0x6F354310, 7 B, shutter-key state poll) | #81 interval shooting (release API `rel_ready / rel_start / rel_busy / rel_abort`, reused by #82) |
 
+| 0x6F337200-0x6F3375BF, RAM 0xAF3375C0-0xAF3375FF | #82 focus bracketing (lens drive 0x6F264409 / 0x6F264486 / 0x6F264503) |

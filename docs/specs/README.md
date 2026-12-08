@@ -167,6 +167,8 @@ An Opus check of each spec happens before it is built.
 - **RAW DATA EDIT job (#105, `issue-105-raw-redevelopment.md`):** the edit job is image-task command 130 (0x6F552247 -> body 0x6F552299 -> 0x6F552574 -> context builder 0x6F55305E -> REC message 0x1003, handler 0x6F574EF7, dispatcher call 0x6F575334). **It reads the same getter sites as capture (0x6F5531D7, 0x6F553274, 0x6F55319B, 0x6F55321E, 0x6F55324C), so every look feature (#25, #27, #98-#103) applies to a redeveloped JPEG with no hook.** #105 stage 0 writes nothing. Stage 1 (conditional) would write only the 7 B call at 0x6F55227A (block-0 0x3C0E5A); nobody else may hook the job entry 0x6F552247 / 0x6F552299.
 - **A look feature's camera steps should include one RAW DATA EDIT > Current run** (#98-#103, #25, #27).
 
+- **#111 / #112 / #25 share the 264 B ART descriptor op at block-0 0x22CE0** (each replaces it whole; merge_specs.py refuses). Decision: one shared builder emits artmat (#111), artwb (#112) and artslots (#25) so the descriptor op is generated once.
+
 ## Claimed free space (one line per spec, add yours)
 
 | Range | Spec |
@@ -238,3 +240,4 @@ An Opus check of each spec happens before it is built.
 | 0x6F1B6D40-0x6F1B6E3F (256 B, 211 used: `gx`), 0x6F1B6E40-0x6F1B6EA4 (101 B, `KTAB`), reserve 0x6F1B6EA5-0x6F1B6EFF (91 B); hook 0x6F56FB20 (6 B); no RAM (reads #98's `GRN`); no element, setting, Fn value or palette entry | #99 grain size (`e-p1-v26-grainsz`, `-s000/-s030/-s060/-s100`) |
 | 0x6F332340-0x6F33243F (256 B, `rawlook` stub; no RAM; carved from #35's fallback; 7 B patch at 0x6F55227A) | #105 RAW redevelopment (`e-p1-v26-rawdev`, only if stage 0 fails or a picker is wanted; **no bytes claimed while stage 0 passes**) |
 | 0x6F4BF000-0x6F4BF015, 0x6F4C9000-0x6F4C9015, 0x6F4CFFEA-0x6F4CFFFF (three 22 B probe records, seg A tail, inside the claims of #27 / #89; test build only); imm32 0x6F1BB0C3 (4 B, seg A copy end -> 0x6F4D0000, M0); block-1 English text table entries 322, 336, 383 (word 0 only: 0x220D34, 0x220E14, 0x221104); no RAM, no element, setting, Fn value or palette entry | #89 memory probe (`e-p1-v27-memprobe`) |
+| 0x6F1B2300-0x6F1B237F (MSTUB), 0x6F1B2500-0x6F1B251F (MATPTR), 0x6F1B2540-0x6F1B259F (MATREC), sub-ranges of #25's row | #111 colour matrix for ART 2-6 |

@@ -177,6 +177,8 @@ An Opus check of each spec happens before it is built.
 
 - **#112** writes four DESC WB fields (block-0 0x22CF4, 0x22D20, 0x22D78, 0x22DA4) through the shared builder; the WB site 0x6F2028C3 is written only by #112 / #25 stage A; the tint pairs 0x6F302988 / 0x6F30298C are also written by the loader (ART 3, 6 files) and by v25 ops 0x171568 / 0x17156C."
 
+- **#113** writes only the two jmp sites S 0x6F56F89A and G 0x6F56FB15 and the 54 B pocket 0x6F1B3F92-0x6F1B3FC7; it calls v25's TS 0x6F1B3F7E / TG 0x6F1B3F88 unchanged, and does not touch #25's 0x6F1B2300-0x6F1B25FF (incl. the held 0x6F1B2400-0x6F1B24FF), the DESC op 0x22CE0, #90's seam 0x6F56F9F0, #98's 0x6F56FAB0 or #99's 0x6F56FB20. #90 R0 depends on it for ART 2 / ART 5.
+
 ## Claimed free space (one line per spec, add yours)
 
 | Range | Spec |
@@ -254,3 +256,4 @@ An Opus check of each spec happens before it is built.
 | 0x6F33BFC0-0x6F33C4FF (1,344 B: pop-up, lists, value elements; about 1,100 used), element-slot edits (683 and the new ids), op-52 entry 0x6F4614F0, value record 0x6F4A5098, texts 539-546 in place, 5 ids from #89's 4780-4807 | #44 stage L (`e-p1-v26-zlvl`) |
 | 0x6F334200-0x6F335FFF sub-budget **perf unit <= 1,536 B (+512 B for the bench)** inside the shared C image, boot stubs 2 x 24 B in the same `.text`; RAM **0xAF339F40-0xAF339FBF (128 B)** in #84 `data_b`; patch sites 0x6F1BB0A9 (6 B) and 0x6F1BB0D5 (6 B); `fw_time` row; PROBE widget (diag only); `log_ev` codes 0x60-0x6F. Stage K (optional, owner decision): 0x6F22B7E7 (6 B, kernel range) + 40 B stub + 256 B ring, **home not found** | #118 performance probe (`e-p1-v26-perf`, `-perfw`, `-perfk`) |
 | 0x6F1B2380-0x6F1B23C2 (WSTUB), 0x6F1B2520-0x6F1B2537 (WBPTR), 0x6F1B25A0-0x6F1B25AF (WBREC), sub-ranges of #25's row; site 0x6F2028C3 (18 B, block-0 0x714A3); no RAM | #112 WB tint for ART 1, 2, 4, 5 |
+| 0x6F1B3F92-0x6F1B3FCF (62 B budget, 54 B used: SS / GS gate stubs; no RAM, no element, setting, text, Fn value or palette entry); sites 0x6F56F89A and 0x6F56FB15 (5 B each, block-0 0x3DE47A, 0x3DE6F5) | #113 vignette for ART 2 and ART 5 (`e-p1-v26-artvig`, `--vignette` of the shared ART builder) |

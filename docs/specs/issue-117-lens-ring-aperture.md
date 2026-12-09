@@ -9,6 +9,14 @@ Block 0 runtime base 0x6F191420; block-0 offset = address - 0x6F191420. Stock = 
 
 **Partly feasible, effort L, in three stages.** The aperture side is cheap and uses only stock code: post the dial-detent events the real control dial posts, and the stock handler steps the aperture, clamps at the lens limits, refreshes the UI and writes the EXIF. The ring side is not provable statically: in S-AF the stock firmware never switches ring reporting on, and I cannot tell from the bytes whether the lens then sends ring data at all. So: **stage P** (probe, numbers on screen) decides go / no-go; **stage A** (feature as a build constant, the build is the opt-in); **stage B** (menu setting). If the probe shows no usable ring signal in A + S-AF, the result is the documented no-go the issue asks for (AC1), stock behaviour intact.
 
+### Camera result 2026-12-09 (`e-p1-v27-ringprobe2`) and owner answers
+
+- After ring-on (`0x6F23D886({256, dir})`) in A / S with S-AF, the lens reports the ring (CHG up, NBUSY flat) **and focus moves with the ring** (owner). Real shot, card write, power cycle fine. No magnifier appeared (E72 = 1 on ring turns).
+- **Consequence:** ring-on alone gives "focus by ring in AF" (S-AF+MF-like), not aperture / shutter. For the aperture / shutter / shift / comp values the ring must be reported **without** the lens moving focus: open question R1 (below), research queued.
+- **Owner decision 2026-12-09:** the MF magnifier on a ring turn in AF is a choice in the FOCUS RING list, not fixed.
+- Bug to fix in the feature: re-send ring-on after any change of mode / AF mode (A→S left it off, the probe's done flag stayed set).
+- **R1 (U):** does any ring-reporting mode leave focus alone? Candidates: cmd 259 (sub 3), the direction byte value, a lens-side flag in the type 6 packet, or blocking the body's focus-drive response to the ring event.
+
 ## 1. Goal and acceptance (from the issue)
 
 Use the focus-by-wire ring of a native electronic MFT lens as a virtual aperture control in A mode with S-AF; default = stock focus behaviour; MF and S-AF+MF stay stock; no arbitrary diaphragm commands; no global suppression of focus events.

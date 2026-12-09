@@ -1,0 +1,7 @@
+# mutation testing only:  uv run --no-project --python cpython-3.12-macos-aarch64-none --with mutmut --with pytest mutmut run
+# (cfg_model.py; build_cfg.py needs an 80 s build per test run, so its guards are checked by hand mutants, see README)
+[tool.mutmut]
+source_paths = ["cfg_model.py"]
+also_copy = ["test"]
+pytest_add_cli_args_test_selection = ["test_cfg_model.py"]
+timeout_constant = 60.0

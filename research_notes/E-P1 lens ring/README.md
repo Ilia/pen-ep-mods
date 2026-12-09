@@ -155,5 +155,123 @@ Read run 1 (A, S-AF); S mode (run 3) must agree.
 ## 6. Open (U) and next
 
 - **U** (camera): everything in section 4; that idle = E70/E74/E76 all 0; the mov task's stack headroom; the time of the first paint; that stock leaves 0x601E75C6 untouched in S-AF.
-- Next probe if the verdict is "needs ring-on": spec D1 (`e-p1-v27-ringprobe2`: this build plus `0x6F23D886({256, dir})` once on entering A/S + S-AF, `{257}` on leaving, GT on screen).
+- ~~Next probe if the verdict is "needs ring-on"~~: the camera said so on 2026-12-09 (probe1, issue #117 comment): **built as `e-p1-v27-ringprobe2`, section 7.**
 - Stage A / B (the feature and the menu: ring = aperture in A, shutter in S, FOCUS RING row extended) follow only after a GO.
+
+## 7. Probe 2 (fallback D1), `e-p1-v27-ringprobe2` (issue #117, 2026-12-09)
+
+**Built and simulator-tested, not flashed; pinned on request** (a probe, not a release). Labels as above: **V** read from the bytes or run in the simulator,
+**I** inferred, **U** needs the camera. Owner test: `docs/releases/e-p1-v2.7-ringprobe2-test.md`.
+
+Why: probe1 (camera, 2026-12-09, prime lens, A mode): in S-AF `GT 0000` throughout and C6 changed only together with NBUSY (the AF drive, not the ring); in MF
+`GT 0001` and C6 changed with `NBUSY 0000` (the ring). So the lens reports the ring only after ring-on (section 4, row 4), which stock sends only in MF and S-AF+MF.
+
+| | |
+|---|---|
+| Build | `e-p1-v27-ringprobe2` = `e-p1-v25` + stage 0 (`e-p1-v26-s0`, 195 ops, unchanged but two) + `ringprobe` + the ring-on / ring-off command + the readout in MF with PEAKING. **No memory probe** (#89 passed) |
+| sha256 of the build | `eb02cf20fdd9dfa6f0c16e9481e70207feec0800e33968d41e1f32a1bcc69fcc` (pinned in the spec) |
+| FIRMWARE screen | **BODY 2.6**, same digit ops and start-up stub as ringprobe (the stub is byte for byte the same) |
+| Flash | `python3 -I tools/make.py builds/e-p1-v27-ringprobe2.json`, then the usual card steps (keep the stock file to go back) |
+
+### 7.1 What is sent, when, and the evidence
+
+Stock sends ring-on / off through `take_focus_manual` 0x6F20ED53 (cmd in d0, TakeFcs = struct 0x601F79A4): **V** (bytes in `test_build_ring2.py`, `STOCK_FACTS`).
+
+| Fact | Where | Label |
+|---|---|---|
+| Lens command sender `0x6F23D886`: a0 -> packet {u16 cmd at +0, u8 direction at +2}; 256 = ring on (lens command 0x60 sub 1), 257 = off (sub 2), 259 = update (sub 3), else error 10017; queues a type-17 message and **blocks** on the reply (timeout -1); returns the reply u16 in d0 (0 = ok); entered `call 0x6F23D886,[a2],52` | callers 0x6F20EDBC (256), 0x6F20EE1E (257, MF), 0x6F20EE7C (259), 0x6F20EF13 (257, not MF) | V |
+| Argument: direction byte = `get(0x8481)` (FOCUS RING direction, 0 / 1), `call 0x6F1C0401,[d2,d3],12` then `movbu d0,(22,sp)`; the packet at (20,sp) of the caller's frame | 0x6F20EDA8-0x6F20EDB8 (and the 3 other sites) | V |
+| Flag order: **+6 = 1 before** the 256 is sent (0x6F20ED9D), **+6 = 0 before** the 257 (0x6F20EEDB, 0x6F20EE00). The 256 is only sent when +6 == 0 and TakeFcs +1 == 1 (MF) or +2 == 1 (S-AF+MF); outside MF the function only ever sends the 257 (jmp 0x6F20EEC9) | 0x6F20ED5A-0x6F20ED9D, 0x6F20EEC9 | V |
+| Who calls it: `mode_start` 0x6F20C80A (TakeFcs state +5 0 -> 1: cmd 256), `mode_end` 0x6F20C8CD (+5 1 -> 0, i.e. live view over: cmd 257), `mode_update` 0x6F20C905 (copies prm 0x8C61, 0xC021, 0x8DE1, 0x8551 into +0..+3 first; MF or S-AF+MF: 256 if +6 == 0 else 259; otherwise 257 if +6 == 1) | 0x6F20C8A0, 0x6F20C8D8, 0x6F20C99B, 0x6F20C9AC | V |
+| Mode (prm 0xC011) is **not** one of the four copied settings: A -> P with S-AF raises no `mode_update`, so a ring-on left by this probe stays on until we send the 257 | 0x6F20C905-0x6F20C98A | V |
+| What the lens does with the ring in S-AF after ring-on (focus drive? events 0x04060053 -> MF Assist?) | - | **U** |
+| That a blocking send from the mov task (the wait wrapper where the hook runs) is safe, and does not collide with TakeFcs's own send in the TakeFcs task (same reply event 0x0A61CC6D) | - | **U** |
+| That leaving live view for the menu or playback raises `mode_end` (so stock sends the 257) | - | **U** (photo 5 of the test shows it) |
+
+What `ring_ctl` (src/ring2.c) does, once per live-view pass, after the counters (the same counters and screen as ringprobe):
+
+- **ok** = prm FC 0 (S-AF) and AM 0, TakeFcs copies +1 and +2 both 0 (stock has applied the setting), TakeFcs started (+5 == 1) and in live view (+9 == 1).
+  If ok does not hold (MF, S-AF+MF, C-AF, the copy stale, TakeFcs not started, not live view): **nothing is sent**, the dwell and the entry are forgotten. MF, S-AF+MF and C-AF are stock's.
+- **want** = ok and mode A (4) or S (5). Needs `+6 == 0` (stock has not sent it) and **12 passes** in the state (the dwell: stock's `mode_update` has long finished) and E70 / E74 / E76 all 0
+  (no AF or release running): then **+6 = 1, `0x6F23D886({256, (u8)get(0x8481)})`**, once per entry (`done`; an error answer is not retried, a +6 cleared by stock inside the state is not re-sent).
+  With `+6 == 1` already (our send before a menu visit, or stock's): nothing is sent.
+- ok, **not** want (P, M, others, S-AF) and `+6 == 1`: after the same dwell and idle test **+6 = 0, `0x6F23D886({257, dir})`**, once (+6 is 0 afterwards).
+- Leaving to MF or S-AF+MF: no 257; stock's `mode_update` sees +6 == 1 and sends the 259 (ring stays on, as in stock MF). Leaving to C-AF: stock's `mode_update` sends the 257. Leaving live view:
+  stock's `mode_end` sends the 257 (this code cannot run then: its hook only runs in live view). The next live view is a new entry.
+- Returns d0 != 0: `ER` counts it (one hex digit). 0: `ON` / `OFF` count it (acked).
+
+Screen = ringprobe's 12 lines with three additions (section 1 otherwise unchanged; the counters of lines 8-11 still restart on a change of mode, focus mode or S-AF+MF, ON / OFF / ER / PASS do not):
+
+| Line | Now |
+|---|---|
+| 4 | `A4 89ABCDEF T5 01 T6 01`: + TakeFcs +5 (started) and +6 (ring-on sent) |
+| 5 | `GT 0001 JS 0000 DR 01 ER 0`: **GT stays here**; ER = lens commands that returned an error (one hex digit) |
+| 12 | `PASS 0001 ON 01 OFF 00`: acked ring-on / ring-off commands since power-on (hex, wrap at 256) |
+
+The readout is also drawn in **MF with PEAKING set** (the owner found it hidden): `src/s0mf.c` is stage 0's `s0.c` without the clause that returns in MF with a PEAKING colour
+(`test_build_ring2.py` proves the rest is the same text); peaking does not run while the readout owns the plane. For this probe only.
+
+### 7.2 Patch table (differences from ringprobe; everything else is ringprobe's ops)
+
+All stock bytes below are 0xFF in stock and in v25, and **no other `builds/e-p1-*.json` writes in the #117 claim** but ringprobe, probe1 (= ringprobe + memprobe) and this build (the same probe; alternatives, never flashed together):
+checked by `build_ring.py` (`FAMILY`) and by `test_build_ring2.py` against every spec.
+
+| Address (block 0 offset) | Stock bytes (first 8 B) | New | Size |
+|---|---|---|---|
+| 0x6F334200 (0x1A2DE0) | `ffffffffffffffff` | stage 0's `.text` relinked with `entry.S` (as ringprobe) and `s0mf.c` | 829 B (ringprobe 859) |
+| 0x6F33D000 (0x1ABBE0) | `ffffffffffffffff` | `.text` + `.rodata` of `src/ring2.c` (font, formats, the control) + the thunk `src/ringcmd.S` (24 B: packet at (4,sp), `call 0x6F23D886,[a2],52`) | 2,109 B (limit 2,176 = 0x880) |
+| 0x6F33D880 (0x1AC460), alias 0xAF33D880 | `ffffffffffffffff` | the state: explicit zeros, 34 B (28 + dwell, done, ON, OFF, ER) | 34 B |
+| 0xAF33D8C0-0xAF33D9F7 | not loaded (stock 0xFF) | `shadow`, 12 x 26 B | 312 B RAM |
+
+The start-up stub (0x6F1B1A00), the 9-byte hook (0x6F52FB4E), stage 0's `.data` and the digit op are ringprobe's, byte for byte (the code run moved from 0x7C0 to 0x880 B, the state from 0x6F33D7C0 to 0x6F33D880, the shadow from 0xAF33D800 to 0xAF33D8C0: all inside the claim 0x6F33D000-0x6F33DBFF).
+Stack (`-fstack-usage`): `ring_sample` 48 B (with `ring_ctl`, `ring_send` inlined) + the thunk 8 B + the stock sender (frame 52 and what it calls: **U**, the mov task's headroom).
+
+### 7.3 Go / no-go for the camera result
+
+Read in the A + S-AF run with the photos of the test file. The facts that decide, in order:
+
+| Reading | Verdict |
+|---|---|
+| **No hang**, readout alive after the send: `ON 01`, `ER 0`, `T6 01` | the send works from the mov task; if the screen froze right after entering S-AF: the blocking send is the cause, stop, no-go for this route (recover, below) |
+| `GT 0001` in S-AF after ON (it was 0000 in probe1) | the gate took; ring reporting is on |
+| ring turn, no half-press: `CHG` rises, `NBUSY` stays, D one sign CW and the other CCW | **ring signal in S-AF**: GO for stage A with the busy gate (ring = changes while E70 / E74 / E76 are 0); constants from the photos |
+| half-press AF x3: `CHG` and `NBUSY` rise together, `ON` / `OFF` unchanged | AF is separable by the busy flag (as in probe1) |
+| MF assist pops up or the picture changes during half-press AF with GT 1 | event 0x04060053 fires in S-AF too (stock model: C6 jump > 1 posts it): record it, it decides how stage A must suppress it |
+| `GT 0000` still, `ON 01`, `ER 0` | the command did not take (gate reset by something): look at T6 and JS |
+| `ER` > 0 | the lens answered with an error: note the lens model |
+| S mode behaves as A | the same state machine (md 5) |
+| leave to MF and back: `GT 0001` in MF, then `ON` +1 after about 0.5 s in S-AF | stock's 259 / 257 and ours fit together |
+
+### 7.4 Tests (`test_build_ring2.py`, `test/scenarios.py` `build(v2=True)`, `mutate_ring.py ring2 | s0mf`)
+
+- **Simulator** (`VARIANT=2 test/run.sh`): the real `ring2.c`, `s0mf.c`, `ringcmd.S`, `entry.S`, `fw.S` against the fakes (new: the stock sender `0x6F23D886` entered `call [a2],52`, clobbering a2, logging every
+  call as cmd | direction << 16 | TakeFcs +6 at the call << 24; the getter answers prm 0x8481). Same whole-plane check as ringprobe; the screens changed as in 7.1. New scenarios:
+  entering S-AF in A sends the ON once, after exactly 12 passes (and not before), with the flag already set; repeated passes do not resend; A -> S keeps it; the AF-busy change and the ring change are counted
+  apart (NBUSY / MAX B vs CHG / MAX I) in the ring-on state; S-AF -> MF (also before TakeFcs has the new mode) and S-AF+MF and C-AF send nothing and leave +6 alone; MF -> S-AF waits for TakeFcs's copy;
+  back from the menu with the ring still on does not resend, back after stock's `mode_end` does; a +6 cleared by stock inside the state is not re-sent; A -> P and A -> M send the 257 once, with +6 = 0 already
+  at the call; P with +6 == 0 sends nothing; a transient out of the state restarts the dwell; E70 (high byte too), E74, E76 busy block the send and E72 does not; TakeFcs not started, or not in live view, block it;
+  direction byte 0 / 1; an error answer (ER, not ON, no retry); registers d2 d3 a2 a3 and sp preserved on every pass; MF with PEAKING drawn, peaking not run.
+- `test_build_ring2.py` (see the file): spec regenerated byte for byte and pinned; ops = ringprobe's but the text, ring and state; bytes of the stock facts of 7.1; the thunk's bytes; the claim, 0xFF in stock and v25, nobody else writes
+  there; s0mf = s0 minus the clause; the simulator ran the shipped bytes; this README's table.
+
+### 7.5 Results (2026-12-09)
+
+- **Simulator script** (`scenarios.build(v2=True)`): passes, 367 ops, 32 screens (the first part is ringprobe's 134 ops with the changed lines). pytest (`test_build_ring.py` + `test_build_ring2.py`): 53 passed (about 90 s).
+  `tools/release_check.py`: the pinned `e-p1-v27-ringprobe2` rebuilds to its hash (OK), 0 failed over all pinned specs.
+- **Mutation, `src/ring2.c`** (`python3 -I mutate_ring.py <scratch> 10 ring2`, simulator script as oracle): **277 mutants, 2 invalid, 275 valid, 264 killed = 96.0 %**; every statement deletion killed, every mutant of `ring_ctl` / `ring_send`
+  killed. 11 survivors, all triaged: (a) equivalent, 10: initial `last` 0 -> 1 (the first pass only takes the count); `d < 0` to `<= 0` and `0 -> 1` in `note` (d is never 0 there); `a > maxb` / `a > maxi` to `>=` (stores the same value);
+  `valid = 1` to 2 (only tested for non-zero); `(int)x < 0` to `<= 0` and `0 -> 1` in `fmt` (-0 is 0); shadow fill `0xFF` to `0xFE` / `0x100` (any value that is not a character of the text). (b) killed by pytest, not by the simulator, 1:
+  `shadow[ROWS * COLS]` to `ROWS + COLS` fails `test_sections_and_the_places_they_take` (checked by hand: the build then does not give 312 B). The first run of this script left 12 survivors; one was a missing test (TakeFcs +2, the S-AF+MF copy,
+  not yet updated while the setting is already S-AF) and became the scenario "S-AF+MF -> S-AF, TakeFcs copy not updated yet".
+- **Mutation, `src/s0mf.c`** (`... 10 s0mf`: `s0_tick` only; the canary and `text` are stage 0's, tested by its own harness): **34 mutants, 34 valid, 31 killed = 91.2 %**. 3 survivors, equivalent: the colour of the demo text `1 -> 0 / 2`
+  (the readout repaints every cell of that area in the same pass, so the colour is never seen) and `return 1` to `return 2` (the caller only tests for non-zero). The first run left 11: the four single-gate cases, the plane-gate return, and the
+  clear / show arguments became scenarios and fake logs (clear id and colour, show kind and id).
+- **Mutation, `build_ring.py`** (mutmut 3.10 over the functions this change touched: `link`, `merge_ops`, `check_places`, `spec_text`, `main`; both test files; `pyproject.toml` here): **463 mutants, 448 killed (96.8 %), 15 survivors**. All equivalent here:
+  14 are upper-case variants of paths (`BUILD/TOOLCHAIN`, `SRC`, `fw.s`, `entry.s`, `ENTRY.o`, `RING.ELF`, `BUILDS/E-P1-V25.JSON`, `FIRMWARE`, `BUILDS`: the Mac file system ignores case; they would die on Linux) and 1 is
+  `--gc-sections` dropped in `link` (no dead section in this link). The first run left 18: the two `spec_text` default-variant mutants and `print(None)` in `main` became tests (`test_variants_table`, the stdout assertion in
+  `test_build_is_the_committed_pinned_spec`; mutmut maps a function to the first test that touches it, so its stats file had to be rebuilt to see the new assertion).
+- **CRAP** (threshold 30): Python (coverage.py branch + radon): `build_ring.py` 97.5 % (only the two `__main__` lines, run in a subprocess by `test_cli_builds_the_named_variant`), every function 100 % covered, CRAP = complexity: `merge_ops` 14,
+  `check_places` 11, `main` 5, `check_digit` 4, `link` 3, `startup_shifted` 3, the rest <= 2. C (lizard CCN): **`ring_ctl` 16**, `ring_sample` 8, `fmt` 8, `s0_tick` 8, `cell` 7, `note` 6, `ring_send` 3, `line` 3, `ring_draw` 3. No coverage tool for the
+  mn10300 simulator, so coverage is the mutation proxy: all statement deletions and every branch operator mutant killed but the equivalent ones, i.e. every branch of `ring_ctl` is run and checked. At full coverage `ring_ctl` is CRAP 16;
+  it stays under 30 down to 62 % coverage. The six-way `ok` condition is the reason for 16: left as one expression (splitting it would move code, the sha and the whole mutation run for no gain).
+- **Not tested** (**U**, camera): the blocking send from the mov task; the stack headroom with the stock sender's frames; that the lens then reports the ring in S-AF; MF Assist events in S-AF; whether the menu / playback raise `mode_end`.

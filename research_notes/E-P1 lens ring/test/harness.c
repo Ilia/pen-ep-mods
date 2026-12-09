@@ -10,6 +10,10 @@
 
 extern unsigned int run_lv(void) __asm__("_run_lv");
 
+#ifndef REPORT
+#define REPORT 0
+#endif
+/* exit code on a failure: 100 + 7 bits of the failing op index i: bits 0-6 (REPORT 0) or 7-13 (REPORT 1); scenarios.run() runs it twice */
 enum { P8 = 1, P16, P32, PRM, RUN, SCR, E8, E16, E32, WIPE, LIVE };
 struct op { unsigned char t; unsigned a, b; };
 #include "script.h"          /* script[], nscript, scr[][12][27] */
@@ -81,7 +85,7 @@ int main(void)
 			break;
 		}
 		if (!ok)
-			return 100 + i < 255 ? 100 + i : 255;
+			return 100 + ((i >> (7 * REPORT)) & 127);
 	}
 	return 0;
 }

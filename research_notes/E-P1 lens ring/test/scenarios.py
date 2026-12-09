@@ -2,9 +2,12 @@
 
 Expected screens are written from the spec (12 lines of 26 columns, the formats in README.md), not read from ring.c:
 `screen()` below formats them with Python's own hex and sign handling; the counters in every step are worked out by hand.
-Used by test_ring.py and mutate_ring.py. `build()` -> (ops, screens, labels); `header()` -> the text of script.h.
+Used by test_build_ring.py, test_build_ring2.py and mutate_ring.py. `build()` -> (ops, screens, labels); `header()` -> the text of script.h.
+`build(v2=True)` is the script of ringprobe2: the same first part (with the screen lines that ringprobe2 changes and MF + PEAKING drawn),
+then the ring-on / ring-off scenarios.
 """
-import json
+import json, subprocess
+from pathlib import Path
 
 # name -> (address, bytes): the cells the probe reads, and the ones stage 0 needs to own the plane
 CELLS = {
@@ -12,13 +15,19 @@ CELLS = {
     "dr": (0x601E9B3A, 1), "lc": (0x601E9B40, 2), "e70": (0x6023EC70, 2), "e72": (0x6023EC72, 1), "e74": (0x6023EC74, 2),
     "e76": (0x6023EC76, 1), "tf0": (0x601F79A4, 1), "tf1": (0x601F79A5, 1), "tf2": (0x601F79A6, 1), "tf3": (0x601F79A7, 1),
     "lv": (0x601F79AD, 1), "mov": (0x6025D328, 4), "face": (0x60266769, 1), "shown": (0x6025B909, 1),
+    "tf5": (0x601F79A9, 1), "tf6": (0x601F79AA, 1),     # TakeFcs +5 started, +6 ring-on sent (ringprobe2)
 }
-PRM = {"md": 0, "fc": 1, "am": 2, "peak": 3}          # slots of the fake getter (fake.S LOG+0x200 + 4 n)
+PRM = {"md": 0, "fc": 1, "am": 2, "peak": 3, "dir": 4}  # slots of the fake getter (fake.S LOG+0x200 + 4 n); dir = prm 0x8481 (ringprobe2)
 STATE = 0xAF33D7C0                                     # struct st; offsets below
 FIELD = {"last": 0, "md": 2, "fc": 4, "am": 6, "chg": 8, "n53": 10, "n51": 12, "nbusy": 14, "maxi": 16, "maxb": 18,
          "pass": 20, "dlast": 22, "sum": 24, "a8": 26, "valid": 27}
+FIELD2 = FIELD | {"dw": 28, "done": 29, "non": 30, "noff": 31, "er": 32}      # ringprobe2's struct is 34 B, at 0xAF33D880
+STATE2 = 0xAF33D880
 PLANE = 0xAEE20000
-SHADOW_END = 0xAF33D938                                # first byte after the 312-B shadow
+SHADOW_END = 0xAF33D938                                # first byte after the 312-B shadow (ringprobe: 0xAF33D800 + 312)
+SHADOW_END2 = 0xAF33D9F8                               # ringprobe2: 0xAF33D8C0 + 312
+LOG = 0x60300000                                       # fake.S: LENS_N = LOG+0x300 calls of the lens command, LOG+0x30C its return code, LOG+0x340 + 4 n the calls
+LENS_N, LENS_RC, LENS_LOG = LOG + 0x300, LOG + 0x30C, LOG + 0x340
 OPS = {"P8": 1, "P16": 2, "P32": 3, "PRM": 4, "RUN": 5, "SCR": 6, "E8": 7, "E16": 8, "E32": 9, "WIPE": 10, "LIVE": 11}
 
 
@@ -26,28 +35,29 @@ def sgn(v):
     return ("-" if v < 0 else "+") + f"{abs(v):04X}"
 
 
-def screen(c):
+def screen(c, v2=False):
     """The 12 expected lines, each padded to 26 columns, from a dict of the numbers shown."""
     lines = [
         f"MD {c['md']:04X} FC {c['fc']:04X} AM {c['am']:04X}",
         f"TF {c['tf0']:02X} {c['tf1']:02X} {c['tf2']:02X} {c['tf3']:02X} LV {c['lv']:02X}",
         f"C6 {c['c6']:04X} A8 {c['a8']:02X} LC {c['lc']:04X}",
-        f"A4 {c['a4']:08X}",
-        f"GT {c['gt']:04X} JS {c['js']:04X} DR {c['dr']:02X}",
+        f"A4 {c['a4']:08X}" + (f" T5 {c['tf5']:02X} T6 {c['tf6']:02X}" if v2 else ""),
+        f"GT {c['gt']:04X} JS {c['js']:04X} DR {c['dr']:02X}" + (f" ER {c['er'] & 15:X}" if v2 else ""),
         f"E70 {c['e70']:04X} E72 {c['e72']:02X}",
         f"E74 {c['e74']:04X} E76 {c['e76']:02X}",
         f"D {sgn(c['d'])} S {sgn(c['s'])}",
         f"MAX I {c['maxi']:04X} B {c['maxb']:04X}",
         f"CHG {c['chg']:04X} N53 {c['n53']:04X}",
         f"N51 {c['n51']:04X} NBUSY {c['nbusy']:04X}",
-        f"PASS {c['pass']:04X}",
+        f"PASS {c['pass']:04X}" + (f" ON {c['non']:02X} OFF {c['noff']:02X}" if v2 else ""),
     ]
     assert all(len(x) <= 26 for x in lines)
     return [x.ljust(26) for x in lines]
 
 
 class Script:
-    def __init__(self):
+    def __init__(self, v2=False):
+        self.v2 = v2
         self.ops, self.screens, self.labels = [], [], []
         self.v = {k: 0 for k in CELLS} | {k: 0 for k in PRM}
 
@@ -69,22 +79,24 @@ class Script:
         self.op("RUN", n, 0, f"run {n}")
 
     def state(self, field, val, size=2):
-        self.op({1: "E8", 2: "E16", 4: "E32"}[size], STATE + FIELD[field], val, f"state {field} == {val:#x}")
+        base, fields = (STATE2, FIELD2) if self.v2 else (STATE, FIELD)
+        self.op({1: "E8", 2: "E16", 4: "E32"}[size], base + fields[field], val, f"state {field} == {val:#x}")
 
     def mem(self, addr, val, label, size=1):
         self.op({1: "E8", 2: "E16", 4: "E32"}[size], addr, val, label)
 
     def see(self, label, **counters):
         """Expect the screen: cells as set so far, the counters given (default 0)."""
-        c = {k: 0 for k in ("d", "s", "maxi", "maxb", "chg", "n53", "n51", "nbusy", "pass")} | self.v | counters
-        self.screens.append(screen(c))
+        c = {k: 0 for k in ("d", "s", "maxi", "maxb", "chg", "n53", "n51", "nbusy", "pass", "er", "non", "noff")} | self.v | counters
+        self.screens.append(screen(c, self.v2))
         self.op("SCR", len(self.screens) - 1, 0, f"screen: {label}")
 
 
-def build():
-    s = Script()
+def build(v2=False):
+    s = Script(v2)
+    end = SHADOW_END2 if v2 else SHADOW_END
     s.op("LIVE", label="live view, plane free")
-    s.op("P8", SHADOW_END, 0x55, "guard byte after the shadow")
+    s.op("P8", end, 0x55, "guard byte after the shadow")
     s.set(md=4, fc=0, am=0, c6=0x1234, a8=5, a4=0x89ABCDEF, gt=1, js=2, dr=1, lc=0x0F0F, e72=3, tf0=0x11, tf2=0x33, tf3=0x44, lv=1)
 
     # pass 1: stage 0 clears and draws, the probe paints everything; the first pass only takes the count
@@ -163,19 +175,182 @@ def build():
     s.see("back from the gap: no delta, plane redrawn", d=16, s=16, maxi=16, chg=1, n53=1, **{"pass": 27})
     s.mem(0x60300000, 2, "stage 0 cleared the plane again", 4)
 
-    # MF with a PEAKING colour: stage 0 yields, peaking runs, the probe counts but does not draw
-    s.set(tf1=1, peak=2, c6=0x9003); s.run()
-    s.state("chg", 2); s.state("pass", 28)
-    s.see("stale while peaking", d=16, s=16, maxi=16, chg=1, n53=1, c6=0x9000, tf1=0, **{"pass": 27})   # still the old screen
-    s.mem(0x60300000 + 60, 2, "peaking ran again", 4)
-    s.set(tf1=0); s.run()
-    s.see("stage 0 owns it again: redrawn with the counted change", d=3, s=19, maxi=16, chg=2, n53=2, **{"pass": 29})
+    # MF with a PEAKING colour. ringprobe: stage 0 yields, peaking runs, the probe counts but does not draw.
+    # ringprobe2: stage 0 owns the plane in MF whatever PEAKING is set to: drawn, and peaking does not run
+    if v2:
+        s.set(tf1=1, peak=2, c6=0x9003); s.run()
+        s.see("MF with PEAKING set: drawn", d=3, s=19, maxi=16, chg=2, n53=2, **{"pass": 28})
+        s.mem(0x60300000 + 60, 1, "peaking did not run", 4)
+        s.set(tf1=0); s.run()
+        s.see("MF off, PEAKING still set: drawn", d=3, s=19, maxi=16, chg=2, n53=2, **{"pass": 29})
+    else:
+        s.set(tf1=1, peak=2, c6=0x9003); s.run()
+        s.state("chg", 2); s.state("pass", 28)
+        s.see("stale while peaking", d=16, s=16, maxi=16, chg=1, n53=1, c6=0x9000, tf1=0, **{"pass": 27})   # still the old screen
+        s.mem(0x60300000 + 60, 2, "peaking ran again", 4)
+        s.set(tf1=0); s.run()
+        s.see("stage 0 owns it again: redrawn with the counted change", d=3, s=19, maxi=16, chg=2, n53=2, **{"pass": 29})
 
     # MF without a PEAKING colour: stage 0 draws; the MF byte of TakeFcs shows
     s.set(tf1=1, peak=0); s.run()
     s.see("MF, PEAKING off", d=3, s=19, maxi=16, chg=2, n53=2, **{"pass": 30})
-    s.mem(SHADOW_END, 0x55, "nothing wrote past the shadow")
+    s.mem(end, 0x55, "nothing wrote past the shadow")
+    if v2:
+        ring_on_off(s)
+        s.mem(end, 0x55, "nothing wrote past the shadow, at the end")
     return s
+
+
+DWELL = 12      # passes a settled S-AF state must hold before ringprobe2 sends (ring2.c DWELL)
+
+
+def ring_on_off(s):
+    """ringprobe2: when the stock ring-on / ring-off lens command is sent, with which packet, and when it must stay quiet.
+    The fake lens command (fake.S) logs each call as cmd | direction byte << 16 | TakeFcs +6 at the call << 24.
+    The TakeFcs cells are set by hand the way stock's mode_update / mode_end / MF start would leave them."""
+    log, pn, acked = [], [30], {256: 0, 257: 0}          # the calls expected so far; the pass counter shown (30 after the first part, 38 after the gates); acked by cmd
+
+    def go(k, live=True):
+        s.run(k)
+        pn[0] += k if live else 0
+
+    def calls(why, *new):
+        """the fake saw exactly the calls in log + new, and `new` read as given: (cmd, dir byte, +6 at the call)"""
+        log.extend(new)
+        for c in new:
+            acked[c[0]] += 0 if s.v.get("rc") else 1
+        s.mem(LENS_N, len(log), f"{why}: {len(log)} lens commands", 4)
+        for k, (cmd, d, f) in enumerate(new, len(log) - len(new)):
+            s.mem(LENS_LOG + 4 * k, cmd | d << 16 | f << 24, f"{why}: command {k} = {cmd} dir {d} flag {f}", 4)
+
+    def tf6(v):                                          # what the code wrote to TakeFcs +6 (the model only; no poke)
+        s.v["tf6"] = v
+        s.mem(0x601F79AA, v, f"TakeFcs +6 == {v}")
+
+    def entry(why, md=4):
+        """a settled S-AF state in mode md after k passes: nothing before the dwell, the command in the pass after it"""
+        go(DWELL)
+        calls(why + ", before the dwell is over")
+        go(1)
+
+    # --- stage 0's own gates (s0mf.c s0_tick): each one alone hands the plane to peaking (its stub runs) and makes stage 0 redraw it afterwards
+    peak, clears = 1, 2
+    s.mem(LOG + 4, 0x1F01, "the plane cleared is buffer 0x1F01", 4)
+    s.mem(LOG + 8, 1, "... with colour 1", 4)
+    s.mem(LOG + 24, 2, "the plane shown with kind 2", 4)
+    s.mem(LOG + 28, 0x1F01, "... buffer 0x1F01", 4)
+    for what, addr, good, bad, op in (("focus side not in live view", 0x601F79AD, 1, 0, "P8"), ("the face task owns the plane", 0x60266769, 1, 0, "P8"),
+                                      ("not the LCD", LOG + 36, 0, 1, "P32"), ("the plane gate is shut", LOG + 32, 0, 1, "P32")):
+        s.op(op, addr, bad, what); s.run(1); peak += 1
+        s.mem(LOG + 60, peak, f"{what}: peaking ran", 4)
+        s.op(op, addr, good, f"{what}: back"); s.run(1); clears += 1
+        s.mem(LOG, clears, f"{what}: stage 0 redrew the plane", 4)
+    pn[0] += 8
+    # --- A, S-AF, TakeFcs started, nothing sent yet: ring-on once, after the dwell
+    s.set(mov=60, lv=1, tf5=1, tf6=0, tf1=0, tf2=0, e70=0, e72=0, e74=0, e76=0, md=4, fc=0, am=0, dir=1, c6=0xA000, peak=0)
+    entry("A S-AF entered")
+    calls("A S-AF entered", (256, 1, 1))                 # the flag is already 1 when the packet goes (stock order)
+    tf6(1)
+    s.state("non", 1, 1); s.state("done", 1, 1)
+    s.see("ON sent once", non=acked[256], **{"pass": pn[0]})
+    go(40)
+    calls("repeated passes")
+    s.set(md=5); go(10)
+    calls("A -> S keeps the ring on")
+    s.state("noff", 0, 1)
+    # --- the counters tell a ring change (idle) from an AF change (E70 / E74 / E76 busy)
+    s.set(c6=0xA005); go(1)
+    s.see("a ring change while idle", d=5, s=5, maxi=5, chg=1, n53=1, non=acked[256], **{"pass": pn[0]})
+    s.set(e74=1, c6=0xA00B); go(1)
+    s.see("a change while AF is busy", d=6, s=11, maxi=5, maxb=6, chg=2, n53=2, nbusy=1, non=acked[256], **{"pass": pn[0]})
+    s.set(e74=0); go(5)
+    calls("busy / idle changes send nothing")
+    # --- MF and S-AF+MF: stock's; never a command, and the ring-on stays (+6 stays 1)
+    s.set(fc=1); go(30)
+    s.set(tf1=1); go(30)
+    calls("S-AF to MF (also before TakeFcs has caught up)")
+    tf6(1)
+    s.state("noff", 0, 1)
+    # MF back to S-AF: nothing until TakeFcs's copy agrees; stock's mode_update then clears +6 and sends 257 itself
+    s.set(fc=0); go(30)
+    calls("MF to S-AF, TakeFcs copy not updated yet")
+    s.set(tf1=0, tf6=0); entry("MF -> S-AF")
+    calls("MF -> S-AF", (256, 1, 1))
+    # --- leaving live view: stock's mode_end sent the off (+6 == 0): a new entry sends again; the menu (+6 still 1) does not
+    s.set(mov=0xFFFFFFFF); go(3, False); s.set(mov=60); go(40)
+    calls("back from the menu with the ring still on")
+    s.set(mov=0xFFFFFFFF); s.set(tf6=0); go(2, False); s.set(mov=60, dir=0)
+    entry("back from live view over, ring off")
+    calls("back from live view over", (256, 0, 1))
+    # stock clears +6 inside the state (mode_update to a non-MF, non-A mode...): the entry is done, nothing is repeated
+    s.set(tf6=0); go(30)
+    calls("+6 cleared by stock inside the state")
+    # --- P with S-AF and +6 == 1: ring-off once; with +6 == 0: nothing
+    s.set(tf6=1, md=3); go(1)                            # the state was settled already: the off needs no new dwell
+    calls("A -> P", (257, 0, 0))
+    tf6(0); s.state("noff", 1, 1)
+    s.see("OFF sent once", non=acked[256], noff=acked[257], **{"pass": pn[0]})
+    go(40)
+    calls("P, repeated passes")
+    s.set(md=4); entry("P -> A")
+    calls("P -> A", (256, 0, 1))
+    s.set(md=6); go(1)
+    calls("A -> M", (257, 0, 0))
+    # --- C-AF is stock's (its mode_update sends the 257 and clears +6); S-AF+MF is stock's
+    tf6(0); go(2)
+    s.set(md=4); entry("M -> A")
+    calls("M -> A", (256, 0, 1))
+    s.set(fc=2, tf1=2); go(30)
+    calls("C-AF")
+    tf6(1)
+    s.set(tf6=0, fc=0); go(30)
+    calls("C-AF -> S-AF, TakeFcs copy not updated yet")
+    s.set(tf1=0); entry("C-AF -> S-AF")
+    calls("C-AF -> S-AF", (256, 0, 1))
+    s.set(am=1, tf2=1); go(30)
+    calls("S-AF+MF")
+    s.set(am=0, tf6=0); go(30)                           # TakeFcs's S-AF+MF copy (+2) not updated yet
+    calls("S-AF+MF -> S-AF, TakeFcs copy not updated yet")
+    s.set(tf2=0); entry("S-AF+MF -> S-AF")
+    calls("S-AF+MF -> S-AF", (256, 0, 1))
+    # --- a transient out of the state starts the dwell again and forgets the entry
+    s.set(fc=1); go(1)
+    s.set(fc=0, tf6=0); go(DWELL - 1)
+    s.set(fc=1); go(1)
+    s.set(fc=0); go(DWELL)
+    calls("the dwell restarts after a transient")
+    go(1)
+    calls("the dwell restarts after a transient", (256, 0, 1))
+    # --- AF or a release busy at the entry: wait for E70, E74 and E76 (E72 alone is not busy)
+    s.set(fc=1); go(1)
+    s.set(fc=0, tf6=0, e74=0x0100); go(30)
+    s.set(e74=0, e70=0x0100); go(5)
+    s.set(e70=0, e76=1); go(5)
+    calls("AF / release busy")
+    s.set(e76=0, e72=9); go(1)
+    calls("idle again (E72 is not busy)", (256, 0, 1))
+    s.set(e72=0)
+    # --- TakeFcs not started, or not in live view: nothing; each starts a new dwell
+    s.set(fc=1); go(1)
+    s.set(fc=0, tf6=0, tf5=0); go(30)
+    s.set(tf5=1); entry("TakeFcs started again")
+    calls("TakeFcs started again", (256, 0, 1))
+    s.set(fc=1); go(1)
+    s.set(fc=0, tf6=0, lv=0); go(30)
+    s.set(lv=1); entry("focus side in live view again")
+    calls("focus side in live view again", (256, 0, 1))
+    # --- the lens answers with an error: counted in ER, not in ON; the flag stays set; no second try
+    s.set(fc=1); go(1)
+    s.mem(0x601F79AA, 1, "+6 is 1 in MF (stock's)")
+    s.set(fc=0, tf6=0); s.op("P32", LENS_RC, 0x2721, "the lens command fails"); s.v["rc"] = 0x2721
+    entry("an error answer")
+    calls("an error answer", (256, 0, 1))
+    tf6(1)
+    s.see("ER 1, ON as before", non=acked[256], noff=acked[257], er=1, **{"pass": pn[0]})
+    go(30)
+    calls("no second try after an error")
+    s.op("P32", LENS_RC, 0, "the lens command works again"); s.v["rc"] = 0
+    s.state("er", 1, 1)
 
 
 def header(s):
@@ -192,3 +367,25 @@ if __name__ == "__main__":
     import sys
     sc = build()
     open(sys.argv[1], "w").write(header(sc))
+
+
+def run(scratch, v2=False):
+    """Build and run the script in the simulator: None when it passes, else (index of the first failing op, its label), or ('hang' / the
+    raw exit code, None). The exit code carries 7 bits of the index per run (harness.c REPORT), so a failure is run twice."""
+    script = build(v2)
+    scratch = Path(scratch)
+    scratch.mkdir(parents=True, exist_ok=True)
+    (scratch / "script.h").write_text(header(script))
+    sh = str(Path(__file__).resolve().parent / "run.sh")
+
+    def once(report):
+        env = {"PATH": "/usr/bin:/bin", "REPORT": str(report)} | ({"VARIANT": "2"} if v2 else {})
+        return subprocess.run([sh, str(scratch / f"r{report}"), "", str(scratch / "script.h")], capture_output=True, text=True, env=env).returncode
+
+    lo = once(0)
+    if lo == 0:
+        return None
+    if not 100 <= lo < 228:
+        return lo, None
+    i = (once(1) - 100 << 7) | (lo - 100)
+    return i, script.labels[i] if i < len(script.labels) else None

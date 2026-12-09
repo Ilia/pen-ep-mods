@@ -122,11 +122,8 @@ def test_new_bytes_are_in_the_claim_and_stock_is_0xff(built):
 
 def test_simulator_script(tmp_path):
     script = scenarios.build()
-    (tmp_path / "script.h").write_text(scenarios.header(script))
-    r = subprocess.run([str(HOME / "test/run.sh"), str(tmp_path)], capture_output=True, text=True, env={"PATH": "/usr/bin:/bin"})
-    code = r.returncode
-    assert code == 0, f"op {code - 100}: {script.labels[code - 100] if 100 <= code < 100 + len(script.labels) else r.stdout + r.stderr}"
-    assert len(script.screens) >= 20 and len(script.ops) < 150               # exit code = 100 + op index must fit
+    assert scenarios.run(tmp_path) is None
+    assert len(script.screens) >= 20 and len(script.ops) > 100
 
 
 def test_the_simulator_ran_the_bytes_that_ship(built, tmp_path):

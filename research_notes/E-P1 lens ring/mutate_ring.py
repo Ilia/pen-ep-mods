@@ -1,6 +1,9 @@
 """Throwaway text mutation testing of src/ring.c with the simulator script (test/scenarios.py) as the oracle.
 
-    python3 -I mutate_ring.py <scratch-dir> [jobs]
+    python3 -I mutate_ring.py <scratch-dir> [jobs] [ring|ring2|s0mf]       (default ring: src/ring.c, the first probe)
+
+ring2 = src/ring2.c with the ringprobe2 script (test/scenarios.py build(v2=True), test/run.sh VARIANT=2); s0mf = only s0_tick of
+src/s0mf.c (the rest is stage 0's, tested by its own harness) with the same script and variant.
 
 One mutant per operator / constant / deleted statement of the code lines of ring.c (comments, includes and the format
 strings are left alone: a changed string shows on the screen and is covered by every screen check). A mutant is killed when
@@ -11,8 +14,8 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-SRC = HERE / "src/ring.c"
 RUN = HERE / "test/run.sh"
+TARGETS = {"ring": ("ring.c", False, None), "ring2": ("ring2.c", True, None), "s0mf": ("s0mf.c", True, "int s0_tick(void)")}   # file, v2 script, first mutated text
 sys.path.insert(0, str(HERE / "test"))
 import scenarios
 
@@ -29,13 +32,15 @@ def code_mask(text: str) -> str:
     return re.sub(r'/\*.*?\*/|"(?:\\.|[^"\\])*"|\'(?:\\.|[^\'\\])*\'', lambda m: " " * len(m.group()), text, flags=re.S)
 
 
-def mutants(src: str):
+def mutants(src: str, first: str | None = None):
+    """(start, end, replacement, what) for the code lines of src (with `first`: only those after the line that contains it)"""
     masked = code_mask(src)
     pos = 0
+    start = src.index(first) if first else 0
     for line in src.splitlines(keepends=True):
         end = pos + len(line)
         m = masked[pos:end]
-        if not m.lstrip().startswith("#include") and m.strip():
+        if end > start and not m.lstrip().startswith("#include") and m.strip():
             for rx, rep in RULES:
                 for hit in re.finditer(rx, m):
                     yield pos + hit.start(), pos + hit.end(), rep, f"{rx!r} -> {rep!r}"
@@ -53,12 +58,14 @@ def mutants(src: str):
 
 
 def run_one(args):
-    i, (a, b, rep, what), src, scratch = args
+    i, (a, b, rep, what), src, scratch, target = args
     d = scratch / f"m{i}"
     d.mkdir(parents=True, exist_ok=True)
     mut = src[:a] + rep + src[b:]
     (d / "ring.c").write_text(mut)
-    comp = subprocess.run([str(RUN), str(d), str(d / "ring.c"), str(scratch / "script.h")], capture_output=True, text=True)
+    name, v2, _ = TARGETS[target]
+    cmd = [str(RUN), str(d), "" if name == "s0mf.c" else str(d / "ring.c"), str(scratch / "script.h")] + ([str(d / "ring.c")] if name == "s0mf.c" else [])
+    comp = subprocess.run(cmd, capture_output=True, text=True, env={"PATH": "/usr/bin:/bin"} | ({"VARIANT": "2"} if v2 else {}))
     out = comp.stdout + comp.stderr
     line = src[:a].count("\n") + 1
     status = "invalid" if "test exit code" not in out else "killed" if comp.returncode else "SURVIVED"
@@ -66,11 +73,12 @@ def run_one(args):
     return status, line, what, src.splitlines()[line - 1].strip()
 
 
-def main(scratch: Path, jobs: int = 4) -> int:
+def main(scratch: Path, jobs: int = 4, target: str = "ring") -> int:
     scratch.mkdir(parents=True, exist_ok=True)
-    (scratch / "script.h").write_text(scenarios.header(scenarios.build()))
-    src = SRC.read_text()
-    todo = [(i, m, src, scratch) for i, m in enumerate(mutants(src))]
+    name, v2, first = TARGETS[target]
+    (scratch / "script.h").write_text(scenarios.header(scenarios.build(v2)))
+    src = (HERE / "src" / name).read_text()
+    todo = [(i, m, src, scratch, target) for i, m in enumerate(mutants(src, first))]
     with ThreadPoolExecutor(jobs) as ex:
         res = list(ex.map(run_one, todo))
     valid = [r for r in res if r[0] != "invalid"]
@@ -84,4 +92,4 @@ def main(scratch: Path, jobs: int = 4) -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(main(Path(sys.argv[1]), int(sys.argv[2]) if len(sys.argv) > 2 else 4))
+    sys.exit(main(Path(sys.argv[1]), int(sys.argv[2]) if len(sys.argv) > 2 else 4, sys.argv[3] if len(sys.argv) > 3 else "ring"))

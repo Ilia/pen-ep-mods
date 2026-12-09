@@ -1,6 +1,7 @@
-"""E-P1 2.7 stage P (issue #117): build the lens-ring probe, e-p1-v27-ringprobe.
+"""E-P1 2.7 stage P (issue #117): build the lens-ring probes, e-p1-v27-ringprobe (reads only) and e-p1-v27-ringprobe2 (adds the
+stock ring-on / ring-off lens command in A / S with S-AF, and draws the readout in MF with PEAKING set).
 
-    python3 -I build_ring.py <scratch-dir> [out-spec]        (default out: builds/e-p1-v27-ringprobe.json)
+    python3 -I build_ring.py <scratch-dir> [out-spec] [ringprobe|ringprobe2]      (default: ringprobe -> builds/<name>.json)
 
 The spec is the op list of builds/e-p1-v26-s0.json (e-p1-v25 plus stage 0, camera-passed; not modified) with its one text op
 (stage 0's C code, 843 B at 0x6F334200) and the start-up stub (one call displacement) replaced by the relink of the same s0.c / fw.S with this folder's entry.S, plus two new
@@ -24,6 +25,13 @@ from oe import unpack
 
 BASE = build_s0.BASE
 NAME = "e-p1-v27-ringprobe"
+# The two probes use the same places (the #117 claim); the second replaces the first: they are alternatives, never flashed together.
+VARIANTS = {
+    "ringprobe": dict(name=NAME, ring="ring.c", ld="ring.ld", s0c=S0 / "src/s0.c", asm=(), pin=False),
+    "ringprobe2": dict(name=NAME + "2", ring="ring2.c", ld="ring2.ld", s0c=HOME / "src/s0mf.c", asm=("ringcmd",), pin=True),
+}
+FAMILY = {NAME, NAME + "2", "e-p1-v27-probe1"}      # writes of the same probe may share the claim: both probes, and probe1 (ringprobe + memprobe merged)
+ENTRY_GROWTH = 16                                   # entry.S has two calls more than stage 0's: the code behind it, the canary too, moves by this
 CLAIM = (0x6F33D000, 0x6F33DC00)          # spec #117: code + state + (stage B menu data, unused here)
 S0_RANGE = (0x6F334200, 0x6F33A000)        # stage 0's own run
 KEPT = (".lvhook", ".data")                # ops that must equal stage 0's byte for byte (.startup too, but for one displacement)
@@ -37,15 +45,18 @@ def sh(*a):
     subprocess.run([str(x) for x in a], check=True)
 
 
-def link(scratch: Path) -> Path:
+def link(scratch: Path, variant: str = "ringprobe") -> Path:
+    v = VARIANTS[variant]
     scratch.mkdir(parents=True, exist_ok=True)
     b = ROOT / "build/toolchain/bin/mn10300-elf-"
-    sh(f"{b}gcc", *CFLAGS, f"-I{S0 / 'src'}", "-c", HOME / "src/ring.c", "-o", scratch / "ring.o")      # ring.c includes stage 0's fw.h
-    sh(f"{b}gcc", *CFLAGS, "-c", S0 / "src/s0.c", "-o", scratch / "s0.o")
+    sh(f"{b}gcc", *CFLAGS, f"-I{S0 / 'src'}", "-c", HOME / "src" / v["ring"], "-o", scratch / "ring.o")      # the probe includes stage 0's fw.h
+    sh(f"{b}gcc", *CFLAGS, f"-I{S0 / 'src'}", "-c", v["s0c"], "-o", scratch / "s0.o")
     sh(f"{b}as", S0 / "src/fw.S", "-o", scratch / "fw.o")
     sh(f"{b}as", HOME / "src/entry.S", "-o", scratch / "entry.o")
-    sh(f"{b}ld", "-T", HOME / "src/ring.ld", "--gc-sections", f"-Map={scratch / 'ring.map'}", "-o", scratch / "ring.elf",
-       *(scratch / f"{n}.o" for n in ("entry", "fw", "s0", "ring")))
+    for n in v["asm"]:
+        sh(f"{b}as", HOME / f"src/{n}.S", "-o", scratch / f"{n}.o")
+    sh(f"{b}ld", "-T", HOME / "src" / v["ld"], "--gc-sections", f"-Map={scratch / 'ring.map'}", "-o", scratch / "ring.elf",
+       *(scratch / f"{n}.o" for n in ("entry", "fw", "s0", "ring", *v["asm"])))
     return scratch / "ring.elf"
 
 
@@ -69,7 +80,7 @@ def startup_shifted(new: str, old: str, delta: int) -> bool:
     return new[:2] == old[:2] == "dd" and new[10:] == old[10:] and rel(new) - rel(old) == delta
 
 
-def merge_ops(s0: dict, new: list[dict]) -> list[dict]:
+def merge_ops(s0: dict, new: list[dict], shift: int = ENTRY_GROWTH) -> list[dict]:
     """s0's list with its text op replaced, its other three C ops proved unchanged, and the probe's ops added"""
     by = {kind(o): o for o in new}
     assert sorted(by) == sorted((".text", ".startup") + KEPT + NEW), f"unexpected sections {sorted(by)}"
@@ -79,10 +90,9 @@ def merge_ops(s0: dict, new: list[dict]) -> list[dict]:
         assert {f: by[k][f] for f in ("offset", "expect", "new")} == {f: ours[k][f] for f in ("offset", "expect", "new")}, \
             f"{k} differs from stage 0's"
     assert by[".text"]["offset"] == ours[".text"]["offset"], "stage 0's text moved"
-    grown = (len(by[".text"]["new"]) - len(ours[".text"]["new"])) // 2          # the entry grew, the C code behind it moved by that
     place = lambda o: (o["offset"], o["expect"])
     assert place(by[".startup"]) == place(ours[".startup"]), "the start-up stub is not at stage 0's place"
-    assert startup_shifted(by[".startup"]["new"], ours[".startup"]["new"], grown), "the start-up stub differs from stage 0's"
+    assert startup_shifted(by[".startup"]["new"], ours[".startup"]["new"], shift), "the start-up stub differs from stage 0's"
     swap = {id(ours[".text"]): by[".text"], id(ours[".startup"]): by[".startup"]}
     ops = [swap.get(id(o), o) for o in s0["ops"]]
     return ops + [by[k] for k in NEW]
@@ -99,7 +109,7 @@ def check_places(ops: list[dict], others: dict[str, list[dict]]) -> None:
     assert S0_RANGE[0] <= span(text)[0] and span(text)[1] <= S0_RANGE[1], "stage 0's text outgrew its run"
     for name, other in others.items():
         for o in other:
-            assert merge_specs.span(o)[0] != 0 or not overlaps(span(o), CLAIM), f"{name} writes in the #117 claim"
+            assert Path(name).stem in FAMILY or merge_specs.span(o)[0] != 0 or not overlaps(span(o), CLAIM), f"{name} writes in the #117 claim"
 
 
 def check_unreferenced(code: bytes) -> None:
@@ -113,22 +123,36 @@ def check_digit(ops: list[dict], s0: dict) -> None:
     assert digit in s0["ops"], "the FIRMWARE digit op is not stage 0's"
 
 
-def spec_text(s0: dict, ops: list[dict], sha: str) -> dict:
-    desc = ("E-P1 1.4, 2.7 stage P of issue #117: the lens-ring probe on v25 + stage 0 (e-p1-v26-s0). Reads only, writes nothing "
-            "to the camera. Live view shows 12 lines of hex on the overlay plane: mode / focus mode, TakeFcs bytes, the lens "
-            "count 0x601E75C6 and its neighbours, the ring gate, the AF / release cells, and counters of changes. FIRMWARE shows "
-            f"BODY 2.6 (the stage 0 canary, unchanged). research_notes/E-P1 lens ring/. sha256 of the build: {sha}")
-    return {"name": NAME, "description": desc, "stock": s0["stock"], "stock_sha256": s0["stock_sha256"], "ops": ops}
+DESCRIPTIONS = {
+    "ringprobe": ("E-P1 1.4, 2.7 stage P of issue #117: the lens-ring probe on v25 + stage 0 (e-p1-v26-s0). Reads only, writes nothing "
+                  "to the camera. Live view shows 12 lines of hex on the overlay plane: mode / focus mode, TakeFcs bytes, the lens "
+                  "count 0x601E75C6 and its neighbours, the ring gate, the AF / release cells, and counters of changes. FIRMWARE shows "
+                  "BODY 2.6 (the stage 0 canary, unchanged). research_notes/E-P1 lens ring/. sha256 of the build: {sha}"),
+    "ringprobe2": ("E-P1 1.4, 2.7 stage P2 of issue #117 (fallback D1): e-p1-v27-ringprobe plus the stock ring-on lens command. In A or S "
+                   "with S-AF (not +MF) in live view it sends 0x6F23D886({256, get(0x8481)}) once per state entry (TakeFcs +6 set first, "
+                   "as take_focus_manual does) and {257} when the state is left for P / M with S-AF; MF, S-AF+MF and C-AF stay stock's. "
+                   "Same 12-line readout (GT line 5; ON / OFF / ER counters, TakeFcs +5 / +6), now also drawn in MF with PEAKING set. "
+                   "FIRMWARE shows BODY 2.6. Probe, not a release; camera-untested. research_notes/E-P1 lens ring/. sha256 of the build: {sha}"),
+}
 
 
-def main(scratch: Path, out: Path) -> str:
+def spec_text(s0: dict, ops: list[dict], sha: str, variant: str = "ringprobe") -> dict:
+    v = VARIANTS[variant]
+    spec = {"name": v["name"], "description": DESCRIPTIONS[variant].replace("{sha}", sha), "stock": s0["stock"], "stock_sha256": s0["stock_sha256"]}
+    if v["pin"]:
+        spec["sha256"] = sha
+    return spec | {"ops": ops}
+
+
+def main(scratch: Path, out: Path, variant: str = "ringprobe") -> str:
+    v = VARIANTS[variant]
     s0 = json.loads((ROOT / S0_SPEC).read_text())
     v25 = json.loads((ROOT / "builds/e-p1-v25.json").read_text())
     stock = (ROOT / "firmware" / s0["stock"]).read_bytes()
     assert hashlib.sha256(stock).hexdigest() == s0["stock_sha256"]
     sc = unpack(stock)[0][0].code
-    ops = merge_ops(s0, elf_ops.to_ops(link(scratch).read_bytes(), sc))
-    others = {p.name: json.loads(p.read_text())["ops"] for p in sorted((ROOT / "builds").glob("*.json")) if p.stem != NAME}
+    ops = merge_ops(s0, elf_ops.to_ops(link(scratch, variant).read_bytes(), sc))
+    others = {p.name: json.loads(p.read_text())["ops"] for p in sorted((ROOT / "builds").glob("*.json")) if p.stem != v["name"]}
     check_places(ops, others)
     check_digit(ops, s0)
     v25c = unpack(make.apply(stock, v25["ops"])[0])[0][0].code
@@ -136,10 +160,11 @@ def main(scratch: Path, out: Path) -> str:
     patched, edits = make.apply(stock, ops)
     assert make.verify(stock, patched, edits) == []
     sha = hashlib.sha256(patched).hexdigest()
-    out.write_text(json.dumps(spec_text(s0, ops, sha), indent=1) + "\n")
+    out.write_text(json.dumps(spec_text(s0, ops, sha, variant), indent=1) + "\n")
     print(f"ops: {len(s0['ops'])} (stage 0) - 0 + 2 new = {len(ops)}; {len(edits)} stock bytes changed; sha256 {sha}")
     return sha
 
 
 if __name__ == "__main__":
-    main(Path(sys.argv[1]), Path(sys.argv[2]) if len(sys.argv) > 2 else ROOT / f"builds/{NAME}.json")
+    name = sys.argv[3] if len(sys.argv) > 3 else "ringprobe"
+    main(Path(sys.argv[1]), Path(sys.argv[2]) if len(sys.argv) > 2 else ROOT / f"builds/{VARIANTS[name]['name']}.json", name)

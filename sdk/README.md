@@ -74,7 +74,7 @@ site`/`replay`, `[expect] sha256`/`ops`/`refs`, `[link] registry owner post text
   and the pinned builds), `test_sim.py` (the suites above).
 * `tools/cmut.py <suites> <source> <scratch>`: C mutation testing, the simulator and host suites are the oracle.
   `tools/crap.py <scratch of run_all>`: CRAP = comp^2 (1 - cov)^3 + comp from gcov line and branch coverage and a decision
-  count. Python: `cd sdk && uv run --no-project --python cpython-3.12-macos-aarch64-none --with mutmut --with pytest mutmut run`
+  count. Python: `cd sdk && nice uv run --no-project --python cpython-3.12-macos-aarch64-none --with mutmut --with pytest mutmut run --max-children 2`
   (needs temporary symlinks `sdk/firmware`, `sdk/builds`, `sdk/build` to the repository's; remove them and `sdk/mutants`).
 
 ## Evidence (AT4), 2026-12-09

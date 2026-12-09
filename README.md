@@ -67,19 +67,18 @@ and focus peaking. You build each file yourself from the official firmware; no f
 
 ## Roadmap
 
-From [TODO.md](TODO.md).
+Planned work is one [issue](https://github.com/Ilia/pen-ep-mods/issues) per item, grouped by release in the [milestones](https://github.com/Ilia/pen-ep-mods/milestones); each issue has
+a research spec in [`docs/specs/`](docs/specs/). The owner's working view is the
+[project board](https://github.com/users/Ilia/projects/5). This table only names the releases: the milestones hold the state.
 
-| Item | Body | Status |
+| Release | Body | What |
 |---|---|---|
-| A tool to make look files (from simple settings or existing film profiles) | E-P1 | Next |
-| Focus peaking: dim-light test, threshold tuning | E-P1 | Open |
-| Grey out the Image Stabilizer menu | E-P1, E-P2 | Not started; the E-P3 method (built into 1.9) should carry over |
-| Focus peaking, film looks, SD looks | E-P2 | Port of the E-P1 code |
-| Camera test of 1.9 and 1.10 | E-P3 | On the card, not flashed |
-| Film name in photo EXIF | E-P3 | Not started |
-| More aspect ratios (XPan 65:24, 21:9, 5:4) as new Image Aspect entries | E-P1 first | Not started |
-| Picture-in-picture magnifier | E-P1 | Not started |
-| Going back to stock firmware | all | Not yet tried on a camera |
+| [2.7](https://github.com/Ilia/pen-ep-mods/milestone/2) | E-P1 | Live-view overlays, each switched on or off in a menu: battery percentage, focus meter, film name, level readout. Panoramic 2:1, aspect ratio on Fn, low-light peaking |
+| [2.8](https://github.com/Ilia/pen-ep-mods/milestone/3) | E-P1 | Film looks from PENluts cards (`LOOKS/Lnnnn.LUT`): more than six looks, reload without a restart, colour matrix and white-balance tint in every ART slot |
+| 2.8 | [E-P2](https://github.com/Ilia/pen-ep-mods/milestone/4), [E-P3](https://github.com/Ilia/pen-ep-mods/milestone/5), [E-P5](https://github.com/Ilia/pen-ep-mods/milestone/6) | The E-P1 2.8 feature set on each body |
+| [2.9](https://github.com/Ilia/pen-ep-mods/milestone/7) | E-P1 | Exposure and screen aids: lowest shutter speed for Auto ISO, spot metering at the AF point, interval shooting, highlight and shadow warnings, live-view screenshot, going back to stock |
+| [2.10](https://github.com/Ilia/pen-ep-mods/milestone/8) | E-P1 | Controls: Fn, buttons, dials, quick panel |
+| [2.11](https://github.com/Ilia/pen-ep-mods/milestone/9) | E-P1 | Manual lenses and focus aids: lens data in the EXIF, focus distance, depth of field |
 
 ## Quick start
 
@@ -88,7 +87,7 @@ Python 3.9+, macOS or Linux. Nothing else is needed to build.
 ```sh
 git clone https://github.com/Ilia/pen-ep-mods && cd pen-ep-mods
 python3 -I tools/fetch.py                            # official firmware into firmware/, sha256 checked
-python3 -I tools/make.py builds/e-p1-v24.json  # -> build/e-p1-v24/card/DCOLYMP/E0689999.BIN
+python3 -I tools/make.py builds/e-p1-v26.json  # -> build/e-p1-v26/card/DCOLYMP/E0689999.BIN
 ```
 
 `make.py` checks the stock file's sha256, every expected byte, the block layout and checksums, and (for a pinned
@@ -132,7 +131,10 @@ Only for a body whose stabilizer is broken: a no-IBIS build gives a working body
 | `tools/compare_dis.py` | E-PM2 vs E-P3 disassembly of the patch sites, addresses masked (check 2) |
 | `tools/test_tools.py` | Self-checks for the tools (`python3 -I tools/test_tools.py`; mutation: `tools/pyproject.toml`) |
 | `emulator/` | The E-P3 in om-emu's boot lab (check 3): `check_e085.py` runs every check; `boot-e085.mjs` the runs |
-| `research_notes/`, `reports/` | Research on public Olympus firmware work (2026-12-04) |
+| `docs/specs/issue-N-*.md` | One research spec per issue; a spec with builds ends with "Builds: reproduce and rebuild" |
+| `docs/releases/` | Release notes and the camera test plan of each build |
+| `sdk/` | The shared C build layer for features written in C ([`sdk/README.md`](sdk/README.md)) |
+| `research_notes/`, `reports/` | Research notes per feature, and on public Olympus firmware work (2026-12-04) |
 | `firmware/` | Stock BINs (git-ignored), `SHA256SUMS` tracked |
 | `build/` | Decoded blocks, one folder per build (`build/<name>/card/DCOLYMP/`), the toolchain and Node (git-ignored) |
 | `third_party/EPM2Mod` | Reference: docs, specs (submodule) |
@@ -140,7 +142,7 @@ Only for a body whose stabilizer is broken: a no-IBIS build gives a working body
 
 ```sh
 git submodule update --init          # only for checks 2–3 and the film port; not --recursive (EPM2Mod's binutils is huge)
-python3 -I tools/fetch.py            # all five bodies
+python3 -I tools/fetch.py            # all six bodies
 python3 -I tools/oe.py check firmware/*.BIN
 python3 -I tools/no_ibis_sites.py firmware/*.BIN
 python3 -I tools/make.py builds/e-p3-no-ibis-v17.json  # -> build/e-p3-no-ibis-v17/card/DCOLYMP/E0859999.BIN
@@ -166,6 +168,7 @@ python3 -I emulator/check_e085.py build/e-p3-no-ibis-portra-v18/card/DCOLYMP/E08
 | E-P1 | E068 | 1.4 | V | 5.2 MB @ 0x40060000 | `DCOLYMP/E0689999.BIN` |
 | E-P2 | E070 | 1.3 | V | 5.3 MB @ 0x40060000 | `DCOLYMP/E0709999.BIN` |
 | E-P3 | E085 | 1.6 | VI | 14.0 MB @ 0x402C0000 | `DCOLYMP/E0859999.BIN` |
+| E-P5 | E108 | 1.8 | VI | 15.0 MB @ 0x402C0000 | planned for 2.8; nothing flashed yet |
 | E-PL3 | E086 | 1.6 | VI | reference (E-P3 sibling) | |
 | E-PM2 | E101 | 1.6 | VI | reference (EPM2Mod's base) | `DCOLYMP/E1019999.BIN` |
 

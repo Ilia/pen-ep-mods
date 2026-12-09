@@ -43,3 +43,14 @@ git-ignored, never published or attached to an issue).
 - **When a build is made, changed, pinned or camera-tested, update that section and comment on the issue** with the
   same facts (spec path, sha256, commands) in the same step as the board move.
 - A build that is dropped keeps its row, marked superseded, with the commit that still holds its spec.
+
+## Mutation runs: two workers, always
+
+`mutmut run --max-children 2`, niced, as each `pyproject.toml` header gives it. mutmut 3.10 reads no worker setting from
+`pyproject.toml` and defaults to one worker per core, which crashed the Mac mini (10 cores, 16 GB) on 2026-12-09. The C
+mutation scripts (`sdk/tools/cmut.py`, `research_notes/E-P1 lens ring/mutate_ring.py`) cap themselves at 2.
+
+## README.md and TODO.md hold no item state
+
+The board and the milestones are the plan. `README.md` "Roadmap" names the releases and `TODO.md` points at the board; when
+a release ships, update the README version tables and the roadmap row, nothing else.

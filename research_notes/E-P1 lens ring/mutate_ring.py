@@ -20,6 +20,9 @@ TARGETS = {"ring": ("ring.c", 0, None), "ring2": ("ring2.c", 2, None), "ring3": 
 sys.path.insert(0, str(HERE / "test"))
 import scenarios
 
+import os
+MAX_JOBS = 2  # mutation workers at most: wider runs crashed the Mac mini (2026-12-09)
+
 # (regex for the token, replacement); applied to code text only (strings and comments blanked first)
 RULES = [(r"(?<![<>=!-])<=(?!=)", "<"), (r"(?<![<>])<(?![<=])", "<="), (r"(?<![<>=!-])>=(?!=)", ">"), (r"(?<![->])>(?![>=])", ">="),
          (r"==", "!="), (r"!=", "=="), (r"&&", "||"), (r"\|\|", "&&"), (r"(?<![|])\|(?![|])", "&"), (r"(?<=[\w)\]]) & ", " | "),
@@ -80,6 +83,8 @@ def main(scratch: Path, jobs: int = 4, target: str = "ring") -> int:
     (scratch / "script.h").write_text(scenarios.header(scenarios.build(v2 == 2, v2 == 3)))
     src = (HERE / "src" / name).read_text()
     todo = [(i, m, src, scratch, target) for i, m in enumerate(mutants(src, first))]
+    jobs = max(1, min(jobs, MAX_JOBS))  # hard cap: the Mac mini crashed under wider runs
+    os.nice(10)
     with ThreadPoolExecutor(jobs) as ex:
         res = list(ex.map(run_one, todo))
     valid = [r for r in res if r[0] != "invalid"]

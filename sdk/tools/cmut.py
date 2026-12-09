@@ -17,6 +17,9 @@ sys.path.insert(0, str(SDK / "test"))
 import hostrun, run_all, simrun
 from build import Refuse
 
+import os
+MAX_JOBS = 2  # mutation workers at most: wider runs crashed the Mac mini (2026-12-09)
+
 # (regex for the token, replacement); applied to code text only (strings and comments blanked first)
 RULES = [(r"(?<![<>=!-])<=(?!=)", "<"), (r"(?<![<>])<(?![<=])", "<="), (r"(?<![<>=!-])>=(?!=)", ">"), (r"(?<![->])>(?![>=])", ">="),
          (r"==", "!="), (r"!=", "=="), (r"&&", "||"), (r"\|\|", "&&"), (r"(?<![|])\|(?![|])", "&"), (r"(?<=[\w)\]]) & ", " | "),
@@ -98,6 +101,8 @@ def main(suites: str, rel: str, scratch: Path, jobs: int, first: str | None) -> 
             return 1
     src = (SDK / rel).read_text()
     todo = [(i, m, src, preps, rel, scratch / "work") for i, m in enumerate(mutants(src, first))]
+    jobs = max(1, min(jobs, MAX_JOBS))  # hard cap: the Mac mini crashed under wider runs
+    os.nice(10)
     with ThreadPoolExecutor(jobs) as ex:
         res = list(ex.map(run_one, todo))
     valid = [r for r in res if r[0] != "invalid"]

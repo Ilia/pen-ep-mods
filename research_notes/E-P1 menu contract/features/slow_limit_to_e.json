@@ -1,0 +1,4 @@
+{"stage": 2, "name": "slow_limit_to_e", "owner": "#76",
+ "note": "#76: the SLOW LIMIT row (item 273, element 657) moves from Custom F to the end of Custom E (11 rows); text 477 '# SLOW LIMIT' (flash glyph + text) becomes 'MIN SHUTTER' in its own record (only elements 657 and 658 use it)",
+ "move": [{"item": 273, "from": "F", "to": "E"}],
+ "text": [{"id": 477, "text": "MIN SHUTTER"}]}

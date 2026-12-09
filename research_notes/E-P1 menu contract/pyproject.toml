@@ -1,0 +1,6 @@
+# mutation testing only:  uv run --no-project --python cpython-3.12-macos-aarch64-none --with mutmut --with pytest mutmut run
+[tool.mutmut]
+source_paths = ["menu.py", "build_menu.py"]
+also_copy = ["test", "features"]
+pytest_add_cli_args_test_selection = ["test/test_menu.py"]
+timeout_constant = 30.0

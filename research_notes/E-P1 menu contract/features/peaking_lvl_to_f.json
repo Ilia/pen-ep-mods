@@ -1,0 +1,4 @@
+{"stage": 1, "name": "peaking_lvl_to_f", "owner": "rows",
+ "note": "demo row, no new setting (265 / 279 are read by stock code, the candidates are unscanned, D8): the PEAKING LVL row (item 399, setting 399) moves from the end of Custom A to the end of Custom F and its row element is a new clone, element 4780 (id range 4780-4807)",
+ "clone": [{"src": 764, "dst": 4780, "pair": 399}],
+ "move": [{"item": 399, "from": "A", "to": "F"}]}

@@ -1,0 +1,3 @@
+{"stage": 0, "name": "canary", "owner": "#89",
+ "note": "element 4708 = exact clone of the PEAKING row element 587; the item pair (264, 587) points to it (stage 0 canary M0: nothing changes on screen unless the relocated element table fails)",
+ "clone": [{"src": 587, "dst": 4708, "pair": 264}]}

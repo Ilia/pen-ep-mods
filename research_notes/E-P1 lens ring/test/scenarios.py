@@ -30,21 +30,47 @@ FIELD2 = FIELD | {"dw": 28, "done": 29, "non": 30, "noff": 31, "er": 32}      # 
 STATE2 = 0xAF33D880
 FIELD3 = FIELD2 | {"val": 33}                          # ringprobe3's struct is 34 B, at 0xAF33DA00
 STATE3 = 0xAF33DA00
+FIELD5 = {"msg": 0, "md": 4, "fc": 6, "am": 8, "pass": 10, "dw": 12, "pc": 14, "sm": 16, "rc": 18, "pl": 20, "pe": 22,
+          "w1": 24, "w2": 28, "tw": 32, "ak": 36, "er": 37, "n": 38, "ps": 39, "mode": 40, "busy": 41}      # ringprobe5's struct (ring5.c), 44 B at 0xAF33D900
+STATE5 = 0xAF33D900
 PLANE = 0xAEE20000
+ROWS5 = 11                                             # rows of ringprobe5 (ring5.c ROWS)
 SHADOW_END = 0xAF33D938                                # first byte after the 312-B shadow (ringprobe: 0xAF33D800 + 312)
 SHADOW_END2 = 0xAF33D9F8                               # ringprobe2: 0xAF33D8C0 + 312
 SHADOW_END3 = 0xAF33DBC6                               # ringprobe3: 0xAF33DA40 + 15 * 26
+SHADOW_END5 = 0xAF33D980 + ROWS5 * 26                   # ringprobe5: the shadow starts at 0xAF33D980
 LOG = 0x60300000                                       # fake.S: LENS_N = LOG+0x300 calls of the lens command, LOG+0x30C its return code, LOG+0x340 + 4 n the calls
 LENS_N, LENS_RC, LENS_LOG = LOG + 0x300, LOG + 0x30C, LOG + 0x340
-OPS = {"P8": 1, "P16": 2, "P32": 3, "PRM": 4, "RUN": 5, "SCR": 6, "E8": 7, "E16": 8, "E32": 9, "WIPE": 10, "LIVE": 11}
+OPS = {"P8": 1, "P16": 2, "P32": 3, "PRM": 4, "RUN": 5, "SCR": 6, "E8": 7, "E16": 8, "E32": 9, "WIPE": 10, "LIVE": 11, "REPLY": 12, "CB": 13}
 
 
 def sgn(v):
     return ("-" if v < 0 else "+") + f"{abs(v):04X}"
 
 
-def screen(c, v2=False, v3=False):
-    """The 12 (ringprobe3: 15) expected lines, each padded to 26 columns, from a dict of the numbers shown."""
+def screen5(c):
+    """ringprobe5's expected lines (README section 14), from a dict of the numbers shown"""
+    lines = [
+        f"MD {c['md']:04X} FC {c['fc']:04X} AM {c['am']:04X}",
+        f"TF {c['tf0']:02X} {c['tf1']:02X} {c['tf2']:02X} {c['tf3']:02X} LV {c['lv']:02X}",
+        f"C6 {c['c6']:04X} A8 {c['a8']:02X} LC {c['lc']:04X}",
+        f"A4 {c['a4']:08X} T6 {c['tf6']:02X}",
+        f"E70 {c['e70']:04X} E72 {c['e72']:02X}",
+        f"E74 {c['e74']:04X} E76 {c['e76']:02X}",
+        f"ID {c['id']:04X} C4 {c['c4']:02X} PASS {c['pass']:04X}",
+        f"AK {c['ak']:02X} ER {c['er']:02X} N {c['n']:02X} PL {c['pl']:02X}",
+        f"W1 {c['w1']:08X} W2 {c['w2']:08X}",
+        f"TW {c['tw']:08X} RC {c['rc']:04X}",
+        f"SM {c['sm']:04X} PS {c['ps']:02X} PE {c['pe']:02X}",
+    ]
+    assert all(len(x) <= 26 for x in lines)
+    return [x.ljust(26) for x in lines]
+
+
+def screen(c, v2=False, v3=False, v5=False):
+    """The 12 (ringprobe3: 15, ringprobe5: see screen5) expected lines, each padded to 26 columns, from a dict of the numbers shown."""
+    if v5:
+        return screen5(c)
     lines = [
         f"MD {c['md']:04X} FC {c['fc']:04X} AM {c['am']:04X}",
         f"TF {c['tf0']:02X} {c['tf1']:02X} {c['tf2']:02X} {c['tf3']:02X} LV {c['lv']:02X}",
@@ -66,12 +92,15 @@ def screen(c, v2=False, v3=False):
     return [x.ljust(26) for x in lines]
 
 
+B5 = ("ak", "er", "n", "pl", "w1", "w2", "tw", "rc", "sm", "ps", "pe")       # the ask / poll cells of ringprobe5 (the model: the scenario sets them as the spec says)
+
+
 class Script:
-    def __init__(self, v2=False, v3=False):
-        self.v3 = v3
-        self.v2 = v2 = v2 or v3
+    def __init__(self, v2=False, v3=False, v5=False):
+        self.v3, self.v5 = v3, v5
+        self.v2 = v2 = v2 or v3 or v5
         self.ops, self.screens, self.labels = [], [], []
-        self.v = {k: 0 for k in CELLS} | {k: 0 for k in PRM}
+        self.v = {k: 0 for k in CELLS} | {k: 0 for k in PRM} | {k: 0 for k in B5}
 
     def op(self, t, a=0, b=0, label=""):
         self.ops.append((OPS[t], a, b))
@@ -91,7 +120,7 @@ class Script:
         self.op("RUN", n, 0, f"run {n}")
 
     def state(self, field, val, size=2):
-        base, fields = (STATE3, FIELD3) if self.v3 else (STATE2, FIELD2) if self.v2 else (STATE, FIELD)
+        base, fields = (STATE5, FIELD5) if self.v5 else (STATE3, FIELD3) if self.v3 else (STATE2, FIELD2) if self.v2 else (STATE, FIELD)
         self.op({1: "E8", 2: "E16", 4: "E32"}[size], base + fields[field], val, f"state {field} == {val:#x}")
 
     def mem(self, addr, val, label, size=1):
@@ -100,18 +129,19 @@ class Script:
     def see(self, label, **counters):
         """Expect the screen: cells as set so far, the counters given (default 0)."""
         c = {k: 0 for k in ("d", "s", "maxi", "maxb", "chg", "n53", "n51", "nbusy", "pass", "er", "non", "noff", "sv")} | self.v | counters
-        self.screens.append(screen(c, self.v2, self.v3))
+        self.screens.append(screen(c, self.v2, self.v3, self.v5))
         self.op("SCR", len(self.screens) - 1, 0, f"screen: {label}")
 
 
-def build(v2=False, v3=False):
-    s = Script(v2, v3)
+def build(v2=False, v3=False, v5=False):
+    s = Script(v2, v3, v5)
     v2 = s.v2
-    end = SHADOW_END3 if v3 else SHADOW_END2 if v2 else SHADOW_END
+    end = SHADOW_END5 if v5 else SHADOW_END3 if v3 else SHADOW_END2 if v2 else SHADOW_END
     s.op("LIVE", label="live view, plane free")
+
     s.op("P8", end, 0x55, "guard byte after the shadow")
     s.set(md=4, fc=0, am=0, c6=0x1234, a8=5, a4=0x89ABCDEF, gt=1, js=2, dr=1, lc=0x0F0F, e72=3, tf0=0x11, tf2=0x33, tf3=0x44, lv=1)
-    if v3:      # distinct values in every new cell: a wrong address or digit order shows
+    if v3 or v5:      # distinct values in every new cell: a wrong address or digit order shows
         s.set(id=0x601E, c4=0x9C, w8=0x08090A0B, w12=0x0C0D0E0F, w16=0x10111213, w20=0x14151617, w24=0x18191A1B, w28=0x1C1D1E1F)
 
     # pass 1: stage 0 clears and draws, the probe paints everything; the first pass only takes the count
@@ -261,7 +291,7 @@ def ring_on_off(s):
         s.op(op, addr, good, f"{what}: back"); s.run(1); clears += 1
         s.mem(LOG, clears, f"{what}: stage 0 redrew the plane", 4)
     pn[0] += 8
-    (ring3_part if s.v3 else ring2_part)(s, go, calls, tf6, entry, pn, acked)
+    (ring5_part if s.v5 else ring3_part if s.v3 else ring2_part)(s, go, calls, tf6, entry, pn, acked)
 
 
 def ring2_part(s, go, calls, tf6, entry, pn, acked):
@@ -507,10 +537,226 @@ def ring3_part(s, go, calls, tf6, entry, pn, acked):
     s.op("P32", LENS_RC, 0, "the lens command works again"); s.v["rc"] = 0
 
 
+DWELL5, POLL_GAP = 12, 24                                 # ring5.c DWELL / POLL_GAP
+
+
+def scenarios_state():
+    return STATE5
+
+
+def ring5_part(s, go, calls, tf6, entry, pn, acked):
+    """ringprobe5 (README section 14): the private-status ask goes out once on the 12th settled pass, the 0x51 poll only when word 1 of the reply has bit 0, the reply
+    words are copied by the hook, nothing else is ever sent. The fakes (fake5.S) log every pool allocation and every queued message, and run the REAL hook bytes at their
+    real address with the dispatcher's neighbours faked. Expected values are written from the spec."""
+    DWELL = DWELL5
+    BUF, BUF2, MSG = 0x60320000, 0x60321000, 0x60310000
+    q = {"enq": 0, "alloc": 0}
+    SIZE = {"msg": 4, "w1": 4, "w2": 4, "tw": 4, "ak": 1, "er": 1, "n": 1, "ps": 1, "mode": 1, "busy": 1}      # the other state fields are 16 bit
+
+    def see(why, **kw):
+        s.see(why, **{"pass": pn[0]}, **kw)
+
+    def cells(**kw):
+        s.v.update(kw)
+
+    def st(**kw):
+        for f, val in kw.items():
+            s.state(f, val, SIZE.get(f, 2))
+
+    def put(addr, data, what):
+        for i, b in enumerate(data):
+            s.op("P8", addr + i, b, f"{what}: byte {i}")
+
+    def counts(why):
+        s.mem(LOG + 0x390, q["enq"], f"{why}: {q['enq']} messages queued", 4)
+        s.mem(LOG + 0x380, q["alloc"], f"{why}: {q['alloc']} blocks from the pool", 4)
+
+    def queued(why, mode, param, alloc=0):
+        """exactly one more message in the queue, built the way stock builds it: {+8: 05 00, +10: 01, +12: mode, +14: param}, ctx 0, our callback"""
+        k = q["enq"]
+        q["enq"] += 1
+        q["alloc"] += alloc
+        counts(why)
+        base = LOG + 0x3A0 + 32 * k
+        s.mem(base, MSG, f"{why}: the message block", 4)
+        s.mem(base + 4, 1, f"{why}: the callback is ask_cb", 4)
+        s.mem(base + 8, 0x00010005, f"{why}: type 5, byte +10 = 1", 4)
+        s.mem(base + 12, mode | param << 16, f"{why}: mode {mode:#x} param {param:#x}", 4)
+        s.mem(base + 16, 0, f"{why}: ctx 0", 4)
+        if alloc:
+            s.mem(LOG + 0x384, 72, f"{why}: a 72-byte block", 4)
+
+    def reply(why, buf, mode, status=0):
+        s.op("REPLY", buf, mode, f"{why}: the dispatcher meets mode {mode:#x}")
+        s.mem(LOG + 0x3F4, status, f"{why}: the dispatcher's status is {status:#x}", 4)
+
+    def done(why, status):
+        s.op("CB", MSG, status, f"{why}: the completion callback with status {status:#x}")
+
+    def power_on(why):
+        """a power cycle: the state is the image's zeros again, the fakes' logs are cleared"""
+        for off in range(0, 44, 4):
+            s.op("P32", scenarios_state() + off, 0, f"{why}: state word {off}")
+        for a in (0x380, 0x384, 0x388, 0x390):
+            s.op("P32", LOG + a, 0, f"{why}: fake log {a:#x}")
+        q.update(enq=0, alloc=0)
+        pn[0] = 0                                        # the pass counter starts again
+        cells(ak=0, er=0, n=0, pl=0, w1=0, w2=0, tw=0, rc=0, sm=0, ps=0, pe=0)
+
+    base = dict(mov=60, lv=1, tf5=1, tf6=0, tf1=0, tf2=0, e70=0, e72=0, e74=0, e76=0, md=4, fc=0, am=0, c6=0xA000, a8=5, peak=0, a4=0x0000E040)
+    s.set(**base)
+    s.mem(LENS_N, 0, "no lens command so far", 4)
+    s.mem(LOG + 0x380, 0, "no pool block so far", 4)
+    go(DWELL - 1)
+    counts("11 settled passes: nothing")
+
+    # --- each guard restarts the dwell: after it clears, 11 quiet passes, the 12th sends. (E72 alone is not a guard.)
+    for what, bad, good in (("E70 busy", dict(e70=0x0100), dict(e70=0)), ("E74 busy", dict(e74=0x0100), dict(e74=0)), ("E76 busy", dict(e76=1), dict(e76=0)),
+                            ("ring on (TakeFcs +6)", dict(tf6=1), dict(tf6=0)), ("TakeFcs not in live view", dict(lv=0), dict(lv=1))):
+        s.set(**bad); go(1)
+        counts(what + ": blocked")
+        s.set(**good); go(DWELL - 1)
+        counts(what + ": cleared, the dwell starts again")
+    s.set(mov=0xFFFFFFFF); go(1, False)
+    s.set(mov=60); go(DWELL - 1)
+    counts("outside live view: the dwell starts again")
+    for what, change, back in (("mode", dict(md=5), dict(md=4)), ("focus mode", dict(fc=1), dict(fc=0)), ("S-AF+MF", dict(am=1), dict(am=0))):
+        s.set(**change); go(1)
+        s.set(**back); go(DWELL - 1)
+        counts(what + " changed and changed back: the dwell starts again")
+
+    # --- the 12th pass: the ask, once, through a fresh 72-byte pool block; E72 busy-looking does not matter
+    s.set(e72=9); go(1)
+    queued("the ask", 0x50, 0, alloc=1)
+    cells(ak=1)
+    st(ak=1, busy=1, mode=0x50, msg=MSG)
+    see("ask sent: AK 01")
+    go(60)
+    counts("still in flight: no second message")
+    # a reply for another mode goes the stock way (the dispatcher's default); the hook copies nothing
+    put(BUF, [2, 1, 0, 0, 0, 0xD4, 0xC3, 0xB2, 0xA1], "ask reply")
+    for m in (0x4D, 0x4F, 0x52, 0x45, 0x00):
+        reply(f"mode {m:#x}", BUF, m, 0x0DEF)
+    st(n=0, w1=0, w2=0)
+    # the reply of the ask: count 2, word 1 = 1 (ring-count capable), word 2 = 0xA1B2C3D4 (unaligned in the buffer: bytes 1 and 5), then the callback
+    reply("the ask", BUF, 0x50)
+    cells(n=2, w1=1, w2=0xA1B2C3D4)
+    st(n=2, w1=1, w2=0xA1B2C3D4, ak=1, busy=1)
+    done("the ask", 0)
+    cells(ak=2, er=0)
+    st(ak=2, er=0, busy=0)
+    go(1)
+    see("ask answered: AK 02, N 02, W1 / W2")
+
+    # --- the poll: every 24th settled pass since the answer, same message block, {51 00, 00 06}
+    go(21)                                               # 1 + 21 passes since the answer: 22 of 24
+    counts("the poll is not due")
+    go(1)
+    counts("23 of 24")
+    go(1)
+    queued("poll 1", 0x51, 0x0600)
+    st(busy=1, mode=0x51)
+    put(BUF2 + 30, [3, 0, 0, 0, 0xFF, 0xFF, 0xFF, 0xFF, 7, 0], "poll 1 tail")
+    reply("poll 1", BUF2, 0x51)
+    cells(tw=3, rc=7, sm=7)
+    st(tw=3, rc=7, sm=7, pl=0)
+    done("poll 1", 0)
+    cells(pl=1, ps=0)
+    st(pl=1, ps=0, busy=0)
+    go(1)
+    see("poll 1 answered: RC 0007, SM 0007, PL 01")
+    # poll 2: the count 0xFFFF; the 16-bit sum wraps
+    go(22)
+    counts("poll 2 not due")
+    go(1)
+    queued("poll 2", 0x51, 0x0600)
+    put(BUF2 + 38, [0xFF, 0xFF], "poll 2 count")
+    reply("poll 2", BUF2, 0x51)
+    cells(rc=0xFFFF, sm=6)
+    done("poll 2", 0)
+    cells(pl=2)
+    go(1)
+    see("poll 2: RC FFFF, SM wraps to 0006, PL 02")
+    st(rc=0xFFFF, sm=6, pl=2)
+    # poll 3: tail word 1 without bit 0: the count is not taken; then the callback fails (0x2721): PE, PS = 21, PL unchanged
+    go(22)
+    go(1)
+    queued("poll 3", 0x51, 0x0600)
+    put(BUF2 + 30, [2, 0, 0, 0], "poll 3 tail word 1")
+    put(BUF2 + 38, [9, 0], "poll 3 count")
+    reply("poll 3", BUF2, 0x51)
+    cells(tw=2)
+    st(tw=2, rc=0xFFFF, sm=6)
+    done("poll 3", 0x2721)
+    cells(pe=1, ps=0x21)
+    go(1)
+    see("poll 3: TW 2 no count, failed: PE 01, PS 21")
+    st(pe=1, ps=0x21, pl=2, busy=0)
+    # an AF-busy pass restarts the dwell and the poll waits for it: due at pass 24, blocked at 22, then 11 quiet passes, then pass 23 and 24
+    go(21)
+    counts("poll 4 not due")
+    s.set(e74=0x0100); go(1)
+    counts("poll 4 blocked by E74")
+    s.set(e74=0); go(DWELL - 1)
+    counts("poll 4 waits for the dwell")
+    go(1)
+    counts("the dwell is over: pass 23 of 24")
+    go(1)
+    queued("poll 4", 0x51, 0x0600)
+    done("poll 4", 0)
+    cells(pl=3, ps=0)
+    go(1)
+    st(pl=3, ps=0, busy=0, pc=1)
+
+    # --- power cycle 2: word 1 without bit 0 (2): the ask is answered, no poll ever
+    power_on("power cycle 2")
+    s.set(md=5); go(DWELL)
+    queued("the ask again", 0x50, 0, alloc=1)
+    put(BUF, [1, 2, 0, 0, 0], "ask reply 2")
+    reply("the ask, word 1 = 2", BUF, 0x50)
+    done("the ask, word 1 = 2", 0)
+    cells(ak=2, n=1, w1=2, w2=0xA1B2C3D4)       # (word 2 is the old bytes of the buffer)
+    go(1)
+    see("no ring counter in this lens: AK 02, W1 00000002")
+    go(150)
+    counts("no 0x51 poll without bit 0")
+
+    # --- power cycle 3: the callback reports an error: AK 03, no retry, no poll
+    power_on("power cycle 3")
+    s.set(md=6); go(DWELL)
+    queued("the ask, third time", 0x50, 0, alloc=1)
+    done("the ask fails", 0x6402)
+    cells(ak=3, er=2)
+    go(1)
+    see("ask failed: AK 03, ER 02")
+    go(150)
+    counts("no retry after an error")
+
+    # --- power cycle 4: the pool has no block: AK 03, ER FF, nothing queued, no retry
+    power_on("power cycle 4")
+    s.op("P32", LOG + 0x388, 1, "the pool is empty")
+    s.set(md=4); go(DWELL)
+    q["alloc"] = 1
+    s.mem(LOG + 0x380, 1, "one pool request", 4)
+    s.mem(LOG + 0x390, 0, "nothing queued", 4)
+    cells(ak=3, er=0xFF)
+    go(1)
+    see("no block: AK 03, ER FF")
+    st(msg=0, ak=3, er=0xFF)
+    go(150)
+    s.mem(LOG + 0x380, 1, "no second request after the failure", 4)
+    s.mem(LOG + 0x390, 0, "still nothing queued", 4)
+    s.op("P32", LOG + 0x388, 0, "the pool works again")
+    # --- the ring-on / ring-off command was never sent and TakeFcs +6 was never written
+    s.mem(LENS_N, 0, "no lens command, ever", 4)
+    s.mem(0x601F79AA, 0, "TakeFcs +6 untouched")
+
+
+
 def header(s):
     lines = ["static const struct op script[] = {"]
     lines += [f"\t{{{t}, {a:#x}u, {b:#x}u}},  /* {lab} */" for (t, a, b), lab in zip(s.ops, s.labels)]
-    rows = 15 if s.v3 else 12
+    rows = ROWS5 if s.v5 else 15 if s.v3 else 12
     lines += ["};", f"static const unsigned nscript = {len(s.ops)};", f"#define SROWS {rows}", f"static const char scr[][{rows}][27] = {{"]
     for sc in s.screens:
         lines.append("\t{" + ", ".join(json.dumps(x) for x in sc) + "},")
@@ -524,17 +770,17 @@ if __name__ == "__main__":
     open(sys.argv[1], "w").write(header(sc))
 
 
-def run(scratch, v2=False, v3=False):
+def run(scratch, v2=False, v3=False, v5=False):
     """Build and run the script in the simulator: None when it passes, else (index of the first failing op, its label), or ('hang' / the
     raw exit code, None). The exit code carries 7 bits of the index per run (harness.c REPORT), so a failure is run twice."""
-    script = build(v2, v3)
+    script = build(v2, v3, v5)
     scratch = Path(scratch)
     scratch.mkdir(parents=True, exist_ok=True)
     (scratch / "script.h").write_text(header(script))
     sh = str(Path(__file__).resolve().parent / "run.sh")
 
     def once(report):
-        env = {"PATH": "/usr/bin:/bin", "REPORT": str(report)} | ({"VARIANT": "3" if v3 else "2"} if v2 or v3 else {})
+        env = {"PATH": "/usr/bin:/bin", "REPORT": str(report)} | ({"VARIANT": "5" if v5 else "3" if v3 else "2"} if v2 or v3 or v5 else {})
         return subprocess.run([sh, str(scratch / f"r{report}"), "", str(scratch / "script.h")], capture_output=True, text=True, env=env).returncode
 
     lo = once(0)

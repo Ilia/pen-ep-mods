@@ -2,7 +2,7 @@
 stock ring-on / ring-off lens command in A / S with S-AF, and draws the readout in MF with PEAKING set) and e-p1-v27-ringprobe3
 (ringprobe2 with another mf_flg byte per mode, the A -> S fix and a readout of the lens record).
 
-    python3 -I build_ring.py <scratch-dir> [out-spec] [ringprobe|ringprobe2|ringprobe3]      (default: ringprobe -> builds/<name>.json)
+    python3 -I build_ring.py <scratch-dir> [out-spec] [ringprobe|ringprobe2|ringprobe3|ringprobe5]      (default: ringprobe -> builds/<name>.json)
 
 The spec is the op list of builds/e-p1-v26-s0.json (e-p1-v25 plus stage 0, camera-passed; not modified) with its one text op
 (stage 0's C code, 843 B at 0x6F334200) and the start-up stub (one call displacement) replaced by the relink of the same s0.c / fw.S with this folder's entry.S, plus two new
@@ -31,13 +31,15 @@ VARIANTS = {
     "ringprobe": dict(name=NAME, ring="ring.c", ld="ring.ld", s0c=S0 / "src/s0.c", asm=(), pin=False),
     "ringprobe2": dict(name=NAME + "2", ring="ring2.c", ld="ring2.ld", s0c=HOME / "src/s0mf.c", asm=("ringcmd",), pin=True),
     "ringprobe3": dict(name=NAME + "3", ring="ring3.c", ld="ring3.ld", s0c=HOME / "src/s0mf.c", asm=("ringcmd",), pin=True),
+    "ringprobe5": dict(name=NAME + "5", ring="ring5.c", ld="ring5.ld", s0c=HOME / "src/s0mf.c", asm=("askcmd",), pin=True, extra=(".askhook",)),
 }
-FAMILY = {NAME, NAME + "2", NAME + "3", "e-p1-v27-probe1"}      # writes of the same probe may share the claim: the three probes, and probe1 (ringprobe + memprobe merged)
+FAMILY = {NAME, NAME + "2", NAME + "3", NAME + "5", "e-p1-v27-probe1"}      # writes of the same probe may share the claim: the four probes, and probe1 (ringprobe + memprobe merged)
 ENTRY_GROWTH = 16                                   # entry.S has two calls more than stage 0's: the code behind it, the canary too, moves by this
 CLAIM = (0x6F33D000, 0x6F33DC00)          # spec #117: code + state + (stage B menu data, unused here)
 S0_RANGE = (0x6F334200, 0x6F33A000)        # stage 0's own run
 KEPT = (".lvhook", ".data")                # ops that must equal stage 0's byte for byte (.startup too, but for one displacement)
 NEW = (".ring", ".ringdata")               # ops that are new
+HOOK = (0x6F1D8B91, 0x6F1D8BA9)            # ringprobe5: 24 bytes of stock code, the lens task's reply dispatcher stubs for modes 0x50 / 0x51 (dead in stock: README 14.2)
 S0_SPEC = "builds/e-p1-v26-s0.json"
 DIGIT_OFFSET = "0x1dc646"                  # FIRMWARE major digit op (v15 / v25); the minor digit comes from the start-up stub
 CFLAGS = build_s0.CFLAGS
@@ -82,10 +84,10 @@ def startup_shifted(new: str, old: str, delta: int) -> bool:
     return new[:2] == old[:2] == "dd" and new[10:] == old[10:] and rel(new) - rel(old) == delta
 
 
-def merge_ops(s0: dict, new: list[dict], shift: int = ENTRY_GROWTH) -> list[dict]:
-    """s0's list with its text op replaced, its other three C ops proved unchanged, and the probe's ops added"""
+def merge_ops(s0: dict, new: list[dict], shift: int = ENTRY_GROWTH, extra: tuple = ()) -> list[dict]:
+    """s0's list with its text op replaced, its other three C ops proved unchanged, and the probe's ops added (`extra`: sections of stock code the probe also patches)"""
     by = {kind(o): o for o in new}
-    assert sorted(by) == sorted((".text", ".startup") + KEPT + NEW), f"unexpected sections {sorted(by)}"
+    assert sorted(by) == sorted((".text", ".startup") + KEPT + NEW + tuple(extra)), f"unexpected sections {sorted(by)}"
     ours = {kind(o): o for o in s0["ops"] if o["note"].startswith(".") and kind(o) in (".text", ".startup") + KEPT}
     assert sorted(ours) == sorted((".text", ".startup") + KEPT), "stage 0's ops changed shape"
     for k in KEPT:
@@ -97,7 +99,7 @@ def merge_ops(s0: dict, new: list[dict], shift: int = ENTRY_GROWTH) -> list[dict
     assert startup_shifted(by[".startup"]["new"], ours[".startup"]["new"], shift), "the start-up stub differs from stage 0's"
     swap = {id(ours[".text"]): by[".text"], id(ours[".startup"]): by[".startup"]}
     ops = [swap.get(id(o), o) for o in s0["ops"]]
-    return ops + [by[k] for k in NEW]
+    return ops + [by[k] for k in NEW + tuple(extra)]
 
 
 def check_places(ops: list[dict], others: dict[str, list[dict]]) -> None:
@@ -107,6 +109,12 @@ def check_places(ops: list[dict], others: dict[str, list[dict]]) -> None:
             s = span(o)
             assert CLAIM[0] <= s[0] and s[1] <= CLAIM[1], f"{kind(o)} leaves the #117 claim"
             assert o["expect"] == "ff" * (len(o["new"]) // 2), f"{kind(o)}: stock is not 0xFF"
+        elif kind(o) == ".askhook":
+            assert span(o) == HOOK, "the reply-dispatcher hook is not at 0x6F1D8B91-0x6F1D8BA8"
+    if any(kind(o) == ".askhook" for o in ops):
+        assert not any(kind(o) != ".askhook" and overlaps(span(o), HOOK) for o in ops), "another op of this build writes the hook's stock code"
+        for name, other in others.items():
+            assert not any(merge_specs.span(o)[0] == 0 and overlaps(span(o), HOOK) for o in other), f"{name} writes the hook's stock code"
     text = next(o for o in ops if kind(o) == ".text")
     assert S0_RANGE[0] <= span(text)[0] and span(text)[1] <= S0_RANGE[1], "stage 0's text outgrew its run"
     for name, other in others.items():
@@ -141,6 +149,11 @@ DESCRIPTIONS = {
                    "returns; the command goes out on the 12th pass of a settled state. 15-line readout: ringprobe2's with SV (the byte sent) for JS, "
                    "the lens ID 0x601E9B52, byte 0x601E75C4 and the lens record words +8 .. +28. FIRMWARE shows BODY 2.6. Probe, not a release; "
                    "camera-untested. research_notes/E-P1 lens ring/ section 9. sha256 of the build: {sha}"),
+    "ringprobe5": ("E-P1 1.4, 2.7 stage P5 of issue #117 (E-P5 ring counter, section 14): NO ring-on (this build never sends the stock ring-on / ring-off lens command). "
+                   "Once per power-on, in live view with AF idle after 12 settled passes, it queues the E-P5's private-status ask (type 5, mode 0x50) through the lens "
+                   "queue and shows the raw reply words; only if word 1 bit 0 is set it polls mode 0x51 every ~2 s and shows the ring count from the reply tail. "
+                   "The lens ID is on the readout. 24 bytes of the lens task's reply dispatcher (0x6F1D8B91, dead in stock) are replaced by a call that copies the reply "
+                   "words. 11-row readout. FIRMWARE shows BODY 2.6. Probe, not a release; camera-untested. research_notes/E-P1 lens ring/ section 14. sha256 of the build: {sha}"),
 }
 
 
@@ -159,7 +172,7 @@ def main(scratch: Path, out: Path, variant: str = "ringprobe") -> str:
     stock = (ROOT / "firmware" / s0["stock"]).read_bytes()
     assert hashlib.sha256(stock).hexdigest() == s0["stock_sha256"]
     sc = unpack(stock)[0][0].code
-    ops = merge_ops(s0, elf_ops.to_ops(link(scratch, variant).read_bytes(), sc))
+    ops = merge_ops(s0, elf_ops.to_ops(link(scratch, variant).read_bytes(), sc), extra=v.get("extra", ()))
     others = {p.name: json.loads(p.read_text())["ops"] for p in sorted((ROOT / "builds").glob("*.json")) if p.stem != v["name"]}
     check_places(ops, others)
     check_digit(ops, s0)

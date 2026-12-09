@@ -1,9 +1,9 @@
-# mutation testing only:  uv run --no-project --python cpython-3.12-macos-aarch64-none --with mutmut --with pytest mutmut run
+# mutation testing only:  nice uv run --no-project --python cpython-3.12-macos-aarch64-none --with mutmut --with pytest mutmut run --max-children 2
 # (cfg_model.py; build_cfg.py needs an 80 s build per test run, so its guards are checked by hand mutants, see README)
 [tool.mutmut]
-# Mac mini (10 cores, 16 GB) crashed with mutmut's default of one worker per core: keep at 2.
-max_children = 2
+# Workers: --max-children 2 on the command line, always. mutmut 3.10 reads no worker setting from this file and defaults to
+# one worker per core, which crashed the Mac mini (10 cores, 16 GB) on 2026-12-09.
 source_paths = ["cfg_model.py"]
-also_copy = ["test"]
+also_copy = ["test", "conftest.py"]       # conftest.py: the memory cap must run inside mutants/ too
 pytest_add_cli_args_test_selection = ["test_cfg_model.py"]
 timeout_constant = 60.0

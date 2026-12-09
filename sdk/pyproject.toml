@@ -1,8 +1,8 @@
-# mutation testing of the Python only:  cd sdk && uv run --no-project --python cpython-3.12-macos-aarch64-none --with mutmut --with pytest mutmut run
+# mutation testing of the Python only:  cd sdk && nice uv run --no-project --python cpython-3.12-macos-aarch64-none --with mutmut --with pytest mutmut run --max-children 2
 # (the C is mutated by tools/cmut.py; the slow end-to-end tests, test_repro.py and test_sim.py, are not part of this run)
 [tool.mutmut]
-# Mac mini (10 cores, 16 GB) crashed with mutmut's default of one worker per core: keep at 2.
-max_children = 2
+# Workers: --max-children 2 on the command line, always. mutmut 3.10 reads no worker setting from this file and defaults to
+# one worker per core, which crashed the Mac mini (10 cores, 16 GB) on 2026-12-09.
 source_paths = ["gen_fw.py", "gen_ld.py", "build.py"]
 also_copy = ["fw_api.toml", "layout.toml", "VERSIONS", "include", "specs", "rt", "hook", "features", "ref", "test"]
 pytest_add_cli_args_test_selection = ["test/test_gen_fw.py", "test/test_gen_ld.py", "test/test_build.py", "test/test_build_flow.py", "test/test_exact.py"]

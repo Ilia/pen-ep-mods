@@ -1,7 +1,7 @@
-# mutation testing only:  uv run --no-project --python cpython-3.12-macos-aarch64-none --with mutmut --with pytest mutmut run
+# mutation testing only:  nice uv run --no-project --python cpython-3.12-macos-aarch64-none --with mutmut --with pytest mutmut run --max-children 2
 [tool.mutmut]
-# Mac mini (10 cores, 16 GB) crashed with mutmut's default of one worker per core: keep at 2.
-max_children = 2
+# Workers: --max-children 2 on the command line, always. mutmut 3.10 reads no worker setting from this file and defaults to
+# one worker per core, which crashed the Mac mini (10 cores, 16 GB) on 2026-12-09.
 source_paths = ["menu.py", "build_menu.py"]
 also_copy = ["test", "features"]
 pytest_add_cli_args_test_selection = ["test/test_menu.py"]

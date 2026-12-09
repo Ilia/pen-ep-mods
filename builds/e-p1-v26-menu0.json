@@ -1,0 +1,2735 @@
+{
+ "name": "e-p1-v26-menu0",
+ "description": "E-P1 2.7 #89 stage 0 on sa-both2: the element pointer table moves to 0x6F4C9000 (5,120 slots), the seg A copy end is raised to 0x6F4D0000, and the PEAKING row is element 4708 (an exact clone). Nothing changes on screen unless the new table fails. research_notes/E-P1 menu contract/.",
+ "stock": "OLY_E_068_1402_0000_0000.BIN",
+ "stock_sha256": "5d132d8482714294a8157f3dc857a93550fdd9a3c3e2cb42714daf4c2dcbe654",
+ "sha256": "33bb5df0d24840ecdcb45ea44feb2adb127595e782c5a204267e477d397e8831",
+ "ops": [
+  {
+   "block": 0,
+   "offset": "0x1DC646",
+   "expect": "f8b824",
+   "new": "2c3200",
+   "note": "0x6F36DA66 in app_dataosd_program_version_indicator: movbu (36,sp),d0 (body MAJOR version digit) -> mov 0x32,d0 ('2'), the same edit as v15's minor digit one instruction later. With the start-up stub's '0': FIRMWARE shows BODY 2.0. Display only"
+  },
+  {
+   "block": 0,
+   "offset": "0x1DC652",
+   "expect": "f8b825",
+   "new": "2c3500",
+   "note": "0x6F36DA72 in app_dataosd_program_version_indicator: movbu (37,sp),d0 (body minor version digit) -> mov 0x35,d0 ('5'), so FIRMWARE shows BODY 1.5. Display only"
+  },
+  {
+   "block": 0,
+   "offset": "0x205E0",
+   "expect": "ffffffffffffffffffffffffffffffffffff",
+   "new": "8036fc8273da36afdd26ed36000004df0004",
+   "note": "start-up stub: mov 0x36,d0 (minor digit 6: FIRMWARE shows BODY 2.6)"
+  },
+  {
+   "block": 0,
+   "offset": "0x29CCA",
+   "expect": "dd445636000004",
+   "new": "dd1669ffff0004",
+   "note": "0x6F1BB0EA in task uS2_2 (entry 0x6F1BB092), after both segment copies: call 0x6F52072E,[],4 -> call 0x6F1B1A00,[],4. uS2_2 is created only on the no-update branch of 0x6F1BB018; the update branch creates the updater task 0x6F1EB9A7 instead"
+  },
+  {
+   "block": 0,
+   "offset": "0x20600",
+   "expect": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+   "new": "dd15000000000c3e5298fccc61d8d70adc27e13700fca8a5791f60a001c969fca8ad791f60a001c95ffca428d32560a03cc955fca869672660a000c869fca809b92560a002c85fdd64063700800814a000c9538064f893048050f893068078f893088050f8930a2c011f85013c20049501dd34d83700f04480022d011fdd7af43600e010ca20fca809b92560a002c916fca869672660a000c80c800404dd5af43600e010df000c",
+   "note": "overlay stub 0x6F1B1A20-0x6F1B1AC6 (research_notes/E-P1 focus peaking/overlay.md, Q5): trampoline (call the body, replay the 4 replaced instructions of 0x6F52FB4E, jmp 0x6F52FB57) and body: if 0x601F79A5 == 1 (MF, TakeFcs copy of prm 0xC021) and 0x601F79AD == 1 (live view) and the mov wait time-out 0x6025D328 == 60, and the face task does not hold the plane (0x60266769 != 0) and the plane is not shown yet (0x6025B909 != 2) and the gate 0x6F5220CB passes: draw a 2 px hollow 120x80 box, palette index 1 (white), into buffer 0x1F01 (0xAEE20000) with 0x6F52F2C5 and show it with 0x6F520F17(2, 0x1F01); otherwise, if it is shown and is ours, hide it with 0x6F520F17(4). Calls use the register lists and frames of their stock callers"
+  },
+  {
+   "block": 0,
+   "offset": "0x39E72E",
+   "expect": "3e5298fccc61d8d70a",
+   "new": "dcb234c8ffcbcbcbcb",
+   "note": "mov task wait wrapper 0x6F52FB4E -> jmp 0x6F1B3000 (SD canary trampoline, which then jumps to the peaking trampoline 0x6F1B1F20)"
+  },
+  {
+   "block": 0,
+   "offset": "0x206C0",
+   "expect": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+   "new": "dd15000000f00c3e5298fccc61d8d70adc67e03700fca8a5791f60a001c96dfca8ad791f60a001c963fca428d32560a03cc959dd9a2738000000a000c94efca869672660a000c862fca809b92560a002c916fca8f01b1baf40fc82f01b1baff8e003c946ca47dd85053700800814a000c9382cff00fc82d4d1256000fc82d5d12560fc82d6d12560ca23fca809b92560a002c916fca869672660a000c80c800404dd96f33600e010dff00cfca464d62560a003c6f52802a003c40428fd54fcdce05b596ff380fcdd0000e2ae2e10ff2dc0fedbf0402815f8c408e0f05120064544d9fad0800748c9e8fca809b92560a002c8b780022d011fdd3ff33600e010caa9",
+   "note": "stage-3 zebra stub 0x6F1B1AE0-0x6F1B1BE0 (research_notes/E-P1 focus peaking/frame-format.md): the stage-2 checks (MF 0x601F79A5, live view 0x601F79AD, mov time-out 60, face task 0x60266769, gate 0x6F5220CB), plus display size index 0 (0x6F5342AD, the LCD); on first show sets palette RGB entry 2 at 0x6025D1D4 to red; every 4th pass (counter byte 0x6F1B1BF0, through the uncached alias 0xAF1B1BF0) reads the on-screen live-view buffer table[(idx+2) mod 3] (table 0x6F595BE0, idx 0x6025D664) as Y0 Cb Y1 Cr, stride 3840, 960x240 (luma of LCD pixel (x,y) at base + 3840y + 6x) and writes the face plane 0xAEE20000 (320x240, stride 320): index 2 where Y >= 235, else 0; shows it with 0x6F520F17(2, 0x1F01), hides with kind 4 as stage 2. Calls use the frames of their stock callers"
+  },
+  {
+   "block": 0,
+   "offset": "0x207E0",
+   "expect": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+   "new": "dd15000000f00c3e5298fccc61d8d70adc47df3700fca8a5791f60a001c96dfca8ad791f60a001c963fca428d32560a03cc959dd7a2638000000a000c94efca869672660a000c862fca809b92560a002c916fca8401d1baf40fc82401d1baff8e001c946ca47dd65043700800814a000c9382cff00fc82d4d1256000fc82d5d12560fc82d6d12560ca23fca809b92560a002c916fca869672660a000c80c800404dd76f23600e010dff00cfca464d62560a003c6f52802a003c40428fd54fcdce05b596ff380fcdd0000e2aefcde88ffffff2d60ffdbf040f84c05f1038ef8ca1ff22bf10bfa48000ff10288f8c81ff222f102ee2ad8f8ca1ff232fae20202f079fa794001200c210244d9fad08016fad140012201ba00c9bbfca809b92560a002c80e80022d011fddeff13600e010dff00c",
+   "note": "stage-4 peaking stub 0x6F1B1C00-0x6F1B1D31 (research_notes/E-P1 focus peaking/frame-format.md, 'Stage 4: edge peaking'): the stage-3 checks, show/hide and red palette entry 2; per redraw a 160x120 grid over the on-screen live-view buffer (layout Y0 Y1 Cb Cr, measured by e-p1-no-ibis-diag-channels: luma of LCD pixel x at base + 3840y + 4*(3x div 2) + (3x mod 2); for a cell x = 2bx: here +12bx, right +12bx+5, below +3840; builder stubs/stage4_peaking_yy.py): d = |Y(x,y) - Y(x+1,y)| + |Y(x,y) - Y(x,y+1)| at x = 2bx, y = 2by; d >= T marks the 2x2 plane block with index 2 (plane 0xAEE20000, stride 320), else 0. Tunable bytes: T as -T at 0x6F1B1CF5 (offset 0x208D5, 0xD8 = 40); redraw mask at 0x6F1B1C61 (offset 0x20841, 1 = every 2nd pass, 0 = every pass). Counter byte 0x6F1B1D40 (0xFF in stock), through 0xAF1B1D40. Calls use the frames of their stock callers"
+  },
+  {
+   "block": 0,
+   "offset": "0x19EC88",
+   "expect_sha256": "5ac6a5945f16500911219129984ba8b387a06f24fe383ce4e81a73294065461b",
+   "parts": [
+    {
+     "hex": "24000001010176000b013700a1010801"
+    }
+   ],
+   "note": "stage-B menu row: new items (16 B) in free space (research_notes/E-P1 focus peaking/menu.md)"
+  },
+  {
+   "block": 0,
+   "offset": "0x19EC98",
+   "expect_sha256": "5ac6a5945f16500911219129984ba8b387a06f24fe383ce4e81a73294065461b",
+   "parts": [
+    {
+     "copy": "0x121864",
+     "length": 16
+    }
+   ],
+   "note": "stage-B menu row: new flags (16 B) in free space (research_notes/E-P1 focus peaking/menu.md)"
+  },
+  {
+   "block": 0,
+   "offset": "0x19ECA8",
+   "expect_sha256": "5263250339d3961c91f0bb1150e95ff862f8cd6a4ca873bc8d274dbe86fd6ce7",
+   "parts": [
+    {
+     "copy": "0x2DD6E0",
+     "length": 292
+    },
+    {
+     "hex": "08018100d0070000"
+    }
+   ],
+   "note": "stage-B menu row: new p3 (300 B) in free space (research_notes/E-P1 focus peaking/menu.md)"
+  },
+  {
+   "block": 0,
+   "offset": "0x19EDD4",
+   "expect_sha256": "d0f9b20e11b4dee02da0e8da52ebeda2c6f00792f241238819f2b280ad10ba33",
+   "parts": [
+    {
+     "copy": "0x2DD61C",
+     "length": 192
+    },
+    {
+     "hex": "08018200d0070000"
+    }
+   ],
+   "note": "stage-B menu row: new p4 (200 B) in free space (research_notes/E-P1 focus peaking/menu.md)"
+  },
+  {
+   "block": 0,
+   "offset": "0x19EE9C",
+   "expect_sha256": "ad95131bc0b799c0b1af477fb14fcf26a6a9f76079e48bf090acb7e8367bfd0e",
+   "parts": [
+    {
+     "hex": "00010203"
+    }
+   ],
+   "note": "stage-B menu row: new values (4 B) in free space (research_notes/E-P1 focus peaking/menu.md)"
+  },
+  {
+   "block": 0,
+   "offset": "0x19EEA0",
+   "expect_sha256": "80a76a18acf8cb64fec3a659ffc4bab4a87cd9a6fde4dab2161a8751d136c9d2",
+   "parts": [
+    {
+     "copy": "0x2CF0A4",
+     "length": 20
+    },
+    {
+     "hex": "4f0200000100000002000000d70400000100000003000000d8040000"
+    }
+   ],
+   "note": "stage-B menu row: new op52 (48 B) in free space (research_notes/E-P1 focus peaking/menu.md)"
+  },
+  {
+   "block": 0,
+   "offset": "0x19EED0",
+   "expect_sha256": "80a76a18acf8cb64fec3a659ffc4bab4a87cd9a6fde4dab2161a8751d136c9d2",
+   "parts": [
+    {
+     "copy": "0x26101C",
+     "length": 8
+    },
+    {
+     "hex": "cf02"
+    },
+    {
+     "copy": "0x26D1D2",
+     "length": 38
+    }
+   ],
+   "note": "stage-B menu row: new elemYellow (48 B) in free space (research_notes/E-P1 focus peaking/menu.md); its text is 'Ye' (text 663, GUI 719: the Monochrome filter's short label) so the row's value fits"
+  },
+  {
+   "block": 0,
+   "offset": "0x19EF00",
+   "expect_sha256": "80a76a18acf8cb64fec3a659ffc4bab4a87cd9a6fde4dab2161a8751d136c9d2",
+   "parts": [
+    {
+     "copy": "0x26101C",
+     "length": 8
+    },
+    {
+     "hex": "dd01"
+    },
+    {
+     "copy": "0x26D1D2",
+     "length": 38
+    }
+   ],
+   "note": "stage-B menu row: new elemWhite (48 B) in free space (research_notes/E-P1 focus peaking/menu.md); its text is 421 ('DIAL S', rewritten to 'W'), so the row's value is W"
+  },
+  {
+   "block": 0,
+   "offset": "0x19EF30",
+   "expect_sha256": "107d83b356cec4dfa3f441e7906af332fd9a75704750b5ca2ab98c4a1b3aab44",
+   "parts": [
+    {
+     "copy": "0x26107C",
+     "length": 26
+    },
+    {
+     "hex": "fb"
+    },
+    {
+     "copy": "0x262603",
+     "length": 23
+    },
+    {
+     "copy": "0x261FBA",
+     "length": 70
+    },
+    {
+     "copy": "0x26417C",
+     "length": 152
+    },
+    {
+     "hex": "ad"
+    },
+    {
+     "copy": "0x26AFF9",
+     "length": 23
+    },
+    {
+     "hex": "ab"
+    },
+    {
+     "copy": "0x26B9D5",
+     "length": 23
+    },
+    {
+     "hex": "de"
+    },
+    {
+     "copy": "0x26B029",
+     "length": 39
+    }
+   ],
+   "note": "stage-B menu row: new popup (360 B) in free space (research_notes/E-P1 focus peaking/menu.md)"
+  },
+  {
+   "block": 0,
+   "offset": "0x2E650C",
+   "expect": "44cc466f",
+   "new": "00e4326f",
+   "note": "stage-B menu row: screen 5: state table -> copy with rows 129/130"
+  },
+  {
+   "block": 0,
+   "offset": "0x313C54",
+   "expect": "6afe496f",
+   "new": "bc02336f",
+   "note": "stage-B menu row: value list of info 264: [0,1] -> [0,1,2,3]"
+  },
+  {
+   "block": 0,
+   "offset": "0x313C5C",
+   "expect": "0200",
+   "new": "0400",
+   "note": "stage-B menu row: value count 2 -> 4"
+  },
+  {
+   "block": 0,
+   "offset": "0x2CFE84",
+   "expect": "b804466f",
+   "new": "c002336f",
+   "note": "stage-B menu row: op-52 value->element list of 264"
+  },
+  {
+   "block": 0,
+   "offset": "0x2CFE88",
+   "expect": "02000000",
+   "new": "04000000",
+   "note": "stage-B menu row: op-52 count 2 -> 4"
+  },
+  {
+   "block": 0,
+   "offset": "0x2C9F1C",
+   "expect": "b0e43f6f",
+   "new": "5003336f",
+   "note": "stage-B menu row: element 588 (popup of 264) -> 4-entry popup"
+  },
+  {
+   "block": 0,
+   "offset": "0x2CA948",
+   "expect": "f0a2456f",
+   "new": "f002336f",
+   "note": "stage-B menu row: free element 1239 -> YELLOW"
+  },
+  {
+   "block": 0,
+   "offset": "0x2CA94C",
+   "expect": "f0a2456f",
+   "new": "2003336f",
+   "note": "stage-B menu row: free element 1240 -> WHITE"
+  },
+  {
+   "block": 0,
+   "offset": "0x26D020",
+   "expect": "da02",
+   "new": "fb01",
+   "note": "stage-B menu row: row element 587: label 730 (blank) -> text 451"
+  },
+  {
+   "block": 0,
+   "offset": "0x26D200",
+   "expect": "9a00",
+   "new": "d102",
+   "note": "element 591 (the row's RED value): ON -> 'R' (text 665, GUI 721, the Monochrome filter's short label)"
+  },
+  {
+   "block": 1,
+   "offset": "0x21E8C0",
+   "expect_sha256": "ffc31dcda8bd2f7eaa8f71a5b83be256ba91ec09c0a04fca5040f969ae195701",
+   "new": "070001005000450041004b0049004e0047000000",
+   "note": "English text 451 (EYEPIECE SHUTTER) -> PEAKING, in place (38 B record)"
+  },
+  {
+   "block": 1,
+   "offset": "0x21E664",
+   "expect_sha256": "2be970bec65a7a8764af0b2b97891f27649806dfc07459abc683adb7affe6a09",
+   "new": "0700010057003a00570048004900540045000000",
+   "note": "English text 422 (DIAL MENU) -> 'W:WHITE', in place (20 of 24 B): the popup's and the row's white, in the style of R:RED / Ye:YELLOW"
+  },
+  {
+   "block": 0,
+   "offset": "0x169b54",
+   "expect_sha256": "a6425323eccbacacb3f1f81698bc90e9f410dc9c2ea8bdcb7398202d31040856",
+   "parts": [
+    {
+     "copy": "0x167354",
+     "length": 512
+    }
+   ],
+   "note": "ep1-film-mod everything_stage1_iso200_from_natural: Replaces LIGHT TONE Stage-1 curve (flag41=1) with stock Natural base RGB gamma curve"
+  },
+  {
+   "block": 0,
+   "offset": "0x169154",
+   "expect_sha256": "be89b8646414add06d2cca0d56319cc9cb6516944ad53b446797daa0be429ce7",
+   "parts": [
+    {
+     "copy": "0x166f54",
+     "length": 512
+    }
+   ],
+   "note": "ep1-film-mod everything_stage1_iso100_from_natural: Replaces LIGHT TONE Stage-1 curve (flag41=0) with stock Natural ISO 100 base RGB gamma curve"
+  },
+  {
+   "block": 0,
+   "offset": "0x16d554",
+   "expect_sha256": "4e4efc6cac27561a92932e7e0ecc4cb66573eaae6c4897a9b01748964634e041",
+   "new": "1400160019001c001f002100250028002b002e003200350039003c004000440048004c005000540059005d00620067006c00720077007d00830089008e0094009a00a100a700ad00b300b900bf00c500cb00d100d700dd00e200e800ed00f300f800fe00040109010f0114011a011f0125012a01300135013b01400146014b01510156015c01610166016c01710176017c01810186018b01900195019a019f01a401a901ae01b301b701bc01c101c501ca01ce01d301d701dc01e001e401e901ed01f101f501fa01fe01020206020a020e02120216021b021f02230227022a022e02320236023a023e02420246024a024e025102550259025d026102640268026c027002740277027b027f02830286028a028e029102950299029c02a002a402a702ab02ae02b202b602b902bd02c002c402c702cb02ce02d202d502d802dc02df02e302e602e902ed02f002f302f602fa02fd0200030303060309030d0310031303160319031c031f032203250328032b032e0331033403370339033c033f034203450348034b034d0350035303560359035b035e0361036403660369036c036f0371037403770379037c037f0381038403860389038b038e0391039303960398039b039d03a003a203a503a703aa03ac03af03b103b403b703b903bc03bf03c103c403c703ca03cd03cf03d203d503d803db03de03e003e303e603e903ec03",
+   "note": "ep1-film-mod everything_stage2_y_curve: EVERYTHING v2 (Panel 4) luminance curve: soft matte toe, luminous midtones, smooth highlight roll-off"
+  },
+  {
+   "block": 0,
+   "offset": "0x171930",
+   "expect_sha256": "58ebc8ccf1afa10693b9bdf01d6f57fa9f33cc8bb09a47988c5caf0426fc9648",
+   "new": "34003000acffb8ffb3fff8ff",
+   "note": "ep1-film-mod everything_6axis_saturation: EVERYTHING v1.7 6-axis saturation in hardware [R,Y,B,G,C,M] order: balanced Red/Yellow vibrancy, muted sage Greens & sky Blues"
+  },
+  {
+   "block": 0,
+   "offset": "0x17193c",
+   "expect_sha256": "7d38d9e543a1e6c7fc2ce6cf2a8b150081116a0a193b0b0e1f5334bb45a27ecb",
+   "new": "fbff030006000e000600fcff",
+   "note": "ep1-film-mod everything_6axis_hue: EVERYTHING v1.7 6-axis hue in hardware [R,Y,B,G,C,M] order: warm skin/tan tones and olive-sage foliage"
+  },
+  {
+   "block": 0,
+   "offset": "0x171568",
+   "expect_sha256": "ec7fb45d33cac3df1c5be607aaaa35359fa0a384947ee887412f231006f42c20",
+   "new": "1401ee00",
+   "note": "ep1-film-mod orange_teal_wb_tint: ORANGE & TEAL WB multipliers (276, 238)/256: subtle warm amber tint replacing stock cool blue cast"
+  },
+  {
+   "block": 0,
+   "offset": "0x169954",
+   "expect_sha256": "201551439b033538ff393227231aac332d2c0af76c6c6048f4eb2a1a4e4dda25",
+   "parts": [
+    {
+     "copy": "0x167354",
+     "length": 512
+    }
+   ],
+   "note": "ep1-film-mod orange_teal_stage1_iso200_from_natural: Replaces PALE&LIGHT Stage-1 curve (flag41=1) with stock Natural base RGB gamma curve"
+  },
+  {
+   "block": 0,
+   "offset": "0x168f54",
+   "expect_sha256": "41ce28b7cba09606b173a9ec1d730a9dbe8f319b78b06f11f555d314ed6864ab",
+   "parts": [
+    {
+     "copy": "0x166f54",
+     "length": 512
+    }
+   ],
+   "note": "ep1-film-mod orange_teal_stage1_iso100_from_natural: Replaces PALE&LIGHT Stage-1 curve (flag41=0) with stock Natural ISO 100 base RGB gamma curve"
+  },
+  {
+   "block": 0,
+   "offset": "0x16d354",
+   "expect_sha256": "748b47a0046576885d7ba885e5cf0483dbcf00e3f2946b0a4617cfe600a9ce44",
+   "new": "0c000e00100012001400160018001a001c001f0021002400260029002b002e0031003300360039003c003f004200450048004b004e005200550059005c006000640068006c007000740078007c008000850089008d00920096009b009f00a400a800ad00b100b600ba00bf00c300c800cc00d000d500d900de00e200e700eb00f000f500f900fe00030107010c01110115011a011f01240128012d01320137013c01400145014a014f01540158015d01620167016c01700175017a017f01830188018d01910196019b01a001a401a901ae01b301b801bc01c101c601cb01d001d401d901de01e301e801ec01f101f601fb01ff01040209020d02120217021b022002250229022e02320237023b024002440248024d02510255025a025e02620267026b026f02730278027c028002840288028c029102950299029d02a102a502a902ad02b102b502b902bd02c102c502c902cd02d102d502d902dd02e102e402e802ec02f002f402f802fb02ff02030307030a030e031203160319031d032103240328032b032f03330336033a033d034103440348034b034f035203560359035d036003640367036b036e037103750378037b037f038203850388038c038f039203950399039c039f03a203a503a803ab03af03b203b503b803bb03be03c103c403c703ca03cd03d003d303d603d903dc03df03e203e503e703ea03ed03f003",
+   "note": "ep1-film-mod orange_teal_stage2_y_curve: ORANGE & TEAL architectural S-curve: deep blacks (replaces washed gray 46), metallic highlight roll-off"
+  },
+  {
+   "block": 0,
+   "offset": "0x171918",
+   "expect_sha256": "48e4d5c3cdb029f5944bbf37bb09b89f7885017e9dcf3fc83562be7847b37044",
+   "new": "30002d002d00b8ff3000e3ff",
+   "note": "ep1-film-mod orange_teal_6axis_saturation: ORANGE & TEAL v1.7 6-axis saturation in hardware [R,Y,B,G,C,M] order: rich Orange/Teal, muted foliage Greens"
+  },
+  {
+   "block": 0,
+   "offset": "0x171924",
+   "expect_sha256": "7d38d9e543a1e6c7fc2ce6cf2a8b150081116a0a193b0b0e1f5334bb45a27ecb",
+   "new": "f6ff0a001c000e0006000a00",
+   "note": "ep1-film-mod orange_teal_6axis_hue: ORANGE & TEAL v1.7 6-axis hue in hardware [R,Y,B,G,C,M] order: Blues rotated into petrol-teal, Reds/Yellows into copper-amber"
+  },
+  {
+   "block": 0,
+   "offset": "0x171696",
+   "expect_sha256": "95019c4223df3cc57a55c06860abfd577cf4c07bea2ce88fea9e4507ac039b18",
+   "new": "660080001a00660080001a00660080001a00",
+   "note": "ep1-film-mod leica_m_monochrome_filter_matrix: LEICA M 3x3 monochrome yellow-orange filter matrix [102, 128, 26] per row (row sum = 256)"
+  },
+  {
+   "block": 0,
+   "offset": "0x171900",
+   "expect_sha256": "ff14ce5594f23dce5da714f41958c6d26f824be00d06b615ee3a5210514dc749",
+   "new": "80ff80ff80ff80ff80ff80ff",
+   "note": "ep1-film-mod leica_m_zero_chroma_saturation: LEICA M 6-axis saturation locked to -128 (0.00x chroma)"
+  },
+  {
+   "block": 0,
+   "offset": "0x17190c",
+   "expect_sha256": "32b598235134c643c99dce7211c2a0f5ba98056020a562bff34b9443c12ef338",
+   "new": "000000000000000000000000",
+   "note": "ep1-film-mod leica_m_zero_hue_shift: LEICA M 6-axis hue zeroed"
+  },
+  {
+   "block": 0,
+   "offset": "0x16d154",
+   "expect_sha256": "90fe9fd9c5299f54d1223c80d69a8c5ef10cece1703ec23122a2f78174262086",
+   "new": "000002000400060008000a000c000f0011001400160019001b001e0021002300260029002c002f003200350039003c003f00430047004a004e00520056005a005e00620066006a006e00720076007b007f00830087008c009000940098009c00a100a500aa00ae00b200b700bb00c000c500c900ce00d200d700dc00e000e500ea00ef00f400f800fd00020107010c01110115011a011f01240129012e01330138013d01410146014b01500155015a015f01640169016e01730178017d01820187018c01910196019b01a101a601ab01b001b501ba01c001c501ca01cf01d401d901de01e301e801ee01f301f801fd01010206020b02100215021a021f02230228022d02310236023b023f02440248024d02520256025b025f02640268026d02710276027a027f02830288028c029002950299029d02a202a602aa02af02b302b702bb02bf02c402c802cc02d002d402d802dc02e002e402e802ec02f002f402f802fb02ff02030307030b030e03120316031a031d032103250328032c033003330337033a033e034103450348034c034f03530356035a035d036103640367036b036e037103750378037b037f038203850388038b038f039203950398039b039e03a103a403a703aa03ad03b003b303b603b903bc03bf03c203c503c803cb03ce03d103d403d703d903dc03df03e203e503e703ea03ed03f003f303f503f803",
+   "note": "ep1-film-mod leica_m_stage2_y_curve: LEICA M silver-gelatin luminance curve: deep D-max blacks, crisp midtone micro-contrast, smooth highlights"
+  },
+  {
+   "block": 1,
+   "offset": "0x21c0cc",
+   "expect_sha256": "036c46e80cdbd0f31114d2232e78a82d9fc6013233ddee74661ac39848d5dd06",
+   "new": "0d0001004f00520041004e00470045002000260020005400450041004c000000000000000000",
+   "note": "ep1-film-mod osd_label_orange_and_teal: Renames English menu label 'PALE&LIGHT COLOR' (16 chars) -> 'ORANGE & TEAL' (13 chars, zero-padded to 38 B)"
+  },
+  {
+   "block": 1,
+   "offset": "0x21c0f2",
+   "expect_sha256": "ebad2e77bfac77e0391278653afdc0612ae3cd1834320a5e2da8b6b8696b97c6",
+   "new": "070001004c00450049004300410020004d000000",
+   "note": "ep1-film-mod osd_label_leica_m: Renames English menu label 'POP ART' (7 chars) -> 'LEICA M' (7 chars, exact 20 B fit)"
+  },
+  {
+   "block": 1,
+   "offset": "0x21c106",
+   "expect_sha256": "a49a62b346f26f67178c967499e84377c98ccf9b590da94f6ad406a7e1a98b93",
+   "new": "0a000100450056004500520059005400480049004e0047000000",
+   "note": "ep1-film-mod osd_label_everything: Renames English menu label 'LIGHT TONE' (10 chars) -> 'EVERYTHING' (10 chars, exact 26 B fit)"
+  },
+  {
+   "block": 0,
+   "offset": "0x16cf54",
+   "expect_sha256": "c4cb003528ba2ec85866e2b1ed8743cc6674ec42d7a57cbf411c40e6902fec84",
+   "new": "08000a000c000f0011001400160019001b001e0020002300260029002c002f003200350038003b003e004200450049004c005000540058005c006000640068006c007000740078007c008100850089008e00920096009b009f00a300a700ac00b000b400b900bd00c100c600ca00cf00d300d800dc00e100e500ea00ee00f300f800fc00010106010a010f01140118011d01220126012b013001350139013e01420147014c015001550159015e01630167016c017001740179017d01820186018b018f01930198019c01a001a501a901ad01b201b601ba01bf01c301c701cc01d001d401d901dd01e101e501ea01ee01f201f601fb01ff01030207020c021002140218021c022102250229022d02310236023a023e02420246024a024e02530257025b025f02630267026b026f02740278027c028002840288028c029002940298029c02a002a402a802ac02b002b402b802bc02c002c402c802cc02d002d402d802dc02e002e302e702eb02ef02f302f702fb02ff02030306030a030e03120316031a031d032103250329032d033003340338033c033f03430347034a034e035203550359035c036003640367036b036e037203750379037c038003830386038a038d039103940397039b039e03a103a503a803ab03ae03b203b503b803bb03be03c203c503c803cb03ce03d103d403d703da03dd03e003e303e603e903ec03",
+   "note": "ep1-film-mod promist_stage2_y_curve: PRO-MIST (SOFT FOCUS slot) luminance curve: anchored blacks to prevent milky wash-out, gentle highlight bloom"
+  },
+  {
+   "block": 0,
+   "offset": "0x1718e8",
+   "expect_sha256": "e01d5b3f589dd12e1d4175e40600989d208cdbc18b78cb44b1ecc0bffe2735e8",
+   "new": "12001600e4ffd0ffe8ffeeff",
+   "note": "ep1-film-mod promist_6axis_saturation: PRO-MIST 6-axis saturation in hardware [R,Y,B,G,C,M] order: warm Portra skin tones, pastel sage greens & soft blues"
+  },
+  {
+   "block": 0,
+   "offset": "0x1718f4",
+   "expect_sha256": "8c72676a0e443e114635c1e69eca01b36b7525de594a75a989e8a39389aa8ff7",
+   "new": "fcff020004000a000400feff",
+   "note": "ep1-film-mod promist_6axis_hue: PRO-MIST 6-axis hue in hardware [R,Y,B,G,C,M] order: warm peach skin and sage foliage"
+  },
+  {
+   "block": 0,
+   "offset": "0x16d954",
+   "expect_sha256": "58e21b8509995cb1bec3f6c229369eb74913cf4e925b8323efeade0414fb9229",
+   "new": "0400060008000a000c000e00100012001400160019001b001e0020002300250028002b002e003000330037003a003d004000440047004a004e005100550058005c006000630067006a006e007200750079007d008100850088008c009000940098009c00a000a400a800ad00b100b500b900bd00c200c600ca00cf00d300d800dc00e100e500ea00ef00f300f800fd00020107010c01110116011b01210126012b01300136013b01400145014b01500156015b01600166016b01700175017b01800185018b01900195019b01a001a501ab01b001b601bb01c001c601cb01d101d601dc01e101e701ec01f101f701fc01020207020c02120217021c02220227022c02310236023c02410246024b02500256025b02600265026a026f0274027a027f02840289028e02930298029d02a202a602ab02b002b502ba02be02c302c702cc02d102d502da02de02e202e702eb02f002f402f902fd02010305030a030e03120316031a031f03230327032b032f03330336033a033e034203450349034c035003530357035a035e036103640368036b036e037103740378037b037e038103840387038a038d0390039203950398039b039e03a003a303a603a803ab03ad03b003b303b503b803ba03bc03bf03c103c403c603c803cb03cd03cf03d203d403d603d803da03dc03df03e103e303e503e703e903eb03ed03ee03f003f203f403",
+   "note": "ep1-film-mod trix400_still_pass2_curve: TRI-X 400 (GRAINY FILM slot) Still/RAW-Edit post-grain curve: opens Zone II-III shadows and smooths chalky highlights"
+  },
+  {
+   "block": 0,
+   "offset": "0x16df54",
+   "expect_sha256": "b6b040b6833cf4f0b9bdbbf6f4b5894cd84236363c2afaba83bd7a5a90866352",
+   "new": "0400060008000a000c000e00100012001400160019001b001e0020002300250028002b002e003000330037003a003d004000440047004a004e005100550058005c006000630067006a006e007200750079007d008100850088008c009000940098009c00a000a400a800ad00b100b500b900bd00c200c600ca00cf00d300d800dc00e100e500ea00ef00f300f800fd00020107010c01110116011b01210126012b01300136013b01400145014b01500156015b01600166016b01700175017b01800185018b01900195019b01a001a501ab01b001b601bb01c001c601cb01d101d601dc01e101e701ec01f101f701fc01020207020c02120217021c02220227022c02310236023c02410246024b02500256025b02600265026a026f0274027a027f02840289028e02930298029d02a202a602ab02b002b502ba02be02c302c702cc02d102d502da02de02e202e702eb02f002f402f902fd02010305030a030e03120316031a031f03230327032b032f03330336033a033e034203450349034c035003530357035a035e036103640368036b036e037103740378037b037e038103840387038a038d0390039203950398039b039e03a003a303a603a803ab03ad03b003b303b503b803ba03bc03bf03c103c403c603c803cb03cd03cf03d203d403d603d803da03dc03df03e103e303e503e703e903eb03ed03ee03f003f203f403",
+   "note": "ep1-film-mod trix400_liveview_movie_curve: TRI-X 400 (GRAINY FILM slot) Live View & Movie curve matched to Still/RAW-Edit curve"
+  },
+  {
+   "block": 0,
+   "offset": "0x17156c",
+   "expect_sha256": "626ece981c808ea2ec95ea044854ce56252a1325a62705e87f317c2439db606d",
+   "new": "e8001c01",
+   "note": "ep1-film-mod cine800_wb_tungsten_tint: CINE 800 (PIN HOLE slot) WB multipliers (232, 284)/256: CineStill 800T cool tungsten-teal atmosphere"
+  },
+  {
+   "block": 0,
+   "offset": "0x16d754",
+   "expect_sha256": "c94a48cc083b826c4695cab55dc3c04b6b36477abf44aef48ff1dc7b9ae76418",
+   "new": "0c000e00100012001500170019001c001e0021002300260029002b002e003100340037003a003d004000430046004a004d005100550058005c006000640068006c007000750079007d00820086008a008f00930098009c00a100a500a900ae00b200b700bb00c000c400c800cd00d100d600da00de00e300e700ec00f100f500fa00fe00030107010c01110115011a011f01230128012d01310136013b013f01440149014e01520157015c01600165016a016e01730177017c01810185018a018e01930198019c01a101a601aa01af01b401b901bd01c201c701cb01d001d501d901de01e301e701ec01f101f501fa01fe01030207020c02110215021a021e02220227022b023002340238023d02410245024a024e02520256025b025f02630267026c027002740278027c028102850289028d029102950299029d02a102a502a902ad02b102b502b902bd02c102c502c902cd02d102d502d802dc02e002e402e802eb02ef02f302f602fa02fe020103050308030c031003130317031a031e032103250328032c032f033203360339033d034003440347034a034e035103540358035b035f036203650369036c036f037303760379037d038003830387038a038d039003940397039a039d03a103a403a703aa03ad03b003b403b703ba03bd03c003c303c603c903cc03cf03d203d503d803db03de03e103e303e603e903ec03",
+   "note": "ep1-film-mod cine800_stage2_y_curve: CINE 800 (PIN HOLE slot) cinema print curve: subtle lifted black floor, smooth neon/streetlamp highlight roll-off"
+  },
+  {
+   "block": 0,
+   "offset": "0x171948",
+   "expect_sha256": "0e3e12d49fe2c7227da49b7a1137f766341cf3fce3fdbe5734be41f3931e2e86",
+   "new": "440024001800d4ff2600f0ff",
+   "note": "ep1-film-mod cine800_6axis_saturation: CINE 800 6-axis saturation in hardware [R,Y,B,G,C,M] order: glowing halation reds/ambers & cyan-blues, muted greens"
+  },
+  {
+   "block": 0,
+   "offset": "0x171954",
+   "expect_sha256": "8c72676a0e443e114635c1e69eca01b36b7525de594a75a989e8a39389aa8ff7",
+   "new": "f4ff080010000a0004000600",
+   "note": "ep1-film-mod cine800_6axis_hue: CINE 800 6-axis hue in hardware [R,Y,B,G,C,M] order: fiery vermilion-orange highlights & petrol-teal shadows"
+  },
+  {
+   "block": 1,
+   "offset": "0x21c09c",
+   "expect_sha256": "4d1fc9d0e714011a4531aad027078817e15b81c08352ac9f4d3d15cb66bb765e",
+   "new": "08000100500052004f002d004d00490053005400000000000000",
+   "note": "ep1-film-mod osd_label_promist: Renames English menu label 'SOFT FOCUS' (10 chars) -> 'PRO-MIST' (8 chars, zero-padded to 26 B)"
+  },
+  {
+   "block": 1,
+   "offset": "0x21c0b6",
+   "expect_sha256": "e170a5b8187e5b2cc4eed7c2f31dccf3a1a3d2278f95ca29abe1f7db487c9ffe",
+   "new": "08000100430049004e00450020003800300030000000",
+   "note": "ep1-film-mod osd_label_cine800: Renames English menu label 'PIN HOLE' (8 chars) -> 'CINE 800' (8 chars, exact 22 B fit)"
+  },
+  {
+   "block": 1,
+   "offset": "0x21c120",
+   "expect_sha256": "435d9320a9d447d41402ce65ac2b8d0587f1b73840419df058190b0808d861bd",
+   "new": "090001005400520049002d0058002000340030003000000000000000",
+   "note": "ep1-film-mod osd_label_trix400: Renames English menu label 'GRAINY FILM' (11 chars) -> 'TRI-X 400' (9 chars, zero-padded to 28 B)"
+  },
+  {
+   "block": 0,
+   "offset": "0x3a3634",
+   "expect_sha256": "73e1afc1fd9896051479dbc8b24a7558d67afdde30d247b208505579faa49c85",
+   "new": "da00",
+   "note": "ep1-film-mod promist_liveview_sharp_weight: Sets PRO-MIST Live View / Movie sharp blend weight from 150 to 218 (218/256 = 85.2%)"
+  },
+  {
+   "block": 0,
+   "offset": "0x3a363a",
+   "expect_sha256": "189f40034be7a199f1fa9891668ee3ab6049f82d38c68be70f596eab2e1857b7",
+   "new": "26",
+   "note": "ep1-film-mod promist_liveview_blur_weight: Sets PRO-MIST Live View / Movie diffusion blend weight from 106 to 38 (38/256 = 14.8%)"
+  },
+  {
+   "block": 0,
+   "offset": "0x3de459",
+   "expect_sha256": "73e1afc1fd9896051479dbc8b24a7558d67afdde30d247b208505579faa49c85",
+   "new": "da00",
+   "note": "ep1-film-mod promist_still_sharp_weight: Sets PRO-MIST Still / RAW-Edit sharp blend weight from 150 to 218 (218/256 = 85.2%)"
+  },
+  {
+   "block": 0,
+   "offset": "0x3de45f",
+   "expect_sha256": "189f40034be7a199f1fa9891668ee3ab6049f82d38c68be70f596eab2e1857b7",
+   "new": "26",
+   "note": "ep1-film-mod promist_still_blur_weight: Sets PRO-MIST Still / RAW-Edit diffusion blend weight from 106 to 38 (38/256 = 14.8%)"
+  },
+  {
+   "block": 0,
+   "offset": "0x166740",
+   "expect_sha256": "cf25fb3821d6c857b7dd0b9d90a18dd1265064a916407740dcc8822f4bc9399b",
+   "new": "0004000400040004fc03f603ed03e003d203c103af039c03870372035b0345032f031a030603f302e202d302c702bc02b402ae02ab02a902a802a802a702a702a702a702a602a602a602a602a602a602a602a502a502a502a502a502a502a502a502a502a502a502a502a502a402a402a402a402a402a402a402a402a402a402",
+   "note": "ep1-film-mod cine800_gentle_radial_vignette: Scales stock 64-step radial vignette depth to 34% (floor 676/1024 = ~0.6-stop cinema-prime falloff)"
+  },
+  {
+   "block": 0,
+   "offset": "0x404688",
+   "expect": "ea",
+   "new": "ad",
+   "note": "art live-view jump table 0x6F595A98 (one reference, 0x6F531DA5), entry for code 73 (PIN HOLE slot, ART 6 CINE 800): 0x6F531DEA -> 0x6F531DAD, the handler of POP ART / PALE&LIGHT / LIGHT TONE. The preview no longer gets the 180/230/470 ms frame cap (0x6F531E84) nor the per-frame CPU vignette (0x6F1ED781 via 0x6F534C59); the still path (0x6F56F8C2) is separate, so photos keep the vignette. research_notes/E-P1 art filter live view/pin-hole.md"
+  },
+  {
+   "block": 0,
+   "offset": "0x4046AC",
+   "expect": "ea",
+   "new": "ad",
+   "note": "art live-view jump table 0x6F595A98 (one reference, 0x6F531DA5), entry for code 82 (PIN HOLE slot, ART 6 CINE 800): 0x6F531DEA -> 0x6F531DAD, the handler of POP ART / PALE&LIGHT / LIGHT TONE. The preview no longer gets the 180/230/470 ms frame cap (0x6F531E84) nor the per-frame CPU vignette (0x6F1ED781 via 0x6F534C59); the still path (0x6F56F8C2) is separate, so photos keep the vignette. research_notes/E-P1 art filter live view/pin-hole.md"
+  },
+  {
+   "block": 0,
+   "offset": "0x223e0",
+   "note": "SD loader: directory LOOKS",
+   "new": "4c4f4f4b532020202020200000000000",
+   "expect": "ffffffffffffffffffffffffffffffff"
+  },
+  {
+   "block": 0,
+   "offset": "0x223f0",
+   "note": "SD loader: file names ART1.LUT .. ART6.LUT",
+   "new": "41525431202020204c5554000000000041525432202020204c5554000000000041525433202020204c5554000000000041525434202020204c5554000000000041525435202020204c5554000000000041525436202020204c55540000000000",
+   "expect_sha256": "ce65609cc564ce3d8cb72d46bc44cd5495afbad7bc61b5edfa0799baa5063191"
+  },
+  {
+   "block": 0,
+   "offset": "0x22510",
+   "note": "SD loader: neutral wheel, identity matrix, WB 256/256",
+   "new": "00000000000000000000000000000000000000000000000000010000000000000001000000000000000100010001",
+   "expect_sha256": "cbff675e9513e3e961ce496b9d764a4526b3a44219628943fd49f00fcba9e67f"
+  },
+  {
+   "block": 0,
+   "offset": "0x22540",
+   "note": "per-slot overrides {sharpness, saturation, noise filter, 0}, 0x80 = keep the camera setting (ART1..ART6), then NSET at 0x6F1B397C",
+   "new": "8080800080808000808080008080800080808000808080000000000080808000",
+   "expect_sha256": "af9613760f72635fbdb44a5a0a63c39f12af30f950a6ee5c971be188e89c4051"
+  },
+  {
+   "block": 0,
+   "offset": "0x22560",
+   "note": "art code - 69 -> ART slot index (SOFT FOCUS ART2, POP ART ART1, PALE ART3, LIGHT TONE ART4, PIN HOLE ART6, GRAINY ART5)",
+   "new": "010002030504",
+   "expect": "ffffffffffff"
+  },
+  {
+   "block": 0,
+   "offset": "0x22be0",
+   "note": "per-slot settings stub (release-2.3/setstub6.s): reads the shooting mode through the P/A/S/M art-mapping stub 0x6F1B2200, so look-file sharpness/saturation/noise apply to film looks picked in P/A/S/M too",
+   "new": "82dd00c40000c00c83fccc11c00000900004ddeee1ffffc00c148129bba506c4098129b2a506c649fcdc80391b6ff41455fcca19810000c826fccac99c0000c81efcca89880000c814fccad99c0000c80cfcca19970000c91829012901fcdc60391baff404fac88000c80610dfc00c8cdfc00c",
+   "expect_sha256": "a176d08beea1a39984d0dc83a0854067a45ecf59aab6899654eae610c331d486"
+  },
+  {
+   "block": 0,
+   "offset": "0x86c7a",
+   "expect": "dd6783faffc00c",
+   "new": "dd66bff9ffc00c",
+   "note": "getter call reading prm 0x8119 -> the per-slot settings stub 0x6F1B4000"
+  },
+  {
+   "block": 0,
+   "offset": "0x3c1d7b",
+   "expect": "dd66d2c6ffc00c",
+   "new": "dd650ec6ffc00c",
+   "note": "getter call reading prm 0x8119 -> the per-slot settings stub 0x6F1B4000"
+  },
+  {
+   "block": 0,
+   "offset": "0x39fb7e",
+   "expect": "dd63f4c8ffc00c",
+   "new": "dd6230c8ffc00c",
+   "note": "getter call reading prm 0x8119 -> the per-slot settings stub 0x6F1B4000"
+  },
+  {
+   "block": 0,
+   "offset": "0x39fad9",
+   "expect": "dd08f5c8ffc00c",
+   "new": "dd0731c8ffc00c",
+   "note": "getter call reading prm 0x9cc9 -> the per-slot settings stub 0x6F1B4000"
+  },
+  {
+   "block": 0,
+   "offset": "0x86dc2",
+   "expect": "dd1f82faffc00c",
+   "new": "dd1ebef9ffc00c",
+   "note": "getter call reading prm 0x8889 -> the per-slot settings stub 0x6F1B4000"
+  },
+  {
+   "block": 0,
+   "offset": "0x3c1e2c",
+   "expect": "ddb5d1c6ffc00c",
+   "new": "ddb40dc6ffc00c",
+   "note": "getter call reading prm 0x8889 -> the per-slot settings stub 0x6F1B4000"
+  },
+  {
+   "block": 0,
+   "offset": "0x39fbbd",
+   "expect": "dd24f4c8ffc00c",
+   "new": "dd2330c8ffc00c",
+   "note": "getter call reading prm 0x8889 -> the per-slot settings stub 0x6F1B4000"
+  },
+  {
+   "block": 0,
+   "offset": "0x39fb18",
+   "expect": "ddc9f4c8ffc00c",
+   "new": "ddc830c8ffc00c",
+   "note": "getter call reading prm 0x9cd9 -> the per-slot settings stub 0x6F1B4000"
+  },
+  {
+   "block": 0,
+   "offset": "0x86d96",
+   "expect": "dd4b82faffc00c",
+   "new": "dd4abef9ffc00c",
+   "note": "getter call reading prm 0x9719 -> the per-slot settings stub 0x6F1B4000"
+  },
+  {
+   "block": 0,
+   "offset": "0x3c1dfe",
+   "expect": "dde3d1c6ffc00c",
+   "new": "dde20dc6ffc00c",
+   "note": "getter call reading prm 0x9719 -> the per-slot settings stub 0x6F1B4000"
+  },
+  {
+   "block": 0,
+   "offset": "0x39fa08",
+   "expect": "ddd9f5c8ffc00c",
+   "new": "ddd831c8ffc00c",
+   "note": "getter call reading prm 0x9719 -> the per-slot settings stub 0x6F1B4000"
+  },
+  {
+   "block": 0,
+   "offset": "0x21be0",
+   "note": "SD loader for release 2.3 (research_notes/E-P1 SD loader/release-2.3/loader6.s): stage 5 without the version-digit write, and ending with call 0x6F1F74F7 (clear the pipeline parameter caches filled before the loader ran; fixes the stale black-and-white ART1 wheel, research_notes/E-P1 SD loader/buffered-path.md)",
+   "new": "dd0c000000f014dc19effffffca820391bafa000c905dff014fcaccc902060a000c905dff01400fc8220391baff8fec442344238fcdf00411b6f003c2004850c605029ffc9fc8001f8930880ff420cfccc00381b6f4210734214fccc00441baf42188002421c2c000442203c20048572fccca50e6622dd71990000f04c1ca000c805cc97035820fac81002c605cccb01fca400441baffcc84c555431c805ccba01fcdc10441baf2d000108f060fac8ff03c705cca501a8c605cc9f0182200229ffc9eafcac06441baff8e001c80d5820fac82802c605cc8201fcac06441baff8e002c80d5820fac83a02c605cc6c01fcac06441baff8e004c80d5820fac83e02c605cc5601fcac06441baff8e010c80d5820fac8c102c605cc4001fcac06441baff8e008c80d5820fac8be02c605cc2a01fcac06441baff8e020c80d5820fac8d202c605cc1401fcac06441baff8e001c820fcdc10461baf850cf06018fac08000fac8ff00c705ccf100200229ffc9ecfcac06441baff8e002c820fcdc28461baf8509f06018fac00004fac8ff07c705ccc800200229ffc9ecfcac06441baff8e004c81efcdc3a461baf8502f0601828c0fac8bf03c705cca100200229ffc9eefcac06441baff8e010c83bfca8be461baffac88000c809102804a008c57cfca8bf461baffac88000c809102805a009c569fca8c0461baffac88000c809102802a003c556fcac06441baff8e008c81bfcdc3e461baf8540f060182800fac80004c538200229ffc9f1fcac06441baff8e020c82afcdcc2461baf04f040a000c814a020c416a07ec512442001a50fc7edccc601a500c804ca05ccbd01fcdc10441baff8270496fcd2000000402d0001f060f071f07220022102220229ffc9f2f80308a000c825fcdc10441baff8270896fcd2000000402d0001f060f071f07220022102220229ffc9f2f8030ca000c835fcdc30391b6ffcac06441baff8e001c808fcdc10461baff8270c96fcd200000040850cf060f071f07220022102220229ffc9f2f80310a000c835fcdc48391b6ffcac06441baff8e002c808fcdc28461baff8271096fcd2000000408509f060f071f07220022102220229ffc9f2f80314a000c835fcdc5a391b6ffcac06441baff8e004c808fcdc3a461baff8271496fcd2000000408502f060f071f07220022102220229ffc9f2fcdc7c391b6ffcac06441baff8e010c808fcdcbe461baff8271896fcd2000000408503f040f051f05220012101220129ffc9f2f8231c91fcd10000004000fcad06441baff8e108c8048001f070f071a000c828f8031c2802fcdc3e461baff1e196fcd2000000408540f060f071f07220022102220229ffc9f2fcac06441baff8e020c836f8272471f80728a4c92cf82b20fcdcc2461baf04f040a000c80cf872042202200144caf200f87204f82b20f0768001f87202f0195834404234ca0680014238232cfcdb08421b6fc805cc17fcddd14004000004f8fe3cdff014",
+   "expect_sha256": "99c2cda0a69c1b6145b8c35c1c4b585b97a3585917f626e6ca9c39a5f9ce4cfb"
+  },
+  {
+   "block": 0,
+   "offset": "0x22ce0",
+   "note": "SD loader: per-slot {file, curve, curve2, wheel, matrix, WB, settings row, vignette record, name buffer, English text-table entry in RAM (0xAFE8F234 + 16*text), its stock pointer}",
+   "new": "10381b6f74e52f6f00000000202d306fb62a306f0000000060391b6f003a1b6f10421baf04f6e8af12bae8af20381b6f74e32f6f00000000082d306f000000000000000064391b6fc03a1b6f38421bafd4f5e8afbcb9e8af30381b6f74e72f6f00000000382d306f000000008829306f68391b6f803b1b6f60421baff4f5e8afecb9e8af40381b6f74e92f6f00000000502d306f00000000000000006c391b6f403c1b6f88421baf14f6e8af26bae8af50381b6f74ed2f6f74f32f6f00000000000000000000000070391b6f003d1b6fb0421baf24f6e8af40bae8af60381b6f74eb2f6f00000000682d306f000000008c29306f74391b6fc03d1b6fd8421bafe4f5e8afd6b9e8af",
+   "expect_sha256": "ef80b44e7003269816c72d6b2025b548499fd6b93c848906824a1a245b350c70"
+  },
+  {
+   "block": 0,
+   "offset": "0x225e0",
+   "note": "vignette slot records ART1..ART6 {u16 enable, u16 table[64]}, all off (the loader fills them)",
+   "new": "000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+   "expect_sha256": "452f63993c530741f89ce8817326182b2bea040c5dd2ba2015b12d96d5a4bd73"
+  },
+  {
+   "block": 0,
+   "offset": "0x22a60",
+   "note": "vignette: VPTR, the table the map builder reads (set per shot by SEL)",
+   "new": "607b2f6f",
+   "expect": "ffffffff"
+  },
+  {
+   "block": 0,
+   "offset": "0x22a64",
+   "note": "vignette: RECTAB, art code 69..83 -> slot record",
+   "new": "c03a1b6f003a1b6f803b1b6f403c1b6fc03d1b6f003d1b6f000000000000000000000000c03a1b6f003a1b6f803b1b6f403c1b6fc03d1b6f003d1b6f",
+   "expect_sha256": "629a5c51b535fbed8cf66fe66ca7d893116c7b7a851db41f079e929680540f58"
+  },
+  {
+   "block": 0,
+   "offset": "0x22aa0",
+   "note": "vignette stub (210 B, research_notes/E-P1 SD loader/stage5/vig.s): VH/SEL predicate, TA dispatcher tail, P key test, VIG (Pin Hole post-pass frame for any slot), TS/TG",
+   "new": "a045c82fa04ac82ba04ec827a053c82328bba00fc62254fcde843e1b6ff3a2ba00c815f062a000c80f2202fc88803e1b6f8001df200400df200484cdc5ff2004a000c807dc95ac3b00dc9cac3b00f1e8fa64386ea4c80d84cdb8ff2004dcc9b93b0084cdadff2004dca2b93b004304f8084cf82404471cfcdd604a3e6347083df1d72b08f1e8fa60386ecd86ff2004a000c828f1ecdd2996030000002cc00ff89310f893142cd00bf89312f893163e22103d2114dce6b93b00dc84ba3b00cdaffff030dc1cb93b00cda5fff030dc8dbb3b00",
+   "expect_sha256": "55e24abcad1aa8aeadd04898ce5e11ce03b6cde5d43734b2ebe7b9f26b709485"
+  },
+  {
+   "block": 0,
+   "offset": "0x3dd760",
+   "expect_sha256": "84ebd8905a5d081dc9953d0329e9d89137bcf90b999652788d9061566bd6803b",
+   "new": "a54ac81ea553c81adc7253c4ffcbcbcbcbcb",
+   "note": "vignette site A dispatcher (research_notes/E-P1 SD loader/vignette.md)"
+  },
+  {
+   "block": 0,
+   "offset": "0x3e0d0e",
+   "expect_sha256": "d6b2888647d2d729509e508d25fe96a56a423a8c60a611c12ad0d439df291dcd",
+   "new": "dd921dc4ff2004a000c838cbcbcbcbcbcbcbcbcbcbcbcbcb",
+   "note": "vignette site B main JPEG (research_notes/E-P1 SD loader/vignette.md)"
+  },
+  {
+   "block": 0,
+   "offset": "0x3e119d",
+   "expect_sha256": "90dc69370d98b454db2c394c4f030c824c4483a36b7b8d2a476b51a40762b88a",
+   "new": "dd0319c4ff2004a000c81bcbcbcbcbcbcbcbcbcbcbcbcbcb",
+   "note": "vignette site C 2nd encode (research_notes/E-P1 SD loader/vignette.md)"
+  },
+  {
+   "block": 0,
+   "offset": "0x3e5227",
+   "expect_sha256": "04a915c564eb95b5ce18a4369c81772167abd3d589fe0c920e20ad8816797b62",
+   "new": "dd79d8c3ff2004a000c816cbcbcbcbcbcbcbcbcbcbcbcbcb",
+   "note": "vignette site D rec view (research_notes/E-P1 SD loader/vignette.md)"
+  },
+  {
+   "block": 0,
+   "offset": "0x241230",
+   "expect_sha256": "f229a56eaea21d19404f701229085ea0a028211d9a3ae31064035081e971c03e",
+   "new": "dd7018deff2004a000c90fcc8000cbcbcbcbcbcbcbcbcbcb",
+   "note": "vignette site U1 UI (research_notes/E-P1 SD loader/vignette.md)"
+  },
+  {
+   "block": 0,
+   "offset": "0x24e6f6",
+   "expect": "a045c80aa049c806a04ac926",
+   "new": "ddaa43ddff2004a000c827cb",
+   "note": "vignette site U2 UI (research_notes/E-P1 SD loader/vignette.md)"
+  },
+  {
+   "block": 0,
+   "offset": "0x3de4a2",
+   "expect": "a049c806a0",
+   "new": "dc4c46c4ff",
+   "note": "vignette site P key test (research_notes/E-P1 SD loader/vignette.md)"
+  },
+  {
+   "block": 0,
+   "offset": "0x5c155",
+   "expect": "fcdc607b2f6f",
+   "new": "fca0803e1b6f",
+   "note": "vignette site T table getter (research_notes/E-P1 SD loader/vignette.md)"
+  },
+  {
+   "block": 0,
+   "offset": "0x20de0",
+   "expect": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+   "new": "82dd00e20000c00c14fcca81940000c90aa007c4378002ca33fcca11c00000c92b8328fda004c623fccc81940000900004ddd0e10000c00c1428f9a006c60cfcdc60221b6ff400ca038cdfc00cffffffffffffffffffffffffffffffffffffff464547484a49",
+   "note": "route A getter stub (README.md Part 1): prm 0x9481 value >= 7 -> 2 (NATURAL); prm 0xC011 in modes 3-6 with Picture Mode 7-12 -> art code from the table at +0x60 (70,69,71,72,74,73); else the stored value. Entered by the caller's call ...,[d2,d3],12"
+  },
+  {
+   "block": 0,
+   "offset": "0x86d7c",
+   "expect": "dd6582faffc00c",
+   "new": "dd64a0f9ffc00c",
+   "note": "route A: getter call reading prm 0xc011 -> the stub"
+  },
+  {
+   "block": 0,
+   "offset": "0x3c1db7",
+   "expect": "dd2ad2c6ffc00c",
+   "new": "dd29f0c5ffc00c",
+   "note": "route A: getter call reading prm 0xc011 -> the stub"
+  },
+  {
+   "block": 0,
+   "offset": "0x39f9f3",
+   "expect": "ddeef5c8ffc00c",
+   "new": "dded13c8ffc00c",
+   "note": "route A: getter call reading prm 0xc011 -> the stub"
+  },
+  {
+   "block": 0,
+   "offset": "0x3a08b5",
+   "expect": "dd2ce7c8ffc00c",
+   "new": "dd2b05c8ffc00c",
+   "note": "route A: getter call reading prm 0xc011 -> the stub"
+  },
+  {
+   "block": 0,
+   "offset": "0x3abd3b",
+   "expect": "dda632c8ffc00c",
+   "new": "dda550c7ffc00c",
+   "note": "route A: getter call reading prm 0xc011 -> the stub"
+  },
+  {
+   "block": 0,
+   "offset": "0x6da1e",
+   "expect": "ddc315fcffc00c",
+   "new": "ddc233fbffc00c",
+   "note": "route A: getter call reading prm 0xc011 -> the stub"
+  },
+  {
+   "block": 0,
+   "offset": "0x7540d",
+   "expect": "ddd49bfbffc00c",
+   "new": "ddd3b9faffc00c",
+   "note": "route A: getter call reading prm 0xc011 -> the stub"
+  },
+  {
+   "block": 0,
+   "offset": "0x75776",
+   "expect": "dd6b98fbffc00c",
+   "new": "dd6ab6faffc00c",
+   "note": "route A: getter call reading prm 0xc011 -> the stub"
+  },
+  {
+   "block": 0,
+   "offset": "0x75a2b",
+   "expect": "ddb695fbffc00c",
+   "new": "ddb5b3faffc00c",
+   "note": "route A: getter call reading prm 0xc011 -> the stub"
+  },
+  {
+   "block": 0,
+   "offset": "0x86e9e",
+   "expect": "dd4381faffc00c",
+   "new": "dd429ff9ffc00c",
+   "note": "route A: getter call reading prm 0x9481 -> the stub"
+  },
+  {
+   "block": 0,
+   "offset": "0x3c1e54",
+   "expect": "dd8dd1c6ffc00c",
+   "new": "dd8cefc5ffc00c",
+   "note": "route A: getter call reading prm 0x9481 -> the stub"
+  },
+  {
+   "block": 0,
+   "offset": "0x39fa84",
+   "expect": "dd5df5c8ffc00c",
+   "new": "dd5c13c8ffc00c",
+   "note": "route A: getter call reading prm 0x9481 -> the stub"
+  },
+  {
+   "block": 0,
+   "offset": "0x39fbd2",
+   "expect": "dd0ff4c8ffc00c",
+   "new": "dd0e12c8ffc00c",
+   "note": "route A: getter call reading prm 0x9481 -> the stub"
+  },
+  {
+   "block": 0,
+   "offset": "0x3d7eb7",
+   "expect": "dd2a71c5ffc00c",
+   "new": "dd298fc4ffc00c",
+   "note": "route A: getter call reading prm 0x9481 -> the stub"
+  },
+  {
+   "block": 0,
+   "offset": "0x19f1e0",
+   "expect_sha256": "069af124b2f3cf012a5020a5fbb99a474031f732f11b3429aac3f1e6beb13aab",
+   "parts": [
+    {
+     "copy": "0x11f5be",
+     "length": 10
+    },
+    {
+     "hex": "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+    },
+    {
+     "copy": "0xe62e",
+     "length": 8
+    },
+    {
+     "hex": "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+    },
+    {
+     "copy": "0x125491",
+     "length": 11
+    },
+    {
+     "hex": "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+    },
+    {
+     "copy": "0x121501",
+     "length": 8
+    },
+    {
+     "hex": "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+    },
+    {
+     "copy": "0x12164f",
+     "length": 11
+    },
+    {
+     "copy": "0x11f5be",
+     "length": 10
+    },
+    {
+     "hex": "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+    },
+    {
+     "copy": "0x12558d",
+     "length": 11
+    },
+    {
+     "hex": "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+    },
+    {
+     "copy": "0x18251a",
+     "length": 8
+    },
+    {
+     "hex": "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+    },
+    {
+     "copy": "0xdf79",
+     "length": 8
+    },
+    {
+     "hex": "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+    },
+    {
+     "copy": "0x1209e1",
+     "length": 8
+    },
+    {
+     "hex": "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+    },
+    {
+     "copy": "0x120449",
+     "length": 8
+    },
+    {
+     "hex": "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+    },
+    {
+     "copy": "0x18f5f7",
+     "length": 11
+    },
+    {
+     "hex": "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+    },
+    {
+     "copy": "0x164f3b",
+     "length": 9
+    },
+    {
+     "hex": "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+    }
+   ],
+   "note": "route A menu data: values (768 B) in free space"
+  },
+  {
+   "block": 0,
+   "offset": "0x19f4e0",
+   "expect_sha256": "80a76a18acf8cb64fec3a659ffc4bab4a87cd9a6fde4dab2161a8751d136c9d2",
+   "parts": [
+    {
+     "copy": "0x124957",
+     "length": 8
+    },
+    {
+     "copy": "0x256a00",
+     "length": 8
+    },
+    {
+     "copy": "0x2ea290",
+     "length": 8
+    },
+    {
+     "copy": "0x258300",
+     "length": 8
+    },
+    {
+     "copy": "0x2ea148",
+     "length": 12
+    },
+    {
+     "hex": "0c000000"
+    }
+   ],
+   "note": "route A menu data: codes (48 B) in free space"
+  },
+  {
+   "block": 0,
+   "offset": "0x19f510",
+   "expect_sha256": "8f62c344eff1568474fb693b8c18526629db443b9653a84264189c97693605de",
+   "parts": [
+    {
+     "copy": "0x11f5be",
+     "length": 8
+    },
+    {
+     "copy": "0x2ceaa0",
+     "length": 64
+    },
+    {
+     "copy": "0x164548",
+     "length": 8
+    },
+    {
+     "hex": "d904"
+    },
+    {
+     "copy": "0x18f34e",
+     "length": 8
+    },
+    {
+     "hex": "0000da04"
+    },
+    {
+     "copy": "0x1b107a",
+     "length": 8
+    },
+    {
+     "hex": "0000db04"
+    },
+    {
+     "copy": "0x1b108a",
+     "length": 8
+    },
+    {
+     "hex": "0000dc04"
+    },
+    {
+     "copy": "0x1b109a",
+     "length": 8
+    },
+    {
+     "hex": "000018"
+    },
+    {
+     "copy": "0x2ce02d",
+     "length": 11
+    },
+    {
+     "hex": "19"
+    },
+    {
+     "copy": "0x2ceadd",
+     "length": 51
+    }
+   ],
+   "note": "route A menu data: op52 (192 B) in free space"
+  },
+  {
+   "block": 0,
+   "offset": "0x19f5d0",
+   "expect_sha256": "e5b1a2f18106628e4d59578585acbc5c856def7a4d15242e331f9660199fc930",
+   "parts": [
+    {
+     "copy": "0x26107c",
+     "length": 26
+    },
+    {
+     "copy": "0x267b0a",
+     "length": 172
+    },
+    {
+     "copy": "0x261142",
+     "length": 72
+    },
+    {
+     "copy": "0x2630be",
+     "length": 72
+    },
+    {
+     "copy": "0x2610b2",
+     "length": 14
+    },
+    {
+     "copy": "0x261258",
+     "length": 8
+    },
+    {
+     "copy": "0x267bcc",
+     "length": 262
+    },
+    {
+     "copy": "0x26113e",
+     "length": 18
+    },
+    {
+     "copy": "0x261198",
+     "length": 10
+    },
+    {
+     "copy": "0x26115a",
+     "length": 14
+    },
+    {
+     "copy": "0x261198",
+     "length": 10
+    },
+    {
+     "copy": "0x261172",
+     "length": 14
+    },
+    {
+     "copy": "0x261198",
+     "length": 10
+    },
+    {
+     "copy": "0x2630be",
+     "length": 14
+    },
+    {
+     "copy": "0x261198",
+     "length": 10
+    },
+    {
+     "copy": "0x2630d6",
+     "length": 14
+    },
+    {
+     "copy": "0x261198",
+     "length": 12
+    },
+    {
+     "copy": "0x2630f0",
+     "length": 12
+    },
+    {
+     "copy": "0x261258",
+     "length": 12
+    },
+    {
+     "copy": "0x267cd8",
+     "length": 136
+    },
+    {
+     "copy": "0x262060",
+     "length": 8
+    },
+    {
+     "hex": "7500"
+    },
+    {
+     "copy": "0x27162e",
+     "length": 22
+    },
+    {
+     "hex": "7200"
+    },
+    {
+     "copy": "0x271646",
+     "length": 14
+    },
+    {
+     "copy": "0x26423c",
+     "length": 8
+    },
+    {
+     "hex": "7400050008"
+    },
+    {
+     "copy": "0x262055",
+     "length": 17
+    },
+    {
+     "hex": "b600760005"
+    },
+    {
+     "copy": "0x273bf7",
+     "length": 13
+    },
+    {
+     "copy": "0x26125c",
+     "length": 8
+    },
+    {
+     "hex": "770005000a"
+    },
+    {
+     "copy": "0x262055",
+     "length": 19
+    },
+    {
+     "hex": "730005000b"
+    },
+    {
+     "copy": "0x262055",
+     "length": 11
+    },
+    {
+     "copy": "0x261334",
+     "length": 48
+    }
+   ],
+   "note": "route A menu data: popup (1104 B) in free space"
+  },
+  {
+   "block": 0,
+   "offset": "0x19fa20",
+   "expect_sha256": "80a76a18acf8cb64fec3a659ffc4bab4a87cd9a6fde4dab2161a8751d136c9d2",
+   "parts": [
+    {
+     "copy": "0x26101c",
+     "length": 8
+    },
+    {
+     "hex": "7500"
+    },
+    {
+     "copy": "0x267dfa",
+     "length": 38
+    }
+   ],
+   "note": "route A menu data: elem1241 (48 B) in free space"
+  },
+  {
+   "block": 0,
+   "offset": "0x19fa50",
+   "expect_sha256": "80a76a18acf8cb64fec3a659ffc4bab4a87cd9a6fde4dab2161a8751d136c9d2",
+   "parts": [
+    {
+     "copy": "0x26101c",
+     "length": 8
+    },
+    {
+     "hex": "7200"
+    },
+    {
+     "copy": "0x267dfa",
+     "length": 38
+    }
+   ],
+   "note": "route A menu data: elem1242 (48 B) in free space"
+  },
+  {
+   "block": 0,
+   "offset": "0x19fa80",
+   "expect_sha256": "80a76a18acf8cb64fec3a659ffc4bab4a87cd9a6fde4dab2161a8751d136c9d2",
+   "parts": [
+    {
+     "copy": "0x26101c",
+     "length": 8
+    },
+    {
+     "hex": "7400"
+    },
+    {
+     "copy": "0x267dfa",
+     "length": 38
+    }
+   ],
+   "note": "route A menu data: elem1243 (48 B) in free space"
+  },
+  {
+   "block": 0,
+   "offset": "0x19fab0",
+   "expect_sha256": "80a76a18acf8cb64fec3a659ffc4bab4a87cd9a6fde4dab2161a8751d136c9d2",
+   "parts": [
+    {
+     "copy": "0x26101c",
+     "length": 8
+    },
+    {
+     "hex": "7600"
+    },
+    {
+     "copy": "0x267dfa",
+     "length": 38
+    }
+   ],
+   "note": "route A menu data: elem1244 (48 B) in free space"
+  },
+  {
+   "block": 0,
+   "offset": "0x19fae0",
+   "expect_sha256": "80a76a18acf8cb64fec3a659ffc4bab4a87cd9a6fde4dab2161a8751d136c9d2",
+   "parts": [
+    {
+     "copy": "0x26101c",
+     "length": 8
+    },
+    {
+     "hex": "7700"
+    },
+    {
+     "copy": "0x267dfa",
+     "length": 38
+    }
+   ],
+   "note": "route A menu data: elem536 (48 B) in free space"
+  },
+  {
+   "block": 0,
+   "offset": "0x19fb10",
+   "expect_sha256": "80a76a18acf8cb64fec3a659ffc4bab4a87cd9a6fde4dab2161a8751d136c9d2",
+   "parts": [
+    {
+     "copy": "0x26101c",
+     "length": 8
+    },
+    {
+     "hex": "7300"
+    },
+    {
+     "copy": "0x267dfa",
+     "length": 38
+    }
+   ],
+   "note": "route A menu data: elem537 (48 B) in free space"
+  },
+  {
+   "block": 0,
+   "offset": "0x312f0c",
+   "expect": "a42a4a6f",
+   "new": "0006336f",
+   "note": "PICTURE MODE value list -> 12 values (stock 6 + 7..12)"
+  },
+  {
+   "block": 0,
+   "offset": "0x312f10",
+   "expect": "d43e4a6f",
+   "new": "0009336f",
+   "note": "PICTURE MODE display codes -> 12"
+  },
+  {
+   "block": 0,
+   "offset": "0x312f14",
+   "expect": "8001",
+   "new": "0003",
+   "note": "PICTURE MODE value list size 384 -> 768 B"
+  },
+  {
+   "block": 0,
+   "offset": "0x2cfc24",
+   "expect": "b8fe456f",
+   "new": "3009336f",
+   "note": "op-52 current-value list of setting 174 -> 16 records"
+  },
+  {
+   "block": 0,
+   "offset": "0x2cfc28",
+   "expect": "0a000000",
+   "new": "10000000",
+   "note": "op-52 count 10 -> 16"
+  },
+  {
+   "block": 0,
+   "offset": "0x2c9b98",
+   "expect": "108f3f6f",
+   "new": "f009336f",
+   "note": "element 363 (PICTURE MODE pop-up) -> 12 entries, 5 per page"
+  },
+  {
+   "block": 0,
+   "offset": "0x2ca950",
+   "expect": "f0a2456f",
+   "new": "400e336f",
+   "note": "free element 1241 -> the row's value text of a film look"
+  },
+  {
+   "block": 0,
+   "offset": "0x2ca954",
+   "expect": "f0a2456f",
+   "new": "700e336f",
+   "note": "free element 1242 -> the row's value text of a film look"
+  },
+  {
+   "block": 0,
+   "offset": "0x2ca958",
+   "expect": "f0a2456f",
+   "new": "a00e336f",
+   "note": "free element 1243 -> the row's value text of a film look"
+  },
+  {
+   "block": 0,
+   "offset": "0x2ca95c",
+   "expect": "f0a2456f",
+   "new": "d00e336f",
+   "note": "free element 1244 -> the row's value text of a film look"
+  },
+  {
+   "block": 0,
+   "offset": "0x2c9e4c",
+   "expect": "f0a2456f",
+   "new": "000f336f",
+   "note": "free element 536 -> the row's value text of a film look"
+  },
+  {
+   "block": 0,
+   "offset": "0x2c9e50",
+   "expect": "f0a2456f",
+   "new": "300f336f",
+   "note": "free element 537 -> the row's value text of a film look"
+  },
+  {
+   "block": 0,
+   "offset": "0x1a23e0",
+   "expect_sha256": "c3df60e53ce74c8edb67c6ab235fe16c4df7e7064502ab254425444e9705d99c",
+   "parts": [
+    {
+     "copy": "0x2ebff8",
+     "length": 737
+    },
+    {
+     "hex": "3c33"
+    },
+    {
+     "copy": "0x2ebffb",
+     "length": 13
+    },
+    {
+     "hex": "403c33"
+    },
+    {
+     "copy": "0x2ec15b",
+     "length": 13
+    },
+    {
+     "hex": "603c33"
+    },
+    {
+     "copy": "0x2ebffb",
+     "length": 13
+    },
+    {
+     "hex": "803c33"
+    },
+    {
+     "copy": "0x2ec15b",
+     "length": 13
+    },
+    {
+     "hex": "a03c33"
+    },
+    {
+     "copy": "0x2ebffb",
+     "length": 13
+    },
+    {
+     "hex": "c03c33"
+    },
+    {
+     "copy": "0x2ec15b",
+     "length": 13
+    },
+    {
+     "hex": "e03c33"
+    },
+    {
+     "copy": "0x2ebffb",
+     "length": 13
+    },
+    {
+     "hex": "003d33"
+    },
+    {
+     "copy": "0x2ec15b",
+     "length": 13
+    },
+    {
+     "hex": "203d33"
+    },
+    {
+     "copy": "0x2ebffb",
+     "length": 13
+    },
+    {
+     "hex": "403d33"
+    },
+    {
+     "copy": "0x2ec15b",
+     "length": 13
+    },
+    {
+     "hex": "603d33"
+    },
+    {
+     "copy": "0x2ebffb",
+     "length": 13
+    },
+    {
+     "hex": "803d33"
+    },
+    {
+     "copy": "0x2ec15b",
+     "length": 13
+    },
+    {
+     "hex": "a03d33"
+    },
+    {
+     "copy": "0x2ebffb",
+     "length": 13
+    },
+    {
+     "hex": "c03d33"
+    },
+    {
+     "copy": "0x2ec15b",
+     "length": 13
+    },
+    {
+     "hex": "e03d33"
+    },
+    {
+     "copy": "0x2ebffb",
+     "length": 13
+    },
+    {
+     "hex": "003e33"
+    },
+    {
+     "copy": "0x2ec15b",
+     "length": 13
+    },
+    {
+     "hex": "203e33"
+    },
+    {
+     "copy": "0x2ebffb",
+     "length": 13
+    },
+    {
+     "hex": "403e33"
+    },
+    {
+     "copy": "0x2ec15b",
+     "length": 13
+    },
+    {
+     "copy": "0x2ec2d8",
+     "length": 34
+    },
+    {
+     "copy": "0x18f738",
+     "length": 14
+    },
+    {
+     "copy": "0x1b377c",
+     "length": 8
+    },
+    {
+     "hex": "ae0007"
+    },
+    {
+     "copy": "0x190661",
+     "length": 13
+    },
+    {
+     "copy": "0x140f76",
+     "length": 8
+    },
+    {
+     "copy": "0x19a0dd",
+     "length": 8
+    },
+    {
+     "hex": "ae0007"
+    },
+    {
+     "copy": "0x190661",
+     "length": 13
+    },
+    {
+     "copy": "0x140f76",
+     "length": 8
+    },
+    {
+     "copy": "0x1b377c",
+     "length": 8
+    },
+    {
+     "hex": "ae0008"
+    },
+    {
+     "copy": "0x190661",
+     "length": 13
+    },
+    {
+     "copy": "0x140f76",
+     "length": 8
+    },
+    {
+     "copy": "0x19a0dd",
+     "length": 8
+    },
+    {
+     "hex": "ae0008"
+    },
+    {
+     "copy": "0x190661",
+     "length": 13
+    },
+    {
+     "copy": "0x140f76",
+     "length": 8
+    },
+    {
+     "copy": "0x1b377c",
+     "length": 8
+    },
+    {
+     "hex": "ae0009"
+    },
+    {
+     "copy": "0x190661",
+     "length": 13
+    },
+    {
+     "copy": "0x140f76",
+     "length": 8
+    },
+    {
+     "copy": "0x19a0dd",
+     "length": 8
+    },
+    {
+     "hex": "ae0009"
+    },
+    {
+     "copy": "0x190661",
+     "length": 13
+    },
+    {
+     "copy": "0x140f76",
+     "length": 8
+    },
+    {
+     "copy": "0x1b377c",
+     "length": 8
+    },
+    {
+     "hex": "ae000a"
+    },
+    {
+     "copy": "0x190661",
+     "length": 13
+    },
+    {
+     "copy": "0x140f76",
+     "length": 8
+    },
+    {
+     "copy": "0x19a0dd",
+     "length": 8
+    },
+    {
+     "hex": "ae000a"
+    },
+    {
+     "copy": "0x190661",
+     "length": 13
+    },
+    {
+     "copy": "0x140f76",
+     "length": 8
+    },
+    {
+     "copy": "0x1b377c",
+     "length": 8
+    },
+    {
+     "hex": "ae000b"
+    },
+    {
+     "copy": "0x190661",
+     "length": 13
+    },
+    {
+     "copy": "0x140f76",
+     "length": 8
+    },
+    {
+     "copy": "0x19a0dd",
+     "length": 8
+    },
+    {
+     "hex": "ae000b"
+    },
+    {
+     "copy": "0x190661",
+     "length": 13
+    },
+    {
+     "copy": "0x140f76",
+     "length": 8
+    },
+    {
+     "copy": "0x1b377c",
+     "length": 8
+    },
+    {
+     "hex": "ae"
+    },
+    {
+     "copy": "0x2ea9a1",
+     "length": 9
+    },
+    {
+     "copy": "0x18f738",
+     "length": 14
+    },
+    {
+     "copy": "0x19a0dd",
+     "length": 8
+    },
+    {
+     "hex": "ae"
+    },
+    {
+     "copy": "0x2ea9a1",
+     "length": 17
+    },
+    {
+     "hex": "46"
+    },
+    {
+     "copy": "0x26c487",
+     "length": 11
+    },
+    {
+     "copy": "0x18f73c",
+     "length": 10
+    },
+    {
+     "copy": "0x2ea668",
+     "length": 16
+    },
+    {
+     "copy": "0x19a0dd",
+     "length": 8
+    },
+    {
+     "copy": "0x140f76",
+     "length": 8
+    },
+    {
+     "copy": "0x2ea668",
+     "length": 10
+    },
+    {
+     "hex": "47"
+    },
+    {
+     "copy": "0x26c487",
+     "length": 11
+    },
+    {
+     "copy": "0x18f73c",
+     "length": 10
+    },
+    {
+     "copy": "0x2ea668",
+     "length": 10
+    },
+    {
+     "hex": "47"
+    },
+    {
+     "copy": "0x26c2d7",
+     "length": 10
+    },
+    {
+     "copy": "0x18f73b",
+     "length": 11
+    },
+    {
+     "copy": "0x2ea668",
+     "length": 10
+    },
+    {
+     "hex": "48"
+    },
+    {
+     "copy": "0x26c487",
+     "length": 11
+    },
+    {
+     "copy": "0x18f73c",
+     "length": 10
+    },
+    {
+     "copy": "0x2ea668",
+     "length": 10
+    },
+    {
+     "hex": "48"
+    },
+    {
+     "copy": "0x26c2d7",
+     "length": 10
+    },
+    {
+     "copy": "0x18f73b",
+     "length": 11
+    },
+    {
+     "copy": "0x2e95f8",
+     "length": 552
+    },
+    {
+     "hex": "ae0000009440336f"
+    },
+    {
+     "copy": "0x2cf4e8",
+     "length": 8
+    }
+   ],
+   "note": "burst block: drive rules (stock 0-45, 12 new P/A/S/M + Picture Mode 7-12 rules, 6 new ART 70/71/72 rules, stock 46-47), their conditions, and the dependency table + {174 -> 2053} (2200 B; research_notes/E-P1 art filters in PASM/burst-block.md, burst/burst_block.py)"
+  },
+  {
+   "block": 0,
+   "offset": "0x2fe3ec",
+   "expect": "18d4476f",
+   "new": "0038336f",
+   "note": "burst block: rule entry 2053: rules pointer"
+  },
+  {
+   "block": 0,
+   "offset": "0x2fe3f0",
+   "expect": "3000",
+   "new": "4200",
+   "note": "burst block: rule entry 2053: rule count"
+  },
+  {
+   "block": 0,
+   "offset": "0x204393",
+   "expect": "18aa476f",
+   "new": "603e336f",
+   "note": "burst block: imm32 of mov 0x6F47AA18,a1 (dependency table)"
+  },
+  {
+   "block": 0,
+   "offset": "0x2043a7",
+   "expect": "2e",
+   "new": "2f",
+   "note": "burst block: cmp 46,d2 (loop bound) -> 47"
+  },
+  {
+   "block": 0,
+   "offset": "0x2043aa",
+   "expect": "2e",
+   "new": "2f",
+   "note": "burst block: cmp 46,d2 (not-found test) -> 47"
+  },
+  {
+   "block": 0,
+   "offset": "0x29ae4",
+   "expect": "45aa0200",
+   "new": "fd98ffff",
+   "note": "IBIS follows IS (#3): rel32 of the bc_init call at 0x6F1BAF03 (call 0x6F1E5948,[],4) -> the stub at 0x6F1B4800 (research_notes/E-P1 IBIS follows IS/README.md, Opus-verified)"
+  },
+  {
+   "block": 0,
+   "offset": "0x233e0",
+   "expect": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+   "new": "2c5131900004ddfbbb0000c00ca000c90900fc832c1e1960dc30110300",
+   "note": "IBIS follows IS (#3) stub at 0x6F1B4800: read setting 429 (prm 0x3151, IMAGE STABILIZER) with the getter 0x6F1C0401; if OFF (0) store stabiliser type 0 at 0x60191E2C (not started, no blinking), else leave the stock type 1; then jmp bc_init 0x6F1E5948. Replaces the fixed no-IBIS byte 0x2B8FE used since 1.5"
+  },
+  {
+   "block": 0,
+   "offset": "0x19FB40",
+   "expect_sha256": "4cee7060fc85c66cdb7830ad2a6e09c8fbb0e9173276bee9df0744c2735e2fda",
+   "new": "6a01a20079004b08810021003108b200a201ae00d007",
+   "note": "0x6F330F60: Fn assignment (setting 71): value list with 174 (PICTURE MODE) before OFF, 11 entries"
+  },
+  {
+   "block": 0,
+   "offset": "0x19FB58",
+   "expect_sha256": "dc6c9c43af3a1e4a3102286e5784afbd26f393dabf9b59b4cf3b74e9b6dce2ee",
+   "new": "01000000d00700004d01000001000000e50700004e01000001000000a2000000500100000100000081000000c502000001000000790000005301000001000000310800005401000001000000b20000005501000001000000000000004f01000001000000f600000051010000010000004b080000c40200000100000021000000c60200000100000023000000c70200000100000096000000c8020000010000006a01000056010000010000008e0100005701000001000000a20100007e03000001000000ae0000006e010000",
+   "note": "0x6F330F78: Fn assignment: op-52 current-value list of setting 71, 17 records (16 stock + {1,174,366})"
+  },
+  {
+   "block": 0,
+   "offset": "0x19FC28",
+   "expect_sha256": "8667e718294e9e0df1d30600ba3eeb201f764aad2dad72748643e4a285e1d1f7",
+   "new": "7900070631080806b2000906a2000a0600000606f6001006d0070b068e01d6084b080c0681000d0621000e0623000f06960011066a011206a201a30aae005202",
+   "note": "0x6F331048: Fn assignment screen (element 1539): name list B copy, 16 entries (stock 15 + {174,594})"
+  },
+  {
+   "block": 0,
+   "offset": "0x19FC68",
+   "expect_sha256": "80a76a18acf8cb64fec3a659ffc4bab4a87cd9a6fde4dab2161a8751d136c9d2",
+   "new": "0300a801b20047000000000022000000ffffff0600000000000000000000000000000000000000000000000000000000",
+   "note": "0x6F331088: element 594 data: name of the new Fn value on the assignment screen = text GUI 424 PICTURE MODE at 178,71"
+  },
+  {
+   "block": 0,
+   "offset": "0x2986C8",
+   "expect": "0f00",
+   "new": "1000",
+   "note": "0x6F429AE8: element 1539 list B: count 15 -> 16"
+  },
+  {
+   "block": 0,
+   "offset": "0x2986D0",
+   "expect": "349a426f",
+   "new": "4810336f",
+   "note": "0x6F429AF0: element 1539 list B: pointer -> copy + {174,594}"
+  },
+  {
+   "block": 0,
+   "offset": "0x2C7838",
+   "expect": "0d00",
+   "new": "0e00",
+   "note": "0x6F458C58: element 4645 kind-11 list count 13 -> 14"
+  },
+  {
+   "block": 0,
+   "offset": "0x2C79A4",
+   "expect": "0d00",
+   "new": "0e00",
+   "note": "0x6F458DC4: element 4648 kind-11 list count 13 -> 14"
+  },
+  {
+   "block": 0,
+   "offset": "0x2C9F34",
+   "expect": "b0e73f6f",
+   "new": "8810336f",
+   "note": "0x6F45B354: element 594 (second pop-up of dormant row 265) -> the Fn name element"
+  },
+  {
+   "block": 0,
+   "offset": "0x2CFBA4",
+   "expect": "f0f9456f",
+   "new": "780f336f",
+   "note": "0x6F460FC4: op-52 entry 22 (setting 71): list pointer -> 17-record copy"
+  },
+  {
+   "block": 0,
+   "offset": "0x2CFBA8",
+   "expect": "10000000",
+   "new": "11000000",
+   "note": "0x6F460FC8: op-52 entry 22: count 16 -> 17"
+  },
+  {
+   "block": 0,
+   "offset": "0x3133E4",
+   "expect": "7afa496f",
+   "new": "600f336f",
+   "note": "0x6F4A4804: value record 71: list pointer -> 11-entry copy"
+  },
+  {
+   "block": 0,
+   "offset": "0x3133EC",
+   "expect": "1400",
+   "new": "1600",
+   "note": "0x6F4A480C: value record 71: size 20 -> 22 bytes"
+  },
+  {
+   "block": 0,
+   "offset": "0x1bf814",
+   "expect": "dd7454e9ff",
+   "new": "dc0c3ce6ff",
+   "note": "IS blink mask (#3): first 5 bytes of `call 0x6F1E60A8,[d2],8` in the UI status wrapper 0x6F350C34 -> jmp 0x6F1B4840 (research_notes/E-P1 IBIS follows IS/runtime-off.md, Opus-verified)"
+  },
+  {
+   "block": 0,
+   "offset": "0x23420",
+   "expect_sha256": "629a5c51b535fbed8cf66fe66ca7d893116c7b7a851db41f079e929680540f58",
+   "new": "dd681803008008822c5131900004ddb3bb0000c00ca000c90afce2ff7fffffca17fcac2c1e1960a000c90d88fae00040c906fae6008088dcc4c31900",
+   "note": "0x6F1B4840: IS blink mask stub (#3 + owner finding 2026-12-07): wrapper status; IS == 0 clears bit15; IS != 0 and stabiliser type 0x60191E2C == 0 (not started this boot) sets bit15 unless overheat"
+  },
+  {
+   "block": 0,
+   "offset": "0x234E0",
+   "expect_sha256": "b0883db6a4d742caa0d111a0b067c4e966d09eab650e889b1836de04b259988f",
+   "new": "82aa00c807dc673120002cff00fc82a04a1baf5c0cddebe11700f014a000c825805afc82a04a1baffccc0400000204dd2e9a17008008a000c20b2cff00fc82a04a1baf08dc58312000000000cfe0f8fef0fca9a04a1bafa55ac9222dff00fc86a04a1baf92dd9be11700f01498a000c80cdd17e21700f028dfe01cdc51242100fca4547c476fa002c905dfa010dcfa4c21000000",
+   "note": "0x6F1B4900: rc5 part A: R (Fn release, code 0, gates ok: flag 0x5A + post OK press 0x02000004), H (OK handler entry: clear flag, gates, BODY or stock), SK (skip class-5 pre-draw while Fn menu)"
+  },
+  {
+   "block": 0,
+   "offset": "0x1A11E0",
+   "expect_sha256": "c938bbf00b23f5f9fdcd34e5ecdc814172b9bcdece11b33ba62103ea58c69fe3",
+   "new": "0000ae0001000000510800000226336f010000000426336f0826336f0000000000000000000000000000000000000000000000000000000000000000010000004826336f000000000000010000010100ffff000000000000ffff000000000000ffff00000000000001000000c1333e6fffff000000000000ffff00000000000040010000ffff000000000000ffff000000000000010020005d353e6f01002000e8343e6fffff0000b2363e6fffff0000000000004001000051080000ae000100d0070000230029120c00311205083512ad0137128c013b120e003d12090045121800431202004712240049126a014f127a0051129d005312ae00a30fd0070000230027120c00261205082612ad0126128c0126120e002612090026121800261202002612240026126a0126127a0026129d002612ae00261223002a120c00321205083612ad0138128c013c120e00401218004412090046120200481224004c126a0150127a0052129d005412ae0051020000cc030100c6030200c2030300c0030500c8030600b8030700090408000904090009040a0009040b0009040c0009040700440508004505090046050a0047050b0048050c004905330016000000cc030100c6030200c2030300c0030500c8030600b803330016000700090408000904090009040a0009040b0009040c000904330016000700440508004505090046050a0047050b0048050c004905330000000000b4020100b5020200cf01030000020500b602060001020700750008007200090074000a0076000b0077000c00730008002b0000000000ae0004000000000000000000408e456f0800cf0013000e00ae00ae0033000600000000007027336f0800af0000000000010004000000000000000000fc8b456f0800cf0013000e00ae00ae0033000600000000008827336f0800cf0013000e00ae00ae003300060000000000a027336f0800af0000000000010004000000000000000000e48c456f0000000000000000000000000000000000000000000000000800da0000000000d00700000000000000000000000000001500420400000000000000000000000000000000000000000800bd002800dc002700d0070700070000000000b827336f15004c0400000000000000000000000000000000000000000800bd002800dc002700d0070700070000000000d427336f0800bd002800dc002700d0070700070000000000f027336f15004b0400000000000000000000000000000000000000000800be001500ce00270043040000000000000000000000000800bf002800dc002700d0070000070000000000b827336f15004c0400000000000000000000000000000000000000000800bf002800dc002700d0070000070000000000d427336f0800bf002800dc002700d0070000070000000000f027336f15004b0400000000000000000000000000000000000000000800d9000300d5002801d500d0070000ff01ff07b4f8416f0800b9009c00bb0000000000d0070d00ff01ff020c28336f000000000000000000000000000000000000000000000000",
+   "note": "0x6F332600: option C: Fn dedicated Live Control (one PICTURE MODE row: items/flags/group/template/state map/states/p3, swapped in by SUB only) + PICTURE MODE column cell, strip and lists, 1128 B"
+  },
+  {
+   "block": 0,
+   "offset": "0x1A16E0",
+   "expect_sha256": "0b46df9d4ee1559c2042a1fed537b2ba7f8d546fea364a634398d707de81337a",
+   "new": "fca43cdd1860a000c97a92fcda48422460c971f86606a501c06aa528c166f8c10399f16571fcc8a0184b6fc9578047ddef9e0100c00c1cfac8ae00c9478041dd291b0600f0141ca000c9392ca800dd1a1b0600f0141ca000c92a2cae008501900191ddbdab0200f0181ca000c916ddec7708000004fcd888194b6fc9078001dff01400dff0140000920c2c8301dd919e0100c00c1c42042c8701dd849e0100c00c1c42082cae01dd779e0100c00c1c420cfcac164c246042102c83012dae00dd90260600f0142c87012dae00dd83260600f0142cae012dae00dd76260600f0148002fc81547c476ffccc1826336ffc81587c476ffccc5026336ffc815c7c476ffcccb826336ffc81607c476f98fcffba41090083800dfc81547c476ffcccbc75476ffc81587c476ffccca472476ffc815c7c476ffcccf075476ffc81607c476f2c83015904dd0a260600f0142c87015908ddfe250600f0142cae01590cddf2250600f0145810fc83164c24608cdff028",
+   "note": "0x6F332B00: rc5 part B: GATE (rc3 SUB gates) and BODY (rc3 SUB: save 387/391/430/0x60244C16, write 174, swap screen-39 descriptor to the one-row Fn menu, stock OK handler, restore)"
+  },
+  {
+   "block": 0,
+   "offset": "0x1DBADA",
+   "expect": "621e466f",
+   "new": "c426336f",
+   "note": "0x6F36CEFA: sub-op 103 (LC right column) item->element table -> copy + {174,4003}"
+  },
+  {
+   "block": 0,
+   "offset": "0x226647",
+   "expect": "82aa00c832",
+   "new": "dc99cedfff",
+   "note": "0x6F3B7A67: Fn release handler 0x6F3B7A3C, return point of call 0x6F361C5E: mov d0,d2 / cmp 0,d2 / beq 0x6F3B7A9C -> jmp R"
+  },
+  {
+   "block": 0,
+   "offset": "0x2271E5",
+   "expect": "83100100",
+   "new": "7cc3dfff",
+   "note": "0x6F3B8605: class-5 pre-draw call 0x6F3B8604 -> SK (rc4 experiment)"
+  },
+  {
+   "block": 0,
+   "offset": "0x2359A7",
+   "expect": "cfe0f8fef0",
+   "new": "dc85dbdeff",
+   "note": "0x6F3C6DC7: stock OK handler 0x6F3C6DC7: movm [d2,d3,a2],(sp) / add -16,sp -> jmp H (replayed there)"
+  },
+  {
+   "block": 0,
+   "offset": "0x2C7840",
+   "expect": "188c456f",
+   "new": "0027336f",
+   "note": "0x6F458C60: element 4645 kind-11 list -> copy + {174,4646}"
+  },
+  {
+   "block": 0,
+   "offset": "0x2C79AC",
+   "expect": "0a8d456f",
+   "new": "3827336f",
+   "note": "0x6F458DCC: element 4648 kind-11 list -> copy + {174,593}"
+  },
+  {
+   "block": 0,
+   "offset": "0x2C9F30",
+   "expect": "d8e63f6f",
+   "new": "e828336f",
+   "note": "0x6F45B350: element 593 (pop-up of dormant row 265) -> PICTURE MODE strip + value text"
+  },
+  {
+   "block": 0,
+   "offset": "0x2CD478",
+   "expect": "f0a2456f",
+   "new": "4028336f",
+   "note": "0x6F45E898: element 4003 (free) -> PICTURE MODE right-column cell"
+  },
+  {
+   "block": 0,
+   "offset": "0x1a2ce0",
+   "new": "030044053a0047000000000022000000ffffff0700000000000000000000000000000000000000000000000000000000",
+   "expect_sha256": "80a76a18acf8cb64fec3a659ffc4bab4a87cd9a6fde4dab2161a8751d136c9d2",
+   "note": "element 596 (new Fn-picker element, was a dormant value element of setting 265): {3, GUI 1348 ART 1 icon, x58, y71} = the left icon of stock 1574, then the end record"
+  },
+  {
+   "block": 0,
+   "offset": "0x1a2d10",
+   "new": "030096012c006c000000000000000000ffffff0700000000000000000000000000000000000000000000000000000000",
+   "expect_sha256": "80a76a18acf8cb64fec3a659ffc4bab4a87cd9a6fde4dab2161a8751d136c9d2",
+   "note": "element 595 (new Fn-picker element, was a dormant value element of setting 265): {3, GUI 406 = text 350, x44, y108} = the help text of stock 1561, then the end record"
+  },
+  {
+   "block": 0,
+   "offset": "0x1a2d40",
+   "parts": [
+    {
+     "copy": "0x2985ec",
+     "length": 40
+    },
+    {
+     "hex": "ae005402"
+    }
+   ],
+   "expect_sha256": "463d5921a6bfd5c98f6047f561495800372e627c07ce458c23b7ac164a22be51",
+   "note": "Fn picker list A (icons, element 1539): stock 10 entries + {174,596}"
+  },
+  {
+   "block": 0,
+   "offset": "0x1a2d70",
+   "parts": [
+    {
+     "copy": "0x298650",
+     "length": 60
+    },
+    {
+     "hex": "ae005302"
+    }
+   ],
+   "expect_sha256": "8667e718294e9e0df1d30600ba3eeb201f764aad2dad72748643e4a285e1d1f7",
+   "note": "Fn picker list C (help texts, element 1539): stock 15 entries + {174,595}"
+  },
+  {
+   "block": 0,
+   "offset": "0x2986b0",
+   "new": "0b00",
+   "expect": "0a00",
+   "note": "element 1539 list A: count 10 -> 11"
+  },
+  {
+   "block": 0,
+   "offset": "0x2986b8",
+   "new": "6041336f",
+   "expect": "0c9a426f",
+   "note": "element 1539 list A: pointer -> copy + {174,596}"
+  },
+  {
+   "block": 0,
+   "offset": "0x2986e0",
+   "new": "1000",
+   "expect": "0f00",
+   "note": "element 1539 list C: count 15 -> 16"
+  },
+  {
+   "block": 0,
+   "offset": "0x2986e8",
+   "new": "9041336f",
+   "expect": "709a426f",
+   "note": "element 1539 list C: pointer -> copy + {174,595}"
+  },
+  {
+   "block": 0,
+   "offset": "0x2c9f38",
+   "new": "3041336f",
+   "expect": "10e83f6f",
+   "note": "element table slot 595 (dormant row 265 value element, referenced only by the op-52 list of setting 265) -> new Fn-picker element"
+  },
+  {
+   "block": 0,
+   "offset": "0x2c9f3c",
+   "new": "0041336f",
+   "expect": "40e83f6f",
+   "note": "element table slot 596 (dormant row 265 value element, referenced only by the op-52 list of setting 265) -> new Fn-picker element"
+  },
+  {
+   "block": 0,
+   "offset": "0x263d50",
+   "new": "4405",
+   "expect": "da02",
+   "note": "element 711 ({8,45,x220,y16, GUI, 0xFF00, item 71, 1}, key 35 of the Fn op-52 list, stock blank): GUI 730 -> 1348 ART 1 icon, bound to item 71 like every stock value icon"
+  },
+  {
+   "block": 0,
+   "offset": "0x1a2db0",
+   "new": "cf80f8fefc8047dd47880100c00c1cfcceffff0000fac8ae00c9048a2388df8008",
+   "expect_sha256": "ffb8b6e27a06ffb98ecf60d261a6818cdc573f8256f06429000a2b125b070c37",
+   "note": "key function for the op-52 entry of setting 71: Fn FUNCTION == 174 -> key 35 (list record {1,35,711}), else 65535 = stock default; frame as stock 0x6F363327"
+  },
+  {
+   "block": 0,
+   "offset": "0x2cfbac",
+   "new": "d041336f",
+   "expect": "1e33366f",
+   "note": "op-52 table entry 22 (setting 71): key function 0x6F36331E -> new key function"
+  },
+  {
+   "block": 1,
+   "offset": "0x21dbe8",
+   "new": "1700010046006e0020006f00700065006e0073002000500049004300540055005200450020004d004f00440045003a000d00160001007000690063006b0020006d006f006400650020006f0072002000660069006c006d0020006c006f006f006b000000",
+   "expect_sha256": "bfa51a26677a8e3beba1a82cab36256d8366d74ef809f23b1513d81261c0bece",
+   "note": "English text 350 (GUI 406; a duplicate of 349 with no user): \"Fn opens PICTURE MODE:\" / \"pick mode or film look\", in place, 100 of 100 B (help text of the new Fn FUNCTION value)"
+  },
+  {
+   "block": 0,
+   "offset": "0x20B00",
+   "expect": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+   "new": "dd15000000f0143e5298fccc61d8d70adc27dc3700dccb3f000000900004ddc3e40000c00c14a000c815a004c611fca9101f1bafa1c829fc82101f1baffca809b92560a002c916fca869672660a000c80c800404dda3ef3600e010dff014fca8a5791f60a001c9d7fca8ad791f60a001c9cdfca428d32560a03cc9c3dd112338000000a000c9b8fca869672660a000c877fca809b92560a002c916fca8111f1baf40fc82111f1baff8e001c95bca5cddfc003700800814a000c94d2cff00fc82d4d12560fca8101f1baf04a002c4052dff00fc86d5d1256004a003c9052dff00fc86d6d12560ca23fca809b92560a002c916fca869672660a000c80c800404ddf8ee3600e010dff014fca464d62560a003c6f52802a003c40428fd54fcdce05b596ff380fcdd0000e2aefcde88ffffff2d60ffdbf040f84c05f1038ef8ca1ff22bf10bfa48000ff10288f8c81ff222f102ee2ad8f8ca1ff232fae20202f079fa794001200c210244d9fad08016fad140012201ba00c9bbfca809b92560a002c80e80022d011fdd71ee3600e010dff014",
+   "note": "stage-C peaking stub 0x6F1B1F20-0x6F1B20AF (stubs/stage5_pea | screen aids: first instruction of the body -> jmp 0x6F1B5F00 (sa_body)"
+  },
+  {
+   "block": 0,
+   "offset": "0x19cfe0",
+   "expect_sha256": "229f7845f25a4f0b62dbcb7618813e43d3d05e4cb0f05c0e19f193bf1615bcf2",
+   "parts": [
+    {
+     "copy": "0x2db824",
+     "length": 788
+    },
+    {
+     "hex": "81"
+    },
+    {
+     "copy": "0x2dbb39",
+     "length": 43
+    },
+    {
+     "hex": "85"
+    },
+    {
+     "copy": "0x2dbb65",
+     "length": 5875
+    },
+    {
+     "hex": "0f0000003d303e6f830000003d303e6f00000000db1a396f82000000781c396f82000000781c396fffff0000db1a396f6c00000082002000331e396f82002000051e396f810000004d1f396fffff00000000000081000000e91e396f810000004d1f396f6c000000810000003d303e6f850000003d303e6f00000000db1a396f84000000781c396f84000000781c396fffff0000db1a396f6c00000084002000331e396f84002000051e396f830000004d1f396fffff00000000000083000000e91e396f830000004d1f396f6c000000830000003d303e6f100000003d303e6f00000000db1a396f86000000781c396f86000000781c396fffff0000db1a396f6c00000086002000331e396f86002000051e396f850000004d1f396fffff00000000000085000000e91e396f850000004d1f396f6c000000"
+    }
+   ],
+   "note": "screen 5 state table (v25's 131 states + 4 for the rows ['sens', 'zebra'])"
+  },
+  {
+   "block": 0,
+   "offset": "0x1aa3e0",
+   "note": "state map with the new rows",
+   "expect_sha256": "e8bf18226a8c32a86d4a3dc4452e2ab756d930f8b7d7adc726c5af2d5d4cb411",
+   "parts": [
+    {
+     "copy": "0x2dd258",
+     "length": 516
+    },
+    {
+     "hex": "00080100010801000009010001090100000a0100010a0100"
+    }
+   ]
+  },
+  {
+   "block": 0,
+   "offset": "0x1aa5fc",
+   "expect": "ffffffffffffffffffffffffffffffffffffffff",
+   "note": "group A items + new rows",
+   "new": "24000001010176000b013700a10108018f011e00"
+  },
+  {
+   "block": 0,
+   "offset": "0x1aa610",
+   "expect": "ffffffffffffffffffffffffffffffffffffffff",
+   "note": "group A flags + new rows",
+   "new": "0100010001000100010001000100010001000100"
+  },
+  {
+   "block": 0,
+   "offset": "0x1aa624",
+   "note": "row-state -> item list",
+   "expect_sha256": "24ae50ba2ab855a4b185179127b8c1c5d9de0a07edb44a2005f2b82dfb2f3296",
+   "parts": [
+    {
+     "copy": "0x2dd6e0",
+     "length": 292
+    },
+    {
+     "hex": "080181008f0183001e008500d0070000"
+    }
+   ]
+  },
+  {
+   "block": 0,
+   "offset": "0x1aa758",
+   "note": "list-state -> item list",
+   "expect_sha256": "86ff85227f7cc42cc3293ebdeeb10d8660b51eb429dd1d6c999ddf14cb59db73",
+   "parts": [
+    {
+     "copy": "0x2dd61c",
+     "length": 192
+    },
+    {
+     "hex": "080182008f0184001e008600d0070000"
+    }
+   ]
+  },
+  {
+   "block": 0,
+   "offset": "0x2E6504",
+   "expect": "81000000",
+   "new": "87000000",
+   "note": "stage-B menu row: screen 5: number of states 129 -> 131 (screen-aids: 2 more row(s))"
+  },
+  {
+   "block": 0,
+   "offset": "0x2E6510",
+   "expect": "00eb466f",
+   "new": "44ba336f",
+   "note": "stage-B menu row: screen 5: row-state->item list (screen-aids: 2 more row(s))"
+  },
+  {
+   "block": 0,
+   "offset": "0x2E6514",
+   "expect": "3cea466f",
+   "new": "78bb336f",
+   "note": "stage-B menu row: screen 5: list-state->item list (screen-aids: 2 more row(s))"
+  },
+  {
+   "block": 0,
+   "offset": "0x2DD614",
+   "expect": "78e6466f",
+   "new": "00b8336f",
+   "note": "stage-B menu row: Custom Menu template: state map (screen-aids: 2 more row(s))"
+  },
+  {
+   "block": 0,
+   "offset": "0x2DD47C",
+   "expect": "7ce8466f",
+   "new": "1cba336f",
+   "note": "stage-B menu row: group A items (screen-aids: 2 more row(s))"
+  },
+  {
+   "block": 0,
+   "offset": "0x2DD480",
+   "expect": "07000000",
+   "new": "0a000000",
+   "note": "stage-B menu row: group A rows 7 -> 8 (screen-aids: 2 more row(s))"
+  },
+  {
+   "block": 0,
+   "offset": "0x2DD484",
+   "expect": "8ae8466f",
+   "new": "30ba336f",
+   "note": "stage-B menu row: group A flags (screen-aids: 2 more row(s))"
+  },
+  {
+   "block": 0,
+   "offset": "0x27050c",
+   "expect": "9c00",
+   "new": "7301",
+   "note": "element 766 (dormant value element of setting 399): text -> LOW"
+  },
+  {
+   "block": 0,
+   "offset": "0x27053c",
+   "expect": "9a00",
+   "new": "d500",
+   "note": "element 767 (dormant value element of setting 399): text -> NORMAL"
+  },
+  {
+   "block": 0,
+   "offset": "0x1aa828",
+   "note": "new value element 684 (HIGH) of setting 399",
+   "expect_sha256": "80a76a18acf8cb64fec3a659ffc4bab4a87cd9a6fde4dab2161a8751d136c9d2",
+   "parts": [
+    {
+     "copy": "0x270534",
+     "length": 8
+    },
+    {
+     "hex": "7201"
+    },
+    {
+     "copy": "0x27053e",
+     "length": 38
+    }
+   ]
+  },
+  {
+   "block": 0,
+   "offset": "0x2ca09c",
+   "expect": "6406406f",
+   "new": "48bc336f",
+   "note": "element table slot 684 (dormant, no user) -> the HIGH value element"
+  },
+  {
+   "block": 0,
+   "offset": "0x1aa858",
+   "expect": "ffffff",
+   "note": "value list of setting 399",
+   "new": "010002"
+  },
+  {
+   "block": 0,
+   "offset": "0x1aa85c",
+   "expect": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+   "note": "op-52 value list of setting 399",
+   "new": "0100000001000000fe0200000100000000000000ff0200000100000002000000ac020000"
+  },
+  {
+   "block": 0,
+   "offset": "0x1aa880",
+   "expect": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+   "note": "popup of setting 399 (3 entries)",
+   "new": "15003e0000000000000000000000000000000000000000000300db01d80011000000000022000000ffffff070000000015004000960026000000000000000000000000000000000015004000960046000000000000000000000000000000000015004000960066000000000000000000000000000000000008002b0096002600000002000000000000000000b8203f6f08002b0096004600010002000000000000000000b8203f6f08002b0096006600020002000000000000000000b8203f6f08002d00d80036007301000000000200ffffff0692203f6f08002d00d8005600d500000001000200ffffff0692203f6f08002d00d80076007201000002000200ffffff0692203f6f000000000000000000000000000000000000000000000000"
+  },
+  {
+   "block": 0,
+   "offset": "0x2ca094",
+   "expect": "2c05406f",
+   "new": "a0bc336f",
+   "note": "element table slot 682 (dormant, no user) -> the popup of setting 399"
+  },
+  {
+   "block": 0,
+   "offset": "0x270434",
+   "expect": "da02",
+   "new": "db01",
+   "note": "row element 764: label 730 (blank) -> text 419"
+  },
+  {
+   "block": 0,
+   "offset": "0x27044e",
+   "expect": "0000",
+   "new": "aa02",
+   "note": "row element 764: popup id 0 -> 682"
+  },
+  {
+   "block": 0,
+   "offset": "0x2d00a4",
+   "expect": "880a466f",
+   "new": "7cbc336f",
+   "note": "op-52 table entry of setting 399: list -> new"
+  },
+  {
+   "block": 0,
+   "offset": "0x2d00a8",
+   "expect": "02000000",
+   "new": "03000000",
+   "note": "op-52 table entry of setting 399: count -> 3"
+  },
+  {
+   "block": 0,
+   "offset": "0x313c64",
+   "expect": "0901",
+   "new": "8f01",
+   "note": "value record 0x6F4A5084 (dormant, no user): info -> 399"
+  },
+  {
+   "block": 0,
+   "offset": "0x313c68",
+   "expect": "6cfe496f",
+   "new": "78bc336f",
+   "note": "value record: list -> new"
+  },
+  {
+   "block": 0,
+   "offset": "0x313c70",
+   "expect": "0200",
+   "new": "0300",
+   "note": "value record: count -> 3"
+  },
+  {
+   "block": 1,
+   "offset": "0x21e62e",
+   "expect": "060001004400490041004c0020004d000000060001004400490041004c00200041000000060001004400490041004c00200053000000",
+   "new": "0b0001005000450041004b0049004e00470020004c0056004c000000060001004400490041004c002000410000000100010057000000",
+   "note": "English texts 419-421 (DIAL M / DIAL A / 'W') rewritten in their own 54 B run as 'PEAKING LVL' | DIAL A | 'W' (v25's), in table order; replaces v25's in-place 'W' op at 0x21E652"
+  },
+  {
+   "block": 1,
+   "offset": "0x221354",
+   "expect": "60dfe8af",
+   "new": "6adfe8af",
+   "note": "English text table entry 420: pointer 0xAFE8DF60 -> 0xAFE8DF6A (record moved to block-1 0x21E64A)"
+  },
+  {
+   "block": 1,
+   "offset": "0x221364",
+   "expect": "72dfe8af",
+   "new": "7cdfe8af",
+   "note": "English text table entry 421: pointer 0xAFE8DF72 -> 0xAFE8DF7C (record moved to block-1 0x21E65C)"
+  },
+  {
+   "block": 0,
+   "offset": "0x30d5c4",
+   "expect": "01000000",
+   "new": "00000000",
+   "note": "default of setting 399: 1 -> 0 (the prm image holds 0; raw 0 is NORMAL)"
+  },
+  {
+   "block": 0,
+   "offset": "0x270c44",
+   "expect": "8804",
+   "new": "9c00",
+   "note": "element 788 (dormant value element of setting 30): text -> OFF"
+  },
+  {
+   "block": 0,
+   "offset": "0x270c74",
+   "expect": "8904",
+   "new": "7301",
+   "note": "element 789 (dormant value element of setting 30): text -> LOW"
+  },
+  {
+   "block": 0,
+   "offset": "0x270ca4",
+   "expect": "8a04",
+   "new": "d500",
+   "note": "element 790 (dormant value element of setting 30): text -> NORMAL"
+  },
+  {
+   "block": 0,
+   "offset": "0x1aa9a0",
+   "note": "new value element 685 (HIGH) of setting 30",
+   "expect_sha256": "80a76a18acf8cb64fec3a659ffc4bab4a87cd9a6fde4dab2161a8751d136c9d2",
+   "parts": [
+    {
+     "copy": "0x270c9c",
+     "length": 8
+    },
+    {
+     "hex": "7201"
+    },
+    {
+     "copy": "0x270ca6",
+     "length": 38
+    }
+   ]
+  },
+  {
+   "block": 0,
+   "offset": "0x2ca0a0",
+   "expect": "9406406f",
+   "new": "c0bd336f",
+   "note": "element table slot 685 (dormant, no user) -> the HIGH value element"
+  },
+  {
+   "block": 0,
+   "offset": "0x1aa9d0",
+   "expect": "ffffffff",
+   "note": "value list of setting 30",
+   "new": "00010203"
+  },
+  {
+   "block": 0,
+   "offset": "0x1aa9d4",
+   "expect": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+   "note": "op-52 value list of setting 30",
+   "new": "0100000000000000140300000100000001000000150300000100000002000000160300000100000003000000ad020000"
+  },
+  {
+   "block": 0,
+   "offset": "0x1aaa04",
+   "expect": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+   "note": "popup of setting 30 (4 entries)",
+   "new": "15003e0000000000000000000000000000000000000000000300da01d80011000000000022000000ffffff070000000015004000960026000000000000000000000000000000000015004000960046000000000000000000000000000000000015004000960066000000000000000000000000000000000015004000960086000000000000000000000000000000000008002b0096002600000002000000000000000000b8203f6f08002b0096004600010002000000000000000000b8203f6f08002b0096006600020002000000000000000000b8203f6f08002b0096008600030002000000000000000000b8203f6f08002d00d80036009c00000000000200ffffff0692203f6f08002d00d80056007301000001000200ffffff0692203f6f08002d00d8007600d500000002000200ffffff0692203f6f08002d00d80096007201000003000200ffffff0692203f6f000000000000000000000000000000000000000000000000"
+  },
+  {
+   "block": 0,
+   "offset": "0x2ca098",
+   "expect": "0406406f",
+   "new": "24be336f",
+   "note": "element table slot 683 (dormant, no user) -> the popup of setting 30"
+  },
+  {
+   "block": 0,
+   "offset": "0x270b6c",
+   "expect": "da02",
+   "new": "da01",
+   "note": "row element 786: label 730 (blank) -> text 418"
+  },
+  {
+   "block": 0,
+   "offset": "0x270b86",
+   "expect": "0000",
+   "new": "ab02",
+   "note": "row element 786: popup id 0 -> 683"
+  },
+  {
+   "block": 0,
+   "offset": "0x2d00d4",
+   "expect": "240b466f",
+   "new": "f4bd336f",
+   "note": "op-52 table entry of setting 30: list -> new"
+  },
+  {
+   "block": 0,
+   "offset": "0x2d00d8",
+   "expect": "03000000",
+   "new": "04000000",
+   "note": "op-52 table entry of setting 30: count -> 4"
+  },
+  {
+   "block": 0,
+   "offset": "0x313c78",
+   "expect": "0a01",
+   "new": "1e00",
+   "note": "value record 0x6F4A5098 (dormant, no user): info -> 30"
+  },
+  {
+   "block": 0,
+   "offset": "0x313c7c",
+   "expect": "6efe496f",
+   "new": "f0bd336f",
+   "note": "value record: list -> new"
+  },
+  {
+   "block": 0,
+   "offset": "0x313c84",
+   "expect": "0200",
+   "new": "0400",
+   "note": "value record: count -> 4"
+  },
+  {
+   "block": 1,
+   "offset": "0x21e61c",
+   "expect": "060001004400490041004c0020005000",
+   "new": "050001005a0045004200520041000000",
+   "note": "English text 418 (DIAL P...) -> ZEBRA, in place"
+  },
+  {
+   "block": 0,
+   "offset": "0x24ae0",
+   "expect": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+   "new": "fccc219a0000900004ddf8a40000c00c14a004c40300fc82131f1baffcccf1810000900004dddca40000c00c14a004c40300fc82141f1baf2cc130900004ddc3a40000c00cfc82151f1baffca8a5791f60a001c90cfca8ad791f60a001c80900fc82131f1baffca9141f1baf55fca8131f1bafe4a000c811fca9101f1bafa1c829fc82101f1baffca809b92560a002c916fca869672660a000c80c800404dd79af3600e010dff014fca428d32560a03cc9d7ddfbe237000000a000c9ccfca869672660a000c8e0fca809b92560a002c916fca8111f1baf40fc82111f1baff8e001c9c4ca52dde6c03600800814a000c9b62cff00fc82d4d12560fca9131f1baf00a502c4052cff00fc82d5d1256000a503c9052cff00fc82d6d125602cff00fc82d8d1256000fc82d9d125602cff00fc82dad12560fca8131f1bafa000c90afcdf01feffffca26fca8151f1bafa001c90afcdfc0ffffffca14a002c90afcdfe8ffffffca08fcdfd8fffffffca8141f1baf9a00a001c9049a06a002c9049a15a003c9049a24fca464d62560a003c405cc16ff2802a003c40428fd54fcdce05b596ff380fcdd0000e2ae8078fc82121f1baf2d60ffdbf040f84c05f1038ef8ca1ff22bf10bfa48000ff10288f8c81ff222f102eef15ef8ca1ff232fae20202f040f1dbe3f8c70800f10cfae00303f212f079fa794001200c210244d9fad08016fad14001fca8121f1baf28fffc82121f1bafa000c99efca809b92560a002c905cc86fe80022d011fddf0ad3600e010dff014",
+   "note": "screen aids: sa_body (research_notes/E-P1 screen aids/src/sa.S)"
+  },
+  {
+   "block": 0,
+   "offset": "0x29ca3",
+   "expect": "50e84b6f",
+   "new": "00004d6f",
+   "note": "#89: seg A copy end 0x6F4BE850 -> 0x6F4D0000 (imm32 of mov, task uS2_2; the DMA length follows)"
+  },
+  {
+   "block": 0,
+   "offset": "0x25b660",
+   "expect": "0caa456f",
+   "new": "00904c6f",
+   "note": "#89: element table cell -> relocated table"
+  },
+  {
+   "block": 0,
+   "offset": "0x25b664",
+   "expect": "64120000",
+   "new": "00140000",
+   "note": "#89: element count -> 5120"
+  },
+  {
+   "block": 0,
+   "offset": "0x2d03f8",
+   "expect": "4b02",
+   "new": "6412",
+   "note": "#89: item pair (264, .) -> element 4708"
+  },
+  {
+   "block": 0,
+   "offset": "0x337be0",
+   "expect_sha256": "1f55ffcddc1fce4d4ab43d09da1f8e58730a19bf3aadd78331c3eaaa8b9b4410",
+   "parts": [
+    {
+     "copy": "0x2c95ec",
+     "length": 1452
+    },
+    {
+     "hex": "f00933"
+    },
+    {
+     "copy": "0x2c9b9b",
+     "length": 689
+    },
+    {
+     "hex": "000f336f300f33"
+    },
+    {
+     "copy": "0x2c9e53",
+     "length": 201
+    },
+    {
+     "hex": "500333"
+    },
+    {
+     "copy": "0x2c9f1f",
+     "length": 17
+    },
+    {
+     "hex": "e828336f8810336f3041336f004133"
+    },
+    {
+     "copy": "0x2c9f3f",
+     "length": 341
+    },
+    {
+     "hex": "a0bc336f24be336f48bc336fc0bd33"
+    },
+    {
+     "copy": "0x2ca0a3",
+     "length": 2214
+    },
+    {
+     "hex": "02336f2003336f400e336f700e336fa00e336fd00e33"
+    },
+    {
+     "copy": "0x2ca95f",
+     "length": 11033
+    },
+    {
+     "hex": "402833"
+    },
+    {
+     "copy": "0x2cd47b",
+     "length": 2817
+    },
+    {
+     "hex": "00ee4c6ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456ff0a2456f"
+    }
+   ],
+   "note": "#89: element pointer table: copy of the post-op table, new slots empty; element table slot 4708 -> 0x6F4CEE00"
+  },
+  {
+   "block": 0,
+   "offset": "0x33d9e0",
+   "expect_sha256": "d169f6754229c200ba4838a38e4894c03c47ce8939db4b7a11c224921b982521",
+   "new": "08002b00000000000801010000ff000000000000c2203f6f08002d0006001000fb0100ff08010100ffffff065a203f6f08003100000000004d024c0208010000000000000000000008002d0000010900f30300ff08012000ff01ff0c68203f6f08002d0002000d00da0200ff08012000ffffffff84203f6f000000000000000000000000000000000000000000000000",
+   "note": "#89: element 4708: exact clone of element 587"
+  }
+ ]
+}

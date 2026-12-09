@@ -1,7 +1,8 @@
-"""E-P1 2.7 stage P (issue #117): build the lens-ring probes, e-p1-v27-ringprobe (reads only) and e-p1-v27-ringprobe2 (adds the
-stock ring-on / ring-off lens command in A / S with S-AF, and draws the readout in MF with PEAKING set).
+"""E-P1 2.7 stage P (issue #117): build the lens-ring probes, e-p1-v27-ringprobe (reads only), e-p1-v27-ringprobe2 (adds the
+stock ring-on / ring-off lens command in A / S with S-AF, and draws the readout in MF with PEAKING set) and e-p1-v27-ringprobe3
+(ringprobe2 with another mf_flg byte per mode, the A -> S fix and a readout of the lens record).
 
-    python3 -I build_ring.py <scratch-dir> [out-spec] [ringprobe|ringprobe2]      (default: ringprobe -> builds/<name>.json)
+    python3 -I build_ring.py <scratch-dir> [out-spec] [ringprobe|ringprobe2|ringprobe3]      (default: ringprobe -> builds/<name>.json)
 
 The spec is the op list of builds/e-p1-v26-s0.json (e-p1-v25 plus stage 0, camera-passed; not modified) with its one text op
 (stage 0's C code, 843 B at 0x6F334200) and the start-up stub (one call displacement) replaced by the relink of the same s0.c / fw.S with this folder's entry.S, plus two new
@@ -25,12 +26,13 @@ from oe import unpack
 
 BASE = build_s0.BASE
 NAME = "e-p1-v27-ringprobe"
-# The two probes use the same places (the #117 claim); the second replaces the first: they are alternatives, never flashed together.
+# The probes use the same places (the #117 claim); each replaces the others: they are alternatives, never flashed together.
 VARIANTS = {
     "ringprobe": dict(name=NAME, ring="ring.c", ld="ring.ld", s0c=S0 / "src/s0.c", asm=(), pin=False),
     "ringprobe2": dict(name=NAME + "2", ring="ring2.c", ld="ring2.ld", s0c=HOME / "src/s0mf.c", asm=("ringcmd",), pin=True),
+    "ringprobe3": dict(name=NAME + "3", ring="ring3.c", ld="ring3.ld", s0c=HOME / "src/s0mf.c", asm=("ringcmd",), pin=True),
 }
-FAMILY = {NAME, NAME + "2", "e-p1-v27-probe1"}      # writes of the same probe may share the claim: both probes, and probe1 (ringprobe + memprobe merged)
+FAMILY = {NAME, NAME + "2", NAME + "3", "e-p1-v27-probe1"}      # writes of the same probe may share the claim: the three probes, and probe1 (ringprobe + memprobe merged)
 ENTRY_GROWTH = 16                                   # entry.S has two calls more than stage 0's: the code behind it, the canary too, moves by this
 CLAIM = (0x6F33D000, 0x6F33DC00)          # spec #117: code + state + (stage B menu data, unused here)
 S0_RANGE = (0x6F334200, 0x6F33A000)        # stage 0's own run
@@ -133,6 +135,12 @@ DESCRIPTIONS = {
                    "as take_focus_manual does) and {257} when the state is left for P / M with S-AF; MF, S-AF+MF and C-AF stay stock's. "
                    "Same 12-line readout (GT line 5; ON / OFF / ER counters, TakeFcs +5 / +6), now also drawn in MF with PEAKING set. "
                    "FIRMWARE shows BODY 2.6. Probe, not a release; camera-untested. research_notes/E-P1 lens ring/. sha256 of the build: {sha}"),
+    "ringprobe3": ("E-P1 1.4, 2.7 stage P3 of issue #117 (R1, probe P-a): e-p1-v27-ringprobe2 with another mf_flg byte (packet byte 22) in the "
+                   "ring-on command, chosen by mode: A sends get(0x8481)+2, S sends 0x80, M sends 0xFF, P sends no ring-on (ring off); S-AF only, MF, "
+                   "S-AF+MF and C-AF stay stock's. A change of mode sends ring-off, then ring-on with the new byte; TakeFcs +6 is set after the ring-on "
+                   "returns; the command goes out on the 12th pass of a settled state. 15-line readout: ringprobe2's with SV (the byte sent) for JS, "
+                   "the lens ID 0x601E9B52, byte 0x601E75C4 and the lens record words +8 .. +28. FIRMWARE shows BODY 2.6. Probe, not a release; "
+                   "camera-untested. research_notes/E-P1 lens ring/ section 9. sha256 of the build: {sha}"),
 }
 
 

@@ -321,3 +321,96 @@ Conclusion: the ring signal the probe sees is the lens' focus position cell, and
 
 - Calls through function pointers in the handler closures (the call-graph script follows direct `call`s only); the translation entries `{0x04060053, 0, event, ...}` at 0x6F4B2CD8, 0x6F4B39E0, 0x6F4B4C74, 0x6F4B5064, 0x6F4BD2B4 (they map the event to other events: 0x04020060, 0x0200013C ...); the lens-side firmware.
 - The Olympus debug dump prints `apert_act_mode` from the same byte as `fcs_act_mode` (0x6F269D96 and 0x6F269DA5 both `movbu (a2)`): a print quirk, not a different layout (the stores at 0x6F1DBA35 / 0x6F1DBA3A put 6 and 0xFE into bytes 0 and 1).
+
+## 9. Probe 3 (R1 probe P-a), `e-p1-v27-ringprobe3` (issue #117, 2026-12-09)
+
+**Built and simulator-tested, not flashed; pinned on request** (a probe, not a release). Labels as above. Owner test: `docs/releases/e-p1-v2.7-ringprobe3-test.md`.
+
+Why: ringprobe2 (camera): after ring-on the lens reports the ring (C6 follows, NBUSY flat) **and focus moves with the ring**. R1 (section 8): the lens moves its own focus, the body has no branch to skip;
+the one untried lever that stays inside the stock command is the packet byte 22 = `mf_flg` (stock sends only 0 / 1). The ringprobe2 photos show A4 = 0x0000E0C0 with the ring on and 0x0000E040 off:
+bit 0x10000 (lens class 1) was never set, so the class-1 flag is not a candidate for this lens.
+
+| | |
+|---|---|
+| Build | `e-p1-v27-ringprobe3` = `e-p1-v27-ringprobe2` with `src/ring3.c` / `ring3.ld` in place of ring2 (stage 0's text, `s0mf.c`, the thunk `ringcmd.S`, the hook, the start-up stub, the digit op unchanged but for the call displacements into the ring code) |
+| sha256 of the build | `4ff3385f009a78586bde3a0b1540e86c2e45885c8a56bda4018ddce764f33132` (pinned in the spec) |
+| FIRMWARE screen | **BODY 2.6**, as ringprobe2 |
+| Flash | `python3 -I tools/make.py builds/e-p1-v27-ringprobe3.json`, then the usual card steps (keep the stock file to go back) |
+
+### 9.1 The values: by mode, not cycled
+
+| Mode (S-AF, settled) | mf_flg byte of the ring-on `{256, byte}` | Note |
+|---|---|---|
+| A | `get(0x8481) + 2` (2 or 3) | README 8.3 P-a: a value no stock send has, still carrying the direction |
+| S | `0x80` | the high bit |
+| M | `0xFF` | all bits |
+| P | none: ring-off if +6 == 1 (the control, as ringprobe2's P) | |
+
+Why by mode and not a table stepped by some user action: it needs no new state (the value is a pure function of the mode and the direction setting), no way to lose track of which value is in the lens, nothing to detect from the
+readout task, and the dial is an action the owner can do safely and see (SV on the screen). A table stepped by "entry into S-AF after a mode change" would need a counter that survives menu visits, power-off and transients,
+and a wrong guess would silently test the same value twice. The price: three values in one flash (not four), the mode that carries each is fixed, and M now also gets ring-on in S-AF (a probe-only change; M was never wanted by ringprobe2).
+A fourth value costs a flash: edit the constants in `ring_ctl`.
+
+### 9.2 What changed against ringprobe2 (`src/ring3.c`)
+
+| Change | Why |
+|---|---|
+| value by mode (9.1); `want` = A, S or M | the probe |
+| the state remembers the byte last sent (`val`, shown as SV; 0 after a ring-off, set before the call so an error answer is not retried). With the ring on and `val` not the mode's byte: **ring-off, then ring-on one pass later** (two commands in two passes, both stock's and camera-tested; no 259, which has not run on the camera) | a value change while the ring is on (A -> S, S -> M) must reach the lens |
+| `done` and the dwell are reset on any change of mode / focus mode / S-AF+MF (`ring_sample`'s triple), not only when the state is left | **the A -> S bug of ringprobe2** (owner, 2026-12-09): stock had cleared +6, the done flag stayed set, no re-send. Now a changed mode is a new entry |
+| the command is sent on the **12th** pass of the state (`dw` counts up to DWELL, the send is the pass that reaches it), ringprobe2 on the 13th | Opus review of ringprobe2 |
+| **TakeFcs +6 is written after the 256 returns** (stock and ringprobe2: before). The 257 still clears it before (stock's order) | Opus review: while the blocking 256 is in flight TakeFcs (non-MF) sees +6 == 0 and cannot start its own 257. Safe: stock's own readers of +6 (`mode_update`, `mode_end`) only ask "is it 1" and act on their own events; the cost is a window of a few ms in which a `mode_end` (live view left at that very moment) sees +6 == 0 and sends no 257; then the lens keeps the ring on, +6 becomes 1 afterwards (flag and lens agree), and the next ring-off is ours (P) or stock's (C-AF / MF) |
+| readout 15 rows (`ROWS` 15, shadow 390 B): line 5 `GT #4 DR #2 SV #2 ER #1` (JS dropped; DR = the byte the lens task stored from the packet, 0x601E9B3A), new rows 13 `ID #4 C4 #2` (lens ID u16 0x601E9B52 = slot 0 of the table read by 0x6F1D11F8, V; byte 0x601E75C4), 14 and 15 the lens record words +8 +12 +16 and +20 +24 +28 (0x601E75AC-0x601E75C3, each printed like A4) | README 8.3 P-b "free" cells: if any cell other than C6 follows the ring and not AF it is the signal |
+
+Unchanged: everything not listed (the gates `ok`, the idle test E70 / E74 / E76, MF / S-AF+MF / C-AF stock's, the 257 for P, `ER`).
+
+### 9.3 Patch table (differences from ringprobe2; everything else is ringprobe2's ops)
+
+| Address (block 0 offset) | Stock bytes (first 8 B) | New | Size |
+|---|---|---|---|
+| 0x6F334200 (0x1A2DE0) | `ffffffffffffffff` | stage 0's `.text` relinked (same code as ringprobe2; only the call displacements into the ring code differ) | 829 B |
+| 0x6F33D000 (0x1ABBE0) | `ffffffffffffffff` | `.text` + `.rodata` of `src/ring3.c` + the thunk `src/ringcmd.S` (unchanged, 24 B) | 2,281 B (limit 2,560 = 0xA00; ringprobe2 2,109) |
+| 0x6F33DA00 (0x1AC5E0), alias 0xAF33DA00 | `ffffffffffffffff` | the state: explicit zeros, 34 B (ringprobe2's 33 + `val`) | 34 B |
+| 0xAF33DA40-0xAF33DBC5 | not loaded (stock 0xFF) | `shadow`, 15 x 26 B | 390 B RAM |
+
+All inside the #117 claim 0x6F33D000-0x6F33DBFF; code run, state and shadow do not overlap (`ring3.ld`). `build_ring.py` `FAMILY` now has the three probes + probe1, which may share the claim (alternatives, never flashed together).
+Stack (`-fstack-usage`): `ring_sample` 48 B (the same as ringprobe2), `line` 72, `ring_draw` 44, the thunk 8 B + the stock sender's frames (**U**).
+
+### 9.4 Go / no-go for the camera result
+
+| Reading (per mode, ring turned with no half-press) | Verdict |
+|---|---|
+| `CHG` up, `NBUSY` flat, **focus does not move** | report-only found for that byte: GO for stage A with that byte (then the 12th-pass send, off-then-on and the TakeFcs order are the shipping logic) |
+| `CHG` up, focus moves, for all three | the byte is a direction flag only: P-a is a no; next is P-b (a hand-built 0xFE packet, section 8.3) |
+| `CHG` flat, focus does not move | the lens ignores the byte (note which one): the other modes' bytes still tell |
+| ring turn changes line 14 / 15 (or C4) but not `CHG` | another cell carries the ring: read it with the next build |
+| `ER` > 0 | the lens refuses the byte |
+| `SV` not the table's value, or `ON` not rising on a mode change | a bug here: the photos of lines 4 / 5 / 12 decide |
+
+### 9.5 Tests (`test_build_ring3.py`, `test/scenarios.py` `build(v3=True)`, `mutate_ring.py ring3`)
+
+- **Simulator** (`VARIANT=3 test/run.sh`; `test3.ld` = ring3.ld's map): the real `ring3.c`, `s0mf.c`, `ringcmd.S`, `entry.S`, `fw.S` against the fakes (harness `SROWS` = 15). Whole-plane check with 15 rows; new cells given distinct
+  values so a wrong address or digit order shows. Scenarios (`ring3_part`): A sends `dir + 2` (direction 1 -> 3, 0 -> 2) on exactly the 12th pass and not before, with +6 still 0 at the call and 1 after; repeated passes send nothing;
+  A -> S: off first (257 with the direction byte, +6 already 0) then on one pass later with 0x80; S -> M: off then 0xFF; M -> P: off once, nothing after; P -> A; stock having cleared +6 on the mode change (the owner's bug): the
+  on follows alone; direction byte 0xFF (a byte: 1; the 257 carries 0xFF); the menu and back with the same byte sends nothing; live view over sends again; +6 cleared by stock inside the state is not re-sent;
+  MF, S-AF+MF, C-AF and their not-yet-copied states send nothing; a transient restarts the dwell; E70 / E74 / E76 busy block; TakeFcs not started / not in live view block; an error answer on both commands: ER 2, ON / OFF
+  unchanged, SV and +6 set, no second try. Exact screen after the sends (SV, ON, OFF, ER).
+- `test_build_ring3.py`: spec regenerated byte for byte and pinned; ops = ringprobe2's but text, ring and state; sections and places (0xA00 run, state, 390-B shadow in the claim); the thunk's bytes; new bytes 0xFF in stock and v25 and only the family
+  writes in the claim; variant table and CLI; the simulator script passes and ran the shipped bytes; this section's table.
+
+### 9.6 Results (2026-12-09)
+
+- **Simulator script** (`scenarios.build(v3=True)`): passes, 416 ops, 33 screens of 15 rows. pytest (`test_build_ring.py` + `test_build_ring2.py` + `test_build_ring3.py`): 64 passed (about 150 s; 11 new). The ringprobe and ringprobe2 scripts still pass with the 15-row-capable harness.
+- `tools/release_check.py`: the pinned `e-p1-v27-ringprobe3` rebuilds to its hash (OK, `python3 -I tools/make.py` prints `(pinned)`), 0 failed over all pinned specs.
+- **Mutation, `src/ring3.c`** (`python3 -I mutate_ring.py <scratch> 10 ring3`, simulator script as oracle): **326 mutants, 0 invalid, 326 valid, 315 killed = 96.6 %** (the full rerun killed 314; the 315th, `dw <= DWELL`, was killed by the `dw == 12` check and run by hand). 11 survivors, all triaged: (a) equivalent, 10: initial `last` 0 -> 1 (the first pass only takes the count);
+  `d < 0` to `<= 0` and `0 -> 1` in `note` (d is never 0 there); `a > maxb` / `a > maxi` to `>=` (stores the same value); `valid = 1` to 2 (only tested for non-zero); `(int)x < 0` to `<= 0` and `0 -> 1` in `fmt` (-0 is 0);
+  shadow fill `0xFF` to `0xFE` / `0x100` (any value that is not a character of the text). (b) killed by pytest, not by the simulator, 1: `shadow[ROWS * COLS]` to `ROWS + COLS` (checked by hand: a 41-B shadow; `test_sections_and_the_places_they_take` asserts 390 B).
+  The first run left 13: two were missing tests, now scenarios: the reset of the dwell and the done flag when the gate alone fails (TakeFcs not started, not in live view, no change of mode: deleting the reset in `ring_ctl` survived because
+  the old scenario toggled the focus mode first), and the dwell counter stopping at DWELL (`dw <= DWELL` survived; killed by hand after the new `state dw == 12` check).
+  Not rerun for ringprobe3: `src/s0mf.c` (unchanged since ringprobe2: 34 mutants, 91.2 %, section 7.5).
+- **Mutation, Python**: the change to `build_ring.py` is data (`VARIANTS`, `FAMILY`, `DESCRIPTIONS`; no function body), which mutmut does not mutate. Four hand mutants of that data (`ringprobe3` dropped from `FAMILY`, `ld` ring3 -> ring2, a changed
+  description, `pin` False) are each killed by a test. `mutate_ring.py` and `test/scenarios.py` are test tooling (the first is not tested, as before).
+- **CRAP** (threshold 30): C (lizard CCN): **`ring_ctl` 22** (ringprobe2: 16: M wanted, the value test), `ring_sample` 8, `fmt` 8, `cell` 7, `note` 6, `ring_send` 6, `line` 3, `ring_draw` 3. No coverage tool for the mn10300 simulator, so coverage is the mutation proxy: every branch of `ring_ctl` is run
+  and checked (all statement deletions and every branch mutant killed but the equivalent ones). At full coverage CRAP = 22; it stays under 30 down to 75 % coverage. Left as one function: splitting the six-way `ok` out would move code and the sha for no gain.
+  Python (coverage.py branch + radon): `build_ring.py` 98 % (only the two `__main__` lines, run in a subprocess by the CLI tests), CRAP = complexity: `merge_ops` 14, `check_places` 11, the rest lower; `test/scenarios.py` `screen` 10, `build` 6.
+- **Not tested** (**U**, camera): everything in 9.4; what the lens does with 0x80 / 0xFF / dir + 2 (a lens could in principle hang on a byte it does not know: the recovery is the battery pull); the stack headroom with the stock sender's frames (unchanged from ringprobe2).

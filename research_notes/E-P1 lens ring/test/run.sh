@@ -3,12 +3,13 @@
 #   [VARIANT=2] [REPORT=1] research_notes/E-P1\ lens\ ring/test/run.sh <scratch-dir> [ring.c] [script.h] [s0.c]
 # ring.c defaults to ../src/ring.c (the mutation run passes a mutant); script.h to <scratch-dir>/script.h.
 # VARIANT=2 is ringprobe2: ../src/ring2.c, stage 0's s0 as ../src/s0mf.c, the thunk ringcmd.S, the memory map test2.ld.
+# VARIANT=3 is ringprobe3: the same with ../src/ring3.c and test3.ld.
 set -eu
 here=$(cd "$(dirname "$0")" && pwd)
 O=${1:?usage: run.sh <scratch-dir> [ring.c] [script.h]}; mkdir -p "$O"
 S0="$here/../../E-P1 2.6 stage 0"
-if [ "${VARIANT:-1}" = 2 ]; then
-	RING=${2:-$here/../src/ring2.c}; S0C=${4:-$here/../src/s0mf.c}; LD=test2.ld; EXTRA="$O/ringcmd.o"
+if [ "${VARIANT:-1}" != 1 ]; then
+	RING=${2:-$here/../src/ring${VARIANT}.c}; S0C=${4:-$here/../src/s0mf.c}; LD=test${VARIANT}.ld; EXTRA="$O/ringcmd.o"
 else
 	RING=${2:-$here/../src/ring.c}; S0C=${4:-$S0/src/s0.c}; LD=test.ld; EXTRA=
 fi

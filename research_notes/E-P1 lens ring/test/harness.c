@@ -16,7 +16,7 @@ extern unsigned int run_lv(void) __asm__("_run_lv");
 /* exit code on a failure: 100 + 7 bits of the failing op index i: bits 0-6 (REPORT 0) or 7-13 (REPORT 1); scenarios.run() runs it twice */
 enum { P8 = 1, P16, P32, PRM, RUN, SCR, E8, E16, E32, WIPE, LIVE };
 struct op { unsigned char t; unsigned a, b; };
-#include "script.h"          /* script[], nscript, scr[][12][27] */
+#include "script.h"          /* script[], nscript, SROWS (12, ringprobe3: 15), scr[][SROWS][27] */
 
 /* the character drawn in the 12 x 14 cell at plane pixel (x, y), '?' when no glyph fits (decoded here, not by ring.c) */
 static char decode(unsigned x, unsigned y)
@@ -39,13 +39,13 @@ static int screen_ok(unsigned idx)
 {
 	unsigned x, y, r, c;
 
-	for (r = 0; r < 12; r++)
+	for (r = 0; r < SROWS; r++)
 		for (c = 0; c < 26; c++)
 			if (decode(4 + 12 * c, 8 + 14 * r) != scr[idx][r][c])
 				return 0;
 	for (y = 0; y < 240; y++)
 		for (x = 0; x < 320; x++)
-			if ((x < 4 || x >= 316 || y < 8 || y >= 176) && PLANE[y * 320 + x] != (x == 0 && y == 0))
+			if ((x < 4 || x >= 316 || y < 8 || y >= 8 + 14 * SROWS) && PLANE[y * 320 + x] != (x == 0 && y == 0))
 				return 0;
 	return 1;
 }

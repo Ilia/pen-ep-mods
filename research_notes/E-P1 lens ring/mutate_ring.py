@@ -1,9 +1,10 @@
 """Throwaway text mutation testing of src/ring.c with the simulator script (test/scenarios.py) as the oracle.
 
-    python3 -I mutate_ring.py <scratch-dir> [jobs] [ring|ring2|s0mf]       (default ring: src/ring.c, the first probe)
+    python3 -I mutate_ring.py <scratch-dir> [jobs] [ring|ring2|ring3|s0mf]       (default ring: src/ring.c, the first probe)
 
 ring2 = src/ring2.c with the ringprobe2 script (test/scenarios.py build(v2=True), test/run.sh VARIANT=2); s0mf = only s0_tick of
-src/s0mf.c (the rest is stage 0's, tested by its own harness) with the same script and variant.
+src/s0mf.c (the rest is stage 0's, tested by its own harness) with the same script and variant. ring3 = src/ring3.c with the ringprobe3 script
+(build(v3=True), VARIANT=3).
 
 One mutant per operator / constant / deleted statement of the code lines of ring.c (comments, includes and the format
 strings are left alone: a changed string shows on the screen and is covered by every screen check). A mutant is killed when
@@ -15,7 +16,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 RUN = HERE / "test/run.sh"
-TARGETS = {"ring": ("ring.c", False, None), "ring2": ("ring2.c", True, None), "s0mf": ("s0mf.c", True, "int s0_tick(void)")}   # file, v2 script, first mutated text
+TARGETS = {"ring": ("ring.c", 0, None), "ring2": ("ring2.c", 2, None), "ring3": ("ring3.c", 3, None), "s0mf": ("s0mf.c", 2, "int s0_tick(void)")}   # file, script variant (0 = ringprobe, 2, 3), first mutated text
 sys.path.insert(0, str(HERE / "test"))
 import scenarios
 
@@ -65,7 +66,7 @@ def run_one(args):
     (d / "ring.c").write_text(mut)
     name, v2, _ = TARGETS[target]
     cmd = [str(RUN), str(d), "" if name == "s0mf.c" else str(d / "ring.c"), str(scratch / "script.h")] + ([str(d / "ring.c")] if name == "s0mf.c" else [])
-    comp = subprocess.run(cmd, capture_output=True, text=True, env={"PATH": "/usr/bin:/bin"} | ({"VARIANT": "2"} if v2 else {}))
+    comp = subprocess.run(cmd, capture_output=True, text=True, env={"PATH": "/usr/bin:/bin"} | ({"VARIANT": str(v2)} if v2 else {}))
     out = comp.stdout + comp.stderr
     line = src[:a].count("\n") + 1
     status = "invalid" if "test exit code" not in out else "killed" if comp.returncode else "SURVIVED"
@@ -76,7 +77,7 @@ def run_one(args):
 def main(scratch: Path, jobs: int = 4, target: str = "ring") -> int:
     scratch.mkdir(parents=True, exist_ok=True)
     name, v2, first = TARGETS[target]
-    (scratch / "script.h").write_text(scenarios.header(scenarios.build(v2)))
+    (scratch / "script.h").write_text(scenarios.header(scenarios.build(v2 == 2, v2 == 3)))
     src = (HERE / "src" / name).read_text()
     todo = [(i, m, src, scratch, target) for i, m in enumerate(mutants(src, first))]
     with ThreadPoolExecutor(jobs) as ex:

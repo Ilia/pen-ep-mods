@@ -16,6 +16,7 @@ Block 0 runtime base 0x6F191420; block-0 offset = address - 0x6F191420. Stock = 
 - **Owner decision 2026-12-09:** the MF magnifier on a ring turn in AF is a choice in the FOCUS RING list, not fixed.
 - Bug to fix in the feature: re-send ring-on after any change of mode / AF mode (A→S left it off, the probe's done flag stayed set).
 - **R1 (U):** does any ring-reporting mode leave focus alone? Candidates: cmd 259 (sub 3), the direction byte value, a lens-side flag in the type 6 packet, or blocking the body's focus-drive response to the ring event.
+- **R1 answer (static, 2026-12-09, `research_notes/E-P1 lens ring/README.md` section 8):** the lens moves its own focus, not the body (I, strong). Ring-on is a lens-parameter packet with `fcs_act_mode` = 6 (0x6F1DBA35) and `mf_flg` = the direction byte; the ring-event handlers are UI-only (V, direct calls) and no body code sends a focus move in response (V), so no branch can be skipped. 259 is the same code as 256 (V, 0x6F1DBA20). Open: whether another direction-byte value, a hand-built 0xFE-mode packet, or a lens-class-1 flag (state word bit 0x10000) gives report-only (U): probe P-a (direction byte +2) first, then P-b (section 8.3), after re-reading the ringprobe2 photos for A4.
 
 ## 1. Goal and acceptance (from the issue)
 

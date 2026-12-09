@@ -1,0 +1,146 @@
+/* #49 overlay compositor, stage 1 (docs/specs/issue-49-overlay-compositor.md sections 3.1-3.5). The live-view chain
+ * (hook/entry.S) calls ov_tick as the owner and ov_post after the marks body. Rules:
+ *  - marks (peaking, zebra) are drawn by the screen-aids body sa_body; the compositor draws text widgets;
+ *  - ov_tick returns 0 only when marks are wanted in a safe context: sa_body then owns the plane, and ov_post stamps
+ *    the widgets over its marks; in every other state the compositor owns the plane: widgets only, or hide;
+ *  - hide = plane kind 4, only when the plane is shown and the face task does not hold it (the v25 rule);
+ *  - `owned` = the widgets on the plane (0: not ours), so someone else's plane is hidden before ours is drawn. */
+#include "ov.h"
+
+/* section 3.3: starting rects, to be fixed by the camera probe (D3). Disjoint, a pixel clear of the plane edge, off the AF zone */
+const struct ov_rect ov_layout[OV_NRECT] = {
+	{8, 108, 36, 14, OV_LABEL},      /* "2.6" at scale 2: stage 0's camera-passed place */
+	{256, 8, 56, 14, OV_BATT},       /* top right */
+	{100, 216, 120, 14, OV_METER},   /* bottom centre */
+};
+
+unsigned char ov_user = OV_DEFAULT;
+unsigned char ov_last = 0;
+static unsigned char owned = 0;
+
+/* palette entry 0 is at PALETTE, entry n at +4n, bytes R G B (sa.S). Index 1 white, 2 PEAKING colour, 3 zebra magenta,
+ * 4 outline (not 0,0,0: it must not read as transparent, U), 5 warning red, 6 green, 7 yellow */
+static const unsigned char pal_fixed[7][3] = {
+	{255, 255, 255}, {255, 0, 0}, {255, 0, 255}, {16, 16, 16}, {255, 32, 32}, {32, 224, 32}, {255, 224, 32},
+};
+
+static void ov_palette(void)
+{
+	unsigned i, pk = fw_get(PRM_PEAKING) & 0xFF;
+
+	for (i = 0; i < 7; i++) {
+		RB(PALETTE + 4 + 4 * i) = pal_fixed[i][0];
+		RB(PALETTE + 5 + 4 * i) = pal_fixed[i][1];
+		RB(PALETTE + 6 + 4 * i) = pal_fixed[i][2];
+	}
+	if (pk < 4) {                               /* as sa.S: red, + green for yellow, + blue for white */
+		RB(PALETTE + 9) = pk >= 2 ? 255 : 0;
+		RB(PALETTE + 10) = pk == 3 ? 255 : 0;
+	}
+}
+
+unsigned ov_effective(void)
+{
+	unsigned m = ov_user & ~(OV_PEAK | OV_ZEBRA);
+
+	if (m & OV_CLEAN)
+		return 0;
+	if ((unsigned char)(fw_get(PRM_PEAKING) - 1) < 3 && RB(TAKEFCS_MF) == 1 && RB(TAKEFCS_LV) == 1)
+		m |= OV_PEAK;
+	if ((unsigned char)(fw_get(PRM_ZEBRA) - 1) < 3)
+		m |= OV_ZEBRA;
+	return m;
+}
+
+void ov_set(unsigned bits, int on)
+{
+	bits &= ~(OV_PEAK | OV_ZEBRA);
+	if (on)
+		ov_user |= bits;
+	else
+		ov_user &= ~bits;
+}
+
+static void px(unsigned x, unsigned y)
+{
+	PLANE[y * PLANE_W + x] = 4;
+}
+
+static void outline(const struct ov_rect *r)
+{
+	unsigned i;
+
+	for (i = 0; i <= r->w + 1u; i++) {
+		px(r->x - 1 + i, r->y - 1);
+		px(r->x - 1 + i, r->y + r->h);
+	}
+	for (i = 0; i <= r->h + 1u; i++) {
+		px(r->x - 1, r->y - 1 + i);
+		px(r->x + r->w, r->y - 1 + i);
+	}
+}
+
+/* drawing order: probe outlines under the text widgets */
+static void ov_draw(unsigned m)
+{
+	unsigned i;
+
+	if (m & OV_PROBE)
+		for (i = 0; i < OV_NRECT; i++)
+			outline(&ov_layout[i]);
+	if (m & OV_LABEL)
+		sdk_text(ov_layout[0].x, ov_layout[0].y, 2, 1, OV_LABEL_TEXT);
+}
+
+static int ov_context_ok(void)
+{
+	return RW(MOV_TIMEOUT) == 60 && RB(TAKEFCS_LV) == 1 && RB(FACE_OWNER) != 0 && fw_display_lcd() == 0;
+}
+
+static int ov_hide(void)
+{
+	owned = 0;
+	if (RB(SHOWN_KIND) == 2 && RB(FACE_OWNER) != 0)
+		fw_plane_show(4, 0);
+	return 1;
+}
+
+static int ov_show_widgets(unsigned want)
+{
+	if (RB(SHOWN_KIND) == 2 && !owned)             /* marks or someone else's: hide now, draw on the next pass */
+		return ov_hide();
+	if (owned != want || RB(SHOWN_KIND) != 2) {
+		if (RB(SHOWN_KIND) != 2)
+			ov_palette();
+		fw_plane_clear(PLANE_ID, 1);
+		ov_draw(want);
+		fw_plane_show(2, PLANE_ID);
+		owned = want;
+	}
+	return 1;
+}
+
+int ov_tick(void)
+{
+	unsigned m;
+
+	if (!ov_context_ok())
+		return ov_hide();
+	m = ov_last = ov_effective();
+	if (m & (OV_PEAK | OV_ZEBRA)) {
+		if (owned)                                  /* our widgets go first: sa_body shows the marks with a fresh palette */
+			return ov_hide();
+		if (RB(SHOWN_KIND) != 2)
+			ov_palette();
+		return 0;
+	}
+	if (!(m & OV_BUILT) || fw_plane_gate() != 0)
+		return ov_hide();
+	return ov_show_widgets(m & OV_BUILT);
+}
+
+void ov_post(void)
+{
+	if (RB(SHOWN_KIND) == 2 && RB(FACE_OWNER) != 0)
+		ov_draw(ov_last & OV_BUILT);
+}

@@ -1,0 +1,39 @@
+# e-p1-v26-sdk0 (#84 S2): stage 0's behaviour through the shared layer, plus the tick registry, the generated thunks and the
+# extended canary. Over v25 like e-p1-v26-s0; replaces the same two v25 ops.
+name = "e-p1-v26-sdk0"
+description = "E-P1 1.4, #84 shared C build layer, first camera build, alone on 2.5: stage 0 (white '2.6' at the left edge of live view, FIRMWARE BODY 2.6) rebuilt through sdk/ with generated stock thunks, a pre-tick registry and an extended start-up canary (three RAM windows, init and tick tables). BODY 2.6 = the canary passed, 2.? = a window or table failed, 2.5 = not run. sdk/ (Opus-verified: pending)."
+base = "builds/e-p1-v25.json"
+replaced = [0x205E0, 0x39E72E]
+
+[hook]
+site = 0x39E72E
+replay = "3e5298fccc61d8d70a"
+
+[expect]
+refs = 3
+
+[link]
+registry = true
+owner = "s0_tick"
+text_budget = 0x0A00
+
+[[unit]]
+kind = "asm"
+file = "hook/entry.S"
+[[unit]]
+kind = "thunks"
+[[unit]]
+kind = "c"
+file = "hook/tick.c"
+[[unit]]
+kind = "c"
+file = "rt/rt.c"
+[[unit]]
+kind = "c"
+file = "rt/text.c"
+[[unit]]
+kind = "c"
+file = "features/canary/canary.c"
+[[unit]]
+kind = "c"
+file = "features/demo/demo.c"

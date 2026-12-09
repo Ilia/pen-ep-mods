@@ -1,0 +1,362 @@
+# THE stock-function table of the shared C build layer (issue #84). One row -> one prototype, one thunk, one linker
+# symbol, one simulator fake: they cannot disagree. Every row was scanned against stock block 0 (gen_fw.py --check):
+# one (regs, frame) at all its callers, the caller count, the first 10 bytes at the address.
+#   regs    registers the stock callers save (`call F,[regs],frame`), frame = the call's last operand
+#   args    C arguments in order (d0, d1); `to` = the stock register the thunk moves it to
+#   set     constants the thunk loads into stock registers (0 -> clr / mov 0)
+#   ret     void | int (d0) | ptr (stock result in d0; the thunk also moves it to a0 for GCC)
+#   leaf    entered with `call` but left with `retf` (no frame): the fake leaves with retf
+#   thunk   false = listed and checked, no thunk until a feature needs it (arguments U / more than two)
+#   status  camera (used in a camera-passed build) | spec | probe (diagnostic builds only)
+# The first five rows are the thunks of research_notes/E-P1 2.6 stage 0 (fw.S) in that order: the reproduction gate
+# (e-p1-v26-s0 byte for byte) depends on the order and the bytes.
+
+[[func]]
+name = "fw_plane_clear"
+addr = 0x6F52F2C5
+regs = ["d2", "d3", "a2", "a3"]
+frame = 68
+callers = 1
+sig = "f1d6f89b24431c861cdd"
+args = [{ n = "id", to = "d0" }, { n = "colour", to = "a1" }]
+set = { d1 = 0, a0 = 0 }
+ret = "void"
+status = "camera"
+src = "overlay.md: draw with 0 boxes = clear the plane"
+
+[[func]]
+name = "fw_plane_show"
+addr = 0x6F520F17
+regs = ["d2", "d3", "a2"]
+frame = 16
+callers = 3
+sig = "f1e68308178ccdae1180"
+args = [{ n = "kind", to = "d0" }, { n = "id", to = "d1" }]
+ret = "void"
+status = "camera"
+src = "overlay.md: kind 2 show, 4 hide"
+
+[[func]]
+name = "fw_plane_gate"
+addr = 0x6F5220CB
+regs = ["d2"]
+frame = 8
+callers = 1
+sig = "08cd9cee000014a005c8"
+ret = "int"
+status = "camera"
+src = "overlay.md: 0 = display state 5/6"
+
+[[func]]
+name = "fw_display_lcd"
+addr = 0x6F5342AD
+regs = []
+frame = 0
+callers = 6
+sig = "fca941d4256000a501c8"
+ret = "int"
+leaf = true
+status = "camera"
+src = "overlay.md: 0 = LCD"
+
+[[func]]
+name = "fw_get"
+addr = 0x6F1C0401
+regs = ["d2", "d3"]
+frame = 12
+callers = 1398
+sig = "8782b000c9121ccd5ff7"
+args = [{ n = "prm", to = "d0" }]
+set = { d1 = 0, a0 = 0 }
+ret = "int"
+status = "camera"
+src = "settings getter, index 0"
+
+[[func]]
+name = "fw_info"
+addr = 0x6F34CA1E
+regs = ["d2", "d3"]
+frame = 12
+callers = 2767
+sig = "831f2d7017a7c015a7c1"
+args = [{ n = "id", to = "d0" }]
+ret = "int"
+status = "spec"
+src = "INFO / Fn state getter (#51, #53, #71, #79)"
+
+[[func]]
+name = "fw_key_post"
+addr = 0x6F1C201F
+regs = ["d2", "a2"]
+frame = 44
+callers = 4
+sig = "82aa00c905dfa02cfca5"
+args = [{ n = "event", to = "d0" }]
+ret = "void"
+status = "spec"
+src = "post a key event (#32, #51, #81)"
+
+[[func]]
+name = "fw_dist"
+addr = 0x6F1DB901
+regs = []
+frame = 4
+callers = 5
+sig = "00ddc73cffff8008b000"
+ret = "int"
+status = "spec"
+src = "focus distance mm (#46)"
+
+[[func]]
+name = "fw_keepalive"
+addr = 0x6F3B9C79
+regs = []
+frame = 4
+callers = 3
+sig = "dd505ff9ff0004fccc60"
+ret = "void"
+status = "spec"
+src = "restart the sleep timer (#81)"
+
+[[func]]
+name = "fw_take_ready"
+addr = 0x6F3CBA53
+regs = ["d2", "d3"]
+frame = 12
+callers = 4
+sig = "0c8022ddc80ff8ffc00c"
+ret = "int"
+status = "spec"
+src = "1 = not ready (#81)"
+
+[[func]]
+name = "fw_buf_addr"
+addr = 0x6F200057
+regs = ["d2", "d3"]
+frame = 20
+callers = 116
+sig = "831f2eff00f20e2aff8c"
+args = [{ n = "id", to = "d0" }]
+ret = "int"
+status = "spec"
+src = "buffer id to address (overlay.md); result register d0 or a0 not yet read, treated as int"
+
+[[func]]
+name = "fw_lens_rec"
+addr = 0x6F1CF5C9
+regs = ["d2"]
+frame = 8
+callers = 192
+sig = "821eaa02c22588cd1de7"
+args = [{ n = "n", to = "d0" }]
+ret = "ptr"
+status = "spec"
+src = "lens state record, returns a pointer (fovea)"
+
+[[func]]
+name = "fw_focal_mm"
+addr = 0x6F1E0022
+regs = ["d2", "a2", "a3"]
+frame = 16
+callers = 1
+sig = "9300dda5f5feff8008f1"
+set = { a0 = 0x601E9910 }
+ret = "int"
+status = "spec"
+src = "focal length mm (#47), a0 = the lens record 0x601E9910"
+
+[[func]]
+name = "fw_stepper"
+addr = 0x6F394534
+regs = ["d2", "d3", "a2", "a3"]
+frame = 92
+callers = 33
+sig = "831f8c850224d007cd11"
+args = [{ n = "item", to = "d0" }]
+ret = "int"
+status = "spec"
+src = "menu stepper, 128 = greyed (#31)"
+
+# Listed and checked, no thunk yet: the argument registers are not read (U) or there are more than two.
+[[func]]
+name = "fw_set"
+addr = 0x6F1C044E
+regs = ["d2", "d3", "a2"]
+frame = 16
+callers = 193
+sig = "968782b000c90f1ccd11"
+thunk = false
+status = "spec"
+src = "settings setter (prm, idx, val); frame found by the #84 scan"
+
+[[func]]
+name = "fw_timer"
+addr = 0x6F29E528
+regs = ["d2"]
+frame = 8
+callers = 118
+sig = "081ca8c808a001c80dca"
+thunk = false
+status = "spec"
+src = "soft timer start, 4 arguments (#32, #81)"
+
+[[func]]
+name = "fw_timer_cancel"
+addr = 0x6F29E549
+regs = []
+frame = 4
+callers = 62
+sig = "1ca000c808a001c80dca"
+thunk = false
+status = "spec"
+src = "#32"
+
+[[func]]
+name = "fw_defer"
+addr = 0x6F29D48C
+regs = ["d2", "a2", "a3"]
+frame = 16
+callers = 17
+sig = "80029792dd5f3df0ff00"
+thunk = false
+status = "spec"
+src = "run fn(arg) in a task (#32, #81)"
+
+[[func]]
+name = "fw_file"
+addr = 0x6F1BC9E7
+regs = ["d2", "d3", "a2", "a3"]
+frame = 76
+callers = 342
+sig = "420493878001dd0248fe"
+thunk = false
+status = "spec"
+src = "whole-file RPC, d0 = queue 0x22660EA5 constant: cmd 0x72 read (camera), 0x71 write (U, #52)"
+
+[[func]]
+name = "fw_fn_code"
+addr = 0x6F361C5E
+regs = ["d2"]
+frame = 8
+callers = 16
+sig = "cd4100e00c1cddbaadfe"
+thunk = false
+status = "spec"
+src = "Fn code lookup (args U, #32)"
+
+[[func]]
+name = "fw_task_create"
+addr = 0x6F1BBAB0
+regs = ["d2", "d3", "a2", "a3"]
+frame = 52
+callers = 83
+sig = "4704460893f1e20c8c08"
+thunk = false
+status = "spec"
+src = "file-api.md; not for C use yet"
+
+[[func]]
+name = "fw_lens_drive"
+addr = 0x6F264409
+regs = []
+frame = 108
+callers = 16
+sig = "3c20083d5104f89704fc"
+thunk = false
+status = "spec"
+src = "lens drive wrappers (#82)"
+
+# Stock and v25 code that hand-written hooks call or return to (entry.S). Not C-callable. The address is the whole
+# claim; the builder checks it lies in block 0.
+[[sym]]
+name = "SD_BODY"
+addr = 0x6F1B300C
+src = "v25 SD loader body (its trampoline 0x6F1B3000 calls it)"
+
+[[sym]]
+name = "PEAK_BODY"
+addr = 0x6F1B1F35
+src = "v25 peaking body (its trampoline 0x6F1B1F20 calls it); sa-both2 puts a jmp to sa_body there"
+
+[[sym]]
+name = "LV_BACK"
+addr = 0x6F52FB57
+src = "0x6F52FB4E + 9: the rest of the mov task wait wrapper"
+
+[[sym]]
+name = "UPDATE_CHECK_NEXT"
+addr = 0x6F52072E
+src = "the call the start-up hook replaced (the v25 stub re-issues it)"
+
+# Data cells the C code reads or writes, as RB/RW macros in fw_gen.h (per-cell evidence stays in the spec that found it).
+[[data]]
+name = "MOV_TIMEOUT"
+addr = 0x6025D328
+width = 4
+src = "mov wait time-out: 60 = live-view through-run, -1 = not running (#49, overlay.md)"
+
+[[data]]
+name = "TAKEFCS_LV"
+addr = 0x601F79AD
+width = 1
+src = "1 = live view (focus side)"
+
+[[data]]
+name = "TAKEFCS_MF"
+addr = 0x601F79A5
+width = 1
+src = "1 = manual focus"
+
+[[data]]
+name = "FACE_OWNER"
+addr = 0x60266769
+width = 1
+src = "0 = the face task holds the plane"
+
+[[data]]
+name = "SHOWN_KIND"
+addr = 0x6025B909
+width = 1
+src = "kind of the last plane call: 2 = a plane is shown"
+
+[[data]]
+name = "PALETTE"
+addr = 0x6025D1CC
+width = 4
+src = "palette entry 0; entry n at +4n, bytes R G B (#49, sa.S PAL2 / PAL3)"
+
+[[data]]
+name = "LV_BUF_IDX"
+addr = 0x6025D664
+width = 4
+src = "live-view buffer index"
+
+[[data]]
+name = "LENS_PRESENT"
+addr = 0x601E754E
+width = 1
+src = "lens present (#67, #69, #70)"
+
+[[data]]
+name = "BATT_LEVEL"
+addr = 0x601F349E
+width = 1
+src = "battery level (#42)"
+
+[[data]]
+name = "FOCAL_NOW"
+addr = 0x601F3324
+width = 4
+src = "focal length now (#47)"
+
+[[data]]
+name = "LENS_REC"
+addr = 0x601E7EA0
+width = 4
+src = "lens record (#47)"
+
+[[data]]
+name = "KEY_HELD"
+addr = 0x601E5CE0
+width = 1
+src = "held-key state (#34)"

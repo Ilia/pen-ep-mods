@@ -1,0 +1,78 @@
+"""T7 and T6: the SDK builds what the camera has already passed, and the builds it publishes are the pinned ones."""
+import json
+import tomllib
+
+import pytest
+
+import build
+from conftest import REPO, SDK, needs_stock, needs_toolchain
+
+S0_SHA = "ed100c41c38efd3d96bccc6136d2e7ccbb5c721135d5b03af452bcff3aa7601f"      # builds/e-p1-v26-s0.json, camera-passed
+
+
+@needs_toolchain
+@needs_stock
+def test_the_sdk_rebuilds_the_camera_passed_stage_zero_byte_for_byte(built):
+    rep, scratch = built("s0-repro")
+    assert rep["sha256"] == S0_SHA and rep["ops"] == 195
+    assert json.loads((scratch / "e-p1-s0.json").read_text())["ops"] == json.loads((REPO / "builds/e-p1-v26-s0.json").read_text())["ops"]
+
+
+@needs_toolchain
+@needs_stock
+@pytest.mark.parametrize("recipe", ["sdk0", "ov"])
+def test_each_build_is_the_one_pinned_in_builds(built, recipe):
+    rep, scratch = built(recipe)
+    spec = tomllib.loads((SDK / "specs" / f"{recipe}.toml").read_text())
+    pinned = json.loads((REPO / "builds" / f"{spec['name']}.json").read_text())
+    assert rep["sha256"] == pinned["sha256"]
+    assert json.loads((scratch / f"{spec['name']}.json").read_text())["ops"] == pinned["ops"]
+
+
+@needs_toolchain
+@needs_stock
+def test_a_second_build_in_another_directory_is_identical(built, tmp_path):
+    rep, _ = built("sdk0")
+    assert build.build(SDK / "specs/sdk0.toml", tmp_path)["sha256"] == rep["sha256"]
+
+
+def recipe_with(tmp_path, source: str, extra: str = ""):
+    src = tmp_path / "bad.c"
+    src.write_text(source)
+    text = (SDK / "specs/sdk0.toml").read_text().replace('file = "features/demo/demo.c"', f'file = "{src}"')
+    (tmp_path / "r.toml").write_text(text + extra)
+    return tmp_path / "r.toml"
+
+
+@needs_toolchain
+@needs_stock
+def test_a_variable_without_an_initial_value_is_refused(tmp_path):
+    r = recipe_with(tmp_path, '#include "sdk.h"\nint counter __attribute__((section(".bss.x")));\nvoid s0_tick(void) { counter++; }\n')
+    with pytest.raises(build.Refuse, match=r"\.bss must be empty"):
+        build.build(r, tmp_path / "s")
+
+
+@needs_toolchain
+@needs_stock
+def test_code_over_the_recipes_budget_is_refused(tmp_path):
+    big = "#include \"sdk.h\"\nvolatile unsigned x;\nvoid s0_tick(void)\n{\n" + "".join(f"\tx = x * {i} + {i};\n" for i in range(2, 400)) + "}\n"
+    with pytest.raises(build.Refuse, match=r"\.text is over this build's budget"):
+        build.build(recipe_with(tmp_path, big), tmp_path / "s")
+
+
+@needs_toolchain
+@needs_stock
+def test_a_symbol_that_moved_from_its_fixed_address_is_refused(tmp_path):
+    r = recipe_with(tmp_path, '#include "sdk.h"\nvoid s0_tick(void) { }\n', '\n[[link.fixed]]\nsymbol = "_s0_tick"\naddr = 0x6F334300\n')
+    with pytest.raises(build.Refuse, match="_s0_tick must stay at 0x6f334300"):
+        build.build(r, tmp_path / "s")
+
+
+@needs_toolchain
+@needs_stock
+@pytest.mark.parametrize("expect, msg", [('sha256 = "00"', "the build is [0-9a-f]{64}, the recipe expects 00"), ("ops = 1", r"\d+ ops, the recipe expects 1")])
+def test_a_wrong_expected_sha_or_op_count_is_refused(tmp_path, expect, msg):
+    text = (SDK / "specs/sdk0.toml").read_text().replace("[expect]\n", f"[expect]\n{expect}\n")
+    (tmp_path / "a.toml").write_text(text)
+    with pytest.raises(build.Refuse, match=msg):
+        build.build(tmp_path / "a.toml", tmp_path / "s")

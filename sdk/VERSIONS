@@ -1,0 +1,7 @@
+# Pinned by sdk/build.py: a build refuses a different compiler, a different flag set or an edited stock table, so a
+# change here is a deliberate act and a re-run of the reproduction gate (sdk/test/test_repro.py).
+sdk_version = "0.1"
+gcc = "mn10300-elf-gcc (GCC) 16.2.0"
+binutils = "GNU assembler (GNU Binutils) 2.43.1"
+cflags = "-Os -ffreestanding -mno-mult-bug -fno-common -ffunction-sections -fdata-sections -fno-zero-initialized-in-bss -fstack-usage -Wall -Wextra"
+api_table = "43c7d6848f7e5dd6a475108bb4bcf05704ad4483ffe45efb7c1c63cfe18aef7e"

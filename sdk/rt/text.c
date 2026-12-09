@@ -1,0 +1,22 @@
+/* 5x7 text on the live-view plane (research_notes/E-P1 2.6 stage 0: the text() of s0.c, camera-passed). */
+#include "sdk.h"
+#include "font5x7.h"
+
+void sdk_text(unsigned x, unsigned y, unsigned scale, unsigned colour, const char *s)
+{
+	for (; *s; s++, x += 6 * scale) {
+		const char *p = FONT_CHARS;
+		unsigned g = 0, row, col, dy, dx;
+
+		while (*p && *p != *s)
+			p++, g++;
+		if (!*p)
+			continue;
+		for (row = 0; row < 7; row++)
+			for (col = 0; col < 5; col++)
+				if (font5x7[g][row] & (0x10 >> col))
+					for (dy = 0; dy < scale; dy++)
+						for (dx = 0; dx < scale; dx++)
+							PLANE[(y + row * scale + dy) * PLANE_W + x + col * scale + dx] = colour;
+	}
+}

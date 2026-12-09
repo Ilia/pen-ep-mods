@@ -1,0 +1,6 @@
+# mutation testing of the Python only:  cd sdk && uv run --no-project --python cpython-3.12-macos-aarch64-none --with mutmut --with pytest mutmut run
+# (the C is mutated by tools/cmut.py; the slow end-to-end tests, test_repro.py and test_sim.py, are not part of this run)
+[tool.mutmut]
+source_paths = ["gen_fw.py", "gen_ld.py", "build.py"]
+also_copy = ["fw_api.toml", "layout.toml", "VERSIONS", "include", "specs", "rt", "hook", "features", "ref", "test"]
+pytest_add_cli_args_test_selection = ["test/test_gen_fw.py", "test/test_gen_ld.py", "test/test_build.py", "test/test_build_flow.py", "test/test_exact.py"]

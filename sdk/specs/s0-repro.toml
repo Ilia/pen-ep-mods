@@ -1,0 +1,27 @@
+# Reproduction gate (#84 AT1): the SDK rebuilds the camera-passed e-p1-v26-s0 byte for byte from the frozen stage-0
+# sources (ref/s0/, copied from research_notes/E-P1 2.6 stage 0/src, not edited) and the generated thunks.
+name = "e-p1-s0"
+description = "E-P1 2.6 stage 0 rebuilt by the SDK (reproduction gate, not a build)"
+base = "builds/e-p1-v25.json"
+replaced = [0x205E0, 0x39E72E]       # block-0 offsets of the two v25 ops stage 0 rewrites
+
+[hook]
+site = 0x39E72E                      # block-0 offset of the wait-wrapper entry
+replay = "3e5298fccc61d8d70a"        # the 9 bytes the hook replaces, re-issued by the chain
+
+[expect]
+sha256 = "ed100c41c38efd3d96bccc6136d2e7ccbb5c721135d5b03af452bcff3aa7601f"   # builds/e-p1-v26-s0.json
+ops = 195
+refs = 3                         # references into the code region from the base build, each a false positive
+
+[link]
+registry = false
+
+[[unit]]
+kind = "asm"
+file = "ref/s0/entry.S"
+[[unit]]
+kind = "thunks"
+[[unit]]
+kind = "c"
+file = "ref/s0/s0.c"

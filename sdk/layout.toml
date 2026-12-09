@@ -1,0 +1,46 @@
+# Machine form of the free space the shared C image may write (docs/specs/README.md "Claimed free space", row #84), plus
+# the places a build may touch that are not free space (the two hooks). Addresses are block 0 runtime addresses; the
+# 0x6F.. (cached) and 0xAF.. (uncached) names of the same RAM are one place. The camera copies this run once at reset and
+# nothing zeroes it: no .bss, every variable has an initial value in the image.
+#
+# `core_cold` (0x6F336200-0x6F3367FF, README row #84) is NOT declared: row #92 (cfg, 0x6F336400-0x6F3366FF) lies inside
+# it, and the specs do not say who gives way. No sdk build writes it until the owner decides.
+
+# Never written by an sdk build (other builds' data next to the shared image).
+keep_out = [
+  [0x6F1B4210, 0x6F1B4AB0],
+  [0x6F332600, 0x6F332C70],
+  [0x6F334098, 0x6F3341F1],
+  [0x6F336000, 0x6F336200],   # #48 loupe (512 B) lies below core_cold
+  [0x6F33A000, 0x6F33C800],
+]
+
+# One byte in each window that the extended canary writes and reads back (C1): last byte of data_a, both ends of data_b.
+canary_bytes = [0xAF339E5F, 0xAF339E90, 0xAF339FBF]
+
+[region.core]
+origin = 0x6F334200
+length = 0x1E00            # 7,680 B, README row #84 (#49 / #48 text said 0x1000, #53 0x1400, #51 0x1200: all inside)
+kind = "code"
+
+[region.data_a]
+origin = 0xAF339E00
+length = 0x60              # 96 B; the last byte (0xAF339E5F) is left to the canary, so the linker gets 0x5F
+reserve_tail = 1
+kind = "data"
+
+[region.data_b]
+origin = 0xAF339E90
+length = 0x130             # 304 B (0xAF339E90-0xAF339FBF); only variables placed in section .data_b land here
+kind = "data"
+
+[region.startup]
+origin = 0x6F1B1A00
+length = 0x20              # v25's start-up stub site, 0xFF up to the overlay stub at 0x6F1B1A20
+kind = "hook"
+
+[region.lvhook]
+origin = 0x6F52FB4E
+length = 9                 # entry of the mov task wait wrapper: 9 bytes of whole instructions
+kind = "hook"
+

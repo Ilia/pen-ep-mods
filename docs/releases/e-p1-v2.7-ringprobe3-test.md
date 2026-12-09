@@ -14,7 +14,7 @@ Same as ring probe 2 (stock "ring on" command in S-AF), but the "ring on" now ca
 | P | nothing: ring off (the control, as in ring probe 2) | `00` |
 
 Stock sends only 0 or 1, which is what ring probe 2 did (focus moved with the ring). MF, S-AF+MF and C-AF stay stock's.
-Changing mode in S-AF: about a second later `OFF` goes up by 1, then `ON` by 1 with the new value in `SV`. That is normal.
+Changing mode in S-AF: about a second later `ON` goes up by 1 with the new value in `SV`. `OFF` may go up by 1 or stay the same (stock often switches the ring off itself on a mode change). Both are normal.
 
 ## Before flashing
 
@@ -34,7 +34,11 @@ Do the block below once in **A**, then in **S**, then in **M** (always AF MODE S
 | 3 | Turn it back the other way | same, and line 8 `D` / `S` sign flips | 3 |
 | 4 | Half-press and release (AF), wait 2 s, ring turn again | `ON` up by 1, `SV` the same, then as step 2 | 4 |
 
-At the end, in P: wait 3 s, turn the ring: `SV 00`, `T6 00`, nothing changes (photo 5).
+In each of A, S and M, also take **one real photo** (full press) after step 4. In M, do not use BULB.
+
+At the end, in P: wait 3 s, turn the ring: `T6 00`, ring changes nothing (photo 5). `SV` may still show the previous mode's value (e.g. `FF`) when stock switched the ring off first: that is fine.
+
+Last: power off and on, check once that **MF** focuses with the ring and **S-AF** focuses on a half-press, as on 2.6. Then flash 2.6 back (below).
 
 ## What the result means
 
@@ -43,6 +47,7 @@ At the end, in P: wait 3 s, turn the ring: `SV 00`, `T6 00`, nothing changes (ph
 | **`CHG` up, `NBUSY` flat, focus does NOT move** | **Found it.** Write down which mode (which value). Stop and tell me. |
 | `CHG` up, focus moves | the value is only a direction flag: no help (as ring probe 2) |
 | `CHG` flat, focus does not move | the lens ignores the value (also useful: tells me which values are dead) |
+| `SV` not the table value in A / S / M after the 3 s wait | tell me (in P it may keep the old value) |
 | `ER` above 0 | the lens answered the command with an error: note it |
 | lines 13-15 change when you turn the ring but `CHG` stays flat | another cell carries the ring: send me the photos before and after |
 

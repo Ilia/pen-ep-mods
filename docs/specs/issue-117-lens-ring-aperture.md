@@ -206,3 +206,54 @@ Rollback: flash the stock file (README "Going back"), stage A / P write nothing 
 ## 11. Evidence to record
 
 sha256 of stock and each build, lens models, probe photos and the filled table, constants chosen, test results, `photo_check` output, in `research_notes/E-P1 lens ring/README.md` and the `bodies/e-p1/NOTES.md` test log. Failed or unrun tests stay open.
+
+## Builds: reproduce and rebuild
+
+Checked 2026-12-09 on the Mac mini: the `make.py` and builder commands below were run and gave the sha256 in the table (the stock
+files and the toolchain were already in place). The firmware files stay on that machine in `build/<name>/` (git-ignored, never published); the build spec is all that is needed to make one again.
+
+| Build | Build spec | sha256 of `DCOLYMP/E0689999.BIN` | Pinned | State |
+|---|---|---|---|---|
+| `e-p1-v27-probe1` | `builds/e-p1-v27-probe1.json` | `5159187d9e8c6fc80e1b7f3b047f392225d2ceda50f65ba78c23a4121712e426` | no | on a camera 2026-12-09 (readout only): ring not reported in S-AF |
+| `e-p1-v27-ringprobe2` | `builds/e-p1-v27-ringprobe2.json` | `eb02cf20fdd9dfa6f0c16e9481e70207feec0800e33968d41e1f32a1bcc69fcc` | yes | on a camera 2026-12-09: ring reported in AF, focus moves |
+| `e-p1-v27-ringprobe3` | `builds/e-p1-v27-ringprobe3.json` | `4ff3385f009a78586bde3a0b1540e86c2e45885c8a56bda4018ddce764f33132` | yes | on a camera 2026-12-09: focus moved for every mf_flg value |
+| `e-p1-v27-ringprobe` | `builds/e-p1-v27-ringprobe.json` | `eeeec7ba0594a50db123ecc16cac39a3327e81c6505eec259fa91265232dcdc4` | no | never flashed alone; it went to the camera as part of `e-p1-v27-probe1` |
+| `e-p1-v27-ringprobe5` | branch `park/117-ringprobe5` | `3c4b24c5d0a7ed1e7d71a396d89e0a2177842e9d26647b201b6a0761db030ccf` | yes | **parked**: unfinished, unreviewed, never flashed; the spec is only on branch `park/117-ringprobe5` |
+
+### 1. Firmware from the build spec
+
+Python 3.9+, macOS or Linux; no compiler.
+
+```sh
+python3 -I tools/fetch.py e-p1            # the stock file OLY_E_068_1402_0000_0000.BIN into firmware/, sha256 checked
+python3 -I tools/make.py builds/e-p1-v27-probe1.json builds/e-p1-v27-ringprobe2.json builds/e-p1-v27-ringprobe3.json builds/e-p1-v27-ringprobe.json
+```
+
+`tools/make.py` checks the stock file's sha256 and every `expect` byte, writes `build/<name>/card/DCOLYMP/E0689999.BIN` and prints its
+sha256, which must equal the table. For a pinned spec it refuses to write anything else.
+
+### 2. The build spec from its sources
+
+Needs the C toolchain in `build/toolchain` (git-ignored, not in the repository): binutils 2.43.1 `as` / `objdump` for `mn10300-elf` (configure line in the README, "Layout"), then `tools/toolchain/build-ld.sh <scratch>` and `tools/toolchain/build-gcc.sh <scratch>` (GCC 16.2.0, 15-30 min); `tools/toolchain/build-sim.sh <scratch>` only for the simulator tests. `sdk/VERSIONS` pins the versions and flags.
+
+```sh
+python3 -I "research_notes/E-P1 lens ring/build_ring.py" <scratch dir> <out-spec> ringprobe     # 40-70 s each
+python3 -I "research_notes/E-P1 lens ring/build_ring.py" <scratch dir> <out-spec> ringprobe2
+python3 -I "research_notes/E-P1 lens ring/build_ring.py" <scratch dir> <out-spec> ringprobe3
+python3 -I tools/merge_specs.py --base builds/e-p1-v25.json --name e-p1-v27-probe1 --description "<text>" \
+    --take builds/e-p1-v27-ringprobe.json <out-spec> builds/e-p1-v27-ringprobe.json builds/e-p1-v27-memprobe.json   # e-p1-v27-probe1
+```
+
+Always name `<out-spec>`: without it `build_ring.py` writes `builds/<name>.json`. Sources: `research_notes/E-P1 lens ring/src/` over the
+base `builds/e-p1-v26-s0.json`. Each run prints the sha256; it must equal the table, and the scratch spec must equal the committed one.
+
+`e-p1-v27-ringprobe5` (parked): its spec and sources are on branch `park/117-ringprobe5` (commit `2b9da58`), not on `main`. Firmware from
+that spec, without switching branch:
+
+```sh
+git show origin/park/117-ringprobe5:builds/e-p1-v27-ringprobe5.json > <scratch dir>/e-p1-v27-ringprobe5.json
+python3 -I tools/make.py <scratch dir>/e-p1-v27-ringprobe5.json      # -> build/e-p1-v27-ringprobe5/card/DCOLYMP/E0689999.BIN
+```
+
+Its spec from sources: check the branch out and run `build_ring.py <scratch dir> <out-spec> ringprobe5` there (not re-run on 2026-12-09).
+Do not flash it: the code was never reviewed.

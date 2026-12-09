@@ -241,3 +241,40 @@ Everything in 0x6F336C00-0x6F336FFF (1,024 B) and 0x6F337600-0x6F337FFF (2,560 B
 | S4 | port #49 as the first consumer; then the others in the order their specs are built | per spec | per spec |
 
 Overall **L** (as the roadmap says P1/L for a platform), but S1 alone is M and unblocks the four overlay specs. Dependencies: PL-01 (#83) is **not** needed; PL-03/PL-11/PL-12 of the issue's prerequisites are plugin-side and drop out under the in-firmware framing (I; owner to confirm in the comment).
+
+## Builds: reproduce and rebuild
+
+Checked 2026-12-09 on the Mac mini: the `make.py` and builder commands below were run and gave the sha256 in the table (the stock
+files and the toolchain were already in place). The firmware files stay on that machine in `build/<name>/` (git-ignored, never published); the build spec is all that is needed to make one again.
+
+| Build | Build spec | sha256 of `DCOLYMP/E0689999.BIN` | Pinned | State |
+|---|---|---|---|---|
+| `e-p1-v26-sdk0` | `builds/e-p1-v26-sdk0.json` | `6027e513a29815b30aa173598df7e4d74a3ad25baa7fe481322852d792d04653` | yes | built, not yet on a camera; plan `docs/releases/e-p1-v2.7-sdk0-test.md` |
+| `e-p1-v26-s0` | `builds/e-p1-v26-s0.json` | `ed100c41c38efd3d96bccc6136d2e7ccbb5c721135d5b03af452bcff3aa7601f` | yes | camera-passed; the build the layer must reproduce |
+
+### 1. Firmware from the build spec
+
+Python 3.9+, macOS or Linux; no compiler.
+
+```sh
+python3 -I tools/fetch.py e-p1            # the stock file OLY_E_068_1402_0000_0000.BIN into firmware/, sha256 checked
+python3 -I tools/make.py builds/e-p1-v26-sdk0.json builds/e-p1-v26-s0.json
+```
+
+`tools/make.py` checks the stock file's sha256 and every `expect` byte, writes `build/<name>/card/DCOLYMP/E0689999.BIN` and prints its
+sha256, which must equal the table. For a pinned spec it refuses to write anything else.
+
+### 2. The build spec from its sources
+
+Needs the C toolchain in `build/toolchain` (git-ignored, not in the repository): binutils 2.43.1 `as` / `objdump` for `mn10300-elf` (configure line in the README, "Layout"), then `tools/toolchain/build-ld.sh <scratch>` and `tools/toolchain/build-gcc.sh <scratch>` (GCC 16.2.0, 15-30 min); `tools/toolchain/build-sim.sh <scratch>` only for the simulator tests. `sdk/VERSIONS` pins the versions and flags.
+
+```sh
+python3 -I sdk/build.py sdk/specs/sdk0.toml <ABSOLUTE scratch dir>                      # build and prove; writes only in the scratch dir (about 40 s)
+python3 -I sdk/build.py sdk/specs/sdk0.toml <ABSOLUTE scratch dir> --write-spec --pin   # the same, and writes builds/e-p1-v26-sdk0.json
+python3 -I sdk/build.py sdk/specs/s0-repro.toml <ABSOLUTE scratch dir>                  # reproduction gate: 195 ops, the sha256 of e-p1-v26-s0
+```
+
+Sources: the recipe `sdk/specs/sdk0.toml` (units `sdk/hook/entry.S`, `hook/tick.c`, `rt/rt.c`, `rt/text.c`, `features/canary/canary.c`,
+`features/demo/demo.c`, thunks generated from `sdk/fw_api.toml`) over the base `builds/e-p1-v25.json` (its ops at 0x205E0 and 0x39E72E
+are replaced). The builder prints the sha256 of what the ops build; it must equal the table. `e-p1-v26-s0` itself was written by
+`research_notes/E-P1 2.6 stage 0/build_s0.py`; the gate above is the supported way to make it again.

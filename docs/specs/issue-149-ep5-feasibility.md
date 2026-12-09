@@ -68,7 +68,7 @@ None yet. This issue builds nothing. The only code change is one row in `tools/f
 ```
 The pin is **decide before build D1**: it comes from ep5-fw-reverse; after our own download, pin the hash we got and compare with this one. Do not pin a hash we did not see.
 
-## 5. Build specs (names reserved, none created)
+## 5. Build specs (base and noop created 2026-12-09; see "Builds: reproduce and rebuild" at the end)
 | Name | Content | Starts from |
 |---|---|---|
 | `e-p5-v28-base` | stock blocks, only block 0 checksum word recomputed by `oe.py` (expect 0 payload bytes changed); proves the repack | stock |
@@ -115,3 +115,31 @@ Flash the verified stock `E1089999.BIN` the same way (fact 14). Keep that card c
 - **D4** Free space for code: no address is claimed. The E-P1 claims in docs/specs (0x6F1B5F00, 0x6F334200) are E-P1 addresses and do not apply. Candidate for E-P5: 0x7E128010-0x7E12FFFF (shared with any ep5-fw-reverse module; we do not use theirs). Residency U: prove with a one-byte write that survives boot before relying on it.
 - **D5** Owner's body: firmware really 1.8, ever modified, IBIS healthy?
 - **D6** Whether to read ep5-fw-reverse's tools (`oly_container.py`, `native_probe.py`) or only ours; copy nothing (no licence).
+
+## Builds: reproduce and rebuild
+
+Checked 2026-12-09 on the Mac mini: the `make.py` and builder commands below were run and gave the sha256 in the table (the stock
+files and the toolchain were already in place). The firmware files stay on that machine in `build/<name>/` (git-ignored, never published); the build spec is all that is needed to make one again.
+
+| Build | Build spec | sha256 of `DCOLYMP/E1089999.BIN` | Pinned | State |
+|---|---|---|---|---|
+| `e-p5-v28-base` | `builds/e-p5-v28-base.json` | `cc59a4e13b3bf6c46405bd396975cb9c93a7634b7a4a36822259b1fc498b5cfd` | yes | built, never flashed; equals the stock file byte for byte (so test step C4 was dropped) |
+| `e-p5-v28-noop` | `builds/e-p5-v28-noop.json` | `b207e93a35b264039192408a9d3510b4476d4f85ac613efad36f1531cfbaa745` | yes | built, never flashed; test step C6 |
+
+### 1. Firmware from the build spec
+
+Python 3.9+, macOS or Linux; no compiler.
+
+```sh
+python3 -I tools/fetch.py e-p5            # the stock file OLY_E_108_1800_0000_0000.BIN into firmware/, sha256 checked
+python3 -I tools/make.py builds/e-p5-v28-base.json builds/e-p5-v28-noop.json
+```
+
+`tools/make.py` checks the stock file's sha256 and every `expect` byte, writes `build/<name>/card/DCOLYMP/E1089999.BIN` and prints its
+sha256, which must equal the table. For a pinned spec it refuses to write anything else.
+
+### 2. The build spec from its sources
+
+There is no builder script. `e-p5-v28-base` has no ops (the stock file through the container
+round trip); `e-p5-v28-noop` has one op, block 0 offset `0xE4B61F`, `ff` -> `fe`, inside the unused FF run. `bodies/e-p5/NOTES.md`
+has the container facts they rest on.

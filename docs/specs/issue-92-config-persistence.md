@@ -223,3 +223,38 @@ Claimed free space:
 | Range | Spec |
 |---|---|
 | 0x6F336400-0x6F3366FF (768 B: `cfg` unit <= 512 B at 0x6F336400-0x6F3365FF; `cfgr` stub and `cfg_commit` reserve 0x6F336600-0x6F3366FF), RAM 8 B linker-placed in `data_b`, **stock array tag 0x85D4 indices 4936-4999** (no image bytes), 7 B patch at 0x6F38D507 (`cfgr`) | #92 configuration persistence (`e-p1-v26-cfg0`, `e-p1-v26-cfg`, `e-p1-v26-cfgr`) |
+
+## Builds: reproduce and rebuild
+
+Checked 2026-12-09 on the Mac mini: the `make.py` and builder commands below were run and gave the sha256 in the table (the stock
+files and the toolchain were already in place). The firmware files stay on that machine in `build/<name>/` (git-ignored, never published); the build spec is all that is needed to make one again.
+
+| Build | Build spec | sha256 of `DCOLYMP/E0689999.BIN` | Pinned | State |
+|---|---|---|---|---|
+| `e-p1-v26-cfg0` | `builds/e-p1-v26-cfg0.json` | `f445236c574f831eb50e1e55ed2a717d51ece046161f3cce1993e5989ff0372a` | yes | built, not yet on a camera; plan `docs/releases/e-p1-v2.7-cfg0-test.md` |
+| `e-p1-v26-cfg` | `builds/e-p1-v26-cfg.json` | `6f04b6e5a32b8261a127843f3cf954f200308ac1c5f441cb07289a39ffd707e3` | yes | built, not yet on a camera; plan `docs/releases/e-p1-v2.7-cfg-test.md` |
+| `e-p1-v26-cfgr` | `builds/e-p1-v26-cfgr.json` | `0be44ae032c6eb075f9d301e86fdb4d629ad590f5370ae9f8c51b8b13de8d7d9` | yes | built, not yet on a camera; plan `docs/releases/e-p1-v2.7-cfgr-test.md` |
+
+### 1. Firmware from the build spec
+
+Python 3.9+, macOS or Linux; no compiler.
+
+```sh
+python3 -I tools/fetch.py e-p1            # the stock file OLY_E_068_1402_0000_0000.BIN into firmware/, sha256 checked
+python3 -I tools/make.py builds/e-p1-v26-cfg0.json builds/e-p1-v26-cfg.json builds/e-p1-v26-cfgr.json
+```
+
+`tools/make.py` checks the stock file's sha256 and every `expect` byte, writes `build/<name>/card/DCOLYMP/E0689999.BIN` and prints its
+sha256, which must equal the table. For a pinned spec it refuses to write anything else.
+
+### 2. The build spec from its sources
+
+Needs the C toolchain in `build/toolchain` (git-ignored, not in the repository): binutils 2.43.1 `as` / `objdump` for `mn10300-elf` (configure line in the README, "Layout"), then `tools/toolchain/build-ld.sh <scratch>` and `tools/toolchain/build-gcc.sh <scratch>` (GCC 16.2.0, 15-30 min); `tools/toolchain/build-sim.sh <scratch>` only for the simulator tests. `sdk/VERSIONS` pins the versions and flags.
+
+```sh
+python3 -I "research_notes/E-P1 cfg store/build_cfg.py" <scratch dir>           # builds and checks all three in the scratch dir (about 2.5 min)
+python3 -I "research_notes/E-P1 cfg store/build_cfg.py" <scratch dir> --write   # the same, and writes the three pinned specs to builds/
+```
+
+Sources: `research_notes/E-P1 cfg store/src/` over the base `builds/e-p1-v26-s0.json` (its four ELF-built ops are replaced). The
+builder prints one line per build with its sha256; each must equal the table.

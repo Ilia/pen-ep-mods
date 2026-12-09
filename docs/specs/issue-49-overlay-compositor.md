@@ -160,3 +160,37 @@ Rollback: power off, hold OK at power-on with the previous firmware file on the 
 - #50 needs only `ov_set(bit, on)` and a key or menu to call it. Its prerequisite CT-01 (#28, Fn list) and the unknown Fn key code (U) are #50's work.
 - #51 is `ov_user` bit 7: the compositor draws nothing and hides the plane. Stock OSD is not ours, so essential warnings stay by construction. The stock INFO cycle (item 2174, not traced) is a separate U.
 - All three use the same layout table, palette and show state, so they must be merged in one build line, not as separate pinned builds.
+
+## Builds: reproduce and rebuild
+
+Checked 2026-12-09 on the Mac mini: the `make.py` and builder commands below were run and gave the sha256 in the table (the stock
+files and the toolchain were already in place). The firmware files stay on that machine in `build/<name>/` (git-ignored, never published); the build spec is all that is needed to make one again.
+
+| Build | Build spec | sha256 of `DCOLYMP/E0689999.BIN` | Pinned | State |
+|---|---|---|---|---|
+| `e-p1-v26-ov` | `builds/e-p1-v26-ov.json` | `9827bd6d07ade9f2f11290343d9277dd6da626fcaef25cc92bb794956bd01c5e` | yes | built (diagnostic: LABEL + PROBE), not yet on a camera; plan `docs/releases/e-p1-v2.7-ov-test.md` |
+
+### 1. Firmware from the build spec
+
+Python 3.9+, macOS or Linux; no compiler.
+
+```sh
+python3 -I tools/fetch.py e-p1            # the stock file OLY_E_068_1402_0000_0000.BIN into firmware/, sha256 checked
+python3 -I tools/make.py builds/e-p1-v26-ov.json
+```
+
+`tools/make.py` checks the stock file's sha256 and every `expect` byte, writes `build/<name>/card/DCOLYMP/E0689999.BIN` and prints its
+sha256, which must equal the table. For a pinned spec it refuses to write anything else.
+
+### 2. The build spec from its sources
+
+Needs the C toolchain in `build/toolchain` (git-ignored, not in the repository): binutils 2.43.1 `as` / `objdump` for `mn10300-elf` (configure line in the README, "Layout"), then `tools/toolchain/build-ld.sh <scratch>` and `tools/toolchain/build-gcc.sh <scratch>` (GCC 16.2.0, 15-30 min); `tools/toolchain/build-sim.sh <scratch>` only for the simulator tests. `sdk/VERSIONS` pins the versions and flags.
+
+```sh
+python3 -I sdk/build.py sdk/specs/ov.toml <ABSOLUTE scratch dir>                      # build and prove; writes only in the scratch dir (about 45 s)
+python3 -I sdk/build.py sdk/specs/ov.toml <ABSOLUTE scratch dir> --write-spec --pin   # the same, and writes builds/e-p1-v26-ov.json
+```
+
+Sources: the recipe `sdk/specs/ov.toml` (`sdk/features/ov/` and the shared `sdk/hook`, `sdk/rt` units of #84) over the base
+`builds/e-p1-v25.json`, merged with `builds/e-p1-v26-sa-both2.json` (PEAKING LVL and ZEBRA). The builder prints the sha256; it must
+equal the table.

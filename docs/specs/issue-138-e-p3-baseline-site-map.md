@@ -219,3 +219,41 @@ P/A/S/M, ART modes and each art filter, ART BKT, menu (all pages), playback, RAW
 ## 11. Rollback
 
 Flash `firmware/OLY_E_085_1600_0000_0000.BIN` as `DCOLYMP/E0859999.BIN` alone on the card with OK held at power-on (emulator way-back check passes for every build, NOTES check 3; camera-proven stock -> 1.7 only), or flash `e-p3-no-ibis-v17`.
+
+## Builds: reproduce and rebuild
+
+Checked 2026-12-09 on the Mac mini: the `make.py` and builder commands below were run and gave the sha256 in the table (the stock
+files and the toolchain were already in place). The firmware files stay on that machine in `build/<name>/` (git-ignored, never published); the build spec is all that is needed to make one again.
+
+| Build | Build spec | sha256 of `DCOLYMP/E0859999.BIN` | Pinned | State |
+|---|---|---|---|---|
+| `e-p3-no-ibis-v17` | `builds/e-p3-no-ibis-v17.json` | `f704fd5e9f262d8bc9a305f8e71205030f99892a11fefd77b02da8ecb5dfe464` | yes | camera-tested (BODY 1.7); the base of the three below |
+| `e-p3-no-ibis-portra-v18` | `builds/e-p3-no-ibis-portra-v18.json` | `8a89e5b232f7de0e714e52399157a92bfe99ffb2140efa63a2056177158dc229` | no | camera-tested 2026-12-04 (BODY 1.8); the Portra look is still being judged, so not pinned |
+| `e-p3-no-ibis-portra-v19` | `builds/e-p3-no-ibis-portra-v19.json` | `770c8ac44c19f8e418531aa3a9a38415924e4b3d0c8228ff3541c8f78a53ec2a` | no | built, never flashed |
+| `e-p3-no-ibis-films-v110` | `builds/e-p3-no-ibis-films-v110.json` | `5828f18a6067a5396cdf3d429652b3293dd572f880d0d413cb469b58dbffe820` | no | built, never flashed |
+
+### 1. Firmware from the build spec
+
+Python 3.9+, macOS or Linux; no compiler.
+
+```sh
+python3 -I tools/fetch.py e-p3            # the stock file OLY_E_085_1600_0000_0000.BIN into firmware/, sha256 checked
+python3 -I tools/make.py builds/e-p3-no-ibis-v17.json builds/e-p3-no-ibis-portra-v18.json builds/e-p3-no-ibis-portra-v19.json builds/e-p3-no-ibis-films-v110.json
+```
+
+`tools/make.py` checks the stock file's sha256 and every `expect` byte, writes `build/<name>/card/DCOLYMP/E0859999.BIN` and prints its
+sha256, which must equal the table. For a pinned spec it refuses to write anything else.
+
+### 2. The build spec from its sources
+
+No compiler is needed (data only). The generator reads EPM2Mod's data and the E-PM2 stock file as well:
+
+```sh
+git submodule update --init third_party/EPM2Mod      # not --recursive
+python3 -I tools/fetch.py e-p3 e-pm2
+python3 -I tools/port_film_xp.py                     # writes builds/e-p3-no-ibis-portra-v18.json, -portra-v19.json and -films-v110.json
+git status --short builds                            # must print nothing: the three specs come out unchanged
+```
+
+`e-p3-no-ibis-v17` has no builder script: four ops (Disable IBIS and the BODY 1.7 marker), described in `bodies/e-p3/NOTES.md`.
+When v19 or v1.10 passes on the camera, pin it by adding the sha256 of the table to its spec as `"sha256"`.

@@ -251,3 +251,44 @@ Claimed free space (rows):
 | Range | Spec |
 |---|---|
 | 0x6F4C9000-0x6F4CFFFF (28,672 B: element pointer table 0x6F4C9000-0x6F4CDFFF, op-52 copy 0x6F4CE000-0x6F4CE9FF, item table copy 0x6F4CEA00-0x6F4CEDFF, new elements 0x6F4CEE00-0x6F4CFFFF); reserve 0x6F4D0000-0x6F4DFFFF; no code, no RAM; data cells 0x6F3ECA80 and 0x6F3ECA84 patched; imm32 at 0x6F3633D8, 0x6F365C6B, 0x6F365C99, imm8 at 0x6F3633F3 | #89 menu contract |
+
+## Builds: reproduce and rebuild
+
+Checked 2026-12-09 on the Mac mini: the `make.py` and builder commands below were run and gave the sha256 in the table (the stock
+files and the toolchain were already in place). The firmware files stay on that machine in `build/<name>/` (git-ignored, never published); the build spec is all that is needed to make one again.
+
+| Build | Build spec | sha256 of `DCOLYMP/E0689999.BIN` | Pinned | State |
+|---|---|---|---|---|
+| `e-p1-v26-menu0` | `builds/e-p1-v26-menu0.json` | `33bb5df0d24840ecdcb45ea44feb2adb127595e782c5a204267e477d397e8831` | yes | built, not yet on a camera; plan `docs/releases/e-p1-v2.7-menu0-test.md` |
+| `e-p1-v26-menu1` | `builds/e-p1-v26-menu1.json` | `94b2bcd57666f965d2f93e10788c9b6f28bccd6a5d666bb0b214537bc98c127d` | yes | built, not yet on a camera; plan `docs/releases/e-p1-v2.7-menu1-test.md` |
+| `e-p1-v26-menu` | `builds/e-p1-v26-menu.json` | `468490aed4afe7e75eb8e7091074f375085361bab17fc39b93dbd3cc2b76384d` | yes | built, not yet on a camera; plan `docs/releases/e-p1-v2.7-menu-test.md` |
+| `e-p1-v27-probe1` | `builds/e-p1-v27-probe1.json` | `5159187d9e8c6fc80e1b7f3b047f392225d2ceda50f65ba78c23a4121712e426` | no | on a camera 2026-12-09: memory part **passed** (seg A tail loaded); `docs/releases/e-p1-v2.7-probe1-test.md` |
+| `e-p1-v27-memprobe` | `builds/e-p1-v27-memprobe.json` | `50d5e852e6a94b72f5a941f1d45aae1f83c54cc60d9601f70d425f4acf0ff10e` | no | never flashed alone; it went to the camera as part of `e-p1-v27-probe1` |
+
+### 1. Firmware from the build spec
+
+Python 3.9+, macOS or Linux; no compiler.
+
+```sh
+python3 -I tools/fetch.py e-p1            # the stock file OLY_E_068_1402_0000_0000.BIN into firmware/, sha256 checked
+python3 -I tools/make.py builds/e-p1-v26-menu0.json builds/e-p1-v26-menu1.json builds/e-p1-v26-menu.json builds/e-p1-v27-probe1.json builds/e-p1-v27-memprobe.json
+```
+
+`tools/make.py` checks the stock file's sha256 and every `expect` byte, writes `build/<name>/card/DCOLYMP/E0689999.BIN` and prints its
+sha256, which must equal the table. For a pinned spec it refuses to write anything else.
+
+### 2. The build spec from its sources
+
+No compiler is needed for these (data only).
+
+```sh
+python3 -I "research_notes/E-P1 menu contract/build_menu.py" <scratch dir>           # writes <scratch>/e-p1-v26-{menu0,menu1,menu}.json (about 2 min)
+python3 -I "research_notes/E-P1 menu contract/build_menu.py" <scratch dir> --write   # the same, and writes the three pinned specs to builds/
+python3 -I "research_notes/E-P1 menu memory probe/build_memprobe.py" <out-spec>      # e-p1-v27-memprobe; with no argument it writes builds/e-p1-v27-memprobe.json
+python3 -I tools/merge_specs.py --base builds/e-p1-v25.json --name e-p1-v27-probe1 --description "<text>" \
+    --take builds/e-p1-v27-ringprobe.json <out-spec> builds/e-p1-v27-ringprobe.json builds/e-p1-v27-memprobe.json   # e-p1-v27-probe1
+```
+
+Sources: `research_notes/E-P1 menu contract/menu.py` and `features/*.json` over the base `builds/e-p1-v26-sa-both2.json`;
+`build_memprobe.py` over `builds/e-p1-v25.json` with the start-up op of `builds/e-p1-v26-fl08.json`; `e-p1-v27-probe1` is the merge of
+the #117 ring probe and the memory probe (204 ops). Compare a scratch result with the committed spec: the `ops` lists must be equal.

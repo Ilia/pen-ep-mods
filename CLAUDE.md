@@ -1,0 +1,45 @@
+# pen-ep-mods
+
+## Keep the board in sync
+
+Board: https://github.com/users/Ilia/projects/5 ("Pen EP Mods"). Every issue you work on has a card there.
+**Move the card in the same step as the work changes state**, not at the end of the session, and check the
+card's status before you report an item done.
+
+| Status | Means |
+|---|---|
+| Backlog | No research yet, parked, or blocked by another issue |
+| Ready | Research spec written (`docs/specs/issue-N-*.md`), nothing built |
+| In progress | A build is being written now (code, spec in `builds/`, tests) |
+| In review | Build pinned, test plan written, waiting for the owner's camera test |
+| Done | Camera-passed and closed, or closed as not planned |
+
+- When a card moves, comment on the issue with what changed (build name, sha256, test plan path, camera result).
+- The milestone is the release (`E-P1 2.7`, `E-P2 2.8`, ...). Set it when an item is planned into a release.
+- A camera pass closes the issue; the board moves a closed issue to Done by itself.
+- **Never write `fix #N`, `fixes #N`, `close(s) #N` or `resolve(s) #N` in a commit message unless the issue is
+  meant to close.** GitHub closes it and the board files it under Done (#44, #112 and #119 were closed this way
+  by docs commits on 2026-12-08). Write `#N: ...` or `for #N` instead.
+
+```sh
+gh project item-list 5 --owner Ilia --limit 300 --format json      # cards: id, status, milestone
+gh project item-edit --project-id PVT_kwHOAAEoc84Bu3PX --id <item id> \
+  --field-id PVTSSF_lAHOAAEoc84Bu3PXzhs5sF0 --single-select-option-id <option>
+# options: Backlog f75ad846, Ready 61e4505c, In progress 47fc9ee4, In review df73e18b, Done 98236657
+```
+
+## Every build is recorded with its issue, and can be rebuilt from the spec
+
+A build is three things: the build spec `builds/<name>.json` (in git), the issue's spec
+`docs/specs/issue-N-<slug>.md` (in git), and the firmware file in `build/<name>/` (stays on the Mac mini,
+git-ignored, never published or attached to an issue).
+
+- **The build spec is in the repo and named on its issue.** No build exists only as a folder in `build/` or only
+  on a side branch without the issue saying where. The spec's `description` names the issue (`#N`).
+- **The issue's spec has a section "Builds: reproduce and rebuild"**: one row per build (spec file, pinned sha256 or
+  "not pinned", state: built / on camera / passed), and the exact commands, run and checked, for both steps:
+  1. firmware from the build spec: `python3 -I tools/fetch.py <body>` then `python3 -I tools/make.py builds/<name>.json`;
+  2. the build spec from its sources: the builder command, what it needs (toolchain, base spec), what it checks.
+- **When a build is made, changed, pinned or camera-tested, update that section and comment on the issue** with the
+  same facts (spec path, sha256, commands) in the same step as the board move.
+- A build that is dropped keeps its row, marked superseded, with the commit that still holds its spec.

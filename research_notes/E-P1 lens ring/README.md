@@ -555,3 +555,25 @@ No body has a lens-ID table with names: no "ZUIKO" string (ASCII or UTF-16) in b
 ### 11.8 Not examined (U)
 
 How the E-P5 UI uses event 0x02032201 beyond its handler; the lens-side meaning of status bits 28 / 29 / 7 and of func-flag words 1 bits 1, 3; asks 0x4E, 0x53, 0x59, poll 0x54; whether lens 0x110A answers the private-function ask; E-P2 beyond the ring builder and the absence of the ID compare (code identical to the E-P1 by pattern search, not diffed instruction by instruction); the E-P3 poll handler beyond the sub 5 call and the ID compares; function-pointer callers of the ring wrapper (direct `call`s only were listed: E-P5 wrapper callers 0x7E1E0917, 0x7E1E430E, 0x7E1E4490, 0x7E1E44D1, 0x7E1ED159, 0x7E2B1C59).
+
+## 13. Long shot 2: reading lens firmware (issue #117, partial static study 2026-12-09)
+
+Question: could the body read the lens's firmware (M.Zuiko 17mm f/1.8, ID 0x110A) so it can be disassembled? Static only, partial: the study was stopped on 2026-12-09 before the wire-level work. Labels: **V** read in the disassembly or strings (address given), **I** inferred. E-P5 fw 1.8 (base 0x7E101020) and E-P1 fw 1.4 (base 0x6F191420), block 0.
+
+### 13.1 The E-P5 lens debug console lists a flash read command (V)
+
+- Command list text: "flash : read and write flash([write] is not support now)" (E-P5 lens help, near 0x7E42A2B0 for the name).
+- Usage text: "usage:lens flash [command] [address]", "[command] : read (now only)", "[address] : lens flash address" (0x7E42EF78, 0x7E42EF9F, 0x7E42EFBE). Handler string `lens_debug_lens_flash() :` at 0x7E42EF44, referenced from code at 0x7E1ED2E0; the function starts near 0x7E1ED257.
+- The handler requires 4 arguments, parses the address (0x7E1C990D), fills a stack message (u16 type 1 at +8, address at +12, receive-buffer pointer 0x6052935C at +20) and sends it with 0x7E13452B. On success it prints 128 bytes as `r_data[%x]`. I: one read returns 128 bytes (`g_firmup_recv_data[128]` string at 0x7E42FDD5 agrees). No unlock step is visible in this handler.
+- Not decoded: the wire opcode behind it, and whether it is Bell's `C3 F0` (external-research.md section 2.1). The E-P1 has no help text for it (V: no "lens flash" usage string in E-P1 block 0).
+
+### 13.2 Lens firmware update support exists in both bodies (V)
+
+- Both bodies carry `[firmup]TYPE_LENS` and the `g_lens_firmup_header` print (E-P1 0x6F2F3538, E-P5 0x7E42FB6C) with fields maker_code, fw_kind, id, hw_version, start_adrs, size, minor_version, major_version, extension, kind, flag, reserved[10]; globals `g_lens_firmup_send_num`, `_ng`, `_compare`, `g_firmup_id`, `_hw_version`, `_version`, `_extension`, `_serial_num[12]`, `_recv_data[128]`.
+- E-P1 loads lens update files from the card by the name pattern `L???????BIN` in `Execute_FirmwareUpdate_Lens()` (0x6F3E4744, 0x6F3E4750); the strobe equivalent is `F???????BIN` (0x6F3E46EC). E-P5 has `api_firmup_Check_FirmwareUpdate_Lens` and `api_firmup_Execute_FirmwareUpdate_Lens` (0x7E4BD00E, 0x7E4BD03F) and "TOO MANY LENS FIRM FOUND" (0x7E433760).
+- Version queries: `lens askdata` modes 0x0002 `FIRMVER` and 0x0013 `FIRMVER_A` (E-P5 help text near 0x7E42BA42, 0x7E42BCD0); `lens confdata` prints `firm_version` (V strings).
+- The console `lens firmup` only displays the header data of a prepared update (0x7E42A55A).
+
+### 13.3 Not researched: stopped 2026-12-09
+
+Wire-level update-mode, erase, write, verify and exit commands; decode of Bell's `C3 F0`; risks to the lens; anything about obtaining a published lens update file. No probe is designed here.

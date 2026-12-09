@@ -69,9 +69,9 @@ def merged(scratch: Path, rel: str) -> dict[int, tuple[int, list[int]]]:
 def row(rel: str, fn: tuple[str, int, int, int], cov: dict) -> tuple[str, int, float, float, float]:
     name, a, b, comp = fn
     code = [cov[k] for k in range(a, b + 1) if k in cov and cov[k][0] >= 0]
-    lines = sum(c > 0 for c, _ in code) / len(code) if code else 1.0
+    lines = sum(c > 0 for c, _ in code) / len(code) if code else float(bool(cov))          # no gcov data for the file at all: nothing ran
     branches = [t for _, br in code for t in br]
-    br = sum(t > 0 for t in branches) / len(branches) if branches else 1.0
+    br = sum(t > 0 for t in branches) / len(branches) if branches else float(bool(cov))
     c = min(lines, br)
     return name, comp, lines, br, comp * comp * (1 - c) ** 3 + comp
 

@@ -57,4 +57,12 @@ def run_prepared(p: dict, scenarios, swap: tuple[str, Path] | None = None, work:
                        capture_output=True, text=True)
     if r.returncode:
         raise Refuse(f"host link failed:\n{r.stderr}")
-    return [subprocess.run([str(exe), str(s)], capture_output=True, timeout=60, cwd=work).returncode for s in scenarios]
+    return [run_exe(exe, s, work) for s in scenarios]
+
+
+def run_exe(exe: Path, scenario, work: Path) -> int:
+    """Exit code of one scenario; a hang (a mutant that loops for ever) is 124."""
+    try:
+        return subprocess.run([str(exe), str(scenario)], capture_output=True, timeout=20, cwd=work).returncode
+    except subprocess.TimeoutExpired:
+        return 124

@@ -128,7 +128,8 @@ def test_crap_formula_and_the_lower_of_line_and_branch_coverage():
     assert c == pytest.approx(9 * 0.5 ** 3 + 3)
     full = {1: (1, []), 2: (3, [2, 1])}
     assert row(full)[4] == 3
-    assert row({}, 5)[4] == 5                              # nothing measured: no code lines -> counts as covered
+    assert row({}, 5)[4] == 30                             # no gcov data at all: nothing ran (comp^2 + comp)
+    assert row({9: (1, [])}, 5)[4] == 5                    # data for the file, none for this function (macros only): nothing to cover
     none = {1: (0, [0, 0])}
     assert row(none, 4)[4] == pytest.approx(16 + 4)
 
@@ -147,3 +148,65 @@ def test_gcov_lines_parse(tmp_path):
         subprocess.run = orig
     assert got[1] == (-1, []) and got[2] == (4, [3, 0]) and got[3] == (0, []) and got[4] == (2, []) and got[5] == (0, [])
     assert crap.gcov_lines(tmp_path / "a.o", "missing") == {}
+
+
+# ---- the drivers, on the host suites (no cross compiler needed) ----------------------------------------------------------------
+
+def test_cmut_main_scores_the_runtime_library_against_its_host_suite(tmp_path, capsys):
+    assert cmut.main("h_rt", "rt/rt.c", tmp_path / "s", 4, None) == 0
+    out = capsys.readouterr().out
+    import re
+    m = re.match(r"rt/rt.c \(h_rt\): (\d+) mutants, (\d+) invalid, (\d+) valid, (\d+) killed \((\d+\.\d)%\)\n", out)
+    assert m and int(m[1]) > 10 and int(m[3]) == int(m[1]) - int(m[2]) and int(m[4]) >= 0.9 * int(m[3])
+    assert out.count("survivor line") == int(m[3]) - int(m[4])
+    assert not (tmp_path / "s").exists()                        # the scratch is removed at the end
+
+
+def test_cmut_main_refuses_a_suite_that_fails_unmutated(tmp_path, capsys, monkeypatch):
+    monkeypatch.setattr(cmut.hostrun, "run_prepared", lambda *a, **k: [1])
+    assert cmut.main("h_rt", "rt/rt.c", tmp_path / "s", 1, None) == 1
+    assert capsys.readouterr().out == "the unmutated suite h_rt does not pass\n"
+
+
+def test_cmut_run_one_reports_a_survivor_with_its_line(tmp_path, monkeypatch):
+    monkeypatch.setattr(cmut.hostrun, "run_prepared", lambda *a, **k: [0])
+    src = "int f(void)\n{\n\treturn 1 + 2;\n}\n"
+    st, line, what, text = cmut.run_one((0, (src.index("+"), src.index("+") + 1, "-", "w"), src, {"h_rt": {}}, "rt/rt.c", tmp_path))
+    assert (st, line, what, text) == ("SURVIVED", 3, "w", "return 1 + 2;")
+    monkeypatch.setattr(cmut.hostrun, "run_prepared", lambda *a, **k: [0, 1])
+    assert cmut.run_one((1, (0, 3, "x", "w"), src, {"h_rt": {}}, "rt/rt.c", tmp_path))[0] == "killed"
+    def refuse(*a, **k):
+        raise cmut.Refuse("does not compile")
+    monkeypatch.setattr(cmut.hostrun, "run_prepared", refuse)
+    assert cmut.run_one((2, (0, 3, "x", "w"), src, {"h_rt": {}}, "rt/rt.c", tmp_path))[0] == "invalid"
+    assert not (tmp_path / "m0").exists() and not (tmp_path / "m2").exists()
+
+
+def test_crap_main_over_all_host_suites_reports_every_function_and_passes(tmp_path, capsys):
+    import hostrun, run_all
+    for name, h in run_all.HOST.items():
+        p = hostrun.prepare(tmp_path / name, h["units"], h.get("defines"), rename=h.get("rename", False))
+        assert hostrun.run_prepared(p, h["scen"]) == [0] * len(list(h["scen"]))
+    assert crap.main(tmp_path) == 0
+    out = capsys.readouterr().out
+    assert out.splitlines()[0].split() == ["function", "comp", "lines", "branch", "CRAP"]
+    assert "ov.c:ov_tick" in out and "OVER 30" not in out and out.splitlines()[-1].startswith("max CRAP ")
+
+
+def test_crap_main_flags_a_function_nobody_ran(tmp_path, capsys):
+    assert crap.main(tmp_path) == 1                         # no coverage data at all: every function is at 0 %
+    out = capsys.readouterr().out
+    assert "OVER 30" in out and out.splitlines()[-1].startswith("max CRAP ")
+
+
+def test_a_host_scenario_that_hangs_is_reported_as_exit_124(tmp_path):
+    import hostrun, subprocess
+    (tmp_path / "h.c").write_text("int main(void) { for (;;); }\n")
+    subprocess.run(["cc", str(tmp_path / "h.c"), "-o", str(tmp_path / "h")], check=True)
+    orig = subprocess.run
+    subprocess.run = lambda cmd, **k: orig(cmd, **{**k, "timeout": 1})
+    try:
+        assert hostrun.run_exe(tmp_path / "h", 0, tmp_path) == 124
+    finally:
+        subprocess.run = orig
+    assert hostrun.run_exe(Path("/usr/bin/true"), 0, tmp_path) == 0

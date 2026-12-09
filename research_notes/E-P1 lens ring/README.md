@@ -556,6 +556,82 @@ No body has a lens-ID table with names: no "ZUIKO" string (ASCII or UTF-16) in b
 
 How the E-P5 UI uses event 0x02032201 beyond its handler; the lens-side meaning of status bits 28 / 29 / 7 and of func-flag words 1 bits 1, 3; asks 0x4E, 0x53, 0x59, poll 0x54; whether lens 0x110A answers the private-function ask; E-P2 beyond the ring builder and the absence of the ID compare (code identical to the E-P1 by pattern search, not diffed instruction by instruction); the E-P3 poll handler beyond the sub 5 call and the ID compares; function-pointer callers of the ring wrapper (direct `call`s only were listed: E-P5 wrapper callers 0x7E1E0917, 0x7E1E430E, 0x7E1E4490, 0x7E1E44D1, 0x7E1ED159, 0x7E2B1C59).
 
+## 12. Long shot 1: unexplored packet fields (issue #117, static study 2026-12-09)
+
+Question: does any other field or value of the opcode-0x60 lens packet make lens 0x110A (M.Zuiko 17mm f/1.8, snap-focus MF clutch) report ring rotation **without** driving focus? Static only, E-P1 fw 1.4 block 0 (base 0x6F191420), cross-read against the E-P5 console text of 11.3. No camera, no build, no pin touched; scratch files deleted. Labels: **V** read in the disassembly (address given), **I** inferred, **U** unknown / needs the camera.
+
+### 12.1 Answer
+
+**No stock-sent value of any 0x60 field is a report-only mode (I, under about 10% that one exists).** Every value stock sends was enumerated (12.3); every one starts an action, or stops / keeps one. Modes 0 and 5 exist in the protocol text (11.3) but no E-P1 sender writes them (V, 12.2). If a report-only state exists it is lens-side: the lens would report the ring in the poll reply whenever its clutch / ring sensor says so, and the body sees it only where it decodes the right bit (12.4). The cheapest next step is **not a new packet**: photograph A4 and a few more cells with the clutch pulled back versus forward, ring idle, AF quiet (12.6).
+
+### 12.2 Packet layout (V)
+
+- Wire: `60 80 fcs apert | 0A 00 | w0..w9`: 4-byte command (`0x60`, `0x80` SetActLv, then `fcs_act_mode`, `apert_act_mode`), u16 length 10, ten payload bytes. Serializer 0x6F1D7EF2-0x6F1D8054 (dispatcher 0x6F1D7D27, hash table 0x6F2F3158).
+- Body message: opcode u16 at M+12, payload at M+16; field names from the debug dump near 0x6F269D40 / 0x6F1D51A3: `fcs_act_mode`, `apert_act_mode`, `exp_delay` (u16), `ap_target` (u16), `ap_speed`, `lens_set`, then a mode-dependent block (`wob_*`, `ofs_*`, `iaf_flg`, `iaf_speed`, `iaf_dist`, `iaf_target`, `mf_flg`).
+- **Only the mode-dependent fields of the active mode are serialised.** `iaf_*`, `wob_*`, `ofs_*` reach the wire in modes 1-5 only; **in mode 6 the only extra byte is `mf_flg` (w6)** (V). So "mode 6 plus `iaf_speed` = 0 / `iaf_dist` = 0" cannot be expressed: the serializer drops those fields in mode 6. `apert_act_mode` together with mode 6 is expressible (bytes 2-3), but no stock sender does it.
+- Ring builder 0x6F1DBA10-0x6F1DBB06 writes: mode 6 (0x6F1DBA33) or 0xFF (0x6F1DBA6E), `apert_act_mode` 0xFE, `exp_delay` 0xFFFF, `ap_target` 0, `ap_speed` 0, `lens_set` 0, `mf_flg` = direction. Same bytes as the E-P3 / E-P5 (11.2).
+
+### 12.3 Values stock sends, by situation (V addresses, I for the situation names)
+
+| Field | Values stock writes | Where / when |
+|---|---|---|
+| `fcs_act_mode` | 0xFE keep | idle packet 0x6F1CDD86 (sent 0x6F1CDDD1), aperture packets 0x6F1CE7B5 |
+| | 0xFF stop | stop_lens 0x6F269C18; ring off (builder sub 2) |
+| | 1 wobble | wobble builder about 0x6F26AA85 |
+| | 2 relative move (OFSET) | 0x6F26B2xx / 0x6F26B5xx (`ofs_time` 8533, 10.x) |
+| | 3 absolute (ABS) | move_lens 0x6F26ACC9 |
+| | 4 scan | scan 0x6F26A239 / 0x6F26A52x, scan_caf 0x6F26A7C1 |
+| | **6 MF** | ring builder only (subs 1, 3, 4) |
+| | 0, 5 | **never written** by any E-P1 sender (V: stores into the message checked) |
+| `apert_act_mode` | 0xFE keep, 1, 2 | 0xFE in every AF / ring packet; 1 / 2 only in the aperture packets 0x6F1CE7B5 |
+| `exp_delay` | 0xFFFF placeholder, or the AF-context value | default global 0x601E9C22, setter 0x6F1D14B9 |
+| `ap_speed` | always 0 | all senders |
+| `lens_set` | 0 or 4 (bit 2 "movie mode", 11.3) | `lens_set(on)` 0x6F1CDD1F; global bit-2 flag 0x601E9C24 (setter 0x6F1D14E2, getter 0x6F1D14EB); I: set from the movie handlers 0x6F2110DF / 0x6F21116F (U) |
+| `mf_flg` | the direction byte (0 / 1) | ring builder; the console defines bit 0 = reverse, bit 1 = **silent** (11.3) |
+
+Situation map (I): AF scan = mode 4 (wobble 1 in CAF, 3 / 2 to settle), MF with ring on = 6, MF without ring-on = 0xFE idle packets only, movie = idle packet with `lens_set` bit 2, magnify = body-only (no packet change), power off = 0xFF. There is **no stock "silent focus" or "report" value** in these tables; the only mode-6 variant is `mf_flg` bit 1 "silent", which the owner already tested (0 / 1 / 2 / 0x80 / 0xFF, all drove focus, 11.3).
+
+### 12.4 Reply record and the clutch
+
+- Poll body `{5, 1, 0x45, 0x0601}` built at 0x6F1CDC23-0x6F1CDC4F (V). Reply parsers 0x6F1D200D (long) and 0x6F1D0145 (short) fill the record at **0x601E75A0**; the state dump 0x6F1D3009 names `state`, `zm_enc`, `fc_enc`, `obj_dst`, `av_effect`, `dis_zm_enc`, `dis_fc_enc`, `laf_dis_m[]`, `valid_pls_num`, `pulse` (V).
+- A4 (0x601E75A4) = `state`; **A8 (rec+4) = `zm_enc`**; C4 / C6 (0x601E75C4 / C6) = focus-position words used by the ring event code 0x6F1CFC38-0x6F1CFD0F. **Correction to section 8: event 0x04060051 is the zoom event (A8), not an MF-clutch event (V).**
+- Consumed A4 bits (V): 0x1000 (log), 0x8000 (lens reset, 0x6F1CC3AD), **0x10000 (class 1 ring event 0x04060053; predicate 0x6F1D11F8 gives class 1 for ID 0x110A)**, 0x1 and 0x80 (AF-ready `!(state & 1) && !(state & 0x80)`, 0x6F26BB3D), 0x2 and 0x100 (wait-for-stop loop 0x6F26B95E), status mask 0x6F1D1357. **Correction to section 9: for class 1 the ring event comes from A4 bit 0x10000 alone, so "bit never set" was a statement about the photos, not the code. The owner's E72 = 1 on ring turns shows the bit does rise (I): it is transient and a photo misses it.**
+- Newer bodies also use A4 bit 28 (0x10000000, I: clutch / "AF not allowed"), bit 7 (0x80, I: "lens in mode 6") and bit 29 (L-Fn) for ID >= 0x110A (11.4); the E-P1 has no reader for bit 28 (V, by reader search). Other bits not in the consumed list (0x4-0x20, 0x40, 0x200-0x800, 0x2000, 0x4000, 0x20000 up) are unread by the E-P1 (I: reader search, not exhaustive).
+- **Does the body read a clutch status? No (V: no clutch-like consumer found).** Whether the lens puts one in the 31-byte reply is **U**. Candidates, ranked (percentages are my judgement, I):
+
+| Rank | Candidate | Plausibility | Why |
+|---|---|---|---|
+| 1 | A4 bit 0x1 | about 35% | already transitions with UI events 0x02000700 / 0x02010700 (I); E-P1 reads it as AF-busy, the lens may raise it for the clutch too (U) |
+| 2 | A4 bit 28 (0x10000000) | about 25% | newer bodies read it for ID >= 0x110A and auto-enter mode 6 from it (11.4); the E-P1 never would |
+| 3 | A4 bit 0x40 | about 8% | unconsumed single bit |
+| 4 | A4 bit 0x2000 / 0x4000 | about 8% | unconsumed |
+| 5 | other unconsumed A4 bits | about 8% | |
+| 6 | bytes 4 / 5 or rec+14 / +15 of the reply | about 8% | not decoded by the E-P1 parsers |
+| 7 | not in this reply (lens-private ask, 11.5) | the rest | |
+
+### 12.5 Verdict per idea
+
+- **Mode 6 plus `apert_act_mode`**: expressible, no known meaning, lens reaction **U**; the single action register (10.1) argues mode 6 keeps running (I).
+- **Mode 6 plus `iaf_speed` / `iaf_dist` = 0 ("speed 0 / distance 0 ring")**: not expressible, the serializer drops those fields in mode 6 (V).
+- **Mode 5 (DST) with distance 0, or mode 0**: the console says mode 0 is reserved and mode 5 is "I-AF distance" (11.3); a drive request, so focus would move or the lens would NAK (I). Not a report mode.
+- **Movie / silent focus mode**: `lens_set` bit 2 and `mf_flg` bit 1 are the only candidates (V text). The latter was tested; the former is a body-side movie flag (I).
+- **`fcs_act_mode` 7-0xFD**: "reserved, not support" (V text); a blind poke at the lens firmware, not recommended (U).
+
+### 12.6 Smallest safe probe: `ringprobe5` (design only, not built)
+
+Principle: send **only values stock already sends** through stock setters; the new part is read-out. No new packet shapes.
+
+1. **Readout cells, no packet change.** Add to the probe screen: A4 live; **A4 sticky-OR** (bits ever set since the screen opened) and **sticky-AND** (bits always set); **rec+5** (A4 byte 1) raw; a **"last changed word + XOR mask"** cell over record words 0x601E75A0-0x601E75BF. The sticky cells catch the transient bit 0x10000 that the ringprobe2/3 photos missed.
+2. **Clutch diff protocol (owner, AF quiet, ring-on off):** photograph the cells with (a) clutch forward, (b) clutch pulled back, (c) pulled back and the ring turned slowly for 3 s, (d) clutch forward again. The XOR cell names the clutch bit; the sticky cells show whether any bit follows the ring.
+3. **Optional second stage, only if step 2 shows a ring-following bit:** one stock 0xFE idle packet (0x6F1CDD86) with `lens_set` 0 versus 4 (both stock values) via the existing global flag 0x601E9C24, repeat the photo set. Nothing else varies.
+4. **No mode-6 variants, no mode 0 / 5 / 7+ packets** (the blind pokes of 12.5).
+
+Go / no-go: **go on steps 1-2** (display only, same risk class as ringprobe3). A bit that tracks the ring with the ring-on packet off is the R1 answer; if it is 0x10000 the E-P1 raises event 0x04060053 already, otherwise a new poll consumer is needed. If no bit moves with the clutch or the ring, the long shot is closed and the conclusion of 10.2 stands.
+
+### 12.7 Not examined (U)
+
+Poll command bytes 2-3 and the difference between Bell's E-P1 poll `C1 80 01 02` and the E-PL1's `... 06` (external-research.md); the UI handling of events 0x02000700 / 0x02010700 (handlers 0x6F3C5851, 0x6F3C58AB, 0x6F3D853F; tables 0x6F4B1940, 0x6F4BC6B0, 0x6F4BC970, not decoded); whether 0x6F2110DF / 0x6F21116F are the movie handlers; all lens-side reply semantics.
+
 ## 13. Long shot 2: reading lens firmware (issue #117, partial static study 2026-12-09)
 
 Question: could the body read the lens's firmware (M.Zuiko 17mm f/1.8, ID 0x110A) so it can be disassembled? Static only, partial: the study was stopped on 2026-12-09 before the wire-level work. Labels: **V** read in the disassembly or strings (address given), **I** inferred. E-P5 fw 1.8 (base 0x7E101020) and E-P1 fw 1.4 (base 0x6F191420), block 0.

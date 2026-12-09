@@ -650,6 +650,19 @@ Question: could the body read the lens's firmware (M.Zuiko 17mm f/1.8, ID 0x110A
 - Version queries: `lens askdata` modes 0x0002 `FIRMVER` and 0x0013 `FIRMVER_A` (E-P5 help text near 0x7E42BA42, 0x7E42BCD0); `lens confdata` prints `firm_version` (V strings).
 - The console `lens firmup` only displays the header data of a prepared update (0x7E42A55A).
 
-### 13.3 Not researched: stopped 2026-12-09
+### 13.3 Not researched (updated 2026-12-09, second run)
 
-Wire-level update-mode, erase, write, verify and exit commands; decode of Bell's `C3 F0`; risks to the lens; anything about obtaining a published lens update file. No probe is designed here.
+Still not done: wire-level update-mode, erase, write, verify and exit commands and their classification by risk; decode of Bell's `C3 F0`; whether the E-P1 lens task has the same request class; read size and time for a full image and the lens memory map; whether official lens update files are obtainable; any read-only probe outline. No probe is designed here. See 13.4 for the one item that was partly traced.
+
+### 13.4 Second run: partial trace of the console `lens flash read` request, stopped by a safety check (2026-12-09)
+
+The second run was also stopped by an automated safety check, partway through item 1 of the hand-off. It was not worked around. Nothing was built, sent or flashed. Scratch files deleted. Labels: **V** address read in the disassembly, **I** inferred, **U** unknown.
+
+What was traced (E-P5 fw 1.8, V unless marked):
+- The console handler (about 0x7E1ED257) sends its message with 0x7E13452B(message, id, class). The id is the u16 variable at 0x7E11F95A (value 0x33), the class is 1. 0x7E13452B is a synchronous request wrapper: it takes a lock, claims a slot, posts a 16-byte wrapper (class, pointer to the original message) to that id, waits for the reply and returns a u16 result (0x7E134547-0x7E134608). I for the names.
+- The receiver is the request loop at 0x7E1F457C (it reads the same id variable at 0x7E1F4593). It dispatches on class 1, 2, 3 to 0x7E1F45ED, 0x7E1F4AFC, 0x7E1F524D. Class 1 copies the request into a 28-byte block (0x7E1F4654) and calls the worker 0x7E1F46AD.
+- The worker allocates the 84-byte block used for lens messages, and the same enqueue 0x7E1E35B7 that the type-5 asks use (11.7) posts it to the lens task. So the flash read is not a separate transport: it is an ordinary lens-task request with envelope word +8 = 8, +10 = 1 and a sub-operation word at +12.
+- The worker switches on the request type at request +8. Type 1 (the console flash read, 0x7E1F475C-0x7E1F47A7) requires a non-null buffer pointer (error code 0x7007 otherwise), sets sub-operation 4 and copies address, argument and buffer pointer into the lens message. The reply callback is installed from a constant at 0x7E1F4780.
+- The same worker also handles request type 2 (0x7E1F471F-0x7E1F475A): sub-operation 0, three fields copied. **Its purpose was not decoded. Treat it as potentially modifying the lens until proven otherwise.** The worker's result codes 0x7001-0x7008 are set at 0x7E1F4707, 0x7E1F4728, 0x7E1F4765, 0x7E1F47A9 and 0x7E1F48B5 and are not mapped.
+
+Consequences (I): the envelope type 8 / sub-operation 4 pair is what has to be matched against the serial packet; that mapping to Bell's `C3 F0 00 00` is **U**. No claim is made that the flash read is, or is not, read-only on the lens side. Items 2-6 of the hand-off remain open. Do not build or send anything from this section.

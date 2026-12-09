@@ -92,3 +92,13 @@ site`/`replay`, `[expect] sha256`/`ops`/`refs`, `[link] registry owner post text
 
 `core_cold` (0x6F336200-0x6F3367FF, README row #84) is not declared in `layout.toml`: row #92 (0x6F336400-0x6F3366FF) lies
 inside it. No sdk build writes it until the owner says who gives way.
+
+## Test results (2026-12-09)
+
+| Layer | Result |
+|---|---|
+| Simulator + host suites | `run_all.py`: abi, rt, tick, tick0, tickdef, sdk0, ov and h_canary, h_ov, h_sdk0, h_rt all pass |
+| pytest | 196 tests (gen_fw, gen_ld, build, build flow, exact wording and golden files, tools) pass; `test_repro.py` / `test_sim.py` need the toolchain and the stock file and also pass |
+| C mutation (`tools/cmut.py`, simulator + host suites as oracle) | ov.c 224 mutants, 97.3% killed; text.c 38, 94.7%; demo.c 51, 98.0%; canary.c 63, 92.1% before the host failure-path suite was added; rt.c 12/12; tick.c 5/5. Every survivor is equivalent: array dimensions never indexed (`pal_fixed[7][3]`, `weights[4]`), corner pixels drawn by both outline loops, `0x10 >> 5 == 0` in the font column bound, boolean flags set to 2 instead of 1, `% 10` of a sum of 6 |
+| Python mutation (mutmut, gen_fw / gen_ld / build) | 2170 mutants, 2155 killed (99.3%), 15 survivors, all equivalent or layout-bound: file names in upper case (macOS file system ignores case: `versions`, `FW_API.TOML`, `FIRMWARE`, `BUILDS`, `.SU`), `<i` vs `<I` of a 32-bit displacement masked to 32 bits, and 8 in `gen_fw.main` that change how the tool finds `tools/` and the stock file (killed by `test_check_runs_standalone...` in the real layout, which the mutmut copy cannot run) |
+| CRAP (threshold 30) | C: max 10.0 (`demo.c:s0_tick`, `text.c:sdk_text`), `ov_tick` 7.0, all functions at 100% line and branch coverage from the host (gcov) runs. Python (coverage.py branch + radon): max 15.0 (`gen_ld.validate`), none over 30 |

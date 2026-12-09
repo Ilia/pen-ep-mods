@@ -394,3 +394,29 @@ def test_merged_joins_several_conflicts_one_per_line(monkeypatch, tmp_path):
     monkeypatch.setattr(build.merge_specs, "merge", lambda base_ops, parts, take: ([], {"conflicts": ["first", "second"], "dropped": [], "dups": []}))
     assert refused(Refuse, build.merged, {"name": "me", "merge": {"specs": []}}, {"stock": "S", "stock_sha256": "aa", "ops": []}, []) == \
         "merge conflicts:\n  first\n  second"
+
+
+def test_refs_edges_the_range_start_is_inside_and_a_call_at_the_very_first_byte_counts():
+    import struct
+    lo, hi = 0x6F334200, 0x6F334400
+    b = bytearray(0x20)
+    struct.pack_into("<I", b, 8, lo)                                   # exactly the first address of the range
+    assert build.refs(bytes(b), lo, hi) == [f"word {lo:#x} at {BASE + 8:#x}"]
+    b = bytearray(0x20)
+    b[0] = 0xDD
+    struct.pack_into("<i", b, 1, lo - BASE)                            # at offset 0, aimed at the first address
+    assert build.refs(bytes(b), lo, hi) == [f"rel32 0xdd at {BASE:#x}"]
+    b = bytearray(0x20)
+    b[6] = 0xDD
+    struct.pack_into("<i", b, 7, lo - (BASE + 6))
+    assert build.refs(bytes(b), lo, hi) == [f"rel32 0xdd at {BASE + 6:#x}"]
+
+
+def test_check_refs_adds_up_the_references_of_every_code_region(capsys):
+    import struct
+    lay = {"region": {"a": {"origin": 0x6F334200, "length": 0x100, "kind": "code"}, "b": {"origin": 0x6F335000, "length": 0x100, "kind": "code"}}}
+    v = bytearray(0x40)
+    struct.pack_into("<I", v, 4, 0x6F334210)
+    struct.pack_into("<I", v, 12, 0x6F335010)
+    build.check_refs({"expect": {"refs": 2}}, bytes(v), lay)
+    assert "base build: 2 (recipe expects 2)" in capsys.readouterr().out

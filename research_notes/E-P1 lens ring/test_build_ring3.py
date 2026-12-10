@@ -106,7 +106,7 @@ def test_new_bytes_are_ff_in_stock_and_v25_and_only_the_family_writes_there(buil
             n = len(o["new"]) // 2 if "new" in o else sum(len(x["hex"]) // 2 if "hex" in x else x["length"] for x in o["parts"])
             if o["block"] == 0 and off(o) < 0x1ABBE0 + 0xC00 and off(o) + n > 0x1ABBE0:
                 writers.add(p.stem)
-    assert writers == {"e-p1-v27-ringprobe", "e-p1-v27-probe1", "e-p1-v27-ringprobe2"} == B.FAMILY - {"e-p1-v27-ringprobe3"}
+    assert writers == {"e-p1-v27-ringprobe", "e-p1-v27-probe1", "e-p1-v27-ringprobe2", "e-p1-v27-ringprobe5", "e-p1-v27-ringprobe5b"} == B.FAMILY - {"e-p1-v27-ringprobe3"}
     assert V1["name"] == "e-p1-v27-ringprobe"
 
 
@@ -149,7 +149,7 @@ def test_a_failing_script_is_reported_by_op(tmp_path):
     """break one expectation (5 commands instead of 1): scenarios.run names the op"""
     real = scenarios.build
     try:
-        def broken(v2=False, v3=False):
+        def broken(v2=False, v3=False, v5=False):
             s = real(v2, v3)
             i = next(k for k, lab in enumerate(s.labels) if lab.startswith("A S-AF entered: 1 lens"))
             s.ops[i] = (s.ops[i][0], s.ops[i][1], 5)

@@ -9,12 +9,14 @@
 #define PLANE ((volatile unsigned char *)0xAEE20000)
 
 extern unsigned int run_lv(void) __asm__("_run_lv");
+extern unsigned int run_reply(unsigned buf, unsigned mode) __asm__("_run_reply") __attribute__((weak));     /* VARIANT=5 (fake5.S) */
+extern void run_cb(unsigned msg, unsigned status) __asm__("_run_cb") __attribute__((weak));
 
 #ifndef REPORT
 #define REPORT 0
 #endif
 /* exit code on a failure: 100 + 7 bits of the failing op index i: bits 0-6 (REPORT 0) or 7-13 (REPORT 1); scenarios.run() runs it twice */
-enum { P8 = 1, P16, P32, PRM, RUN, SCR, E8, E16, E32, WIPE, LIVE };
+enum { P8 = 1, P16, P32, PRM, RUN, SCR, E8, E16, E32, WIPE, LIVE, REPLY, CB };
 struct op { unsigned char t; unsigned a, b; };
 #include "script.h"          /* script[], nscript, SROWS (12, ringprobe3: 15), scr[][SROWS][27] */
 
@@ -79,6 +81,8 @@ int main(void)
 		case E8:  ok = RB(o->a) == o->b; break;
 		case E16: ok = RH(o->a) == o->b; break;
 		case E32: ok = RW(o->a) == o->b; break;
+		case REPLY: run_reply(o->a, o->b); ok &= LOG[0x3F8 / 4] == 1; break;
+		case CB:    run_cb(o->a, o->b); ok &= LOG[0x3F8 / 4] == 1; break;
 		case WIPE: for (n = 0; n < 320 * 240; n++) PLANE[n] = 0; break;
 		case LIVE:  /* the cells stage 0 needs for "live view, plane free" */
 			RW(0x6025D328) = 60; RB(0x60266769) = 1; RB(0x601F79AD) = 1; RB(0x601F79A5) = 0; LOG[8] = 0; LOG[9] = 0;

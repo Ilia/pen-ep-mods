@@ -549,7 +549,7 @@ No body has a lens-ID table with names: no "ZUIKO" string (ASCII or UTF-16) in b
 ### 11.7 Candidates for the E-P1 and what each costs
 
 1. **Free: read A4 bit 28 / 29 / 7 from ringprobe photos** (A4 is already on the probe's line 4; bit 28 is the first hex digit `1xxxxxxx`, bit 29 `2xxxxxxx`, bit 7 the last-but-one nibble `...8x`): if bit 28 changes with ring-on, the lens signals a clutch-like state. This tells nothing about ring turns (a state, not motion) but explains the "lens drives focus": if bit 28 is set the ring is mechanically coupled (I, **U**).
-2. **Probe P-d (a build, phone-sized): the lens-private ring counter** (the only report-only candidate). Build a type-5 ask `{05 00, 01, 50 00, 00 00}` with the E-P1 pieces: alloc 0x6F1DBFF6(72), enqueue **0x6F1CF2F8** (what the poll uses, 0x6F1CDC4F), message fields as 0x6F1CDC2C-0x6F1CDC4C (`+0` context pointer, `+4` callback, `+8` 5, `+10` 1, `+12` mode, `+14` parameter), our own callback to read the reply. Show on the probe screen: reply count byte and the first two words (is lens 0x110A private-capable; bit 0 of word 1). If word 1 bit 0 is set, send the poll as `{05 00, 01, 51 00, 0x0601}` (the E-P1's own flags) instead of 0x45 from the poll function 0x6F1CDC23-0x6F1CDC4F, read the tail words and the u16 ring count while turning the ring in A + S-AF **with no ring-on**. If the ring count moves and focus does not, that is the R1 answer. Size about 200-300 B of code plus a tail parser; the existing E-P1 parser copies the standard reply into 0x601E75A4 (6F1D200D, section 8.1) and would have to accept the longer 0x51 reply (**U**: reply length handling in the E-P1 lens task, the callback table at 0x6F1D1xxx).
+2. **Probe P-d (a build, phone-sized): the lens-private ring counter** (the only report-only candidate). Build a type-5 ask `{05 00, 01, 50 00, 00 00}` with the E-P1 pieces: alloc 0x6F1DBFF6(72), enqueue **0x6F1CF2F8** (what the poll uses, 0x6F1CDC4F), message fields as 0x6F1CDC2C-0x6F1CDC4C (`+0` context pointer, `+4` callback, `+8` 5, `+10` 1, `+12` mode, `+14` parameter), our own callback to read the reply. Show on the probe screen: reply count byte and the first two words (is lens 0x110A private-capable; bit 0 of word 1). If word 1 bit 0 is set, send the poll as `{05 00, 01, 51 00, 0x0600}` (the E-P5's flags, wire `C1 E2 00 06`; corrected 2026-12-09, section 14: not the E-P1's own 0x0601) instead of 0x45 from the poll function 0x6F1CDC23-0x6F1CDC4F, read the tail words and the u16 ring count while turning the ring in A + S-AF **with no ring-on**. If the ring count moves and focus does not, that is the R1 answer. Size about 200-300 B of code plus a tail parser; the existing E-P1 parser copies the standard reply into 0x601E75A4 (6F1D200D, section 8.1) and would have to accept the longer 0x51 reply (**U**: reply length handling in the E-P1 lens task, the callback table at 0x6F1D1xxx).
 3. If the lens has no private functions (count 0, or word 1 bit 0 clear): the cross-body study finds **no remaining report-only mechanism**; the conclusion of 10.2 stands (snap-back as the only body-side ring route, or the documented limit).
 
 ### 11.8 Not examined (U)
@@ -666,3 +666,146 @@ What was traced (E-P5 fw 1.8, V unless marked):
 - The same worker also handles request type 2 (0x7E1F471F-0x7E1F475A): sub-operation 0, three fields copied. **Its purpose was not decoded. Treat it as potentially modifying the lens until proven otherwise.** The worker's result codes 0x7001-0x7008 are set at 0x7E1F4707, 0x7E1F4728, 0x7E1F4765, 0x7E1F47A9 and 0x7E1F48B5 and are not mapped.
 
 Consequences (I): the envelope type 8 / sub-operation 4 pair is what has to be matched against the serial packet; that mapping to Bell's `C3 F0 00 00` is **U**. No claim is made that the flash read is, or is not, read-only on the lens side. Items 2-6 of the hand-off remain open. Do not build or send anything from this section.
+
+## 14. `ringprobe5`: the E-P5 ring counter asked on the E-P1 (issue #117, built 2026-12-09)
+
+Status: **`ringprobe5` on a camera 2026-12-10: sent nothing (its own link condition was wrong); `ringprobe5b` on a camera 2026-12-10: the ask was sent and the lens did not answer (14.11). The report-only route is closed.** Probe P-d of 11.7. It answers one question: does the owner's lens (ID 0x110A) count ring turns by itself and report them in a poll reply, with no ring-on and no focus movement?
+V = read in the firmware bytes, I = inferred, U = unknown until the camera test.
+
+### 14.1 What it does
+
+- **Never sends ring-on / ring-off** (stock 0x6F23D886 is not linked; `test_no_ring_command_can_be_sent`) and never writes TakeFcs +6. No command from section 13 (lens flash, update) is built or sent.
+- **The gate, as the E-P5 decides it** (`capable()` in `src/ring5.c`; E-P5 0x7E1E1735, 0x7E1E1754): lens ID `0x601E9B52` >= 0x110A, lens info bytes `0x601E77C8` == 0 and `0x601E77C9` == 0 (filled by the E-P1's own mode-0x20 reply parser
+  0x6F1D028F; the E-P1 predicate 0x6F1D133F tests the same pair as E-P5 0x7E1E62FE, V), and link 1 attached (`0x601E9B32` == 1; this last one is our own addition, both modes go out on link 1; **wrong, see 14.10: `ringprobe5b` tests 0x601E9B30**). A lens that does not say so is sent nothing.
+- **The ask, once per power-on**: in live view, TakeFcs in live view, ring not on (+6 == 0), AF and release idle (E70 / E74 / E76), on the 12th settled pass: a type-5 message `{+8: 05 00, +10: 01, +12: 50 00, +14: 00 00}` (wire `C2 E0 00 00`, the
+  E-P5's bytes, 0x7E1E183A) from the stock pool 0x6F1DBFF6(72) into the stock lens queue 0x6F1CF2F8, callback `ask_cb`, context 0. The block is ours after the callback (stock never frees a type-5 block whose callback is set, V) and is reused for the polls.
+- **The poll, only if the answer says so**: reply received, count >= 1, word 1 bit 0 received set: `{05 00, 01, 51 00, 00 06}` (wire `C1 E2 00 06`, E-P5 0x7E1E1E35) every 24 settled passes (about 2 s). **The first failed poll is the last** (`PE` 01), and a poll that completes
+  with no reply counts as failed. The stock 0x45 status poll is untouched and keeps running.
+- **Reading the replies**: stock's reply dispatcher (entry 0x6F1D89CE, V) has an arm for each of modes 0x50 and 0x51 that calls a stub and ignores the reply (14.2). Those 24 bytes are replaced by a call to `ask_reply(buffer, L)`: it copies only
+  words the lens really sent. The received length is the u16 at L+20 (L = the 40-byte lens request, d3 at the hook; the last received byte is the checksum, 0x6F1DDF2F / 0x6F1DDD6F, V); the reply buffer is 8224 bytes and is not zeroed, so every read is bounded by that length.
+  Mode 0x50: byte 0 = count, then `count` u32 words (word 1 needs 6 received bytes, word 2 needs count >= 2 and 10). Mode 0x51: the tail at offset 30 (E-P5 parser 0x7E1E7763-0x7E1E77D0): word 1 needs 35 received bytes, the u16 ring count
+  behind `count` words needs 30 + 4 x count + 3, and is taken only if bit 0 of tail word 1 is set. Counts are added into a 16-bit sum.
+
+### 14.2 Why the 24 dispatcher bytes are free (V)
+
+Stock at 0x6F1D8B91: `a0 50 c9 0a 72 cd c1 95 00 00 ca e6 | a0 51 c9 0a 72 cd b9 95 00 00 ca da` = `cmp 0x50,d0; bne +10; mov (a2),d0; call 0x6F1D2157,[],0; bra 0x6F1D8B81` and the same for 0x51 with `call 0x6F1D215B`.
+Both targets are `00 de 00 00` = `clr d0; retf [],0`: the E-P1 receives these replies and throws them away. The new bytes `a0 50 c8 06 a0 51 c9 12 8d 72 dd <ask_reply> 00 00 dc <0x6F1D8B81> cb cb` do the same compare chain (other modes still fall to the
+default arm 0x6F1D8BA9), pass L and the buffer, and rejoin stock at the same place 0x6F1D8B81 with d0 = 0 as the stubs returned. d2, d3, a2, a3 are preserved (checked in the simulator: `fake5.S` `CHECK`). No other build spec in `builds/` writes these bytes.
+
+### 14.3 Patch table (differences from ringprobe3; everything else is stage 0's ops)
+
+| Address (block 0 offset) | Stock bytes | New | Size |
+|---|---|---|---|
+| 0x6F334200 (0x1A2DE0) | `ff..` | stage 0's `.text` relinked (calls into the ring code moved) | 829 B |
+| 0x6F33D000 (0x1ABBE0) | `ff..` | `.text` + `.rodata` of `src/ring5.c` + the thunks of `src/askcmd.S` | 2,190 B (limit 2,304 = 0x900) |
+| 0x6F33D900 (0x1AC4E0), alias 0xAF33D900 | `ff..` | the state: explicit zeros | 48 B |
+| 0xAF33D980-0xAF33DAB8 | not loaded | `shadow`, 12 x 26 B | 312 B RAM |
+| 0x6F1D8B91 (0x47771) | `a050c90a72cdc195 0000cae6a051c90a 72cdb9950000cada` | `.askhook` (14.2) | 24 B |
+
+198 ops (195 of stage 0 + 3), 25,992 stock bytes changed. Stack (`-fstack-usage`): `line` 72 B, `ring_draw` 44, `ask_reply` 24, `ring_sample` 24, `ask_send` 20, `ask_done` 4; the hook's call uses 28 B of the lens task's stack, less than the dispatcher's own arm for mode 0x4B (second review, V). All but the hook inside the #117 claim 0x6F33D000-0x6F33DBFF.
+
+### 14.4 The screen (12 rows; rows 1-7: mode / focus mode, TakeFcs, ring cells, A4, E70-E76, lens ID `ID`, pass counter)
+
+| Row | Cells | Meaning |
+|---|---|---|
+| 8 | `LI aa bb LK cccc` | lens info bytes 0 / 1 and link 1: the gate wants `00 00` and `0001` (with `ID` >= 110A on row 7) |
+| 9 | `AK ER N LN` | ask state: 00 not sent, 01 sent, 02 answered, 03 failed, 04 completed with no reply; `ER` the stock completion code (64xx / 65xx / 6Cxx; 00FF = no pool block); `N` the reply's count byte; `LN` the length of the last reply |
+| 10 | `W1 W2` | ask reply words 1 and 2 (W1 bit 0 = ring-count capable) |
+| 11 | `TW RC PL` | poll tail word 1, the last ring count, polls answered |
+| 12 | `SM PS PE` | sum of the ring counts (16 bit), the last poll's completion code, polls failed |
+
+### 14.5 Go / no-go for the camera result
+
+| Reading | Verdict |
+|---|---|
+| `AK 00` after 5 s in live view, S-AF, hands off | the gate is shut: row 8 and `ID` say which condition; **nothing was sent**. If it is `LI` or `ID`: the E-P5 would not ask this lens either, no report-only route (11.7 item 3). If it is `LK`: the link, not the lens; tell me |
+| `AK 03`, or `AK 04` | the lens (or the E-P1 link code) does not take mode 0x50 outside its start-up: note `ER`; no route this way |
+| `AK 02`, `W1` bit 0 clear (or `N 00`) | the lens answers but has no ring counter: no route |
+| `AK 02`, `W1` bit 0 set, `PE 01` | the lens refuses mode 0x51 from this body: note `PS` |
+| `PL` rising, `RC` / `SM` change when the ring turns, **focus does not move** | **found: a report-only ring.** GO for stage A on the counter |
+| `PL` rising, `RC` / `SM` stay 0 while the ring turns | the counter is not fed without ring-on (U: whether ring-on would feed it): tell me, next probe decides |
+| after any refusal: `A4` gets `8xxx` in its low word, AF or MF stops working | the lens raised its trouble bit: power off and on; note it |
+
+### 14.6 What a refused message costs (V unless marked)
+
+A transport error on link 1 makes stock resend the same request, up to 60 times (counter 0x601E9D58), then complete it with an error code; this path posts no lens-trouble event. The lens link is busy with it meanwhile (how long one try takes is **U**:
+the tick unit was not found), so AF may answer late once after the ask. The probe sends nothing again after an error (ask: never; poll: never after the first failure), so this can happen at most twice per power-on.
+
+### 14.7 Tests (`test_build_ring5.py`, `test/scenarios.py` `build(v5=True)`, `mutate_ring.py ring5`)
+
+- **Simulator** (`VARIANT=5 test/run.sh`): the real `ring5.c`, `s0mf.c`, `askcmd.S` (the hook at its real address, the dispatcher's neighbours faked by `test/fake5.S`, which logs every pool request and queued message and checks d2 / d3 / a2 / a3).
+  Scenarios (`ring5_part`): nothing before the 12th settled pass; each guard and each mode change restarts the dwell; **the gate, one condition false at a time** (ID 0x1109, info byte 0 not 0, info byte 1 not 0, link 0, link 2): no pool request, no message;
+  the ask once with its exact bytes; replies for modes 0x4D / 0x4F / 0x52 / 0x45 / 0 go the stock way and copy nothing; the ask reply at 0, 1, 2, 5, 6, 9, 10 received bytes and with count 0 / 1 / 2; the poll on the 24th pass with its exact bytes and the same block;
+  the poll reply at 0, 34, 35, 40, 41 bytes; a count of 0xFFFF and the sum wrapping; tail bit 0 clear; a poll waiting for the gate and for the dwell; a failed poll (0x6C05, with junk above bit 15) and a poll completed with no reply are each the last; word 1 without bit 0, and word 1 bit 0
+  present in the buffer but not received: no poll; ask completed with no reply (`AK 04`); ask failed (`ER 6402`); no pool block (`ER 00FF`); no retry in any of them; no lens command and TakeFcs +6 untouched at the end. 866 ops, 44 screens of 12 rows.
+- `test_build_ring5.py` (13 tests): spec regenerated byte for byte and pinned; `make.py` rebuilds the pin; ops against ringprobe3's; sections and places; the hook's stock and new bytes, its targets and that no other build writes there; no ring command linkable; `check_places` refuses a hook op that is moved or resized, another op of the build or another build writing one of the 24 bytes; `merge_ops` takes the hook section only when told;
+  new bytes 0xFF in stock and v25; variant table and CLI; the simulator ran the shipped bytes (but the two call displacements to the stock pool / queue, checked separately); a broken script is reported by op.
+
+### 14.8 Independent review (Opus, 2026-12-09) and results
+
+- **First review** (of the parked draft `3c4b24c5...`): FIX FIRST. Confirmed the message layout and ownership, the wire bytes against the E-P5, the hook's decode, targets and registers, and that enqueueing from another task is stock practice. Demanded:
+  the capability gate; every reply read bounded by the received length (the hook now passes L, `mov d3,d1`); no poll after a failed one; "answered" told from "completed with no reply" (`got`, `AK 04`); 16-bit `ER` / `PS`. All five are in this build.
+- **Second review** (of the build with those changes, `08fbbaa4...`): FIX FIRST, one defect: the gate tested info byte 1 the wrong way round (`!= 0`; the first review had stated the predicate that way). Stock 0x6F1D133F reads
+  `movbu (a0); cmp 0; bne ->0; movbu (1,a0),d1; mov 1,d0; cmp 0,d1; beq ->ret; clr d0`: 1 only for **[0] == 0 and [1] == 0**; E-P5 0x7E1E62FE is the same code and the 0x50 ask at 0x7E1E1759 is sent only when it returns 1 (both re-read here, V). Fixed in `capable()`,
+  the scenario and the texts; the shipped gate is now `movbu (0x601E77C9),d0; cmp 0,d0; bne skip` at 0x6F33D4F9 (disassembled from the built file, V). Everything else was confirmed from the shipped bytes: bounds exact (w1 use > 4, w2 use > 8, tw use > 33,
+  count 4n + 31 < use; length 0 reads nothing; largest offset 1051 of 8224), d3 = L at the hook (`mov a0,d3` at 0x6F1D89D3 the only write), L+20 the declared length, stop after a failed poll, `got`, hook bytes and targets, nothing else jumps into the 24 bytes,
+  `ask_reply` keeps d2 / d3 / a2 / a3 and returns 0, 28 B of stack, message fields as stock 0x6F1CDC23-0x6F1CDC4C, stock never dereferences ctx, the block is not freed by stock, state 47 of 48 B, no call or pointer to 0x6F23D886, only (0x50, 0) and (0x51, 0x0600) are ever sent.
+  Its open point, the E-P5's 0x4F ask: read here, it is an extra ask before 0x50 for some lenses, not a replacement (14.9).
+- **Simulator script** (`scenarios.build(v5=True)`): passes, 866 ops, 44 screens of 12 rows. pytest (`test_build_ring.py`, `2`, `3`, `5`): **77 passed** (about 250 s on a loaded machine; 13 in `test_build_ring5.py`). `python3 -I tools/make.py builds/e-p1-v27-ringprobe5.json` prints the pinned sha256.
+- **Mutation, `src/ring5.c`** (`python3 -I mutate_ring.py <scratch> 2 ring5`, two niced workers): **347 mutants, 2 invalid, 345 valid, 342 killed = 99.1 %**. 3 survivors: `shadow[ROWS * COLS]` to `ROWS + COLS` (killed by pytest, not the simulator:
+  `test_sections_and_the_places_they_take` asserts 312 B) and the shadow fill `0xFF` to `0xFE` / `0x100` (equivalent: any value that is not a character of the text). The first run (before the fixes below) was 95.8 %, 15 survivors: nine in a signed-number
+  branch of `fmt` that this probe never uses (deleted), and four missing checks, now in the script: a completion code with bit 0 set and junk above bit 15, the context word of a pool block that is not zeroed, the dwell counter stopping at 12.
+- **Mutation, Python** (`mutmut run --max-children 2 "build_ring.x_merge_ops*" "build_ring.x_check_places*" "build_ring.x_main*"`, niced: the three functions this build changed; `test_build_ring5.py` is now in the `pyproject.toml` selection):
+  **322 mutants, 319 killed = 99.1 %** (`merge_ops` 117 / 117, `check_places` 92 / 92, `main` 110 / 113). 3 survivors, all in `main`, all equivalent on this machine: a path written in upper case (`"BUILDS/E-P1-V25.JSON"`, `"FIRMWARE"`, `"BUILDS"`) opens the
+  same file on macOS's case-insensitive file system (on a case-sensitive one the build fails at once).
+- **CRAP** (threshold 30): C (lizard CCN): `ask_ctl` 13, `ask_reply` 10, `cell` 7, `fmt` 5, `ask_done` 6, `ring_sample` 5, `capable` 4, `ask_send` 4, `line` 3, `ring_draw` 3, `le32` 1. No coverage tool for the simulator, so coverage is the mutation proxy
+  (every statement deletion and branch mutant killed but the three above): CRAP = CCN, highest 13.
+  Python (radon + coverage.py branch, `test_build_ring5.py` alone): `build_ring.py` 97 % (the two `__main__` lines, run in a subprocess by the CLI test, and one unpinned-spec branch of `spec_text`); the changed functions are fully covered, so CRAP = complexity: `check_places` 18 (was 11: the hook checks), `merge_ops` 14, `main` 5.
+
+### 14.9 Not known until the camera test (U)
+
+The lens-info bytes and link words for the owner's lens (row 8); whether the lens needs the E-P5's earlier 0x4F ask first (the E-P5 sends 0x4F before 0x50 to a lens whose record word +560 has bit 0x400000, 0x7E1E173B-0x7E1E17C6; the E-P1 has no such word and the probe does not send 0x4F); whether it answers mode 0x50 outside the body's start-up sequence; whether the 0x51 count moves with the ring while the focus does not; how long the retry window is;
+whether the lens raises its trouble bit (A4 0x8000) after a rejected command; whether a 0x51 reply clears status bits the 0x45 poll would have reported (watch `A4` and that AF / MF still work after the test).
+
+### 14.10 Camera result of `ringprobe5` and the corrected build `ringprobe5b` (2026-12-10)
+
+**`ringprobe5` on the camera: nothing was sent.** Five photos (steps 2, 3, 4, 5, 7 of the plan): `ID 110A`, `LI 00 00`, `LK 0000`, `AK 00`, every reply cell 0, `PASS` 0AD0 .. 0F8E in S-AF. The lens passes the E-P5's
+conditions; the gate stayed shut on the third one, 0x601E9B32 == 1, which was ours ("link 1 attached", 14.1) and wrong. `C6` / `LC` read `035D` through steps 2-4 (ring turned both ways in S-AF: unchanged),
+`0409` after the half-press of step 5 and `077C` in MF: that word follows the focus position. MF photo: `FC 0001`, `T6 01`, `A4 0000E0C0` (the stock ring-on in MF). No freeze.
+
+**The two lens link flags (V, stock bytes; Opus check of 2026-12-10):**
+- 0x601E9B30 and 0x601E9B32 are u16 flags of two lens links; 0x6F1CF652(index) reads one, 0x6F1CF65F returns 1 / 2 / 3 for flag 0 only / flag 1 only / both. The type-0 callbacks 0x6F1CF4A3 and 0x6F1CFAC1 set them from request +14 = 1 / 2 / 3
+  and clear both on failure. Each link has its own block (0x6F1CF5C9: link 0 at 0x601E75A0, link 1 at 0x601E94DC, 0x1F3C apart) and its own lens ID word (0x601E9B52, 0x601E9B54). The lens ID and the info bytes the gate reads are link 0's.
+  What link 1 physically is: U.
+- A type-5 message goes through the queue handler's tail 0x6F1CF390-0x6F1CF3E2 (message +8 -> request +10 type, message +10 -> request +12, callback 0x6F1CF3EA) into the submit routine 0x6F1D6D2D. With flag 0 set (0x6F1D6F0C) a request with +12 != 0 goes
+  on to 0x6F1D6FD0 whatever flag 1 is; with +12 == 0 it completes with status 0 unsent. With both flags clear every non-0 type completes with status 0 unsent. Request +12 is a "send anyway" byte, not a link index.
+- From 0x6F1D6FD0 a type-5 request, when the link is idle, becomes the active request and is dispatched through the table 0x6F2F3030[5] -> 0x6F1D8742, which reads only request +16 (mode, parameter): 0x50 -> frame `C2 E0`, 0x51 -> `C1 E2`, a 0x2020-byte reply buffer, the one serial
+  transmitter 0x6F1DD1A7. It can complete unsent with 0x6505 (0x601E9D4E / 0x601E9D50 set), 0x6504 (16 requests queued) or 0x6502 (mode out of range); the probe does not retry, the readout shows the status (`ER`).
+- Stock itself sends a type-5 message with +10 = 1 in this state: the mode-0x45 poll 0x6F1CDBF3 / 0x6F1CDC23, from the callback 0x6F1CDB6E of a type-3 mode-0xF0 request when the status is 0 **and flag 0 != 0**; flag 1 is not looked at. What starts the 0xF0 sequence: U.
+
+**`ringprobe5b`** (`builds/e-p1-v27-ringprobe5b.json`, pinned `a9ca13343033a61ad09d6d357a74c461419cf8c24d6d955e83a0d3b2fac2421b`, 198 ops; `build_ring.py ... ringprobe5` now writes it, `ringprobe5` stays in `builds/` as the superseded spec): two changes in `src/ring5.c`.
+`capable()` wants `RH(0x601E9B30) == 1` instead of `RH(0x601E9B32) == 1`, and row 8 is `LI #2 #2 LK #2 #2` (flag 0, flag 1; expected on the owner's camera `LK 01 00`). Against `ringprobe5`: 3 of 198 ops differ (`.text`, `.ring` 2190 -> 2201 B, `.askhook`: call displacements);
+in the built gate at 0x6F33D506 `movhu (0x601E9B30),d0; cmp 1,d0; bne` (V).
+
+- Tests: 77 passed (the four `test_build_ring*.py`; the scenarios gained "flag 0 down with flag 1 up: no ask" and a screen with `LK 00 01`). `check_places` lets a probe of the family share the hook's 24 bytes (the superseded spec is in `builds/`).
+- C mutation, `mutate_ring.py <scratch> 2 ring5`: 349 mutants, 2 invalid, 347 valid, **344 killed (99.1 %)**; the 3 survivors are the ones of 14.8 (`shadow[ROWS * COLS]` -> `+`, killed by the pytest section-size check and not by the simulator; fill 0xFF -> 0xFE / 0x100, equivalent).
+  `build_ring.py` was not mutation-tested for this change (one-off builder, the owner's rule of 2026-12-10).
+- Opus check before the flash: **OK to flash**, no defect in the code; it corrected one address in my reasoning (the type-5 handler is the tail 0x6F1CF390, not 0x6F1CF46C, which is the type-0 handler) and found the per-link blocks above.
+- U until the camera: everything of 14.9; whether flag 0 reads 1 on the owner's camera (I, strong: with both flags clear no lens request is sent at all).
+
+### 14.11 Camera result of `ringprobe5b` (2026-12-10): the lens does not answer mode 0x50
+
+Three photos, A mode S-AF (`PASS` 0CB0, 0DA8, 0EFE), identical: `ID 110A`, `LI 00 00`, **`LK 01 00`** (flag 0 up, flag 1 down, as inferred in 14.10), **`AK 03 ER 6C04 N 00 LN 0000`**, every reply cell 0, `PL 00`, `PE 00`;
+`A4 0000E040` and `C6 035D` unchanged. The photos are steps 2, 3, 4 (owner): the ring turned both ways in S-AF changes nothing. Owner: in MF the ring focuses as before. Steps 5, 6, 8 were not reported.
+
+- The ask went out once and was completed with status 0x6C04, no reply bytes copied (`LN 0000`, `N 00`), no poll (`PL 00`: `AK` is not 2).
+- What 0x6C04 is (V, stock bytes): the transmitter 0x6F1DD1A7 dispatches on the frame's first byte (0x60..0xF0, table 0x6F2F39A8); the handler at 0x6F1DD67F stores **0x6C04 as the link state** (0x601F31D8), starts the transfer and arms a
+  50-tick timer (0x6F29E528, handler 0x6F1DE720). When that timer fires, 0x6F1DE749 completes the request through 0x6F1DD24A **with the state word as the status**. 0x6C05 / 0x6C06 / 0x6C07 are the later states (0x6F1DD6E9 ...), 0x6C18 a
+  checksum mismatch (0x6F1DDD79), 0x6C19 a first byte outside 0x60..0xF0 (0x6F1DD6BA). So `ER 6C04` = the request timed out in the first state after the command was sent: **no response from the lens to `C2 E0`** (I: the lens stayed silent; after the stock retries of 14.6).
+- No lens trouble bit afterwards (`A4` unchanged), so a refused ask costs nothing visible (answers 14.9's last two questions for this lens: no trouble bit; U still whether AF was late once).
+- **Go / no-go (14.5): no route this way.** Lens 0x110A, on this body and outside the E-P5's start-up sequence, does not take the private-status ask, so there is no ring counter to poll. Not tried, and U: the E-P5's earlier 0x4F ask
+  (sent first only to lenses with a record bit the E-P1 does not have), and whether the lens would answer after the E-P5's own start-up handshake. By 11.7 item 3 the cross-body study has **no remaining report-only mechanism**: the conclusion
+  of 10.2 stands (snap-back, `ringprobe4`, as the only body-side ring route; or the documented limit).
+
+**The lens (owner, 2026-12-10): M.Zuiko 17mm f/1.8**, ID 0x110A. It has the pull-back manual focus clutch, which fits 11.6 (0x110A = the lowest ID of the clutch / lens-button group). All camera results of sections 4-14 are with this lens.
+

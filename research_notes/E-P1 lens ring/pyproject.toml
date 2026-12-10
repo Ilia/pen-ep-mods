@@ -4,5 +4,5 @@
 # one worker per core, which crashed the Mac mini (10 cores, 16 GB) on 2026-12-09.
 source_paths = ["build_ring.py"]
 also_copy = ["conftest.py"]     # the memory cap must run inside mutants/ too
-pytest_add_cli_args_test_selection = ["test_build_ring.py", "test_build_ring2.py", "test_build_ring3.py"]
+pytest_add_cli_args_test_selection = ["test_build_ring.py", "test_build_ring2.py", "test_build_ring3.py", "test_build_ring5.py"]
 timeout_constant = 120.0     # the tests share one slow fixture (a full build, 15-20 s): the default limit read it as a timeout

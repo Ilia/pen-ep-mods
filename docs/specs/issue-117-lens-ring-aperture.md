@@ -5,6 +5,41 @@ Labels: **V** read from the bytes (address given) or from a verified repo note (
 Block 0 runtime base 0x6F191420; block-0 offset = address - 0x6F191420. Stock = `firmware/OLY_E_068_1402_0000_0000.BIN`.
 "Decide before build" items (section 9) are open choices, not guesses: the implementer settles each one with the owner first.
 
+## Parked 2026-12-10: no way to read the ring in AF without the lens moving focus
+
+**Decision (owner, 2026-12-10): parked.** The feature needs the camera to learn that the lens ring was turned while the camera is in an AF mode, with the focus staying where it is (owner's requirement of 2026-12-09). With the owner's lens, the M.Zuiko 17mm f/1.8 (lens ID 0x110A), the E-P1 has no way to get that. The aperture side (posting dial-detent events, section 0) was never the problem and is untouched.
+
+### What was tried, in order
+
+| # | Question | How | Result |
+|---|---|---|---|
+| 1 | Does the lens report ring turns in S-AF by itself? | `e-p1-v27-probe1` (readout only), camera 2026-12-09; again in steps 3-4 of `ringprobe5` and `ringprobe5b`, 2026-12-10 | **No.** The lens position word `C6` does not change and no ring event arrives while the ring is turned in S-AF. The ring is silent until it is switched on |
+| 2 | If the camera switches the ring on in AF (the stock "ring-on" lens command that MF uses), does the lens report turns? | `e-p1-v27-ringprobe2`, camera 2026-12-09 | **Yes, but the lens moves focus with the ring.** That is manual focus in AF, not a free control |
+| 3 | Does another value of the command's one free byte (`mf_flg`: direction, "silent", undefined values 0x80, 0xFF) make the lens report without driving? | `e-p1-v27-ringprobe3`, camera 2026-12-09 | **No.** Focus moved for every value |
+| 4 | Is the body or the lens moving the focus? Can the body hold the position, or lock the lens? | static study, lens ring notes sections 8 and 10 | The **lens** moves its own focus (the ring-event handlers in the body are UI only). Holding is blocked by the lens's single focus-action register (ring mode and "go to position" cannot both be active); no lock or drive-inhibit command exists |
+| 5 | Does a newer body (E-P2, E-P3, E-P5) use a lens mode or field that reports the ring without focus drive? | static cross-body study, notes section 11 | **No such mode.** The ring-on packet is byte for byte the same in all four bodies and its documented meaning (E-P3 / E-P5 console text) is "MF". One different channel exists, in the E-P5 only: a ring counter the lens returns in its status replies after a "private functions" question |
+| 6 | Does any other field of the lens packet do it? | static study, notes section 12 | No stock-sent value is a report-only mode (I, under about 10 % that one exists) |
+| 7 | Does this lens answer the E-P5's private-functions question on the E-P1, and does it then return a ring count? | `e-p1-v27-ringprobe5` (camera 2026-12-10: sent nothing, our own extra gate condition was wrong) and `e-p1-v27-ringprobe5b` (camera 2026-12-10) | **The question was sent and the lens did not answer**: `AK 03 ER 6C04`, no reply bytes; the request timed out in the link state entered right after the command is sent (notes 14.11). No ring counter to poll. No lens fault afterwards, MF and AF unaffected |
+| 8 | Snap-back: switch the ring on, let the turn move focus, then drive the lens back and use the turn for aperture (notes 10.2, rank 1; never built) | - | **Ruled out by the owner, 2026-12-10** (the focus visibly moves on every turn) |
+
+After row 7 the studies have no report-only mechanism left for this lens on this body (notes 11.7 item 3); after row 8 there is no accepted body-side route either.
+
+### Other bodies
+
+E-P2: same code as the E-P1, same result expected. E-P3: same ring-on packet, no ring counter in its firmware. E-P5: the only body with stock code for the ring counter; whether the 17mm f/1.8 answers the E-P5 (which asks during its own start-up) and advertises a counter is unknown, and E-P5 firmware 1.8 receives the count and does nothing with it.
+
+### What would un-park this
+
+- **Another lens:** `e-p1-v27-ringprobe5b` shows `AK 02` and the answer words for any lens that does reply to the question; `W1` ending in an odd digit and `PL` rising means that lens has a ring counter. A one-minute camera check, no new build.
+- **This lens on an E-P5:** a read-only build that shows what the stock E-P5 received from the lens (reply count 0x605289EC, function word 0x605289F4, ring sum 0x605290F8). Not built; no E-P5 build pieces were checked.
+- **The clutch check of notes 12.6** (free, not done): photos of the `A4` word with the lens's focus clutch pulled back and forward. It tells whether the lens reports the clutch state; it does not report turns.
+- **New protocol knowledge** (for example from lens firmware, notes section 13, stopped before the wire-level work; the lens update commands are out of scope by the owner's rule).
+- The owner accepting snap-back after all.
+
+### Where everything is
+
+Builds and how to rebuild them: section "Builds: reproduce and rebuild" below (`probe1`, `ringprobe2`, `ringprobe3`, `ringprobe5`, `ringprobe5b`; each with its camera result). Research and byte-level evidence: `research_notes/E-P1 lens ring/README.md` sections 4-14. Camera results per build: `docs/releases/e-p1-v2.7-ringprobe*-test.md`, each with a "Result" section for the two probes of 2026-12-10.
+
 ## 0. Verdict
 
 **Partly feasible, effort L, in three stages.** The aperture side is cheap and uses only stock code: post the dial-detent events the real control dial posts, and the stock handler steps the aperture, clamps at the lens limits, refreshes the UI and writes the EXIF. The ring side is not provable statically: in S-AF the stock firmware never switches ring reporting on, and I cannot tell from the bytes whether the lens then sends ring data at all. So: **stage P** (probe, numbers on screen) decides go / no-go; **stage A** (feature as a build constant, the build is the opt-in); **stage B** (menu setting). If the probe shows no usable ring signal in A + S-AF, the result is the documented no-go the issue asks for (AC1), stock behaviour intact.
@@ -218,7 +253,8 @@ files and the toolchain were already in place). The firmware files stay on that 
 | `e-p1-v27-ringprobe2` | `builds/e-p1-v27-ringprobe2.json` | `eb02cf20fdd9dfa6f0c16e9481e70207feec0800e33968d41e1f32a1bcc69fcc` | yes | on a camera 2026-12-09: ring reported in AF, focus moves |
 | `e-p1-v27-ringprobe3` | `builds/e-p1-v27-ringprobe3.json` | `4ff3385f009a78586bde3a0b1540e86c2e45885c8a56bda4018ddce764f33132` | yes | on a camera 2026-12-09: focus moved for every mf_flg value |
 | `e-p1-v27-ringprobe` | `builds/e-p1-v27-ringprobe.json` | `eeeec7ba0594a50db123ecc16cac39a3327e81c6505eec259fa91265232dcdc4` | no | never flashed alone; it went to the camera as part of `e-p1-v27-probe1` |
-| `e-p1-v27-ringprobe5` | branch `park/117-ringprobe5` | `3c4b24c5d0a7ed1e7d71a396d89e0a2177842e9d26647b201b6a0761db030ccf` | yes | **parked**: unfinished, unreviewed, never flashed; the spec is only on branch `park/117-ringprobe5` |
+| `e-p1-v27-ringprobe5` | `builds/e-p1-v27-ringprobe5.json` | `7e7f7a7669686e73bceb03d4b606608f8bfe7c8c252b118b3e0ff5a7f857807c` | yes | **on a camera 2026-12-10: sent nothing** (`AK 00`: its own third gate condition, 0x601E9B32 == 1, reads 0; result in `docs/releases/e-p1-v2.7-ringprobe5-test.md`). Superseded by `ringprobe5b`; `build_ring.py` no longer builds it (its source is `ring5.c` with `RH(0x601E9B32) == 1` in `capable()` and the row `LI #2 #2 LK #4`). Supersedes the parked draft `3c4b24c5...030ccf` (branch `park/117-ringprobe5`, commit `2b9da58`), which was never flashed |
+| `e-p1-v27-ringprobe5b` | `builds/e-p1-v27-ringprobe5b.json` | `a9ca13343033a61ad09d6d357a74c461419cf8c24d6d955e83a0d3b2fac2421b` | yes | built 2026-12-10: `ringprobe5` with the gate on lens link flag 0 (0x601E9B30 == 1) and both flags on row 8; **on a camera 2026-12-10: the ask was sent, the lens did not answer** (`LK 01 00`, `AK 03 ER 6C04`, no reply bytes; result in `docs/releases/e-p1-v2.7-ringprobe5b-test.md`). The report-only route is closed |
 
 ### 1. Firmware from the build spec
 
@@ -226,7 +262,7 @@ Python 3.9+, macOS or Linux; no compiler.
 
 ```sh
 python3 -I tools/fetch.py e-p1            # the stock file OLY_E_068_1402_0000_0000.BIN into firmware/, sha256 checked
-python3 -I tools/make.py builds/e-p1-v27-probe1.json builds/e-p1-v27-ringprobe2.json builds/e-p1-v27-ringprobe3.json builds/e-p1-v27-ringprobe.json
+python3 -I tools/make.py builds/e-p1-v27-probe1.json builds/e-p1-v27-ringprobe2.json builds/e-p1-v27-ringprobe3.json builds/e-p1-v27-ringprobe.json builds/e-p1-v27-ringprobe5.json builds/e-p1-v27-ringprobe5b.json
 ```
 
 `tools/make.py` checks the stock file's sha256 and every `expect` byte, writes `build/<name>/card/DCOLYMP/E0689999.BIN` and prints its
@@ -240,6 +276,7 @@ Needs the C toolchain in `build/toolchain` (git-ignored, not in the repository):
 python3 -I "research_notes/E-P1 lens ring/build_ring.py" <scratch dir> <out-spec> ringprobe     # 40-70 s each
 python3 -I "research_notes/E-P1 lens ring/build_ring.py" <scratch dir> <out-spec> ringprobe2
 python3 -I "research_notes/E-P1 lens ring/build_ring.py" <scratch dir> <out-spec> ringprobe3
+python3 -I "research_notes/E-P1 lens ring/build_ring.py" <scratch dir> <out-spec> ringprobe5     # writes e-p1-v27-ringprobe5b
 python3 -I tools/merge_specs.py --base builds/e-p1-v25.json --name e-p1-v27-probe1 --description "<text>" \
     --take builds/e-p1-v27-ringprobe.json <out-spec> builds/e-p1-v27-ringprobe.json builds/e-p1-v27-memprobe.json   # e-p1-v27-probe1
 ```
@@ -247,13 +284,8 @@ python3 -I tools/merge_specs.py --base builds/e-p1-v25.json --name e-p1-v27-prob
 Always name `<out-spec>`: without it `build_ring.py` writes `builds/<name>.json`. Sources: `research_notes/E-P1 lens ring/src/` over the
 base `builds/e-p1-v26-s0.json`. Each run prints the sha256; it must equal the table, and the scratch spec must equal the committed one.
 
-`e-p1-v27-ringprobe5` (parked): its spec and sources are on branch `park/117-ringprobe5` (commit `2b9da58`), not on `main`. Firmware from
-that spec, without switching branch:
-
-```sh
-git show origin/park/117-ringprobe5:builds/e-p1-v27-ringprobe5.json > <scratch dir>/e-p1-v27-ringprobe5.json
-python3 -I tools/make.py <scratch dir>/e-p1-v27-ringprobe5.json      # -> build/e-p1-v27-ringprobe5/card/DCOLYMP/E0689999.BIN
-```
-
-Its spec from sources: check the branch out and run `build_ring.py <scratch dir> <out-spec> ringprobe5` there (not re-run on 2026-12-09).
-Do not flash it: the code was never reviewed.
+`e-p1-v27-ringprobe5` (README section 14 of the lens ring notes): the E-P5's private-status ask (mode 0x50) and ring-count poll (mode 0x51) sent through
+the E-P1 lens queue, only to a lens that advertises private functions; no ring-on. Besides the #117 claim it replaces 24 bytes of stock code,
+0x6F1D8B91-0x6F1D8BA8 (the reply dispatcher's two dead arms). `build_ring.py` checks that the hook is exactly there and that no other build spec
+writes those bytes. Tests: `test_build_ring5.py` (13 tests) and the simulator script `test/scenarios.py build(v5=True)`; C mutation
+`python3 -I "research_notes/E-P1 lens ring/mutate_ring.py" <scratch dir> 2 ring5` (two workers, niced).

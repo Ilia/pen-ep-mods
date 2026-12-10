@@ -201,7 +201,7 @@ Rollback: power off, hold OK at power-on with the previous file (stock or v25) i
 | D1 | Backend | **stock array tail (default)**; SD A/B file (needs #88 stage B); settings 265 / 279 (**rejected**: stock readers, 2.3) |
 | D2 | Geometry | 2 slots x 32 words at 4936-4999, 30 fields (default); more fields = bigger slots, nothing else changes (0 = default rule) |
 | D3 | Explicit commit | none (default; rely on the stock power-off save, C0 decides); `cfg_commit` when C0 boot 2 shows `1`, called from the tick at most once per 2 s after a change and never in a capture (latency **U**) |
-| D4 | ALL RESET | hook R in `cfgr` (default after `cfg` passes) or leave the record alone |
+| D4 | ALL RESET | **decided 2026-12-10 (owner): leave the record alone in 2.7** (the stored feature settings survive CUSTOM RESET SETTING > RESET); a reset hook on the menu's real reset path is a later item. Releases take the store from `cfg`, without the `cfgr` hook |
 | D5 | Unknown `ver` | overwrite on next set (default) or read-only until reset |
 | D6 | SD mirror (#88 `sd_put`, files `CFG_A` / `CFG_B`, import only when the array record is invalid) | no (default); decide after C0f |
 | D7 | Checksum | CRC-32 (default, 40 B) or CRC-16 |
@@ -231,9 +231,9 @@ files and the toolchain were already in place). The firmware files stay on that 
 
 | Build | Build spec | sha256 of `DCOLYMP/E0689999.BIN` | Pinned | State |
 |---|---|---|---|---|
-| `e-p1-v26-cfg0` | `builds/e-p1-v26-cfg0.json` | `f445236c574f831eb50e1e55ed2a717d51ece046161f3cce1993e5989ff0372a` | yes | built, not yet on a camera; plan `docs/releases/e-p1-v2.7-cfg0-test.md` |
-| `e-p1-v26-cfg` | `builds/e-p1-v26-cfg.json` | `6f04b6e5a32b8261a127843f3cf954f200308ac1c5f441cb07289a39ffd707e3` | yes | built, not yet on a camera; plan `docs/releases/e-p1-v2.7-cfg-test.md` |
-| `e-p1-v26-cfgr` | `builds/e-p1-v26-cfgr.json` | `0be44ae032c6eb075f9d301e86fdb4d629ad590f5370ae9f8c51b8b13de8d7d9` | yes | built, not yet on a camera; plan `docs/releases/e-p1-v2.7-cfgr-test.md` |
+| `e-p1-v26-cfg0` | `builds/e-p1-v26-cfg0.json` | `f445236c574f831eb50e1e55ed2a717d51ece046161f3cce1993e5989ff0372a` | yes | not flashed alone: its question (does a stored value survive power-off?) answered yes by `e-p1-v26-cfgr` on a camera 2026-12-10; plan `docs/releases/e-p1-v2.7-cfg0-test.md` |
+| `e-p1-v26-cfg` | `builds/e-p1-v26-cfg.json` | `6f04b6e5a32b8261a127843f3cf954f200308ac1c5f441cb07289a39ffd707e3` | yes | not flashed alone: covered by `e-p1-v26-cfgr` (2026-12-10), which contains it; **the store passed** (T1, T2, T5); plan `docs/releases/e-p1-v2.7-cfg-test.md` |
+| `e-p1-v26-cfgr` | `builds/e-p1-v26-cfgr.json` | `0be44ae032c6eb075f9d301e86fdb4d629ad590f5370ae9f8c51b8b13de8d7d9` | yes | on a camera 2026-12-10: **store passed** (2.2, then 2.7 after power-off and a battery pull); the ALL RESET hook **not exercised**: the owner's Shooting 1 > CUSTOM RESET SETTING > RESET does not run 0x6F38D4DC (I). Hook dropped from 2.7 (owner); plan `docs/releases/e-p1-v2.7-cfgr-test.md` |
 
 ### 1. Firmware from the build spec
 

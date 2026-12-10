@@ -27,3 +27,12 @@ As `cfg`. Full battery; recovery card ready. If the camera freezes: **pull the b
 
 If ALL RESET freezes or the menu does not come back: **pull the battery**, flash the recovery card (stock file, hold OK at power-on). The hook sits only in the ALL RESET call; every other path is
 untouched.
+
+## Result
+
+2026-12-10, owner, by the numbered photos of the chat table: 1 power-on **2.2**; 2 off / on **2.7**; 3 battery pull **2.7**; 4 after ALL RESET, off / on **2.7** (expected 2.2);
+5 two more cycles **2.7**; 6 ALL RESET twice, off / on **2.7** (expected 2.2). No freeze reported.
+
+- **The store works** (the questions of `cfg0` and `cfg`): the value written on the first start survives power-off and a battery pull. T1, T2, T5 pass.
+- **The ALL RESET hook did not clear it** (T6, T6d fail). Open: which menu item was used, and whether the ordinary settings (ISO, WB, a Custom item) went back to default:
+  if they did, stock reset ran but did not go through the hooked call at 0x6F38D507 (a reset path other than 0x6F38D4DC, or the clear is undone); if they did not, the item used is not ALL RESET.

@@ -249,7 +249,7 @@ files and the toolchain were already in place). The firmware files stay on that 
 
 | Build | Build spec | sha256 of `DCOLYMP/E0689999.BIN` | Pinned | State |
 |---|---|---|---|---|
-| `e-p1-v26-sdk0` | `builds/e-p1-v26-sdk0.json` | `6027e513a29815b30aa173598df7e4d74a3ad25baa7fe481322852d792d04653` | yes | built, not yet on a camera; plan `docs/releases/e-p1-v2.7-sdk0-test.md` |
+| `e-p1-v26-sdk0` | `builds/e-p1-v26-sdk0.json` | `6027e513a29815b30aa173598df7e4d74a3ad25baa7fe481322852d792d04653` | yes | **passed on a camera 2026-12-10** (owner: all steps working; no photos sent); plan `docs/releases/e-p1-v2.7-sdk0-test.md` |
 | `e-p1-v26-s0` | `builds/e-p1-v26-s0.json` | `ed100c41c38efd3d96bccc6136d2e7ccbb5c721135d5b03af452bcff3aa7601f` | yes | camera-passed; the build the layer must reproduce |
 
 ### 1. Firmware from the build spec

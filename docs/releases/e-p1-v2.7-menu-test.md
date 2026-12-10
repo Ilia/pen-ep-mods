@@ -32,3 +32,7 @@ If E with 11 rows scrolls wrongly (the spec's open question D6): report what hap
 ## If something goes wrong
 
 Freeze or black screen: **pull the battery**, flash the recovery card (hold OK at power-on). If only Custom E / F are wrong: flash `menu1` and report the step.
+
+## Result
+
+2026-12-10, owner: **passed** ("confirmed"), run as one flash covering the steps of `menu0`, `menu1` and this plan (Custom A 9 rows, Custom E 11 rows ending in MIN SHUTTER, Custom F 5 rows). The six test shots (PC100838-PC100843, JPEG only) decode; `photo_check.py` errors on the card are older truncated-burst RAWs from 2026-12-05. No screen photos were sent.

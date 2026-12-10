@@ -168,7 +168,7 @@ files and the toolchain were already in place). The firmware files stay on that 
 
 | Build | Build spec | sha256 of `DCOLYMP/E0689999.BIN` | Pinned | State |
 |---|---|---|---|---|
-| `e-p1-v26-ov` | `builds/e-p1-v26-ov.json` | `9827bd6d07ade9f2f11290343d9277dd6da626fcaef25cc92bb794956bd01c5e` | yes | built (diagnostic: LABEL + PROBE), not yet on a camera; plan `docs/releases/e-p1-v2.7-ov-test.md` |
+| `e-p1-v26-ov` | `builds/e-p1-v26-ov.json` | `9827bd6d07ade9f2f11290343d9277dd6da626fcaef25cc92bb794956bd01c5e` | yes | **passed on a camera 2026-12-10** (owner: "confirmed"; no photos sent, so the layout questions of steps 2, 3 and 6 are answered only as nothing looked wrong: outlines visible, no blink, no stock item hidden); plan `docs/releases/e-p1-v2.7-ov-test.md` |
 
 ### 1. Firmware from the build spec
 

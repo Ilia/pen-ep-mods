@@ -1,7 +1,7 @@
 # Spec: issue #57, panoramic 2:1 aspect (AR-04): `e-p1-v26-ar7`
 
 Issue: https://github.com/Ilia/pen-ep-mods/issues/57 (AR-04; prerequisites AR-07..AR-11 are met by the ar builds; folded-in AR-11 comment: the ORF stays full frame).
-Date 2026-12-08. Static research, nothing built, nothing flashed. A scratch op list (429 ops) was applied to `builds/e-p1-v26-ar6bx.json` with `tools/make.py` `apply` + `verify` (no failures) and every new branch / stub was disassembled in the patched block 0 (scratch only, not in the repo).
+**Built 2026-12-09: `builds/e-p1-v26-ar7.json`, pinned, not yet on a camera (see "Builds: reproduce and rebuild" at the end).** The research below is of 2026-12-08: static, nothing built, nothing flashed at that date. A scratch op list (429 ops) was applied to `builds/e-p1-v26-ar6bx.json` with `tools/make.py` `apply` + `verify` (no failures) and every new branch / stub was disassembled in the patched block 0 (scratch only, not in the repo).
 Labels: **V** read from the bytes (address given) or from a camera-passed / Opus-verified note, **I** inferred, **U** needs a camera. Block-0 offset = address - 0x6F191420. "ar6bx op N" = index N in `builds/e-p1-v26-ar6bx.json` (352 ops).
 Prior art: `research_notes/E-P1 aspect ratios/README.md` stages 1-6 (21:9 = code 8, 65:24 / XPAN = code 9, 5:4 = code 5 camera-proven in ar6x), builders `build_ar1.py`, `build_ar2.py`, `build_ar6.py`. Related specs: #58 (4:5, code 7), #59 (custom aspect), #65, #66.
 
@@ -23,7 +23,7 @@ Non-goals: new settings (FR2: none; setting 396 already persists), movie mode, c
 
 The firmware is a **9-code design** (1-9) end to end (V). Stock UI uses 1-4; ar builds use 5 (stock 5:4), 8 (stock 7:5 -> 21:9), 9 (stock 3:4 -> XPAN). **Codes 6 (7:6) and 7 (6:5) are spare**: every per-code table already has a row for them, the menu / SCP / icon lists already have element records for them (blank text), and the E-P1 UI never offered them (ratio table 0x6F595270 `(4,3) (3,2) (16,9) (6,6) (5,4) (7,6) (6,5) (7,5) (3,4) (16,9)`).
 
-**No range growth is needed.** #58 (4:5, a width class) takes code 7; **2:1 takes code 6** (coordinator decision, README). Why growing is a bad idea (I): `cmp 9` bounds (0x6F533DDD code -> index, 0x6F533BCA, jump table 0x6F5ADB58); the W table 0x6F5ADCB0 (9 rows x 36 B) ends exactly where the H table 0x6F5ADDF4 starts, most per-code tables are packed back to back, so code 10 means relocating about 30 tables and re-pointing every reader.
+**No range growth is needed.** #58 (4:5, a width class) takes code 7; **2:1 takes code 6** (coordinator decision, README). Why growing is a bad idea (I): `cmp 9` bounds (0x6F533DDD code -> index, jump table 0x6F5ADB58) and the LV-index bound `cmp 8,d3; bls` at 0x6F533BCA; the W table 0x6F5ADCB0 (9 rows x 36 B) ends exactly where the H table 0x6F5ADDF4 starts, most per-code tables are packed back to back, so code 10 means relocating about 30 tables and re-pointing every reader.
 
 Code 6 is a stock **width class** code ({4,5,6,7,9}); 2:1 is a letterbox (height class, stock {2,3,8} + XPAN's 9), so the class flip of ar1 / ar2 is needed (V). Compared with code 7 the live-view chains cost two small stubs: code 7 can flip the two `cmp 7; blt` chains with one byte (`cmp 6`), but that would also flip index 6 = #58's 4:5, which must stay width class. So the two chains 0x6F5331E6 and 0x6F533726 get a 22 B stub each (`cmp 2 / cmp 5 / cmp 7`), the other two chains need one byte each.
 2:1 is exact in every size (width / 2, heights multiples of 16), so the sensor crop and the three scaled-frame crop blocks of code 6 fit **in place** (no stub). Total new code: 3 stubs, 70 B.
@@ -39,16 +39,16 @@ Code 6 is a stock **width class** code ({4,5,6,7,9}); 2:1 is a letterbox (height
 | Menu pop-up | element 775 (0x6F401B64, GUI field +8) | code 6 -> 775 | GUI 730 (blank) | GUI 603 (text "2:1") | V |
 | SCP value | element 2558 (0x6F44378C, GUI +2) | | blank | 603 | V |
 | Aspect icon | element 4591 (0x6F4580A4, icon +12) | | icon 1179 | 603 (text) | V |
-| Menu help picture | element 2142 (0x6F439D50, GUI +2) | | 7:6 picture | 730 blank | I (element id by stride 48 from 2143) |
+| Menu help picture | element 2142 (0x6F439D50, GUI +2) | | 7:6 picture | 730 blank | V (list of element 2105 holds `{6,2142}`; Opus 2026-12-09) |
 | Playback info icon (op 161) | list 0x6F4054A4, +12 | | 1179 | 603 | V |
 | LV ratio table | 0x6F595270 + 10 | idx 5 | (7,6) | (2,1) | V |
 | LV jump tables | 0x6F595B28 + 20 (reader 0x6F533BA4), 0x6F595AD8 + 20 (reader 0x6F532BEB) | idx 5 | width handlers 0x6F533C93 / 0x6F532C7C | height handlers 0x6F533BDD / 0x6F532C65 | V |
 | LV chains, one byte | 0x6F532389 (`cmp 5; beq` at 0x6F53239F, disp byte 0x6F5323A0 0x31 -> 0x0C), 0x6F532468 (`beq` at 0x6F53247E, byte 0x6F53247F 0x20 -> 0x0C) | idx 5 | width | height | V |
 | LV chains, stub | 0x6F5331EA-0x6F5331F1 and 0x6F53372A-0x6F533731 (8 B each: `cmp 2; beq; cmp 7; bne/blt`) -> `jmp stub` + 3 nops; stubs 0x6F1B4B80 and 0x6F1B4B98: `cmp 2 beq H; cmp 5 beq H; cmp 7 blt W; H: jmp H-block; W: jmp W-block` | idx 5 | width | height; idx 1, 2, >= 7 as ar6bx; idx 6 (#58) stays width | V |
 | LCD rect copy | 0x6F33A230 + 50 (inside ar6bx op 349, 90 B) | record 5 | `(524,800,600,640,480)` (bytes behind the stock table) | `(6,320,160,0,40)`; the code field must equal the aspect code | V |
-| AF area row | 0x6F5AD33C + 8 x 6 = 0x6F5AD36C | row 6 | `(10,310,0,240)` | `(0,320,40,200)` | V |
+| AF area row | 0x6F5AD33C + 8 x 6 = 0x6F5AD36C | row 6 | `(20,300,0,240)` | `(0,320,40,200)` | V |
 | Face-frame row | 0x6F5AD42C + 16 x 6 = 0x6F5AD48C | row 6 | `(19,0,280,240,39,0,279,239)` | `(0,40,320,160,39,40,279,200)` | V |
-| AF / face box margin jump table | 0x6F3E57E0 + 4 x 6 = 0x6F3E57F8 | value 6 | 0x6F350E9B | 0x6F350EA3 (code 8's block) | V |
+| AF / face box margin jump table | 0x6F3E57E0 + 4 x 6 = 0x6F3E57F8 | value 6 | 0x6F350E9B | 0x6F350EA3 (code 8's block: x 0, y 7; the table is indexed by the raw code 0-9. The margin is 21:9's, not 40: a box can touch a bar, cosmetic) | V |
 | AF target limits | 0x6F4BC144 / 0x6F4BC176 / 0x6F4BC1A8 | record 6 | already equals code 8's (4:3 limits) | none | V |
 | LCD bars | element 3204 (0x6F410C3C; rect 1 op at +0, rect 2 op at +0x18; only reference is list 0x6F40D7A8 entry {6,3204}) | | pillars 20 x 240 | bars 320 x 40 at y 0 and y 200 | V |
 | W / H rows | 0x6F5ADCB0 / 0x6F5ADDF4, 36 B per row, row = code - 1 | row 5 (18 u16) | 3536 x 3024 ... | columns 0/4/17 4032x2016, 2: 160x80, 3: 1920x960, 5-8: 640x320 1024x512 1280x640 1536x768, 11: 2560x1280, 13: 3200x1600 | V |
@@ -58,11 +58,11 @@ Code 6 is a stock **width class** code ({4,5,6,7,9}); 2:1 is a letterbox (height
 | Crop box T2 / pairs | 0x6F5AD8F5 / 0x6F5A3508 (T1 stays 18) | | 18 / (18,18) | **15** / (18,**15**) | **U** (extrapolated: 16:9 = 16, 3:4 = 14; 21:9 used 14, XPAN 13) |
 | Area % (shots remaining) | 0x6F5ADFC8, 18 rows x 9 B, byte 5 of each row | | 87 (row 4: 56, rows 7, 8: 80) | round(code-8 stock x 0.7) = 64-74 | I |
 | Still sensor crop | 0x6F5567DD (11 B block, in place) | | `w*7/8` width cut | `h*2/3` into the code 8 tail 0x6F55681E | V |
-| Scaled-frame crop chains | 0x6F56ECE2 (8 B), 0x6F56F04E (10 B), 0x6F56F9B7 (9 B), in place | | `w*7/..` width cut | `w/2` height cut, branch to the code 2 tails 0x6F56ECBB / 0x6F56F02F / 0x6F56F9A4 | V |
+| Scaled-frame crop chains | 0x6F56ECE2 (8 B), 0x6F56F04E (10 B), 0x6F56F9B7 (9 B), in place | | `w = h*7/6` width cut | `w/2` height cut, branch to the code 2 tails 0x6F56ECBB / 0x6F56F02F / 0x6F56F9A4 | V |
 | Job class list | 0x6F5767DB (`cmp 6; beq 0x6F5767F4`), disp byte 0x6F5767DE 0x17 -> 0x24 | | width-limited | -> 0x6F576801 | V |
 | AspectFrame jump table | 0x6F5ADB58 + 20 | | width handler 0x6F572391 | height handler 0x6F572368 | V |
 | Playback cap | block 0x6F54FEE7 (13 B) + stub 0x6F1B4BB0 | | w > 2240 -> 2240 x 1920 | w > 2560 -> 2560 x 1280 | I (cap size U) |
-| Text "2:1" | block 1 0x21F092 (text 547, GUI 603, stock "A9", a PictBridge print-size name), text 548 ("B0", GUI 604) emptied, pointer of text 548 at block-1 0x221B54 | | A9 / B0 | "2:1" (12 B: A9's slot and 2 B of B0's); B0 -> empty string at 0x21F09E | V (slots), U (other languages keep "A9") |
+| Text "2:1" | block 1 0x21F092 (text 547, GUI 603, stock "A9", a PictBridge print-size name), text 548 ("B0", GUI 604) shortened to "B", pointer of text 548 at block-1 0x221B54 | | A9 / B0 | "2:1" (12 B: A9's slot and 2 B of B0's); B0 -> "B" at 0x21F09E (8 B; as built 2026-12-09: no stock record is empty, so not an empty string) | V (slots), U (other languages keep "A9") |
 
 Readers that already treat code 6 right with no edit (V): code -> LV index map 0x6F533D6C (code 6 -> index 5, entry 0x6F533DFF); AF target limits; `0x6F5559FE` (not an aspect reader, README stage 2).
 
@@ -161,8 +161,8 @@ New ops (84 in the scratch check; every `expect` is the stock / ar6bx byte; long
 | 0x6F1B4BB0 | 0x23790 | `ffffffffffffffffffffffffffffffffffff..` | `861efaca000ac107dc7bb339002c000af070..` | stub: playback cap code 6: w > 2560 -> 2560 x 1280 |
 | 0x6F54FEE7 | 0x3BEAC7 | `861efacac008c3072cc008ca38` | `dcc94cc6ffcbcbcbcbcbcbcbcb` | playback cap code 6 block -> stub |
 | blk1 0x21F092 | 0x21F092 | `020001004100390000000200` | `0300010032003a0031000000` | English text 547 (GUI 603) 'A9' -> '2:1' |
-| blk1 0x21F09E | 0x21F09E | `010042003000` | `000001000000` | English text 548 (GUI 604) 'B0' -> empty string |
-| blk1 0x221B54 | 0x221B54 | `bce9e8af` | `bee9e8af` | text table entry 548 pointer -> empty string |
+| blk1 0x21F09E | 0x21F09E | `0100420030000000` | `0100010042000000` | English text 548 (GUI 604) 'B0' -> 'B', 2 B later |
+| blk1 0x221B54 | 0x221B54 | `bce9e8af` | `bee9e8af` | text table entry 548 pointer -> the moved record |
 
 Area % ops (code 6 = byte 5 of row r, address 0x6F5ADFC8 + 9 r + 5): new bytes rows 0-17 `42 42 42 41 4A 4A 40 40 40 42 42 45 42 45 42 42 42 42` (= round(code-8 stock x 0.7); stock 0x57 except row 4 = 0x38 and rows 7, 8 = 0x50).
 
@@ -187,9 +187,9 @@ All exact 2:1; heights are multiples of 16 (stock 16:9 rows only of 8). Preview 
 
 ## 7. Tests
 
-### 7.1 Builder (`research_notes/E-P1 aspect ratios/build_ar7.py` is #58's name too: use `build_ar2to1.py` and `test_ar2to1.py` until the merge; model on `build_ar6.py` / `test_ar6.py`)
+### 7.1 Builder (built as `research_notes/E-P1 aspect ratios/build_ar7.py` and `test_ar7.py`: #58 was closed as not planned, so the name is free)
 
-`python3 -I build_ar2to1.py <out-dir>` reads the base spec, asserts every `expect`, writes the op list and patched block 0. Nothing goes to `builds/` before the owner approves.
+`python3 -I build_ar7.py <out-dir>` reads the base spec, asserts every `expect`, writes the build spec and patched block 0 into `<out-dir>`. The owner approved the build on 2026-12-09; `builds/e-p1-v26-ar7.json` is a copy of that output.
 
 | Test | Asserts |
 |---|---|
@@ -231,12 +231,13 @@ Recover with the updater and the stock file or the pinned `e-p1-v26-ar6x`; a hun
 | Risk | Label |
 |---|---|
 | 8 values in the LC strip (pager) | I (strip 2784 has 12, 2768 has 21), U on camera |
-| Text "2:1" borrows the A9 / B0 print-size slots (PictBridge list shows "2:1" and a blank); other languages show "A9" for the 2:1 entry | I / U |
+| Text "2:1" borrows the A9 / B0 print-size slots (PictBridge list shows "2:1" and "B"); other languages show "A9" for the 2:1 entry | I / U |
 | Crop-box T2 = 15 (extrapolated); playback cap 2560x1280 | U |
 | LV window 320 x 160 (40 of 60 cells, 320 of 480): between tested 16:9 (45 cells) and 21:9 (34) | I |
 | LV stubs run on every live-view start (all aspects): a wrong branch would break live view for 3:2 / 16:9 / 6:6 too | V (decoded), U (camera) |
 | Buffered chains (ART 2, ART 5, Pin Hole, vignette) for code 6 are in-place edits to the same blocks code 2 uses; never run on a camera for any new code | U |
-| ar6bx (the base) is not camera-tested yet; ar6x is | D1 |
+| ar6bx (the base) camera-passed 2026-12-08 | D1 |
+| Pin Hole copy tables (ratio 0x6F595B98, class 0x6F595BB0) still hold 7:6 / width class for index 5, as for 5:4, 21:9 and XPAN; the handler is reached only from the art-task message path, which the v25 reroute bypasses (Opus 2026-12-09) | I |
 
 ## 9. Cross-spec clashes (also in `docs/specs/README.md`)
 
@@ -263,3 +264,65 @@ Recover with the updater and the stock file or the pinned `e-p1-v26-ar6x`; a hun
 | D8 | Merge order with #58 / #59 / #65 / #66 | owner |
 
 Reuse: `build_ar2.py` (tables, size lists, sets, A-H, area %), `build_ar6.py` (rect record helper, replace-op pattern), `build_ar1.py` (lists, text ops), `tools/make.py`, `tools/photo_check.py`. Effort **M** (about 84 ops, 70 B of stubs, one builder in the ar2 / ar6 shape).
+
+## Builds: reproduce and rebuild
+
+Checked 2026-12-09 on the Mac mini: the `make.py` and builder commands below were run and gave the sha256 in the table (the stock
+file was already in place). The firmware file stays on that machine in `build/<name>/` (git-ignored, never published); the build spec is all that is needed to make one again.
+
+| Build | Build spec | sha256 of `DCOLYMP/E0689999.BIN` | Pinned | State |
+|---|---|---|---|---|
+| `e-p1-v26-ar7` | `builds/e-p1-v26-ar7.json` | `26ef6844fefa07a0fe63d573a5d75451cc15b5b5b3488e12e16bd25917593824` | yes | **on a camera 2026-12-10: works** (owner: every step of `docs/releases/e-p1-v2.7-ar7-test.md` tested, all as expected). Superseded by `ar7b` for three look requests from that test: 2:1 before 21:9, "XPAN" too wide for its cell (-> "XPN"), and the added ratios have no white box in the Live Control strip. The spec still rebuilds with `make.py`; the builder now writes `ar7b` (to get `ar7` back: `ORDER` 8 before 6, no `label()` step) |
+| `e-p1-v26-ar7b` | `builds/e-p1-v26-ar7b.json` | `5d2f11c1aad019eb3d1340a574fe63482be2475cc3e9dcf49eb907cf635156e3` | yes | **passed on a camera 2026-12-10** (owner: order, "XPN" and the boxed icons look right; no photos sent); plan `docs/releases/e-p1-v2.7-ar7b-test.md` |
+
+Decisions of section 10 as built: D1 base `e-p1-v26-ar6bx` (camera-passed 2026-12-08); D2 text slot A9 + B0 (B0 becomes "B", not an empty string); D3 2:1 sits between 21:9 and XPAN in `ar7`, between 5:4 and 21:9 in `ar7b` (owner, 2026-12-10); D5 two stubs;
+D6 crop-box value 15 and cap 2560x1280 (camera-test values); D7 the version digit is the base's (BODY 2.6). D4 and D8 wait for the camera test.
+
+### 1. Firmware from the build spec
+
+Python 3.9+, macOS or Linux; no compiler.
+
+```sh
+python3 -I tools/fetch.py e-p1            # the stock file OLY_E_068_1402_0000_0000.BIN into firmware/, sha256 checked
+python3 -I tools/make.py builds/e-p1-v26-ar7b.json builds/e-p1-v26-ar7.json
+```
+
+`tools/make.py` checks the stock file's sha256 and every `expect` byte, writes `build/<name>/card/DCOLYMP/E0689999.BIN` and prints its
+sha256, which must equal the table. For a pinned spec it refuses to write anything else.
+
+### 2. The build spec from its sources
+
+No toolchain: the three stubs are byte strings in the builder (their jump displacements are computed). Needs `firmware/OLY_E_068_1402_0000_0000.BIN` and the base spec `builds/e-p1-v26-ar6bx.json` (pinned `a7aee05d…0c6e80`).
+
+```sh
+python3 -I "research_notes/E-P1 aspect ratios/build_ar7.py" <scratch dir>     # about 30 s; writes <scratch dir>/e-p1-v26-ar7b.json and p0-ar7b.bin
+diff <scratch dir>/e-p1-v26-ar7b.json builds/e-p1-v26-ar7b.json               # no output: the spec in git is the builder's output, pin included
+python3 -I "research_notes/E-P1 aspect ratios/icons.py"                       # the icon ops alone, checked against the stock image table
+```
+
+The builder refuses any base but the pinned ar6bx, asserts the current value of each of the 16 base ops it re-values and every stock byte it replaces, and proves the result with
+`make.apply` + `make.verify`; it prints `ar7b: ops 439; apply+verify OK; sha256 5d2f11c1…5156e3`. The builder makes `ar7b` only (for `ar7` see its row). Tests (under a minute, they build the base and the new image):
+
+```sh
+cd "research_notes/E-P1 aspect ratios" && nice uv run --no-project --python cpython-3.12-macos-aarch64-none --with pytest python -m pytest test_ar7.py test_icons.py -q
+```
+
+### 3. What `ar7b` changes over `ar7` (2026-12-10)
+
+Asked for by the owner in the camera test of `ar7`. Nothing in the picture path changes (live view, sizes, crop, caps, playback, RAW: the same ops).
+
+| Change | Where | Bytes |
+|---|---|---|
+| Order 4:3 16:9 3:2 6:6 5:4 **2:1 21:9** XPN | the five lists at 0x6F33B000 (value list `01 03 02 04 05 06 08 09 ff`; the pair lists in the same order) | the lists' own bytes |
+| Label "XPAN" -> "XPN" | English text 534 (GUI 590), block 1 0x21EFE6, in its 28-B slot: `03 00 01 00 "XPN"` | 3 bytes differ |
+| Boxed icons for 2:1, 21:9, XPN | block 1: three stock icons repainted, GUI 1179 (7:6) -> "2:1", 1178 (7:5) -> "21:9", 1176 (6:5) -> "XPN", both sizes (29x20, 50x35): 14 ops, 1,236 B (`icons.py`: table words 0x73BC-0x73DB, picture data and records 0x41D6C-0x420AB and 0x7D0B4-0x7D50F) | 1,236 B |
+| Icon ids in the icon slots | the strip list, the two icon lists: `6:1179 8:1178 9:1176` instead of the text ids 603 / 591 / 590; the text list keeps the texts | in the lists |
+| Code 6 | element 4591 (0x6F4580B0) and the op 161 entry (0x6F4054B0) keep the stock icon 1179: the two `ar7` ops are gone | 0 |
+| Code 8 | the base's ops at 0x6F458080 and 0x6F4054AE (icon 1178 -> text 591) are dropped: stock 1178 again | 0 (4 B back to stock) |
+| Code 9 | the base's ops at 0x6F457F90 and 0x6F4054A6: text 590 -> icon **1176** (not the stock 1174 "3:4": element 2604 also draws 1174) | 2 x 2 B |
+
+Image format (V, `icons.py` and its tests): table at block 1 0x65CC, 8 B per GUI id from 730 (two sizes), each word the address (0xAFC84320 + block-1 offset) of a record `{u16 w, u16 h, u32 data, u8 type 0}`;
+data = `u32 (h-1) | (w-1) << 12 | 1 << 24`, then nibbles (low first) `colour << 2 | (run - 1)`, coded row by row. The codec reproduces the nine stock aspect icons byte for byte in both sizes.
+"21:9" and "XPN" are longer than the slots of 1178 / 1176, so they also take the data of the help pictures 1244 / 1242 (drawn only for never-offered codes: the base blanks help element 2144, which drew 1244; element 2143 at 0x6F439D82 still draws 1242 for code 7, which no list offers), which then show the same two pictures.
+**I (Opus check, 2026-12-10):** the pixels are consumed by a graphics-engine command (0x6F529C93 -> 0x6F52ADCA -> 0x6F52B190) that gets the data address only, no length and no record address, so w x h come from the data header. Three new pictures are not followed directly by their record (XPN in both sizes, small "21:9"); 11 stock pictures are not either (shared data, e.g. 1183 / 1246). **U (camera):** the engine on the real pictures, and the selected (yellow) look, read as a palette swap.
+Also drawing the repainted ids: the code-7 element at 0x6F458020 and its op 161 entry 0x6F4054AA (1176), never reached because code 7 is not offered. U: the u16 lists at 0x6F42060E-0x6F42064E (from 0x6F45BC04) hold 1176 / 1178 / 1179 among other values and were not resolved; if they are image ids, a screen there would show a new label in a box of the stock size.

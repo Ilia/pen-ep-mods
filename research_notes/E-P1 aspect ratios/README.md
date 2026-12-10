@@ -768,3 +768,52 @@ Two corrections to stage 6 above, both making the builds safer than stated:
 - ar6b records 4 (5,304,240,8,0) and 7 (8,320,138,0,51) match the art path (0x6F532CB9), the AF/face rows and the pillars/bars. The 5:4 and 21:9 LCD look may change from today's (out-of-range) values: compare ar6b with ar6.
 
 Flash order: ar6 first (set 4:3 before flashing); if it passes, ar6b and compare 5:4 / 21:9 and ART2/ART5 live view.
+
+## Stage 7 (ar7): 2:1 on aspect code 6, issue #57 (2026-12-09)
+
+Spec with every address and value: `docs/specs/issue-57-panoramic-2to1.md`. Builder `build_ar7.py` (reuses `build_ar2.Patch`, `build_ar4.Edit` / `finish`, `build_ar1.ICON` / `TEXT` / `refs`), tests `test_ar7.py`.
+`python3 -I build_ar7.py <out-dir>` writes `e-p1-v26-ar7.json` (the build spec, pin included) and `p0-ar7.bin`. Base `builds/e-p1-v26-ar6bx.json` (pinned, camera-passed 2026-12-08), found by its pin; base ops are found by offset.
+
+**Build:** `builds/e-p1-v26-ar7.json`, 429 ops = ar6bx's 352, minus 7 (the five 7-value lists, the two `bne -> blt` bytes), plus 84 new, with 16 base ops re-valued. sha256 `26ef6844fefa07a0fe63d573a5d75451cc15b5b5b3488e12e16bd25917593824` (pinned, not on a camera). 594 bytes of block 0 and 8 of block 1 differ from ar6bx. Owner test plan: `docs/releases/e-p1-v2.7-ar7-test.md`.
+
+What differs from the spec's section 4 (everything else matches its op table byte for byte, checked row by row before the pin):
+- English text 548 ("B0") becomes **"B"** (8 B record at 0x21F09E), not an empty string: none of the 644 stock English records is empty (Opus), so the build stays inside formats the camera already draws.
+- The builder checks that the stock code-6 sizes it replaces are 7:6 (1 % of slack) and that the size-list key table has its 16 keys.
+
+**Tests** (`test_ar7.py`, 29 passed, 40-120 s with the machine's load): the op list equals the pinned spec; ar6bx minus 7 plus 84 with 16 new values; every value read back from the built image against hand-written ones (lists, counts, elements, text records, LV ratio, jump tables, rect record 5, AF / face rows, bars, W / H rows, size lists, size sets, A-H, crop box, area %); exact diff (every differing byte lies in a hand-listed code-6 cell, list field or new space; blocks 2 and 3 identical); the four LV chains followed instruction by instruction for index 0-8 on base and new image (only index 5 moves, to the height block; index 6 stays width class); crop, class-list and cap branches decoded to their tails; new space 0xFF in stock and base with only this build's 9 pointers and 3 jumps into it; refusals (another base, each re-valued base op changed, 14 changed stock bytes, a no-op edit, changed texts); `main` output byte-identical to `builds/e-p1-v26-ar7.json`; CLI.
+`tools/photo_check.py` ASPECTS has `"2:1": 2.0` (test in `tools/test_photo_check.py`; 3 hand mutants of the entry killed: value, removal, name).
+
+**Mutation** (AST mutator as in stages 4-6, extended: ints and floats +1, last hex digit of `fromhex` strings, last byte of bytes literals, arithmetic and compare swaps; two workers, niced): 508 mutants, **504 killed, 4 survived**. One survivor was a gap: the key-table terminator `!= 128 -> 129` (the loop read on into the next table unnoticed); fixed with the key-list assert of `build_ar2`, and a re-run over the changed lines (key table and `text()`) killed 50 of 50. The three left are equivalent: `sys.path.insert(0 -> 1)` (search order only), and `< 0.01 -> <= 0.01` twice in the 7:6 checks (a size exactly 1 % off 7:6 does not exist in the pinned stock file).
+**CRAP** (line + branch coverage 99 %; only the `main(*sys.argv[1:])` line runs out of process): `sizes` comp 17 / CRAP 17.0, `menus` 5 / 5.0, `ar7` 5 / 5.0, `live_view` 3 / 3.0, the rest <= 2. Nothing over 30.
+
+## Independent verification (Opus), stage 7
+
+**Verdict: CONFIRMED WITH NOTES, nothing blocks the flash.** Rebuilt block 0 byte-identical; every listing started at a known instruction boundary; whole-image scan for other entries into each replaced block (rel8 branches, `jmp` / `call` d16 and d32, 32-bit words).
+
+- LV chains: d2 (0x6F53314C, 0x6F5336E3) and a3 (0x6F5322C3) hold the index. Stock height class {1,2,7}, ar6bx {1,2,7,8}, ar7 {1,2,**5**,7,8}; index 6 stays width class; the stubs write flags only and nothing else enters the replaced bytes.
+- Code 6 -> LV index 5 (map 0x6F533DCC, entry 0x6F533DFF `mov 5,d2`). Jump tables 0x6F595B28 / 0x6F595AD8 entry 5 = the height handlers; 0x6F532C65 gives 320 of 480 for (2,1).
+- Still crop: `movhu (a2),d0; mov 3,d1; mul 2; bra` into `ext d0; div d1,d0; movhu d0,(a2)`: 3024 -> 2016. The three scaled-frame blocks give w/2 through the code-2 tails, the same register pattern as the camera-proven code-9 stubs. The stock code-6 blocks computed w = h*7/6.
+- Class list -> 0x6F576801 and AspectFrame entry -> 0x6F572368 (the targets of codes 2, 3, 8, 9; frame height 2016). Cap stub is the code-9 stub's shape with 1280; under the limit it joins 0x6F54FF33, where stock code 6 ended up anyway.
+- Data: lists, counts (header counted as in ar6bx), rect record 5, tables A-H (B = D / 4 as for 16:9 and 21:9), size lists without collisions, all 9 old list pointers re-pointed.
+- Notes kept as they are: the AF / face box margin of value 6 is code 8's block (y 7, not 40: a box may touch a bar, cosmetic); AF target limits are 4:3's; the Pin Hole copy tables (0x6F595B98 / 0x6F595BB0) still hold 7:6 for index 5 as for the other new ratios, behind the v25 reroute.
+- Spec text corrected from this check: AF row stock value `(20,300,0,240)`, element 2142 is V, 0x6F533BCA is the LV-index bound, the stock scaled-frame blocks.
+
+## Stage 7b (ar7b): order, "XPN", boxed icons (#57, 2026-12-10)
+
+`ar7` on the camera (2026-12-10): works; the owner asked for three look changes, built as `builds/e-p1-v26-ar7b.json` (pinned `5d2f11c1aad019eb3d1340a574fe63482be2475cc3e9dcf49eb907cf635156e3`, 439 ops, passed on a camera 2026-12-10,
+plan `docs/releases/e-p1-v2.7-ar7b-test.md`). `build_ar7.py` now writes `ar7b`; `ar7` stays in `builds/` as the superseded spec. Details and the byte table: `docs/specs/issue-57-panoramic-2to1.md` "What `ar7b` changes over `ar7`".
+
+- **Order** 4:3 16:9 3:2 6:6 5:4 2:1 21:9 XPN (`ORDER`), and text 534 "XPAN" -> "XPN" (`label()`, the base's op re-valued).
+- **Icons** (`icons.py`, tests `test_icons.py`). Seen on the camera: text ids in an icon slot draw as plain white text with no box (the "width U" of stage 1 is answered: no box, and 4 characters are clipped in the 39-px strip pitch).
+  Image format (V): id classes at 0x6F52BEEA (below 31 text, 31-86 image, 87-729 text, 730-1563 image); image table for ids 730.. at block 1 0x65CC, 8 B per id = two sizes; record `{u16 w, u16 h, u32 data, u8 type}`;
+  runtime address = 0xAFC84320 + block-1 offset; type-0 data = `u32 (h-1) | (w-1) << 12 | 1 << 24` + nibbles (low first) `colour << 2 | (run - 1)`, row by row, 0x00 pad to 4 B. Aspect icons: 1172 16:9, 1173 3:2, 1174 3:4, 1175 5:4,
+  1176 6:5, 1177 6:6, 1178 7:5, 1179 7:6, 1389 4:3, each 29x20 and 50x35; colours 0 outside the corners, 1 outline and characters, 3 fill. 1238-1245 are 29x18 copies used as help pictures.
+  Repainted: 1179 -> "2:1", 1178 -> "21:9", 1176 -> "XPN" (1174 is left alone: element 2604 also draws it). '2' is cut from the stock 3:2, '1' ':' '9' from 16:9; X, P, N are drawn (14 px high, 2 px stroke; 24 px, 3 px).
+  Text on a white box for all eight ratios (the owner's alternative) was looked at and dropped: the strip (ops 189 / 191), the column cell (207) and the per-code elements (177) have no colour or background field, their palette comes from a
+  RAM table by state, so it needs code; only the info lists (op 194) have palette bytes in the record.
+- **Tests**: `test_ar7.py` 29 + `test_icons.py` 8 passed. Coverage (branch): `build_ar7.py` 99 %, `icons.py` 92 % (the `__main__` lines run in a subprocess). CRAP = complexity at that coverage: `sizes` 17, `encode` 15, the rest under 10.
+- **Mutation**: not run to the end. A one-worker run over `icons.py` was stopped by the system for low memory at 85 of 328 mutants (78 killed, 3 survived: the early exit of `decode`, twice, which only saves time, and the table's
+  upper bound 1555 -> 1556); by the owner's rule of 2026-12-10 one-off builders and data are not mutation-tested in this repo (the pinned sha256, the read-back tests and the Opus check cover them).
+- **Opus check before the flash (2026-12-10): OK to flash.** Own decoder over all 826 ids x 2 sizes: only 1176 / 1178 / 1179 (both sizes) and 1242 / 1244 (small) changed; no pointer into the rewritten bytes from any block but the table words and records; the ar7 -> ar7b diff is 12 ops out, 22 in, nothing unexplained. The engine command gets the data address only (I: size from the data header).
+- **U (camera)**: the engine on the three pictures whose record does not follow their data (XPN both sizes, small "21:9"; 11 stock pictures are laid out that way too); the selected (yellow) look of the new icons; which output uses the 50x35 size; the unresolved u16 lists at 0x6F42060E-0x6F42064E.
+

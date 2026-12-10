@@ -30,7 +30,7 @@ SENSOR_W, SENSOR_H = 4032, 3024
 RAW_W = range(4032, 4101)  # E-P1 ORF raw_image measured 4100x3084 (image + border), 2026-12-07
 RAW_H = range(3024, 3085)
 ASPECTS = {"4:3": 4 / 3, "16:9": 16 / 9, "3:2": 3 / 2, "1:1": 1.0,
-           "65:24": 65 / 24, "21:9": 21 / 9, "5:4": 5 / 4}
+           "65:24": 65 / 24, "21:9": 21 / 9, "5:4": 5 / 4, "2:1": 2.0}
 ASPECT_TOL = 0.01
 TIME_TOL_S = 2
 ORF_MAGICS = {0x4F52, 0x5352}  # "RO" (E-P1) / "RS"

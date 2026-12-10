@@ -428,6 +428,8 @@ class JpegTests(unittest.TestCase):
             self.assertIsNotNone(pc.aspect_name(*sz), sz)
         self.assertIsNone(pc.aspect_name(4000, 1000))
         self.assertEqual(pc.aspect_name(400, 300), "4:3")
+        self.assertEqual([pc.aspect_name(4032, 2016), pc.aspect_name(640, 320), pc.aspect_name(4032, 1728)], ["2:1", "2:1", "21:9"])
+        self.assertIsNone(pc.aspect_name(4032, 1900))            # between 2:1 and 21:9: neither (1 % tolerance)
 
     def test_aspect_tolerance_inclusive(self):
         with mock.patch.object(pc, "ASPECTS", {"sq": 1.0}), mock.patch.object(pc, "ASPECT_TOL", 0.5):

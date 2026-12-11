@@ -84,6 +84,8 @@ The following releases are planned targets, not download announcements or guaran
 
 **Snap Focus (2.8):** preset focus distance and quick recall without needing a mechanical focus clutch. Existing research suggests an electronic lens-distance command may be usable, but it has not yet been validated on the E-P1. The required parts of the [Fn assignment](https://github.com/Ilia/pen-ep-mods/issues/28), [focus distance](https://github.com/Ilia/pen-ep-mods/issues/46) and lens-control work must be available before integration; their broader milestones remain unchanged.
 
+**Priorities are release-relative:** P0 = prerequisite or critical safety/release gate; P1 = core release objective; P2 = supporting improvement; P3 = stretch goal. Compare priorities within the same camera/release milestone, not across versions. Earlier release work and cross-release dependencies take precedence where needed; a parked issue remains parked until explicitly resumed. A priority is not a claim of technical feasibility or camera validation.
+
 **Follow development:** each release links to its live milestone. The [issue tracker](https://github.com/Ilia/pen-ep-mods/issues), [project board](https://github.com/users/Ilia/projects/5) and [technical specifications](docs/specs/) contain detailed scope, research and progress. Unscheduled ideas remain in the backlog.
 
 **Community feedback:** if you would like a feature, or can help test a particular camera or lens, please share the model and use case in the relevant GitHub issue. Do not flash an experimental build solely because a feature appears on this roadmap.

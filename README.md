@@ -67,18 +67,26 @@ and focus peaking. You build each file yourself from the official firmware; no f
 
 ## Roadmap
 
-Planned work is one [issue](https://github.com/Ilia/pen-ep-mods/issues) per item, grouped by release in the [milestones](https://github.com/Ilia/pen-ep-mods/milestones); each issue has
-a research spec in [`docs/specs/`](docs/specs/). The owner's working view is the
-[project board](https://github.com/users/Ilia/projects/5). This table only names the releases: the milestones hold the state.
+*Updated 12 December 2026.*
 
-| Release | Body | What |
+The aim is to bring modern photography features to older Olympus PEN cameras, starting with the E-P1 and bringing compatible features to the E-P2, E-P3 and E-P5.
+
+The following releases are planned targets, not download announcements or guaranteed delivery dates. Features must pass body-specific feasibility research and real-camera testing before being declared ready. Some features may differ by body or lens.
+
+| Release | Camera | Planned highlights |
 |---|---|---|
-| [2.7](https://github.com/Ilia/pen-ep-mods/milestone/2) | E-P1 | Live-view overlays, each switched on or off in a menu: battery percentage, focus meter, film name, level readout. Panoramic 2:1, aspect ratio on Fn, low-light peaking |
-| [2.8](https://github.com/Ilia/pen-ep-mods/milestone/3) | E-P1 | Film looks from PENluts cards (`LOOKS/Lnnnn.LUT`): more than six looks, reload without a restart, colour matrix and white-balance tint in every ART slot |
-| 2.8 | [E-P2](https://github.com/Ilia/pen-ep-mods/milestone/4), [E-P3](https://github.com/Ilia/pen-ep-mods/milestone/5), [E-P5](https://github.com/Ilia/pen-ep-mods/milestone/6) | The E-P1 2.8 feature set on each body |
-| [2.9](https://github.com/Ilia/pen-ep-mods/milestone/7) | E-P1 | Exposure and screen aids: lowest shutter speed for Auto ISO, spot metering at the AF point, interval shooting, highlight and shadow warnings, live-view screenshot, going back to stock |
-| [2.10](https://github.com/Ilia/pen-ep-mods/milestone/8) | E-P1 | Controls: Fn, buttons, dials, quick panel |
-| [2.11](https://github.com/Ilia/pen-ep-mods/milestone/9) | E-P1 | Manual lenses and focus aids: lens data in the EXIF, focus distance, depth of field |
+| [2.7 — Live view and shooting aids](https://github.com/Ilia/pen-ep-mods/milestone/2) | E-P1 | Configurable overlays and clean view, battery percentage, focus contrast meter, film look name, low-light focus peaking, 2:1 panorama and aspect ratio on Fn. |
+| [2.8 — Film looks and Snap Focus](https://github.com/Ilia/pen-ep-mods/milestone/3) | E-P1 | PENluts card integration, more than six film looks, reload without restarting, expanded colour matrix and white-balance tint support, fewer ART-slot restrictions, and [Snap Focus](https://github.com/Ilia/pen-ep-mods/issues/75) for compatible electronic lenses (subject to camera validation). |
+| 2.8 — Cross-camera feature parity | [E-P2](https://github.com/Ilia/pen-ep-mods/milestone/4), [E-P3](https://github.com/Ilia/pen-ep-mods/milestone/5), [E-P5](https://github.com/Ilia/pen-ep-mods/milestone/6) | Bring the E-P1 2.8 feature set to each body where supported: film looks, PENluts cards, peaking, zebra, additional aspect ratios and other shooting aids. Snap Focus parity is an intended follow-up; body-specific issues and validation are not yet scheduled. |
+| [2.9 — Exposure and shooting controls](https://github.com/Ilia/pen-ep-mods/milestone/7) | E-P1 | Minimum shutter speed and more options for Auto ISO, spot metering at the active AF point, interval shooting, additional assignable buttons, configurable zebra and highlight/shadow warnings, live-view screenshots, performance and stock restoration validation. |
+| [2.10 — Customisable controls](https://github.com/Ilia/pen-ep-mods/milestone/8) | E-P1 | Expanded Fn assignments, custom quick-access panel, single/long/double-press actions, dial and button combinations, saved control configurations. |
+| [2.11 — Manual lens tools and focus aids](https://github.com/Ilia/pen-ep-mods/milestone/9) | E-P1 | Manual lens profiles and EXIF metadata, focus distance and depth-of-field indicators, hyperfocal distance, picture-in-picture magnifier and focus bracketing. |
+
+**Snap Focus (2.8):** preset focus distance and quick recall without needing a mechanical focus clutch. Existing research suggests an electronic lens-distance command may be usable, but it has not yet been validated on the E-P1. The required parts of the [Fn assignment](https://github.com/Ilia/pen-ep-mods/issues/28), [focus distance](https://github.com/Ilia/pen-ep-mods/issues/46) and lens-control work must be available before integration; their broader milestones remain unchanged.
+
+**Follow development:** each release links to its live milestone. The [issue tracker](https://github.com/Ilia/pen-ep-mods/issues), [project board](https://github.com/users/Ilia/projects/5) and [technical specifications](docs/specs/) contain detailed scope, research and progress. Unscheduled ideas remain in the backlog.
+
+**Community feedback:** if you would like a feature, or can help test a particular camera or lens, please share the model and use case in the relevant GitHub issue. Do not flash an experimental build solely because a feature appears on this roadmap.
 
 ## Quick start
 

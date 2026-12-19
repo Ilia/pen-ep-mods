@@ -669,7 +669,7 @@ Consequences (I): the envelope type 8 / sub-operation 4 pair is what has to be m
 
 ## 14. `ringprobe5`: the E-P5 ring counter asked on the E-P1 (issue #117, built 2026-12-09)
 
-Status: **`ringprobe5` on a camera 2026-12-10: sent nothing (its own link condition was wrong); `ringprobe5b` on a camera 2026-12-10: the ask was sent and the lens did not answer (14.11). The report-only route is closed.** Probe P-d of 11.7. It answers one question: does the owner's lens (ID 0x110A) count ring turns by itself and report them in a poll reply, with no ring-on and no focus movement?
+Status: **`ringprobe5` on a camera 2026-12-10: sent nothing; `ringprobe5b`: timeout for the E-P1 mapping. The E-P5 request was not tested (correction §15).** The original experiment and interpretations below are historical.
 V = read in the firmware bytes, I = inferred, U = unknown until the camera test.
 
 ### 14.1 What it does
@@ -815,4 +815,89 @@ Three photos, A mode S-AF (`PASS` 0CB0, 0DA8, 0EFE), identical: `ID 110A`, `LI 0
   of 10.2 stands (snap-back, `ringprobe4`, as the only body-side ring route; or the documented limit).
 
 **The lens (owner, 2026-12-10): M.Zuiko 17mm f/1.8**, ID 0x110A. It has the pull-back manual focus clutch, which fits 11.6 (0x110A = the lowest ID of the clutch / lens-button group). All camera results of sections 4-14 are with this lens.
+
+## 15. Startup and packet identity (2026-12-20)
+
+Static comparison, E068 1.4, E085 1.6, E108 1.8 and the pinned `ringprobe5b` BIN.
+Supersedes the cross-body equivalence assumed in §§11.7 and 14. No bus trace.
+
+### Same internal mode, different request
+
+The type-5 builder reads the unsigned mode, multiplies by four and jumps through
+the following block-0 table. The request object's halfword at +8 is a selector;
+bytes +14/+15 are the command pair, +16/+17 the little-endian parameter.
+These are **constructed request bytes**, not a claim about every byte on the bus.
+
+| Body | Table | Mode 0x50 arm → pair | Mode 0x51 arm → pair | Selector |
+|---|---|---|---|---|
+| E-P1 | 0x6F2F3258 | 0x6F1D8985 → C2 E0 | 0x6F1D8993 → C1 E2 | explicitly set to 1 |
+| E-P3 | 0x6E932FEC | 0x6E72A99D → C1 02 | 0x6E72A9A6 → C1 00 | command pairs independently checked |
+| E-P5 | 0x7E42F84C | 0x7E1F239A → C1 02 | 0x7E1F23A3 → C1 00 | remains 0 |
+
+Evidence: table dispatch at 0x6F1D879D, 0x6E72A7CE, 0x7E1F21A1. E-P5 clears
++8/+10 at 0x7E1F2120, writes the second byte at 0x7E1F232E and submits at
+0x7E1F2408. The normal path through 0x7E1F894A and 0x7E1F8B44 copies selector
+and command/parameter bytes to the lower descriptor at 0x7E1F8BCB–0x7E1F8BF7.
+`C1 00` gets additional poll handling at 0x7E1F8C39–0x7E1F8C6F.
+E-P5 **0x60/0x61**, not 0x50/0x51, use the old E-P1 pairs and selector 1
+(0x7E1F23CE/23DD). Its reply dispatcher sends 0x60/61 to different handlers
+(0x7E1F2703/2713); 0x50 reaches 0x7E1E74DC from 0x7E1F26EA, 0x51 reaches
+0x7E1E7609 with selector argument 2 from 0x7E1F266B–2695.
+
+Verification: decoded each stock container and compared block 0 to the disassembled
+file, read the two little-endian table entries at table + 0x140 and +0x144, then
+compared the complete 83-entry table and [0x6F1D8742, 0x6F1D89CE) between E068
+stock and the SHA-checked pinned `ringprobe5b`: identical. Thus `ER 6C04` says
+only that the old request timed out. `PL 00` means the second mapping was never
+exercised. Link flag 0 permitting submission is not the same as selector 0 in
+the resulting descriptor. The physical reason for the timeout remains unknown.
+
+On E-P1 the selector is operational: 0x6F1DD4DB passes +8 to 0x6F1DEA35,
+which uses it to look up serial timing at 0x6F1DEA6C. 0x6F1DD502 records it
+at 0x601F31F0. The four command bytes are copied directly into 0x601F31E2–E5
+at 0x6F1DD54D–569. The dispatch at 0x6F1DD610 uses key `first byte - 0x5F`
+in the 32-entry key/target table 0x6F2F39A8. Both C1 and C2 reach 0x6F1DD641
+then 0x6F1DD67F. Thus initial state 0x6C04 does not identify the command
+or demonstrate a response from the primary lens.
+
+### Why CAP N can stay zero
+
+* **Fallback, not evidence of negotiation:** 0x6F1CC9D8 calls 0x6F1D058D to
+  copy 17 words and eight halfwords from 0x60189F54/98. Its caller sites include
+  error branches and the missing-link path at 0x6F1CC95B/979. The adjacent
+  0x6F1D0276 restores 136 status words from 0x60189D34. The getter 0x6F1CF628
+  selects these three fallback areas. The inferred RAM-to-ROM offset +0x0F1B8920
+  gives a zero first word at 0x6F342874, unlike the photographed `00034100`.
+* **Saved lens record:** 0x6F1D1040 requests 7,996 bytes into 0x601E75A0
+  via service 6 (0x6F293250, table 0x6F328F84, arm 0x6F2932D4, region
+  0x43D20000). This includes +548 = 0x601E77C4. Success sets 0x601E9B5E.
+  There is a matching conditional save at 0x6F1D10D1–10DD.
+* After mode 3, link 0 up, 0x6F1CD584 checks that flag via 0x6F1D123C,
+  then 0x6F1D0F78 compares a 22-byte identity (2+6+12+2). Match sets
+  0x601E7552 to 1 and goes to 0x6F1CDA44; miss clears it and calls
+  0x6F1CD61D for mode 0x40. **Inference:** a match explains populated RAM
+  and no fresh reply. Ringprobe6 measured neither flag, so not proven on camera.
+* E-P5 has the parallel decision at 0x7E1E127A–12AD: a hit sets 0x605266CE
+  and goes to 0x7E1E19C5, bypassing the fresh inquiry. A miss calls 0x7E1DFBD2
+  (clears private count via 0x7E1E6213) before 0x7E1E1319.
+
+### Fresh inquiry and next decision
+
+Following successful callbacks for ID 0x110A, both bodies build 0x40 → 0x07 →
+0x47 → 0x4C and conditionally 0x4D (two info bytes zero, flag 0x10 clear).
+Mode stores: E-P1 0x6F1CD640/6F8/7B0/8BF/9AF; E-P5 0x7E1E133C/13F4/14AC/15AE/1691.
+E-P1 joins 0x6F1CDA44. E-P5 continues via 0x7E1E1601 or 0x7E1E16BA to
+0x7E1E1726. ID ≥ 0x110A and bit 22 set add 0x4F; the two zero info bytes
+gate 0x50. The photographed RAM value has bit 22 clear. That bit is **not**
+the counter capability; that requires a nonzero reply count and word 1 bit 0
+(0x7E1E621D). Even those do not identify which physical control moves the counter.
+
+Best experiment: observe a **fresh** E-P5 attachment with this 17mm, recording
+cache branch, actual ask completion, count, word 1, and signed samples before
+the sum is cleared. Compare rest, opposite turns and AF with focus stationary
+during the turns. If only E-P1 is available, use a different electronic lens
+between normal power-off lens swaps and repeat ringprobe6 on the 17mm. A nonzero
+CAP N would validate a fresh 0x40, not test private status. Do not clear saved
+records. Before an E-P1 active experiment, review primary-link framing and reply
+length handling against the newer body; do not reuse 5b or globally change its table.
 

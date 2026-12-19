@@ -5,6 +5,19 @@ Labels: **V** read from the bytes (address given) or from a verified repo note (
 Block 0 runtime base 0x6F191420; block-0 offset = address - 0x6F191420. Stock = `firmware/OLY_E_068_1402_0000_0000.BIN`.
 "Decide before build" items (section 9) are open choices, not guesses: the implementer settles each one with the owner first.
 
+## 2026-12-20 research correction: the E-P5 query remains untested
+
+**The `ringprobe5b` timeout does not exclude a private ring counter.** The probe copied the
+E-P5's internal mode number, but E-P1 maps that number to a different operation and link
+selector. E-P3 and E-P5 build `C1 02` for capability and `C1 00` for extended status on
+selector 0. E-P1 builds `C2 E0` and `C1 E2` on selector 1. Only the former E-P1 request
+was attempted. This supersedes the no-route conclusion in the historical rows below.
+
+The 17-word copy found after `ringprobe6` is on the fallback path. A separate saved-record
+match can skip the full inquiry. Zero `CAP N` is not a capability result. See
+[research §15](../../research_notes/E-P1%20lens%20ring/README.md#15-startup-and-packet-identity-2026-12-20)
+for evidence and next experiment. No new build or camera result in this research step.
+
 ## Reopened 2026-12-20: passive observation on E-P1
 
 `ringprobe6` checks two gaps. Contrary to the earlier notes §14.9, the stock 0x40 parser

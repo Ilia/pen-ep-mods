@@ -2,7 +2,7 @@
 stock ring-on / ring-off lens command in A / S with S-AF, and draws the readout in MF with PEAKING set) and e-p1-v27-ringprobe3
 (ringprobe2 with another mf_flg byte per mode, the A -> S fix and a readout of the lens record).
 
-    python3 -I build_ring.py <scratch-dir> [out-spec] [ringprobe|ringprobe2|ringprobe3|ringprobe5]      (default: ringprobe -> builds/<name>.json)
+    python3 -I build_ring.py <scratch-dir> [out-spec] [ringprobe|ringprobe2|ringprobe3|ringprobe5|ringprobe6]      (default: ringprobe -> builds/<name>.json)
 
 The spec is the op list of builds/e-p1-v26-s0.json (e-p1-v25 plus stage 0, camera-passed; not modified) with its one text op
 (stage 0's C code, 843 B at 0x6F334200) and the start-up stub (one call displacement) replaced by the relink of the same s0.c / fw.S with this folder's entry.S, plus two new
@@ -28,12 +28,14 @@ BASE = build_s0.BASE
 NAME = "e-p1-v27-ringprobe"
 # The probes use the same places (the #117 claim); each replaces the others: they are alternatives, never flashed together.
 VARIANTS = {
+    "ringprobe6": dict(name=NAME + "6", ring="ring6.c", ld="ring6.ld", s0c=HOME / "src/s0mf.c", asm=("observe",), pin=True, extra=(".infohook", ".pollhook")),
     "ringprobe": dict(name=NAME, ring="ring.c", ld="ring.ld", s0c=S0 / "src/s0.c", asm=(), pin=False),
     "ringprobe2": dict(name=NAME + "2", ring="ring2.c", ld="ring2.ld", s0c=HOME / "src/s0mf.c", asm=("ringcmd",), pin=True),
     "ringprobe3": dict(name=NAME + "3", ring="ring3.c", ld="ring3.ld", s0c=HOME / "src/s0mf.c", asm=("ringcmd",), pin=True),
     "ringprobe5": dict(name=NAME + "5b", ring="ring5.c", ld="ring5.ld", s0c=HOME / "src/s0mf.c", asm=("askcmd",), pin=True, extra=(".askhook",)),
 }
-FAMILY = {NAME, NAME + "2", NAME + "3", NAME + "5", NAME + "5b", "e-p1-v27-probe1"}      # writes of the same probe may share the claim: the four probes, and probe1 (ringprobe + memprobe merged)
+FAMILY = {NAME, NAME + "2", NAME + "3", NAME + "5", NAME + "5b", NAME + "6", "e-p1-v27-probe1"}
+OBSERVE = {".infohook": (0x6F1D8AED, "72f1ecf86414"), ".pollhook": (0x6F1D8B66, "72f1ecf844109000ca0e")}
 ENTRY_GROWTH = 16                                   # entry.S has two calls more than stage 0's: the code behind it, the canary too, moves by this
 CLAIM = (0x6F33D000, 0x6F33DC00)          # spec #117: code + state + (stage B menu data, unused here)
 S0_RANGE = (0x6F334200, 0x6F33A000)        # stage 0's own run
@@ -111,6 +113,9 @@ def check_places(ops: list[dict], others: dict[str, list[dict]]) -> None:
             assert o["expect"] == "ff" * (len(o["new"]) // 2), f"{kind(o)}: stock is not 0xFF"
         elif kind(o) == ".askhook":
             assert span(o) == HOOK, "the reply-dispatcher hook is not at 0x6F1D8B91-0x6F1D8BA8"
+        elif kind(o) in OBSERVE:
+            addr, original = OBSERVE[kind(o)]
+            assert span(o) == (addr, addr + len(original) // 2) and o["expect"] == original
     if any(kind(o) == ".askhook" for o in ops):
         assert not any(kind(o) != ".askhook" and overlaps(span(o), HOOK) for o in ops), "another op of this build writes the hook's stock code"
         for name, other in others.items():
@@ -134,6 +139,7 @@ def check_digit(ops: list[dict], s0: dict) -> None:
 
 
 DESCRIPTIONS = {
+    "ringprobe6": "E-P1 #117 read-only ringprobe6 on v26-s0. Observe stock 40/45 replies, no additional requests. BODY 2.6. sha256 {sha}",
     "ringprobe": ("E-P1 1.4, 2.7 stage P of issue #117: the lens-ring probe on v25 + stage 0 (e-p1-v26-s0). Reads only, writes nothing "
                   "to the camera. Live view shows 12 lines of hex on the overlay plane: mode / focus mode, TakeFcs bytes, the lens "
                   "count 0x601E75C6 and its neighbours, the ring gate, the AF / release cells, and counters of changes. FIRMWARE shows "

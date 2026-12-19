@@ -19,6 +19,7 @@ RUN = HERE / "test/run.sh"
 TARGETS = {"ring": ("ring.c", 0, None), "ring2": ("ring2.c", 2, None), "ring3": ("ring3.c", 3, None), "ring5": ("ring5.c", 5, None), "s0mf": ("s0mf.c", 2, "int s0_tick(void)")}   # file, script variant (0 = ringprobe, 2, 3), first mutated text
 sys.path.insert(0, str(HERE / "test"))
 import scenarios
+TARGETS["ring6"] = ("ring6.c", 6, None)
 
 import os
 MAX_JOBS = 2  # mutation workers at most: wider runs crashed the Mac mini (2026-12-09)
@@ -80,7 +81,12 @@ def run_one(args):
 def main(scratch: Path, jobs: int = 4, target: str = "ring") -> int:
     scratch.mkdir(parents=True, exist_ok=True)
     name, v2, first = TARGETS[target]
-    (scratch / "script.h").write_text(scenarios.header(scenarios.build(v2 == 2, v2 == 3, v2 == 5)))
+    if v2 == 6:
+        import scenarios6
+        script = scenarios6.build()
+    else:
+        script = scenarios.build(v2 == 2, v2 == 3, v2 == 5)
+    (scratch / "script.h").write_text(scenarios.header(script))
     src = (HERE / "src" / name).read_text()
     todo = [(i, m, src, scratch, target) for i, m in enumerate(mutants(src, first))]
     jobs = max(1, min(jobs, MAX_JOBS))  # hard cap: the Mac mini crashed under wider runs

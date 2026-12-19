@@ -12,6 +12,7 @@ S0="$here/../../E-P1 2.6 stage 0"
 if [ "${VARIANT:-1}" != 1 ]; then
 	RING=${2:-$here/../src/ring${VARIANT}.c}; S0C=${4:-$here/../src/s0mf.c}; LD=test${VARIANT}.ld; EXTRA="$O/ringcmd.o"
 	[ "$VARIANT" != 5 ] || EXTRA="$O/askcmd.o $O/fake5.o"
+	[ "$VARIANT" != 6 ] || EXTRA="$O/observe.o $O/fake6.o"
 else
 	RING=${2:-$here/../src/ring.c}; S0C=${4:-$S0/src/s0.c}; LD=test.ld; EXTRA=
 fi
@@ -21,7 +22,10 @@ CF="-Os -ffreestanding -mno-mult-bug -fno-common -ffunction-sections -fdata-sect
 mkdir -p "$O/inc"; cp "$SCRIPT" "$O/inc/script.h"
 $B/mn10300-elf-gcc $CF -I"$S0/src" -c "$RING" -o "$O/ring.o"
 $B/mn10300-elf-gcc $CF -I"$S0/src" -c "$S0C" -o "$O/s0.o"
-if [ "${VARIANT:-1}" = 5 ]; then
+if [ "${VARIANT:-1}" = 6 ]; then
+	$B/mn10300-elf-as "$here/../src/observe.S" -o "$O/observe.o"
+	$B/mn10300-elf-as "$here/fake6.S" -o "$O/fake6.o"
+elif [ "${VARIANT:-1}" = 5 ]; then
 	$B/mn10300-elf-as "$here/../src/askcmd.S" -o "$O/askcmd.o"; $B/mn10300-elf-as "$here/fake5.S" -o "$O/fake5.o"
 elif [ -n "$EXTRA" ]; then $B/mn10300-elf-as "$here/../src/ringcmd.S" -o "$EXTRA"; fi
 $B/mn10300-elf-as "$S0/src/fw.S" -o "$O/fw.o"; $B/mn10300-elf-as "$here/../src/entry.S" -o "$O/entry.o"

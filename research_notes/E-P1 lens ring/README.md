@@ -793,6 +793,13 @@ in the built gate at 0x6F33D506 `movhu (0x601E9B30),d0; cmp 1,d0; bne` (V).
 - Opus check before the flash: **OK to flash**, no defect in the code; it corrected one address in my reasoning (the type-5 handler is the tail 0x6F1CF390, not 0x6F1CF46C, which is the type-0 handler) and found the per-link blocks above.
 - U until the camera: everything of 14.9; whether flag 0 reads 1 on the owner's camera (I, strong: with both flags clear no lens request is sent at all).
 
+**Correction 2026-12-20 to §14.9:** E-P1 has a counterpart of the E-P5 word:
+0x40 reply → 0x6F1D14F4 → 0x601E77C4 (32 bits); 0x20 writes only 16 bits
+zero-extended. The 5b timeout below applies to the standalone live-view request.
+See [ringprobe6](../../docs/releases/e-p1-v2.7-ringprobe6-test.md) for the passive
+startup and per-poll check, and the [spec](../../docs/specs/issue-117-lens-ring-aperture.md)
+for dispatcher sites and rebuild commands.
+
 ### 14.11 Camera result of `ringprobe5b` (2026-12-10): the lens does not answer mode 0x50
 
 Three photos, A mode S-AF (`PASS` 0CB0, 0DA8, 0EFE), identical: `ID 110A`, `LI 00 00`, **`LK 01 00`** (flag 0 up, flag 1 down, as inferred in 14.10), **`AK 03 ER 6C04 N 00 LN 0000`**, every reply cell 0, `PL 00`, `PE 00`;

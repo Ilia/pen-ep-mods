@@ -1,11 +1,29 @@
 # Spec: issue #117 (CT-11) lens focus-by-wire ring as aperture control, builds `e-p1-v26-ringprobe` then `e-p1-v26-ringav`
 
-Issue: https://github.com/Ilia/pen-ep-mods/issues/117 (CT-11). Written 2026-12-08 from static research. Nothing here is built or camera-tested.
+Issue: https://github.com/Ilia/pen-ep-mods/issues/117 (CT-11). Original proposal 2026-12-08; see build table for results.
 Labels: **V** read from the bytes (address given) or from a verified repo note (cited), **I** inferred, **U** needs a camera measurement or an owner choice.
 Block 0 runtime base 0x6F191420; block-0 offset = address - 0x6F191420. Stock = `firmware/OLY_E_068_1402_0000_0000.BIN`.
 "Decide before build" items (section 9) are open choices, not guesses: the implementer settles each one with the owner first.
 
-## Parked 2026-12-10: no way to read the ring in AF without the lens moving focus
+## Reopened 2026-12-20: passive observation on E-P1
+
+`ringprobe6` checks two gaps. Contrary to the earlier notes §14.9, the stock 0x40 parser
+at 0x6F1D14F4 writes a full little-endian word to 0x601E77C4, like E-P5 0x7E1E6755
+at 0x60526958. The E-P1 0x20 parser writes only a zero-extended halfword there.
+Capture the original 0x40 value and count before parsing. Bit 22 selects a conditional
+0x4F request on E-P5 (0x7E1E173B); it does not prove ring support.
+
+On 0x45 capture the 30 payload bytes of the ordinary 0x0601 poll before stock parsing.
+The stock class-1 event checks A4 bit 16 only after the gate check at 0x6F1CFCA8.
+Count both edges with AF/release indicators, even with the gate down. No new transmissions.
+The 6-byte and 10-byte jumps at 0x6F1D8AED and 0x6F1D8B66 replay argument setup and
+return to the original calls at 0x6F1D8AF3 and 0x6F1D8B7C. No hook on 0x4B.
+Minimum lengths 5/31 include checksum. Observer stack usage 4/28 bytes; state 88 bytes
+at 0xAF33D900; display shadow 276 bytes at 0xAF33DA00. Only the dispatcher writes
+the counters; display reads are live, so use settled photos. See
+[camera test](../releases/e-p1-v2.7-ringprobe6-test.md). Exposure mapping still blocked.
+
+## Historical decision 2026-12-10: no way found to read the ring in AF without the lens moving focus
 
 **Decision (owner, 2026-12-10): parked.** The feature needs the camera to learn that the lens ring was turned while the camera is in an AF mode, with the focus staying where it is (owner's requirement of 2026-12-09). With the owner's lens, the M.Zuiko 17mm f/1.8 (lens ID 0x110A), the E-P1 has no way to get that. The aperture side (posting dial-detent events, section 0) was never the problem and is untouched.
 
@@ -255,6 +273,16 @@ files and the toolchain were already in place). The firmware files stay on that 
 | `e-p1-v27-ringprobe` | `builds/e-p1-v27-ringprobe.json` | `eeeec7ba0594a50db123ecc16cac39a3327e81c6505eec259fa91265232dcdc4` | no | never flashed alone; it went to the camera as part of `e-p1-v27-probe1` |
 | `e-p1-v27-ringprobe5` | `builds/e-p1-v27-ringprobe5.json` | `7e7f7a7669686e73bceb03d4b606608f8bfe7c8c252b118b3e0ff5a7f857807c` | yes | **on a camera 2026-12-10: sent nothing** (`AK 00`: its own third gate condition, 0x601E9B32 == 1, reads 0; result in `docs/releases/e-p1-v2.7-ringprobe5-test.md`). Superseded by `ringprobe5b`; `build_ring.py` no longer builds it (its source is `ring5.c` with `RH(0x601E9B32) == 1` in `capable()` and the row `LI #2 #2 LK #4`). Supersedes the parked draft `3c4b24c5...030ccf` (branch `park/117-ringprobe5`, commit `2b9da58`), which was never flashed |
 | `e-p1-v27-ringprobe5b` | `builds/e-p1-v27-ringprobe5b.json` | `a9ca13343033a61ad09d6d357a74c461419cf8c24d6d955e83a0d3b2fac2421b` | yes | built 2026-12-10: `ringprobe5` with the gate on lens link flag 0 (0x601E9B30 == 1) and both flags on row 8; **on a camera 2026-12-10: the ask was sent, the lens did not answer** (`LK 01 00`, `AK 03 ER 6C04`, no reply bytes; result in `docs/releases/e-p1-v2.7-ringprobe5b-test.md`). The report-only route is closed |
+| `e-p1-v27-ringprobe6` | `builds/e-p1-v27-ringprobe6.json` | `af1002d083b37ab07b61737ad1ae0753a9fa49124c4e8484d62813e8a5ab65d9` | yes | built 2026-12-20; awaiting camera test |
+
+Ringprobe6 alone (same stage 0, toolchain and checks below, plus exact dispatcher site and original-byte assertions):
+
+```sh
+python3 -I tools/fetch.py e-p1
+python3 -I tools/make.py builds/e-p1-v27-ringprobe6.json
+python3 -I "research_notes/E-P1 lens ring/build_ring.py" build/r6-check/repro build/r6-check/rebuilt.json ringprobe6
+cmp build/r6-check/rebuilt.json builds/e-p1-v27-ringprobe6.json
+```
 
 ### 1. Firmware from the build spec
 

@@ -1,0 +1,52 @@
+# E-P1 ringprobe6 — camera test
+
+`builds/e-p1-v27-ringprobe6.json` · E068 only · `DCOLYMP/E0689999.BIN`
+SHA-256 `af1002d083b37ab07b61737ad1ae0753a9fa49124c4e8484d62813e8a5ab65d9`
+
+This is a diagnostic on the 2.6 stage-0 base. It observes normal replies without asking the
+lens to do anything extra. It does not change aperture or shutter speed. The readout takes
+the peaking plane, including in MF.
+
+Before changing firmware: full battery, 4:3 aspect, Natural, IS off, FACE DETECT off.
+Keep the verified stock recovery file `build/stock-recovery/card/DCOLYMP/E0689999.BIN`
+available. Follow README flashing steps (OK at power-on, wait for the lamp to blink).
+Check BODY **2.6** and the 12 rows in live view. Stop if startup, display, AF, or focus
+behaviour is abnormal. Restore stock via the same OK updater with only the stock file in DCOLYMP.
+
+## Photos
+
+Use the 17mm f/1.8, clutch forward, tripod, fixed scene. Record lens firmware and ring direction
+preference. Start in A, plain S-AF. Take phone photos of the complete LCD, labelled by trial.
+For **each** trial switch A → S, wait until WIN matches MD and N increases, then return to A
+and wait again. This starts a fresh window. Photograph before and after each action. If a
+mask is already set before the action, repeat the trial; a latched bit cannot count a second pulse.
+
+1. Hands off for ten seconds.
+2. Slow quarter turn clockwise as seen from behind the camera. Stop; do not turn back yet.
+3. Fresh window, same distance counterclockwise. Repeat both trials faster, separately.
+4. Fresh window, ring untouched. Half-press on a near and then distant target, release. Note AF lock.
+5. Fresh window, hold AF lock and turn, then release. Note any focus movement.
+6. Switch to MF. Repeat both directions; confirm focus actually moves (positive control).
+7. Return to A S-AF and confirm normal AF and capture. Power cycle and check CAP N again.
+
+## Readout (hexadecimal)
+
+| Label | Left / right |
+|---|---|
+| ID MD | lens ID / mode, focus, +MF packed as `00040000` for A S-AF |
+| CAP N | last 0x40 capability word / replies seen since boot; zero count means unknown |
+| RAM L | current word / two following info bytes |
+| WIN N | sampled mode key / complete polls in window; must advance |
+| AF SH | busy polls in window / short replies since boot |
+| A4 C6 | last raw status / stock focus position |
+| RI FA | status bits seen rising / falling since baseline |
+| UP DN | wire bytes increasing / decreasing; bit i corresponds to byte i (0–29) |
+| ID AF | bit-16 transitions while idle / busy (70, 74 or 76 nonzero) |
+| GT DR | stock ring gate / direction byte |
+| 70 74, 76 72 | live AF and release cells; 72 is MF operation |
+
+`CAP & 00400000` tests the E-P5 startup branch only. A candidate needs repeatable
+direction differences absent at rest and during AF, with focus stationary. Byte changes are
+unsigned, so wrap, unrelated telemetry and busy timing can mislead. No direction claim
+without a follow-up trace. If N never advances, or MF shows no activity, report that before
+drawing a negative conclusion. Keep the same lens mounted throughout.

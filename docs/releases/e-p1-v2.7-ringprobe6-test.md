@@ -50,3 +50,25 @@ direction differences absent at rest and during AF, with focus stationary. Byte 
 unsigned, so wrap, unrelated telemetry and busy timing can mislead. No direction claim
 without a follow-up trace. If N never advances, or MF shows no activity, report that before
 drawing a negative conclusion. Keep the same lens mounted throughout.
+
+## Camera result — 2026-12-20, six photos, lens ID 110A
+
+Interpreted in the requested order. Counters are totals within a window, not
+increments per turn. The photos do not establish a window reset between turns.
+
+| Photos | Mode | GT | C6 | Bit 16 idle / busy |
+|---|---|---|---|---|
+| 1–3 (rest, CW, CCW) | A S-AF | 0 | 035D throughout | 0 / 0 |
+| 4 (AF) | A S-AF | 0 | 0385 | 0 / 0 |
+| 5, 6 (opposite turns) | A MF | 1 | 0496, 0385 | 2 / 0, 4 / 0 |
+
+Poll counts advance. The first three UP/DN masks look identical; already latched
+bits cannot exclude repeated changes. AF changes the busy count and position but
+does not trigger bit 16. MF shows both rising and falling bit 16. This validates
+edge detection, not direction in S-AF. No exposure mapping warranted.
+
+All six CAP N counts are zero. RAM appears to be `00034100` (bit 22 clear).
+Stock 0x6F1CC9DE calls 0x6F1D058D, copying 17 words from 0x60189F54 to
+0x601E77C4. Thus RAM can be populated without the observed 0x40 dispatcher
+path. Trace the source and compare E-P5 startup before interpreting RAM as a
+raw advertisement. No power-cycle, capture or AF-lock outcome inferred.

@@ -94,11 +94,14 @@ Each completed screen shows `ER 0`, `W1 20000001`, `SW 0`, `AK C7`,
 accepted sample in each completed window lacked the field**, even while
 the MF focus value differed from its starting value. Replacing the
 regular timer poll did not recover direction. Photo 4 is a waiting
-screen, not an MF baseline.
+screen, not an MF baseline. The owner confirmed that turning the ring
+in MF moved focus normally. This establishes actual focus movement
+independently of `CH`.
 
 For photo 7 the owner confirmed P → select S-AF → half-press → A →
 half-press for focus → photograph. The LCD was still in state `7`
 **after** that second half-press. No interruption was latched by the
 photo. The probe samples AF/release cells, not a history of shutter
-events; it could miss a brief operation. Whether AF locked, how far
-focus moved and whether the window eventually stopped are unknown.
+events; it could miss a brief operation. The owner confirmed AF locked
+normally. State `7` therefore cannot exclude a successful AF lock.
+The amount of AF travel and the final window state are unknown.

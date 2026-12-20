@@ -22,17 +22,19 @@ import scenarios14
 import scenarios15
 import scenarios16
 import scenarios17
+import scenarios18
 
 
-@pytest.mark.parametrize("variant", ["7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17", "17-faults"])
+@pytest.mark.parametrize("variant", [*map(str, range(7, 19)), "17-faults", "18-faults"])
 def test_capability(tmp_path, variant):
     scenarios7.stock(tmp_path)
-    if variant == "17-faults":
-        variant, script = "17", scenarios17.faults()
+    if variant.endswith("-faults"):
+        variant = variant.split("-")[0]
+        script = {"17": scenarios17, "18": scenarios18}[variant].faults()
     else:
         script = {"7": scenarios7, "8": scenarios8, "9": scenarios9, "10": scenarios10, "11": scenarios11,
                   "12": scenarios12, "13": scenarios13, "14": scenarios14, "15": scenarios15,
-                  "16": scenarios16, "17": scenarios17}[variant].build()
+                  "16": scenarios16, "17": scenarios17, "18": scenarios18}[variant].build()
     (tmp_path / "script.h").write_text(scenarios.header(script))
     env = dict(os.environ, VARIANT=variant)
     cmd = [br.HOME / "test/run.sh", tmp_path]
@@ -55,7 +57,7 @@ def test_capability(tmp_path, variant):
         assert len(expected) > skip and raw.read_bytes()[skip:] == expected[skip:]
 
 
-@pytest.mark.parametrize("variant", [f"ringprobe{n}" for n in range(7, 18)])
+@pytest.mark.parametrize("variant", [f"ringprobe{n}" for n in range(7, 19)])
 def test_pinned_sites(tmp_path, variant):
     scenarios7.stock(tmp_path)
     s0 = json.loads((br.ROOT / br.S0_SPEC).read_text())
@@ -75,7 +77,7 @@ def test_pinned_sites(tmp_path, variant):
         assert br.span(ui) == (0x6F4B3BE4, 0x6F4B3BE8)
         assert ui["expect"] == "63003c6f"
         assert (tmp_path / "b0.bin").read_bytes()[0x3227BC:0x3227CC] == bytes.fromhex("600002040100000063003c6f00000000")
-    if variant in ("ringprobe15", "ringprobe16", "ringprobe17"):
+    if variant in ("ringprobe15", "ringprobe16", "ringprobe17", "ringprobe18"):
         ui = next(o for o in ops if br.kind(o) == ".rxhook")
         assert br.span(ui) == (0x6F34AA96, 0x6F34AA9B)
         assert ui["expect"] == "cd3f008008" and ui["new"].startswith("dc")
@@ -83,7 +85,7 @@ def test_pinned_sites(tmp_path, variant):
         stock = (tmp_path / "b0.bin").read_bytes()
         assert stock[0x1B9674:0x1B9680] == bytes.fromhex("5834cd3f008008cd09060004")
         assert stock[0x22FD2C:0x22FD33] == bytes.fromhex("dd4098f8fff054")
-        if variant in ("ringprobe16", "ringprobe17"):
+        if variant != "ringprobe15":
             assert stock[0x228E0A:0x228E11] == bytes.fromhex("dd6207f9fff054")
             assert stock[0x228E99:0x228E9E] == bytes.fromhex("cda1000004")
             assert stock[0x320568:0x320578] == bytes.fromhex("60000204010000004f983c6f00000000")

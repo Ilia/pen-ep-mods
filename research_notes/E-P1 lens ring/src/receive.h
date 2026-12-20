@@ -2,7 +2,13 @@
 #define UI_RECEIVE
 #include "aperture.h"
 
-enum { OTHER_UI = 9, FOCUS_CHANGED, INELIGIBLE, OTHER_TABLE, DEADLINE = 16 };
+enum { OTHER_UI = 9, FOCUS_CHANGED, INELIGIBLE, OTHER_TABLE, CLAIMED };
+#ifdef LIVE_STEPS
+enum { DEADLINE = 2 };
+static unsigned fresh(unsigned direction);
+#else
+enum { DEADLINE = 16 };
+#endif
 
 static CONTROL unsigned interruption(void)
 {
@@ -27,9 +33,17 @@ static CONTROL void av_expire(void)
 CONTROL void av_receive(unsigned caller)
 {
 	unsigned direction = st.ticket;
+#ifdef LIVE_STEPS
+	if (!pending(direction) || st.state != READY)
+#else
 	if (!pending(direction) || st.state != FINISHED)
+#endif
 		return;
+#ifdef LIVE_STEPS
+	st.ticket = CLAIMED;
+#else
 	st.ticket = BLOCKED;
+#endif
 	st.caller = caller;
 	unsigned context = H(0x6023FDCC);
 	st.context = context;
@@ -37,8 +51,12 @@ CONTROL void av_receive(unsigned caller)
 		st.ticket = OTHER_UI;
 		return;
 	}
-	if ((context != 2000 && context != 4) || RW(0x601E5994) != 0x02030040)
+	if ((context != 2000 && context != 4) || RW(0x601E5994) != 0x02030040) {
+#ifdef LIVE_STEPS
+		st.ticket = BLOCKED;
+#endif
 		return;
+	}
 #ifdef SHOOTING_TABLE
 	unsigned table = av_table();
 	if (table != SHOOTING_TABLE) {
@@ -52,8 +70,14 @@ CONTROL void av_receive(unsigned caller)
 		st.ticket = reason;
 		return;
 	}
+#ifdef LIVE_STEPS
+	if (!fresh(direction)) {
+		st.ticket = NONE;
+		return;
+	}
+#endif
 	st.result = av_step(direction);
-#ifdef REPEAT_WINDOWS
+#if defined(REPEAT_WINDOWS) || defined(LIVE_STEPS)
 	if (!st.result) {
 		if (direction == NEXT)
 			st.clockwise++;

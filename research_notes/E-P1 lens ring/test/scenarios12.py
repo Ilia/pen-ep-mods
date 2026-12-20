@@ -14,6 +14,7 @@ class Rotation(Encoder):
     wrong_on, wrong_off = 0x72, 0x62
     row9 = "W1 P1 20000001 01040B0B"
     rx = False
+    pass_limit = 512
 
     def boot(self, ready=True):
         super().boot()
@@ -273,7 +274,7 @@ def interrupts(s):
     s.set(e70=0)
     s.remove()
     s.start()
-    s.put(STATE + 104, 510)
+    s.put(STATE + 104, s.pass_limit - 2)
     s.run()
     s.expect(STATE, 7)
     s.remove()

@@ -15,6 +15,10 @@ enum { INQUIRE, PARAMS, ENABLE, DISABLE };
 #define CAP17 0x20000001u
 #define RING17 0x01040B0Bu
 #define CONTROL __attribute__((section(".p10")))
+#ifndef ACTIVE_READS
+#define ACTIVE_READS 128
+#define PASS_LIMIT 512
+#endif
 extern void timer_reply(void);
 _Static_assert(__builtin_offsetof(struct request, tx) == 32, "E068 TX");
 
@@ -31,6 +35,9 @@ static volatile struct {
 	unsigned caller, context;
 #ifdef REPEAT_WINDOWS
 	unsigned windows, clockwise, reverse;
+#endif
+#ifdef LIVE_STEPS
+	unsigned clockwise, reverse, seen_pos, seen_neg, streak, sign, cooldown, posted;
 #endif
 #endif
 #endif
@@ -105,6 +112,9 @@ static CONTROL void settle(void)
 }
 
 static CONTROL void finish_window(void);
+#ifdef LIVE_STEPS
+static void live_tick(void);
+#endif
 #ifdef APERTURE_TRIAL
 #ifdef REPEAT_WINDOWS
 static void repeat_window(void);
@@ -117,6 +127,15 @@ static inline void finished_tick(void)
 #endif
 }
 #endif
+
+static inline void sample_guard(void)
+{
+	if (!continuing() || ++st.passes >= PASS_LIMIT)
+		st.stop = 1;
+#ifdef LIVE_STEPS
+	live_tick();
+#endif
+}
 
 CONTROL void ring_sample(void)
 {
@@ -139,14 +158,13 @@ CONTROL void ring_sample(void)
 	if (state != CHECK && state != ARM && state != READY && state != AFTER &&
 	    state != CLOSE && state != QUEUED && state != SENT)
 		return;
-	if (!continuing() || ++st.passes >= 512)
-		st.stop = 1;
+	sample_guard();
 	if (state == CHECK || state == ARM) {
 		if (st.stop)
 			st.state = INTERRUPTED;
 		else
 			queue(state == CHECK ? PARAMS : ENABLE);
-	} else if (state == CLOSE || (state == READY && (st.stop || st.count == 128))) {
+	} else if (state == CLOSE || (state == READY && (st.stop || st.count == ACTIVE_READS))) {
 		if (st.lost)
 			st.state = UNCERTAIN;
 		else
@@ -168,7 +186,7 @@ static CONTROL void finish_window(void)
 	st.dwell = 0;
 #endif
 	st.state = FINISHED;
-#ifdef APERTURE_TRIAL
+#if defined(APERTURE_TRIAL) && !defined(LIVE_STEPS)
 	av_request();
 #endif
 }
@@ -280,7 +298,7 @@ CONTROL void capture(unsigned status, const struct request *l)
 			if (st.error || st.on != SET_SUM)
 				st.next = ERROR;
 			else
-				st.next = !st.stop && st.count == 128 ? AFTER : INTERRUPTED;
+				st.next = !st.stop && st.count == ACTIVE_READS ? AFTER : INTERRUPTED;
 		}
 	}
 }
@@ -291,7 +309,7 @@ unsigned timer_page(struct request *l)
 	if ((state != READY && state != AFTER) || l->work != (struct work *)0x601F3024 ||
 	    l->work->data != (half *)0x601F3054 || *l->work->data != 0x45 || l->param != 0x0601)
 		return 0x80;
-	if (!continuing() || (state == READY ? st.count == 128 : st.post == 32))
+	if (!continuing() || (state == READY ? st.count == ACTIVE_READS : st.post == 32))
 		return 0x80;
 	if (state == READY)
 		st.sent++;
@@ -382,7 +400,10 @@ CONTROL void ring_draw(void)
 #else
 	line(10, "AK LN ", st.ack, st.length);
 #endif
-#ifdef REPEAT_WINDOWS
+#ifdef LIVE_STEPS
+	line(11, "CW CC ", st.clockwise, st.reverse);
+	line(12, "AT C0 ", st.posted, st.start);
+#elif defined(REPEAT_WINDOWS)
 	line(11, "CW CC ", st.clockwise, st.reverse);
 	line(12, "WN C0 ", st.windows, st.start);
 #else

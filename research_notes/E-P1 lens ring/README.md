@@ -2214,3 +2214,38 @@ transport, identity and UI interruption. All 321 measured block entries
 reached, maximum firmware CRAP 30. Both variants 16 and 17 reproduced.
 Superseded for the camera test: the owner wants steps during rotation.
 
+Bench verification at `8725359`: 17,468 session operations, 16,908
+fault operations. 76/76 targeted C mutations and 16/16 builder
+changes detected (five link failures); maximum Python CRAP 27.31.
+
+## 31. Ringprobe18 — live steps (2026-12-20)
+
+[Camera procedure](../../docs/releases/e-p1-v2.7-ringprobe18-test.md) ·
+[rebuild](../../docs/specs/issue-117-lens-ring-aperture.md#builds-reproduce-and-rebuild)
+
+One gated subscription. While READY, the live-view task tracks changes
+in the positive and negative reply counts. Eight same-sign replies qualify;
+a quiet or mixed LV pass discards partial motion, reversal starts fresh.
+Spend the full run on one wake, with at least four LV passes between
+requests. No magnitude multiplier or stored backlog. Clockwise (negative)
+requests next, counterclockwise (positive) previous. The serial task
+only collects samples. The shooting UI retains probe 16's caller,
+table, context, registration, eligibility and focus checks.
+
+A wake expires at age two LV passes. After the table check reject
+opposite motion, over four more samples, an ended window or latched
+stop. The UI owns the request while claimed. Stop the trial on UI
+failure, nonzero return or 12 successful calls. Bound the session at
+1,024 active reads and 1,024 LV passes; clear on the original lens,
+observe 32 quiet reads on normal completion. No step at teardown.
+
+Initial simulator scripts passed 11,582 live and 17,102 fault operations.
+Measured two next and one previous call before clear, duplicates,
+rate limiting, reversal, stale delivery, AF and teardown. A simulated
+stepper cannot prove real-time response on camera. Reproduced spec,
+200 ops, 28,568 changed stock bytes, 28,576 changed updater bytes.
+Matched both simulations' control suffix, `.ring`, state and three
+hooks against the decoded updater and verified 27 linked transfers.
+Replaced verified probe 16, remounted read-only and verified the sole
+updater before ejecting.
+

@@ -5,6 +5,20 @@ Labels: **V** read from the bytes (address given) or from a verified repo note (
 Block 0 runtime base 0x6F191420; block-0 offset = address - 0x6F191420. Stock = `firmware/OLY_E_068_1402_0000_0000.BIN`.
 "Decide before build" items (section 9) are open choices, not guesses: the implementer settles each one with the owner first.
 
+## 2026-12-20 — E-P1 can frame the inquiry; lens support unknown
+
+The E-P1 driver already handles the same command family on selector 0. Its
+`6C04` timeout precedes the final command byte, so `ringprobe5b` cannot
+establish a lens refusal. Both E-P5 1.8 and E-PM2 1.6 process the private
+dial field. The E-P5 sign-extends an individual sample; an event alone does
+not establish motion. The tail offset depends on the poll parameter.
+
+Next useful test: a single, specifically tagged `C1 02 00 00` capability
+inquiry on E-P1, suppressing stock retries for that request only. Require
+a complete, checksum-valid reply with a nonzero count and first function
+word bit 0 before considering any private poll. Neither lens has passed
+that test. See [research §16](../../research_notes/E-P1%20lens%20ring/README.md#16-private-status-and-e-p1-transport-2026-12-20).
+
 ## E-P5 reference body — 2026-12-20
 
 Both owner photos show **Body 1.7**, with **Lens 1.1** then **Lens 1.2**.

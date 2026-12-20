@@ -901,3 +901,148 @@ CAP N would validate a fresh 0x40, not test private status. Do not clear saved
 records. Before an E-P1 active experiment, review primary-link framing and reply
 length handling against the newer body; do not reuse 5b or globally change its table.
 
+## 16. Private status and E-P1 transport (2026-12-20)
+
+**Verdict:** the E-P1 stock driver has a path for the four bytes `C1 02 00 00`
+on selector 0. Its type-5 **builder** needs a probe-specific exception. Test
+capability alone first. The E-P5 1.8 and E-PM2 1.6 both process a signed lens
+dial value independently of the body's ring-on gate. Neither body image says
+whether the 17mm or 45mm supplies it, or what physically turns it. Static
+block-0 evidence only; no E-P5 1.7 addresses or new camera observations.
+
+### 16.1 What the newer bodies actually request
+
+* The E-P5 asks for page zero at 0x7E1E183A. It receives `N:u8` followed by
+  `N` little-endian u32 function words (0x7E1E74DC–752B). `N != 0` chooses
+  private status; **word 1 bit 0** additionally enables the dial
+  (0x7E1E6203/621D). Bit 3 selects `0x0301` at 0x7E1E188C/190B, labelled
+  “get is macro data”, not `0x0001` “get ring cnt data” (strings from
+  0x7E42C548). The latter's two u16 fields are not the live counter.
+* Mode 0x4F is **EZ** data (`C1 D0`, 0x7E1F2390; console near 0x7E42C2DD).
+  Bit 22 of the ordinary capability word selects this extra inquiry (§15).
+  Its parser 0x7E1E74AC copies the byte count specified at 0x60526982 and sets
+  0x605289E7 via 0x7E1E61F1. Fresh initialization clears it at 0x7E1DFBF1.
+* The 0x54 alternative (`81 E3`, 0x7E1F236A) is **Panasonic** private
+  status. It requires info bytes `(2 or 3, 0)` and 0x60528110 bit 0
+  (0x7E1E6316/60D1; see also 0x7E1E783E). For `(0,0)` the relevant choice
+  is 0x51 (`C1 00`) if N is nonzero, otherwise 0x45 (`C1 80`). The console
+  prints separate Panasonic and Olympus states near 0x7E42E88B.
+* This is recurring traffic. Besides 0x7E1E1DC6, the timer path at
+  0x7E1F79B9–7A40 fills mode/parameter at 0x60532804/06. Timer 0x7E1F7AAA
+  defers to 0x7E1F7AC5; success callback 0x7E1F7B07 processes status via
+  0x7E1E411D and rearms while 0x6053280C is 1. Another path at 0x7E1F7F56
+  starts with two samples. The readers at 0x7E1EC7A5/84F/89D are diagnostics.
+
+### 16.2 Where the signed value is
+
+The builders start at `0x0200` (two-sample path: `0x0202`), add `0x0400`
+unless both 0x605291F8 and ordinary capability mask `0x20000` are set,
+and add `0x0800` if the EZ flag is set (0x7E1E1E49–7F, 0x7E1F79F3–7A3A,
+0x7E1F7FAB–7FF2). 0x605291F8 starts clear (0x7E1DFBC0); 0x7E37ABA7/ABB9/ABD0
+change it via 0x7E1E1F54 and 0x7E1E6518. The photographed E-P1 `00034100`
+includes `0x20000` but not bit 22. It does not determine the E-P5 runtime flag.
+
+0x7E1F266B–2695 passes the parameter's low byte L, high byte H and format
+2 (Olympus) or 6 (Panasonic). For format 2, the first status word starts at
+zero-based payload offset **T**:
+
+| Bytes consumed in order | E-P5 parser |
+|---|---|
+| 12 fixed | 0x7E1E7641–769C |
+| 16 if `H & 2` | 0x7E1E76A2–76C8 |
+| `2 × max(L,1)` even for skipped `0x8000` samples | 0x7E1E76CA–770D |
+| 4 if `H & 8` | 0x7E1E7710–7745 |
+
+Thus T is 30 for `0200`, `0600` or `0601`, 32 for `0602`, 34 for `0E00`,
+36 for `0E02`. `ring5.c`'s 30 was correct **for its proposed `0600`**;
+the poll was never sent. `0x0400` alone does not change the parser offset.
+Format 6 branches away at 0x7E1E7746. Format 2 has **no new count byte**:
+0x7E1E7763 reads N words, then only with both function and status word 1
+bit 0 set reads the u16 at `T + 4N`. For `0600`, N=1, this is bytes 34–35,
+requiring at least 37 bytes including the E-P1 checksum.
+
+0x7E1EC8B5–BF **sign-extends the individual sample** for `ring_cnt`.
+0x7E1E77B7–CA adds it to a 16-bit sum. The event test 0x7E1E41FE–4219 is
+before the ring gate at 0x7E1E421E and does not test for nonzero motion.
+0x7E1E4951–4965 logs the signed sum if enabled and clears it even when
+logging is off. Count events alone cannot show motion; record present/absent,
+positive, negative and zero samples separately. Opposite turns can cancel.
+
+Cross-check: E-PM2 (E101, base 0x7E421020) table 0x7E741568 maps 0x50/51
+to 0x7E52E68D/696 (`C1 02`/`C1 00`). 0x7E522529 tests 0x604F8848 bit 0;
+0x7E523A6F–3ADC tests 0x604F8890 bit 0, stores 0x604F88CC and accumulates
+at 0x604F8F4C. 0x7E5205B4–5CF posts the same `0x02032201` event. E-P3
+also asks page zero (0x6E71C9DB) but 0x6E721FC3–2017 stops after the status
+words. A working private poll does not by itself establish dial support.
+
+### 16.3 Can E-P1 carry the inquiry?
+
+* **Closest stock comparison:** both E-P1 and E-P5 conditionally ask
+  `C1 01 00 00` on selector 0 (mode 0x4D, 0x6F1CD9AF/0x6F1D896E and
+  0x7E1E1691/0x7E1F237E). The E-P1 also polls `C1 80 01 06` via the static
+  work item at 0x601F3024 (0x6F1DC20C–C2F6). Neither E-P1 C1 dispatch table
+  distinguishes these second bytes from `02`.
+* **Handshake:** selector 0 drives line 18, selector 1 line 53
+  (0x6F1DE9DB/9F2); line 49 registers the transition callback (0x6F1DEA08).
+  0x6F1DD67F sets `6C04` and arms a 50-unit timeout. 0x6F1DD6D3 sends
+  bytes 0–2 in order through 0x6F1DEAAB (register 0x98800018); it sets
+  `6C05` **before** writing byte 3. Hence 5b's `6C04` does not even prove
+  that a complete command went out. It cannot be called a lens refusal.
+  Later timeouts include 13/10/40 timer arguments; wall time unknown.
+* **Reply:** 0x6F1DD520–53C computes the command byte sum modulo 256
+  (`C3` for this inquiry). 0x6F1DD977 checks the returned byte against it
+  (`6C17` mismatch). The second dispatch table 0x6F2F3B24 routes C0–C3 via
+  0x6F1DD82D/8B1 to 0x6F1DDEB7/DF2F: **two little-endian length bytes**,
+  not the one-byte reader 0x6F1DDC32. Length at request +20 includes the
+  trailing checksum; zero gives `6C12`. 0x6F1DDC84 selects 0x6F1DDD92
+  for payload and 0x6F1DDD0D for the last byte. Stores stop at 8,224 bytes;
+  the advertised length need not. Final byte must equal the payload byte
+  sum modulo 256 (`6C18`). 0x6F1DD34A–360 forwards the recorded error.
+* **Difference from E-P5:** 0x7E1F6905–6927 packs the same four bytes into
+  0x9A400044 (inquiry `0x000002C1`); E-P3 also uses that peripheral
+  (0x6E72EE4E). E-P5 lower descriptor +18 gets a timing value for `C1 80`,
+  `C1 00` and `81 E3`, **zero for `C1 02`** (0x7E1F8C39–6F, 0x7E1F69ED,
+  0x7E1F6CFB–6D10). The E-P5 also asks for high-speed data (mode 9,
+  0x7E1E110D); if the returned pair fails the fast-path test at 0x7E1E5077,
+  it can continue via ASKDATA mode 6, parameter 1 (0x7E1E11A6), as E-P1
+  does at 0x6F1CD4B1. This is speed selection, distinct from focus mode 6.
+  Fast operation is not a software prerequisite for the inquiry. Electrical
+  compatibility and acceptance after startup remain unmeasured.
+
+### 16.4 Minimum discriminating experiment (inference, not built)
+
+Use the existing E-P1 queue for **one tagged page-zero inquiry** with the
+primary link up and AF idle in settled S-AF. Check eligibility again at
+dispatch, including ring off, no half-press and the expected lens identity.
+No page 1, private poll, focus command or change to either body's saved record.
+
+* Identify the exact pending message M and callback, not just a mode.
+  0x6F1CF3B5–3DE builds wrapper W with `W+0 → M`, `W+16 → M+12`.
+  Type 5 at 0x6F1D7419 calls 0x6F1D8742, which sets `request+0 → W`.
+  The static stock poll has a **null** W+0. Only the owned message should
+  take the private path, with selector 0, ordinary transport and `C1 02 00 00`.
+  Cancel a failed eligibility check on that message; falling through to
+  stock 0x50 would send `C2 E0` again. Preserve the table and every
+  unrelated request. Do not submit directly
+  from the display hook: 0x6F1DD1A7 has a single active slot.
+* One enqueue is **not** one transmission. On error, 0x6F1D8BF6–8C47
+  can resubmit twice on link 0 (60 on link 1, only while that link is up).
+  For a strict single attempt take the terminal error path at 0x6F1D8C49
+  for the owned request only. Verify normal cleanup on success, rejection,
+  timeout and link loss, and that standard polling and AF resume. Shared
+  queue latency cannot be ruled out statically.
+* Capture actual selector/header, submission count, transfer stage, completion,
+  and (only if received) returned sum, length and bounded raw reply **before
+  free**. Pool allocation at 0x6F1DC1D7 does not clear old contents. Accept data only
+  on matched success, valid checksum, `2 ≤ length ≤ 8224` and enough bytes
+  for all words (`length ≥ 2 + 4N`). Report extra bytes separately. Use 15
+  as a conservative analysis limit: 15 words fit from 0x605289F4 up to
+  0x60528A30 and from 0x60528A3C up to 0x60528A78. This is a layout
+  inference, not a protocol maximum. The E-P5 loop itself does not enforce
+  that limit. Never equate a missing or truncated reply with N=0.
+* A valid N=0 or clear function bit 0 ends this route for that lens/session.
+  Only a positive result warrants a separate `C1 00` test with isolated
+  rest/CW/CCW and AF-only controls, signed samples, stationary optical focus
+  and normal AF, MF and S-AF+MF. A timeout leaves timing/initialization open.
+  This supersedes §15's suggested repeat of `ringprobe6`.
+

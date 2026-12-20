@@ -5,6 +5,15 @@ Labels: **V** read from the bytes (address given) or from a verified repo note (
 Block 0 runtime base 0x6F191420; block-0 offset = address - 0x6F191420. Stock = `firmware/OLY_E_068_1402_0000_0000.BIN`.
 "Decide before build" items (section 9) are open choices, not guesses: the implementer settles each one with the owner first.
 
+## 2026-12-20 — ringprobe7 ready for the E-P1
+
+[Camera test](../releases/e-p1-v2.7-ringprobe7-test.md): photograph the
+capability result for the 17mm and 45mm on separate power-ons. The probe
+asks once in A with plain S-AF, checks eligibility again at dispatch and
+uses a dedicated callback instead of the retrying stock dispatcher. Only
+ST 7 justifies testing the private status counter. Exposure control still
+requires independent directional motion with stationary focus.
+
 ## 2026-12-20 — E-P1 can frame the inquiry; lens support unknown
 
 The E-P1 driver already handles the same command family on selector 0. Its
@@ -316,8 +325,19 @@ files and the toolchain were already in place). The firmware files stay on that 
 | `e-p1-v27-ringprobe3` | `builds/e-p1-v27-ringprobe3.json` | `4ff3385f009a78586bde3a0b1540e86c2e45885c8a56bda4018ddce764f33132` | yes | on a camera 2026-12-09: focus moved for every mf_flg value |
 | `e-p1-v27-ringprobe` | `builds/e-p1-v27-ringprobe.json` | `eeeec7ba0594a50db123ecc16cac39a3327e81c6505eec259fa91265232dcdc4` | no | never flashed alone; it went to the camera as part of `e-p1-v27-probe1` |
 | `e-p1-v27-ringprobe5` | `builds/e-p1-v27-ringprobe5.json` | `7e7f7a7669686e73bceb03d4b606608f8bfe7c8c252b118b3e0ff5a7f857807c` | yes | **on a camera 2026-12-10: sent nothing** (`AK 00`: its own third gate condition, 0x601E9B32 == 1, reads 0; result in `docs/releases/e-p1-v2.7-ringprobe5-test.md`). Superseded by `ringprobe5b`; `build_ring.py` no longer builds it (its source is `ring5.c` with `RH(0x601E9B32) == 1` in `capable()` and the row `LI #2 #2 LK #4`). Supersedes the parked draft `3c4b24c5...030ccf` (branch `park/117-ringprobe5`, commit `2b9da58`), which was never flashed |
-| `e-p1-v27-ringprobe5b` | `builds/e-p1-v27-ringprobe5b.json` | `a9ca13343033a61ad09d6d357a74c461419cf8c24d6d955e83a0d3b2fac2421b` | yes | built 2026-12-10: `ringprobe5` with the gate on lens link flag 0 (0x601E9B30 == 1) and both flags on row 8; **on a camera 2026-12-10: the ask was sent, the lens did not answer** (`LK 01 00`, `AK 03 ER 6C04`, no reply bytes; result in `docs/releases/e-p1-v2.7-ringprobe5b-test.md`). The report-only route is closed |
+| `e-p1-v27-ringprobe5b` | `builds/e-p1-v27-ringprobe5b.json` | `a9ca13343033a61ad09d6d357a74c461419cf8c24d6d955e83a0d3b2fac2421b` | yes | on camera 2026-12-10: `LK 01 00`, `AK 03 ER 6C04`, no reply bytes. Superseded by ringprobe7: the E-P1 builder used selector 1 and `C2 E0`, not the private inquiry. |
 | `e-p1-v27-ringprobe6` | `builds/e-p1-v27-ringprobe6.json` | `af1002d083b37ab07b61737ad1ae0753a9fa49124c4e8484d62813e8a5ab65d9` | yes | on camera 2026-12-20: MF edges present on both lenses. No changes in 30 sampled bytes in the 45mm C–D window or either isolated 17mm S-AF turn (12–13). 45mm A–B masks already partly set. No counted capability reply after the swap back to 17mm or same-lens restart; cache branch unknown. See [camera results](../releases/e-p1-v2.7-ringprobe6-test.md). |
+| `e-p1-v27-ringprobe7` | `builds/e-p1-v27-ringprobe7.json` | `05a135e2d0023d1dc018e49a4869be796dcbe6ffd8236afbaf860b893a78aa42` | yes | built 2026-12-20: selector 0 capability only; [camera test pending](../releases/e-p1-v2.7-ringprobe7-test.md) |
+
+Ringprobe7 alone (same `e-p1-v26-s0` base and toolchain below; exact
+seven-byte mode-50 builder site, claim, base ops and apply/verify checked):
+
+```sh
+python3 -I tools/fetch.py e-p1
+python3 -I tools/make.py builds/e-p1-v27-ringprobe7.json
+python3 -I "research_notes/E-P1 lens ring/build_ring.py" build/r7-check/repro build/r7-check/rebuilt.json ringprobe7
+cmp build/r7-check/rebuilt.json builds/e-p1-v27-ringprobe7.json
+```
 
 Ringprobe6 alone (same stage 0, toolchain and checks below, plus exact dispatcher site and original-byte assertions):
 

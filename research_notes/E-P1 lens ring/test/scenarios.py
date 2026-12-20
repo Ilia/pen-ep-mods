@@ -838,7 +838,7 @@ def ring5_part(s, go, calls, tf6, entry, pn, acked):
 def header(s):
     lines = ["static const struct op script[] = {"]
     lines += [f"\t{{{t}, {a:#x}u, {b:#x}u}},  /* {lab} */" for (t, a, b), lab in zip(s.ops, s.labels)]
-    rows = ROWS5 if s.v5 else 15 if s.v3 else 12
+    rows = len(s.screens[0]) if s.screens else 12
     lines += ["};", f"static const unsigned nscript = {len(s.ops)};", f"#define SROWS {rows}", f"static const char scr[][{rows}][27] = {{"]
     for sc in s.screens:
         lines.append("\t{" + ", ".join(json.dumps(x) for x in sc) + "},")

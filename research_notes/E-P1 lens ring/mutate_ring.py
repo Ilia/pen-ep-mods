@@ -20,6 +20,7 @@ TARGETS = {"ring": ("ring.c", 0, None), "ring2": ("ring2.c", 2, None), "ring3": 
 sys.path.insert(0, str(HERE / "test"))
 import scenarios
 TARGETS["ring6"] = ("ring6.c", 6, None)
+TARGETS["ring7"] = ("ring7.c", 7, None)
 
 import os
 MAX_JOBS = 2  # mutation workers at most: wider runs crashed the Mac mini (2026-12-09)
@@ -81,7 +82,11 @@ def run_one(args):
 def main(scratch: Path, jobs: int = 4, target: str = "ring") -> int:
     scratch.mkdir(parents=True, exist_ok=True)
     name, v2, first = TARGETS[target]
-    if v2 == 6:
+    if v2 == 7:
+        import scenarios7
+        scenarios7.stock(scratch)
+        script = scenarios7.build()
+    elif v2 == 6:
         import scenarios6
         script = scenarios6.build()
     else:

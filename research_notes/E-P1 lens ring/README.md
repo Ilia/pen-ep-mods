@@ -1046,3 +1046,51 @@ No page 1, private poll, focus command or change to either body's saved record.
   and normal AF, MF and S-AF+MF. A timeout leaves timing/initialization open.
   This supersedes §15's suggested repeat of `ringprobe6`.
 
+## 17. Ringprobe7 — one primary-link capability inquiry (2026-12-20)
+
+`builds/e-p1-v27-ringprobe7.json` · [camera test and LCD key](../../docs/releases/e-p1-v2.7-ringprobe7-test.md)
+· [rebuild instructions](../../docs/specs/issue-117-lens-ring-aperture.md#builds-reproduce-and-rebuild).
+
+The only additional stock instruction site beyond the live-view base is
+`0x6F1D8985–8B`, the start of the mode-50 builder arm. `capability.S` replays
+the selector and command setup for any other message, resuming at `898C`.
+`ring7.c` owns one static message at `0xAF33D9C0` for the entire boot. The
+stock enqueue at `0x6F1CF2F8` can write M+68; the full 72 bytes are reserved.
+Only `0x110A`, info `00 00`, link 0 up, idle A/plain S-AF, live view and both
+ring gates off qualify. This class check cannot distinguish the two lenses.
+
+After 12 consecutive eligible passes, set QUEUED **before** calling enqueue.
+Recheck eligibility, callback, parameter and wrapper data pointer in the
+builder. A cancelled message or failed buffer allocation completes locally
+with `7001` or `7002`. The free routine accepts null (`0x6F1DC099`).
+For a qualifying message, initialize descriptor +8 through +21, including
+phase 0 and ACK sentinel `FFFF`, set the dedicated callback and join stock at
+`0x6F1D89BB`. No extra write to the single active slot. On completion the
+callback copies header, selector, ACK and length, then only parses a successful
+matching reply. It joins `0x6F1D8C49` on **all** outcomes, passing the stock
+status in d2 and descriptor in d3. This delivers the wrapper callback, advances
+the queue and frees the wrapper, reply and descriptor without a dispatcher
+retry. The original message is never returned to the stock pool.
+
+The LCD shows the descriptor, not a wire capture. The shared `IX` value at
+`0x601F31E0` can change before deferred completion. `TX` counts submissions,
+not handshakes. A long reply is rejected before reading beyond the 8,224-byte
+buffer; a valid sum with surplus bytes has its own state. Record all 15 word
+slots even if only the first one is interesting. No private status, saved
+record writes or ring-control calls. As with any extra request, latency and
+real lens behaviour still require the camera check.
+
+`test/scenarios7.py` extracts block 0 from the SHA-checked local stock file
+into test scratch. `test/fake7.S` includes stock enqueue, table, request
+builder and cleanup instructions at their actual addresses. The simulator
+substitutes scheduling, allocation, release and transport. It checks the
+unowned stock path, cancellations, queue rejection, dirty buffers, timeouts,
+malformed and maximum replies, dispatch count, release order, and the LCD
+before and after a plane wipe. The normal test compares `.ring`, `.ringdata`
+and `.caphook` byte-for-byte with the pin. Mutant builds add array bounds traps.
+
+```sh
+uv run --no-project --with pytest python -m pytest "research_notes/E-P1 lens ring/test_build_ring7.py" -q
+nice python3 -I "research_notes/E-P1 lens ring/mutate_ring.py" build/r7-check/mut 2 ring7
+```
+

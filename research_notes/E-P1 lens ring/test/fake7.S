@@ -4,7 +4,7 @@
 	.set	LOG,0x60300300
 	.set	W,0x60321000
 	.set	L,0x60322000
-	.set	HAS_TIMER,(VARIANT == 9) || (VARIANT == 10)
+	.set	HAS_TIMER,(VARIANT == 9) || (VARIANT == 10) || (VARIANT == 12)
 	.if HAS_TIMER
 	.section .readers,"ax",@progbits
 	.incbin "b0.bin",0x6F1BD30A-BASE,0x6F1BD33F-0x6F1BD30A

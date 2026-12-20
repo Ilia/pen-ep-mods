@@ -14,6 +14,7 @@ def frame(delta=None, focus=0x35D, flags=0):
 
 class Encoder(Timer):
     state_size, shadow_size = 184, 253
+    enable_action = 1
 
     def boot(self):
         super().boot()
@@ -62,7 +63,7 @@ class Encoder(Timer):
         self.expect(L + 24, BUF)
         self.op("E16", L + 28, 5)
         self.expect(L + 32, BUF)
-        self.expect(BUF, 0x111 if action == 1 else 0x101)
+        self.expect(BUF, 0x111 if action == self.enable_action else 0x101)
         self.expect(BUF + 4, 0xFFFFFF00)
 
     def finish(self, ack, result, error=0):

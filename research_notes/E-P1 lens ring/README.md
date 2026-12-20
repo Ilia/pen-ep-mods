@@ -1766,3 +1766,106 @@ read layout on 1.1. Equal `C6 C0` (`035D`) without a turn is not an
 optical control. Neither read exercises `60 01`; the 1.1 encoder
 registration and removal paths still need independent verification.
 
+## 25. Ringprobe12 — original 17mm v1.1 rotation trial (2026-12-20)
+
+[Camera procedure](../../docs/releases/e-p1-v2.7-ringprobe12-test.md) ·
+[rebuild](../../docs/specs/issue-117-lens-ring-aperture.md#builds-reproduce-and-rebuild)
+
+### 25.1 Independent comparison
+
+The original 1.1 image is still missing. As a cross-check, the
+[17mm f/1.8 II download](https://support.jp.omsystem.com/en/support/imsg/digicamera/download/software/pana/dl/m_17f18_2.html)
+(`OL1016II11.zip`, `OL1016II11.BIN`, SHA-256
+`936c5425453d54854ad467220831d8bf6407526968ac232f92021e4632997672`)
+has a distinct hardware byte at header `+4`. Use §22 payload offsets.
+Verified two downloads, seven direct calls and nine table pointers.
+
+* II `E26A → 6CF0` reads the table at `24B30`: W1 **`00000001`**,
+  `0B0B / 0104`, count 1. It lacks the original lens's bit 29. The
+  equality check against `20000001` deliberately rejects this model.
+* II `E1B8 → 6498 → 64A0`. Bytes `64B1–6508` and `650A–6515`
+  match the original 1.2, including the masked actions. The branch
+  displacement at `6509` differs: the II returns at `6519` instead of
+  testing bit 29. `6515 → 10DF0` reaches the same bit-0 handler as
+  original 1.2 `10DF4`, differing only in the two call displacements.
+  It registers channel 7 with no callback (`10E05 → 13CA4`) and
+  removes it (`10E15 → 13CF4`). `10D6E → 13D2C` reads the channel;
+  `13D2C–13D5B` matches original `13D44–13D73`. Channels 2, 7 and 8
+  share start/stop `1415C/141A8` and reader `14278` in the tables at
+  `264C4` and `2650C`. This reinforces separation from the clutch.
+* This is **not** direct verification of the original 1.1 control.
+  Probe 11 verified the exact two read pages there. Together with
+  §§22–23 these are grounds for a bounded experiment, not a claim of
+  compatibility. Do not update the lens or substitute the II image.
+
+### 25.2 Trial and controls
+
+`ring12.c` waits for idle P, then 12 eligible passes in A/plain S-AF.
+Same checks as §23.3 except version `1100`. Latch lens loss on a
+record or serial mismatch. Require fresh, checked `C1 02` pages 0 and
+1, in order, with the exact values in §24.1. Only then submit §23.1
+masked set. No replacement, MF drive or exposure setting. This assumes
+the same cold-start state as §23.2; no enable latch readback is known.
+
+The set must return `73` before timer substitution. Count only exact
+35-byte (absent) or 37-byte (present) private frames with valid header,
+sum and unchanged raw focus. On focus mismatch stop before accepting
+the sample. Preserve stock parsing and ordinary retry as in §20. Stop
+on error, loss of eligibility or 512 LV passes. The timer callback
+never queues a command. LV requests a clear after 128 samples or on
+interruption, including uncertain delivery of a submitted set. A clear
+requires that submission and the same lens, not idle AF. Never reuse
+pending work or retry a write. Queue or LV failure can prevent cleanup.
+
+After normal clear `63` continue checking up to 32 replies. Any
+remaining field, including explicit zero, sets `PX` and stops the run.
+Increment `PN` only on quiet frames so LV cannot report completion
+before the final field check. Compare continuous same-direction motion
+across the boundary. An absent field at rest is expected either way.
+
+### 25.3 Offline checks
+
+Two rebuilds matched. The final updater has 199 operations, 27,513
+changed stock bytes, `.text` 2,497 bytes (829-byte stage-0 prefix),
+`.ring` 1,933, state 192, shadow 299. Checked 14 relative transfers
+and the callback pointer, including `6F1D8985 → 6F33D6FE`,
+`6F1D895F → 6F33D765`, `6F33D772 → 6F1D8927` and
+`6F33D788 → 6F1D89D3`. The rest of `6F1D8742–8C6F` matches stock.
+
+61 regression tests passed. Rechecked the final pin and linked simulator
+after the last-frame ordering change. PC watches reached 249/249 measured
+C block entries; maximum firmware CRAP 28 (`ring_sample`), Python 22
+(`check_places`). All 15 focused builder mutations were detected,
+including five link failures. Stock queue, dispatcher and parser with
+simulated transport and replies cannot validate optical behaviour.
+
+### 25.4 Non-clutch comparison
+
+Rechecked the §22 45mm image. Its two calls into the diagnostic
+dispatcher do not look like ordinary timer status:
+
+* Vector `0024 → 6154` enters the separate loop. Its dispatcher at
+  `6194` uses the table at `61A8`; `61DA → 6310`, `6335 → FA14`.
+  By contrast the ordinary `5020` dispatch sends C-family reads via
+  `5090 → 7134`. Its `90` branch at `5147` checks `90/91` and calls
+  `515B → 6238`, not `6310`.
+* Vector stub `014A → 7AE4` takes a byte via `7AE6 → 841C` from
+  `02EE`, checks `90` and state `3C71`, and later branches on `3C73`.
+  The `F2` path reaches `7DDF → FA14`. Neither the physical connection
+  of this receiver nor its availability during shooting is established.
+  The measurement still stops the reader shared with MF (§22.5).
+
+An additional comparison is the [25mm f/1.8 v1.1](https://support.jp.omsystem.com/en/support/imsg/digicamera/download/software/pana/dl/m_25f18.html)
+(`MZD25V11.zip` → `OL102211.BIN`, SHA-256
+`f41ddf98129d21e7b2220087553913a0158ef3408a70ffc84d12ec515f32863d`,
+payload `[20:30020]` hex). Verified two downloads and six calls.
+`9AA8 → 5A30` gates a separate dispatcher, including checks on `0E90`,
+`0E91` and `0F46`. The `0F48 == 09`, `0F47 == 01` arm calls
+`5BB3 → 61DC`. One branch calls `61E2 → 9D28` and clears `1C1E`
+and `01A0`; the other reads `01A0` at `61FD`, clears control bits
+and returns bytes via `0E99/9A`. The same `9D28` and paired `9D30`
+are used by `9D48/9D54`; `AE14 → 9AB4` copies `01A0` to `1C1E` in
+the other reader. This is another start/finish pattern, not evidence
+for a continuous, independent subscription. No new commands proposed
+for either lens.
+

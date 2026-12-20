@@ -39,6 +39,19 @@ operations that sample the encoder and then stop measurement. These
 are not established live-view controls. A successful 17mm trial would
 still leave the non-clutch requirement open.
 
+## 2026-12-20 — ringprobe12: signed rotation and removal on 1.1
+
+[Camera test](../releases/e-p1-v2.7-ringprobe12-test.md) ·
+[research §25](../../research_notes/E-P1%20lens%20ring/README.md#25-ringprobe12--original-17mm-v11-rotation-trial-2026-12-20).
+One cold-start P → A trial, plain S-AF. Require the original lens
+record and both probe-11 pages before the masked request. At most 128
+active reads, one masked clear even after uncertain set delivery on the
+same lens, then up to 32 post-clear checks on a normal completion.
+Start with rest. Require opposite signs on separate turns without
+optical movement, silence on continued rotation after clear, and stock
+AF/MF controls. The original 1.1 setter is still an inference. Neither
+transfer checksums nor a static screen alone prove the feature.
+
 ## 2026-12-20 — ringprobe11: original 17mm on firmware 1.1
 
 The owner confirmed **lens 1.1**. Probe 10 requires 1.2 and was not
@@ -434,6 +447,20 @@ files and the toolchain were already in place). The firmware files stay on that 
 | `e-p1-v27-ringprobe9` | `builds/e-p1-v27-ringprobe9.json` | `c93ae56dbfcdf32a81d2e143fa792617c1401d65715dd4c335716acd1c4fdf18` | yes | on camera 2026-12-20: `N 80 NA 80` in S-AF and MF. Normal MF movement and AF lock confirmed; photo 7 still in state `7` after lock. [Camera results](../releases/e-p1-v2.7-ringprobe9-test.md#camera-results--2026-12-20) |
 | `e-p1-v27-ringprobe10` | `builds/e-p1-v27-ringprobe10.json` | `8fccb5178bb48b8443819851a24ee141679c6496db702eebe5187e542ac17231` | yes | built, [17mm v1.2 test](../releases/e-p1-v2.7-ringprobe10-test.md) deferred: owner's lens is 1.1 |
 | `e-p1-v27-ringprobe11` | `builds/e-p1-v27-ringprobe11.json` | `b651028586fba2f2a9b1eca8f8868bc7b536677f8a5cf6920fa95f2c020e94af` | yes | [17mm v1.1 metadata test passed](../releases/e-p1-v2.7-ringprobe11-test.md#camera-result--2026-12-20) 2026-12-20: both pages match, no motion test |
+| `e-p1-v27-ringprobe12` | `builds/e-p1-v27-ringprobe12.json` | `322c1dd40c480dfb0591105bf18c2a662c7fe15da95a1832f77c9e812d80cb7d` | yes | built, awaiting [17mm v1.1 rotation test](../releases/e-p1-v2.7-ringprobe12-test.md) |
+
+Ringprobe12: MN10300 toolchain in `build/toolchain/bin`, base spec
+`builds/e-p1-v26-s0.json`, `ring12.c`, `private.h`, `capability.S`,
+`timer.S`, `ring7.ld`. Checks stock digest, both original hook sites,
+stage-0 and probe placement, preserved base ops, apply/verify and pin.
+Run from the repository root:
+
+```sh
+python3 -I tools/fetch.py e-p1
+python3 -I tools/make.py builds/e-p1-v27-ringprobe12.json
+python3 -I "research_notes/E-P1 lens ring/build_ring.py" build/r12-check/repro build/r12-check/rebuilt.json ringprobe12
+cmp build/r12-check/rebuilt.json builds/e-p1-v27-ringprobe12.json
+```
 
 Ringprobe11: MN10300 toolchain at `build/toolchain/bin`, base spec
 `builds/e-p1-v26-s0.json`, `ring11.c`, `private.h`, `capability.S`,

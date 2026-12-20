@@ -49,6 +49,9 @@ Require probe 15's measured caller `6F3BA231` and default table
 `RC`. Confirm a single A-mode change each way by f-number and EXIF,
 with no optical focus movement.
 
+[Hands off](../releases/e-p1-v2.7-ringprobe16-test.md#camera-results--2026-12-20):
+f/2.8, isolated +1 ignored, `AV 0`, matching `0513` focus readings.
+
 ## 2026-12-20 — ringprobe15: shooting UI receive
 
 [Camera test](../releases/e-p1-v2.7-ringprobe15-test.md) ·
@@ -533,7 +536,7 @@ files and the toolchain were already in place). The firmware files stay on that 
 | `e-p1-v27-ringprobe13` | `builds/e-p1-v27-ringprobe13.json` | `908178077c063c4b88559832bcaaa3a2a169db5ce7e842eadcbe83df166d5511` | yes | on camera, [opposite signs](../releases/e-p1-v2.7-ringprobe13-test.md#counterclockwise-from-p-through-a) and owner-confirmed sharpness; AF/MF controls pending |
 | `e-p1-v27-ringprobe14` | `builds/e-p1-v27-ringprobe14.json` | `275c34fb5a0ee23cffe651c6aa823a9f641f0f4aeb7a4668d09a5cde8966f7f3` | yes | on camera, [rest passed; clockwise expired, AV 7, still f/2.8](../releases/e-p1-v2.7-ringprobe14-test.md#camera-results--2026-12-20) |
 | `e-p1-v27-ringprobe15` | `builds/e-p1-v27-ringprobe15.json` | `41568be883f551deaf83bad8fb78103635c4998414f4015958d84d6316b41bac` | yes | on camera, [rest passed; clockwise reached 6F3BA231, AV 9](../releases/e-p1-v2.7-ringprobe15-test.md#camera-results--2026-12-20) |
-| `e-p1-v27-ringprobe16` | `builds/e-p1-v27-ringprobe16.json` | `da2e2dd028f5f2bac917e668910fa81c5fbb11785681f3055cacfc3ac33789ff` | yes | built, verified on card, awaiting [observed caller test](../releases/e-p1-v2.7-ringprobe16-test.md) |
+| `e-p1-v27-ringprobe16` | `builds/e-p1-v27-ringprobe16.json` | `da2e2dd028f5f2bac917e668910fa81c5fbb11785681f3055cacfc3ac33789ff` | yes | on camera, [hands-off control passed](../releases/e-p1-v2.7-ringprobe16-test.md#camera-results--2026-12-20); turns pending |
 
 Ringprobe16: MN10300 toolchain in `build/toolchain/bin`, base spec
 `builds/e-p1-v26-s0.json`, `ring16.c`, `receive.h`, `aperture.h`,

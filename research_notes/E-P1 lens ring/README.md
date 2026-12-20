@@ -2162,3 +2162,17 @@ state and three hooks to the decoded updater. Verified ten linked
 transfers and stock selector, UI and dial records. Replaced verified
 probe 15, remounted read-only, verified the sole updater and ejected.
 
+Reached 305/305 measured block entries (including nine assembly
+entries); maximum firmware CRAP 30, `av_receive` 11. Focused probe
+16 mutations: 39/39 receiver C and 10/10 assembly killed, 21/21
+builder changes detected (eight failed to link). For probe 15 the
+shared receiver had 35/38 killed; the three survivors are in the
+probe-16-only table check and preprocess identically on 15.
+
+### 29.1 Hands-off camera check
+
+[LCD](../../docs/releases/e-p1-v2.7-ringprobe16-test.md#camera-results--2026-12-20):
+state `8`, one +1 and 127 omissions, 32 quiet replies after clear,
+no errors. `C6 = C0 = 0513`, `CH 0`. No aperture request or receiver
+recorded, f/2.8 displayed.
+

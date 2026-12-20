@@ -45,3 +45,10 @@ cleanup and power off normally with the lens mounted.
    power-cycle. Repeat counterclockwise; expect `AV 4`, the opposite
    step and stationary focus. Check EXIF and run the [dial, AF, MF and
    interruption controls](e-p1-v2.7-ringprobe14-test.md#controls).
+
+## Camera results — 2026-12-20
+
+**Hands off:** A f/2.8, state `8`, `ON OFF 12 02`, `ER CL 0 0`,
+`TX N 80 80`, `+ - 1 0`, `ZE NA 0 7F`, `UP DN 1 0`, `PN PX 20 0`.
+`C6 = C0 = 0513`, `CH 0`. `AV RC 0 0`, `UI CT 0 0`, `AG 0`.
+The isolated +1 did not request an aperture step.

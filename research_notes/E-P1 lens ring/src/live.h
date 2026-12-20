@@ -3,7 +3,9 @@
 #define SHOOTING_TABLE 0x6F4B1988
 #define LIVE_STEPS
 #define ACTIVE_READS 1024
+#ifndef PASS_LIMIT
 #define PASS_LIMIT 1024
+#endif
 #ifndef SESSION_LIMIT
 #define SESSION_LIMIT 12
 #endif

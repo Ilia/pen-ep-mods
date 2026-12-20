@@ -164,7 +164,7 @@ def filtering(s):
 
 def cutoff(s):
     s.active()
-    s.put(STATE + 104, 1023)
+    s.put(STATE + 104, s.pass_limit - 1)
     s.counts(0, 8)
     s.expect(STATE + 16, base.CLEAR)
     s.expect(AV + 24, 0)

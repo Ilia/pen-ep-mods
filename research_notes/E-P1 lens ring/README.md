@@ -2340,3 +2340,36 @@ five survivors change the old probe 18 quiet-pass condition; the
 preprocessor excludes that branch from probe 19, verified by
 comparing each preprocessed mutant to the original.
 
+### 32.1 Camera result
+
+[Pause and restart passed](../../docs/releases/e-p1-v2.7-ringprobe19-test.md#camera-results--2026-12-20).
+`CW CC 8 4`, f/4.5, matching focus and `CH 0`. `DR 0` means actual
+timeout recovery remains a bench result. The camera cleared before
+window completion with `TX N 3BE 3BE`, `WN RS 0 0`, `AV RC 4 0`.
+All reads were accepted. A status-bit rejection would have advanced
+TX but not N. The 1,024-pass limit is the likely explanation: it
+includes setup and post-clear processing in the same budget as
+1,024 reads. Reproduced the endpoint with 958 timer responses
+and 1,024 LV passes on the pinned code (7,030 operations).
+
+## 33. Ringprobe20 — window timing (2026-12-20)
+
+[Camera procedure](../../docs/releases/e-p1-v2.7-ringprobe20-test.md) ·
+[rebuild](../../docs/specs/issue-117-lens-ring-aperture.md#builds-reproduce-and-rebuild)
+
+Allow 1,536 LV passes per 1,024-read window. Only three patch bytes
+differ from probe 19: `6F334645` raises the comparison immediate
+from 1023 to 1535 and `6F33D0BC–BD` changes the label. At the
+inferred rate of 958 reads per 1,024 passes, 1,056 active plus
+confirmation reads would need about 1,129 passes. The timing script
+interleaves reads and display updates up to the old cutoff, steps
+clockwise after that point, completes the clear and 32 quiet replies,
+rechecks both pages, steps anticlockwise and interrupts with AF.
+
+8,511 timing, 12,350 live and 17,528 fault operations passed. Matched
+all three linked control suffixes, state, `.ring` and three hooks to
+the decoded updater. Reproduced the pinned 200-op spec; 29,025
+changed stock bytes, 29,033 updater bytes. Replaced verified probe 19,
+remounted read-only, verified the sole 24,182,848-byte updater by
+SHA-256 and ejected.
+

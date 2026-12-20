@@ -50,3 +50,15 @@ leaves `7` for clear and recheck; expect `8` after the fourth.
 `9` means early stop, including the session cap of `30` (48)
 successful calls. At a normal end expect `OFF 02`, `PN PX 20 0`,
 `CH 0` and no errors.
+
+## Camera results — 2026-12-20
+
+**Pause and restart passed.** The owner confirmed the second clockwise
+turn after pausing, and the test worked as expected. LCD in A at f/4.5:
+`CW CC 8 4`, `AV RC 4 0`, `UI CT 6F3BA231 7D0`, `AT 246`, matching
+`C6` and `C0`, `CH 0`, `DR BR 0 2`. No timeout was recorded in this run.
+
+**Renewal was not reached.** State `9`, `TX N 3BE 3BE`, `WN RS 0 0`,
+`ON OFF 12 02`, `ER CL 0 0`, `PN PX 0 0`. The 1,024-pass ceiling
+reproduced this stop in simulation with all 958 replies accepted.
+The display does not directly report the pass count.

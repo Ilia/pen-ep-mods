@@ -82,7 +82,7 @@ def sequence(s):
     s.expect(CW, 3)
     s.expect(CC, 2)
     s.expect(STATE + 72, 0)
-    lines = ["P19 GT00000008 00000000", "ON OFF00000012 00000002", "ER CL 00000000 00000000",
+    lines = [s.label + "00000008 00000000", "ON OFF00000012 00000002", "ER CL 00000000 00000000",
              "TX N  00000009 00000400", "+  -  00000000 00000008", "DR BR 00000000 00000001",
              "WN RS 00000004 00000000", "PN PX 00000020 00000000", "C6 CH 0000035D 00000000",
              "AV RC 00000003 00000000", "UI CT 6F3BA231 000007D0", "CW CC 00000003 00000002",
@@ -276,8 +276,8 @@ def stops(s):
     s.stopped()
 
 
-def build():
-    s = Resume()
+def build(trial=Resume):
+    s = trial()
     sequence(s)
     pauses(s)
     late_ui(s)

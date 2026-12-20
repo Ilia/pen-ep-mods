@@ -15,6 +15,15 @@ parser. No forced ring-on or exposure adjustment. A positive MF control
 alone is insufficient; require opposite signed results with stationary
 optical focus in S-AF. See research §20.
 
+[Camera results](../releases/e-p1-v2.7-ringprobe9-test.md#camera-results--2026-12-20):
+three completed S-AF screens and two completed MF screens each show
+128 accepted replies, all missing the dial field. Both MF screens show
+focus variation. Neither timer substitution nor ordinary MF was sufficient
+for directional reporting. The P/MF screen is not an MF baseline.
+The owner confirmed half-presses in P and then A before photo 7:
+state `7` showed no latched interruption by the photo. AF lock and
+the final window state are unconfirmed.
+
 ## 2026-12-20 — ringprobe8: signed dial trial on the 17mm
 
 [Camera test](../releases/e-p1-v2.7-ringprobe8-test.md): one window per
@@ -356,7 +365,7 @@ files and the toolchain were already in place). The firmware files stay on that 
 | `e-p1-v27-ringprobe6` | `builds/e-p1-v27-ringprobe6.json` | `af1002d083b37ab07b61737ad1ae0753a9fa49124c4e8484d62813e8a5ab65d9` | yes | on camera 2026-12-20: MF edges present on both lenses. No changes in 30 sampled bytes in the 45mm C–D window or either isolated 17mm S-AF turn (12–13). 45mm A–B masks already partly set. No counted capability reply after the swap back to 17mm or same-lens restart; cache branch unknown. See [camera results](../releases/e-p1-v2.7-ringprobe6-test.md). |
 | `e-p1-v27-ringprobe7` | `builds/e-p1-v27-ringprobe7.json` | `05a135e2d0023d1dc018e49a4869be796dcbe6ffd8236afbaf860b893a78aa42` | yes | on camera 2026-12-20: both replies valid; ST 7, W1 `20000001` then ST 6, N 0. [Camera results](../releases/e-p1-v2.7-ringprobe7-test.md#camera-results--2026-12-20) |
 | `e-p1-v27-ringprobe8` | `builds/e-p1-v27-ringprobe8.json` | `4f3f0d39f775f67031f318c1aefa6580cbdfa84986aa77a43cdc5c3a4fc1947c` | yes | on camera 2026-12-20: baseline, CW and CCW all `ST 8 N 40 NA 40`; AF interrupted `ST 9 N 5 ER 0`. [Camera results](../releases/e-p1-v2.7-ringprobe8-test.md#camera-results--2026-12-20) |
-| `e-p1-v27-ringprobe9` | `builds/e-p1-v27-ringprobe9.json` | `c93ae56dbfcdf32a81d2e143fa792617c1401d65715dd4c335716acd1c4fdf18` | yes | built, [17mm test pending](../releases/e-p1-v2.7-ringprobe9-test.md) |
+| `e-p1-v27-ringprobe9` | `builds/e-p1-v27-ringprobe9.json` | `c93ae56dbfcdf32a81d2e143fa792617c1401d65715dd4c335716acd1c4fdf18` | yes | on camera 2026-12-20: `N 80 NA 80` in both S-AF and MF, even with MF focus variation. [Camera results](../releases/e-p1-v2.7-ringprobe9-test.md#camera-results--2026-12-20) |
 
 Ringprobe9: `e-p1-v26-s0` base and MN10300 toolchain as below,
 `ring9.c`, `private.h`, `capability.S`, `timer.S`, `ring7.ld`. Checks

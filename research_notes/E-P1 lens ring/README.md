@@ -1295,3 +1295,16 @@ rendered glyph, and in a checksum-valid two-byte frame byte 1 must equal
 byte 0. Targeted timer assembly 11/11 and builder configuration 15/15.
 Maximum C CRAP 16 (`active`, lizard and compiled block coverage).
 
+### 20.1 Camera: absent during MF focus variation too
+
+The [probe 9 screens](../../docs/releases/e-p1-v2.7-ringprobe9-test.md#camera-results--2026-12-20)
+give `N 80 ZE 0 NA 80` in both modes. The two completed MF screens
+show `GT 1` and nonzero `CH`: the raw focus halfword varied from the
+starting value during accepted private reads. Yet the signed field was
+never present. This weakens the §19.3 ordinary-poll consumption hypothesis:
+substituting the matching timer reads did not suffice. It also rules out
+assuming that selecting normal MF alone exposes the field on this setup.
+It does not identify the physical source of the reference body's dial
+event. Before another trial, look for a stock consumer that distinguishes
+ordinary focus-by-wire turns from a separate lens control or clutch state.
+

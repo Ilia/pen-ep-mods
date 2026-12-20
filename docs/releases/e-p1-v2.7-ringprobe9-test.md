@@ -73,3 +73,32 @@ sums their magnitudes. `ZE NA` counts reported zeros / absent samples.
 halfword differed from its starting value. `CH` is not a count of turns
 or proof of optical stability. A signed MF result alone cannot qualify
 the lens for exposure control.
+
+## Camera results — 2026-12-20
+
+Second seven-photo set only. The first set still had probe 8's `NZ GT`
+row. These screens have the nine-row probe 9 layout. Photo numbers
+follow upload order; the intended turns and separate boots are inferred
+from the protocol, not encoded in the display.
+
+| Photo | Observed mode | State | TX / N | ZE / NA | CH |
+|---|---|---|---|---|---|
+| 1–3 | A, S-AF, gate 0 | 8 | `80 / 80` each | `0 / 80` each | 0 each |
+| 4 | P, MF, gate 1 | 0 | `0 / 0` | `0 / 0` | 0 |
+| 5 | A, MF, gate 1 | 8 | `80 / 80` | `0 / 80` | nonzero (appears `1D`) |
+| 6 | A, MF, gate 1 | 8 | `80 / 80` | `0 / 80` | `50` |
+| 7 | A, S-AF, gate 0 | 7 | partial | NA tracks N | 0 |
+
+Each completed screen shows `ER 0`, `W1 20000001`, `SW 0`, `AK C7`,
+`LN 23`, no positive or negative samples and no reported zeros. **Every
+accepted sample in each completed window lacked the field**, even while
+the MF focus value differed from its starting value. Replacing the
+regular timer poll did not recover direction. Photo 4 is a waiting
+screen, not an MF baseline.
+
+For photo 7 the owner confirmed P → select S-AF → half-press → A →
+half-press for focus → photograph. The LCD was still in state `7`
+**after** that second half-press. No interruption was latched by the
+photo. The probe samples AF/release cells, not a history of shutter
+events; it could miss a brief operation. Whether AF locked, how far
+focus moved and whether the window eventually stopped are unknown.

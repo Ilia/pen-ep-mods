@@ -72,3 +72,20 @@ Stock 0x6F1CC9DE calls 0x6F1D058D, copying 17 words from 0x60189F54 to
 0x601E77C4. Thus RAM can be populated without the observed 0x40 dispatcher
 path. Trace the source and compare E-P5 startup before interpreting RAM as a
 raw advertisement. No power-cycle, capture or AF-lock outcome inferred.
+
+## Camera result — 2026-12-20, M.Zuiko 45mm f/1.8, photos 9–10
+
+The owner did not cycle A → S → A between turns. Changing focus mode starts
+a new poll window, but opposite turns within MF share the same window.
+
+* **9, MF after the return turn:** `GT` 1, bit 16 seen rising and falling,
+  nonzero idle edges and zero busy edges. This confirms the MF control for
+  the window, not which turn caused each transition.
+* **10, S-AF after restarting with the same lens:** `GT` 0, idle/busy edges
+  0/0, `CAP N` count 0, `RAM L` appears `00034100 / 00000000`. This is
+  a baseline, not an S-AF turn. Compare with the first boot after the swap:
+  a zero count alone cannot prove the cache path ran.
+
+Photos 1–8 pending review. For isolated S-AF comparisons, use a fresh window
+per direction and take a before/after pair. `CAP N` counts since boot and
+is unaffected by the mode-dial reset.

@@ -12,8 +12,25 @@ lamp blinks. Switch off, then start normally. Check `P21 GT`, BODY
 2.6. Stock recovery uses the same procedure with only
 `build/stock-recovery/card/DCOLYMP/E0689999.BIN` in DCOLYMP.
 
-1. Set f/2.8 with the body dial in A. In P focus on detail, release
-   fully, wait two seconds, then switch to A. Wait for `7`.
+## Check the top row before turning
+
+For a fresh trial, set f/2.8 with the body dial in A, switch to P
+and restart normally. If still in state `0`, just switch to P.
+
+1. In P, push the lens ring forward so the distance scale is hidden.
+   Press OK, select the AF mode field, choose **S-AF** and confirm
+   with OK. Check the screen says `S-AF` **without `MF` underneath**.
+2. Half-press to focus on detail, release fully and wait two seconds.
+   In P look for `P21 GT 0000000F 00000000`. The first number is
+   the probe state; `F` means it has seen idle P and is waiting for A.
+3. Switch to A. Wait for **`P21 GT 00000007 00000000`**. If this
+   does not appear, photograph the whole LCD without turning the ring.
+   `C6` is live focus position, not an aperture or a turn counter.
+
+## Extended turn test
+
+1. Make a small clockwise turn. The f-number should rise and `C6`
+   should stay fixed. If focus moves, stop and photograph the LCD.
 2. Alternate clockwise and anticlockwise, staying away from the
    aperture limits. Pause for a second between turns. Check the
    f-number moves only while turning and the subject stays sharp.
@@ -31,3 +48,11 @@ for other fields. The old combined `30` cutoff no longer applies.
 Stop on focus movement, continued changes at rest, errors or abnormal
 behavior. Return to P, allow cleanup and power off normally with the
 lens attached. Report state `C` before trying again.
+
+## Camera observations — 2026-12-20
+
+First attempt: `S-AF` with `MF` underneath, state `0`. The owner
+confirmed the wrong AF mode was selected. They
+observed focus movement and a changing `C6` reading (`0486`).
+The probe was still waiting for idle P. The extended turn test
+requires a retry in plain S-AF.

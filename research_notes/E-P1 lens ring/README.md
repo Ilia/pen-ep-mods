@@ -2421,3 +2421,11 @@ SHA-256 pin before ejecting.
 All 47 selected regression checks passed. Maximum Python CRAP was
 27.31 (`check_places`); no measured function exceeded 30.
 
+### 34.1 Camera setup
+
+The [first photo](../../docs/releases/e-p1-v2.7-ringprobe21-test.md#camera-observations--2026-12-20)
+shows state `0` (`WAIT_P`) with S-AF+MF. The owner saw `C6` change
+with optical focus. `ring_draw` reads `C6` even before activation;
+`idle()` excludes the combined mode. Check `F` in P, then `7` in A
+before testing the aperture assignment in plain S-AF.
+

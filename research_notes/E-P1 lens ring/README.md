@@ -2418,4 +2418,6 @@ each cutoff, and detected 16/16 builder changes (five link failures).
 Replaced verified probe 20 on the card, remounted read-only and
 verified the sole 24,182,848-byte updater against the probe 21
 SHA-256 pin before ejecting.
+All 47 selected regression checks passed. Maximum Python CRAP was
+27.31 (`check_places`); no measured function exceeded 30.
 

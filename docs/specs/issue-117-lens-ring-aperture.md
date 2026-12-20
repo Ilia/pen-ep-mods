@@ -5,6 +5,23 @@ Labels: **V** read from the bytes (address given) or from a verified repo note (
 Block 0 runtime base 0x6F191420; block-0 offset = address - 0x6F191420. Stock = `firmware/OLY_E_068_1402_0000_0000.BIN`.
 "Decide before build" items (section 9) are open choices, not guesses: the implementer settles each one with the owner first.
 
+## E-P5 reference body — 2026-12-20
+
+Both owner photos show **Body 1.7**, with **Lens 1.1** then **Lens 1.2**.
+The requested order was 17mm f/1.8 then 45mm f/1.8; the screens do not name
+the lenses. These are version readings, not a private-status test.
+
+The E108 updater catalog offers 1.8 for a 1.7 body. The
+[E-P5 release notes](https://dl01.om-digitalsolutions.net/ww/ud2/ENU/0001/1080/index08a.html)
+list only a Panasonic H-ES200/H-ES50200 AF correction for 1.8. This does not
+establish binary equivalence. No 1.7 image was available for comparison.
+Keep 1.7 as the camera baseline; use the 1.8 analysis for protocol research
+only. Verify the capability and extended status paths against a matching image
+before relying on any body-specific addresses. Neither
+[17mm](https://dl01.om-digitalsolutions.net/lens/1016/v1200/ENU/index02a.html)
+nor [45mm](https://dl01.om-digitalsolutions.net/ww/ud2/ENU/0004/1011/index02a.html)
+release notes establish independent ring reporting.
+
 ## 2026-12-20 research correction: the E-P5 query remains untested
 
 **The `ringprobe5b` timeout does not exclude a private ring counter.** The probe copied the

@@ -2043,3 +2043,11 @@ invalid). Four equivalents for this build: both ABI predicates hold;
 row to 8 or 10 produced byte-identical preprocessed source because
 the aperture build selects `AV RC` instead.
 
+### 27.1 Hands-off camera check
+
+[First photo](../../docs/releases/e-p1-v2.7-ringprobe14-test.md#camera-results--2026-12-20):
+state `8`, no errors or recorded focus change, 128 accepted active
+replies, one +1 and 127 omissions, then 32 quiet replies. `AV RC 0 0`
+confirms no request. The f/2.8 display is the baseline for the first
+clockwise turn. No evidence of UI dispatch is expected at rest.
+

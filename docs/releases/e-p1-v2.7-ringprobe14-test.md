@@ -59,3 +59,11 @@ before clear by focusing at a different distance without turning, then
 by switching back to P. Expect no aperture request, and `OFF 02` if
 reporting was enabled. Record errors, focus travel and lock. Check a
 captured image and EXIF against the displayed f-number after a successful step.
+
+## Camera results — 2026-12-20
+
+**Hands off:** completed in A at f/2.8. State `8`, `GT 0`, `ON OFF 12 02`,
+`ER CL 0 0`, `TX N 80 80`, `+ - 1 0`, `ZE NA 0 7F`, `UP DN 1 0`,
+`PN PX 20 0`, `CH 0`, `AV RC 0 0`. The isolated +1 seen at rest on
+probe 13 recurred. No aperture request. The UI step path still needs
+a sustained turn; use the displayed f/2.8 as the starting value.

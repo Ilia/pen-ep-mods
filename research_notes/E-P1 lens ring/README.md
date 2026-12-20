@@ -2388,7 +2388,8 @@ call counts. Thus `AT 22C`, `AV RC 4 0`, `N 22D` identify a successful
 anticlockwise call in the second window. `CW CC 16 1A` sums to
 `0x30`, the 48-call limit in `live_tick`. End state `9`, `OFF 02`,
 no errors or drops, `C6 = C0 = 04FE`, `CH 0`, native A f/2.2.
-The owner reported sleep after this stop. No evidence here about
+The owner reported sleep after this stop and confirmed normal wake,
+near and distant S-AF and aperture dial operation. No evidence here about
 sleep while subscribed, or whether ring activity resets the stock
 inactivity timer.
 

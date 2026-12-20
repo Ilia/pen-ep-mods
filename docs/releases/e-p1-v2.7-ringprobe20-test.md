@@ -43,7 +43,7 @@ anticlockwise call was in window two. `C6` and `C0` both read
 26 anticlockwise calls reached the 48-call session limit. `ON OFF
 12 02`, `ER CL 0 0`, `PN PX 0 0`: acknowledged clear on early stop.
 
-Sleep followed the stop. This run does not establish what happens if
-sleep begins during active sampling. Check normal wake, near/far S-AF
-and body dial response after the stop. Probe 20 cannot rearm from
-state `9` in the same boot.
+Sleep followed the stop. The owner confirmed normal wake, near and
+distant S-AF, and body aperture dial operation after cleanup. This
+run does not establish what happens if sleep begins during active
+sampling. Probe 20 cannot rearm from state `9` in the same boot.

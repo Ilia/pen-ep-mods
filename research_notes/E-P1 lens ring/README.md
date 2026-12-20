@@ -2187,3 +2187,13 @@ LV pass. On this setup clockwise selects a smaller aperture.
 `C6 = C0`, `CH 0` document sampled stability; the LCD alone cannot
 establish sharpness throughout the turn or the recorded exposure.
 
+### 29.3 Counterclockwise camera check
+
+[Native display](../../docs/releases/e-p1-v2.7-ringprobe16-test.md#camera-results--2026-12-20):
+**f/3.2 → f/2.8** on the following boot. Positive replies only,
+clean teardown, `C6 = C0 = 045C`, `CH 0`. `AV RC 4 0` confirms
+previous for item 4, again at `6F3BA231` with item `7D0` and age
+zero. This establishes the opposite mapping for the original 17mm
+1.1. Both steps occurred after clear, on separate boots; these trials
+do not measure continuous adjustment during a turn.
+

@@ -1943,3 +1943,14 @@ not identify which frame had the +1 or what caused it. The owner
 confirmed no ring contact. Repeat at rest. Do not map individual counts to
 aperture steps on this evidence.
 
+### 26.2 First turn attempt
+
+[Second photo](../../docs/releases/e-p1-v2.7-ringprobe13-test.md#first-turn-attempt):
+completed with the same apparent single +1 and 127 omissions. Owner
+saw no counter advancing or apparent focus travel. `timer_page` stops
+substitution at 128 active replies; `sample` in AFTER only checks
+focus and field presence, and FINISHED cannot rearm on another mode
+change. Even `ON` stays `12` after clear. Start the next turn in P
+before selecting A and continue through cleanup to ensure overlap.
+Neither the repeated +1 nor zero `CH` identifies the cause of the sample.
+

@@ -104,3 +104,21 @@ the +1. The owner confirmed the ring was untouched. Compare against
 a sustained turn and repeat the hands-off run before choosing any threshold.
 This is not a clean zero-input baseline or proof of stationary focus
 through a turn.
+
+### First turn attempt
+
+After the clockwise instructions the owner reported turning the ring,
+no visible counter and no apparent refocusing. The LCD already shows
+state `8`, `ON OFF 12 02`, `ER CL 0 0`, `TX N 80 80`, `PN PX 20 0`
+and `CH 0`. The motion rows read as `+ - 1 0`, `ZE NA 0 7F`,
+`UP DN 1 0`, matching the hands-off run. The photo cannot establish
+when the ring turned relative to the 128 active reads.
+
+**Timing control, same build:** power off, start in P and focus as
+above. After release and the two-second wait, **start turning clockwise
+in P** and, without pausing, switch to A. Keep turning steadily through
+`PN 20`, then photograph the LCD. Stop immediately if focus moves.
+Do not wait to see the counter start. The right number on `TX N`
+counts accepted replies, not turns. Once it reaches `80` hex, the
+motion totals are frozen until power-off. If the totals still match
+rest, investigate the reporting path before assigning a direction.

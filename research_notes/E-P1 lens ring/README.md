@@ -2249,3 +2249,15 @@ hooks against the decoded updater and verified 27 linked transfers.
 Replaced verified probe 16, remounted read-only and verified the sole
 updater before ejecting.
 
+The extended scripts ran 12,698 live and 17,173 fault operations,
+including exactly seven fresh replies after a step, UI ownership
+during table lookup and cutoff during delivery. Reached 330/330
+measured block entries. Maximum firmware CRAP 28, Python 27.31.
+Scoped mutations: 74/77 C killed after the seven-reply boundary
+test (12/12 in the focused cooldown rerun). The three survivors
+preprocess identically: two row changes in the probe 17-only `CW CC`
+branch and deletion of the non-live `BLOCKED` assignment. Detected
+16/16 builder changes (five link failures). The historical guard
+needs its original inline layout to reproduce probes 12–17; all
+seven pinned op lists matched and 4/4 guard mutations were caught.
+

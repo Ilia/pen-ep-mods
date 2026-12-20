@@ -116,7 +116,9 @@ def filtering(s):
     s.run()
     s.ui()
     s.expect(TICKET, 3)
-    for i in range(1, 5):
+    # Exactly seven new replies across the four cooldown passes.
+    # A residual count from the first step would fire one reply early.
+    for i in (1, 2, 3, 7):
         s.counts(0, 15+i)
     s.expect(AV + 24, 1)
     s.counts(0, 23)

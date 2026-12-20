@@ -2412,4 +2412,10 @@ UI receive and selector code with fake scheduling and stepper calls.
 Reproduced the pinned 200-op spec; 28,989 changed stock bytes,
 28,997 updater bytes. Verified both production and simulator
 control sections against the decoded updater and 29 linked transfers.
+Reached 354/354 measured block entries. Firmware CRAP peaked at 27.
+Killed 61/61 scoped C mutants, including separate reversions of
+each cutoff, and detected 16/16 builder changes (five link failures).
+Replaced verified probe 20 on the card, remounted read-only and
+verified the sole 24,182,848-byte updater against the probe 21
+SHA-256 pin before ejecting.
 

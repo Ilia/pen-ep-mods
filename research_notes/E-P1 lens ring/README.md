@@ -1923,6 +1923,13 @@ operations, reached 249/249 measured C block entries and detected
 15/15 builder mutations (five link failures). Read back the updater
 after a read-only remount: sole file in `DCOLYMP`, matching the pin.
 
+Firmware CRAP peaked at 28 (`ring_sample`). `mutate_ring.py` with
+two workers killed 615/617 valid mutations (99.7%, ten invalid).
+Both survivors are equivalent on this target: both ABI assertions
+hold, and neither shadow sentinel (0 or 1) is a printable glyph.
+Separately, omitting the stock accumulator reset at `6F1DE4F6`
+in the simulator copy failed operation 270 on the first set reply.
+
 ### 26.1 First camera window — 2026-12-20
 
 [LCD photo](../../docs/releases/e-p1-v2.7-ringprobe13-test.md#camera-result--2026-12-20)

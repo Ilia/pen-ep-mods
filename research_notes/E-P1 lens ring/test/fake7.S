@@ -174,9 +174,9 @@ check:
 	add	4,sp
 	rets
 
-	.if VARIANT == 14
+	.if VARIANT >= 14
 	.set	AV,0x60300500
-	.global AV_SEND,AV_NEXT,AV_PREV,AV_CHANGED,AV_STOCK
+	.global AV_SEND,AV_NEXT,AV_PREV,AV_CHANGED
 	.section .avsend,"ax",@progbits
 AV_SEND:
 	mov	d0,(AV)
@@ -227,6 +227,8 @@ AV_CHANGED:
 	inc	d0
 	mov	d0,(AV+52)
 	ret	[d2,d3],16
+	.if VARIANT == 14
+	.global AV_STOCK
 	.section .avstock,"ax",@progbits
 AV_STOCK:
 	add	-4,sp
@@ -234,4 +236,63 @@ AV_STOCK:
 	inc	d0
 	mov	d0,(AV+56)
 	ret	[],4
+	.else
+	/* Harness entry only: choose the real shooting or half-press CALL.
+	 * The CALL itself supplies the return PC seen by receive.S. */
+	.section .avhook,"a",@progbits
+	.long	rx_test
+	/* A fixed entry for injection from the mode getter. */
+	.section .rxinject,"ax",@progbits
+	jmp	rx_test
+	.text
+rx_test:
+	add	-4,sp
+	mov	(AV+64),d0
+	cmp	0,d0
+	beq	1f
+	jmp	other_ui
+1:	jmp	shooting_ui
+rx_done:
+	mov	d0,(AV+68)
+	mov	(AV+56),d0
+	inc	d0
+	mov	d0,(AV+56)
+	ret	[],4
+	.section .shooting,"ax",@progbits
+shooting_ui:
+	.incbin "b0.bin",0x6F3C114C-BASE,7
+	jmp	rx_done
+	.section .other,"ax",@progbits
+other_ui:
+	.incbin "b0.bin",0x6F3C192D-BASE,7
+	jmp	rx_done
+
+	/* Stock receive, real normalizer, optional filter and return. Stub
+	 * scheduling and supply the two words from the internal queue. */
+	.section .rx,"ax",@progbits
+	.incbin "b0.bin",0x6F34A98C-BASE,0x6F34AA96-0x6F34A98C
+	.section .rxafter,"ax",@progbits
+	.incbin "b0.bin",0x6F34AA9B-BASE,0x6F34AB05-0x6F34AA9B
+	.org	0x6F34AF8F-0x6F34AA9B
+	ret	[d2,d3,a2,a3],72
+	.org	0x6F34B0A4-0x6F34AA9B
+	.incbin "b0.bin",0x6F34B0A4-BASE,0x6F34B0BD-0x6F34B0A4
+	.org	0x6F34B3FE-0x6F34AA9B
+	mov	(44,sp),a0
+	mov	(AV+72),d0
+	mov	d0,(a0)
+	mov	(AV+76),d0
+	mov	d0,(4,a0)
+	ret	[],40
+	.org	0x6F34BE1E-0x6F34AA9B
+	ret	[d2],8
+	.org	0x6F34BE40-0x6F34AA9B
+	mov	d0,(AV+80)
+	mov	0x04020061,d0
+	rets
+	.section .dialgate,"ax",@progbits
+	mov	d0,(AV+88)
+	mov	1,d0
+	ret	[d2,d3,a2],16
+	.endif
 	.endif

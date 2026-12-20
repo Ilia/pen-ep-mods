@@ -71,6 +71,8 @@ a sustained turn; use the displayed f/2.8 as the starting value.
 **Clockwise from P:** final LCD still shows f/2.8. `TX N 80 80`,
 `+ - 1 4F`, `ZE NA 0 30`, `ER CL 0 0`, `PN PX 20 0`, `CH 0`.
 One positive, 79 negative and 48 absent replies account for all 128.
-The turn met the threshold. The background obscures the final digit
-of the left `AV RC` value; check it before attributing the failure to
-delivery, UI eligibility or the step itself. No aperture change shown.
+The turn met the threshold. A close-up shows **`AV RC 7 0`**:
+the pending request expired at eight LV passes or lost eligibility.
+No aperture step reported. Live `C6` differs from stored `C0` in
+the later photo; `CH 0` checks sampled frames, not subsequent AF.
+The photo cannot date that change relative to expiry.

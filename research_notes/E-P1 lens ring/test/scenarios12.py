@@ -13,6 +13,7 @@ class Rotation(Encoder):
     label, on, off = "P12 GT", 0x73, 0x63
     wrong_on, wrong_off = 0x72, 0x62
     row9 = "W1 P1 20000001 01040B0B"
+    rx = False
 
     def boot(self, ready=True):
         super().boot()
@@ -110,8 +111,8 @@ def motion(s):
     lines = [s.label + "00000007 00000000", f"ON OFF{s.on:08X} 00000000", "ER CL 00000000 00000000",
              "TX N  00000006 00000006", "+  -  00000002 00000002", "ZE NA 00000001 00000001",
              "UP DN 00000105 00000107", "PN PX 00000000 00000000", "C6 CH 0000035D 00000000",
-             s.row9, "AK LN 000000C7 00000025", "FW FL 00001100 00110011",
-             "SW C0 00002301 0000035D"]
+             s.row9, "UI CT 00000000 00000000" if s.rx else "AK LN 000000C7 00000025", "FW FL 00001100 00110011",
+             "AG C0 00000000 0000035D" if s.rx else "SW C0 00002301 0000035D"]
     s.screens.append([x.ljust(26) for x in lines])
     s.op("SCR")
     s.op("E8", MSG + s.state_size + 14, 32)
@@ -131,8 +132,9 @@ def motion(s):
     lines[3] = "TX N  00000080 00000080"
     lines[5] = "ZE NA 00000001 0000007B"
     lines[7] = "PN PX 00000020 00000000"
-    lines[10] = "AK LN 000000C7 00000023"
-    lines[12] = "SW C0 00000000 0000035D"
+    if not s.rx:
+        lines[10] = "AK LN 000000C7 00000023"
+        lines[12] = "SW C0 00000000 0000035D"
     s.screens.append([x.ljust(26) for x in lines])
     s.op("SCR", 1)
     s.set(md=3)

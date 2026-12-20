@@ -10,6 +10,7 @@ QUEUE, DIAL, CONTEXT = 0x601E5988, 0x601E5994, 0x6023FDCC
 class Aperture(PayloadSum):
     label, state_size = "P14 GT", 204
     row9 = "AV RC 00000000 00000000"
+    deadline = 8
 
     def reset_ui(self):
         for off in (0, 4, 8):
@@ -57,14 +58,14 @@ def complete(s, delta, direction):
     s.expect(TICKET, direction)
     for i, value in enumerate([0x12345678, 12, 0, 0, 0x04020060, 0, 1]):
         s.expect(AV + 4*i, value)
-    s.run(7)
+    s.run(s.deadline - 1)
     s.put(AV + 44, 128 if direction == 2 else 9)
     s.ui()
     s.ui()
     s.run(12)
     s.expect(TICKET, direction + 2)
     s.expect(TICKET + 4, 128 if direction == 2 else 9)
-    s.expect(TICKET + 8, 7)
+    s.expect(TICKET + 8, s.deadline - 1)
     s.expect(AV + 24, 1)
     for i, value in enumerate([4, direction, 1, 128 if direction == 2 else 9, 4, 1, 3]):
         s.expect(AV + 32 + 4*i, value)
@@ -72,6 +73,9 @@ def complete(s, delta, direction):
         lines = list(s.screens[1])
         lines[4:7] = ["+  -  00000001 00000008", "ZE NA 00000000 00000077", "UP DN 00000001 00000010"]
         lines[9] = "AV RC 00000003 00000009"
+        if s.rx:
+            lines[10] = "UI CT 6F3C1153 000007D0"
+            lines[12] = "AG C0 0000000F 0000035D"
         s.screens.append([line.ljust(26) for line in lines])
         s.op("SCR", len(s.screens) - 1)
 
@@ -92,21 +96,21 @@ def boundaries(s):
         s.run()
         s.expect(TICKET, 2)
         s.set(**{key: 1})
-        s.blocked(8)
-    for addr, value, code in [(DIAL, 0, 8), (CONTEXT, 5, 8), (TICKET+8, 8, 8), (STATE, 7, 1)]:
+        s.blocked((10 if key == "c6" else 11) if s.rx else 8)
+    for addr, value, code in [(DIAL, 0, 8), (CONTEXT, 5, 8), (TICKET+8, s.deadline, 7 if s.rx else 8), (STATE, 7, 1)]:
         s.ready(1, 8)
         s.run()
         s.op("P16" if addr == CONTEXT else "P32", addr, value)
         s.blocked(code)
     s.ready(8, 0)
-    s.run(9)
+    s.run(s.deadline + 1)
     s.blocked(7)
     s.ready(8, 0)
     s.run()
     s.set(e70=1)
     s.run()
     s.set(e70=0)
-    s.blocked(7)
+    s.blocked(11 if s.rx else 7)
     s.ready(0, 8)
     s.op("P16", CONTEXT, 4)
     s.run()
@@ -123,8 +127,8 @@ def boundaries(s):
     s.expect(AV + 56, 2)
 
 
-def build():
-    s = base.build(Aperture)
+def build(trial=Aperture):
+    s = base.build(trial)
     complete(s, -2, 1)
     complete(s, 3, 2)
     boundaries(s)

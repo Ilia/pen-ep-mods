@@ -27,6 +27,9 @@ static volatile struct {
 	byte present, submitted;
 #ifdef APERTURE_TRIAL
 	unsigned ticket, result, age;
+#ifdef UI_RECEIVE
+	unsigned caller, context;
+#endif
 #endif
 } st = {0};
 
@@ -355,7 +358,15 @@ CONTROL void ring_draw(void)
 #else
 	line(9, "W1 P1 ", st.cap, st.params);
 #endif
+#ifdef UI_RECEIVE
+	line(10, "UI CT ", st.caller, st.context);
+#else
 	line(10, "AK LN ", st.ack, st.length);
+#endif
 	line(11, "FW FL ", VERSION, FOCAL);
+#ifdef UI_RECEIVE
+	line(12, "AG C0 ", st.age, st.start);
+#else
 	line(12, "SW C0 ", st.status, st.start);
+#endif
 }

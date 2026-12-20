@@ -2055,7 +2055,10 @@ clockwise turn. No evidence of UI dispatch is expected at rest.
 
 `+ - 1 4F`, `ZE NA 0 30`, `PN PX 20 0`, no transport errors or
 recorded focus change. This meets NEXT's threshold. The display is
-still f/2.8; the ticket code needs a clearer reading.
+still f/2.8. The close-up shows `AV RC 7 0`: `av_expire` ran, not
+a reported step. It combines the eighth LV pass and `!continuing()`.
+The later live C6 differs from C0; CH only counts sample mismatches
+and cannot establish when that happened.
 
 Rechecked the path on E068. `6F3543F2` passes queue `221816D4` to
 `6F1C0F0A` (entry +12), then `6F354407 → 6F1C0E4F` registers the
@@ -2065,4 +2068,44 @@ event is pending. `6F3C118B` supplies `6F4B3BDC` to `6F3D8069`,
 which scans 16-byte entries and for type 1 calls the pointer at +8
 via `6F3D80E3`. This verifies the slot statically, not whether the
 camera was in that particular loop or consumed the ticket in time.
+
+## 28. Ringprobe15 — shooting UI receive (2026-12-20)
+
+[Camera procedure](../../docs/releases/e-p1-v2.7-ringprobe15-test.md) ·
+[rebuild](../../docs/specs/issue-117-lens-ring-aperture.md#builds-reproduce-and-rebuild)
+
+Probe 14's `AV 7` can't distinguish a late wake from an interruption.
+Keep the same motion threshold, queue envelope, lens checks, cleanup
+and item-4 calls. Move the check earlier and give the wake 16 LV passes.
+This tests delivery; it doesn't establish that a filter dropped the
+previous event.
+
+* `6F34A98C` merges the internal queue and blocking receive paths.
+  Both reach `6F34AA94` with the event at `(52,sp)` and payload
+  already copied to `6023CD80`. Detour just the five-byte call at
+  `6F34AA96`. For `04020060` read the receiver's caller at `(84,sp)`.
+  Re-load the event, replay `6F34AAD5 [d2],8` and resume at `6F34AA9B`
+  for the optional `6F34B0A4` filter. The probe-14 table slot is stock.
+* Only `6F3C114C → 6F34A98C` (return `6F3C1153`) may step, and only
+  after claiming a pending ticket and passing the fresh checks. The
+  half-press call at `6F3C192D` returns to `6F3C1934` and is rejected.
+  Any matching event can carry the pending ticket; no physical jog
+  counts are touched. `UI CT` records caller and current item, `AG C0`
+  the age and starting focus. `AV 7/9/A/B` separate deadline, other
+  receiver, changed focus and other loss of eligibility.
+* Simulator: execute both E068 CALLs, stock receive from a stubbed
+  internal queue, detour, normalizer, filter and return. Verify the
+  event and payload, a remapping filter, delayed and duplicate delivery,
+  both step directions, foreign caller, expiry and transient focus loss.
+  OS scheduling and item calls are simulated. 20,713 operations passed;
+  a 20,760-operation extension injected UI preemption during LV expiry
+  to check the second pending-ticket read. Reached 293/293 measured C
+  block entries and 8/8 assembly entries, maximum firmware CRAP 30.
+
+200 ops, 28,028 changed stock bytes. Reproduced probes 14 and 15
+byte-for-byte. Matched simulator control suffix, `.ring`, state and
+three hooks to the decoded updater. Verified nine linked transfers
+and the original UI record. Detected 20/20 builder mutations (eight
+link failures). Replaced verified probe 14 on the card, remounted
+read-only, verified the sole updater against the pin and ejected.
 

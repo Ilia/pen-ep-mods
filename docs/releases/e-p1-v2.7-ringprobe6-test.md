@@ -106,3 +106,28 @@ B and C, consistent with a new window. All four show `MD = WIN = 00040000`,
 No directional signal identified in standard `0x45` replies. This does not test
 the newer private status request. `CAP N` count is zero on all four screens;
 these are not confirmed first-boot photos after a lens swap.
+
+## Camera result — 2026-12-20, 17mm f/1.8 after the 45mm, photos 11–14
+
+Interpreted in the requested order. All four show `ID 110A`, `MD = WIN =
+00040000` (A, S-AF), `RAM L 00034100 / 00000000`, `A4 C6 0000E040 /
+0000035D`, gate 0, zero idle and busy bit-16 edges, and zero short polls.
+
+| Photo | Trial | `CAP N` count | `RI FA` and `UP DN` |
+|---|---|---|---|
+| 11 | First boot after switching back to 17mm | 0 | Nonzero at rest |
+| 12 | Fresh window, clockwise | 0 | All four masks zero |
+| 13 | Fresh window, counterclockwise | 0 | All four masks zero |
+| 14 | Same-lens restart | 0 | Nonzero at rest, as in 11 |
+
+Both turn windows contain over 190 complete polls each. With `UP` and `DN`
+both zero, none of the first 30 bytes varied between sampled replies within
+either window. The startup changes also occur hands-off. The focus readout
+matches across all four photos; it is a snapshot, not a continuous measurement.
+
+The swap did not produce a **counted** `0x40` reply. A saved-record hit
+cannot be inferred from this: neither the cache decision nor an entry to the
+observer with fewer than five bytes is counted. `AF SH` concerns short
+**polls** only. Further repeats cannot distinguish these paths. The ordinary
+`0x45` data do not support a directional exposure control on this evidence.
+The newer private capability and extended status requests remain untested.

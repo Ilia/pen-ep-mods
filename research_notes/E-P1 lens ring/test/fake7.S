@@ -4,13 +4,14 @@
 	.set	LOG,0x60300300
 	.set	W,0x60321000
 	.set	L,0x60322000
-	.if VARIANT >= 9
+	.set	HAS_TIMER,(VARIANT == 9) || (VARIANT == 10)
+	.if HAS_TIMER
 	.section .readers,"ax",@progbits
 	.incbin "b0.bin",0x6F1BD30A-BASE,0x6F1BD33F-0x6F1BD30A
 	.endif
 	.section .queue,"ax",@progbits
 	.incbin "b0.bin",0x6F1CF2F8-BASE,0x6F1CF403-0x6F1CF2F8
-	.if VARIANT >= 9
+	.if HAS_TIMER
 	.org	0x6F1CF652-0x6F1CF2F8
 	.incbin "b0.bin",0x6F1CF652-BASE,13
 	.org	0x6F1CFEA2-0x6F1CF2F8
@@ -29,7 +30,7 @@
 	.org	0x6F1D73B2-0x6F1CF2F8
 	.incbin "b0.bin",0x6F1D73B2-BASE,16
 	.org	0x6F1D8742-0x6F1CF2F8
-	.if VARIANT >= 9
+	.if HAS_TIMER
 	.incbin "b0.bin",0x6F1D8742-BASE,0x6F1D895F-0x6F1D8742
 	.section .after45,"ax",@progbits
 	.incbin "b0.bin",0x6F1D8964-BASE,0x6F1D8985-0x6F1D8964
@@ -64,7 +65,7 @@
 	mov	d0,(LOG+24)
 	mov	a0,(a1)
 	ret	[d2,a2],12
-	.if VARIANT >= 9
+	.if HAS_TIMER
 	.org	0x6F1DC30C-0x6F1D898C
 	mov	d0,(LOG+72)
 	mov	a0,(LOG+76)
@@ -105,7 +106,7 @@ _run_reply:
 	.global _run_cb
 _run_cb:
 	add	-4,sp
-	.if VARIANT >= 9
+	.if HAS_TIMER
 	/* A jump into the stock dispatcher must create its exact frame.
 	 * A bad return can exit the simulator before the post-call check. */
 	mov	d0,(LOG+84)
@@ -129,7 +130,7 @@ _run_cb:
 	mov	(4,a0),a1
 	mov	d1,d0
 	calls	(a1)
-	.if VARIANT >= 9
+	.if HAS_TIMER
 	mov	sp,a0
 	mov	(LOG+80),a1
 	cmp	a1,a0

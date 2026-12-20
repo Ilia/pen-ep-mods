@@ -1700,3 +1700,57 @@ target; neither 0 nor 1 is a printable shadow glyph; and in a validated
 two-byte reply the one data byte equals its checksum. All 15 focused
 builder configuration mutations were caught, including link failures.
 
+## 24. Ringprobe11 — 17mm v1.1 ring parameters (2026-12-20)
+
+The owner reports **1.1** on the original 17mm f/1.8. The 1.2-only
+probe 10 was not installed. [Olympus's 1.1 notes](https://dl01.om-digitalsolutions.net/ww/ud2/ENU/0004/1016/index01a.html)
+confirm Snapshot Focus disable and improved movie aperture stability.
+[The 1.2 notes](https://dl01.om-digitalsolutions.net/lens/1016/v1200/ENU/index02a.html)
+list video C-AF stability. Neither documents the bit-0 handler. The
+original-lens download in §22 now serves 1.2. No 1.1 image verified;
+the 17mm **II** has its own 1.1, not a substitute.
+
+The first inquiry repeats probe 7. The second is new on camera:
+
+| Header | Expected ACK | Comparison payload before checksum |
+|---|---|---|
+| `C1 02 00 00` | `C3` | `01 01 00 00 20` (one word; also seen on camera) |
+| `C1 02 01 00` | `C4` | `0B 0B 04 01` (from v1.2 only) |
+
+E-P5 1.8 `7E1F26D5–26EA` passes descriptor byte `+16` in D1 and
+`+17` in A0. `7E1E752E–7556` requires 1 then 0, and reads two LE
+halfwords. E068 `6F1D8777–8789` orders the parameter low byte first.
+In the 1.2 payload, `E27A → 6D00` dispatches this case to `6D30`;
+`6D34–6D3E` copies halfwords from `24B3C/3E`. These are parameters,
+not signed samples. The second coincides with the limiting value in
+§22.2. Even an exact match cannot prove the 1.1 setter or removal path.
+
+`ring11.c` gates on the §23.3 record with version `1100`, 12 settled
+passes in A/plain S-AF and no clutch or MF activity. It snapshots C6
+and the three serial words. It checks continuity at dispatch, while
+pending and on reply. Only a validated one-word `20000001` permits
+the second request. Both replies require the exact selector, header,
+ACK, length and checksum. A well-formed different parameter pair is
+retained for the [LCD photo](../../docs/releases/e-p1-v2.7-ringprobe11-test.md).
+There is no retry, setting transfer, timer change or lens update.
+
+The rebuilt updater has `6F1D8985 → 6F33D871`, `6F33D872 → 6F33D3EA`
+and `6F33D8AA → 6F33D4B7`. Compared `6F1D8742–8C6F` to stock outside
+the seven-byte detour, including the ordinary timer builder. `.ring`
+2,264 bytes, state 128, shadow 230. The ten LCD rows cover the stage-0
+marker completely.
+
+All 59 selected regression tests passed. Maximum Python CRAP was 22
+(`check_places`). PC watches hit all 119 measured C block entries (function starts,
+branch targets and conditional fall-throughs); maximum firmware CRAP
+14 (`parse`, inlined into `capture`). The 4,145-op simulator script
+includes a normal LV delay with a reply pending, transient loss,
+changed identity, different but valid parameters, corrupt replies and
+terminal cleanup. `nice python3 -I "research_notes/E-P1 lens ring/mutate_ring.py" build/r11-mut 2 ring11`:
+343/345 valid mutants killed (99.4%, eight invalid), including the
+pending-delay survivor on retest. Two equivalents: both ABI assertions
+are true on MN10300, and shadow invalidation with either 0 or 1
+forces every printable glyph to redraw. All 15 builder mutations were
+caught. The card was read back after a read-only remount; the only
+file in `DCOLYMP` matched the pin. Camera result pending.
+

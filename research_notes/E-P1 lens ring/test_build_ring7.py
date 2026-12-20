@@ -15,12 +15,13 @@ import scenarios7
 import scenarios8
 import scenarios9
 import scenarios10
+import scenarios11
 
 
-@pytest.mark.parametrize("variant", ["7", "8", "9", "10"])
+@pytest.mark.parametrize("variant", ["7", "8", "9", "10", "11"])
 def test_capability(tmp_path, variant):
     scenarios7.stock(tmp_path)
-    script = {"7": scenarios7, "8": scenarios8, "9": scenarios9, "10": scenarios10}[variant].build()
+    script = {"7": scenarios7, "8": scenarios8, "9": scenarios9, "10": scenarios10, "11": scenarios11}[variant].build()
     (tmp_path / "script.h").write_text(scenarios.header(script))
     env = dict(os.environ, VARIANT=variant)
     cmd = [br.HOME / "test/run.sh", tmp_path]
@@ -41,7 +42,7 @@ def test_capability(tmp_path, variant):
         assert len(expected) > skip and raw.read_bytes()[skip:] == expected[skip:]
 
 
-@pytest.mark.parametrize("variant", ["ringprobe7", "ringprobe8", "ringprobe9", "ringprobe10"])
+@pytest.mark.parametrize("variant", ["ringprobe7", "ringprobe8", "ringprobe9", "ringprobe10", "ringprobe11"])
 def test_pinned_sites(tmp_path, variant):
     scenarios7.stock(tmp_path)
     s0 = json.loads((br.ROOT / br.S0_SPEC).read_text())
@@ -50,6 +51,9 @@ def test_pinned_sites(tmp_path, variant):
     assert br.merge_ops(s0, ops, extra=br.VARIANTS[variant]["extra"]) == pinned["ops"]
     assert br.spec_text(s0, pinned["ops"], pinned["sha256"], variant) == pinned
     assert pinned["name"] in br.FAMILY
+    if variant == "ringprobe11":
+        assert br.VARIANTS[variant]["asm"] == ("capability",)
+        assert not any(br.kind(o) == ".timerhook" for o in ops)
     hook = next(o for o in ops if br.kind(o) == ".caphook")
     assert br.span(hook) == (0x6F1D8985, 0x6F1D898C)
     assert hook["expect"] == "8001f0732cc200"

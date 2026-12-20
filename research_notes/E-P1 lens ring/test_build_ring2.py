@@ -116,7 +116,7 @@ def test_check_places_lets_only_the_family_share_the_claim(built):
     for name in ("e-p1-v26-fl08.json", "e-p1-v27-ringprobe4.json", "x.json"):
         with pytest.raises(AssertionError, match="writes in the #117 claim"):
             B.check_places(ops, {name: other})
-    assert B.FAMILY == {"e-p1-v27-ringprobe", "e-p1-v27-ringprobe2", "e-p1-v27-ringprobe3", "e-p1-v27-ringprobe5", "e-p1-v27-ringprobe5b", "e-p1-v27-ringprobe6", "e-p1-v27-ringprobe7", "e-p1-v27-ringprobe8", "e-p1-v27-ringprobe9", "e-p1-v27-ringprobe10", "e-p1-v27-probe1"}
+    assert B.FAMILY == {"e-p1-v27-ringprobe", "e-p1-v27-ringprobe2", "e-p1-v27-ringprobe3", "e-p1-v27-ringprobe5", "e-p1-v27-ringprobe5b", "e-p1-v27-ringprobe6", "e-p1-v27-ringprobe7", "e-p1-v27-ringprobe8", "e-p1-v27-ringprobe9", "e-p1-v27-ringprobe10", "e-p1-v27-ringprobe11", "e-p1-v27-probe1"}
 
 
 def test_merge_ops_shift(built):
@@ -129,7 +129,7 @@ def test_merge_ops_shift(built):
 
 
 def test_variants_table():
-    assert set(B.VARIANTS) == {"ringprobe", "ringprobe2", "ringprobe3", "ringprobe5", "ringprobe6", "ringprobe7", "ringprobe8", "ringprobe9", "ringprobe10"}
+    assert set(B.VARIANTS) == {"ringprobe", "ringprobe2", "ringprobe3", "ringprobe5", "ringprobe6", "ringprobe7", "ringprobe8", "ringprobe9", "ringprobe10", "ringprobe11"}
     v1, v2 = B.VARIANTS["ringprobe"], B.VARIANTS["ringprobe2"]
     assert (v1["name"], v1["pin"], v1["asm"], v1["ring"], v1["ld"]) == ("e-p1-v27-ringprobe", False, (), "ring.c", "ring.ld")
     assert (v2["name"], v2["pin"], v2["asm"], v2["ring"], v2["ld"]) == ("e-p1-v27-ringprobe2", True, ("ringcmd",), "ring2.c", "ring2.ld")

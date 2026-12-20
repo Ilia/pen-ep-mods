@@ -17,7 +17,7 @@ class Trial(Script):
         self.op("E32", a, x)
 
     def boot(self):
-        for off in range(0, 84, 4):
+        for off in range(0, min(84, self.state_size - 72), 4):
             self.put(STATE + off, 0)
         for off in (8, 12, 16, 24, 48, 52):
             self.put(LOG + off, 0)

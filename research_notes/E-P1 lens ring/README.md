@@ -1110,3 +1110,50 @@ Compare separate rest, clockwise, counterclockwise and AF-only windows.
 Verify optical focus independently; the clutch, focus motor and physical
 ring remain possible sources until the controls distinguish them.
 
+## 18. Ringprobe8 — 17mm signed status window (2026-12-20)
+
+`builds/e-p1-v27-ringprobe8.json` · [camera test and LCD key](../../docs/releases/e-p1-v2.7-ringprobe8-test.md)
+· [rebuild instructions](../../docs/specs/issue-117-lens-ring-aperture.md#builds-reproduce-and-rebuild).
+
+The E-P1 queue still sees our own type-5 mode `50`, parameter zero, for
+every request. Only the private descriptor changes. The stock mode-51
+builder would send `C1 E2` on selector 1 and is never used. The mode-50
+detour, terminal callback and memory map are shared with probe 7. The
+private probe code occupies 2,384 bytes at `6F33D000`, state 156 bytes
+at `AF33D9C0` and shadow 230 bytes at `AF33DA80`. Outside the probe
+claim the decoded block-0 differences from 7 are the detour displacement
+and the two live-view call displacements. `private.h` factors out the
+shared ABI, eligibility checks and text rendering; probe 7 still rebuilds
+byte-for-byte.
+
+* After 12 eligible passes, ask `C1 02 00 00` (ACK `C3`). Only the exact
+  six-byte reply with N=1 and W1 `20000001` observed on the 17mm unlocks
+  polling. This is a capability match, not a model ID. An empty list,
+  another word or a bad reply stops the trial.
+* After each completion, wait four eligible live-view passes before the
+  next submission. No overlapping requests: the transport callback saves
+  a proposed result, and only the wrapper callback publishes it. A missing
+  reply, error, interruption or 64 valid polls ends the window. A change
+  of mode does not rearm it. Power-cycle for a fresh window.
+* The only poll is `C1 00 00 06` (parameter `0600`, ACK `C7`). Validate
+  selector, command, parameter, status, checksum and length. For this
+  parameter only, byte 30 starts the single status word. Require at least
+  35 bytes including checksum. Bit 0 clear means absent. When set, require
+  at least 37 bytes and sign-extend little-endian bytes 34–35. Record
+  positive and negative magnitudes separately, plus the last nonzero
+  sample. A longer reply leaves any trailing fields uninterpreted.
+* CH counts live-view passes in READY, QUEUED or SENT where C6 differs
+  from the initial reading. A change of optical focus between observations
+  may be missed. The probe never enables the ring, changes AF mode or
+  substitutes its private status for the ordinary stock poll.
+
+`test/scenarios8.py` uses the same local stock instruction slices as §17.
+The script checks both wire headers, in-flight exclusion, settling and
+cancellation, malformed/truncated replies, zero versus absent, both signed
+extremes, separate totals, LCD pixels, cleanup and the 64-poll limit.
+
+```sh
+uv run --no-project --with pytest python -m pytest "research_notes/E-P1 lens ring/test_build_ring7.py" -q
+nice python3 -I "research_notes/E-P1 lens ring/mutate_ring.py" build/r8-check/mut 2 ring8
+```
+

@@ -2193,7 +2193,8 @@ establish sharpness throughout the turn or the recorded exposure.
 **f/3.2 → f/2.8** on the following boot. Positive replies only,
 clean teardown, `C6 = C0 = 045C`, `CH 0`. `AV RC 4 0` confirms
 previous for item 4, again at `6F3BA231` with item `7D0` and age
-zero. This establishes the opposite mapping for the original 17mm
-1.1. Both steps occurred after clear, on separate boots; these trials
+zero. The owner independently confirmed “images stayed focused”
+throughout both turns on the original 17mm 1.1. Both steps occurred
+after clear, on separate boots; these trials
 do not measure continuous adjustment during a turn.
 

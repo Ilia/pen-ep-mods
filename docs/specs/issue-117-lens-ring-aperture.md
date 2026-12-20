@@ -13,7 +13,7 @@ and the other to close it. Configure this on the body through FOCUS RING
 per P/A/S/M mode, with direction and optional magnification. Preserve AF
 and normal MF / S-AF+MF. Focus must stay put throughout an exposure turn.
 
-**The original 17mm 1.1 has driven the displayed aperture both ways**
+**The original 17mm 1.1 changed aperture both ways while staying in focus**,
 [one step per boot](../releases/e-p1-v2.7-ringprobe16-test.md#camera-results--2026-12-20).
 A common solution must work on a lens without
 a clutch or the 17mm's private capabilities. Neither lens exposed direction
@@ -56,7 +56,7 @@ f/2.8, isolated +1 ignored, `AV 0`, matching `0513` focus readings.
 Clockwise: **f/2.8 → f/3.2** on the native A display, `AV RC 3 0`,
 `UI CT 6F3BA231 7D0`, `CH 0`. Counterclockwise: **f/3.2 → f/2.8**,
 `AV RC 4 0`, same caller and item, `C6 = C0 = 045C`, `CH 0`.
-Check optical sharpness throughout both turns, EXIF and controls.
+The owner confirmed both turns stayed in focus. EXIF and controls remain.
 
 ## 2026-12-20 — ringprobe15: shooting UI receive
 
@@ -542,7 +542,7 @@ files and the toolchain were already in place). The firmware files stay on that 
 | `e-p1-v27-ringprobe13` | `builds/e-p1-v27-ringprobe13.json` | `908178077c063c4b88559832bcaaa3a2a169db5ce7e842eadcbe83df166d5511` | yes | on camera, [opposite signs](../releases/e-p1-v2.7-ringprobe13-test.md#counterclockwise-from-p-through-a) and owner-confirmed sharpness; AF/MF controls pending |
 | `e-p1-v27-ringprobe14` | `builds/e-p1-v27-ringprobe14.json` | `275c34fb5a0ee23cffe651c6aa823a9f641f0f4aeb7a4668d09a5cde8966f7f3` | yes | on camera, [rest passed; clockwise expired, AV 7, still f/2.8](../releases/e-p1-v2.7-ringprobe14-test.md#camera-results--2026-12-20) |
 | `e-p1-v27-ringprobe15` | `builds/e-p1-v27-ringprobe15.json` | `41568be883f551deaf83bad8fb78103635c4998414f4015958d84d6316b41bac` | yes | on camera, [rest passed; clockwise reached 6F3BA231, AV 9](../releases/e-p1-v2.7-ringprobe15-test.md#camera-results--2026-12-20) |
-| `e-p1-v27-ringprobe16` | `builds/e-p1-v27-ringprobe16.json` | `da2e2dd028f5f2bac917e668910fa81c5fbb11785681f3055cacfc3ac33789ff` | yes | on camera, [rest passed; display f/2.8 → f/3.2 → f/2.8](../releases/e-p1-v2.7-ringprobe16-test.md#camera-results--2026-12-20); optical, EXIF and regression checks pending |
+| `e-p1-v27-ringprobe16` | `builds/e-p1-v27-ringprobe16.json` | `da2e2dd028f5f2bac917e668910fa81c5fbb11785681f3055cacfc3ac33789ff` | yes | on camera, [rest passed; f/2.8 → f/3.2 → f/2.8 with stationary focus](../releases/e-p1-v2.7-ringprobe16-test.md#camera-results--2026-12-20); EXIF and regression checks pending |
 
 Ringprobe16: MN10300 toolchain in `build/toolchain/bin`, base spec
 `builds/e-p1-v26-s0.json`, `ring16.c`, `receive.h`, `aperture.h`,

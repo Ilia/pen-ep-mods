@@ -57,13 +57,14 @@ The isolated +1 did not request an aperture step.
 f/3.2**. State `8`, `ON OFF 12 02`, `ER CL 0 0`, `TX N 80 80`,
 `+ - 1 35`, `ZE NA 0 4A`, `PN PX 20 0`. Matching `C6` and `C0`,
 `CH 0`. `AV RC 3 0`, `UI CT 6F3BA231 7D0`, `AG 0`. First confirmed
-displayed step. Save a frame at f/3.2 for EXIF and leave that setting
-in place for the counterclockwise trial. Confirm sharpness throughout
-each turn separately from the sampled focus readings.
+displayed step.
 
 **Counterclockwise on the next boot:** the A display returned from
 **f/3.2 to f/2.8**. State `8`, positive replies and no negative
 replies, `ON OFF 12 02`, `ER CL 0 0`, `TX N 80 80`, `PN PX 20 0`.
 `C6 = C0 = 045C`, `CH 0`. `AV RC 4 0`, `UI CT 6F3BA231 7D0`,
 `AG 0`. Both directions now have an observed one-step change.
-Compare the two saved frames' EXIF before changing the body dial.
+
+**Optical check passed:** the owner confirmed “images stayed focused”
+throughout both turns. Compare the two saved frames' EXIF and run
+the controls above.

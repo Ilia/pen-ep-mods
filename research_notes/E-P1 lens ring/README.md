@@ -1097,11 +1097,11 @@ nice python3 -I "research_notes/E-P1 lens ring/mutate_ring.py" build/r7-check/mu
 ### 17.1 Camera evidence — 2026-12-20
 
 Both screens show `C1020000` on selector 0, ACK `C3`, one submission,
-gate off and valid replies. In requested order (lens names provisional):
-17mm `ST 7 LN 6 N 1 W1 20000001`; 45mm `ST 6 LN 2 N 0`. The implied
+gate off and valid replies. Photo 1 (owner-confirmed 17mm) shows
+`ST 7 LN 6 N 1 W1 20000001`; photo 2 (presumed 45mm) shows `ST 6 LN 2 N 0`. The implied
 payloads with checksum are `01 01 00 00 20 22` and `00 00`, reconstructed
 from parsed fields, not wire traces. Bit 0 is the E-P5 dial gate; bit 29
-is unidentified. The 45mm gave a real negative for this inquiry, not a timeout.
+is unidentified. The second reply was a valid empty list, not a timeout.
 
 For a follow-up, use fresh capability data, not class `110A` or C6, to
 gate `C1 00`. With parameter `0600` and N=1, require status bit 0 at byte 30

@@ -58,10 +58,10 @@ Only 6 and 7 are conclusive capability results. Neither demonstrates rotation.
 
 Both photos show A, class `110A`, primary link up, info `0000`, gate 0,
 `DW C`, `TX 1`, `ER 0`, `HD C1020000`, selector 0, `AK C3`, `IX 3`.
-Lens names below assume the requested order; neither screen identifies the
-lens model. The first C6 also matches the earlier 17mm S-AF baseline.
+The owner confirmed photo 1 was the 17mm. Photo 2 is attributed to the
+45mm by test order; neither screen identifies the lens model.
 
-| Photo | Assumed lens | C6 | ST | LN | N | W1 | Interpretation |
+| Photo | Lens | C6 | ST | LN | N | W1 | Interpretation |
 |---|---|---|---|---|---|---|---|
 | 1 | 17mm f/1.8 | `035D` | 7 | 6 | 1 | `20000001` | Dial capability bit set |
 | 2 | 45mm f/1.8 | `0404` | 6 | 2 | 0 | absent | Valid empty list |

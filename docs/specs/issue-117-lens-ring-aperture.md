@@ -8,8 +8,8 @@ Block 0 runtime base 0x6F191420; block-0 offset = address - 0x6F191420. Stock = 
 ## 2026-12-20 — ringprobe7: one lens advertises the dial
 
 [Camera results](../releases/e-p1-v2.7-ringprobe7-test.md#camera-results--2026-12-20):
-both lenses answered `C1 02 00 00` on selector 0. In requested order,
-presumed 17mm: ST 7, N 1, W1 `20000001`; presumed 45mm: ST 6, N 0.
+both lenses answered `C1 02 00 00` on selector 0. The owner confirmed
+photo 1 was the 17mm: ST 7, N 1, W1 `20000001`. Photo 2 (presumed 45mm): ST 6, N 0.
 Both show `110A`, so recheck the actual reply on each boot before any
 private poll. Only the first qualifies. Exposure control still requires
 independent directional motion with stationary focus.

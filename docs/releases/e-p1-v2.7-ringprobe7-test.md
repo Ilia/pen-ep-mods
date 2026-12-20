@@ -53,3 +53,20 @@ after submission) and a snapshot of the driver's shared byte index. `LN N`
 is declared length including checksum and function-word count. `W1`–`WF` are
 the first N words in order, zero-filled thereafter; `EX` is surplus length.
 Only 6 and 7 are conclusive capability results. Neither demonstrates rotation.
+
+## Camera results — 2026-12-20
+
+Both photos show A, class `110A`, primary link up, info `0000`, gate 0,
+`DW C`, `TX 1`, `ER 0`, `HD C1020000`, selector 0, `AK C3`, `IX 3`.
+Lens names below assume the requested order; neither screen identifies the
+lens model. The first C6 also matches the earlier 17mm S-AF baseline.
+
+| Photo | Assumed lens | C6 | ST | LN | N | W1 | Interpretation |
+|---|---|---|---|---|---|---|---|
+| 1 | 17mm f/1.8 | `035D` | 7 | 6 | 1 | `20000001` | Dial capability bit set |
+| 2 | 45mm f/1.8 | `0404` | 6 | 2 | 0 | absent | Valid empty list |
+
+Both states require a matched, checksum-valid reply of exact length. The
+second screen's zero-filled W1 is not a received word. The first word also
+has bit 29 set; its meaning is unknown. Neither photo establishes what moves
+the counter, whether optical focus stays put, or how AF behaved afterward.

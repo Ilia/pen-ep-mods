@@ -5,16 +5,16 @@ Labels: **V** read from the bytes (address given) or from a verified repo note (
 Block 0 runtime base 0x6F191420; block-0 offset = address - 0x6F191420. Stock = `firmware/OLY_E_068_1402_0000_0000.BIN`.
 "Decide before build" items (section 9) are open choices, not guesses: the implementer settles each one with the owner first.
 
-## 2026-12-20 — ringprobe7 ready for the E-P1
+## 2026-12-20 — ringprobe7: one lens advertises the dial
 
-[Camera test](../releases/e-p1-v2.7-ringprobe7-test.md): photograph the
-capability result for the 17mm and 45mm on separate power-ons. The probe
-asks once in A with plain S-AF, checks eligibility again at dispatch and
-uses a dedicated callback instead of the retrying stock dispatcher. Only
-ST 7 justifies testing the private status counter. Exposure control still
-requires independent directional motion with stationary focus.
+[Camera results](../releases/e-p1-v2.7-ringprobe7-test.md#camera-results--2026-12-20):
+both lenses answered `C1 02 00 00` on selector 0. In requested order,
+presumed 17mm: ST 7, N 1, W1 `20000001`; presumed 45mm: ST 6, N 0.
+Both show `110A`, so recheck the actual reply on each boot before any
+private poll. Only the first qualifies. Exposure control still requires
+independent directional motion with stationary focus.
 
-## 2026-12-20 — E-P1 can frame the inquiry; lens support unknown
+## 2026-12-20 — E-P1 transport analysis before ringprobe7
 
 The E-P1 driver already handles the same command family on selector 0. Its
 `6C04` timeout precedes the final command byte, so `ringprobe5b` cannot
@@ -22,11 +22,10 @@ establish a lens refusal. Both E-P5 1.8 and E-PM2 1.6 process the private
 dial field. The E-P5 sign-extends an individual sample; an event alone does
 not establish motion. The tail offset depends on the poll parameter.
 
-Next useful test: a single, specifically tagged `C1 02 00 00` capability
-inquiry on E-P1, suppressing stock retries for that request only. Require
-a complete, checksum-valid reply with a nonzero count and first function
-word bit 0 before considering any private poll. Neither lens has passed
-that test. See [research §16](../../research_notes/E-P1%20lens%20ring/README.md#16-private-status-and-e-p1-transport-2026-12-20).
+Ringprobe7 used a single tagged inquiry with stock retries suppressed for
+that request only. Require a complete, checksum-valid reply with a nonzero
+count and first function word bit 0 before considering any private poll.
+See [research §16](../../research_notes/E-P1%20lens%20ring/README.md#16-private-status-and-e-p1-transport-2026-12-20).
 
 ## E-P5 reference body — 2026-12-20
 
@@ -327,7 +326,7 @@ files and the toolchain were already in place). The firmware files stay on that 
 | `e-p1-v27-ringprobe5` | `builds/e-p1-v27-ringprobe5.json` | `7e7f7a7669686e73bceb03d4b606608f8bfe7c8c252b118b3e0ff5a7f857807c` | yes | **on a camera 2026-12-10: sent nothing** (`AK 00`: its own third gate condition, 0x601E9B32 == 1, reads 0; result in `docs/releases/e-p1-v2.7-ringprobe5-test.md`). Superseded by `ringprobe5b`; `build_ring.py` no longer builds it (its source is `ring5.c` with `RH(0x601E9B32) == 1` in `capable()` and the row `LI #2 #2 LK #4`). Supersedes the parked draft `3c4b24c5...030ccf` (branch `park/117-ringprobe5`, commit `2b9da58`), which was never flashed |
 | `e-p1-v27-ringprobe5b` | `builds/e-p1-v27-ringprobe5b.json` | `a9ca13343033a61ad09d6d357a74c461419cf8c24d6d955e83a0d3b2fac2421b` | yes | on camera 2026-12-10: `LK 01 00`, `AK 03 ER 6C04`, no reply bytes. Superseded by ringprobe7: the E-P1 builder used selector 1 and `C2 E0`, not the private inquiry. |
 | `e-p1-v27-ringprobe6` | `builds/e-p1-v27-ringprobe6.json` | `af1002d083b37ab07b61737ad1ae0753a9fa49124c4e8484d62813e8a5ab65d9` | yes | on camera 2026-12-20: MF edges present on both lenses. No changes in 30 sampled bytes in the 45mm C–D window or either isolated 17mm S-AF turn (12–13). 45mm A–B masks already partly set. No counted capability reply after the swap back to 17mm or same-lens restart; cache branch unknown. See [camera results](../releases/e-p1-v2.7-ringprobe6-test.md). |
-| `e-p1-v27-ringprobe7` | `builds/e-p1-v27-ringprobe7.json` | `05a135e2d0023d1dc018e49a4869be796dcbe6ffd8236afbaf860b893a78aa42` | yes | built 2026-12-20: selector 0 capability only; [camera test pending](../releases/e-p1-v2.7-ringprobe7-test.md) |
+| `e-p1-v27-ringprobe7` | `builds/e-p1-v27-ringprobe7.json` | `05a135e2d0023d1dc018e49a4869be796dcbe6ffd8236afbaf860b893a78aa42` | yes | on camera 2026-12-20: both replies valid; ST 7, W1 `20000001` then ST 6, N 0. [Camera results](../releases/e-p1-v2.7-ringprobe7-test.md#camera-results--2026-12-20) |
 
 Ringprobe7 alone (same `e-p1-v26-s0` base and toolchain below; exact
 seven-byte mode-50 builder site, claim, base ops and apply/verify checked):

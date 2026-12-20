@@ -1094,3 +1094,19 @@ uv run --no-project --with pytest python -m pytest "research_notes/E-P1 lens rin
 nice python3 -I "research_notes/E-P1 lens ring/mutate_ring.py" build/r7-check/mut 2 ring7
 ```
 
+### 17.1 Camera evidence — 2026-12-20
+
+Both screens show `C1020000` on selector 0, ACK `C3`, one submission,
+gate off and valid replies. In requested order (lens names provisional):
+17mm `ST 7 LN 6 N 1 W1 20000001`; 45mm `ST 6 LN 2 N 0`. The implied
+payloads with checksum are `01 01 00 00 20 22` and `00 00`, reconstructed
+from parsed fields, not wire traces. Bit 0 is the E-P5 dial gate; bit 29
+is unidentified. The 45mm gave a real negative for this inquiry, not a timeout.
+
+For a follow-up, use fresh capability data, not class `110A` or C6, to
+gate `C1 00`. With parameter `0600` and N=1, require status bit 0 at byte 30
+and length ≥37 including checksum before interpreting bytes 34–35 as signed.
+Compare separate rest, clockwise, counterclockwise and AF-only windows.
+Verify optical focus independently; the clutch, focus motor and physical
+ring remain possible sources until the controls distinguish them.
+

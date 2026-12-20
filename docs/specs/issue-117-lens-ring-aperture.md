@@ -17,6 +17,7 @@ and normal MF / S-AF+MF. Focus must stay put throughout an exposure turn.
 The [single-step trials](../releases/e-p1-v2.7-ringprobe16-test.md#camera-results--2026-12-20)
 led to [live turns after a pause](../releases/e-p1-v2.7-ringprobe19-test.md#camera-results--2026-12-20)
 and [48 calls across two windows in one boot](../releases/e-p1-v2.7-ringprobe20-test.md#camera-results--2026-12-20).
+After sleep, [P → A restored control without a power cycle](../releases/e-p1-v2.7-ringprobe22-test.md#camera-observations--2026-12-20).
 A common solution must work on a lens without
 a clutch or the 17mm's private capabilities. Neither lens exposed direction
 in ordinary S-AF status. The E-M1 distinguishes a focus-movement notification,
@@ -52,8 +53,9 @@ Record the failed shooting check and focus at interruption. After an
 acknowledged stop on live-view loss, AF/release or mode change, or
 four completed windows, allow a deliberate P → A restart on the same
 lens with both capability pages rechecked. [Wake photo](../releases/e-p1-v2.7-ringprobe22-test.md#camera-observations--2026-12-20):
-live view stopped, focus matched at stop, clear acknowledged. Check
-the P transition separately from the expected state `9` in A.
+live view stopped, focus matched at stop, clear acknowledged. The
+owner confirmed `F` in P, then `7` and renewed aperture control in A
+without powering off. Manual restart after sleep passed.
 
 ## 2026-12-20 — ringprobe21: beyond 48 steps
 
@@ -623,7 +625,7 @@ files and the toolchain were already in place). The firmware files stay on that 
 | `e-p1-v27-ringprobe20` | `builds/e-p1-v27-ringprobe20.json` | `0b18e14846e5c6deabe2df2f24faef6bcd501cad590a7fe3f5c0898d79abb00a` | yes | on camera, [renewal, post-stop wake, AF and dial passed](../releases/e-p1-v2.7-ringprobe20-test.md#camera-results--2026-12-20) |
 | `e-p1-v27-ringprobe21` | `builds/e-p1-v27-ringprobe21.json` | `92b1f066d867ad0618c4f0c64343e8f0a56302cb9d5bedf34a58ea70691bf871` | yes | on camera, [working while awake, state 9 at sleep](../releases/e-p1-v2.7-ringprobe21-test.md#camera-observations--2026-12-20) |
 | `e-p1-v27-ringprobe22` (bench) | `builds/e-p1-v27-ringprobe22.json` at `928e065` | `da3af484e41c066dc8acbcf8853d7f2d8924ed498d2957b75f8a210b17107542` | yes | superseded before transfer; use that commit for the commands below |
-| `e-p1-v27-ringprobe22` | `builds/e-p1-v27-ringprobe22.json` | `664d83a2559674189ec5e449157440b7cf82e22d82cec6ff3fe36824b7def769` | yes | on camera, [live-view stop confirmed, P restart unverified](../releases/e-p1-v2.7-ringprobe22-test.md#camera-observations--2026-12-20) |
+| `e-p1-v27-ringprobe22` | `builds/e-p1-v27-ringprobe22.json` | `664d83a2559674189ec5e449157440b7cf82e22d82cec6ff3fe36824b7def769` | yes | on camera, [manual restart after sleep passed](../releases/e-p1-v2.7-ringprobe22-test.md#camera-observations--2026-12-20) |
 
 Ringprobe22: MN10300 in `build/toolchain/bin`, `builds/e-p1-v26-s0.json`,
 `ring22.c`, same headers, assembly and linker as 21. Checks stock

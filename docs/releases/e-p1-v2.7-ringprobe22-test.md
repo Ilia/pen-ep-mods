@@ -64,6 +64,16 @@ The wake photo shows **A**, f/6.3, state `9`, `WN RS 1 2`,
 `FG FS 2 035D`, `C0 035D`, `CH 0`, `ON OFF 12 02`, `ER CL 0 0`,
 `AV RC 0 0`. The first failed check was loss of TakeFcs live view.
 Focus matched at that check; the later live reading differs. Clear
-was acknowledged. State `9` while still in A is expected. To isolate
-restart, select P and leave the shutter fully released for five
-seconds. Record the top row **in P** before returning to A.
+was acknowledged. State `9` while still in A is expected.
+
+**Manual restart after sleep passed.** The owner confirmed `9` changed
+to `F` in P. Returning to A gave `7` and the ring adjusted aperture
+again in both directions without a power cycle.
+
+## Follow-up: normal shooting
+
+In A at `7`, turn the ring to set an aperture, then stop turning.
+Take one photo normally and release the shutter fully. Wait two
+seconds in A. Photograph the LCD with a phone before changing modes.
+If it shows `7`, try a short turn. If it shows `9`, record `FG FS`,
+`ON OFF` and `ER CL` before attempting the P → A restart above.

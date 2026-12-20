@@ -2502,3 +2502,9 @@ is off latches `st.lost` in `wait_for_p` before its idle check. Each
 case looks identical in A but stays at `9` in P. This is a simulator
 finding, not an observed loss of identity on the camera.
 
+**Camera pass:** the owner confirmed `9` → `F` in P, then `7` in A
+and aperture control in both directions without cycling power. The
+camera therefore took the restart path in this trial. The gesture
+is still required after sleep. [Normal capture and release](../../docs/releases/e-p1-v2.7-ringprobe22-test.md#follow-up-normal-shooting)
+is a separate test.
+

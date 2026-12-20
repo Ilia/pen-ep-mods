@@ -64,3 +64,10 @@ mean unavailable). A call alone doesn't establish an exposure change.
 and current item. Expect `6F3C1153` and `7D0` (idle) or `4` (aperture).
 Zeroes mean no wake observed while pending. `AG C0`: live-view passes
 since the request until claim or expiry, and the initial focus reading.
+
+## Camera results — 2026-12-20
+
+**Hands off:** A f/2.8, state `8`, `ON OFF 12 02`, `ER CL 0 0`,
+`TX N 80 80`, `+ - 1 0`, `ZE NA 0 7F`, `UP DN 1 0`, `PN PX 20 0`.
+`C6 = C0 = 04F1`, `CH 0`. `AV RC 0 0`, `UI CT 0 0`, `AG 0`:
+the isolated +1 didn't request a step. The wake path needs a turn.

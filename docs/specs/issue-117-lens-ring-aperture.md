@@ -49,6 +49,9 @@ the normal shooting loop can take a pending step. Report the caller,
 item, age and separate timeout, focus and eligibility failures. Check
 the actual f-number and sharpness before pressing the shutter again.
 
+[Hands off](../releases/e-p1-v2.7-ringprobe15-test.md#camera-results--2026-12-20):
+one isolated +1, `AV 0`, both focus readings `04F1`, f/2.8 displayed.
+
 ## 2026-12-20 — ringprobe14: one aperture step
 
 [Camera test](../releases/e-p1-v2.7-ringprobe14-test.md) ·
@@ -517,7 +520,7 @@ files and the toolchain were already in place). The firmware files stay on that 
 | `e-p1-v27-ringprobe12` | `builds/e-p1-v27-ringprobe12.json` | `322c1dd40c480dfb0591105bf18c2a662c7fe15da95a1832f77c9e812d80cb7d` | yes | on camera, [rest stopped before sampling](../releases/e-p1-v2.7-ringprobe12-test.md#camera-result--2026-12-20); superseded, spec at `1ca3607` |
 | `e-p1-v27-ringprobe13` | `builds/e-p1-v27-ringprobe13.json` | `908178077c063c4b88559832bcaaa3a2a169db5ce7e842eadcbe83df166d5511` | yes | on camera, [opposite signs](../releases/e-p1-v2.7-ringprobe13-test.md#counterclockwise-from-p-through-a) and owner-confirmed sharpness; AF/MF controls pending |
 | `e-p1-v27-ringprobe14` | `builds/e-p1-v27-ringprobe14.json` | `275c34fb5a0ee23cffe651c6aa823a9f641f0f4aeb7a4668d09a5cde8966f7f3` | yes | on camera, [rest passed; clockwise expired, AV 7, still f/2.8](../releases/e-p1-v2.7-ringprobe14-test.md#camera-results--2026-12-20) |
-| `e-p1-v27-ringprobe15` | `builds/e-p1-v27-ringprobe15.json` | `41568be883f551deaf83bad8fb78103635c4998414f4015958d84d6316b41bac` | yes | built, verified on card, awaiting [UI receive test](../releases/e-p1-v2.7-ringprobe15-test.md) |
+| `e-p1-v27-ringprobe15` | `builds/e-p1-v27-ringprobe15.json` | `41568be883f551deaf83bad8fb78103635c4998414f4015958d84d6316b41bac` | yes | on camera, [hands-off control passed](../releases/e-p1-v2.7-ringprobe15-test.md#camera-results--2026-12-20); turns pending |
 
 Ringprobe15: MN10300 toolchain in `build/toolchain/bin`, base spec
 `builds/e-p1-v26-s0.json`, `ring15.c`, `aperture.h`, `rotation.h`,

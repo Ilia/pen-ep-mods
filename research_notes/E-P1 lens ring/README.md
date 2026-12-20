@@ -2109,3 +2109,15 @@ and the original UI record. Detected 20/20 builder mutations (eight
 link failures). Replaced verified probe 14 on the card, remounted
 read-only, verified the sole updater against the pin and ejected.
 
+The final 20,771-operation script also checks an ordinary dial event
+and the displaced normalizer's `F0800123 → F0800000` transformation,
+including the low half stored at `6023CD7C`. Both pinned variants
+passed the focused simulator and rebuild tests.
+
+### 28.1 Hands-off camera check
+
+[First photo](../../docs/releases/e-p1-v2.7-ringprobe15-test.md#camera-results--2026-12-20):
+state `8`, f/2.8, one +1, 127 omissions, 32 quiet replies and no
+errors. `C6 = C0 = 04F1`, `CH 0`. No request (`AV RC 0 0`), no
+receiver recorded (`UI CT 0 0`), `AG 0`.
+

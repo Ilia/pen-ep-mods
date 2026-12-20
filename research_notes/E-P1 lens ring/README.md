@@ -1157,3 +1157,81 @@ uv run --no-project --with pytest python -m pytest "research_notes/E-P1 lens rin
 nice python3 -I "research_notes/E-P1 lens ring/mutate_ring.py" build/r8-check/mut 2 ring8
 ```
 
+## 19. Why the lens matters after ringprobe8 (2026-12-20)
+
+Both the 17mm and 45mm have electronic focus-by-wire rings. Detecting
+rotation inside the lens to drive its motor and exporting that rotation
+to the body are distinct functions. The body cannot infer a turn from
+unchanged focus. The [17mm turn trials](../../docs/releases/e-p1-v2.7-ringprobe8-test.md#camera-results--2026-12-20)
+gave **128 valid private status replies, 128 absent values**. The lens
+advertised a function, not a promise to report on every poll. The second
+lens in §17.1 (presumed 45mm) returned an empty list on this inquiry
+despite the same class. This rules out using `110A` alone for compatibility.
+It does not rule out a different reporting path on either lens.
+
+### 19.1 Is there a separate enable in the reference bodies?
+
+Static block 0, E-P5 1.8 and E-PM2 1.6. Scanning for direct PC-relative
+calls/jumps to the function-word bit-0 predicate gives the same four
+uses on both bodies. In each case a separate status-bit test follows.
+
+| Use | E-P5 (`7E1E621D`) | E-PM2 (`7E522529`) |
+|---|---|---|
+| Post dial event | `7E1E41FE` | `7E5205B4` |
+| Read and accumulate | `7E1E779A` | `7E523AA6` |
+| Debug trace | `7E1E7B26` | `7E523E32` |
+| Information display | `7E1EC89D` | `7E528BD1` |
+
+None constructs an enable request. The E-P5's `0001` “get ring cnt
+data” parser stores two halves at `60528A30/32`; the only literal
+references to those addresses are the stores (`7E1E753F/7552`).
+The signed live sample is at `60528A78`. The command name alone does
+not establish that reading `0001` enables or returns live motion.
+
+### 19.2 Between capability and the first poll
+
+Trace the E-P5 success path **assuming** the E-P1 observations carry
+over: class `110A`, info `00 00`, ordinary flags `00034100` and private
+W1 `20000001`. This is a prediction, not a capture of a stock E-P5.
+
+* `7E1E188C–189F`: W1 bit 3 clear skips `0301`. Class below `122A`
+  skips `59` (`7E1E1BA8`); ordinary bit 21 clear skips `4E`
+  (`7E1E19DE`). `7E1E1AD8–1B16` bypasses `53` for Olympus, calls
+  `7E1E783E` with **ordinary** record +560, then completes locally.
+  The bit 29 check there is not a decoder for private W1 bit 29.
+* `7E1E1C18` checks `7E1E1F15`, a constant zero, so `46` is skipped.
+  `7E1E1C09` calls the local lookup `7E1E7956` then `7E1E1CF2`.
+  E-P1 likewise skips `46` (`6F1CDA44`, `6F1CDCE9`).
+* The next type-3 modes look different: E-P5 `65` (`7E1E1D15`) vs
+  E-P1 `F0` (`6F1CDB41`). Both construct **`60 F0 00 00`** with five
+  data bytes. The builders `7E1F1451` and `6F1D8054` use all zeros or
+  the same property IDs `4F41`, `4F51`, `4F6A` (little-endian pair),
+  `4F71`. Runtime property values are not known to match. No extra
+  dial-specific command was found in this sequence.
+* Another candidate, `60 01`, has a five-byte serializer even on the
+  E-P3, which has no signed dial parser (§16.2). Debug mapping / builder:
+  E-P3 `6E92E87C/6E729EFE`, E-PM2 `7E73BEA4/7E52D7E4`, E-P5
+  `7E42A18C/7E1F14F7`. The E-P5 debug console supplies a byte and a
+  word from arguments (`7E1ED80C–832`). No use as a dial enable was
+  established. Do not send guessed control fields.
+
+### 19.3 What remains distinguishable
+
+The E-P5 selects private **instead of** ordinary status at startup and
+in its timer (`7E1E1E27`, `7E1F79CF`, `7E1F7F87`). Probe 8 **added**
+private samples alongside E-P1 `45/0601` (`6F1DC230–241`). Whether a
+standard read consumes a pending change is unknown. `0200` vs `0600`
+also tracks the movie flag: `7E1E6521` controls `lens_set` bit 2 at
+`7E1F122D–1243` and the poll mask together with `7E1E652A`. Bit 3
+of `lens_set` comes from `7E1E78C1` and `60529215`, printed as
+`g_lens_is_mode` at `7E1E7BB6`. Neither is evidence for a dial switch.
+
+The most informative control would be the same bounded readout in
+**ordinary user-selected MF**, clutch forward, observing rest and
+opposite turns. This would be a sensor test where normal MF movement
+is expected, never a route to exposure control. Probe 8 cannot run it:
+`private.h` requires idle plain S-AF. A signed result there would show
+when the field can appear, not that it works independently of focus.
+If absent even there, distinguish poll interleaving from lens-side
+conditions before attributing the field to the physical focus ring.
+

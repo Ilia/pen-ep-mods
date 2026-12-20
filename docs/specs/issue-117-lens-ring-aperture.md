@@ -16,8 +16,12 @@ all four photos came from one power-on. They show the same completed
 window with 64 absent dial values. The separate CW and CCW repeats each
 show 64 absent values, C6 `035D`, CH 0. The AF control stopped after
 five valid polls (`ST 9 ER 0`). No independent directional signal was
-observed. Investigate how the reference body obtains a present status bit
-before another camera build.
+observed. [Post-trial research](../../research_notes/E-P1%20lens%20ring/README.md#19-why-the-lens-matters-after-ringprobe8-2026-12-20)
+found no dial-specific enable in the matched E-P5 startup path. The
+reference body selects private status instead of ordinary polling;
+probe 8 interleaves them. Whether that matters is unknown. A stock MF
+control could establish whether the 17mm ever reports turns in this
+configuration, but only stationary-focus S-AF results qualify for exposure.
 
 ## 2026-12-20 — ringprobe7: one lens advertises the dial
 

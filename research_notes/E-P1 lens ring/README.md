@@ -2323,4 +2323,20 @@ Reproduced the pinned spec: 200 ops, 29,025 changed stock bytes,
 control suffixes, state, `.ring` and three hooks to the decoded image;
 verified 29 linked transfers. Simulated the photographed timeout,
 a late wake, new motion in both directions, clean renewals and faults.
+Replaced the verified probe 18 updater on the original card, remounted
+read-only and checked the sole 24,182,848-byte updater against the
+probe 19 pin before ejecting.
+
+The 264-byte state and 299-byte shadow leave 13 bytes in the
+reserved RAM span. The 48 selected regression checks passed;
+probes 12–18 still link to their pinned operations. The extended
+live and fault scripts cover 12,051 and 17,528 operations. Python
+CRAP peaked at 27.31 (`check_places`). Detected all 16 builder
+changes, including five link failures. Reached 357/357 measured
+block entries; peak preprocessed C CRAP 27 (`ring_sample`).
+Scoped C mutations: 141/146 killed (96.6%) after checking the
+negative counter immediately on expiry (5/5 expiry rerun). All
+five survivors change the old probe 18 quiet-pass condition; the
+preprocessor excludes that branch from probe 19, verified by
+comparing each preprocessed mutant to the original.
 

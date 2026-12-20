@@ -1235,3 +1235,63 @@ when the field can appear, not that it works independently of focus.
 If absent even there, distinguish poll interleaving from lens-side
 conditions before attributing the field to the physical focus ring.
 
+## 20. ringprobe9: substitute the E068 timer read (2026-12-20)
+
+[Camera protocol](../../docs/releases/e-p1-v2.7-ringprobe9-test.md) ·
+[pin and reproduction](../../docs/specs/issue-117-lens-ring-aperture.md#builds-reproduce-and-rebuild)
+
+One fresh §17 inquiry after 12 eligible A-mode passes. The selected
+mode, TakeFcs +1/+6 and gate must agree (all zero for plain S-AF, all
+one for MF); +MF, active AF/release, wrong class or link block it.
+Only `N=1, W1=20000001` arms substitution. User-selected MF is a
+positive control for physical focus motion. No ring commands are added.
+
+* `6F1DC230–26F`, `6F1DC755–79A` populate static work `601F3024`,
+  data `601F3054`, `45/0601`. The dispatch table at `6F2F3258`
+  shares the **same** arm `6F1D895F` between `45` and `4B`. The hook
+  checks both pointers, mode and parameter. Nonmatches still emit the
+  original `C1 80` with their own parameter. No mutation of shared work.
+* `timer.S` changes only the matching wire descriptor to `C1 00 00 06`
+  with a private callback. It rejoins the ordinary page store at
+  `6F1D8927`, allocation and submission. There is no extra status
+  producer. This tests replacing those regular reads, not the absence
+  of every other possible lens transaction.
+* The callback checks transport, selector, command, page, parameter,
+  `C7`, bounds, sum and §18 field presence before passing the prefix
+  to stock. The first 12 bytes, eight halfwords and one focus halfword
+  align (`6F1D200D–2154`, E-P5 `7E1E7641–770B`); low count zero
+  becomes one. Stock itself skips `8000` for the focus halfword.
+  `CH` compares the raw value to the pre-inquiry C6. It cannot certify
+  stationary optics.
+* Restore page `80`, parameter `0601` and callback `6F1D89CE` **before**
+  joining `6F1D89D3`. Success takes the normal `45` parser at
+  `6F1D8B62–81`. Failed validation returns `6C18`; stock can resubmit
+  the descriptor directly at `6F1D8C40` without rebuilding it. Only
+  ordinary reads may retry. First error or observed eligibility loss
+  stops substitution. The 128th accepted reply closes the window.
+* `test/scenarios9.py` runs the paired stock builder and dispatcher,
+  stock endian helpers, status parser and cleanup on simulated frames.
+  It checks stock record updates, timer callback arguments, ordinary
+  retry, `4B` and unrelated work, MF activity, AF interruption, the
+  limit, absent/zero/opposite signs and rendered LCD. Transport,
+  scheduling, event delivery and the lens itself are simulated.
+
+```sh
+uv run --no-project --with pytest python -m pytest "research_notes/E-P1 lens ring" -q
+nice python3 -I "research_notes/E-P1 lens ring/mutate_ring.py" build/r9-check/mut 2 ring9
+```
+
+Verification: the simulator reached 134/134 measured entry points (C
+basic blocks and the three new assembly entries, `--watch-pc-int`).
+The extracted updater has `6F1D895F → 6F33D988`, `6F33D995 → 6F1D8927`,
+`6F33D9AB → 6F1D89D3`, `6F1D8985 → 6F33D921`. Code 2,480 bytes,
+state 152, shadow 207. The simulator also checks the private callback's
+stack frame against the stock dispatcher's first five bytes.
+
+C including linked header helpers: 409/412 killed after retesting the
+survivors with a fresh message and a stale pool pointer. Three equivalent
+for this binary: both ABI assertions are true, neither 0 nor 1 is a
+rendered glyph, and in a checksum-valid two-byte frame byte 1 must equal
+byte 0. Targeted timer assembly 11/11 and builder configuration 15/15.
+Maximum C CRAP 16 (`active`, lizard and compiled block coverage).
+

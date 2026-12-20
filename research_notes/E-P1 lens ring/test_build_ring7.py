@@ -13,12 +13,13 @@ sys.path.insert(0, str(br.HOME / "test"))
 import scenarios
 import scenarios7
 import scenarios8
+import scenarios9
 
 
-@pytest.mark.parametrize("variant", ["7", "8"])
+@pytest.mark.parametrize("variant", ["7", "8", "9"])
 def test_capability(tmp_path, variant):
     scenarios7.stock(tmp_path)
-    script = (scenarios7 if variant == "7" else scenarios8).build()
+    script = {"7": scenarios7, "8": scenarios8, "9": scenarios9}[variant].build()
     (tmp_path / "script.h").write_text(scenarios.header(script))
     env = dict(os.environ, VARIANT=variant)
     cmd = [br.HOME / "test/run.sh", tmp_path]
@@ -29,14 +30,14 @@ def test_capability(tmp_path, variant):
         pytest.fail(f"op {n}: {script.labels[n]}")
     assert rc == 0
     pinned = json.loads((br.ROOT / f"builds/e-p1-v27-ringprobe{variant}.json").read_text())
-    for section in (".ring", ".caphook", ".ringdata"):
+    for section in (".ring", ".ringdata", *br.VARIANTS["ringprobe" + variant]["extra"]):
         raw = tmp_path / "section.bin"
         subprocess.run([br.ROOT / "build/toolchain/bin/mn10300-elf-objcopy", "-O", "binary",
                         "-j", section, tmp_path / "test.elf", raw], check=True)
         assert raw.read_bytes() == bytes.fromhex(next(o["new"] for o in pinned["ops"] if br.kind(o) == section))
 
 
-@pytest.mark.parametrize("variant", ["ringprobe7", "ringprobe8"])
+@pytest.mark.parametrize("variant", ["ringprobe7", "ringprobe8", "ringprobe9"])
 def test_pinned_sites(tmp_path, variant):
     scenarios7.stock(tmp_path)
     s0 = json.loads((br.ROOT / br.S0_SPEC).read_text())
@@ -48,6 +49,10 @@ def test_pinned_sites(tmp_path, variant):
     hook = next(o for o in ops if br.kind(o) == ".caphook")
     assert br.span(hook) == (0x6F1D8985, 0x6F1D898C)
     assert hook["expect"] == "8001f0732cc200"
+    if variant == "ringprobe9":
+        hook = next(o for o in ops if br.kind(o) == ".timerhook")
+        assert br.span(hook) == (0x6F1D895F, 0x6F1D8964)
+        assert hook["expect"] == "2cc100ca1c"
     br.check_places(ops, {})
     for field, value in (("expect", "00" * 7), ("offset", "0x200"), ("new", hook["new"] + "00")):
         with pytest.raises(AssertionError):

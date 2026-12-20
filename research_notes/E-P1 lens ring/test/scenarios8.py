@@ -8,6 +8,8 @@ CAP = bytes.fromhex("01 01 00 00 20")
 
 
 class Trial(Script):
+    state_size, shadow_size = 156, 230
+
     def put(self, a, x):
         self.op("P32", a, x)
 
@@ -48,8 +50,8 @@ class Trial(Script):
         self.expect(LOG + 16, 8224)
         self.expect(LOG + 48, L)
         self.expect(LOG + 56, 1)
-        self.expect(LOG + 60, 156)
-        self.expect(LOG + 64, 230)
+        self.expect(LOG + 60, self.state_size)
+        self.expect(LOG + 64, self.shadow_size)
         self.expect(L, W)
         self.expect(L + 8, 0)
         self.expect(L + 12, 0x00C10000 if self.tx else 0x02C10000)

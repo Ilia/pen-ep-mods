@@ -1,4 +1,4 @@
-/* E068 type-5 queue ABI, eligibility and diagnostic plane (probes 7/8). */
+/* E068 type-5 queue ABI, eligibility and diagnostic plane (probes 7–9). */
 #include "fw.h"
 #include "font5x7.h"
 #define H(a) (*(volatile unsigned short *)(a))
@@ -40,7 +40,7 @@ static unsigned idle(void)
 	       !H(0x601E9B36) && !H(0x6023EC70) && !H(0x6023EC74) && !RB(0x6023EC76);
 }
 
-static unsigned eligible(void)
+static inline unsigned eligible(void)
 {
 	return idle() && H(0x601E9B30) == 1 && H(0x601E9B52) == 0x110A &&
 	       !H(0x601E77C8) && (half)fw_get(0xC011) == 4 &&

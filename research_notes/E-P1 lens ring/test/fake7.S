@@ -4,8 +4,21 @@
 	.set	LOG,0x60300300
 	.set	W,0x60321000
 	.set	L,0x60322000
+	.if VARIANT == 9
+	.section .readers,"ax",@progbits
+	.incbin "b0.bin",0x6F1BD30A-BASE,0x6F1BD33F-0x6F1BD30A
+	.endif
 	.section .queue,"ax",@progbits
 	.incbin "b0.bin",0x6F1CF2F8-BASE,0x6F1CF403-0x6F1CF2F8
+	.if VARIANT == 9
+	.org	0x6F1CF652-0x6F1CF2F8
+	.incbin "b0.bin",0x6F1CF652-BASE,13
+	.org	0x6F1CFEA2-0x6F1CF2F8
+	mov	d0,(LOG+68)
+	ret	[d2],8
+	.org	0x6F1D200D-0x6F1CF2F8
+	.incbin "b0.bin",0x6F1D200D-BASE,0x6F1D2157-0x6F1D200D
+	.endif
 	.org	0x6F1D6D2D-0x6F1CF2F8
 	mov	a0,d0
 	mov	d0,(LOG+4)
@@ -16,7 +29,13 @@
 	.org	0x6F1D73B2-0x6F1CF2F8
 	.incbin "b0.bin",0x6F1D73B2-BASE,16
 	.org	0x6F1D8742-0x6F1CF2F8
+	.if VARIANT == 9
+	.incbin "b0.bin",0x6F1D8742-BASE,0x6F1D895F-0x6F1D8742
+	.section .after45,"ax",@progbits
+	.incbin "b0.bin",0x6F1D8964-BASE,0x6F1D8985-0x6F1D8964
+	.else
 	.incbin "b0.bin",0x6F1D8742-BASE,0x6F1D8985-0x6F1D8742
+	.endif
 
 	.section .table,"a",@progbits
 	.incbin "b0.bin",0x6F2F3258-BASE,332
@@ -45,6 +64,12 @@
 	mov	d0,(LOG+24)
 	mov	a0,(a1)
 	ret	[d2,a2],12
+	.if VARIANT == 9
+	.org	0x6F1DC30C-0x6F1D898C
+	mov	d0,(LOG+72)
+	mov	a0,(LOG+76)
+	rets
+	.endif
 	.org	0x6F1DD1A7-0x6F1D898C
 	mov	a0,d0
 	mov	d0,(LOG+48)
@@ -80,10 +105,36 @@ _run_reply:
 	.global _run_cb
 _run_cb:
 	add	-4,sp
+	.if VARIANT == 9
+	/* A jump into the stock dispatcher must create its exact frame.
+	 * A bad return can exit the simulator before the post-call check. */
+	mov	d0,(LOG+84)
+	mov	d1,(LOG+88)
+	mov	_timer_reply,a0
+	mov	0x6F1D89CE,a1
+1:	movbu	(a0),d0
+	movbu	(a1),d1
+	cmp	d0,d1
+	bne	_abort
+	inc	a0
+	inc	a1
+	cmp	DISPATCH,a1
+	bne	1b
+	mov	(LOG+84),d0
+	mov	(LOG+88),d1
+	mov	sp,a0
+	mov	a0,(LOG+80)
+	.endif
 	mov	d0,a0
 	mov	(4,a0),a1
 	mov	d1,d0
 	calls	(a1)
+	.if VARIANT == 9
+	mov	sp,a0
+	mov	(LOG+80),a1
+	cmp	a1,a0
+	bne	_abort
+	.endif
 check:
 	mov	1,d0
 	mov	d0,(LOG+0xF8)

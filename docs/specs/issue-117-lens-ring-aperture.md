@@ -5,6 +5,16 @@ Labels: **V** read from the bytes (address given) or from a verified repo note (
 Block 0 runtime base 0x6F191420; block-0 offset = address - 0x6F191420. Stock = `firmware/OLY_E_068_1402_0000_0000.BIN`.
 "Decide before build" items (section 9) are open choices, not guesses: the implementer settles each one with the owner first.
 
+## 2026-12-20 — ringprobe9: replace timer reads and compare MF
+
+[17mm camera test](../releases/e-p1-v2.7-ringprobe9-test.md): compare
+rest and opposite turns in plain S-AF and user-selected MF under the
+same bounded polling scheme. Only a fresh `20000001` permits substitution.
+The original work item still receives normal status through the stock
+parser. No forced ring-on or exposure adjustment. A positive MF control
+alone is insufficient; require opposite signed results with stationary
+optical focus in S-AF. See research §20.
+
 ## 2026-12-20 — ringprobe8: signed dial trial on the 17mm
 
 [Camera test](../releases/e-p1-v2.7-ringprobe8-test.md): one window per
@@ -346,6 +356,19 @@ files and the toolchain were already in place). The firmware files stay on that 
 | `e-p1-v27-ringprobe6` | `builds/e-p1-v27-ringprobe6.json` | `af1002d083b37ab07b61737ad1ae0753a9fa49124c4e8484d62813e8a5ab65d9` | yes | on camera 2026-12-20: MF edges present on both lenses. No changes in 30 sampled bytes in the 45mm C–D window or either isolated 17mm S-AF turn (12–13). 45mm A–B masks already partly set. No counted capability reply after the swap back to 17mm or same-lens restart; cache branch unknown. See [camera results](../releases/e-p1-v2.7-ringprobe6-test.md). |
 | `e-p1-v27-ringprobe7` | `builds/e-p1-v27-ringprobe7.json` | `05a135e2d0023d1dc018e49a4869be796dcbe6ffd8236afbaf860b893a78aa42` | yes | on camera 2026-12-20: both replies valid; ST 7, W1 `20000001` then ST 6, N 0. [Camera results](../releases/e-p1-v2.7-ringprobe7-test.md#camera-results--2026-12-20) |
 | `e-p1-v27-ringprobe8` | `builds/e-p1-v27-ringprobe8.json` | `4f3f0d39f775f67031f318c1aefa6580cbdfa84986aa77a43cdc5c3a4fc1947c` | yes | on camera 2026-12-20: baseline, CW and CCW all `ST 8 N 40 NA 40`; AF interrupted `ST 9 N 5 ER 0`. [Camera results](../releases/e-p1-v2.7-ringprobe8-test.md#camera-results--2026-12-20) |
+| `e-p1-v27-ringprobe9` | `builds/e-p1-v27-ringprobe9.json` | `c93ae56dbfcdf32a81d2e143fa792617c1401d65715dd4c335716acd1c4fdf18` | yes | built, [17mm test pending](../releases/e-p1-v2.7-ringprobe9-test.md) |
+
+Ringprobe9: `e-p1-v26-s0` base and MN10300 toolchain as below,
+`ring9.c`, `private.h`, `capability.S`, `timer.S`, `ring7.ld`. Checks
+both hook sites against stock, the claim and base ops, apply/verify
+and reproducibility including the pin.
+
+```sh
+python3 -I tools/fetch.py e-p1
+python3 -I tools/make.py builds/e-p1-v27-ringprobe9.json
+python3 -I "research_notes/E-P1 lens ring/build_ring.py" build/r9-check/repro build/r9-check/rebuilt.json ringprobe9
+cmp build/r9-check/rebuilt.json builds/e-p1-v27-ringprobe9.json
+```
 
 Ringprobe8 (same `e-p1-v26-s0` base, MN10300 toolchain and checks as
 ringprobe7; `ring8.c` with shared `private.h`, `capability.S` and `ring7.ld`):

@@ -1,5 +1,8 @@
 # E-P1 ringprobe10 — can the 17mm report turns with focus stationary?
 
+**Do not install.** The control reply expectations in this historical
+procedure were disproved by the [probe 12 camera result](e-p1-v2.7-ringprobe12-test.md#camera-result--2026-12-20).
+
 E068 only · `builds/e-p1-v27-ringprobe10.json` · `DCOLYMP/E0689999.BIN`
 
 SHA-256 `8fccb5178bb48b8443819851a24ee141679c6496db702eebe5187e542ac17231`

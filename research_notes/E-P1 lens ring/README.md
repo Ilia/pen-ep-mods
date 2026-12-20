@@ -1594,7 +1594,10 @@ of the lens firmware. Rechecked 20 direct calls and nine branches.
   `6515 → 10DF4` and `6524 → 10E20`. With a mask of 1 the second
   call is unreachable. Neither setting command alters any other bit.
 
-| Operation | Header | Five data bytes | Expected sum mod 256 |
+**Correction from §25.5:** these are the original, incorrect probe-10
+and probe-12 expectations. The data-phase sums are `12` and `02`.
+
+| Operation | Header | Five data bytes | Incorrect header + data sum |
 |---|---|---|---|
 | Set reporting | `60 01 00 00` | `11 01 00 00 00` | `73` |
 | Clear reporting | `60 01 00 00` | `01 01 00 00 00` | `63` |
@@ -1839,6 +1842,16 @@ C block entries; maximum firmware CRAP 28 (`ring_sample`), Python 22
 including five link failures. Stock queue, dispatcher and parser with
 simulated transport and replies cannot validate optical behaviour.
 
+Replaced the verified probe 11 on the owner's card. After a read-only
+remount, the only file in `DCOLYMP` was `E0689999.BIN` (24,182,848
+bytes), matching the probe-12 pin. Card ejected.
+
+16,087 simulator operations. Mutation 619/621 valid killed after
+retesting the short-frame LCD diagnostic (10 invalid). Two equivalents:
+both ABI predicates hold, and shadow invalidation with 0 or 1 forces
+the same printable glyphs to redraw. The simulated replies assumed
+the wrong sums; these tests did not run the transport arithmetic.
+
 ### 25.4 Non-clutch comparison
 
 Rechecked the §22 45mm image. Its two calls into the diagnostic
@@ -1868,4 +1881,17 @@ are used by `9D48/9D54`; `AE14 → 9AB4` copies `01A0` to `1C1E` in
 the other reader. This is another start/finish pattern, not evidence
 for a continuous, independent subscription. No new commands proposed
 for either lens.
+
+### 25.5 Camera result — 2026-12-20
+
+[Rest photo](../../docs/releases/e-p1-v2.7-ringprobe12-test.md#camera-result--2026-12-20):
+`C`, `ER CL 0 0`, `TX N 0 0`, OFF `02`, ON consistent with `12`.
+The `60` data phase **resets** the sum at `6F1DE4EF–4F6`. The
+`61` header sum at `6F1DD53C` does not carry over. `6F1DE5CE–5F2`
+adds previous data bytes, `6F1DE5AC–5CC` the final byte. `6F1DD97A–994`
+stores the returned byte at request `+18` and compares it with
+`601F31FA`. A mismatch yields `6C17`. Thus the correct replies are
+`11 + 01 = 12`, `01 + 01 = 02`. Zero transport errors are consistent
+with both transfers. The wrong probe comparisons rejected each one.
+No private timer sample was attempted. Probe 10 has the same error.
 

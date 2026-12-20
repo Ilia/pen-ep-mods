@@ -360,6 +360,11 @@ def errors(s):
             s.op("P8", L + kwargs.pop("off"), 1)
         s.reply(data, retry_tx=5, **kwargs)
         s.expect(STATE + 76, 1)
+        if len(data) + 1 < 35:
+            # A short prefix never enters valid(): keep the previous
+            # metadata reply on the LCD, even when the checksum is good.
+            s.expect(STATE + 32, 0xC4)
+            s.expect(STATE + 36, 5)
         s.op("CB", L, 0)
         s.remove(3)
 

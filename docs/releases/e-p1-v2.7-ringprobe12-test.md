@@ -4,6 +4,9 @@ E068 only · `builds/e-p1-v27-ringprobe12.json` · `DCOLYMP/E0689999.BIN`
 
 SHA-256 `322c1dd40c480dfb0591105bf18c2a662c7fe15da95a1832f77c9e812d80cb7d`
 
+**Superseded — do not repeat.** The expected control replies below
+were wrong. See the camera result.
+
 **First run: hands off the ring.** Probe 11 confirmed the two read
 pages. This is the first test of the reporting controls on this lens
 revision. It requests only the encoder bit, then requests its removal.
@@ -92,3 +95,13 @@ a field after clear, even if its value was zero.
   identity pages. `AK LN`: last read reply / length including checksum.
   `FW FL`: lens version / focal pair. `SW C0`: last private flags /
   initial focus. The readings cannot replace watching the optics.
+
+## Camera result — 2026-12-20
+
+One rest photo: A, `FW 1100`, `W1 20000001 P1 01040B0B`, state `C`,
+`GT 0`, `ER CL 0 0`, `TX N 0 0`, `PN PX 0 0`, `AK LN C4 5`.
+OFF reads `02`; ON appears to be `12` under the overlay. Both reads
+passed. The probe rejected the set reply, immediately requested clear,
+then rejected the clear reply too. No samples, including at rest.
+The body resets its checksum at the data phase, so `12/02` are the
+correct transport replies. This does not verify the lens bit's state.

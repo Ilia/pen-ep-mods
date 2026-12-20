@@ -17,7 +17,8 @@ and normal MF / S-AF+MF. Focus must stay put throughout an exposure turn.
 a clutch or the 17mm's private capabilities. Neither lens exposed direction
 in ordinary S-AF status. The E-M1 distinguishes a focus-movement notification,
 an MF clutch setting and a conditional signed dial sample. Only the last
-has direction, and it was absent on camera. See
+has direction; it was absent in passive tests but appeared in the
+[active 17mm trial](../releases/e-p1-v2.7-ringprobe13-test.md#clockwise-from-p-through-a). See
 [research §21](../../research_notes/E-P1%20lens%20ring/README.md#21-programmable-rings-across-lenses-2026-12-20).
 Require opposite signed turns with stationary optics, plus rest and AF-only
 controls, on both lens types before claiming a common path. A lens-specific
@@ -57,6 +58,11 @@ directional response are still open.
 no apparent refocusing, same totals as rest. Motion during the active
 reads is unconfirmed. Begin turning in P and continue through A and
 the post-clear window to remove the need to react to the display.
+
+[Clockwise from P through A](../releases/e-p1-v2.7-ringprobe13-test.md#clockwise-from-p-through-a):
+80 negative replies vs zero at rest, one positive, no recorded focus
+change, 32 quiet replies after clear. Check for a positive majority
+on the reverse turn and confirm optical stability in both directions.
 
 ## 2026-12-20 — ringprobe12: signed rotation and removal on 1.1
 
@@ -471,7 +477,7 @@ files and the toolchain were already in place). The firmware files stay on that 
 | `e-p1-v27-ringprobe10` | `builds/e-p1-v27-ringprobe10.json` | `8fccb5178bb48b8443819851a24ee141679c6496db702eebe5187e542ac17231` | yes | built, [17mm v1.2 test](../releases/e-p1-v2.7-ringprobe10-test.md) deferred: owner's lens is 1.1 |
 | `e-p1-v27-ringprobe11` | `builds/e-p1-v27-ringprobe11.json` | `b651028586fba2f2a9b1eca8f8868bc7b536677f8a5cf6920fa95f2c020e94af` | yes | [17mm v1.1 metadata test passed](../releases/e-p1-v2.7-ringprobe11-test.md#camera-result--2026-12-20) 2026-12-20: both pages match, no motion test |
 | `e-p1-v27-ringprobe12` | `builds/e-p1-v27-ringprobe12.json` | `322c1dd40c480dfb0591105bf18c2a662c7fe15da95a1832f77c9e812d80cb7d` | yes | on camera, [rest stopped before sampling](../releases/e-p1-v2.7-ringprobe12-test.md#camera-result--2026-12-20); superseded, spec at `1ca3607` |
-| `e-p1-v27-ringprobe13` | `builds/e-p1-v27-ringprobe13.json` | `908178077c063c4b88559832bcaaa3a2a169db5ce7e842eadcbe83df166d5511` | yes | on camera, [first turn attempt](../releases/e-p1-v2.7-ringprobe13-test.md#first-turn-attempt) matches hands-off +1; timing control pending |
+| `e-p1-v27-ringprobe13` | `builds/e-p1-v27-ringprobe13.json` | `908178077c063c4b88559832bcaaa3a2a169db5ce7e842eadcbe83df166d5511` | yes | on camera, [clockwise](../releases/e-p1-v2.7-ringprobe13-test.md#clockwise-from-p-through-a) gave 80 negative replies; reverse turn and controls pending |
 
 Ringprobe13: MN10300 toolchain in `build/toolchain/bin`, base spec
 `builds/e-p1-v26-s0.json`, `ring13.c`, `rotation.h`, `private.h`,

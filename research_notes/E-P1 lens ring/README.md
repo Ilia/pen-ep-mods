@@ -1954,3 +1954,15 @@ change. Even `ON` stays `12` after clear. Start the next turn in P
 before selecting A and continue through cleanup to ensure overlap.
 Neither the repeated +1 nor zero `CH` identifies the cause of the sample.
 
+### 26.3 Sustained clockwise trial
+
+[Third photo](../../docs/releases/e-p1-v2.7-ringprobe13-test.md#clockwise-from-p-through-a),
+start turning in P before selecting A: state `8`, `ER CL 0 0`,
+`TX N 80 80`, `+ - 1 50`, `PN PX 20 0`, `C6 = C0 = 061D`, `CH 0`.
+The negative column is a **count of replies** (`0x50` = 80), not
+the sum of their magnitudes or a number of aperture steps. The
+hands-off and first-turn screens both had zero negative replies.
+This is the first strong motion signal with stable focus telemetry.
+Check the sign with reversed motion; confirm optical stability and
+continued motion through clear separately from the LCD totals.
+

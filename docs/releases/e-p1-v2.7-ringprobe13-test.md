@@ -54,9 +54,9 @@ After confirming normal transfers, cleanup and focus at rest, use
 the observed +1 as a baseline for comparison (see below). Fix the camera in place, with objects
 in front of and behind the target. One window per boot, no reflash:
 
-1. Fresh power-on in P, focus and release as above, switch to A. When
-   `ON OFF` reads `12 0` and `N` advances, turn slowly **clockwise**
-   as seen from behind the camera. Continue in the same direction
+1. Fresh power-on in P, focus and release as above, wait two seconds.
+   Start turning steadily **clockwise** as seen from behind the camera
+   **while still in P**, then switch to A without pausing. Keep turning
    through `OFF 02` while `PN` counts, until completion. Watch sharpness
    the entire time. **Stop immediately if focus moves, even briefly.**
    Photograph the whole LCD.
@@ -122,3 +122,13 @@ Do not wait to see the counter start. The right number on `TX N`
 counts accepted replies, not turns. Once it reaches `80` hex, the
 motion totals are frozen until power-off. If the totals still match
 rest, investigate the reporting path before assigning a direction.
+
+### Clockwise from P through A
+
+The next photo after the timing-control instructions shows state `8`,
+`ON OFF 12 02`, `ER CL 0 0`, `TX N 80 80`, `+ - 1 50`, `PN PX 20 0`,
+`C6 CH 61D 0`, `C0 61D` (hex). **80 negative replies** out of 128,
+versus none hands-off. One positive reply also occurred at rest.
+All 32 post-clear replies omitted the field. The reported focus value
+matched the starting value throughout sampling. Confirm sharpness by
+eye and compare with a counterclockwise turn using the same timing.

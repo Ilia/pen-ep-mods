@@ -1966,3 +1966,33 @@ This is the first strong motion signal with stable focus telemetry.
 Check the sign with reversed motion; confirm optical stability and
 continued motion through clear separately from the LCD totals.
 
+### 26.4 Sustained counterclockwise trial
+
+[Fourth photo](../../docs/releases/e-p1-v2.7-ringprobe13-test.md#counterclockwise-from-p-through-a):
+`8`, `12/02`, no errors, `TX N 80 80`, `+ - 3E 0`, `ZE NA 0 42`,
+`PN PX 20 0`, `C6 = C0 = 0621`, `CH 0`. The 62 positive replies and
+66 omissions account for all 128 active reads. With the same P → A
+timing the dominant sign reversed. The original 17mm 1.1 can report
+direction in plain S-AF without a measured focus change. Still need
+the optical observation, controls and a repeated hands-off baseline.
+
+### 26.5 Stock dial count and step
+
+Rechecked against E068 block 0 unpacked from the pinned stock image.
+As in the [button/dial trace](../../docs/specs/issue-34-button-dial-combos.md),
+`02030040/41` select channels, not directions. `6F35446B → 6F1C0F2E`
+reads two halfwords under mutex 5, clears them and returns signed
+`entry[+22] - entry[+20]`. Bare events cannot encode a ring step.
+
+* `6F3BE890` may use an already active function rather than the A-mode
+  assignment. `6F37AA6B → 6F37AADC` handles the resolved context.
+  `6F37AB46` drains the count, `6F37AB53 → 6F37AF53` applies direction
+  (setting 364 equal to 16 reverses functions 4 and 5).
+* For function 4, descriptor `6F464628` has zero pointers at +12/+16.
+  A positive adjusted count reaches `6F37AB7F → 6F394534` (next),
+  negative `6F37ABA6 → 6F39445D` (previous). Both take the item in
+  d0, frame `[d2,d3,a2,a3],92`; zero skips both. The common call is
+  `6F37ABAE → 6F395584`. The sign selects a single branch, not a loop
+  over the count. These are UI task observations, not authorization
+  to call steppers from the lens callback or modify physical jog state.
+

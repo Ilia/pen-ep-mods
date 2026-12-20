@@ -64,6 +64,13 @@ the post-clear window to remove the need to react to the display.
 change, 32 quiet replies after clear. Check for a positive majority
 on the reverse turn and confirm optical stability in both directions.
 
+[Counterclockwise from P through A](../releases/e-p1-v2.7-ringprobe13-test.md#counterclockwise-from-p-through-a):
+62 positive and zero negative replies. **Signed rotation demonstrated
+on the original 17mm 1.1 in plain S-AF.** Both turns held their starting
+focus reading and had 32 quiet replies after clear. Await the owner's
+optical check and AF/MF controls. The [stock dial trace](../../research_notes/E-P1%20lens%20ring/README.md#265-stock-dial-count-and-step)
+also supersedes the event-only proposal in Stage A.
+
 ## 2026-12-20 — ringprobe12: signed rotation and removal on 1.1
 
 **Camera result:** [rest test stopped before sampling](../releases/e-p1-v2.7-ringprobe12-test.md#camera-result--2026-12-20).
@@ -222,6 +229,9 @@ the counters; display reads are live, so use settled photos. See
 
 ## Historical decision 2026-12-10: no way found to read the ring in AF without the lens moving focus
 
+**Superseded for the original 17mm 1.1 by ringprobe13 above.** The
+historical passive and MF-drive tests did not request encoder reporting.
+
 **Decision (owner, 2026-12-10): parked.** The feature needs the camera to learn that the lens ring was turned while the camera is in an AF mode, with the focus staying where it is (owner's requirement of 2026-12-09). With the owner's lens, the M.Zuiko 17mm f/1.8 (lens ID 0x110A), the E-P1 has no way to get that. The aperture side (posting dial-detent events, section 0) was never the problem and is untouched.
 
 ### What was tried, in order
@@ -313,8 +323,8 @@ Non-goals (issue): physical aperture-ring lenses, lens firmware changes, manual 
 | Live-view main state table has records `{0x02030040..43, 1, handler, 0}` -> 0x6F3BE84C / 0x6F3BE85D / 0x6F3BE86E / 0x6F3BE87F, all into 0x6F3BE890 | 0x6F4B3CBC | V |
 | 0x6F3BE890 reads mode `get(35)`, maps (mode, event) to a dial-function setting with 0x6F3B9042 (lists `{u16 mode, u16 setting}` at 0x6F4B15C4 for events ..40/..42 and 0x6F4B15E4 for ..41/..43): P 107 / 108, **A 111 / 112**, S 109 / 110, M 113 / 114; movie 76 = P-like, 77 = A-like | 0x6F3B9042 | V |
 | Defaults of those settings (decoded info table): 107, 108 = 123; 111, 112 = **4**; 109, 110 = 5; 113 = 5, 114 = 4. Function descriptors (36 B, pointer array at 0x6F465B1C, ids 4 / 5 / 123 at 0x6F464628 / 0x6F46464C / 0x6F464694). Reading: 4 = aperture, 5 = shutter, 123 = program shift (fits M: dial 1 shutter, dial 2 aperture) | `ep1-menu/info.txt` (research scratch), descriptors | V data, I meaning |
-| Events are consumed with a coalescing peek `0x6F35446B(event)` -> `0x6F1C0F2E`, so N queued identical events = count N | 0x6F35446B | V |
-| The function that performs the aperture step (below 0x6F37AA6B / 0x6F37AADC / 0x6F37ABBA) was **not traced**; the posted-event route does not need it | - | not found (U) |
+| The event selects a dial. Its signed count is read and cleared separately (`+22` minus `+20`); posting a bare event supplies no turn. | 0x6F35446B → 0x6F1C0F2E | V |
+| For resolved function 4, the adjusted count's sign selects the next / previous stepper, followed by a common update. | 0x6F37AB46–ABAE → 0x6F394534 / 0x6F39445D then 0x6F395584 | V |
 | App event poster used by v25's Fn menu | 0x6F34ABFA | V |
 | Mode codes (setting 35 / prm 0xC011): P 3, A 4, S 5, M 6 | `E-P1 art filters in PASM/README.md`, 0x6F4B15C4 | V |
 | Focus mode prm **0xC021** (0 S-AF, 1 MF, 2 C-AF), S-AF+MF prm **0x8DE1** == 1; live-view flag **0x601F79AD**; getter `fw_get` = 0x6F1C0401 (d0 prm, a0 0, d1 0); setting-id getter 0x6F34CA1E | `focus-af.md` | V |
@@ -329,6 +339,10 @@ New C `ring_probe()` called from `s0_lv` before `_s0_tick`. It draws on the s0 o
 **As built (2026-12-08): `e-p1-v27-ringprobe`** (2.7 work, FIRMWARE still BODY 2.6), `research_notes/E-P1 lens ring/` (README = screen, patch table, owner test script, go / no-go). Differences from the text above: two calls, `ring_sample` before `_s0_tick` (every live-view pass: counters) and `ring_draw` in the branch where the tick owns the plane (so peaking never sees a plane it did not draw); 12 lines (also TakeFcs +0..+3 / +9, 0x601E9B40, signed last change and sum, max change idle vs busy, counts of C6 changes / changes > 1 / A8 changes / changes while busy; counters restart when mode, focus mode or S-AF+MF changes); 1,644 B code (1,024 B was too small for a 301-B font plus formats), 28 B state, a 312-B not-loaded shadow of the drawn text at 0xAF33D800 (stage-B menu space, unused by P). Fallback D1 is not in this build: it is the next probe. **As built (2026-12-09): `e-p1-v27-ringprobe2`** = this probe + fallback D1 (the stock `0x6F23D886({256, get(0x8481)})` once per entry in A / S with S-AF, the 257 for P / M; MF, S-AF+MF, C-AF and leaving live view left to stock's `mode_update` / `mode_end`), readout also in MF with PEAKING; camera result of probe1 (2026-12-09: ring reported only after ring-on) is why. Evidence, screen, tests: `research_notes/E-P1 lens ring/README.md` section 7; owner test `docs/releases/e-p1-v2.7-ringprobe2-test.md`.
 
 ### Stage A: `e-p1-v26-ringav` (feature as a build constant)
+**Historical proposal, not an implementation recipe.** Use the private
+signed samples, never C6 deltas or MF drive. Events 40 and 41 are
+different dials, not opposite directions. See §2.2 above.
+
 `ring_tick()` in the same hook. State: `last` u16, `valid` u8, `acc` s16, `idle` u8 (64 B reserved). Per pass:
 1. Gates, all must hold, else `valid = 0; acc = 0; return` (no post): lens present; `fw_get(0xC011) == 4` (A); `fw_get(0xC021) == 0` and `fw_get(0x8DE1) == 0` (S-AF, not +MF); `*(u8*)0x601F79AD == 1` (live view); display gates of s0 (`0x6025D328 == 60`, `0x60266769 != 0`, LCD, gate 0x6F5220CB == 0 as in `s0_tick`); idle: 0x6023EC70, 0x6023EC74, 0x6023EC76 all 0 (**U**, check with probe).
 2. `cur = *(u16*)0x601E75C6`; first pass after a gate fail only sets `last`.
@@ -477,7 +491,7 @@ files and the toolchain were already in place). The firmware files stay on that 
 | `e-p1-v27-ringprobe10` | `builds/e-p1-v27-ringprobe10.json` | `8fccb5178bb48b8443819851a24ee141679c6496db702eebe5187e542ac17231` | yes | built, [17mm v1.2 test](../releases/e-p1-v2.7-ringprobe10-test.md) deferred: owner's lens is 1.1 |
 | `e-p1-v27-ringprobe11` | `builds/e-p1-v27-ringprobe11.json` | `b651028586fba2f2a9b1eca8f8868bc7b536677f8a5cf6920fa95f2c020e94af` | yes | [17mm v1.1 metadata test passed](../releases/e-p1-v2.7-ringprobe11-test.md#camera-result--2026-12-20) 2026-12-20: both pages match, no motion test |
 | `e-p1-v27-ringprobe12` | `builds/e-p1-v27-ringprobe12.json` | `322c1dd40c480dfb0591105bf18c2a662c7fe15da95a1832f77c9e812d80cb7d` | yes | on camera, [rest stopped before sampling](../releases/e-p1-v2.7-ringprobe12-test.md#camera-result--2026-12-20); superseded, spec at `1ca3607` |
-| `e-p1-v27-ringprobe13` | `builds/e-p1-v27-ringprobe13.json` | `908178077c063c4b88559832bcaaa3a2a169db5ce7e842eadcbe83df166d5511` | yes | on camera, [clockwise](../releases/e-p1-v2.7-ringprobe13-test.md#clockwise-from-p-through-a) gave 80 negative replies; reverse turn and controls pending |
+| `e-p1-v27-ringprobe13` | `builds/e-p1-v27-ringprobe13.json` | `908178077c063c4b88559832bcaaa3a2a169db5ce7e842eadcbe83df166d5511` | yes | on camera, [opposite signs](../releases/e-p1-v2.7-ringprobe13-test.md#counterclockwise-from-p-through-a) with stable focus readings; optical check and controls pending |
 
 Ringprobe13: MN10300 toolchain in `build/toolchain/bin`, base spec
 `builds/e-p1-v26-s0.json`, `ring13.c`, `rotation.h`, `private.h`,

@@ -132,3 +132,20 @@ versus none hands-off. One positive reply also occurred at rest.
 All 32 post-clear replies omitted the field. The reported focus value
 matched the starting value throughout sampling. Confirm sharpness by
 eye and compare with a counterclockwise turn using the same timing.
+
+### Counterclockwise from P through A
+
+The reverse trial finished in state `8`, `ON OFF 12 02`, `ER CL 0 0`,
+`TX N 80 80`, `+ - 3E 0`, `ZE NA 0 42`, `PN PX 20 0`,
+`C6 CH 621 0`, `C0 621` (hex). Counts below are decimal.
+
+| Trial | Positive replies | Negative replies | Field absent | Quiet after clear |
+|---|---:|---:|---:|---:|
+| Hands off | 1 | 0 | 127 | 32/32 |
+| Clockwise from P | 1 | 80 | 47 | 32/32 |
+| Counterclockwise from P | 62 | 0 | 66 | 32/32 |
+
+The dominant sign reversed and each turn held its own starting focus
+reading. The camera was refocused between trials. Confirm sharpness
+throughout both turns by eye, then run [the controls](#controls-after-successful-turns).
+The probe does not adjust the aperture.

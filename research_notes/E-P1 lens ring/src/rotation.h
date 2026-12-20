@@ -33,11 +33,13 @@ static volatile struct {
 	unsigned ticket, result, age;
 #ifdef UI_RECEIVE
 	unsigned caller, context;
-#ifdef REPEAT_WINDOWS
-	unsigned windows, clockwise, reverse;
-#endif
 #ifdef LIVE_STEPS
 	unsigned clockwise, reverse, seen_pos, seen_neg, streak, sign, cooldown, posted;
+#ifdef REPEAT_WINDOWS
+	unsigned windows, last_motion, reason, dropped, burst;
+#endif
+#elif defined(REPEAT_WINDOWS)
+	unsigned windows, clockwise, reverse;
 #endif
 #endif
 #endif
@@ -67,8 +69,16 @@ static unsigned active(void)
 
 static unsigned continuing(void)
 {
+#if defined(LIVE_STEPS) && defined(REPEAT_WINDOWS)
+	unsigned reason = !same_lens() ? 1 : !active() ? 2 : C6 != st.start ? 3 : 0;
+	if (reason && !st.stop) {
+		st.reason = reason;
+		st.stop = 1;
+	}
+#else
 	if (!same_lens() || !active() || C6 != st.start)
 		st.stop = 1;
+#endif
 	return !st.stop;
 }
 
@@ -129,7 +139,11 @@ static inline void finished_tick(void)
 #endif
 
 #ifdef LIVE_STEPS
+#ifdef REPEAT_WINDOWS
+static CONTROL void sample_guard(void)
+#else
 static inline void sample_guard(void)
+#endif
 {
 	if (!continuing() || ++st.passes >= PASS_LIMIT)
 		st.stop = 1;
@@ -389,8 +403,13 @@ CONTROL void ring_draw(void)
 	line(2, "ER CL ", st.error, st.cleanup);
 	line(3, "TX N  ", st.sent, st.count);
 	line(4, "+  -  ", st.pos, st.neg);
+#if defined(LIVE_STEPS) && defined(REPEAT_WINDOWS)
+	line(5, "DR BR ", st.dropped, st.burst);
+	line(6, "WN RS ", st.windows, st.reason);
+#else
 	line(5, "ZE NA ", st.zero, st.absent);
 	line(6, "UP DN ", st.up, st.down);
+#endif
 	line(7, "PN PX ", st.post, st.present);
 	line(8, "C6 CH ", C6, st.changes);
 #ifdef APERTURE_TRIAL

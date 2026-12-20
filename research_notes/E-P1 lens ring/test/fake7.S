@@ -289,7 +289,7 @@ AV_TABLE:
 	.incbin "b0.bin",0x6F3BA35A-BASE,0x6F3BA385-0x6F3BA35A
 	.section .raw,"ax",@progbits
 	mov	d0,(AV+96)
-	.if VARIANT == 18
+	.if VARIANT >= 18
 	/* Observe ownership and optionally simulate LV closing the
 	 * window during the UI's stock table lookup. */
 	mov	(0xAF33DA80),d0

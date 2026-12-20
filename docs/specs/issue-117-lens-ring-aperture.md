@@ -42,6 +42,13 @@ operations that sample the encoder and then stop measurement. These
 are not established live-view controls. The non-clutch requirement
 remains open.
 
+## 2026-12-20 — ringprobe19: resume after a pause
+
+[Camera test](../releases/e-p1-v2.7-ringprobe19-test.md) ·
+[research §32](../../research_notes/E-P1%20lens%20ring/README.md#32-ringprobe19--resume-after-a-pause-2026-12-20).
+Discard an expired UI request and require fresh rotation. Test a
+second clockwise turn after a pause, then anticlockwise, in A.
+
 ## 2026-12-20 — ringprobe18: live aperture steps
 
 [Camera test](../releases/e-p1-v2.7-ringprobe18-test.md) ·
@@ -57,7 +64,8 @@ The owner confirmed normal body aperture dial operation and reported
 a rise to f/3.5 on the clockwise retry. The aperture stopped with the
 ring and focus held, but turning again after a pause had no effect.
 Anticlockwise also works; neither direction responds once the
-displayed counters settle.
+displayed counters settle. At f/2.8 the LCD showed `AV 7` after
+four next and six previous calls. Timeout ended the session.
 
 ## 2026-12-20 — ringprobe17: repeated clean windows
 
@@ -569,9 +577,21 @@ files and the toolchain were already in place). The firmware files stay on that 
 | `e-p1-v27-ringprobe16` | `builds/e-p1-v27-ringprobe16.json` | `da2e2dd028f5f2bac917e668910fa81c5fbb11785681f3055cacfc3ac33789ff` | yes | on camera, [rest passed; f/2.8 → f/3.2 → f/2.8 with stationary focus](../releases/e-p1-v2.7-ringprobe16-test.md#camera-results--2026-12-20); f/3.2 EXIF verified, reverse EXIF and controls pending |
 | `e-p1-v27-ringprobe17` | `builds/e-p1-v27-ringprobe17.json` | `d772e6a9540fad947255a439a319bfad2c116746d3299d2586097a8f4fb50f29` | yes | built, bench only, superseded by 18; spec at `8725359` |
 | `e-p1-v27-ringprobe18` | `builds/e-p1-v27-ringprobe18.json` | `d3ea740e949935d0348135f976d58f978d4900919936c40db8999ddb8f8dba83` | yes | on camera, [f/3.5, stop and focus passed, turning after pause failed](../releases/e-p1-v2.7-ringprobe18-test.md#camera-results--2026-12-20) |
+| `e-p1-v27-ringprobe19` | `builds/e-p1-v27-ringprobe19.json` | `9870230d879693f446198bc87bd24bfa5c4e77f90ed7072f1cfd8b0af97e64b4` | yes | built, awaiting [resume test](../releases/e-p1-v2.7-ringprobe19-test.md) |
+
+Ringprobe19: MN10300 in `build/toolchain/bin`, `builds/e-p1-v26-s0.json`,
+`ring19.c`, the headers and assembly from 18 plus `repeat.h` from 17.
+Verifies stock hash, hook sites, space, base ops, apply/verify and pin.
+
+```sh
+python3 -I tools/fetch.py e-p1
+python3 -I tools/make.py builds/e-p1-v27-ringprobe19.json
+python3 -I "research_notes/E-P1 lens ring/build_ring.py" build/r19-check/repro build/r19-check/rebuilt.json ringprobe19
+cmp build/r19-check/rebuilt.json builds/e-p1-v27-ringprobe19.json
+```
 
 Ringprobe18: MN10300 in `build/toolchain/bin`, `builds/e-p1-v26-s0.json`,
-`ring18.c`, `receive.h`, `aperture.h`, `rotation.h`, `private.h`,
+`ring18.c`, `live.h`, `receive.h`, `aperture.h`, `rotation.h`, `private.h`,
 `capability.S`, `timer.S`, `receive.S`, `av.S`, `table.S`, `ring7.ld`.
 Verifies stock hash, hook sites, space, base ops, apply/verify and pin.
 
@@ -583,7 +603,7 @@ cmp build/r18-check/rebuilt.json builds/e-p1-v27-ringprobe18.json
 ```
 
 Ringprobe17: MN10300 in `build/toolchain/bin`, `builds/e-p1-v26-s0.json`,
-`ring17.c`, same headers, assembly and linker as 16. Verifies the
+`ring17.c`, `repeat.h`, same headers, assembly and linker as 16. Verifies the
 stock hash, hooks, base operations, space, apply/verify and pin.
 
 ```sh

@@ -75,5 +75,11 @@ f/3.5. The requested starting value was f/2.8. The aperture stopped
 when the ring stopped and the image stayed focused. Turning again
 after a pause did not adjust aperture. This was a pause in rotation,
 not a camera restart. The owner also confirmed anticlockwise works.
-Once the on-screen numbers settle, turning has no effect. Await a
-photo of that endpoint to distinguish completion from interruption.
+Once the on-screen numbers settle, turning has no effect.
+
+**Endpoint LCD:** A f/2.8, state `9`, `ON OFF 12 02`, `ER CL 0 0`,
+`TX N 228 228`, `+ - 60 4C`, `ZE NA 0 17C`, `CH 0`, `AV RC 7 0`,
+`UI CT 6F3BA231 7D0`, `CW CC 4 6`, `AT 227`. Ten successful UI
+calls, then a request expired. Only one further sample was recorded.
+The subscription was cleared before either cap. See the
+[resume test](e-p1-v2.7-ringprobe19-test.md).

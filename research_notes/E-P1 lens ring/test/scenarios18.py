@@ -10,6 +10,7 @@ CW, CC, POSTED = STATE + 140, STATE + 144, STATE + 168
 class Live(Observed):
     label, state_size = "P18 GT", 244
     pass_limit = 1024
+    step_limit = 12
 
     def boot(self, ready=True):
         super().boot(ready)
@@ -184,8 +185,8 @@ def cutoff(s):
     s.counts(0, 8)
     s.expect(AV + 24, 0)
     s.active()
-    s.put(CW, 6)
-    s.put(CC, 6)
+    s.put(CW, s.step_limit // 2)
+    s.put(CC, s.step_limit // 2)
     s.counts(0, 8)
     s.expect(AV + 24, 0)
     s.expect(STATE + 16, base.CLEAR)
@@ -227,6 +228,7 @@ def guards(s):
     s.active()
     s.put(AV + 60, 1)  # immediate UI dispatch inside queue send
     s.op("P16", CONTEXT, 4)
+    s.put(CC, s.step_limit - 12)
     for i in range(1, 13):
         s.counts(0, i*8)
         s.expect(CW, i)
@@ -247,8 +249,8 @@ def build():
     return s
 
 
-def faults():
-    s = Live()
+def faults(trial=Live):
+    s = trial()
     s.boot(False)
     s.run()
     s.set(gt=1)

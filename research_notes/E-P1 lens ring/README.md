@@ -2289,6 +2289,38 @@ The owner confirmed stop response and stationary focus. Turning again
 after a pause, without rebooting, failed to change aperture. The
 owner also confirmed anticlockwise operation, and said the ring
 stops responding once the numbers settle. A frozen read count
-suggests sampling has stopped. The final state is needed to tell
-normal completion from a latched interruption.
+suggests sampling has stopped.
+
+The [endpoint LCD](../../docs/releases/e-p1-v2.7-ringprobe18-test.md#camera-results--2026-12-20)
+shows A f/2.8, `CW CC 4 6`, `AV RC 7 0`, `TX N 228 228`, `AT 227`,
+`CH 0`, `ER CL 0 0`, `ON OFF 12 02`, state `9`. The last request
+timed out after two LV passes. Probe 18 treated `EXPIRED` like a
+failed send and stopped sampling. It had reached neither cap.
+
+## 32. Ringprobe19 — resume after a pause (2026-12-20)
+
+[Camera procedure](../../docs/releases/e-p1-v2.7-ringprobe19-test.md) ·
+[rebuild](../../docs/specs/issue-117-lens-ring-aperture.md#builds-reproduce-and-rebuild)
+
+Keep the two-pass deadline and the UI's final freshness check.
+On `EXPIRED` count the drop, forget both counters' pending motion
+and retire the ticket. The event carries no direction. A late wake
+without a new ticket cannot step; a new ticket requires eight fresh
+like-signed replies. UI failure, a nonzero step result, focus change,
+loss of eligibility or identity still stop the session.
+
+Allow two quiet LV passes within a slow turn. A longer gap breaks
+a partial run. After 12 requests require eight quiet passes before
+the next burst. No step is posted on a quiet pass. Limit the session
+to 48 successful calls. Reuse the probe 17 clean renewal path for
+up to four windows, retaining original serial, focus, step and drop
+counts. Only a completed clear, 32 quiet replies, no unresolved UI
+work and four further eligible passes permit a new inquiry. Recheck
+both pages. No automatic restart after interruption.
+
+Reproduced the pinned spec: 200 ops, 29,025 changed stock bytes,
+29,033 updater bytes. Matched the production link and both simulator
+control suffixes, state, `.ring` and three hooks to the decoded image;
+verified 29 linked transfers. Simulated the photographed timeout,
+a late wake, new motion in both directions, clean renewals and faults.
 

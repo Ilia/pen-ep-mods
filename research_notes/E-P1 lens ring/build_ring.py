@@ -28,6 +28,7 @@ BASE = build_s0.BASE
 NAME = "e-p1-v27-ringprobe"
 # The probes use the same places (the #117 claim); each replaces the others: they are alternatives, never flashed together.
 VARIANTS = {
+    "ringprobe19": dict(name=NAME + "19", ring="ring19.c", ld="ring7.ld", s0c=HOME / "src/s0mf.c", asm=("capability", "timer", "receive", "av", "table"), pin=True, extra=(".caphook", ".timerhook", ".rxhook")),
     "ringprobe18": dict(name=NAME + "18", ring="ring18.c", ld="ring7.ld", s0c=HOME / "src/s0mf.c", asm=("capability", "timer", "receive", "av", "table"), pin=True, extra=(".caphook", ".timerhook", ".rxhook")),
     "ringprobe17": dict(name=NAME + "17", ring="ring17.c", ld="ring7.ld", s0c=HOME / "src/s0mf.c", asm=("capability", "timer", "receive", "av", "table"), pin=True, extra=(".caphook", ".timerhook", ".rxhook")),
     "ringprobe16": dict(name=NAME + "16", ring="ring16.c", ld="ring7.ld", s0c=HOME / "src/s0mf.c", asm=("capability", "timer", "receive", "av", "table"), pin=True, extra=(".caphook", ".timerhook", ".rxhook")),
@@ -46,7 +47,7 @@ VARIANTS = {
     "ringprobe3": dict(name=NAME + "3", ring="ring3.c", ld="ring3.ld", s0c=HOME / "src/s0mf.c", asm=("ringcmd",), pin=True),
     "ringprobe5": dict(name=NAME + "5b", ring="ring5.c", ld="ring5.ld", s0c=HOME / "src/s0mf.c", asm=("askcmd",), pin=True, extra=(".askhook",)),
 }
-FAMILY = {NAME, NAME + "2", NAME + "3", NAME + "5b", "e-p1-v27-probe1", *(NAME + str(n) for n in range(5, 19))}
+FAMILY = {NAME, NAME + "2", NAME + "3", NAME + "5b", "e-p1-v27-probe1", *(NAME + str(n) for n in range(5, 20))}
 OBSERVE = {".infohook": (0x6F1D8AED, "72f1ecf86414"), ".pollhook": (0x6F1D8B66, "72f1ecf844109000ca0e"),
            ".caphook": (0x6F1D8985, "8001f0732cc200"), ".timerhook": (0x6F1D895F, "2cc100ca1c"),
            ".avhook": (0x6F4B3BE4, "63003c6f"), ".rxhook": (0x6F34AA96, "cd3f008008")}
@@ -153,6 +154,7 @@ def check_digit(ops: list[dict], s0: dict) -> None:
 
 
 DESCRIPTIONS = {
+    "ringprobe19": "E-P1 #117 ringprobe19 on v26-s0. Original 17mm f/1.8 v1.1, P to A plain S-AF. Resume live signed turns across short gaps and four clean windows. BODY 2.6. sha256 {sha}",
     "ringprobe18": "E-P1 #117 ringprobe18 on v26-s0. Original 17mm f/1.8 v1.1, P to A plain S-AF. Live item-4 steps on fresh signed motion in one bounded subscription. BODY 2.6. sha256 {sha}",
     "ringprobe17": "E-P1 #117 ringprobe17 on v26-s0. Original 17mm f/1.8 v1.1, P to A plain S-AF. Up to eight windows per boot, fresh capability checks, one guarded step per clean window after clear and 32 quiet replies. BODY 2.6. sha256 {sha}",
     "ringprobe16": "E-P1 #117 ringprobe16 on v26-s0. Original 17mm f/1.8 v1.1, P to A plain S-AF. One guarded step at the observed UI caller with default shooting table, after clear and 32 quiet replies. BODY 2.6. sha256 {sha}",

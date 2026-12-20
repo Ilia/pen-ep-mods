@@ -252,6 +252,8 @@ def stops(s):
         s.expect(LOG + 8, 0)
     for ticket, result, cw, cc in ((13, 0, 0, 0), (8, 0, 0, 0), (3, 128, 0, 0),
                                    (4, 0, 24, 24), (5, 0, 0, 0)):
+        if not s.step_limit and ticket == 4:
+            continue  # probe 21 exercises successful renewal here instead
         s.active()
         s.put(STATE, 8)
         s.put(TICKET, ticket)

@@ -30,7 +30,7 @@ static CONTROL void repeat_window(void)
 		return;
 	if (st.result)
 		return;
-#ifdef LIVE_STEPS
+#if defined(LIVE_STEPS) && SESSION_LIMIT
 	if (st.clockwise + st.reverse >= SESSION_LIMIT)
 		return;
 #endif

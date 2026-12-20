@@ -25,23 +25,25 @@ import scenarios17
 import scenarios18
 import scenarios19
 import scenarios20
+import scenarios21
 
 
-@pytest.mark.parametrize("variant", [*map(str, range(7, 21)), "17-faults", "18-faults", "19-faults",
-                                    "20-faults", "19-timing", "20-timing"])
+@pytest.mark.parametrize("variant", [*map(str, range(7, 22)), "17-faults", "18-faults", "19-faults",
+                                    "20-faults", "21-faults", "19-timing", "20-timing", "21-timing"])
 def test_capability(tmp_path, variant):
     scenarios7.stock(tmp_path)
     if variant.endswith("-timing"):
         variant = variant.split("-")[0]
-        script = scenarios20.timing(scenarios19.Resume if variant == "19" else scenarios20.Renew)
+        script = scenarios20.timing({"19": scenarios19.Resume, "20": scenarios20.Renew, "21": scenarios21.Beyond}[variant])
     elif variant.endswith("-faults"):
         variant = variant.split("-")[0]
-        script = {"17": scenarios17, "18": scenarios18, "19": scenarios19, "20": scenarios20}[variant].faults()
+        script = {"17": scenarios17, "18": scenarios18, "19": scenarios19,
+                  "20": scenarios20, "21": scenarios21}[variant].faults()
     else:
         script = {"7": scenarios7, "8": scenarios8, "9": scenarios9, "10": scenarios10, "11": scenarios11,
                   "12": scenarios12, "13": scenarios13, "14": scenarios14, "15": scenarios15,
                   "16": scenarios16, "17": scenarios17, "18": scenarios18, "19": scenarios19,
-                  "20": scenarios20}[variant].build()
+                  "20": scenarios20, "21": scenarios21}[variant].build()
     (tmp_path / "script.h").write_text(scenarios.header(script))
     env = dict(os.environ, VARIANT=variant)
     cmd = [br.HOME / "test/run.sh", tmp_path]
@@ -64,7 +66,7 @@ def test_capability(tmp_path, variant):
         assert len(expected) > skip and raw.read_bytes()[skip:] == expected[skip:]
 
 
-@pytest.mark.parametrize("variant", [f"ringprobe{n}" for n in range(7, 21)])
+@pytest.mark.parametrize("variant", [f"ringprobe{n}" for n in range(7, 22)])
 def test_pinned_sites(tmp_path, variant):
     scenarios7.stock(tmp_path)
     s0 = json.loads((br.ROOT / br.S0_SPEC).read_text())
@@ -84,7 +86,7 @@ def test_pinned_sites(tmp_path, variant):
         assert br.span(ui) == (0x6F4B3BE4, 0x6F4B3BE8)
         assert ui["expect"] == "63003c6f"
         assert (tmp_path / "b0.bin").read_bytes()[0x3227BC:0x3227CC] == bytes.fromhex("600002040100000063003c6f00000000")
-    if variant in ("ringprobe15", "ringprobe16", "ringprobe17", "ringprobe18", "ringprobe19", "ringprobe20"):
+    if variant in ("ringprobe15", "ringprobe16", "ringprobe17", "ringprobe18", "ringprobe19", "ringprobe20", "ringprobe21"):
         ui = next(o for o in ops if br.kind(o) == ".rxhook")
         assert br.span(ui) == (0x6F34AA96, 0x6F34AA9B)
         assert ui["expect"] == "cd3f008008" and ui["new"].startswith("dc")

@@ -44,6 +44,13 @@ operations that sample the encoder and then stop measurement. These
 are not established live-view controls. The non-clutch requirement
 remains open.
 
+## 2026-12-20 — ringprobe21: beyond 48 steps
+
+[Camera test](../releases/e-p1-v2.7-ringprobe21-test.md) ·
+[research §34](../../research_notes/E-P1%20lens%20ring/README.md#34-ringprobe21--beyond-48-steps-2026-12-20).
+Use the cumulative counts for diagnostics only. Check both
+directions after 48 successful calls. Four guarded windows per boot.
+
 ## 2026-12-20 — ringprobe20: renew after the first window
 
 [Camera test](../releases/e-p1-v2.7-ringprobe20-test.md) ·
@@ -598,6 +605,18 @@ files and the toolchain were already in place). The firmware files stay on that 
 | `e-p1-v27-ringprobe18` | `builds/e-p1-v27-ringprobe18.json` | `d3ea740e949935d0348135f976d58f978d4900919936c40db8999ddb8f8dba83` | yes | on camera, [f/3.5, stop and focus passed, turning after pause failed](../releases/e-p1-v2.7-ringprobe18-test.md#camera-results--2026-12-20) |
 | `e-p1-v27-ringprobe19` | `builds/e-p1-v27-ringprobe19.json` | `9870230d879693f446198bc87bd24bfa5c4e77f90ed7072f1cfd8b0af97e64b4` | yes | on camera, [pause and restart passed, stopped before renewal](../releases/e-p1-v2.7-ringprobe19-test.md#camera-results--2026-12-20) |
 | `e-p1-v27-ringprobe20` | `builds/e-p1-v27-ringprobe20.json` | `0b18e14846e5c6deabe2df2f24faef6bcd501cad590a7fe3f5c0898d79abb00a` | yes | on camera, [renewal, post-stop wake, AF and dial passed](../releases/e-p1-v2.7-ringprobe20-test.md#camera-results--2026-12-20) |
+| `e-p1-v27-ringprobe21` | `builds/e-p1-v27-ringprobe21.json` | `92b1f066d867ad0618c4f0c64343e8f0a56302cb9d5bedf34a58ea70691bf871` | yes | built, awaiting [extended turn test](../releases/e-p1-v2.7-ringprobe21-test.md) |
+
+Ringprobe21: MN10300 in `build/toolchain/bin`, `builds/e-p1-v26-s0.json`,
+`ring21.c`, same headers, assembly and linker as 20. Verifies
+stock hash, hooks, space, base operations, apply/verify and pin.
+
+```sh
+python3 -I tools/fetch.py e-p1
+python3 -I tools/make.py builds/e-p1-v27-ringprobe21.json
+python3 -I "research_notes/E-P1 lens ring/build_ring.py" build/r21-check/repro build/r21-check/rebuilt.json ringprobe21
+cmp build/r21-check/rebuilt.json builds/e-p1-v27-ringprobe21.json
+```
 
 Ringprobe20: MN10300 in `build/toolchain/bin`, `builds/e-p1-v26-s0.json`,
 `ring20.c`, same headers, assembly and linker as 19. Verifies

@@ -91,7 +91,11 @@ static CONTROL void live_tick(void)
 		return;
 	}
 #endif
-	if (ticket >= NO_QUEUE || st.result || st.clockwise + st.reverse >= SESSION_LIMIT) {
+	if (ticket >= NO_QUEUE || st.result
+#if SESSION_LIMIT
+	    || st.clockwise + st.reverse >= SESSION_LIMIT
+#endif
+	) {
 		st.stop = 1;
 		return;
 	}

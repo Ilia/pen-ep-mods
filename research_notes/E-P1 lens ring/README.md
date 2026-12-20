@@ -2393,3 +2393,23 @@ near and distant S-AF and aperture dial operation. No evidence here about
 sleep while subscribed, or whether ring activity resets the stock
 inactivity timer.
 
+## 34. Ringprobe21 — beyond 48 steps (2026-12-20)
+
+[Camera procedure](../../docs/releases/e-p1-v2.7-ringprobe21-test.md) ·
+[rebuild](../../docs/specs/issue-117-lens-ring-aperture.md#builds-reproduce-and-rebuild)
+
+`SESSION_LIMIT 0` disables the cumulative check in both `live_tick`
+and `repeat_window`. Keep four windows, the 12-request burst limit,
+fresh motion, UI expiry, the original serial and focus, and all clear
+and renewal checks. This probe still stops on interruption.
+
+In simulation, 22 clockwise and 26 anticlockwise calls across two
+windows reproduced the previous camera totals. After a pause, steps
+49 and 50 ran in opposite directions. The third window accepted
+step 51 and then cleared on an AF gate. The fixture exercises real
+UI receive and selector code with fake scheduling and stepper calls.
+13,976 live, 8,511 timing and 17,528 fault operations passed.
+Reproduced the pinned 200-op spec; 28,989 changed stock bytes,
+28,997 updater bytes. Verified both production and simulator
+control sections against the decoded updater and 29 linked transfers.
+

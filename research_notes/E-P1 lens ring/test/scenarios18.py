@@ -184,6 +184,8 @@ def cutoff(s):
     s.put(STATE, base.AFTER)
     s.counts(0, 8)
     s.expect(AV + 24, 0)
+    if not s.step_limit:
+        return
     s.active()
     s.put(CW, s.step_limit // 2)
     s.put(CC, s.step_limit // 2)
@@ -228,7 +230,8 @@ def guards(s):
     s.active()
     s.put(AV + 60, 1)  # immediate UI dispatch inside queue send
     s.op("P16", CONTEXT, 4)
-    s.put(CC, s.step_limit - 12)
+    if s.step_limit:
+        s.put(CC, s.step_limit - 12)
     for i in range(1, 13):
         s.counts(0, i*8)
         s.expect(CW, i)
@@ -236,7 +239,10 @@ def guards(s):
             s.run(3)
             s.expect(STATE, 7)
     s.run()
-    s.expect(STATE + 16, base.CLEAR)
+    if s.step_limit:
+        s.expect(STATE + 16, base.CLEAR)
+    else:
+        s.expect(STATE, 7)
     s.expect(AV + 40, 12)
 
 

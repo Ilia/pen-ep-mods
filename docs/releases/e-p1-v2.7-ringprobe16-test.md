@@ -52,3 +52,11 @@ cleanup and power off normally with the lens mounted.
 `TX N 80 80`, `+ - 1 0`, `ZE NA 0 7F`, `UP DN 1 0`, `PN PX 20 0`.
 `C6 = C0 = 0513`, `CH 0`. `AV RC 0 0`, `UI CT 0 0`, `AG 0`.
 The isolated +1 did not request an aperture step.
+
+**Clockwise from P:** the A-mode display changed from **f/2.8 to
+f/3.2**. State `8`, `ON OFF 12 02`, `ER CL 0 0`, `TX N 80 80`,
+`+ - 1 35`, `ZE NA 0 4A`, `PN PX 20 0`. Matching `C6` and `C0`,
+`CH 0`. `AV RC 3 0`, `UI CT 6F3BA231 7D0`, `AG 0`. First confirmed
+displayed step. Save a frame at f/3.2 for EXIF and leave that setting
+in place for the counterclockwise trial. Confirm sharpness throughout
+each turn separately from the sampled focus readings.

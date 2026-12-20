@@ -2176,3 +2176,14 @@ state `8`, one +1 and 127 omissions, 32 quiet replies after clear,
 no errors. `C6 = C0 = 0513`, `CH 0`. No aperture request or receiver
 recorded, f/2.8 displayed.
 
+### 29.2 Clockwise camera check
+
+[Native display](../../docs/releases/e-p1-v2.7-ringprobe16-test.md#camera-results--2026-12-20):
+**f/2.8 → f/3.2**. Of 128 reads, one was positive, 53 negative
+and 74 absent. Clear acknowledged, 32 quiet replies, no errors.
+`UI CT 6F3BA231 7D0`, `AG 0`, `AV RC 3 0`: the observed caller
+passed the table guard and called next for item 4 before the next
+LV pass. On this setup clockwise selects a smaller aperture.
+`C6 = C0`, `CH 0` document sampled stability; the LCD alone cannot
+establish sharpness throughout the turn or the recorded exposure.
+

@@ -89,3 +89,20 @@ a new poll window, but opposite turns within MF share the same window.
 Photos 1–8 pending review. For isolated S-AF comparisons, use a fresh window
 per direction and take a before/after pair. `CAP N` counts since boot and
 is unaffected by the mode-dial reset.
+
+### 45mm follow-up — four S-AF screens
+
+Assuming the requested A–D order (before/after clockwise, then before/after
+counterclockwise). The poll count advances within each pair and drops between
+B and C, consistent with a new window. All four show `MD = WIN = 00040000`,
+`A4 = 0000E040`, gate 0, no bit-16 edges and no apparent change in C6.
+
+* **A → B:** `RI/FA` and `UP/DN` already contain set bits at A. No new bits
+  are apparent at B. The same changes could have recurred without showing up.
+* **C → D:** both masks in both rows stay zero. With complete polls arriving
+  and no short replies indicated, none of the first 30 bytes changed between
+  sampled replies in this window. This is the stronger negative observation.
+
+No directional signal identified in standard `0x45` replies. This does not test
+the newer private status request. `CAP N` count is zero on all four screens;
+these are not confirmed first-boot photos after a lens swap.

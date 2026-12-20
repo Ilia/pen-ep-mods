@@ -57,3 +57,13 @@ An identity loss, unexplained stop, raw lens fault, sampled focus
 change, unresolved UI call or failed clear blocks restart. A successful
 restart resets the displayed step and window counts. Four clean
 windows per activation. Restore your sleep setting after testing.
+
+## Camera observations — 2026-12-20
+
+The wake photo shows **A**, f/6.3, state `9`, `WN RS 1 2`,
+`FG FS 2 035D`, `C0 035D`, `CH 0`, `ON OFF 12 02`, `ER CL 0 0`,
+`AV RC 0 0`. The first failed check was loss of TakeFcs live view.
+Focus matched at that check; the later live reading differs. Clear
+was acknowledged. State `9` while still in A is expected. To isolate
+restart, select P and leave the shutter fully released for five
+seconds. Record the top row **in P** before returning to A.

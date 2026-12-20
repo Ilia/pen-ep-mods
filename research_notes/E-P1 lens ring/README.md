@@ -2489,3 +2489,16 @@ link, class and maker changes between the two identity reads. The
 two survivors replace 1 with 2 in `st.stop` or `st.rejected`; all
 readers test zero versus nonzero, so both are equivalent.
 
+### 35.1 Sleep observation
+
+[Wake photo](../../docs/releases/e-p1-v2.7-ringprobe22-test.md#camera-observations--2026-12-20):
+`FG 2` is the live-view check. `FS = C0 = 035D` at stop, `CH 0`.
+`OFF 02`, no errors and no pending ticket. The photo shows A, where
+`9` persists by design. Replayed the second-window stop on pinned
+22 (3,176 operations, middle reads fast-forwarded). With stable lens
+identity, a different focus after wake still permits P → `F`, A → `7`.
+A one-pass loss of link, class or serial after clear while live view
+is off latches `st.lost` in `wait_for_p` before its idle check. Each
+case looks identical in A but stays at `9` in P. This is a simulator
+finding, not an observed loss of identity on the camera.
+

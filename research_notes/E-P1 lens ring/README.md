@@ -1973,8 +1973,8 @@ continued motion through clear separately from the LCD totals.
 `PN PX 20 0`, `C6 = C0 = 0621`, `CH 0`. The 62 positive replies and
 66 omissions account for all 128 active reads. With the same P → A
 timing the dominant sign reversed. The original 17mm 1.1 can report
-direction in plain S-AF without a measured focus change. Still need
-the optical observation, controls and a repeated hands-off baseline.
+direction in plain S-AF without a measured focus change. The owner
+confirmed sharpness throughout both turns. AF/MF controls remain open.
 
 ### 26.5 Stock dial count and step
 
@@ -1995,4 +1995,44 @@ reads two halfwords under mutex 5, clears them and returns signed
   `6F37ABAE → 6F395584`. The sign selects a single branch, not a loop
   over the count. These are UI task observations, not authorization
   to call steppers from the lens callback or modify physical jog state.
+
+## 27. Ringprobe14 — one aperture step (2026-12-20)
+
+[Camera procedure](../../docs/releases/e-p1-v2.7-ringprobe14-test.md) ·
+[rebuild](../../docs/specs/issue-117-lens-ring-aperture.md#builds-reproduce-and-rebuild)
+
+The two owner-confirmed sharp turns permit a bounded aperture trial.
+Keep the original 17mm 1.1 gates and transport. Only after a successful
+clear and all 32 quiet post-clear replies does the live-view task
+consider the totals. Require ≥8 signed replies in one direction and
+≤1 in the other. This accepts both photographed turns and rejects
+the hands-off +1, a single large jump, or a mixed turn. This is a
+one-step test per boot, not a calibration of steps per degree.
+
+* `6F1C0E4F` registers the full dial event at row +24. Require
+  `601E5994 == 02030040` and a nonzero queue at `601E5988`. Use
+  the 12-byte envelope from `6F1C1170`, service `6F1A04C5`, timeout
+  field zero instead of -1. Request `04020060`, the event used by
+  `6F3BE96D` after a dial change. No write to physical counters.
+* Replace only the handler pointer at `6F4B3BE4` in that shooting
+  record. The UI claims a pending direction once, rechecks state,
+  context (`6023FDCC`, getter `6F37A216`, idle 2000 or item 4),
+  registration, gates, lens identity and focus. The request expires
+  after eight more live-view passes or on interruption. An ordinary
+  matching UI event may consume it before the sender resumes.
+* Clockwise requests `6F394534(4)`, counterclockwise `6F39445D(4)`;
+  follow either with `6F395584(4)` per §26.5. Always continue to
+  `6F3C0063`, including normal events without a request. `AV RC`
+  shows ticket state and the stepper return. Queue delivery, actual
+  aperture direction, refresh and EXIF require hardware observations.
+
+Rebuilt the spec identically; probe 13 also reproduced byte-for-byte.
+200 ops, 27,932 changed stock bytes. Verified the decoded handler
+record and eight linked transfers, simulator control suffix, `.ring`,
+state and three hooks against the updater. Passed 20,363 operations
+including real hook dispatch with fake queue and UI calls. Reached
+283/283 measured C block entries; maximum CRAP 30 (`ring_sample`). Detected
+17/17 builder mutations (seven link failures). Replaced verified
+probe 13, remounted read-only, verified the sole `DCOLYMP` file
+against the pin and ejected.
 

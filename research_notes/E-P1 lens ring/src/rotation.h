@@ -25,6 +25,9 @@ static volatile struct {
 	unsigned serial[3], lost, on, off, passes, cleanup, params;
 	half post;
 	byte present, submitted;
+#ifdef APERTURE_TRIAL
+	unsigned ticket, result, age;
+#endif
 } st = {0};
 
 static unsigned model(void)
@@ -95,9 +98,17 @@ static CONTROL void settle(void)
 	queue(INQUIRE);
 }
 
+static CONTROL void finish_window(void);
+
 CONTROL void ring_sample(void)
 {
 	unsigned state = st.state;
+#ifdef APERTURE_TRIAL
+	if (state == FINISHED) {
+		av_expire();
+		return;
+	}
+#endif
 	if (state == WAIT_P) {
 		if (idle() && (half)fw_get(0xC011) == 3)
 			st.state = WAIT_A;
@@ -128,8 +139,16 @@ CONTROL void ring_sample(void)
 		else if (st.stop)
 			st.state = INTERRUPTED;
 		else if (st.post == 32)
-			st.state = FINISHED;
+			finish_window();
 	}
+}
+
+static CONTROL void finish_window(void)
+{
+	st.state = FINISHED;
+#ifdef APERTURE_TRIAL
+	av_request();
+#endif
 }
 
 static CONTROL unsigned allowed(unsigned action)
@@ -331,7 +350,11 @@ CONTROL void ring_draw(void)
 	line(6, "UP DN ", st.up, st.down);
 	line(7, "PN PX ", st.post, st.present);
 	line(8, "C6 CH ", C6, st.changes);
+#ifdef APERTURE_TRIAL
+	line(9, "AV RC ", st.ticket, st.result);
+#else
 	line(9, "W1 P1 ", st.cap, st.params);
+#endif
 	line(10, "AK LN ", st.ack, st.length);
 	line(11, "FW FL ", VERSION, FOCAL);
 	line(12, "SW C0 ", st.status, st.start);

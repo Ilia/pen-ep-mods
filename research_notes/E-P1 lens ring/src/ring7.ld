@@ -16,12 +16,17 @@ DISPATCH = 0x6F1D89D3;
 SUBMIT = 0x6F1D89BB;
 RETURN = 0x6F1D89CB;
 TERMINAL = 0x6F1D8C49;
+AV_STOCK = 0x6F3C0063;
+AV_SEND = 0x6F1A04C5;
+AV_NEXT = 0x6F394534;
+AV_PREV = 0x6F39445D;
+AV_CHANGED = 0x6F395584;
 MEMORY {
 	code (rx) : ORIGIN = 0x6F334200, LENGTH = 0x5C00
 	data (rw) : ORIGIN = 0xAF339E00, LENGTH = 0x0200
 	ringcode (rx) : ORIGIN = 0x6F33D000, LENGTH = 0x09C0
-	ringdata (rw) : ORIGIN = 0xAF33D9C0, LENGTH = 0x00C0
-	shadow (rw) : ORIGIN = 0xAF33DA80, LENGTH = 0x0180
+	ringdata (rw) : ORIGIN = 0xAF33D9C0, LENGTH = 0x0240
+	avhook (r) : ORIGIN = 0x6F4B3BE4, LENGTH = 4
 	startup (rx) : ORIGIN = 0x6F1B1A00, LENGTH = 0x0020
 	timerhook (rx) : ORIGIN = 0x6F1D895F, LENGTH = 5
 	caphook (rx) : ORIGIN = 0x6F1D8985, LENGTH = 7
@@ -32,11 +37,12 @@ SECTIONS {
 	.timerhook : { KEEP(*(.timerhook)) } > timerhook
 	.caphook : { KEEP(*(.caphook)) } > caphook
 	.lvhook : { KEEP(*(.lvhook)) } > lvhook
-	.text : { KEEP(*(.text.entry)) *entry.o(.text .text.*) *fw.o(.text .text.*) *s0.o(.text .text.* .rodata .rodata.* .rdata) *ring.o(.p10) } > code
+	.avhook : { KEEP(*(.avhook)) } > avhook
+	.text : { KEEP(*(.text.entry)) *entry.o(.text .text.*) *fw.o(.text .text.*) *s0.o(.text .text.* .rodata .rodata.* .rdata) *ring.o(.p10) *av.o(.text) } > code
 	.data : { *s0.o(.data .data.*) } > data
 	.ring : { *ring.o(.text .text.* .rodata .rodata.* .rdata) *capability.o(.text) *timer.o(.text) } > ringcode
-	.shadow (NOLOAD) : { *(.shadow) } > shadow
 	.ringdata : { *ring.o(.data .data.*) } > ringdata
+	.shadow MAX(0xAF33DA80, ADDR(.ringdata) + SIZEOF(.ringdata)) (NOLOAD) : { *(.shadow) } > ringdata
 	.bss : { *(.bss .bss.* COMMON) } > data
 	/DISCARD/ : { *(.comment) *(.note*) *(.eh_frame*) *(.gnu*) }
 	ASSERT(SIZEOF(.bss) == 0, "unexpected bss")

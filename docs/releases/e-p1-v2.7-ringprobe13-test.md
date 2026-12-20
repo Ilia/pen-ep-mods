@@ -146,6 +146,6 @@ The reverse trial finished in state `8`, `ON OFF 12 02`, `ER CL 0 0`,
 | Counterclockwise from P | 62 | 0 | 66 | 32/32 |
 
 The dominant sign reversed and each turn held its own starting focus
-reading. The camera was refocused between trials. Confirm sharpness
-throughout both turns by eye, then run [the controls](#controls-after-successful-turns).
-The probe does not adjust the aperture.
+reading. The owner confirmed the image stayed sharp through both turns.
+The probe does not adjust the aperture. Continue with
+[probe 14](e-p1-v2.7-ringprobe14-test.md) and retain the AF/MF controls.

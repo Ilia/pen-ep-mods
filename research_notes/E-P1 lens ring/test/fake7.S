@@ -4,7 +4,7 @@
 	.set	LOG,0x60300300
 	.set	W,0x60321000
 	.set	L,0x60322000
-	.set	HAS_TIMER,(VARIANT == 9) || (VARIANT == 10) || (VARIANT == 12) || (VARIANT == 13)
+	.set	HAS_TIMER,(VARIANT == 9) || (VARIANT == 10) || (VARIANT >= 12)
 	.if HAS_TIMER
 	.section .readers,"ax",@progbits
 	.incbin "b0.bin",0x6F1BD30A-BASE,0x6F1BD33F-0x6F1BD30A
@@ -84,7 +84,7 @@
 	mov	(LOG+52),d0
 	inc	d0
 	mov	d0,(LOG+52)
-	.if VARIANT == 13
+	.if VARIANT >= 13
 	/* Execute E068's payload accumulator on the real TX descriptor.
 	 * Skip interrupt, clock and UART calls. A simulated peer echoes
 	 * the resulting byte into the stock store/compare. */
@@ -173,3 +173,65 @@ check:
 	mov	d0,(LOG+0xF8)
 	add	4,sp
 	rets
+
+	.if VARIANT == 14
+	.set	AV,0x60300500
+	.global AV_SEND,AV_NEXT,AV_PREV,AV_CHANGED,AV_STOCK
+	.section .avsend,"ax",@progbits
+AV_SEND:
+	mov	d0,(AV)
+	mov	(4,a0),d0
+	mov	d0,(AV+4)
+	mov	(8,a0),d0
+	mov	d0,(AV+8)
+	mov	(a0),a0
+	mov	(a0),d0
+	mov	d0,(AV+12)
+	mov	(4,a0),d0
+	mov	d0,(AV+16)
+	mov	(8,a0),d0
+	mov	d0,(AV+20)
+	mov	(AV+24),d0
+	inc	d0
+	mov	d0,(AV+24)
+	mov	(AV+60),d0
+	cmp	0,d0
+	beq	1f
+	/* The UI can consume the request before the sender resumes. */
+	mov	(0x6F4B3BE4),a1
+	calls	(a1)
+1:
+	mov	(AV+28),d0
+	ret	[d2],8
+
+	.macro	step dir
+	mov	d0,(AV+32)
+	mov	\dir,d0
+	mov	d0,(AV+36)
+	mov	(AV+40),d0
+	inc	d0
+	mov	d0,(AV+40)
+	mov	(AV+44),d0
+	ret	[d2,d3,a2,a3],92
+	.endm
+	.section .avnext,"ax",@progbits
+AV_NEXT:
+	step	1
+	.section .avprev,"ax",@progbits
+AV_PREV:
+	step	2
+	.section .avchanged,"ax",@progbits
+AV_CHANGED:
+	mov	d0,(AV+48)
+	mov	(AV+52),d0
+	inc	d0
+	mov	d0,(AV+52)
+	ret	[d2,d3],16
+	.section .avstock,"ax",@progbits
+AV_STOCK:
+	add	-4,sp
+	mov	(AV+56),d0
+	inc	d0
+	mov	d0,(AV+56)
+	ret	[],4
+	.endif

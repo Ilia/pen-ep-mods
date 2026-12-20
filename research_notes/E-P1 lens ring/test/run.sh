@@ -13,7 +13,7 @@ if [ "${VARIANT:-1}" != 1 ]; then
 	RING=${2:-$here/../src/ring${VARIANT}.c}; S0C=${4:-$here/../src/s0mf.c}; LD=test${VARIANT}.ld; EXTRA="$O/ringcmd.o"
 	[ "$VARIANT" != 5 ] || EXTRA="$O/askcmd.o $O/fake5.o"
 	[ "$VARIANT" != 6 ] || EXTRA="$O/observe.o $O/fake6.o"
-	case "$VARIANT" in 7|8|9|10|11|12|13) EXTRA="$O/capability.o $O/fake7.o"; LD=test7.ld ;; esac
+	case "$VARIANT" in 7|8|9|10|11|12|13|14) EXTRA="$O/capability.o $O/fake7.o"; LD=test7.ld ;; esac
 else
 	RING=${2:-$here/../src/ring.c}; S0C=${4:-$S0/src/s0.c}; LD=test.ld; EXTRA=
 fi
@@ -29,9 +29,13 @@ $B/mn10300-elf-gcc $CF $BOUNDS -I"$S0/src" -I"$here/../src" -c "$RING" -o "$O/ri
 $B/mn10300-elf-gcc $CF -I"$S0/src" -c "$S0C" -o "$O/s0.o"
 if [ "$LD" = test7.ld ]; then
 	$B/mn10300-elf-as "${CAP_SRC:-$here/../src/capability.S}" -o "$O/capability.o"
-	if [ "$VARIANT" = 9 ] || [ "$VARIANT" = 10 ] || [ "$VARIANT" = 12 ] || [ "$VARIANT" = 13 ]; then
+	if [ "$VARIANT" = 9 ] || [ "$VARIANT" = 10 ] || [ "$VARIANT" -ge 12 ]; then
 		$B/mn10300-elf-as "${TIMER_SRC:-$here/../src/timer.S}" -o "$O/timer.o"
 		EXTRA="$EXTRA $O/timer.o"
+	fi
+	if [ "$VARIANT" = 14 ]; then
+		$B/mn10300-elf-as "$here/../src/av.S" -o "$O/av.o"
+		EXTRA="$EXTRA $O/av.o"
 	fi
 	$B/mn10300-elf-as --defsym VARIANT="$VARIANT" -I "$(dirname "$SCRIPT")" "$here/fake7.S" -o "$O/fake7.o"
 elif [ "${VARIANT:-1}" = 6 ]; then
@@ -45,7 +49,8 @@ $B/mn10300-elf-gcc $CF -DREPORT=${REPORT:-0} -I"$S0/src" -I"$O/inc" -c "$here/ha
 $B/mn10300-elf-as "$here/fake.S" -o "$O/fake.o"; $B/mn10300-elf-as "$S0/test/crt0.S" -o "$O/crt0.o"
 $B/mn10300-elf-ld -T "$here/$LD" -o "$O/test.elf" "$O/crt0.o" "$O/harness.o" "$O/fake.o" "$O/entry.o" "$O/fw.o" "$O/s0.o" "$O/ring.o" $EXTRA
 set +e
-$B/mn10300-elf-run --watch-cycles-int 400000000 --memory-region 0x6F1B0000,0x10000 --memory-region 0x6F330000,0x50000 \
+$B/mn10300-elf-run --watch-cycles-int 400000000 --memory-region 0x6F1A0000,0x20000 --memory-region 0x6F330000,0x60000 \
+	--memory-region 0x6F390000,0x40000 --memory-region 0x6F4B0000,0x10000 \
 	--memory-region 0x6F1C0000,0x20000 --memory-region 0x6F2F0000,0x10000 --memory-region 0x6F520000,0x20000 --memory-region 0x60000000,0x400000 --memory-region 0xAEE20000,0x20000 \
 	--memory-region 0xAF330000,0x20000 --memory-region 0xAF360000,0x20000 "$O/test.elf"
 rc=$?

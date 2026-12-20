@@ -28,6 +28,7 @@ BASE = build_s0.BASE
 NAME = "e-p1-v27-ringprobe"
 # The probes use the same places (the #117 claim); each replaces the others: they are alternatives, never flashed together.
 VARIANTS = {
+    "ringprobe14": dict(name=NAME + "14", ring="ring14.c", ld="ring7.ld", s0c=HOME / "src/s0mf.c", asm=("capability", "timer", "av"), pin=True, extra=(".caphook", ".timerhook", ".avhook")),
     "ringprobe13": dict(name=NAME + "13", ring="ring13.c", ld="ring7.ld", s0c=HOME / "src/s0mf.c", asm=("capability", "timer"), pin=True, extra=(".caphook", ".timerhook")),
     "ringprobe12": dict(name=NAME + "12", ring="ring12.c", ld="ring7.ld", s0c=HOME / "src/s0mf.c", asm=("capability", "timer"), pin=True, extra=(".caphook", ".timerhook")),
     "ringprobe11": dict(name=NAME + "11", ring="ring11.c", ld="ring7.ld", s0c=HOME / "src/s0mf.c", asm=("capability",), pin=True, extra=(".caphook",)),
@@ -41,9 +42,10 @@ VARIANTS = {
     "ringprobe3": dict(name=NAME + "3", ring="ring3.c", ld="ring3.ld", s0c=HOME / "src/s0mf.c", asm=("ringcmd",), pin=True),
     "ringprobe5": dict(name=NAME + "5b", ring="ring5.c", ld="ring5.ld", s0c=HOME / "src/s0mf.c", asm=("askcmd",), pin=True, extra=(".askhook",)),
 }
-FAMILY = {NAME, NAME + "2", NAME + "3", NAME + "5", NAME + "5b", NAME + "6", NAME + "7", NAME + "8", NAME + "9", NAME + "10", NAME + "11", NAME + "12", NAME + "13", "e-p1-v27-probe1"}
+FAMILY = {NAME, NAME + "2", NAME + "3", NAME + "5", NAME + "5b", NAME + "6", NAME + "7", NAME + "8", NAME + "9", NAME + "10", NAME + "11", NAME + "12", NAME + "13", NAME + "14", "e-p1-v27-probe1"}
 OBSERVE = {".infohook": (0x6F1D8AED, "72f1ecf86414"), ".pollhook": (0x6F1D8B66, "72f1ecf844109000ca0e"),
-           ".caphook": (0x6F1D8985, "8001f0732cc200"), ".timerhook": (0x6F1D895F, "2cc100ca1c")}
+           ".caphook": (0x6F1D8985, "8001f0732cc200"), ".timerhook": (0x6F1D895F, "2cc100ca1c"),
+           ".avhook": (0x6F4B3BE4, "63003c6f")}
 ENTRY_GROWTH = 16                                   # entry.S has two calls more than stage 0's: the code behind it, the canary too, moves by this
 CLAIM = (0x6F33D000, 0x6F33DC00)          # spec #117: code + state + (stage B menu data, unused here)
 S0_RANGE = (0x6F334200, 0x6F33A000)        # stage 0's own run
@@ -147,6 +149,7 @@ def check_digit(ops: list[dict], s0: dict) -> None:
 
 
 DESCRIPTIONS = {
+    "ringprobe14": "E-P1 #117 ringprobe14 on v26-s0. Original 17mm f/1.8 v1.1, P to A plain S-AF. One UI aperture step after sustained signed motion, clear and 32 quiet replies. BODY 2.6. sha256 {sha}",
     "ringprobe13": "E-P1 #117 ringprobe13 on v26-s0. Original 17mm f/1.8 v1.1, P to A plain S-AF. Probe 12 with payload-only set/clear sums 12/02. Up to 128 active and 32 post-clear reads. BODY 2.6. sha256 {sha}",
     "ringprobe12": "E-P1 #117 ringprobe12 on v26-s0. Original 17mm f/1.8 v1.1, P to A plain S-AF: require both private pages, request masked encoder reporting for up to 128 timer reads, clear and check up to 32 more. BODY 2.6. sha256 {sha}",
     "ringprobe11": "E-P1 #117 ringprobe11 on v26-s0. Original 17mm f/1.8 v1.1 only, A plain S-AF: read private capability and ring metadata once, no control or timer changes. BODY 2.6. sha256 {sha}",

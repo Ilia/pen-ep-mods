@@ -40,6 +40,15 @@ operations that sample the encoder and then stop measurement. These
 are not established live-view controls. A successful 17mm trial would
 still leave the non-clutch requirement open.
 
+## 2026-12-20 — ringprobe14: one aperture step
+
+[Camera test](../releases/e-p1-v2.7-ringprobe14-test.md) ·
+[research §27](../../research_notes/E-P1%20lens%20ring/README.md#27-ringprobe14--one-aperture-step-2026-12-20).
+After a complete probe-13 window, request one stock UI step for item 4
+if at least eight replies have one sign and at most one the other.
+Verify zero at rest, opposite changes in A, body dial, AF and MF.
+The native f-number and EXIF, not a stepper call, establish success.
+
 ## 2026-12-20 — ringprobe13: payload-only reply checks
 
 [Camera test](../releases/e-p1-v2.7-ringprobe13-test.md) ·
@@ -67,8 +76,8 @@ on the reverse turn and confirm optical stability in both directions.
 [Counterclockwise from P through A](../releases/e-p1-v2.7-ringprobe13-test.md#counterclockwise-from-p-through-a):
 62 positive and zero negative replies. **Signed rotation demonstrated
 on the original 17mm 1.1 in plain S-AF.** Both turns held their starting
-focus reading and had 32 quiet replies after clear. Await the owner's
-optical check and AF/MF controls. The [stock dial trace](../../research_notes/E-P1%20lens%20ring/README.md#265-stock-dial-count-and-step)
+focus reading and had 32 quiet replies after clear. Owner confirmed
+both stayed sharp. AF/MF controls remain open. The [stock dial trace](../../research_notes/E-P1%20lens%20ring/README.md#265-stock-dial-count-and-step)
 also supersedes the event-only proposal in Stage A.
 
 ## 2026-12-20 — ringprobe12: signed rotation and removal on 1.1
@@ -491,7 +500,21 @@ files and the toolchain were already in place). The firmware files stay on that 
 | `e-p1-v27-ringprobe10` | `builds/e-p1-v27-ringprobe10.json` | `8fccb5178bb48b8443819851a24ee141679c6496db702eebe5187e542ac17231` | yes | built, [17mm v1.2 test](../releases/e-p1-v2.7-ringprobe10-test.md) deferred: owner's lens is 1.1 |
 | `e-p1-v27-ringprobe11` | `builds/e-p1-v27-ringprobe11.json` | `b651028586fba2f2a9b1eca8f8868bc7b536677f8a5cf6920fa95f2c020e94af` | yes | [17mm v1.1 metadata test passed](../releases/e-p1-v2.7-ringprobe11-test.md#camera-result--2026-12-20) 2026-12-20: both pages match, no motion test |
 | `e-p1-v27-ringprobe12` | `builds/e-p1-v27-ringprobe12.json` | `322c1dd40c480dfb0591105bf18c2a662c7fe15da95a1832f77c9e812d80cb7d` | yes | on camera, [rest stopped before sampling](../releases/e-p1-v2.7-ringprobe12-test.md#camera-result--2026-12-20); superseded, spec at `1ca3607` |
-| `e-p1-v27-ringprobe13` | `builds/e-p1-v27-ringprobe13.json` | `908178077c063c4b88559832bcaaa3a2a169db5ce7e842eadcbe83df166d5511` | yes | on camera, [opposite signs](../releases/e-p1-v2.7-ringprobe13-test.md#counterclockwise-from-p-through-a) with stable focus readings; optical check and controls pending |
+| `e-p1-v27-ringprobe13` | `builds/e-p1-v27-ringprobe13.json` | `908178077c063c4b88559832bcaaa3a2a169db5ce7e842eadcbe83df166d5511` | yes | on camera, [opposite signs](../releases/e-p1-v2.7-ringprobe13-test.md#counterclockwise-from-p-through-a) and owner-confirmed sharpness; AF/MF controls pending |
+| `e-p1-v27-ringprobe14` | `builds/e-p1-v27-ringprobe14.json` | `275c34fb5a0ee23cffe651c6aa823a9f641f0f4aeb7a4668d09a5cde8966f7f3` | yes | built, verified on card, awaiting [one-step trial](../releases/e-p1-v2.7-ringprobe14-test.md) |
+
+Ringprobe14: MN10300 toolchain in `build/toolchain/bin`, base spec
+`builds/e-p1-v26-s0.json`, `ring14.c`, `rotation.h`, `private.h`,
+`capability.S`, `timer.S`, `av.S`, `ring7.ld`. Checks stock digest,
+both transport hooks, UI handler slot, placement, preserved base ops,
+apply/verify and pin. Run from root:
+
+```sh
+python3 -I tools/fetch.py e-p1
+python3 -I tools/make.py builds/e-p1-v27-ringprobe14.json
+python3 -I "research_notes/E-P1 lens ring/build_ring.py" build/r14-check/repro build/r14-check/rebuilt.json ringprobe14
+cmp build/r14-check/rebuilt.json builds/e-p1-v27-ringprobe14.json
+```
 
 Ringprobe13: MN10300 toolchain in `build/toolchain/bin`, base spec
 `builds/e-p1-v26-s0.json`, `ring13.c`, `rotation.h`, `private.h`,

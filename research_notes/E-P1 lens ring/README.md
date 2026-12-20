@@ -1313,3 +1313,103 @@ The owner also confirmed normal S-AF lock in photo 7. The probe still
 showed `7` after the half-press, so the sampled eligibility flags cannot
 be used to certify that no AF lock occurred during a trial.
 
+## 21. Programmable rings across lenses (2026-12-20)
+
+The target is **any focus-by-wire lens**, including non-clutch lenses.
+The first assignment needs two distinguishable directions to open and
+close the aperture while optical focus stays fixed. The 17mm's ability
+to sense turns internally is proven by MF; its ability to send them to
+the camera independently of focus is not. The same distinction applies
+to the 45mm. No common directional input was found.
+
+### 21.1 The 17mm's other capability bit is MF clutch control
+
+Static comparison with Olympus E-M1 4.6 (`E109`, OMDS catalog,
+`OLY_E_109_4600_0000_0000.BIN`, SHA-256
+`0fa4b14cb6361eddfbe6f9e94b4f5e3ded428a522fda79d2ce747bab34b21339`).
+All six-digit references below are **hex offsets in decoded block 0**,
+SHA-256 `39375497f3d794b6f4baca270fef9747dc9311962c247dd7dfca7ce3f6695684`.
+Use `tools/oe.py unpack` and `mn10300-elf-objdump -D -b binary -m mn10300`
+without a VMA adjustment. The pointer base used here is `6DAF1020`,
+checked against strings and function tables. These are not E-P5 addresses.
+
+* `124AC7–124B16` and `12304D–12309E`: relative to the primary record
+  (`[A0A67C08]`), the private count is at `+16F08`, W1 at `+16F10`.
+  The first private **status** word is at `+16F58` (`125B00–125B45`).
+* `11B229–11B287` requires maker bytes `00 00` (`123402`), nonzero
+  class, generation at least `110A` and **W1 bit 29**. It then reads
+  private status bit 29 into `606AFF19`. `11B373–11B3B4` compares
+  this with the desired state from property `F8C1` and queues a change
+  only on mismatch. The `mfcd` console command labels that property
+  **MF CLUTCH DISABLE** (`12F1F6–12F2C4`, strings `443A68–443ABF`).
+  The [original 17mm release notes](https://dl01.om-digitalsolutions.net/lens/1016/v1200/ENU/index02a.html)
+  explicitly list support for disabling Snapshot Focus from v1.1.
+* This identifies a normal sender for the §19.2 private setting format
+  on the **E-M1**. `11B293–11B33E` selects mode `63` or `64`, with a
+  function byte and a mask of `20000000`. Dispatch uses mode **plus one**
+  (`13469F`, table `44442C`). `134749–134760` appends the private fields
+  via `1354CB`; `1349B7–134A0E` serializes them alone. A different use,
+  high-speed aperture in the debug console (`12F00F–12F139`), has mask
+  `02000000`. No observed sender selected the dial bit. Substituting
+  bit 0 would be a guess; a readable capability need not be writable.
+* `11C7C9–11C803` suppresses **ordinary status bit 28** when clutch
+  disable is active. Otherwise that bit feeds the MF switch path
+  (`11C810`, `11B56E–11B58A`, event `02021519`, UI table `9FC8A4`).
+  **Ordinary status bit 29** feeds lens-key events `02002202/02012202`
+  (`11B806–11B840`). Neither is a direction. These are different words
+  from the two private bit-29 tests above.
+
+### 21.2 What the camera actually does with a turn
+
+* **Ordinary focus ring:** `11B647–11B6A2` checks the gate and, for
+  class 1, ordinary bit 16. `11BEED–11BF05` posts `04060053` with
+  argument zero and calls the focus callback with constant 0. The same
+  callback gets 1 for range focus (`11BFF1–11C00A`) and 2 for camera
+  control focus (`11BF4A–11BF59`): these distinguish sources, not signs.
+  The application registers the observer at object `+2176` for `04060053`
+  (`7D45F4`, `7D707C`, `7D738F`). Its `NotifyTurnFocusRing` handler
+  (`7D8972`, vtable `A15CC0`) creates a fixed event `4601` decimal
+  (`7EFA6A`), with no turn amount. The UI maps `04060053` to
+  `EV_CHANGE_FOCUS_RING` (`9FC5F0`, `9A392C`), as on E-P5
+  (`7E911EC8`, `7E8BFCA8`).
+* **Private dial:** the four direct callers of W1 bit-0 test `1230A1`
+  match §19.1: event `11B625`, trace `11D55B`, parser `125B49` and
+  info `12AE2B`. Each also tests private status bit 0. The parser adds
+  the halfword at record `+16F94` to `606B07A6`. Event `02032201`
+  takes the direct or deferred route (`434744/4347C4/434844` tables)
+  to `11F36C`, which conditionally prints the signed sum and always
+  clears it (`11F3B7`). No forwarding to the focus callback or the UI
+  `EV_CHANGE_CTRL_RING` was found. The physical source remains unknown.
+* **SDK monitoring:** `MONITORING_RING_TYPE_MF` is a real help string
+  (`9DD069`), but `744418` calls shooting vtable `9EC530` slot `+672`
+  decimal. The wrapper `773D07` passes the two settings to `70B6AC`,
+  which just returns `F0000001`. It sends nothing to the lens.
+* **Other reads:** `124B19–124B3F` parses `0001` into two halfwords
+  at `+16F4C/4E`, distinct from the live sample. No startup `0001`
+  request was found in `114DB1–116248`. The timer `141174–14120B`
+  and alternate `141847–1418F5` select one or two focus samples and
+  the `0400` option independently of the dial. Their extra `8000`
+  option requires W1 bit 26 (`11D261`, `12312F`), absent on the 17mm.
+  No evidence that `0200`, `0602` or a second inquiry enables turns.
+
+### 21.3 Implications for a common input
+
+[Olympus US9602705B2](https://patents.google.com/patent/US9602705B2/en)
+Fig. 8A T6 sends a **function assignment** to the lens before Fig. 8B
+status requests. That would explain how a lens could report turns instead
+of driving focus, but no matching assignment was identified for either
+tested lens. [US9910243B2](https://patents.google.com/patent/US9910243B2/en)
+Fig. 10B S71–81 separates forward AF command reception from MF rotation
+detection and drive. The clutch-disable branch can even turn off relative
+sensing (S85–89). Neither patent proves a shipping command.
+
+The [ordinary status trials](../../docs/releases/e-p1-v2.7-ringprobe6-test.md)
+found no usable direction on either lens. The [second private inquiry](../../docs/releases/e-p1-v2.7-ringprobe7-test.md#camera-results--2026-12-20)
+(presumed 45mm) returned an empty list; the 17mm omitted the dial field
+even during normal MF (§20.1). Thus neither a clutch setting nor a
+private-function prerequisite can establish general support. The next
+useful evidence would be a stock body or documented lens protocol that
+actually separates rotation from focus drive on a non-clutch lens. Trace
+the assignment and replies, comparing opposite turns against rest and
+AF-only motion. Repeating the same polls cannot supply a missing sign.
+

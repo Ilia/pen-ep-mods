@@ -5,6 +5,24 @@ Labels: **V** read from the bytes (address given) or from a verified repo note (
 Block 0 runtime base 0x6F191420; block-0 offset = address - 0x6F191420. Stock = `firmware/OLY_E_068_1402_0000_0000.BIN`.
 "Decide before build" items (section 9) are open choices, not guesses: the implementer settles each one with the owner first.
 
+## 2026-12-20 — programmable rings across lenses
+
+**Owner goal:** assign the focus ring on any focus-by-wire lens to other
+camera functions. The first example is turning one way to open the aperture
+and the other to close it. Configure this on the body through FOCUS RING
+per P/A/S/M mode, with direction and optional magnification. Preserve AF
+and normal MF / S-AF+MF. Focus must stay put throughout an exposure turn.
+
+**Feasibility remains open.** A common solution must work on a lens without
+a clutch or the 17mm's private capabilities. Neither lens exposed direction
+in ordinary S-AF status. The E-M1 distinguishes a focus-movement notification,
+an MF clutch setting and a conditional signed dial sample. Only the last
+has direction, and it was absent on camera. See
+[research §21](../../research_notes/E-P1%20lens%20ring/README.md#21-programmable-rings-across-lenses-2026-12-20).
+Require opposite signed turns with stationary optics, plus rest and AF-only
+controls, on both lens types before claiming a common path. A lens-specific
+result would establish only that lens's support.
+
 ## 2026-12-20 — ringprobe9: replace timer reads and compare MF
 
 [17mm camera test](../releases/e-p1-v2.7-ringprobe9-test.md): compare

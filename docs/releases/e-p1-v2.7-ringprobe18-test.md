@@ -55,3 +55,16 @@ live-view passes. A stale or reversed turn can drop back to `AV 0`.
 State `9` can mean an interruption, the step limit, pass limit or a
 UI failure. Check `OFF 02` after an enabled session. State `C` means
 cleanup is uncertain; report it before further trials.
+
+## Camera results — 2026-12-20
+
+The owner saw aperture move to f/4, then reported it stayed there
+even after reflashing. No final LCD or body-dial result yet. The value
+alone doesn't distinguish a finished ring session from a control fault.
+
+**Isolation check:** photograph the diagnostic LCD before restarting.
+Power off normally, select A while off, then start directly in A
+without visiting P. Expect state `0`, `ON OFF 0 0`, `CW CC 0 0`.
+Try the body aperture dial one click each way. Record whether the
+native f-number changes and which firmware was reflashed. If the
+body dial cannot change it, stop ring trials and report that screen.

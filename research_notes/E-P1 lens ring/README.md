@@ -2261,3 +2261,12 @@ branch and deletion of the non-live `BLOCKED` assignment. Detected
 needs its original inline layout to reproduce probes 12–17; all
 seven pinned op lists matched and 4/4 guard mutations were caught.
 
+### 31.1 First camera report
+
+The aperture reached f/4 and reportedly stayed there after reflashing.
+No end state or physical dial test yet. `ring_sample` waits for idle
+P before arming. A direct A boot isolates the body dial from the ring
+request path. `FINISHED` and `INTERRUPTED` cannot rearm on this build;
+neither restores the initial aperture. Record the [isolation check](../../docs/releases/e-p1-v2.7-ringprobe18-test.md#camera-results--2026-12-20)
+before inferring a stuck control or an expired window.
+

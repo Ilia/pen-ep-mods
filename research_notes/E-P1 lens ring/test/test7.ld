@@ -20,19 +20,23 @@ SECTIONS {
 	.caphook 0x6F1D8985 : { *(.caphook) }
 	.tail 0x6F1D898C : { *(.tail) }
 	.table 0x6F2F3258 : { *(.table) }
-	.text 0x6F334200 : { *(.text.entry) *entry.o(.text .text.*) *fw.o(.text .text.*) *s0.o(.text .text.* .rodata .rodata.* .rdata) *ring.o(.p10) *avtable.o(.text) *receive.o(.text) *av.o(.text) }
+	.text 0x6F334200 : { *(.text.entry) *entry.o(.text .text.*) *fw.o(.text .text.*) *s0.o(.text .text.* .rodata .rodata.* .rdata) *ring.o(.p10) *avtable.o(.text) *receive.o(.text) *av.o(.text) *(.selector) }
 	.ring 0x6F33D000 : { *ring.o(.text .text.* .rodata .rodata.* .rdata) *capability.o(.text) *timer.o(.text) }
 	.rx 0x6F34A98C : { *(.rx) }
 	.rxhook 0x6F34AA96 : { *(.rxhook) }
 	.rxafter 0x6F34AA9B : { *(.rxafter) }
+	.raw 0x6F34CA1E : { *(.raw) }
 	.dialgate 0x6F3545A6 : { *(.dialgate) }
 	.h (SIZEOF(.dialgate) ? 0x6F355000 : 0x6F350000) : { *crt0.o(.text) *harness.o(.text*) *harness.o(.rodata*) *fake.o(.text) *fake7.o(.text) }
 	.avprev 0x6F39445D : { *(.avprev) }
 	.avnext 0x6F394534 : { *(.avnext) }
 	.avchanged 0x6F395584 : { *(.avchanged) }
+	.observed 0x6F3BA22A : { *(.observed) }
+	.tables 0x6F3BA35A : { *(.tables) }
 	.avstock 0x6F3C0063 : { *(.avstock) }
 	.shooting 0x6F3C114C : { *(.shooting) }
 	.other 0x6F3C192D : { *(.other) }
+	.alternate 0x6F3C8A31 : { *(.alternate) }
 	.avhook 0x6F4B3BE4 : { *(.avhook) }
 	.rxinject 0x6F4B3BE8 : { *(.rxinject) }
 	.lvhook 0x6F52FB4E : { *(.lvhook) }

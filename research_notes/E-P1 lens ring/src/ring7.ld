@@ -23,6 +23,7 @@ AV_PREV = 0x6F39445D;
 AV_CHANGED = 0x6F395584;
 AV_NORMALIZE = 0x6F34AAD5;
 AV_FILTER = 0x6F34AA9B;
+AV_TABLE = 0x6F3BA35A;
 MEMORY {
 	code (rx) : ORIGIN = 0x6F334200, LENGTH = 0x5C00
 	data (rw) : ORIGIN = 0xAF339E00, LENGTH = 0x0200
@@ -42,7 +43,7 @@ SECTIONS {
 	.lvhook : { KEEP(*(.lvhook)) } > lvhook
 	.avhook : { KEEP(*(.avhook)) } > avhook
 	.rxhook : { KEEP(*(.rxhook)) } > rxhook
-	.text : { KEEP(*(.text.entry)) *entry.o(.text .text.*) *fw.o(.text .text.*) *s0.o(.text .text.* .rodata .rodata.* .rdata) *ring.o(.p10) *avtable.o(.text) *receive.o(.text) *av.o(.text) } > code
+	.text : { KEEP(*(.text.entry)) *entry.o(.text .text.*) *fw.o(.text .text.*) *s0.o(.text .text.* .rodata .rodata.* .rdata) *ring.o(.p10) *avtable.o(.text) *receive.o(.text) *av.o(.text) *(.selector) } > code
 	.data : { *s0.o(.data .data.*) } > data
 	.ring : { *ring.o(.text .text.* .rodata .rodata.* .rdata) *capability.o(.text) *timer.o(.text) } > ringcode
 	.ringdata : { *ring.o(.data .data.*) } > ringdata

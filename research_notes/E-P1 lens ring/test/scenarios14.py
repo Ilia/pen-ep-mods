@@ -74,7 +74,7 @@ def complete(s, delta, direction):
         lines[4:7] = ["+  -  00000001 00000008", "ZE NA 00000000 00000077", "UP DN 00000001 00000010"]
         lines[9] = "AV RC 00000003 00000009"
         if s.rx:
-            lines[10] = "UI CT 6F3C1153 000007D0"
+            lines[10] = f"UI CT {s.caller:08X} 000007D0"
             lines[12] = "AG C0 0000000F 0000035D"
         s.screens.append([line.ljust(26) for line in lines])
         s.op("SCR", len(s.screens) - 1)

@@ -2121,3 +2121,44 @@ state `8`, f/2.8, one +1, 127 omissions, 32 quiet replies and no
 errors. `C6 = C0 = 04F1`, `CH 0`. No request (`AV RC 0 0`), no
 receiver recorded (`UI CT 0 0`), `AG 0`.
 
+### 28.2 Clockwise camera check
+
+`AV RC 9 0`, `UI CT 6F3BA231 7D0`, `AG 0`. The 62 negative replies,
+one positive and 65 omissions qualified. The wake reached the UI
+before the next LV pass, idle item 2000. The caller comparison alone
+refused the step. No transport error, CH 0, still f/2.8.
+
+`6F3BA22A` is the unique E068 receiver call returning to `6F3BA231`.
+This corrects the assumption that this camera was waiting at `6F3C114C`.
+The observed loop installs `6F4B18A0` at `6F3BA0AB`, passes non-key
+`04020060` through `6F3BAD05`, gets its active table from `6F3BA35A`
+at `6F3BA2B9` and dispatches at `6F3BA2C3`. Default `6F4B1988` has
+the wake handler `6F3C984F`, not probe 14's `6F3C0063`. Its dial
+entries start at `6F4B1C68`, route through `6F3C63B8` and use the
+same current-item getter, `6F3C6580 → 6F3B9042` and `6F37AA6B`.
+Other tables can share this receiver; check the default table too.
+
+## 29. Ringprobe16 — observed shooting loop (2026-12-20)
+
+[Camera procedure](../../docs/releases/e-p1-v2.7-ringprobe16-test.md) ·
+[rebuild](../../docs/specs/issue-117-lens-ring-aperture.md#builds-reproduce-and-rebuild)
+
+Accept only `6F3BA231`. After checking item and dial registration,
+call `6F3BA35A,[],4` exactly as at `6F3BA2B9`. The selector returns
+the active table in `a0`. Require `6F4B1988`; report any other table
+as `AV C` with the pointer in `RC`. Recheck eligibility, focus and
+deadline after selection. No changes to the subscription or thresholds.
+
+The simulator executes the observed CALL, both prior CALLs and the
+stock selector's two early returns, with stubbed settings, scheduling
+and steppers. The recorded 1 positive / 62 negative case requests one
+item-4 next step on the default table and none on `6F4B2BF8`. The
+previous caller and half-press loop cannot step. 20,987 operations
+passed. Real exposure and sharpness still need the camera check.
+
+Reproduced both pinned specs. 200 ops, 28,073 changed stock bytes,
+28,081 changed updater bytes. Matched the control suffix, `.ring`,
+state and three hooks to the decoded updater. Verified ten linked
+transfers and stock selector, UI and dial records. Replaced verified
+probe 15, remounted read-only, verified the sole updater and ejected.
+

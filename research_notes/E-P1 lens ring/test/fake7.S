@@ -248,10 +248,21 @@ AV_STOCK:
 rx_test:
 	add	-4,sp
 	mov	(AV+64),d0
+	.if VARIANT == 16
+	cmp	2,d0
+	bne	2f
+	jmp	shooting_ui
+2:
+	.endif
 	cmp	0,d0
 	beq	1f
 	jmp	other_ui
-1:	jmp	shooting_ui
+1:
+	.if VARIANT == 16
+	jmp	observed_ui
+	.else
+	jmp	shooting_ui
+	.endif
 rx_done:
 	mov	d0,(AV+68)
 	mov	(AV+56),d0
@@ -266,6 +277,24 @@ shooting_ui:
 other_ui:
 	.incbin "b0.bin",0x6F3C192D-BASE,7
 	jmp	rx_done
+	.if VARIANT == 16
+	.section .observed,"ax",@progbits
+observed_ui:
+	.incbin "b0.bin",0x6F3BA22A-BASE,7
+	jmp	rx_done
+	/* Execute the stock selector through both early returns. */
+	.global AV_TABLE
+	.section .tables,"ax",@progbits
+AV_TABLE:
+	.incbin "b0.bin",0x6F3BA35A-BASE,0x6F3BA385-0x6F3BA35A
+	.section .raw,"ax",@progbits
+	mov	d0,(AV+96)
+	mov	(AV+92),d0
+	ret	[d2,d3],12
+	.section .alternate,"ax",@progbits
+	mov	1,d0
+	ret	[],0
+	.endif
 
 	/* Stock receive, real normalizer, optional filter and return. Stub
 	 * scheduling and supply the two words from the internal queue. */

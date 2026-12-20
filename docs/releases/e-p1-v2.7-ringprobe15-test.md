@@ -71,3 +71,9 @@ since the request until claim or expiry, and the initial focus reading.
 `TX N 80 80`, `+ - 1 0`, `ZE NA 0 7F`, `UP DN 1 0`, `PN PX 20 0`.
 `C6 = C0 = 04F1`, `CH 0`. `AV RC 0 0`, `UI CT 0 0`, `AG 0`:
 the isolated +1 didn't request a step. The wake path needs a turn.
+
+**Clockwise from P:** A still f/2.8, `TX N 80 80`, `+ - 1 3E`,
+`ZE NA 0 41`, `UP DN 1 52`, `PN PX 20 0`, `ER CL 0 0`, `CH 0`.
+`AV RC 9 0`, `UI CT 6F3BA231 000007D0`, `AG 0`. The wake reached
+an idle UI on the first pass, but the caller guard rejected it.
+The stepper did not run.

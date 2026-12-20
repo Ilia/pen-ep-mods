@@ -7,6 +7,7 @@ WAKE = 0x04020060
 
 class Receive(scenarios14.Aperture):
     label, state_size, deadline, rx = "P15 GT", 212, 16, True
+    caller = 0x6F3C1153
 
     def reset_ui(self):
         super().reset_ui()
@@ -23,8 +24,8 @@ class Receive(scenarios14.Aperture):
         self.expect(0x6023CD80, 0x1234ABCD)
 
 
-def build():
-    s = scenarios14.build(Receive)
+def build(trial=Receive):
+    s = scenarios14.build(trial)
     s.ready(1, 79)
     s.run()
     s.put(AV + 64, 1)

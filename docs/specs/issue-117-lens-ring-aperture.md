@@ -40,6 +40,15 @@ operations that sample the encoder and then stop measurement. These
 are not established live-view controls. A successful 17mm trial would
 still leave the non-clutch requirement open.
 
+## 2026-12-20 — ringprobe16: observed shooting loop
+
+[Camera test](../releases/e-p1-v2.7-ringprobe16-test.md) ·
+[research §29](../../research_notes/E-P1%20lens%20ring/README.md#29-ringprobe16--observed-shooting-loop-2026-12-20).
+Require probe 15's measured caller `6F3BA231` and default table
+`6F4B1988`. Report a different table as `AV C` with its address in
+`RC`. Confirm a single A-mode change each way by f-number and EXIF,
+with no optical focus movement.
+
 ## 2026-12-20 — ringprobe15: shooting UI receive
 
 [Camera test](../releases/e-p1-v2.7-ringprobe15-test.md) ·
@@ -51,6 +60,9 @@ the actual f-number and sharpness before pressing the shutter again.
 
 [Hands off](../releases/e-p1-v2.7-ringprobe15-test.md#camera-results--2026-12-20):
 one isolated +1, `AV 0`, both focus readings `04F1`, f/2.8 displayed.
+Clockwise: 62 negative, one positive, 65 absent. `AV 9`, `AG 0`,
+`UI CT 6F3BA231 7D0`: wake delivered immediately to a different
+receiver caller, no step, f/2.8.
 
 ## 2026-12-20 — ringprobe14: one aperture step
 
@@ -520,10 +532,25 @@ files and the toolchain were already in place). The firmware files stay on that 
 | `e-p1-v27-ringprobe12` | `builds/e-p1-v27-ringprobe12.json` | `322c1dd40c480dfb0591105bf18c2a662c7fe15da95a1832f77c9e812d80cb7d` | yes | on camera, [rest stopped before sampling](../releases/e-p1-v2.7-ringprobe12-test.md#camera-result--2026-12-20); superseded, spec at `1ca3607` |
 | `e-p1-v27-ringprobe13` | `builds/e-p1-v27-ringprobe13.json` | `908178077c063c4b88559832bcaaa3a2a169db5ce7e842eadcbe83df166d5511` | yes | on camera, [opposite signs](../releases/e-p1-v2.7-ringprobe13-test.md#counterclockwise-from-p-through-a) and owner-confirmed sharpness; AF/MF controls pending |
 | `e-p1-v27-ringprobe14` | `builds/e-p1-v27-ringprobe14.json` | `275c34fb5a0ee23cffe651c6aa823a9f641f0f4aeb7a4668d09a5cde8966f7f3` | yes | on camera, [rest passed; clockwise expired, AV 7, still f/2.8](../releases/e-p1-v2.7-ringprobe14-test.md#camera-results--2026-12-20) |
-| `e-p1-v27-ringprobe15` | `builds/e-p1-v27-ringprobe15.json` | `41568be883f551deaf83bad8fb78103635c4998414f4015958d84d6316b41bac` | yes | on camera, [hands-off control passed](../releases/e-p1-v2.7-ringprobe15-test.md#camera-results--2026-12-20); turns pending |
+| `e-p1-v27-ringprobe15` | `builds/e-p1-v27-ringprobe15.json` | `41568be883f551deaf83bad8fb78103635c4998414f4015958d84d6316b41bac` | yes | on camera, [rest passed; clockwise reached 6F3BA231, AV 9](../releases/e-p1-v2.7-ringprobe15-test.md#camera-results--2026-12-20) |
+| `e-p1-v27-ringprobe16` | `builds/e-p1-v27-ringprobe16.json` | `da2e2dd028f5f2bac917e668910fa81c5fbb11785681f3055cacfc3ac33789ff` | yes | built, verified on card, awaiting [observed caller test](../releases/e-p1-v2.7-ringprobe16-test.md) |
+
+Ringprobe16: MN10300 toolchain in `build/toolchain/bin`, base spec
+`builds/e-p1-v26-s0.json`, `ring16.c`, `receive.h`, `aperture.h`,
+`rotation.h`, `private.h`, `capability.S`, `timer.S`, `receive.S`,
+`av.S`, `table.S`, `ring7.ld`. Checks stock digest, transport hooks,
+receiver call, placement, preserved base ops, apply/verify and pin.
+Run from root:
+
+```sh
+python3 -I tools/fetch.py e-p1
+python3 -I tools/make.py builds/e-p1-v27-ringprobe16.json
+python3 -I "research_notes/E-P1 lens ring/build_ring.py" build/r16-check/repro build/r16-check/rebuilt.json ringprobe16
+cmp build/r16-check/rebuilt.json builds/e-p1-v27-ringprobe16.json
+```
 
 Ringprobe15: MN10300 toolchain in `build/toolchain/bin`, base spec
-`builds/e-p1-v26-s0.json`, `ring15.c`, `aperture.h`, `rotation.h`,
+`builds/e-p1-v26-s0.json`, `ring15.c`, `receive.h`, `aperture.h`, `rotation.h`,
 `private.h`, `capability.S`, `timer.S`, `receive.S`, `av.S`, `ring7.ld`.
 Checks stock digest, both transport hooks, receiver call, placement,
 preserved base ops, apply/verify and pin. Run from root:

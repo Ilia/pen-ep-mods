@@ -28,6 +28,7 @@ BASE = build_s0.BASE
 NAME = "e-p1-v27-ringprobe"
 # The probes use the same places (the #117 claim); each replaces the others: they are alternatives, never flashed together.
 VARIANTS = {
+    "ringprobe16": dict(name=NAME + "16", ring="ring16.c", ld="ring7.ld", s0c=HOME / "src/s0mf.c", asm=("capability", "timer", "receive", "av", "table"), pin=True, extra=(".caphook", ".timerhook", ".rxhook")),
     "ringprobe15": dict(name=NAME + "15", ring="ring15.c", ld="ring7.ld", s0c=HOME / "src/s0mf.c", asm=("capability", "timer", "receive", "av"), pin=True, extra=(".caphook", ".timerhook", ".rxhook")),
     "ringprobe14": dict(name=NAME + "14", ring="ring14.c", ld="ring7.ld", s0c=HOME / "src/s0mf.c", asm=("capability", "timer", "avtable", "av"), pin=True, extra=(".caphook", ".timerhook", ".avhook")),
     "ringprobe13": dict(name=NAME + "13", ring="ring13.c", ld="ring7.ld", s0c=HOME / "src/s0mf.c", asm=("capability", "timer"), pin=True, extra=(".caphook", ".timerhook")),
@@ -43,7 +44,7 @@ VARIANTS = {
     "ringprobe3": dict(name=NAME + "3", ring="ring3.c", ld="ring3.ld", s0c=HOME / "src/s0mf.c", asm=("ringcmd",), pin=True),
     "ringprobe5": dict(name=NAME + "5b", ring="ring5.c", ld="ring5.ld", s0c=HOME / "src/s0mf.c", asm=("askcmd",), pin=True, extra=(".askhook",)),
 }
-FAMILY = {NAME, NAME + "2", NAME + "3", NAME + "5", NAME + "5b", NAME + "6", NAME + "7", NAME + "8", NAME + "9", NAME + "10", NAME + "11", NAME + "12", NAME + "13", NAME + "14", NAME + "15", "e-p1-v27-probe1"}
+FAMILY = {NAME, NAME + "2", NAME + "3", NAME + "5", NAME + "5b", NAME + "6", NAME + "7", NAME + "8", NAME + "9", NAME + "10", NAME + "11", NAME + "12", NAME + "13", NAME + "14", NAME + "15", NAME + "16", "e-p1-v27-probe1"}
 OBSERVE = {".infohook": (0x6F1D8AED, "72f1ecf86414"), ".pollhook": (0x6F1D8B66, "72f1ecf844109000ca0e"),
            ".caphook": (0x6F1D8985, "8001f0732cc200"), ".timerhook": (0x6F1D895F, "2cc100ca1c"),
            ".avhook": (0x6F4B3BE4, "63003c6f"), ".rxhook": (0x6F34AA96, "cd3f008008")}
@@ -150,6 +151,7 @@ def check_digit(ops: list[dict], s0: dict) -> None:
 
 
 DESCRIPTIONS = {
+    "ringprobe16": "E-P1 #117 ringprobe16 on v26-s0. Original 17mm f/1.8 v1.1, P to A plain S-AF. One guarded step at the observed UI caller with default shooting table, after clear and 32 quiet replies. BODY 2.6. sha256 {sha}",
     "ringprobe15": "E-P1 #117 ringprobe15 on v26-s0. Original 17mm f/1.8 v1.1, P to A plain S-AF. One guarded aperture step at shooting UI receive after clear and 32 quiet replies. BODY 2.6. sha256 {sha}",
     "ringprobe14": "E-P1 #117 ringprobe14 on v26-s0. Original 17mm f/1.8 v1.1, P to A plain S-AF. One UI aperture step after sustained signed motion, clear and 32 quiet replies. BODY 2.6. sha256 {sha}",
     "ringprobe13": "E-P1 #117 ringprobe13 on v26-s0. Original 17mm f/1.8 v1.1, P to A plain S-AF. Probe 12 with payload-only set/clear sums 12/02. Up to 128 active and 32 post-clear reads. BODY 2.6. sha256 {sha}",

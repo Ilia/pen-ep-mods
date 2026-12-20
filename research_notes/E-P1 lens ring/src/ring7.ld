@@ -32,7 +32,7 @@ SECTIONS {
 	.timerhook : { KEEP(*(.timerhook)) } > timerhook
 	.caphook : { KEEP(*(.caphook)) } > caphook
 	.lvhook : { KEEP(*(.lvhook)) } > lvhook
-	.text : { KEEP(*(.text.entry)) *entry.o(.text .text.*) *fw.o(.text .text.*) *s0.o(.text .text.* .rodata .rodata.* .rdata) } > code
+	.text : { KEEP(*(.text.entry)) *entry.o(.text .text.*) *fw.o(.text .text.*) *s0.o(.text .text.* .rodata .rodata.* .rdata) *ring.o(.p10) } > code
 	.data : { *s0.o(.data .data.*) } > data
 	.ring : { *ring.o(.text .text.* .rodata .rodata.* .rdata) *capability.o(.text) *timer.o(.text) } > ringcode
 	.shadow (NOLOAD) : { *(.shadow) } > shadow

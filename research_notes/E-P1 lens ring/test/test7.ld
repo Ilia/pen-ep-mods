@@ -17,7 +17,7 @@ SECTIONS {
 	.caphook 0x6F1D8985 : { *(.caphook) }
 	.tail 0x6F1D898C : { *(.tail) }
 	.table 0x6F2F3258 : { *(.table) }
-	.text 0x6F334200 : { *(.text.entry) *entry.o(.text .text.*) *fw.o(.text .text.*) *s0.o(.text .text.* .rodata .rodata.* .rdata) }
+	.text 0x6F334200 : { *(.text.entry) *entry.o(.text .text.*) *fw.o(.text .text.*) *s0.o(.text .text.* .rodata .rodata.* .rdata) *ring.o(.p10) }
 	.ring 0x6F33D000 : { *ring.o(.text .text.* .rodata .rodata.* .rdata) *capability.o(.text) *timer.o(.text) }
 	.h 0x6F350000 : { *crt0.o(.text) *harness.o(.text*) *harness.o(.rodata*) *fake.o(.text) *fake7.o(.text) }
 	.lvhook 0x6F52FB4E : { *(.lvhook) }

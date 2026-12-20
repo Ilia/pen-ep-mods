@@ -55,7 +55,7 @@ class Timer(Trial):
         self.op("E16", L + 14, 0x80C1)
         self.op("E16", L + 16, param)
 
-    def reply(self, data, result=7, error=0, ack=0xC7, bad=False, length=None):
+    def reply(self, data, result=7, error=0, ack=0xC7, bad=False, length=None, retry_tx=None):
         frame = data + bytes([(sum(data) + bad) % 256])
         for i in range(0, len(frame), 4):
             self.put(BUF + i, int.from_bytes(frame[i:i+4], "little"))
@@ -66,10 +66,10 @@ class Timer(Trial):
         self.expect(L + 4, STOCK)
         self.op("E8", L + 15, 0x80)
         self.op("E16", L + 16, 0x0601)
-        if result == 3:
+        if result == 3 or retry_tx:
             self.expect(STATE + 8, error or 0x6C18)
             self.expect(STATE + 40, 0)
-            self.expect(LOG + 52, 3)  # inquiry, private, stock retry
+            self.expect(LOG + 52, retry_tx or 3)  # inquiry, optional enable, private, stock retry
             self.expect(LOG + 24, 0)
             self.expect(LOG + 72, 99)
             self.expect(LOG + 48, L)

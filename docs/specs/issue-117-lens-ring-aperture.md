@@ -39,6 +39,22 @@ operations that sample the encoder and then stop measurement. These
 are not established live-view controls. A successful 17mm trial would
 still leave the non-clutch requirement open.
 
+## 2026-12-20 — ringprobe10: masked encoder subscription
+
+[Camera test](../releases/e-p1-v2.7-ringprobe10-test.md) ·
+[research §23](../../research_notes/E-P1%20lens%20ring/README.md#23-ringprobe10--masked-encoder-subscription-2026-12-20).
+Original 17mm f/1.8 v1.2 only. In A/plain S-AF, require matching
+identity, a fresh one-word `20000001` and a successful masked set transfer
+before substituting up to 128 status reads. Request masked clear on
+completion, failure or interruption, including uncertain set delivery.
+Block writes after observed lens loss or replacement. No MF ring-on or
+exposure command. The starting assumption is a cold lens on the E-P1;
+the protocol has no demonstrated readback of the enable bit.
+
+Awaiting camera evidence of opposite signs, stationary optics, rest,
+AF-only behaviour and normal controls after removal. This is not a
+45mm protocol.
+
 ## 2026-12-20 — ringprobe9: replace timer reads and compare MF
 
 [17mm camera test](../releases/e-p1-v2.7-ringprobe9-test.md): compare
@@ -401,6 +417,20 @@ files and the toolchain were already in place). The firmware files stay on that 
 | `e-p1-v27-ringprobe7` | `builds/e-p1-v27-ringprobe7.json` | `05a135e2d0023d1dc018e49a4869be796dcbe6ffd8236afbaf860b893a78aa42` | yes | on camera 2026-12-20: both replies valid; ST 7, W1 `20000001` then ST 6, N 0. [Camera results](../releases/e-p1-v2.7-ringprobe7-test.md#camera-results--2026-12-20) |
 | `e-p1-v27-ringprobe8` | `builds/e-p1-v27-ringprobe8.json` | `4f3f0d39f775f67031f318c1aefa6580cbdfa84986aa77a43cdc5c3a4fc1947c` | yes | on camera 2026-12-20: baseline, CW and CCW all `ST 8 N 40 NA 40`; AF interrupted `ST 9 N 5 ER 0`. [Camera results](../releases/e-p1-v2.7-ringprobe8-test.md#camera-results--2026-12-20) |
 | `e-p1-v27-ringprobe9` | `builds/e-p1-v27-ringprobe9.json` | `c93ae56dbfcdf32a81d2e143fa792617c1401d65715dd4c335716acd1c4fdf18` | yes | on camera 2026-12-20: `N 80 NA 80` in S-AF and MF. Normal MF movement and AF lock confirmed; photo 7 still in state `7` after lock. [Camera results](../releases/e-p1-v2.7-ringprobe9-test.md#camera-results--2026-12-20) |
+| `e-p1-v27-ringprobe10` | `builds/e-p1-v27-ringprobe10.json` | `8fccb5178bb48b8443819851a24ee141679c6496db702eebe5187e542ac17231` | yes | built, awaiting [17mm v1.2 camera test](../releases/e-p1-v2.7-ringprobe10-test.md) |
+
+Ringprobe10: MN10300 toolchain at `build/toolchain/bin`, `e-p1-v26-s0`
+base, `ring10.c`, `private.h`, `capability.S`, `timer.S`, `ring7.ld`.
+Checks the two stock sites, stage-0 and probe placement, preserved base
+ops, stock digest, apply/verify and pin. The control code follows the
+stage-0 text in its reserved range. Run from the repository root:
+
+```sh
+python3 -I tools/fetch.py e-p1
+python3 -I tools/make.py builds/e-p1-v27-ringprobe10.json
+python3 -I "research_notes/E-P1 lens ring/build_ring.py" build/r10-check/repro build/r10-check/rebuilt.json ringprobe10
+cmp build/r10-check/rebuilt.json builds/e-p1-v27-ringprobe10.json
+```
 
 Ringprobe9: `e-p1-v26-s0` base and MN10300 toolchain as below,
 `ring9.c`, `private.h`, `capability.S`, `timer.S`, `ring7.ld`. Checks

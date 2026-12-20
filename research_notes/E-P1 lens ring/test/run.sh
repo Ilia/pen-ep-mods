@@ -13,7 +13,7 @@ if [ "${VARIANT:-1}" != 1 ]; then
 	RING=${2:-$here/../src/ring${VARIANT}.c}; S0C=${4:-$here/../src/s0mf.c}; LD=test${VARIANT}.ld; EXTRA="$O/ringcmd.o"
 	[ "$VARIANT" != 5 ] || EXTRA="$O/askcmd.o $O/fake5.o"
 	[ "$VARIANT" != 6 ] || EXTRA="$O/observe.o $O/fake6.o"
-	case "$VARIANT" in 7|8|9) EXTRA="$O/capability.o $O/fake7.o"; LD=test7.ld ;; esac
+	case "$VARIANT" in 7|8|9|10) EXTRA="$O/capability.o $O/fake7.o"; LD=test7.ld ;; esac
 else
 	RING=${2:-$here/../src/ring.c}; S0C=${4:-$S0/src/s0.c}; LD=test.ld; EXTRA=
 fi
@@ -29,7 +29,7 @@ $B/mn10300-elf-gcc $CF $BOUNDS -I"$S0/src" -I"$here/../src" -c "$RING" -o "$O/ri
 $B/mn10300-elf-gcc $CF -I"$S0/src" -c "$S0C" -o "$O/s0.o"
 if [ "$LD" = test7.ld ]; then
 	$B/mn10300-elf-as "${CAP_SRC:-$here/../src/capability.S}" -o "$O/capability.o"
-	if [ "$VARIANT" = 9 ]; then
+	if [ "$VARIANT" -ge 9 ]; then
 		$B/mn10300-elf-as "${TIMER_SRC:-$here/../src/timer.S}" -o "$O/timer.o"
 		EXTRA="$EXTRA $O/timer.o"
 	fi

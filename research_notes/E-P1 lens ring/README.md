@@ -1557,3 +1557,146 @@ rest and during AF-only motion, and normal AF/MF after removal. For the
 considering a test. The common diagnostic pair shows that sensing can
 be separated in code; it does not establish universal compatibility.
 
+## 23. Ringprobe10 — masked encoder subscription (2026-12-20)
+
+**The 17mm has separate set and clear operations for encoder reporting.**
+We can change that bit without replacing the settings word, enabling MF
+or changing clutch behaviour. Whether this works on the camera and
+whether focus stays fixed during a turn are still open. See the
+[camera test](../../docs/releases/e-p1-v2.7-ringprobe10-test.md).
+
+### 23.1 Checking the instruction encoding
+
+Use the §22 payload offsets. The [Renesas R32C/100 software manual](https://www.renesas.com/en/document/mas/r32c100-series-software-manual)
+REJ09B0267-0100 Rev 1.00, especially pp. 166–169, 176, 181, 190,
+230–234, 242, 247, 256, 258, 261 and 271, matches the instruction bytes
+including `9F` NOP, `BB/FB` JSR.W/A, conditional branches, nibble moves
+and indexed longword operations. This is a manual decode, not execution
+of the lens firmware. Rechecked 20 direct calls and nine branches.
+
+* `EE71 → 63B8`, `63D2 → E090`, `E0A0 → E154`, `E1C8 → 6498`.
+  `6498` loads the payload pointer from `+0C`; `649B` calls `64A0`.
+  `10 7F 84 10` clears R0L then moves the low nibble of `[A0]` into
+  it. `64AA` compares against `24B40` (1); `93 78` rejects greater
+  values at `6528`. `64B1` saves the index in R0H. `3F 31 20 A6 01`
+  zero-extends and indexes the longword load to save the old value at
+  `[FB-4]`. **Correction to §22: `29FC` is the array base. Index 1
+  selects `2A00`, not `29FC`.**
+* `64C1` uses `10 7F C4 10` (MOVHL) for the high nibble. `64C7/CB/CF`
+  branch to `64D3/E2/EC` respectively. Action 0 shifts the index left
+  two, loads `1[A0]`, complements it (`A6 82`) and ANDs it into the
+  indexed word (`CA C2 FC 29`). Action 1 shifts the same index and ORs
+  `1[A0]` into the word (`DA D1 01 FC 29`). Action 2 uses INDEX2 and
+  MOV to **replace** the word. Other actions skip the write.
+* `64F3` reloads the selected word at `[FB-8]`, XORs it into the old
+  copy, and `6506` requires index 1. `650A/650F` test changed/new
+  bit 0, `6519/651E` bit 5 of the top byte (29). The calls remain
+  `6515 → 10DF4` and `6524 → 10E20`. With a mask of 1 the second
+  call is unreachable. Neither setting command alters any other bit.
+
+| Operation | Header | Five data bytes | Expected sum mod 256 |
+|---|---|---|---|
+| Set reporting | `60 01 00 00` | `11 01 00 00 00` | `73` |
+| Clear reporting | `60 01 00 00` | `01 01 00 00 00` | `63` |
+
+The E-P5 1.8 serializer `7E1F14F7–1549` zeros both parameter bytes
+and emits the action/index byte then the little-endian mask. The E-M1
+clutch sender `11B2D6–11B2F0` independently corroborates `11` vs `01`
+and uses **another mask**. Neither body is a hardware test of bit 0.
+
+### 23.2 Initial state, encoder and teardown
+
+* Entry `000C → 10E28 → 10E48 → 11D68` zeroes `[1BEC,303D)` in
+  the startup sequence, covering `2A00`. `10E74 → 13C74` initializes
+  the channel records and masks. `10E3C → 10D2C` clears both private
+  words. Use only a fresh power-on on the E-P1, whose stock `60 80`
+  and `60 F0` do not issue this private setting. No live readback
+  of the enable latch was found. Clearing is restoration for this
+  initial condition, not a way to restore arbitrary prior subscriptions.
+* `10E00` pushes long `02000000` and `10E05` pushes long zero. The
+  eight-byte channel descriptor copied by `13CBC` thus has a null
+  callback and `+7 = 02`. Compare MF's nonzero callback `A488`.
+  `13D44` checks active state `+19`, reads `+1A`, and clears that
+  accumulator for flag `02` (`13D66–6E`). This is a per-read sample.
+  `14287 → 140D4` checks for a callback before indirect dispatch.
+* Registration and removal schedule work via `13D06/13D21 → FB88`
+  with handlers `13DD4/13E8C`. `14174` starts the common reader if
+  mask `3024` was empty. `141C0` ANDs out only the departing bit;
+  `141D6 → 13C0C` stops the reader only if the mask becomes zero.
+  Channel 2's callback is neither installed nor removed by the bit-0
+  setting. Startup suppression and the `2F66 == 1` zero-sample path
+  in `141DC` still apply. Keep the clutch forward. Scheduling latency,
+  shutdown and concurrent AF remain hardware questions.
+
+### 23.3 E068 implementation and limits
+
+`10E43 → 10EE4` builds the 17mm info record. `21974` supplies
+`00034100`; `10F84–10F9B` copies the two `0011` focal halfwords from
+`21A5E/5C`. After the 12 identity bytes `10FC3` stores `1200` (v1.2).
+E068 `6F1D1501–162B` parses these into `601E77C4`, `601E77F4/F6`,
+`601E77F8–7803` and `601E7804`. `ring10.c` checks the exact values,
+maker `0000`, link 0 up and class `110A`, snapshots the 12 bytes,
+and requires fresh one-word `20000001`. The LCD exposes revision and
+focal pair, not the serial. A mismatched record stays unarmed.
+
+* `capability.S` still intercepts only our tagged type-5 work at
+  `6F1D8985`. Controls use the stock 40-byte descriptor with `+28`
+  TX length and `+32` TX pointer. The allocated buffer is also at
+  `+24` for the single type-5 terminal free. No separate TX allocation.
+  Header sum `6F1DD520–53C`; table `6F2F3B24` maps `60` to
+  `6F1DD925 → 6F1DE4E3`; `6F1DE569–5FF` adds the five payload bytes,
+  `6F1DE68C` installs `6F1DD977` to store and check the returned sum
+  (`6C17` on mismatch). **These replies check transport, not the
+  execution of either channel handler.** No retry of the writes.
+* After set success only the §20 timer descriptor is substituted, up
+  to 128 accepted samples. The callback restores the stock retry path.
+  Stop on read error, sampled eligibility loss, ordinary clutch/MF
+  activity, focus discrepancy or 512 eligible LV passes after queuing.
+  A raw focus mismatch can be counted on the final accepted frame;
+  a previously observed stop discards an in-flight sample. The timer
+  only latches stop, never overwrites the LV queue state.
+* LV queues a single clear even on an uncertain enable transfer. Clear
+  does not require idle AF or A mode; it does require the same lens.
+  Identity loss latches, including at dispatch. No further writes to
+  an observed replacement. If LV or queue callbacks cease, this code
+  cannot promise delivery; no blind retry or timeout-based reuse of
+  work. Power off normally on a stuck or uncertain result.
+* `.p10` follows the 829-byte stage-0 prefix in its existing text range
+  (`.text` 2,240 bytes); `.ring` 1,865, state 184, shadow 253 bytes.
+  Extracted updater: `6F1D8985 → 6F33D6BA`, `6F1D895F → 6F33D721`,
+  `6F33D72E → 6F1D8927`, `6F33D744 → 6F1D89D3`. The simulator checks
+  the linked control suffix and ring sections against the pin. The
+  queue, builder, parser, retry and frees use stock instructions with
+  simulated scheduling, transport and lens replies.
+
+### 23.4 Non-clutch follow-up
+
+The full §22 45mm payload has nine literal `A0 01` pairs. `9ACB/9AD9`
+are register compares, `DA82` a branch displacement. `D98A/93/98`
+belong to the stable read/clear loop, `DC13/34` are clears and `1055D`
+the diagnostic read. The only literal callback pointers to `D948`
+are `D922/D976`; `DC24` has calls from `D955/10554`. The sign is
+local at `[FB-1]` (`D9AC–C4`); `3CEC/ED` are compared in the drive
+path and have no literal reference in the status builder. No second
+shooting-mode reader was found. This cannot exclude indirect access
+or code outside the image. Do not use the 17mm command on this lens.
+
+### 23.5 Offline checks
+
+Two independent rebuilds matched the pinned JSON. The ring suite passed
+87 tests. The final probe script runs 15,298 operations, including a
+valid checksum on a deliberately oversized reply so the length check
+has to reject it. MN10300 PC watches reached all 216 measured C block
+entries (function entries, branch targets and conditional fall-throughs).
+Maximum CRAP was 22 for `capture` and 22 for Python `check_places`
+(Lizard complexity, simulator block coverage / Python line and branch
+coverage). These checks do not simulate lens firmware or optical motion.
+
+`nice python3 -I "research_notes/E-P1 lens ring/mutate_ring.py" build/r10-mut 2 ring10`:
+573/576 valid mutants killed (99.5%, nine invalid), including the
+oversize survivors rerun after strengthening the frame fixture. Three
+equivalents remain: both compile-time ABI predicates are true on this
+target; neither 0 nor 1 is a printable shadow glyph; and in a validated
+two-byte reply the one data byte equals its checksum. All 15 focused
+builder configuration mutations were caught, including link failures.
+

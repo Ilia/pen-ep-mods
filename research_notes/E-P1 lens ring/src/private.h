@@ -1,4 +1,4 @@
-/* E068 type-5 queue ABI, eligibility and diagnostic plane (probes 7–9). */
+/* E068 type-5 queue ABI, eligibility and diagnostic plane (probes 7–10). */
 #include "fw.h"
 #include "font5x7.h"
 #define H(a) (*(volatile unsigned short *)(a))
@@ -25,6 +25,8 @@ struct request {
 	byte command, page;
 	half param, ack, length, pad;
 	byte *buf;
+	half tx_length, unused;
+	byte *tx;
 };
 _Static_assert(sizeof(struct message) == 72 && __builtin_offsetof(struct request, buf) == 24, "lens ABI");
 extern void cap_enqueue(volatile struct message *);

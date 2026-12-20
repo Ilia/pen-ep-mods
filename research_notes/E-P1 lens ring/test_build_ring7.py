@@ -14,12 +14,13 @@ import scenarios
 import scenarios7
 import scenarios8
 import scenarios9
+import scenarios10
 
 
-@pytest.mark.parametrize("variant", ["7", "8", "9"])
+@pytest.mark.parametrize("variant", ["7", "8", "9", "10"])
 def test_capability(tmp_path, variant):
     scenarios7.stock(tmp_path)
-    script = {"7": scenarios7, "8": scenarios8, "9": scenarios9}[variant].build()
+    script = {"7": scenarios7, "8": scenarios8, "9": scenarios9, "10": scenarios10}[variant].build()
     (tmp_path / "script.h").write_text(scenarios.header(script))
     env = dict(os.environ, VARIANT=variant)
     cmd = [br.HOME / "test/run.sh", tmp_path]
@@ -30,14 +31,17 @@ def test_capability(tmp_path, variant):
         pytest.fail(f"op {n}: {script.labels[n]}")
     assert rc == 0
     pinned = json.loads((br.ROOT / f"builds/e-p1-v27-ringprobe{variant}.json").read_text())
-    for section in (".ring", ".ringdata", *br.VARIANTS["ringprobe" + variant]["extra"]):
+    for section in ((".text",) if variant == "10" else ()) + (".ring", ".ringdata", *br.VARIANTS["ringprobe" + variant]["extra"]):
         raw = tmp_path / "section.bin"
         subprocess.run([br.ROOT / "build/toolchain/bin/mn10300-elf-objcopy", "-O", "binary",
                         "-j", section, tmp_path / "test.elf", raw], check=True)
-        assert raw.read_bytes() == bytes.fromhex(next(o["new"] for o in pinned["ops"] if br.kind(o) == section))
+        # The stage-0 prefix calls simulated display functions at different addresses.
+        skip = 829 if section == ".text" else 0
+        expected = bytes.fromhex(next(o["new"] for o in pinned["ops"] if br.kind(o) == section))
+        assert len(expected) > skip and raw.read_bytes()[skip:] == expected[skip:]
 
 
-@pytest.mark.parametrize("variant", ["ringprobe7", "ringprobe8", "ringprobe9"])
+@pytest.mark.parametrize("variant", ["ringprobe7", "ringprobe8", "ringprobe9", "ringprobe10"])
 def test_pinned_sites(tmp_path, variant):
     scenarios7.stock(tmp_path)
     s0 = json.loads((br.ROOT / br.S0_SPEC).read_text())
@@ -49,7 +53,7 @@ def test_pinned_sites(tmp_path, variant):
     hook = next(o for o in ops if br.kind(o) == ".caphook")
     assert br.span(hook) == (0x6F1D8985, 0x6F1D898C)
     assert hook["expect"] == "8001f0732cc200"
-    if variant == "ringprobe9":
+    if variant in ("ringprobe9", "ringprobe10"):
         hook = next(o for o in ops if br.kind(o) == ".timerhook")
         assert br.span(hook) == (0x6F1D895F, 0x6F1D8964)
         assert hook["expect"] == "2cc100ca1c"

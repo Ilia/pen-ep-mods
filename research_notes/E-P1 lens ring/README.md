@@ -2285,3 +2285,10 @@ From the requested f/2.8 start, that would span two third-stop steps
 via f/3.2. The starting value, step count and timing are unverified;
 the earlier `CW CC 0 0` display belongs to a different session.
 
+The owner confirmed stop response and stationary focus. Turning again
+after a pause, without rebooting, failed to change aperture. The
+owner also confirmed anticlockwise operation, and said the ring
+stops responding once the numbers settle. A frozen read count
+suggests sampling has stopped. The final state is needed to tell
+normal completion from a latched interruption.
+

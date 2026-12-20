@@ -71,6 +71,9 @@ doesn't establish when it changed.
 works normally. No body control lock observed.
 
 **Clockwise retry:** the owner reported that the f-number rose to
-f/3.5. The requested starting value was f/2.8. Await the LCD for
-this run and confirmation of stopping, reversal in the same window
-and subject sharpness throughout.
+f/3.5. The requested starting value was f/2.8. The aperture stopped
+when the ring stopped and the image stayed focused. Turning again
+after a pause did not adjust aperture. This was a pause in rotation,
+not a camera restart. The owner also confirmed anticlockwise works.
+Once the on-screen numbers settle, turning has no effect. Await a
+photo of that endpoint to distinguish completion from interruption.

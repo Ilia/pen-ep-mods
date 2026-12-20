@@ -54,8 +54,10 @@ the f-number, optical sharpness, clear and capture metadata.
 aperture reached f/4 and stayed there after reflash. The later LCD
 shows state `9`, clear acknowledged, 63 reads and no aperture request.
 The owner confirmed normal body aperture dial operation and reported
-a rise to f/3.5 on the clockwise retry. Stop response, reversal and
-optical stability on this build still need confirmation.
+a rise to f/3.5 on the clockwise retry. The aperture stopped with the
+ring and focus held, but turning again after a pause had no effect.
+Anticlockwise also works; neither direction responds once the
+displayed counters settle.
 
 ## 2026-12-20 — ringprobe17: repeated clean windows
 
@@ -566,7 +568,7 @@ files and the toolchain were already in place). The firmware files stay on that 
 | `e-p1-v27-ringprobe15` | `builds/e-p1-v27-ringprobe15.json` | `41568be883f551deaf83bad8fb78103635c4998414f4015958d84d6316b41bac` | yes | on camera, [rest passed; clockwise reached 6F3BA231, AV 9](../releases/e-p1-v2.7-ringprobe15-test.md#camera-results--2026-12-20) |
 | `e-p1-v27-ringprobe16` | `builds/e-p1-v27-ringprobe16.json` | `da2e2dd028f5f2bac917e668910fa81c5fbb11785681f3055cacfc3ac33789ff` | yes | on camera, [rest passed; f/2.8 → f/3.2 → f/2.8 with stationary focus](../releases/e-p1-v2.7-ringprobe16-test.md#camera-results--2026-12-20); f/3.2 EXIF verified, reverse EXIF and controls pending |
 | `e-p1-v27-ringprobe17` | `builds/e-p1-v27-ringprobe17.json` | `d772e6a9540fad947255a439a319bfad2c116746d3299d2586097a8f4fb50f29` | yes | built, bench only, superseded by 18; spec at `8725359` |
-| `e-p1-v27-ringprobe18` | `builds/e-p1-v27-ringprobe18.json` | `d3ea740e949935d0348135f976d58f978d4900919936c40db8999ddb8f8dba83` | yes | on camera, [clockwise reached f/3.5, body dial works](../releases/e-p1-v2.7-ringprobe18-test.md#camera-results--2026-12-20); stop, reversal and focus pending |
+| `e-p1-v27-ringprobe18` | `builds/e-p1-v27-ringprobe18.json` | `d3ea740e949935d0348135f976d58f978d4900919936c40db8999ddb8f8dba83` | yes | on camera, [f/3.5, stop and focus passed, turning after pause failed](../releases/e-p1-v2.7-ringprobe18-test.md#camera-results--2026-12-20) |
 
 Ringprobe18: MN10300 in `build/toolchain/bin`, `builds/e-p1-v26-s0.json`,
 `ring18.c`, `receive.h`, `aperture.h`, `rotation.h`, `private.h`,

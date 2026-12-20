@@ -1923,7 +1923,8 @@ operations, reached 249/249 measured C block entries and detected
 15/15 builder mutations (five link failures). Read back the updater
 after a read-only remount: sole file in `DCOLYMP`, matching the pin.
 
-Firmware CRAP peaked at 28 (`ring_sample`). `mutate_ring.py` with
+All 63 regression tests passed. Maximum CRAP was 28 in firmware
+(`ring_sample`) and 22 in Python (`check_places`). `mutate_ring.py` with
 two workers killed 615/617 valid mutations (99.7%, ten invalid).
 Both survivors are equivalent on this target: both ABI assertions
 hold, and neither shadow sentinel (0 or 1) is a printable glyph.

@@ -45,6 +45,18 @@ operations that sample the encoder and then stop measurement. These
 are not established live-view controls. The non-clutch requirement
 remains open.
 
+## 2026-12-20 — ringprobe23: automatic return after a shot
+
+[Camera test](../releases/e-p1-v2.7-ringprobe23-test.md) ·
+[research §36](../../research_notes/E-P1%20lens%20ring/README.md#36-ringprobe23--return-after-release-2026-12-20).
+Only an active `RS 2`, `FG 9` stop at matching focus qualifies.
+After verified cleanup, require the same lens, both shutter contacts
+released, idle A/plain S-AF, shooting UI and 16 consecutive passes
+at one focus value. Recheck both pages and discard pre-shot motion.
+Check the physical keys again at dispatch and before stepping. Sleep
+remains a manual restart. Camera acceptance: two captures in A with
+normal AF, no steps at rest and both directions working afterwards.
+
 ## 2026-12-20 — ringprobe22: manual restart after sleep
 
 [Camera test](../releases/e-p1-v2.7-ringprobe22-test.md) ·
@@ -629,7 +641,8 @@ files and the toolchain were already in place). The firmware files stay on that 
 | `e-p1-v27-ringprobe21` | `builds/e-p1-v27-ringprobe21.json` | `92b1f066d867ad0618c4f0c64343e8f0a56302cb9d5bedf34a58ea70691bf871` | yes | on camera, [working while awake, state 9 at sleep](../releases/e-p1-v2.7-ringprobe21-test.md#camera-observations--2026-12-20) |
 | `e-p1-v27-ringprobe22` (bench) | `builds/e-p1-v27-ringprobe22.json` at `928e065` | `da3af484e41c066dc8acbcf8853d7f2d8924ed498d2957b75f8a210b17107542` | yes | superseded before transfer; use that commit for the commands below |
 | `e-p1-v27-ringprobe22` | `builds/e-p1-v27-ringprobe22.json` | `664d83a2559674189ec5e449157440b7cf82e22d82cec6ff3fe36824b7def769` | yes | on camera, [manual restart after sleep passed](../releases/e-p1-v2.7-ringprobe22-test.md#camera-observations--2026-12-20) |
-| `e-p1-v27-ringprobe23` (bench) | `builds/e-p1-v27-ringprobe23.json` | `775f3dc33106ea21d6cdedcb35958476e37a1290d54fac25411495a16652b56a` | yes | built, bench only: second shutter press race |
+| `e-p1-v27-ringprobe23` (bench) | `builds/e-p1-v27-ringprobe23.json` at `73407de` | `775f3dc33106ea21d6cdedcb35958476e37a1290d54fac25411495a16652b56a` | yes | superseded before transfer; use that commit for the commands below |
+| `e-p1-v27-ringprobe23` | `builds/e-p1-v27-ringprobe23.json` | `36dc6bd5ef9cfc25af3224de928697961ddccbac57dcc8c028157f0b654d826e` | yes | built, [camera test pending](../releases/e-p1-v2.7-ringprobe23-test.md) |
 
 Ringprobe23: MN10300 in `build/toolchain/bin`, `builds/e-p1-v26-s0.json`,
 `ring23.c`, `postshot.h` and the shared sources and linker from 22.

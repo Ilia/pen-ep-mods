@@ -2518,3 +2518,56 @@ the screen cannot date that change more precisely. A 315-operation
 replay on pinned 22 stayed at `9` for 100 eligible A passes after
 clear, even with both shutter contacts released.
 
+## 36. Ringprobe23 — return after release (2026-12-20)
+
+[Camera procedure](../../docs/releases/e-p1-v2.7-ringprobe23-test.md) ·
+[rebuild](../../docs/specs/issue-117-lens-ring-aperture.md#builds-reproduce-and-rebuild)
+
+The E068 key descriptors at `6F2DC4F8` and `6F2DC504` point to
+`6F2DC2F8` and `6F2DC358`. Key `100` is index 1 and `101` index 0,
+both type 2, polarity 0. The scanner stores the levels before posting
+events (`6F1C1EDD`–`6F1C1EF5`). At `6F1C1FE5`, equality with polarity
+produces a press (`02000000` OR key); inequality produces release
+(`02010000` OR key). Thus `(601E5D5C & 2) | (601E5D48 & 1)` using
+byte loads should be `3` with both contacts up. This reads physical
+state, before any logical override. `KY ST` displays levels and stable
+passes while interrupted at gate 9. Confirm on the body.
+
+Only a first stop from READY on release execution with `FS = C0`
+opens the automatic path. After the acknowledged clear, allow up
+to 240 LV passes. Require the original identity and serial, no rejected
+frame, sample change, error or unresolved UI request. Check A, plain
+S-AF and cached fault bits even during release. Busy AF, live-view
+interruption, held switches, wrong context, missing dial registration
+or missing queue prevent the stable count from advancing. Require
+16 consecutive eligible passes at one focus value, then use that
+post-AF baseline, discard pending motion and read both pages anew.
+Keep completed-window and successful step counts. A first stop on
+sleep is still manual. Reuse the two magnitude counters; state and
+shadow remain 276 + 299 of 576 bytes.
+
+Bench build `73407de` passed the repeated-shot sequence but a second
+press after inquiry, before the AF/release cells changed, allowed
+enable and a step (692 operations). Check both physical keys again
+at non-clear dispatch and in the UI freshness check. The clear must
+remain possible while the shutter is held.
+
+Final simulation: 11,725 capture, 13,646 manual restart, 14,284 live,
+18,025 fault and 8,518 timing operations. Includes the photographed
+stop counters, contact bounce, changing focus, an outstanding UI
+wake, repeated shots, both directions and a second press during
+recheck. The scanner inputs, scheduling, lens and item calls are
+simulated. Matched nine production sections to the decoded updater,
+all five scripts' control sections to the pin and checked 119 direct
+transfers, including 24 stock targets. Independent rebuild matched
+all 200 ops (29,839 changed stock bytes; 29,847 updater bytes).
+
+Reached 439/439 measured compiled entries. Maximum firmware CRAP 29
+(`ring_sample`). Killed 133/136 active scoped mutations (97.8%).
+The three equivalent survivors change 1 to 2 in `st.stop` or in
+either true return of `resume_release`; all consumers test nonzero.
+Excluded one deletion of `st.down` compiled out in 23. Detected all
+16 builder changes including five link failures. All 37 selected
+regressions passed, including the earlier pinned sites. Maximum Python
+CRAP 24.78 (`check_places`, combined line and branch coverage).
+

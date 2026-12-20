@@ -16,6 +16,10 @@ extern unsigned av_table(void);
  * its table. Only the UI task calls the stock stepper. */
 static CONTROL unsigned fresh(unsigned direction)
 {
+#ifdef AFTER_RELEASE
+	if (shutter_keys() != 3)
+		return 0;
+#endif
 	unsigned count = st.count;
 	if (st.state != READY || st.stop || count >= ACTIVE_READS || count - st.posted > 4)
 		return 0;

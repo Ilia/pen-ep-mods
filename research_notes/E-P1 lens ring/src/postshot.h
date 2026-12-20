@@ -19,8 +19,11 @@ static CONTROL unsigned resume_release(void)
 {
 	if (!st.release_wait)
 		return 0;
-	unsigned gate = active_fault();
+	/* Check mode and lens faults independently: the release cells can
+	 * still be busy while a later predicate changes. */
+	unsigned gate = idle_fault();
 	if (!cleared() || st.rejected || !same_lens() || (half)fw_get(0xC011) != 4 ||
+	    (half)fw_get(0xC021) || (half)fw_get(0x8DE1) || (RW(0x601E75A4) & 0x10010000) ||
 	    (gate && gate != 1 && gate != 2 && gate != 7 && gate != 8 && gate != 9)) {
 		st.release_wait = 0;
 		st.stable = 0;

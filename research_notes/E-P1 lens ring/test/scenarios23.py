@@ -74,6 +74,10 @@ def capture(s):
     s.put(STATE + 68, 0x287)
     s.put(STATE + 40, 0x119)
     s.put(STATE + 20, 0x119)
+    s.put(STATE + 44, 0x12)
+    s.put(STATE + 148, 0x12)
+    s.put(STATE + 168, 0xB5)
+    s.put(STATE + 188, 2)
     s.put(CC, 2)
     s.put(TICKET, 4)
     s.put(STATE + 156, 7)  # partial motion cannot cross a shot
@@ -89,10 +93,10 @@ def capture(s):
     s.run(15)
     s.expect(FOCUS, 0x000F04DE)
     lines = ["P23 GT00000009 00000000", "ON OFF00000012 00000002", "ER CL 00000000 00000000",
-             "TX N  00000119 00000119", "+  -  00000000 00000000", "DR BR 00000000 00000000",
+             "TX N  00000119 00000119", "+  -  00000012 00000000", "DR BR 00000000 00000002",
              "WN RS 00000000 00000002", "FG FS 00000009 00000287", "C6 CH 000004DE 00000000",
              "AV RC 00000004 00000000", "KY ST 00000003 0000000F", "CW CC 00000000 00000002",
-             "AT C0 00000000 00000287"]
+             "AT C0 000000B5 00000287"]
     s.screens.append([x.ljust(26) for x in lines])
     s.op("SCR")
     s.set(c6=0x4DF)
@@ -144,7 +148,7 @@ def blockers(s):
         s.set(**{key: normal})
         s.expect(STATE, 9)
         s.expect(FOCUS, 0x35D)
-    for addr, normal in ((CONTEXT, 4), (DIAL, 0x02030040), (QUEUE, 0x12345678)):
+    for addr, normal in ((CONTEXT, 4), (DIAL, 0x02030040), (QUEUE, 1)):
         s.run(15)
         s.op("P16" if addr == CONTEXT else "P32", addr, 0)
         s.run()
@@ -154,14 +158,14 @@ def blockers(s):
     s.receive(base.CAP, 5, bad=True)
     s.stopped()
     for key, value, normal in (("md", 5, 4), ("fc", 1, 0), ("am", 1, 0),
-                               ("a4", 0x10000, 0), ("gt", 1, 0)):
+                               ("a4", 0x10000, 0), ("a4", 0x10000000, 0), ("gt", 1, 0)):
         s.start()
         s.shot()
         s.keys(3)
         s.run(15)
-        s.set(**{key: value})
+        s.set(e76=1, **{key: value})
         s.run()
-        s.set(**{key: normal})
+        s.set(e76=0, **{key: normal})
         s.run(24)
         s.expect(STATE, 9)
         s.expect(WAIT, 0)
@@ -221,11 +225,70 @@ def unsafe(s):
         s.expect(WAIT, 0)
 
 
+def second_press(s):
+    # Shutter scanner changes first; AF and release cells are still idle.
+    s.start()
+    s.shot()
+    s.settled(0x35D)
+    s.receive(base.CAP, base.CHECK)
+    s.control(1)
+    s.keys(1)
+    s.op("REPLY", W)
+    s.terminal(3, 0x7001)
+    s.expect(STATE + 96, 0)
+    s.arm()
+    s.control(base.SET)
+    s.keys(2)
+    s.op("REPLY", W)
+    s.terminal(3, 0x7001)
+    s.op("E8", STATE + 119, 0)
+    for keys in (1, 2):
+        s.start()
+        s.burst([-1] * 8)
+        s.expect(TICKET, 1)
+        s.keys(keys)
+        s.blocked(0)
+        s.keys(3)
+        s.ui()
+        s.expect(AV + 40, 0)
+    # An actual outstanding wake at release must prevent recycling.
+    s.start()
+    s.burst([1] * 8)
+    s.set(e76=1)
+    s.remove()
+    s.set(e76=0)
+    s.ui()
+    s.run(20)
+    s.expect(STATE, 9)
+    s.expect(WAIT, 0)
+    s.expect(AV + 40, 0)
+
+
+def handoff(s):
+    s.start()
+    s.shot()
+    # Exactly one mode read plus the two focus settings. Don't enter
+    # manual P detection concurrently with the automatic A dwell.
+    for keys in (1, 3):
+        s.keys(keys)
+        s.put(0x603001F0, 0)
+        s.run()
+        s.expect(0x603001F0, 3)
+    s.gesture()
+    s.reactivate(0x35D)
+    s.burst([0, 1, -1])
+    for off in (44, 48, 52):
+        s.expect(STATE + off, 1)
+    s.expect(AV + 40, 0)
+
+
 def build():
     s = Release()
     capture(s)
     blockers(s)
     unsafe(s)
+    second_press(s)
+    handoff(s)
     return s
 
 

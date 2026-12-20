@@ -323,6 +323,11 @@ static CONTROL unsigned allowed(unsigned action)
 	 * prevent cleanup. Never clear without a preceding submitted set. */
 	if (action == DISABLE)
 		return st.submitted;
+#ifdef AFTER_RELEASE
+	/* A new press may precede the AF/release cells after settling. */
+	if (shutter_keys() != 3)
+		return 0;
+#endif
 	return !st.stop && active() && C6 == st.start;
 }
 

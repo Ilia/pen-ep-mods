@@ -67,3 +67,10 @@ captured image and EXIF against the displayed f-number after a successful step.
 `PN PX 20 0`, `CH 0`, `AV RC 0 0`. The isolated +1 seen at rest on
 probe 13 recurred. No aperture request. The UI step path still needs
 a sustained turn; use the displayed f/2.8 as the starting value.
+
+**Clockwise from P:** final LCD still shows f/2.8. `TX N 80 80`,
+`+ - 1 4F`, `ZE NA 0 30`, `ER CL 0 0`, `PN PX 20 0`, `CH 0`.
+One positive, 79 negative and 48 absent replies account for all 128.
+The turn met the threshold. The background obscures the final digit
+of the left `AV RC` value; check it before attributing the failure to
+delivery, UI eligibility or the step itself. No aperture change shown.

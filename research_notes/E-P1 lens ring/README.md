@@ -2051,3 +2051,18 @@ replies, one +1 and 127 omissions, then 32 quiet replies. `AV RC 0 0`
 confirms no request. The f/2.8 display is the baseline for the first
 clockwise turn. No evidence of UI dispatch is expected at rest.
 
+### 27.2 Clockwise camera check and event routing
+
+`+ - 1 4F`, `ZE NA 0 30`, `PN PX 20 0`, no transport errors or
+recorded focus change. This meets NEXT's threshold. The display is
+still f/2.8; the ticket code needs a clearer reading.
+
+Rechecked the path on E068. `6F3543F2` passes queue `221816D4` to
+`6F1C0F0A` (entry +12), then `6F354407 → 6F1C0E4F` registers the
+event at +24. `6F34A98C` uses the same queue (`6F34A9D3`), taking
+the event from message +4. `6F3C114C` calls that receiver when no
+event is pending. `6F3C118B` supplies `6F4B3BDC` to `6F3D8069`,
+which scans 16-byte entries and for type 1 calls the pointer at +8
+via `6F3D80E3`. This verifies the slot statically, not whether the
+camera was in that particular loop or consumed the ticket in time.
+

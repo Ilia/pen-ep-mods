@@ -2373,3 +2373,9 @@ changed stock bytes, 29,033 updater bytes. Replaced verified probe 19,
 remounted read-only, verified the sole 24,182,848-byte updater by
 SHA-256 and ejected.
 
+40 selected regression tests passed, including the timing comparison
+on both pinned builds. Reached 357/357 measured block entries. Killed
+15/15 timing and renewal mutants and detected 16/16 builder changes
+(five link failures). No survivors. Maximum CRAP: firmware 27
+(`ring_sample`), Python 27.31 (`check_places`).
+

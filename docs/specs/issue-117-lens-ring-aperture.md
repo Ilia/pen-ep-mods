@@ -11,8 +11,10 @@ Block 0 runtime base 0x6F191420; block-0 offset = address - 0x6F191420. Stock = 
 boot, fresh one-word `20000001` required. Up to 64 primary-link
 `C1 00 00 06` polls while A/plain S-AF is idle. Compare separate rest,
 CW and CCW windows, monitor C6 and optical focus, then check AF interruption.
-No ring-on, private lens writes or exposure control. The 17mm positive
-capability alone does not establish physical rotation.
+No ring-on, private lens writes or exposure control. All four photos show
+completed sampling and 64 absent dial values. Whether the turns occurred
+in separate active windows is unconfirmed. The 17mm positive capability
+alone does not establish physical rotation.
 
 ## 2026-12-20 — ringprobe7: one lens advertises the dial
 
@@ -336,7 +338,7 @@ files and the toolchain were already in place). The firmware files stay on that 
 | `e-p1-v27-ringprobe5b` | `builds/e-p1-v27-ringprobe5b.json` | `a9ca13343033a61ad09d6d357a74c461419cf8c24d6d955e83a0d3b2fac2421b` | yes | on camera 2026-12-10: `LK 01 00`, `AK 03 ER 6C04`, no reply bytes. Superseded by ringprobe7: the E-P1 builder used selector 1 and `C2 E0`, not the private inquiry. |
 | `e-p1-v27-ringprobe6` | `builds/e-p1-v27-ringprobe6.json` | `af1002d083b37ab07b61737ad1ae0753a9fa49124c4e8484d62813e8a5ab65d9` | yes | on camera 2026-12-20: MF edges present on both lenses. No changes in 30 sampled bytes in the 45mm C–D window or either isolated 17mm S-AF turn (12–13). 45mm A–B masks already partly set. No counted capability reply after the swap back to 17mm or same-lens restart; cache branch unknown. See [camera results](../releases/e-p1-v2.7-ringprobe6-test.md). |
 | `e-p1-v27-ringprobe7` | `builds/e-p1-v27-ringprobe7.json` | `05a135e2d0023d1dc018e49a4869be796dcbe6ffd8236afbaf860b893a78aa42` | yes | on camera 2026-12-20: both replies valid; ST 7, W1 `20000001` then ST 6, N 0. [Camera results](../releases/e-p1-v2.7-ringprobe7-test.md#camera-results--2026-12-20) |
-| `e-p1-v27-ringprobe8` | `builds/e-p1-v27-ringprobe8.json` | `4f3f0d39f775f67031f318c1aefa6580cbdfa84986aa77a43cdc5c3a4fc1947c` | yes | built 2026-12-20: bounded signed status trial; [camera test pending](../releases/e-p1-v2.7-ringprobe8-test.md) |
+| `e-p1-v27-ringprobe8` | `builds/e-p1-v27-ringprobe8.json` | `4f3f0d39f775f67031f318c1aefa6580cbdfa84986aa77a43cdc5c3a4fc1947c` | yes | on camera 2026-12-20: `ST 8 N 40 NA 40` in all four photos. [Camera results](../releases/e-p1-v2.7-ringprobe8-test.md#camera-results--2026-12-20); trial timing pending |
 
 Ringprobe8 (same `e-p1-v26-s0` base, MN10300 toolchain and checks as
 ringprobe7; `ring8.c` with shared `private.h`, `capability.S` and `ring7.ld`):

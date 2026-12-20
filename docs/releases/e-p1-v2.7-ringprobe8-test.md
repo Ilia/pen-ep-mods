@@ -76,3 +76,18 @@ query, then valid status replies only. A full window ends at `41 40`.
 Compare the two directions with rest. A stationary image and repeatable
 opposite signs are the useful result. A status flag alone, an AF-related
 change or a single nonzero reading is insufficient.
+
+## Camera results — 2026-12-20
+
+Four photos received. Each shows `ST 8 ER 0`, `TX 41 N 40`, `W1 20000001`,
+`SW 0`, `AK C7 LN 23`, `ZE 0 NA 40`, no signed samples, `GT 0 CH 0`.
+The last reply was 35 bytes including checksum, enough for the status word
+but not the dial field. NA counts all 64 valid replies as absent, not zero.
+The first three photos show C6 `03CB`; the fourth shows a different live
+value. CH stops updating at completion, so a later change does not register.
+
+The LV readings increase across the four photos. This is consistent with
+one completed window photographed repeatedly, but does not prove that.
+Neither separate power cycles nor turns during rising N are confirmed.
+Do not sum the four displays or treat the fourth as an observed AF
+interruption. Confirm timing before drawing a conclusion about rotation.

@@ -128,14 +128,17 @@ static inline void finished_tick(void)
 }
 #endif
 
+#ifdef LIVE_STEPS
 static inline void sample_guard(void)
 {
 	if (!continuing() || ++st.passes >= PASS_LIMIT)
 		st.stop = 1;
-#ifdef LIVE_STEPS
 	live_tick();
-#endif
 }
+#else
+/* Preserve the inline branch layout of pinned probes 12 through 17. */
+#define sample_guard() do { if (!continuing() || ++st.passes >= PASS_LIMIT) st.stop = 1; } while (0)
+#endif
 
 CONTROL void ring_sample(void)
 {

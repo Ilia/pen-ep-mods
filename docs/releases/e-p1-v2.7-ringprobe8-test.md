@@ -86,8 +86,10 @@ but not the dial field. NA counts all 64 valid replies as absent, not zero.
 The first three photos show C6 `03CB`; the fourth shows a different live
 value. CH stops updating at completion, so a later change does not register.
 
-The LV readings increase across the four photos. This is consistent with
-one completed window photographed repeatedly, but does not prove that.
-Neither separate power cycles nor turns during rising N are confirmed.
-Do not sum the four displays or treat the fourth as an observed AF
-interruption. Confirm timing before drawing a conclusion about rotation.
+The owner confirmed there was no power cycle between photos. All four
+show the **same completed window**: 64 valid polls total. The first
+photo already shows ST 8. Later turns and the AF check were outside
+sampling. Use the first window as baseline if the ring was untouched.
+Repeat CW, CCW and AF separately, starting each with the dial in P
+and a normal power cycle. Check N is zero before switching to A and
+advancing during the action. There is no need to reflash.

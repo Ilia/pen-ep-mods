@@ -1923,3 +1923,15 @@ operations, reached 249/249 measured C block entries and detected
 15/15 builder mutations (five link failures). Read back the updater
 after a read-only remount: sole file in `DCOLYMP`, matching the pin.
 
+### 26.1 First camera window — 2026-12-20
+
+[LCD photo](../../docs/releases/e-p1-v2.7-ringprobe13-test.md#camera-result--2026-12-20)
+after rest instructions: state `8`, gate `0`, `ON OFF 12 02`,
+`ER CL 0 0`, `TX N 80 80`, `+ - 1 0`, `ZE NA 0 7F`, `UP DN 1 0`,
+`PN PX 20 0`, `CH 0`. Unlike probes 8 and 9, one accepted active
+reply had bit 0 set and a nonzero signed halfword. `AK LN C7 23`
+and `SW 0` describe only the last quiet frame. The aggregate does
+not identify which frame had the +1, what caused it, or whether
+the ring moved. Repeat at rest. Do not map individual counts to
+aperture steps on this evidence.
+

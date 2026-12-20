@@ -76,3 +76,30 @@ with (a) AF to another distance without a turn and (b) a return to P.
 Report focus travel, lock and LCD. Expect `9` with OFF `02` on an
 observed interruption. Returning to A must not restart the trial.
 Discarded AF samples do not demonstrate silence during AF.
+
+## Camera result — 2026-12-20
+
+First photo after the rest instructions, E-P1 in A, lens `1100`.
+Hex, leading zeroes omitted:
+
+```
+P13 GT   8   0
+ON OFF  12   2
+ER CL    0   0
+TX N    80  80
++  -     1   0
+ZE NA    0  7F
+UP DN    1   0
+PN PX   20   0
+C6 CH  711   0
+AK LN   C7  23
+SW C0    0 711
+```
+
+The transfer and both windows completed. One of 128 active replies
+carried a signed sample of **+1**, the other 127 omitted it. All 32
+post-clear replies omitted it. The display gives no timestamp for
+the +1. Confirm whether the ring was touched. Repeat from power off
+on a fixed support, hands off the lens, before interpreting direction.
+This is not a clean zero-input baseline or proof of stationary focus
+through a turn.

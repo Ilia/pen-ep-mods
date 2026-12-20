@@ -47,6 +47,11 @@ Same commands and gates as probe 12. E068 resets its accumulator
 before sending data, so require `12` for set and `02` for clear.
 Check rest first, then opposite turns through the post-clear window.
 
+[First photo](../releases/e-p1-v2.7-ringprobe13-test.md#camera-result--2026-12-20):
+both transfers and windows completed. One `+1`, 127 absent, then
+32 absent after clear. Repeat the hands-off baseline; the cause and
+directional response are still open.
+
 ## 2026-12-20 — ringprobe12: signed rotation and removal on 1.1
 
 **Camera result:** [rest test stopped before sampling](../releases/e-p1-v2.7-ringprobe12-test.md#camera-result--2026-12-20).
@@ -460,7 +465,7 @@ files and the toolchain were already in place). The firmware files stay on that 
 | `e-p1-v27-ringprobe10` | `builds/e-p1-v27-ringprobe10.json` | `8fccb5178bb48b8443819851a24ee141679c6496db702eebe5187e542ac17231` | yes | built, [17mm v1.2 test](../releases/e-p1-v2.7-ringprobe10-test.md) deferred: owner's lens is 1.1 |
 | `e-p1-v27-ringprobe11` | `builds/e-p1-v27-ringprobe11.json` | `b651028586fba2f2a9b1eca8f8868bc7b536677f8a5cf6920fa95f2c020e94af` | yes | [17mm v1.1 metadata test passed](../releases/e-p1-v2.7-ringprobe11-test.md#camera-result--2026-12-20) 2026-12-20: both pages match, no motion test |
 | `e-p1-v27-ringprobe12` | `builds/e-p1-v27-ringprobe12.json` | `322c1dd40c480dfb0591105bf18c2a662c7fe15da95a1832f77c9e812d80cb7d` | yes | on camera, [rest stopped before sampling](../releases/e-p1-v2.7-ringprobe12-test.md#camera-result--2026-12-20); superseded, spec at `1ca3607` |
-| `e-p1-v27-ringprobe13` | `builds/e-p1-v27-ringprobe13.json` | `908178077c063c4b88559832bcaaa3a2a169db5ce7e842eadcbe83df166d5511` | yes | built, card verified, awaiting [17mm v1.1 rest and rotation test](../releases/e-p1-v2.7-ringprobe13-test.md) |
+| `e-p1-v27-ringprobe13` | `builds/e-p1-v27-ringprobe13.json` | `908178077c063c4b88559832bcaaa3a2a169db5ce7e842eadcbe83df166d5511` | yes | on camera, [first window](../releases/e-p1-v2.7-ringprobe13-test.md#camera-result--2026-12-20) complete with one +1; baseline repeat and turns pending |
 
 Ringprobe13: MN10300 toolchain in `build/toolchain/bin`, base spec
 `builds/e-p1-v26-s0.json`, `ring13.c`, `rotation.h`, `private.h`,

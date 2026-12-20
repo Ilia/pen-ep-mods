@@ -2,7 +2,7 @@
 stock ring-on / ring-off lens command in A / S with S-AF, and draws the readout in MF with PEAKING set) and e-p1-v27-ringprobe3
 (ringprobe2 with another mf_flg byte per mode, the A -> S fix and a readout of the lens record).
 
-    python3 -I build_ring.py <scratch-dir> [out-spec] [ringprobe|ringprobe2|ringprobe3|ringprobe5|ringprobe6|ringprobe7|ringprobe8|ringprobe9|ringprobe10|ringprobe11|ringprobe12]      (default: ringprobe -> builds/<name>.json)
+    python3 -I build_ring.py <scratch-dir> [out-spec] [variant from VARIANTS]      (default: ringprobe -> builds/<name>.json)
 
 The spec is the op list of builds/e-p1-v26-s0.json (e-p1-v25 plus stage 0, camera-passed; not modified) with its one text op
 (stage 0's C code, 843 B at 0x6F334200) and the start-up stub (one call displacement) replaced by the relink of the same s0.c / fw.S with this folder's entry.S, plus two new
@@ -28,6 +28,7 @@ BASE = build_s0.BASE
 NAME = "e-p1-v27-ringprobe"
 # The probes use the same places (the #117 claim); each replaces the others: they are alternatives, never flashed together.
 VARIANTS = {
+    "ringprobe13": dict(name=NAME + "13", ring="ring13.c", ld="ring7.ld", s0c=HOME / "src/s0mf.c", asm=("capability", "timer"), pin=True, extra=(".caphook", ".timerhook")),
     "ringprobe12": dict(name=NAME + "12", ring="ring12.c", ld="ring7.ld", s0c=HOME / "src/s0mf.c", asm=("capability", "timer"), pin=True, extra=(".caphook", ".timerhook")),
     "ringprobe11": dict(name=NAME + "11", ring="ring11.c", ld="ring7.ld", s0c=HOME / "src/s0mf.c", asm=("capability",), pin=True, extra=(".caphook",)),
     "ringprobe10": dict(name=NAME + "10", ring="ring10.c", ld="ring7.ld", s0c=HOME / "src/s0mf.c", asm=("capability", "timer"), pin=True, extra=(".caphook", ".timerhook")),
@@ -40,7 +41,7 @@ VARIANTS = {
     "ringprobe3": dict(name=NAME + "3", ring="ring3.c", ld="ring3.ld", s0c=HOME / "src/s0mf.c", asm=("ringcmd",), pin=True),
     "ringprobe5": dict(name=NAME + "5b", ring="ring5.c", ld="ring5.ld", s0c=HOME / "src/s0mf.c", asm=("askcmd",), pin=True, extra=(".askhook",)),
 }
-FAMILY = {NAME, NAME + "2", NAME + "3", NAME + "5", NAME + "5b", NAME + "6", NAME + "7", NAME + "8", NAME + "9", NAME + "10", NAME + "11", NAME + "12", "e-p1-v27-probe1"}
+FAMILY = {NAME, NAME + "2", NAME + "3", NAME + "5", NAME + "5b", NAME + "6", NAME + "7", NAME + "8", NAME + "9", NAME + "10", NAME + "11", NAME + "12", NAME + "13", "e-p1-v27-probe1"}
 OBSERVE = {".infohook": (0x6F1D8AED, "72f1ecf86414"), ".pollhook": (0x6F1D8B66, "72f1ecf844109000ca0e"),
            ".caphook": (0x6F1D8985, "8001f0732cc200"), ".timerhook": (0x6F1D895F, "2cc100ca1c")}
 ENTRY_GROWTH = 16                                   # entry.S has two calls more than stage 0's: the code behind it, the canary too, moves by this
@@ -146,6 +147,7 @@ def check_digit(ops: list[dict], s0: dict) -> None:
 
 
 DESCRIPTIONS = {
+    "ringprobe13": "E-P1 #117 ringprobe13 on v26-s0. Original 17mm f/1.8 v1.1, P to A plain S-AF. Probe 12 with payload-only set/clear sums 12/02. Up to 128 active and 32 post-clear reads. BODY 2.6. sha256 {sha}",
     "ringprobe12": "E-P1 #117 ringprobe12 on v26-s0. Original 17mm f/1.8 v1.1, P to A plain S-AF: require both private pages, request masked encoder reporting for up to 128 timer reads, clear and check up to 32 more. BODY 2.6. sha256 {sha}",
     "ringprobe11": "E-P1 #117 ringprobe11 on v26-s0. Original 17mm f/1.8 v1.1 only, A plain S-AF: read private capability and ring metadata once, no control or timer changes. BODY 2.6. sha256 {sha}",
     "ringprobe10": "E-P1 #117 ringprobe10 on v26-s0. Original 17mm f/1.8 only, A plain S-AF: check capability, set encoder reporting bit, substitute up to 128 timer reads, clear bit. BODY 2.6. sha256 {sha}",

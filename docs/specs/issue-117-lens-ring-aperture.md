@@ -39,6 +39,14 @@ operations that sample the encoder and then stop measurement. These
 are not established live-view controls. A successful 17mm trial would
 still leave the non-clutch requirement open.
 
+## 2026-12-20 — ringprobe13: payload-only reply checks
+
+[Camera test](../releases/e-p1-v2.7-ringprobe13-test.md) ·
+[research §26](../../research_notes/E-P1%20lens%20ring/README.md#26-ringprobe13--payload-only-checksums-2026-12-20).
+Same commands and gates as probe 12. E068 resets its accumulator
+before sending data, so require `12` for set and `02` for clear.
+Check rest first, then opposite turns through the post-clear window.
+
 ## 2026-12-20 — ringprobe12: signed rotation and removal on 1.1
 
 **Camera result:** [rest test stopped before sampling](../releases/e-p1-v2.7-ringprobe12-test.md#camera-result--2026-12-20).
@@ -452,9 +460,22 @@ files and the toolchain were already in place). The firmware files stay on that 
 | `e-p1-v27-ringprobe10` | `builds/e-p1-v27-ringprobe10.json` | `8fccb5178bb48b8443819851a24ee141679c6496db702eebe5187e542ac17231` | yes | built, [17mm v1.2 test](../releases/e-p1-v2.7-ringprobe10-test.md) deferred: owner's lens is 1.1 |
 | `e-p1-v27-ringprobe11` | `builds/e-p1-v27-ringprobe11.json` | `b651028586fba2f2a9b1eca8f8868bc7b536677f8a5cf6920fa95f2c020e94af` | yes | [17mm v1.1 metadata test passed](../releases/e-p1-v2.7-ringprobe11-test.md#camera-result--2026-12-20) 2026-12-20: both pages match, no motion test |
 | `e-p1-v27-ringprobe12` | `builds/e-p1-v27-ringprobe12.json` | `322c1dd40c480dfb0591105bf18c2a662c7fe15da95a1832f77c9e812d80cb7d` | yes | on camera, [rest stopped before sampling](../releases/e-p1-v2.7-ringprobe12-test.md#camera-result--2026-12-20); superseded, spec at `1ca3607` |
+| `e-p1-v27-ringprobe13` | `builds/e-p1-v27-ringprobe13.json` | `908178077c063c4b88559832bcaaa3a2a169db5ce7e842eadcbe83df166d5511` | yes | built, card verified, awaiting [17mm v1.1 rest and rotation test](../releases/e-p1-v2.7-ringprobe13-test.md) |
+
+Ringprobe13: MN10300 toolchain in `build/toolchain/bin`, base spec
+`builds/e-p1-v26-s0.json`, `ring13.c`, `rotation.h`, `private.h`,
+`capability.S`, `timer.S`, `ring7.ld`. Checks stock digest, both hook
+sites, placement, preserved base ops, apply/verify and pin. Run from root:
+
+```sh
+python3 -I tools/fetch.py e-p1
+python3 -I tools/make.py builds/e-p1-v27-ringprobe13.json
+python3 -I "research_notes/E-P1 lens ring/build_ring.py" build/r13-check/repro build/r13-check/rebuilt.json ringprobe13
+cmp build/r13-check/rebuilt.json builds/e-p1-v27-ringprobe13.json
+```
 
 Ringprobe12: MN10300 toolchain in `build/toolchain/bin`, base spec
-`builds/e-p1-v26-s0.json`, `ring12.c`, `private.h`, `capability.S`,
+`builds/e-p1-v26-s0.json`, `ring12.c`, `rotation.h`, `private.h`, `capability.S`,
 `timer.S`, `ring7.ld`. Checks stock digest, both original hook sites,
 stage-0 and probe placement, preserved base ops, apply/verify and pin.
 Run from the repository root:

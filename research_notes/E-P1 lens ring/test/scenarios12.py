@@ -10,6 +10,8 @@ SET, CLEAR = 2, 3
 class Rotation(Encoder):
     state_size, shadow_size = 192, 299
     enable_action = SET
+    label, on, off = "P12 GT", 0x73, 0x63
+    wrong_on, wrong_off = 0x72, 0x62
 
     def boot(self, ready=True):
         super().boot()
@@ -50,13 +52,13 @@ class Rotation(Encoder):
         self.arm()
         self.send(SET)
         self.op("E8", STATE + 119, 1)
-        self.finish(0x73, 7)
-        self.expect(STATE + 96, 0x73)
+        self.finish(self.on, 7)
+        self.expect(STATE + 96, self.on)
 
     def remove(self, result=9):
         self.send(CLEAR)
-        self.finish(0x63, result)
-        self.expect(STATE + 100, 0x63)
+        self.finish(self.off, result)
+        self.expect(STATE + 100, self.off)
         self.expect(STATE + 108, 0)
         self.run(2)
         self.expect(LOG + 8, 4)
@@ -104,7 +106,7 @@ def motion(s):
         s.reply(frame(delta, flags=1)[:31] + b"\x23" + frame(delta)[32:])
     s.op("WIPE")
     s.run()
-    lines = ["P12 GT00000007 00000000", "ON OFF00000073 00000000", "ER CL 00000000 00000000",
+    lines = [s.label + "00000007 00000000", f"ON OFF{s.on:08X} 00000000", "ER CL 00000000 00000000",
              "TX N  00000006 00000006", "+  -  00000002 00000002", "ZE NA 00000001 00000001",
              "UP DN 00000105 00000107", "PN PX 00000000 00000000", "C6 CH 0000035D 00000000",
              "W1 P1 20000001 01040B0B", "AK LN 000000C7 00000025", "FW FL 00001100 00110011",
@@ -124,7 +126,7 @@ def motion(s):
     s.reply(frame(), AFTER)
     s.ordinary()
     s.run()
-    lines[0:2] = ["P12 GT00000008 00000000", "ON OFF00000073 00000063"]
+    lines[0:2] = [s.label + "00000008 00000000", f"ON OFF{s.on:08X} {s.off:08X}"]
     lines[3] = "TX N  00000080 00000080"
     lines[5] = "ZE NA 00000001 0000007B"
     lines[7] = "PN PX 00000020 00000000"
@@ -136,7 +138,7 @@ def motion(s):
     s.run()
     s.set(md=4, gt=1)
     s.run()
-    lines[0] = "P12 GT00000008 00000001"
+    lines[0] = s.label + "00000008 00000001"
     s.screens.append([x.ljust(26) for x in lines])
     s.op("SCR", 2)
     s.set(gt=0)
@@ -282,13 +284,13 @@ def interrupts(s):
     s.put(LOG + 24, 0)
     s.op("REPLY", W)
     s.expect(BUF, 0x101)
-    s.finish(0x63, 9)
+    s.finish(s.off, 9)
     s.arm()
     s.send(SET)
     s.set(gt=1)
     s.run()
     s.set(gt=0)
-    s.finish(0x73, 7)
+    s.finish(s.on, 7)
     s.ordinary()
     s.remove()
     for phase in ("timer", "reply", "queued", "clear"):
@@ -310,7 +312,7 @@ def interrupts(s):
             s.op("REPLY", W)
             s.expect(STATE + 108, 0x7001)
         else:
-            s.finish(0x63, UNCERTAIN)
+            s.finish(s.off, UNCERTAIN)
         s.put(SERIAL + 8, 0x55551236)
         s.run()
         s.expect(STATE, UNCERTAIN)
@@ -333,11 +335,11 @@ def errors(s):
         s.send(SET)
         if off:
             s.op("P8", L + off, 2)
-        s.finish(0x73 if off else 0x72, CLOSE)
+        s.finish(s.on if off else s.wrong_on, CLOSE)
         s.remove(3)
     s.arm()
     s.send(SET)
-    s.finish(0x73, CLOSE, 0x6C04)
+    s.finish(s.on, CLOSE, 0x6C04)
     s.expect(STATE + 96, 0)
     s.expect(STATE + 8, 0x6C04)
     s.remove(3)
@@ -345,7 +347,7 @@ def errors(s):
         s.start()
         s.set(e74=1)
         s.send(CLEAR)
-        s.finish(0x62, UNCERTAIN, error)
+        s.finish(s.wrong_off, UNCERTAIN, error)
         s.expect(STATE + 108, error)
         s.run(3)
         s.expect(LOG + 8, 4)
@@ -369,8 +371,8 @@ def errors(s):
         s.remove(3)
 
 
-def build():
-    s = Rotation()
+def build(trial=Rotation):
+    s = trial()
     motion(s)
     gates(s)
     checks(s)

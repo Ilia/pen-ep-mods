@@ -1895,3 +1895,31 @@ stores the returned byte at request `+18` and compares it with
 with both transfers. The wrong probe comparisons rejected each one.
 No private timer sample was attempted. Probe 10 has the same error.
 
+## 26. Ringprobe13 — payload-only checksums (2026-12-20)
+
+[Camera procedure](../../docs/releases/e-p1-v2.7-ringprobe13-test.md) ·
+[rebuild](../../docs/specs/issue-117-lens-ring-aperture.md#builds-reproduce-and-rebuild)
+
+Feeding `12/02` to the pinned probe-12 simulator reproduced the
+photograph's `C`, `ER CL 0 0`, `TX N 0 0`. The corrected build shares
+`rotation.h` with the archived variant. Compared the decoded updaters:
+only four bytes differ in block 0. `6F3349A0` and `6F3349C8` compare
+with `12` instead of `73`, `6F3349B4` with `02` instead of `63`;
+`6F33D0BD` is the label digit. Both inquiry gates, the emitted
+commands, timer substitution and cleanup path are identical.
+
+The variant-13 `fake7.S` submit stub now starts with header sum `61`
+and executes the **stock** reset, descriptor length, accumulator,
+increment and final byte instructions from §25.5. A simulated peer
+echoes the result through the stock reply store/compare. The script
+checks `12/02` directly in the descriptor and uses those bytes in the
+success callbacks. It also injects the old `73/63` as negative cases.
+The wire and lens remain simulated. A valid checksum cannot prove that
+the lens enabled or removed channel 7.
+
+Two independent builds matched; the simulator's control suffix,
+`.ring`, state and both hooks matched the pin. Passed 16,087 scripted
+operations, reached 249/249 measured C block entries and detected
+15/15 builder mutations (five link failures). Read back the updater
+after a read-only remount: sole file in `DCOLYMP`, matching the pin.
+

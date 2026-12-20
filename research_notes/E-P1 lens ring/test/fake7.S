@@ -4,7 +4,7 @@
 	.set	LOG,0x60300300
 	.set	W,0x60321000
 	.set	L,0x60322000
-	.set	HAS_TIMER,(VARIANT == 9) || (VARIANT == 10) || (VARIANT == 12)
+	.set	HAS_TIMER,(VARIANT == 9) || (VARIANT == 10) || (VARIANT == 12) || (VARIANT == 13)
 	.if HAS_TIMER
 	.section .readers,"ax",@progbits
 	.incbin "b0.bin",0x6F1BD30A-BASE,0x6F1BD33F-0x6F1BD30A
@@ -84,6 +84,38 @@
 	mov	(LOG+52),d0
 	inc	d0
 	mov	d0,(LOG+52)
+	.if VARIANT == 13
+	/* Execute E068's payload accumulator on the real TX descriptor.
+	 * Skip interrupt, clock and UART calls. A simulated peer echoes
+	 * the resulting byte into the stock store/compare. */
+	mov	(LOG+48),a0
+	movbu	(14,a0),d0
+	cmp	0x60,d0
+	beq	tx_data
+	ret	[d2,a2],12
+tx_data:
+	mov	a0,(0x601F31DC)
+	mov	0x61,d0
+	movbu	d0,(0x601F31FA)
+	.incbin "b0.bin",0x6F1DE4EF-BASE,0x6F1DE50B-0x6F1DE4EF
+	cmp	5,d0
+	beq	tx_next
+	jmp	_abort
+tx_next:
+	.incbin "b0.bin",0x6F1DE577-BASE,0x6F1DE584-0x6F1DE577
+	beq	tx_last
+	.incbin "b0.bin",0x6F1DE5CE-BASE,0x6F1DE5F2-0x6F1DE5CE
+	/* The embedded beq at E5D6 lands here for the length byte. */
+	.incbin "b0.bin",0x6F1DE5F8-BASE,0x6F1DE605-0x6F1DE5F8
+	bra	tx_next
+tx_last:
+	.incbin "b0.bin",0x6F1DE5AC-BASE,0x6F1DE5CC-0x6F1DE5AC
+	movbu	(0x601F31FA),d0
+	.incbin "b0.bin",0x6F1DD97A-BASE,0x6F1DD994-0x6F1DD97A
+	beq	tx_done
+	jmp	_abort
+tx_done:
+	.endif
 	ret	[d2,a2],12
 
 	.text

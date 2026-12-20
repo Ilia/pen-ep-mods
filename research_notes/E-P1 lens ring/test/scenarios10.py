@@ -58,7 +58,7 @@ class Encoder(Timer):
         self.expect(L, W)
         self.expect(L + 8, 0)
         self.expect(L + 12, 0x01600000)
-        self.expect(L + 16, 0xFFFF0000)
+        self.expect(L + 16, self.submitted_ack(action) << 16)
         self.op("E16", L + 20, 0)
         self.expect(L + 24, BUF)
         self.op("E16", L + 28, 5)
@@ -66,8 +66,14 @@ class Encoder(Timer):
         self.expect(BUF, 0x111 if action == self.enable_action else 0x101)
         self.expect(BUF + 4, 0xFFFFFF00)
 
-    def finish(self, ack, result, error=0):
+    def submitted_ack(self, action):
+        return 0xFFFF
+
+    def reply_byte(self, ack):
         self.op("P16", L + 18, ack)
+
+    def finish(self, ack, result, error=0):
+        self.reply_byte(ack)
         self.op("CB", L, error)
         self.expect(STATE, result)
         self.expect(LOG + 24, 12)

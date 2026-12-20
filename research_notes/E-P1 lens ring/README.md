@@ -1715,7 +1715,7 @@ The first inquiry repeats probe 7. The second is new on camera:
 | Header | Expected ACK | Comparison payload before checksum |
 |---|---|---|
 | `C1 02 00 00` | `C3` | `01 01 00 00 20` (one word; also seen on camera) |
-| `C1 02 01 00` | `C4` | `0B 0B 04 01` (from v1.2 only) |
+| `C1 02 01 00` | `C4` | `0B 0B 04 01` (v1.2 image and v1.1 camera result) |
 
 E-P5 1.8 `7E1F26D5–26EA` passes descriptor byte `+16` in D1 and
 `+17` in A0. `7E1E752E–7556` requires 1 then 0, and reads two LE
@@ -1752,5 +1752,17 @@ pending-delay survivor on retest. Two equivalents: both ABI assertions
 are true on MN10300, and shadow invalidation with either 0 or 1
 forces every printable glyph to redraw. All 15 builder mutations were
 caught. The card was read back after a read-only remount; the only
-file in `DCOLYMP` matched the pin. Camera result pending.
+file in `DCOLYMP` matched the pin.
+
+### 24.1 Camera result — 2026-12-20
+
+[One LCD photo](../../docs/releases/e-p1-v2.7-ringprobe11-test.md#camera-result--2026-12-20):
+`FW 1100 FL 00110011`, `ID 110A IN 00034100`, state `8`, `GT 0`,
+`TX 2 ER 0`, `AK C4 LN 5`, `W1 20000001 P1 01040B0B`. `MATCH` is
+reachable only after validation of both pages. The displayed `AK LN`
+is the second reply. Its four bytes decode as `0B0B` and `0104`
+little-endian, with computed checksum `1B`. This confirms the page-1
+read layout on 1.1. Equal `C6 C0` (`035D`) without a turn is not an
+optical control. Neither read exercises `60 01`; the 1.1 encoder
+registration and removal paths still need independent verification.
 

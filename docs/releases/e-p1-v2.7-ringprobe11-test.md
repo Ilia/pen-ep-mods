@@ -25,8 +25,8 @@ are not a live count of turns.
 
 ## Reading the screen
 
-Hex, leading zeroes omitted. The comparison values below are from
-the 1.2 image, **not** a result for 1.1:
+Hex, leading zeroes omitted. Expected for the 1.1 lens if its ring
+parameters match the 1.2 image:
 
 ```
 P11 GT   8         0
@@ -49,3 +49,21 @@ LO HI    0B0B      0104
   this revision enables or clears reporting.
 * `C6 C0`: current and starting focus values. `LK LI`: primary link and
   maker bytes. `A4 DW`: ordinary status and settled passes (target `C`).
+
+## Camera result — 2026-12-20
+
+**Read-only comparison passed.** One owner photo, E-P1 in A, original
+17mm f/1.8. The A icon covers the probe label at top left. The visible
+state is `8` and the display matches the comparison above. Remaining rows:
+
+```
+C6 C0    035D      035D
+LK LI    1         0
+A4 DW    E040      C
+```
+
+`FW 1100` confirms lens 1.1. `TX 2 ER 0` and state `8` mean both
+inquiries passed validation. The second reply (`AK C4 LN 5`) contains
+`0B0B / 0104`, the same parameters as the 1.2 image. The focus values
+agree at the two observations. No rotation, encoder enable/clear or
+stationary-focus test was performed by this probe.

@@ -48,9 +48,11 @@ not establish identical encoder control. No verified 1.1 image yet.
 
 [Camera test](../releases/e-p1-v2.7-ringprobe11-test.md) ·
 [research §24](../../research_notes/E-P1%20lens%20ring/README.md#24-ringprobe11--17mm-v11-ring-parameters-2026-12-20).
-Compare a fresh W1 and the two ring parameters against the decoded
-1.2 image. Read-only, one pair per boot, no timer hook. A match would
-test the data layout, not the action of a setting or signed motion.
+[Camera result](../releases/e-p1-v2.7-ringprobe11-test.md#camera-result--2026-12-20):
+`FW 1100`, state `8`, `TX 2 ER 0`. W1 `20000001` and the two ring
+parameters `0B0B / 0104` match the decoded 1.2 image. This confirms
+the read layout on 1.1. It does not verify the 1.1 set/clear handler,
+signed motion or stationary optics. Keep the 1.2 gate on probe 10.
 
 ## 2026-12-20 — ringprobe10: masked encoder subscription
 
@@ -431,7 +433,7 @@ files and the toolchain were already in place). The firmware files stay on that 
 | `e-p1-v27-ringprobe8` | `builds/e-p1-v27-ringprobe8.json` | `4f3f0d39f775f67031f318c1aefa6580cbdfa84986aa77a43cdc5c3a4fc1947c` | yes | on camera 2026-12-20: baseline, CW and CCW all `ST 8 N 40 NA 40`; AF interrupted `ST 9 N 5 ER 0`. [Camera results](../releases/e-p1-v2.7-ringprobe8-test.md#camera-results--2026-12-20) |
 | `e-p1-v27-ringprobe9` | `builds/e-p1-v27-ringprobe9.json` | `c93ae56dbfcdf32a81d2e143fa792617c1401d65715dd4c335716acd1c4fdf18` | yes | on camera 2026-12-20: `N 80 NA 80` in S-AF and MF. Normal MF movement and AF lock confirmed; photo 7 still in state `7` after lock. [Camera results](../releases/e-p1-v2.7-ringprobe9-test.md#camera-results--2026-12-20) |
 | `e-p1-v27-ringprobe10` | `builds/e-p1-v27-ringprobe10.json` | `8fccb5178bb48b8443819851a24ee141679c6496db702eebe5187e542ac17231` | yes | built, [17mm v1.2 test](../releases/e-p1-v2.7-ringprobe10-test.md) deferred: owner's lens is 1.1 |
-| `e-p1-v27-ringprobe11` | `builds/e-p1-v27-ringprobe11.json` | `b651028586fba2f2a9b1eca8f8868bc7b536677f8a5cf6920fa95f2c020e94af` | yes | built, awaiting [17mm v1.1 metadata test](../releases/e-p1-v2.7-ringprobe11-test.md) |
+| `e-p1-v27-ringprobe11` | `builds/e-p1-v27-ringprobe11.json` | `b651028586fba2f2a9b1eca8f8868bc7b536677f8a5cf6920fa95f2c020e94af` | yes | [17mm v1.1 metadata test passed](../releases/e-p1-v2.7-ringprobe11-test.md#camera-result--2026-12-20) 2026-12-20: both pages match, no motion test |
 
 Ringprobe11: MN10300 toolchain at `build/toolchain/bin`, base spec
 `builds/e-p1-v26-s0.json`, `ring11.c`, `private.h`, `capability.S`,

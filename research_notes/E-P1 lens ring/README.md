@@ -2469,7 +2469,23 @@ inquiry and a successful reverse step. Also exercised a second
 restart, the fourth-window boundary, changed serial, bad page,
 unsafe tickets and failed cleanup. State 276 bytes and shadow 299
 fit the reserved 576 bytes. Matched the four simulator scripts and
-production sections to the decoded updater; checked 36 linked
-transfers. Reproduced the 200-op spec (29,477 changed stock bytes,
-29,485 updater bytes).
+production sections to the decoded updater; checked 37 linked
+transfers. Reproduced the 200-op spec (29,524 changed stock bytes,
+29,532 updater bytes).
+
+The initial bench link (`928e065`) checked the fourth window twice
+and bypassed ticket expiry at that boundary. The card build processes
+expiry before the single window check. Passed 13,494 restart, 14,108
+live, 17,741 fault and 8,514 timing operations. Replaced verified
+probe 21, remounted read-only and checked the only 24,182,848-byte
+updater against the final pin before ejecting.
+
+Nine final regression checks passed, including rebuilding the older
+repeat-window pins. All 407 measured block entries were reached.
+Firmware CRAP peaked at 28 (`ring_sample`), Python at 27.31
+(`check_places`). Detected 16/16 builder changes (five link failures).
+Killed 179/181 scoped firmware mutations (98.9%), including simulated
+link, class and maker changes between the two identity reads. The
+two survivors replace 1 with 2 in `st.stop` or `st.rejected`; all
+readers test zero versus nonzero, so both are equivalent.
 

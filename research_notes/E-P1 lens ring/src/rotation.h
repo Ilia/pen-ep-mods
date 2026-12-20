@@ -235,7 +235,7 @@ CONTROL void ring_sample(void)
 {
 	unsigned state = st.state;
 #ifdef MANUAL_RESTART
-	if (state == INTERRUPTED || (state == FINISHED && st.windows >= REPEAT_WINDOWS)) {
+	if (state == INTERRUPTED) {
 		wait_for_p();
 		return;
 	}

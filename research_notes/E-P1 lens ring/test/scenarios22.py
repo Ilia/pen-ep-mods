@@ -55,7 +55,7 @@ def sleep(s):
     s.expect(CW, 1)
     s.timer()
     s.set(lv=0)
-    s.reply(frame(1, focus=0x4E3, flags=0x80))
+    s.reply(frame(1, focus=0x4E3, flags=0x81))
     s.set(lv=1, e70=1)  # wake with shutter; preserve original gate
     s.remove()
     s.set(e70=0)
@@ -63,7 +63,7 @@ def sleep(s):
     s.expect(STATE, 9)
     s.expect(LOG + 8, 4)
     lines = ["P22 GT00000009 00000000", "ON OFF00000012 00000002", "ER CL 00000000 00000000",
-             "TX N  00000009 00000008", "RF FL 000004E3 00000080", "DR BR 00000000 00000001",
+             "TX N  00000009 00000008", "RF FL 000004E3 00000081", "DR BR 00000000 00000001",
              "WN RS 00000000 00000002", "FG FS 00000002 0000035D", "C6 CH 000004E3 00000000",
              "AV RC 00000003 00000000", "UI CT 6F3BA231 000007D0", "CW CC 00000001 00000000",
              "AT C0 00000008 0000035D"]
@@ -79,6 +79,7 @@ def sleep(s):
     s.run()
     s.set(e74=0, c6=0x4A1)
     s.gesture()
+    s.run(11)
     s.set(am=1)
     s.run(16)
     s.expect(STATE, base.WAIT_A)
@@ -127,6 +128,21 @@ def gates(s):
 
 
 def refuse(s):
+    s.start()
+    s.put(STATE + 104, 1535)
+    s.remove()
+    s.expect(REASON, 0)
+    s.start()
+    s.set(c6=0x360)
+    s.remove()
+    s.expect(REASON, 3)
+    s.expect(GATE, 0x03600000)
+    s.start()
+    s.put(SERIAL, 0)
+    s.run()
+    s.expect(STATE, base.UNCERTAIN)
+    s.expect(REASON, 1)
+    s.expect(GATE, 0x035D0000)
     # Resume at a cleared live-view stop, varying one unsafe condition.
     for offset, value in ((8, 1), (72, 1), (92, 1), (96, 0), (100, 0),
                           (108, 1), (116, 0), (116, 0x01010000), (120, 1),

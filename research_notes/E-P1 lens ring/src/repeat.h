@@ -23,8 +23,12 @@ static CONTROL void repeat_window(void)
 		discard_expired();
 #endif
 	unsigned ticket = st.ticket;
-	if (st.windows >= REPEAT_WINDOWS)
+	if (st.windows >= REPEAT_WINDOWS) {
+#ifdef MANUAL_RESTART
+		wait_for_p();
+#endif
 		return;
+	}
 	/* Reject pending, claimed and failed requests. */
 	if (ticket != NONE && ticket != DID_NEXT && ticket != DID_PREV)
 		return;

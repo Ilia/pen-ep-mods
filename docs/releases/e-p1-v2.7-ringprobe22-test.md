@@ -2,7 +2,7 @@
 
 E068 · `builds/e-p1-v27-ringprobe22.json` · `DCOLYMP/E0689999.BIN`
 
-SHA-256 `da3af484e41c066dc8acbcf8853d7f2d8924ed498d2957b75f8a210b17107542`
+SHA-256 `664d83a2559674189ec5e449157440b7cf82e22d82cec6ff3fe36824b7def769`
 
 Use the original 17mm f/1.8 firmware 1.1. Use the [same installation
 procedure as probe 21](e-p1-v2.7-ringprobe21-test.md), with a full

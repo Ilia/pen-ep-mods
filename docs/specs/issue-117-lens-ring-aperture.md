@@ -44,6 +44,15 @@ operations that sample the encoder and then stop measurement. These
 are not established live-view controls. The non-clutch requirement
 remains open.
 
+## 2026-12-20 — ringprobe22: manual restart after sleep
+
+[Camera test](../releases/e-p1-v2.7-ringprobe22-test.md) ·
+[research §35](../../research_notes/E-P1%20lens%20ring/README.md#35-ringprobe22--manual-restart-2026-12-20).
+Record the failed shooting check and focus at interruption. After an
+acknowledged stop on live-view loss, AF/release or mode change, or
+four completed windows, allow a deliberate P → A restart on the same
+lens with both capability pages rechecked. Verify on camera after sleep.
+
 ## 2026-12-20 — ringprobe21: beyond 48 steps
 
 [Camera test](../releases/e-p1-v2.7-ringprobe21-test.md) ·
@@ -52,7 +61,9 @@ Use the cumulative counts for diagnostics only. Check both
 directions after 48 successful calls. Four guarded windows per boot.
 The [first attempt](../releases/e-p1-v2.7-ringprobe21-test.md#camera-observations--2026-12-20)
 showed manual focus in S-AF+MF with the probe still in state `0`.
-Retry in plain S-AF, checking for `F` in P and `7` in A.
+The retry stopped at `RS 2` after 27 calls, with a possible shutter
+touch. The owner then reported normal operation while awake, with
+`9` at sleep. The total on the successful run remains unverified.
 
 ## 2026-12-20 — ringprobe20: renew after the first window
 
@@ -608,7 +619,19 @@ files and the toolchain were already in place). The firmware files stay on that 
 | `e-p1-v27-ringprobe18` | `builds/e-p1-v27-ringprobe18.json` | `d3ea740e949935d0348135f976d58f978d4900919936c40db8999ddb8f8dba83` | yes | on camera, [f/3.5, stop and focus passed, turning after pause failed](../releases/e-p1-v2.7-ringprobe18-test.md#camera-results--2026-12-20) |
 | `e-p1-v27-ringprobe19` | `builds/e-p1-v27-ringprobe19.json` | `9870230d879693f446198bc87bd24bfa5c4e77f90ed7072f1cfd8b0af97e64b4` | yes | on camera, [pause and restart passed, stopped before renewal](../releases/e-p1-v2.7-ringprobe19-test.md#camera-results--2026-12-20) |
 | `e-p1-v27-ringprobe20` | `builds/e-p1-v27-ringprobe20.json` | `0b18e14846e5c6deabe2df2f24faef6bcd501cad590a7fe3f5c0898d79abb00a` | yes | on camera, [renewal, post-stop wake, AF and dial passed](../releases/e-p1-v2.7-ringprobe20-test.md#camera-results--2026-12-20) |
-| `e-p1-v27-ringprobe21` | `builds/e-p1-v27-ringprobe21.json` | `92b1f066d867ad0618c4f0c64343e8f0a56302cb9d5bedf34a58ea70691bf871` | yes | on camera, [awaiting plain S-AF retry](../releases/e-p1-v2.7-ringprobe21-test.md#check-the-top-row-before-turning) |
+| `e-p1-v27-ringprobe21` | `builds/e-p1-v27-ringprobe21.json` | `92b1f066d867ad0618c4f0c64343e8f0a56302cb9d5bedf34a58ea70691bf871` | yes | on camera, [working while awake, state 9 at sleep](../releases/e-p1-v2.7-ringprobe21-test.md#camera-observations--2026-12-20) |
+| `e-p1-v27-ringprobe22` | `builds/e-p1-v27-ringprobe22.json` | `da3af484e41c066dc8acbcf8853d7f2d8924ed498d2957b75f8a210b17107542` | yes | built, awaiting [sleep and restart test](../releases/e-p1-v2.7-ringprobe22-test.md) |
+
+Ringprobe22: MN10300 in `build/toolchain/bin`, `builds/e-p1-v26-s0.json`,
+`ring22.c`, same headers, assembly and linker as 21. Checks stock
+hash, hooks, available space, base operations, apply/verify and pin.
+
+```sh
+python3 -I tools/fetch.py e-p1
+python3 -I tools/make.py builds/e-p1-v27-ringprobe22.json
+python3 -I "research_notes/E-P1 lens ring/build_ring.py" build/r22-check/repro build/r22-check/rebuilt.json ringprobe22
+cmp build/r22-check/rebuilt.json builds/e-p1-v27-ringprobe22.json
+```
 
 Ringprobe21: MN10300 in `build/toolchain/bin`, `builds/e-p1-v26-s0.json`,
 `ring21.c`, same headers, assembly and linker as 20. Verifies

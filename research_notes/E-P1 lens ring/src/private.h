@@ -35,6 +35,42 @@ extern void cap_reply(void);
 
 static volatile byte shadow[ROWS][23] __attribute__((section(".shadow")));
 
+#ifdef TRACE_GATES
+/* Keep the short-circuit order of the pinned predicates below. Return
+ * the failed check directly: rereading these cells can miss a transient. */
+static unsigned idle_fault(void)
+{
+	if (RW(MOV_TIMEOUT) != 60) return 1;
+	if (RB(TAKEFCS_LV) != 1) return 2;
+	if (RB(TAKEFCS_MF)) return 3;
+	if (RB(0x601F79A6)) return 4;
+	if (RB(0x601F79AA)) return 5;
+	if (H(0x601E9B36)) return 6;
+	if (H(0x6023EC70)) return 7;
+	if (H(0x6023EC74)) return 8;
+	if (RB(0x6023EC76)) return 9;
+	return 0;
+}
+
+static unsigned idle(void)
+{
+	return !idle_fault();
+}
+
+static unsigned active_fault(void)
+{
+	unsigned fault = idle_fault();
+	if (fault) return fault;
+	if (H(0x601E9B30) != 1 || H(0x601E9B52) != 0x110A || H(0x601E77C8)) return 10;
+	if ((half)fw_get(0xC011) != 4) return 11;
+	if ((half)fw_get(0xC021)) return 12;
+	if ((half)fw_get(0x8DE1)) return 13;
+	unsigned flags = RW(0x601E75A4);
+	if (flags & 0x10000) return 14;
+	if (flags & 0x10000000) return 15;
+	return 0;
+}
+#else
 static unsigned idle(void)
 {
 	return RW(MOV_TIMEOUT) == 60 && RB(TAKEFCS_LV) == 1 &&
@@ -48,6 +84,7 @@ static inline unsigned eligible(void)
 	       !H(0x601E77C8) && (half)fw_get(0xC011) == 4 &&
 	       !(half)fw_get(0xC021) && !(half)fw_get(0x8DE1);
 }
+#endif
 
 static unsigned word(const byte *p)
 {

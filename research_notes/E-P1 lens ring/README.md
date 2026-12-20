@@ -2429,3 +2429,47 @@ with optical focus. `ring_draw` reads `C6` even before activation;
 `idle()` excludes the combined mode. Check `F` in P, then `7` in A
 before testing the aperture assignment in plain S-AF.
 
+### 34.2 Interruption
+
+On retry `WN RS 0 2` preceded the first renewal. `CW CC A 11` is
+27 calls. The owner may have touched the shutter. `C6 04E3` is the
+live reading; `C0 04E6` was latched at setup. `CH 0` does not exclude
+a change in the last reply: `timer_result` checks `continuing()`
+before `sample`, then the stock parser can update C6. In 2,058
+simulator operations on pinned 21, separately injecting E70, E74,
+TakeFcs +6, A4 bit 28, shooting mode or focus mode during an
+outstanding read reproduced `9`, `RS 2`, `CH 0`, acknowledged clear
+and the different live focus. The photo does not distinguish them.
+The owner next reported normal control while awake, followed by `9`
+when the sleep timer kicked in. No count or gate photo for that run.
+
+## 35. Ringprobe22 — manual restart (2026-12-20)
+
+[Camera procedure and gate codes](../../docs/releases/e-p1-v2.7-ringprobe22-test.md) ·
+[rebuild](../../docs/specs/issue-117-lens-ring-aperture.md#builds-reproduce-and-rebuild)
+
+The first failed predicate is recorded with the current cached focus.
+For an in-flight validated reply rejected on stop, record its focus
+and flags separately. The live focus remains visible after the stock
+parser runs. `FG` identifies the check, not the cause: a half-press
+to wake the camera may be the first visible interruption.
+
+Only a completed fourth window or an interruption from live view,
+AF/release or leaving A can begin another trial. Require matching
+enable/clear replies, no transport, sample or UI failure, no rejected
+lens fault, the same serial, 12 idle P passes and 12 eligible A
+passes. A deliberate restart captures focus anew after P autofocus
+and clears the session counters. Both private capability pages must
+pass again. Within a session, automatic renewal retains the original
+focus and serial. Sleep alone cannot clear a stop.
+
+Simulated live-view loss during an outstanding read, wake with AF,
+a short P visit, an interrupted P dwell, refocus in P, fresh A
+inquiry and a successful reverse step. Also exercised a second
+restart, the fourth-window boundary, changed serial, bad page,
+unsafe tickets and failed cleanup. State 276 bytes and shadow 299
+fit the reserved 576 bytes. Matched the four simulator scripts and
+production sections to the decoded updater; checked 36 linked
+transfers. Reproduced the 200-op spec (29,477 changed stock bytes,
+29,485 updater bytes).
+

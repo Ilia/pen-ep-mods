@@ -37,6 +37,11 @@ static volatile struct {
 	unsigned clockwise, reverse, seen_pos, seen_neg, streak, sign, cooldown, posted;
 #ifdef REPEAT_WINDOWS
 	unsigned windows, last_motion, reason, dropped, burst;
+#ifdef TRACE_GATES
+	half gate, stop_focus, rejected_focus;
+	byte rejected, p_dwell;
+	unsigned rejected_flags;
+#endif
 #endif
 #elif defined(REPEAT_WINDOWS)
 	unsigned windows, clockwise, reverse;
@@ -64,12 +69,28 @@ static unsigned same_lens(void)
 
 static unsigned active(void)
 {
+#ifdef TRACE_GATES
+	return !active_fault();
+#else
 	return eligible() && !(RW(0x601E75A4) & 0x10010000);
+#endif
 }
 
 static unsigned continuing(void)
 {
-#if defined(LIVE_STEPS) && defined(REPEAT_WINDOWS)
+#ifdef TRACE_GATES
+	/* Check identity even after a stop: loss also blocks a pending clear. */
+	unsigned same = same_lens();
+	unsigned gate = same ? active_fault() : 0;
+	unsigned focus = C6;
+	unsigned reason = !same ? 1 : gate ? 2 : focus != st.start ? 3 : 0;
+	if (reason && !st.stop) {
+		st.gate = gate;
+		st.stop_focus = focus;
+		st.reason = reason;
+		st.stop = 1;
+	}
+#elif defined(LIVE_STEPS) && defined(REPEAT_WINDOWS)
 	unsigned reason = !same_lens() ? 1 : !active() ? 2 : C6 != st.start ? 3 : 0;
 	if (reason && !st.stop) {
 		st.reason = reason;
@@ -106,15 +127,71 @@ static CONTROL void queue(unsigned action)
 	cap_enqueue(&st.msg);
 }
 
+#ifdef MANUAL_RESTART
+static CONTROL void restart(void);
+
+/* Only a completed clear can return ownership to the user. Do not
+ * recycle a pending/claimed UI ticket, a failed step or a raw lens fault. */
+static CONTROL unsigned cleared(void)
+{
+	unsigned ticket = st.ticket;
+	return st.submitted && st.on == SET_SUM && st.off == CLEAR_SUM &&
+	       !st.error && !st.cleanup && !st.present && !st.changes &&
+	       !(st.rejected_flags & 0x10010000) && !st.result &&
+	       (ticket == NONE || ticket == DID_NEXT || ticket == DID_PREV);
+}
+
+static CONTROL void wait_for_p(void)
+{
+	unsigned gate = st.gate;
+	/* Live view, AF/release, or leaving A; no other early stop qualifies. */
+	if (st.state == INTERRUPTED && (st.reason != 2 ||
+	    !(gate == 1 || gate == 2 || gate == 7 || gate == 8 || gate == 9 || gate == 11)))
+		return;
+	if (!cleared() || !same_lens() || !idle() || (half)fw_get(0xC011) != 3) {
+		st.p_dwell = 0;
+		return;
+	}
+	if (++st.p_dwell == 12) {
+		st.p_dwell = 0;
+		st.dwell = 0;
+		st.state = WAIT_A;
+	}
+}
+
+static CONTROL void new_session(void)
+{
+	/* Preserve the original serial. AF in P may have established a
+	 * new focus baseline. Re-read both pages before setting the bit. */
+	st.start = C6;
+	st.windows = st.clockwise = st.reverse = st.dropped = 0;
+	st.gate = st.stop_focus = st.rejected_focus = st.rejected = 0;
+	st.rejected_flags = st.reason = st.stop = 0;
+	restart();
+}
+#endif
+
 static CONTROL void settle(void)
 {
 	unsigned i;
+#ifdef MANUAL_RESTART
+	if (st.submitted && !same_lens()) {
+		st.state = INTERRUPTED;
+		return;
+	}
+#endif
 	if (!active() || !model()) {
 		st.dwell = 0;
 		return;
 	}
 	if (++st.dwell != 12)
 		return;
+#ifdef MANUAL_RESTART
+	if (st.submitted) {
+		new_session();
+		return;
+	}
+#endif
 	for (i = 0; i < 3; i++)
 		st.serial[i] = SERIAL[i];
 	st.start = C6;
@@ -157,6 +234,12 @@ static inline void sample_guard(void)
 CONTROL void ring_sample(void)
 {
 	unsigned state = st.state;
+#ifdef MANUAL_RESTART
+	if (state == INTERRUPTED || (state == FINISHED && st.windows >= REPEAT_WINDOWS)) {
+		wait_for_p();
+		return;
+	}
+#endif
 #ifdef APERTURE_TRIAL
 	if (state == FINISHED) {
 		finished_tick();
@@ -388,9 +471,16 @@ unsigned timer_result(unsigned status, struct request *l)
 	if (status) {
 		st.error = status;
 		st.stop = 1;
-	} else if (!continuing() || (word(l->buf) & 0x10010000))
+	} else if (!continuing() || (word(l->buf) & 0x10010000)) {
 		st.stop = 1;
-	else
+#ifdef TRACE_GATES
+		/* Only a validated frame. Keep this distinct from the cached
+		 * C6 above and from the live reading after stock parsing. */
+		st.rejected_focus = l->buf[28] | (unsigned)l->buf[29] << 8;
+		st.rejected_flags = word(l->buf);
+		st.rejected = 1;
+#endif
+	} else
 		sample(l->buf);
 	return status;
 }
@@ -402,7 +492,12 @@ CONTROL void ring_draw(void)
 	line(1, "ON OFF", st.on, st.off);
 	line(2, "ER CL ", st.error, st.cleanup);
 	line(3, "TX N  ", st.sent, st.count);
-	line(4, "+  -  ", st.pos, st.neg);
+#ifdef TRACE_GATES
+	if (st.rejected)
+		line(4, "RF FL ", st.rejected_focus, st.rejected_flags);
+	else
+#endif
+		line(4, "+  -  ", st.pos, st.neg);
 #if defined(LIVE_STEPS) && defined(REPEAT_WINDOWS)
 	line(5, "DR BR ", st.dropped, st.burst);
 	line(6, "WN RS ", st.windows, st.reason);
@@ -410,7 +505,12 @@ CONTROL void ring_draw(void)
 	line(5, "ZE NA ", st.zero, st.absent);
 	line(6, "UP DN ", st.up, st.down);
 #endif
-	line(7, "PN PX ", st.post, st.present);
+#ifdef TRACE_GATES
+	if (st.reason)
+		line(7, "FG FS ", st.gate, st.stop_focus);
+	else
+#endif
+		line(7, "PN PX ", st.post, st.present);
 	line(8, "C6 CH ", C6, st.changes);
 #ifdef APERTURE_TRIAL
 	line(9, "AV RC ", st.ticket, st.result);

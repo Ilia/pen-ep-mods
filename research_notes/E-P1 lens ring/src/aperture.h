@@ -6,9 +6,9 @@ static void av_expire(void);
 #ifndef LIVE_STEPS
 static void av_request(void);
 #endif
+enum { NONE, NEXT, PREV, DID_NEXT, DID_PREV, NO_QUEUE, SEND_FAILED, EXPIRED, BLOCKED };
 #include "rotation.h"
 
-enum { NONE, NEXT, PREV, DID_NEXT, DID_PREV, NO_QUEUE, SEND_FAILED, EXPIRED, BLOCKED };
 extern int av_wake(unsigned queue, const void *request);
 extern unsigned av_step(unsigned direction);
 

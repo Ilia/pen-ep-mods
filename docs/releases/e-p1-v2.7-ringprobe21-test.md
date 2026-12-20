@@ -56,3 +56,14 @@ confirmed the wrong AF mode was selected. They
 observed focus movement and a changing `C6` reading (`0486`).
 The probe was still waiting for idle P. The extended turn test
 requires a retry in plain S-AF.
+
+Retry in A at f/2.2: `9`, `WN RS 0 2`, `CW CC A 11` (27 successful
+calls), `AV RC 4 0`, `AT 26D`, `DR 0`, `ON OFF 12 02`, `ER CL 0 0`.
+The current focus `C6 04E3` differs from `C0 04E6`. `CH 0` covers
+only replies reaching the focus check. The owner may have touched
+the shutter. The photo cannot identify which check failed or when
+focus changed. Repeat with the shutter untouched after entering A.
+
+The owner then confirmed normal operation without a timeout while
+awake, with state `9` when the sleep timer kicks in. No counter photo
+for this run; the total and the exact sleep/wake gate are unknown.

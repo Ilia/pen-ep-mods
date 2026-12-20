@@ -13,8 +13,10 @@ and the other to close it. Configure this on the body through FOCUS RING
 per P/A/S/M mode, with direction and optional magnification. Preserve AF
 and normal MF / S-AF+MF. Focus must stay put throughout an exposure turn.
 
-**The original 17mm 1.1 changed aperture both ways while staying in focus**,
-[one step per boot](../releases/e-p1-v2.7-ringprobe16-test.md#camera-results--2026-12-20).
+**The original 17mm 1.1 changed aperture both ways while staying in focus.**
+The [single-step trials](../releases/e-p1-v2.7-ringprobe16-test.md#camera-results--2026-12-20)
+led to [live turns after a pause](../releases/e-p1-v2.7-ringprobe19-test.md#camera-results--2026-12-20)
+and [48 calls across two windows in one boot](../releases/e-p1-v2.7-ringprobe20-test.md#camera-results--2026-12-20).
 A common solution must work on a lens without
 a clutch or the 17mm's private capabilities. Neither lens exposed direction
 in ordinary S-AF status. The E-M1 distinguishes a focus-movement notification,
@@ -48,6 +50,11 @@ remains open.
 [research §33](../../research_notes/E-P1%20lens%20ring/README.md#33-ringprobe20--window-timing-2026-12-20).
 Allow 1,536 LV passes per window. Verify that after `WN 1` the
 ring responds again without leaving A or changing focus.
+
+[Camera result](../releases/e-p1-v2.7-ringprobe20-test.md#camera-results--2026-12-20):
+renewal passed. The last anticlockwise call was in window two,
+matching focus and zero changes. The 48-call cap ended the session
+before sleep. Wake and AF controls remain to be verified.
 
 ## 2026-12-20 — ringprobe19: resume after a pause
 
@@ -589,7 +596,7 @@ files and the toolchain were already in place). The firmware files stay on that 
 | `e-p1-v27-ringprobe17` | `builds/e-p1-v27-ringprobe17.json` | `d772e6a9540fad947255a439a319bfad2c116746d3299d2586097a8f4fb50f29` | yes | built, bench only, superseded by 18; spec at `8725359` |
 | `e-p1-v27-ringprobe18` | `builds/e-p1-v27-ringprobe18.json` | `d3ea740e949935d0348135f976d58f978d4900919936c40db8999ddb8f8dba83` | yes | on camera, [f/3.5, stop and focus passed, turning after pause failed](../releases/e-p1-v2.7-ringprobe18-test.md#camera-results--2026-12-20) |
 | `e-p1-v27-ringprobe19` | `builds/e-p1-v27-ringprobe19.json` | `9870230d879693f446198bc87bd24bfa5c4e77f90ed7072f1cfd8b0af97e64b4` | yes | on camera, [pause and restart passed, stopped before renewal](../releases/e-p1-v2.7-ringprobe19-test.md#camera-results--2026-12-20) |
-| `e-p1-v27-ringprobe20` | `builds/e-p1-v27-ringprobe20.json` | `0b18e14846e5c6deabe2df2f24faef6bcd501cad590a7fe3f5c0898d79abb00a` | yes | built, verified on card, awaiting [renewal test](../releases/e-p1-v2.7-ringprobe20-test.md) |
+| `e-p1-v27-ringprobe20` | `builds/e-p1-v27-ringprobe20.json` | `0b18e14846e5c6deabe2df2f24faef6bcd501cad590a7fe3f5c0898d79abb00a` | yes | on camera, [renewal passed, 48-call limit reached before sleep](../releases/e-p1-v2.7-ringprobe20-test.md#camera-results--2026-12-20) |
 
 Ringprobe20: MN10300 in `build/toolchain/bin`, `builds/e-p1-v26-s0.json`,
 `ring20.c`, same headers, assembly and linker as 19. Verifies

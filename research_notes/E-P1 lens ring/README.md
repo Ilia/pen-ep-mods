@@ -2379,3 +2379,16 @@ on both pinned builds. Reached 357/357 measured block entries. Killed
 (five link failures). No survivors. Maximum CRAP: firmware 27
 (`ring_sample`), Python 27.31 (`check_places`).
 
+### 33.1 Camera result
+
+[Renewal passed](../../docs/releases/e-p1-v2.7-ringprobe20-test.md#camera-results--2026-12-20).
+`WN 1` proves one complete clear and post-clear observation. `restart`
+resets `ticket`, `posted` and sample counts but retains the successful
+call counts. Thus `AT 22C`, `AV RC 4 0`, `N 22D` identify a successful
+anticlockwise call in the second window. `CW CC 16 1A` sums to
+`0x30`, the 48-call limit in `live_tick`. End state `9`, `OFF 02`,
+no errors or drops, `C6 = C0 = 04FE`, `CH 0`, native A f/2.2.
+The owner reported sleep after this stop. No evidence here about
+sleep while subscribed, or whether ring activity resets the stock
+inactivity timer.
+

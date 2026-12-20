@@ -31,3 +31,19 @@ limits](e-p1-v2.7-ringprobe19-test.md#reading-the-screen). Stop on
 focus movement, continued changes at rest, errors or abnormal behavior.
 Return to P, allow cleanup and switch off normally with lens attached.
 Report state `C` before retrying.
+
+## Camera results — 2026-12-20
+
+**Renewal passed.** The owner confirmed control worked until state
+`9`; the sleep timer then kicked in. The LCD shows A f/2.2,
+`WN RS 1 0`, `TX N 22D 22D`, `AT 22C`, `AV RC 4 0`, `UI CT
+6F3BA231 7D0`, `CW CC 16 1A`, `DR BR 0 2`. The last successful
+anticlockwise call was in window two. `C6` and `C0` both read
+`04FE`, `CH 0`. The counters are hexadecimal: 22 clockwise plus
+26 anticlockwise calls reached the 48-call session limit. `ON OFF
+12 02`, `ER CL 0 0`, `PN PX 0 0`: acknowledged clear on early stop.
+
+Sleep followed the stop. This run does not establish what happens if
+sleep begins during active sampling. Check normal wake, near/far S-AF
+and body dial response after the stop. Probe 20 cannot rearm from
+state `9` in the same boot.

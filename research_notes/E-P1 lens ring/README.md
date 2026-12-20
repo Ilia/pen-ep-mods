@@ -2036,3 +2036,10 @@ including real hook dispatch with fake queue and UI calls. Reached
 probe 13, remounted read-only, verified the sole `DCOLYMP` file
 against the pin and ejected.
 
+All 65 regressions passed. Python CRAP peaked at 22 (`check_places`).
+Two-worker firmware mutation: 679/683 valid killed (99.4%, nine
+invalid). Four equivalents for this build: both ABI predicates hold;
+0 and 1 both invalidate a printable shadow cell; changing the `W1 P1`
+row to 8 or 10 produced byte-identical preprocessed source because
+the aperture build selects `AV RC` instead.
+

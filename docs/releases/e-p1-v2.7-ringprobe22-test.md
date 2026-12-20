@@ -77,3 +77,18 @@ Take one photo normally and release the shutter fully. Wait two
 seconds in A. Photograph the LCD with a phone before changing modes.
 If it shows `7`, try a short turn. If it shows `9`, record `FG FS`,
 `ON OFF` and `ER CL` before attempting the P → A restart above.
+
+**Camera result:** the owner reported `9` after taking a photo. LCD in
+A at f/2.8, hexadecimal, leading zeroes omitted:
+
+```
+P22 GT 9 0        ON OFF 12 02       ER CL 0 0
+TX N 119 119      + - 12 0           DR BR 0 2
+WN RS 0 2         FG FS 9 0287       C6 CH 04DE 0
+AV RC 4 0         UI CT 6F3BA231 7D0 CW CC 0 2
+AT C0 B5 0287
+```
+
+Release execution was the first failed check. The cached focus at
+that instant matched the baseline; the later live value differed.
+Clear was acknowledged. Probe 22 requires a P → A restart here too.

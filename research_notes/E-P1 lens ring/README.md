@@ -2508,3 +2508,13 @@ camera therefore took the restart path in this trial. The gesture
 is still required after sleep. [Normal capture and release](../../docs/releases/e-p1-v2.7-ringprobe22-test.md#follow-up-normal-shooting)
 is a separate test.
 
+### 35.2 Capture observation
+
+The [post-shot LCD](../../docs/releases/e-p1-v2.7-ringprobe22-test.md#follow-up-normal-shooting)
+shows A, f/2.8, `9`, `TX N 119 119`, `WN RS 0 2`, `FG FS 9 0287`,
+`C0 0287`, `C6 CH 04DE 0`, `OFF 02`, no errors. Release execution
+(`6023EC76`) failed first. The later focus is consistent with AF;
+the screen cannot date that change more precisely. A 315-operation
+replay on pinned 22 stayed at `9` for 100 eligible A passes after
+clear, even with both shutter contacts released.
+

@@ -56,6 +56,9 @@ lens with both capability pages rechecked. [Wake photo](../releases/e-p1-v2.7-ri
 live view stopped, focus matched at stop, clear acknowledged. The
 owner confirmed `F` in P, then `7` and renewed aperture control in A
 without powering off. Manual restart after sleep passed.
+After [one photo in A](../releases/e-p1-v2.7-ringprobe22-test.md#follow-up-normal-shooting),
+the LCD stayed at `9`, `RS 2`, `FG 9` (release execution), `FS = C0 = 0287`,
+later `C6 04DE`, `CH 0`, `OFF 02`, no errors. Probe 22 needs P → A here.
 
 ## 2026-12-20 — ringprobe21: beyond 48 steps
 
@@ -626,6 +629,19 @@ files and the toolchain were already in place). The firmware files stay on that 
 | `e-p1-v27-ringprobe21` | `builds/e-p1-v27-ringprobe21.json` | `92b1f066d867ad0618c4f0c64343e8f0a56302cb9d5bedf34a58ea70691bf871` | yes | on camera, [working while awake, state 9 at sleep](../releases/e-p1-v2.7-ringprobe21-test.md#camera-observations--2026-12-20) |
 | `e-p1-v27-ringprobe22` (bench) | `builds/e-p1-v27-ringprobe22.json` at `928e065` | `da3af484e41c066dc8acbcf8853d7f2d8924ed498d2957b75f8a210b17107542` | yes | superseded before transfer; use that commit for the commands below |
 | `e-p1-v27-ringprobe22` | `builds/e-p1-v27-ringprobe22.json` | `664d83a2559674189ec5e449157440b7cf82e22d82cec6ff3fe36824b7def769` | yes | on camera, [manual restart after sleep passed](../releases/e-p1-v2.7-ringprobe22-test.md#camera-observations--2026-12-20) |
+| `e-p1-v27-ringprobe23` (bench) | `builds/e-p1-v27-ringprobe23.json` | `775f3dc33106ea21d6cdedcb35958476e37a1290d54fac25411495a16652b56a` | yes | built, bench only: second shutter press race |
+
+Ringprobe23: MN10300 in `build/toolchain/bin`, `builds/e-p1-v26-s0.json`,
+`ring23.c`, `postshot.h` and the shared sources and linker from 22.
+Checks stock hash, placement, original hook bytes, startup, overlap,
+references and decoded edits before pinning.
+
+```sh
+python3 -I tools/fetch.py e-p1
+python3 -I tools/make.py builds/e-p1-v27-ringprobe23.json
+python3 -I "research_notes/E-P1 lens ring/build_ring.py" build/r23-check/repro build/r23-check/rebuilt.json ringprobe23
+cmp build/r23-check/rebuilt.json builds/e-p1-v27-ringprobe23.json
+```
 
 Ringprobe22: MN10300 in `build/toolchain/bin`, `builds/e-p1-v26-s0.json`,
 `ring22.c`, same headers, assembly and linker as 21. Checks stock

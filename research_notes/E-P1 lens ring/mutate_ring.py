@@ -36,6 +36,7 @@ TARGETS["ring19"] = ("ring19.c", 19, None)
 TARGETS["ring20"] = ("ring20.c", 20, None)
 TARGETS["ring21"] = ("ring21.c", 21, None)
 TARGETS["ring22"] = ("ring22.c", 22, None)
+TARGETS["ring23"] = ("ring23.c", 23, None)
 
 import os
 MAX_JOBS = 2  # mutation workers at most: wider runs crashed the Mac mini (2026-12-09)
@@ -97,7 +98,7 @@ def run_one(args):
 def main(scratch: Path, jobs: int = 4, target: str = "ring") -> int:
     scratch.mkdir(parents=True, exist_ok=True)
     name, v2, first = TARGETS[target]
-    if 7 <= v2 <= 22:
+    if 7 <= v2 <= 23:
         import scenarios7
         scenarios7.stock(scratch)
         script = __import__(f"scenarios{v2}").build()
@@ -108,11 +109,11 @@ def main(scratch: Path, jobs: int = 4, target: str = "ring") -> int:
         script = scenarios.build(v2 == 2, v2 == 3, v2 == 5)
     (scratch / "script.h").write_text(scenarios.header(script))
     src = (HERE / "src" / name).read_text()
-    for header in ("live.h", "repeat.h", "receive.h", "aperture.h", "rotation.h"):
+    for header in ("live.h", "repeat.h", "receive.h", "aperture.h", "rotation.h", "postshot.h"):
         include = f'#include "{header}"'
         if include in src:
             src = src.replace(include, (HERE / "src" / header).read_text())
-    if 7 <= v2 <= 22:
+    if 7 <= v2 <= 23:
         header = (HERE / "src/private.h").read_text()
         if v2 == 9:  # the S-AF-only helpers are not linked in this variant
             header = header[:header.index("static unsigned idle")] + header[header.index("static unsigned word"):]

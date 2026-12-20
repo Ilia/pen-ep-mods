@@ -25,7 +25,15 @@ _Static_assert(__builtin_offsetof(struct request, tx) == 32, "E068 TX");
 static volatile struct {
 	struct message msg;
 	unsigned state, next, error, dwell, action, sent, cap, status, ack, length;
-	unsigned count, pos, neg, zero, absent, up, down, start, changes, stop;
+	unsigned count, pos, neg, zero, absent;
+#ifdef AFTER_RELEASE
+	/* Reuse the two unused magnitude counters; keep the remaining ABI. */
+	unsigned release_wait;
+	half release_focus, stable;
+#else
+	unsigned up, down;
+#endif
+	unsigned start, changes, stop;
 	unsigned serial[3], lost, on, off, passes, cleanup, params;
 	half post;
 	byte present, submitted;
@@ -87,6 +95,10 @@ static unsigned continuing(void)
 	if (reason && !st.stop) {
 		st.gate = gate;
 		st.stop_focus = focus;
+#ifdef AFTER_RELEASE
+		if (gate == 9 && st.state == READY && focus == st.start)
+			st.release_wait = 240;
+#endif
 		st.reason = reason;
 		st.stop = 1;
 	}
@@ -171,6 +183,10 @@ static CONTROL void new_session(void)
 }
 #endif
 
+#ifdef AFTER_RELEASE
+#include "postshot.h"
+#endif
+
 static CONTROL void settle(void)
 {
 	unsigned i;
@@ -236,6 +252,10 @@ CONTROL void ring_sample(void)
 	unsigned state = st.state;
 #ifdef MANUAL_RESTART
 	if (state == INTERRUPTED) {
+#ifdef AFTER_RELEASE
+		if (resume_release())
+			return;
+#endif
 		wait_for_p();
 		return;
 	}
@@ -445,10 +465,14 @@ static void sample(const byte *p)
 		delta = (short)(p[34] | p[35] << 8);
 		if (delta > 0) {
 			st.pos++;
+#ifndef AFTER_RELEASE
 			st.up += delta;
+#endif
 		} else if (delta < 0) {
 			st.neg++;
+#ifndef AFTER_RELEASE
 			st.down -= delta;
+#endif
 		} else
 			st.zero++;
 	}
@@ -518,7 +542,12 @@ CONTROL void ring_draw(void)
 	line(9, "W1 P1 ", st.cap, st.params);
 #endif
 #ifdef UI_RECEIVE
-	line(10, "UI CT ", st.caller, st.context);
+#ifdef AFTER_RELEASE
+	if (st.state == INTERRUPTED && st.gate == 9)
+		line(10, "KY ST ", shutter_keys(), st.stable);
+	else
+#endif
+		line(10, "UI CT ", st.caller, st.context);
 #else
 	line(10, "AK LN ", st.ack, st.length);
 #endif

@@ -4,7 +4,12 @@
 static CONTROL void restart(void)
 {
 	st.sent = st.count = st.pos = st.neg = 0;
+#ifdef AFTER_RELEASE
+	st.zero = st.absent = st.release_wait = 0;
+	st.release_focus = st.stable = 0;
+#else
 	st.zero = st.absent = st.up = st.down = 0;
+#endif
 	st.cap = st.params = st.on = st.off = 0;
 	st.passes = st.post = st.submitted = 0;
 	st.ticket = st.age = st.caller = st.context = 0;

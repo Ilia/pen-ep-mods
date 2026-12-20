@@ -27,28 +27,34 @@ import scenarios19
 import scenarios20
 import scenarios21
 import scenarios22
+import scenarios23
 
 
-@pytest.mark.parametrize("variant", [*map(str, range(7, 23)), "17-faults", "18-faults", "19-faults",
+@pytest.mark.parametrize("variant", [*map(str, range(7, 24)), "17-faults", "18-faults", "19-faults",
                                     "20-faults", "21-faults", "22-faults", "19-timing", "20-timing",
-                                    "21-timing", "22-timing", "22-restart"])
+                                    "21-timing", "22-timing", "22-restart", "23-live", "23-timing",
+                                    "23-restart", "23-faults"])
 def test_capability(tmp_path, variant):
     scenarios7.stock(tmp_path)
-    if variant == "22-restart":
-        variant, script = "22", scenarios22.restart()
+    if variant.endswith("-restart"):
+        variant = variant.split("-")[0]
+        script = scenarios22.restart(scenarios23.Release if variant == "23" else scenarios22.Manual)
+    elif variant == "23-live":
+        variant, script = "23", scenarios23.live()
     elif variant.endswith("-timing"):
         variant = variant.split("-")[0]
         script = scenarios20.timing({"19": scenarios19.Resume, "20": scenarios20.Renew,
-                                     "21": scenarios21.Beyond, "22": scenarios22.Manual}[variant])
+                                     "21": scenarios21.Beyond, "22": scenarios22.Manual,
+                                     "23": scenarios23.Release}[variant])
     elif variant.endswith("-faults"):
         variant = variant.split("-")[0]
         script = {"17": scenarios17, "18": scenarios18, "19": scenarios19,
-                  "20": scenarios20, "21": scenarios21, "22": scenarios22}[variant].faults()
+                  "20": scenarios20, "21": scenarios21, "22": scenarios22, "23": scenarios23}[variant].faults()
     else:
         script = {"7": scenarios7, "8": scenarios8, "9": scenarios9, "10": scenarios10, "11": scenarios11,
                   "12": scenarios12, "13": scenarios13, "14": scenarios14, "15": scenarios15,
                   "16": scenarios16, "17": scenarios17, "18": scenarios18, "19": scenarios19,
-                  "20": scenarios20, "21": scenarios21, "22": scenarios22}[variant].build()
+                  "20": scenarios20, "21": scenarios21, "22": scenarios22, "23": scenarios23}[variant].build()
     (tmp_path / "script.h").write_text(scenarios.header(script))
     env = dict(os.environ, VARIANT=variant)
     cmd = [br.HOME / "test/run.sh", tmp_path]
@@ -71,7 +77,7 @@ def test_capability(tmp_path, variant):
         assert len(expected) > skip and raw.read_bytes()[skip:] == expected[skip:]
 
 
-@pytest.mark.parametrize("variant", [f"ringprobe{n}" for n in range(7, 23)])
+@pytest.mark.parametrize("variant", [f"ringprobe{n}" for n in range(7, 24)])
 def test_pinned_sites(tmp_path, variant):
     scenarios7.stock(tmp_path)
     s0 = json.loads((br.ROOT / br.S0_SPEC).read_text())
@@ -91,7 +97,7 @@ def test_pinned_sites(tmp_path, variant):
         assert br.span(ui) == (0x6F4B3BE4, 0x6F4B3BE8)
         assert ui["expect"] == "63003c6f"
         assert (tmp_path / "b0.bin").read_bytes()[0x3227BC:0x3227CC] == bytes.fromhex("600002040100000063003c6f00000000")
-    if variant in ("ringprobe15", "ringprobe16", "ringprobe17", "ringprobe18", "ringprobe19", "ringprobe20", "ringprobe21", "ringprobe22"):
+    if int(variant.removeprefix("ringprobe")) >= 15:
         ui = next(o for o in ops if br.kind(o) == ".rxhook")
         assert br.span(ui) == (0x6F34AA96, 0x6F34AA9B)
         assert ui["expect"] == "cd3f008008" and ui["new"].startswith("dc")
@@ -111,6 +117,15 @@ def test_pinned_sites(tmp_path, variant):
         assert br.span(hook) == (0x6F1D895F, 0x6F1D8964)
         assert hook["expect"] == "2cc100ca1c"
     br.check_places(ops, {})
+    if variant == "ringprobe23":
+        stock = (tmp_path / "b0.bin").read_bytes()
+        # Scanner descriptors, then half/full key records with active-low polarity.
+        for address, expected in ((0x6F2DC4F8, "f8c22d6f5c5d1e6001050500"),
+                                  (0x6F2DC504, "58c32d6f485d1e6001080500"),
+                                  (0x6F2DC300, "0001000002000000"),
+                                  (0x6F2DC358, "0101000002000000")):
+            off = address - 0x6F191420
+            assert stock[off:off + len(expected)//2] == bytes.fromhex(expected)
     for field, value in (("expect", "00" * 7), ("offset", "0x200"), ("new", hook["new"] + "00")):
         with pytest.raises(AssertionError):
             br.check_places([o if o is not hook else hook | {field: value} for o in ops], {})

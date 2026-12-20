@@ -62,7 +62,7 @@ def sleep(s):
     s.run(32)
     s.expect(STATE, 9)
     s.expect(LOG + 8, 4)
-    lines = ["P22 GT00000009 00000000", "ON OFF00000012 00000002", "ER CL 00000000 00000000",
+    lines = [s.label + "00000009 00000000", "ON OFF00000012 00000002", "ER CL 00000000 00000000",
              "TX N  00000009 00000008", "RF FL 000004E3 00000081", "DR BR 00000000 00000001",
              "WN RS 00000000 00000002", "FG FS 00000002 0000035D", "C6 CH 000004E3 00000000",
              "AV RC 00000003 00000000", "UI CT 6F3BA231 000007D0", "CW CC 00000001 00000000",
@@ -183,8 +183,8 @@ def refuse(s):
     s.stopped()
 
 
-def restart():
-    s = Manual()
+def restart(trial=Manual):
+    s = trial()
     scenarios19.sequence(s)
     s.gesture(8)
     s.reactivate(0x35D)

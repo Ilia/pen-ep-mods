@@ -50,7 +50,8 @@ ON, or abnormal lens behaviour. Keep the lens mounted.
 
 ## Direction and cleanup
 
-Only after a normal rest result. Fix the camera in place, with objects
+After confirming normal transfers, cleanup and focus at rest, use
+the observed +1 as a baseline for comparison (see below). Fix the camera in place, with objects
 in front of and behind the target. One window per boot, no reflash:
 
 1. Fresh power-on in P, focus and release as above, switch to A. When
@@ -99,7 +100,7 @@ SW C0    0 711
 The transfer and both windows completed. One of 128 active replies
 carried a signed sample of **+1**, the other 127 omitted it. All 32
 post-clear replies omitted it. The display gives no timestamp for
-the +1. Confirm whether the ring was touched. Repeat from power off
-on a fixed support, hands off the lens, before interpreting direction.
+the +1. The owner confirmed the ring was untouched. Compare against
+a sustained turn and repeat the hands-off run before choosing any threshold.
 This is not a clean zero-input baseline or proof of stationary focus
 through a turn.

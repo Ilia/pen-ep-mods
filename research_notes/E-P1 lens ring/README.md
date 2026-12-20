@@ -1931,7 +1931,7 @@ after rest instructions: state `8`, gate `0`, `ON OFF 12 02`,
 `PN PX 20 0`, `CH 0`. Unlike probes 8 and 9, one accepted active
 reply had bit 0 set and a nonzero signed halfword. `AK LN C7 23`
 and `SW 0` describe only the last quiet frame. The aggregate does
-not identify which frame had the +1, what caused it, or whether
-the ring moved. Repeat at rest. Do not map individual counts to
+not identify which frame had the +1 or what caused it. The owner
+confirmed no ring contact. Repeat at rest. Do not map individual counts to
 aperture steps on this evidence.
 

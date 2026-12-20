@@ -48,8 +48,9 @@ before sending data, so require `12` for set and `02` for clear.
 Check rest first, then opposite turns through the post-clear window.
 
 [First photo](../releases/e-p1-v2.7-ringprobe13-test.md#camera-result--2026-12-20):
-both transfers and windows completed. One `+1`, 127 absent, then
-32 absent after clear. Repeat the hands-off baseline; the cause and
+both transfers and windows completed. One `+1` with the ring untouched
+(owner confirmed), 127 absent, then 32 absent after clear. Repeat the
+hands-off baseline before choosing a threshold. The cause and
 directional response are still open.
 
 ## 2026-12-20 — ringprobe12: signed rotation and removal on 1.1

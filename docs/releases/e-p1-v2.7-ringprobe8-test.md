@@ -93,3 +93,12 @@ sampling. Use the first window as baseline if the ring was untouched.
 Repeat CW, CCW and AF separately, starting each with the dial in P
 and a normal power cycle. Check N is zero before switching to A and
 advancing during the action. There is no need to reflash.
+
+### Repeat 1 — clockwise, 17mm
+
+Owner-labelled Test 1 shows `ST 8 ER 0`, `TX 41 N 40`, `W1 20000001`,
+`SW 0`, `AK C7 LN 23`, `ZE 0 NA 40`, `GT 0`, `C6 035D CH 0`.
+All 64 valid replies omitted the dial field, as in the baseline. C6 differs
+from the earlier screen but did not deviate from this window's starting
+value on sampled passes. Optical stability and turn timing cannot be read
+from the final frame.

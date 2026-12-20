@@ -111,3 +111,17 @@ The two directional trials together yielded 128 valid private replies
 and no dial samples. Neither direction produced a reported zero or a
 signed value. This tests the `0600` poll with the gate off; the capability
 bit alone does not establish that reporting is active in this configuration.
+
+### Repeat 3 — autofocus interruption, 17mm
+
+The half-press photo shows `ST 9 ER 0`, `TX 6 N 5`, `W1 20000001`,
+`SW 0`, `AK C7 LN 23`, `ZE 0 NA 5`, `GT 0`, `C6 061C CH 0`.
+One capability inquiry and five completed polls, then sampling stopped
+as intended. State 9 means eligibility was lost; it does not identify
+which condition changed or prove AF lock. The five replies precede the
+interruption. C6 is live while CH freezes, so these are not AF motion data.
+
+No more trials requested on this build. The 17mm answered the private poll
+but omitted the dial field in both turn windows. Revisit the reference
+body's reporting conditions before another probe. Do not map exposure
+to C6 or enable focus movement to obtain a signal.

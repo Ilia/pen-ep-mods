@@ -66,5 +66,6 @@ replies, `ON OFF 12 02`, `ER CL 0 0`, `TX N 80 80`, `PN PX 20 0`.
 `AG 0`. Both directions now have an observed one-step change.
 
 **Optical check passed:** the owner confirmed “images stayed focused”
-throughout both turns. Compare the two saved frames' EXIF and run
-the controls above.
+throughout both turns. `PC200883.JPG` and `PC200883.ORF` both record
+17mm, f/3.2, 1/80 s. The prior f/2.8 pair is 45mm; no 17mm reverse
+frame from this test was present. The reverse LCD result stands.

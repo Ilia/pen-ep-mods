@@ -13,7 +13,7 @@ if [ "${VARIANT:-1}" != 1 ]; then
 	RING=${2:-$here/../src/ring${VARIANT}.c}; S0C=${4:-$here/../src/s0mf.c}; LD=test${VARIANT}.ld; EXTRA="$O/ringcmd.o"
 	[ "$VARIANT" != 5 ] || EXTRA="$O/askcmd.o $O/fake5.o"
 	[ "$VARIANT" != 6 ] || EXTRA="$O/observe.o $O/fake6.o"
-	case "$VARIANT" in 7|8|9|10|11|12|13|14|15|16) EXTRA="$O/capability.o $O/fake7.o"; LD=test7.ld ;; esac
+	case "$VARIANT" in 7|8|9|10|11|12|13|14|15|16|17) EXTRA="$O/capability.o $O/fake7.o"; LD=test7.ld ;; esac
 else
 	RING=${2:-$here/../src/ring.c}; S0C=${4:-$S0/src/s0.c}; LD=test.ld; EXTRA=
 fi
@@ -39,7 +39,7 @@ if [ "$LD" = test7.ld ]; then
 		$B/mn10300-elf-as "${UI_SRC:-$here/../src/$UI.S}" -o "$O/$UI.o"
 		$B/mn10300-elf-as "$here/../src/av.S" -o "$O/av.o"
 		EXTRA="$EXTRA $O/$UI.o $O/av.o"
-		if [ "$VARIANT" = 16 ]; then
+		if [ "$VARIANT" -ge 16 ]; then
 			$B/mn10300-elf-as "${TABLE_SRC:-$here/../src/table.S}" -o "$O/table.o"
 			EXTRA="$EXTRA $O/table.o"
 		fi

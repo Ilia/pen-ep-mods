@@ -1,4 +1,4 @@
-/* #117: original 17/1.8 v1.1. One P -> A trial per boot. Require both
+/* #117: original 17/1.8 v1.1. One P -> A session per boot. Require both
  * probe-11 pages before the masked control, then observe after clearing.
  * LV owns queueing, completion releases each message. The serial lens
  * task owns sample counts; its timer callback never writes the LV state. */
@@ -29,6 +29,9 @@ static volatile struct {
 	unsigned ticket, result, age;
 #ifdef UI_RECEIVE
 	unsigned caller, context;
+#ifdef REPEAT_WINDOWS
+	unsigned windows, clockwise, reverse;
+#endif
 #endif
 #endif
 } st = {0};
@@ -102,13 +105,25 @@ static CONTROL void settle(void)
 }
 
 static CONTROL void finish_window(void);
+#ifdef APERTURE_TRIAL
+#ifdef REPEAT_WINDOWS
+static void repeat_window(void);
+#endif
+static inline void finished_tick(void)
+{
+	av_expire();
+#ifdef REPEAT_WINDOWS
+	repeat_window();
+#endif
+}
+#endif
 
 CONTROL void ring_sample(void)
 {
 	unsigned state = st.state;
 #ifdef APERTURE_TRIAL
 	if (state == FINISHED) {
-		av_expire();
+		finished_tick();
 		return;
 	}
 #endif
@@ -148,6 +163,10 @@ CONTROL void ring_sample(void)
 
 static CONTROL void finish_window(void)
 {
+#ifdef REPEAT_WINDOWS
+	st.windows++;
+	st.dwell = 0;
+#endif
 	st.state = FINISHED;
 #ifdef APERTURE_TRIAL
 	av_request();
@@ -363,10 +382,15 @@ CONTROL void ring_draw(void)
 #else
 	line(10, "AK LN ", st.ack, st.length);
 #endif
+#ifdef REPEAT_WINDOWS
+	line(11, "CW CC ", st.clockwise, st.reverse);
+	line(12, "WN C0 ", st.windows, st.start);
+#else
 	line(11, "FW FL ", VERSION, FOCAL);
 #ifdef UI_RECEIVE
 	line(12, "AG C0 ", st.age, st.start);
 #else
 	line(12, "SW C0 ", st.status, st.start);
+#endif
 #endif
 }

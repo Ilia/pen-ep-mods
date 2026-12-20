@@ -2198,3 +2198,19 @@ throughout both turns on the original 17mm 1.1. Both steps occurred
 after clear, on separate boots; these trials
 do not measure continuous adjustment during a turn.
 
+`PC200883.JPG` and `.ORF` each record 17mm, f/3.2 and 1/80 s. The
+preceding f/2.8 pair is from the 45mm and cannot verify the reverse.
+
+## 30. Ringprobe17 — repeated windows (2026-12-20)
+
+[Rebuild](../../docs/specs/issue-117-lens-ring-aperture.md#builds-reproduce-and-rebuild).
+Bench only. Recheck both pages after four eligible live-view passes,
+retaining the serial and initial focus. At most eight complete windows;
+no restart during UI ownership, after nonzero RC, failure or interruption.
+Every step still waits for clear and 32 quiet replies. The simulator
+completed three next and two previous steps in one boot including idle
+windows and duplicate wake events. The separate fault script exercises
+transport, identity and UI interruption. All 321 measured block entries
+reached, maximum firmware CRAP 30. Both variants 16 and 17 reproduced.
+Superseded for the camera test: the owner wants steps during rotation.
+

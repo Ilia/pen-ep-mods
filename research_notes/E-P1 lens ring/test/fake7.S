@@ -248,7 +248,7 @@ AV_STOCK:
 rx_test:
 	add	-4,sp
 	mov	(AV+64),d0
-	.if VARIANT == 16
+	.if VARIANT >= 16
 	cmp	2,d0
 	bne	2f
 	jmp	shooting_ui
@@ -258,7 +258,7 @@ rx_test:
 	beq	1f
 	jmp	other_ui
 1:
-	.if VARIANT == 16
+	.if VARIANT >= 16
 	jmp	observed_ui
 	.else
 	jmp	shooting_ui
@@ -277,7 +277,7 @@ shooting_ui:
 other_ui:
 	.incbin "b0.bin",0x6F3C192D-BASE,7
 	jmp	rx_done
-	.if VARIANT == 16
+	.if VARIANT >= 16
 	.section .observed,"ax",@progbits
 observed_ui:
 	.incbin "b0.bin",0x6F3BA22A-BASE,7

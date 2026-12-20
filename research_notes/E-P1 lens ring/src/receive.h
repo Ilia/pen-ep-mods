@@ -53,5 +53,13 @@ CONTROL void av_receive(unsigned caller)
 		return;
 	}
 	st.result = av_step(direction);
+#ifdef REPEAT_WINDOWS
+	if (!st.result) {
+		if (direction == NEXT)
+			st.clockwise++;
+		else
+			st.reverse++;
+	}
+#endif
 	st.ticket = direction == NEXT ? DID_NEXT : DID_PREV;
 }

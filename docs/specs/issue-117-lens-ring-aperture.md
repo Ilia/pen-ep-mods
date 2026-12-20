@@ -51,8 +51,10 @@ Verify clockwise, stop and reverse within one active window. Check
 the f-number, optical sharpness, clear and capture metadata.
 
 [First camera report](../releases/e-p1-v2.7-ringprobe18-test.md#camera-results--2026-12-20):
-aperture reached f/4 and stayed there after reflash. Await direct-A
-body-dial isolation and the diagnostic screen before further turns.
+aperture reached f/4 and stayed there after reflash. The later LCD
+shows state `9`, clear acknowledged, 63 reads and no aperture request.
+The owner confirmed normal body aperture dial operation. Capture a
+fresh live turn and reversal before further shutter input.
 
 ## 2026-12-20 — ringprobe17: repeated clean windows
 
@@ -563,7 +565,7 @@ files and the toolchain were already in place). The firmware files stay on that 
 | `e-p1-v27-ringprobe15` | `builds/e-p1-v27-ringprobe15.json` | `41568be883f551deaf83bad8fb78103635c4998414f4015958d84d6316b41bac` | yes | on camera, [rest passed; clockwise reached 6F3BA231, AV 9](../releases/e-p1-v2.7-ringprobe15-test.md#camera-results--2026-12-20) |
 | `e-p1-v27-ringprobe16` | `builds/e-p1-v27-ringprobe16.json` | `da2e2dd028f5f2bac917e668910fa81c5fbb11785681f3055cacfc3ac33789ff` | yes | on camera, [rest passed; f/2.8 → f/3.2 → f/2.8 with stationary focus](../releases/e-p1-v2.7-ringprobe16-test.md#camera-results--2026-12-20); f/3.2 EXIF verified, reverse EXIF and controls pending |
 | `e-p1-v27-ringprobe17` | `builds/e-p1-v27-ringprobe17.json` | `d772e6a9540fad947255a439a319bfad2c116746d3299d2586097a8f4fb50f29` | yes | built, bench only, superseded by 18; spec at `8725359` |
-| `e-p1-v27-ringprobe18` | `builds/e-p1-v27-ringprobe18.json` | `d3ea740e949935d0348135f976d58f978d4900919936c40db8999ddb8f8dba83` | yes | on camera, [reached f/4, then reported stuck](../releases/e-p1-v2.7-ringprobe18-test.md#camera-results--2026-12-20); body-dial check pending |
+| `e-p1-v27-ringprobe18` | `builds/e-p1-v27-ringprobe18.json` | `d3ea740e949935d0348135f976d58f978d4900919936c40db8999ddb8f8dba83` | yes | on camera, [f/4 retained; later session interrupted, body dial works](../releases/e-p1-v2.7-ringprobe18-test.md#camera-results--2026-12-20); live reversal pending |
 
 Ringprobe18: MN10300 in `build/toolchain/bin`, `builds/e-p1-v26-s0.json`,
 `ring18.c`, `receive.h`, `aperture.h`, `rotation.h`, `private.h`,

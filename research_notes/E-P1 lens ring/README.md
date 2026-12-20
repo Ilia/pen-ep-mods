@@ -2264,9 +2264,17 @@ seven pinned op lists matched and 4/4 guard mutations were caught.
 ### 31.1 First camera report
 
 The aperture reached f/4 and reportedly stayed there after reflashing.
-No end state or physical dial test yet. `ring_sample` waits for idle
-P before arming. A direct A boot isolates the body dial from the ring
-request path. `FINISHED` and `INTERRUPTED` cannot rearm on this build;
-neither restores the initial aperture. Record the [isolation check](../../docs/releases/e-p1-v2.7-ringprobe18-test.md#camera-results--2026-12-20)
-before inferring a stuck control or an expired window.
+The later pre-power-off LCD shows `9`, `TX N 3F 3F`, one isolated
++1 and 62 omissions. `AV 0`, `AT 0`, `CW CC 0 0`: no wake requested.
+`OFF 02` and zero errors indicate acknowledged cleanup, with no
+post-clear window on interruption. Neither the 1,024-read ceiling
+nor the 12-step cap was reached. Live `C6 053C` versus initial
+`C0 053A` is consistent with a guard trip but doesn't date the
+change. `CH 0` counts differences in accepted frames only; a live
+eligibility check can stop the session before `sample` is called.
+
+The owner [confirmed normal aperture dial operation](../../docs/releases/e-p1-v2.7-ringprobe18-test.md#camera-results--2026-12-20).
+`ring_sample` waits for idle P before arming. `FINISHED` and `INTERRUPTED`
+cannot rearm on this build; neither restores the initial aperture.
+A fresh boot in P is enough to retry the live reversal.
 

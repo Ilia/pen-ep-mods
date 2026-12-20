@@ -59,12 +59,15 @@ cleanup is uncertain; report it before further trials.
 ## Camera results — 2026-12-20
 
 The owner saw aperture move to f/4, then reported it stayed there
-even after reflashing. No final LCD or body-dial result yet. The value
-alone doesn't distinguish a finished ring session from a control fault.
+even after reflashing. The subsequent pre-power-off LCD shows A f/4,
+state `9`, `ON OFF 12 02`, `ER CL 0 0`, `TX N 3F 3F`, `+ - 1 0`,
+`ZE NA 0 3E`, `PN PX 0 0`, `CH 0`. `AV RC`, `UI CT`, `CW CC` and
+`AT` all zero. This session was interrupted and cleared after 63
+reads, with no step requested. It did not record the earlier change
+to f/4. Live `C6 053C` differs from starting `C0 053A`; the photo
+doesn't establish when it changed.
 
-**Isolation check:** photograph the diagnostic LCD before restarting.
-Power off normally, select A while off, then start directly in A
-without visiting P. Expect state `0`, `ON OFF 0 0`, `CW CC 0 0`.
-Try the body aperture dial one click each way. Record whether the
-native f-number changes and which firmware was reflashed. If the
-body dial cannot change it, stop ring trials and report that screen.
+**Body dial passed:** the owner confirmed the aperture dial still
+works normally. No body control lock observed. Return to f/2.8 and
+run the clockwise, pause, reverse test on a fresh P boot. Photograph
+the LCD before touching the shutter again.

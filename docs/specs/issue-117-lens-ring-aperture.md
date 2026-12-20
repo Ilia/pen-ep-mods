@@ -23,6 +23,22 @@ Require opposite signed turns with stationary optics, plus rest and AF-only
 controls, on both lens types before claiming a common path. A lens-specific
 result would establish only that lens's support.
 
+### Offline lens firmware findings
+
+[Original 17mm and 45mm f/1.8 v1.2 images, research §22](../../research_notes/E-P1%20lens%20ring/README.md#22-inside-the-two-lens-images-2026-12-20):
+the 17mm has a separate private setting for the same encoder used by
+manual focus. MF registers a focus callback on channel 2; the private
+counter uses channel 7 without that callback. Probes 8 and 9 only polled.
+Even when enabled, a zero count appears to omit the field. Verify the
+setting and its removal before a motion trial; absence alone cannot
+confirm that reporting was enabled or disabled.
+
+The 45mm uses a signed counter internally but lacks the matching setting
+in the normal handler examined. Both images have paired diagnostic
+operations that sample the encoder and then stop measurement. These
+are not established live-view controls. A successful 17mm trial would
+still leave the non-clutch requirement open.
+
 ## 2026-12-20 — ringprobe9: replace timer reads and compare MF
 
 [17mm camera test](../releases/e-p1-v2.7-ringprobe9-test.md): compare

@@ -1413,3 +1413,147 @@ actually separates rotation from focus drive on a non-clutch lens. Trace
 the assignment and replies, comparing opposite turns against rest and
 AF-only motion. Repeating the same polls cannot supply a missing sign.
 
+## 22. Inside the two lens images (2026-12-20)
+
+**The 17mm has a separate way to subscribe to the MF encoder.** Its
+private status can carry a signed sample without starting the normal
+MF consumer. The 45mm reads a signed encoder too, but its normal command
+handlers differ. Both have a separate diagnostic pair that appears to
+start and finish a measurement. This is a lead for comparing lenses,
+not evidence of continuous reporting in live view.
+
+### 22.1 Sources and confidence
+
+Official original f/1.8 lenses, v1.2 downloads for Panasonic bodies.
+Each archive was retrieved twice; the extracted files matched byte for
+byte. This identifies the **published images**, not the exact revisions
+installed on the owner's lenses. No lens or camera commands were sent.
+
+| OM System download | Archive → member | Member SHA-256 |
+|---|---|---|
+| [17mm](https://support.jp.omsystem.com/en/support/imsg/digicamera/download/software/pana/dl/m_17f18.html) | `OL101612.zip` → `OL101612.BIN` | `4c88563c3e958b19a36610e862dcb074efbfa36a9d37afe2d42589101acc7379` |
+| [45mm](https://support.jp.omsystem.com/en/support/imsg/digicamera/download/software/pana/dl/m_45_dl.html) | `MZD45V12.zip` → `OL101112.BIN` | `b5500926a4072bdab2cc0372011d2412fef08c1f1088b21a5417142394da9968` |
+
+All code and table offsets here are hex relative to the **lens payload**:
+take bytes `[0x20:0x38020]` of each 229,440-byte BIN. Each header gives
+base `FFFC0000` and length `38000`. Add `20` for file offsets, or
+`FFFC0000` for absolute code pointers. RAM/register addresses are given
+directly. These images don't include the entire resident firmware.
+
+Manual byte-level reconstruction, not a verified processor disassembly.
+Recheck a candidate call at `p` as `p + 1 + signed_LE(displacement)`
+using two bytes after `BB`, three after `FB`. Cross-check against absolute
+pointers, repeated operations, branches and known protocol fields. Checked
+47 call targets and 16 pointers across the two files. Targets, constants
+and shared storage are stronger evidence than inferred instruction names,
+electrical meaning, timing or on-camera behaviour.
+
+### 22.2 17mm: why polling alone returned no sample
+
+* **Inquiry.** The `C`-family dispatcher at `E1CF` routes subcommand
+  `02` via `E27A` to `6D00`. Page `0000` copies count `01` from `24B40`
+  and W1 `20000001` from `24B38`, exactly probe 7. Page `0001` reads
+  **constants** `0B0B`, `0104` at `24B3C/3E`. The latter is also a
+  bound in the sample path. Neither is a live count.
+* **Separate setting.** `E154–E1CE` routes `60 01` via `E1C8` to
+  `6498 → 64A0`. This matches the five-byte E-P5 serializer in §19.2.
+  The combined actuation path can also call `64A0` at `6440`. `64A0`
+  checks the word count against `24B40`, updates a settings word at
+  `29FC` and compares the old and new values. The bit-0 change at
+  `650A–6518` calls `10DF4` with the new bit. Bit 29 at `6519–6527`
+  calls `10E20 → 14578` instead (clutch, §21.1). This is lens-side
+  evidence that **bit 0 is writable**, missing from the body search.
+  The exact control encoding and restoration sequence have not been
+  validated on a body.
+* **Enable vs data present.** Initialization `10E3C → 10D2C` clears
+  the words at `2D9C` and `2DA0`. `10DF4` sets `2DA0.0`, clears
+  `2D9C.0` and registers channel **7** (`10E09 → 13CBC`) on enable;
+  the other branch clears both bits and removes 7 (`10E19 → 13D0C`).
+  No MF drive callback is supplied for 7.
+* **Reply.** `C1 80` and `C1 00` share `6AB4` (`E256/E25F`).
+  The private variant enters `10D4C` at `6C65`. `10D68` tests
+  `2DA0.0` before reading channel 7 (`10D72 → 13D44`). A zero
+  sample branches from `10D79` to `10DA1` and **clears** `2D9C.0`.
+  A nonzero sample sets that bit and goes through signed limiting
+  against `24B3E`. `10DBC–10DF0` copies the status word, then appends
+  a halfword only if `2D9C.0` is set. Thus a missing sample is expected
+  both when disabled and at rest. It does **not** acknowledge enable.
+  Probes 8 and 9 never registered channel 7. Normal MF alone uses a
+  different channel.
+
+### 22.3 17mm: connection to physical focus rotation
+
+1. The initialization copy at `11DA7–11DC0` takes `29CC4` to RAM
+   `1800`. Dispatch `71E0` indexes the resulting table at `1970`
+   by the request's `+1A` field. `CAC4/CAD9` and `D599/D5A2` use
+   indices `0C/0D`, corresponding to `29E64/68 → 7200/7214`.
+   Follow `720D → A2A4 → A348`: `A37E/A384` registers channel **2**
+   with callback `A488`. The stop path `7214 → A2CC → A38C` removes
+   2. The callback reaches `A49C → A4C4`, separates sign and magnitude
+   (`9324`), computes a bounded target (`234E/2350`) and can queue
+   focus work at `A5C0`. This is the inferred MF consumer.
+2. Channels **2, 7 and 8** have the same start/stop pointers
+   `14174/141C0` at `264CC + 8*i`, and reader `1428C` at
+   `26514 + 4*i`. `14293 → 13C20` reads the halfword at `01A0`.
+   `14174` maintains an active mask at `3024`; the first registration
+   installs `141DC` via `13BE0`, which supplies `13C30` to the lower
+   layer. `13C30` reads and clears `01A0` and calls through `2E90`.
+   `141DC` distributes samples to selected channels via `14224`;
+   there are startup and suppression checks, including `2F66`.
+3. Each channel has its own `24`-byte record at `2E98 + 24*i`.
+   `14224` updates the accumulator at `+1A`; `140D4` conditionally
+   calls the registered callback. `13D44` reads the channel's sample
+   and can clear it. This connects the signed private sample to the
+   **same input as MF**, without requiring the MF callback to run.
+   It does not establish that AF, clutch changes or shutdown are safe
+   with channel 7 active, or that focus stays fixed on hardware.
+
+### 22.4 45mm: same kind of counter, different reporting
+
+* `5244` dispatches `60 F0` and `60 80`; no matching `60 01` arm.
+  In the latter, mode 6 (`52C2 → 54CE`) copies the MF flag from
+  `041C` to `3E93` and calls `D8E4` at `5524`. Mode `FF` calls
+  `D930` at `552A`. `6698` also has start/stop arms (`66C9/66CF`).
+* `D8E4` schedules `D948` (pointer `D922`, repeated at `D976`).
+  `D955 → DC24` initializes the counter. `D989–D9C4` reads `01A0`
+  until stable, clears it, tests `8000`, separates direction and
+  magnitude, then applies `3E93` bit 0. `D9C9` sets bit 0 of `33B6`.
+  The two directional paths limit a target against `33BC/BE` and feed
+  the focus path, e.g. `DA75 → 8CE0`. Stopping at `D930` clears
+  the counter control bits as well as the activity flag.
+* `7134` dispatches `C0/C1` via `71B2`; `80` reaches `7258` at
+  `71F8`. The stores at `7580–75CE` include `33B6` at reply offset 2:
+  **ordinary status bit 16 is activity**, not the sign. No signed
+  `01A0` read in the status builder or equivalent private subscription
+  was identified. The empty-list fallback (`7229–723A`, `4822–482E`)
+  is consistent with probe 7's second photo; it cannot identify the
+  mounted lens.
+
+### 22.5 Shared diagnostic measurement, not a shooting protocol
+
+Both images have a group `07` with adjacent operations `82/83`.
+These are **internal dispatch values**, not a validated mount request.
+
+| Lens | Dispatch | Start | Read and finish |
+|---|---|---|---|
+| 17mm | `12504 → 12553 → 12A0C`, `12A66/6A` | `12E24` registers channel **8** | `12E34` reads 8, removes it and writes a halfword at `0600` plus extra fields |
+| 45mm | `FA14`, table `FA28`, `FA57 → 10244`, `10272/76` | `10550 → DC24`, the same setup used by MF | `1055C` copies `01A0` to `0600/01`, then clears controls at `01A3` and `03C4` |
+
+The 45mm has callers at `6335` and `7DDF` with different framing.
+`6154–6194` has a separate communication loop; `6310` copies the
+selector pair and handles a fixed buffer at `0600`. On the 17mm,
+`12504` is reached from the vector at payload `0004`. Neither trace
+establishes that normal shooting can enter, repeat or leave these
+diagnostics without disturbing AF, lens state or transport. In particular
+the 45mm finish operation touches the same controls as MF stop. Do not
+turn these selectors into a polling loop.
+
+**Decision:** the 17mm is a credible first candidate for body-only
+control. Verify the standalone setting's bit encoding, current-state
+handling and teardown before proposing a bounded test. Require a positive
+signed response in each direction with no optical movement, silence at
+rest and during AF-only motion, and normal AF/MF after removal. For the
+45mm, look for a normal shooting-mode consumer of the raw counter before
+considering a test. The common diagnostic pair shows that sensing can
+be separated in code; it does not establish universal compatibility.
+

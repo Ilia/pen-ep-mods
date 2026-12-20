@@ -2278,3 +2278,10 @@ The owner [confirmed normal aperture dial operation](../../docs/releases/e-p1-v2
 cannot rearm on this build; neither restores the initial aperture.
 A fresh boot in P is enough to retry the live reversal.
 
+### 31.2 Clockwise retry
+
+The owner reported that the f-number rose to f/3.5 on the retry.
+From the requested f/2.8 start, that would span two third-stop steps
+via f/3.2. The starting value, step count and timing are unverified;
+the earlier `CW CC 0 0` display belongs to a different session.
+

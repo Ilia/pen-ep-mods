@@ -68,6 +68,9 @@ to f/4. Live `C6 053C` differs from starting `C0 053A`; the photo
 doesn't establish when it changed.
 
 **Body dial passed:** the owner confirmed the aperture dial still
-works normally. No body control lock observed. Return to f/2.8 and
-run the clockwise, pause, reverse test on a fresh P boot. Photograph
-the LCD before touching the shutter again.
+works normally. No body control lock observed.
+
+**Clockwise retry:** the owner reported that the f-number rose to
+f/3.5. The requested starting value was f/2.8. Await the LCD for
+this run and confirmation of stopping, reversal in the same window
+and subject sharpness throughout.

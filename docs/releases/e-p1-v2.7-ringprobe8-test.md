@@ -102,3 +102,12 @@ All 64 valid replies omitted the dial field, as in the baseline. C6 differs
 from the earlier screen but did not deviate from this window's starting
 value on sampled passes. Optical stability and turn timing cannot be read
 from the final frame.
+
+### Repeat 2 — counterclockwise, 17mm
+
+Owner-labelled Test 2 shows `ST 8 ER 0`, `TX 41 N 40`, `W1 20000001`,
+`SW 0`, `AK C7 LN 23`, `ZE 0 NA 40`, `GT 0`, `C6 035D CH 0`.
+The two directional trials together yielded 128 valid private replies
+and no dial samples. Neither direction produced a reported zero or a
+signed value. This tests the `0600` poll with the gate off; the capability
+bit alone does not establish that reporting is active in this configuration.

@@ -1,5 +1,37 @@
 # Spec: issue #97 (PL-15), host test harness that runs E-P1 firmware code: `emulator/ep1/`, no firmware build
 
+## 2026-12-22: Nostalgia-OM integration (host only)
+
+The [E068 checks](../../emulator/ep1-nostalgia-om.md) reuse the upstream
+worker and CPU rather than reimplementing the VM. This is an alternative to
+the proposed library below. The earlier bare-memory startup probe still
+describes that experiment. With the external device model we can now
+exercise a bounded **assisted** application interaction, not a full boot.
+The [cases](../../emulator/ep1/cases.json) specify the expected outcomes;
+the [runner](../../emulator/check_e068.mjs) checks output identity and
+retains separate traces. No build is produced or flashed by these checks.
+
+| Input | Host evidence | Not established |
+|---|---|---|
+| [Released BODY 2.6](../../builds/e-p1-v26.json) · `772f95cddabbc1875fbc87313cdcab21aec2bb925c0035cdca3d0bbe8a7e1f1d` | Default run: 6/6, stock 37/37, candidate 63/63, both card outcomes and both startup observations. | Cold boot, native display, power-cycle persistence or hardware. |
+| [2.7 ring probe 5b](../../builds/e-p1-v27-ringprobe5b.json) · `a9ca13343033a61ad09d6d357a74c461419cf8c24d6d955e83a0d3b2fac2421b` | `--build e-p1-v27-ringprobe5b --menu-only`: 3/3, including stock control, known strict stop, Fn setting 2 → 3 once and menu closed | Lens response, aperture or capture. Film-name hook absent. |
+| Local XPN/2:1 development spec `e-p1-v26-xpn21` · `ce4c846b9c8e8757b61a35734b80830177dc64c52ea977a6f52c64a76f3c98ec` | `--build e-p1-v26-xpn21 --expect <digest>`: 6/6, including 63 candidate EXIF cases, virtual ART2 name and malformed-curve fallback | Local unpinned input outside this branch. No crop or border verdict. |
+
+The checks do not implement general instruction coverage, arbitrary entry
+points, an updater model, or a whole-memory write audit. The single-write
+assertion covers the fixture's Picture Mode event stream only. A new build
+that changes the sampled sites needs its own address review. See the
+[original board request](https://github.com/Ilia/pen-ep-mods/issues/97).
+
+Adapter checks: 5/5. StrykerJS (one worker) on `replay.mjs`: 61 killed,
+one non-terminating loop (`i--`), one equivalent survivor after retrying
+with a longer timeout. Removing the equal-block shortcut only scans more
+bytes; identical blocks still produce no edits. Corrected score 62/63
+(98.41%). c8: 100% lines and branches on the adapter; maximum per-function
+CRAP 7 (`edits`), none above 30.
+
+## Original research and proposed design
+
 Issue: https://github.com/Ilia/pen-ep-mods/issues/97 (PL-15 "Emulator or partial target execution harness", P2, "feasibility investigation; implementation conditional on evidence"). Date 2026-12-08. Static research plus host-only runs in a scratch dir (`.../scratchpad/research/97/`); nothing built, flashed or committed, `builds/` untouched.
 Labels: **V** read from bytes, code or a run (address, file or command given), **I** inferred, **U** needs a camera measurement or an owner decision.
 Block 0 runtime base 0x6F191420; block-0 offset = address - 0x6F191420. Stock = `firmware/OLY_E_068_1402_0000_0000.BIN`; its block 0 is `build/OLY_E_068_1402_0000_0000/b0.bin` (5,373,888 B, sha256 `e9530ead9854f41c959952d2ea9a849adbad5d21ad5014b898f86378bbc0d63d`, V computed today), block 1 is `b1.bin` (14,680,000 B).

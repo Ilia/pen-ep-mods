@@ -1,0 +1,92 @@
+// Local integration tests, Node 24+. See ep1-nostalgia-om.md for setup.
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { test } from 'node:test';
+import { parseArgs } from 'node:util';
+import { pathToFileURL } from 'node:url';
+import cases from './ep1/cases.json' with {type:'json'};
+import { checkResult, checkWrite, proofFor } from './ep1/replay.mjs';
+
+const {values} = parseArgs({options:{
+  root:{type:'string', default:resolve(import.meta.dirname, '..')},
+  build:{type:'string', default:'e-p1-v26'},
+  expect:{type:'string'},
+  'menu-only':{type:'boolean', default:false},
+}});
+const name = values.build;
+assert.match(name, /^e-p1-v2[67][a-z0-9-]*$/);
+const root = resolve(values.root);
+const menuOnly = values['menu-only'];
+const deps = resolve(import.meta.dirname, '../build/ep1-lab');
+const lab = join(deps, 'lab');
+process.env.OM3_EMU = join(deps, 'core/emu');
+process.env.OM3_REPO = lab;
+const git = (...args) => execFileSync('git', ['-C',lab,...args], {encoding:'utf8'}).trim();
+assert.equal(git('rev-parse','HEAD'), '8ca4f8fd5d1c4d9b8bf6ff8217676509b5bc8083');
+assert.equal(git('status','--porcelain'), '', 'Use a clean Nostalgia-OM checkout');
+const load = path => import(pathToFileURL(join(lab, path)));
+const fw = await load('tools/emulator/dual/firmware.mjs');
+fw.checkPin();
+const {applyOps} = await load('firmware/ep1_patch.mjs');
+const {runJob} = await load('tools/emulator/dual/lab.mjs');
+
+const file = 'OLY_E_068_1402_0000_0000.BIN';
+const stock = join(root,'firmware',file);
+const base = join(root,'build/e-p1-v26',file);
+const image = join(root,'build',name,file);
+const spec = JSON.parse(readFileSync(join(root,'builds',name+'.json')));
+assert.equal(spec.name, name);
+assert.equal(spec.stock, file);
+const proof = proofFor({...fw,applyOps}, fw.readFirmware(stock), fw.readFirmware(base),
+  spec, base, menuOnly, values.expect);
+// The worker repeats the proof on the exact bytes it executes.
+assert.equal(fw.sha256(readFileSync(image)), proof.outputHash);
+
+const out = mkdtempSync(join(deps, name+'-'));
+console.log('E068 host model only:', name, proof.outputHash, out);
+console.log('No physical LCD, sensor, timing, card writes or lens validation.');
+if (menuOnly) console.log('Menu only: candidate EXIF and virtual card not exercised.');
+writeFileSync(join(out,'inputs.json'), JSON.stringify({
+  name, hash:proof.outputHash, stock:fw.STOCK, base:fw.V26, core:fw.PIN,
+  lab:git('rev-parse','HEAD'), menuOnly, pinned:Boolean(spec.sha256)
+}, null, 2));
+
+// Sequential top-level tests: only one emulated CPU is live at a time.
+async function replay(id, mode, extra = {}) {
+  const job = {id, mode, model:'E068', language:'en', image, proof, ...extra};
+  const record = await runJob(job, out);
+  checkResult(record, id === 'stock' ? fw.STOCK : proof.outputHash, cases[id]);
+  return record.steps[0];
+}
+
+await test('host model: stock serializer 37/37 (26 mod-only cases excluded)', async () => {
+  await replay('stock','exif',{image:stock,proof:undefined});
+});
+await test('host model: strict startup remains blocked at the known DIV', async () => {
+  await replay('start','app',{scenario:'start'});
+});
+await test('host model: assisted Fn → Right → OK writes Flat once and closes', async () => {
+  checkWrite(await replay('confirm','app',{scenario:'confirm'}));
+});
+
+if (!menuOnly) {
+  await test('host model: candidate serializer and film names 63/63', async () => {
+    await replay('exif','exif');
+  });
+  for (const id of ['card','fallback']) {
+    await test(`host model: ${id} → Fn picker → JPEG and ORF`, async () => {
+      const looksDir = join(out,id+'-looks');
+      mkdirSync(looksDir);
+      const lut = Buffer.alloc(722);
+      lut.write('LUT1');
+      lut.writeUInt16LE(32,6);
+      for (let i=0; i<256; i++) lut.writeUInt16LE(4*i,16+2*i);
+      lut.write('LOCAL PROFILE',706);
+      if (id === 'fallback') lut.writeUInt16LE(1000,16); // non-monotone
+      writeFileSync(join(looksDir,'ART2.LUT'),lut);
+      await replay(id,'ui',{looksDir});
+    });
+  }
+}

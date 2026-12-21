@@ -321,7 +321,7 @@ new code runs on the E-P1, and nothing else. sha256 `ec695a4fd1afcdc1ab8e757f35f
 |---|---|
 | 1, the file | sha256 `3bc4fb1a4fcc67ae60b90ecdee60f21650b80146d9647c7fddd2df983e761d1c`; 1 decoded byte, 2 file bytes; model `0680`; the rest equal stock. EPM2Mod's container code gives the same file |
 | 2, disassembly (`tools/check_no_ibis_v.py`) | PASS, the same facts as the E-P2 |
-| 3, emulator | none (no emulator for this generation) |
+| 3, emulator | not run for this historical build; see the later [E068 host checks](../../emulator/ep1-nostalgia-om.md) for the 2.6 layout |
 
 Not shown, and the camera test: as for the E-P2 (stock first: `firmware/OLY_E_068_1402_0000_0000.BIN` as
 `DCOLYMP/E0689999.BIN`; then `build/e-p1-no-ibis/card/DCOLYMP/E0689999.BIN`, sha256 `3bc4fb1a…761d1c`).

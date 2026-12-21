@@ -130,7 +130,7 @@ Only for a body whose stabilizer is broken: a no-IBIS build gives a working body
 | `tools/make.py` | Builds a spec into `build/<name>/` and proves the file differs from stock only at the edits and checksums |
 | `tools/compare_dis.py` | E-PM2 vs E-P3 disassembly of the patch sites, addresses masked (check 2) |
 | `tools/test_tools.py` | Self-checks for the tools (`python3 -I tools/test_tools.py`; mutation: `tools/pyproject.toml`) |
-| `emulator/` | The E-P3 in om-emu's boot lab (check 3): `check_e085.py` runs every check; `boot-e085.mjs` the runs |
+| `emulator/` | [E-P1 host regression checks](emulator/ep1-nostalgia-om.md) and E-P3 boot lab (check 3): `check_e085.py` runs every E-P3 check; `boot-e085.mjs` the runs |
 | `docs/specs/issue-N-*.md` | One research spec per issue; a spec with builds ends with "Builds: reproduce and rebuild" |
 | `docs/releases/` | Release notes and the camera test plan of each build |
 | `sdk/` | The shared C build layer for features written in C ([`sdk/README.md`](sdk/README.md)) |
@@ -160,6 +160,10 @@ python3 -I tools/compare_dis.py
 python3 -I emulator/check_e085.py        # 10 checks, about 3 minutes (default: the no-ibis build)
 python3 -I emulator/check_e085.py build/e-p3-no-ibis-portra-v18/card/DCOLYMP/E0859999.BIN
 ```
+
+For the E-P1, run `nice -n 15 node emulator/check_e068.mjs` after building and
+before the camera checklist. The [one-time setup and candidate options](emulator/ep1-nostalgia-om.md)
+use a separate emulator checkout and one worker at a time.
 
 ## Bodies
 

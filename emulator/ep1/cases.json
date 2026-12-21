@@ -1,0 +1,50 @@
+{
+  "stock": {
+    "status": "passed",
+    "steps": [{"key":"start","passed":37,"skipped":26,"failed":0,"serialiser":{"passed":37}}]
+  },
+  "exif": {
+    "status": "passed",
+    "steps": [{"key":"start","passed":63,"skipped":0,"failed":0,"serialiser":{"passed":37},"description":{"passed":26}}]
+  },
+  "start": {
+    "status": "blocked",
+    "steps": [{"key":"start","pc":"0x6f207817","reason":"Guest division by zero at 0x6f207817"}]
+  },
+  "confirm": {
+    "status": "blocked",
+    "steps": [{
+      "key":"confirm","reason":"Instruction limit","instructions":49000000,
+      "division":{"pc":"0x6f207817","assumedQuotient":0,"assumedRemainder":0},
+      "guiQueue":{
+        "fnAssignment":{"previous":362,"value":174,"source":"fixture"},
+        "pictureMode":{
+          "item":174,"before":2,"value":3,"open":false,"result":0,
+          "writes":[{"pc":"0x6f34cab1","value":3}]
+        }
+      }
+    }]
+  },
+  "card": {
+    "status":"blocked",
+    "reason":"Picture Mode routines executed with seeded settings and host key routing. Full GUI task and LCD scanout remain unverified.",
+    "steps":[
+      {"key":"start","partial":{"status":"passed"},"state":{"screen":"live"},"sd":[{"slot":2,"loaded":true}]},
+      {"key":"fn","partial":{"status":"passed"},"state":{"screen":"pictureMode"},"entry":{"fnPostedOK":true}},
+      {"key":"right","partial":{"status":"passed"},"lcd":{"name":"LOCAL PROFILE"}},
+      {"key":"ok","partial":{"status":"passed"},"state":{"screen":"live","name":"LOCAL PROFILE"},
+        "selectedExif":{"status":"passed","jpeg":"LOCAL PROFILE","orf":"LOCAL PROFILE"}}
+    ]
+  },
+  "fallback": {
+    "status":"blocked",
+    "reason":"Picture Mode routines executed with seeded settings and host key routing. Full GUI task and LCD scanout remain unverified.",
+    "steps":[
+      {"key":"start","partial":{"status":"passed"},"sd":[{"slot":2,"loaded":false,"rejected":true}]},
+      {"key":"fn","partial":{"status":"passed"},"state":{"screen":"pictureMode"}},
+      {"key":"right","partial":{"status":"passed"},"lcd":{"name":"PRO-MIST"}},
+      {"key":"ok","partial":{"status":"passed"},"state":{"screen":"live","name":"PRO-MIST"},
+        "selectedExif":{"status":"passed","jpeg":"PRO-MIST","orf":"PRO-MIST"}}
+    ]
+  }
+}

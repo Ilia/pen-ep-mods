@@ -1,4 +1,72 @@
-# E-P1 BODY 2.6: Nostalgia-OM trial
+# E-P1: local Nostalgia-OM checks
+
+Run these after building, before putting an image on the camera. The runner
+reads existing images and writes only local reports. A passing test means the
+specific host observation matched, including the expected **blocked** startup
+and display states. The [camera checklist](../docs/camera-checklist.md) still
+applies to the exact candidate.
+
+### One-time setup
+
+From the repository root, use Node 24+ and Git with `clone --revision`.
+Keep the two dependencies in the ignored `build/` directory, separate from
+the E-P3 submodule. No npm install, firmware download or build is performed
+by the runner.
+
+```sh
+mkdir -p build/ep1-lab
+git clone --depth=1 --revision=8ca4f8fd5d1c4d9b8bf6ff8217676509b5bc8083 https://github.com/SengokuCola/Nostalgia-OM.git build/ep1-lab/lab
+git clone --depth=1 --revision=9d0c5c682f0d4d918551f17aa957f4c6a2c5f52b https://github.com/flatpanda/om-emu.git build/ep1-lab/core
+```
+
+### Development workflow
+
+```sh
+# Fixture and replay checks: no firmware or external checkout needed.
+node --test --test-concurrency=1 emulator/ep1/replay.test.mjs
+# Full suite on released 2.6, using stock 1.4 as the serializer control.
+nice -n 15 node emulator/check_e068.mjs
+# 2.7 lens-ring diagnostic: menu regression only, no film-name hook.
+nice -n 15 node emulator/check_e068.mjs --build e-p1-v27-ringprobe5b --menu-only
+```
+
+Use `--root /path/to/checkout` if the inputs live elsewhere. That checkout
+must contain `firmware/OLY_E_068_1402_0000_0000.BIN`, the 2.6 release and
+candidate under `build/<name>/` with the same filename, and
+`builds/<name>.json`. The default build is `e-p1-v26`. For an unpinned local
+spec supply `--expect` with the full SHA-256 from the build record. It cannot
+override a spec pin. An image without a reproducible spec is unsupported.
+
+The runner replays the spec on verified stock in memory, compares 32-byte
+windows at the [observed entry points](ep1/replay.mjs) with 2.6, and derives
+the edits from 2.6 to that result. Each upstream worker independently replays
+these edits against verified 2.6 and checks the complete package and all five
+blocks against the input. `2.6` in a worker trace identifies the address map;
+`inputs.json` identifies the actual candidate. A new layout needs new fixtures
+if these assumptions change.
+
+Jobs run serially. The printed output directory holds `inputs.json`, each
+job's `trace.json`, and any PNG frames. Keep these local. A nonzero exit
+indicates an unmet prerequisite or failed check. The full suite checks the
+stock and candidate EXIF counts, strict startup, assisted Fn selection, and
+two virtual ART2 cards: a valid label and a malformed curve that must fall
+back to PRO-MIST. `--menu-only` explicitly omits the three candidate film
+checks. The ring probe exercises the shared menu path, **not lens movement**.
+
+For example, to inspect a candidate with no spec pin, use its recorded
+digest with `--build e-p1-v26-xpn21 --expect <sha256>` (replace the
+placeholder). The [host evidence](../docs/specs/issue-97-emulator-harness.md)
+records the exact local input. Do not infer aspect-ratio correctness from a
+menu pass: compare the preview mask and actual JPEG and ORF files separately.
+
+To check the adapter itself, point StrykerJS 9's command runner at
+`node --test --test-isolation=none --test-concurrency=1 emulator/ep1/replay.test.mjs`
+with `coverageAnalysis: "off"`, `concurrency: 1` and `mutate: ["emulator/ep1/replay.mjs"]`.
+Use a scratch copy of `emulator/ep1/` so the lab, firmware and generated
+reports stay out of the mutation sandbox. `check_e068.mjs` is the integration
+test suite; it needs real images and is not run per mutant.
+
+## Original trial: BODY 2.6
 
 22 December 2026 · macOS arm64 · Node 25.2.1 · pen-ep-mods `2af3a7a`
 

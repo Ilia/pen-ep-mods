@@ -54,7 +54,7 @@ const CON = (s) => s.split('\n').filter((l) => !/TAG_NOT_EXIST|^ 0000/.test(l)).
 const taskStates = (c) => { const by = {}; for (const t of tasks(e, c)) by[t.state] = (by[t.state] || 0) + 1; return JSON.stringify(by); };
 process.stderr.write(`image: ${path.basename(binFile)} ${fw.stock ? '(stock)' : `(main block ${fw.sha256.slice(0, 16)}, not stock)`}\n`);
 
-if (cmd === 'report') {
+function bootReport() {
   const t0 = Date.now();
   let r;
   try { r = e.run({ maxLabMs: Number(opt('--ms', 2000)), maxMs: 300000 }); } catch (x) { r = { why: 'exception', message: String(x.message).slice(0, 300) }; }
@@ -73,8 +73,10 @@ if (cmd === 'report') {
   // the E-P3's start ends with Usr1_3 and ':-)' (the E-PM2's with Usr4 and ':-)'), and must not take the updater's branch
   const ok = r.why === 'labtime' && !c1.parked && /Usr1_3/.test(e.console) && e.console.includes(':-)') && !e.console.includes('[usr]firmup');
   console.log(ok ? 'STAGE 2: PASS (kernel on both cores, Usr1..Usr1_3 done, tasks scheduled, no fault)' : 'STAGE 2: FAIL');
-  process.exit(ok ? 0 : 1);
+  return ok;
 }
+
+if (cmd === 'report') process.exit(bootReport() ? 0 : 1);
 
 // update: OK held (pin 0x3: held at power-on it sends the E-P3 into [usr]firmup, released it does not), the update
 // file on the card
@@ -94,15 +96,16 @@ console.log('flash writes', e.flashLog.length, e.flashLog.slice(-3).join(' ; '))
 if (e.card) console.log(`card: ${e.card.reads} blocks read, ${e.card.writes} written`);
 console.log('problems:', e.m.cores.problem()?.message ?? 'none');
 // --expect BIN: after the update, is each of BIN's blocks (32-byte head + body) what the flash now holds?
-if (opt('--expect')) {
-  const want = host.readBin(opt('--expect'), 'E085');
+function compareFlash(expected) {
+  const want = host.readBin(expected, 'E085');
   let all = true;
   for (const b of want.blocks) {
     const img = new Uint8Array(32 + b.data.length); img.set(b.head, 0); img.set(b.data, 32);
     const got = e.flash.read(b.block.load, img.length);
     let diff = 0; for (let i = 0; i < img.length; i++) if (got[i] !== img[i]) diff++;
     all &&= diff === 0;
-    console.log(`flash vs ${path.basename(opt('--expect'))} ${b.name} at 0x${(b.block.load >>> 0).toString(16)}: ${diff === 0 ? 'IDENTICAL' : `${diff} bytes differ`} (${img.length} bytes)`);
+    console.log(`flash vs ${path.basename(expected)} ${b.name} at 0x${(b.block.load >>> 0).toString(16)}: ${diff === 0 ? 'IDENTICAL' : `${diff} bytes differ`} (${img.length} bytes)`);
   }
   console.log(all ? 'FLASH: every block of the expected file is in flash' : 'FLASH: MISMATCH');
 }
+if (opt('--expect')) compareFlash(opt('--expect'));

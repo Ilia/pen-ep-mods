@@ -1,8 +1,10 @@
-# Spec: issue #66, aspect ratio assigned to Fn (AR-13): `e-p1-v26-fnar`
+# Spec: issue #66, aspect ratio assigned to Fn (AR-13): `e-p1-v27-fnar`
 
 Issue: https://github.com/Ilia/pen-ep-mods/issues/66 (AR-13). Prerequisites in the issue: AR-07 (#60, native aspect menu, built in the ar builds), CT-01 (#28, Fn list), CT-04 (#31, single press).
 Related: #50 (`docs/specs/issue-50-overlay-toggles.md`, owns Fn value 175 and re-targets the Fn release hook 0x6F3B7A67), #51 (Fn value C), #65, #64 (RAW).
-Date 2026-12-08. Static research, nothing built, nothing flashed.
+2026-12-22: **Step trial**, camera pending. The original 2026-12-08
+ar5p research below predates the eight-entry aspect list. The current
+build and the corrections to that research are recorded at the end.
 Labels: **V** read from the bytes (address given) or from a verified note, **I** inferred, **U** needs a camera measurement.
 Block 0 runtime base 0x6F191420; block-0 offset = address - 0x6F191420. "ar5p op N" = index N in `builds/e-p1-v26-ar5p.json` (352 ops).
 
@@ -200,3 +202,47 @@ Rollback: flash ar5p (or stock) from the card; set Fn to FACE DETECT first if th
 - Needs ar5p (or ar5i) and v25's Fn PICTURE MODE ops (inside them). No dependency on #49/#50/#51 code; shares the Fn-value ops with them (D7).
 - #50 changes only the hook at 0x6F3B7A67 (jump to NR, falling through to R): compatible with this spec (GATE/BODY only).
 - Effort: S for step (about 17 ops, 130 B of code), M for the strip. Overall **M**.
+
+## Builds: reproduce and rebuild
+
+| Spec | SHA-256 | State |
+|---|---|---|
+| `builds/e-p1-v27-fnar.json` | `f059e2c7ea0a10d623f4189636a654e9a2d00a32369dbb47e1530c542741b475` | Built, BODY 2.6, 8/8 host checks; camera pending |
+
+From the repository root, with the [pinned E068 lab and released 2.6](../../emulator/ep1-nostalgia-om.md):
+
+```sh
+python3 -I tools/fetch.py e-p1
+python3 -I tools/make.py builds/e-p1-v27-fnar.json
+```
+
+Regenerate the spec with `build/toolchain/bin/mn10300-elf-{as,ld}`,
+`fnar.S`, `fnar.ld`, stock and `builds/e-p1-v27-crop.json`. The
+builder checks both input digests, the link regions, the unchanged
+Picture Mode BODY, the operation replacements and `make.verify`.
+
+```sh
+python3 -I "research_notes/E-P1 Fn aspect/build_fnar.py" build/e-p1-v27-fnar.json
+cmp build/e-p1-v27-fnar.json builds/e-p1-v27-fnar.json
+python3 -I "research_notes/E-P1 Fn aspect/test_fnar.py"
+```
+
+### Trial corrections to sections 2–7
+
+* The [crop control](issue-163-crop-border-peaking.md) has eight choices
+  at `0x6F33B000`: 1, 3, 2, 4, 5, **6**, 8, 9. The LCD windows for 21:9
+  and XPN are distinct. Fn assignment 396 comes **before OFF** (11th of
+  12); the row uses stock GUI 1389 (4:3), the name uses GUI 452. The
+  picker help has no new entry.
+* The older no-wrap inference was backwards. In `0x6F39C113`, for
+  forward motion at the end, `0x6F39C13E` sets the index to zero and
+  `0x6F39C140` keeps zero when the flag is zero. The CPU replay observes
+  the stock stepper calling the setter **once** with 4:3 from XPN.
+  There is no last-value fallback or forced write if blocked.
+* The trial keeps the existing release and OK hooks, context checks,
+  busy checks, 174 BODY and descriptor restoration. The gate passes
+  the selected item to the grey check. Only 174 posts OK. For 396 it
+  calls `0x6F394534` with the same 92-byte frame as Live Control Right,
+  then returns zero. No new settings, memory allocation or boot path.
+* See [evidence](../../research_notes/E-P1%20Fn%20aspect/README.md)
+  and the [camera procedure](../releases/e-p1-v2.7-fnar-test.md).

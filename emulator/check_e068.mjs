@@ -10,6 +10,8 @@ import cases from './ep1/cases.json' with {type:'json'};
 import { checkResult, checkWrite, proofFor } from './ep1/replay.mjs';
 import { replayRing, ringCases } from './ep1/ring.mjs';
 import { replayCrop } from './ep1/crop.mjs';
+import { replayFnAspect } from './ep1/fnar.mjs';
+import { withFnFixture } from './ep1/fnar-run.mjs';
 
 const {values} = parseArgs({options:{
   root:{type:'string', default:resolve(import.meta.dirname, '..')},
@@ -19,6 +21,7 @@ const {values} = parseArgs({options:{
   'menu-only':{type:'boolean', default:false},
 }});
 const name = values.build;
+const fnAspect = name === 'e-p1-v27-fnar';
 assert.match(name, /^e-p1-v2[67][a-z0-9-]*$/);
 const root = resolve(values.root);
 const menuOnly = values['menu-only'];
@@ -71,10 +74,21 @@ await test('host model: strict startup remains blocked at the known DIV', async 
   await replay('start','app',{scenario:'start'});
 });
 await test('host model: assisted Fn → Right → OK writes Flat once and closes', async () => {
-  checkWrite(await replay('confirm','app',{scenario:'confirm'}));
+  await withFnFixture(fnAspect,async () => {
+    checkWrite(await replay('confirm','app',{scenario:'confirm'}));
+  });
 });
 
-if (name === 'e-p1-v27-crop') {
+if (fnAspect) {
+  await test('host model: Fn release steps all eight aspects, respects gates and preserves Picture Mode', async () => {
+    const {blocks, hash} = await fw.readBuiltFirmware(image, proof);
+    const result = replayFnAspect(await fw.loadCore(),blocks[0]);
+    assert.deepEqual(result,{order:[1,3,2,4,5,6,8,9],blocked:15,keys:12,rejected:3});
+    writeFileSync(join(out,'fnar.json'), JSON.stringify({name, hash, ...result}, null, 2));
+  });
+}
+
+if (name === 'e-p1-v27-crop' || fnAspect) {
   await test('host model: reproduce crop borders on 2.6 and verify all eight candidate ratios', async () => {
     const {blocks, hash} = await fw.readBuiltFirmware(image, proof);
     const core = await fw.loadCore();

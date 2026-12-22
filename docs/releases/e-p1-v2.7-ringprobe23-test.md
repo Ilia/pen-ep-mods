@@ -80,3 +80,9 @@ taking a picture or touching the dials or ring.
 in A and confirmed that the lens ring adjusted aperture in both
 directions after each shot without a mode change. The four-window
 limit still applies. Recovery from `8` or sleep still requires P → A.
+
+**Long sleep:** the owner saw `9` after waking. The LCD showed A,
+f/4.5, `TX N 184 184`, `WN RS 3 2`, `FG FS 2 0745`, `C0 0745`,
+`CH 0`, `ON OFF 12 02`, `ER CL 0 0`, `AV RC 0 0`. Live view
+stopped before the fourth window finished. Focus matched at that
+check. The owner confirmed returning to P then A restored `7`.

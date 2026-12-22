@@ -29,6 +29,19 @@ static CONTROL unsigned resume_release(void)
 		st.stable = 0;
 		return 0;
 	}
+#ifdef WAKE_HALF
+	/* Loss of live view alone does not identify sleep. Require the
+	 * half-only contact after LV returns. No requests while asleep,
+	 * and the length of sleep cannot consume the wake budget. */
+	if (st.need_half) {
+		if (RB(TAKEFCS_LV) == 1) {
+			st.release_wait--;
+			if (shutter_keys() == 1)
+				st.need_half = 0;
+		}
+		return 1;
+	}
+#endif
 	st.release_wait--;
 	if (gate || !shooting_idle()) {
 		st.stable = 0;

@@ -2606,3 +2606,49 @@ after capture. It does not identify the first gate on each shot or
 measure recovery latency. Clean completion at `WN 4` and sleep still
 require the deliberate P → A gesture.
 
+### 36.2 Long sleep on probe 23 (2026-12-22)
+
+[LCD after waking](../../docs/releases/e-p1-v2.7-ringprobe23-test.md#camera-observation--2026-12-22):
+A, f/4.5, `9`, `TX N 184 184`, `WN RS 3 2`, `FG FS 2 0745`,
+`C0 0745`, `CH 0`, `OFF 02`, no errors. Live view was the first
+failed check, as in the shorter sleep on 22. The owner confirmed
+P → A restored `7`.
+
+## 37. Ringprobe24 — continuous renewal and wake (2026-12-22)
+
+[Camera procedure](../../docs/releases/e-p1-v2.7-ringprobe24-test.md) ·
+[rebuild](../../docs/specs/issue-117-lens-ring-aperture.md#builds-reproduce-and-rebuild)
+
+`REPEAT_WINDOWS 0` removes the four-window cutoff. Each window keeps
+its 1,024-read and 1,536-pass limits, acknowledged clear, 32 quiet
+replies and fresh capability pages. `WN` is diagnostic only.
+
+A first stop on `FG 2` (live view) from READY with `FS = C0` now also
+opens the automatic path. Loss of live view does not identify sleep,
+so wait for the half-only contact (`KY 1`) with live view back, then
+apply the probe 23 release checks and 16 stable passes. The 240-pass
+budget only runs while live view is up. While waiting, row 10 shows
+`KY WT` (contacts, passes left), then `KY ST`. Identity loss, an
+error, a pending UI ticket, a rejected frame or leaving A cancels it;
+P → A remains where cleanup allows. A lens record that drops out
+during sleep still latches `st.lost` and needs a power cycle. Neither
+camera sleep so far showed that. Split the old 32-bit wait counter
+into two halves: state and shadow stay at 276 + 299 of 576 bytes.
+
+Final simulation: 11,046 wake, 11,725 capture, 10,378 live, 8,374
+restart, 8,518 timing and 18,025 fault operations. Replayed the
+photographed counters, 480 passes asleep, contact before live view,
+full-press only, budget expiry and nine renewals in a row. Quiet
+middle reads are fast-forwarded; sleep itself, the scanner and the
+lens are simulated. Matched nine sections to the decoded updater and
+all six scripts to the pin; checked 120 direct transfers including
+24 stock targets. Independent rebuild matched all 200 ops (29,932
+changed stock bytes; 29,940 updater bytes).
+
+Reached 452/452 measured compiled entries. Maximum firmware CRAP 29
+(`ring_sample`), Python 24.78 (`check_places`). Killed 51/52 scoped
+mutations (98.1%) across the scripts. The survivor returns 2 instead
+of 1 from `resume_release`; the caller tests nonzero, so it is
+equivalent. Detected all 16 builder changes including five link
+failures. Passed 36 selected regressions, then the seven probe 24
+cases again after the last test additions.

@@ -5,6 +5,9 @@ static CONTROL void restart(void)
 {
 	st.sent = st.count = st.pos = st.neg = 0;
 #ifdef AFTER_RELEASE
+#ifdef WAKE_HALF
+	st.need_half = 0;
+#endif
 	st.zero = st.absent = st.release_wait = 0;
 	st.release_focus = st.stable = 0;
 #else
@@ -28,12 +31,14 @@ static CONTROL void repeat_window(void)
 		discard_expired();
 #endif
 	unsigned ticket = st.ticket;
+#if REPEAT_WINDOWS
 	if (st.windows >= REPEAT_WINDOWS) {
 #ifdef MANUAL_RESTART
 		wait_for_p();
 #endif
 		return;
 	}
+#endif
 	/* Reject pending, claimed and failed requests. */
 	if (ticket != NONE && ticket != DID_NEXT && ticket != DID_PREV)
 		return;

@@ -28,7 +28,11 @@ static volatile struct {
 	unsigned count, pos, neg, zero, absent;
 #ifdef AFTER_RELEASE
 	/* Reuse the two unused magnitude counters; keep the remaining ABI. */
+#ifdef WAKE_HALF
+	half release_wait, need_half;
+#else
 	unsigned release_wait;
+#endif
 	half release_focus, stable;
 #else
 	unsigned up, down;
@@ -96,8 +100,15 @@ static unsigned continuing(void)
 		st.gate = gate;
 		st.stop_focus = focus;
 #ifdef AFTER_RELEASE
+#ifdef WAKE_HALF
+		if ((gate == 2 || gate == 9) && st.state == READY && focus == st.start) {
+			st.need_half = gate == 2;
+			st.release_wait = 240;
+		}
+#else
 		if (gate == 9 && st.state == READY && focus == st.start)
 			st.release_wait = 240;
+#endif
 #endif
 		st.reason = reason;
 		st.stop = 1;
@@ -548,6 +559,14 @@ CONTROL void ring_draw(void)
 #endif
 #ifdef UI_RECEIVE
 #ifdef AFTER_RELEASE
+#ifdef WAKE_HALF
+	if (st.state == INTERRUPTED && st.gate == 2) {
+		if (st.need_half)
+			line(10, "KY WT ", shutter_keys(), st.release_wait);
+		else
+			line(10, "KY ST ", shutter_keys(), st.stable);
+	} else
+#endif
 	if (st.state == INTERRUPTED && st.gate == 9)
 		line(10, "KY ST ", shutter_keys(), st.stable);
 	else

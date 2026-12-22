@@ -28,15 +28,23 @@ import scenarios20
 import scenarios21
 import scenarios22
 import scenarios23
+import scenarios24
 
 
-@pytest.mark.parametrize("variant", [*map(str, range(7, 24)), "17-faults", "18-faults", "19-faults",
+@pytest.mark.parametrize("variant", [*map(str, range(7, 25)), "17-faults", "18-faults", "19-faults",
                                     "20-faults", "21-faults", "22-faults", "19-timing", "20-timing",
                                     "21-timing", "22-timing", "22-restart", "23-live", "23-timing",
-                                    "23-restart", "23-faults"])
+                                    "23-restart", "23-faults", "24-capture", "24-live", "24-restart",
+                                    "24-timing", "24-faults"])
 def test_capability(tmp_path, variant):
     scenarios7.stock(tmp_path)
-    if variant.endswith("-restart"):
+    if variant.startswith("24"):
+        variant, _, suite = variant.partition("-")
+        script = {"": scenarios24.build, "live": scenarios24.live, "restart": scenarios24.restart,
+                  "capture": lambda: scenarios23.build(scenarios24.Continuous),
+                  "timing": lambda: scenarios20.timing(scenarios24.Continuous),
+                  "faults": lambda: scenarios18.faults(scenarios24.Continuous)}[suite]()
+    elif variant.endswith("-restart"):
         variant = variant.split("-")[0]
         script = scenarios22.restart(scenarios23.Release if variant == "23" else scenarios22.Manual)
     elif variant == "23-live":
@@ -99,7 +107,7 @@ def check_ui_sites(variant, ops, stock):
             br.check_places([o if o is not ui else ui | {"offset": "0x1b9677"} for o in ops], {})
 
 
-@pytest.mark.parametrize("variant", [f"ringprobe{n}" for n in range(7, 24)])
+@pytest.mark.parametrize("variant", [f"ringprobe{n}" for n in range(7, 25)])
 def test_pinned_sites(tmp_path, variant):
     scenarios7.stock(tmp_path)
     stock = (tmp_path / "b0.bin").read_bytes()
@@ -121,7 +129,7 @@ def test_pinned_sites(tmp_path, variant):
         assert br.span(hook) == (0x6F1D895F, 0x6F1D8964)
         assert hook["expect"] == "2cc100ca1c"
     br.check_places(ops, {})
-    if variant == "ringprobe23":
+    if variant in ("ringprobe23", "ringprobe24"):
         # Scanner descriptors, then half/full key records with active-low polarity.
         for address, expected in ((0x6F2DC4F8, "f8c22d6f5c5d1e6001050500"),
                                   (0x6F2DC504, "58c32d6f485d1e6001080500"),

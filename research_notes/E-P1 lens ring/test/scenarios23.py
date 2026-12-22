@@ -15,6 +15,7 @@ WAIT, FOCUS = STATE + 60, STATE + 64
 
 class Release(scenarios22.Manual):
     label = "P23 GT"
+    passive_wait = 0
 
     def keys(self, released):
         # Other scanner bits are unrelated to the two shutter switches.
@@ -92,7 +93,7 @@ def capture(s):
     s.keys(3)
     s.run(15)
     s.expect(FOCUS, 0x000F04DE)
-    lines = ["P23 GT00000009 00000000", "ON OFF00000012 00000002", "ER CL 00000000 00000000",
+    lines = [s.label + "00000009 00000000", "ON OFF00000012 00000002", "ER CL 00000000 00000000",
              "TX N  00000119 00000119", "+  -  00000012 00000000", "DR BR 00000000 00000002",
              "WN RS 00000000 00000002", "FG FS 00000009 00000287", "C6 CH 000004DE 00000000",
              "AV RC 00000004 00000000", "KY ST 00000003 0000000F", "CW CC 00000000 00000002",
@@ -222,7 +223,7 @@ def unsafe(s):
         s.set(**{key: int(key == "lv")})
         s.run(20)
         s.expect(STATE, 9)
-        s.expect(WAIT, 0)
+        s.expect(WAIT, s.passive_wait if key == "lv" else 0)
 
 
 def second_press(s):
@@ -282,8 +283,8 @@ def handoff(s):
     s.expect(AV + 40, 0)
 
 
-def build():
-    s = Release()
+def build(trial=Release):
+    s = trial()
     capture(s)
     blockers(s)
     unsafe(s)

@@ -64,3 +64,16 @@ nice -n 15 build/node/bin/node --test --test-concurrency=1 emulator/check_pen.te
 
 The local controls alter only in-memory copies of extracted stock. Firmware and
 generated card trees stay local.
+
+## Builds: reproduce and rebuild
+
+The commands under **Run** replay these existing, unchanged specs. The build
+inputs are the stock BINs and the ops already in each JSON. This host change
+does not generate any of the specs. The checks below passed on 22 December 2026;
+each staged file matched its pin. No new camera result.
+
+| Spec under `builds/` | Staged SHA-256 | Host result |
+|---|---|---|
+| `e-p2-no-ibis-v14.json` | `272004208976f0a276ee604bf99357184b5a53623e0b146525eb15e209627e9c` | 3 setting lookups, 1 EXIF |
+| `e-p3-no-ibis-v17.json` | `f704fd5e9f262d8bc9a305f8e71205030f99892a11fefd77b02da8ecb5dfe464` | 3 setting lookups, 1 EXIF, 10 boot/updater |
+| `e-p5-v28-noop.json` | `b207e93a35b264039192408a9d3510b4476d4f85ac613efad36f1531cfbaa745` | 19 ART pages, 2 chroma selections, 2 peaking dispatches |

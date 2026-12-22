@@ -1,0 +1,273 @@
+"""#50 menu rows on the real image: every table a row needs, the untouched rest, and the stubs.
+
+    uv run --no-project --python cpython-3.12-macos-aarch64-none --with pytest python -m pytest "research_notes/E-P1 overlay toggles/test"
+"""
+import copy, functools, hashlib, json, re, struct, subprocess, sys, tempfile
+from pathlib import Path
+
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import build_rows as br
+from build_rows import B, P16, P32, ROOT, menu
+
+METER, FILM = br.ROWS
+BOTH = pytest.mark.parametrize("row", br.ROWS, ids=["meter", "film"])
+
+
+@functools.lru_cache(None)
+def base():
+    """(image before the rows, stock file) from the pinned base spec: fnar carries every table; the compositor adds only code."""
+    spec = json.loads((ROOT / "builds/e-p1-v27-fnar.json").read_text())
+    stock = (ROOT / "firmware" / spec["stock"]).read_bytes()
+    return br.build_menu.image(spec["ops"], stock), stock
+
+
+@functools.lru_cache(None)
+def pinned():
+    spec = json.loads((ROOT / f"builds/{br.NAME}.json").read_text())
+    return spec, br.build_menu.image(spec["ops"], base()[1])
+
+
+base()                                                          # once, before mutmut forks a worker per mutant
+
+
+def built():
+    img = copy.deepcopy(base()[0])
+    return img, br.add_rows(img, br.ROWS)
+
+
+def fields(img, eid):
+    return [struct.unpack("<12H", r) for r in menu.read_element(img, eid)[:-1]]
+
+
+def op52(img):
+    t = img.u32(menu.OP52_REF)
+    return [tuple(img.u32(t + 16 * i + 4 * k) for k in range(4)) for i in range(img.rd(menu.OP52_COUNT, 1)[0])]
+
+
+def text(img, idx):
+    p = struct.unpack("<I", img.rd(menu.TEXT_TABLE + 16 * idx, 4, 1))[0]
+    a = p - 0x40000000
+    n, kind = img.u16(a), img.u16(a + 2)
+    return p, kind, img.rd(a + 4, 2 * n).decode("utf-16-le"), img.u16(a + 4 + 2 * n)
+
+
+@BOTH
+def test_the_five_elements_are_the_stock_row_with_our_item_and_label(row):
+    img, _ = built()
+    ids = dict(zip(br.MODEL_IDS, row["ids"])) | {br.MODEL: row["item"], br.MODEL_LABEL: row["text"] + 56}
+    changed = set()
+    for src, dst in zip(br.MODEL_IDS, row["ids"]):
+        was, now = fields(img, src), fields(img, dst)
+        assert len(was) == len(now)
+        for a, b in zip(was, now):
+            assert b == tuple(ids.get(x, x) for x in a)
+            changed |= {x for x, y in zip(a, b) if x != y}
+    assert changed == {609, 610, 267, 524}                       # nothing in the stock row points back at the row itself (608)
+    r = fields(img, row["ids"][0])
+    assert r[1][4] == row["text"] + 56 and r[2][4:7] == (row["ids"][1], row["ids"][2], row["item"])
+    assert [fields(img, e)[0][4] for e in row["ids"][3:]] == [156, 154]                  # OFF, ON
+
+
+def test_swap_leaves_the_opcode_and_the_pointer_fields():
+    r = P16(7, 7, 1, 7, 2, 3, 4, 5, 6, 7, 7, 7)
+    assert struct.unpack("<12H", br.swap([r], 7, 9)[0]) == (7, 9, 1, 9, 2, 3, 4, 5, 6, 9, 7, 7)
+    assert br.words(r) == r and br.words(r, f0=1, f11=2) == P16(1, 7, 1, 7, 2, 3, 4, 5, 6, 7, 7, 2)
+
+
+@BOTH
+def test_the_item_finds_its_row_and_the_values_their_elements(row):
+    img, _ = built()
+    assert [e for i, e in menu.pairs(img) if i == row["item"]] == [row["ids"][0]]
+    table = op52(img)
+    mine = [e for e in table if e[0] & 0xFFFF == row["item"]]
+    model = next(e for e in table if e[0] & 0xFFFF == br.MODEL)
+    assert len(mine) == 1 and mine[0][0] == row["item"] and mine[0][2:] == model[2:] == (2, br.key_function(img))
+    assert img.rd(mine[0][1], 24) == struct.pack("<HHIHH", 1, 0, 0, row["ids"][3], 0) + struct.pack("<HHIHH", 1, 0, 1, row["ids"][4], 0)
+    assert img.rd(model[1], 8) == img.rd(mine[0][1], 8)
+
+
+def test_stock_items_keep_their_first_pair_and_value_list():
+    img, _ = built()
+    before = copy.deepcopy(base()[0])
+    first = lambda ps: dict(reversed(ps))
+    was, now = first(menu.pairs(before)), first(menu.pairs(img))
+    assert {k: v for k, v in now.items() if was.get(k) != v} == {264: 4708, 399: 4780, 7041: 4781, 7042: 4786}
+    assert op52(img)[:122] == op52(before)
+
+
+@BOTH
+def test_the_value_record_is_the_stock_one_with_our_item(row):
+    img, recs = built()
+    a = recs[row["sym"]]
+    model = next(0x6F4A40A8 + 20 * i for i in range(275) if img.u16(0x6F4A40A8 + 20 * i) == br.MODEL)
+    assert a % 4 == 0 and img.rd(a, 4) == P16(row["item"], 128)
+    assert img.rd(a + 2, 2) == img.rd(model + 2, 2) and img.rd(a + 8, 12) == img.rd(model + 8, 12)
+    assert img.rd(img.u32(a + 4), 2) == b"\0\1" == img.rd(img.u32(model + 4), 2)
+
+
+def test_the_menus_hold_the_rows_last_and_every_link_agrees():
+    img, _ = built()
+    s = menu.Screen(img)
+    group = lambda t: menu.read_group(img, menu.GROUPS[t])
+    assert group("A") == ([36, 256, 257, 118, 267, 55, 417, 264, 30, 7041], [1] * 10)
+    assert group("F") == ([24, 27, 177, 176, 399, 7042], [1] * 6)
+    assert group("E")[0][-1] == 273
+    item = {v: k for k, v in s.p3.items()}
+    for t in "AEF":
+        rows = s.tab_rows(menu.TAB[t])
+        assert [item[r] for r in rows] == group(t)[0]
+        assert [s.m(r) >> 8 & 0xFF for r in rows] == list(range(1, len(rows) + 1))
+        for r in rows:
+            assert s.w(s.w(r, 2), 0) == r and s.w(s.w(r, 0), 2) == r
+        for i, r in zip(group(t)[0], rows):
+            if i in s.p4:
+                l = s.p4[i]
+                assert s.m(l) == s.m(r) + 1 and s.w(r, 6) == s.w(r, 8) == l
+    # one walk down from Custom A's first row passes every row of every menu once and comes back
+    seen, at = [], s.tab_rows(0)[0]
+    while at not in seen:
+        seen.append(at)
+        at = s.w(at, 2)
+    assert at == seen[0] and {s.p3[i] for t in "AEF" for i in group(t)[0]} <= set(seen)
+
+
+@BOTH
+def test_the_new_states_behave_as_the_stock_rows(row):
+    img, _ = built()
+    s = menu.Screen(img)
+    r, l, mr, ml = s.p3[row["item"]], s.p4[row["item"]], s.p3[br.MODEL], s.p4[br.MODEL]
+    assert (r, l) == ((135, 136) if row is METER else (137, 138)) and s.n == 139
+    assert [s.w(r, k) for k in (1, 3, 5, 7, 9, 10, 11, 12)] == [s.w(mr, k) for k in (1, 3, 5, 7, 9, 10, 11, 12)]
+    assert s.w(r, 4) == menu.TAB[row["tab"]]
+    assert [s.w(l, k) for k in range(13)] == [{ml: l, mr: r, 0x200000 | ml: 0x200000 | l}.get(v, v) for v in (s.w(ml, k) for k in range(13))]
+
+
+def test_the_state_tables_are_the_old_ones_plus_ours():
+    img, before = built()[0], base()[0]
+    a, b = menu.Screen(img), menu.Screen(before)
+    assert a.tbl == b.tbl and a.n == b.n + 4
+    assert [a.p3[i] for i in b.p3] == list(b.p3.values()) and [a.p4[i] for i in b.p4] == list(b.p4.values())
+    assert set(a.p3) - set(b.p3) == set(a.p4) - set(b.p4) == {7041, 7042}
+    same = [s for s in range(b.n) if a.m(s) != b.m(s)]
+    moved = {b.p3[i] for i in (273, 176, 399, 30)} | {b.p4[i] for i in (273, 176, 399, 30)}
+    assert set(same) <= moved
+    assert a.smap % 4 == 0 and all(img.u32(menu.DESC + k) % 4 == 0 for k in (12, 16))
+
+
+def test_a_state_table_without_room_is_refused(monkeypatch):
+    for end, ok in ((0x6F33003C, True), (0x6F33003B, False)):
+        monkeypatch.setattr(br, "STATE_END", end)
+        img = copy.deepcopy(base()[0])
+        if ok:
+            br.grow_screen(img, br.ROWS)
+        else:
+            with pytest.raises(menu.AllocError, match="cannot grow in place"):
+                br.grow_screen(img, br.ROWS)
+    monkeypatch.undo()
+    img = copy.deepcopy(base()[0])
+    img.c[0][0x6F33003B - B] = 0
+    with pytest.raises(menu.AllocError, match="cannot grow in place"):
+        br.grow_screen(img, br.ROWS)
+
+
+@BOTH
+def test_the_label_is_reached_by_its_uncached_name(row):
+    img, _ = built()
+    p, kind, s, end = text(img, row["text"])
+    assert p >> 24 == 0xAF and menu.ARENA[0] <= p - 0x40000000 < menu.ARENA[1]
+    assert (kind, s, end) == (1, row["label"], 0)
+
+
+def test_the_label_texts_are_free():
+    """549 and 550 are the print sizes B1 and B2 (PictBridge): one element each, no row and no other text of the build uses them."""
+    img, before = built()[0], base()[0]
+    for idx, was, eid in ((549, "B1", 3142), (550, "B2", 3143)):
+        a = struct.unpack("<I", before.rd(menu.TEXT_TABLE + 16 * idx, 4, 1))[0] - menu.TEXT_BASE
+        assert before.rd(a, 10, 1) == menu.text_record(was)
+        gui = idx + 56
+        users = [e for e in range(4708) if menu.elem_addr(before, e) != menu.EMPTY and any(gui in f[1:10] for f in fields(before, e))
+                 and any((f[0], f[4]) == (8, gui) or (f[0], f[1]) == (3, gui) or (f[0], f[5]) == (8, gui) and f[1] == 20 for f in fields(before, e))]
+        assert users == [eid]
+    assert [i for i in range(1500) if img.rd(menu.TEXT_TABLE + 16 * i, 4, 1) != before.rd(menu.TEXT_TABLE + 16 * i, 4, 1)] == [549, 550]
+
+
+def test_only_named_places_change():
+    img, before = built()[0], base()[0]
+    named = [(0x6F1BB0C3, 4), (0x6F32FF6C, 208), (0x6F3633D8, 4), (0x6F3633F3, 1), (0x6F365C6B, 4), (0x6F365C99, 4), (0x6F3ECA80, 8),
+             (menu.STATE_MAP_CELL, 4), (menu.DESC, 20), (0x6F46E898, 0x6F46EA34 - 0x6F46E898), (0x6F33BA1C, 40),
+             (menu.Screen(before).tbl, 52 * 135), (menu.Screen(before).smap, 4 * 135), (menu.CLAIM[0], menu.CLAIM[1] - menu.CLAIM[0])]
+    where = [B + i for i, (x, y) in enumerate(zip(img.c[0], before.c[0])) if x != y]
+    assert not [hex(a) for a in where if not any(lo <= a < lo + n for lo, n in named)]
+    assert img.sites >= {"screen 5 state table", "screen 5 state map", "screen 5 state count", "screen 5 row-state list", "screen 5 pop-up-state list"}
+
+
+def test_the_stubs_are_five_ops_over_free_or_hooked_bytes(tmp_path):
+    _, recs = built()
+    stock0 = base()[0].stock[0]
+    ops = br.stubs(recs, tmp_path, stock0)
+    at = {int(o["offset"], 16) + B: bytes.fromhex(o["new"]) for o in ops}
+    assert sorted(at) == [0x6F335F00, 0x6F335FC0, 0x6F34CA1E, 0x6F34CA65, 0x6F39BBE6]
+    assert at[0x6F335FC0] == P32(recs["REC_METER"], 0, recs["REC_FILM"], 0, 0)
+    code = at[0x6F335F00]
+    # what a hook overwrites is replayed: `mov 6000,d1` and `cmp 9,d2`, each followed by the jump behind the hook
+    jump = lambda i, to: code[i:i + 5] == b"\xdc" + struct.pack("<i", to - (0x6F335F00 + i))
+    assert jump(code.index(bytes.fromhex("2d7017")) + 3, 0x6F34CA23) and jump(code.index(bytes.fromhex("8daa09")) + 3, 0x6F34CA6A)
+    assert all(o["note"].startswith("#50 rows: .") for o in ops)
+    for a, new in at.items():
+        if a not in (0x6F34CA1E, 0x6F34CA65, 0x6F39BBE6):
+            assert base()[0].free(a, len(new))
+        else:
+            assert new[0] == 0xDC and 0x6F335F00 <= a + struct.unpack("<i", new[1:5])[0] < 0x6F335F00 + len(code)
+
+
+def test_a_stub_over_used_bytes_is_refused(tmp_path):
+    _, recs = built()
+    stock0 = bytearray(base()[0].stock[0])
+    stock0[0x6F335F10 - B] = 0
+    with pytest.raises(AssertionError, match="#50 rows: .text"):
+        br.stubs(recs, tmp_path, bytes(stock0))
+
+
+def test_a_failed_assembler_or_linker_stops_the_build_even_with_old_files_there(tmp_path, monkeypatch):
+    _, recs = built()
+    stock0, out = base()[0].stock[0], tmp_path / "out"
+    out.mkdir()
+    br.stubs(recs, out, stock0)
+    with pytest.raises(subprocess.CalledProcessError, match="-ld"):
+        br.stubs({}, out, stock0)
+    br.stubs(recs, out, stock0)
+    (tmp_path / "src").mkdir()
+    (tmp_path / "src/rows.S").write_text("\tnot an instruction\n")
+    (tmp_path / "src/rows.ld").write_text((br.HERE / "src/rows.ld").read_text())
+    monkeypatch.setattr(br, "HERE", tmp_path)
+    with pytest.raises(subprocess.CalledProcessError, match="-as"):
+        br.stubs(recs, out, stock0)
+
+
+def test_the_pinned_build_has_these_rows_and_stubs(tmp_path):
+    spec, img = pinned()
+    made, recs = built()
+    assert spec["name"] == br.NAME and spec["description"] == br.DESCRIPTION
+    for lo, hi in (menu.CLAIM, (0x6F32E400, 0x6F33003C), (0x6F46E898, 0x6F46EA38), (menu.DESC, menu.DESC + 20)):
+        assert img.rd(lo, hi - lo) == made.rd(lo, hi - lo)
+    assert bytes(img.c[1]) == bytes(made.c[1])
+    for o in br.stubs(recs, tmp_path, base()[0].stock[0]):
+        assert img.rd(int(o["offset"], 16) + B, len(o["new"]) // 2).hex() == o["new"]
+
+
+def test_the_two_info_ids_are_the_ones_the_compositor_reads():
+    h = (ROOT / "sdk/features/ov/ov.h").read_text()
+    ids = {k: int(v) for k, v in re.findall(r"#define OV_INFO_(\w+)\s+(\d+)u", h)}
+    assert ids == {"METER": METER["item"], "FILM": FILM["item"]}
+    assert "OV_ALWAYS_ON" not in (ROOT / "sdk/specs/overlays.toml").read_text()
+
+
+@pytest.mark.skipif("mutants" in str(Path(__file__)), reason="two full builds, 40 s")
+def test_a_rebuild_gives_the_pinned_file(capsys):
+    with tempfile.TemporaryDirectory() as d:
+        _, spec = br.main(Path(d).resolve() / "new", False)
+        assert spec == pinned()[0] == json.loads((Path(d).resolve() / f"new/{br.NAME}.json").read_text())
+    patched, _ = br.make.apply(base()[1], spec["ops"])
+    assert hashlib.sha256(patched).hexdigest() == spec["sha256"] and spec["sha256"] in capsys.readouterr().out

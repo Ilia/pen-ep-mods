@@ -41,7 +41,8 @@ function bar(marks) {
   return n;
 }
 
-export function replayWidgets({mem, cpu, it}, blocks) {
+// `rows`: the build has the saved menu rows (#50): entries 4929 (meter) and 4930 (film) of tag 0x85d4 switch the widgets.
+export function replayWidgets({mem, cpu, it}, blocks, rows = false) {
   mem.initMemory(24 << 20);
   it.resetInterp();
   for (const [addr,size,off] of [
@@ -54,7 +55,10 @@ export function replayWidgets({mem, cpu, it}, blocks) {
   const {R,D0,PC,SP} = cpu, settings = new Map(), count = {clear:0, show:0};
   const services = new Map([
     [0x6f1b300c, ['dff014', () => 0]],                                         // SD loader body
-    [0x6f1c0401, ['dfc00c', () => { assert.ok(settings.has(R[D0]), `setting ${R[D0].toString(16)}`); return settings.get(R[D0]); }]],
+    [0x6f1c0401, ['dfc00c', () => {
+      const key = rows && R[D0] === 0x85d4 ? `row${R[1]}` : R[D0];
+      assert.ok(settings.has(key), `setting ${key}`); return settings.get(key);
+    }]],
     [0x6f52f2c5, ['dff044', () => { count.clear++; mem.dbgWrite(plane, new Uint8Array(76800)); return 0; }]],
     [0x6f520f17, ['dfe010', () => { count.show++; mem.st8(shown, R[D0]); return 0; }]],
     [0x6f5220cb, ['df8008', () => 0]], [0x6f5342ad, ['de0000', () => 0]],
@@ -91,6 +95,20 @@ export function replayWidgets({mem, cpu, it}, blocks) {
   const cost = {}, glyphs = font();
   const measure = (key,fn) => { most = 0; const r = fn(); cost[key] = most; return r; };
 
+  const rowsTo = (meter,film) => { settings.set('row4929',meter); settings.set('row4930',film); };
+  if (rows) {
+    picture(40); state(1,0,71);
+    const inside = (marks,r) => marks.some((v,i) => v && i%320 >= r.x && i%320 < r.x+r.w && i >= r.y*320 && i < (r.y+r.h)*320);
+    for (const [m,f] of [[0,0],[1,0],[0,1],[1,1],[0,1],[1,0],[0,0]]) {
+      rowsTo(m,f);
+      const marks = pass(4);
+      assert.equal(mem.ld8(shown) === 2, Boolean(m || f), `rows ${m} ${f}`);
+      if (m || f) assert.deepEqual([inside(marks,meter),inside(marks,label)], [Boolean(m),Boolean(f)], `rows ${m} ${f}`);
+    }
+    rowsTo(1,1); state(0,0,3); pass(2);
+    count.clear = count.show = 0;
+    mem.dbgWrite(plane,new Uint8Array(76800));
+  }
   picture(0);
   state(0,0,3); assert.equal(measure('nothing', () => pass(3)).some(Boolean), false);
   assert.deepEqual(count, {clear:0, show:0});

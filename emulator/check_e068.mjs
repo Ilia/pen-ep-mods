@@ -14,6 +14,8 @@ import { replayFnAspect } from './ep1/fnar.mjs';
 import { withFnFixture } from './ep1/fnar-run.mjs';
 import { replayClean } from './ep1/clean.mjs';
 import { replayWidgets } from './ep1/widgets.mjs';
+import { replayRows } from './ep1/rows.mjs';
+import { withLoadedSections } from './ep1/sega.mjs';
 import { withStartupDivPolicy, checkStrictStart } from './ep1/startup-run.mjs';
 
 const {values} = parseArgs({options:{
@@ -24,7 +26,8 @@ const {values} = parseArgs({options:{
   'menu-only':{type:'boolean', default:false},
 }});
 const name = values.build;
-const widgets = /^e-p1-v27-widgets2?$/.test(name);
+const rows = name === 'e-p1-v27-overlays';
+const widgets = rows || /^e-p1-v27-widgets2?$/.test(name);
 const fnAspect = widgets || name === 'e-p1-v27-fnar';
 const cleanProbe = name === 'e-p1-v27-cleanp';
 assert.match(name, /^e-p1-v2[67][a-z0-9-]*$/);
@@ -55,6 +58,7 @@ const proof = proofFor({...fw,applyOps}, fw.readFirmware(stock), fw.readFirmware
 // The worker repeats the proof on the exact bytes it executes.
 assert.equal(fw.sha256(readFileSync(image)), proof.outputHash);
 
+const {blocks: [main]} = await fw.readBuiltFirmware(image, proof);
 const out = mkdtempSync(join(deps, name+'-'));
 console.log('E068 host model only:', name, proof.outputHash, out);
 console.log('No physical LCD, sensor, timing, card writes or lens validation.');
@@ -67,7 +71,7 @@ writeFileSync(join(out,'inputs.json'), JSON.stringify({
 // Sequential top-level tests: only one emulated CPU is live at a time.
 async function replay(id, mode, extra = {}, hash = id === 'stock' ? fw.STOCK : proof.outputHash) {
   const job = {id, mode, model:'E068', language:'en', image, proof, ...extra};
-  const record = await runJob(job, out);
+  const record = await (id === 'stock' || extra.image ? runJob(job, out) : withLoadedSections(main, () => runJob(job, out)));
   checkResult(record, hash, cases[id]);
   return record.steps[0];
 }
@@ -100,9 +104,18 @@ if (fnAspect) {
 if (widgets) {
   await test('host model: film name and focus meter through the live-view hook, with and without peaking', async () => {
     const {blocks, hash} = await fw.readBuiltFirmware(image, proof);
-    const result = replayWidgets(await fw.loadCore(),blocks);
+    const result = replayWidgets(await fw.loadCore(),blocks,rows);
     writeFileSync(join(out,'widgets.json'), JSON.stringify({name, hash, ...result}, null, 2));
     console.log('widgets', JSON.stringify(result));
+  });
+}
+
+if (rows) {
+  await test('host model: overlay rows select, wrap, save and read back as a stock OFF / ON row', async () => {
+    const {blocks, hash} = await fw.readBuiltFirmware(image, proof);
+    const result = replayRows(await fw.loadCore(),fw.readFirmware(stock).blocks[0],blocks);
+    writeFileSync(join(out,'rows.json'), JSON.stringify({name, hash, ...result}, null, 2));
+    console.log('rows', JSON.stringify(result));
   });
 }
 

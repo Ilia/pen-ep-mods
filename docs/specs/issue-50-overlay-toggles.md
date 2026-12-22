@@ -5,6 +5,45 @@ Related: #41 meter, #42 battery, #17 film name, #51 clean view. Date 2026-12-08.
 Labels: **V** read from the bytes (address given) or from a verified note, **I** inferred, **U** needs a camera measurement.
 Block 0 runtime base 0x6F191420; block-0 offset = address - 0x6F191420. "v25 op N" = index N in `builds/e-p1-v25.json`.
 
+## 0. Update 2026-12-10: menu rows on our own storage (supersedes the Fn ring of sections 3-6)
+
+Owner, 2026-12-10: one **Custom Menu row per overlay** instead of the Fn "SCREEN AIDS" ring. Static research (Opus, 2026-12-10, nothing built). Labels as below.
+
+**Verdict: feasible, design H.** Table edits alone cannot map new info ids into spare 0x85D4 entries: every id 0-430 and 1000-1026 already has a tag (V, tables 0x6F3E4850, 0x6F3E4F0C); the tag-only ranges have index 0 (V).
+Design H: a reserved info-id range **7040-7047** (no immediate of 7040-7047 anywhere in block 0; highest stock item id 2215, V) read and written by two 5-byte entry hooks:
+
+| Patch | Address / block-0 offset | Stock -> new |
+|---|---|---|
+| Info getter hook | 0x6F34CA1E / 0x1BB5FE | `83 1f 2d 70 17` -> `jmp <stub>`; stub: `id - 7040 < 8` -> `prm_get(0x85D4, 4928 + k)` (0x6F1C0401), `ret [d2,d3],12`; else replay, `jmp 0x6F34CA23` |
+| Info setter hook | 0x6F34CA65 / 0x1BB645 | `87 82 1e aa 09` -> `jmp <stub>`; stub: same test -> `prm_set(0x85D4, 4928 + k, value)` (0x6F1C044E), `ret [d2,d3,a2],16`; else replay, `jmp 0x6F34CA6A` |
+
+- How a row reads / writes (V): value lookup 0x6F394668 falls back to the raw getter 0x6F34CA1E(item) when the item has no value record and no runtime handler; the setter path 0x6F3946E0 -> 0x6F39524F -> 0x6F394645 writes the bank copy only for ids <= 430, then calls the info setter 0x6F34CA65.
+- Storage: raw u32 values at tag 0x85D4 indices **4928-4935** (amends #92's claim of 4936-4999; the rest of 4310-4935 stays free), saved like #92's store (camera-passed: power-off and battery pull). Entry hooks keep the info reset / default (0x6F34CAB4, which resets by whole tag) a no-op for our ids: hooking the id-to-tag helpers instead would let a reset wipe the whole 0x85D4 array (V).
+- ALL RESET, CUSTOM RESET, Reset1/2 and Myset cover ids 0-430 only: the toggles survive them and are not part of a Myset (V; consistent with #92 D4).
+- Rows: the #89 builder gains `add_row` (op-52 entry `{1,0,eOFF},{1,1,eON}`, item pair, group insert, state tables, about 3 elements per row; element ids from 4780-4807). Labels: no free text space; re-point 4 of texts 549-557 (unreferenced, I) to new English records in the seg A tail ("BATTERY %", "FOCUS METER", "FILM NAME", "CLEAN VIEW"); OFF / ON reuse stock texts.
+- Rows per Custom Menu now: A 9, B 10, C 2, D 12, E 11, F 5, G 8, H 6 (12 rows is a stock case).
+- The compositor (#49) reads `ov_effective` bits from getter(7040 + k).
+- U (camera): a 0/1 row with no value record (left / right cycling and wrap); 13+ rows in one menu; label pixel width.
+- Alternative (b), forwarding to `cfg_get` / `cfg_set` field F0: needs C on the UI task and breaks #92's one-writer rule; not chosen unless the owner wants one CRC-protected record.
+- **Decisions 2026-12-10:** labels English only, "BATTERY %", "FOCUS METER", "FILM NAME" (owner). Placement and CLEAN VIEW taken at the proposed defaults (owner answered the labels only; can be changed before the build): FOCUS METER in Custom A (10 rows), BATTERY % and FILM NAME in Custom F (7 rows); CLEAN VIEW gets no saved row (#51 keeps it in RAM).
+- Camera steps: (1) canary: hooks + one row; OFF / ON, wrap, power-off, battery pull, ALL RESET, Myset recall, flash to stock and back; (2) all rows wired to the overlays + regression.
+
+**As built, 2026-12-23 (`e-p1-v27-overlays`): design H with these differences.**
+
+- **A row needs a value record** (V, 0x6F39C268 users): without one 0x6F39C041 returns kind 0, and next / previous do nothing. Stock's 275 records
+  sit in a packed table with a packed node array in RAM (0x60242CB4, the next variable follows at 0x6024354C), so neither can grow. A third hook on the
+  builder's loop end (0x6F39BBE6, 6 B, `fa c9 13 01 c4 cb` -> `jmp` + `nop`) links two static nodes to two records of our own.
+- The getter returns 1 only for a stored 1: an entry never written, or junk, is OFF.
+- Stubs: 0x6F335F00-0x6F335F8B, nodes 0x6F335FC0-0x6F335FD3 (written once at start-up by the 0xAF name), the last 256 B of #84's `core`.
+- Rows: 7041 FOCUS METER (Custom A, last), 7042 FILM NAME (Custom F, last). Elements 4781-4785 and 4786-4790, copies of BULB FOCUSING's five
+  (608, 610, 609, 611, 612). States 135-138: the state table grows in place to 0x6F33003B; state map and both state lists are copies in the #89 arena.
+- Labels: English texts **549 and 550** point to new records in the seg A tail by their uncached name. They are the PictBridge paper sizes B1 and B2
+  (elements 3142 and 3143, V), so a direct print dialog in English shows our labels for those two sizes. In other menu languages the rows show the
+  stock texts of 549 / 550.
+- The build includes the #89 contract with its three camera-passed features (PEAKING LVL in Custom F, SLOW LIMIT in Custom E as MIN SHUTTER).
+- BATTERY % (7040) gets its row when #42 has a percentage to show. Adding a row is one entry in `ROWS`, one record symbol and one node.
+- The emulator lab clears RAM above stock's seg A end; `emulator/ep1/sega.mjs` gives its workers the end the image itself loads.
+
 ## 1. Goal and acceptance (from the issue)
 
 Let the owner switch each implemented overlay on and off on its own, from the menu and optionally from an assignable action; respect a persistent default and safe contexts; keep stock behaviour and stored settings when not used.
@@ -140,3 +179,24 @@ Rollback: power off, flash the previous file; hold OK at power-on with the card:
 - Shares the Fn-value method with #28 (CT-01): do one builder that adds N Fn values, so 174 and 175 are made the same way; coordinate before either is built.
 - #41 / #42 / #17 provide the widgets that the ring switches. #51 owns bit 7.
 - Effort: S for the state and the ring after #49; M for the Fn value (about ten ops, one U layout). Overall **M**.
+
+## Builds: reproduce and rebuild
+
+| Build spec | sha256 of `DCOLYMP/E0689999.BIN` | State |
+|---|---|---|
+| `builds/e-p1-v27-overlays.json` | `313918901afb21151db76b02ca9a63f6cead936701984a10dcc6e4ee66ad4da9` | Built 2026-12-23, pinned; 10/10 host checks, camera pending; plan `docs/releases/e-p1-v2.7-overlays-test.md` |
+
+```sh
+python3 -I tools/fetch.py e-p1
+python3 -I tools/make.py builds/e-p1-v27-overlays.json                                                    # firmware from the spec
+python3 -I "research_notes/E-P1 overlay toggles/build_rows.py" <ABSOLUTE scratch dir> [--write]            # the spec from its sources
+```
+
+The builder compiles the compositor (recipe `sdk/specs/overlays.toml` over `builds/e-p1-v27-fnar.json`, needs `build/toolchain`), adds the #89
+contract and the rows, assembles `src/rows.S`, and proves the result with `tools/make.py`. Both commands were run and give the sha256 above.
+
+Checks, 2026-12-23: 23 tests in `research_notes/E-P1 overlay toggles/test`, 222 SDK tests, 89 of #89's, 21 emulator unit tests. Mutation:
+`build_rows.py` 611 of 660 killed (130 more in `main()` are not in the run; the full rebuild test covers it). Of the 49 left, one was a missing test
+(a failed assembler or linker with old files present, added since; not rerun); the rest are note texts (caught by the rebuild test), file-name case on this
+file system, and equivalents. `src/rows.S` against `emulator/ep1/rows.mjs`: 79 of 81 killed; the two left (a mask of 63, and falling through to stock
+code that ignores our ids) change nothing. CRAP at most 9.

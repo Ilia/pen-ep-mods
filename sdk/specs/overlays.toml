@@ -1,0 +1,52 @@
+# e-p1-v27-ovbase (#17 film name, #41 focus meter, #49): the compositor part of e-p1-v27-overlays, each widget switched by its saved row (#50).
+# Not a build of its own: research_notes/E-P1 overlay toggles/build_rows.py adds the rows. Over the crop fix (#163) and Fn aspect (#66): e-p1-v27-fnar. The SDK's start-up stub and hook win where fnar has its own.
+name = "e-p1-v27-ovbase"
+description = "Compositor part of e-p1-v27-overlays (#17 #41 #49 #50): no rows yet, so both widgets stay off. Input of build_rows.py, not flashed."
+base = "builds/e-p1-v27-fnar.json"
+replaced = [0x205E0, 0x39E72E]
+
+[hook]
+site = 0x39E72E
+replay = "3e5298fccc61d8d70a"
+
+[define]
+OV_DEFAULT = "0"
+OV_WIDGETS = "1"
+FONT_EXTRA = "1"
+
+[link]
+registry = true
+owner = "ov_tick"
+post = "ov_post"
+text_budget = 0x1000
+data_budget = 0x20
+
+[expect]
+refs = 3
+
+[[unit]]
+kind = "asm"
+file = "hook/entry.S"
+[[unit]]
+kind = "thunks"
+[[unit]]
+kind = "c"
+file = "hook/tick.c"
+[[unit]]
+kind = "c"
+file = "rt/rt.c"
+[[unit]]
+kind = "c"
+file = "rt/text.c"
+[[unit]]
+kind = "c"
+file = "features/canary/canary.c"
+[[unit]]
+kind = "c"
+file = "features/ov/ov.c"
+[[unit]]
+kind = "c"
+file = "features/film/film.c"
+[[unit]]
+kind = "c"
+file = "features/meter/meter.c"

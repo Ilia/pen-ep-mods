@@ -13,6 +13,7 @@ import { replayCrop } from './ep1/crop.mjs';
 import { replayFnAspect } from './ep1/fnar.mjs';
 import { withFnFixture } from './ep1/fnar-run.mjs';
 import { replayClean } from './ep1/clean.mjs';
+import { withStartupDivPolicy, checkStrictStart } from './ep1/startup-run.mjs';
 
 const {values} = parseArgs({options:{
   root:{type:'string', default:resolve(import.meta.dirname, '..')},
@@ -62,18 +63,22 @@ writeFileSync(join(out,'inputs.json'), JSON.stringify({
 }, null, 2));
 
 // Sequential top-level tests: only one emulated CPU is live at a time.
-async function replay(id, mode, extra = {}) {
+async function replay(id, mode, extra = {}, hash = id === 'stock' ? fw.STOCK : proof.outputHash) {
   const job = {id, mode, model:'E068', language:'en', image, proof, ...extra};
   const record = await runJob(job, out);
-  checkResult(record, id === 'stock' ? fw.STOCK : proof.outputHash, cases[id]);
+  checkResult(record, hash, cases[id]);
   return record.steps[0];
 }
 
 await test('host model: stock serializer 37/37 (26 mod-only cases excluded)', async () => {
   await replay('stock','exif',{image:stock,proof:undefined});
 });
-await test('host model: strict startup remains blocked at the known DIV', async () => {
-  await replay('start','app',{scenario:'start'});
+await test('host model: stock and candidate strict startup pass DIV and reach live polling', async () => {
+  await withStartupDivPolicy(true,async () => {
+    const before = checkStrictStart(await replay('start','app',{id:'stock-start',scenario:'start',language:undefined,image:stock,proof:undefined},fw.STOCK));
+    const candidate = checkStrictStart(await replay('start','app',{scenario:'start',language:undefined}));
+    writeFileSync(join(out,'startup.json'), JSON.stringify({name,hash:proof.outputHash,stock:before,candidate}, null, 2));
+  });
 });
 await test('host model: assisted Fn → Right → OK writes Flat once and closes', async () => {
   await withFnFixture(fnAspect,async () => {

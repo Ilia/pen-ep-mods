@@ -48,6 +48,11 @@ pass-through, ten sampled rows, redraw suppression and plane bounds; the
 physical key codes and INFO styles remain camera observations.
 There is no automatic retry with fewer checks. Stock and
 candidate jobs run one at a time at reduced priority.
+The [strict-start investigation](../docs/specs/issue-169-strict-startup.md)
+uses a deterministic zero quotient/remainder only for the verified
+`0/0` at `0x6f207817`. Stock and candidate both run to live polling with
+no early calibration, Fn assignment or language override. The overflow
+assumption and all peripheral stand-ins remain in the report.
 
 To repeat individual checks without building or staging:
 
@@ -98,6 +103,16 @@ with `coverageAnalysis: "off"`, `concurrency: 1` and `mutate: ["emulator/ep1/rep
 Use a scratch copy of `emulator/ep1/` so the lab, firmware and generated
 reports stay out of the mutation sandbox. `check_e068.mjs` is the integration
 test suite; it needs real images and is not run per mutant.
+
+## Strict-start update: 23 December 2026
+
+The original stop was a host overflow policy, not a demonstrated firmware
+initialization defect. The guest has `0/0`; the architecture sets overflow
+but leaves the result undefined. With zero selected for that one verified
+instruction, stock and 2.6 reach normal calibration, camera-startup
+resume, OSD output and live polling before the explicit 38-million
+instruction budget. The direct upstream command below retains its
+conservative stop unless `startup-fixture.mjs` is imported.
 
 ## Original trial: BODY 2.6
 
@@ -164,7 +179,7 @@ returns 2 for the reasons above. `index.html` includes local previews;
 outputs local because they include firmware-derived data.
 
 ```sh
-node tools/emulator/dual/run.mjs --model E068 --mode app --scenario start --language en --trace --out strict
+node --import="$PEN/emulator/ep1/startup-fixture.mjs" tools/emulator/dual/run.mjs --model E068 --mode app --scenario start --trace --out strict
 node tools/emulator/dual/run.mjs --model E068 --mode app --scenario confirm --language en --trace --out confirm
 node tools/emulator/dual/run.mjs --model E068 --mode ui --keys fn,right,ok --language en --out ui
 ```

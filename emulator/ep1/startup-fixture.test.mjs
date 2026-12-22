@@ -1,0 +1,75 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {execFileSync} from 'node:child_process';
+import {resolve} from 'node:path';
+import {pathToFileURL} from 'node:url';
+import {patchStartScenario,routeStartup} from './startup-fixture.mjs';
+import {withStartupDivPolicy,checkStrictStart} from './startup-run.mjs';
+
+test('only start opts into deterministic overflow; other scenarios stay unchanged',()=>{
+ const src=`const camera = {...detached,divResult:0,limit:38_000_000};\nstart:    {...detached},\nconfirm:  {...fn174},`;
+ const out=patchStartScenario(src);
+ assert.ok(out.includes('start:    {...detached,divResult:0,limit:38_000_000},'));
+ assert.ok(out.includes('const camera = {...detached,divResult:0,limit:38_000_000};'));
+ assert.ok(out.includes('confirm:  {...fn174},'));
+ assert.throws(()=>patchStartScenario(src.replace('start:    {...detached},','start:    {...other},')),/start scenario/);
+ assert.throws(()=>patchStartScenario(src.replace('divResult:0','divResult:1')),/DIV experiment/);
+ const result={source:src,format:'module'};
+ assert.ok(routeStartup('wanted','wanted',result).source.includes('start:    {...detached,divResult:0,limit:38_000_000},'));
+ assert.equal(routeStartup('wanted','other',result),result);
+ assert.throws(()=>routeStartup('wanted','wanted',{source:'drift'}));
+});
+
+test('the real scenario table gets the policy without an early calibration fixture',()=>{
+ const lab=resolve('build/ep1-lab/lab'),fixture=pathToFileURL(resolve('emulator/ep1/startup-fixture.mjs')).href;
+ const scenarios=pathToFileURL(resolve(lab,'tools/emulator/dual/scenarios.mjs')).href;
+ execFileSync(process.execPath,['--input-type=module','-e',`
+  import assert from 'node:assert/strict';
+  await import(${JSON.stringify(fixture)});
+  const {scenarios}=await import(${JSON.stringify(scenarios)});
+  assert.equal(scenarios.start.divResult,0);
+  assert.equal(scenarios.start.limit,38_000_000);
+  assert.equal(scenarios.start.calibration,undefined);
+  assert.equal(scenarios.start.usb,'detached');
+  assert.equal(scenarios.start.batteryAdc,900);
+  assert.equal(scenarios.camera.divResult,0);
+  assert.equal(scenarios.confirm.divResult,0);
+ `],{env:{...process.env,OM3_REPO:lab}});
+});
+
+test('strict-start assertions require live polling and every milestone, not an exact list',()=>{
+ const names=['parameter-division','gui-queue-return','calibration-return','camera-startup-wait',
+  'osd-job','camera-ramp-callback','camera-command-wait','camera-startup-resumed',
+  'osd-submit','camera-sequence-irq','camera-frame-callback','exp-completion-callback','image-completion-irq'];
+ const step={checkpoints:[...names,'bc-scpu-cs-error-8221'].map(name=>({name})),
+  guiQueue:{liveAt:27_000_000,polls:8000},display:{glyphs:100,bitmaps:[{}]},pc:'0x6f1a3b9f'};
+ assert.deepEqual(checkStrictStart(step),{liveAt:27_000_000,polls:8000,glyphs:100,pc:'0x6f1a3b9f'});
+ for(const missing of names) assert.throws(()=>checkStrictStart(
+  {...step,checkpoints:step.checkpoints.filter(point=>point.name!==missing)}),missing);
+ for(const bad of [
+  {...step,guiQueue:{...step.guiQueue,liveAt:0}},
+  {...step,guiQueue:{...step.guiQueue,polls:1000}},
+  {...step,display:{...step.display,glyphs:0}},
+  {...step,display:{...step.display,bitmaps:[]}},
+ ]) assert.throws(()=>checkStrictStart(bad));
+});
+
+test('the child-only fixture restores NODE_OPTIONS on return and error',async()=>{
+ const previous=process.env.NODE_OPTIONS;
+ try {
+  process.env.NODE_OPTIONS='--no-warnings';
+  assert.equal(await withStartupDivPolicy(true,async()=>{
+   assert.ok(process.env.NODE_OPTIONS.includes('--no-warnings --import=file:'));
+   assert.ok(process.env.NODE_OPTIONS.endsWith('/emulator/ep1/startup-fixture.mjs'));return 42;
+  }),42);
+  assert.equal(process.env.NODE_OPTIONS,'--no-warnings');
+  await assert.rejects(withStartupDivPolicy(true,async()=>{throw Error('stop')}),/stop/);
+  assert.equal(process.env.NODE_OPTIONS,'--no-warnings');
+  await withStartupDivPolicy(false,async()=>assert.equal(process.env.NODE_OPTIONS,'--no-warnings'));
+  delete process.env.NODE_OPTIONS;
+  await withStartupDivPolicy(true,async()=>assert.ok(process.env.NODE_OPTIONS));
+  assert.equal(process.env.NODE_OPTIONS,undefined);
+ } finally {
+  if(previous===undefined)delete process.env.NODE_OPTIONS;else process.env.NODE_OPTIONS=previous;
+ }
+});

@@ -52,3 +52,18 @@ more useful than another shot with the E-P1.
   appears, or cleanup is uncertain (`C` or `9` without `OFF 02`),
   stop and photograph the screen. Leave the lens attached and power
   down normally after card activity stops.
+
+## Camera observation — 2026-12-22
+
+The owner reported `7` with a brief `E`. The LCD shows A, f/2.5,
+1/80 s, `7`, `ON OFF 12 0`, `ER CL 0 0`, `WN RS 1 0`, `CH 0`
+and `CW CC 3 4`. `E` is the normal post-clear check at the end
+of a full window. One window completed and sampling is active again.
+The direction counters span windows and automatic restarts. To check
+new motion after a shot, compare them with `3 4` after each turn
+without leaving A. The screen alone cannot identify a release restart.
+
+The owner also saw `9` on a **half-press**. Release fully without
+taking a photo. Stay in A, wait two seconds and record whether `7`
+returns. If `9` persists, photograph the LCD before a second press or
+mode change. The first stop gate and outcome after release are pending.

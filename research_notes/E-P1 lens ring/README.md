@@ -2571,3 +2571,18 @@ Excluded one deletion of `st.down` compiled out in 23. Detected all
 regressions passed, including the earlier pinned sites. Maximum Python
 CRAP 24.78 (`check_places`, combined line and branch coverage).
 
+### 36.1 Camera observation (2026-12-22)
+
+[LCD in A at f/2.5](../../docs/releases/e-p1-v2.7-ringprobe23-test.md#camera-observation--2026-12-22):
+the owner saw a brief `E` and otherwise `7`. `WN RS 1 0`, `CH 0`,
+`ER CL 0 0`, `CW CC 3 4`. `E` (AFTER) requires an acknowledged
+clear at 1,024 reads without a stop. `WN 1` confirms a completed
+window. A release restart clears the gate and reason, retains the
+step counts and does not increment `WN`. The next discriminating
+observation is fresh aperture movement after capture while still in A.
+
+The owner then reported `9` on half-press. This is the state, not
+the gate. `FG 7` or `8` first would stay interrupted even after the
+button comes up; only `FG 9` can set `release_wait`. Record the
+post-release screen before attributing this to a specific check.
+

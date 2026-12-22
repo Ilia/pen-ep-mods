@@ -4,12 +4,11 @@
 // of E101's entry (the same E118-family board) with E085's own main block, image base and vector page.
 //   build/node/bin/node emulator/boot-e085.mjs report BIN [--ms 2000]
 //   build/node/bin/node emulator/boot-e085.mjs update BIN --card DIR [--ms 3000] [--watch HEX:NAME]...
-import fs from 'node:fs';
 import path from 'node:path';
-import { createHash } from 'node:crypto';
 
 const OM = new URL('../third_party/om-emu/emu/', import.meta.url);
-const STOCK = { len: 0xD7FFC0, sha256: null };           // filled from the stock BIN below
+// E085 1.6 decoded MAIN; don't depend on a separately extracted build/ tree.
+const STOCK = { len: 0xD7FFC0, sha256: 'cbb40cf70deebd5371cc11e52a011efe4738ab245f18634e4cface57070343de' };
 const BASE = 0x6E601420, VECTOR_PAGE = 0x6E610000;        // bodies/e-p3/NOTES.md check 2; om-emu facts.mjs vectorPage
 
 const [cmd, binFile, ...rest] = process.argv.slice(2);
@@ -18,14 +17,9 @@ const watches = rest.flatMap((x, i) => (rest[i - 1] === '--watch' ? [x] : []));
 if (!['report', 'update'].includes(cmd) || !binFile) { console.error('usage: boot-e085.mjs report|update BIN [--ms N] [--card DIR] [--watch HEX:NAME]'); process.exit(2); }
 
 // the model, before anything that reads it is imported
-const stockMain = (() => {
-  const stock = path.join(path.dirname(new URL(import.meta.url).pathname), '../build/OLY_E_085_1600_0000_0000/b0.bin');
-  return fs.readFileSync(stock);
-})();
-STOCK.sha256 = createHash('sha256').update(stockMain).digest('hex');
 const { MODELS } = await import(new URL('src/fw/models.mjs', OM).href);
 const { FACTS, PORTS } = await import(new URL('src/fw/ports.mjs', OM).href);
-MODELS.E085 = { ...MODELS.E101, name: 'E-P3', bin: 'OLY_E_085_1600_0000_0000.BIN', image_base: BASE, rom_len: stockMain.length, rom_sha256: STOCK.sha256 };
+MODELS.E085 = { ...MODELS.E101, name: 'E-P3', bin: 'OLY_E_085_1600_0000_0000.BIN', image_base: BASE, rom_len: STOCK.len, rom_sha256: STOCK.sha256 };
 FACTS.E085 = structuredClone(FACTS.E101);
 FACTS.E085.board.vector_page = VECTOR_PAGE;
 PORTS.E085 = {};                                           // no HLE lab address table: the boot lab names its own

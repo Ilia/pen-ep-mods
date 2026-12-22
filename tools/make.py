@@ -12,8 +12,9 @@ the build then refuses to produce anything else.
 
 Each build writes its BIN and card/DCOLYMP/E<code>9999.BIN under build/<name>/.
 E-P1 v26/v27 also write local emulator traces before staging the card file.
+E070, E085 and E108 run candidate MAIN routines; E085 also runs boot and updater tests.
 """
-import hashlib, json, subprocess, sys
+import hashlib, json, subprocess, sys, tempfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
@@ -110,6 +111,23 @@ def check_ep1(name: str, digest: str, edits: dict, card: Path) -> None:
                          "see emulator/ep1-nostalgia-om.md") from exc
 
 
+def check_pen(code: str, patched: bytes, card: Path) -> None:
+    """Run against the bytes we will stage, never a pre-existing extracted block or card."""
+    card.unlink(missing_ok=True)
+    nice = ["nice", "-n", "15"]
+    try:
+        subprocess.run([*nice, ROOT / "build/node/bin/node", ROOT / "emulator/check_pen.mjs", code],
+                       input=unpack(patched)[0][0].code, check=True)
+        if code == "085":
+            with tempfile.NamedTemporaryFile(dir=ROOT / "build", suffix=".BIN") as candidate:
+                candidate.write(patched)
+                candidate.flush()
+                subprocess.run([*nice, sys.executable, "-I", ROOT / "emulator/check_e085.py", candidate.name],
+                               check=True)
+    except (OSError, subprocess.CalledProcessError) as exc:
+        raise SystemExit(f"refusing to stage E{code}: emulator check failed: {exc}") from exc
+
+
 def build(spec_path: Path) -> tuple[Path, str]:
     spec = json.loads(spec_path.read_text())
     stock = (ROOT / "firmware" / spec["stock"]).read_bytes()
@@ -129,6 +147,8 @@ def build(spec_path: Path) -> tuple[Path, str]:
     (out / spec["stock"]).write_bytes(patched)
     if code == "068" and spec["name"].startswith(("e-p1-v26", "e-p1-v27")):
         check_ep1(spec["name"], digest, edits, card)
+    elif code in ("070", "085", "108"):
+        check_pen(code, patched, card)
     card.parent.mkdir(parents=True, exist_ok=True)
     card.write_bytes(patched)
     print(f"{spec['name']}: {len(edits)} bytes in {len({k for k, _ in edits})} block(s), "

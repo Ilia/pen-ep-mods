@@ -146,7 +146,8 @@ Only for a body whose stabilizer is broken: a no-IBIS build gives a working body
 | `third_party/om-emu` | The emulator, EPM2Mod's fork at its pinned commit, unchanged (submodule) |
 
 ```sh
-git submodule update --init          # only for checks 2–3 and the film port; not --recursive (EPM2Mod's binutils is huge)
+git submodule update --init          # not --recursive (EPM2Mod's binutils is huge)
+# E-P2, E-P3 and E-P5 need Node 26 at build/node/bin/node before make.py (see below).
 python3 -I tools/fetch.py            # all six bodies
 python3 -I tools/oe.py check firmware/*.BIN
 python3 -I tools/no_ibis_sites.py firmware/*.BIN
@@ -157,8 +158,10 @@ python3 -I tools/check_no_ibis_v.py                  # check 2 for the E-P1 and 
 ```
 
 Check 2 needs GNU binutils for `mn10300-elf` in `build/toolchain` (binutils 2.43.1, `configure --target=mn10300-elf
---with-system-zlib --without-zstd --disable-nls --disable-werror --disable-gdb --disable-sim`). Check 3 needs Node 26
-(arm64) in `build/node` and the decoded blocks (`tools/oe.py unpack` for E101 and E085):
+--with-system-zlib --without-zstd --disable-nls --disable-werror --disable-gdb --disable-sim`).
+`tools/make.py` runs [model-specific emulator checks](docs/specs/issue-166-pen-emulator-gates.md)
+on E-P2, E-P3 and E-P5 candidates before writing the card file. The E-P3 gate includes
+check 3. To repeat it separately, or compare disassembly (unpack E101 and E085 for the latter):
 
 ```sh
 python3 -I tools/compare_dis.py

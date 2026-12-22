@@ -370,8 +370,8 @@ class Make(unittest.TestCase):
             with patch.object(mk.subprocess, "run") as run:
                 path.write_text(json.dumps(dict(spec, name="e-p1-v25")))
                 mk.build(path)
-                path.write_text(json.dumps(dict(spec, name="e-p1-v27-test", stock="OLY_E_085_1600_0000_0000.BIN")))
-                (root / "firmware/OLY_E_085_1600_0000_0000.BIN").write_bytes(stock)
+                path.write_text(json.dumps(dict(spec, name="e-p1-v27-test", stock="OLY_E_086_1600_0000_0000.BIN")))
+                (root / "firmware/OLY_E_086_1600_0000_0000.BIN").write_bytes(stock)
                 mk.build(path)
                 run.assert_not_called()
 
@@ -384,7 +384,54 @@ class Make(unittest.TestCase):
                     run.assert_called_once_with(["nice", "-n", "15", "node", str(Path(tmp) / "emulator/check_e068.mjs"),
                                                  "--build", "e-p1-v27", "--expect", "pin"], check=True)
 
-    def test_build_writes_only_its_own_folder_and_honours_the_pin(self):
+    def test_pen_checks_candidate_before_staging_by_body_even_if_renamed(self):
+        stock = patchable()
+        candidate, _ = mk.apply(stock, NO_IBIS)
+        for code in ("070", "085", "108"):
+            with self.subTest(code=code), tempfile.TemporaryDirectory() as tmp, patch.object(mk, "ROOT", Path(tmp)):
+                root = Path(tmp)
+                path = self.write_spec(root)
+                spec = json.loads(path.read_text())
+                filename = spec["stock"].replace("085", code)
+                (root / "firmware" / filename).write_bytes(stock)
+                path.write_text(json.dumps(dict(spec, stock=filename)))
+                card = root / f"build/t/card/DCOLYMP/E{code}9999.BIN"
+                calls = []
+
+                def check(cmd, *, check, input=None):
+                    self.assertIs(check, True)
+                    self.assertFalse(card.exists())
+                    if not calls:
+                        self.assertEqual(cmd, ["nice", "-n", "15", root / "build/node/bin/node",
+                                               root / "emulator/check_pen.mjs", code])
+                        self.assertEqual(input, oe.unpack(candidate)[0][0].code)
+                    else:
+                        self.assertEqual(cmd[:-1], ["nice", "-n", "15", sys.executable, "-I",
+                                                    root / "emulator/check_e085.py"])
+                        snapshot = Path(cmd[-1])
+                        self.assertEqual(snapshot.parent, root / "build")
+                        self.assertEqual(snapshot.suffix, ".BIN")
+                        self.assertEqual(snapshot.read_bytes(), candidate)
+                    calls.append(cmd)
+
+                with patch.object(mk.subprocess, "run", side_effect=check):
+                    mk.build(path)
+                self.assertEqual(len(calls), 2 if code == "085" else 1)
+                self.assertEqual(card.read_bytes(), candidate)
+                if code == "085":
+                    self.assertFalse(Path(calls[1][-1]).exists())
+                for i in range(len(calls)):
+                    card.write_bytes(b"stale")
+                    error = mk.subprocess.CalledProcessError(1, "failed")
+                    with patch.object(mk.subprocess, "run", side_effect=[None] * i + [error]) as run:
+                        with self.assertRaises(SystemExit) as e:
+                            mk.build(path)
+                        self.assertEqual(str(e.exception), f"refusing to stage E{code}: emulator check failed: {error}")
+                        self.assertEqual(run.call_count, i + 1)
+                        self.assertFalse(card.exists())
+
+    @patch.object(mk, "check_pen")
+    def test_build_writes_only_its_own_folder_and_honours_the_pin(self, gate):
         import hashlib
         with tempfile.TemporaryDirectory() as d:
             d = Path(d); root = mk.ROOT; mk.ROOT = d

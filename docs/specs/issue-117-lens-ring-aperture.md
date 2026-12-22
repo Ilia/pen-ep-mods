@@ -58,8 +58,9 @@ remains a manual restart. Camera acceptance: two captures in A with
 normal AF, no steps at rest and both directions working afterwards.
 [First LCD result](../releases/e-p1-v2.7-ringprobe23-test.md#camera-observation--2026-12-22):
 brief `E`, then ready at `7`, one completed window and no errors.
-Half-press shows `9`; the gate and state after lifting the finger
-are pending, as are post-shot turns and repeat capture.
+Half-press shows `9`; after a lens-ring turn the LCD shows completion (`8`,
+`WN 4`, clear acknowledged). The immediate state after lifting the
+finger, post-shot turns and repeat capture still need confirmation.
 
 ## 2026-12-20 — ringprobe22: manual restart after sleep
 
@@ -646,7 +647,7 @@ files and the toolchain were already in place). The firmware files stay on that 
 | `e-p1-v27-ringprobe22` (bench) | `builds/e-p1-v27-ringprobe22.json` at `928e065` | `da3af484e41c066dc8acbcf8853d7f2d8924ed498d2957b75f8a210b17107542` | yes | superseded before transfer; use that commit for the commands below |
 | `e-p1-v27-ringprobe22` | `builds/e-p1-v27-ringprobe22.json` | `664d83a2559674189ec5e449157440b7cf82e22d82cec6ff3fe36824b7def769` | yes | on camera, [manual restart after sleep passed](../releases/e-p1-v2.7-ringprobe22-test.md#camera-observations--2026-12-20) |
 | `e-p1-v27-ringprobe23` (bench) | `builds/e-p1-v27-ringprobe23.json` at `73407de` | `775f3dc33106ea21d6cdedcb35958476e37a1290d54fac25411495a16652b56a` | yes | superseded before transfer; use that commit for the commands below |
-| `e-p1-v27-ringprobe23` | `builds/e-p1-v27-ringprobe23.json` | `36dc6bd5ef9cfc25af3224de928697961ddccbac57dcc8c028157f0b654d826e` | yes | on camera, [ready after renewal; post-shot turns pending](../releases/e-p1-v2.7-ringprobe23-test.md#camera-observation--2026-12-22) |
+| `e-p1-v27-ringprobe23` | `builds/e-p1-v27-ringprobe23.json` | `36dc6bd5ef9cfc25af3224de928697961ddccbac57dcc8c028157f0b654d826e` | yes | on camera, [four windows completed; post-shot turns pending](../releases/e-p1-v2.7-ringprobe23-test.md#camera-observation--2026-12-22) |
 
 Ringprobe23: MN10300 in `build/toolchain/bin`, `builds/e-p1-v26-s0.json`,
 `ring23.c`, `postshot.h` and the shared sources and linker from 22.

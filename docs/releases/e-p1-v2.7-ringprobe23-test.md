@@ -67,3 +67,14 @@ The owner also saw `9` on a **half-press**. Release fully without
 taking a photo. Stay in A, wait two seconds and record whether `7`
 returns. If `9` persists, photograph the LCD before a second press or
 mode change. The first stop gate and outcome after release are pending.
+
+The next photo, after turning the **lens ring** back and forth, shows **A,
+f/2.8, state `8`**, `WN RS 4 0`, `TX N 400 400`, `PN PX 20 0`,
+`ON OFF 12 02`, `ER CL 0 0`, `CH 0` and nonzero counts both ways.
+The fourth window finished normally. The ring cannot restart a
+stopped session. If the camera stayed in A throughout, it resumed
+before finishing. The photo doesn't show the exact moment of recovery.
+
+From `8`, switch to P and wait for `F`, then A and wait for `7`.
+Immediately half-press once and release without taking a picture.
+Leave both dials and the lens ring alone until the LCD photo.

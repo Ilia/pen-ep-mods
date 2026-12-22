@@ -2586,3 +2586,12 @@ the gate. `FG 7` or `8` first would stay interrupted even after the
 button comes up; only `FG 9` can set `release_wait`. Record the
 post-release screen before attributing this to a specific check.
 
+Later LCD at f/2.8 after a brief back-and-forth turn of the lens ring: `8`,
+`WN RS 4 0`, `TX N 400 400`, `PN PX 20 0`, `ON OFF 12 02`,
+`ER CL 0 0`, `CH 0`. The last window accepted all 1,024 reads
+and 32 quiet post-clear replies. `repeat_window` now waits for P.
+The owner confirmed the turn was the lens ring, not the mode dial.
+Rotation cannot itself leave `INTERRUPTED`. If continuously in A,
+the camera must have resumed to reach this endpoint from `9`.
+Capture the next release before any further adjustment.
+

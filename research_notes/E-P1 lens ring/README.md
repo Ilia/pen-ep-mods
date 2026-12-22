@@ -2593,5 +2593,9 @@ and 32 quiet post-clear replies. `repeat_window` now waits for P.
 The owner confirmed the turn was the lens ring, not the mode dial.
 Rotation cannot itself leave `INTERRUPTED`. If continuously in A,
 the camera must have resumed to reach this endpoint from `9`.
-Capture the next release before any further adjustment.
+
+**Isolated half-press passed:** the owner confirmed `7 → 9 → 7`
+in A with no picture taken and no intervening dial or ring movement.
+The automatic path therefore works for a half-press alone. Release
+execution (`FG 9`) should not be treated as proof of a saved image.
 

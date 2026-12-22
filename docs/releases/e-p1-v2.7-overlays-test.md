@@ -10,7 +10,7 @@ flash `e-p1-v27-widgets2`: the same overlays without the new rows.
 
 **Both overlays start OFF.** Turn them on first (step 2).
 
-Two known rows move, as in the menu test you passed on 2026-12-09: PEAKING LVL is now in Custom Menu F, and SLOW LIMIT is in Custom
+Two known rows move, as in the menu test you passed on 2026-12-10: PEAKING LVL is now in Custom Menu F, and SLOW LIMIT is in Custom
 Menu E as MIN SHUTTER.
 
 ## Before flashing

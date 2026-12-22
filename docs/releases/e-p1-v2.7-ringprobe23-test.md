@@ -74,5 +74,9 @@ before finishing. The photo doesn't show the exact moment of recovery.
 
 **Half-press recovery passed.** After P → `F`, A → `7`, the owner
 confirmed `7 → 9 → 7` on a half-press and full release without
-taking a picture or touching the dials or ring. Next: steps 3–5
-with full captures, staying in A.
+taking a picture or touching the dials or ring.
+
+**Post-capture recovery passed.** The owner then took two photographs
+in A and confirmed that the lens ring adjusted aperture in both
+directions after each shot without a mode change. The four-window
+limit still applies. Recovery from `8` or sleep still requires P → A.

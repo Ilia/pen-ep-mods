@@ -18,6 +18,8 @@ The [single-step trials](../releases/e-p1-v2.7-ringprobe16-test.md#camera-result
 led to [live turns after a pause](../releases/e-p1-v2.7-ringprobe19-test.md#camera-results--2026-12-20)
 and [48 calls across two windows in one boot](../releases/e-p1-v2.7-ringprobe20-test.md#camera-results--2026-12-20).
 After sleep, [P → A restored control without a power cycle](../releases/e-p1-v2.7-ringprobe22-test.md#camera-observations--2026-12-20).
+[Probe 23 recovered automatically](../releases/e-p1-v2.7-ringprobe23-test.md#camera-observation--2026-12-22)
+after a half-press and after each of two photographs in A.
 A common solution must work on a lens without
 a clutch or the 17mm's private capabilities. Neither lens exposed direction
 in ordinary S-AF status. The E-M1 distinguishes a focus-movement notification,
@@ -56,11 +58,13 @@ at one focus value. Recheck both pages and discard pre-shot motion.
 Check the physical keys again at dispatch and before stepping. Sleep
 remains a manual restart. Camera acceptance: two captures in A with
 normal AF, no steps at rest and both directions working afterwards.
-[First LCD result](../releases/e-p1-v2.7-ringprobe23-test.md#camera-observation--2026-12-22):
+[Camera results](../releases/e-p1-v2.7-ringprobe23-test.md#camera-observation--2026-12-22):
 brief `E`, then ready at `7`, one completed window and no errors.
 Four windows completed (`8`, `WN 4`, clear acknowledged). The owner
 confirmed automatic `7 → 9 → 7` on half-press and release in A.
-Post-capture turns and repeat shooting still need confirmation.
+The owner then confirmed both aperture directions after each of two
+photographs without leaving A. Automatic recovery passed. The separate
+20-cycle AF-only check and EXIF comparison remain open.
 
 ## 2026-12-20 — ringprobe22: manual restart after sleep
 
@@ -647,7 +651,7 @@ files and the toolchain were already in place). The firmware files stay on that 
 | `e-p1-v27-ringprobe22` (bench) | `builds/e-p1-v27-ringprobe22.json` at `928e065` | `da3af484e41c066dc8acbcf8853d7f2d8924ed498d2957b75f8a210b17107542` | yes | superseded before transfer; use that commit for the commands below |
 | `e-p1-v27-ringprobe22` | `builds/e-p1-v27-ringprobe22.json` | `664d83a2559674189ec5e449157440b7cf82e22d82cec6ff3fe36824b7def769` | yes | on camera, [manual restart after sleep passed](../releases/e-p1-v2.7-ringprobe22-test.md#camera-observations--2026-12-20) |
 | `e-p1-v27-ringprobe23` (bench) | `builds/e-p1-v27-ringprobe23.json` at `73407de` | `775f3dc33106ea21d6cdedcb35958476e37a1290d54fac25411495a16652b56a` | yes | superseded before transfer; use that commit for the commands below |
-| `e-p1-v27-ringprobe23` | `builds/e-p1-v27-ringprobe23.json` | `36dc6bd5ef9cfc25af3224de928697961ddccbac57dcc8c028157f0b654d826e` | yes | on camera, [half-press recovery passed; post-shot turns pending](../releases/e-p1-v2.7-ringprobe23-test.md#camera-observation--2026-12-22) |
+| `e-p1-v27-ringprobe23` | `builds/e-p1-v27-ringprobe23.json` | `36dc6bd5ef9cfc25af3224de928697961ddccbac57dcc8c028157f0b654d826e` | yes | [passed: automatic recovery after half-press and two shots in A](../releases/e-p1-v2.7-ringprobe23-test.md#camera-observation--2026-12-22) |
 
 Ringprobe23: MN10300 in `build/toolchain/bin`, `builds/e-p1-v26-s0.json`,
 `ring23.c`, `postshot.h` and the shared sources and linker from 22.

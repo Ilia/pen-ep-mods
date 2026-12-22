@@ -2599,3 +2599,10 @@ in A with no picture taken and no intervening dial or ring movement.
 The automatic path therefore works for a half-press alone. Release
 execution (`FG 9`) should not be treated as proof of a saved image.
 
+**Two-shot recovery passed:** the owner confirmed aperture control in
+both directions after each of two photographs without leaving A on
+the original 17mm f/1.8 firmware 1.1. This establishes usable control
+after capture. It does not identify the first gate on each shot or
+measure recovery latency. Clean completion at `WN 4` and sleep still
+require the deliberate P → A gesture.
+

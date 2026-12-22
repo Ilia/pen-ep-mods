@@ -1,6 +1,8 @@
 # E-P1 #50: the saved on / off rows' own storage and value records. Three hooks into stock code (docs/specs/issue-50 section 0):
 #   info getter 0x6F34CA1E and setter 0x6F34CA65: ids 7040-7047 live in the spare entries 4928-4935 of the saved array 0x85D4
 #   value-record hash builder 0x6F39BB98: after stock's 275 records, two more (static nodes: stock's node array is full)
+# The records and their nodes sit here, in a section loaded with the code: the builder runs early at start-up, when the raised
+# end of section A (#89, where the rows' tables are) may not be loaded yet.
 # Each hook is a jmp over whole instructions; the stub replays them.
 	.am33
 	ID0 = 7040
@@ -67,9 +69,23 @@ rows_link:				# the tail of stock's loop over its records: d1 = count so far
 	bra	2b
 3:	retf	[d2,a2,a3],12
 
+# value records as BULB FOCUSING's (item 267): {item, 128}, value list, 0, {count 2, step 1}, kind bytes 0 1, 0 0
+	.balign	4
+rec_meter:
+	.hword	7041, 128
+	.long	values, 0
+	.hword	2, 1
+	.byte	0, 1, 0, 0
+rec_film:
+	.hword	7042, 128
+	.long	values, 0
+	.hword	2, 1
+	.byte	0, 1, 0, 0
+values:	.byte	0, 1			# OFF, ON
+
 	.section .data,"aw"		# written once at start-up, through the uncached name
-nodes:	.long	REC_METER, 0
-	.long	REC_FILM, 0
+nodes:	.long	rec_meter, 0
+	.long	rec_film, 0
 	.long	0
 
 	.section .hget,"ax"

@@ -34,7 +34,25 @@ base()                                                          # once, before m
 
 def built():
     img = copy.deepcopy(base()[0])
-    return img, br.add_rows(img, br.ROWS)
+    br.add_rows(img, br.ROWS)
+    return img, None
+
+
+@functools.lru_cache(None)
+def linked():
+    """{address: bytes} of the five stub ops."""
+    with tempfile.TemporaryDirectory() as d:
+        return {int(o["offset"], 16) + B: bytes.fromhex(o["new"]) for o in br.stubs(Path(d), base()[0].stock[0])}
+
+
+def at(a, n):
+    """n bytes at `a` (either alias) from the linked stubs."""
+    a = a & 0x0FFFFFFF | 0x60000000
+    for lo, data in linked().items():
+        lo = lo & 0x0FFFFFFF | 0x60000000
+        if lo <= a and a + n <= lo + len(data):
+            return data[a - lo:a - lo + n]
+    raise KeyError(hex(a))
 
 
 def fields(img, eid):
@@ -98,13 +116,18 @@ def test_stock_items_keep_their_first_pair_and_value_list():
 
 
 @BOTH
-def test_the_value_record_is_the_stock_one_with_our_item(row):
-    img, recs = built()
-    a = recs[row["sym"]]
+def test_the_value_record_is_the_stock_one_with_our_item_and_is_loaded_at_start_up(row):
+    img = base()[0]
+    nodes = struct.unpack("<5I", at(0xAF335FC0, 20))
+    a = nodes[2 * br.ROWS.index(row)]
     model = next(0x6F4A40A8 + 20 * i for i in range(275) if img.u16(0x6F4A40A8 + 20 * i) == br.MODEL)
-    assert a % 4 == 0 and img.rd(a, 4) == P16(row["item"], 128)
-    assert img.rd(a + 2, 2) == img.rd(model + 2, 2) and img.rd(a + 8, 12) == img.rd(model + 8, 12)
-    assert img.rd(img.u32(a + 4), 2) == b"\0\1" == img.rd(img.u32(model + 4), 2)
+    rec = at(a, 20)
+    assert a % 4 == 0 and rec[:4] == P16(row["item"], 128) and nodes[4] == 0
+    assert rec[2:4] == img.rd(model + 2, 2) and rec[8:20] == img.rd(model + 8, 12)
+    lst = struct.unpack("<I", rec[4:8])[0]
+    assert at(lst, 2) == b"\0\1" == img.rd(img.u32(model + 4), 2)
+    for p in (a, lst):                                         # in stock's loaded sections, not the raised tail of section A
+        assert 0x6F1A0000 <= p & 0x0FFFFFFF | 0x60000000 < 0x6F34A000
 
 
 def test_the_menus_hold_the_rows_last_and_every_link_agrees():
@@ -204,12 +227,9 @@ def test_only_named_places_change():
 
 
 def test_the_stubs_are_five_ops_over_free_or_hooked_bytes(tmp_path):
-    _, recs = built()
-    stock0 = base()[0].stock[0]
-    ops = br.stubs(recs, tmp_path, stock0)
+    ops = br.stubs(tmp_path, base()[0].stock[0])
     at = {int(o["offset"], 16) + B: bytes.fromhex(o["new"]) for o in ops}
     assert sorted(at) == [0x6F335F00, 0x6F335FC0, 0x6F34CA1E, 0x6F34CA65, 0x6F39BBE6]
-    assert at[0x6F335FC0] == P32(recs["REC_METER"], 0, recs["REC_FILM"], 0, 0)
     code = at[0x6F335F00]
     # what a hook overwrites is replayed: `mov 6000,d1` and `cmp 9,d2`, each followed by the jump behind the hook
     jump = lambda i, to: code[i:i + 5] == b"\xdc" + struct.pack("<i", to - (0x6F335F00 + i))
@@ -223,37 +243,37 @@ def test_the_stubs_are_five_ops_over_free_or_hooked_bytes(tmp_path):
 
 
 def test_a_stub_over_used_bytes_is_refused(tmp_path):
-    _, recs = built()
     stock0 = bytearray(base()[0].stock[0])
     stock0[0x6F335F10 - B] = 0
     with pytest.raises(AssertionError, match="#50 rows: .text"):
-        br.stubs(recs, tmp_path, bytes(stock0))
+        br.stubs(tmp_path, bytes(stock0))
 
 
 def test_a_failed_assembler_or_linker_stops_the_build_even_with_old_files_there(tmp_path, monkeypatch):
-    _, recs = built()
     stock0, out = base()[0].stock[0], tmp_path / "out"
     out.mkdir()
-    br.stubs(recs, out, stock0)
-    with pytest.raises(subprocess.CalledProcessError, match="-ld"):
-        br.stubs({}, out, stock0)
-    br.stubs(recs, out, stock0)
+    br.stubs(out, stock0)
     (tmp_path / "src").mkdir()
-    (tmp_path / "src/rows.S").write_text("\tnot an instruction\n")
-    (tmp_path / "src/rows.ld").write_text((br.HERE / "src/rows.ld").read_text())
+    (tmp_path / "src/rows.S").write_text((br.HERE / "src/rows.S").read_text())
+    (tmp_path / "src/rows.ld").write_text("not a link script\n")
     monkeypatch.setattr(br, "HERE", tmp_path)
+    with pytest.raises(subprocess.CalledProcessError, match="-ld"):
+        br.stubs(out, stock0)
+    (tmp_path / "src/rows.ld").write_text((Path(__file__).resolve().parents[1] / "src/rows.ld").read_text())
+    br.stubs(out, stock0)
+    (tmp_path / "src/rows.S").write_text("\tnot an instruction\n")
     with pytest.raises(subprocess.CalledProcessError, match="-as"):
-        br.stubs(recs, out, stock0)
+        br.stubs(out, stock0)
 
 
 def test_the_pinned_build_has_these_rows_and_stubs(tmp_path):
     spec, img = pinned()
-    made, recs = built()
+    made, _ = built()
     assert spec["name"] == br.NAME and spec["description"] == br.DESCRIPTION
     for lo, hi in (menu.CLAIM, (0x6F32E400, 0x6F33003C), (0x6F46E898, 0x6F46EA38), (menu.DESC, menu.DESC + 20)):
         assert img.rd(lo, hi - lo) == made.rd(lo, hi - lo)
     assert bytes(img.c[1]) == bytes(made.c[1])
-    for o in br.stubs(recs, tmp_path, base()[0].stock[0]):
+    for o in br.stubs(tmp_path, base()[0].stock[0]):
         assert img.rd(int(o["offset"], 16) + B, len(o["new"]) // 2).hex() == o["new"]
 
 

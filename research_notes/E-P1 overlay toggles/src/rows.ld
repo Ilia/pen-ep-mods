@@ -1,4 +1,4 @@
-/* Link script of the menu-row stubs (#50). REC_* are given by build_rows.py (--defsym). */
+/* Link script of the menu-row stubs and value records (#50). */
 ENTRY(rows_get)
 PRM_GET   = 0x6F1C0401;
 PRM_SET   = 0x6F1C044E;

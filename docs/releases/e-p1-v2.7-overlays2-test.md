@@ -1,10 +1,14 @@
-# E-P1 2.7 overlays: camera test (not a release)
+# E-P1 2.7 overlays2: camera test (not a release)
 
-Card file: `build/e-p1-v27-overlays/card/DCOLYMP/E0689999.BIN` · BODY 2.6
+Card file: `build/e-p1-v27-overlays2/card/DCOLYMP/E0689999.BIN` · BODY 2.6
 
-SHA-256 `313918901afb21151db76b02ca9a63f6cead936701984a10dcc6e4ee66ad4da9`
+SHA-256 `6c5cce61580f38edc355a422c727e978b1d03ce59d14207326897345f872354f`
 
-**This replaces `e-p1-v27-widgets2`.** It is the same film name (#17) and focus meter (#41), now switched by two new menu rows (#50),
+**This replaces `e-p1-v27-overlays` (SHA-256 `31391890…`):** on the camera its two rows could not be moved off OFF, so neither overlay showed.
+The camera built its lookup of the rows' value records before the part of memory that held them was loaded. They now sit next to the code, and
+the emulator check now runs that lookup with that memory still empty (it fails on the old file, passes on this one).
+
+It also replaces `e-p1-v27-widgets2`. It is the same film name (#17) and focus meter (#41), now switched by two new menu rows (#50),
 with the crop-edge fix (#163), aspect ratio on Fn (#66) and the dim-light photos for low-light peaking (#10). If a menu misbehaves,
 flash `e-p1-v27-widgets2`: the same overlays without the new rows.
 
@@ -23,7 +27,7 @@ battery, menu language English, recovery card ready (`build/stock-recovery/card/
 | # | Do this | Pass if |
 |---|---|---|
 | 1 | MENU > Setup > FIRMWARE | BODY **2.6**, start-up as before. 2.? or 2.5 = stop and tell me |
-| 2 | **New rows.** Last row of Custom Menu A: FOCUS METER. Last row of Custom Menu F: FILM NAME. Set each to ON | Both read OFF at first. The pop-up shows OFF and ON, up and down move and wrap, OK selects, the row then reads ON |
+| 2 | **New rows.** Last row of Custom Menu A: FOCUS METER. Last row of Custom Menu F: FILM NAME. Open each, press down to ON, OK | Both read OFF at first. In the pop-up, down moves to ON and up back to OFF; OK selects, the row then reads ON |
 | 3 | Scroll down and up through all the Custom Menus, A to I | Every row readable, nothing missing or drawn twice, no freeze. Photo of A and of F |
 | 4 | **Each on its own.** MF live view, a film look on: both ON, only FOCUS METER, only FILM NAME, both OFF | Exactly the ones that are ON show |
 | 5 | **Saved.** Both ON, power off and on. Then battery out for 10 s and in again | Still ON both times |
@@ -53,7 +57,8 @@ battery, hold **OK** at power-on.
 ## Checked on the computer, not on a camera
 
 The exact card file ran 10 of 10 host checks. The camera's own menu code gave the same answers for both new rows as for the stock
-BULB FOCUSING row: open, select, wrap, save, read back. The overlays followed the saved values in every on / off combination.
+BULB FOCUSING row: open, select, wrap, save, read back, with the menu's start-up lookup built while the late-loaded memory is still empty (the cause of the first
+file's fault). The overlays followed the saved values in every on / off combination.
 How the menu pages look on the LCD, and whether the values survive power-off, only the camera can show.
 
 A known side effect: the English names of two direct-print paper sizes (B1 and B2, PictBridge) now read FOCUS METER and FILM NAME.

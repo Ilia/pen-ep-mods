@@ -68,7 +68,15 @@ export function replayRows(core, stock, blocks) {
   const cell = 0x6023de5c, after = 0x60242cb4+8*count;                          // id 6000 lives in RAM; the first word behind stock's nodes
   const answers = m => probe.map(id => { m.mem.st16(cell,0x1234); m.log.length = 0; const {d0} = m.run('get',id,0x99,0x55); return [id,d0,...m.log.splice(0)]; });
   const sets = m => probe.map(id => { m.mem.st16(cell,0); m.log.length = 0; m.run('set',id,5,0x55); return [id,m.mem.ld16(cell),...m.log.splice(0)]; });
-  const link = m => { m.mem.st32(after,0x5a5a5a5a); m.run('link'); assert.equal(m.mem.ld32(after),0x5a5a5a5a,'write behind the nodes'); };
+  // The camera builds the lookup early at start-up, before the raised end of section A (#89 M0) is surely loaded: the run above stock's
+  // end reads as cleared RAM while the builder runs. Whatever the lookup needs must already be in stock's loaded sections.
+  const tail = [0x6f4be850, 0x6f4d0000];
+  const link = m => {
+    const kept = Buffer.from(m.mem.dbgRead(tail[0], tail[1]-tail[0]));
+    m.mem.dbgWrite(tail[0], new Uint8Array(tail[1]-tail[0]));
+    m.mem.st32(after,0x5a5a5a5a); m.run('link'); assert.equal(m.mem.ld32(after),0x5a5a5a5a,'write behind the nodes');
+    m.mem.dbgWrite(tail[0], kept);
+  };
   link(m);
   const found = ids.map(id => m.run('find',id).a0), before = answers(m), written = sets(m);
 

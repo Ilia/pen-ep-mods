@@ -28,13 +28,16 @@ Design H: a reserved info-id range **7040-7047** (no immediate of 7040-7047 anyw
 - **Decisions 2026-12-10:** labels English only, "BATTERY %", "FOCUS METER", "FILM NAME" (owner). Placement and CLEAN VIEW taken at the proposed defaults (owner answered the labels only; can be changed before the build): FOCUS METER in Custom A (10 rows), BATTERY % and FILM NAME in Custom F (7 rows); CLEAN VIEW gets no saved row (#51 keeps it in RAM).
 - Camera steps: (1) canary: hooks + one row; OFF / ON, wrap, power-off, battery pull, ALL RESET, Myset recall, flash to stock and back; (2) all rows wired to the overlays + regression.
 
-**As built, 2026-12-23 (`e-p1-v27-overlays`): design H with these differences.**
+**As built, 2026-12-23 (`e-p1-v27-overlays2`): design H with these differences.**
 
 - **A row needs a value record** (V, 0x6F39C268 users): without one 0x6F39C041 returns kind 0, and next / previous do nothing. Stock's 275 records
   sit in a packed table with a packed node array in RAM (0x60242CB4, the next variable follows at 0x6024354C), so neither can grow. A third hook on the
   builder's loop end (0x6F39BBE6, 6 B, `fa c9 13 01 c4 cb` -> `jmp` + `nop`) links two static nodes to two records of our own.
 - The getter returns 1 only for a stored 1: an entry never written, or junk, is OFF.
-- Stubs: 0x6F335F00-0x6F335F8B, nodes 0x6F335FC0-0x6F335FD3 (written once at start-up by the 0xAF name), the last 256 B of #84's `core`.
+- Stubs and the two value records: 0x6F335F00-0x6F335FB7, nodes 0x6F335FC0-0x6F335FD3 (written once at start-up by the 0xAF name), the last 256 B of #84's `core`.
+  **Camera, 2026-12-23 (`e-p1-v27-overlays`):** with the records in the #89 arena the rows did not move off OFF. The builder runs at start-up
+  before the raised section A tail is surely loaded, so anything it reads must be in stock's loaded sections. `emulator/ep1/rows.mjs` now clears
+  0x6F4BE850-0x6F4CFFFF while the builder runs.
 - Rows: 7041 FOCUS METER (Custom A, last), 7042 FILM NAME (Custom F, last). Elements 4781-4785 and 4786-4790, copies of BULB FOCUSING's five
   (608, 610, 609, 611, 612). States 135-138: the state table grows in place to 0x6F33003B; state map and both state lists are copies in the #89 arena.
 - Labels: English texts **549 and 550** point to new records in the seg A tail by their uncached name. They are the PictBridge paper sizes B1 and B2
@@ -184,11 +187,12 @@ Rollback: power off, flash the previous file; hold OK at power-on with the card:
 
 | Build spec | sha256 of `DCOLYMP/E0689999.BIN` | State |
 |---|---|---|
-| `builds/e-p1-v27-overlays.json` | `313918901afb21151db76b02ca9a63f6cead936701984a10dcc6e4ee66ad4da9` | Built 2026-12-23, pinned; 10/10 host checks, camera pending; plan `docs/releases/e-p1-v2.7-overlays-test.md` |
+| `builds/e-p1-v27-overlays2.json` | `6c5cce61580f38edc355a422c727e978b1d03ce59d14207326897345f872354f` | Built 2026-12-23, pinned; 10/10 host checks, camera pending; plan `docs/releases/e-p1-v2.7-overlays2-test.md` |
+| `builds/e-p1-v27-overlays.json` | `313918901afb21151db76b02ca9a63f6cead936701984a10dcc6e4ee66ad4da9 | superseded: on the camera (2026-12-23) the rows did not move off OFF, so neither overlay showed (value records in the raised section A tail, not yet loaded when the camera builds its lookup at start-up). Sources changed in place in the next commit; commit 53d7b6c holds them |
 
 ```sh
 python3 -I tools/fetch.py e-p1
-python3 -I tools/make.py builds/e-p1-v27-overlays.json                                                    # firmware from the spec
+python3 -I tools/make.py builds/e-p1-v27-overlays2.json                                                   # firmware from the spec
 python3 -I "research_notes/E-P1 overlay toggles/build_rows.py" <ABSOLUTE scratch dir> [--write]            # the spec from its sources
 ```
 
@@ -200,3 +204,7 @@ Checks, 2026-12-23: 23 tests in `research_notes/E-P1 overlay toggles/test`, 222 
 (a failed assembler or linker with old files present, added since; not rerun); the rest are note texts (caught by the rebuild test), file-name case on this
 file system, and equivalents. `src/rows.S` against `emulator/ep1/rows.mjs`: 79 of 81 killed; the two left (a mask of 63, and falling through to stock
 code that ignores our ids) change nothing. CRAP at most 9.
+
+Checks for `e-p1-v27-overlays2`, 2026-12-23: 23 tests, 10/10 host checks; the start-up check fails on `e-p1-v27-overlays` and passes here. Mutation:
+`build_rows.py` 557 killed, 40 survived (note texts, file-name case, equivalents as above; `main()` 127 not in the run), the value records in
+`src/rows.S` 12 of 14 by the emulator, the other 2 (the flag word at +2 and the last pad byte) by the unit test that compares them with BULB FOCUSING's.

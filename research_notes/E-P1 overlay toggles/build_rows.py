@@ -4,7 +4,7 @@
 
 Compiles the compositor (sdk/specs/overlays.toml), then adds over it: the #89 menu contract with its three features (PEAKING LVL to Custom F,
 SLOW LIMIT to Custom E as MIN SHUTTER), one row per entry of ROWS, and the three stubs of src/rows.S. Checks the result with tools/make.py and by
-reading it back. Writes <scratch>/e-p1-v27-overlays.json; --write also writes the pinned builds/e-p1-v27-overlays.json.
+reading it back. Writes <scratch>/<NAME>.json; --write also writes the pinned builds/<NAME>.json.
 """
 import hashlib, json, struct, subprocess, sys
 from pathlib import Path
@@ -17,14 +17,14 @@ import build as sdk_build, build_menu, elf_ops, make, menu
 from menu import B, P16, P32
 from oe import unpack
 
-NAME = "e-p1-v27-overlays"
+NAME = "e-p1-v27-overlays2"
 DESCRIPTION = ("E-P1 2.7, #17 #41 #49 #50 on e-p1-v27-fnar (2.6 + 2:1, #163 crop-aware peaking, #66 Fn aspect): the film name and the focus meter, each with "
                "its own saved OFF / ON row (FOCUS METER in Custom Menu A, FILM NAME in Custom Menu F; both start OFF), over the #89 menu contract with its "
                "features (PEAKING LVL in Custom F, MIN SHUTTER in Custom E). BODY 2.6. research_notes/E-P1 overlay toggles/.")
 # item id = info id (src/rows.S keeps 7040-7047 in the saved array); `ids`: row, help, pop-up, value OFF, value ON (menu.py ALLOC, owner "rows");
 # `text`: an English text index whose stock record is only a WB fine-tune label of element 3142-3150, see test_the_label_texts_are_free
-ROWS = [dict(item=7041, tab="A", label="FOCUS METER", text=549, ids=range(4781, 4786), sym="REC_METER"),
-        dict(item=7042, tab="F", label="FILM NAME", text=550, ids=range(4786, 4791), sym="REC_FILM")]
+ROWS = [dict(item=7041, tab="A", label="FOCUS METER", text=549, ids=range(4781, 4786)),
+        dict(item=7042, tab="F", label="FILM NAME", text=550, ids=range(4786, 4791))]
 MODEL = 267                                         # BULB FOCUSING: a stock OFF / ON row with a two-line pop-up
 MODEL_IDS = (608, 610, 609, 611, 612)               # its row, help, pop-up, value OFF, value ON
 MODEL_LABEL = 524
@@ -65,14 +65,6 @@ def key_function(img: menu.Image) -> int:
     """The key function of MODEL's op-52 entry (the raw value of the item)."""
     t, n = img.u32(menu.OP52_REF), img.rd(menu.OP52_COUNT, 1)[0]
     return next(img.u32(t + 16 * i + 12) for i in range(n) if img.u32(t + 16 * i) & 0xFFFF == MODEL)
-
-
-def value_record(img: menu.Image, row: dict) -> int:
-    """MODEL's 20 B value record with this item and its own list {0, 1}; found through the hash table (src/rows.S rows_link)."""
-    lst, rec = img.alloc(2), img.alloc(20, 4)
-    img.wr(lst, bytes([0, 1]), f"value list of item {row['item']}")
-    img.wr(rec, P16(row["item"], 128) + P32(lst, 0) + P16(2, 1) + bytes([0, 1, 0, 0]), f"value record of item {row['item']}")
-    return rec
 
 
 def move_table(img: menu.Image, cell: int, old: bytes, extra: bytes, end: bytes, what: str) -> None:
@@ -135,8 +127,8 @@ def set_label(img: menu.Image, row: dict) -> None:
     img.wr(menu.TEXT_TABLE + 16 * row["text"], P32(a + 0x40000000), f"English text {row['text']} -> {row['label']!r}", blk=1)
 
 
-def add_rows(img: menu.Image, rows: list[dict]) -> dict:
-    """The #89 contract with its features, then `rows`. Returns {symbol: value record address}."""
+def add_rows(img: menu.Image, rows: list[dict]) -> None:
+    """The #89 contract with its features, then `rows`. Their value records are in src/rows.S (loaded at start-up)."""
     menu.relocate_elements(img)
     menu.raise_seg_a_end(img)
     for row in rows:
@@ -148,15 +140,13 @@ def add_rows(img: menu.Image, rows: list[dict]) -> dict:
     for row in rows:
         link_row(img, row)
         set_label(img, row)
-    return {r["sym"]: value_record(img, r) for r in rows}
 
 
-def stubs(recs: dict, out: Path, stock0: bytes) -> list[dict]:
-    """src/rows.S assembled for the value records `recs`, as ops over stock."""
+def stubs(out: Path, stock0: bytes) -> list[dict]:
+    """src/rows.S assembled and linked, as ops over stock."""
     tb = ROOT / "build/toolchain/bin/mn10300-elf-"
     subprocess.run([f"{tb}as", HERE / "src/rows.S", "-o", out / "rows.o"], check=True)
-    syms = [x for k, v in recs.items() for x in ("--defsym", f"{k}={v:#x}")]
-    subprocess.run([f"{tb}ld", *syms, "-T", HERE / "src/rows.ld", "-o", out / "rows.elf", out / "rows.o"], check=True)
+    subprocess.run([f"{tb}ld", "-T", HERE / "src/rows.ld", "-o", out / "rows.elf", out / "rows.o"], check=True)
     ops = elf_ops.to_ops((out / "rows.elf").read_bytes(), stock0)
     for o in ops:
         o["note"] = "#50 rows: " + o["note"]
@@ -171,8 +161,8 @@ def main(out: Path, write: bool) -> tuple[menu.Image, dict]:
     base = json.loads((out / "e-p1-v27-ovbase.json").read_text())
     stock = (ROOT / "firmware" / base["stock"]).read_bytes()
     img = build_menu.image(base["ops"], stock)
-    recs = add_rows(img, ROWS)
-    ops = menu.merge_ops(base["ops"], img) + stubs(recs, out, img.stock[0])
+    add_rows(img, ROWS)
+    ops = menu.merge_ops(base["ops"], img) + stubs(out, img.stock[0])
     patched, edits = make.apply(stock, ops)
     bad = make.verify(stock, patched, edits)
     assert not bad, bad

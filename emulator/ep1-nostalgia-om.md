@@ -38,6 +38,10 @@ hook or film-name stub skips the three film jobs; changing either requires
 the full suite. [Lens-ring probes](../docs/specs/issue-167-ring-emulator.md)
 5b, 22 and 23 also run their own bench scripts, including under `--menu-only`.
 They require the MN10300 toolchain in `build/toolchain/bin` in the input checkout.
+The [crop-edge trial](../docs/specs/issue-163-crop-border-peaking.md)
+also replays the verified screen-aid code on synthetic LCD frames. It
+requires the known XPN and 21:9 border marks on released 2.6, then
+checks all eight ratios on the candidate before staging.
 There is no automatic retry with fewer checks. Stock and
 candidate jobs run one at a time at reduced priority.
 

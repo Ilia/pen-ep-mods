@@ -9,6 +9,7 @@ import { pathToFileURL } from 'node:url';
 import cases from './ep1/cases.json' with {type:'json'};
 import { checkResult, checkWrite, proofFor } from './ep1/replay.mjs';
 import { replayRing, ringCases } from './ep1/ring.mjs';
+import { replayCrop } from './ep1/crop.mjs';
 
 const {values} = parseArgs({options:{
   root:{type:'string', default:resolve(import.meta.dirname, '..')},
@@ -72,6 +73,16 @@ await test('host model: strict startup remains blocked at the known DIV', async 
 await test('host model: assisted Fn → Right → OK writes Flat once and closes', async () => {
   checkWrite(await replay('confirm','app',{scenario:'confirm'}));
 });
+
+if (name === 'e-p1-v27-crop') {
+  await test('host model: reproduce crop borders on 2.6 and verify all eight candidate ratios', async () => {
+    const {blocks, hash} = await fw.readBuiltFirmware(image, proof);
+    const core = await fw.loadCore();
+    const control = replayCrop(core,fw.readFirmware(base).blocks[0],true);
+    const candidate = replayCrop(core,blocks[0]);
+    writeFileSync(join(out,'crop.json'), JSON.stringify({name, hash, control, candidate}, null, 2));
+  });
+}
 
 const ring = ringCases.get(name);
 if (ring) {

@@ -33,8 +33,10 @@
 	.set	TAG_ZB,    0x81F1
 	.set	MASK,      1            /* redraw every (MASK+1)th pass once shown */
 
+	.set	LV_Y,      0x6025D25A   /* LCD picture top, u16, written by normal and ART LV setup */
 	.section .text,"ax",@progbits
 	.global	sa_body
+	.type	sa_body,@function
 sa_body:
 	/* ---- read the three settings (each: d0 tag, a0 0, d1 0 -> d0 value), as the v25 body does ---- */
 	mov	TAG_PK,d0
@@ -108,7 +110,7 @@ same:	mov	(THROUGH),d0
 	movbu	d0,(CNT)
 	and	MASK,d0
 	bne	done
-	bra	draw
+	bra	sa_draw
 
 first:	call	FW_GATE,[d2],8
 	extbu	d0
@@ -134,7 +136,15 @@ first:	call	FW_GATE,[d2],8
 	mov	255,d0
 	movbu	d0,(PAL3+2)
 
-draw:	/* a3 = -threshold (-511: no edges when peaking is off) */
+	.size	sa_body,.-sa_body
+
+	/* Tail routine: redraw jumps here; first show falls through after
+	 * palette setup. No register inputs: PK, SN, ZB are the snapshot.
+	 * Inherits the caller's saved-register frame and shares `done` for
+	 * early returns. No extra call or stack space on the live-view path. */
+	.type	sa_draw,@function
+sa_draw:
+	/* a3 = -threshold (-511: no edges when peaking is off) */
 	movbu	(PK),d0
 	cmp	0,d0
 	bne	7f
@@ -175,7 +185,11 @@ draw:	/* a3 = -threshold (-511: no edges when peaking is off) */
 	mov	PLANE,a1
 	mov	120,d0
 	movbu	d0,(ROWC)
-row:	mov	-160,d1
+	/* CROP: boundary cells have just one picture row. Sample vertically
+	 * towards the picture, and clear the other half (including stale marks).
+	 * Specialize at assembly time: no new branches in the pixel loop. */
+	.macro	pixels dy, half
+	mov	-160,d1
 	setlb
 	movbu	(a0),d0            /* Y(x,y) */
 	movbu	(5,a0),d3          /* Y(x+1,y): the layout is Y0 Y1 Cb Cr */
@@ -184,7 +198,7 @@ row:	mov	-160,d1
 	asr	31,d2
 	xor	d2,d3
 	sub	d2,d3              /* d3 = |dx| */
-	movbu	(3840,a0),d2       /* Y(x,y+1) */
+	movbu	(\dy,a0),d2
 	sub	d0,d2
 	mov	d2,d0
 	asr	31,d0
@@ -203,12 +217,42 @@ row:	mov	-160,d1
 	sub	d3,d0
 	and	0x0303,d0          /* two pixels of index 3 */
 	or	d0,d2
+	.if	\half == 1
+	clr	d0
+	movhu	d0,(a1)
+	.else
 	movhu	d2,(a1)
+	.endif
+	.if	\half == 2
+	clr	d0
+	movhu	d0,(320,a1)
+	.else
 	movhu	d2,(320,a1)
+	.endif
 	add	12,a0
 	add	2,a1
 	inc	d1
 	lne
+	.endm
+row:
+	.ifdef	CROP
+	/* d0 = rows left. The split inside this pair is at LCD y = 241 - 2*d0.
+	 * Only odd margins can bisect a pair; the supported x margins are even.
+	 * Ignore invalid margins rather than sampling beyond the frame. */
+	movhu	(LV_Y),d1
+	cmp	120,d1
+	bcc	whole
+	add	d0,d0
+	add	-1,d0
+	cmp	d1,d0
+	beq	bottom_pair
+	add	d1,d0
+	cmp	240,d0
+	beq	top_pair
+whole:
+	.endif
+	pixels	3840,0
+next_row:
 	add	5760,a0            /* down two lines */
 	add	320,a1
 	movbu	(ROWC),d0
@@ -223,3 +267,14 @@ row:	mov	-160,d1
 	mov	0x1F01,d1
 	call	FW_SHOW,[d2,d3,a2],16 /* show 0x1F01 (loads the palette on the first show) */
 	ret	[d2,d3,a2,a3],20
+	.ifdef	CROP
+top_pair:
+	add	3840,a0
+	pixels	3840,1
+	add	-3840,a0
+	jmp	next_row
+bottom_pair:
+	pixels	-3840,2
+	jmp	next_row
+	.endif
+	.size	sa_draw,.-sa_draw

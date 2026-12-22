@@ -172,3 +172,33 @@ Rollback: power off, flash the previous file (stock or v25) from the card; holdi
 ## 9. Decide before build (summary)
 
 1. Gating: A, B or C (3.4). 2. Division form (3.2). 3. "REL" caption yes/no (3.3). 4. Window size and position (3.1; default 64x48 centre). 5. Peak tick yes/no. 6. Bar position after the first look (3.3).
+
+## Built 2026-12-23 (supersedes sections 3-5 where they differ)
+
+`sdk/features/meter/meter.c`, C on the #49 compositor; `sa.S` is unchanged. Same window, sum and reference rule as 3.1-3.2 (floor
+24, 1/32 decay, sampled every second pass), caption "REL", bar 96 pixels. The division is the plain `divu` that the camera-passed
+canary already uses. Position (100,192): the spec's y 216 lies on the stock shutter and aperture fields. MF only. The window is
+inside the picture of all eight aspect ratios. Measured on the host CPU: about 160k instructions per sampled pass alone.
+
+## Builds: reproduce and rebuild
+
+| Spec | SHA-256 | State |
+|---|---|---|
+| `builds/e-p1-v27-widgets2.json` | `00844779783f9b954bec46207ad37f3008785f1e40f4810deabe87d110dd4f70` | Trial with the film name and focus meter always on, over `e-p1-v27-fnar`; 9/9 host checks, camera pending |
+| `builds/e-p1-v27-widgets.json` | `5ffebb5347298d7d7373764fbc61e1265d40be0d0d485a68be4f3d11dc73354b` | Superseded before any camera result: the meter redrew a steady full bar and both widgets blanked their rect before drawing (possible flicker). Its sources were changed in place, so only the spec rebuilds it |
+
+```sh
+python3 -I tools/fetch.py e-p1
+python3 -I tools/make.py builds/e-p1-v27-widgets2.json                                  # firmware from the spec
+python3 -I sdk/build.py sdk/specs/widgets.toml <ABSOLUTE scratch dir>                    # the spec from its sources: same sha256
+python3 -I sdk/test/run_all.py <ABSOLUTE scratch dir>                                    # simulator and host suites
+```
+
+Needs the C toolchain of `sdk/VERSIONS`; the base is `builds/e-p1-v27-fnar.json`. The builder checks the toolchain, the stock
+bytes, the free regions and the hook. Camera steps: `docs/releases/e-p1-v2.7-widgets-test.md`.
+
+Checks, 2026-12-23: simulator and host suites pass, 222 SDK pytest pass. Mutation: `meter.c` 99 of 108 killed. The nine left cannot
+change what is seen: comparisons that agree when equal, start values below the floor or never drawn, the parity of the pass
+counter, and the frame-table address, which the tests replace and the candidate replay (`emulator/ep1/widgets.mjs`) covers.
+`ov.c` 228 of 238 in the host suites; the ten left are array sizes, corner pixels drawn twice, non-zero flags and one bound that the
+simulator suite kills. `text.c` 71 of 74, all equivalent. Replay: 14 of 14 test changes and 6 of 6 faulty images caught. CRAP at most 10.

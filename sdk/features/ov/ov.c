@@ -6,12 +6,16 @@
  *  - hide = plane kind 4, only when the plane is shown and the face task does not hold it (the v25 rule);
  *  - `owned` = the widgets on the plane (0: not ours), so someone else's plane is hidden before ours is drawn. */
 #include "ov.h"
+#ifdef OV_WIDGETS
+#include "../film/film.h"
+#include "../meter/meter.h"
+#endif
 
 /* section 3.3: starting rects, to be fixed by the camera probe (D3). Disjoint, a pixel clear of the plane edge, off the AF zone */
 const struct ov_rect ov_layout[OV_NRECT] = {
-	{8, 108, 36, 14, OV_LABEL},      /* "2.6" at scale 2: stage 0's camera-passed place */
+	OV_LABEL_RECT,                   /* "2.6" at scale 2: stage 0's camera-passed place */
 	{256, 8, 56, 14, OV_BATT},       /* top right */
-	{100, 216, 120, 14, OV_METER},   /* bottom centre */
+	OV_METER_RECT,                   /* bottom centre */
 };
 
 unsigned char ov_user = OV_DEFAULT;
@@ -45,6 +49,13 @@ unsigned ov_effective(void)
 
 	if (m & OV_CLEAN)
 		return 0;
+#ifdef OV_WIDGETS
+	m = 0;
+	if (RB(TAKEFCS_MF) == 1 && OV_ROW(OV_INFO_METER))
+		m |= OV_METER;
+	if (OV_ROW(OV_INFO_FILM) && film_code())
+		m |= OV_LABEL;
+#endif
 	if ((unsigned char)(fw_get(PRM_PEAKING) - 1) < 3 && RB(TAKEFCS_MF) == 1 && RB(TAKEFCS_LV) == 1)
 		m |= OV_PEAK;
 	if ((unsigned char)(fw_get(PRM_ZEBRA) - 1) < 3)
@@ -80,6 +91,25 @@ static void outline(const struct ov_rect *r)
 	}
 }
 
+#ifdef OV_WIDGETS
+/* each widget clears and draws its own rect: a new value needs no clear of the whole plane, so nothing blinks */
+static void ov_refresh(unsigned m, int all)
+{
+	if (!(m & OV_METER))
+		meter_reset();
+	else if (meter_stale() || all)
+		meter_draw(&ov_layout[2]);
+	if (!(m & OV_LABEL))
+		film_reset();
+	else if (film_stale() || all)
+		film_draw(&ov_layout[0]);
+}
+
+static void ov_draw(unsigned m)
+{
+	ov_refresh(m, 1);
+}
+#else
 /* drawing order: probe outlines under the text widgets */
 static void ov_draw(unsigned m)
 {
@@ -91,6 +121,7 @@ static void ov_draw(unsigned m)
 	if (m & OV_LABEL)
 		sdk_text(ov_layout[0].x, ov_layout[0].y, 2, 1, OV_LABEL_TEXT);
 }
+#endif
 
 static int ov_context_ok(void)
 {
@@ -100,6 +131,9 @@ static int ov_context_ok(void)
 static int ov_hide(void)
 {
 	owned = 0;
+#ifdef OV_WIDGETS
+	ov_refresh(0, 0);
+#endif
 	if (RB(SHOWN_KIND) == 2 && RB(FACE_OWNER) != 0)
 		fw_plane_show(4, 0);
 	return 1;
@@ -117,6 +151,10 @@ static int ov_show_widgets(unsigned want)
 		fw_plane_show(2, PLANE_ID);
 		owned = want;
 	}
+#ifdef OV_WIDGETS
+	else
+		ov_refresh(want, 0);
+#endif
 	return 1;
 }
 

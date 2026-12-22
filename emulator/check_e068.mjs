@@ -13,6 +13,7 @@ import { replayCrop } from './ep1/crop.mjs';
 import { replayFnAspect } from './ep1/fnar.mjs';
 import { withFnFixture } from './ep1/fnar-run.mjs';
 import { replayClean } from './ep1/clean.mjs';
+import { replayWidgets } from './ep1/widgets.mjs';
 import { withStartupDivPolicy, checkStrictStart } from './ep1/startup-run.mjs';
 
 const {values} = parseArgs({options:{
@@ -23,7 +24,8 @@ const {values} = parseArgs({options:{
   'menu-only':{type:'boolean', default:false},
 }});
 const name = values.build;
-const fnAspect = name === 'e-p1-v27-fnar';
+const widgets = /^e-p1-v27-widgets2?$/.test(name);
+const fnAspect = widgets || name === 'e-p1-v27-fnar';
 const cleanProbe = name === 'e-p1-v27-cleanp';
 assert.match(name, /^e-p1-v2[67][a-z0-9-]*$/);
 const root = resolve(values.root);
@@ -92,6 +94,15 @@ if (fnAspect) {
     const result = replayFnAspect(await fw.loadCore(),blocks[0]);
     assert.deepEqual(result,{order:[1,3,2,4,5,6,8,9],blocked:15,keys:12,rejected:3});
     writeFileSync(join(out,'fnar.json'), JSON.stringify({name, hash, ...result}, null, 2));
+  });
+}
+
+if (widgets) {
+  await test('host model: film name and focus meter through the live-view hook, with and without peaking', async () => {
+    const {blocks, hash} = await fw.readBuiltFirmware(image, proof);
+    const result = replayWidgets(await fw.loadCore(),blocks);
+    writeFileSync(join(out,'widgets.json'), JSON.stringify({name, hash, ...result}, null, 2));
+    console.log('widgets', JSON.stringify(result));
   });
 }
 

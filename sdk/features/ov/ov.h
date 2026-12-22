@@ -12,7 +12,23 @@
 #define OV_LABEL 0x10    /* #17 film name; until then stage 0's "2.6" */
 #define OV_PROBE 0x40    /* layout probe: an outline round every rect of the table (diagnostic builds) */
 #define OV_CLEAN 0x80    /* #51: nothing is drawn, the plane is hidden */
+#ifdef OV_WIDGETS                         /* 2.7: the film name (#17) and the focus meter (#41), each switched by its own menu row (#50) */
+#define OV_BUILT (OV_LABEL | OV_METER)
+#define OV_INFO_METER 7041u              /* info ids of the rows' own storage: 0 or never written = OFF, 1 = ON */
+#define OV_INFO_FILM  7042u
+#ifdef OV_ALWAYS_ON                      /* camera trial before the menu rows exist: both widgets on */
+#define OV_ROW(id) 1
+#else
+#define OV_ROW(id) (fw_info(id) == 1)
+#endif
+/* clear of what stock draws at the bottom (shutter 94,213 and aperture 147,213, both 20 high) and of the AF zone */
+#define OV_LABEL_RECT {8, 170, 180, 14, OV_LABEL}
+#define OV_METER_RECT {100, 192, 120, 14, OV_METER}
+#else
 #define OV_BUILT (OV_LABEL | OV_PROBE)   /* bits the compositor can draw today */
+#define OV_LABEL_RECT {8, 108, 36, 14, OV_LABEL}
+#define OV_METER_RECT {100, 216, 120, 14, OV_METER}
+#endif
 
 #ifndef OV_DEFAULT
 #define OV_DEFAULT OV_LABEL              /* the persistent default is baked in (D2a); builds override with -DOV_DEFAULT */

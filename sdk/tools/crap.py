@@ -15,7 +15,7 @@ SDK = HERE.parent
 sys.path.insert(0, str(HERE))
 from cmut import code_mask
 
-FILES = ["features/ov/ov.c", "features/canary/canary.c", "features/demo/demo.c", "hook/tick.c", "rt/text.c", "rt/rt.c"]
+FILES = ["features/ov/ov.c", "features/film/film.c", "features/meter/meter.c", "features/canary/canary.c", "features/demo/demo.c", "hook/tick.c", "rt/text.c", "rt/rt.c"]
 DECISION = re.compile(r"\b(?:if|for|while|case)\b|&&|\|\||\?")
 
 

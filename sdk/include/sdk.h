@@ -23,5 +23,8 @@ unsigned char sdk_canary(void);
 
 /* rt/text.c: 5x7 text on the plane, `scale` pixels per dot, `colour` = palette index */
 void sdk_text(unsigned x, unsigned y, unsigned scale, unsigned colour, const char *s);
+/* the same in white with its background: every pixel of the 6 x 7 cells is written once, 1 or 0, so a redraw over itself
+ * does not blink. Returns the x after the last cell */
+unsigned sdk_text_solid(unsigned x, unsigned y, unsigned scale, const char *s);
 
 #endif

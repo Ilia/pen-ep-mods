@@ -169,6 +169,8 @@ files and the toolchain were already in place). The firmware files stay on that 
 | Build | Build spec | sha256 of `DCOLYMP/E0689999.BIN` | Pinned | State |
 |---|---|---|---|---|
 | `e-p1-v26-ov` | `builds/e-p1-v26-ov.json` | `9827bd6d07ade9f2f11290343d9277dd6da626fcaef25cc92bb794956bd01c5e` | yes | **passed on a camera 2026-12-10** (owner: "confirmed"; no photos sent, so the layout questions of steps 2, 3 and 6 are answered only as nothing looked wrong: outlines visible, no blink, no stock item hidden); plan `docs/releases/e-p1-v2.7-ov-test.md` |
+| `e-p1-v27-widgets2` | `builds/e-p1-v27-widgets2.json` (recipe `sdk/specs/widgets.toml`, base `e-p1-v27-fnar`) | `00844779783f9b954bec46207ad37f3008785f1e40f4810deabe87d110dd4f70` | yes | film name (#17) and focus meter (#41) always on; 9/9 host checks, camera pending; plan `docs/releases/e-p1-v2.7-widgets-test.md` |
+| `e-p1-v27-widgets` | `builds/e-p1-v27-widgets.json` (recipe `sdk/specs/widgets.toml`, base `e-p1-v27-fnar`) | `5ffebb5347298d7d7373764fbc61e1265d40be0d0d485a68be4f3d11dc73354b` | yes | superseded by widgets2 before any camera result (possible flicker) |
 
 ### 1. Firmware from the build spec
 

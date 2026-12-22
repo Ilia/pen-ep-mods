@@ -175,3 +175,31 @@ Rollback: hold OK at power-on with the stock (or any earlier pinned) file alone 
 ## 8. Effort
 
 M: C and tests are small (about 150 lines new, builder copied); the unknown part is layout and INFO behaviour (camera measurement C1, C4). Any later toggle, MF-peaking coexistence and zebra coexistence belong to SA-12.
+
+## Built 2026-12-23 (supersedes sections 3-5 where they differ)
+
+`sdk/features/film/film.c` on the #49 compositor, not a copy of stage 0. The active look is worked out with the stock settings
+getter by the rule of the stub 0x6F1B2200 (ART code, else Picture Mode 7-12), so no new thunk is needed. D1: scale 2 at
+(8,170), 180 x 14. The stock screen's bottom row (shutter at 94,213, aperture at 147,213) and its right column (from x 279), seen
+in the emulator's draw commands, are clear of it; INFO styles are a camera check. D4: the name is stamped over peaking and
+zebra. D7: & ? ' ( ) , ! _ added, lower case folded, anything else is '?'. D2: a menu row (#50) in the next build.
+
+## Builds: reproduce and rebuild
+
+| Spec | SHA-256 | State |
+|---|---|---|
+| `builds/e-p1-v27-widgets2.json` | `00844779783f9b954bec46207ad37f3008785f1e40f4810deabe87d110dd4f70` | Trial with the film name and focus meter always on, over `e-p1-v27-fnar`; 9/9 host checks, camera pending |
+| `builds/e-p1-v27-widgets.json` | `5ffebb5347298d7d7373764fbc61e1265d40be0d0d485a68be4f3d11dc73354b` | Superseded before any camera result: the meter redrew a steady full bar and both widgets blanked their rect before drawing (possible flicker). Its sources were changed in place, so only the spec rebuilds it |
+
+```sh
+python3 -I tools/fetch.py e-p1
+python3 -I tools/make.py builds/e-p1-v27-widgets2.json                                  # firmware from the spec
+python3 -I sdk/build.py sdk/specs/widgets.toml <ABSOLUTE scratch dir>                    # the spec from its sources: same sha256
+python3 -I sdk/test/run_all.py <ABSOLUTE scratch dir>                                    # simulator and host suites
+```
+
+Needs the C toolchain of `sdk/VERSIONS`; the base is `builds/e-p1-v27-fnar.json`. The builder checks the toolchain, the stock
+bytes, the free regions and the hook. Camera steps: `docs/releases/e-p1-v2.7-widgets-test.md`.
+
+Checks, 2026-12-23: as #41. Mutation: `film.c` 104 of 110 killed; the six left are two array sizes, a buffer one byte longer, two
+bounds that agree when equal, and a shift that only moves characters the font does not have.

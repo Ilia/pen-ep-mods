@@ -1,0 +1,53 @@
+# e-p1-v27-widgets2 (#17 film name, #41 focus meter, #49): camera trial with both widgets always on, before the menu rows (#50).
+# Over the crop fix (#163) and Fn aspect (#66): e-p1-v27-fnar. The SDK's start-up stub and hook win where fnar has its own.
+name = "e-p1-v27-widgets2"
+description = "E-P1 1.4, #17 #41 #49 camera trial on e-p1-v27-fnar (2.6 + 2:1, #163 crop-aware peaking, #66 Fn aspect): active film name at the lower left, relative focus meter at the bottom centre in MF, both always on (no menu rows yet, #50). BODY 2.6 = the canary passed. sdk/features/{ov,film,meter}."
+base = "builds/e-p1-v27-fnar.json"
+replaced = [0x205E0, 0x39E72E]
+
+[hook]
+site = 0x39E72E
+replay = "3e5298fccc61d8d70a"
+
+[define]
+OV_DEFAULT = "0"
+OV_WIDGETS = "1"
+OV_ALWAYS_ON = "1"
+FONT_EXTRA = "1"
+
+[link]
+registry = true
+owner = "ov_tick"
+post = "ov_post"
+text_budget = 0x1000
+data_budget = 0x20
+
+[expect]
+refs = 3
+
+[[unit]]
+kind = "asm"
+file = "hook/entry.S"
+[[unit]]
+kind = "thunks"
+[[unit]]
+kind = "c"
+file = "hook/tick.c"
+[[unit]]
+kind = "c"
+file = "rt/rt.c"
+[[unit]]
+kind = "c"
+file = "rt/text.c"
+[[unit]]
+kind = "c"
+file = "features/canary/canary.c"
+[[unit]]
+kind = "c"
+file = "features/ov/ov.c"
+[[unit]]
+kind = "c"
+file = "features/film/film.c"
+[[unit]]
+kind = "c"
+file = "features/meter/meter.c"

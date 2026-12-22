@@ -211,3 +211,39 @@ Rollback: power off, flash the previous file; hold OK at power-on with the card:
 - Shares the Fn-value method with #50 (175) and #28 (174) for mode C; do one builder.
 - The key log of the probe also answers the open "Fn key code" and "INFO key code" unknowns of the fovea and screen-aids notes, so it may be built first and independently.
 - Effort: probe S; clean bit and mode B after #49 S; mode A S once the word is known; Fn value M. Overall **M**.
+
+## Builds: reproduce and rebuild
+
+| Spec | SHA-256 | State |
+|---|---|---|
+| `builds/e-p1-v27-cleanp.json` | `163a0cee9bc4bf8fab9903f1d31dd59bf25c1d6da74e2a252e7295c88f080cd4` | Diagnostic probe built, 4/4 host checks; camera pending. No final CLEAN build. |
+
+The probe starts from pinned `e-p1-v26-s0` (SHA-256 `ed100c41…601f`),
+not the in-progress compositor. `CLEAN_KEY=0`, `SYNC_ENABLED=0`; it only
+logs the event and draws the ten rows. `clean_key_event` writes our RAM
+on every path and the stub returns the original event through both stock
+exits. The data layout is explicit: owned/probe at `0xAF339E00/01`, event
+at `0xAF339E04`, ten previous values at `0xAF339E08`.
+
+```sh
+python3 -I tools/fetch.py e-p1
+python3 -I tools/make.py builds/e-p1-v27-cleanp.json
+```
+
+Regenerate the spec with GCC 16.2.0 and binutils 2.43.1 from
+`build/toolchain/bin`, the pinned stage-0 spec and `src/`:
+
+```sh
+python3 -I "research_notes/E-P1 clean live view/build_clean.py" build/e-p1-v27-cleanp.json
+cmp build/e-p1-v27-cleanp.json builds/e-p1-v27-cleanp.json
+python3 -I "research_notes/E-P1 clean live view/test_build_clean.py"
+sh "research_notes/E-P1 clean live view/test/run.sh" build/clean-test
+```
+
+The builder checks the base digest, five allocated sections, code/data
+bounds, the stock key-hook bytes and target, live-view replay, erased
+space and `make.verify`. The GNU simulator executes the real C/assembly
+against stock-call fakes, checks the full plane and all key/register
+paths. `emulator/ep1/clean.mjs` executes the candidate bytes before
+staging. Camera steps: `docs/releases/e-p1-v2.7-cleanp-test.md`.
+No native INFO identifier or final trigger is known until that test.

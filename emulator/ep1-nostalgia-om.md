@@ -42,6 +42,10 @@ The [crop-edge trial](../docs/specs/issue-163-crop-border-peaking.md)
 also replays the verified screen-aid code on synthetic LCD frames. It
 requires the known XPN and 21:9 border marks on released 2.6, then
 checks all eight ratios on the candidate before staging.
+The [INFO/key diagnostic probe](../docs/specs/issue-51-clean-live-view.md)
+also executes its candidate key hook and display routine. It checks event
+pass-through, ten sampled rows, redraw suppression and plane bounds; the
+physical key codes and INFO styles remain camera observations.
 There is no automatic retry with fewer checks. Stock and
 candidate jobs run one at a time at reduced priority.
 

@@ -12,6 +12,7 @@ import { replayRing, ringCases } from './ep1/ring.mjs';
 import { replayCrop } from './ep1/crop.mjs';
 import { replayFnAspect } from './ep1/fnar.mjs';
 import { withFnFixture } from './ep1/fnar-run.mjs';
+import { replayClean } from './ep1/clean.mjs';
 
 const {values} = parseArgs({options:{
   root:{type:'string', default:resolve(import.meta.dirname, '..')},
@@ -22,6 +23,7 @@ const {values} = parseArgs({options:{
 }});
 const name = values.build;
 const fnAspect = name === 'e-p1-v27-fnar';
+const cleanProbe = name === 'e-p1-v27-cleanp';
 assert.match(name, /^e-p1-v2[67][a-z0-9-]*$/);
 const root = resolve(values.root);
 const menuOnly = values['menu-only'];
@@ -85,6 +87,15 @@ if (fnAspect) {
     const result = replayFnAspect(await fw.loadCore(),blocks[0]);
     assert.deepEqual(result,{order:[1,3,2,4,5,6,8,9],blocked:15,keys:12,rejected:3});
     writeFileSync(join(out,'fnar.json'), JSON.stringify({name, hash, ...result}, null, 2));
+  });
+}
+
+if (cleanProbe) {
+  await test('host model: INFO/key probe passes events, samples state and redraws only on change', async () => {
+    const {blocks, hash} = await fw.readBuiltFirmware(image, proof);
+    const result = replayClean(await fw.loadCore(),blocks[0]);
+    assert.deepEqual(result,{keys:3,rows:10,redraws:5,infoCalls:28});
+    writeFileSync(join(out,'clean.json'), JSON.stringify({name, hash, ...result}, null, 2));
   });
 }
 

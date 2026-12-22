@@ -2652,3 +2652,51 @@ of 1 from `resume_release`; the caller tests nonzero, so it is
 equivalent. Detected all 16 builder changes including five link
 failures. Passed 36 selected regressions, then the seven probe 24
 cases again after the last test additions.
+
+## 38. 45mm and 25mm: no stationary direction signal found (2026-12-22)
+
+Static only. No camera or lens commands sent. Same official images as
+§22 and §25.4 (hashes rechecked), 45mm v1.2 and 25mm v1.1. Decoded
+with `experiments/2026-11-15-lens-17mm/r32c.py` from `EPM2Mod`
+instead of by hand. A linear sweep leaves about 140 (45mm) and 260
+(25mm) undecoded points and cannot exclude indirect access or code
+outside the images. The 45mm image matches the 1.2 shown for the
+owner's lens; the owner's 25mm version is not known.
+
+**45mm**
+
+* `D989–D9B2` reads and clears the count at `01A0`. The sign goes to
+  a stack byte `[FB-1]` and the magnitude to R0. Neither is stored.
+  They only alter the focus target `3CE8`. `D9C9` sets the activity
+  bit `33B6.0` before the checks that can skip the move (`3EA2`,
+  `3EA7.6`, travel limits). So the lens can report "turned" without
+  moving, but not which way.
+* No direct instruction sets `3EA7.6`. The limits `33BC/33BE` load
+  from lens storage at `BBC0/BBCB`, not from a body command.
+* The normal reads (`7134` dispatch: `C0–C3`, `81 E4`) return status,
+  constants or stored tables. None found returns `01A0` or arbitrary
+  RAM. `C1 FA` (`7824 → F36C`) computes from a table; it is not a
+  memory read.
+* The sensor starts only from `60 80` mode 6 (`5524`) or `A0 B0`
+  (`66C9`), both the MF routine that drives focus.
+* The diagnostic read (`1055C`) is reached by `90`-framed bytes from
+  a second serial receiver (`02EE`, `7AE4`), or from a loop at `6154`
+  that blocks until `90 91 00 00`. That loop belongs with the
+  `90 91 43 4B` entry sequence. Inferred service use. Normal focus
+  and aperture commands are not handled there. Do not send either.
+
+**25mm**
+
+* It does answer `C1 02 00 00` (`3C77 → 4FFC`): one word, `01000000`.
+  Bit 24, meaning unknown. The dial bit 0 is clear.
+* Its private status word (`1F20–1F23`, copied at `401E`) is only
+  ever written as zero in the decoded code.
+* `9AB4` handles the ring like the 45mm: count to `1C1E`, sign picks
+  the drive direction, then `1C1E` is cleared. No reply returns it.
+
+**Consequence.** The probe 13–24 method needs private word bit 0 and
+cannot work on these two lenses. With unmodified lens firmware, the
+only direction signal found is focus movement in MF ring mode. That
+needs the owner to revisit the 2026-12-10 decision against moving
+focus. Neither current probe enables anything on these lenses: the
+exact 17mm identity check must pass first.

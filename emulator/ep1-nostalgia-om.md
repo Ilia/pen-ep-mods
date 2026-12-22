@@ -11,8 +11,8 @@ applies to the exact candidate.
 
 From the repository root, use Node 24+ and Git with `clone --revision`.
 Keep the two dependencies in the ignored `build/` directory, separate from
-the E-P3 submodule. No npm install, firmware download or build is performed
-by the runner.
+the E-P3 submodule. The runner uses local firmware and needs no npm install.
+Lens-ring jobs compile a temporary test program.
 
 ```sh
 mkdir -p build/ep1-lab
@@ -34,25 +34,30 @@ python3 -I tools/make.py builds/e-p1-v27-ringprobe5b.json
 for that build and passes the exact new digest to the runner. It stages
 the card BIN only on success. Missing prerequisites, a layout mismatch or
 a failed check stop staging. A probe without edits to either the serializer
-hook or film-name stub gets the menu-only suite; changing either requires
-the full suite. There is no automatic retry with fewer checks. Stock and
+hook or film-name stub skips the three film jobs; changing either requires
+the full suite. [Lens-ring probes](../docs/specs/issue-167-ring-emulator.md)
+5b, 22 and 23 also run their own bench scripts, including under `--menu-only`.
+They require the MN10300 toolchain in `build/toolchain/bin` in the input checkout.
+There is no automatic retry with fewer checks. Stock and
 candidate jobs run one at a time at reduced priority.
 
 To repeat individual checks without building or staging:
 
 ```sh
 # Fixture and replay checks: no firmware or external checkout needed.
-node --test --test-concurrency=1 emulator/ep1/replay.test.mjs
+node --test --test-concurrency=1 emulator/ep1/*.test.mjs
 # Full suite on released 2.6, using stock 1.4 as the serializer control.
 nice -n 15 node emulator/check_e068.mjs
-# 2.7 lens-ring diagnostic: menu regression only, no film-name hook.
+# 2.7 diagnostic: menu regression plus passive lens polling.
 nice -n 15 node emulator/check_e068.mjs --build e-p1-v27-ringprobe5b --menu-only
 ```
 
-Use `--root /path/to/checkout` if the inputs live elsewhere. That checkout
+Use `--root /path/to/checkout` if the inputs live elsewhere. Use a trusted
+checkout: ring replay compiles and runs its bench fixtures. That checkout
 must contain `firmware/OLY_E_068_1402_0000_0000.BIN`, the 2.6 release and
 candidate under `build/<name>/` with the same filename, and
-`builds/<name>.json`. The default build is `e-p1-v26`. For an unpinned local
+`builds/<name>.json`. `--base /path/to/2.6.BIN` can supply the verified 2.6
+reference from another checkout. The default build is `e-p1-v26`. For an unpinned local
 spec supply `--expect` with the full SHA-256 from the build record. It cannot
 override a spec pin. An image without a reproducible spec is unsupported.
 
@@ -70,7 +75,8 @@ indicates an unmet prerequisite or failed check. The full suite checks the
 stock and candidate EXIF counts, strict startup, assisted Fn selection, and
 two virtual ART2 cards: a valid label and a malformed curve that must fall
 back to PRO-MIST. `--menu-only` explicitly omits the three candidate film
-checks. The ring probe exercises the shared menu path, **not lens movement**.
+checks. The lens-ring jobs simulate lens replies and control inputs;
+the camera still has to confirm actual focus and aperture movement.
 
 For example, to inspect a candidate with no spec pin, use its recorded
 digest with `--build e-p1-v26-xpn21 --expect <sha256>` (replace the

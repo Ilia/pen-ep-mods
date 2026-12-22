@@ -8,9 +8,11 @@ import { parseArgs } from 'node:util';
 import { pathToFileURL } from 'node:url';
 import cases from './ep1/cases.json' with {type:'json'};
 import { checkResult, checkWrite, proofFor } from './ep1/replay.mjs';
+import { replayRing, ringCases } from './ep1/ring.mjs';
 
 const {values} = parseArgs({options:{
   root:{type:'string', default:resolve(import.meta.dirname, '..')},
+  base:{type:'string'},
   build:{type:'string', default:'e-p1-v26'},
   expect:{type:'string'},
   'menu-only':{type:'boolean', default:false},
@@ -34,7 +36,7 @@ const {runJob} = await load('tools/emulator/dual/lab.mjs');
 
 const file = 'OLY_E_068_1402_0000_0000.BIN';
 const stock = join(root,'firmware',file);
-const base = join(root,'build/e-p1-v26',file);
+const base = values.base ? resolve(values.base) : join(root,'build/e-p1-v26',file);
 const image = join(root,'build',name,file);
 const spec = JSON.parse(readFileSync(join(root,'builds',name+'.json')));
 assert.equal(spec.name, name);
@@ -47,7 +49,7 @@ assert.equal(fw.sha256(readFileSync(image)), proof.outputHash);
 const out = mkdtempSync(join(deps, name+'-'));
 console.log('E068 host model only:', name, proof.outputHash, out);
 console.log('No physical LCD, sensor, timing, card writes or lens validation.');
-if (menuOnly) console.log('Menu only: candidate EXIF and virtual card not exercised.');
+if (menuOnly) console.log('Candidate EXIF and virtual card not exercised.');
 writeFileSync(join(out,'inputs.json'), JSON.stringify({
   name, hash:proof.outputHash, stock:fw.STOCK, base:fw.V26, core:fw.PIN,
   lab:git('rev-parse','HEAD'), menuOnly, pinned:Boolean(spec.sha256)
@@ -70,6 +72,19 @@ await test('host model: strict startup remains blocked at the known DIV', async 
 await test('host model: assisted Fn → Right → OK writes Flat once and closes', async () => {
   checkWrite(await replay('confirm','app',{scenario:'confirm'}));
 });
+
+const ring = ringCases.get(name);
+if (ring) {
+  const {blocks, hash} = await fw.readBuiltFirmware(image, proof);
+  const core = await fw.loadCore();
+  for (const id of Object.keys(ring.cases)) {
+    await test(`host model: ${name} lens ring — ${id}`, () => {
+      const result = replayRing(core, root, blocks[0], ring, id);
+      writeFileSync(join(out,`ring-${id}.json`), JSON.stringify({name, hash, id, ...result}, null, 2));
+      console.log(`ring ${id}: ${result.operations} operations`, result.calls);
+    });
+  }
+}
 
 if (!menuOnly) {
   await test('host model: candidate serializer and film names 63/63', async () => {

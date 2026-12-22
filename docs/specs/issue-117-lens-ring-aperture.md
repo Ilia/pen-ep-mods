@@ -47,6 +47,18 @@ operations that sample the encoder and then stop measurement. These
 are not established live-view controls. The non-clutch requirement
 remains open.
 
+## 2026-12-22 — ringprobe25: read-only status on the 45mm and 25mm
+
+[Camera test](../releases/e-p1-v2.7-ringprobe25-test.md) ·
+[research §38–39](../../research_notes/E-P1%20lens%20ring/README.md#38-45mm-and-25mm-no-stationary-direction-signal-found-2026-12-22).
+No identity whitelist and no `60 01` enable. The only requests are
+`C1 02 00 00` and, for a nonempty function list, `C1 00 00 06`.
+It answers the remaining unknown on the 25mm: its private status word
+is zero throughout the published update image, so only the camera can
+show whether other lens code fills it. A nonzero status or signed
+samples would reopen the body-only route. An empty list (45mm) or a
+zero status with absent samples ends it. No aperture or focus change.
+
 ## 2026-12-22 — ringprobe24: continuous renewal and wake in A
 
 [Camera test](../releases/e-p1-v2.7-ringprobe24-test.md) ·
@@ -666,6 +678,19 @@ files and the toolchain were already in place). The firmware files stay on that 
 | `e-p1-v27-ringprobe23` (bench) | `builds/e-p1-v27-ringprobe23.json` at `73407de` | `775f3dc33106ea21d6cdedcb35958476e37a1290d54fac25411495a16652b56a` | yes | superseded before transfer; use that commit for the commands below |
 | `e-p1-v27-ringprobe23` | `builds/e-p1-v27-ringprobe23.json` | `36dc6bd5ef9cfc25af3224de928697961ddccbac57dcc8c028157f0b654d826e` | yes | [passed: automatic recovery after half-press and two shots in A](../releases/e-p1-v2.7-ringprobe23-test.md#camera-observation--2026-12-22) |
 | `e-p1-v27-ringprobe24` | `builds/e-p1-v27-ringprobe24.json` | `151f89e5e1e48f6fa9e351383ee8577acde367832b52da80ba8ac48ac0b03414` | yes | built, [camera test pending](../releases/e-p1-v2.7-ringprobe24-test.md) |
+| `e-p1-v27-ringprobe25` | `builds/e-p1-v27-ringprobe25.json` | `1180433693e528b8b585c95c861713ec20e9c9856f5d3a5cdb78840e59b3fefb` | yes | built, [read-only 45/25mm camera test pending](../releases/e-p1-v2.7-ringprobe25-test.md) |
+
+Ringprobe25: MN10300 in `build/toolchain/bin`, `builds/e-p1-v26-s0.json`,
+`ring25.c`, `private.h` (`ANY_LENS`), `capability.S`, `s0mf.c`, `ring7.ld`.
+No timer or UI hooks. Checks stock hash, hook bytes, placement, overlap,
+startup, references and decoded edits. Verified from the repository root:
+
+```sh
+python3 -I tools/fetch.py e-p1
+python3 -I tools/make.py builds/e-p1-v27-ringprobe25.json
+python3 -I "research_notes/E-P1 lens ring/build_ring.py" build/lens25-rebuild/repro build/lens25-rebuild/rebuilt.json ringprobe25
+cmp build/lens25-rebuild/rebuilt.json builds/e-p1-v27-ringprobe25.json
+```
 
 Ringprobe24: MN10300 in `build/toolchain/bin`, `builds/e-p1-v26-s0.json`,
 `ring24.c`, shared headers, assembly and linker from 23. Checks stock

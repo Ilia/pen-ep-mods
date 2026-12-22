@@ -78,12 +78,23 @@ static unsigned idle(void)
 	       !H(0x601E9B36) && !H(0x6023EC70) && !H(0x6023EC74) && !RB(0x6023EC76);
 }
 
+#ifdef ANY_LENS
+/* Read-only capability probe: any native lens with the primary link up.
+ * Keep the shooting gates; the 17mm model and focal checks do not apply. */
+static inline unsigned eligible(void)
+{
+	return idle() && H(0x601E9B30) == 1 && !H(0x601E77C8) &&
+	       (half)fw_get(0xC011) == 4 &&
+	       !(half)fw_get(0xC021) && !(half)fw_get(0x8DE1);
+}
+#else
 static inline unsigned eligible(void)
 {
 	return idle() && H(0x601E9B30) == 1 && H(0x601E9B52) == 0x110A &&
 	       !H(0x601E77C8) && (half)fw_get(0xC011) == 4 &&
 	       !(half)fw_get(0xC021) && !(half)fw_get(0x8DE1);
 }
+#endif
 #endif
 
 static unsigned word(const byte *p)

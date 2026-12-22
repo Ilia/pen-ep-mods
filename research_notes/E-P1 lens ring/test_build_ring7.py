@@ -29,9 +29,10 @@ import scenarios21
 import scenarios22
 import scenarios23
 import scenarios24
+import scenarios25
 
 
-@pytest.mark.parametrize("variant", [*map(str, range(7, 25)), "17-faults", "18-faults", "19-faults",
+@pytest.mark.parametrize("variant", [*map(str, range(7, 26)), "17-faults", "18-faults", "19-faults",
                                     "20-faults", "21-faults", "22-faults", "19-timing", "20-timing",
                                     "21-timing", "22-timing", "22-restart", "23-live", "23-timing",
                                     "23-restart", "23-faults", "24-capture", "24-live", "24-restart",
@@ -62,7 +63,7 @@ def test_capability(tmp_path, variant):
         script = {"7": scenarios7, "8": scenarios8, "9": scenarios9, "10": scenarios10, "11": scenarios11,
                   "12": scenarios12, "13": scenarios13, "14": scenarios14, "15": scenarios15,
                   "16": scenarios16, "17": scenarios17, "18": scenarios18, "19": scenarios19,
-                  "20": scenarios20, "21": scenarios21, "22": scenarios22, "23": scenarios23}[variant].build()
+                  "20": scenarios20, "21": scenarios21, "22": scenarios22, "23": scenarios23, "25": scenarios25}[variant].build()
     (tmp_path / "script.h").write_text(scenarios.header(script))
     env = dict(os.environ, VARIANT=variant)
     cmd = [br.HOME / "test/run.sh", tmp_path]
@@ -75,7 +76,7 @@ def test_capability(tmp_path, variant):
         pytest.fail(f"op {n}: {script.labels[n]}")
     assert rc == 0
     pinned = json.loads((br.ROOT / f"builds/e-p1-v27-ringprobe{variant}.json").read_text())
-    for section in ((".text",) if variant == "10" or int(variant) >= 12 else ()) + (".ring", ".ringdata", *br.VARIANTS["ringprobe" + variant]["extra"]):
+    for section in ((".text",) if variant == "10" or 12 <= int(variant) <= 24 else ()) + (".ring", ".ringdata", *br.VARIANTS["ringprobe" + variant]["extra"]):
         raw = tmp_path / "section.bin"
         subprocess.run([br.ROOT / "build/toolchain/bin/mn10300-elf-objcopy", "-O", "binary",
                         "-j", section, tmp_path / "test.elf", raw], check=True)
@@ -91,7 +92,7 @@ def check_ui_sites(variant, ops, stock):
         assert br.span(ui) == (0x6F4B3BE4, 0x6F4B3BE8)
         assert ui["expect"] == "63003c6f"
         assert stock[0x3227BC:0x3227CC] == bytes.fromhex("600002040100000063003c6f00000000")
-    if int(variant.removeprefix("ringprobe")) >= 15:
+    if 15 <= int(variant.removeprefix("ringprobe")) <= 24:
         ui = next(o for o in ops if br.kind(o) == ".rxhook")
         assert br.span(ui) == (0x6F34AA96, 0x6F34AA9B)
         assert ui["expect"] == "cd3f008008" and ui["new"].startswith("dc")
@@ -107,7 +108,7 @@ def check_ui_sites(variant, ops, stock):
             br.check_places([o if o is not ui else ui | {"offset": "0x1b9677"} for o in ops], {})
 
 
-@pytest.mark.parametrize("variant", [f"ringprobe{n}" for n in range(7, 25)])
+@pytest.mark.parametrize("variant", [f"ringprobe{n}" for n in range(7, 26)])
 def test_pinned_sites(tmp_path, variant):
     scenarios7.stock(tmp_path)
     stock = (tmp_path / "b0.bin").read_bytes()
@@ -124,7 +125,7 @@ def test_pinned_sites(tmp_path, variant):
     assert br.span(hook) == (0x6F1D8985, 0x6F1D898C)
     assert hook["expect"] == "8001f0732cc200"
     check_ui_sites(variant, ops, stock)
-    if variant not in ("ringprobe7", "ringprobe8", "ringprobe11"):
+    if variant not in ("ringprobe7", "ringprobe8", "ringprobe11", "ringprobe25"):
         hook = next(o for o in ops if br.kind(o) == ".timerhook")
         assert br.span(hook) == (0x6F1D895F, 0x6F1D8964)
         assert hook["expect"] == "2cc100ca1c"

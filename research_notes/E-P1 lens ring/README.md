@@ -2700,3 +2700,38 @@ only direction signal found is focus movement in MF ring mode. That
 needs the owner to revisit the 2026-12-10 decision against moving
 focus. Neither current probe enables anything on these lenses: the
 exact 17mm identity check must pass first.
+
+## 39. Second 45/25mm pass and the read-only probe (2026-12-22)
+
+Same images and decoder as §38. Checked the handlers the first pass
+did not cover, and whether the sensor could be reached indirectly.
+
+* The 45mm's `B2` replies (`6844–701D`) are AF adjustment operations.
+  They drive the motor and report `39F4` (focus position) afterwards.
+  None returns the ring count.
+* A sweep of every decoded instruction for an immediate or pointer to
+  `01A0`, the control bytes `01A2/01A3`, the 25mm count `1C1E` or its
+  private word `1F20` found no other access path. The count is only
+  read by the MF/diagnostic routines already described.
+* The 25mm's status builder (`3CC4`) appends `1F20–1F23` only for
+  subcommand 0, so `C1 00` is the right read. The word is written as
+  zero in the update image. Resident code outside the update could
+  still fill it; that is a camera question, not a static one.
+
+`ringprobe25` (`src/ring25.c`, `ANY_LENS` in `private.h`) is probe 8
+with the 17mm whitelist removed and any nonzero single function word
+accepted. It sends only `C1 02 00 00` then `C1 00 00 06`, no enable,
+focus or ring-on command. The 45mm's empty list and a zero word stop
+before polling. See [camera test](../../docs/releases/e-p1-v2.7-ringprobe25-test.md).
+
+Simulation: 8,797 operations including a non-17mm identity, the 25mm
+word `01000000`, the 17mm word as a control, empty and zero lists,
+signed samples in both directions, 64 polls and the failure cases.
+134/134 measured compiled entries; maximum CRAP 15 (`ring_sample`).
+Detected all 9 builder changes. Killed 352/359 scoped mutants (98.1%).
+The seven survivors are equivalent: a true static assertion, `#if 1`
+to `#if 2`, the shadow byte's unused initial value, nonzero `st.stop`,
+two descriptor fields the stock builder already zeroes at `6F1D8764–67`,
+and an empty-list index that reads the equally zero checksum byte.
+Independent rebuild matched the pin (26,233 changed stock bytes,
+26,241 updater bytes).

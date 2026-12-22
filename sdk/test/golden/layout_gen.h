@@ -9,4 +9,5 @@
 #define SDK_DATA_B_ORIGIN 0xaf339e90u
 #define SDK_STARTUP_ORIGIN 0x6f1b1a00u
 #define SDK_LVHOOK_ORIGIN 0x6f52fb4eu
+#define SDK_BATTCAP_ORIGIN 0x6f1e0fa5u
 #endif

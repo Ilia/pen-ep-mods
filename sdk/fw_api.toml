@@ -288,6 +288,16 @@ name = "UPDATE_CHECK_NEXT"
 addr = 0x6F52072E
 src = "the call the start-up hook replaced (the v25 stub re-issues it)"
 
+[[sym]]
+name = "BATT_CHK_EQ1"
+addr = 0x6F1E0FAB
+src = "battery check 0x6F1E0FA5, after its 6 entry bytes, mode 1 (bne not taken): `call 0x6F1E09B9,[d2],8` (#42 capture stub)"
+
+[[sym]]
+name = "BATT_CHK_NE1"
+addr = 0x6F1E0FB3
+src = "battery check 0x6F1E0FA5, target of its `bne`, mode not 1: `call 0x6F1E1CB0,[],0` (#42 capture stub)"
+
 # Data cells the C code reads or writes, as RB/RW macros in fw_gen.h (per-cell evidence stays in the spec that found it).
 [[data]]
 name = "MOV_TIMEOUT"
@@ -342,6 +352,12 @@ name = "BATT_LEVEL"
 addr = 0x601F349E
 width = 1
 src = "battery level (#42)"
+
+[[data]]
+name = "BATT_CLASS"
+addr = 0x601F34A0
+width = 2
+src = "battery class u16, 256 or 512, getter 0x6F1E1C71 (#42)"
 
 [[data]]
 name = "FOCAL_NOW"

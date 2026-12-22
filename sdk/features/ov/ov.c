@@ -10,7 +10,7 @@
 /* section 3.3: starting rects, to be fixed by the camera probe (D3). Disjoint, a pixel clear of the plane edge, off the AF zone */
 const struct ov_rect ov_layout[OV_NRECT] = {
 	{8, 108, 36, 14, OV_LABEL},      /* "2.6" at scale 2: stage 0's camera-passed place */
-	{256, 8, 56, 14, OV_BATT},       /* top right */
+	OV_BATT_RECT,                    /* top right */
 	{100, 216, 120, 14, OV_METER},   /* bottom centre */
 };
 
@@ -90,7 +90,17 @@ static void ov_draw(unsigned m)
 			outline(&ov_layout[i]);
 	if (m & OV_LABEL)
 		sdk_text(ov_layout[0].x, ov_layout[0].y, 2, 1, OV_LABEL_TEXT);
+#ifdef OV_WITH_BATT
+	if (m & OV_BATT)
+		batt_draw(&ov_layout[1]);
+#endif
 }
+
+#ifdef OV_WITH_BATT
+#define OV_STALE(want) ((want) & OV_BATT && batt_stale())    /* a new battery sample: redraw */
+#else
+#define OV_STALE(want) 0
+#endif
 
 static int ov_context_ok(void)
 {
@@ -109,7 +119,7 @@ static int ov_show_widgets(unsigned want)
 {
 	if (RB(SHOWN_KIND) == 2 && !owned)             /* marks or someone else's: hide now, draw on the next pass */
 		return ov_hide();
-	if (owned != want || RB(SHOWN_KIND) != 2) {
+	if (owned != want || RB(SHOWN_KIND) != 2 || OV_STALE(want)) {
 		if (RB(SHOWN_KIND) != 2)
 			ov_palette();
 		fw_plane_clear(PLANE_ID, 1);

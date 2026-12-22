@@ -10,6 +10,8 @@ ENTRY = [("asm", "hook/entry.S"), ("c", "hook/tick.c"), ("c", "rt/rt.c"), ("c", 
 T = lambda n: ("c", f"test/{n}.c")
 COMMON = [("asm", "test/t_crt0.S"), ("asm", "test/t_run.S"), ("asm", "test/t_stock.S"), ("thunks", ""), ("fake", "")]
 
+BATT = {"OV_DEFAULT": "(OV_LABEL|OV_BATT)", "OV_WITH_BATT": 1}       # as sdk/specs/battdiag.toml
+
 SUITES = {
     "abi": dict(units=COMMON + [T("t_abi")], link={}),
     "rt": dict(units=COMMON[:3] + [("c", "rt/rt.c"), T("t_rt")], link={}),
@@ -22,6 +24,9 @@ SUITES = {
                  link={**REG, "owner": "s0_tick"}),
     "ov": dict(units=COMMON + ENTRY + [("c", "features/canary/canary.c"), ("c", "features/ov/ov.c"), T("t_ov")],
                link={**REG, "owner": "ov_tick", "post": "ov_post"}, defines={"OV_DEFAULT": "(OV_LABEL|OV_PROBE)"}, cycles=400_000_000),
+    "batt": dict(units=COMMON + ENTRY + [("c", "features/canary/canary.c"), ("c", "features/ov/ov.c"), ("c", "features/batt/batt.c"),
+                                         ("asm", "features/batt/batt_cap.S"), ("asm", "test/t_battrun.S"), T("t_batt")],
+                 link={**REG, "owner": "ov_tick", "post": "ov_post"}, defines=BATT, cycles=400_000_000),
 }
 
 
@@ -32,6 +37,8 @@ HOST = {
     "h_ov": dict(units=["features/ov/ov.c", "rt/text.c", "features/canary/canary.c", H("host_hw"), H("t_ov"), "gen/fake_host.c"],
                  scen=[0], defines={"OV_DEFAULT": "(OV_LABEL|OV_PROBE)"}),
     "h_sdk0": dict(units=["features/demo/demo.c", "rt/text.c", "features/canary/canary.c", H("host_hw"), H("t_sdk0"), "gen/fake_host.c"], scen=[0]),
+    "h_batt": dict(units=["features/ov/ov.c", "features/batt/batt.c", "rt/text.c", "features/canary/canary.c", H("host_hw"), H("t_batt"),
+                          "gen/fake_host.c"], scen=[0], defines=BATT),
     "h_rt": dict(units=["rt/rt.c", H("host_hw"), H("t_rt")], scen=[0], rename=True),
 }
 

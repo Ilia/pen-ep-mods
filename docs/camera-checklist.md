@@ -5,6 +5,11 @@ Run this on the camera with the exact build that will be tagged. Tick each row; 
 Before flashing, on the computer: `python3 -I tools/release_check.py` (about a minute per build). Every row must say
 OK and the last line must be `0 failed, 0 skipped`.
 
+For E-P1 v26/v27, run `python3 -I tools/make.py builds/<name>.json` on the
+exact candidate. It runs the [E-P1 emulator checks](../emulator/ep1-nostalgia-om.md)
+before staging the card file. Confirm the printed hash matches the candidate.
+`release_check.py` alone checks reproducibility, not the emulator or the camera.
+
 Set up first: camera language English, image quality **RAW+JPEG**, an empty card, and the look files you ship in
 `LOOKS/` at the top of the card (`ART1.LUT` to `ART6.LUT`, upper case).
 

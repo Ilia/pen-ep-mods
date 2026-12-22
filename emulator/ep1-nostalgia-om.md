@@ -1,7 +1,8 @@
 # E-P1: local Nostalgia-OM checks
 
-Run these after building, before putting an image on the camera. The runner
-reads existing images and writes only local reports. A passing test means the
+`tools/make.py` runs these checks automatically for E068 builds named
+`e-p1-v26…` or `e-p1-v27…`. The runner reads the local images and writes
+local reports. A passing test means the
 specific host observation matched, including the expected **blocked** startup
 and display states. The [camera checklist](../docs/camera-checklist.md) still
 applies to the exact candidate.
@@ -20,6 +21,24 @@ git clone --depth=1 --revision=9d0c5c682f0d4d918551f17aa957f4c6a2c5f52b https://
 ```
 
 ### Development workflow
+
+Use the checked-in `builds/<name>.json` path or put a new development spec
+there. With stock 1.4 available, build the reference first:
+
+```sh
+python3 -I tools/make.py builds/e-p1-v26.json
+python3 -I tools/make.py builds/e-p1-v27-ringprobe5b.json
+```
+
+`make.py` writes the working BIN, clears any previous generated card BIN
+for that build and passes the exact new digest to the runner. It stages
+the card BIN only on success. Missing prerequisites, a layout mismatch or
+a failed check stop staging. A probe without edits to either the serializer
+hook or film-name stub gets the menu-only suite; changing either requires
+the full suite. There is no automatic retry with fewer checks. Stock and
+candidate jobs run one at a time at reduced priority.
+
+To repeat individual checks without building or staging:
 
 ```sh
 # Fixture and replay checks: no firmware or external checkout needed.

@@ -82,16 +82,21 @@ a research spec in [`docs/specs/`](docs/specs/). The owner's working view is the
 
 ## Quick start
 
-Python 3.9+, macOS or Linux. Nothing else is needed to build.
+Python 3.9+, macOS or Linux. E-P1 `v26` and `v27` builds also require Node 24+
+and the [one-time emulator setup](emulator/ep1-nostalgia-om.md#one-time-setup).
 
 ```sh
 git clone https://github.com/Ilia/pen-ep-mods && cd pen-ep-mods
 python3 -I tools/fetch.py                            # official firmware into firmware/, sha256 checked
+# Complete the linked emulator setup first for E-P1 v26/v27.
 python3 -I tools/make.py builds/e-p1-v26.json  # -> build/e-p1-v26/card/DCOLYMP/E0689999.BIN
 ```
 
 `make.py` checks the stock file's sha256, every expected byte, the block layout and checksums, and (for a pinned
-build) that the result is the tested file. It writes nothing else.
+build) that the result is the tested file. For E-P1 v26/v27 it runs the local
+emulator checks **before** writing `card/DCOLYMP/E0689999.BIN`. Build `e-p1-v26`
+first: it supplies the reference image for subsequent candidates. Use only
+the staged card file from a successful run.
 
 **Flashing** (the steps used on the tested E-P1; same updater code on the E-P2 and E-P3):
 
@@ -161,9 +166,9 @@ python3 -I emulator/check_e085.py        # 10 checks, about 3 minutes (default: 
 python3 -I emulator/check_e085.py build/e-p3-no-ibis-portra-v18/card/DCOLYMP/E0859999.BIN
 ```
 
-For the E-P1, run `nice -n 15 node emulator/check_e068.mjs` after building and
-before the camera checklist. The [one-time setup and candidate options](emulator/ep1-nostalgia-om.md)
-use a separate emulator checkout and one worker at a time.
+The [E-P1 checks](emulator/ep1-nostalgia-om.md) use a separate emulator
+checkout and one worker at a time. To repeat the 2.6 checks without
+rebuilding, run `nice -n 15 node emulator/check_e068.mjs`.
 
 ## Bodies
 

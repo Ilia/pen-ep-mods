@@ -1,6 +1,7 @@
 """Self-checks for oe.py and no_ibis_sites.py on synthetic data.  python3 -I tools/test_tools.py"""
 import contextlib, hashlib, io, json, os, struct, sys, tempfile, unittest, zipfile
 from pathlib import Path
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).parent))
 import oe
@@ -328,6 +329,60 @@ class Make(unittest.TestCase):
         spec = {"name": "t", "stock": "OLY_E_085_1600_0000_0000.BIN", "stock_sha256": hashlib.sha256(stock).hexdigest(),
                 "ops": NO_IBIS, **over}
         p = d / "t.json"; p.write_text(__import__("json").dumps(spec)); return p
+
+    def test_ep1_card_is_staged_only_after_the_exact_candidate_passes(self):
+        stock = patchable()
+        filename = "OLY_E_068_1402_0000_0000.BIN"
+        with tempfile.TemporaryDirectory() as tmp, patch.object(mk, "ROOT", Path(tmp)):
+            root = Path(tmp)
+            (root / "firmware").mkdir()
+            (root / "firmware" / filename).write_bytes(stock)
+            spec = dict(stock=filename, stock_sha256=hashlib.sha256(stock).hexdigest(), ops=NO_IBIS)
+            path = root / "input.json"
+            for name in ("e-p1-v26", "e-p1-v27-ringprobe5b"):
+                path.write_text(json.dumps(dict(spec, name=name)))
+                out = root / "build" / name
+                card = out / "card/DCOLYMP/E0689999.BIN"
+
+                def check(cmd, *, check):
+                    self.assertIs(check, True)
+                    self.assertFalse(card.exists())
+                    digest = hashlib.sha256((out / filename).read_bytes()).hexdigest()
+                    self.assertEqual(cmd, ["nice", "-n", "15", "node", str(root / "emulator/check_e068.mjs"),
+                                           "--build", name, "--expect", digest, "--menu-only"])
+
+                with patch.object(mk.subprocess, "run", side_effect=check) as run, \
+                        patch.object(Path, "read_bytes", autospec=True, side_effect=Path.read_bytes) as reads:
+                    self.assertEqual(mk.build(path)[0], card)
+                    # macOS may resolve FIRMWARE/ too; require the spelling used on Linux.
+                    reads.assert_any_call(root / "firmware" / filename)
+                    run.assert_called_once()
+                    self.assertEqual(card.read_bytes(), (out / filename).read_bytes())
+                for error in (FileNotFoundError(), mk.subprocess.CalledProcessError(1, "node")):
+                    with patch.object(mk.subprocess, "run", side_effect=error) as run:
+                        with self.assertRaises(SystemExit) as e:
+                            mk.build(path)
+                        self.assertEqual(str(e.exception), f"refusing to stage {name}: E-P1 emulator check failed; "
+                                         "see emulator/ep1-nostalgia-om.md")
+                        run.assert_called_once()
+                        self.assertFalse(card.exists())
+
+            with patch.object(mk.subprocess, "run") as run:
+                path.write_text(json.dumps(dict(spec, name="e-p1-v25")))
+                mk.build(path)
+                path.write_text(json.dumps(dict(spec, name="e-p1-v27-test", stock="OLY_E_085_1600_0000_0000.BIN")))
+                (root / "firmware/OLY_E_085_1600_0000_0000.BIN").write_bytes(stock)
+                mk.build(path)
+                run.assert_not_called()
+
+    def test_either_film_site_requires_full_checks_even_on_failure(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(mk, "ROOT", Path(tmp)):
+            for offset in (0x3D5D31, 0x1A8BE0):
+                with patch.object(mk.subprocess, "run", side_effect=mk.subprocess.CalledProcessError(1, "node")) as run:
+                    with self.assertRaises(SystemExit):
+                        mk.check_ep1("e-p1-v27", "pin", {(0, offset): 1}, Path(tmp) / "card.bin")
+                    run.assert_called_once_with(["nice", "-n", "15", "node", str(Path(tmp) / "emulator/check_e068.mjs"),
+                                                 "--build", "e-p1-v27", "--expect", "pin"], check=True)
 
     def test_build_writes_only_its_own_folder_and_honours_the_pin(self):
         import hashlib

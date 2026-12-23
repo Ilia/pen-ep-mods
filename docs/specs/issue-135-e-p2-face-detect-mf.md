@@ -29,7 +29,7 @@ menu row is greyed; S-AF, C-AF and S-AF+MF (prm 0x8DE1, leaves 0xC021 at 0) stay
 | site 4 packet fill | 0x6F2530CB | **0x6F25AF9C** | same |
 | site 5 the info getter's own getter call | 0x6F34CEEE | **0x6F373F0A** | same |
 | grey condition 16 (stock function) | 0x6F35DB34 | **0x6F3855D7** | twin (26 B: `mov 35,d0; call info; cmp 67,d0` ...) |
-| function table slot 16 | 0x6F3E77C0 (= 0x6F35DB34) | **0x6F411790** (= 0x6F3855D7) | word read; #127 5.6 |
+| grey-condition function table, this condition's word | 0x6F3E77C0 (= 0x6F35DB34), **condition 16** of table 0x6F3E7780 | **0x6F411790** (= 0x6F3855D7), **condition 19** of table 0x6F411744 (its first three functions are new on the E-P2) | word read; the table base is the one its two readers load (0x6F38521D, 0x6F3852E4) |
 | code (69 B) | 0x6F32E3B2 | **0x6F363B00-0x6F363B44** | 0xFF, no byte-level reference (`map_lv.py` region row); not in #127's pocket B (whose 0x6F33DD00 slot has stray hits) |
 
 ## 3. Patch design (same as the E-P1, E-P2 addresses)
@@ -50,16 +50,16 @@ f8fefc8024dd0bff0000c00ca001c80afcdcd755386ff0f0df0004
 | site 3 | 0xBC32B (0x6F23D74B) | same | `ddb5631200c00c` |
 | site 4 | 0xD9B7C (0x6F25AF9C) | same | `dd648b1000c00c` |
 | site 5 | 0x1F2AEA (0x6F373F0A) | same | `ddf6fbfeffc00c` |
-| slot 16 | 0x290370 (0x6F411790) | `d755386f` | `2a3b366f` (cnd16) |
+| condition 19 word | 0x290370 (0x6F411790) | `d755386f` | `2a3b366f` (cnd16) |
 
 Frames: every site stays `[d2,d3],12` (the getter's own `ret [d2,d3],12` returns to the site after the `jmp`); `cnd16` keeps the stock
 non-leaf shape (`add -4,sp ... ret [],4`), as the E-P1 simulator required. No hook replay is needed (displacements and one word only).
 
-Conflicts: none with #129 / #130 / #136 (other bytes); the five getter sites and slot 16 are touched by no other E-P2 spec (#127 lists
+Conflicts: none with #129 / #130 / #136 (other bytes); the five getter sites and the condition word are touched by no other E-P2 spec (#127 lists
 them only for this issue). With face frames gone in MF, the marks (#129) and the compositor own the plane in MF.
 
-U, camera only: whether grey condition 16 is used by any other E-P2 item than 364 (E-P1: item 362 only, read from the grey records; the E-P2
-grey records 0x6F3E8368-like are not mapped, #127 5.4). Effect if it is: that item is also greyed in MF. Camera step 4 checks the menu.
+Only FACE DETECT uses this condition (V, 2026-12-24): of all 270 item records (table 0x6F411DD8) and the 24 of the second table (0x6F412AC4),
+only item 364's list [4, 14, 17, 18, 19, 65] holds condition 19 (E-P1: only item 362 holds condition 16). No other row is greyed by the patch.
 
 ## 4. Build recipe
 
@@ -74,7 +74,7 @@ python3 -I "research_notes/E-P2 face detect MF/build_fdmf2_e070.py" <absolute sc
 python3 -I tools/make.py builds/e-p2-v27-fdmf.json
 ```
 
-Checks: every `expect` is the stock bytes (the five sites decode as `call 0x6F1C1124,[d2,d3],12`, slot 16 = 0x6F3855D7); the code range is
+Checks: every `expect` is the stock bytes (the five sites decode as `call 0x6F1C1124,[d2,d3],12`, condition 19's word 0x6F411790 = 0x6F3855D7); the code range is
 0xFF and unreferenced; the assembled blob equals the table above; `make.apply` + `make.verify`.
 
 ## 5. Emulator checks (#174)
@@ -84,7 +84,7 @@ Checks: every `expect` is the stock bytes (the five sites decode as `call 0x6F1C
 | F1 | Boot (E070 gate) | boot report equal to the base's |
 | F2 | Call 0x6F363B00 (`fdget2`) from `call ...,[d2,d3],12` with d0 = 0x9111, d1 = 0, a0 = 0 and the RAM value of setting 36 = 1 (through the info store), then = 0 | MF: d0 = 0 and the stored FACE DETECT value unchanged; AF: d0 = the stock getter's result for 0x9111; d2 / d3 / sp as at entry |
 | F3 | Same with d0 = another prm (0xC021) | the stock getter's result, identical registers to a direct call |
-| F4 | Call slot 16's function (0x6F363B2A) by `calls` with setting 36 = 1 and 0, setting 35 = 67 and not | 1 when 36 == 1; else the stock 0x6F3855D7 result |
+| F4 | Call condition 19's function (0x6F363B2A) by `calls` with setting 36 = 1 and 0, setting 35 = 67 and not | 1 when 36 == 1; else the stock 0x6F3855D7 result |
 
 The E-P1 simulator harness (`research_notes/E-P1 face detect MF/harness2.S`, `run2.sh`) runs F2-F4 with E-P2 addresses unchanged in shape.
 

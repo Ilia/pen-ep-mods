@@ -75,12 +75,32 @@ constants. The E-P1 menu ops and their E-P2 counterparts (#127 `table.json`; DES
 | 19-20, 208-209, 228-229 | op-52 value -> element lists of 264 / 399 / 30 | op-52 table **0x6F48E678** (122 entries): the entries whose key is 266 / 401 / 30 | V table, entry found by key at build time |
 | 21-25, 198-207, 217-227 | elements: pop-ups, value elements, row labels (587 / 588 / 591, 764 / 766 / 767, 786-790, slots 682-685, free 1239 / 1240) | 589, 767, 1236 / 1237 (free elements, #127 0.1); slots 682-685 -> the E-P2 ids that the element alignment gives, re-checked by record kind (#127 rule D3) | I |
 | 26-27, 213-215, 233 | English texts 451 (PEAKING), 422 (W:WHITE), 419-421 (PEAKING LVL run), 418 (ZEBRA) | the E-P2 English table 0x2CAC3C, text ids by content (`port_ep2.text`), GUI = text + 58 | I (table rows 0x2C9BCA, 0x2C996E, 0x2C9938, 0x2C9926) |
-| 216 | default of 399: 1 -> 0 | the E-P2 defaults table entry of 401 (twin of the E-P1 table 0x6F49E3A8) | **U: to map in stage 2b** |
-| 401 | Custom Menu variant 0x6F3E1FBB (mask 8) | | **U: to map in stage 2b** |
-| 402-405 | grey-condition records of 30 / 264 / 399 and the predicate list | | **U: to map in stage 2b** |
+| 216 | default of 399: 1 -> 0 | defaults table **0x6F4CE560** (u32 per id; twin of its three readers 0x6F3C3E7E / 0x6F3C3FEC / 0x6F3C42E5), entry of 401 = **0x6F4CEBA4**, stock `01000000` -> `00000000`; 266 and 30 are already 0 | V |
+| 401 | Custom Menu variant 0x6F3E1FBB (mask 8) | **0x6F40BEAA `c9 30` -> `c9 2b`** (3.1) | V |
+| 402-405 | grey-condition records of 30 / 264 / 399 and the predicate list | records of 30 / 266 / 401 at **0x6F412600 / 0x6F412390 / 0x6F4125AC**, new lists without condition 10 (3.1) | V |
 
-The U rows block only stage 2b; stage 2a (defaults) needs none of them. They are the same work as #127's "stage-B menu rows" (section
-5.4 there); whichever agent ports `build_sa.py`'s menu part first maps them (the E-P2 `build_rows.py` port of #127 0.3 is the model).
+### 3.1 The three items of the 2.6 ART menu work on the E-P2 (V, 2026-12-24)
+
+**Custom Menu variant.** The variant function 0x6F3E1F60 is **0x6F40BE51** (unique masked run of its first 48 B; the rest read by hand,
+the E-P2 compiler ordered it differently). Mask 8, item 2107 (Custom Menu), called from the tab handler 0x6F3E5E69 (twin of 0x6F3BC9A7)
+through 0x6F40B95E. In ART (setting 169 == 1, tag 0x8F31) with setting 410 (tag 0x2871) != 0, `bne 0x6F40BEDA` at **0x6F40BEAA**
+returns variant 2; the context table 0x6F4EEDFC (48 entries of 24 B, E-P1 0x6F4BDF30 / 44) sends item 2107 variants 0 / 1 / 2 to
+screens **5 / 6 / 7** (entries 28-30), as on the E-P1 (26-28), and our rows are on screen 5 only. The patch retargets the branch to
+0x6F40BED5 (`clr d0; cmp 88,d1; bne` return): d1 holds setting 410's value 1, so ART returns variant 0. SCN (410 == 0) keeps variant 1;
+movie ART (setting 35 in 78-83, 87, 88) keeps 2.
+
+**Grey conditions.** Records `{item, list pointer, count}` of 12 B, table **0x6F411DD8** (270 records, E-P1 0x6F3E7DAC / 256), byte lists of
+condition numbers into the function table **0x6F411744** (E-P1 0x6F3E7780). **The condition numbers differ on the E-P2**: its three first
+functions are new, and the others are reordered. By function body: E-P1 3 / 4 / 8 / 9 / 10 / 11 = E-P2 **3 / 4 / 10 / 11 / 13 / 14**.
+
+| Item | Record | Stock list | New list |
+|---|---|---|---|
+| 30 (ZEBRA) | 0x6F412600 | 0x6F411BDA [3, 4, 10, 11, 13, 14] | [3, 4, 11, 13, 14] |
+| 266 (PEAKING) | 0x6F412390 | 0x6F411ADE [4, 10, 11, 13, 14] | [4, 11, 13, 14] |
+| 401 (PEAKING LVL) | 0x6F4125AC | 0x6F411BB9 [4, 10, 11, 13, 14] | [4, 11, 13, 14] |
+
+Condition 10 is ART (169 == 1 and 410 == 1): with it, the rows would be grey in ART. The new list is 5 B in free space, 266 / 401 point at
+its tail; pointer and count of each record change (5 B at record + 4), as in E-P1 ops 403-405. Never copy a condition number from the E-P1.
 
 ## 4. Memory, conflicts
 
@@ -107,7 +127,7 @@ forms (`call 0x6F55E9CA,[d2],16` once, `call 0x6F1C1124,[d2,d3],12` zero times w
 without `E070` assembles to the pinned bytes (0x24AE0 op of overlays14).
 
 Stage 2b `e-p2-v27-sarows`: the same without the defaults, plus the rows of section 3 (an E-P2 port of `build_sa.py`'s rows over #127's
-menu constants), after the three U rows are mapped.
+menu constants), all its sites are mapped (section 3).
 
 ## 6. Emulator checks (#174)
 
@@ -151,7 +171,7 @@ block is checked by S1.
 | Build | Build spec | sha256 | Pinned | State |
 |---|---|---|---|---|
 | `e-p2-v27-sa` | `builds/e-p2-v27-sa.json` (from `sdk/specs/e-p2-sa.toml`) | not built | no | spec ready (after #136 section 4 and stage 0) |
-| `e-p2-v27-sarows` | `builds/e-p2-v27-sarows.json` | not built | no | after the three U rows of section 3 |
+| `e-p2-v27-sarows` | `builds/e-p2-v27-sarows.json` | not built | no | sites mapped; after `e-p2-v27-sa` |
 
 1. Firmware from the build spec: `python3 -I tools/fetch.py e-p2` then `python3 -I tools/make.py builds/<name>.json`.
 2. The build spec from its sources: `python3 -I sdk/build.py sdk/specs/e-p2-sa.toml <absolute scratch> --write-spec` (toolchain of

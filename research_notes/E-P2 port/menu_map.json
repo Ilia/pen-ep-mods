@@ -1,0 +1,681 @@
+{
+ "sites": [
+  {
+   "name": "hget",
+   "e_p1": 1865730590,
+   "window": [
+    1865730590,
+    16
+   ],
+   "how": "run+pair+twin",
+   "what": "info getter entry, 5 B hook (#50 rows_get); replays mov d0,d3; exthu d3; mov 6000,d1",
+   "e_p2": 1865890362,
+   "conf": "V",
+   "text_e_p1": "mov d0,d3",
+   "text_e_p2": "mov d0,d3",
+   "bytes_e_p2": "83",
+   "replay_e_p2": [
+    "0x6f373a3a 83 mov d0,d3",
+    "0x6f373a3b 1f exthu d3",
+    "0x6f373a3c 2d7017 mov 6000,d1",
+    "0x6f373a3f a7 cmp d1,d3"
+   ]
+  },
+  {
+   "name": "GET_BACK",
+   "e_p1": 1865730595,
+   "window": [
+    1865730590,
+    16
+   ],
+   "how": "run+pair+twin",
+   "what": "info getter after the hook",
+   "e_p2": 1865890367,
+   "conf": "V",
+   "text_e_p1": "cmp d1,d3",
+   "text_e_p2": "cmp d1,d3",
+   "bytes_e_p2": "a7",
+   "replay_e_p2": [
+    "0x6f373a3f a7 cmp d1,d3",
+    "0x6f373a40 c015 blt 0x6f373a55",
+    "0x6f373a42 a7 cmp d1,d3",
+    "0x6f373a43 c112 bgt 0x6f373a55"
+   ]
+  },
+  {
+   "name": "hset",
+   "e_p1": 1865730661,
+   "window": [
+    1865730661,
+    16
+   ],
+   "how": "run+pair+twin",
+   "what": "info setter body, 5 B hook (#50 rows_set); replays mov d1,d3; mov d0,d2; exthu d2; cmp 9,d2",
+   "e_p2": 1865890433,
+   "conf": "V",
+   "text_e_p1": "mov d1,d3",
+   "text_e_p2": "mov d1,d3",
+   "bytes_e_p2": "87",
+   "replay_e_p2": [
+    "0x6f373a81 87 mov d1,d3",
+    "0x6f373a82 82 mov d0,d2",
+    "0x6f373a83 1e exthu d2",
+    "0x6f373a84 aa09 cmp 9,d2"
+   ]
+  },
+  {
+   "name": "SET_BACK",
+   "e_p1": 1865730666,
+   "window": [
+    1865730661,
+    16
+   ],
+   "how": "run+pair+twin",
+   "what": "info setter after the hook (the bne on the cmp 9 flags)",
+   "e_p2": 1865890438,
+   "conf": "V",
+   "text_e_p1": "bne 0x6f34ca77",
+   "text_e_p2": "bne 0x6f373a93",
+   "bytes_e_p2": "c90d",
+   "replay_e_p2": [
+    "0x6f373a86 c90d bne 0x6f373a93",
+    "0x6f373a88 84 mov d1,d0",
+    "0x6f373a89 18 exth d0",
+    "0x6f373a8a dd4590e4ff0000 call 0x6f1bcacf,[],0"
+   ]
+  },
+  {
+   "name": "hlink",
+   "e_p1": 1866054630,
+   "window": [
+    1866054598,
+    41
+   ],
+   "how": "run+pair+twin, constants differ: 0x6f39bbe6 cmp 275,d1 / E-P2 0x6f3c490a cmp 289,d1",
+   "what": "value-record hash builder loop tail: cmp 275,d1; bcs (6 B hook, #50 rows_link)",
+   "e_p2": 1866221834,
+   "conf": "V",
+   "text_e_p1": "cmp 275,d1",
+   "text_e_p2": "cmp 289,d1",
+   "bytes_e_p2": "fac92101",
+   "replay_e_p2": [
+    "0x6f3c490a fac92101 cmp 289,d1",
+    "0x6f3c490e c4cb bcs 0x6f3c48d9",
+    "0x6f3c4910 deb00c retf [d2,a2,a3],12"
+   ]
+  },
+  {
+   "name": "LINK_LOOP",
+   "e_p1": 1866054581,
+   "window": [
+    1866054581,
+    55
+   ],
+   "how": "run+pair+twin, constants differ: 0x6f39bbe6 cmp 275,d1 / E-P2 0x6f3c490a cmp 289,d1",
+   "what": "hash builder loop head (bcs target)",
+   "e_p2": 1866221785,
+   "conf": "V",
+   "text_e_p1": "movhu (a3),d0",
+   "text_e_p2": "movhu (a3),d0",
+   "bytes_e_p2": "f063",
+   "replay_e_p2": [
+    "0x6f3c48d9 f063 movhu (a3),d0",
+    "0x6f3c48db f01e mov a3,(a2)",
+    "0x6f3c48dd f8e07f and 127,d0",
+    "0x6f3c48e0 1c exthu d0"
+   ]
+  },
+  {
+   "name": "BUCKETS",
+   "e_p1": 1866054592,
+   "window": [
+    1866054592,
+    44
+   ],
+   "how": "run+pair+twin, constants differ: 0x6f39bbe6 cmp 275,d1 / E-P2 0x6f3c490a cmp 289,d1",
+   "what": "add BUCKETS,a0: 128 bucket heads of the value-record hash",
+   "e_p2": 1866221796,
+   "conf": "V",
+   "text_e_p1": "add 1612982964,a0",
+   "text_e_p2": "add 1615160504,a0",
+   "bytes_e_p2": "fcd0b8644560",
+   "replay_e_p2": [
+    "0x6f3c48e4 fcd0b8644560 add 1615160504,a0",
+    "0x6f3c48ea 08 clr d2",
+    "0x6f3c48eb f81a04 mov d2,(4,a2)",
+    "0x6f3c48ee 70 mov (a0),d0"
+   ]
+  },
+  {
+   "name": "hwga",
+   "e_p1": 1866051512,
+   "window": [
+    1866051512,
+    12
+   ],
+   "how": "pair+twin, constants differ: 0x6f39afbd cmp 430,d0 / E-P2 0x6f3c3ce1 cmp 451,d0",
+   "what": "working table A getter entry (5 B hook)",
+   "e_p2": 1866218716,
+   "conf": "I",
+   "text_e_p1": "clr d2",
+   "text_e_p2": "clr d2",
+   "bytes_e_p2": "08",
+   "replay_e_p2": [
+    "0x6f3c3cdc 08 clr d2",
+    "0x6f3c3cdd 1c exthu d0",
+    "0x6f3c3cde a8 cmp d2,d0",
+    "0x6f3c3cdf c013 blt 0x6f3c3cf2"
+   ]
+  },
+  {
+   "name": "WGA_BACK",
+   "e_p1": 1866051517,
+   "window": [
+    1866051512,
+    12
+   ],
+   "how": "pair+twin, constants differ: 0x6f39afbd cmp 430,d0 / E-P2 0x6f3c3ce1 cmp 451,d0",
+   "what": "working table A getter: cmp 430,d0 (ids 0-430)",
+   "e_p2": 1866218721,
+   "conf": "I",
+   "text_e_p1": "cmp 430,d0",
+   "text_e_p2": "cmp 451,d0",
+   "bytes_e_p2": "fac8c301",
+   "replay_e_p2": [
+    "0x6f3c3ce1 fac8c301 cmp 451,d0",
+    "0x6f3c3ce5 c10d bgt 0x6f3c3cf2",
+    "0x6f3c3ce7 54 asl2 d0"
+   ]
+  },
+  {
+   "name": "hwsa",
+   "e_p1": 1866051408,
+   "window": [
+    1866051408,
+    12
+   ],
+   "how": "pair+twin, constants differ: 0x6f39af55 cmp 430,d0 / E-P2 0x6f3c3c79 cmp 451,d0",
+   "what": "working table A setter entry (5 B hook)",
+   "e_p2": 1866218612,
+   "conf": "I",
+   "text_e_p1": "exthu d0",
+   "text_e_p2": "exthu d0",
+   "bytes_e_p2": "1c",
+   "replay_e_p2": [
+    "0x6f3c3c74 1c exthu d0",
+    "0x6f3c3c75 a000 cmp 0,d0",
+    "0x6f3c3c77 c013 blt 0x6f3c3c8a",
+    "0x6f3c3c79 fac8c301 cmp 451,d0"
+   ]
+  },
+  {
+   "name": "WSA_BACK",
+   "e_p1": 1866051413,
+   "window": [
+    1866051408,
+    12
+   ],
+   "how": "pair+twin, constants differ: 0x6f39af55 cmp 430,d0 / E-P2 0x6f3c3c79 cmp 451,d0",
+   "what": "working table A setter: cmp 430,d0",
+   "e_p2": 1866218617,
+   "conf": "I",
+   "text_e_p1": "cmp 430,d0",
+   "text_e_p2": "cmp 451,d0",
+   "bytes_e_p2": "fac8c301",
+   "replay_e_p2": [
+    "0x6f3c3c79 fac8c301 cmp 451,d0",
+    "0x6f3c3c7d c10d bgt 0x6f3c3c8a",
+    "0x6f3c3c7f 54 asl2 d0"
+   ]
+  },
+  {
+   "name": "hwgb",
+   "e_p1": 1866051721,
+   "window": [
+    1866051721,
+    12
+   ],
+   "how": "pair+twin, constants differ: 0x6f39b08e cmp 430,d0 / E-P2 0x6f3c3db2 cmp 451,d0",
+   "what": "working table B getter entry (5 B hook)",
+   "e_p2": 1866218925,
+   "conf": "I",
+   "text_e_p1": "clr d2",
+   "text_e_p2": "clr d2",
+   "bytes_e_p2": "08",
+   "replay_e_p2": [
+    "0x6f3c3dad 08 clr d2",
+    "0x6f3c3dae 1c exthu d0",
+    "0x6f3c3daf a8 cmp d2,d0",
+    "0x6f3c3db0 c013 blt 0x6f3c3dc3"
+   ]
+  },
+  {
+   "name": "WGB_BACK",
+   "e_p1": 1866051726,
+   "window": [
+    1866051721,
+    12
+   ],
+   "how": "pair+twin, constants differ: 0x6f39b08e cmp 430,d0 / E-P2 0x6f3c3db2 cmp 451,d0",
+   "what": "working table B getter: cmp 430,d0",
+   "e_p2": 1866218930,
+   "conf": "I",
+   "text_e_p1": "cmp 430,d0",
+   "text_e_p2": "cmp 451,d0",
+   "bytes_e_p2": "fac8c301",
+   "replay_e_p2": [
+    "0x6f3c3db2 fac8c301 cmp 451,d0",
+    "0x6f3c3db6 c10d bgt 0x6f3c3dc3",
+    "0x6f3c3db8 54 asl2 d0"
+   ]
+  },
+  {
+   "name": "hwsb",
+   "e_p1": 1866051617,
+   "window": [
+    1866051617,
+    12
+   ],
+   "how": "pair+twin, constants differ: 0x6f39b026 cmp 430,d0 / E-P2 0x6f3c3d4a cmp 451,d0",
+   "what": "working table B setter entry (5 B hook)",
+   "e_p2": 1866218821,
+   "conf": "I",
+   "text_e_p1": "exthu d0",
+   "text_e_p2": "exthu d0",
+   "bytes_e_p2": "1c",
+   "replay_e_p2": [
+    "0x6f3c3d45 1c exthu d0",
+    "0x6f3c3d46 a000 cmp 0,d0",
+    "0x6f3c3d48 c013 blt 0x6f3c3d5b",
+    "0x6f3c3d4a fac8c301 cmp 451,d0"
+   ]
+  },
+  {
+   "name": "WSB_BACK",
+   "e_p1": 1866051622,
+   "window": [
+    1866051617,
+    12
+   ],
+   "how": "pair+twin, constants differ: 0x6f39b026 cmp 430,d0 / E-P2 0x6f3c3d4a cmp 451,d0",
+   "what": "working table B setter: cmp 430,d0",
+   "e_p2": 1866218826,
+   "conf": "I",
+   "text_e_p1": "cmp 430,d0",
+   "text_e_p2": "cmp 451,d0",
+   "bytes_e_p2": "fac8c301",
+   "replay_e_p2": [
+    "0x6f3c3d4a fac8c301 cmp 451,d0",
+    "0x6f3c3d4e c10d bgt 0x6f3c3d5b",
+    "0x6f3c3d50 54 asl2 d0"
+   ]
+  },
+  {
+   "name": "hfa",
+   "e_p1": 1866051023,
+   "window": [
+    1866050996,
+    34
+   ],
+   "how": "run+pair+twin",
+   "what": "copy loop A tail: cmp 20,d3; blt (7 B hook with ret's first byte... see replay)",
+   "e_p2": 1866218227,
+   "conf": "V",
+   "text_e_p1": "cmp 20,d3",
+   "text_e_p2": "cmp 20,d3",
+   "bytes_e_p2": "af14",
+   "replay_e_p2": [
+    "0x6f3c3af3 af14 cmp 20,d3",
+    "0x6f3c3af5 c0e5 blt 0x6f3c3ada",
+    "0x6f3c3af7 dfc00c ret [d2,d3],12"
+   ]
+  },
+  {
+   "name": "FA_LOOP",
+   "e_p1": 1866050998,
+   "window": [
+    1866050996,
+    34
+   ],
+   "how": "run+pair+twin",
+   "what": "copy loop A body (ids 4000-4019 from the info getter)",
+   "e_p2": 1866218202,
+   "conf": "V",
+   "text_e_p1": "mov 4000,d0",
+   "text_e_p2": "mov 4000,d0",
+   "bytes_e_p2": "2ca00f",
+   "replay_e_p2": [
+    "0x6f3c3ada 2ca00f mov 4000,d0",
+    "0x6f3c3add ec add d3,d0",
+    "0x6f3c3ade 1c exthu d0",
+    "0x6f3c3adf dd5bfffaffc00c call 0x6f373a3a,[d2,d3],12"
+   ]
+  },
+  {
+   "name": "WORK_A_4000",
+   "e_p1": 1866051012,
+   "window": [
+    1866050996,
+    34
+   ],
+   "how": "run+pair+twin",
+   "what": "mov table A + 4 x ... (the 4000-4019 part of table A)",
+   "e_p2": 1866218216,
+   "conf": "V",
+   "text_e_p1": "mov 1612980908,a0",
+   "text_e_p2": "mov 1615158360,a0",
+   "bytes_e_p2": "fcdc585c4560",
+   "replay_e_p2": [
+    "0x6f3c3ae8 fcdc585c4560 mov 1615158360,a0",
+    "0x6f3c3aee f348 mov d0,(d2,a0)",
+    "0x6f3c3af0 4c inc d3",
+    "0x6f3c3af1 8e mov d3,d2"
+   ]
+  },
+  {
+   "name": "hfb",
+   "e_p1": 1866051149,
+   "window": [
+    1866051122,
+    34
+   ],
+   "how": "run+pair+twin",
+   "what": "copy loop B tail (7 B hook)",
+   "e_p2": 1866218353,
+   "conf": "V",
+   "text_e_p1": "cmp 20,d3",
+   "text_e_p2": "cmp 20,d3",
+   "bytes_e_p2": "af14",
+   "replay_e_p2": [
+    "0x6f3c3b71 af14 cmp 20,d3",
+    "0x6f3c3b73 c0e5 blt 0x6f3c3b58",
+    "0x6f3c3b75 dfc00c ret [d2,d3],12"
+   ]
+  },
+  {
+   "name": "FB_LOOP",
+   "e_p1": 1866051124,
+   "window": [
+    1866051122,
+    34
+   ],
+   "how": "run+pair+twin",
+   "what": "copy loop B body",
+   "e_p2": 1866218328,
+   "conf": "V",
+   "text_e_p1": "mov 4000,d0",
+   "text_e_p2": "mov 4000,d0",
+   "bytes_e_p2": "2ca00f",
+   "replay_e_p2": [
+    "0x6f3c3b58 2ca00f mov 4000,d0",
+    "0x6f3c3b5b ec add d3,d0",
+    "0x6f3c3b5c 1c exthu d0",
+    "0x6f3c3b5d dd8501fbff0004 call 0x6f373ce2,[],4"
+   ]
+  },
+  {
+   "name": "WORK_B_4000",
+   "e_p1": 1866051138,
+   "window": [
+    1866051122,
+    34
+   ],
+   "how": "run+pair+twin",
+   "what": "mov table B + ... (the 4000-4019 part of table B)",
+   "e_p2": 1866218342,
+   "conf": "V",
+   "text_e_p1": "mov 1612982884,a0",
+   "text_e_p2": "mov 1615160424,a0",
+   "bytes_e_p2": "fcdc68644560",
+   "replay_e_p2": [
+    "0x6f3c3b66 fcdc68644560 mov 1615160424,a0",
+    "0x6f3c3b6c f348 mov d0,(d2,a0)",
+    "0x6f3c3b6e 4c inc d3",
+    "0x6f3c3b6f 8e mov d3,d2"
+   ]
+  },
+  {
+   "name": "END_IMM",
+   "e_p1": 1864085697,
+   "window": [
+    1864085685,
+    32
+   ],
+   "how": "hint+twin, constants differ: 0x6f1bb0bb mov -2145285120,a1 / E-P2 0x6f1bb2cc mov -2145059840,a1; 0x6f1bb0c7 add -1865719808,d0 / E-P2 0x6f1bb2d8 add -1865879552,d0; 0x6f1bb0d0 call 0x6f1be54d,[d2,a2],80 / E-P2 0x6f1bb2e1 call 0x6f1bf219,[d2,a2],76",
+   "what": "task uS2_2: mov <seg A end>,d0 (#89 raises it; the DMA length follows)",
+   "e_p2": 1864086226,
+   "conf": "I",
+   "text_e_p1": "mov 1867245648,d0",
+   "text_e_p2": "mov 1867446140,d0",
+   "bytes_e_p2": "fccc7cf74e6f",
+   "replay_e_p2": [
+    "0x6f1bb2d2 fccc7cf74e6f mov 1867446140,d0",
+    "0x6f1bb2d8 fcc000f0c890 add -1865879552,d0",
+    "0x6f1bb2de 2d0301 mov 259,d1",
+    "0x6f1bb2e1 cd383fa04c call 0x6f1bf219,[d2,a2],76"
+   ]
+  },
+  {
+   "name": "OP52_REF",
+   "e_p1": 1865823190,
+   "window": [
+    1865823184,
+    37
+   ],
+   "how": "run+twin",
+   "what": "op-52 table reader: mov <table>,a0",
+   "e_p2": 1865986740,
+   "conf": "V",
+   "text_e_p1": "mov 1866862176,a0",
+   "text_e_p2": "mov 1867048568,a0",
+   "bytes_e_p2": "fcdc78e6486f",
+   "replay_e_p2": [
+    "0x6f38b2b4 fcdc78e6486f mov 1867048568,a0",
+    "0x6f38b2ba db setlb",
+    "0x6f38b2bb 8c mov d3,d0",
+    "0x6f38b2bc 1c exthu d0"
+   ]
+  },
+  {
+   "name": "OP52_COUNT",
+   "e_p1": 1865823218,
+   "window": [
+    1865823184,
+    37
+   ],
+   "how": "run+twin",
+   "what": "op-52 table reader: cmp <entries>,d1",
+   "e_p2": 1865986768,
+   "conf": "V",
+   "text_e_p1": "cmp 122,d1",
+   "text_e_p2": "cmp 122,d1",
+   "bytes_e_p2": "a57a",
+   "replay_e_p2": [
+    "0x6f38b2d0 a57a cmp 122,d1",
+    "0x6f38b2d2 d0 llt"
+   ]
+  },
+  {
+   "name": "ITEMS_REF0",
+   "e_p1": 1865833577,
+   "window": [
+    1865833572,
+    58
+   ],
+   "how": "run+pair+twin",
+   "what": "item -> element table reader: mov <table>,a1",
+   "e_p2": 1865997292,
+   "conf": "V",
+   "text_e_p1": "mov 1866864338,a1",
+   "text_e_p2": "mov 1867050730,a1",
+   "bytes_e_p2": "fcddeaee486f",
+   "replay_e_p2": [
+    "0x6f38dbec fcddeaee486f mov 1867050730,a1",
+    "0x6f38dbf2 f065 movhu (a1),d1",
+    "0x6f38dbf4 9f00 mov 0,a3",
+    "0x6f38dbf6 00 clr d0"
+   ]
+  },
+  {
+   "name": "ITEMS_REF1",
+   "e_p1": 1865833623,
+   "window": [
+    1865833572,
+    58
+   ],
+   "how": "run+pair+twin",
+   "what": "item -> element table reader: add <table>,a1",
+   "e_p2": 1865997338,
+   "conf": "V",
+   "text_e_p1": "add 1866864338,a1",
+   "text_e_p2": "add 1867050730,a1",
+   "bytes_e_p2": "fcd1eaee486f",
+   "replay_e_p2": [
+    "0x6f38dc1a fcd1eaee486f add 1867050730,a1",
+    "0x6f38dc20 f065 movhu (a1),d1"
+   ]
+  }
+ ],
+ "tables": [
+  {
+   "name": "ELEM_CELL",
+   "e_p1": 1866386048,
+   "e_p2": 1866558580,
+   "conf": "V",
+   "how": "the only aligned word = E-P2 element table 0x6f487ff0 followed by its count 4846 (1 words hold the table address)"
+  },
+  {
+   "name": "ELEM_COUNT",
+   "e_p1": 1866386052,
+   "e_p2": 1866558584,
+   "conf": "V",
+   "how": "ELEM_CELL + 4, value 4846 (E-P1 4708)"
+  },
+  {
+   "name": "EMPTY",
+   "e_p1": 1866834672,
+   "e_p2": 1867020500,
+   "conf": "V",
+   "how": "the record most element slots point at: E-P1 63 slots, E-P2 63 slots"
+  },
+  {
+   "name": "GROUP_LIST",
+   "e_p1": 1866918412,
+   "e_p2": 1867105460,
+   "conf": "V",
+   "how": "the one aligned word pointing at group A 0x6f49c340 (whose items are the E-P1 list translated by prm tag, one hit at 0x6f49c324); count 9 after 9 pointers as on the E-P1"
+  },
+  {
+   "name": "STATE_MAP_CELL",
+   "e_p1": 1866918452,
+   "e_p2": 1867105500,
+   "conf": "V",
+   "how": "after the count, as on the E-P1; holds 0x6f49c11c (E-P1 0x6f46e678)"
+  },
+  {
+   "name": "GROUP_A",
+   "e_p1": 1866918040,
+   "e_p2": 1867105088,
+   "conf": "V",
+   "how": "slot 0 of the list; id 2107/2107; E-P1 items [36, 256, 257, 118, 267, 55, 417]; E-P2 items [36, 258, 259, 119, 269, 55, 419] flags [1, 1, 1, 1, 1, 1, 1]"
+  },
+  {
+   "name": "GROUP_B",
+   "e_p1": 1866918096,
+   "e_p2": 1867105144,
+   "conf": "V",
+   "how": "slot 1 of the list; id 2108/2108; E-P1 items [53, 364, 92, 2099, 71, 79, 62, 181, 270, 251]; E-P2 items [53, 366, 93, 2099, 71, 79, 62, 182, 272, 252] flags [5, 2, 3, 1, 1, 1, 1, 1, 1, 1]"
+  },
+  {
+   "name": "GROUP_C",
+   "e_p1": 1866918120,
+   "e_p2": 1867105168,
+   "conf": "V",
+   "how": "slot 2 of the list; id 2109/2109; E-P1 items [116, 117]; E-P2 items [117, 118] flags [1, 1]"
+  },
+  {
+   "name": "GROUP_D",
+   "e_p1": 1866918184,
+   "e_p2": 1867105232,
+   "conf": "V",
+   "how": "slot 3 of the list; id 2110/2110; E-P1 items [422, 1013, 28, 48, 119, 52, 362, 2174, 427, 149, 398, 157]; E-P2 items [2237, 1013, 28, 48, 120, 52, 364, 2174, 429, 400, 158, 82] flags [1, 1, 1, 1, 1, 1, 1, 2, 1, 1, 1, 1]"
+  },
+  {
+   "name": "GROUP_E",
+   "e_p1": 1866918240,
+   "e_p2": 1867105288,
+   "conf": "V",
+   "how": "slot 4 of the list; id 2111/2111; E-P1 items [90, 2, 158, 9, 221, 175, 360, 272, 261, 2215]; E-P2 items [91, 2, 159, 9, 222, 176, 362, 274, 263, 2215] flags [1, 1, 1, 1, 1, 1, 1, 1, 1, 1]"
+  },
+  {
+   "name": "GROUP_F",
+   "e_p1": 1866918276,
+   "e_p2": 1867105324,
+   "conf": "V",
+   "how": "slot 5 of the list; id 2112/2112; E-P1 items [24, 27, 177, 273, 176]; E-P2 items [24, 27, 178, 275, 177] flags [1, 1, 1, 1, 1]"
+  },
+  {
+   "name": "GROUP_G",
+   "e_p1": 1866918324,
+   "e_p2": 1867105372,
+   "conf": "V",
+   "how": "slot 6 of the list; id 2113/2113; E-P1 items [51, 223, 12, 2098, 84, 87, 346, 274]; E-P2 items [51, 224, 12, 2098, 85, 88, 348, 276] flags [1, 1, 1, 2, 1, 1, 1, 1]"
+  },
+  {
+   "name": "GROUP_H",
+   "e_p1": 1866918364,
+   "e_p2": 1867105412,
+   "conf": "V",
+   "how": "slot 7 of the list; id 2114/2114; E-P1 items [222, 217, 32, 2100, 120, 277]; E-P2 items [223, 218, 32, 2100, 121, 279] flags [1, 1, 1, 1, 1, 1]"
+  },
+  {
+   "name": "GROUP_I",
+   "e_p1": 1866918396,
+   "e_p2": 1867105444,
+   "conf": "V",
+   "how": "slot 8 of the list; id 2115/2115; E-P1 items [2020, 401, 405, 2204]; E-P2 items [2020, 403, 407, 2204] flags [1, 1, 1, 1]"
+  },
+  {
+   "name": "DESC",
+   "e_p1": 1866955044,
+   "e_p2": 1867145172,
+   "conf": "V",
+   "how": "the one record pointing at the group list: n states 129/130, state table 0x6f46cc44/0x6f49a6b4, row-state list 0x6f46eb00/0x6f49c5a8, list-state list 0x6f46ea3c/0x6f49c4e4, word 6 59/58"
+  },
+  {
+   "name": "TAG_85D4_RECORD",
+   "e_p1": 1865240100,
+   "e_p2": 1865293612,
+   "conf": "V",
+   "how": "default-list record of tag 0x85D4, count [5000] (E-P1 5000)"
+  },
+  {
+   "name": "SLOT_GEOMETRY",
+   "e_p1": 1865731151,
+   "e_p2": null,
+   "conf": "V",
+   "how": "0x6f34cbe7 -> 0x6f373c03: pair+twin, constants differ: 0x6f34cbea udf00 862,d3 / E-P2 0x6f373c06 udf00 904,d3 | 0x6f34cc1b -> 0x6f373c37: pair+twin, constants differ: 0x6f34cc1e udf00 862,d3 / E-P2 0x6f373c3a udf00 904,d3 | 0x6f34cc4f -> 0x6f373c6b: run+pair+twin, constants differ: 0x6f34cc56 cmp 430,d0 / E-P2 0x6f373c72 cmp 451,d0; 0x6f34cc5f udf00 862,d1 / E-P2 0x6f373c7b udf00 904,d1; 0x6f34cc64 udf00 431,d2 / E-P2 0x6f373c80 udf00 452,d2"
+  },
+  {
+   "name": "INFO_IDS_7040_7047",
+   "e_p1": null,
+   "e_p2": null,
+   "conf": "V",
+   "how": "real instructions with an immediate 7040-7047: E-P1 [], E-P2 []"
+  },
+  {
+   "name": "OP52_TABLE",
+   "e_p1": 1866862176,
+   "e_p2": 1867048568,
+   "conf": "V",
+   "how": "operand of OP52_REF (twinned reader)"
+  },
+  {
+   "name": "ITEMS_TABLE",
+   "e_p1": 1866864338,
+   "e_p2": 1867050730,
+   "conf": "V",
+   "how": "operand of ITEMS_REF0 (twinned reader)"
+  }
+ ]
+}

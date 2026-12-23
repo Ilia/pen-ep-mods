@@ -1,0 +1,826 @@
+{
+ "func": [
+  {
+   "e_p1": 1867707077,
+   "probe": 34,
+   "pair": null,
+   "run": null,
+   "run_hits": 0,
+   "callers": null,
+   "caller_votes": "0/0",
+   "e_p2": 1867879627,
+   "conf": "V",
+   "methods": [
+    "curated"
+   ],
+   "name": "fw_plane_clear",
+   "regs_frame_e_p1": [
+    "[d2,d3,a2,a3],68"
+   ],
+   "callers_e_p1": 1,
+   "evidence": "#127 s5.2 and the fovea-port README: the overlay plane draw, one caller each, call form [d2,d3,a2,a3] with frame 28 on the E-P2 (68 on the E-P1): the body differs from its 2nd instruction, so a thunk must be written per body",
+   "regs_frame_e_p2": [
+    "[d2,d3,a2,a3],28 x1"
+   ],
+   "callers_e_p2": 1
+  },
+  {
+   "e_p1": 1867648791,
+   "probe": 33,
+   "pair": null,
+   "run": null,
+   "run_hits": 0,
+   "callers": null,
+   "caller_votes": "0/0",
+   "e_p2": 1867834095,
+   "conf": "I",
+   "methods": [
+    "curated"
+   ],
+   "name": "fw_plane_show",
+   "regs_frame_e_p1": [
+    "[d2,d3,a2],16"
+   ],
+   "callers_e_p1": 3,
+   "evidence": "#127 s5.2 (V shape): 3 callers on both bodies, same form [d2,d3,a2],16; the body differs from its 2nd instruction (`mov d0,d3` vs `clr d3`): arguments U",
+   "regs_frame_e_p2": [
+    "[d2,d3,a2],16 x3"
+   ],
+   "callers_e_p2": 3
+  },
+  {
+   "e_p1": 1867653323,
+   "probe": 32,
+   "pair": 1867839491,
+   "run": null,
+   "run_hits": 0,
+   "callers": null,
+   "caller_votes": "0/0",
+   "twin_refused": "0x6f5220d2 'cmp 5,d0' vs E-P2 0x6f54f80a 'cmp 6,d0'",
+   "e_p2": 1867839491,
+   "conf": "I",
+   "methods": [
+    "pair"
+   ],
+   "name": "fw_plane_gate",
+   "regs_frame_e_p1": [
+    "[d2],8"
+   ],
+   "callers_e_p1": 1,
+   "sig_e_p2": "08cdddeb000014a006c8",
+   "regs_frame_e_p2": [
+    "[d2],8 x1"
+   ],
+   "callers_e_p2": 1
+  },
+  {
+   "e_p1": 1867727533,
+   "probe": 32,
+   "pair": 1867901386,
+   "run": null,
+   "run_hits": 0,
+   "callers": 1867901386,
+   "caller_votes": "6/6",
+   "e_p2": 1867901386,
+   "conf": "V",
+   "methods": [
+    "pair",
+    "callers",
+    "twin"
+   ],
+   "name": "fw_display_lcd",
+   "regs_frame_e_p1": [
+    "[],0"
+   ],
+   "callers_e_p1": 6,
+   "sig_e_p2": "fca94d0a476008a501c8",
+   "regs_frame_e_p2": [
+    "[d2],16 x6"
+   ],
+   "callers_e_p2": 6
+  },
+  {
+   "e_p1": 1864107009,
+   "probe": 34,
+   "pair": 1864110372,
+   "run": 1864110372,
+   "run_hits": 1,
+   "callers": 1864110372,
+   "caller_votes": "962/962",
+   "e_p2": 1864110372,
+   "conf": "V",
+   "methods": [
+    "pair",
+    "run",
+    "callers",
+    "twin"
+   ],
+   "name": "fw_get",
+   "regs_frame_e_p1": [
+    "[d2,d3],12"
+   ],
+   "callers_e_p1": 1398,
+   "sig_e_p2": "8782b000c9121ccd67f7",
+   "regs_frame_e_p2": [
+    "[d2,d3],12 x1384"
+   ],
+   "callers_e_p2": 1384
+  },
+  {
+   "e_p1": 1865730590,
+   "probe": 33,
+   "pair": 1865890362,
+   "run": 1865890362,
+   "run_hits": 1,
+   "callers": 1865890362,
+   "caller_votes": "2285/2285",
+   "e_p2": 1865890362,
+   "conf": "V",
+   "methods": [
+    "pair",
+    "run",
+    "callers",
+    "twin"
+   ],
+   "name": "fw_info",
+   "regs_frame_e_p1": [
+    "[d2,d3],12"
+   ],
+   "callers_e_p1": 2767,
+   "sig_e_p2": "831f2d7017a7c015a7c1",
+   "regs_frame_e_p2": [
+    "[d2,d3],12 x2810"
+   ],
+   "callers_e_p2": 2810
+  },
+  {
+   "e_p1": 1864114207,
+   "probe": 8,
+   "pair": 1864117415,
+   "run": null,
+   "run_hits": 0,
+   "callers": 1864117415,
+   "caller_votes": "3/3",
+   "twin_refused": "0x6f1c2024 'ret [d2,a2],44' vs E-P2 0x6f1c2cac 'ret [d2,a2],40'",
+   "e_p2": 1864117415,
+   "conf": "I",
+   "methods": [
+    "pair",
+    "callers"
+   ],
+   "name": "fw_key_post",
+   "regs_frame_e_p1": [
+    "[d2,a2],44"
+   ],
+   "callers_e_p1": 4,
+   "sig_e_p2": "82aa00c905dfa028fca0",
+   "regs_frame_e_p2": [
+    "[d2,a2],40 x4"
+   ],
+   "callers_e_p2": 4
+  },
+  {
+   "e_p1": 1864218881,
+   "probe": 34,
+   "pair": 1864223333,
+   "run": 1864223333,
+   "run_hits": 1,
+   "callers": 1864223333,
+   "caller_votes": "5/5",
+   "e_p2": 1864223333,
+   "conf": "V",
+   "methods": [
+    "pair",
+    "run",
+    "callers",
+    "twin"
+   ],
+   "name": "fw_dist",
+   "regs_frame_e_p1": [
+    "[],4"
+   ],
+   "callers_e_p1": 5,
+   "sig_e_p2": "00dd543dffff8008b000",
+   "regs_frame_e_p2": [
+    "[],4 x7"
+   ],
+   "callers_e_p2": 7
+  },
+  {
+   "e_p1": 1866177657,
+   "probe": 24,
+   "pair": 1866346222,
+   "run": null,
+   "run_hits": 18,
+   "callers": 1866346222,
+   "caller_votes": "3/3",
+   "e_p2": 1866346222,
+   "conf": "V",
+   "methods": [
+    "pair",
+    "callers",
+    "twin"
+   ],
+   "name": "fw_keepalive",
+   "regs_frame_e_p1": [
+    "[],4"
+   ],
+   "callers_e_p1": 3,
+   "sig_e_p2": "dd343df9ff0004fccc60",
+   "regs_frame_e_p2": [
+    "[],4 x3"
+   ],
+   "callers_e_p2": 3
+  },
+  {
+   "e_p1": 1866250835,
+   "probe": 33,
+   "pair": 1866420480,
+   "run": 1866420480,
+   "run_hits": 1,
+   "callers": 1866420480,
+   "caller_votes": "4/4",
+   "e_p2": 1866420480,
+   "conf": "V",
+   "methods": [
+    "pair",
+    "run",
+    "callers",
+    "twin"
+   ],
+   "name": "fw_take_ready",
+   "regs_frame_e_p1": [
+    "[d2,d3],12"
+   ],
+   "callers_e_p1": 4,
+   "sig_e_p2": "0c8022dd37e9f7ffc00c",
+   "regs_frame_e_p2": [
+    "[d2,d3],12 x4"
+   ],
+   "callers_e_p2": 4
+  },
+  {
+   "e_p1": 1864368215,
+   "probe": 38,
+   "pair": 1864386001,
+   "run": 1864386001,
+   "run_hits": 1,
+   "callers": 1864386001,
+   "caller_votes": "77/77",
+   "e_p2": 1864386001,
+   "conf": "V",
+   "methods": [
+    "pair",
+    "run",
+    "callers",
+    "twin"
+   ],
+   "name": "fw_buf_addr",
+   "regs_frame_e_p1": [
+    "[d2,d3],20"
+   ],
+   "callers_e_p1": 116,
+   "sig_e_p2": "831f2eff00f20e2aff8c",
+   "regs_frame_e_p2": [
+    "[d2,d3],20 x113"
+   ],
+   "callers_e_p2": 113
+  },
+  {
+   "e_p1": 1864168905,
+   "probe": 33,
+   "pair": 1864173498,
+   "run": 1864173498,
+   "run_hits": 1,
+   "callers": 1864173498,
+   "caller_votes": "166/166",
+   "e_p2": 1864173498,
+   "conf": "V",
+   "methods": [
+    "pair",
+    "run",
+    "callers",
+    "twin"
+   ],
+   "name": "fw_lens_rec",
+   "regs_frame_e_p1": [
+    "[d2],8"
+   ],
+   "callers_e_p1": 192,
+   "sig_e_p2": "821eaa02c22588cd43e7",
+   "regs_frame_e_p2": [
+    "[d2],8 x201"
+   ],
+   "callers_e_p2": 201
+  },
+  {
+   "e_p1": 1864237090,
+   "probe": 28,
+   "pair": 1864241578,
+   "run": 1864241578,
+   "run_hits": 1,
+   "callers": 1864241578,
+   "caller_votes": "1/1",
+   "e_p2": 1864241578,
+   "conf": "V",
+   "methods": [
+    "pair",
+    "run",
+    "callers",
+    "twin"
+   ],
+   "name": "fw_focal_mm",
+   "regs_frame_e_p1": [
+    "[d2,a2,a3],16"
+   ],
+   "callers_e_p1": 1,
+   "sig_e_p2": "9300dd0ef6feff8008f1",
+   "regs_frame_e_p2": [
+    "[d2,a2,a3],16 x1"
+   ],
+   "callers_e_p2": 1
+  },
+  {
+   "e_p1": 1866024244,
+   "probe": 24,
+   "pair": 1866190524,
+   "run": null,
+   "run_hits": 4,
+   "callers": 1866190524,
+   "caller_votes": "31/31",
+   "e_p2": 1866190524,
+   "conf": "V",
+   "methods": [
+    "pair",
+    "callers",
+    "twin"
+   ],
+   "name": "fw_stepper",
+   "regs_frame_e_p1": [
+    "[d2,d3,a2,a3],92"
+   ],
+   "callers_e_p1": 33,
+   "sig_e_p2": "831f8c850224d007cdc7",
+   "regs_frame_e_p2": [
+    "[d2,d3,a2,a3],92 x35"
+   ],
+   "callers_e_p2": 35
+  },
+  {
+   "e_p1": 1864107086,
+   "probe": 33,
+   "pair": 1864110449,
+   "run": 1864110449,
+   "run_hits": 1,
+   "callers": 1864110449,
+   "caller_votes": "160/160",
+   "e_p2": 1864110449,
+   "conf": "V",
+   "methods": [
+    "pair",
+    "run",
+    "callers",
+    "twin"
+   ],
+   "name": "fw_set",
+   "regs_frame_e_p1": [
+    "[d2,d3,a2],16"
+   ],
+   "callers_e_p1": 193,
+   "sig_e_p2": "968782b000c90f1ccd19",
+   "regs_frame_e_p2": [
+    "[d2,d3,a2],16 x193"
+   ],
+   "callers_e_p2": 193
+  },
+  {
+   "e_p1": 1865016616,
+   "probe": 33,
+   "pair": 1865067222,
+   "run": 1865067222,
+   "run_hits": 1,
+   "callers": 1865067222,
+   "caller_votes": "86/86",
+   "e_p2": 1865067222,
+   "conf": "V",
+   "methods": [
+    "pair",
+    "run",
+    "callers",
+    "twin"
+   ],
+   "name": "fw_timer",
+   "regs_frame_e_p1": [
+    "[d2],8"
+   ],
+   "callers_e_p1": 118,
+   "sig_e_p2": "081ca8c808a001c80dca",
+   "regs_frame_e_p2": [
+    "[d2],8 x122"
+   ],
+   "callers_e_p2": 122
+  },
+  {
+   "e_p1": 1865016649,
+   "probe": 30,
+   "pair": 1865067255,
+   "run": 1865067255,
+   "run_hits": 1,
+   "callers": 1865067255,
+   "caller_votes": "58/58",
+   "e_p2": 1865067255,
+   "conf": "V",
+   "methods": [
+    "pair",
+    "run",
+    "callers",
+    "twin"
+   ],
+   "name": "fw_timer_cancel",
+   "regs_frame_e_p1": [
+    "[],4"
+   ],
+   "callers_e_p1": 62,
+   "sig_e_p2": "1ca000c808a001c80dca",
+   "regs_frame_e_p2": [
+    "[],4 x63"
+   ],
+   "callers_e_p2": 63
+  },
+  {
+   "e_p1": 1865012364,
+   "probe": 33,
+   "pair": 1865057999,
+   "run": 1865057999,
+   "run_hits": 1,
+   "callers": 1865057999,
+   "caller_votes": "14/14",
+   "e_p2": 1865057999,
+   "conf": "V",
+   "methods": [
+    "pair",
+    "run",
+    "callers",
+    "twin"
+   ],
+   "name": "fw_defer",
+   "regs_frame_e_p1": [
+    "[d2,a2,a3],16"
+   ],
+   "callers_e_p1": 17,
+   "sig_e_p2": "80029792dd5c82eeff00",
+   "regs_frame_e_p2": [
+    "[d2,a2,a3],28 x18"
+   ],
+   "callers_e_p2": 18
+  },
+  {
+   "e_p1": 1864092135,
+   "probe": 32,
+   "pair": null,
+   "run": null,
+   "run_hits": 0,
+   "callers": 1864092622,
+   "caller_votes": "5/5",
+   "twin_refused": "0x6f1bc9e7 'mov d0,(4,sp)' vs E-P2 0x6f1bcbce 'mov a0,(12,sp)'",
+   "e_p2": 1864092622,
+   "conf": "I",
+   "methods": [
+    "callers"
+   ],
+   "name": "fw_file",
+   "regs_frame_e_p1": [
+    "[d2,d3,a2,a3],76"
+   ],
+   "callers_e_p1": 342,
+   "sig_e_p2": "430cf1e74204fcc80000",
+   "regs_frame_e_p2": [
+    "[d2,d3,a2,a3],76 x298"
+   ],
+   "callers_e_p2": 298
+  },
+  {
+   "e_p1": 1865817182,
+   "probe": 32,
+   "pair": 1865980732,
+   "run": 1865980732,
+   "run_hits": 1,
+   "callers": 1865980732,
+   "caller_votes": "15/15",
+   "e_p2": 1865980732,
+   "conf": "V",
+   "methods": [
+    "pair",
+    "run",
+    "callers",
+    "twin"
+   ],
+   "name": "fw_fn_code",
+   "regs_frame_e_p1": [
+    "[d2],8"
+   ],
+   "callers_e_p1": 16,
+   "sig_e_p2": "cd4100e00c1cddf89efe",
+   "regs_frame_e_p2": [
+    "[d2],8 x16"
+   ],
+   "callers_e_p2": 16
+  },
+  {
+   "e_p1": 1864088240,
+   "probe": 32,
+   "pair": null,
+   "run": null,
+   "run_hits": 0,
+   "callers": null,
+   "caller_votes": "0/0",
+   "e_p2": null,
+   "conf": "U",
+   "methods": [
+    "curated"
+   ],
+   "name": "fw_task_create",
+   "regs_frame_e_p1": [
+    "[d2,d3,a2,a3],52"
+   ],
+   "callers_e_p1": 83,
+   "evidence": "kernel range 0x6F1BA000-0x6F1BC000 is unpaired and the E-P1 entry bytes occur nowhere on the E-P2; no 2.7 build calls it (fw_api: not for C use)"
+  },
+  {
+   "e_p1": 1864778761,
+   "probe": 32,
+   "pair": 1864811185,
+   "run": null,
+   "run_hits": 0,
+   "callers": 1864811185,
+   "caller_votes": "16/16",
+   "twin_refused": "0x6f26440a 'add 8,a0' vs E-P2 0x6f26c2b2 'add 16,a0'",
+   "e_p2": 1864811185,
+   "conf": "I",
+   "methods": [
+    "pair",
+    "callers"
+   ],
+   "name": "fw_lens_drive",
+   "regs_frame_e_p1": [
+    "[],108"
+   ],
+   "callers_e_p1": 16,
+   "sig_e_p2": "3c20103d210c04f8970c",
+   "regs_frame_e_p2": [
+    "[],88 x16"
+   ],
+   "callers_e_p2": 16
+  }
+ ],
+ "sym": [
+  {
+   "e_p1": 1864052748,
+   "probe": 12,
+   "pair": null,
+   "run": null,
+   "run_hits": 81203,
+   "callers": null,
+   "caller_votes": "0/0",
+   "e_p2": 1864052748,
+   "conf": "V",
+   "methods": [
+    "curated"
+   ],
+   "name": "SD_BODY",
+   "evidence": "v25 new code, placed at its E-P1 address on the E-P2 (pocket A, #127 s6.3; port_ep2 setup_placement)"
+  },
+  {
+   "e_p1": 1864048437,
+   "probe": 12,
+   "pair": null,
+   "run": null,
+   "run_hits": 81203,
+   "callers": null,
+   "caller_votes": "0/0",
+   "e_p2": 1864048437,
+   "conf": "V",
+   "methods": [
+    "curated"
+   ],
+   "name": "PEAK_BODY",
+   "evidence": "v25 new code, placed at its E-P1 address (pocket A identical, port_v26)"
+  },
+  {
+   "e_p1": 1867709271,
+   "probe": 13,
+   "pair": null,
+   "run": null,
+   "run_hits": 0,
+   "callers": null,
+   "caller_votes": "0/0",
+   "e_p2": 1867882493,
+   "conf": "V",
+   "methods": [
+    "curated"
+   ],
+   "name": "LV_BACK",
+   "evidence": "live-view hook 0x6F559FF4 + 9 (#127 s4: two methods)"
+  },
+  {
+   "e_p1": 1867646766,
+   "probe": 14,
+   "pair": null,
+   "run": null,
+   "run_hits": 0,
+   "callers": null,
+   "caller_votes": "0/0",
+   "e_p2": 1867832072,
+   "conf": "V",
+   "methods": [
+    "curated"
+   ],
+   "name": "UPDATE_CHECK_NEXT",
+   "evidence": "the call the E-P2 start-up site 0x6F1BB2FB makes (area_base; the stub replays the E-P2 target)"
+  },
+  {
+   "e_p1": 1864241067,
+   "probe": 13,
+   "pair": 1864245542,
+   "run": 1864245542,
+   "run_hits": 1,
+   "callers": null,
+   "caller_votes": "0/0",
+   "e_p2": 1864245542,
+   "conf": "V",
+   "methods": [
+    "pair",
+    "run",
+    "twin"
+   ],
+   "name": "BATT_CHK_EQ1"
+  },
+  {
+   "e_p1": 1865751764,
+   "probe": 11,
+   "pair": 1865911806,
+   "run": null,
+   "run_hits": 32,
+   "callers": 1865911806,
+   "caller_votes": "9/9",
+   "e_p2": 1865911806,
+   "conf": "V",
+   "methods": [
+    "pair",
+    "callers",
+    "twin"
+   ],
+   "name": "BATT_MARK_CLASS"
+  },
+  {
+   "e_p1": 1865928665,
+   "probe": 17,
+   "pair": 1866093435,
+   "run": 1866093435,
+   "run_hits": 1,
+   "callers": null,
+   "caller_votes": "0/0",
+   "e_p2": 1866093435,
+   "conf": "V",
+   "methods": [
+    "pair",
+    "run",
+    "twin"
+   ],
+   "name": "BATT_MARK_BACK"
+  },
+  {
+   "e_p1": 1864241075,
+   "probe": 12,
+   "pair": 1864245550,
+   "run": null,
+   "run_hits": 6,
+   "callers": null,
+   "caller_votes": "0/0",
+   "e_p2": 1864245550,
+   "conf": "V",
+   "methods": [
+    "pair",
+    "twin"
+   ],
+   "name": "BATT_CHK_NE1"
+  }
+ ],
+ "data": [
+  {
+   "e_p1": 1613091624,
+   "e_p2": 1615268144,
+   "conf": "V",
+   "votes": "1/1 twinned of 7 refs",
+   "other": {},
+   "name": "MOV_TIMEOUT",
+   "methods": [
+    "curated"
+   ],
+   "evidence": "#127 s4: the cell the E-P2 hook's replayed `mov (0x60470930),d0` reads (twin of the hook bytes) and one more twinned reference"
+  },
+  {
+   "e_p1": 1612675501,
+   "e_p2": 1614775786,
+   "conf": "I",
+   "votes": "0/1",
+   "name": "TAKEFCS_LV",
+   "methods": [
+    "curated"
+   ],
+   "evidence": "#127 s5.4: TakeFcs struct 0x603F85E0 (V) + 10 (E-P1 +9): one method"
+  },
+  {
+   "e_p1": 1612675493,
+   "e_p2": 1614775777,
+   "conf": "I",
+   "votes": "0/0",
+   "name": "TAKEFCS_MF",
+   "methods": [
+    "curated"
+   ],
+   "evidence": "#127 s5.4: TakeFcs struct + 1, one method"
+  },
+  {
+   "e_p1": 1613129577,
+   "e_p2": 1615253957,
+   "conf": "V",
+   "votes": "0/6",
+   "name": "FACE_OWNER",
+   "methods": [
+    "curated"
+   ],
+   "evidence": "#127 s5.6: unique init pattern E-P1 0x6F56B6CF / E-P2 0x6F54C0BD"
+  },
+  {
+   "e_p1": 1613084937,
+   "e_p2": 1615263174,
+   "conf": "V",
+   "votes": "2/2 twinned of 5 refs",
+   "other": {},
+   "name": "SHOWN_KIND"
+  },
+  {
+   "e_p1": 1613091276,
+   "e_p2": 1615267756,
+   "conf": "V",
+   "votes": "3/3 twinned of 3 refs",
+   "other": {},
+   "name": "PALETTE"
+  },
+  {
+   "e_p1": 1613092452,
+   "e_p2": 1615269476,
+   "conf": "V",
+   "votes": "7/7 twinned of 7 refs",
+   "other": {},
+   "name": "LV_BUF_IDX"
+  },
+  {
+   "e_p1": 1612608846,
+   "e_p2": 1614707974,
+   "conf": "V",
+   "votes": "33/33 twinned of 39 refs",
+   "other": {},
+   "name": "LENS_PRESENT"
+  },
+  {
+   "e_p1": 1612657822,
+   "e_p2": 1614756962,
+   "conf": "V",
+   "votes": "3/3 twinned of 4 refs",
+   "other": {},
+   "name": "BATT_LEVEL"
+  },
+  {
+   "e_p1": 1612657824,
+   "e_p2": 1614756964,
+   "conf": "V",
+   "votes": "3/3 twinned of 3 refs",
+   "other": {},
+   "name": "BATT_CLASS"
+  },
+  {
+   "e_p1": 1612657444,
+   "e_p2": 1614756584,
+   "conf": "V",
+   "votes": "6/6 twinned of 6 refs",
+   "other": {},
+   "name": "FOCAL_NOW"
+  },
+  {
+   "e_p1": 1612611232,
+   "e_p2": null,
+   "conf": "U",
+   "votes": "0/0",
+   "name": "LENS_REC"
+  },
+  {
+   "e_p1": 1612602592,
+   "e_p2": null,
+   "conf": "U",
+   "votes": "0/2",
+   "name": "KEY_HELD"
+  }
+ ]
+}

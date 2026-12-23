@@ -23,6 +23,7 @@ struct ov_rect { unsigned short x, y, w, h; unsigned char bit; };   /* plane pix
 /* what the camera shows (probe e-p1-v27-cleanp, owner's photos 2026-12-23): info 40 is the INFO style, 0 = the picture only,
  * 1 = information, histogram or grid, 11 = level gauge, the same in MF and AF (PICTURE_ONLY of ctx.h); LV_LAYOUT is 5 or 6 in live view, 8 in Live
  * Control and the Fn picker (LIVE_CONTROL), whose help text lies where the meter is */
+#define OV_INFO_STYLE 40u               /* asked by PICTURE_ONLY() where the body has it (sdk/include/ctx_truepic5.h) */
 #define OV_CELLS (PLANE_W / 2)          /* the marks body's cells a row, 2 x 2 pixels each */
 /* the name: top left, on the battery's row in the same 12 x 12 font, 5 pixels right of the stock mode icon, whose M ends at
  * x 36 (owner's photos of overlays10, 2026-12-23). Two clear columns, x 40 and 41, the text from 42. The marks body works in

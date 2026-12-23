@@ -7,7 +7,7 @@
 #define LV_IS_ON()       (RB(TAKEFCS_LV) == 1)               /* ... and so says the focus side */
 #define FOCUS_IS_MF()    (RB(TAKEFCS_MF) == 1)
 #define OUTPUT_IS_LCD()  (fw_display_lcd() == 0)
-#define PICTURE_ONLY()   (fw_info(40) == 0)                  /* #51: INFO style 0, the picture alone */
+#define PICTURE_ONLY()   (fw_info(OV_INFO_STYLE) == 0)       /* #51: INFO style 0, the picture alone (ov.h) */
 #define LIVE_CONTROL()   (RB(LV_LAYOUT) == LV_CONTROL)       /* Live Control or the Fn picker */
 
 /* the plane: the face-detection plane, shared with the face task */

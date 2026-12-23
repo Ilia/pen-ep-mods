@@ -175,17 +175,20 @@ static void paint(unsigned v)
 		PLANE[i] = v;
 }
 
-/* what the corner marks put at plane pixel (x, y): 0 = nothing. The window is x 96..223, y 72..167 */
+/* what the corner marks put at plane pixel (x, y), NOT_MARK = nothing. The window is x 96..223, y 72..167 */
+#define NOT_MARK 99
 static unsigned mark(unsigned x, unsigned y)
 {
 	unsigned dx, dy;
 
 	if (x < 96 || x > 223 || y < 72 || y > 167)
-		return 0;
+		return NOT_MARK;
 	dx = x < 160 ? x - 96 : 223 - x;
 	dy = y < 120 ? y - 72 : 167 - y;
-	if (dx > 13 || dy > 13 || (dx > 2 && dy > 2))
-		return 0;
+	if (dx > 13 || dy > 13 || (dx > 3 && dy > 3))
+		return NOT_MARK;
+	if (dx > 2 && dy > 2)
+		return 0;                                      /* one clear line inside the arms, to whole cells */
 	return (dx == 1 && dy >= 1 && dy <= 12) || (dy == 1 && dx >= 1 && dx <= 12) ? 1 : 4;
 }
 
@@ -195,7 +198,7 @@ static int marks_are(unsigned around)      /* the marks, and nothing else above 
 
 	for (y = 0; y < 192; y++)
 		for (x = 0; x < 320; x++)
-			if (PLANE[y * 320 + x] != (mark(x, y) ? mark(x, y) : around))
+			if (PLANE[y * 320 + x] != (mark(x, y) != NOT_MARK ? mark(x, y) : around))
 				return 0;
 	return 1;
 }
@@ -299,6 +302,17 @@ static void test_meter(void)
 }
 
 /* ---- film ---- */
+static int name_is(const char *s)          /* column 12 clear, the text from 13 to the end of the box */
+{
+	unsigned y, n = 0;
+
+	for (y = 168; y < 188; y++) {
+		n += PLANE[y * 320 + 12] == 0;
+		PLANE[y * 320 + 12] = 9;
+	}
+	return n == 20 && box_is(13, 168, 181, 20, s, 7, 10, 9);
+}
+
 static void name(unsigned id, unsigned n, const unsigned short *s)
 {
 	unsigned i, rec = RECS + 128 * (id - 58);
@@ -367,7 +381,7 @@ static void test_film(void)
 		check(out[i] == "az+`{??'() ??~?"[i], 26);
 	/* drawn once per look, inside its rect only, which it clears */
 	{
-		static const struct ov_rect r = {13, 168, 180, 20, OV_LABEL};
+		static const struct ov_rect r = {12, 168, 182, 20, OV_LABEL};
 		char want[16];
 
 		name(58, 15, 0);
@@ -378,19 +392,64 @@ static void test_film(void)
 		for (i = 0; i < 15; i++)
 			want[i] = 'A' + (58 + i) % 26;
 		want[15] = 0;
-		check(box_is(13, 168, 180, 20, want, 7, 10, 9), 28);        /* 15 glyphs 10 apart, the rest of the box cleared */
+		check(name_is(want), 28);        /* 15 glyphs 10 apart, the rest of the box cleared */
 		name(58, 3, 0);                                 /* a short name clears the rest of the box, all 20 rows of it */
 		paint(9); film_draw(&r);
 		want[3] = 0;
-		check(box_is(13, 168, 180, 20, want, 7, 10, 9), 67);
+		check(name_is(want), 67);
 		name(58, 5, odd + 2);                           /* '&' as '+'; one the font lacks, a broken glyph, non-ASCII: blank */
 		paint(9); film_draw(&r);
-		check(box_is(13, 168, 180, 20, "+`{" "?" "?", 7, 10, 9), 66);
+		check(name_is("+`{" "?" "?"), 66);
 		film_reset();
 		check(call0(film_stale) == 1, 29);
 		fk_reset(); scene(0, 0);
 		check(call0(film_stale) == 0, 58);
 	}
+}
+
+/* ---- the cells left out for the marks body ---- */
+static int owns(unsigned set, unsigned x, unsigned y)      /* a widget of the set (1 name, 2 meter) writes this pixel */
+{
+	return (set & 1 && x >= 12 && x < 194 && y >= 168 && y < 188) ||
+	       (set & 2 && ((x >= 100 && x < 224 && y >= 192 && y < 206) || mark(x, y) != NOT_MARK));
+}
+
+/* the marks body, as sa.S walks the table: v on the pixels of every cell it draws; -1 = a list that does not add up */
+static int body(unsigned set, unsigned v)
+{
+	unsigned r, i;
+
+	for (r = 0; r < 120; r++) {
+		const unsigned char *s = (const unsigned char *)&ov_holes + 120 + 40 * set + ov_holes.row[r];
+		unsigned c = 0, n;
+
+		for (;;) {
+			if (!(n = *s++))
+				return -1;                               /* the loop draws at least one cell */
+			for (i = 0; i < n; i++, c++)
+				PLANE[2 * r * 320 + 2 * c] = PLANE[2 * r * 320 + 2 * c + 1] = PLANE[(2 * r + 1) * 320 + 2 * c] = PLANE[(2 * r + 1) * 320 + 2 * c + 1] = v;
+			if (!(n = *s++))
+				break;
+			c += n;
+		}
+		if (c != 160)
+			return -1;
+	}
+	return 0;
+}
+
+static void test_holes(void)
+{
+	unsigned set, x, y, bad = 0;
+
+	for (set = 0; set < 4; set++) {
+		paint(9);
+		check(body(set, 2) == 0, 83);
+		for (y = 0; y < 240; y++)
+			for (x = 0; x < 320; x++)
+				bad += PLANE[y * 320 + x] != (owns(set, x, y) ? 9 : 2);
+	}
+	check(bad == 0, 84);
 }
 
 /* ---- the compositor with both widgets ---- */
@@ -417,7 +476,7 @@ static unsigned lit(const struct ov_rect *r)       /* pixels drawn in a rect */
 
 static void test_compositor(void)
 {
-	unsigned mf, a, b, k, i;
+	unsigned mf, a, b, k, i, bad;
 	static const unsigned vals[] = {0, 1, 2, 0xFFFFFFFF};
 
 	for (mf = 0; mf < 3; mf++)
@@ -481,17 +540,43 @@ static void test_compositor(void)
 	check(FK_COUNT(fw_plane_clear) == 1 && lit(&ov_layout[0]) == 0 && lit(&ov_layout[2]) > 200, 40);
 	env(0, 0, 1, 1, 3, 2);                             /* AF: nothing left, hidden */
 	check(call0(ov_tick) == 1 && FK_COUNT(fw_plane_show) == 1 && FK_D0(fw_plane_show) == 4, 41);
-	env(1, 2, 1, 1, 71, 0);                            /* peaking wanted: sa_body owns the plane, both widgets over its marks */
-	check(call0(ov_tick) == 0, 42);
+	/* peaking wanted: sa_body owns the plane and leaves the widgets' cells out. The next show brings the plane as it is, so
+	 * they are drawn before it; then only when they change */
+	for (k = 0; k < 4; k++) {
+		env(1, 2, k >> 1, k & 1, 71, 4);
+		paint(9);
+		check(call0(ov_tick) == 0 && RB(SA_SET) == 40 * k && RW(SA_HOLES) == (unsigned)(unsigned long)&ov_holes, 42);
+		regs_ok(43);
+		for (a = b = i = 0; i < 76800; i++) {
+			a += owns(k, i % 320, i / 320) && PLANE[i] == 9;
+			b += !owns(k, i % 320, i / 320) && PLANE[i] != 9;
+		}
+		check(a == 0 && b == 0, 45);
+	}
 	RB(SHOWN_KIND) = 2;
-	paint(2);
-	call0(ov_post);
-	regs_ok(43);
-	check(lit(&ov_layout[0]) > 100 && lit(&ov_layout[2]) > 200 && PLANE[0] == 2 && PLANE[180 * 320 + 200] == 2, 45);
-	paint(2);                                          /* sa_body draws the plane again: stamped again, changed or not */
-	call0(ov_post);
-	check(lit(&ov_layout[0]) > 100 && lit(&ov_layout[2]) > 200, 46);
-	check(ov_layout[0].x == 13 && ov_layout[0].y == 168, 82);   /* one pixel of outline, then MF's left edge, x 14 */
+	paint(5);                                          /* steady: not one pixel is written, on any pass */
+	for (k = 0; k < 6; k++)
+		call0(ov_tick);
+	for (bad = i = 0; i < 76800; i++)
+		bad += PLANE[i] != 5;
+	check(bad == 0 && FK_COUNT(fw_plane_show) == 0 && FK_COUNT(fw_plane_clear) == 0, 46);
+	env(1, 2, 1, 1, 72, 2);                            /* another look: its box alone */
+	call0(ov_tick);
+	check(lit(&ov_layout[0]) > 0 && lit(&ov_layout[2]) == 0 && PLANE[73 * 320 + 97] == 5, 85);
+	env(1, 2, 0, 1, 72, 2);                            /* the meter off, then on again while the marks show */
+	call0(ov_tick);
+	check(RB(SA_SET) == 40 && PLANE[73 * 320 + 97] == 5, 86);
+	env(1, 2, 1, 1, 72, 2);
+	call0(ov_tick);
+	check(RB(SA_SET) == 120 && lit(&ov_layout[2]) > 200 && PLANE[73 * 320 + 97] == 1, 87);
+	env(1, 2, 1, 1, 72, 4);                            /* the plane is someone else's: nothing drawn; drawn once it is free */
+	FK_RETV(fw_plane_gate) = 1;
+	paint(5);
+	check(call0(ov_tick) == 0 && lit(&ov_layout[0]) == 0 && lit(&ov_layout[2]) == 0, 88);
+	env(1, 2, 1, 1, 72, 2);
+	call0(ov_tick);
+	check(lit(&ov_layout[0]) > 0 && lit(&ov_layout[2]) > 200, 89);
+	check(ov_layout[0].x == 12 && ov_layout[0].y == 168, 82);   /* a clear column, one of outline, then MF's left edge, x 14 */
 	check(ov_layout[0].y + ov_layout[0].h < ov_layout[2].y && ov_layout[2].y + ov_layout[2].h < 211 && ov_layout[0].x + ov_layout[0].w < 279 &&
 	      ov_layout[0].y > 160, 47);                       /* apart, above stock's bottom row, left of its right column, below the AF zone */
 }
@@ -553,6 +638,7 @@ int main(void)
 	test_osd();
 	test_meter();
 	test_film();
+	test_holes();
 	test_compositor();
 	return fails;
 }

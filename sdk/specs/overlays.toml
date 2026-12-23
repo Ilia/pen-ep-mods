@@ -17,7 +17,6 @@ FONT_EXTRA = "1"
 [link]
 registry = true
 owner = "ov_tick"
-post = "ov_post"
 text_budget = 0x1000
 data_budget = 0x20
 

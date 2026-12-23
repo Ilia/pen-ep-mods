@@ -95,3 +95,12 @@ python3 -I "research_notes/E-P1 screen aids/build_crop.py" build/e-p1-v27-crop.j
 cmp build/e-p1-v27-crop.json builds/e-p1-v27-crop.json
 python3 -I "research_notes/E-P1 screen aids/test/test_crop.py"
 ```
+
+## 21:9 on the camera, and the guard (2026-12-23, `e-p1-v27-overlays7`)
+
+Camera, `overlays5` (this trial's `CROP=1` body): red lines along the 21:9 borders; all other ratios clean. 21:9 is 137.1 rows of a 320-pixel
+picture in the table's 138-row window, so its edge row is probably part bar (I: no photo; XPN is 118.2 in 118). The replay reproduces a line at
+row 188 when the picture ends one row early. `sa.S` with `HOLES=1` therefore marks nothing on the bars nor within 2 rows of the table's edge, in
+whole cells (first cell row (y + 3) / 2, as many left out at the bottom), on every ratio with bars. The replay checks a flat picture whose
+edges lie -2 to +2 rows beside the table's. Rows on the bars are only cleared: 21:9 costs 386k instructions for two passes instead of 617k.
+`CROP=1` alone still builds the pinned crop trial.

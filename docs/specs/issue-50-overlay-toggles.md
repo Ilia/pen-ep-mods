@@ -50,6 +50,7 @@ Design H: a reserved info-id range **7040-7047** (no immediate of 7040-7047 anyw
   (elements 3142 and 3143, V), so a direct print dialog in English shows our labels for those two sizes. In other menu languages the rows show the
   stock texts of 549 / 550.
 - The build includes the #89 contract with its three camera-passed features (PEAKING LVL in Custom F, SLOW LIMIT in Custom E as MIN SHUTTER).
+  From `overlays7`: without the PEAKING LVL move (owner, 2026-12-23: it stays right under PEAKING in Custom A).
 - BATTERY % (7040) gets its row when #42 has a percentage to show. Adding a row is one entry in `ROWS`, one record symbol and one node.
 - The emulator lab clears RAM above stock's seg A end; `emulator/ep1/sega.mjs` gives its workers the end the image itself loads.
 
@@ -193,11 +194,12 @@ Rollback: power off, flash the previous file; hold OK at power-on with the card:
 
 | Build spec | sha256 of `DCOLYMP/E0689999.BIN` | State |
 |---|---|---|
-| `builds/e-p1-v27-overlays6.json` | `b335918a06469e50fa9bc121c27e6c4846393da6fcec93ec944d129b86f1bd70 | `overlays5` with the film name 2 pixels to the right (under MF); 10/10 host checks, alignment to be seen at the next flash; plan `docs/releases/e-p1-v2.7-overlays6-test.md` |
+| `builds/e-p1-v27-overlays7.json` | `dae74bd1cfb485c2b1e72c4be5de21ee3ec2fc390935dc43e18d6d110be9130f | no flicker with peaking (#49), clean crop edges (#163), PEAKING LVL back under PEAKING; 10/10 host checks, camera pending; plan `docs/releases/e-p1-v2.7-overlays7-test.md` |
+| `builds/e-p1-v27-overlays6.json` | `b335918a06469e50fa9bc121c27e6c4846393da6fcec93ec944d129b86f1bd70 | superseded by overlays7 before any flash; sources in commit ccb72de |
 | `builds/e-p1-v27-overlays5.json` | `bac62345850126d3c4b7f101d68ed64eaae9b01588d149554a35bc6885373324 | **passed on a camera 2026-12-23** (owner: ok; rows switch and are saved, marks gone in AF; live view shudders a little when moving, accepted); superseded by overlays6 (name position); sources in commit 070d2ef |
 | `builds/e-p1-v27-overlays4.json` | `b7dfea9b18b5efce501f3b2e03a34b72715c6f6c2c9a749d29681dc46b0953f2 | superseded by overlays5 (corner marks for the meter) before any flash; sources in commit 3c82d2d |
-| `builds/e-p1-v27-overlays6.json` | `fc79de94decf9cb2b879df1d6dfb733806bd7f60f08f81ae7b1882c3671f1541 | camera 2026-12-23: both rows switch, name and meter show; superseded by overlays4 (the owner wanted the camera's own font); sources in commit 5b46a19 |
-| `builds/e-p1-v27-overlays6.json` | `6c5cce61580f38edc355a422c727e978b1d03ce59d14207326897345f872354f | superseded: on the camera (2026-12-23) the pop-up did not move off OFF (no working copy for ids outside stock's ranges); sources in commit f2926e8 |
+| `builds/e-p1-v27-overlays7.json` | `fc79de94decf9cb2b879df1d6dfb733806bd7f60f08f81ae7b1882c3671f1541 | camera 2026-12-23: both rows switch, name and meter show; superseded by overlays4 (the owner wanted the camera's own font); sources in commit 5b46a19 |
+| `builds/e-p1-v27-overlays7.json` | `6c5cce61580f38edc355a422c727e978b1d03ce59d14207326897345f872354f | superseded: on the camera (2026-12-23) the pop-up did not move off OFF (no working copy for ids outside stock's ranges); sources in commit f2926e8 |
 | `builds/e-p1-v27-overlays.json` | `313918901afb21151db76b02ca9a63f6cead936701984a10dcc6e4ee66ad4da9 | superseded: on the camera (2026-12-23) the rows did not move off OFF, so neither overlay showed (value records in the raised section A tail, not yet loaded when the camera builds its lookup at start-up). Sources changed in place in the next commit; commit 53d7b6c holds them |
 
 ```sh

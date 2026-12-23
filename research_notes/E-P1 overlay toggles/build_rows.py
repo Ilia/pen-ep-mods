@@ -2,8 +2,8 @@
 
     python3 -I "research_notes/E-P1 overlay toggles/build_rows.py" <ABSOLUTE scratch dir> [--write]
 
-Compiles the compositor (sdk/specs/overlays.toml), then adds over it: the #89 menu contract with its three features (PEAKING LVL to Custom F,
-SLOW LIMIT to Custom E as MIN SHUTTER), one row per entry of ROWS, and the three stubs of src/rows.S. Checks the result with tools/make.py and by
+Compiles the compositor (sdk/specs/overlays.toml), then adds over it: the #89 menu contract with SLOW LIMIT moved to Custom E as MIN SHUTTER
+(PEAKING LVL stays under PEAKING in Custom A), one row per entry of ROWS, and the three stubs of src/rows.S. Checks the result with tools/make.py and by
 reading it back. Writes <scratch>/<NAME>.json; --write also writes the pinned builds/<NAME>.json.
 """
 import hashlib, json, struct, subprocess, sys
@@ -17,10 +17,10 @@ import build as sdk_build, build_menu, elf_ops, make, menu
 from menu import B, P16, P32
 from oe import unpack
 
-NAME = "e-p1-v27-overlays6"
+NAME = "e-p1-v27-overlays7"
 DESCRIPTION = ("E-P1 2.7, #17 #41 #49 #50 on e-p1-v27-fnar (2.6 + 2:1, #163 crop-aware peaking, #66 Fn aspect): the film name and the focus meter, each with "
                "its own saved OFF / ON row (FOCUS METER in Custom Menu A, FILM NAME in Custom Menu F; both start OFF), over the #89 menu contract with its "
-               "features (PEAKING LVL in Custom F, MIN SHUTTER in Custom E). BODY 2.6. research_notes/E-P1 overlay toggles/.")
+               "canary and MIN SHUTTER in Custom E (PEAKING LVL stays under PEAKING in Custom A). Peaking leaves out the overlays' cells and the crop edges. BODY 2.6. research_notes/E-P1 overlay toggles/.")
 # item id = info id (src/rows.S keeps 7040-7047 in the saved array); `ids`: row, help, pop-up, value OFF, value ON (menu.py ALLOC, owner "rows");
 # `text`: an English text index whose stock record is only a WB fine-tune label of element 3142-3150, see test_the_label_texts_are_free
 ROWS = [dict(item=7041, tab="A", label="FOCUS METER", text=549, ids=range(4781, 4786)),
@@ -135,19 +135,25 @@ def add_rows(img: menu.Image, rows: list[dict]) -> None:
         add_elements(img, row)
     menu.relocate_tables(img, [op52_entry(img, r) for r in rows], [(r["item"], r["ids"][0]) for r in rows])
     for f in build_menu.features():
-        build_menu.apply_feature(img, f)
+        if f["name"] != "peaking_lvl_to_f":             # owner, 2026-12-23: PEAKING LVL stays in Custom A, right under PEAKING
+            build_menu.apply_feature(img, f)
     grow_screen(img, rows)
     for row in rows:
         link_row(img, row)
         set_label(img, row)
 
 
+def assemble(src: Path, name: str, out: Path, *flags: str) -> bytes:
+    """<src>/<name>.S assembled (with `flags`) and linked with <src>/<name>.ld; the ELF. A failing tool raises, whatever old files `out` holds."""
+    tb = ROOT / "build/toolchain/bin/mn10300-elf-"
+    subprocess.run([f"{tb}as", *flags, src / f"{name}.S", "-o", out / f"{name}.o"], check=True)
+    subprocess.run([f"{tb}ld", "-T", src / f"{name}.ld", "-o", out / f"{name}.elf", out / f"{name}.o"], check=True)
+    return (out / f"{name}.elf").read_bytes()
+
+
 def stubs(out: Path, stock0: bytes) -> list[dict]:
     """src/rows.S assembled and linked, as ops over stock."""
-    tb = ROOT / "build/toolchain/bin/mn10300-elf-"
-    subprocess.run([f"{tb}as", HERE / "src/rows.S", "-o", out / "rows.o"], check=True)
-    subprocess.run([f"{tb}ld", "-T", HERE / "src/rows.ld", "-o", out / "rows.elf", out / "rows.o"], check=True)
-    ops = elf_ops.to_ops((out / "rows.elf").read_bytes(), stock0)
+    ops = elf_ops.to_ops(assemble(HERE / "src", "rows", out), stock0)
     for o in ops:
         o["note"] = "#50 rows: " + o["note"]
         assert o["expect"] == "ff" * (len(o["new"]) // 2) or o["note"].startswith("#50 rows: .h"), o["note"]
@@ -155,11 +161,21 @@ def stubs(out: Path, stock0: bytes) -> list[dict]:
     return ops
 
 
+def marks_body(out: Path, base_ops: list[dict], stock0: bytes) -> list[dict]:
+    """`base_ops` with the peaking / zebra body that leaves the widgets' cells out (sa.S with HOLES) in place of #163's."""
+    new, = elf_ops.to_ops(assemble(ROOT / "research_notes/E-P1 screen aids/src", "sa", out, "--defsym", "HOLES=1"), stock0)
+    assert new["offset"] == "0x24ae0" and new["expect"] == "ff" * (len(new["new"]) // 2), "sa_body must be in its erased run"
+    at, = [i for i, o in enumerate(base_ops) if (o["block"], o["offset"].lower()) == (0, "0x24ae0")]
+    assert base_ops[at]["note"].startswith("#163: sa_body"), base_ops[at]["note"]
+    return [*base_ops[:at], dict(new, note="#49 #163: sa_body without the cells of the overlay widgets and the crop edges (sa.S, HOLES=1)"), *base_ops[at + 1:]]
+
+
 def main(out: Path, write: bool) -> tuple[menu.Image, dict]:
     out.mkdir(parents=True, exist_ok=True)
     sdk_build.build(ROOT / "sdk/specs/overlays.toml", out)
     base = json.loads((out / "e-p1-v27-ovbase.json").read_text())
     stock = (ROOT / "firmware" / base["stock"]).read_bytes()
+    base["ops"] = marks_body(out, base["ops"], unpack(stock)[0][0].code)
     img = build_menu.image(base["ops"], stock)
     add_rows(img, ROWS)
     hooks = stubs(out, img.stock[0])

@@ -111,7 +111,7 @@ def test_stock_items_keep_their_first_pair_and_value_list():
     before = copy.deepcopy(base()[0])
     first = lambda ps: dict(reversed(ps))
     was, now = first(menu.pairs(before)), first(menu.pairs(img))
-    assert {k: v for k, v in now.items() if was.get(k) != v} == {264: 4708, 399: 4780, 7041: 4781, 7042: 4786}
+    assert {k: v for k, v in now.items() if was.get(k) != v} == {264: 4708, 7041: 4781, 7042: 4786}
     assert op52(img)[:122] == op52(before)
 
 
@@ -134,8 +134,8 @@ def test_the_menus_hold_the_rows_last_and_every_link_agrees():
     img, _ = built()
     s = menu.Screen(img)
     group = lambda t: menu.read_group(img, menu.GROUPS[t])
-    assert group("A") == ([36, 256, 257, 118, 267, 55, 417, 264, 30, 7041], [1] * 10)
-    assert group("F") == ([24, 27, 177, 176, 399, 7042], [1] * 6)
+    assert group("A") == ([36, 256, 257, 118, 267, 55, 417, 264, 399, 30, 7041], [1] * 11)      # PEAKING LVL right under PEAKING
+    assert group("F") == ([24, 27, 177, 176, 7042], [1] * 5)
     assert group("E")[0][-1] == 273
     item = {v: k for k, v in s.p3.items()}
     for t in "AEF":
@@ -174,7 +174,7 @@ def test_the_state_tables_are_the_old_ones_plus_ours():
     assert [a.p3[i] for i in b.p3] == list(b.p3.values()) and [a.p4[i] for i in b.p4] == list(b.p4.values())
     assert set(a.p3) - set(b.p3) == set(a.p4) - set(b.p4) == {7041, 7042}
     same = [s for s in range(b.n) if a.m(s) != b.m(s)]
-    moved = {b.p3[i] for i in (273, 176, 399, 30)} | {b.p4[i] for i in (273, 176, 399, 30)}
+    moved = {b.p3[i] for i in (273, 176)} | {b.p4[i] for i in (273, 176)}
     assert set(same) <= moved
     assert a.smap % 4 == 0 and all(img.u32(menu.DESC + k) % 4 == 0 for k in (12, 16))
 
@@ -289,6 +289,23 @@ def test_the_pinned_build_has_these_rows_and_stubs(tmp_path):
     assert bytes(img.c[1]) == bytes(made.c[1])
     for o in br.stubs(tmp_path, base()[0].stock[0]):
         assert img.rd(int(o["offset"], 16) + B, len(o["new"]) // 2).hex() == o["new"]
+
+
+def test_the_marks_body_replaces_the_crop_one_in_its_erased_run(tmp_path):
+    ops = json.loads((ROOT / "builds/e-p1-v27-fnar.json").read_text())["ops"]
+    stock0 = base()[0].stock[0]
+    new = br.marks_body(tmp_path, ops, stock0)
+    diff = [(a, b) for a, b in zip(ops, new) if a != b]
+    assert len(new) == len(ops) and len(diff) == 1 and diff[0][0]["note"].startswith("#163: sa_body")
+    op = diff[0][1]
+    assert (op["block"], op["offset"]) == (0, "0x24ae0") and 754 < len(op["new"]) // 2 <= 0xDF0 and op["note"].startswith("#49 #163: sa_body")
+    assert op in pinned()[0]["ops"]
+    with pytest.raises(AssertionError, match="#49"):                # not over a body that is already ours
+        br.marks_body(tmp_path, new, stock0)
+    used = bytearray(stock0)
+    used[0x6F1B5F10 - B] = 0
+    with pytest.raises(AssertionError, match="erased run"):
+        br.marks_body(tmp_path, ops, bytes(used))
 
 
 def test_the_two_info_ids_are_the_ones_the_compositor_reads():

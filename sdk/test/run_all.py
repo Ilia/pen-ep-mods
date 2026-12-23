@@ -11,7 +11,8 @@ T = lambda n: ("c", f"test/{n}.c")
 COMMON = [("asm", "test/t_crt0.S"), ("asm", "test/t_run.S"), ("asm", "test/t_stock.S"), ("thunks", ""), ("fake", "")]
 
 # the 2.7 widgets; the frame table and the text table lie in the tests' RAM
-WIDGETS = {"OV_WIDGETS": "1", "OV_DEFAULT": "0", "FONT_EXTRA": "1", "FRAMES": "0x60320000u", "FILM_TEXTS": "0x60330000u", "OSD_FONTS": "0x60340000u"}
+WIDGETS = {"OV_WIDGETS": "1", "OV_DEFAULT": "0", "FONT_EXTRA": "1", "FRAMES": "0x60320000u", "FILM_TEXTS": "0x60330000u", "OSD_FONTS": "0x60340000u",
+           "SA_SET": "0x60350000u", "SA_HOLES": "0x60350004u"}
 
 SUITES = {
     "abi": dict(units=COMMON + [T("t_abi")], link={}),
@@ -27,10 +28,10 @@ SUITES = {
                link={**REG, "owner": "ov_tick", "post": "ov_post"}, defines={"OV_DEFAULT": "(OV_LABEL|OV_PROBE)"}, cycles=400_000_000),
     "widgets": dict(units=COMMON + ENTRY + [("c", "features/canary/canary.c"), ("c", "features/ov/ov.c"), ("c", "features/film/film.c"),
                                             ("c", "features/meter/meter.c"), T("t_widgets")],
-                    link={**REG, "owner": "ov_tick", "post": "ov_post"}, defines=WIDGETS, cycles=4_000_000_000),
+                    link={**REG, "owner": "ov_tick"}, defines=WIDGETS, cycles=4_000_000_000),
     "widgets_on": dict(units=COMMON + ENTRY + [("c", "features/canary/canary.c"), ("c", "features/ov/ov.c"), ("c", "features/film/film.c"),
                                                ("c", "features/meter/meter.c"), T("t_widgets")],
-                       link={**REG, "owner": "ov_tick", "post": "ov_post"}, defines={**WIDGETS, "OV_ALWAYS_ON": "1"}),
+                       link={**REG, "owner": "ov_tick"}, defines={**WIDGETS, "OV_ALWAYS_ON": "1"}),
 }
 
 

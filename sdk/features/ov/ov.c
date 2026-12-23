@@ -2,13 +2,41 @@
  * (hook/entry.S) calls ov_tick as the owner and ov_post after the marks body. Rules:
  *  - marks (peaking, zebra) are drawn by the screen-aids body sa_body; the compositor draws text widgets;
  *  - ov_tick returns 0 only when marks are wanted in a safe context: sa_body then owns the plane, and ov_post stamps
- *    the widgets over its marks; in every other state the compositor owns the plane: widgets only, or hide;
+ *    the widgets over its marks (with OV_WIDGETS sa_body leaves their cells out instead, and nothing is stamped); in every other state the compositor owns the plane: widgets only, or hide;
  *  - hide = plane kind 4, only when the plane is shown and the face task does not hold it (the v25 rule);
  *  - `owned` = the widgets on the plane (0: not ours), so someone else's plane is hidden before ours is drawn. */
 #include "ov.h"
 #ifdef OV_WIDGETS
 #include "../film/film.h"
 #include "../meter/meter.h"
+
+/* The cells (2 x 2 pixels) the widgets own, left out by the marks body (sa.S, HOLES): it would draw over them on every
+ * second pass, and stamping them again afterwards flickers (camera, 2026-12-23). row[] = the kind of each cell row times 8;
+ * span[] = per set of widgets shown and per kind: cells to draw, to skip, ..., to draw, 0. The rects of ov_layout and the
+ * meter's corner marks, in cells; t_widgets.c checks that the two agree */
+#define NONE   {160}
+#define NAME   {6, 91, 63}               /* x 12..193 */
+#define BAR    {50, 62, 48}              /* x 100..223 */
+#define THICK  {48, 7, 50, 7, 48}        /* the corner marks' horizontal arms, x 96..109 and 210..223 */
+#define THIN   {48, 2, 60, 2, 48}        /* their vertical ones, x 96..99 and 220..223 */
+#define KIND(k) (8 * (k))
+const struct ov_holes ov_holes = {
+	{
+		[36 ... 37] = KIND(3), [38 ... 42] = KIND(4), [77 ... 81] = KIND(4), [82 ... 83] = KIND(3),
+		[84 ... 93] = KIND(1), [96 ... 102] = KIND(2),
+	}, {
+		{NONE, NONE, NONE, NONE, NONE},
+		{NONE, NAME, NONE, NONE, NONE},
+		{NONE, NONE, BAR, THICK, THIN},
+		{NONE, NAME, BAR, THICK, THIN},
+	},
+};
+
+static void ov_leave_out(unsigned m)
+{
+	RB(SA_SET) = sizeof ov_holes.span[0] * ((m & OV_LABEL ? 1 : 0) + (m & OV_METER ? 2 : 0));
+	RW(SA_HOLES) = (unsigned)(unsigned long)&ov_holes;
+}
 #endif
 
 /* section 3.3: starting rects, to be fixed by the camera probe (D3). Disjoint, a pixel clear of the plane edge, off the AF zone */
@@ -170,6 +198,13 @@ int ov_tick(void)
 			return ov_hide();
 		if (RB(SHOWN_KIND) != 2)
 			ov_palette();
+#ifdef OV_WIDGETS
+		ov_leave_out(m);
+		if (RB(SHOWN_KIND) == 2)
+			ov_refresh(m, 0);
+		else                                        /* the next show brings the plane as it is now: draw all, if it is free */
+			ov_refresh(fw_plane_gate() == 0 ? m : 0, 1);
+#endif
 		return 0;
 	}
 	if (!(m & OV_BUILT) || fw_plane_gate() != 0)
@@ -177,8 +212,10 @@ int ov_tick(void)
 	return ov_show_widgets(m & OV_BUILT);
 }
 
+#ifndef OV_WIDGETS
 void ov_post(void)
 {
 	if (RB(SHOWN_KIND) == 2 && RB(FACE_OWNER) != 0)
 		ov_draw(ov_last & OV_BUILT);
 }
+#endif

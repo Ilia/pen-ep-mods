@@ -22,9 +22,10 @@
 #define OV_ROW(id) (fw_info(id) == 1)
 #endif
 /* clear of what stock draws at the bottom (shutter 94,213 and aperture 147,213, both 20 high) and of the AF zone. The name
- * in the camera's 12 x 20 font: its fill starts one pixel into the cell, so a box at x 13 lines it up under the stock MF
- * at x 14 (measured on the camera against the corner marks, 2026-12-23); 20 rows hold capitals (rows 0-15) and descenders */
-#define OV_LABEL_RECT {13, 168, 180, 20, OV_LABEL}
+ * in the camera's 12 x 20 font: its fill starts one pixel into the cell, so a cell at x 13 lines it up under the stock MF
+ * at x 14 (measured on the camera against the corner marks, 2026-12-23); the box starts one column earlier: the marks body
+ * works in 2 x 2 cells, and what a widget owns is left out of it (ov_holes); 20 rows hold capitals (rows 0-15) and descenders */
+#define OV_LABEL_RECT {12, 168, 182, 20, OV_LABEL}
 #define OV_METER_RECT {100, 192, 124, 14, OV_METER}
 #else
 #define OV_BUILT (OV_LABEL | OV_PROBE)   /* bits the compositor can draw today */
@@ -41,11 +42,24 @@ struct ov_rect { unsigned short x, y, w, h; unsigned char bit; };   /* plane pix
 #define OV_NRECT 3
 extern const struct ov_rect ov_layout[OV_NRECT];
 
+#ifdef OV_WIDGETS
+/* what the marks body leaves out (sa.S, HOLES): kind of each of the 120 cell rows, times 8; cells to draw / skip per set of
+ * widgets (1 name, 2 meter) and kind. sa_body reads the table's address and the set's offset from its two RAM cells */
+struct ov_holes { unsigned char row[120], span[4][5][8]; };
+extern const struct ov_holes ov_holes;
+#ifndef SA_SET
+#define SA_SET   0xAF1B1F17u
+#define SA_HOLES 0xAF1B1F18u
+#endif
+#endif
+
 extern unsigned char ov_user, ov_last;
 
 unsigned ov_effective(void);          /* the byte of the bits above wanted this pass */
 void ov_set(unsigned bits, int on);   /* the one writer of ov_user (#50, #51); bits 0 and 1 are ignored */
 int ov_tick(void);                    /* 0 = the marks body (sa_body) owns the plane this pass, 1 = the compositor drew or hid it */
+#ifndef OV_WIDGETS
 void ov_post(void);                   /* after the marks body: stamp the widgets over the marks */
+#endif
 
 #endif

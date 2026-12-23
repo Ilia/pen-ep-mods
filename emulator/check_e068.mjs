@@ -26,7 +26,7 @@ const {values} = parseArgs({options:{
   'menu-only':{type:'boolean', default:false},
 }});
 const name = values.build;
-const rows = /^e-p1-v27-overlays[23456]?$/.test(name);
+const rows = /^e-p1-v27-overlays[2-7]?$/.test(name);
 const widgets = rows || /^e-p1-v27-widgets2?$/.test(name);
 const fnAspect = widgets || name === 'e-p1-v27-fnar';
 const cleanProbe = name === 'e-p1-v27-cleanp';
@@ -101,10 +101,12 @@ if (fnAspect) {
   });
 }
 
+let table = 0;
 if (widgets) {
   await test('host model: film name and focus meter through the live-view hook, with and without peaking', async () => {
     const {blocks, hash} = await fw.readBuiltFirmware(image, proof);
-    const result = replayWidgets(await fw.loadCore(),blocks,rows,/overlays[56]$/.test(name));
+    const result = replayWidgets(await fw.loadCore(),blocks,rows,/overlays[567]$/.test(name),name === 'e-p1-v27-overlays7');
+    ({table} = result);
     writeFileSync(join(out,'widgets.json'), JSON.stringify({name, hash, ...result}, null, 2));
     console.log('widgets', JSON.stringify(result));
   });
@@ -133,7 +135,7 @@ if (name === 'e-p1-v27-crop' || fnAspect) {
     const {blocks, hash} = await fw.readBuiltFirmware(image, proof);
     const core = await fw.loadCore();
     const control = replayCrop(core,fw.readFirmware(base).blocks[0],true);
-    const candidate = replayCrop(core,blocks[0]);
+    const candidate = replayCrop(core,blocks[0],false,table);
     writeFileSync(join(out,'crop.json'), JSON.stringify({name, hash, control, candidate}, null, 2));
   });
 }

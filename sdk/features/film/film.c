@@ -66,8 +66,10 @@ int film_stale(void)
 void film_draw(const struct ov_rect *r)
 {
 	char name[FILM_MAX + 1];
-	unsigned code = film_code();
+	unsigned y, code = film_code();
 
-	osd_text(r->x, r->y, r->w, r->h, FILM_FONT, FILM_ADV, code && film_name(code, name) ? name : "");
+	for (y = 0; y < r->h; y++)                          /* the box is even for the marks body, the text one column in */
+		PLANE[(r->y + y) * PLANE_W + r->x] = 0;
+	osd_text(r->x + 1u, r->y, r->w - 1u, r->h, FILM_FONT, FILM_ADV, code && film_name(code, name) ? name : "");
 	shown = code;
 }

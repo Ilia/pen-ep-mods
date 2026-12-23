@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 
 const base = 0x6f191420, hook = 0x6f52fb4e, back = 0x6f52fb57, sp = 0x60380000;
 const plane = 0xaee20000, frame = 0xae637000, shown = 0x6025b909, stride = 3840;
-const label = {x:13, y:168, w:180, h:20}, meter = {x:100, y:192, w:124, h:14}, caption = 26;
+const label = {x:12, y:168, w:182, h:20}, meter = {x:100, y:192, w:124, h:14}, caption = 26;
 // The left edge of the stock MF's white, measured on a photo of the owner's camera (2026-12-23) against the corner marks: the
 // emulator has no lens, so stock never draws MF here.
 const mfLeft = 14;
@@ -52,15 +52,16 @@ function bar(marks) {
 // `rows`: the build has the saved menu rows (#50): entries 4929 (meter) and 4930 (film) of tag 0x85d4 switch the widgets.
 // #41 corner marks: the measured window on the plane, a white line between outlines on its inner edge
 const area = {x:96, y:72, w:128, h:96}, arm = 14;
-function mark(x, y) {
+function mark(x, y) {                      // undefined = not a pixel of the marks; 0 = the clear line inside an arm
   const dx = Math.min(x-area.x, area.x+area.w-1-x), dy = Math.min(y-area.y, area.y+area.h-1-y);
-  if (dx < 0 || dy < 0 || dx >= arm || dy >= arm || Math.min(dx,dy) > 2) return 0;
+  if (dx < 0 || dy < 0 || dx >= arm || dy >= arm || Math.min(dx,dy) > 3) return undefined;
+  if (Math.min(dx,dy) === 3) return 0;
   return Math.min(dx,dy) === 1 && Math.max(dx,dy) < arm-1 ? 1 : 4;
 }
-const markPixels = Array.from({length:76800}, (_,i) => [i, mark(i%320, Math.floor(i/320))]).filter(([,v]) => v);
+const markPixels = Array.from({length:76800}, (_,i) => [i, mark(i%320, Math.floor(i/320))]).filter(([,v]) => v !== undefined);
 const marksAre = marks => markPixels.every(([i,v]) => marks[i] === v);
 
-export function replayWidgets({mem, cpu, it}, blocks, rows = false, corners = false) {
+export function replayWidgets({mem, cpu, it}, blocks, rows = false, corners = false, steady = false) {
   mem.initMemory(24 << 20);
   it.resetInterp();
   for (const [addr,size,off] of [
@@ -101,12 +102,15 @@ export function replayWidgets({mem, cpu, it}, blocks, rows = false, corners = fa
     mem.dbgWrite(frame, data);
   };
   let most = 0;
-  const pass = (n=1) => {
+  const pass = (n=1, look) => {
     for (let i=0; i<n; i++) {
       cpu.resetCpu(4_000_000);
       it.setProbes([...services.keys()], pc => { R[D0] = services.get(pc)[1](); });
       R[PC] = hook; R[SP] = sp; R[2]=22; R[3]=33; R[7]=77;
-      assert.equal(it.run(cpu.S.limit), it.RUN_BP, `live-view hook: ${cpu.S.fault}`);
+      let end;
+      do end = it.run(look ? 300 : cpu.S.limit, end !== undefined);
+      while (look && end === it.RUN_LIMIT && cpu.S.insns < cpu.S.limit && (look(), true));
+      assert.equal(end, it.RUN_BP, `live-view hook: ${cpu.S.fault}`);
       assert.deepEqual([R[SP],R[2],R[3],R[7],R[D0]], [sp,22,33,77,0x0ad7d861]);
       most = Math.max(most, cpu.S.insns);
     }
@@ -118,7 +122,8 @@ export function replayWidgets({mem, cpu, it}, blocks, rows = false, corners = fa
     settings.set(0x9a21,peaking); settings.set(0xc011,mode); settings.set(0x9481,look);
   };
   const cost = {}, draw = camera(Buffer.from(blocks[1]));
-  const nameIs = (marks, text) => boxIs(marks, label, draw(text.replaceAll('&','+'), 7, 10, label.w, label.h));
+  const nameIs = (marks, text) => boxIs(marks, {...label, w:1}, new Uint8Array(label.h)) &&          // one clear column, then the text
+    boxIs(marks, {...label, x:label.x+1, w:label.w-1}, draw(text.replaceAll('&','+'), 7, 10, label.w-1, label.h));
   const rel = draw('REL', 9, 8, caption, meter.h - 1);
   const captionIs = marks => boxIs(marks, {x:meter.x, y:meter.y+1, w:caption, h:meter.h-1}, rel) &&
     marks.subarray(meter.y*320 + meter.x, meter.y*320 + meter.x + caption).every(v => v === 0);
@@ -157,7 +162,7 @@ export function replayWidgets({mem, cpu, it}, blocks, rows = false, corners = fa
   assert.ok(captionIs(sharpMarks), 'REL in the camera font');
   if (corners) {
     const alone = sharpMarks.filter((v,i) => v && Math.floor(i/320) < label.y).length;
-    assert.ok(marksAre(sharpMarks), 'corner marks'); assert.equal(alone, markPixels.length, 'only the marks above the name');
+    assert.ok(marksAre(sharpMarks), 'corner marks'); assert.equal(alone, markPixels.filter(([,v]) => v).length, 'only the marks above the name');
     // the marks tell the truth: detail inside them fills the bar, detail everywhere else leaves it empty
     const within = (x,y) => x >= area.x && x < area.x+area.w && y >= area.y && y < area.y+area.h;
     // the differences to the right and below look one sample out of a cell, so leave a cell's width round the area flat
@@ -177,10 +182,26 @@ export function replayWidgets({mem, cpu, it}, blocks, rows = false, corners = fa
   assert.ok(nameIs(both, names[71]) && captionIs(both)); assert.equal(bar(both),96);
   assert.ok(both.filter(v => v === 2).length > 10000, 'peaking marks');
   if (corners) assert.ok(marksAre(both), 'corner marks over peaking');
+  if (steady) {
+    // Camera, 2026-12-23: the name and the marks flickered with peaking on. Stop the hook every few hundred instructions: no
+    // pixel of ours may change at any moment while the picture is steady, or the display can show it missing.
+    const ours = [...both.keys()].filter(i => {
+      const x = i%320, y = Math.floor(i/320);
+      return [label,meter].some(r => x >= r.x && x < r.x+r.w && y >= r.y && y < r.y+r.h) || mark(x,y) !== undefined;
+    });
+    let slices = 0;
+    for (let n = 0; n < 4; n++) pass(1, () => {
+      const now = mem.dbgRead(plane,76800), bad = ours.find(i => now[i] !== both[i]);
+      assert.equal(bad, undefined, `flicker: pixel ${bad%320},${Math.floor(bad/320)} is ${now[bad]}, not ${both[bad]}, during a pass`);
+      slices++;
+    });
+    assert.ok(slices > 1000, `${slices} looks at the plane`);
+  }
   if (corners) {                                                                // AF: the meter goes, the name stays, no mark is left
     state(0,0,71); const af = pass(4);
     assert.ok(nameIs(af, names[71]) && markPixels.every(([i]) => af[i] === 0), 'marks left in AF');
   }
   state(0,2,3); pass(2); assert.equal(mem.ld8(shown),4);
-  return {names:Object.values(names), bars:{flat,soft,sharp}, instructions:cost};
+  const table = steady ? mem.ld32(0xaf1b1f18) >>> 0 : 0;                        // the cells left out (#49), for the crop replay
+  return {table, names:Object.values(names), bars:{flat,soft,sharp}, instructions:cost};
 }

@@ -74,14 +74,15 @@ int meter_stale(void)
 }
 
 /* corner marks on the inner edge of the window, 2 x 2 plane pixels per cell as peaking (sa.S): a white line between two
- * outline lines. They go with the plane: whatever hides the meter clears or hides it */
+ * outline lines and one clear line, so an arm is 4 pixels = 2 cells wide (ov_holes leaves these cells out of the marks).
+ * They go with the plane: whatever hides the meter clears or hides it */
 static void meter_corners(void)
 {
 	unsigned x, y;
 
 	for (y = 0; y < METER_ARM; y++)
-		for (x = 0; x < (y < 3 ? METER_ARM : 3u); x++) {
-			unsigned v = (x == 1 && y - 1 < METER_ARM - 2) || (y == 1 && x - 1 < METER_ARM - 2) ? 1 : 4;
+		for (x = 0; x < (y < 4 ? METER_ARM : 4u); x++) {
+			unsigned v = x > 2 && y > 2 ? 0 : (x == 1 && y - 1 < METER_ARM - 2) || (y == 1 && x - 1 < METER_ARM - 2) ? 1 : 4;
 			unsigned l = 2 * WIN_CX + x, r = 2 * (WIN_CX + WIN_W) - 1 - x;
 			volatile unsigned char *top = &PLANE[(2 * WIN_CY + y) * PLANE_W];
 			volatile unsigned char *end = &PLANE[(2 * (WIN_CY + WIN_H) - 1 - y) * PLANE_W];

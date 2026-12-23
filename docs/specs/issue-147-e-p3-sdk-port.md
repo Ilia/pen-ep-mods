@@ -294,6 +294,16 @@ defaults** instead of rows (the E-P1 #49 D2a rule: `-DPEAK_DEFAULT`, `-DPKLVL_DE
 one function per value (`sa_peak()`, `sa_pklvl()`, `sa_zebra()`, `ov_row(bit)`), which is a constant in the first builds and `fw_info`
 of the row's setting afterwards: no other code changes when the rows arrive.
 
+### 7.1 Leads towards the row pieces (fovea E-PL3 names translated with `e3lv.py data`, 2026-12-23)
+
+| fovea (E086) | E-P3 | Label |
+|---|---|---|
+| `custom_cur_item` 0x603537BE (Custom Menu cursor, index into the item table) | **0x603536A2** (8 votes) | V |
+| `menulist_vtable` 0x6F150894 (class of the menu list view, panel 0x3B) | 0x6F1419B4 (1 vote) | V address (1 of 1), I role |
+| `custom_menu_kid70` 0x6F1EA084, `custom_panel` 0x603537B8, `menu_matrix` 0x6F1C9A6C, `menu_actions` 0x6F1C96FC, `menu_evmap` 0x6F1C94DC, `osd_lang_cur` 0x605FC9C0 | no operand vote (they are reached as data words or base + offset): to place with the E086 pair map (#138 queued it) | U (static) |
+
+These and the #138 section 14 list are the inputs of the rows build (D5); none is needed by P0 or the default-setting builds.
+
 ## 8. Build plan
 
 | Stage | Build (base `e-p3-no-ibis-v17`, pinned) | Content | Gate |

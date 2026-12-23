@@ -4,7 +4,7 @@ Issue: https://github.com/Ilia/pen-ep-mods/issues/147. Milestone E-P3 2.7 (owner
 lens ring; level gauge #53 not planned). Body: E-P3, E085 fw 1.6 (`OLY_E_085_1600_0000_0000.BIN`), TruePic VI, block 0 runtime base
 0x6E601420, block-0 offset = address - 0x6E601420. Static research; nothing built or flashed.
 Labels: **V** read from bytes or disassembly (every V row of this spec is re-checked by
-`python3 -I "research_notes/E-P3 live view/e3lv.py" check`, 58 claims), **I** inferred (reason given), **U** unknown (what settles it).
+`python3 -I "research_notes/E-P3 live view/e3lv.py" check`, 69 claims), **I** inferred (reason given), **U** unknown (what settles it).
 Sibling specs: #140 peaking (`issue-140-e-p3-focus-peaking.md`), #141 zebra (`issue-141-e-p3-zebra.md`), #146 face detection in MF
 (`issue-146-e-p3-face-detect-mf.md`). Non-live-view symbols (settings, info, menu tables, text table, #89 contract, rows.S hooks) are the
 E-P3 baseline map's (#138, `issue-138-e-p3-baseline-site-map.md`); this spec names what it needs from there in section 7.
@@ -361,7 +361,7 @@ Stages 1-3 have their camera plans in #146, #140 / #141 and below (stage 3):
 
 ## 13. Evidence and tools
 
-`research_notes/E-P3 live view/`: `e3lv.py` (twin / data / callers / imm / claims check, 58 claims, PASS on stock), `fdmf3.S` (#146),
+`research_notes/E-P3 live view/`: `e3lv.py` (twin / data / callers / imm / claims check, 69 claims, PASS on stock), `fdmf3.S` (#146),
 `xmap.mjs` (om-emu cross-build map for E086 / E068 -> E085, heavy, not needed by the claims; the #138 agent builds the E086 map in its
 tree), `test_e3lv.py` (section 14).
 

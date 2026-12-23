@@ -156,7 +156,7 @@ Rollback: flash `e-p3-no-ibis-v17` (or stock) with OK held.
 
 ## 8. Ready-to-build checklist
 
-E-P1 reference (1) yes; every site V (2, `e3lv.py check` 58/58); patch, placement, conflicts (3); recipe and checks (5); emulator
+E-P1 reference (1) yes; every site V (2, `e3lv.py check` 69/69); patch, placement, conflicts (3); recipe and checks (5); emulator
 (6) and camera (7) plans. Open: section 4 row 2 (RAM region use) is covered by E1 and camera step 1 / 6; row 4 is camera step 3.
 
 ## Builds: reproduce and rebuild

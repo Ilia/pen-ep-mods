@@ -219,6 +219,13 @@ CLAIMS = [
     ("face predicate getter call", "bytes", 0x6E788639, "dd3287eaffc00c"),
     ("prm 0x9121 loads", "imm", 0x9121, [0x6E77AD5C, 0x6E782BA6, 0x6E788630, 0x6E788654, 0x6E795E2E, 0x6E8CA324,
                                          0x6E8DC2C9, 0x6E8E45CB, 0x6F332948, 0x6F332E12]),
+    ("setting 358 list [2,16,17,20,24,25,79]", "bytes", 0x6EE88817, "0210111418194f"),
+    ("check slot 57 = 0x6EC0B874", "bytes", 0x6EE88388, "74b8c06e"),
+    ("check 79 entry", "bytes", 0x6EC0BE06, "cf80f8fefc08"),
+    ("rule reader calls the check from a list byte", "bytes", 0x6EC0ADA7, "f428fcdca482e86e"),
+    ("FACE DETECT setting 358 -> prm 0x9121", "bytes", 0x6E9B2B60 + 4 * 358, "2191"),
+    ("AF mode setting 35 -> prm 0xC021", "bytes", 0x6E9B2B60 + 4 * 35, "21c0"),
+    ("predicate 2 FACE DETECT getter call", "bytes", 0x6E78865D, "dd0e87eaffc00c"),
     ("settings getter", "bytes", 0x6E630D6B, "8782b000c912"),
     # code space (#147): the boot loader's main-code segment and the gap after it
     ("main segment end immediate", "bytes", 0x6E60190A, "fccd74c9a66efcc1002096 91"),

@@ -15,6 +15,7 @@ import { withFnFixture } from './ep1/fnar-run.mjs';
 import { replayClean } from './ep1/clean.mjs';
 import { replayWidgets } from './ep1/widgets.mjs';
 import { replayRows } from './ep1/rows.mjs';
+import { replayArtVig } from './ep1/artvig.mjs';
 import { withLoadedSections } from './ep1/sega.mjs';
 import { withStartupDivPolicy, checkStrictStart } from './ep1/startup-run.mjs';
 
@@ -26,10 +27,11 @@ const {values} = parseArgs({options:{
   'menu-only':{type:'boolean', default:false},
 }});
 const name = values.build;
-const rows = /^e-p1-v27-overlays([2-9]|1[0-4])?$/.test(name);
+const rows = /^e-p1-v27-overlays([2-9]|1[0-5])?$/.test(name);
 const widgets = rows || /^e-p1-v27-widgets2?$/.test(name);
 const fnAspect = widgets || name === 'e-p1-v27-fnar';
 const cleanProbe = name === 'e-p1-v27-cleanp';
+const artVig = name === 'e-p1-v27-overlays15';   // #113; its control is the build before it
 assert.match(name, /^e-p1-v2[67][a-z0-9-]*$/);
 const root = resolve(values.root);
 const menuOnly = values['menu-only'];
@@ -106,8 +108,8 @@ let table = 0;
 if (widgets) {
   await test('host model: film name, focus meter and battery through the live-view hook, with and without peaking', async () => {
     const {blocks, hash} = await fw.readBuiltFirmware(image, proof);
-    const result = replayWidgets(await fw.loadCore(),blocks,rows,/overlays([5-9]|1[0-4])$/.test(name),/overlays([7-9]|1[0-4])$/.test(name),/overlays([89]|1[0-4])$/.test(name),
-      /overlays(9|1[0-4])$/.test(name));
+    const result = replayWidgets(await fw.loadCore(),blocks,rows,/overlays([5-9]|1[0-5])$/.test(name),/overlays([7-9]|1[0-5])$/.test(name),/overlays([89]|1[0-5])$/.test(name),
+      /overlays(9|1[0-5])$/.test(name));
     ({table} = result);
     writeFileSync(join(out,'widgets.json'), JSON.stringify({name, hash, ...result}, null, 2));
     console.log('widgets', JSON.stringify(result));
@@ -120,6 +122,19 @@ if (rows) {
     const result = replayRows(await fw.loadCore(),fw.readFirmware(stock).blocks[0],blocks);
     writeFileSync(join(out,'rows.json'), JSON.stringify({name, hash, ...result}, null, 2));
     console.log('rows', JSON.stringify(result));
+  });
+}
+
+if (artVig) {
+  await test('host model: ART 2 and ART 5 apply the look\'s vignette, a slot without one stays stock, the map key holds', async () => {
+    const {blocks, hash} = await fw.readBuiltFirmware(image, proof);
+    const control = JSON.parse(readFileSync(join(root,'builds/e-p1-v27-overlays14.json')));
+    assert.equal(control.stock_sha256, fw.STOCK);
+    const before = applyOps(fw.readFirmware(stock).blocks, control.ops)[0];
+    const result = replayArtVig(await fw.loadCore(),blocks[0],before);
+    writeFileSync(join(out,'artvig.json'), JSON.stringify({name, hash, control:control.name, ...result}, null, 2));
+    console.log('artvig', JSON.stringify({bytes:result.bytes, gates:result.gates, rejected:result.rejected}));
+    for (const s of result.stills) console.log('artvig', JSON.stringify(s));
   });
 }
 
@@ -137,7 +152,7 @@ if (name === 'e-p1-v27-crop' || fnAspect) {
     const {blocks, hash} = await fw.readBuiltFirmware(image, proof);
     const core = await fw.loadCore();
     const control = replayCrop(core,fw.readFirmware(base).blocks[0],true);
-    const candidate = replayCrop(core,blocks[0],false,table,/overlays(9|1[0-4])$/.test(name));
+    const candidate = replayCrop(core,blocks[0],false,table,/overlays(9|1[0-5])$/.test(name));
     writeFileSync(join(out,'crop.json'), JSON.stringify({name, hash, control, candidate}, null, 2));
   });
 }

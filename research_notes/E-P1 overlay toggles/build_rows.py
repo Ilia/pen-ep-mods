@@ -3,7 +3,8 @@
     python3 -I "research_notes/E-P1 overlay toggles/build_rows.py" <ABSOLUTE scratch dir> [--write]
 
 Compiles the compositor (sdk/specs/overlays.toml), then adds over it: the #89 menu contract with SLOW LIMIT moved to Custom E as MIN SHUTTER
-(PEAKING LVL stays under PEAKING in Custom A), one row per entry of ROWS, and the three stubs of src/rows.S. Checks the result with tools/make.py and by
+(PEAKING LVL stays under PEAKING in Custom A), one row per entry of ROWS, the three stubs of src/rows.S, and last the three #113 ops
+(research_notes/E-P1 art vignette/artvig.py: a look's vignette in ART 2 and ART 5). Checks the result with tools/make.py and by
 reading it back. Writes <scratch>/<NAME>.json; --write also writes the pinned builds/<NAME>.json.
 """
 import hashlib, json, struct, subprocess, sys
@@ -11,18 +12,19 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ROOT = next(p for p in HERE.parents if (p / "tools/make.py").exists())      # the repo root (also from mutmut's copy)
-for d in ("research_notes/E-P1 menu contract", "tools", "sdk"):
+for d in ("research_notes/E-P1 menu contract", "research_notes/E-P1 art vignette", "tools", "sdk"):
     sys.path.insert(0, str(ROOT / d))
-import build as sdk_build, build_menu, elf_ops, make, menu
+import artvig, build as sdk_build, build_menu, elf_ops, make, menu
 from menu import B, P16, P32
 from oe import unpack
 
-NAME = "e-p1-v27-overlays14"
+NAME = "e-p1-v27-overlays15"
 DESCRIPTION = ("E-P1 2.7 alpha, #17 #41 #42 #49 #50 #51 on e-p1-v27-fnar (2.6 + 2:1, #163 crop-aware peaking, #66 Fn aspect): the film name, the focus "
                "meter and the battery percentage, each with its own saved OFF / ON row (FOCUS METER in Custom Menu A, FILM NAME and BATTERY % last in Custom "
                "Menu D, DISP; all start OFF). Top row in the camera's small font: the film name 5 pixels right of the mode icon, the battery percentage in the place of the stock battery icon, which is not drawn while BATTERY % is ON, outside the warning band, over the #89 menu contract with its canary and MIN SHUTTER in Custom E (PEAKING LVL stays under PEAKING in Custom A). "
                "Peaking leaves out the overlays' cells and the crop edges. #51: the picture-only INFO style hides all of it, Live Control the widgets. "
-               "No lens ring (#117). BODY 2.6. research_notes/E-P1 overlay toggles/.")
+               "#113: ART 2 and ART 5 apply a look's vignette like ART 1, 3, 4 and 6 (gates at 0x6F1B3F92; a slot without one runs the stock "
+               "preview call). No lens ring (#117). BODY 2.6. research_notes/E-P1 overlay toggles/, research_notes/E-P1 art vignette/.")
 # item id = info id (src/rows.S keeps 7040-7047 in the saved array); `ids`: row, help, pop-up, value OFF, value ON (menu.py ALLOC, owner "rows");
 # `text`: an English text index whose stock record is only a WB fine-tune label of element 3142-3150, see test_the_label_texts_are_free
 ROWS = [dict(item=7041, tab="A", label="FOCUS METER", text=549, ids=range(4781, 4786)),
@@ -185,13 +187,14 @@ def main(out: Path, write: bool) -> tuple[menu.Image, dict]:
     img = build_menu.image(base["ops"], stock)
     add_rows(img, ROWS)
     hooks = stubs(out, img.stock[0])
-    ops = menu.merge_ops(base["ops"], img) + hooks
+    vig = artvig.ops(out, img.stock[0], bytes(img.c[0]))
+    ops = menu.merge_ops(base["ops"], img) + hooks + vig
     patched, edits = make.apply(stock, ops)
     bad = make.verify(stock, patched, edits)
     assert not bad, bad
     pb = unpack(patched)[0]
     want = bytearray(img.c[0])
-    for o in hooks:
+    for o in hooks + vig:
         at, new = int(o["offset"], 16), bytes.fromhex(o["new"])
         want[at:at + len(new)] = new
     assert bytes(pb[0].code) == bytes(want) and bytes(pb[1].code) == bytes(img.c[1]), "the ops do not reproduce the edited image"

@@ -76,3 +76,25 @@ def test_a_wrong_expected_sha_or_op_count_is_refused(tmp_path, expect, msg):
     (tmp_path / "a.toml").write_text(text)
     with pytest.raises(build.Refuse, match=msg):
         build.build(tmp_path / "a.toml", tmp_path / "s")
+
+
+# ---- the other bodies (#177): stub images over their stock files --------------------------------------------------------
+
+@needs_toolchain
+@pytest.mark.parametrize("recipe", ["e070-stub", "e070-stub-lv", "e085-stub"])
+def test_each_stub_of_another_body_is_the_one_pinned_in_builds(built, recipe):
+    spec = tomllib.loads((SDK / "specs" / f"{recipe}.toml").read_text())
+    if not (REPO / "firmware" / build.body_of(spec).stock).exists():
+        pytest.skip("stock file not present")
+    rep, _ = built(recipe)
+    pinned = json.loads((REPO / "builds" / f"{spec['name']}.json").read_text())
+    assert rep["sha256"] == pinned["sha256"] and "NOT FOR A CAMERA" in pinned["description"]
+
+
+@needs_toolchain
+def test_an_e_p3_image_without_the_raised_copy_end_is_refused(tmp_path):
+    if not (REPO / "firmware" / build.bodies.load("e085").stock).exists():
+        pytest.skip("stock file not present")
+    (tmp_path / "r.toml").write_text((SDK / "specs/e085-stub.toml").read_text().replace('ops = ["copy_end"]\n', ""))
+    with pytest.raises(build.Refuse, match=r"is only in RAM with op copy_end"):
+        build.build(tmp_path / "r.toml", tmp_path / "s")

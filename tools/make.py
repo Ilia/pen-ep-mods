@@ -124,6 +124,9 @@ def check_pen(code: str, patched: bytes, card: Path) -> None:
                 candidate.flush()
                 subprocess.run([*nice, sys.executable, "-I", ROOT / "emulator/check_e085.py", candidate.name],
                                check=True)
+                # #175: start-up to live polling and the live-view services (stock control, then the candidate)
+                subprocess.run([*nice, ROOT / "build/node/bin/node", ROOT / "emulator/check_e085_lv.mjs", candidate.name],
+                               check=True)
     except (OSError, subprocess.CalledProcessError) as exc:
         raise SystemExit(f"refusing to stage E{code}: emulator check failed: {exc}") from exc
 

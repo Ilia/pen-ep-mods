@@ -26,6 +26,21 @@ tables (row = code - 1, 8 sizes), JPEG crop branches, preview/playback caps, EXI
 | Other JPEG sizes (M/S rows), crop rectangles, AF area table, playback caps, AspectFrame, LV class chains | not mapped | U |
 | Peaking crop table (for the live-view agent) | the LV window per code follows the LV ratio-table copy the LV path reads (one of the five) | U |
 
+
+### 2.1 Census, second pass (2026-12-23, `aspect_scan2.py`)
+
+| Part | E-P3 | Label |
+|---|---|---|
+| AF / face-frame area table | **two copies**, 10 rows of `{x0, x1, y0, y1}` u16 in a 320 x 240 grid, row = code: 0x6E9B9552 (read by the immediate at **0x6E86515C**) and 0x6E9C8468 (immediate at **0x6E88D113**); rows 1-8 hold the E-P1 table's values exactly (4:3 full, 3:2 y 14-226, 16:9 y 30-210, 6:6 x 40-280, 5:4 x 10-310, 7:6 x 20-300, 6:5 x 16-304, 7:5 y 6-234), row 9 (3:4) x 70-250 | V |
+| JPEG size tables | 12-byte rows `{u32 W, u32 H, u32 ?}` per code, one table per size class, found through a directory of `{ptr, class}` pairs at **0x6EEFA050**: class 0x11 -> 0x6EEF9E6C, 0x10 -> 0x6EEF99B0, 0x0F -> 0x6EEF9938, 0x0E -> 0x6EEF9DF4, ... (sizes such as 3200x2400 at 0x6EEF9D08, 2560x1920 0x6EEF9C18, 2400x1920 (5:4) 0x6EEF9C48, 3200x1800 0x6EEF9D20, 2560x1440 0x6EEF9C30, 1024x576 0x6EEFA170); u16 twins with a directory at **0x6EEA0198** (0x11 -> 0x6EEA00A4, 0x10 -> 0x6EE9FD7C, 0x0F -> 0x6EE9FD2C, 0x0E -> 0x6EEA0054, 0x0D -> 0x6EEA0004, ...); no aligned word or immediate points at the directory starts (they are searched by class id: reader U) | V tables, U readers |
+| Playback / preview caps | the E-P1's cap sizes occur in the size tables above (2400x1920 = the E-P1 5:4 cap); the cap code itself not found yet | U |
+
+Still to do statically (no camera needed to find them): the GUI code that offers the aspect values (no table form on
+this generation, #138 s14.2: values are built in code, so the menu, the Live Control strip and the SCP list are found
+from the 21 readers of setting 392), the LV class chains behind the 13 ratio-table readers, the JPEG crop branches,
+the cap code, the AspectFrame writer, the reader of the size directories. Then the camera iterates as the E-P1 did.
+This issue stays In progress; it is not blocked by a camera step, it needs the rest of this census.
+
 So the E-P3 is the E-P1's aspect design one generation later (same codes, same 5:4 row, same ratio table): the
 E-P1's plan transfers (code 5 for 5:4; codes 6, 8, 9 re-pointed to 2:1, 21:9 and 65:24 as in `e-p1-v26-ar7b`), and
 each E-P1 site class has to be found again on the E-P3 from the reader lists above.

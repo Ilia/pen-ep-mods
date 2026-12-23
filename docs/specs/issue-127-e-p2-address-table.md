@@ -110,12 +110,12 @@ replaces (whole instructions).
 | hget (info getter entry, 5 B) / GET_BACK | 0x6F34CA1E / 0x6F34CA23 | **0x6F373A3A / 0x6F373A3F** | V | `83 1f 2d 70 17` = `mov d0,d3; exthu d3; mov 6000,d1` | none (same bytes) |
 | hset (5 B) / SET_BACK | 0x6F34CA65 / 0x6F34CA6A | **0x6F373A81 / 0x6F373A86** | V | `87 82 1e aa 09` = `mov d1,d3; mov d0,d2; exthu d2; cmp 9,d2` | none |
 | hlink (6 B) / LINK_LOOP / BUCKETS | 0x6F39BBE6 / 0x6F39BBB5 / 0x60242AB4 | **0x6F3C490A / 0x6F3C48D9 / 0x604564B8** | V (run+pair+twin) | `fa c9 21 01 c4 cb` = `cmp 289,d1; bcs 0x6F3C48D9`, then `retf [d2,a2,a3],12` | **289 value records** (E-P1 275): rows_link's `cmp 275` becomes `cmp 289` |
-| hwga / WGA_BACK | 0x6F39AFB8 / BD | **0x6F3C3CDC / 0x6F3C3CE1** | I (pair+twin; the run has 2 hits, A and B) | `08 1c a8 c0 13` then `cmp 451,d0`; table A 0x60455798 | **ids 0-451** (E-P1 0-430) |
-| hwsa / WSA_BACK | 0x6F39AF50 / 55 | **0x6F3C3C74 / 0x6F3C3C79** | I (as above; getter and setter A read the same table 0x60455798) | `1c a0 00 c0 13` | ids 0-451 |
-| hwgb / WGB_BACK | 0x6F39B089 / 8E | **0x6F3C3DAD / 0x6F3C3DB2** | I (table B 0x604561A8 in both) | `08 1c a8 c0 13` | ids 0-451 |
+| hwga / WGA_BACK | 0x6F39AFB8 / BD | **0x6F3C3CDC / 0x6F3C3CE1** | I (pair+twin; the run has 2 hits, A and B) | `08 1c a8 c0 13` then `cmp 451,d0`; table A 0x60455498 | **ids 0-451** (E-P1 0-430) |
+| hwsa / WSA_BACK | 0x6F39AF50 / 55 | **0x6F3C3C74 / 0x6F3C3C79** | I (as above; getter and setter A read the same table 0x60455498) | `1c a0 00 c0 13` | ids 0-451 |
+| hwgb / WGB_BACK | 0x6F39B089 / 8E | **0x6F3C3DAD / 0x6F3C3DB2** | I (table B 0x60455CA8 in both) | `08 1c a8 c0 13` | ids 0-451 |
 | hwsb / WSB_BACK | 0x6F39B021 / 26 | **0x6F3C3D45 / 0x6F3C3D4A** | I | `1c a0 00 c0 13` | ids 0-451 |
-| hfa (7 B) / FA_LOOP / table A 4000-part | 0x6F39ADCF / B6 / 0x6024A2AC | **0x6F3C3AF3 / 0x6F3C3ADA / 0x60455C58** | V | `af 14 c0 e5 df c0 0c` = `cmp 20,d3; blt; ret [d2,d3],12` | none |
-| hfb (7 B) / FB_LOOP / table B 4000-part | 0x6F39AE4D / 34 / 0x6024A964 | **0x6F3C3B71 / 0x6F3C3B58 / 0x60456468** | V | same bytes; the loop calls 0x6F373CE2 (E-P1 0x6F34CCC6) | none |
+| hfa (7 B) / FA_LOOP / table A 4000-part | 0x6F39ADCF / B6 / 0x602422AC | **0x6F3C3AF3 / 0x6F3C3ADA / 0x60455C58** | V | `af 14 c0 e5 df c0 0c` = `cmp 20,d3; blt; ret [d2,d3],12` | none |
+| hfb (7 B) / FB_LOOP / table B 4000-part | 0x6F39AE4D / 34 / 0x60242A64 | **0x6F3C3B71 / 0x6F3C3B58 / 0x60456468** | V | same bytes; the loop calls 0x6F373CE2 (E-P1 0x6F34CCC6) | none |
 | tag 0x85D4 default record | 0x6F2D4E24 | **0x6F2E1F2C** | V | count 5000 | none |
 | 0x85D4 slot geometry | slot * 862 + bank * 431 + id, ids 0-430 | **slot * 904 + bank * 452 + id, ids 0-451** | V (three slot functions twinned: 0x6F373C03, 0x6F373C37, 0x6F373C6B) | | stock uses indices 0-**4519** (E-P1 0-4309): **4520-4999 spare** (480). The #50 slots 4928-4935 and the #92 store 4936-4999 stay outside stock's range (V); the other E-P2 references to the tag (aligned literals 0x6F373C0C, 0x6F373C50, 0x6F3A1014, 0x6F3B7CB8, 0x6F3B7CF8) are I (the same debug-dump pattern as on the E-P1) |
 | info ids 7040-7047 | free | **free** | V | no real instruction with an immediate 7040-7047 in E-P2 block 0 (sync-checked decode; the same check gives none on the E-P1) | |
@@ -125,8 +125,8 @@ What the E-P2 port of `menu.py` / `build_rows.py` / `rows.S` changes (a per-body
   rows.ld addresses above; the working tables' stock range check is 0-451, our 7040-7047 test is unchanged; `fill` calls the info getter
   0x6F373A3A with `[d2,d3],12` (same form).
 - `menu.py`: the constants above; **element ids >= 4846 are new on the E-P2** (E-P1 4708): the ALLOC table moves up by 138 (canary 4846,
-  #28 4847-4877, #27 4878-4917, rows 4918-4945, ID_LIMIT 4946) - D3 of section 11; `TABLE_SLOTS` 5120 still covers it.
-- **The #89 claim on the E-P2: 0x6F4F0000-0x6F4F6FFF (28 KB, 0xFF in stock, V), NEW_END 0x6F4F7000** (seg A end raised from 0x6F4EF77C;
+  #28 4847-4877, #27 4878-4917, rows 4918-4955, ID_LIMIT 4956; #136 uses 4918-4952) - D3 of section 11; `TABLE_SLOTS` 5120 still covers it.
+- **The #89 claim on the E-P2: 0x6F4F0000-0x6F4F7FFF (32 KB, 0xFF in stock, V; #136 needs up to 0x6F4F742C), NEW_END 0x6F4F8000** (seg A end raised from 0x6F4EF77C;
   inside the seg A / seg B gap, which ends at 0x6F533000). Whether the gap RAM survives the raised copy is a camera question on the E-P2
   (the E-P1 answer came from e-p1-v27-probe1): the #89 stage-0 canary (element 4846 = clone of the PEAKING row, its item pair pointing to it)
   is the camera step, after an emulator start-up run.
@@ -154,13 +154,15 @@ What the E-P2 port of `menu.py` / `build_rows.py` / `rows.S` changes (a per-body
 | 0x6F1B1A00-0x6F1B3FFF | start-up stub, overlay / peaking stubs (parked layout), route A 0x6F1B2200, SD loader 0x6F1B3000-0x6F1B3B00 | #131 / live view |
 | 0x6F1B4210-0x6F1B61FF | IS 0x6F1B4800-0x6F1B48FF, Fn R / H / SK 0x6F1B4900-0x6F1B4993 (flag 0xAF1B4AA0), aspect stubs 0x6F1B4B00-0x6F1B4BCA, sa_body 0x6F1B5F00- | #128 / #133 / #134 / live view |
 | 0x6F338500-0x6F33AC8F | peaking / zebra / screen aids data (parked layout) | live view (#129 #130) |
-| 0x6F33B100-0x6F33BB1F, 0x6F33C300-0x6F33C48F, 0x6F33E000-0x6F33E8C3 | route A menu data, per-slot stub + descriptor (D2), burst block | #131 |
+| 0x6F33B100-0x6F33BB1F, 0x6F33C300-0x6F33C48F, **0x6F33C500-0x6F33C6FF**, 0x6F33E000-0x6F33E8C3 | route A menu data, per-slot stub + descriptor (D2), **vignette module (324 B)**, burst block | #131 |
 | 0x6F33DD00-0x6F33DD97, 0x6F33DDA0-0x6F33DF33 | EXIF stub; aspect strip, rect copy 0x6F33DE60, lists 0x6F33DEC0 | #132 / #134 |
 | 0x6F340400-0x6F3427FF, RAM 0xAF342C00-0xAF342DFF | shared C image (core 0x6F340400 +0x1E00, cold 0x6F342200), data_a / data_b | #85 / live view (#136) |
 | 0x6F342800-0x6F342BFF | #50 rows `.text` (<= 0x300) and `.data` (<= 0x100, at 0xAF342B00) | live view (#136) |
 | 0x6F343000-0x6F343FFF | Fn data, one-row Live Control, film-look list copies, GATE' / BODY, key function | #133 |
 | 0x6F344000-0x6F3444E3 | the six new aspect pictures + records | #134 |
-| 0x6F4F0000-0x6F4F6FFF (seg A end raised to 0x6F4F7000) | #89 menu-contract tables | live view (#136) |
+| 0x6F354600-0x6F354DFF, state 0xAF354E10-0xAF354E1F; 0x6F363B00-0x6F363BFF | marks body `sa_body`; fdmf2 | live view (#129 #130; #135) |
+| 0x6F359600-0x6F35B5FF | menu state table (142 states), small lists | live view (#136) |
+| 0x6F4F0000-0x6F4F7FFF (seg A end raised to 0x6F4F8000) | #89 menu-contract tables | live view (#136) |
 
 Element ids taken by this stack on the E-P2: 595-598, 602, 603 (Fn), 1238-1241, 538, 539 (film value texts), and the #89 range from 4846.
 Fn values taken: 175 (PICTURE MODE), 398 (IMAGE ASPECT).
@@ -170,24 +172,32 @@ Fn values taken: 175 (PICTURE MODE), 398 (IMAGE ASPECT).
 | Build (areas) | Ops | Image sha256 | Spec |
 |---|---|---|---|
 | area_base,area_is | 8 | fda7b6a4...4fa6ca7 | #128 |
-| area_base,area_film,area_filmhook | 105 | 6c47b5bc...2a34e5e5 | #131 |
-| area_base,area_film,area_filmhook,area_exif | 107 | 3d54c500...998eb63f | #132 |
+| area_base,area_film,area_filmhook | 119 | 1a6bc2f5...5b6e5fd2 | #131 (film looks **with** the vignette) |
+| area_base,area_film,area_filmhook,area_exif | 121 | 2e80fb49...ce2f645d | #132 |
 | area_base,area_aspect | 238 | 3d7d95be...4910c90 | #134 |
-| area_base,area_is,area_film,area_exif,area_aspect | 343 | 55e9d281...7e680c88 | combined core (no SDK, no Fn) |
+| area_base,area_is,area_film,area_exif,area_aspect | 357 | 34b7bb4f...82d46cb5 | combined core (no SDK, no Fn) |
 | area_fn | to write | | #133 (recipe in its spec) |
 | area_sa, SDK image, #89 / #50 rows | | | live-view agent (#129 #130 #135 #136) |
 
-`research_notes/E-P2 port/test_port_ep2.py`: 44 tests pass (heavy.sh, about 2.5 min), the per-issue builds pinned by sha256. Coverage
-(branch): `port_ep2.py` 86 %, `sdk_map.py` 97 %, `menu_map.py` 91 %, `area_aspect.py` 87 %, `area_film.py` 89 %, `area_base.py` 100 %,
+**`area_film` calls `area_vig`:** never name `area_vig` in `--areas` (the porter refuses the ops as ported twice).
+
+`research_notes/E-P2 port/test_port_ep2.py`: 56 tests pass (heavy.sh, about 3 min), the per-issue builds pinned by sha256. Coverage
+(branch): `port_ep2.py` 86 %, `sdk_map.py` 97 %, `menu_map.py` 91 %, `area_aspect.py` 87 %, `area_film.py` 89 %, `area_vig.py` 100 %, `area_base.py` 100 %,
 `fn_facts.py` 94 %. CRAP (`crap.py`, threshold 30): no function over 30; highest `setup_maps` 29.5, `xwords` 25.5, `route_a_menu` 22.4
 (`reloc` was 37.9 at complexity 35 and is now split into four helpers). Mutation testing not run: owner decision (2026-12-23).
+
+**Corrected 2026-12-24.** Six RAM addresses in 0.3 and 0.7 (and #134 s2.3) had been converted from decimal by hand and were wrong: the live-view
+picture-top cell (0x60470A36 -> 0x60470836, found by the live-view agent; its neighbour 0x60470A30 -> 0x60470830) and the menu working tables
+(A 0x60455498, B 0x60455CA8; E-P1 4000-parts 0x602422AC, 0x60242A64). No script, porter rule or op held any of them, so no build changed. Every 0x60 /
+0x61 / 0x63 / 0xA0 / 0xA1 / 0xA3 address in this section and in the #128, #131-#134 specs was then searched for in both stock images; the only
+ones not found as a word are struct offsets (TAKEFCS_MF), the cached alias 0x61E2D260 (computed at run time) and `LENS_REC` (U).
 
 ### 0.7 For the E-P2 live-view agent (#129 #130 #135 #136)
 
 - The SDK `.lvhook` on the E-P2 (0x6F559FF4) must call **SD_BODY 0x6F1B300C** (the film looks' SD loader; in a film-only build
   `area_filmhook` does it) and replay `clr d0; mov d0,(8,sp); mov (0x60470930),d0` before 0x6F559FFD.
-- Crop-border peaking (#163) on the E-P2 reads the rect copy **0x6F33DE60** (records {code,w,h,x,y}) and the RAM cell **0x60470A36**
-  (E-P1 0x6025D25A, record offset 8); details in `issue-134-e-p2-aspect.md` 2.3.
+- Crop-border peaking (#163) on the E-P2 reads the rect copy **0x6F33DE60** (records {code,w,h,x,y}) and the RAM cell **0x60470836**
+  (u16; E-P1 0x6025D25A, record offset 8; V: both stock writers, 0x6F55D260 and 0x6F55D3F9, name it); details in `issue-134-e-p2-aspect.md` 2.3.
 - The Fn release hook 0x6F3E0CC5 and OK handler 0x6F3F044D are #133's; a clean-view Fn value (#51) must fall through R, as on the E-P1.
 - `fw_api` forms that differ on the E-P2 (0.2): plane clear frame 28, key post frame 40, defer frame 28, display_lcd `[d2],16`.
 

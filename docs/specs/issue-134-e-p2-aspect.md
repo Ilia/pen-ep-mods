@@ -54,7 +54,8 @@ two in place (2:1 small fits its own 112-B data, 21:9 small takes 1120's slot wi
 LCD rectangle table: E-P1 copy 0x6F33A230 (records {code, w, h, x, y}, 90 B) -> **E-P2 copy 0x6F33DE60**, rebuilt over the E-P2 table
 **0x6F5CB4C4** (records 1-4 equal; 5 = (5, 304, 240, 8, 0), 6 = (6, 320, 160, 0, 40), 8 = (8, 320, 138, 0, 51), 9 = (9, 320, 118, 0, 61);
 the E-P2 stock differs from byte 50: the slot of LV index 7 keeps the E-P2 value, **I**, emulator A-E4). The live-view set-ups store record
-offset 8 at **0x60470A36** (E-P1 0x6025D25A; I by twin, V-consistent with 0x6025D254 -> 0x60470A30 at the same delta). The value list of
+offset 8 at **0x60470836** (E-P1 0x6025D25A; V: the stores at 0x6F55D260 and 0x6F55D3F9; the record's other fields go to 0x60470830 and 0x60470834, E-P1
+0x6025D254 and 0x6025D258). The value list of
 IMAGE ASPECT (8 codes) is at **0x6F33DEC0**. These are the addresses #163's sampler reads on the E-P2.
 
 ## 3. Placement and conflicts

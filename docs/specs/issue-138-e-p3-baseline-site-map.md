@@ -340,6 +340,7 @@ Every row: E-P3 address, the call form all stock callers use (`e3map.callers`: r
 | `startup` hook | 0x6F1B1A00 (call in uS2_2) | segment-3 constructor table word 0x6F1E9284 (-> routine that ends `jmp 0x6F060562`) | V site, I behaviour (E-PM2 camera-proven pattern) |
 | `lvhook` | 0x6F52FB4E | live-view agent | - |
 | `battcap`, `battmark` | #42 | not mapped | U |
+| crop table for peaking (#163 on the E-P1) | the LV window per aspect code | the AF / face-frame area tables 0x6E9B9552 and 0x6E9C8468 (10 rows `{x0, x1, y0, y1}` u16 in 320 x 240, row = code; the E-P1's values; #145 s2.1); for codes the aspect builds re-point (6, 8, 9) the #145 build writes the new rows | V |
 | `keep_out` | | the claimed sites of sections 5 and 12; v17-v110 ops | V |
 
 ## 14. Menu contract (#89) and settings store (#92) on the E-P3

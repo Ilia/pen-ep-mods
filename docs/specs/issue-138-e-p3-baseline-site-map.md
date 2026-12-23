@@ -388,21 +388,31 @@ each of those to the E-P3 (work in progress in this revision; the E-P3 live-view
 | GUI state machine (fovea's camera-tested E-PL3 settings page) | super-state descriptors `ss_descs` **0x6F1AAA84** (16 words); **SS_MENU_MAIN = 0x6F1BB054** (15 states, 68 rows, 220 actions, 68 map rows, matrix **0x6F1BABE0**, actions **0x6F1BA870**, event map **0x6F1BA650**, wide byte 0); event map rows 5 / 6 = RIGHT 0x900A / OK 0x900C; matrix cells (row 5 / 6, state 4 StWizardMenu) = actions 12 / 13; actions 0, 1, 2 = 0x6F062017, 0x6F06201B, 0x6F06201F (no-ops), 12 = 0x6F0717B9 (RIGHT), 13 = 0x6F071C8B (OK), 200 = 0x6F0795A3 (GENIFA); super 0x0D = the stub descriptor 0x6F1B662C; GUI data store setter `gui_data_set` 0x6EFD893C; `gui_cur_panel` 0x60352238, `menu_cur_panel` 0x60352490, `custom_panel` 0x60353630, `custom_cur_item` 0x603536A2, `menu_flags_ptr` 0x60352F98, menu list view class 0x6F1419B4 | read: every one of fovea's 31 install-time stock words has its E-P3 value (E086 map, s13) | V |
 | Language array in RAM (`osd_lang_cur`) | not carried by the map (fovea E-PL3 0x605FC9C0) | | U (the row-text step; see below) |
 
-**Consequence for the rows of #147 (and #50/#76/#92 parity).** Two ways, the first proven on this generation:
-- **R1, fovea's settings page (camera-tested on the E-PL3, all stock words V on the E-P3):** the last row of Custom
-  tab J (Eye-Fi, row 72) becomes the entry of one list page; OK/RIGHT on it (a wrapper action cloned into
-  SS_MENU_MAIN's action table, RAM writes after checking the stock words) switches to super 0x0D, whose descriptor
-  publishes a list model in GUI data slot 0xF; the stock list view draws it (titles = lent language ids of Custom
-  tabs A-D while the page is open). All the E-P1 rows (PEAKING, PEAKING LVL, ZEBRA, FILM NAME, FOCUS METER,
-  BATTERY %, MIN SHUTTER) are options of that page. Code about 2-3 KiB: route B of s12 (probe P1). The one U, the
-  RAM address of the language array, is found at install the way fovea checks it (a pointer whose table entries are
-  in block 1's language blob), or from its readers.
-- **R2, stock rows in the Custom tabs (the E-P1 / E-PM2 placement):** item table grown and moved (9 loads + 1 word),
-  kid records, group size +1, row constants +1 (6 sites), row-state clear +2; and per row a node whose value list
-  and value text the GUI code builds (no table form): U, needs the code of `custom_menu_build` (fovea E-PL3 name;
-  its E-P3 address via the E086 map) read first.
-Recommended: R1 for 2.7 (decision D-M1 for the owner: one "Features" entry in Custom J instead of rows in tabs A,
-D and E).
+**Rows for #147: decision D-M1 made (owner, 2026-12-24): rows in the related Custom tabs, Eye-Fi stays** (placement:
+#147 comment 8005708470). Route R2 placement + R1 page; checked in 14.3.
+
+### 14.3 Rows in the Custom tabs: static check (2026-12-24, `rows_scan.py`, `rows_scan2.py`)
+
+| Question | Finding | Label |
+|---|---|---|
+| Borrow a stock list? | Every row has its own node in the kid list (100-172, one per row; nodes are not table-driven lists, #14.2) and no two rows share a non-zero list id: confirmed. Kind-0 rows (Full-time AF 146 node 101, Focus Ring 56 node 106, Face Priority 358 node 129, Art LV Mode 530 node 127) also open their own node; whether a node's code reads the setting from the row (so that a new row pointing at node 101 with another setting would toggle that setting) is not read | V (structure), **U** (node code) |
+| (a) Value beside a row | the Custom page builds the list model in code (the GUI module around the only gui_data_set call with size 0x2D8, 0x6F093317, slot 0xF); per-row value text comes from code per node, not a table. A row whose setting word is 0xFFFFFFF1 shows no value (fovea's Eye-Fi row, camera-tested on the E-PL3) | V (model, fovea), **U** (how a new row gets a value text) |
+| (b) Row-state array | **RAM 0x60716328, 146 B** (2 B x 73), cleared at 0x6F0DF21A by the page constructor 0x6F0DF204 (class 0x6F1DB71C); 6 immediates point at it (0x6F0DF213, 0x6F0DF29E, 0x6F0DF431, 0x6F0DF4D9 and two more in the page code); the next addressed RAM object is **0x607163BC** (read at 0x6F0942E2, 0x6F094315): room for **one** more row only. 8 rows need the array moved: 6 immediates re-pointed to 162 B of RAM we own (route B data, after P1). Other per-row bounds: the 6 row constants (`cmp 72` / `cmp 73`, s14.1), the group sizes (RAM 0x60353688), the 9 item-table loads + 1 word, the kid list's 10 page records | V |
+| (c) Language array | **`osd_lang_cur` = 0x605FC788** on the E-P3 (`mov a0,(0x605fc788); bra; mov d0,a0; mov a0,(0x605fc784); mov (4,a0),d1` = fovea's E-PL3 code at 0x6E858D5C with 0x605FC9C0; readers 0x6E8545BF, 0x6E8545E5, 0x6E854615; the same -0x238 shift as the event slot): word 0 -> the current language's string pointers (1,341), word 1 -> their end. Labels and help of new rows: re-point unused text ids in that RAM array at our strings after each language load (fovea's method; EPM2Mod's for its rows). The ids must be texts no stock screen shows on the E-P3 (to pick by a reference scan of the text ids: not done) | V (cell), U (which ids) |
+| (d) Insert mid-tab vs at the end | the item table and the kid list are index-parallel (row k <-> kid k), so an insert must go into both at the same index; the order field (u16 +8) is the position within the tab and must be renumbered for the tab's later rows; group sizes +1 per tab; the cursor `custom_cur_item` 0x603536A2 is a row index (a stale saved index after an update points at another row: harmless, I). Code that names rows by absolute index (fovea hard-codes row 70 on the E-PL3) is not yet searched on the E-P3 | V (layout), U (absolute-index users) |
+| (e) OK / RIGHT per row | SS_MENU_MAIN state 4 (StWizardMenu), event-map rows 5 (RIGHT 0x900A) / 6 (OK 0x900C) -> actions 12 / 13 (0x6F0717B9, 0x6F071C8B): a cloned action table whose wrapper checks `custom_panel` 0x60353630 == `menu_cur_panel` 0x60352490 and `custom_cur_item` 0x603536A2 == one of our row indices, else the stock action (fovea's install, camera-tested on the E-PL3) | V (sites), I (E-P3 behaviour) |
+| (f) MIN SHUTTER | a clone of Slow Limit (row 45, setting 269, node 146) in tab E is the stock flash slow limit, not an auto-ISO lowest shutter: the E-P1 #76 / EPM2Mod Lowest S/S behaviour needs an auto-ISO hook (EPM2Mod `lss-core`) not mapped on the E-P3. A clone row sharing node 146 with row 45: whether two kid entries may name one node is U | V (semantics), U (shared node, ISO hook) |
+
+**Verdict: needs camera probe M1 (after P1), with R1-in-place-of-Eye-Fi as the fallback.** By static evidence the
+placement works (item table, kid list, order, group sizes, row constants, moved row-state array, OK/RIGHT routing,
+label strings through 0x605FC788). Three points stay U: a value text beside our rows (a: a row with setting 0xFFFFFFF1
+shows none, which is acceptable if each row's value is shown on its page), whether a new row may reuse a stock node
+(a / f), and absolute row indices in the page code (d). Probe **M1 `e-p3-v27-rowprobe`** (route B, so after P1): one
+row in tab A after MF Assist (setting word 0xFFFFFFF1, its own label through a lent text id, OK opens a one-option
+page of the R1 kind), the row-state array moved, tabs A-J opened and scrolled, Myset save/load, Reset. Pass = the row
+draws, OK/RIGHT open the page, every stock row and the cursor behave as stock. A second M1 row reusing node 101 with
+a dormant setting answers the node question. If M1 fails: R1 as specified (one Features page in place of the Eye-Fi
+row) is the fallback. MIN SHUTTER additionally needs the auto-ISO hook (a separate study, as EPM2Mod `lss-core`).
 
 **Settings store (#92) on the E-P3:** tag **0x85D4** exists with **10,800 entries** (registry record 0x6E6753AC,
 `d4 85 30 2a`, defaults 0); its users index it `slot x 1162 + bank x 581 + id` (ids 0-580 = the 581 setting ids;

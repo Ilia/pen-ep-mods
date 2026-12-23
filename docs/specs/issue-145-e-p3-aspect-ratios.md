@@ -51,7 +51,40 @@ This issue stays In progress; it is not blocked by a camera step, it needs the r
 | Pipeline switches | prm 0x3081 reader **0x6E89F681**: jump table 0x6E9E2724 over codes 1-9 (distinct case per code); ratio-copy 0x6E9E2884 readers **0x6E8A0D07, 0x6E8A0E93, 0x6E8A0F4B**: compare chains `3, 2, 1, 7, 3, 4, 5, 6, 8` = the **LV class chains** (the E-P1's 0x6F5331EE / 0x6F53372E kind); **0x6E8A10F7**: jump table 0x6E9E2988 over 0-8: classes {1, 2, 7} -> 0x6E8A1115, {3, 4, 5, 6, 8} -> 0x6E8A112D (the E-P1's class list {4,5,6,7,9} / {2,3,8} kind); 0x6E8A08A3 (jump on a ratio-table pointer), 0x6E8A339D (copy 0x6E9E376C, compares 2 / 3), 0x6E8ACDC4 (copy 0x6E9E9030, compares 0-2) | V |
 | AF / face area | 0x6E88CBBF, 0x6E88D0CA compare the code with 3 and 5 next to the AF-table readers 0x6E86515C / 0x6E88D113 (s2.1) | V |
 | Other prm 0x3081 readers | 0x6E714B00 (cmp 2, 3), 0x6E782B79 (cmp 2, 3), 0x6E78E184 (range 0-9), 0x6E7A6A2F (cmp 4), 0x6E8C5BD3 / 0x6E8C5DE4 (cmp 4), 0x6E8C3BC8, 0x6E8CABCC, 0x6EB5B963, 0x6EB61023, 0x6E779D26, 0x6E795EDC, 0x6E7F2C2E (multi-setting snapshots) | V sites, U roles |
-| Are codes 6, 8, 9 used by a stock feature? | no reader compares the code with 6, 8 or 9 except the class chains / jump tables that handle every code (above); the `cmp 6` at 0x6E793ED6 tests another byte ((a2), after the aspect byte is stored at +14986), not the code. Which codes the menus offer: candidate value lists u32 `1, 3, 2, 4` at **0x6F1E3C7C** (segment-3 menu data, next to the Shooting Menu rows) and 0x6EE29490, u16 at 0x6F1D07DC: the menu offers 4 values (4:3, 3:2, 16:9, 6:6; texts 292, 293, 291, 294) | I (no stock offer of 5-9; to be V once the list at 0x6F1E3C7C is tied to the Image Aspect row) |
+| Are codes 6, 8, 9 used by a stock feature? | no reader compares the code with 6, 8 or 9 except the class chains / jump tables that handle every code (above); the `cmp 6` at 0x6E793ED6 tests another byte ((a2), after the aspect byte is stored at +14986), not the code. Which codes the menus offer: candidate value lists u32 `1, 3, 2, 4` at **0x6F1E3C7C** (segment-3 menu data, next to the Shooting Menu rows) and 0x6EE29490, u16 at 0x6F1D07DC: the menu offers 4 values (4:3, 3:2, 16:9, 6:6; texts 292, 293, 291, 294) | **WRONG on code 9, see 2.3** |
+
+### 2.3 Census, fourth pass (2026-12-24): what stock offers, and the GUI (V unless marked)
+
+**CORRECTION: stock offers five aspects, and code 9 is one of them.** 2.2 inferred that codes 5-9 are not offered. The
+Image Aspect setting offers **1, 3, 2, 4, 9** = 4:3, 16:9, 3:2, 6:6, **3:4**. Code 9 must stay stock. The free codes are
+**6, 7, 8** (7:6, 6:5, 7:5) plus **5**, which is already 5:4 in every table. New assignment (replaces "6, 8, 9"):
+
+| Code | Stock ratio | 2.7 | Class change |
+|---|---|---|---|
+| 5 | 5:4, width cut | 5:4, as stock | none |
+| 6 | 7:6, width cut | **2:1** | width -> height cut |
+| 7 | 6:5, width cut | **65:24 (XPAN)** | width -> height cut |
+| 8 | 7:5, height cut | **21:9** | none |
+
+Offered list: `1, 3, 2, 4, 9, 5, 6, 8, 7`. Codes 6, 7, 8 are in no mode-controller value list of 392, no rule map of
+392, and no GUI compare (table below); the only code that knows them is the all-code tables.
+
+| GUI part | E-P3 |
+|---|---|
+| Selectable values | mode-controller record **0x6EA170A0** `{392, 128, raw 0x6EA1578B, gui 0, 5 bytes, width 1, clamp 0, type 1}`, raw bytes `01 03 02 04 09` (the E-P1's 0x6F4A5408) |
+| Rules of 392 | `{value, value}` maps 0x6EA2EDE4 and 0x6EA2F11C, entries `{1,1} {3,1} {2,1} {4,1} {9,1}`: rules that force 4:3. A value missing from a map is not selectable while the rule applies (EPM2Mod), so the new codes need entries there too |
+| Image Aspect page | class at 0x6F1E3CD8, code 0x6F0F18F9-0x6F0F1B40. List u32 x 5 at **0x6F1E3C7C** (loads 0x6F0F19EF, 0x6F0F1A0C, 0x6F0F1A3F, 0x6F0F1ADE); rows of 18 B at RAM **0x60353938** (image 0x6EAF9BB8) `{text id, W H of 4:3, W H of L, M, S}` (loads 0x6F0F19E4, 0x6F0F1AD3); last index `cmp 4` at 0x6F0F1AB1 and `mov 4` at 0x6F0F1AC9; code -> index compare chain 0x6F0F19A7-0x6F0F19DF, any other code gives index 0; the choice is written with 0x6F0FDBC4(392, code) at 0x6F0F1A4B |
+| Pixel sizes shown in the menus | 0x6F0C175A and 0x6F0C1879: five codes u16 at **0x6F1D07DC**, then 8 size classes of 22 B at 0x6F1D07E6 `{class, 5 x W, 5 x H}` (`cmp 5`, `add 12`, `add 22`, `cmp 8`) |
+| Text beside the row | value -> text list 0x6F1E62F0 (8-byte entries, end -15), directory word 0x6EAF9F4C, reader 0x6F0FDCAD (directory RAM 0x60353CB8) |
+| Preview window per code | segment-2 switches 0x6EC1BCA5, 0x6EC1BEAC, 0x6EC1C250, 0x6EC605D0, 0x6EC65210, 0x6EC652C8, 0x6EC653A7, 0x6EC8082D: W x H = 4:3 640x480, 3:2 624x416, 16:9 640x360, 6:6 480x480, **5:4 640x512**, 7:6 560x480, 6:5 576x480, 7:5 672x480, 3:4 384x512. Segment-1 switch 0x6E8679BC: the cut in a 320x240 grid, 3:2 y 14, 16:9 y 30, 6:6 x 40, 5:4 x 10, 7:6 x 20, 6:5 x 16, 7:5 y 7, 3:4 x 70 |
+| Live Control, SCP, live-view icons and frames | about 60 segment-3 sites read 392 through **one getter, 0x6F0FDBAE** (1,658 callers in all) and compare with exactly 1, 2, 3, 4, 9; five parallel per-value handlers in Live Control (0x6F0B35FA, 0x6F0B3686, 0x6F0B3712, 0x6F0B379E, 0x6F0B382A) and again at 0x6F0C0EE7-0x6F0C112F. A code outside the five draws nothing there |
+
+**Design for the GUI (replaces editing each site): alias in the getter.** A hook in 0x6F0FDBAE: for id 392 and a value
+5-8, return the nearest stock code (5 -> 1, 6 / 7 / 8 -> 3) to every caller except the Image Aspect page (return address
+0x6F0F19A7) and the value-text path. The stock frames and icons are then those of 4:3 or 16:9, the image itself is cut by
+the pipeline, and Live Control shows the nearest stock value and offers the five stock ones; the four new aspects are
+chosen in Shooting Menu > Image Aspect (and by Fn, #144). **Decision D-A1 (owner):** accept that for 2.7, or ask for
+the four values in the Live Control strip as well, which needs new handlers beside the five (larger, not specified).
 
 **State (2026-12-24): not ready.** Remaining static reads, none needing a camera: (1) tie the value list 0x6F1E3C7C
 to the Image Aspect row / Live Control strip / SCP and grow it to 1, 3, 2, 4, 5, 6, 8, 9 (and its count); (2) the case

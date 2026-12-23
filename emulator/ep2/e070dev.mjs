@@ -15,9 +15,9 @@ export const PLAIN = [
   [0x98600000, 'serial channel 1'], [0x98800000, 'serial channel'], [0x98A00000, 'serial channel'], [0x98C00000, 'serial channel'],
   [0x99000000, 'clock block (CPU 1 release at +0xf0, reset main 0x6F181642)'], [0x99400000, '?'], [0x99600000, '?'],
   [0x99A00000, 'boot control (CPU 1 entry at +0x140, 0x6F18162D)'], [0x99E00000, 'USB device'], [0x9A200000, '?'], [0x9A800000, '?'],
-  [0x9AA00000, 'face detection'], [0x9AC00000, 'camera sequencer'], [0x9AE00000, '?'], [0x9B000000, 'image statistics'],
-  [0x9B200000, 'image statistics'], [0x9B400000, 'stabiliser assist (0x6F23F918)'], [0x9B600000, 'image engine'],
-  [0x9B800000, 'mechanism timing unit (0x6F1C8F36)'], [0x9BA00000, 'PWM'], [0x9BC00000, '?'], [0x9C000000, '?'], [0x9C400000, '?'],
+  [0x9AA00000, 'face detection'], [0x9AE00000, '?'], 
+  [0x9B400000, 'stabiliser assist (0x6F23F918)'], 
+  [0x9BA00000, 'PWM'], [0x9BC00000, '?'], [0x9C000000, '?'], [0x9C400000, '?'],
   [0x9C600000, '?'], [0x9D200000, '? (kernel init)'],
 ];
 
@@ -181,7 +181,53 @@ export function nand(lab) {
   };
 }
 
+// The camera front end, as the E-P1 lab models it (build/ep1-lab dual/boot.mjs board()): only completion edges and frame edges, no
+// sensor, statistics or image data. FRAME: one frame edge each A-FRAME while the frame unit runs.
+//   0x9AC00000 the sequencer: +0x200 bit 0 starts a sequence, done at once: status +0x30 bit 16, IRQ 6 by enable +0x40; +0x12c bit 16
+//     asks for a view change: status bit 6, IRQ 4 by enable +0x38; the frame unit +0x100 bit 0: status bits 0..5 by enable +0x34,
+//     IRQ 3 each frame (ISRs 0x6F293929 / 0x6F293975 / 0x6F293A0F; status write 1 to clear)
+//   0x9B000000 and 0x9B200000 the statistics units: enable +0x0c / +0x08, status +0x14 / +0x0c, raised at the frame edge, IRQ 8 / 9
+//   0x9B600000 the image engine: enable +0x0c, status +0x14; bit 2 finished at once, IRQ 95 (ISR 0x6F1F4445)
+//   0x9B800000 the mechanism: +0xb0 bit 0, the home sensor, high (rest position)
+export const FRAME_NS = 16683000;
+export function frontEnd(lab) {
+  const intc = lab.m.devices.intc, clock = lab.m.devices.clock;
+  const f = lab.front = { seq: 0, statA: 0, statB: 0, img: 0, next: FRAME_NS, frames: 0, starts: 0, views: 0, jobs: 0, bases: [] };
+  const reg = (a) => lab.store.get(a) ?? 0;
+  const lines = () => {
+    intc.setLine(3, (f.seq & reg(0x9AC00034) & 0x3f) !== 0);
+    intc.setLine(4, (f.seq & reg(0x9AC00038) & 0x40) !== 0);
+    intc.setLine(6, (f.seq & reg(0x9AC00040) & 0x10000) !== 0);
+    intc.setLine(8, (f.statA & reg(0x9B00000C) & 0x1ff) !== 0);
+    intc.setLine(9, (f.statB & reg(0x9B200008) & 0x1a) !== 0);
+    intc.setLine(95, (f.img & reg(0x9B60000C) & 4) !== 0);
+  };
+  clock.add({ next: () => f.next, fire: (at) => {
+    f.next = at + FRAME_NS;
+    if (!(reg(0x9AC00100) & 1)) return;
+    f.frames++; f.seq |= reg(0x9AC00034) & 0x3f; f.statA |= reg(0x9B00000C) & 0x1ff; f.statB |= reg(0x9B200008) & 0x1a; lines();
+  } });
+  // a register block with write-1-to-clear status words and a hook on plain writes
+  const unit = (base, status, onWrite = () => {}, reads = {}) => ({
+    read: (a) => { const o = a - base; return o in status ? f[status[o]] >>> 0 : reads[o]?.(a); },
+    write: (a, v) => {
+      const o = a - base;
+      if (o in status) { f[status[o]] &= ~v; lines(); return true; }
+      lab.store.set((a & ~3) >>> 0, v >>> 0); onWrite(o, v); lines(); return true;
+    },
+  });
+  lab.block(0x9AC00000, 'camera sequencer', unit(0x9AC00000, { 0x30: 'seq' }, (o, v) => {
+    if (o === 0x200 && (v & 1)) { f.starts++; f.seq |= 0x10000; }
+    if (o === 0x12c && (v & 0x10000)) { f.views++; f.seq |= 0x40; }
+  }));
+  lab.block(0x9B000000, 'image statistics A', unit(0x9B000000, { 0x14: 'statA' }));
+  lab.block(0x9B200000, 'image statistics B', unit(0x9B200000, { 0x0c: 'statB' }));
+  lab.block(0x9B600000, 'image engine', unit(0x9B600000, { 0x14: 'img' }, (o, v) => { if (o === 0x0c && (v & 4)) { f.jobs++; f.img |= 4; } }));
+  lab.block(0x9B800000, 'mechanism timing unit (0x6F1C8F36)', { read: (a) => (a === 0x9B8000B0 ? (reg(a) | 1) >>> 0 : undefined), write: () => false });
+}
+
 export function addDevices(lab) {
+  frontEnd(lab);
   lab.block(0x80000000, 'NAND controller', nand(lab));
   // S-FLASHID: the NAND ID read 0x6F19C544 -> maker << 16 | device; without a known chip (0xEC0005 / 14 / 15 / 24 / 25,
   // 0x6F19B509) every settings-bank write fails with 0x3101. A-FLASHID: 0xEC0024 (which of the five the camera has is not known;

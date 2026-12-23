@@ -35,7 +35,7 @@ tables: `docs/specs/issue-127-e-p2-address-table.md` section 0.
 
 Ids: settings 174 -> 175 (PICTURE MODE), 168 -> 169, 261 -> 263, 35 / 65 / 5 unchanged (prm tags). Element 363 (pop-up) is the same id.
 
-### 2.1 The loader's trigger in a single-feature build (new, to write)
+### 2.1 The loader's trigger in a single-feature build
 
 On the E-P1 the loader runs from the live-view hook through its trampoline 0x6F1B3000 (`call 0x6F1B300C; jmp 0x6F1B1F20`, the peaking
 trampoline replays the hook and returns). In the E-P2 2.7 build that hook is the shared C image's (`.lvhook` at **0x6F559FF4**, live-view
@@ -48,10 +48,11 @@ The 9 replayed bytes are whole instructions and no branch targets their middle (
 ## 3. Memory placement (E-P2, all 0xFF in stock, `port_ep2.check_free`)
 
 pocket A 0x6F1B1A00-0x6F1B3FFF (identical addresses: start-up stub, route A stub 0x6F1B2200, loader 0x6F1B3000-0x6F1B3432 and its
-constants up to 0x6F1B3B00); pocket B 0x6F33B100-0x6F33BB1F (route A data), 0x6F33C300-0x6F33C48F (per-slot stub + descriptor), 0x6F33E000-
-0x6F33E8C3 (burst block). No stock word or rel32 points into them (two data hits read and recorded: 0x6F1ACB3D, 0x6F23CA9C, 0x6F32DFEE;
+constants up to 0x6F1B3B00); pocket B 0x6F33B100-0x6F33BB1F (route A data), 0x6F33C300-0x6F33C48F (per-slot stub + descriptor), 0x6F33C500-0x6F33C6FF
+(vignette module, 324 B used), 0x6F33E000-0x6F33E8C3 (burst block). No stock word or rel32 points into them (two data hits read and recorded: 0x6F1ACB3D, 0x6F23CA9C, 0x6F32DFEE;
 0x6F1BBB48 is mid-instruction). Conflicts: #85 keeps 0x6F340400-0x6F3427FF; the live-view agent's peaking / screen-aids data are at
-0x6F338500-0x6F33AC90 (parked placement, #127 s6.3) and do not overlap; the SDK lvhook (#136) replaces op 1 of 2.1 in the combined build.
+0x6F338500-0x6F33AC90 (parked placement, #127 s6.3) and do not overlap, and neither do its claims of 2026-12-24 (0x6F354600-0x6F354E1F, 0x6F363B00-0x6F363BFF, 0x6F342800-0x6F342BFF, 0x6F359600-0x6F35B5FF,
+0x6F4F0000-0x6F4F7FFF); the SDK lvhook (#136) replaces op 1 of 2.1 in the combined build.
 
 ## 4. Build recipe
 
@@ -59,9 +60,13 @@ constants up to 0x6F1B3B00); pocket B 0x6F33B100-0x6F33BB1F (route A data), 0x6F
 python3 -I "research_notes/E-P2 port/port_ep2.py" --areas area_base,area_film,area_filmhook --name e-p2-v27-film --out builds/e-p2-v27-film.json
 python3 -I tools/make.py builds/e-p2-v27-film.json
 ```
-Output (2026-12-24, pinned in `test_port_ep2.py`): **105 ops, 11,253 bytes, image sha256
-`6c47b5bcf6528dea86ba3d68d41f741edf87789387f44a6353c765e02a34e5e5`**; 12 E-P1 ops dropped with their reason (vignette 11, op 101).
-Without `area_filmhook` (the form the combined 2.7 build takes): 103 ops, sha256 `6047a944...a9b3a`.
+Output (2026-12-24, pinned in `test_port_ep2.py`): **119 ops, 11,762 bytes, image sha256
+`1a6bc2f55c3c494946d23e143fe3842cac2fc01e73f0c92831c879245b6e5fd2`**; two E-P1 ops have no E-P2 op (92: covered by the class table, section 8.3; 101).
+
+**Area list:** `area_film` contains the vignette (it calls `area_vig`). Do not add `area_vig` to `--areas`: the porter refuses its ops as "ported
+twice". In the combined 2.7 build leave out `area_filmhook` as well, because the SDK's live-view hook takes its place:
+`--areas area_base,area_is,area_film,area_exif,area_aspect` (357 ops, sha256 `34b7bb4f819fbbd905bb348c9f0ef97c8acb714405f18af46c43415382d46cb5`), plus `area_fn`
+(#133) when it is written. The builder needs `build/toolchain` (as, ld, objcopy, objdump) for `src/vig_ep2.S`.
 
 ## 5. Emulator checks and camera test
 
@@ -71,8 +76,9 @@ Existing (#166): setting 175 -> tag 0x9481, EXIF serializer. To add (#174, entry
 - menu: the Picture Mode pop-up element 363 lists 13 rows; values 8-13 select and read back through the op-52 list;
 - burst: the rule matcher 0x6F3BE1B6.. over the new block gives SEQ -> single for looks 8-13 and for ART 69-74/86; the dependency lookup
   finds 175 -> 2053 (`burst_model` is the host version of this check, already run by the porter);
-- loader: with a modeled card holding `LOOKS/ART1.LUT`, the live-view hook path reaches 0x6F1B300C, reads the file through 0x6F1BCBCE with
-  the queue id from 0x6F1AC86C, writes the slot descriptor 0x6F33C380.. and returns through 0x6F559FFD with the stack restored.
+- loader: **runs now** (section 8.5: the loader body 0x6F1B300C on six modeled files). Left for #176: reaching it from the live-view hook on a real
+  pass and returning through 0x6F559FFD;
+- vignette: section 8.5.
 
 Camera (owner's E-P2; plans `docs/releases/` of the E-P1 2.3 / 2.6 film builds as the template):
 
@@ -86,7 +92,9 @@ Camera (owner's E-P2; plans `docs/releases/` of the E-P1 2.3 / 2.6 film builds a
 | C-F6 | `LOOKS/ART1.LUT` on the card, power on, live view | the look changes to the file's; no hang; live view smooth |
 | C-F7 | Regression: P/A/S/M/iAUTO/SCN/movie, playback, menus, power cycle, OK-held updater | as stock |
 
-Open camera-only: C-F3 slot freedom of 1238-1241 / 538 / 539 (I), C-F6 (no E-P2 loader run yet), C-F2 colour equality (the ISP blocks
+Vignette steps V1-V9: section 8.6.
+
+Open camera-only: C-F3 slot freedom of 1238-1241 / 538 / 539 (I), C-F6 (the real card and file service), C-F2 colour equality (the ISP blocks
 are the same TruePic V, I).
 
 ## 6. Decisions
@@ -98,8 +106,8 @@ are the same TruePic V, I).
 
 ## 7. Tests
 
-`test_port_ep2.py` pins the film + EXIF build (105 ops, sha256 `c8237139...b098a`, which contains every film op) and checks ids, the route
-A stub fixes and the porter's refusals; 44 tests pass. CRAP of `area_film.py`: highest `route_a_menu` 22.4, `burst` 18.2 (under 30).
+`test_port_ep2.py` pins the film build (119 ops) and the film + EXIF build (121 ops) and checks ids, the route A stub fixes, the vignette
+module and the porter's refusals; 56 tests pass. CRAP of `area_film.py`: highest `route_a_menu` 22.4, `burst` 18.2 (under 30).
 Mutation testing not run: owner decision (2026-12-23). It is not needed before the build: the tables are copied from E-P2 stock with
 shape asserts and the result is pinned byte for byte.
 
@@ -199,3 +207,57 @@ read from RECTAB by the builder, not typed in.
 | ART 5 -> ART 5 with a vignette | grain made again, then the map rebuilt | `gk` |
 | ART 5 -> ART 5 without a vignette | grain reused | stock |
 | ART 2 / ART 5 with a vignette -> Diorama (ART 7) | Diorama keeps its own key test (86 / 88) and struct | stock |
+
+### 8.5 Emulator check (exists: `emulator/ep2/artvig.mjs`, `artvig-run.mjs`; for #176 to wire into `make.py`)
+
+```sh
+node emulator/ep2/artvig-run.mjs builds/e-p2-v27-film.json --self-test      # about 5 min; any E-P2 spec that contains area_film
+node emulator/ep2/artvig-run.mjs builds/e-p2-v27-film.json --quick          # codes, UI tests, loader chain: seconds
+```
+It runs on the E-P1 lab's CPU core (`build/ep1-lab/core/emu`) with the **candidate's own bytes**: loader, dispatcher, class predicate, the three
+post-passes, the module, map build with its dither, apply at 4032 x 3024, key store. The control is the same spec without the module's ops.
+Exports for #176: `checkCodes`, `checkLoader`, `checkGates`, `runStills`, `checkStill`, `breakImage`, `broken`.
+Modeled: develop, resize, blend and grain-texture jobs, heap, kernel pool, file service, the cache write-back (its place in the order is checked), preview.
+
+| Check | Expected | Result 2026-12-24 (film build / combined build) |
+|---|---|---|
+| Class predicate and three UI tests, codes 60-95, look off and on | light and Pin Hole codes 1 / 2 by the look; 69, 74, 78, 83, 86, 88 = 3; 85, 87 = 1; others 0; d1, a1, stack kept | pass / pass |
+| Loader to photo: six files (vignette + name, vignette, name only, none, a gain of 1025, vignette) | requests `LOOKS`, `ARTn    LUT`; records 1, 2, 6 on in both aliases, 3, 4, 5 off; the stills follow; the card is read once | pass / pass |
+| Three gates, all 65,536 enable values | 0 -> stock call and return; else the module; texture gate also by last code 74 / 83 / 0 / 70 | pass / pass |
+| Slot off: ART 2, ART 5, ART 5 again | same RAM, scratch and preview as the control; 5, 8, 11 instructions more; grain made once, then reused | pass / pass |
+| Slot off: ART 1, ART 6 | no post-pass (direct path) | pass / pass |
+| Slot on: ART 1-6, codes 69-74, 78, 79, 83, enable 1 and 0x8000 | corner / centre = the slot's table (0.044-0.685, within 0.02), chroma and centre unchanged, order build, apply, write-back, preview | pass / pass |
+| Sequence: same slot, other slot, after ART 2 / 5, other aspect | map kept only for the same slot, size and aspect | pass / pass |
+| ART 5 twice with a vignette | grain texture made both times; the blend reads grain, not the map | pass / pass |
+| Crops: 16:9; code 9; code 8 | the corner sits at the crop corner (film: 2268 x 3024, 4032 x 2880; combined: **XPN 4032 x 1488, 21:9 4032 x 1728**) | pass / pass |
+| Self-test: texture gate removed; plain jump at Soft Focus; map key always "same" | each rejected | 3 of 3 rejected |
+
+Cost in instructions: map build + apply 235 M per still, 134 M when the map is kept (ART 1, 3, 4, 6 repeated). Stock Pin Hole: 217 M with this look table.
+
+Not in the emulator: the D-cache itself, hardware jobs, encoder, burst machinery (bursts stay blocked), CPU clock, task stack size, U3's screen.
+
+### 8.6 Camera steps (test looks: the E-P1 set on board/113, `research_notes/E-P1 art vignette/looks/`, same file format)
+
+| # | Do | Pass |
+|---|---|---|
+| V1 | Set `none/`: one shot each in ART 2, ART 5, ART 6, ART 1 | no dark corners beyond the lens's own; ART 2 glow, ART 5 grain and black and white; ART 6 has **no** vignette and saves faster than stock |
+| V2 | Set `vig/`: ART 6, then ART 2, then ART 5 | the same strong dark corners in the photo, rec view and playback; no freeze |
+| V3 | The `vig/` ART 6 file copied as `ART1.LUT`, `ART3.LUT`, `ART4.LUT`: one shot in each | vignette in each; ART 1 in colour |
+| V4 | `vig/`: **three shots in a row in ART 5** | grain the same in all three, no smooth or ring-shaped pattern in the 2nd and 3rd (E-P2 texture gate) |
+| V5 | Order ART 5, 2, 6, 1, 2, 5, 1, 3, 4, then 20 shots alternating ART 2 / 5 / 6 | each slot its own look, no blotches in glow or grain, no freeze or reset (stack depth) |
+| V6 | Stopwatch, three shots each in ART 2, 5, 6, shutter to card lamp off | write down; no reset |
+| V7 | ART 7 (Diorama) before and after an ART 5 vignette shot | as stock |
+| V8 | P with a look that has a vignette; sequential drive in ART 2 / 5 | vignette in the photo; one photo per press |
+| V9 | In-camera RAW edit with an ART filter whose look has a vignette | result has the vignette, busy screen shows, no hang (U3, I) |
+
+On the computer: `tools/photo_check.py` 0 errors; `vig_measure.py` (board/113): ART 2 and ART 5 within 0.05 of ART 6's corner / centre.
+
+**Open, camera only:** save time (V6); still-task stack depth (the ART 2 / 5 path is about 80 B deeper than stock Pin Hole's, V5); the direct path with
+codes 73 / 82, which stock never takes (camera-passed on the E-P1, V1); what U3's screen is (V9). No U blocks the build.
+
+### 8.7 Tests and CRAP
+
+`test_port_ep2.py` (class `TestVignette`, 12 cases): sites, whole instructions, module text, class table, RECTAB records, refusals of another stock image and of
+a bad link. `area_vig.py`: coverage 100 %, CRAP at most 11.0 (`check_stock`). `emulator/ep2/artvig.test.mjs`: 7 tests. JS CRAP: @@JS@@
+Mutation testing not run: owner decision (2026-12-23); not judged needed: the running check covers every enable value and rejects the three broken images that
+matter.

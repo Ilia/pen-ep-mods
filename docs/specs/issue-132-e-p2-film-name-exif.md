@@ -39,8 +39,8 @@ python3 -I "research_notes/E-P2 port/port_ep2.py" --areas area_base,area_film,ar
   --out builds/e-p2-v27-exif.json
 python3 -I tools/make.py builds/e-p2-v27-exif.json
 ```
-Pinned (test_port_ep2.py): **107 ops, 11,384 bytes, image sha256 `3d54c500ad79cf10786012dda9618d6c3b530b98eb1835f61a9eb0b1998eb63f`**
-(the film-only build + 2 ops). `make.py` runs the #166 E-P2 gate, whose EXIF case enters 0x6F59364C, i.e. it already runs this stub.
+Pinned (test_port_ep2.py): **121 ops, 11,893 bytes, image sha256 `2e80fb490eb87e0370484631428e2b755e139a6a4b2228fb9b3bc88fce2f645d`**
+(the film build, which includes the looks' vignette, + 2 ops; do not name `area_vig` in `--areas`, `area_film` contains it). `make.py` runs the #166 E-P2 gate, whose EXIF case enters 0x6F59364C, i.e. it already runs this stub.
 
 ## 5. Emulator checks and camera test
 

@@ -156,6 +156,17 @@ which also refuses codes above 9); `{w, h}` u16 per code at RAM 0x603571FC (1920
 0x6EAFD47C and 0x6EAFD4A4, read at 0x6EB6101E. 0x6E714AFA corrects four coordinates for codes 2 and 3 only; what it
 serves is **I** (touch or face coordinates), so camera step C9 checks touch AF at the new aspects.
 
+### 2.6 Playback, size lists, caps (2026-12-24, all V, `aspect_tables.py`)
+
+| Part | E-P3 |
+|---|---|
+| Size sets `{w, h}` u16 x 10, entry = code | **16 sets**, RAM 0x6035705C + 40 k for k = 0..9 and 0x603571FC + 40 k for k = 0..5 (images 0x6EAFD2DC, 0x6EAFD47C); accessors 0x6EB55F8D, 0x6EB55FA3, 0x6EB55FB9, 0x6EB55FCF for the first four |
+| `{code, w, h}` lists by size class, u32 rows of 12 B | directory **0x6EEFA04C** `{class, ptr}`, ends at class 128; readers 0x6EDF4728, 0x6EDF4914 |
+| The same, `{u32 code, u16 w, u16 h}` rows of 8 B | directory **0x6EEA0194**; reader 0x6EC4F346 |
+| Playback cap | 0x6EB55B54(code, &w, &h): one block per code 1-9; codes 6, 7, 8 are the 56 bytes **0x6EB55BEE-0x6EB55C25**; exits 0x6EB55C35 (h 1920) and 0x6EB55C3A (h in d0) |
+| Readers of file tag 0x1112 | 0x6EB5309B, 0x6EB53500, 0x6EB557F0, 0x6EB57826, 0x6EB57A9C, 0x6EB58F6B, 0x6EB604DF, 0x6EB63310, 0x6EB63522, 0x6EB6447B (decode: through the size sets), 0x6EC0BB07, 0x6EC26D6B, 0x6EC656C2, 0x6EC89E10 (jump table 0x6EEADAF0: codes 5-8 share the default), 0x6ECF0ED8, 0x6ED0DC3C, 0x6ED9BE42, 0x6ED9BECA, 0x6E8643D5, 0x6E867475 |
+| Preview windows of 2.3 | equal to size class 5 (640 wide), so they must follow the size tables exactly |
+
 **State (2026-12-24): not ready.** Remaining static reads, none needing a camera: (1) tie the value list 0x6F1E3C7C
 to the Image Aspect row / Live Control strip / SCP and grow it to 1, 3, 2, 4, 5, 6, 8, 9 (and its count); (2) the case
 contents of the GUI switches for 6, 8, 9 (the icon and text each draws; texts for 5:4 / 2:1 / 21:9 / XPAN); (3) the

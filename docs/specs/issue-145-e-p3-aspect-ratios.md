@@ -86,6 +86,37 @@ the pipeline, and Live Control shows the nearest stock value and offers the five
 chosen in Shooting Menu > Image Aspect (and by Fn, #144). **Decision D-A1 (owner):** accept that for 2.7, or ask for
 the four values in the Live Control strip as well, which needs new handlers beside the five (larger, not specified).
 
+### 2.4 Still tables, EXIF AspectFrame and the RAW rule (2026-12-24, all V, read from the bytes)
+
+The still side is the E-P1's, table for table; every table is reached through one accessor, rows by `code - 1`.
+
+| Table | E-P3 | Accessor (callers) |
+|---|---|---|
+| W per size class, 9 rows of 18 u16 | **0x6E9FB1F4** | 0x6E8E97A2(code, class) (76); also 0x6E8E98EC |
+| H per size class | **0x6E9FB338** | 0x6E8E97B6 (66); also 0x6E8E98EC |
+| Area % (shots remaining), 18 rows of 9 u8 | 0x6E9FB50C | 0x6E8E984E (8) |
+| Grid width / height A, B, 9 u16 | 0x6E9FB5AE, 0x6E9FB5C0 | 0x6E8E9994, 0x6E8E99A4 (no `call` site found) |
+| Frame width / height C, D, 9 u16 | 0x6E9FB5D2, 0x6E9FB5E4 | 0x6E8E99B4, 0x6E8E99C4 (10, 10) |
+| Full-frame W / H E, F, 2 x 9 u16 | 0x6E9FB5F6, 0x6E9FB61A | 0x6E8E99D4, 0x6E8E99E8 (12, 14) |
+| Grid 2 x 9 u16, two tables | 0x6E9FB63E, 0x6E9FB662 | 0x6E8E99FC, 0x6E8E9A10 (no `call` site found) |
+
+Size classes in use for codes 2-9: 0, 2, 3, 4, 5, 6, 7, 8, 11, 13, 17 (the others are 0, except in row 1). L = classes
+0 and 17; 2 = 160 px thumbnail; 3 = 1920 px preview.
+
+**Still record.** 0x6E793E9B-0x6E793ED0 stores prm 0x30D1 (setting 396) at +14987 and the aspect code (prm 0x3081) at +14986. +15054 is a second
+flag tested with it.
+
+**EXIF (two writers, 0x6E8E4C72 and 0x6E8E9CA9; a third at 0x6E8D9A33 for the ratio pair only).** AspectRatio =
+record +4456, two bytes: byte 0 = the code when +14987 is 1 or +15054 is not 0, else 1; byte 1 = the job's own aspect
+(+138). AspectFrame = +4458, `{x0, y0, x1, y1}`: when byte 1 is 1 (full frame) and byte 0 is a crop code, the centred
+crop from the W / H tables; else the whole image. 0x6E8E4C72 picks the full-width or the full-height formula through the
+jump table **0x6E9FB090** (codes 1-9: 0x6E8E4CC8 full width, 0x6E8E4CF1 full height). 0x6E8E9CA9 uses class 0 of the
+tables directly, no class list.
+
+**RAW-full rule: V.** A RAW job runs with job aspect 1, so its sizes are row 1 (4032 x 3024) whatever the setting; the
+chosen aspect survives only in AspectRatio byte 0 and AspectFrame. As on the E-P1, new rows give correct frames with no
+code change: 2:1 (0, 504, 4031, 2519), 21:9 (0, 648, 4031, 2375), 65:24 (0, 768, 4031, 2255).
+
 **State (2026-12-24): not ready.** Remaining static reads, none needing a camera: (1) tie the value list 0x6F1E3C7C
 to the Image Aspect row / Live Control strip / SCP and grow it to 1, 3, 2, 4, 5, 6, 8, 9 (and its count); (2) the case
 contents of the GUI switches for 6, 8, 9 (the icon and text each draws; texts for 5:4 / 2:1 / 21:9 / XPAN); (3) the

@@ -7,7 +7,7 @@ import { osdEngine } from './e070osd.mjs';
 export const IRQ = { VSYNC: 13, GIO_SHARED: 14, POST: 20, TIMER: 65, SYS_PORT: 104, ADC: 99, OSD: 98 };
 
 // S-GIOIN's levels (pin id -> level): filled from the runs, released / absent = 1
-export const PINS = [];
+export const PINS = [[0x3D, 1], [0x40, 1], [0x43, 1], [0x67, 1], [0x74, 1], [0x13, 1]];
 
 // Plain storage blocks (H-PLAINREG), named by the code that uses them; 1 MiB each
 export const PLAIN = [
@@ -22,9 +22,9 @@ export const PLAIN = [
 ];
 
 // 0x99C00000 the system controller: the E-PM2's 0x98E00000 device at the E-P1's address. +0xa4 the command word reads 0 (done at
-// once, 0x6F2A3346); +0x00 bit 1 the retained power domain; +0x48 wake factors, write 1 to clear (2: the power switch, bit 0 is
-// the updater's branch); +0x58 + 4k bit 31 port k's level, +0x50 the pending ports (IRQ 104)
-export function systemController(lab, { wakeFactor = 2, ports = 0x1f } = {}) {
+// once, 0x6F2A3346); +0x00 bit 1 the retained power domain; +0x48 wake factors, write 1 to clear (bit 0 = factor 1,
+// event 12, the ON/OFF button: the GUI's start 0x6F3DEA62 begins shooting for event 12 only and otherwise powers off, 0x6F3DEADF); +0x58 + 4k bit 31 port k's level, +0x50 the pending ports (IRQ 104)
+export function systemController(lab, { wakeFactor = 1, ports = 0x1f } = {}) {
   const intc = lab.m.devices.intc, sys = { wake: wakeFactor, pend: 0 };
   lab.ports = ports;
   lab.setPorts = (levels) => { sys.pend |= (lab.ports ^ levels) & 0x1f; lab.ports = levels; intc.setLine(IRQ.SYS_PORT, sys.pend !== 0); };

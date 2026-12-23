@@ -172,6 +172,13 @@ NO_IBIS = [{"block": 0, "offset": "0x101", "expect": "01", "new": "00"},
            {"block": 0, "offset": "0x30B", "expect": "c916", "new": "cbcb"}]
 
 
+def BODY_CHECKS(root: Path) -> dict:
+    """The body checks make.py must run after check_pen.mjs, in order, each on the candidate snapshot (#174 #175 #176)."""
+    node = root / "build/node/bin/node"
+    return {"070": [[node, root / "emulator/check_e070.mjs"]],
+            "085": [[sys.executable, "-I", root / "emulator/check_e085.py"], [node, root / "emulator/check_e085_lv.mjs"]]}
+
+
 class Make(unittest.TestCase):
     def test_apply_changes_exactly_the_spec_bytes(self):
         stock = patchable()
@@ -406,9 +413,10 @@ class Make(unittest.TestCase):
                                                root / "emulator/check_pen.mjs", code])
                         self.assertEqual(input, oe.unpack(candidate)[0][0].code)
                     else:
-                        body = ([root / "build/node/bin/node", root / "emulator/check_e070.mjs"] if code == "070" else
-                                [sys.executable, "-I", root / "emulator/check_e085.py"])
+                        body = BODY_CHECKS(root)[code][len(calls) - 1]
                         self.assertEqual(cmd[:-1], ["nice", "-n", "15", *body])
+                        if len(calls) >= 2:
+                            self.assertEqual(cmd[-1], calls[1][-1])      # every body check reads the same snapshot
                         snapshot = Path(cmd[-1])
                         self.assertEqual(snapshot.parent, root / "build")
                         self.assertEqual(snapshot.suffix, ".BIN")
@@ -417,7 +425,7 @@ class Make(unittest.TestCase):
 
                 with patch.object(mk.subprocess, "run", side_effect=check):
                     mk.build(path)
-                self.assertEqual(len(calls), 2 if code in ("070", "085") else 1)
+                self.assertEqual(len(calls), 1 + len(BODY_CHECKS(root).get(code, [])))
                 self.assertEqual(card.read_bytes(), candidate)
                 if code in ("070", "085"):
                     self.assertFalse(Path(calls[1][-1]).exists())

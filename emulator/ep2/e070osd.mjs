@@ -7,15 +7,16 @@ export function osdEngine(lab) {
   const line = () => intc.setLine(98, (o.st & o.en & 3) !== 0);
   const cpu = (a) => (((a >>> 0) & 0x3FFFFFFF) | 0x40000000) >>> 0;     // an engine bus address or CPU alias -> the cached CPU address
   o.cpu = cpu;
-  const len = (w0) => { switch (w0 & 0xff) { case 0x10: return 4; case 0x20: return 5; case 0x30: return 4 + ((w0 & 0x6000) ? 1 : 0) + ((w0 & 0x1000) ? 4 : 0); case 0x40: case 0x41: return 2; case 0x60: return 5; case 0xff: return 1; default: return 0; } };
+  const len = (w0) => { switch (w0 & 0xff) { case 0x10: return 3; case 0x20: return 5; case 0x30: return 4 + ((w0 & 0x6000) ? 1 : 0) + ((w0 & 0x1000) ? 4 : 0); case 0x40: case 0x41: return 2; case 0x60: return 5; case 0xff: return 1; default: return 0; } };
   const rdPix = (bits, d) => { const a = cpu(bits / 8); if (d === 3) return lab.r8(a); const b = lab.r8(a); return (bits & 4) ? b >> 4 : b & 15; };
   const wrPix = (bits, d, v) => { const a = cpu(bits / 8); if (d === 3) { lab.w8(a, v); return; } const b = lab.r8(a); lab.w8(a, (bits & 4) ? (b & 0x0f) | ((v & 15) << 4) : (b & 0xf0) | (v & 15)); };
   const hi = (w0) => (w0 & 0x60000000) >>> 0;
-  const dims = (w) => ({ h: (w & 0x7ff) + 1, wd: ((w >>> 11) & 0x7ff) + 1, stride: (w >>> 22) * 64 });
+  const dims = (w) => ({ h: (w & 0xfff) + 1, wd: ((w >>> 12) & 0x3ff) + 1, stride: (w >>> 22) * 32 });
   const bad = (msg, w) => { const k = msg + ' ' + h8(w[0]); if (!o.unknown.has(k)) o.log.push(`${msg}: ${w.map((x) => h8(x)).join(' ')}`); o.unknown.set(k, (o.unknown.get(k) || 0) + 1); };
   // 0x10 fill: w0 = opcode | depth << 8 | address bits 29..30; w1 colour; w2 = (address & 0x1fffffff) << 3 | bit;
   //   w3 = (lines - 1) | (width - 1) << 11 | (stride bytes / 64) << 22 (the builder 0x7eccd77a)
-  const fill = (w) => {
+  const fill = (v) => {
+    const w = [v[0], (v[0] >>> 16) & 255, v[1], v[2]];                    // E070's 3 words as the E-PM2's 4
     const d = (w[0] >>> 8) & 7, { h, wd, stride } = dims(w[3]), base = (hi(w[0]) + (w[2] >>> 3)) * 8 + (w[2] & 7), bpp = 1 << d;
     if (d !== 2 && d !== 3) return bad('fill depth', w);
     for (let y = 0; y < h; y++) {
@@ -28,7 +29,7 @@ export function osdEngine(lab) {
   // 0x20 copy: w0 = opcode | depth << 8 | the source's address bits 29..30 at bits 26..27 | the destination's at 29..30;
   //   w1 = source << 3; w2 size and source stride (as fill's w3); w3 = destination << 3; w4 = destination stride << 22
   const copy = (w) => {
-    const d = (w[0] >>> 8) & 7, { h, wd, stride } = dims(w[2]), dstride = (w[4] >>> 22) * 64, bpp = 1 << d;
+    const d = (w[0] >>> 8) & 7, { h, wd, stride } = dims(w[2]), dstride = (w[4] >>> 22) * 32, bpp = 1 << d;
     const src = ((((w[0] >>> 26) & 3) << 29 >>> 0) + (w[1] >>> 3)) * 8 + (w[1] & 7), dst = (hi(w[0]) + (w[3] >>> 3)) * 8 + (w[3] & 7);
     if (d !== 2 && d !== 3) return bad('copy depth', w);
     const nbytes = d === 3 ? wd : (wd + 1) >> 1, whole = !(src & 7) && !(dst & 7) && (d === 3 || !(wd & 1));
@@ -67,7 +68,7 @@ export function osdEngine(lab) {
     if (inline) for (let i = 0; i < 16; i++) map[i] = w[ext + (i >> 2)] >>> (8 * (i % 4));
     else if (useLut) map.set(o.lut);
     else for (let i = 0; i < 256; i++) map[i] = i;
-    const stride = (w[3] & 0x7ff) << 6, dst = (hi(w[0]) + (w[2] >>> 3)) * 8 + (w[2] & 7), bpp = 1 << d;
+    const stride = (w[3] & 0x7ff) << 5, dst = (hi(w[0]) + (w[2] >>> 3)) * 8 + (w[2] & 7), bpp = 1 << d;
     const total = width * lines, need = perWord ? Math.ceil(total / perWord) * 8 : total;
     const data = lab.rd(src + 4, Math.min(need + 8, 0x40000)), dv = new DataView(data.buffer, data.byteOffset, data.length);
     const px = new Uint8Array(total), mask = 2 ** bits - 1, runmask = (1 << runbits) - 1;

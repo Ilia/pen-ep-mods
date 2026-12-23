@@ -95,6 +95,8 @@ class TestRegistry:
 BUILDS = {  # areas -> (ops, sha256 of the patched E-P2 image); the per-issue builds of the specs
     "area_base,area_is": (8, "fda7b6a4c82fbdb601065ded58241acb57661686f590170a547b7c8294fa6ca7"),
     "area_base,area_film,area_exif": (105, "c82371395c2283e7aeea366471d4885ae6c597be1b7355322b589934853b098a"),
+    "area_base,area_film,area_filmhook": (105, "6c47b5bcf6528dea86ba3d68d41f741edf87789387f44a6353c765e02a34e5e5"),
+    "area_base,area_film,area_filmhook,area_exif": (107, "3d54c500ad79cf10786012dda9618d6c3b530b98eb1835f61a9eb0b1998eb63f"),
     "area_base,area_aspect": (238, "3d7d95becd19daa69667526ebdf448b978f765d591799f946a0c634434910c90"),
 }
 

@@ -340,7 +340,7 @@ Every row: E-P3 address, the call form all stock callers use (`e3map.callers`: r
 | `startup` hook | 0x6F1B1A00 (call in uS2_2) | segment-3 constructor table word 0x6F1E9284 (-> routine that ends `jmp 0x6F060562`) | V site, I behaviour (E-PM2 camera-proven pattern) |
 | `lvhook` | 0x6F52FB4E | live-view agent | - |
 | `battcap`, `battmark` | #42 | not mapped | U |
-| crop table for peaking (#163 on the E-P1) | the LV window per aspect code | the AF / face-frame area tables 0x6E9B9552 and 0x6E9C8468 (10 rows `{x0, x1, y0, y1}` u16 in 320 x 240, row = code; the E-P1's values; #145 s2.1); for codes the aspect builds re-point (6, 8, 9) the #145 build writes the new rows | V |
+| crop table for peaking (#163 on the E-P1) | the LV window per aspect code | **by code, in 640 x 480 (`x, y, w, h`), the live-view rect tables 0x6E9E1E78 / 0x6E9E1FA0 (row = code - 1, `{code, w, h, x, y}` u16):** 1 `0,0,640,480`; 2 `0,27,640,426`; 3 `0,60,640,360`; 4 `80,0,480,480`; 9 (3:4) `140,0,360,480`; with the #145 build 5 (5:4) `16,0,608,480` (stock row `20,0,600,480`), 6 (2:1) `0,80,640,320`, 7 (65:24) `0,122,640,236`, 8 (21:9) `0,103,640,274`. Read the tables at run time and both stock and patched images are right. Code = prm 0x3081; do not use the GUI getter 0x6F0FDBAE, which #145 aliases | V |
 | `keep_out` | | the claimed sites of sections 5 and 12; v17-v110 ops | V |
 
 ## 14. Menu contract (#89) and settings store (#92) on the E-P3
@@ -467,6 +467,11 @@ dumps, no logic to test beyond the library), `crap.py`.
   the scripts are read-only evidence tools whose every output used in this spec was checked against the bytes
   (disassembly listings, stock-byte `checks` in `loadmap.COPIES`), and the 27 tests cover every function but the file
   loaders. The `[tool.mutmut]` section of `pyproject.toml` is kept for a later run.
+
+**Added 2026-12-24** (`test_aspect.py`: `aspect_ops.py`, `aspect_tables.py`, `mcon_scan.py`, `stride_scan.py`, `vtext_scan.py`, `node_scan.py`):
+20 tests, 47 with `test_e3map.py`, all pass (2026-12-24); they need the unpacked stock blocks and objdump. CRAP: max 12.0
+(`aspect_ops.playback`, complexity 12, 100 % covered), none over 30. Mutation testing not run: owner decision; not needed before the issues are ready (the patch list asserts every
+stock byte and its code is executed by the tests).
 
 ## Builds: reproduce and rebuild
 

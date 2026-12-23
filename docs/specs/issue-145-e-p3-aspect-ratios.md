@@ -1,8 +1,9 @@
-# #145 [E-P3][2.7] Aspect ratios 5:4, 21:9 and XPAN (+ 2:1, aspect on Fn, the crop table for peaking): spec (research, 2026-12-23; IN PROGRESS, not ready)
+# #145 [E-P3][2.7] Aspect ratios 5:4, 21:9 and XPAN (+ 2:1, aspect on Fn, the crop table for peaking): spec (research, 2026-12-23 to 2026-12-24; READY TO BUILD, section 4)
 
 Issue: https://github.com/Ilia/pen-ep-mods/issues/145. Body: E-P3, E085 fw 1.6, block 0 base 0x6E601420.
 Foundation: `docs/specs/issue-138-e-p3-baseline-site-map.md` (s3.7, s12, s14). Labels **V** / **I** / **U**.
-Evidence script: `research_notes/E-P3 site map/aspect_scan.py`, `menu_scan.py`.
+Evidence: `research_notes/E-P3 site map/` (`aspect_scan*.py`, `menu_scan.py`, `aspect_tables.py`); **patch list: `aspect_ops.py`**,
+tests `test_aspect.py`. Sections 2 to 2.2 are the census as it grew; where they disagree with 2.3 to 2.7, the later section holds.
 
 ## 1. E-P1 reference
 
@@ -72,16 +73,16 @@ Offered list: `1, 3, 2, 4, 9, 5, 6, 8, 7`. Codes 6, 7, 8 are in no mode-controll
 | GUI part | E-P3 |
 |---|---|
 | Selectable values | mode-controller record **0x6EA170A0** `{392, 128, raw 0x6EA1578B, gui 0, 5 bytes, width 1, clamp 0, type 1}`, raw bytes `01 03 02 04 09` (the E-P1's 0x6F4A5408) |
-| Rules of 392 | `{value, value}` maps 0x6EA2EDE4 and 0x6EA2F11C, entries `{1,1} {3,1} {2,1} {4,1} {9,1}`: rules that force 4:3. A value missing from a map is not selectable while the rule applies (EPM2Mod), so the new codes need entries there too |
+| Rules of 392 | **CORRECTED 2026-12-24: none.** The maps 0x6EA2EDE4 and 0x6EA2F11C are not rules of 392: each is a 34-entry map over a 0-33 setting (keys 0-33, all to 1). 392 occurs in the mode-controller data only as its record, in the per-mode availability rows `{setting, flag}` and in two `{setting, n}` lists (0x6EA29BE4, 0x6EA2B5D4); none of them holds aspect values, so nothing there has to grow |
 | Image Aspect page | class at 0x6F1E3CD8, code 0x6F0F18F9-0x6F0F1B40. List u32 x 5 at **0x6F1E3C7C** (loads 0x6F0F19EF, 0x6F0F1A0C, 0x6F0F1A3F, 0x6F0F1ADE); rows of 18 B at RAM **0x60353938** (image 0x6EAF9BB8) `{text id, W H of 4:3, W H of L, M, S}` (loads 0x6F0F19E4, 0x6F0F1AD3); last index `cmp 4` at 0x6F0F1AB1 and `mov 4` at 0x6F0F1AC9; code -> index compare chain 0x6F0F19A7-0x6F0F19DF, any other code gives index 0; the choice is written with 0x6F0FDBC4(392, code) at 0x6F0F1A4B |
 | Pixel sizes shown in the menus | 0x6F0C175A and 0x6F0C1879: five codes u16 at **0x6F1D07DC**, then 8 size classes of 22 B at 0x6F1D07E6 `{class, 5 x W, 5 x H}` (`cmp 5`, `add 12`, `add 22`, `cmp 8`) |
-| Text beside the row | value -> text list 0x6F1E62F0 (8-byte entries, end -15), directory word 0x6EAF9F4C, reader 0x6F0FDCAD (directory RAM 0x60353CB8) |
+| Text beside the row | row-text function 0x6F0E1833, type 5: getter call 0x6F0E185E (returns to **0x6F0E1865**), then value -> text list 0x6F1E62F0 (8-byte entries, end -15), directory word 0x6EAF9F4C, reader 0x6F0FDCAD (directory RAM 0x60353CB8) |
 | Preview window per code | segment-2 switches 0x6EC1BCA5, 0x6EC1BEAC, 0x6EC1C250, 0x6EC605D0, 0x6EC65210, 0x6EC652C8, 0x6EC653A7, 0x6EC8082D: W x H = 4:3 640x480, 3:2 624x416, 16:9 640x360, 6:6 480x480, **5:4 640x512**, 7:6 560x480, 6:5 576x480, 7:5 672x480, 3:4 384x512. Segment-1 switch 0x6E8679BC: the cut in a 320x240 grid, 3:2 y 14, 16:9 y 30, 6:6 x 40, 5:4 x 10, 7:6 x 20, 6:5 x 16, 7:5 y 7, 3:4 x 70 |
 | Live Control, SCP, live-view icons and frames | about 60 segment-3 sites read 392 through **one getter, 0x6F0FDBAE** (1,658 callers in all) and compare with exactly 1, 2, 3, 4, 9; five parallel per-value handlers in Live Control (0x6F0B35FA, 0x6F0B3686, 0x6F0B3712, 0x6F0B379E, 0x6F0B382A) and again at 0x6F0C0EE7-0x6F0C112F. A code outside the five draws nothing there |
 
 **Design for the GUI (replaces editing each site): alias in the getter.** A hook in 0x6F0FDBAE: for id 392 and a value
 5-8, return the nearest stock code (5 -> 1, 6 / 7 / 8 -> 3) to every caller except the Image Aspect page (return address
-0x6F0F19A7) and the value-text path. The stock frames and icons are then those of 4:3 or 16:9, the image itself is cut by
+0x6F0F19A7) and the menu row's text (return address 0x6F0E1865). The stock frames and icons are then those of 4:3 or 16:9, the image itself is cut by
 the pipeline, and Live Control shows the nearest stock value and offers the five stock ones; the four new aspects are
 chosen in Shooting Menu > Image Aspect (and by Fn, #144). **Decision D-A1 (owner):** accept that for 2.7, or ask for
 the four values in the Live Control strip as well, which needs new handlers beside the five (larger, not specified).
@@ -167,32 +168,104 @@ serves is **I** (touch or face coordinates), so camera step C9 checks touch AF a
 | Readers of file tag 0x1112 | 0x6EB5309B, 0x6EB53500, 0x6EB557F0, 0x6EB57826, 0x6EB57A9C, 0x6EB58F6B, 0x6EB604DF, 0x6EB63310, 0x6EB63522, 0x6EB6447B (decode: through the size sets), 0x6EC0BB07, 0x6EC26D6B, 0x6EC656C2, 0x6EC89E10 (jump table 0x6EEADAF0: codes 5-8 share the default), 0x6ECF0ED8, 0x6ED0DC3C, 0x6ED9BE42, 0x6ED9BECA, 0x6E8643D5, 0x6E867475 |
 | Preview windows of 2.3 | equal to size class 5 (640 wide), so they must follow the size tables exactly |
 
-**State (2026-12-24): not ready.** Remaining static reads, none needing a camera: (1) tie the value list 0x6F1E3C7C
-to the Image Aspect row / Live Control strip / SCP and grow it to 1, 3, 2, 4, 5, 6, 8, 9 (and its count); (2) the case
-contents of the GUI switches for 6, 8, 9 (the icon and text each draws; texts for 5:4 / 2:1 / 21:9 / XPAN); (3) the
-LV windows the class chains give per code (the peaking crop table of #138 s13 already gives the AF-area windows);
-(4) the JPEG crop branches, size-directory reader, preview / playback caps and the EXIF AspectFrame writer (the
-E-P1's are per-code compare chains near the still-context copy of the code: search the readers of the record byte
-+14986 written at 0x6E793ECE); (5) the RAW-full rule (I as the E-P1: the ORF keeps the sensor). Then the patch table
-(ratio-table rows 6, 8, 9 in the copies the chains use, size-table rows per class, AF rows, value list, texts) can be
-written byte for byte. Aspect on Fn (#66) rides on #144: a second option of the F1 hook (a long Fn press steps
-setting 392 through the offered list with the info setter 0x6E85E22A), specified once F1 has run; it does not hold
-the rest back.
+### 2.7 Check against what the E-P1 needed six builds to find (2026-12-24)
 
-So the E-P3 is the E-P1's aspect design one generation later (same codes, same 5:4 row, same ratio table): the
-E-P1's plan transfers (code 5 for 5:4; codes 6, 8, 9 re-pointed to 2:1, 21:9 and 65:24 as in `e-p1-v26-ar7b`), and
-each E-P1 site class has to be found again on the E-P3 from the reader lists above.
+| E-P1 finding (`research_notes/E-P1 aspect ratios/README.md`) | E-P3 | Label |
+|---|---|---|
+| 65:24 froze live view: the LCD rect table `{code, w, h, x, y}` had 4 records and was read without a bound | **two** rect tables, 0x6E9E1E78 (loads 0x6E89E212, 0x6E89E4F2) and 0x6E9E1FA0 (0x6E8A0A82); both have **nine** valid records, so no code reads past the end; rows 5-8 get the new windows | V |
+| 5:4 showed diagonal dotted lines with a 75-cell window; ratio (19, 15) = 76 cells cured it | the same ratio bytes (5, 4) are in all five copies and stock never offers 5:4, so 2.7 writes **(19, 15)**: 608 x 480 | V bytes, I that the E-P3 needs it (harmless if not) |
+| A sixth live-view reader was missed at first | all 13 readers of the five copies listed in 2.5, each class choice read | V |
+| Face-frame table of 16-byte rows | no such table with the E-P1's values; the third AF window table 0x6E9F2800 is its counterpart | V absent, I counterpart |
+| AF target limits `{code, 4 x u8}` | 16 tables of ten 5-byte rows from 0x6EE8D450, 50 B apart (pointers from 0x6EAFF234). Rows 5-8 are the 4:3 limits in every table, as on the E-P1 where that worked | V, no edit |
+| LCD bars per code | drawn by the GUI from the value the getter gives: 16:9 bars for 2:1 / 21:9 / 65:24, none for 5:4. The picture itself is the smaller rect of 2.5 | I: camera step C2 |
 
-## 3. What remains (the census), in the E-P1 stage order
+## 3. Decisions
 
-1. Stage 1 (menu + LV): the menu's value list (follow the Shooting Menu row's list id and the GUI readers of 392);
-   the Live Control strip; which ratio-table copy each LV reader uses (5 copies: decide which to edit; the E-P1 edited
-   one table + LV class chains); the AF/face-frame area table (E-P1 0x6F5AD33C `{x0,x1,y0,y1}` x 9: search the E-P3
-   for a 9-row table with the E-P1's 4:3 row values).
-2. Stage 2 (JPEG/RAW): the size tables for every JPEG size (E-P1 8 sizes: 4032/3200/2560/1536/1280/1024/640/160
-   rows), the per-code crop branches (E-P1 0x6F5567xx class: `5 = x 15/16, 6 = 7/8, 7 = 9/10, 8 = h 20/21, 9 = w 9/16`),
-   the playback caps, the EXIF AspectFrame writer, the RAW-full rule.
-3. Fn (#66): rides on #144's Fn mechanism (same GATE idea: a second Fn value that steps 392 with the stock stepper).
-4. The crop table for peaking: once stage 1 knows the LV window per code, publish it in #138 s13 for the live-view agent.
-Each step is static work of the kind done for #139/#143 (readers -> twin to the E-P1 site -> V); the camera then
-iterates as the E-P1 did (ar1-ar7). This issue stays In progress (no card move).
+- **D-A1 (owner, open, does not hold the build):** the four new aspects are offered in Shooting Menu > Image Aspect (and by
+  Fn, section 5), not in the Live Control strip, which shows the nearest stock value (5:4 as 4:3, the wide ones as 16:9).
+  Adding them to the strip needs new handlers beside the five stock ones; not specified. Choosing an aspect **in the
+  strip** always writes a stock aspect.
+- Order in the list: 4:3, 16:9, 3:2, 6:6, 3:4 (stock order), then 5:4, 2:1, 21:9, 65:24.
+- The names replace the English PictBridge names of four panorama papers (texts 1052-1055). Other languages show the
+  paper names there, as on the E-P1.
+
+## 4. Build
+
+### 4.1 Patch table
+
+`python3 -I "research_notes/E-P3 site map/aspect_ops.py" out.json` computes and prints every op (address, block offset, expected
+stock bytes, new bytes) and stops if a stock byte differs or a byte is written twice: **333 ops, 329 in block 0 and 4 in
+block 1**. The groups:
+
+| Group | Ops | Bytes |
+|---|---|---|
+| Live view | 27 | ratio rows 5-8 of the five copies `05 04 07 06 06 05 07 05` -> `13 0f 02 01 41 18 15 09`; rect rows 5-8 of both tables: (608 x 480 at 16, 0), (640 x 320 at 0, 80), (640 x 236 at 0, 122), (640 x 274 at 0, 103); ten `beq` displacements and four jump-table word pairs of 2.5 to the height class |
+| AF windows | 3 | rows 5-8: x 8-312; y 40-200; y 61-179; y 51-189 (320 x 240); x 16-624; y 80-400; y 124-356; y 104-376 (640 x 480) |
+| Still | 93 | W / H rows 6-8 = the 16:9 row's widths, heights to the nearest multiple of 8 (thumbnail: even); area %, tables A-H, AspectFrame jump words of codes 6, 7 -> 0x6E8E4CC8, table 0x6E93A230, capture pairs 0x6EAF13DC |
+| Playback | 109 | rows 6-8 of the 16 size sets and of every size list with a 16:9 size (class 1 stays 1920 x 1080); cap block 0x6EB55BEE rewritten in place: 2560 x 1280 / 944 / 1096 |
+| GUI windows | 55 | nine per-code switches: codes 6-8 -> copies of the 16:9 case with the new height; 5:4 cut x 10 -> 8 |
+| Menu | 40 | value record 392 (9 values), page list, rows, search, limits, value -> text list, pixel-size table of nine codes |
+| Getter alias | 2 | 0x6F0FDBBF `f0 f2 df a0 0c` -> `jmp` to a 57-byte stub |
+| Texts | 4 | "5:4", "2:1", "21:9", "65:24" in place |
+
+Full-size JPEGs: 5:4 3776 x 3024 (stock), 2:1 4032 x 2016, 21:9 4032 x 1728, 65:24 4032 x 1488.
+
+### 4.2 Memory and conflicts
+
+- New data and code: **0x6EA7E000-0x6EA7E408** (reserve to 0x6EA7E7FF), 0xFF in stock, route B of #138 s12. **Camera probe P1
+  must pass first.** It is outside #147's 0x6EA6D000-0x6EA76FFF and P1's marker 0x6EA7F000; the builder must raise the
+  segment-1 copy end once, shared with every route B feature. If P1 fails, the still, live-view, AF and playback groups
+  still apply as they are; the menu, window and getter groups need another home (1,033 B, route C).
+- No op touches a byte of v17-v110, #139, #142, #143 or #144 (their sites are art, stabiliser, Fn and `exp` printer code).
+- Peaking (#140 / #141): use the windows of 2.5, published in #138 s13.
+- A stored code 5-8 is outside the stock list: set a stock aspect before going back to stock firmware.
+
+### 4.3 Recipe
+
+1. Base: the newest camera-passed E-P3 2.7 build spec (at the least `e-p3-no-ibis-films-v110`) with P1's copy-end edit.
+2. Builder to write, `research_notes/E-P3 aspect ratios/build_ar1.py`: base ops + `aspect_ops.build()` + `aspect_ops.texts()`; drop the
+   `address` and `part` keys; write `builds/e-p3-v27-ar1.json` (its description names #145). `aspect_ops` reads `expect` from
+   stock, so the builder must also refuse an op that overlaps a base op.
+3. `python3 -I tools/fetch.py e-p3` (or link the stock file), then `python3 -I tools/make.py builds/e-p3-v27-ar1.json`; pin the sha256.
+
+### 4.4 Checks before the card
+
+Host (done, `test_aspect.py`): stock bytes asserted; the patched image disassembled; the getter stub, the page search and the
+cap block executed in a small interpreter for every code; every switch, class choice, rect and table row compared; stock
+codes 1-4 and 9 unchanged. Emulator (for the E-P3 emulator gates issue, #175), on the patched image:
+
+| # | Entry | Expect |
+|---|---|---|
+| E1 | boot | same report as the base build, `Usr1_3` / `:-)` |
+| E2 | 0x6F0FDBAE(392, &v) with prm 0x3081 = 1-9, called from 0x6F0F19A0, 0x6F0E185E and 0x6F0C969D | true value for the first two; 5 -> 1, 6-8 -> 3 for the third |
+| E3 | info setter 0x6E85E22A(392, 5 / 6 / 7 / 8), then the prm getter | accepted, prm 0x3081 = the code |
+| E4 | page code 0x6F0F1988 and 0x6F0F1A64 with keys 0 / 1 through all nine positions | wraps 0 <-> 8, row text ids of 4.1, no read outside the new tables |
+| E5 | 0x6E89F67B then the live-view functions L1-L9 with codes 5-8 | the windows of 4.1; no 0-size rect |
+| E6 | 0x6EB55B54(code, &w, &h) with 4032-wide input | 2560 x 1280 / 944 / 1096 |
+
+### 4.5 Camera plan (after P1)
+
+Set 4:3 before flashing. C1: Image Aspect lists nine values, wraps both ways, the row shows the chosen name. C2: live view per
+new aspect moves, is centred and has the right shape in every INFO mode; note what the area between the picture and
+the 16:9 bars looks like. C3: 5:4 shows no dotted lines. C4: JPEG L at each new aspect has the size of 4.1, the framing
+matches live view, record view ends. C5: the M and S sizes in use; RAW+JPEG: the ORF is 4032 x 3024 with the frame of 2.4.
+C6: playback, zoom, index, RAW edit and resize of each new file. C7: Live Control opens at each new aspect; leaving it
+**without** touching the aspect must keep the aspect (if it writes the shown stock value back, report it: D-A1 then
+needs the strip handlers). C8: power cycle keeps the value. C9: AF point movement, touch AF and face frames stay on the
+subject at each new aspect. C10: movie and the five stock aspects as before.
+
+## 5. Aspect on Fn (#66), on top of #144
+
+Does not hold the rest. After probe F1 (`e-p3-v27-fnprobe`) shows which hook gets the key, the same hook gains one Fn value,
+"Image Aspect": read prm 0x3081 with the prm getter (not the GUI getter, which aliases), find it in the list at the raw
+pointer of record 0x6EA170A0, write the next entry with the info setter 0x6E85E22A(392, code), wrap after the last. The
+value's name can use the stock text of the Image Aspect row (70). The Fn list growth is #144's (value list 0x6EA16204).
+
+## 6. Builds: reproduce and rebuild
+
+| Build | Spec | sha256 | State |
+|---|---|---|---|
+| (none yet) | `builds/e-p3-v27-ar1.json`, to be written by 4.3 | - | specified |
+
+Patch list: `python3 -I "research_notes/E-P3 site map/aspect_ops.py" out.json` (needs the unpacked stock blocks and the toolchain's objdump).
+Tests and CRAP: #138 section 15. Mutation testing not run: owner decision; not needed before the issue is ready.

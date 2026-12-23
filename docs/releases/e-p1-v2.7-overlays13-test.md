@@ -4,6 +4,10 @@ Card file: `build/e-p1-v27-overlays13/card/DCOLYMP/E0689999.BIN` · BODY 2.6
 
 SHA-256 `caad61c037d2193c85e0cb8c8e4710b14cdb7fe4846e45284ef0afdbac078fde`
 
+**Camera result, 2026-12-23** (owner): the stock battery icon still shows at power-on, over the number. The hook only acted in live view;
+the GUI builds its status line at power-on before live view sets its flag (I: the emulated start-up stops before the first mark).
+`overlays14` drops the live-view condition. Superseded.
+
 `overlays12` (camera 2026-12-23: for the first 30 s after power-on the stock icon showed over our number) with the icon hidden from the
 first moment: the hook now answers "no icon" whenever **BATTERY % is ON**, in live view, outside the warning band, whether or not our
 number is drawn yet. The camera asks for its icon once at power-on and then not for about 30 s, so the answer has to be right the first

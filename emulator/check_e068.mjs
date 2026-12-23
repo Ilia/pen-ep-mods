@@ -26,7 +26,7 @@ const {values} = parseArgs({options:{
   'menu-only':{type:'boolean', default:false},
 }});
 const name = values.build;
-const rows = /^e-p1-v27-overlays([2-9]|1[0-3])?$/.test(name);
+const rows = /^e-p1-v27-overlays([2-9]|1[0-4])?$/.test(name);
 const widgets = rows || /^e-p1-v27-widgets2?$/.test(name);
 const fnAspect = widgets || name === 'e-p1-v27-fnar';
 const cleanProbe = name === 'e-p1-v27-cleanp';
@@ -83,6 +83,7 @@ await test('host model: stock and candidate strict startup pass DIV and reach li
   await withStartupDivPolicy(true,async () => {
     const before = checkStrictStart(await replay('start','app',{id:'stock-start',scenario:'start',language:undefined,image:stock,proof:undefined},fw.STOCK));
     const candidate = checkStrictStart(await replay('start','app',{scenario:'start',language:undefined}));
+    console.log('battery marks at start-up', JSON.stringify(candidate.batteryMarks));
     writeFileSync(join(out,'startup.json'), JSON.stringify({name,hash:proof.outputHash,stock:before,candidate}, null, 2));
   });
 });
@@ -105,8 +106,8 @@ let table = 0;
 if (widgets) {
   await test('host model: film name, focus meter and battery through the live-view hook, with and without peaking', async () => {
     const {blocks, hash} = await fw.readBuiltFirmware(image, proof);
-    const result = replayWidgets(await fw.loadCore(),blocks,rows,/overlays([5-9]|1[0-3])$/.test(name),/overlays([7-9]|1[0-3])$/.test(name),/overlays([89]|1[0-3])$/.test(name),
-      /overlays(9|1[0-3])$/.test(name));
+    const result = replayWidgets(await fw.loadCore(),blocks,rows,/overlays([5-9]|1[0-4])$/.test(name),/overlays([7-9]|1[0-4])$/.test(name),/overlays([89]|1[0-4])$/.test(name),
+      /overlays(9|1[0-4])$/.test(name));
     ({table} = result);
     writeFileSync(join(out,'widgets.json'), JSON.stringify({name, hash, ...result}, null, 2));
     console.log('widgets', JSON.stringify(result));
@@ -136,7 +137,7 @@ if (name === 'e-p1-v27-crop' || fnAspect) {
     const {blocks, hash} = await fw.readBuiltFirmware(image, proof);
     const core = await fw.loadCore();
     const control = replayCrop(core,fw.readFirmware(base).blocks[0],true);
-    const candidate = replayCrop(core,blocks[0],false,table,/overlays(9|1[0-3])$/.test(name));
+    const candidate = replayCrop(core,blocks[0],false,table,/overlays(9|1[0-4])$/.test(name));
     writeFileSync(join(out,'crop.json'), JSON.stringify({name, hash, control, candidate}, null, 2));
   });
 }

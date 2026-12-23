@@ -17,7 +17,7 @@ import build as sdk_build, build_menu, elf_ops, make, menu
 from menu import B, P16, P32
 from oe import unpack
 
-NAME = "e-p1-v27-overlays13"
+NAME = "e-p1-v27-overlays14"
 DESCRIPTION = ("E-P1 2.7 alpha, #17 #41 #42 #49 #50 #51 on e-p1-v27-fnar (2.6 + 2:1, #163 crop-aware peaking, #66 Fn aspect): the film name, the focus "
                "meter and the battery percentage, each with its own saved OFF / ON row (FOCUS METER in Custom Menu A, FILM NAME and BATTERY % last in Custom "
                "Menu D, DISP; all start OFF). Top row in the camera's small font: the film name 5 pixels right of the mode icon, the battery percentage in the place of the stock battery icon, which is not drawn while BATTERY % is ON, outside the warning band, over the #89 menu contract with its canary and MIN SHUTTER in Custom E (PEAKING LVL stays under PEAKING in Custom A). "

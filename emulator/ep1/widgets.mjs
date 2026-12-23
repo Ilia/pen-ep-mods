@@ -282,13 +282,15 @@ export function replayWidgets({mem, cpu, it}, blocks, rows = false, corners = fa
     return R[D0] & 0xff;
   }
   // every combination: the hook changes the answer only to 255, only with BATTERY % ON (whether or not the number is drawn yet:
-  // camera, overlays12, the GUI asks once at power-on and then not for about 30 s), in live view, out of the warning band
+  // camera, overlays12, the GUI asks once at power-on and then not for about 30 s), out of the warning band, whatever the live-view
+  // flag (camera, overlays13: the icon still showed at power-on; the GUI builds its status line before live view sets the flag, I:
+  // the emulated start-up stops at live polling, before the first mark)
   function markCases() {
     const keep = [settings.get('row4928'), mem.ld8(lvFlag), mem.ld16(battLevel), mem.ld16(battClassAt), mem.ld8(markFlag)];
     let n = 0;
     for (const row of [0,1,2]) for (const lv of [0,1]) for (const level of [100,75,50,1,0]) for (const cls of [512,256,0x300,0]) for (const flag of [0,1]) {
       settings.set('row4928',row); mem.st8(lvFlag,lv); mem.st16(battLevel,level); mem.st16(battClassAt,cls); mem.st8(markFlag,flag);
-      const want = row === 1 && lv === 1 && level !== 1 ? 255 : stockMark(cls, level, flag);
+      const want = row === 1 && level !== 1 ? 255 : stockMark(cls, level, flag);
       assert.equal(mark(), want, `mark: BATTERY % ${row}, live view ${lv}, level ${level}, class ${cls}, flag ${flag}`);
       n++;
     }

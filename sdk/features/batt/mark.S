@@ -3,10 +3,11 @@
  * read only by the GUI status routine, which stores it in 0x60244873 and redraws when it changes. That routine runs on GUI
  * events, not every frame: at power-on it asks once and then not for about 30 s (camera, overlays12), so the answer must
  * not wait for our first reading. Its first instruction, `call 0x6F351CD4,[],4` (7 bytes), becomes `jmp batt_mark; nop; nop`.
- * The stub answers 255 in live view, while the stock level is not 1 and the BATTERY % row (info 7040) is ON; anything else
- * runs stock exactly. The warning band (level 1, the blinking icon) is always stock. It reads the row through the stock
+ * The stub answers 255 while the stock level is not 1 and the BATTERY % row (info 7040) is ON, in every screen: at power-on the
+ * GUI builds its status line before live view sets its flag, so a live-view condition kept the icon (camera, overlays13). With
+ * the row ON the icon is therefore also gone in playback and the menus at levels 75 and 50 (owner's choice). Anything else runs
+ * stock exactly. The warning band (level 1, the blinking icon) is always stock. It reads the row through the stock
  * info getter, as the menu does; d0, d1, a0 and a1 are scratch here (the replayed call clobbers them too); no write. */
-	.set	LV_FLAG,   0x601F79AD		/* TAKEFCS_LV (fw_api.toml): 1 = live view */
 	.set	LEVEL,     0x601F349E		/* BATT_LEVEL: the stock 4-step level, 100 / 75 / 50 / 1 (low byte) */
 	.set	ROW,       7040			/* BATTERY % (ov.h OV_INFO_BATT) */
 	.section .battmark,"ax",@progbits
@@ -19,9 +20,6 @@ batt_mark_hook:
 	.section .text.batt_mark,"ax",@progbits
 	.global	batt_mark
 batt_mark:
-	movbu	(LV_FLAG),d0
-	cmp	1,d0
-	bne	1f
 	movbu	(LEVEL),d0
 	cmp	1,d0
 	beq	1f

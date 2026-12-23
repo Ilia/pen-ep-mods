@@ -34,7 +34,7 @@ struct ov_rect { unsigned short x, y, w, h; unsigned char bit; };   /* plane pix
 #define OV_METER_RECT {100, 192, 124, 14, OV_METER}
 /* the battery: "100%" in the 12 x 12 font, 35 pixels and a clear column, then one more to end on a whole cell; top right, in
  * the place of the stock battery icon (about x 295..318, rows 5..17, owner's photos 2026-12-23), which gives way while the
- * BATTERY % row is ON, in live view, out of the warning band (features/batt/mark.S); the number's middle row is the icon's. In the warning band the number gives way to
+ * BATTERY % row is ON, out of the warning band (features/batt/mark.S); the number's middle row is the icon's. In the warning band the number gives way to
  * the stock blinking icon. Its cells for the marks body are this box, x 280..315 */
 #define OV_BATT_RECT  {280, 6, 36, 12, OV_BATT}
 #else

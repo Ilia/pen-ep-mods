@@ -193,3 +193,28 @@ def imm32_refs(bd: Body, value: int) -> dict[str, list[int]]:
             out["other"].append(a)
         i = bd.b0.find(pat, i + 1)
     return out
+
+
+TEXT_ARRAY, TEXT_N = 0x59CD54, 1341          # E085 block 1: English pointer array, one u32 per text id (spec s3.2)
+TEXT_PTR0, TEXT_OFF0 = 0xAFF7D000, 0x58F3E0  # pointer value of block-1 offset TEXT_OFF0
+
+
+@lru_cache(maxsize=None)
+def block1(key: str = "e085") -> bytes:
+    return (ROOT / "build" / BODIES[key][0] / "b1.bin").read_bytes()
+
+
+def text_at(b1: bytes, off: int, limit: int = 400) -> str:
+    """UTF-16LE string at a block-1 offset, up to its NUL."""
+    j = off
+    while j + 1 < len(b1) and j - off < limit and b1[j:j + 2] != b"\0\0":
+        j += 2
+    return b1[off:j].decode("utf-16-le", "replace")
+
+
+def english(tid: int, b1: bytes | None = None) -> str | None:
+    """E-P3 English text of a text id, None when its pointer is outside block 1."""
+    b1 = b1 if b1 is not None else block1()
+    p = struct.unpack_from("<I", b1, TEXT_ARRAY + 4 * tid)[0]
+    off = p - TEXT_PTR0 + TEXT_OFF0
+    return text_at(b1, off) if 0 <= off < len(b1) else None

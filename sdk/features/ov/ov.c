@@ -71,6 +71,21 @@ static void ov_palette(void)
 	}
 }
 
+#ifdef OV_WIDGETS
+static unsigned ov_rows(void)                    /* the widgets whose menu row is on and that have something to say */
+{
+	unsigned m = 0;
+
+	if (RB(LV_LAYOUT) == LV_CONTROL)
+		return 0;
+	if (RB(TAKEFCS_MF) == 1 && OV_ROW(OV_INFO_METER))
+		m |= OV_METER;
+	if (OV_ROW(OV_INFO_FILM) && film_code())
+		m |= OV_LABEL;
+	return m;
+}
+#endif
+
 unsigned ov_effective(void)
 {
 	unsigned m = ov_user & ~(OV_PEAK | OV_ZEBRA);
@@ -78,11 +93,9 @@ unsigned ov_effective(void)
 	if (m & OV_CLEAN)
 		return 0;
 #ifdef OV_WIDGETS
-	m = 0;
-	if (RB(TAKEFCS_MF) == 1 && OV_ROW(OV_INFO_METER))
-		m |= OV_METER;
-	if (OV_ROW(OV_INFO_FILM) && film_code())
-		m |= OV_LABEL;
+	if (fw_info(OV_INFO_STYLE) == 0)                 /* #51: the picture-only style is clean of ours too, marks included */
+		return 0;
+	m = ov_rows();
 #endif
 	if ((unsigned char)(fw_get(PRM_PEAKING) - 1) < 3 && RB(TAKEFCS_MF) == 1 && RB(TAKEFCS_LV) == 1)
 		m |= OV_PEAK;

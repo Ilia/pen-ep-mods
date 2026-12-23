@@ -311,8 +311,7 @@ def test_the_marks_body_replaces_the_crop_one_in_its_erased_run(tmp_path):
 def test_the_two_info_ids_are_the_ones_the_compositor_reads():
     h = (ROOT / "sdk/features/ov/ov.h").read_text()
     ids = {k: int(v) for k, v in re.findall(r"#define OV_INFO_(\w+)\s+(\d+)u", h)}
-    assert ids == {"METER": METER["item"], "FILM": FILM["item"]}
-    assert "OV_ALWAYS_ON" not in (ROOT / "sdk/specs/overlays.toml").read_text()
+    assert ids == {"METER": METER["item"], "FILM": FILM["item"], "STYLE": 40}
 
 
 @pytest.mark.skipif("mutants" in str(Path(__file__)), reason="two full builds, 40 s")

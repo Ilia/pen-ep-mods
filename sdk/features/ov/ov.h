@@ -16,11 +16,13 @@
 #define OV_BUILT (OV_LABEL | OV_METER)
 #define OV_INFO_METER 7041u              /* info ids of the rows' own storage: 0 or never written = OFF, 1 = ON */
 #define OV_INFO_FILM  7042u
-#ifdef OV_ALWAYS_ON                      /* camera trial before the menu rows exist: both widgets on */
-#define OV_ROW(id) 1
-#else
 #define OV_ROW(id) (fw_info(id) == 1)
-#endif
+/* what the camera shows (probe e-p1-v27-cleanp, owner's photos 2026-12-23): info 40 is the INFO style, 0 = the picture only,
+ * 1 = information, histogram or grid, 11 = level gauge, the same in MF and AF; LV_LAYOUT is 5 or 6 in live view, 8 in Live
+ * Control and the Fn picker, whose help text lies where the meter is */
+#define OV_INFO_STYLE 40u
+#define LV_LAYOUT     0x60240464u
+#define LV_CONTROL    8
 /* clear of what stock draws at the bottom (shutter 94,213 and aperture 147,213, both 20 high) and of the AF zone. The name
  * in the camera's 12 x 20 font: its fill starts one pixel into the cell, so a cell at x 13 lines it up under the stock MF
  * at x 14 (measured on the camera against the corner marks, 2026-12-23); the box starts one column earlier: the marks body

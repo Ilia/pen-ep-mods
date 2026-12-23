@@ -29,9 +29,6 @@ SUITES = {
     "widgets": dict(units=COMMON + ENTRY + [("c", "features/canary/canary.c"), ("c", "features/ov/ov.c"), ("c", "features/film/film.c"),
                                             ("c", "features/meter/meter.c"), T("t_widgets")],
                     link={**REG, "owner": "ov_tick"}, defines=WIDGETS, cycles=4_000_000_000),
-    "widgets_on": dict(units=COMMON + ENTRY + [("c", "features/canary/canary.c"), ("c", "features/ov/ov.c"), ("c", "features/film/film.c"),
-                                               ("c", "features/meter/meter.c"), T("t_widgets")],
-                       link={**REG, "owner": "ov_tick"}, defines={**WIDGETS, "OV_ALWAYS_ON": "1"}),
 }
 
 

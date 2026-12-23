@@ -6,6 +6,21 @@ Date 2026-12-08. Static research, nothing built, nothing flashed.
 Labels: **V** read from the bytes (address given) or from a verified note, **I** inferred, **U** needs a camera measurement.
 Block 0 runtime base 0x6F191420; block-0 offset = address - 0x6F191420. Stock = `firmware/OLY_E_068_1402_0000_0000.BIN`, unpacked block 0.
 
+**Built 2026-12-23 as mode A (`e-p1-v27-overlays8`).** The probe `e-p1-v27-cleanp` on the owner's camera (photos, P mode, MF and S-AF):
+
+| Screen | K | P | T | S | M (info 40) | I | J |
+|---|---|---|---|---|---|---|---|
+| Picture only | 0083 or 0100 | 0082 | 0006 | 0002 | **0000** | 0500 | 0000 |
+| Information, histogram, grid | 0083 | 0082 | 0005 | 0002 | 0001 | 0500 | 0000 |
+| Zoom frame (seen in S-AF) | 0083 | 0082 | 0005 | 0002 | 0008 | 0500 | 0000 |
+| Level gauge | 0083 | 0082 | 0006 | 0002 | 000B | 0500 | 0000 |
+| Live Control | 0004 (OK) | 0140 | 0008 | 0002 | 0001 | 0500 | 0000 |
+
+D, E and F were 0 throughout. Keys: INFO 0083, Fn 000D. `ov_effective` returns 0 while info 40 is 0: everything of ours goes, peaking and zebra
+included (section 3.1), nothing is stored, no key hook. The state is the camera's own, so D2, D3 and D5 fall away. The name and the meter
+also go while T (0x60240464) is 8. Not separable with these rows: histogram, information and grid (the MF meter lies on the histogram).
+Not tried on the camera: A / S / M, ART, iAUTO, SCN, INFO SETTING changes.
+
 ## 1. Goal and acceptance (from the issue)
 
 Clean live view: hide the optional overlays, keep the essential safety warnings, restore the previous display on exit. Reuse the native INFO mode if that is enough.
@@ -247,3 +262,8 @@ against stock-call fakes, checks the full plane and all key/register
 paths. `emulator/ep1/clean.mjs` executes the candidate bytes before
 staging. Camera steps: `docs/releases/e-p1-v2.7-cleanp-test.md`.
 No native INFO identifier or final trigger is known until that test.
+
+| Build spec | SHA-256 | State |
+|---|---|---|
+| `builds/e-p1-v27-overlays8.json` | `d74c5a3d61587d81549fc7c8dee8adb0b8b908c99691b31927e17c2e06e7664d` | Clean view; 10/10 host checks, camera pending; plan `docs/releases/e-p1-v2.7-overlays8-test.md`; rebuild commands in `issue-50-overlay-toggles.md` |
+| `builds/e-p1-v27-cleanp.json` | `163a0cee9bc4bf8fab9903f1d31dd59bf25c1d6da74e2a252e7295c88f080cd4` | Probe; done its job on the camera 2026-12-23 |

@@ -26,7 +26,7 @@ const {values} = parseArgs({options:{
   'menu-only':{type:'boolean', default:false},
 }});
 const name = values.build;
-const rows = /^e-p1-v27-overlays[2-7]?$/.test(name);
+const rows = /^e-p1-v27-overlays[2-8]?$/.test(name);
 const widgets = rows || /^e-p1-v27-widgets2?$/.test(name);
 const fnAspect = widgets || name === 'e-p1-v27-fnar';
 const cleanProbe = name === 'e-p1-v27-cleanp';
@@ -105,7 +105,7 @@ let table = 0;
 if (widgets) {
   await test('host model: film name and focus meter through the live-view hook, with and without peaking', async () => {
     const {blocks, hash} = await fw.readBuiltFirmware(image, proof);
-    const result = replayWidgets(await fw.loadCore(),blocks,rows,/overlays[567]$/.test(name),name === 'e-p1-v27-overlays7');
+    const result = replayWidgets(await fw.loadCore(),blocks,rows,/overlays[5-8]$/.test(name),/overlays[78]$/.test(name),name === 'e-p1-v27-overlays8');
     ({table} = result);
     writeFileSync(join(out,'widgets.json'), JSON.stringify({name, hash, ...result}, null, 2));
     console.log('widgets', JSON.stringify(result));

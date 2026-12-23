@@ -459,9 +459,16 @@ static void env(unsigned mf, unsigned pk, unsigned meter, unsigned film, unsigne
 	RW(MOV_TIMEOUT) = 60; RB(TAKEFCS_LV) = 1; RB(TAKEFCS_MF) = mf; RB(FACE_OWNER) = 1; RB(SHOWN_KIND) = shown;
 	FK_SCRIPT(fw_get, PRM_PEAKING, pk);
 	FK_SCRIPT(fw_get, PRM_ZEBRA, 0);
+	RB(0x60240464) = 5; RB(0x60240465) = 0;
+	FK_SCRIPT(fw_info, 40, 1);
 	FK_SCRIPT(fw_info, 7041, meter);
 	FK_SCRIPT(fw_info, 7042, film);
 	scene(mode, 1);
+}
+
+static void fk_info40(unsigned v)                  /* another INFO style: the first script of fw_info is info 40's */
+{
+	FKT[FK_fw_info * 32 + 1] = v;
 }
 
 static unsigned lit(const struct ov_rect *r)       /* pixels drawn in a rect */
@@ -486,6 +493,18 @@ static void test_compositor(void)
 					env(mf, 0, vals[a], vals[b], k ? 71 : 3, 0);
 					check(call0(ov_effective) == (unsigned)((mf == 1 && a == 1 ? OV_METER : 0) | (b == 1 && k ? OV_LABEL : 0)), 30);
 				}
+	{                                                  /* INFO styles 0..12: 0 alone is clean, marks included; Live Control: marks only */
+		unsigned style, lay, pk;
+
+		for (style = 0; style < 13; style++)
+			for (lay = 0; lay < 24; lay++) {
+				pk = lay >= 12;                                 /* each layout with peaking off and on */
+				env(1, pk, 1, 1, 71, 0);
+				RB(0x60240464) = lay % 12;
+				fk_info40(style);
+				check(call0(ov_effective) == (unsigned)(!style ? 0 : (pk ? OV_PEAK : 0) | (lay % 12 == 8 ? 0 : OV_METER | OV_LABEL)), 90);
+			}
+	}
 	ov_set(OV_LABEL | OV_PROBE | OV_BATT, 1);          /* old toggle bits say nothing here: the rows do */
 	env(1, 0, 0, 0, 71, 0);
 	check(call0(ov_effective) == 0, 60);
@@ -581,19 +600,6 @@ static void test_compositor(void)
 	      ov_layout[0].y > 160, 47);                       /* apart, above stock's bottom row, left of its right column, below the AF zone */
 }
 
-#ifdef OV_ALWAYS_ON
-static void test_always_on(void)                   /* the trial: no row is read, MF and an active look still decide */
-{
-	unsigned mf, k;
-
-	for (mf = 0; mf < 3; mf++)
-		for (k = 0; k < 2; k++) {
-			env(mf, 0, 0, 0, k ? 71 : 3, 0);
-			check(call0(ov_effective) == (unsigned)((mf == 1 ? OV_METER : 0) | (k ? OV_LABEL : 0)) && FK_COUNT(fw_info) == 0, 50);
-		}
-}
-#endif
-
 /* ---- the camera-font text itself ---- */
 static unsigned osd_case(void) { return osd_text(20, 30, 190, 20, 7, 10, "AzQ9+-./:@|"); }
 
@@ -631,10 +637,6 @@ static void test_osd(void)
 int main(void)
 {
 	fonts();
-#ifdef OV_ALWAYS_ON
-	test_always_on();
-	return fails;
-#endif
 	test_osd();
 	test_meter();
 	test_film();

@@ -61,7 +61,7 @@ function mark(x, y) {                      // undefined = not a pixel of the mar
 const markPixels = Array.from({length:76800}, (_,i) => [i, mark(i%320, Math.floor(i/320))]).filter(([,v]) => v !== undefined);
 const marksAre = marks => markPixels.every(([i,v]) => marks[i] === v);
 
-export function replayWidgets({mem, cpu, it}, blocks, rows = false, corners = false, steady = false) {
+export function replayWidgets({mem, cpu, it}, blocks, rows = false, corners = false, steady = false, clean = false) {
   mem.initMemory(24 << 20);
   it.resetInterp();
   for (const [addr,size,off] of [
@@ -89,6 +89,8 @@ export function replayWidgets({mem, cpu, it}, blocks, rows = false, corners = fa
   mem.st32(0x6025d664,1);
   mem.dbgWrite(plane+76800, Buffer.alloc(64,123));
   for (const a of [0x81f1,0x30c1]) settings.set(a,0);
+  settings.set(0x8321,1);                                                       // info 40, the INFO style: 0 picture only, 1, 8 zoom frame, 11 level gauge
+  const layout = 0x60240464; mem.st16(layout,5);                                // 5 / 6 live view, 8 Live Control and the Fn picker
 
   const picture = contrast => {
     const data = Buffer.alloc(stride*240, 90);
@@ -200,6 +202,24 @@ export function replayWidgets({mem, cpu, it}, blocks, rows = false, corners = fa
   if (corners) {                                                                // AF: the meter goes, the name stays, no mark is left
     state(0,0,71); const af = pass(4);
     assert.ok(nameIs(af, names[71]) && markPixels.every(([i]) => af[i] === 0), 'marks left in AF');
+  }
+  if (clean) {
+    // Values from the owner's photos of the probe, 2026-12-23. Picture only: nothing of ours, in MF and AF, with and without
+    // peaking; back in any other style the same picture returns. In Live Control the name and the meter go, peaking stays.
+    for (const [mf,peaking] of [[1,2],[1,0],[0,0]]) {
+      state(mf,peaking,71); const before = Buffer.from(pass(6)); assert.equal(mem.ld8(shown),2);
+      settings.set(0x8321,0); pass(2); assert.equal(mem.ld8(shown),4, `picture-only style, MF ${mf}, peaking ${peaking}`);
+      const shows = count.show; pass(4); assert.equal(count.show,shows, 'hidden once');
+      for (const style of [1,8,11]) {
+        settings.set(0x8321,style);
+        assert.ok(Buffer.from(pass(6)).equals(before), `INFO style ${style} brings the overlays back`); assert.equal(mem.ld8(shown),2);
+      }
+      settings.set(0x8321,1); mem.st16(layout,8);
+      const control = pass(6);
+      assert.equal(mem.ld8(shown) === 2, Boolean(peaking), 'Live Control');
+      if (peaking) assert.ok([label,meter].every(r => { for (let y=r.y; y<r.y+r.h; y++) for (let x=r.x; x<r.x+r.w; x++) if (![0,2].includes(control[y*320+x])) return false; return true; }), 'name or meter in Live Control');
+      mem.st16(layout,5); assert.ok(Buffer.from(pass(6)).equals(before), 'back from Live Control');
+    }
   }
   state(0,2,3); pass(2); assert.equal(mem.ld8(shown),4);
   const table = steady ? mem.ld32(0xaf1b1f18) >>> 0 : 0;                        // the cells left out (#49), for the crop replay

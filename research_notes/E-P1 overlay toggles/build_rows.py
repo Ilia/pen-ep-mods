@@ -17,10 +17,10 @@ import build as sdk_build, build_menu, elf_ops, make, menu
 from menu import B, P16, P32
 from oe import unpack
 
-NAME = "e-p1-v27-overlays7"
+NAME = "e-p1-v27-overlays8"
 DESCRIPTION = ("E-P1 2.7, #17 #41 #49 #50 on e-p1-v27-fnar (2.6 + 2:1, #163 crop-aware peaking, #66 Fn aspect): the film name and the focus meter, each with "
                "its own saved OFF / ON row (FOCUS METER in Custom Menu A, FILM NAME in Custom Menu F; both start OFF), over the #89 menu contract with its "
-               "canary and MIN SHUTTER in Custom E (PEAKING LVL stays under PEAKING in Custom A). Peaking leaves out the overlays' cells and the crop edges. BODY 2.6. research_notes/E-P1 overlay toggles/.")
+               "canary and MIN SHUTTER in Custom E (PEAKING LVL stays under PEAKING in Custom A). Peaking leaves out the overlays' cells and the crop edges. #51: the picture-only INFO style hides all of it, Live Control the name and the meter. BODY 2.6. research_notes/E-P1 overlay toggles/.")
 # item id = info id (src/rows.S keeps 7040-7047 in the saved array); `ids`: row, help, pop-up, value OFF, value ON (menu.py ALLOC, owner "rows");
 # `text`: an English text index whose stock record is only a WB fine-tune label of element 3142-3150, see test_the_label_texts_are_free
 ROWS = [dict(item=7041, tab="A", label="FOCUS METER", text=549, ids=range(4781, 4786)),

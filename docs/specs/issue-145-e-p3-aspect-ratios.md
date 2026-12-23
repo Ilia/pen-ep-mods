@@ -41,6 +41,30 @@ from the 21 readers of setting 392), the LV class chains behind the 13 ratio-tab
 the cap code, the AspectFrame writer, the reader of the size directories. Then the camera iterates as the E-P1 did.
 This issue stays In progress; it is not blocked by a camera step, it needs the rest of this census.
 
+
+### 2.2 Census, third pass (2026-12-24, `aspect_scan3.py`)
+
+| Part | E-P3 | Label |
+|---|---|---|
+| GUI per-code switches (icons / texts of the value) | readers of setting 392 that switch on the code with a 10-entry jump table, **every code 1-9 with its own case** (code 0 the default): 0x6E8679BC (table 0x6E9BCF68), 0x6EC1BCA5 (0x6EE8F8AC), 0x6EC1BEAC (0x6EE8F8D4), 0x6EC1C250 (0x6EE8F8FC), 0x6EC605D0 (0x6EEA4984), 0x6EC65210 / 0x6EC652C8 / 0x6EC653A7 (0x6EEA6934 / 695C / 6984), 0x6EC8082D (0x6EEAC5EC). So stock already carries per-code GUI cases for 5-9 (as the E-P1 had), which the re-pointed codes reuse; what each case draws for 6, 8, 9 (icon / text id) is the next read | V tables, U case contents |
+| Setting checks | 0x6E86554A, 0x6E869F12, 0x6E86A061 (compare with 32784 = 0x8010, then further settings), 0x6E865663 / 0x6E867791 / 0x6E868E0A (range check against a count from 0x6E7A6099, then a trace print): the info-check side (#138 s3.2) | V |
+| Pipeline switches | prm 0x3081 reader **0x6E89F681**: jump table 0x6E9E2724 over codes 1-9 (distinct case per code); ratio-copy 0x6E9E2884 readers **0x6E8A0D07, 0x6E8A0E93, 0x6E8A0F4B**: compare chains `3, 2, 1, 7, 3, 4, 5, 6, 8` = the **LV class chains** (the E-P1's 0x6F5331EE / 0x6F53372E kind); **0x6E8A10F7**: jump table 0x6E9E2988 over 0-8: classes {1, 2, 7} -> 0x6E8A1115, {3, 4, 5, 6, 8} -> 0x6E8A112D (the E-P1's class list {4,5,6,7,9} / {2,3,8} kind); 0x6E8A08A3 (jump on a ratio-table pointer), 0x6E8A339D (copy 0x6E9E376C, compares 2 / 3), 0x6E8ACDC4 (copy 0x6E9E9030, compares 0-2) | V |
+| AF / face area | 0x6E88CBBF, 0x6E88D0CA compare the code with 3 and 5 next to the AF-table readers 0x6E86515C / 0x6E88D113 (s2.1) | V |
+| Other prm 0x3081 readers | 0x6E714B00 (cmp 2, 3), 0x6E782B79 (cmp 2, 3), 0x6E78E184 (range 0-9), 0x6E7A6A2F (cmp 4), 0x6E8C5BD3 / 0x6E8C5DE4 (cmp 4), 0x6E8C3BC8, 0x6E8CABCC, 0x6EB5B963, 0x6EB61023, 0x6E779D26, 0x6E795EDC, 0x6E7F2C2E (multi-setting snapshots) | V sites, U roles |
+| Are codes 6, 8, 9 used by a stock feature? | no reader compares the code with 6, 8 or 9 except the class chains / jump tables that handle every code (above); the `cmp 6` at 0x6E793ED6 tests another byte ((a2), after the aspect byte is stored at +14986), not the code. Which codes the menus offer: candidate value lists u32 `1, 3, 2, 4` at **0x6F1E3C7C** (segment-3 menu data, next to the Shooting Menu rows) and 0x6EE29490, u16 at 0x6F1D07DC: the menu offers 4 values (4:3, 3:2, 16:9, 6:6; texts 292, 293, 291, 294) | I (no stock offer of 5-9; to be V once the list at 0x6F1E3C7C is tied to the Image Aspect row) |
+
+**State (2026-12-24): not ready.** Remaining static reads, none needing a camera: (1) tie the value list 0x6F1E3C7C
+to the Image Aspect row / Live Control strip / SCP and grow it to 1, 3, 2, 4, 5, 6, 8, 9 (and its count); (2) the case
+contents of the GUI switches for 6, 8, 9 (the icon and text each draws; texts for 5:4 / 2:1 / 21:9 / XPAN); (3) the
+LV windows the class chains give per code (the peaking crop table of #138 s13 already gives the AF-area windows);
+(4) the JPEG crop branches, size-directory reader, preview / playback caps and the EXIF AspectFrame writer (the
+E-P1's are per-code compare chains near the still-context copy of the code: search the readers of the record byte
++14986 written at 0x6E793ECE); (5) the RAW-full rule (I as the E-P1: the ORF keeps the sensor). Then the patch table
+(ratio-table rows 6, 8, 9 in the copies the chains use, size-table rows per class, AF rows, value list, texts) can be
+written byte for byte. Aspect on Fn (#66) rides on #144: a second option of the F1 hook (a long Fn press steps
+setting 392 through the offered list with the info setter 0x6E85E22A), specified once F1 has run; it does not hold
+the rest back.
+
 So the E-P3 is the E-P1's aspect design one generation later (same codes, same 5:4 row, same ratio table): the
 E-P1's plan transfers (code 5 for 5:4; codes 6, 8, 9 re-pointed to 2:1, 21:9 and 65:24 as in `e-p1-v26-ar7b`), and
 each E-P1 site class has to be found again on the E-P3 from the reader lists above.

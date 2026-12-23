@@ -7,17 +7,16 @@ from types import SimpleNamespace
 
 import pytest
 
+import body
 import build
 from build import Refuse
 
 STOCK_BYTES = b"stock bytes"
 SPEC_TEXT = '''name = "e-p1-fake"
+body = "e0"
 description = "a fake build"
 base = "builds/base.json"
 replaced = [1, 2]
-[hook]
-site = 5
-replay = "aa"
 [expect]
 refs = 3
 [link]
@@ -44,7 +43,9 @@ class Rig:
         self.recipe.write_text(spec_text)
         self.scratch = tmp_path / "scratch"
         self.table = {"func": [{"name": "fw_x", "status": "camera"}]}
-        self.lay = {"region": {}}
+        self.lay = {"base": 0x6F000000, "region": {}}
+        (tmp_path / "e0").mkdir()
+        self.body = body.Body("e0", "E-0", "S.BIN", hashlib.sha256(STOCK_BYTES).hexdigest(), (0x6F000000, 0x6F100000), (0x60000000, 0x60100000), {}, tmp_path / "e0")
         self.new = [{"note": ".text at 1", "new": "aabb"}, {"note": ".data at 2", "new": "cc"}]
         self.sc = b"block0"
         self.v25c = b"v25block0"
@@ -53,11 +54,16 @@ class Rig:
         self.gen_dir = self.scratch / "gen"
         m = monkeypatch
         m.setattr(build, "ROOT", self.root)
-        m.setattr(build.gen_fw, "load", self.rec("gen_fw.load", self.table))
+        m.setattr(build, "body_of", self.rec("body_of", self.body))
+        m.setattr(body.Body, "table", self.rec("table", self.table))
+        m.setattr(body.Body, "layout", self.rec("layout", self.lay))
         m.setattr(build.gen_fw, "validate", self.rec("gen_fw.validate", None))
         m.setattr(build.gen_fw, "table_hash", lambda t: "HASH")
         m.setattr(build.gen_fw, "check_stock", self.rec("check_stock", list(drift)))
-        m.setattr(build.gen_ld, "load", self.rec("gen_ld.load", self.lay))
+        m.setattr(build.gen_ld, "select", self.rec("select", self.lay))
+        m.setattr(build, "check_sites", self.rec("check_sites", None))
+        m.setattr(build, "check_needs", self.rec("check_needs", None))
+        m.setattr(build, "body_ops", self.rec("body_ops", [{"o": "named"}]))
         m.setattr(build, "check_env", self.rec("check_env", None))
         m.setattr(build, "generate", self.rec("generate", None))
         m.setattr(build, "unit_files", self.rec("unit_files", [("asm", Path("A")), ("c", Path("B"))]))
@@ -103,27 +109,30 @@ def rig(monkeypatch, tmp_path):
 def test_the_steps_run_in_order_with_what_each_one_needs(rig):
     rep = build.build(rig.recipe, rig.scratch)
     n = rig.names()
-    order = ["gen_fw.load", "gen_fw.validate", "check_env", "gen_ld.load", "generate", "unit_files", "compile_unit", "compile_unit", "link",
-             "unpack", "check_stock", "used_rows", "check_probe", "to_ops", "check_ops", "check_base", "check_refs", "check_hook", "assemble",
-             "merged", "prove", "stack_report"]
+    order = ["body_of", "table", "gen_fw.validate", "layout", "select", "check_env", "generate", "unit_files", "compile_unit", "compile_unit", "link",
+             "unpack", "check_stock", "check_sites", "used_rows", "check_probe", "to_ops", "check_ops", "check_base", "check_refs", "check_hook",
+             "body_ops", "assemble", "merged", "check_needs", "prove", "stack_report"]
     assert n == order
     spec = build.tomllib.loads(SPEC_TEXT)
-    assert rig.call("check_env")[1] == (build.tomllib.loads((build.HERE / "VERSIONS").read_text()), rig.table, rig.scratch)
-    assert rig.call("generate")[1] == (spec, rig.lay, rig.table, rig.scratch / "gen")
+    assert rig.call("check_env")[1] == (build.tomllib.loads((build.HERE / "VERSIONS").read_text()), "e0", rig.table, rig.scratch)
+    assert rig.call("generate")[1] == (spec, rig.body, rig.lay, rig.table, rig.scratch / "gen")
+    assert rig.call("gen_fw.validate")[1] == (rig.table, rig.body) and rig.call("select")[1] == (rig.lay, {"registry": True})
     assert rig.call("unit_files")[1] == (spec, rig.scratch / "gen")
     assert [c[1][:2] for c in rig.calls if c[0] == "compile_unit"] == [(0, "asm"), (1, "c")]
     assert rig.call("compile_unit")[1][2:] == (Path("A"), spec, build.tomllib.loads((build.HERE / "VERSIONS").read_text()), rig.scratch / "gen", rig.scratch / "obj")
     assert rig.call("link")[1] == ([Path("obj0"), Path("obj1")], rig.scratch / "gen", rig.scratch)
     assert rig.call("unpack")[1] == STOCK_BYTES
-    assert rig.call("check_stock")[1] == (rig.table, rig.sc)
+    assert rig.call("check_stock")[1] == (rig.table, rig.sc, 0x6F000000)
+    assert rig.call("check_sites")[1] == (rig.lay, rig.sc) and rig.call("body_ops")[1] == (spec, rig.lay)
+    assert rig.call("check_needs")[1] == (rig.lay, rig.new, rig.ops)
     assert rig.call("used_rows")[1] == (rig.scratch.parent / "the.elf",)
     assert rig.call("check_probe")[1] == (rig.table, False, {"fw_x"})
-    assert rig.call("to_ops")[1] == (b"ELF", rig.sc)
+    assert rig.call("to_ops")[1] == (b"ELF", rig.sc, 0x6F000000)
     assert rig.call("check_ops")[1] == (rig.new, rig.lay)
     assert rig.call("check_base")[1] == (spec, rig.base, STOCK_BYTES, rig.lay, rig.sc)
     assert rig.call("check_refs")[1] == (spec, rig.v25c, rig.lay)
-    assert rig.call("check_hook")[1] == (spec, rig.sc, rig.new)
-    assert rig.call("assemble")[1] == (spec, rig.base, rig.new)
+    assert rig.call("check_hook")[1] == (rig.lay, rig.new)
+    assert rig.call("assemble")[1] == (spec, rig.base, [{"o": "named"}, *rig.new])
     assert rig.call("merged")[1] == (spec, rig.base, [{"o": "assembled"}])
     assert rig.call("prove")[1] == (STOCK_BYTES, rig.ops)
     assert rig.call("stack_report")[1] == (rig.scratch / "obj",)
@@ -158,7 +167,7 @@ def test_nothing_is_written_when_a_check_refuses(monkeypatch, tmp_path):
 
 def test_the_wrong_stock_file_is_refused_before_anything_reads_it(rig):
     (rig.root / "firmware" / "S.BIN").write_bytes(b"other")
-    with pytest.raises(Refuse, match="the stock file is not the one the base spec names"):
+    with pytest.raises(Refuse, match="firmware/S.BIN is not the stock file of body e0"):
         build.build(rig.recipe, rig.scratch)
     assert "unpack" not in rig.names()
 
@@ -169,7 +178,7 @@ def test_a_table_that_drifted_from_stock_is_refused_with_every_line(monkeypatch,
     monkeypatch.setattr(build, "link", r.rec("link", tmp_path / "the.elf"))
     with pytest.raises(Refuse) as e:
         build.build(r.recipe, r.scratch)
-    assert str(e.value) == "fw_api.toml no longer matches stock block 0:\n  f: 1 callers, table says 2\n  g: bad"
+    assert str(e.value) == "e0 fw_api.toml no longer matches stock block 0:\n  f: 1 callers, table says 2\n  g: bad"
     assert "check_probe" not in r.names()
 
 

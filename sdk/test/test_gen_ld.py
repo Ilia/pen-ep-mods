@@ -4,16 +4,16 @@ import copy
 import pytest
 
 import gen_ld
-from conftest import SDK
+from conftest import E068
 
 
 @pytest.fixture
 def lay():
-    return copy.deepcopy(gen_ld.load(SDK / "layout.toml"))
+    return copy.deepcopy(E068.layout())
 
 
 def test_the_real_layout_validates():
-    gen_ld.validate(gen_ld.load(SDK / "layout.toml"))
+    gen_ld.validate(E068.layout())
 
 
 def test_span_ignores_the_cache_alias_and_overlap_is_half_open():

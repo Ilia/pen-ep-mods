@@ -8,6 +8,10 @@ SDK = HERE.parent                      # the directory the modules are imported 
 REPO = next(p for p in HERE.parents if (p / "tools/make.py").exists())      # the repository root, either way
 sys.path[:0] = [str(SDK), str(HERE), str(REPO / "tools")]
 
+import body
+
+E068 = body.load("e068")               # the body the unit tests use unless they say otherwise
+BASE = E068.base
 TOOLCHAIN = (REPO / "build/toolchain/bin/mn10300-elf-gcc").exists()
 STOCK = (REPO / "firmware/OLY_E_068_1402_0000_0000.BIN").exists()
 needs_toolchain = pytest.mark.skipif(not TOOLCHAIN, reason="build/toolchain is not installed")

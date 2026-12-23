@@ -1,0 +1,43 @@
+# E-P1 (E068, firmware 1.4). What a body is to the SDK: its stock file, where block 0 and the RAM lie, and the numbers the
+# shared C and assembly need ([[const]] -> body_gen.h / body_gen.inc). Stock functions and cells: fw_api.toml; regions, hook
+# sites and named ops: layout.toml; what "live view", "manual focus", "the plane is free" mean: ctx.h. See sdk/README.md.
+code = "e068"
+name = "E-P1"
+stock = "OLY_E_068_1402_0000_0000.BIN"
+stock_sha256 = "5d132d8482714294a8157f3dc857a93550fdd9a3c3e2cb42714daf4c2dcbe654"
+block = [0x6F191420, 0x6F791420]      # block 0: runtime base, and the end an address may have
+ram = [0x60000000, 0x60400000]        # the stock data cells
+
+[const]
+VERSION_DIGIT = { v = 0xAF36DA73, src = "imm of `mov 0x35,d0` at 0x6F36DA72 (v25: FIRMWARE minor digit), uncached alias" }
+LV_THROUGH    = { v = 60, src = "MOV_TIMEOUT while live view runs (#49)" }
+PLANE_ADDR    = { v = 0xAEE20000, src = "face-detection plane, one byte a pixel, palette index 0 = transparent (overlay.md)" }
+PLANE_ID      = { v = 0x1F01, src = "its buffer id" }
+PLANE_W       = { v = 320, src = "visible pixels a row (the LCD is 320 x 240 plane pixels)" }
+PLANE_H       = { v = 240, src = "rows" }
+PLANE_PITCH   = { v = 320, src = "bytes a row" }
+PAL_WHITE     = { v = 1, src = "stock white, shared" }
+PAL_PEAK      = { v = 2, src = "PEAKING colour (sa.S)" }
+PAL_ZEBRA     = { v = 3, src = "zebra magenta (sa.S: PAL_PEAK | PAL_ZEBRA must read as zebra)" }
+PAL_OUTLINE   = { v = 4, src = "outline of text and marks" }
+PAL_WARN      = { v = 5, src = "warning red" }
+PAL_GREEN     = { v = 6, src = "green" }
+PAL_YELLOW    = { v = 7, src = "yellow" }
+PAL_FIRST     = { v = 1, src = "first entry the compositor writes (to entry 7): stock leaves 2-7 at 0" }
+FRAMES        = { v = 0x6F595BE0, src = "the three live-view buffers; the displayed one is [(LV_BUF_IDX + 2) % 3] (sa.S)" }
+LV_CELL_X     = { v = 12, src = "live-view frame: bytes from cell to cell, a cell = 2 x 2 plane pixels = 6 samples Y0 Y1 Cb Cr" }
+LV_CELL_Y     = { v = 7680, src = "bytes from cell row to cell row, two lines" }
+LV_LINE       = { v = 3840, src = "bytes a line" }
+LV_NEXT_Y     = { v = 5, src = "from a cell's first luma to the one compared with it in the row" }
+LV_LAYOUT     = { v = 0x60240464, src = "layout type: 5 or 6 in live view, 8 in Live Control and the Fn picker (probe e-p1-v27-cleanp)" }
+LV_CONTROL    = { v = 8, src = "its value there" }
+OSD_FONTS     = { v = 0xAFC9AD5C, src = "live-view font table, 11 x {LCD, large} (rt/osd.c)" }
+FILM_TEXTS    = { v = 0xAFE8F234, src = "live text table: 16 bytes a text, word 0 = record address" }
+FILM_TEXT_ID0 = { v = 58, src = "text id of ART code 69, the first of the six looks (E-P1 film name EXIF/README.md)" }
+PICTURE_FIRST = { v = 7, src = "first Picture Mode value that is one of our looks (6 stock modes, 1-6)" }
+SA_SET        = { v = 0xAF1B1F17, src = "marks body: the set of widgets shown (sa.S, HOLES)" }
+SA_HOLES      = { v = 0xAF1B1F18, src = "marks body: address of the hole table" }
+BATT_FULL     = { v = 745, src = "raw A/D of a just-charged pack in live view and above: 100 % (owner's camera, #42)" }
+BATT_LOW      = { v = 552, src = "the stock warning, level 1 (138 x 4, the lowest row of table 0x6F2F3F6C): 1 %" }
+BATT_CLASS_A  = { v = 512, src = "BATT_CLASS on battery power" }
+BATT_CLASS_B  = { v = 512, src = "a second battery class: none on this body" }

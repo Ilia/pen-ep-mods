@@ -1,0 +1,355 @@
+# Stock functions and cells of the E-P2 (E070 1.3) for the shared C build layer. Fields and rules: sdk/bodies/e068/fw_api.toml.
+# regs / frame / callers / sig are read from E070 block 0 and checked against it by every build (gen_fw.check_stock); evidence
+# per row: docs/specs/issue-136-e-p2-sdk-port.md section 3, issue-127-e-p2-address-table.md 0.2 (V = verified, I = inferred).
+# Same names, order and arguments as the E-P1. Not here: fw_task_create, LENS_REC, KEY_HELD (U).
+
+[[func]]
+name = "fw_plane_clear"
+addr = 0x6F5594CB
+regs = ["d2", "d3", "a2", "a3"]
+frame = 28
+callers = 1
+sig = "f1d74308861cdd00b1ca"
+args = [{ n = "id", to = "d0" }, { n = "colour", to = "a1" }]
+set = { d1 = 0, a0 = 0 }
+ret = "void"
+status = "spec"
+src = "#136 2.3 V: the face-plane draw with 0 boxes; frame 28, a fifth (stack) argument is read only when the count is not 0"
+
+[[func]]
+name = "fw_plane_show"
+addr = 0x6F54E2EF
+regs = ["d2", "d3", "a2"]
+frame = 16
+callers = 3
+sig = "860c14f1e2cd0f158008"
+args = [{ n = "kind", to = "d0" }, { n = "id", to = "d1" }]
+ret = "void"
+status = "spec"
+src = "#136 2.3 V: kind 2 show, 4 hide; kind 2 returns at once while PLANE_GUARD_A or _B is 1"
+
+[[func]]
+name = "fw_plane_gate"
+addr = 0x6F54F803
+regs = ["d2"]
+frame = 8
+callers = 1
+sig = "08cdddeb000014a006c8"
+ret = "int"
+status = "spec"
+src = "#136 2.3 V: 0 = display state 6, 7 or 9"
+
+[[func]]
+name = "fw_display_lcd"
+addr = 0x6F55E9CA
+regs = ["d2"]
+frame = 16
+callers = 6
+sig = "fca94d0a476008a501c8"
+ret = "int"
+status = "spec"
+src = "#136 2.3 V: 0 = LCD; not a leaf on this body"
+
+[[func]]
+name = "fw_get"
+addr = 0x6F1C1124
+regs = ["d2", "d3"]
+frame = 12
+callers = 1384
+sig = "8782b000c9121ccd67f7"
+args = [{ n = "prm", to = "d0" }]
+set = { d1 = 0, a0 = 0 }
+ret = "int"
+status = "spec"
+src = "settings getter, index 0 (V)"
+
+[[func]]
+name = "fw_info"
+addr = 0x6F373A3A
+regs = ["d2", "d3"]
+frame = 12
+callers = 2810
+sig = "831f2d7017a7c015a7c1"
+args = [{ n = "id", to = "d0" }]
+ret = "int"
+status = "spec"
+src = "INFO / Fn state getter (V)"
+
+[[func]]
+name = "fw_key_post"
+addr = 0x6F1C2CA7
+regs = ["d2", "a2"]
+frame = 40
+callers = 4
+sig = "82aa00c905dfa028fca0"
+args = [{ n = "event", to = "d0" }]
+ret = "void"
+status = "spec"
+src = "post a key event (#127 I); frame 40"
+
+[[func]]
+name = "fw_dist"
+addr = 0x6F1DCA65
+regs = []
+frame = 4
+callers = 7
+sig = "00dd543dffff8008b000"
+ret = "int"
+status = "spec"
+src = "focus distance mm (V)"
+
+[[func]]
+name = "fw_keepalive"
+addr = 0x6F3E2EEE
+regs = []
+frame = 4
+callers = 3
+sig = "dd343df9ff0004fccc60"
+ret = "void"
+status = "spec"
+src = "restart the sleep timer (V)"
+
+[[func]]
+name = "fw_take_ready"
+addr = 0x6F3F5100
+regs = ["d2", "d3"]
+frame = 12
+callers = 4
+sig = "0c8022dd37e9f7ffc00c"
+ret = "int"
+status = "spec"
+src = "1 = not ready (V)"
+
+[[func]]
+name = "fw_buf_addr"
+addr = 0x6F2045D1
+regs = ["d2", "d3"]
+frame = 20
+callers = 113
+sig = "831f2eff00f20e2aff8c"
+args = [{ n = "id", to = "d0" }]
+ret = "int"
+status = "spec"
+src = "buffer id to address (V)"
+
+[[func]]
+name = "fw_lens_rec"
+addr = 0x6F1D07BA
+regs = ["d2"]
+frame = 8
+callers = 201
+sig = "821eaa02c22588cd43e7"
+args = [{ n = "n", to = "d0" }]
+ret = "ptr"
+status = "spec"
+src = "lens state record, returns a pointer (V)"
+
+[[func]]
+name = "fw_focal_mm"
+addr = 0x6F1E11AA
+regs = ["d2", "a2", "a3"]
+frame = 16
+callers = 1
+sig = "9300dd0ef6feff8008f1"
+thunk = false
+status = "spec"
+src = "focal length mm (V); its a0 is the lens record, U on this body (#127), so no thunk"
+
+[[func]]
+name = "fw_stepper"
+addr = 0x6F3BCEBC
+regs = ["d2", "d3", "a2", "a3"]
+frame = 92
+callers = 35
+sig = "831f8c850224d007cdc7"
+args = [{ n = "item", to = "d0" }]
+ret = "int"
+status = "spec"
+src = "menu stepper, 128 = greyed (V)"
+
+[[func]]
+name = "fw_set"
+addr = 0x6F1C1171
+regs = ["d2", "d3", "a2"]
+frame = 16
+callers = 193
+sig = "968782b000c90f1ccd19"
+thunk = false
+status = "spec"
+src = "settings setter (prm, idx, val) (V)"
+
+[[func]]
+name = "fw_timer"
+addr = 0x6F2AAAD6
+regs = ["d2"]
+frame = 8
+callers = 122
+sig = "081ca8c808a001c80dca"
+thunk = false
+status = "spec"
+src = "soft timer start, 4 arguments (V)"
+
+[[func]]
+name = "fw_timer_cancel"
+addr = 0x6F2AAAF7
+regs = []
+frame = 4
+callers = 63
+sig = "1ca000c808a001c80dca"
+thunk = false
+status = "spec"
+src = "(V)"
+
+[[func]]
+name = "fw_defer"
+addr = 0x6F2A86CF
+regs = ["d2", "a2", "a3"]
+frame = 28
+callers = 18
+sig = "80029792dd5c82eeff00"
+thunk = false
+status = "spec"
+src = "run fn(arg) in a task (V); frame 28"
+
+[[func]]
+name = "fw_file"
+addr = 0x6F1BCBCE
+regs = ["d2", "d3", "a2", "a3"]
+frame = 76
+callers = 298
+sig = "430cf1e74204fcc80000"
+thunk = false
+status = "spec"
+src = "whole-file RPC (#127 I): the queue id is the u16 cell 0x6F1AC86C, not a constant"
+
+[[func]]
+name = "fw_fn_code"
+addr = 0x6F389B3C
+regs = ["d2"]
+frame = 8
+callers = 16
+sig = "cd4100e00c1cddf89efe"
+thunk = false
+status = "spec"
+src = "Fn code lookup (V)"
+
+[[func]]
+name = "fw_lens_drive"
+addr = 0x6F26C2B1
+regs = []
+frame = 88
+callers = 16
+sig = "3c20103d210c04f8970c"
+thunk = false
+status = "spec"
+src = "lens drive wrappers (#127 I); frame 88"
+
+# Stock code that hand-written hooks call or return to.
+[[sym]]
+name = "LV_BACK"
+addr = 0x6F559FFD
+src = "0x6F559FF4 + 9: the rest of the mov task wait wrapper (V)"
+
+[[sym]]
+name = "UPDATE_CHECK_NEXT"
+addr = 0x6F54DB08
+src = "the call of the start-up site 0x6F1BB2FB, re-issued by the stub (V)"
+
+[[sym]]
+name = "BATT_CHK_EQ1"
+addr = 0x6F1E2126
+src = "battery check 0x6F1E2120 after its 6 entry bytes, mode 1 (V)"
+
+[[sym]]
+name = "BATT_MARK_CLASS"
+addr = 0x6F378DFE
+src = "the first instruction of the GUI battery mark 0x6F3A5374: `call 0x6F378DFE,[],4` (V)"
+
+[[sym]]
+name = "BATT_MARK_BACK"
+addr = 0x6F3A537B
+src = "the GUI battery mark after it (V)"
+
+[[sym]]
+name = "BATT_CHK_NE1"
+addr = 0x6F1E212E
+src = "battery check, mode not 1 (V)"
+
+# Data cells.
+[[data]]
+name = "MOV_TIMEOUT"
+addr = 0x60470930
+width = 4
+src = "mov wait time-out: 30000 = live-view through-run, -1 = not running (V)"
+
+[[data]]
+name = "TAKEFCS_LV"
+addr = 0x603F85EA
+width = 1
+src = "1 = live view: field 'focus_lv', +10 (V)"
+
+[[data]]
+name = "TAKEFCS_MF"
+addr = 0x603F85E1
+width = 1
+src = "1 = manual focus: field 'mode_focus', +1 (V)"
+
+[[data]]
+name = "FACE_OWNER"
+addr = 0x6046D1C5
+width = 1
+src = "0 = the face task holds the plane (V)"
+
+[[data]]
+name = "SHOWN_KIND"
+addr = 0x6046F5C6
+width = 1
+src = "kind of the last plane call: 2 = a plane is shown (V)"
+
+[[data]]
+name = "PLANE_GUARD_A"
+addr = 0x6046F5C4
+width = 1
+src = "fw_plane_show(2) does nothing while this is 1 (V code, U meaning)"
+
+[[data]]
+name = "PLANE_GUARD_B"
+addr = 0x6046F5C5
+width = 1
+src = "as PLANE_GUARD_A"
+
+[[data]]
+name = "PALETTE"
+addr = 0x604707AC
+width = 4
+src = "palette entry 0; entry n at +4n, bytes R G B (V)"
+
+[[data]]
+name = "LV_BUF_IDX"
+addr = 0x60470E64
+width = 4
+src = "live-view buffer index (V)"
+
+[[data]]
+name = "LENS_PRESENT"
+addr = 0x603E7D06
+width = 1
+src = "lens present (V)"
+
+[[data]]
+name = "BATT_LEVEL"
+addr = 0x603F3C62
+width = 1
+src = "battery level (V)"
+
+[[data]]
+name = "BATT_CLASS"
+addr = 0x603F3C64
+width = 2
+src = "battery class u16, 256 or 512 (V)"
+
+[[data]]
+name = "FOCAL_NOW"
+addr = 0x603F3AE8
+width = 4
+src = "focal length now (V)"

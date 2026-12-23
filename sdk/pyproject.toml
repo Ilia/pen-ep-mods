@@ -3,6 +3,6 @@
 [tool.mutmut]
 # Workers: --max-children 2 on the command line, always. mutmut 3.10 reads no worker setting from this file and defaults to
 # one worker per core, which crashed the Mac mini (10 cores, 16 GB) on 2026-12-09.
-source_paths = ["gen_fw.py", "gen_ld.py", "build.py"]
-also_copy = ["fw_api.toml", "layout.toml", "VERSIONS", "include", "specs", "rt", "hook", "features", "ref", "test"]
-pytest_add_cli_args_test_selection = ["test/test_gen_fw.py", "test/test_gen_ld.py", "test/test_build.py", "test/test_build_flow.py", "test/test_exact.py"]
+source_paths = ["body.py", "gen_fw.py", "gen_ld.py", "build.py"]
+also_copy = ["bodies", "VERSIONS", "include", "specs", "rt", "hook", "features", "ref", "test"]
+pytest_add_cli_args_test_selection = ["test/test_body.py", "test/test_gen_fw.py", "test/test_gen_ld.py", "test/test_build.py", "test/test_build_flow.py", "test/test_exact.py"]

@@ -5,7 +5,7 @@ import tomllib
 import pytest
 
 import gen_fw
-from conftest import REPO, needs_stock
+from conftest import BASE, E068, REPO, needs_stock
 
 TABLE = tomllib.loads('''
 [[func]]
@@ -196,7 +196,7 @@ def bad(**kw):
 
 
 def test_valid_rows_pass():
-    gen_fw.validate(TABLE)
+    gen_fw.validate(TABLE, E068)
 
 
 @pytest.mark.parametrize("kw", [
@@ -243,17 +243,16 @@ def test_duplicates_and_stray_addresses_are_refused(edit):
     t = {k: [dict(r) for r in v] for k, v in TABLE.items()}
     edit(t)
     with pytest.raises(gen_fw.TableError):
-        gen_fw.validate(t)
+        gen_fw.validate(t, E068)
 
 
 def test_ram_addresses_are_accepted():
     t = {**TABLE, "data": [{"name": "D", "addr": 0x601F79A5, "width": 1, "src": "x"}]}
-    gen_fw.validate(t)
+    gen_fw.validate(t, E068)
 
 
 # ---- T3: the caller scan on a synthetic block -------------------------------------------------------------------------
 
-BASE = gen_fw.BLOCK_BASE
 
 
 def block(calls, funcs):
@@ -279,54 +278,54 @@ SIG = bytes.fromhex("00112233445566778899")
 
 def test_call_sites_decode_both_forms():
     code = block([(0x10, "cd", 0x200, 0xC0, 12), (0x40, "dd", 0x200, 0xC0, 12)], {0x200: SIG})
-    assert sorted(gen_fw.call_sites(code)) == [(BASE + 0x200, 0xC0, 12, BASE + 0x10), (BASE + 0x200, 0xC0, 12, BASE + 0x40)]
+    assert sorted(gen_fw.call_sites(code, BASE)) == [(BASE + 0x200, 0xC0, 12, BASE + 0x10), (BASE + 0x200, 0xC0, 12, BASE + 0x40)]
 
 
 def test_call_sites_see_the_last_possible_position_but_not_a_truncated_call():
     n = 0x400
     code = bytearray(n)
     code[n - 7] = 0xDD
-    assert len(list(gen_fw.call_sites(bytes(code)))) == 1
+    assert len(list(gen_fw.call_sites(bytes(code), BASE))) == 1
     code = bytearray(n)
     code[n - 6] = 0xDD
-    assert list(gen_fw.call_sites(bytes(code))) == []
+    assert list(gen_fw.call_sites(bytes(code), BASE)) == []
     code = bytearray(n)
     code[n - 5] = 0xCD
-    assert len(list(gen_fw.call_sites(bytes(code)))) == 1
+    assert len(list(gen_fw.call_sites(bytes(code), BASE))) == 1
 
 
 def test_check_stock_passes_when_callers_agree():
     code = block([(0x10, "cd", 0x200, 0xC0, 12), (0x40, "dd", 0x200, 0xC0, 12)], {0x200: SIG})
-    assert gen_fw.check_stock(table_for(2), code) == []
+    assert gen_fw.check_stock(table_for(2), code, BASE) == []
 
 
 def test_check_stock_reports_a_caller_with_another_frame_or_register_list():
     code = block([(0x10, "cd", 0x200, 0xC0, 12), (0x40, "dd", 0x200, 0xC0, 16)], {0x200: SIG})
-    (msg,) = gen_fw.check_stock(table_for(2), code)
+    (msg,) = gen_fw.check_stock(table_for(2), code, BASE)
     assert "callers disagree" in msg and "(192, 12)" in msg and "(192, 16)" in msg
     code = block([(0x10, "dd", 0x200, 0xE0, 12)], {0x200: SIG})
-    assert any("callers disagree" in m for m in gen_fw.check_stock(table_for(1), code))
+    assert any("callers disagree" in m for m in gen_fw.check_stock(table_for(1), code, BASE))
 
 
 def test_check_stock_reports_the_caller_count_both_ways():
     code = block([(0x10, "cd", 0x200, 0xC0, 12)], {0x200: SIG})
-    assert gen_fw.check_stock(table_for(2), code) == ["f: 1 callers, table says 2"]
-    assert gen_fw.check_stock(table_for(0), code) == ["f: 1 callers, table says 0"]
+    assert gen_fw.check_stock(table_for(2), code, BASE) == ["f: 1 callers, table says 2"]
+    assert gen_fw.check_stock(table_for(0), code, BASE) == ["f: 1 callers, table says 0"]
 
 
 def test_check_stock_accepts_zero_callers_for_a_v25_style_row():
     code = block([], {0x200: SIG})
-    assert gen_fw.check_stock(table_for(0), code) == []
+    assert gen_fw.check_stock(table_for(0), code, BASE) == []
 
 
 def test_check_stock_reports_a_wrong_signature():
     code = block([], {0x200: SIG[::-1]})
-    assert gen_fw.check_stock(table_for(0), code) == [f"f: the 10 bytes at {BASE + 0x200:#x} are not sig"]
+    assert gen_fw.check_stock(table_for(0), code, BASE) == [f"f: the 10 bytes at {BASE + 0x200:#x} are not sig"]
 
 
 def test_calls_to_other_addresses_are_not_counted():
     code = block([(0x10, "cd", 0x300, 0xC0, 12)], {0x200: SIG})
-    assert gen_fw.check_stock(table_for(0), code) == []
+    assert gen_fw.check_stock(table_for(0), code, BASE) == []
 
 
 def test_register_mask():
@@ -339,16 +338,16 @@ def test_register_mask():
 def test_the_real_table_matches_stock_block_0():
     import oe
     from conftest import SDK
-    table = gen_fw.load(SDK / "fw_api.toml")
-    gen_fw.validate(table)
+    table = E068.table()
+    gen_fw.validate(table, E068)
     stock = (REPO / "firmware/OLY_E_068_1402_0000_0000.BIN").read_bytes()
-    assert gen_fw.check_stock(table, oe.unpack(stock)[0][0].code) == []
+    assert gen_fw.check_stock(table, oe.unpack(stock)[0][0].code, BASE) == []
 
 
 def test_the_real_table_validates_and_its_first_five_rows_are_stage_zeros_thunks_in_order():
     from conftest import SDK
-    table = gen_fw.load(SDK / "fw_api.toml")
-    gen_fw.validate(table)
+    table = E068.table()
+    gen_fw.validate(table, E068)
     assert [f["name"] for f in table["func"][:5]] == ["fw_plane_clear", "fw_plane_show", "fw_plane_gate", "fw_display_lcd", "fw_get"]
     assert {f["status"] for f in table["func"][:5]} == {"camera"}
 

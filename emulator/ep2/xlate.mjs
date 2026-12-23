@@ -18,7 +18,7 @@ const FILES = [
   ...['boot.mjs', 'div.mjs', 'queues.mjs', 'scpu.mjs', 'boot-keys.mjs', 'fn-assignment.mjs', 'zoom-replay.mjs'].map((f) => LAB + f),
   ...['startup-fixture.mjs', 'widgets.mjs', 'crop.mjs', 'rows.mjs', 'fnar.mjs', 'fnar-fixture.mjs', 'clean.mjs', 'replay.mjs']
     .map((f) => 'emulator/ep1/' + f),
-  'sdk/fw_api.toml',
+  'sdk/bodies/e068/fw_api.toml',
 ];
 
 export const inCode = (v, img) => v >= img.base && v < img.base + img.rom.length;

@@ -22,6 +22,7 @@ console.log('stderr', e.stderrTail(1200));
 console.log('pins', [...e.pinReads].map(([k, n]) => `${h8(k)}x${n}`).join(' '));
 console.log('timers', JSON.stringify(e.ktimer), 'gio', JSON.stringify(e.gioTimers.us));
 console.log('front', JSON.stringify(e.front), 'cam', e.camLog.slice(0, 20).join('; '));
+console.log('img', e.imgLog.length, e.imgLog.slice(0, 12).join('; '), 'osd', e.osd.runs, e.osd.cmds, e.osd.bitmaps, e.osd.log.slice(0, 4).join(' | '));
 console.log('take', e.takeLog.slice(0, 60).join('\n  '));
 console.log('events', e.evLog.length, e.evLog.slice(0, 30).map((x) => `${x[0].toFixed(1)}:${x[1]}`).join(' '));
 if (args.includes('--tasks')) for (const c of [0, 1]) try { console.log('tasks', c, tasks(e, c).filter((t) => t.state !== 'DMT').map((t) => `${t.id.toString(16)}:${t.state}:${h8(t.entry)}`).join(' ')); } catch (x) { console.log('tasks', c, x.message); }

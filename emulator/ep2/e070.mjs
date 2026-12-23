@@ -370,8 +370,8 @@ export function createE070({ rom, blocks, log = null, flashState = null, flashWr
   e.imgLog = [];
   if (!img) e.hook(0x6F1EE1B0, 'S-IMG', () => {
     const sp = R[SP] >>> 0, req = R[A0 + 2] >>> 0;       // a2: the request
-    if (e.imgLog.length < 500) e.imgLog.push(`${e.labMs().toFixed(1)} type ${e.r8(req + 194)}`);
-    e.w32(sp + 12, 2); e.w16(req + 104, 0); R[D0] = 0; R[PC] = 0x6F1EE1B7 | 0;
+    if (e.imgLog.length < 500) e.imgLog.push(`${e.labMs().toFixed(1)} type ${e.r8(req + 155)}`);
+    e.w32(sp + 8, 2); e.w16(req + 68, 0); R[D0] = 0; R[PC] = 0x6F1EE1B7 | 0;
   });
   // S-ACC (off unless tilt): the accelerometer read 0x7e4583bf(d0 = unit, a0 -> three s32 words x, y, z) of the
   // PER_SLOPE task (the level gauge). Natively it takes a sample from a ring (0x7e4585dc, write index 0x604148c0) the

@@ -45,6 +45,9 @@ EDITS = [
     ("e.store.set(0x9CE000F8, 1); intc.setLine(23, true);", f"e.store.set(0x9CE000F8, 1); intc.setLine({IRQ_POST}, true);"),
     ("polls: [[0xFFFFFFF0, 0xFFFFFFF0, 0x24]]", "polls: []"),
     ("const sp = R[SP] >>> 0, m = e.r32(sp + 24), q = R[D0] & 0xffff,", "const sp = R[SP] >>> 0, m = e.r32(sp + 20), q = R[D0] & 0xffff,"),
+    # S-IMG on E070 (0x6F1EE1B0): the flag word at (8,sp), the result u16 at +68, the job type at +155 (E101: (12,sp), +104, +194)
+    ("type ${e.r8(req + 194)}", "type ${e.r8(req + 155)}"),
+    ("e.w32(sp + 12, 2); e.w16(req + 104, 0);", "e.w32(sp + 8, 2); e.w16(req + 68, 0);"),
     ("e.w32(sp + 24, a); e.w32(sp + 28, 12); R[D0] = 6;", "e.w32(sp + 20, a); e.w32(sp + 24, 12); R[D0] = e.r16(0x6F1AC836);"),
 ]
 DROP_LINES = ("sdHost(e)", "displayController(e)", "gio(e)", "osdEngine(e)")   # e070dev.mjs addDevices declares them

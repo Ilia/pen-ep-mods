@@ -151,3 +151,51 @@ u16 Q10 gains at +574).
 | Soft Focus preview call S / return | 0x6F56F89A / 0x6F56F89F | **0x6F59CBAE** `cdf7fdf03c` / 0x6F59CBB3 (`exthu d0`) | V |
 | Grainy preview call G / return | 0x6F56FB15 / 0x6F56FB1A | **0x6F59D1D2** `cdd3f7f03c` / 0x6F59D1D7 (`mov d0,d2`) | V |
 | slot records, VPTR, RECTAB, stubs | 0x6F1B3A00, 0x6F1B3E80, 0x6F1B3E84, 0x6F1B3EC0 | same addresses (0xFF in E-P2 stock) | V |
+
+### 8.3 Design (source `research_notes/E-P2 port/src/vig_ep2.S`, `vig_ep2.ld`; builder `area_vig.py`, called by `area_film.py`)
+
+One 324-B module at **0x6F33C500** (budget 0x6F33C500-0x6F33C6FF, 0xFF in stock) and eleven patched sites. Every site is whole stock instructions, no branch in
+block 0 lands inside one (rel8 / rel16 / rel32 scan of the sites, V), and the builder refuses any other stock bytes.
+
+| Site | E-P2 | Stock bytes | New | E-P1 counterpart |
+|---|---|---|---|---|
+| dispatcher | 0x6F59BF0D (8 B) | `a549c81f a552c81b` (cmp 73, cmp 82) | `jmp ta` | A |
+| class table, codes 70-73 / 79-82 | 0x6F5E53D4, 0x6F5E53F8 (16 B each) | 1, 1, 1, 2 (0x6F59C725 / 0x6F59C729) | `cls` x 4 | B, C, D |
+| map key test | 0x6F59CF50 (10 B) | `a049 4720 c806 a052 c91e` | `jmp pk` | P |
+| table getter | 0x6F1EE55E (6 B) | `fcdc7450306f` | `mov (VPTR),a0` | T |
+| Soft Focus preview | 0x6F59CBAE (5 B) | `cdf7fdf03c` | `jmp ss` | #113 S |
+| Grainy preview | 0x6F59D1D2 (5 B) | `cdd3f7f03c` | `jmp gs` | #113 G |
+| Grainy texture reuse | 0x6F59D0CD (8 B) | `a04ac812 a053c80e` | `jmp gk` | **none, E-P2 only** |
+| UI | 0x6F3FBE9D (32 B), 0x6F4099F8 (16 B) | setting-37 chains | `call vh,[a2],4 ; cmp 0,d0 ; ...` | U1, U2 |
+| UI | 0x6F3E784B (16 B) | setting-412 chain | same | **none, E-P2 only** |
+
+| Routine | What it does | Registers |
+|---|---|---|
+| `vh` (code in d0) | 1 for the always-buffered codes 69, 74, 78, 83 and Diorama's 86, 88; else `sel` | `call ..,[a2],4`; only d0 changes |
+| `sel` | RECTAB[code - 69] -> slot record; enable word 0 -> 0; else VPTR = record + 2 and 1 | same |
+| `cls` | reached from the class table with d0 = 4 x (code - 69): enable 0 -> class 1, else class 2, through the stock returns | d0, a0, as stock |
+| `ta` | a slot with its vignette on -> Pin Hole's post-pass; all others go back to the stock tests 74, 83, 86, 88 with d0 = 0 | a0, d1, a1, a2, d2 kept |
+| `pk` | replays `mov a1,(32,sp)`; the map is kept only after a still of the **same code** (then the stock size / aspect test); sets VPTR either way | a0, d0, d1, a1: all reloaded by the stock code |
+| `vig` | `call vig,[d2,d3,a2,a3],52` with a0 = obj: fills Pin Hole's frame (8.1 item 3), clears the map header, w = cw = 4032, h = ch = 3024, `jmp 0x6F59CFED` | frame saved by the call |
+| `ss` / `gs` | enable word 0 -> the stock preview call and return (the slot stays stock); else `ts` / `tg` -> `vig` -> the same return point | d1 only |
+| `gk` | last still not Grainy -> make the texture (stock). Last still Grainy: enable word 0 -> reuse it (stock), else **make it again**, because the vignette map was built over it | d1 only |
+
+Consequences, the same as on the E-P1: Pin Hole's slot (ART 6) without a vignette in its look takes the direct path and has none; a slot with one is a
+buffered still (Pin Hole's develop, map, apply; slower save). RECTAB has no entry for Diorama, so ART 7 and codes 85-88 stay stock.
+In P / A / S / M the art code in ctx comes from route A, so a Picture Mode look gets its vignette too; the UI tests read setting 37 and do not
+follow there (as on the E-P1).
+
+Data (pocket A, unchanged from the E-P1): records 0x6F1B3A00 + 192 x slot (image bytes 0 = off; ART 2 = 0x6F1B3AC0, ART 5 = 0x6F1B3D00), VPTR 0x6F1B3E80
+(first value 0x6F305074), RECTAB 0x6F1B3E84. The SD loader fills the records from `LOOKS/ARTn.LUT`, unchanged (op 81, descriptor 0x6F33C380). REC2 / REC5 are
+read from RECTAB by the builder, not typed in.
+
+### 8.4 Map, key and scratch over a sequence of stills
+
+| Previous -> next still | Map | Why |
+|---|---|---|
+| same slot, ART 1 / 3 / 4 / 6, vignette on | reused | same code, size, aspect; the table is fixed per boot |
+| other slot with a vignette -> ART 1 / 3 / 4 / 6 | rebuilt | the key holds the other code |
+| anything -> ART 2 / ART 5 with a vignette | rebuilt | `vig` clears the header; Soft Focus / Grainy wrote over the area |
+| ART 5 -> ART 5 with a vignette | grain made again, then the map rebuilt | `gk` |
+| ART 5 -> ART 5 without a vignette | grain reused | stock |
+| ART 2 / ART 5 with a vignette -> Diorama (ART 7) | Diorama keeps its own key test (86 / 88) and struct | stock |

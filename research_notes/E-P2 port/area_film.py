@@ -1,10 +1,9 @@
-# UNFINISHED (parked 2026-12-11). Ops 29-111 passed `--areas area_base,area_film --check` (81 ops). The rebuilt
-# route A menu data (ops 112-133) and burst block (134-139) were added last and have NOT been run yet. Ops 5 and 430
-# (live-view hook) belong to area_sa. See README.md.
 """Film looks (ep1-film-mod tables and labels), SD loader (LOOKS/ARTn.LUT), per-slot settings, route A (Picture Mode 7-12
-in P/A/S/M), Picture Mode lists, burst block, ART live-view jump table, vignette: E-P1 ops 29-139 except 5 (the live-view
-hook, area_sa). Every E-P2 address is read from the E-P2 stock here or carries its evidence in the addr() call."""
+in P/A/S/M), Picture Mode lists, burst block, ART live-view jump table, the looks' vignette (area_vig): E-P1 ops 29-139 except 5 (the
+live-view hook, area_sa). Every E-P2 address is read from the E-P2 stock here or carries its evidence in the addr() call."""
 import struct
+
+import area_vig
 
 from port_ep2 import (ALIAS, P1, P2, TEXT_C, TEXT_TABLE, Port, Refused, addr, code, code_site, data, drop, element,
                       element_fixed, fix, gui, located, not_ref, op1, same, setting, site, text, text_record, twin)
@@ -107,7 +106,7 @@ def ports() -> list[Port]:
     out += promist()
     out += lv_jump_table()
     out += loader()
-    out += vignette()
+    out += area_vig.ports()
     out += route_a()
     # stock_refs_into hits on the new film bytes, each read by disassembly: none is a reference
     not_ref(0x6F1ACB3D, 0x6F1B3A57, "inside the kernel pointer table 0x6F1ACB20.. (words 0x6006ABxx / 0x6F1Axxxx); the "
@@ -196,23 +195,11 @@ def loader():
             text_ram(struct.unpack_from("<I", o84.new, 44 * k + 4 * f)[0] - ALIAS)
     out.append(data(84, V, "per-slot descriptor: curves / wheels / matrix / WB at the E-P2 table addresses, English "
                            "text-table entries and stock record pointers of the E-P2 texts"))
-    out.append(data(85, V, "vignette slot records (the loader still writes them; nothing reads them on the E-P2)"))
+    out.append(data(85, V, "vignette slot records, all off; the SD loader fills them, area_vig reads them"))
     out.append(code(71, V, "per-slot settings stub (D2: 0x6F33C300)"))
     for i in range(72, 83):
         out.append(getter_site(i, GETTER_SITES[i], "per-slot settings stub 0x6F33C300"))
     return out
-
-
-VIG_WHY = ("vignette from the LUT file dropped on the E-P2: the stub (vig.s) enters the Pin Hole post-pass 0x6F56F8A3 at "
-           "six inner points and needs its frame ([d2,d3,a2,a3],48, ctx in d2, struct in d3). The E-P2 post-pass 0x6F59CF33 "
-           "is a different build of it: frame 52, ctx in d3, struct pointer at (8,sp), extra cache calls 0x6F2A3E97 / "
-           "0x6F2A3E45 around the apply, and the E-P2 dispatcher 0x6F59BEEF has two more art codes (86, 88) in the "
-           "chain the site-A patch rewrites. A port is a rewrite of vig.s against the E-P2 frame, not a relocation "
-           "(follow-up). Stock Pin Hole (CINE 800) keeps its vignette with the op-63 table.")
-
-
-def vignette():
-    return [drop(i, VIG_WHY) for i in (86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96)]
 
 
 def route_a():

@@ -112,6 +112,15 @@ for _i, _o in enumerate(OPS26):
         IX26[_i] = len(OPS1)
         OPS1.append(dict(_o, note="[xpn21 op %d, replaced in E-P1 2.7] " % _i + _o.get("note", "")))
 N27 = len(OPS27)
+EP2_ONLY: dict[str, int] = {}               # E-P2 patches with no op in the E-P1 source spec: name -> OPS1 index
+
+
+def ep2_only(name: str, a1: int, note: str) -> tuple:
+    """Name an E-P2 patch that no op of e-p1-v27-overlays14 makes (a1: the E-P1 address it corresponds to)."""
+    if name not in EP2_ONLY:
+        EP2_ONLY[name] = len(OPS1)
+        OPS1.append({"block": 0, "offset": hex(a1 - BASE1), "expect": "", "new": "", "note": f"[no op in overlays14] {note}"})
+    return ("ops1", EP2_ONLY[name])
 
 
 def ix(i) -> int:
@@ -656,14 +665,16 @@ def reloc(a1: int, code1: bytes, a2: int, fixes: dict[int, Fix] | None = None,
     return bytes(out), ev
 
 
+TB = ROOT / "build" / "toolchain" / "bin"
+
+
 def asm1(text_: str, at: int = 0) -> bytes:
     """Assemble one instruction (no pc-relative operand) with mn10300-elf-as; for Fix.new."""
-    tb = ROOT / "build" / "toolchain" / "bin"
     CACHE.mkdir(parents=True, exist_ok=True)
     s, o, b = CACHE / "a.s", CACHE / "a.o", CACHE / "a.bin"
     s.write_text(f"\t.text\n\t{text_}\n")
-    subprocess.run([tb / "mn10300-elf-as", "-o", o, s], check=True)
-    subprocess.run([tb / "mn10300-elf-objcopy", "-O", "binary", "-j", ".text", o, b], check=True)
+    subprocess.run([TB / "mn10300-elf-as", "-o", o, s], check=True)
+    subprocess.run([TB / "mn10300-elf-objcopy", "-O", "binary", "-j", ".text", o, b], check=True)
     return b.read_bytes()
 
 
@@ -789,7 +800,8 @@ def emit(p: Port) -> dict:
         out["parts"] = p.parts
     else:
         out["new"] = p.new.hex()
-    out["note"] = f"[E-P1 op {p.i}, {where}, {p.conf}: {p.how}] {note}"
+    src = "E-P2 only" if p.i in EP2_ONLY.values() else f"E-P1 op {p.i}"
+    out["note"] = f"[{src}, {where}, {p.conf}: {p.how}] {note}"
     return out
 
 
@@ -943,7 +955,7 @@ def collect(areas: list[str] | None = None) -> list[Port]:
         raise Refused(f"E-P1 ops ported twice: {twice}")
     if not areas:
         missing = [i for i in range(N27) if i not in seen]
-        extra = [i for i in seen if i >= N27]
+        extra = [i for i in seen if i >= N27 and i not in EP2_ONLY.values()]
         if missing or extra:
             raise Refused(f"E-P1 2.7 ops not ported: {missing[:20]} ({len(missing)}); replaced xpn21 ops used: {extra}")
     return sorted(ports, key=lambda p: p.i)

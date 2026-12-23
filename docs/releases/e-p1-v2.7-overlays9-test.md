@@ -4,6 +4,10 @@ Card file: `build/e-p1-v27-overlays9/card/DCOLYMP/E0689999.BIN` · BODY 2.6
 
 SHA-256 `1cc719f92573624a953723fa2d539d73607b697f2b02b447e590c016826e29af`
 
+**Camera result, 2026-12-23** (owner): "it all looks good", with one glitch: at power-on the camera draws its own battery icon
+top right over our plane, at about x 295..318, y 2..20, and it covered the number (only "7" readable). The owner then asked for
+the film name top left in the same small font. Both are in `overlays10` (`e-p1-v2.7-overlays10-test.md`). Superseded.
+
 Every 2.7 feature except the lens ring (#117): `overlays8` (camera pass 2026-12-23: film name, focus meter, crop-border and
 low-light peaking, Fn aspect, clean view) plus the **battery percentage** (#42), with its own row **BATTERY %**. **FILM NAME has
 moved** from Custom Menu F (the flash menu) to Custom Menu D (DISP / sound / PC); the two are the last rows of D. FOCUS METER stays

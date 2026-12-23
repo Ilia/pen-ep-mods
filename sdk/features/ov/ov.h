@@ -26,15 +26,16 @@ struct ov_rect { unsigned short x, y, w, h; unsigned char bit; };   /* plane pix
 #define OV_INFO_STYLE 40u
 #define LV_LAYOUT     0x60240464u
 #define LV_CONTROL    8
-/* clear of what stock draws at the bottom (shutter 94,213 and aperture 147,213, both 20 high) and of the AF zone. The name
- * in the camera's 12 x 20 font: its fill starts one pixel into the cell, so a cell at x 13 lines it up under the stock MF
- * at x 14 (measured on the camera against the corner marks, 2026-12-23); the box starts one column earlier: the marks body
- * works in 2 x 2 cells, and what a widget owns is left out of it (ov_holes); 20 rows hold capitals (rows 0-15) and descenders */
-#define OV_LABEL_RECT {12, 168, 182, 20, OV_LABEL}
+/* the name: top left, on the battery's row in the same 12 x 12 font, 5 pixels right of the stock mode icon, whose M ends at
+ * x 36 (owner's photos of overlays10, 2026-12-23). Two clear columns, x 40 and 41, the text from 42. The marks body works in
+ * 2 x 2 cells and leaves out exactly this box (ov_holes): a cell of the hole that the widget did not write would keep the marks
+ * of a pass without holes (Live Control with peaking). 151 columns hold the longest name */
+#define OV_LABEL_RECT {40, 6, 154, 12, OV_LABEL}
 #define OV_METER_RECT {100, 192, 124, 14, OV_METER}
-/* the battery: "100%" in the 12 x 12 font, 35 pixels with its clear column; top right, 8 pixels in from the plane's edges.
- * Nothing of stock's is drawn there in live view (owner's photos, 2026-12-23). Its cells for the marks body are x 276..311 */
-#define OV_BATT_RECT  {277, 8, 35, 12, OV_BATT}
+/* the battery: "100%" in the 12 x 12 font, 35 pixels and a clear column, then one more to end on a whole cell; top right, left of the stock battery icon, which
+ * the camera draws over our plane at about x 295..318, rows 5..17 (owner's photos, 2026-12-23): the number stands beside it,
+ * its middle row on the icon's. Its cells for the marks body are this box, x 256..291 */
+#define OV_BATT_RECT  {256, 6, 36, 12, OV_BATT}
 #else
 #define OV_LABEL_RECT {8, 108, 36, 14, OV_LABEL}
 #define OV_METER_RECT {100, 216, 120, 14, OV_METER}

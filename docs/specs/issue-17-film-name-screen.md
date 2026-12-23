@@ -188,6 +188,8 @@ zebra. D7: & ? ' ( ) , ! _ added, lower case folded, anything else is '?'. D2: a
 
 | Spec | SHA-256 | State |
 |---|---|---|
+| `builds/e-p1-v27-overlays11.json` | `5807c8d66020f19b9fd7ad789b4dfdf39499d018cccedeae958b9ff272fbe57f` | the name's outline at x 42, 5 pixels after the mode icon (M ends at x 36; it touched in overlays10), box x 40..193, y 6..17 with two clear columns; plan `docs/releases/e-p1-v2.7-overlays11-test.md` |
+| `builds/e-p1-v27-overlays10.json` | `60444195d7fd64283e613ebfeceedf9cccda8c4df49e9d640317f4dd6120cb47` | the name moves top left, right of the mode icon, in font 9 with ink spacing (owner, 2026-12-23: "VELVI A" had a gap after the I in font 7 at a fixed 10); small letters as capitals; row FILM NAME in Custom D since overlays9; plan `docs/releases/e-p1-v2.7-overlays10-test.md` |
 | `builds/e-p1-v27-overlays8.json` | `d74c5a3d61587d81549fc7c8dee8adb0b8b908c99691b31927e17c2e06e7664d | `overlays7` plus clean view (#51) and no name or meter in Live Control; 10/10 host checks, **passed on a camera 2026-12-23** (owner: "pass"); plan `docs/releases/e-p1-v2.7-overlays8-test.md` |
 | `builds/e-p1-v27-overlays7.json` | `dae74bd1cfb485c2b1e72c4be5de21ee3ec2fc390935dc43e18d6d110be9130f | no flicker with peaking (#49), clean crop edges (#163), PEAKING LVL back under PEAKING; 10/10 host checks; sources in commit 98817c4; **passed on a camera 2026-12-23** (owner: every changed step passes); plan `docs/releases/e-p1-v2.7-overlays7-test.md` |
 | `builds/e-p1-v27-overlays6.json` | `b335918a06469e50fa9bc121c27e6c4846393da6fcec93ec944d129b86f1bd70 | superseded by overlays7 before any flash; sources in commit ccb72de |

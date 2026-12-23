@@ -33,8 +33,8 @@ unsigned film_code(void)
 }
 
 /* the text record {u16 n, u16 1, n x UTF-16} as at most FILM_MAX characters, as in the menu: '&' becomes '+' (the
- * camera's live-view fonts have no '&'), any other non-ASCII character '?'; one the font lacks is drawn blank. Returns
- * the length, 0 for a record that is not one */
+ * camera's live-view fonts have no '&'), a..z capitals (font 9 has none), any other non-ASCII character '?'; one the
+ * font lacks is a gap. Returns the length, 0 for a record that is not one */
 unsigned film_name(unsigned code, char *out)
 {
 	unsigned rec = RW(FILM_TEXTS + 16 * text_id[code - 69]);
@@ -47,7 +47,7 @@ unsigned film_name(unsigned code, char *out)
 	for (i = 0; i < n; i++) {
 		unsigned c = half(rec + 4 + 2 * i);
 
-		out[i] = c == '&' ? '+' : c >= 0x20 && c < 0x7F ? c : '?';
+		out[i] = c == '&' ? '+' : c >= 'a' && c <= 'z' ? c - 32 : c >= 0x20 && c < 0x7F ? c : '?';
 	}
 	out[n] = 0;
 	return n;
@@ -68,8 +68,10 @@ void film_draw(const struct ov_rect *r)
 	char name[FILM_MAX + 1];
 	unsigned y, code = film_code();
 
-	for (y = 0; y < r->h; y++)                          /* the box is even for the marks body, the text one column in */
+	for (y = 0; y < r->h; y++) {                        /* the box is even for the marks body, the text FILM_INDENT columns in */
 		PLANE[(r->y + y) * PLANE_W + r->x] = 0;
-	osd_text(r->x + 1u, r->y, r->w - 1u, r->h, FILM_FONT, FILM_ADV, code && film_name(code, name) ? name : "");
+		PLANE[(r->y + y) * PLANE_W + r->x + 1] = 0;
+	}
+	osd_text(r->x + FILM_INDENT, r->y, r->w - FILM_INDENT, r->h, FILM_FONT, FILM_ADV, code && film_name(code, name) ? name : "");
 	shown = code;
 }

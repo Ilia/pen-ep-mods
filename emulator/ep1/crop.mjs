@@ -117,8 +117,8 @@ function checkPlane(rect, pixels, {marks, visible}, sn, zb, {guard = false, hole
 
 // #49: the cells of the overlay widgets, written here from the spec, per set (1 name, 2 meter, 4 battery #42)
 function owned(set, x, y) {
-  if (set & 1 && x >= 12 && x < 194 && y >= 168 && y < 188) return true;
-  if (set & 4 && x >= 276 && x < 312 && y >= 8 && y < 20) return true;
+  if (set & 1 && x >= 40 && x < 194 && y >= 6 && y < 18) return true;
+  if (set & 4 && x >= 256 && x < 292 && y >= 6 && y < 18) return true;
   if (!(set & 2)) return false;
   const dx = Math.min(x-96,223-x), dy = Math.min(y-72,167-y);
   return x >= 100 && x < 224 && y >= 192 && y < 206 || dx >= 0 && dy >= 0 && dx < 14 && dy < 14 && Math.min(dx,dy) < 4;

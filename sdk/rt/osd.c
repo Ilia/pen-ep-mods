@@ -15,6 +15,7 @@
 #endif
 #define OSD_ROW   192u                /* widest box */
 #define OSD_MAX   16u                 /* longest text */
+#define OSD_SPACE 5u                  /* ink spacing: a space, or a character the font lacks, moves the pen this far */
 
 struct run { unsigned short k; unsigned char left, val, w, h; };   /* where each glyph's decoding stands; its cell */
 typedef const volatile unsigned char *glyph_p;
@@ -63,6 +64,26 @@ static glyph_p glyph_bytes(unsigned font, unsigned c)
 	return g ? &RB(g) : 0;
 }
 
+/* the first and last column glyph g draws (outline or fill) within the crop; lo > hi: none */
+static void ink(glyph_p g, unsigned w, unsigned h, unsigned crop, unsigned *lo, unsigned *hi)
+{
+	unsigned k = 0, pos = 0, l = 255, r = 0;
+
+	while (pos < w * h) {
+		unsigned nib = g[4 + (k >> 1)] >> (4 * (k & 1)) & 15, n = (nib & 3) + 1;
+
+		k++;
+		for (; n && (nib >> 2 & 1); n--, pos++)
+			if (pos % w < crop) {
+				l = pos % w < l ? pos % w : l;
+				r = pos % w > r ? pos % w : r;
+			}
+		pos += n;
+	}
+	*lo = l;
+	*hi = r;
+}
+
 /* one row of glyph g into row_buf from column at: values 0 none, 1 outline, 3 fill -> plane 0, 4, 1 */
 static void glyph_row(glyph_p g, struct run *s, unsigned at, unsigned crop, unsigned w)
 {
@@ -93,8 +114,9 @@ static void glyph_row(glyph_p g, struct run *s, unsigned at, unsigned crop, unsi
 
 unsigned osd_text(unsigned x, unsigned y, unsigned w, unsigned h, unsigned font, unsigned adv, const char *s)
 {
-	unsigned d = word(OSD_FONTS + 8 * font), crop = half(d), n, row, col, i;
+	unsigned d = word(OSD_FONTS + 8 * font), crop = half(d), n, row, col, i, pen = 0;
 	glyph_p g[OSD_MAX];
+	unsigned at[OSD_MAX];                      /* each glyph's first column; modulo 2^32, so a glyph may start left of the box */
 
 	if (w > OSD_ROW)
 		w = OSD_ROW;
@@ -104,17 +126,30 @@ unsigned osd_text(unsigned x, unsigned y, unsigned w, unsigned h, unsigned font,
 		runs[n].k = runs[n].left = 0;
 		runs[n].w = a ? 1 + (a[1] >> 4) + 16 * a[2] : 0;              /* live-view cells: at most 20 x 22 */
 		runs[n].h = a ? 1 + a[0] : 0;                                  /* so the height's high nibble is 0 */
+		if (adv)
+			at[n] = n * adv;
+		else if (!a)
+			pen += OSD_SPACE;
+		else {                                     /* ink spacing: this glyph's first column on the last one drawn */
+			unsigned lo, hi;
+
+			ink(a, runs[n].w, runs[n].h, crop, &lo, &hi);
+			if (lo > hi)
+				lo = hi = 0;
+			at[n] = pen - lo;
+			pen = at[n] + hi;
+		}
 	}
 	for (row = 0; row < h; row++) {
 		volatile unsigned char *p = &PLANE[(y + row) * PLANE_W + x];
 
 		for (i = 0; i < n; i++)
 			if (row < runs[i].h)
-				glyph_row(g[i], &runs[i], i * adv, crop, w);
+				glyph_row(g[i], &runs[i], at[i], crop, w);
 		for (col = 0; col < w; col++) {
 			p[col] = row_buf[col];
 			row_buf[col] = 0;
 		}
 	}
-	return x + n * adv;
+	return x + (adv ? n * adv : pen + 1);
 }

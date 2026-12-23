@@ -16,23 +16,24 @@
  * span[] = per set of widgets shown and per kind: cells to draw, to skip, ..., to draw, 0. The rects of ov_layout and the
  * meter's corner marks, in cells; t_widgets.c checks that the two agree */
 #define NONE   {160}
-#define NAME   {6, 91, 63}               /* x 12..193 */
+#define NAME   {20, 77, 63}              /* x 40..193 */
 #define BAR    {50, 62, 48}              /* x 100..223 */
 #define THICK  {48, 7, 50, 7, 48}        /* the corner marks' horizontal arms, x 96..109 and 210..223 */
 #define THIN   {48, 2, 60, 2, 48}        /* their vertical ones, x 96..99 and 220..223 */
-#define BATT   {138, 18, 4}              /* x 276..311: the battery's rect and the column before it */
+#define BATT   {128, 18, 14}             /* x 256..291 */
+#define NAMEBATT {20, 77, 31, 18, 14}    /* both, on the same rows */
 #define KIND(k) (8 * (k))
-#define ROWS(b, batt) {                                                                                         \
-		[0 ... 119] = (b), [4 ... 9] = (b) + KIND(batt), [36 ... 37] = (b) + KIND(3), [38 ... 42] = (b) + KIND(4),  \
-		[77 ... 81] = (b) + KIND(4), [82 ... 83] = (b) + KIND(3), [84 ... 93] = (b) + KIND(1), [96 ... 102] = (b) + KIND(2) }
-const struct ov_holes ov_holes = {
+#define ROWS(b, top) {                                                                                         \
+		[0 ... 119] = (b), [3 ... 8] = (b) + KIND(top), [36 ... 37] = (b) + KIND(3), [38 ... 42] = (b) + KIND(4),    \
+		[77 ... 81] = (b) + KIND(4), [82 ... 83] = (b) + KIND(3), [96 ... 102] = (b) + KIND(2) }
+const struct ov_holes ov_holes = {                /* the top rows (name, battery): kind 1 without the battery, 5 with it */
 	ROWS(120, 5),
-	ROWS(0, 0),
+	ROWS(0, 1),
 	{
 		{NONE, NONE, NONE, NONE, NONE, BATT},
-		{NONE, NAME, NONE, NONE, NONE, BATT},
+		{NONE, NAME, NONE, NONE, NONE, NAMEBATT},
 		{NONE, NONE, BAR, THICK, THIN, BATT},
-		{NONE, NAME, BAR, THICK, THIN, BATT},
+		{NONE, NAME, BAR, THICK, THIN, NAMEBATT},
 	},
 };
 

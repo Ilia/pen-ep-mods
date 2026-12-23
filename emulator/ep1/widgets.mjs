@@ -6,35 +6,46 @@ import { readFileSync } from 'node:fs';
 
 const base = 0x6f191420, hook = 0x6f52fb4e, back = 0x6f52fb57, sp = 0x60380000;
 const plane = 0xaee20000, frame = 0xae637000, shown = 0x6025b909, stride = 3840;
-const label = {x:12, y:168, w:182, h:20}, meter = {x:100, y:192, w:124, h:14}, caption = 26, batt = {x:277, y:8, w:35, h:12};
+const label = {x:40, y:6, w:154, h:12}, meter = {x:100, y:192, w:124, h:14}, caption = 26, batt = {x:256, y:6, w:36, h:12};
 // #42: the percent sign of the build (no live-view font has one), 10 x 12: # fill, o outline, . nothing
 const percent = ['oooo..oooo','o##o.oo##o','o##o.o##oo','o##ooo##o.','ooooo##oo.','...o##oo..',
                  '..oo##o...','.oo##oooo.','.o##oo##o.','oo##oo##o.','o##ooo##o.','oooo.oooo.'];
+// The stock battery icon, which the camera draws over our plane at power-on: measured on the owner's photo of overlays9
+// (2026-12-23) against our own "7", about x 295..318, y 2..20; with a pixel of margin. The emulator draws no stock OSD.
+const stockBattery = {x:293, y:0, w:27, h:23};
 const battCheck = 0x6f1e0fa5, battEq1 = 0x6f1e0fab, battNe1 = 0x6f1e0fb3, battLevel = 0x601f349e, battClass = 0x601f34a0;
-// The left edge of the stock MF's white, measured on a photo of the owner's camera (2026-12-23) against the corner marks: the
-// emulator has no lens, so stock never draws MF here.
-const mfLeft = 14;
+// The stock mode icon (P / A / S / M) top left: on the owner's photos of overlays10 (2026-12-23) the M icon ends at x 36 and our
+// name touched it; the owner wants 5 pixels between them, so nothing of ours left of x 42 (the emulator draws no stock OSD).
+const stockMode = {x:0, y:0, w:42, h:40}, nameLeft = 43;
+// The stock battery icon's rows on the same photos, y 5..17: our number's middle row within a pixel of the icon's (owner)
+const stockBatteryMid = 11;
 const common = 0xafc84320, fonts = 0xafc9ad5c;          // the camera's fixed live-view fonts: block 1 offset + common
 const names = {69:'PRO-MIST', 70:'LEICA M', 71:'ORANGE & TEAL', 72:'EVERYTHING', 73:'CINE 800', 74:'TRI-X 400'};
 
 // The camera's own glyphs, decoded here from block 1 independently of sdk/rt/osd.c: what the box must hold, pixel by pixel.
 function camera(block1) {
   const u16 = a => block1.readUInt16LE(a - common), u32 = a => block1.readUInt32LE(a - common), u8 = a => block1[a - common];
+  // adv 0: ink spacing, as the camera sets REL: each glyph's first drawn column on the previous glyph's last; a space or a
+  // character the font lacks moves the pen 5 columns
   return (text, font, adv, w, h) => {
     const d = u32(fonts + 8*font), crop = u16(d), out = new Uint8Array(w*h);
+    let pen = 0;
     [...text].slice(0,16).forEach((ch,i) => {
-      const c = ch.charCodeAt(0);
-      if (c <= 0x20 || c >= 0x7f || ch === '`') return;
-      const g = u32(d + 4 + 4*(c-0x20));
-      if (g === u32(d+4) || u8(g+3) !== 1) return;
-      const cw = 1 + (u8(g+1) >> 4) + 16*u8(g+2), ch_ = 1 + u8(g) + 256*(u8(g+1) & 15);
+      const c = ch.charCodeAt(0), g = c > 0x20 && c < 0x7f && ch !== '`' ? u32(d + 4 + 4*(c-0x20)) : 0;
+      if (!g || g === u32(d+4) || u8(g+3) !== 1) { pen += 5; return; }
+      const cw = 1 + (u8(g+1) >> 4) + 16*u8(g+2), ch_ = 1 + u8(g) + 256*(u8(g+1) & 15), px = [];
       for (let pos = 0, k = 0; pos < cw*ch_; k++) {
-        const run = u8(g + 4 + (k >> 1)) >> 4*(k & 1) & 15, v = run >> 2;
-        for (let n = (run & 3) + 1; n; n--, pos++) {
-          const x = i*adv + pos % cw, y = Math.floor(pos / cw);
-          if (v && pos % cw < crop && x < w && y < h) out[y*w + x] = v === 3 ? 1 : v === 1 ? 4 : out[y*w + x];
-        }
+        const run = u8(g + 4 + (k >> 1)) >> 4*(k & 1) & 15;
+        for (let n = (run & 3) + 1; n; n--, pos++) px.push(run >> 2);
       }
+      const cols = px.map((v,j) => v & 1 && j % cw < crop ? j % cw : -1).filter(x => x >= 0);
+      const lo = cols.length ? Math.min(...cols) : 0, hi = cols.length ? Math.max(...cols) : 0;
+      const at = adv ? i*adv : pen - lo;
+      if (!adv) pen = at + hi;
+      px.forEach((v,pos) => {
+        const x = at + pos % cw, y = Math.floor(pos / cw);
+        if (v && pos % cw < crop && x >= 0 && x < w && y < h) out[y*w + x] = v === 3 ? 1 : v === 1 ? 4 : out[y*w + x];
+      });
     });
     return out;
   };
@@ -129,8 +140,8 @@ export function replayWidgets({mem, cpu, it}, blocks, rows = false, corners = fa
     settings.set(0x9a21,peaking); settings.set(0xc011,mode); settings.set(0x9481,look);
   };
   const cost = {}, draw = camera(Buffer.from(blocks[1]));
-  const nameIs = (marks, text) => boxIs(marks, {...label, w:1}, new Uint8Array(label.h)) &&          // one clear column, then the text
-    boxIs(marks, {...label, x:label.x+1, w:label.w-1}, draw(text.replaceAll('&','+'), 7, 10, label.w-1, label.h));
+  const nameIs = (marks, text) => boxIs(marks, {...label, w:2}, new Uint8Array(2*label.h)) &&        // two clear columns, then the text
+    boxIs(marks, {...label, x:label.x+2, w:label.w-2}, draw(text.replaceAll('&','+'), 9, 0, label.w-2, label.h));
   const rel = draw('REL', 9, 8, caption, meter.h - 1);
   const captionIs = marks => boxIs(marks, {x:meter.x, y:meter.y+1, w:caption, h:meter.h-1}, rel) &&
     marks.subarray(meter.y*320 + meter.x, meter.y*320 + meter.x + caption).every(v => v === 0);
@@ -157,9 +168,12 @@ export function replayWidgets({mem, cpu, it}, blocks, rows = false, corners = fa
     state(0,0,+code); assert.ok(nameIs(pass(3), text), `name ${text} in ART`);
     state(0,0,3,[70,69,71,72,74,73].indexOf(+code)+7); assert.ok(nameIs(pass(3), text), `name ${text} in P`);
   }
-  state(0,0,70); {                                                              // LEICA M: the straight L stands under MF
+  state(0,0,70); {                                                              // LEICA M: right of the mode icon, on the battery's row
     const marks = pass(3), rows = Array.from({length:label.h}, (_,y) => marks.subarray((label.y+y)*320, (label.y+y+1)*320));
-    assert.equal(Math.min(...rows.map(r => r.indexOf(1)).filter(x => x >= 0)), mfLeft, 'name under MF');
+    assert.equal(Math.min(...rows.map(r => r.indexOf(1)).filter(x => x >= 0)), nameLeft, 'name right of the mode icon');
+    assert.equal(label.y, batt.y, 'the name on the battery\'s row');
+    const under = marks.findIndex((v,i) => v && i%320 < stockMode.x+stockMode.w && Math.floor(i/320) < stockMode.y+stockMode.h);
+    assert.equal(under, -1, `ours under the stock mode icon at ${under%320},${Math.floor(under/320)}`);
   }
   state(0,0,3); pass(2); assert.equal(mem.ld8(shown),4, 'a stock Picture Mode must hide the plane');
 
@@ -168,7 +182,8 @@ export function replayWidgets({mem, cpu, it}, blocks, rows = false, corners = fa
   picture(40); const sharpMarks = pass(4), sharp = bar(sharpMarks);
   assert.ok(captionIs(sharpMarks), 'REL in the camera font');
   if (corners) {
-    const alone = sharpMarks.filter((v,i) => v && Math.floor(i/320) < label.y).length;
+    const inLabel = i => i%320 >= label.x && i%320 < label.x+label.w && Math.floor(i/320) >= label.y && Math.floor(i/320) < label.y+label.h;
+    const alone = sharpMarks.filter((v,i) => v && Math.floor(i/320) < meter.y && !inLabel(i)).length;
     assert.ok(marksAre(sharpMarks), 'corner marks'); assert.equal(alone, markPixels.filter(([,v]) => v).length, 'only the marks above the name');
     // the marks tell the truth: detail inside them fills the bar, detail everywhere else leaves it empty
     const within = (x,y) => x >= area.x && x < area.x+area.w && y >= area.y && y < area.y+area.h;
@@ -256,6 +271,9 @@ export function replayWidgets({mem, cpu, it}, blocks, rows = false, corners = fa
     pass(3); assert.equal(mem.ld8(shown),4, 'no sample yet: nothing');
     sample(740); const first = pass(3);
     assert.equal(mem.ld8(shown),2); assert.ok(boxIs(first, batt, battBox('97')), 'battery 97%'); assert.ok(only(first, batt), 'the battery alone');
+    const under = first.findIndex((v,i) => v && i%320 >= stockBattery.x && i%320 < stockBattery.x+stockBattery.w && Math.floor(i/320) >= stockBattery.y && Math.floor(i/320) < stockBattery.y+stockBattery.h);
+    assert.equal(under, -1, `the number under the stock battery icon at ${under%320},${Math.floor(under/320)}`);
+    assert.ok(Math.abs(batt.y + (batt.h-1)/2 - stockBatteryMid) <= 1, `the number's middle row ${batt.y + (batt.h-1)/2}, the icon's ${stockBatteryMid}`);
     sample(600); assert.ok(boxIs(pass(1), batt, battBox('97')), 'the second sample waits');
     sample(738); assert.ok(boxIs(pass(1), batt, battBox('96')), 'the median of three');
     sample(760); count.clear = count.show = 0;
@@ -270,6 +288,9 @@ export function replayWidgets({mem, cpu, it}, blocks, rows = false, corners = fa
     const all = (most = 0, pass(8)); out['peaking+battery'] = most;
     assert.ok(boxIs(all, batt, battBox('96')) && nameIs(all, names[71]) && captionIs(all), 'three widgets over peaking');
     assert.ok(all.filter(v => v === 2).length > 10000, 'peaking marks');
+    // Live Control with peaking draws marks everywhere; back in live view not one of them may stay in the widgets' holes
+    mem.st16(layout,8); pass(6); mem.st16(layout,5);
+    assert.ok(Buffer.from(pass(6)).equals(Buffer.from(all)), 'back from Live Control with all three widgets');
     const ours = [...all.keys()].filter(i => { const x = i%320, y = Math.floor(i/320); return x >= batt.x && x < batt.x+batt.w && y >= batt.y && y < batt.y+batt.h; });
     for (let n = 0; n < 3; n++) pass(1, () => {
       const now = mem.dbgRead(plane,76800), bad = ours.find(i => now[i] !== all[i]);

@@ -33,7 +33,8 @@ unsigned sdk_text_solid(unsigned x, unsigned y, unsigned scale, const char *s);
 #endif
 /* text in the camera's own live-view font `font` (rt/osd.c; 7 = the 12 x 20 font of most live-view text, 9 = the
  * 12 x 12 one of its small labels), one glyph every `adv` pixels, filling the whole box x, y, w, h (w <= 192): every
- * pixel written once, 0 where no glyph is. Returns the x after the last glyph */
+ * pixel written once, 0 where no glyph is. adv 0 = ink spacing, as the camera sets REL: each glyph's first drawn column
+ * on the previous glyph's last one, a space or a missing glyph 5 columns. Returns the x after the last glyph */
 unsigned osd_text(unsigned x, unsigned y, unsigned w, unsigned h, unsigned font, unsigned adv, const char *s);
 unsigned osd_glyph(unsigned font, unsigned c);   /* the glyph's address, 0 for a character the font lacks */
 

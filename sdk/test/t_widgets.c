@@ -19,16 +19,18 @@ static void poke32(unsigned a, unsigned v) { RW(a) = v; }
 #define GLYPHS (OSD_FONTS + 0x1000u)
 static unsigned glyph_at;
 
-static unsigned cell_w(unsigned f, unsigned ch) { return f != 7 ? 12 : ch == 'M' ? 20 : ch % 3 == 0 ? 16 : 12; }   /* cropped to 12 */
+static unsigned cell_w(unsigned f, unsigned ch) { return f == 9 ? 12 - ch % 3 : ch == 'M' ? 20 : ch % 3 == 0 ? 16 : 12; }   /* cropped to 12 */
 static unsigned cell_h(unsigned f, unsigned ch) { return f == 9 ? 12 : ch == 'Q' ? 14 : 20; }
 
 /* value 0..3 of pixel (row, col) of the glyph of ch in font f: runs of up to 4; the first and last column are fill, so runs
- * cross from one row into the next; 2 is never drawn */
+ * cross from one row into the next; 2 is never drawn. In font 9 every fourth glyph starts two columns in (as the real I) */
 static unsigned gpix(unsigned f, unsigned ch, unsigned row, unsigned col)
 {
-	unsigned k = (row * 7 + col * 3 + ch + f) % 11;
+	unsigned k = (row * 7 + col * 3 + ch + f) % 11, lead = f == 9 && ch % 4 == 1 ? 2 : 0;
 
-	if (col == 0 || col == cell_w(f, ch) - 1)
+	if (col < lead)
+		return 0;
+	if (col == lead || col == cell_w(f, ch) - 1)
 		return 3;
 
 	return k < 4 ? 3 : k < 6 ? 1 : k == 6 ? 2 : 0;
@@ -103,10 +105,67 @@ static unsigned pct_pix(unsigned row, unsigned col)
 	return c == '#' ? 1 : c == 'o' ? 4 : 0;
 }
 
+/* ink spacing (adv 0): each glyph's first drawn column on the previous glyph's last; a space or a glyph the font does not
+ * draw moves the pen 5 columns */
+static unsigned model_ink(const char *s, unsigned f, unsigned row, unsigned col)
+{
+	unsigned i, v = 0, pen = 0;
+
+	for (i = 0; s[i] && i < 16; i++) {
+		unsigned ch = (unsigned char)s[i], lo = 99, hi = 0, r, c, at, p;
+
+		if (!covered(f, ch) || (ch == '{' && f == 7)) {
+			pen += 5;
+			continue;
+		}
+		for (r = 0; r < cell_h(f, ch); r++)
+			for (c = 0; c < cell_w(f, ch) && c < 12; c++)
+				if (gpix(f, ch, r, c) & 1) {
+					lo = c < lo ? c : lo;
+					hi = c > hi ? c : hi;
+				}
+		at = pen - lo;
+		pen = at + hi;
+		c = col - at;
+		if (c >= cell_w(f, ch) || c >= 12 || row >= cell_h(f, ch))
+			continue;
+		p = gpix(f, ch, row, c);
+		if (p == 3 || p == 1)
+			v = p == 3 ? 1 : 4;
+	}
+	return v;
+}
+
+/* where the pen ends after s with ink spacing: the last drawn column */
+static unsigned pen_of(const char *s, unsigned f)
+{
+	unsigned i, pen = 0;
+
+	for (i = 0; s[i] && i < 16; i++) {
+		unsigned ch = (unsigned char)s[i], lo = 99, hi = 0, r, c;
+
+		if (!covered(f, ch) || (ch == '{' && f == 7)) {
+			pen += 5;
+			continue;
+		}
+		for (r = 0; r < cell_h(f, ch); r++)
+			for (c = 0; c < cell_w(f, ch) && c < 12; c++)
+				if (gpix(f, ch, r, c) & 1) {
+					lo = c < lo ? c : lo;
+					hi = c > hi ? c : hi;
+				}
+		pen = pen - lo + hi;
+	}
+	return pen;
+}
+
 /* the plane colour of (row, col) of a box with s in font f, one glyph every adv pixels: a later glyph covers an earlier one */
 static unsigned model(const char *s, unsigned f, unsigned adv, unsigned row, unsigned col)
 {
 	unsigned i, v = 0;
+
+	if (!adv)
+		return model_ink(s, f, row, col);
 
 	for (i = 0; s[i] && i < 16; i++) {
 		unsigned ch = (unsigned char)s[i], c = col - i * adv, p;
@@ -324,15 +383,15 @@ static void test_meter(void)
 }
 
 /* ---- film ---- */
-static int name_is(const char *s)          /* column 12 clear, the text from 13 to the end of the box */
+static int name_is(const char *s)          /* columns 40 and 41 clear, the text from 42 to the end of the box, font 9 by ink */
 {
 	unsigned y, n = 0;
 
-	for (y = 168; y < 188; y++) {
-		n += PLANE[y * 320 + 12] == 0;
-		PLANE[y * 320 + 12] = 9;
+	for (y = 6; y < 18; y++) {
+		n += (PLANE[y * 320 + 40] == 0) + (PLANE[y * 320 + 41] == 0);
+		PLANE[y * 320 + 40] = PLANE[y * 320 + 41] = 9;
 	}
-	return n == 20 && box_is(13, 168, 181, 20, s, 7, 10, 9);
+	return n == 24 && box_is(42, 6, 152, 12, s, 9, 0, 9);
 }
 
 static void name(unsigned id, unsigned n, const unsigned short *s)
@@ -400,10 +459,10 @@ static void test_film(void)
 	name(58, 15, odd);
 	check(film_name(69, out) == 15, 25);
 	for (i = 0; i < 15; i++)
-		check(out[i] == "az+`{??'() ??~?"[i], 26);
+		check(out[i] == "AZ+`{??'() ??~?"[i], 26);
 	/* drawn once per look, inside its rect only, which it clears */
 	{
-		static const struct ov_rect r = {12, 168, 182, 20, OV_LABEL};
+		static const struct ov_rect r = {40, 6, 154, 12, OV_LABEL};
 		char want[16];
 
 		name(58, 15, 0);
@@ -414,14 +473,20 @@ static void test_film(void)
 		for (i = 0; i < 15; i++)
 			want[i] = 'A' + (58 + i) % 26;
 		want[15] = 0;
-		check(name_is(want), 28);        /* 15 glyphs 10 apart, the rest of the box cleared */
-		name(58, 3, 0);                                 /* a short name clears the rest of the box, all 20 rows of it */
+		check(name_is(want), 28);        /* 15 glyphs by their ink, the rest of the box cleared */
+		name(58, 3, 0);                                 /* a short name clears the rest of the box, all 12 rows of it */
 		paint(9); film_draw(&r);
 		want[3] = 0;
 		check(name_is(want), 67);
-		name(58, 5, odd + 2);                           /* '&' as '+'; one the font lacks, a broken glyph, non-ASCII: blank */
+		name(58, 5, odd + 2);                           /* '&' as '+'; ones the font lacks ('`', '?'): gaps */
 		paint(9); film_draw(&r);
 		check(name_is("+`{" "?" "?"), 66);
+		name(58, 4, odd + 10);                          /* a space, then the next glyph 5 columns on */
+		paint(9); film_draw(&r);
+		check(name_is(" ??~"), 144);
+		name(58, 2, odd);                               /* small letters as capitals */
+		paint(9); film_draw(&r);
+		check(name_is("AZ"), 145);
 		film_reset();
 		check(call0(film_stale) == 1, 29);
 		fk_reset(); scene(0, 0);
@@ -432,8 +497,14 @@ static void test_film(void)
 /* ---- the cells left out for the marks body ---- */
 static int owns(unsigned set, unsigned x, unsigned y)      /* a widget of the set (1 name, 2 meter, 4 battery) writes this pixel */
 {
-	return (set & 1 && x >= 12 && x < 194 && y >= 168 && y < 188) || (set & 4 && x >= 276 && x < 312 && y >= 8 && y < 20) ||
+	return (set & 1 && x >= 40 && x < 194 && y >= 6 && y < 18) || (set & 4 && x >= 256 && x < 292 && y >= 6 && y < 18) ||
 	       (set & 2 && ((x >= 100 && x < 224 && y >= 192 && y < 206) || mark(x, y) != NOT_MARK));
+}
+
+/* what the set's widgets write: every cell they own, so no mark of an earlier pass stays in a hole */
+static int drawn(unsigned set, unsigned x, unsigned y)
+{
+	return owns(set, x, y);
 }
 
 /* the marks body, as sa.S walks the table: v on the pixels of every cell it draws; -1 = a list that does not add up */
@@ -475,16 +546,16 @@ static void test_holes(void)
 }
 
 /* ---- the battery percentage ---- */
-/* the battery rect {277, 8, 35, 12} holds s (four characters, right-aligned by spaces); round it 9 */
+/* the battery rect {256, 6, 36, 12} holds s (four characters, right-aligned by spaces); round it 9 */
 static int batt_is(const char *s)
 {
 	unsigned x, y;
 
-	for (y = 7; y < 21; y++)
-		for (x = 276; x < 313; x++) {
-			unsigned in = x >= 277 && x < 312 && y >= 8 && y < 20;
+	for (y = 5; y < 19; y++)
+		for (x = 255; x < 293; x++) {
+			unsigned in = x >= 256 && x < 292 && y >= 6 && y < 18;
 
-			if (PLANE[y * 320 + x] != (in ? model(s, 9, 8, y - 8, x - 277) : 9))
+			if (PLANE[y * 320 + x] != (in ? model(s, 9, 8, y - 6, x - 256) : 9))
 				return 0;
 		}
 	return 1;
@@ -723,8 +794,8 @@ static void test_compositor(void)
 		check(call0(ov_tick) == 0 && RB(SA_SET) == 48 * k && RW(SA_HOLES) == (unsigned)(unsigned long)ov_holes.row, 42);
 		regs_ok(43);
 		for (a = b = i = 0; i < 76800; i++) {
-			a += owns(k, i % 320, i / 320) && PLANE[i] == 9;
-			b += !owns(k, i % 320, i / 320) && PLANE[i] != 9;
+			a += drawn(k, i % 320, i / 320) && PLANE[i] == 9;
+			b += !drawn(k, i % 320, i / 320) && PLANE[i] != 9;
 		}
 		check(a == 0 && b == 0, 45);
 	}
@@ -788,11 +859,9 @@ static void test_compositor(void)
 	FK_SCRIPT(fw_info, 7040, 1);
 	paint(9);
 	check(call0(ov_tick) == 0 && RB(SA_SET) == 0 && RW(SA_HOLES) == (unsigned)(unsigned long)ov_holes.row_b, 131);
-	for (a = b = i = 0; i < 76800; i++) {                /* its rect written, the column before it left alone */
-		unsigned drawn = owns(4, i % 320, i / 320) && i % 320 != 276;
-
-		a += drawn && PLANE[i] == 9;
-		b += !drawn && PLANE[i] != 9;
+	for (a = b = i = 0; i < 76800; i++) {                /* its rect written, the column after it left alone */
+		a += drawn(4, i % 320, i / 320) && PLANE[i] == 9;
+		b += !drawn(4, i % 320, i / 320) && PLANE[i] != 9;
 	}
 	check(a == 0 && b == 0, 132);
 	env(1, 2, 1, 1, 71, 2);                            /* all three with the marks */
@@ -802,10 +871,11 @@ static void test_compositor(void)
 	env(1, 2, 1, 1, 71, 2);                            /* the battery row off: back to the table without it */
 	call0(ov_tick);
 	check(RB(SA_SET) == 144 && RW(SA_HOLES) == (unsigned)(unsigned long)ov_holes.row, 134);
-	check(ov_layout[1].x == 277 && ov_layout[1].y == 8 && ov_layout[1].w == 35 && ov_layout[1].h == 12 && ov_layout[1].bit == OV_BATT, 135);
-	check(ov_layout[0].x == 12 && ov_layout[0].y == 168, 82);   /* a clear column, one of outline, then MF's left edge, x 14 */
-	check(ov_layout[0].y + ov_layout[0].h < ov_layout[2].y && ov_layout[2].y + ov_layout[2].h < 211 && ov_layout[0].x + ov_layout[0].w < 279 &&
-	      ov_layout[0].y > 160, 47);                       /* apart, above stock's bottom row, left of its right column, below the AF zone */
+	check(ov_layout[1].x == 256 && ov_layout[1].y == 6 && ov_layout[1].w == 36 && ov_layout[1].h == 12 && ov_layout[1].bit == OV_BATT, 135);
+	check(ov_layout[1].x + ov_layout[1].w <= 293, 143);   /* clear of the stock battery icon (about x 295..318, owner's photo 2026-12-23) */
+	check(ov_layout[0].x == 40 && ov_layout[0].y == 6 && ov_layout[0].w == 154 && ov_layout[0].h == 12, 82);   /* right of the mode icon */
+	check(ov_layout[0].x + FILM_INDENT >= 42 && ov_layout[0].y == ov_layout[1].y && ov_layout[0].x + ov_layout[0].w <= ov_layout[1].x &&
+	      ov_layout[0].y + ov_layout[0].h <= 72 && ov_layout[2].y + ov_layout[2].h < 211, 47);   /* the battery's row, left of it, above the AF window */
 }
 
 /* ---- the camera-font text itself ---- */
@@ -838,6 +908,18 @@ static void test_osd(void)
 	osd_text(0, 50, 250, 3, 7, 12, "ABCDEFGHIJKLMNOPQ");
 	check(box_is(0, 50, 192, 3, "ABCDEFGHIJKLMNOP", 7, 12, 9), 76);
 	check(!osd_glyph(9, '%') && !osd_glyph(7, '%'), 91);   /* ours is drawn, but it is not the font's */
+	{                                                 /* ink spacing: E starts two columns in, so it begins left of the box */
+		static const char *ink_texts[] = {"EIA", "A E", "MW?QI", "IIII", "Ea`b A", "ABCDEFGHIJKLMNO"};
+
+		for (i = 0; i < 6; i++) {
+			paint(9);
+			check(osd_text(5, 100, 180, 12, 9, 0, ink_texts[i]) == 5 + pen_of(ink_texts[i], 9) + 1, 146);
+			check(box_is(5, 100, 180, 12, ink_texts[i], 9, 0, 9), 147);
+			paint(9);
+			osd_text(5, 100, 180, 20, 7, 0, ink_texts[i]);
+			check(box_is(5, 100, 180, 20, ink_texts[i], 7, 0, 9), 148);
+		}
+	}
 	paint(9);
 	check(osd_text(5, 100, 40, 12, 9, 8, "85%") == 5 + 24 && box_is(5, 100, 40, 12, "85%", 9, 8, 9), 92);
 	paint(9);

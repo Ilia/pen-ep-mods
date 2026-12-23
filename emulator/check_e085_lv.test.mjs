@@ -109,7 +109,7 @@ test('verdict and rows', () => {
 // ---- the emulator: stock passes, each broken image fails the row it targets (emulator/e085/broken.py)
 const runLab = (bin, trampoline) => {
   const r = spawnSync(process.execPath, [path.join(ROOT, 'emulator/check_e085_lv.mjs'), '--run', bin, ...(trampoline ? ['--trampoline'] : [])],
-    { encoding: 'utf8', maxBuffer: 64 << 20, timeout: 900000 });
+    { encoding: 'utf8', maxBuffer: 64 << 20, timeout: 3 * 3600 * 1000 });
   assert.equal(r.status, 0, r.stderr);
   return JSON.parse(r.stdout);
 };
@@ -130,7 +130,7 @@ test('negative controls in the emulator', { skip: process.env.E085_LV_INTEGRATIO
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
-const cli = (...a) => spawnSync(process.execPath, [path.join(ROOT, 'emulator/check_e085_lv.mjs'), ...a], { encoding: 'utf8', maxBuffer: 64 << 20, timeout: 900000 });
+const cli = (...a) => spawnSync(process.execPath, [path.join(ROOT, 'emulator/check_e085_lv.mjs'), ...a], { encoding: 'utf8', maxBuffer: 64 << 20, timeout: 3 * 3600 * 1000 });
 test('the command without a candidate is a usage error', () => {
   const r = cli('--ms', '100');
   assert.equal(r.status, 2);

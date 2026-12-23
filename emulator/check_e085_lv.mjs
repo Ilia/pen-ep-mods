@@ -38,7 +38,7 @@ export function rows(run, control) {
 
 function child(bin, trampoline) {
   const a = [fileURLToPath(import.meta.url), '--run', bin, '--ms', String(ms), ...(trampoline ? ['--trampoline'] : [])];
-  const res = spawnSync(process.execPath, a, { encoding: 'utf8', maxBuffer: 64 << 20, timeout: 900000 });
+  const res = spawnSync(process.execPath, a, { encoding: 'utf8', maxBuffer: 64 << 20, timeout: 3 * 3600 * 1000 });
   if (res.status !== 0) throw new Error(`run of ${bin} failed (${res.status}): ${(res.stderr || '').slice(-600)}`);
   return JSON.parse(res.stdout);
 }

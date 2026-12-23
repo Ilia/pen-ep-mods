@@ -138,7 +138,8 @@ export async function openLab(binFile, { ms = 5000, trampoline = false } = {}) {
   return { e, fw, cpu, ms, trampoline };
 }
 
-// run the start, observing the checkpoints
+// run the start, observing the checkpoints. Lab time bounds the run; the wall-clock limit is only a safety net and is
+// generous because heavy.sh suspends a job while the machine is loaded (a suspension counts as wall time)
 export function runStart({ e, cpu, ms, trampoline }) {
   const { R, SP } = cpu, ms0 = () => Number(e.labMs().toFixed(1));
   const obs = { waitEntries: [], waitReturns: [], eventTimes: [], backHits: 0, battModel: 0, getterCalls: 0, infoCalls: 0, trampHits: 0 };
@@ -158,7 +159,7 @@ export function runStart({ e, cpu, ms, trampoline }) {
   e.hook(A.getter, 'getter', on(() => { obs.getterCalls++; }));
   e.hook(A.info, 'info', on(() => { obs.infoCalls++; }));
   let r;
-  try { r = e.run({ maxLabMs: ms, maxMs: 900000 }); } catch (x) { r = { why: 'exception', message: String(x.message) }; }
+  try { r = e.run({ maxLabMs: ms, maxMs: 2 * 3600 * 1000 }); } catch (x) { r = { why: 'exception', message: String(x.message) }; }
   live = false;
   const c1 = e.m.cores.state();
   Object.assign(obs, {

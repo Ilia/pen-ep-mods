@@ -228,13 +228,16 @@ python3 -I emulator/test_e085_lv.py; python3 -I "research_notes/E-P3 emulator pa
   0x3150 passed (an unknown tag reads like the old one), replaced by an existing tag.
 - Tests: `check_e085_lv.test.mjs` 9 (6 pure + 3 emulator), all pass; `test_e085_lv.py` 4; `test_tools175.py` 6; `test_tools.py
   Make` 13.
-- Coverage (node V8, child processes included): `lv.mjs` lines 203/203, functions 39/39, branches 88/95; `check_e085_lv.mjs`
-  lines 61/61, functions 7/7, branches 22/23. **CRAP** (comp^2 (1-cov)^3 + comp, threshold 30): JS 46 functions, max **15.4**
-  (`probes`, complexity 9: the fault branches of each call never trigger on stock), none over 30; Python (coverage.py 7 via uv,
+- Coverage (node V8, child processes included; final run 2026-12-24): `lv.mjs` lines 225/225, functions 40/40, branches
+  107/115; `check_e085_lv.mjs` lines 61/61, functions 7/7, branches 20/22. **CRAP** (comp^2 (1-cov)^3 + comp, threshold 30):
+  JS 47 functions, max **19.0** (`probeChecks`, complexity 19, fully covered), none over 30; Python (coverage.py 7 via uv,
   branch) max **16.4** (`crap_js.blank`, complexity 16, 89 %), `twin.main` 12 -> 100 % after its CLI tests (was 54.7 at 33 %);
   `broken.py` max 2.
 - **Mutation testing not run: owner decision** (2026-12-23). Not needed before ready in my judgement: every row has a broken
   image or a unit case that flips it, and the four emulator negative controls exercise the judging end to end.
+- The final emulator run was suspended by heavy.sh under load for about 18 minutes; the wall-clock timeout of the child
+  process (then 900 s) fired during the pause and failed one test. The wall-clock limits are now 2-3 h safety nets (lab time
+  bounds every run); the test passes in 3.9 s.
 - Evidence scripts without tests: `explore.mjs` (a report printer used to find the stages of section 3; nothing judges with it).
 
 ## 8. Open items and camera-only questions

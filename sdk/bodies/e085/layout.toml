@@ -5,7 +5,10 @@
 
 keep_out = [
   [0x6EA6C974, 0x6EA6D000],   # end of the stock segment, then small stubs of other E-P3 specs
-  [0x6EA77000, 0x6EA80000],   # menu / rows code (#138, #89) and the load probe's marker 0x6EA7F000
+  [0x6EA77000, 0x6EA7D800],   # menu / rows code (#138, #89)
+  [0x6EA7D800, 0x6EA7E000],   # vignette stubs and tables (#142)
+  [0x6EA7E000, 0x6EA7E800],   # aspect ratios (#145)
+  [0x6EA7E800, 0x6EA80000],   # menu / rows code, and the load probe's marker 0x6EA7F000
 ]
 canary_bytes = [0xAEA75FFF, 0xAEA76000, 0xAEA76FFF]
 harness = { origin = 0x6EA90000, length = 0x8000 }

@@ -29,6 +29,7 @@ LV_CELL_X     = { v = 12, src = "live-view frame: bytes from cell to cell, a cel
 LV_CELL_Y     = { v = 7680, src = "bytes from cell row to cell row, two lines" }
 LV_LINE       = { v = 3840, src = "bytes a line" }
 LV_NEXT_Y     = { v = 5, src = "from a cell's first luma to the one compared with it in the row" }
+LV_Y          = { v = 0x6025D25A, src = "u16: top of the picture in the live-view frame (crop window, #163)" }
 LV_LAYOUT     = { v = 0x60240464, src = "layout type: 5 or 6 in live view, 8 in Live Control and the Fn picker (probe e-p1-v27-cleanp)" }
 LV_CONTROL    = { v = 8, src = "its value there" }
 OSD_FONTS     = { v = 0xAFC9AD5C, src = "live-view font table, 11 x {LCD, large} (rt/osd.c)" }

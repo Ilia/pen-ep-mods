@@ -25,6 +25,7 @@ LV_CELL_X     = { v = 12, src = "same frame format as the E-P1 [2.4] I" }
 LV_CELL_Y     = { v = 7680, src = "[2.4] I" }
 LV_LINE       = { v = 3840, src = "[2.4] V" }
 LV_NEXT_Y     = { v = 5, src = "[2.4] I" }
+LV_Y          = { v = 0x60470836, src = "u16: top of the picture in the live-view frame [2.4] V (not 0x60470A36, #127 corrected 2026-12-24)" }
 LV_LAYOUT     = { v = 0x60453D24, src = "layout type [2.5] V" }
 LV_CONTROL    = { v = 8, src = "Live Control [2.5] I (camera stage 0)" }
 OSD_FONTS     = { v = 0xAFCB72A4, src = "live-view font table: all 11 LCD fonts are the E-P1's byte for byte [2.7] V" }

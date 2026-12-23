@@ -1,8 +1,12 @@
 /* The two hooks that enter the C code, for builds that use the registry (stage 0's entry.S is frozen in ref/s0/).
- * SD_BODY, PEAK_BODY, LV_BACK, UPDATE_CHECK_NEXT: stock and v25 addresses, rows [[sym]] of fw_api.toml (fw_syms.ld). */
-	.set	VERSION_DIGIT, 0xAF36DA73 /* imm of `mov 0x35,d0` at 0x6F36DA72 (FIRMWARE minor digit), uncached alias */
+ * SD_BODY, PEAK_BODY, LV_BACK, UPDATE_CHECK_NEXT: stock and v25 addresses, rows [[sym]] of the body's fw_api.toml (fw_syms.ld) or
+ * [default_sym] of its layout.toml. VERSION_DIGIT and LV_REPLAY (the 9 stock bytes the hook replaces): body_gen.inc. The
+ * layout says which of the two sections the image has: a body without a start-up region (E-P3) runs hook/lazy.c instead. */
+	.include "body_gen.inc"
 
-/* ---- Start-up: v25's stub site. Entered by `call 0x6F1B1A00,[],4` at 0x6F1BB0EA (after both segment copies) ---- */
+/* ---- Start-up: entered by `call s0_startup,[],4` from the start-up task, after both segment copies (E-P1: v25's stub
+ * site 0x6F1B1A00, called at 0x6F1BB0EA; E-P2: op startcall) ---- */
+	.ifdef	VERSION_DIGIT
 	.section .startup,"ax",@progbits
 	.global	s0_startup
 s0_startup:
@@ -10,9 +14,13 @@ s0_startup:
 	movbu	d0,(VERSION_DIGIT)         /* the digit the C code computed: FIRMWARE shows BODY 2.6, or 2.? if it failed */
 	call	UPDATE_CHECK_NEXT,[],4
 	ret	[],4
+	.endif
 
-/* ---- Live view: jumped to from 0x6F52FB4E, inside that function's `call ...,[a2],12` frame ---- */
+/* ---- Live view: jumped to from the entry of the mov task's wait wrapper, inside that function's frame (E-P1 `[a2],12`,
+ * E-P2 and E-P3 `[],12`). The chain keeps d2 d3 a2 a3 and sp; d0 d1 a0 a1 are dead there ---- */
 	.section .lvhook,"ax",@progbits
+	.global	s0_lvhook
+s0_lvhook:
 	jmp	s0_lv
 	nop
 	nop
@@ -29,8 +37,5 @@ s0_lv:
 	bne	1f
 	call	PEAK_BODY,[d2,d3,a2,a3],20    /* v25: peaking (sa_body in a screen-aids build) */
 	call	_sdk_post,[],0                 /* C: after the marks, e.g. text over them */
-1:	mov	sp,a2                         /* the 9 bytes the hook replaced */
-	inc4	a2
-	mov	a2,a0
-	mov	0x0AD7D861,d0
+1:	LV_REPLAY                     /* the 9 bytes the hook replaced, at the entry sp */
 	jmp	LV_BACK

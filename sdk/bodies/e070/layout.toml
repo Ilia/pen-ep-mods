@@ -5,21 +5,24 @@
 keep_out = [
   [0x6F338500, 0x6F340400],   # pocket B of the 2.6 port and its headroom (#127 6.3)
   [0x6F342200, 0x6F342800],   # cold (#85), not used by 2.7
+  [0x6F342800, 0x6F342C00],   # menu-row stubs and their data (#136 6.1)
   [0x6F354600, 0x6F354E20],   # marks body and its state bytes (#129)
+  [0x6F359600, 0x6F35B600],   # menu state table and small lists (#136 6.1)
   [0x6F363B00, 0x6F363C00],   # fdmf2 (#135)
-  [0x6F4F0000, 0x6F4F7000],   # menu arena (#89), in the gap the start-up copy leaves out
+  [0x6F4F0000, 0x6F4F8000],   # menu tables (#89, #136 6.1), in the gap the start-up copy leaves out
 ]
 canary_bytes = [0xAF342C5F, 0xAF342C90, 0xAF342DBF]
 harness = { origin = 0x6F350000, length = 0x4000 }
 
-# v25 has no E-P2 twin: no SD loader and no marks body until a base brings them (recipe [link.sym] names their address).
+# No SD loader and no marks body until a base brings them; the recipe then names their address in [link.sym]:
+# SD_BODY = 0x6F1B300C with the film looks in the base (#127 0.7, #131), PEAK_BODY = 0x6F354600 with the marks body (#129).
 [default_sym]
 SD_BODY = "sdk_none"
 PEAK_BODY = "sdk_none"
 
 [region.core]
 origin = 0x6F340400
-length = 0x1E00            # 0xFF in stock; its last 0x400 are the #50 rows stubs and data, as on the E-P1
+length = 0x1E00            # 0xFF in stock
 kind = "code"
 
 [region.data_a]

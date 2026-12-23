@@ -17,7 +17,7 @@ void sdk_text(unsigned x, unsigned y, unsigned scale, unsigned colour, const cha
 				if (font5x7[g][row] & (0x10 >> col))
 					for (dy = 0; dy < scale; dy++)
 						for (dx = 0; dx < scale; dx++)
-							PLANE[(y + row * scale + dy) * PLANE_W + x + col * scale + dx] = colour;
+							PLANE[(y + row * scale + dy) * PLANE_PITCH + x + col * scale + dx] = colour;
 	}
 }
 
@@ -33,7 +33,7 @@ unsigned sdk_text_solid(unsigned x, unsigned y, unsigned scale, const char *s)
 			unsigned bits = *p ? font5x7[g][row / scale] << 1 : 0;     /* the gap column is bit 0 */
 
 			for (col = 0; col < 6 * scale; col++)
-				PLANE[(y + row) * PLANE_W + x + col] = bits >> (5 - col / scale) & 1;
+				PLANE[(y + row) * PLANE_PITCH + x + col] = bits >> (5 - col / scale) & 1;
 		}
 	}
 	return x;

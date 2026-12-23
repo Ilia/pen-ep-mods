@@ -12,10 +12,11 @@ const DISPATCH = 0x6f59beef, KEY_STORE = 0x6f59c736, KEY = 0x6047cbf4, CLASS = 0
 const BUILD = 0x6f1ee578, APPLY = 0x6f1ee8e3, CLEAR = 0x6f1ee567, DITHER = 0x6f1ee53d, FLUSH = 0x6f2a3e45;
 const DEVELOP = 0x6f1eddc0, RESIZE = 0x6f5a026d, BLEND = 0x6f592b9c, NOISE = 0x6f59d1dd, TEXTURE = 0x6f59d240;
 const IMAGE = 0xa1e2d260, W = 4032, HT = 3024, SCRATCH = 0xa3604a60, MAP_BYTES = 3048200, JUNK = 0x5a;
+const LOADER = 0x6f1b300c, LOADED = 0xaf1b3920, CARD = 0x60415cf8, RPC = 0x6f1bcbce, QUEUE = 0x6f1ac86c, TEXTS = 0xafebf29c;
 const VPTR = 0x6f1b3e80, RECTAB = 0x6f1b3e84, SENTINEL = [0x11111111, 0x22222222, 0x33333333, 0x44444444];   // d2 d3 a2 a3
 const CT = {code:28416, size:28420, aspect:28474, done:28392};
 
-// Look tables, Q10, entry 24 = the crop corner; flat to entry 2, then straight to `corner` at entry 24. A corner per slot.
+// Tables of the stills, Q10, entry 24 = the crop corner; flat to entry 2, then straight to `corner` at entry 24. A corner per slot.
 const linear = corner => Array.from({length:64}, (_, i) => i <= 2 ? 1024 : Math.max(0, Math.round(1024 - (i - 2) * (1024 - corner) / 22)));
 export const tables = {1:linear(700), 2:linear(47), 3:linear(600), 4:linear(400), 5:linear(512), 6:linear(256)};
 export const slotOf = {69:2, 70:1, 71:3, 72:4, 73:6, 74:5, 78:2, 79:1, 80:3, 81:4, 82:6, 83:5};
@@ -35,7 +36,7 @@ export const stills = [
 ];
 
 const ret = {0x6f59c774:'dff01c', 0x6f5a23bc:'dfb00c', [DEVELOP]:'dfa00c', [RESIZE]:'dff010', [BLEND]:'dfa008', [NOISE]:'dff018',
-  [TEXTURE]:'dff010', 0x6f204720:'dfc018', 0x6f204784:'df8008', [PREVIEW]:'dff03c', [FLUSH]:'df8008', 0x6f1bd4f3:'df0004', 0x6f1bd503:'df0004'};
+  [TEXTURE]:'dff010', [RPC]:'dff04c', 0x6f204720:'dfc018', 0x6f204784:'df8008', [PREVIEW]:'dff03c', [FLUSH]:'df8008', 0x6f1bd4f3:'df0004', 0x6f1bd503:'df0004'};
 
 const rel32 = (at, to) => { const b = Buffer.alloc(4); b.writeInt32LE((to - at) | 0); return b.toString('hex'); };
 const callee = cpu => [2, 3, cpu.A0 + 2, cpu.A0 + 3];
@@ -44,7 +45,8 @@ export function setup({mem, cpu, it}, main) {
   mem.initMemory(48 << 20);
   it.resetInterp();
   for (const [addr, size, off] of [[0x60000000, 0x600000, 0], [0x6f180000, 0x540000, 0x600000],
-    [0xa1e00000, 0x1b00000, 0xc00000], [0x61e00000, 0x1b00000, 0xc00000]])       // 0x61.. / 0x63.. is the cached view of 0xa1.. / 0xa3..
+    [0xaf180000, 0x540000, 0x600000], [0xafeb0000, 0x20000, 0x2700000],
+    [0xa1e00000, 0x1b00000, 0xc00000], [0x61e00000, 0x1b00000, 0xc00000]])       // cached and uncached names of the same memory
     mem.addRegion({base:addr, size, kind:mem.K_RAM, off:mem.DRAM_OFF + off, name:'artvig'});
   mem.dbgWrite(base, main);
   for (const [pc, bytes] of Object.entries(ret)) mem.dbgWrite(Number(pc), Buffer.from(bytes, 'hex'));
@@ -90,12 +92,33 @@ export function setup({mem, cpu, it}, main) {
     assert.deepEqual(callee(cpu).map(r => cpu.R[r]), SENTINEL, 'callee-saved registers');
     return cpu.S.insns;
   }
+  // The SD loader on a card holding `files` {n: Buffer}: LOOKS/ARTn.LUT through the modelled file service. Returns the slot records.
+  const loader = files => {
+    const read = at => { const b = mem.dbgRead(at, 16); return Buffer.from(b).toString('latin1').split('\0')[0]; };
+    const asked = [];
+    services[RPC] = () => {
+      const r = cpu.R[cpu.A0], [dir, name, buf] = [12, 16, 20].map(o => mem.ld32(r + o) >>> 0);
+      asked.push([read(dir), read(name), cpu.R[cpu.D0], cpu.R[1], mem.ld16(r + 4)].join(' '));
+      const f = files[Number(/^ART(\d)/.exec(read(name))[1])];
+      if (!f) return 1;
+      mem.dbgWrite(buf, f); mem.st32(r + 28, f.length);
+      return 0;
+    };
+    mem.st8(LOADED, 0xff); mem.st16(CARD, 1); mem.st16(QUEUE, 0x1234);
+    for (let slot = 1; slot <= 6; slot++) mem.dbgWrite(record(mem, slot), Buffer.alloc(130));
+    mem.dbgWrite(H + 24, Buffer.from('dd' + rel32(H + 24, LOADER) + 'f014cb', 'hex'));
+    call(H + 24, H + 31, 0);
+    call(H + 24, H + 31, 0);                     // the hook calls it on every pass: it must read the card once
+    delete services[RPC];
+    return {asked, records:[1, 2, 3, 4, 5, 6].map(slot => [0, 0x40000000].map(alias => Buffer.from(mem.dbgRead(record(mem, slot) + alias, 130))))};
+  };
   const enable = (code, on) => { if (slotOf[code]) mem.st16(record(mem, slotOf[code]), on); };
 
   return {
+    loader,
     still({code, on, size = 17, aspect = 1}) {
       log = {code, previews:[], order:[], dither:0, texture:0, blendSaw:[], build:null, table:null, image:null};
-      enable(code, on);
+      if (on !== undefined) enable(code, on);       // undefined: the record as the loader left it
       mem.st16(CTX + CT.done, 0); mem.st16(CTX + CT.code, code); mem.st16(CTX + CT.size, size); mem.st8(CTX + CT.aspect, aspect);
       log.tableFor = record(mem, slotOf[code]) + 2;
       log.insns = call(H, H + 7, OBJ);
@@ -204,6 +227,36 @@ export function runStills(core, main, check = () => {}) {
   const run = setup(core, main), out = [];
   for (const s of stills) { const r = run.still(s); check(s, r, out.length); out.push(r); }
   return out;
+}
+
+// A look file (docs/look-files.md): a straight curve, and what the options ask for.
+export function lookFile({vignette, name}) {
+  const b = Buffer.alloc(722);
+  b.write('LUT1'); b.writeUInt16LE((vignette ? 8 : 0) | (name ? 32 : 0), 6);
+  for (let i = 0; i < 256; i++) b.writeUInt16LE(Math.round(i * 1023 / 255), 16 + 2 * i);
+  vignette?.forEach((g, i) => b.writeUInt16LE(g, 574 + 2 * i));
+  b.write(name ?? '', 706, 'latin1');
+  return b;
+}
+
+// Look files to photo: the loader fills the records its files ask for and no other, then the stills follow them.
+export function checkLoader(core, main) {
+  const run = setup(core, main), t = [700, 47, 600, 400, 512, 256].map(linear);
+  const files = {1:lookFile({vignette:t[0], name:'VIG ONE'}), 2:lookFile({vignette:t[1]}), 3:lookFile({name:'PLAIN'}),
+    5:lookFile({vignette:t[4].map((g, i) => i === 63 ? 1025 : g)}), 6:lookFile({vignette:t[5]})};       // 4: no file; 5: a gain over 1024
+  const {asked, records} = run.loader(files);
+  assert.deepEqual(asked, [1, 2, 3, 4, 5, 6].map(n => `LOOKS       ART${n}    LUT ${0x1234} 114 1`), 'file requests');
+  records.forEach((views, i) => {
+    const on = [1, 2, 6].includes(i + 1), want = Buffer.alloc(130);
+    if (on) { want.writeUInt16LE(1); t[i].forEach((g, k) => want.writeUInt16LE(g, 2 + 2 * k)); }
+    for (const v of views) assert.ok(v.equals(want), `ART ${i + 1}: record not as its file asks`);
+  });
+  const ratios = [[69, 47], [70, 700], [74, 1024]].map(([code, corner]) => {
+    const r = run.still({code});
+    near(ratio(r.after), corner / 1024, `code ${code} from the loaded look`);
+    return +ratio(r.after).toFixed(3);
+  });
+  return {records:'1 2 6 on', ratios};
 }
 
 const stockClass = {69:3, 70:1, 71:1, 72:1, 73:2, 74:3, 78:3, 79:1, 80:1, 81:1, 82:2, 83:3, 85:1, 86:3, 87:1, 88:3};

@@ -94,9 +94,8 @@ class TestRegistry:
 # ------------------------------------------------------------------------------------------------------------- builds
 BUILDS = {  # areas -> (ops, sha256 of the patched E-P2 image); the per-issue builds of the specs
     "area_base,area_is": (8, "fda7b6a4c82fbdb601065ded58241acb57661686f590170a547b7c8294fa6ca7"),
-    "area_base,area_film,area_exif": (105, "c82371395c2283e7aeea366471d4885ae6c597be1b7355322b589934853b098a"),
-    "area_base,area_film,area_filmhook": (105, "6c47b5bcf6528dea86ba3d68d41f741edf87789387f44a6353c765e02a34e5e5"),
-    "area_base,area_film,area_filmhook,area_exif": (107, "3d54c500ad79cf10786012dda9618d6c3b530b98eb1835f61a9eb0b1998eb63f"),
+    "area_base,area_film,area_filmhook": (119, "1a6bc2f55c3c494946d23e143fe3842cac2fc01e73f0c92831c879245b6e5fd2"),
+    "area_base,area_film,area_filmhook,area_exif": (121, "2e80fb490eb87e0370484631428e2b755e139a6a4b2228fb9b3bc88fce2f645d"),
     "area_base,area_aspect": (238, "3d7d95becd19daa69667526ebdf448b978f765d591799f946a0c634434910c90"),
 }
 
@@ -138,6 +137,79 @@ class TestBaseIs:
 
     def test_is_stub_reads_prm_3151(self):
         assert bytes.fromhex("2c5131") in self.ports[139].new and bytes.fromhex("2c5131") in self.ports[150].new
+
+
+class TestVignette:
+    """#131 section 8: area_vig (the running code is checked by emulator/ep2/artvig-run.mjs)."""
+
+    @classmethod
+    def setup_class(cls):
+        p.collect(["area_base", "area_film"])
+        import area_vig
+        cls.v = area_vig
+        cls.ports = {x.a2: x for x in area_vig.ports() if x.a2}
+
+    def test_every_site_and_the_module(self):
+        assert {a for a, _, _ in self.v.SITES.values()} | {self.v.TEXT, 0x6F1B3E80, 0x6F1B3E84} == set(self.ports)
+        assert len(self.ports[self.v.TEXT].new) <= self.v.TEXT_MAX
+
+    def test_site_jumps_stay_whole_instructions(self):
+        for name, (a, stock, _) in self.v.SITES.items():
+            if stock:
+                n = len(stock) // 2
+                assert len(self.ports[a].new) == n
+                assert sum(len(b) for _, b, _ in p.P2.dis(a, n)) == n                # stock: whole instructions
+                assert sum(len(b) for _, b, _ in p.disasm(self.ports[a].new, a, a, a + n)) == n
+
+    def test_module_text(self):
+        t = self.v.TEXT
+        ins = [x[2] for x in p.disasm(self.ports[t].new, t, t, t + len(self.ports[t].new))]
+        assert "call 0x6f1ee567,[],0" in ins and "jmp 0x6f59cfed" in ins                     # header clear, Pin Hole's tail
+        assert sum(x.endswith("[d2,d3,a2,a3],52") for x in ins) == 2                          # ts, tg on the 52-byte frame
+        assert ins.count("call 0x6f59c9a5,[d2,d3,a2,a3],60") == 2                              # stock preview in both gates
+        assert ins.count("movhu (0x6f1b3d00),d1") == 2 and ins.count("movhu (0x6f1b3ac0),d1") == 1
+
+    def test_class_table_entries_go_to_one_stub(self):
+        words = {w for a in (0x6F5E53D4, 0x6F5E53F8) for w in struct.unpack("<4I", self.ports[a].new)}
+        assert len(words) == 1 and self.v.TEXT < words.pop() < self.v.TEXT + self.v.TEXT_MAX
+
+    def test_data(self):
+        assert self.ports[0x6F1B3E80].new == struct.pack("<I", 0x6F305074)
+        assert self.v.records(self.ports[0x6F1B3E84].new) == (0x6F1B3AC0, 0x6F1B3D00)
+
+    def test_records_refused(self):
+        w = list(struct.unpack("<15I", self.ports[0x6F1B3E84].new))
+        for k, x in ((9, w[1]), (3, 0x6F1B0000)):                                             # code 78 not code 69's; not a record
+            bad = list(w)
+            bad[k] = x
+            with pytest.raises(p.Refused):
+                self.v.records(struct.pack("<15I", *bad))
+
+    @pytest.mark.parametrize("what", ["site", "class", "frame"])
+    def test_another_stock_is_refused(self, what, monkeypatch):
+        v = self.v
+        if what == "site":
+            monkeypatch.setitem(v.SITES, ".hs", (0x6F59CBAE, "0000000000", ""))
+        elif what == "class":
+            monkeypatch.setitem(v.STOCK_CLASS, 70, 2)
+        else:
+            monkeypatch.setitem(v.FRAME, 0x6F59D0C2, "ret [d2,d3,a2,a3],48")
+        with pytest.raises(p.Refused):
+            v.check_stock()
+
+    @pytest.mark.parametrize("change", ["section", "address", "size"])
+    def test_a_bad_link_is_refused(self, change, monkeypatch):
+        good = self.v.link(0x6F1B3AC0, 0x6F1B3D00)
+        a, b = good[".hs"]
+        bad = {"section": good | {".x": (0, b"")}, "address": good | {".hs": (a + 1, b)}, "size": good | {".hs": (a, b + b"\xcb")}}
+        monkeypatch.setattr(self.v, "link", lambda *_: bad[change])
+        with pytest.raises(p.Refused):
+            self.v.ports()
+
+    def test_ep2_only_ops(self):
+        assert p.ep2_only("vig-s", 0, "again") == ("ops1", p.EP2_ONLY["vig-s"])               # named once
+        assert p.emit(self.ports[0x6F59D0CD])["note"].startswith("[E-P2 only, ")
+        assert p.emit(self.ports[0x6F59D0CD])["expect"] == "a04ac812a053c80e"
 
 
 # ----------------------------------------------------------------------------------------------------------- scanners

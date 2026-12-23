@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { pathToFileURL } from 'node:url';
-import { breakImage, broken, checkCodes, checkGates, checkStill, ratioOf, runStills, slotOf, stills } from './artvig.mjs';
+import { breakImage, broken, checkCodes, checkGates, checkLoader, checkStill, ratioOf, runStills, slotOf, stills } from './artvig.mjs';
 
 const {values, positionals} = parseArgs({allowPositionals:true, options:{quick:{type:'boolean'}, break:{type:'string'}, 'self-test':{type:'boolean'}}});
 const root = resolve(import.meta.dirname, '../..');
@@ -36,6 +36,7 @@ const report = (what, fn) => {
   catch (e) { failed++; console.log(`FAIL  ${what}: ${e.message.split('\n')[0]}`); }
 };
 report('class and UI tests, codes 60-95, off and on', () => checkCodes(core, cand));
+report('look files through the SD loader to the photo', () => checkLoader(core, cand));
 if (!values.quick) {
   report('gates, every enable value', () => checkGates(core, cand));
   const before = runStills(core, ctl);

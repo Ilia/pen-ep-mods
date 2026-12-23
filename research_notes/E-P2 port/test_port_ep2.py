@@ -4,7 +4,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import port_v26 as p  # noqa: E402
+import port_ep2 as p  # noqa: E402
 
 
 class Ids(unittest.TestCase):

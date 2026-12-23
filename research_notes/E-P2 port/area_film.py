@@ -6,7 +6,7 @@ in P/A/S/M), Picture Mode lists, burst block, ART live-view jump table, vignette
 hook, area_sa). Every E-P2 address is read from the E-P2 stock here or carries its evidence in the addr() call."""
 import struct
 
-from port_v26 import (ALIAS, P1, P2, TEXT_C, TEXT_TABLE, Port, Refused, addr, code, code_site, data, drop, element,
+from port_ep2 import (ALIAS, P1, P2, TEXT_C, TEXT_TABLE, Port, Refused, addr, code, code_site, data, drop, element,
                       element_fixed, fix, gui, located, not_ref, op1, same, setting, site, text, text_record, twin)
 
 V, I = "V", "I"
@@ -115,6 +115,9 @@ def ports() -> list[Port]:
     not_ref(0x6F1BBB48, 0x6F1B3DAA, "byte 1 of `mov 33378,d0` (fccc62820000) at 0x6F1BBB47, not an instruction start")
     not_ref(0x6F23CA9C, 0xAF33C408, "the aligned word spans `cmp 8,d2; bcs; cmp 19,d3` (aa08 c433 af13) in code "
                                     "0x6F23CA9B, not a pointer")
+    not_ref(0x6F32DFEE, 0x6F33E007, "data, not code: a table of u16 records (2e01 0900 0000 0f00 ... dc19 0001 0001) "
+                                    "whose zero runs decode as `clr d0`; the `dc` is the low byte of the u16 0x19DC "
+                                    "(checked 2026-12-23)")
     return out
 
 
@@ -132,7 +135,7 @@ def promist():
 
 def addr_of_operand(a1: int) -> int:
     """E-P2 address of a byte inside an E-P1 instruction whose start is registered (twin pairs register starts)."""
-    from port_v26 import ADDR
+    from port_ep2 import ADDR
     for k in range(0, 6):
         if a1 - k in ADDR:
             return ADDR[a1 - k].a2 + k
@@ -439,7 +442,7 @@ def burst() -> list[Port]:
 def burst_model(blob_: bytes, nr: int, conds_at: int, dep_at: int, nd: int, S: dict) -> None:
     """The checks of burst_block.py on the new E-P2 data: first matching rule wins, the map gives the new drive."""
     def at(a, n):
-        return blob_[a - BURST2:a - BURST2 + n] if a >= BURST2 else P2.at(a, n)
+        return blob_[a - BURST2:a - BURST2 + n] if BURST2 <= a < BURST2 + len(blob_) else P2.at(a, n)
 
     def match(st):
         for j in range(nr):

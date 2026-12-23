@@ -1,7 +1,13 @@
-"""E-P1 2.6 (xpn21) -> E-P2 fw 1.3 porter (#136): translate every op of builds/e-p1-v26-xpn21.json into an op of the E-P2.
+"""E-P1 2.7 -> E-P2 fw 1.3 porter (#127, for #128 #131-#136): translate the ops of builds/e-p1-v27-overlays14.json (E-P1 2.7)
+into ops of the E-P2, one area (feature) at a time.
 
-    python3 -I "research_notes/E-P2 port/port_v26.py"            writes builds/e-p2-v26-xpn21.json and checks it
-    python3 -I "research_notes/E-P2 port/port_v26.py" --check    checks only (nothing written)
+    python3 -I "research_notes/E-P2 port/port_ep2.py" --areas area_base,area_film --check
+    python3 -I "research_notes/E-P2 port/port_ep2.py" --areas area_base --out <file.json> --name e-p2-v27-is
+
+Op numbering: an int is an op of the parked 2.6 port's source, builds/e-p1-v26-xpn21.json (the area files written in
+2026-12 use those numbers); it resolves to the E-P1 2.7 op with the same block, offset and bytes. ("v27", j) is op j of
+E-P1 2.7 itself (the 2.7 changes: Fn aspect, #89, #50, the SDK image). An xpn21 op that 2.7 replaced resolves to an extra
+index after the 2.7 ops (allowed in a single-feature build, never in the whole-2.7 check).
 
 A one-off builder. Read-only on both stock files (firmware/OLY_E_068_1402_0000_0000.BIN, OLY_E_070_1302_0000_0000.BIN),
 the E-P1 spec, the #127 table and the pair map build/xmap-e068-e070.i32. The core here:
@@ -28,8 +34,8 @@ from oe import unpack                         # noqa: E402
 import addrmap                                # noqa: E402
 from addrmap import Img, Pairs, disasm        # noqa: E402
 
-SPEC1 = ROOT / "builds" / "e-p1-v26-xpn21.json"
-OUT = ROOT / "builds" / "e-p2-v26-xpn21.json"
+SPEC1 = ROOT / "builds" / "e-p1-v27-overlays14.json"
+SPEC26 = ROOT / "builds" / "e-p1-v26-xpn21.json"
 STOCK1, STOCK2 = "OLY_E_068_1402_0000_0000.BIN", "OLY_E_070_1302_0000_0000.BIN"
 SHA2 = "c2b0adb18a84a8e45d1c8b646d1b59b0a59479bd6202477a89ab7effc6c51df7"
 BASE1, BASE2 = 0x6F191420, 0x6F181420
@@ -87,7 +93,41 @@ def load_blocks(name: str) -> list[bytes]:
 
 
 SPEC = json.loads(SPEC1.read_text())
-OPS1 = SPEC["ops"]
+OPS27 = SPEC["ops"]                         # E-P1 2.7 ops
+OPS26 = json.loads(SPEC26.read_text())["ops"]
+
+
+def _same_op(a: dict, b: dict) -> bool:
+    return (a["block"], a["offset"], a.get("new"), a.get("parts")) == (b["block"], b["offset"], b.get("new"), b.get("parts"))
+
+
+_K27 = {(o["block"], o["offset"]): j for j, o in enumerate(OPS27)}
+IX26: dict[int, int] = {}                   # xpn21 op -> E-P1 2.7 op (same bytes) or an extra index (replaced in 2.7)
+OPS1 = list(OPS27)
+for _i, _o in enumerate(OPS26):
+    _j = _K27.get((_o["block"], _o["offset"]))
+    if _j is not None and _same_op(_o, OPS27[_j]):
+        IX26[_i] = _j
+    else:
+        IX26[_i] = len(OPS1)
+        OPS1.append(dict(_o, note="[xpn21 op %d, replaced in E-P1 2.7] " % _i + _o.get("note", "")))
+N27 = len(OPS27)
+
+
+def ix(i) -> int:
+    """Index into OPS1 of an op name: int = xpn21 op, ("v27", j) = E-P1 2.7 op j, ("ops1", k) = OPS1 index k (internal)."""
+    if isinstance(i, tuple):
+        if i[0] == "ops1" and 0 <= i[1] < len(OPS1):
+            return i[1]
+        if i[0] != "v27" or not 0 <= i[1] < N27:
+            raise ValueError(i)
+        return i[1]
+    return IX26[i]
+
+
+def K(k: int) -> tuple:
+    """The op name of OPS1 index k (Port.i, Op1.i are OPS1 indices)."""
+    return ("ops1", k)
 P1 = Body("E-P1", load_blocks(STOCK1), BASE1)
 P2 = Body("E-P2", load_blocks(STOCK2), BASE2)
 
@@ -102,7 +142,8 @@ def _apply_blocks(blocks: list[bytes], ops: list[dict]) -> list[bytes]:
     return [bytes(b) for b in out]
 
 
-PB1 = Body("E-P1 build", _apply_blocks(P1.blocks, OPS1), BASE1)     # the E-P1 build: new code is read here
+PB1 = Body("E-P1 build", _apply_blocks(P1.blocks, OPS27), BASE1)    # the E-P1 2.7 build: new code is read here
+PB26 = Body("E-P1 2.6 build", _apply_blocks(P1.blocks, OPS26), BASE1)  # for the xpn21 ops 2.7 replaced
 PAIRS = Pairs(ROOT / "build" / "xmap-e068-e070.i32")
 TABLE = json.loads((ROOT / "research_notes" / "E-P2 address table" / "table.json").read_text())
 
@@ -136,10 +177,13 @@ class Op1:
         return self.block == 0 and set(self.stock) == {0xFF}
 
 
-def op1(i: int) -> Op1:
-    o = OPS1[i]
+def op1(i) -> Op1:
+    """The E-P1 op an area names (int = xpn21 op, ("v27", j) = 2.7 op); Op1.i is its OPS1 index."""
+    k = ix(i)
+    o = OPS1[k]
     off, n = int(o["offset"], 16), op_len(o)
-    return Op1(i, o["block"], off, n, PB1.blocks[o["block"]][off:off + n], o.get("note", ""), o)
+    src = PB1 if k < N27 else PB26
+    return Op1(k, o["block"], off, n, src.blocks[o["block"]][off:off + n], o.get("note", ""), o)
 
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -541,7 +585,7 @@ def xwords(data: bytes, a1: int, a2: int, ids: dict[int, tuple[str, int]] | None
 
 @dataclass
 class Port:
-    i: int                      # E-P1 op index
+    i: int                      # OPS1 index (an area's op name is resolved by __post_init__)
     block: int
     a2: int | None              # E-P2 address (block 0) or block offset (block 1+); None = dropped
     new: bytes = b""
@@ -549,6 +593,11 @@ class Port:
     how: str = ""
     evidence: list[str] = field(default_factory=list)
     parts: list[dict] | None = None     # E-P2 copy/hex pieces of `new`, when the E-P1 op used parts
+    resolved: bool = False
+
+    def __post_init__(self):
+        if not self.resolved:
+            self.i, self.resolved = ix(self.i), True
 
     @property
     def off(self) -> int:
@@ -785,22 +834,25 @@ AREAS = ["area_base", "area_film", "area_fn", "area_aspect", "area_sa"]
 
 
 def collect(areas: list[str] | None = None) -> list[Port]:
-    """Every area's Ports; refuses an E-P1 op that no area or two areas port (unless only some areas are asked for)."""
+    """Every area's Ports. The whole build (no `areas`) must port each E-P1 2.7 op exactly once and no replaced xpn21 op;
+    a single-feature build may use replaced xpn21 ops (its own version marker, for instance). Refuses an op ported twice."""
     setup_placement()
     import importlib
     sys.path.insert(0, str(HERE))
     ports: list[Port] = []
     for name in areas or AREAS:
         ports += importlib.import_module(name).ports()
-    if areas:
-        return sorted(ports, key=lambda p: p.i)
     seen: dict[int, int] = {}
     for p in ports:
         seen[p.i] = seen.get(p.i, 0) + 1
-    missing = [i for i in range(len(OPS1)) if i not in seen]
     twice = [i for i, k in seen.items() if k > 1]
-    if missing or twice:
-        raise Refused(f"E-P1 ops not ported: {missing[:20]} ({len(missing)}); ported twice: {twice}")
+    if twice:
+        raise Refused(f"E-P1 ops ported twice: {twice}")
+    if not areas:
+        missing = [i for i in range(N27) if i not in seen]
+        extra = [i for i in seen if i >= N27]
+        if missing or extra:
+            raise Refused(f"E-P1 2.7 ops not ported: {missing[:20]} ({len(missing)}); replaced xpn21 ops used: {extra}")
     return sorted(ports, key=lambda p: p.i)
 
 
@@ -810,7 +862,7 @@ def check_free(ports: list[Port]) -> list[str]:
     for p in ports:
         if p.a2 is None or p.block != 0:
             continue
-        o = op1(p.i)
+        o = op1(K(p.i))
         if o.free:
             if set(P2.at(p.a2, len(p.new))) != {0xFF}:
                 bad.append(f"op {p.i}: E-P2 {p.a2:#x} is not free (0xFF)")
@@ -850,21 +902,21 @@ def stock_refs_into(spans: list[tuple[int, int]]) -> list[tuple[int, int]]:
     return out
 
 
-def build_spec(ports: list[Port]) -> dict:
+def build_spec(ports: list[Port], name: str, areas: list[str] | None) -> dict:
     ops2 = [emit(p) for p in ports if p.a2 is not None]
     dropped = [p for p in ports if p.a2 is None]
-    desc = ("E-P2 1.3 port of e-p1-v26-xpn21 (E-P1 2.6 release with ar7b aspect: film looks + SD loader + Picture Mode "
-            "list + film name in EXIF, PEAKING / PEAKING LVL / ZEBRA, aspect 5:4 / 2:1 / 21:9 / XPN, face detect off in MF, "
-            "settings from the ART dial, stabiliser follows IS, Fn opens the film looks, BODY 2.6 marker) for #136. "
-            f"{len(ops2)} ops from the {len(OPS1)} E-P1 ops by research_notes/E-P2 port/port_v26.py; "
-            f"{len(dropped)} E-P1 ops left out (dead code or no E-P2 counterpart, listed in the README). Not camera-tested.")
-    return {"name": "e-p2-v26-xpn21", "description": desc, "stock": STOCK2, "stock_sha256": SHA2, "ops": ops2}
+    desc = (f"E-P2 1.3 port of E-P1 2.7 (e-p1-v27-overlays14), areas {', '.join(areas or AREAS)}: "
+            f"{len(ops2)} ops from {len(ports)} E-P1 ops by research_notes/E-P2 port/port_ep2.py; {len(dropped)} E-P1 ops "
+            "left out with their reason in the porter. Not camera-tested.")
+    return {"name": name, "description": desc, "stock": STOCK2, "stock_sha256": SHA2, "ops": ops2}
 
 
 def main(argv: list[str]) -> int:
-    areas = argv[argv.index("--areas") + 1].split(",") if "--areas" in argv else None
+    def arg(k, d=None):
+        return argv[argv.index(k) + 1] if k in argv else d
+    areas = arg("--areas").split(",") if "--areas" in argv else None
     ports = collect(areas)
-    spec = build_spec(ports)
+    spec = build_spec(ports, arg("--name", "e-p2-v27-port"), areas)
     bad = check_free(ports)
     stock = (ROOT / "firmware" / STOCK2).read_bytes()
     patched, edits = make.apply(stock, spec["ops"])
@@ -874,14 +926,16 @@ def main(argv: list[str]) -> int:
     if bad:
         print("FAILED:", *bad, sep="\n  ")
         return 1
-    print(f"{len(spec['ops'])} ops, {len(edits)} bytes, sha256 {hashlib.sha256(patched).hexdigest()}")
-    if "--check" not in argv and not areas:
-        OUT.write_text(json.dumps(spec, indent=1) + "\n")
-        print("wrote", OUT.relative_to(ROOT))
+    sha = hashlib.sha256(patched).hexdigest()
+    print(f"{len(spec['ops'])} ops, {len(edits)} bytes, sha256 {sha}")
+    if arg("--out") and "--check" not in argv:
+        spec["sha256"] = sha
+        Path(arg("--out")).write_text(json.dumps(spec, indent=1) + "\n")
+        print("wrote", arg("--out"))
     return 0
 
 
 if __name__ == "__main__":
     sys.path.insert(0, str(HERE))
-    import port_v26                       # one module object, shared with the area modules
-    raise SystemExit(port_v26.main(sys.argv[1:]))
+    import port_ep2                       # one module object, shared with the area modules
+    raise SystemExit(port_ep2.main(sys.argv[1:]))

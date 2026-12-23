@@ -1,6 +1,6 @@
 """Version marker (BODY 2.6), stabiliser follows IS (#3), film name in EXIF (FL-08): E-P1 ops 0-3, 140, 141, 155, 156,
 428, 429. Every E-P2 address below was read from the E-P2 stock bytes; the evidence is in each addr() call."""
-from port_v26 import TEXT_RAM, Port, addr, code, code_site, fix, op1, placed, reloc, same, setting, site, text
+from port_ep2 import TEXT_RAM, Port, addr, code, code_site, fix, op1, placed, reloc, same, setting, site, text
 
 V, I = "V", "I"
 

@@ -5,8 +5,8 @@ sdk/layout.toml (#127, for #136 and the other E-P2 2.7 builds).
 
 Every E-P1 function is located by up to four methods, each recorded:
   pair    the #127 instruction pair map (build/xmap-e068-e070.i32) at the entry,
-  run     the loosened masked run of the first instructions occurs exactly once on the E-P2 (port_v26.find2),
-  twin    E-P1 and E-P2 code from the two entries are the same instructions over the probe length (port_v26.twin),
+  run     the loosened masked run of the first instructions occurs exactly once on the E-P2 (port_ep2.find2),
+  twin    E-P1 and E-P2 code from the two entries are the same instructions over the probe length (port_ep2.twin),
   callers the paired E-P1 call sites call the candidate on the E-P2 (majority of the paired callers).
 A function is V when two methods agree and twin holds; I when one method gives it; U otherwise. The E-P2 call forms
 (register list, frame) and the caller count are read from the E-P2 image, so a thunk can be generated per body.
@@ -20,7 +20,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-import port_v26 as p  # noqa: E402
+import port_ep2 as p  # noqa: E402
 
 CALL_RX = re.compile(rb"[\xcd\xdd]")
 
@@ -206,7 +206,7 @@ CURATED = {
     "fw_task_create": (None, "U", "kernel range 0x6F1BA000-0x6F1BC000 is unpaired and the E-P1 entry bytes occur "
                                   "nowhere on the E-P2; no 2.7 build calls it (fw_api: not for C use)"),
     "SD_BODY": (0x6F1B300C, "V", "v25 new code, placed at its E-P1 address on the E-P2 (pocket A, #127 s6.3; "
-                                 "port_v26 setup_placement)"),
+                                 "port_ep2 setup_placement)"),
     "PEAK_BODY": (0x6F1B1F35, "V", "v25 new code, placed at its E-P1 address (pocket A identical, port_v26)"),
     "LV_BACK": (0x6F559FFD, "V", "live-view hook 0x6F559FF4 + 9 (#127 s4: two methods)"),
     "UPDATE_CHECK_NEXT": (0x6F54DB08, "V", "the call the E-P2 start-up site 0x6F1BB2FB makes (area_base; the stub "

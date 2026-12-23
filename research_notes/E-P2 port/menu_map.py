@@ -6,7 +6,7 @@
 Code sites: a window of whole E-P1 instructions around the site is located on the E-P2 (pair map, unique loosened masked
 run, twin), the site is the twin partner of the E-P1 instruction, and the E-P2 instruction text and bytes are printed
 (the replay of a hook). Data cells and tables are read through the twinned operands of the code that uses them, then
-checked by content (port_v26 element / text tables). Read-only on both stock files."""
+checked by content (port_ep2 element / text tables). Read-only on both stock files."""
 from __future__ import annotations
 
 import json, struct, sys
@@ -14,7 +14,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-import port_v26 as p  # noqa: E402
+import port_ep2 as p  # noqa: E402
 import sdk_map  # noqa: E402
 
 # (name, E-P1 site, E-P1 window start, window length, what[, E-P2 hint]) -- the window starts at an instruction start.
@@ -176,7 +176,7 @@ def group_items(body: p.Body, rec: int) -> tuple[int, tuple, tuple]:
 
 def groups() -> list[dict]:
     """The Custom Menu group records, their list, the state-map cell and the screen 5 descriptor on the E-P2: group A is the
-    one record whose item list is the E-P1 list with every item translated by prm tag (port_v26.setting); the list is the
+    one record whose item list is the E-P1 list with every item translated by prm tag (port_ep2.setting); the list is the
     one aligned word run that points at it; the descriptor is the one record pointing at the list."""
     want = b"".join(struct.pack("<H", p.setting(i)) for i in GROUP_A_ITEMS1)
     hits = [p.BASE2 + k for k in range(0, len(p.P2.b0) - len(want), 2) if p.P2.b0[k:k + len(want)] == want]

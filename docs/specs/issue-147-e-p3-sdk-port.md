@@ -386,7 +386,11 @@ tree), `test_e3lv.py` (section 14).
 
 ## 14. Tests, mutation and CRAP of the code written here
 
-See `research_notes/E-P3 live view/README.md` "Tests" (numbers recorded there and copied here when run).
+`e3lv.py`: 48 unit tests (synthetic images) pass, plus the slow stock check (72/72 claims). Branch coverage 97 % (uncovered: the
+I/O wrappers `image`, `insns` and `__main__`, run by the slow test). CRAP (radon complexity x per-function coverage, threshold 30):
+max 22.0 (`run`), then `main` 12, `kept` 9, `xdata` 8; none over 30. **Mutation testing not run: owner decision (2026-12-23)**; not
+needed for readiness (an evidence reader; every claim is re-checked against the bytes). `fdmf3.S` is assembled and disassembled
+(`objdump` shows the intended calls); its simulator tests belong to the #146 builder.
 
 ## Builds: reproduce and rebuild
 

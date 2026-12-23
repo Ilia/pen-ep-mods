@@ -58,4 +58,4 @@ uv run --no-project --python cpython-3.12-macos-aarch64-none --with pytest pytho
 | Unit tests | 48 pass (0.1 s); slow stock check: 62/72 claims |
 | Coverage (coverage.py, branch, unit tests only) | 97 %; the uncovered lines are the two I/O wrappers `image` / `insns` (run by the slow test) and the `__main__` guard |
 | CRAP (radon complexity, per-function coverage; threshold 30) | max 22.0 (`run`, complexity 22, 100 % covered), then `main` 12, `kept` 9, `xdata` 8; none over 30 |
-| Mutation (mutmut 3, `--max-children 2`, through `.pen-heavy-tools/heavy.sh`, unit tests as the oracle) | see below |
+| Mutation | mutation testing not run: owner decision (2026-12-23, too heavy for this session). Not needed for readiness: `e3lv.py` is an evidence reader whose every claim is also checked against the stock bytes by the slow test, and its unit tests cover 100 % of the branches of every function but the two I/O wrappers |

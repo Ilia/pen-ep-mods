@@ -91,8 +91,9 @@ Tests (to write with the body): host suite (`h_sa_e085`, gcc + RAM model): a syn
 edge, a flat noisy field (sigma 3 / 8 / 12), crop bars of each aspect; asserts: marks exactly on the edges at each level, none on the
 bars nor within GUARD, the HOLES cells untouched, zebra over peaking, palette bytes per colour, key change -> one hide then show,
 every refusal (not MF, time-out != 1000, not TFT, owner busy, gate) hides only when shown. Simulator suite (`mn10300-elf-run`) for
-the hook entry with fakes at 0x6E888ADE / 0x6E630D6B. C mutation with `sdk/tools/cmut.py` (caps at 2 workers, through
-`.pen-heavy-tools/heavy.sh`), CRAP with `sdk/tools/crap.py`; numbers into this spec.
+the hook entry with fakes at 0x6E888ADE / 0x6E630D6B. CRAP with `sdk/tools/crap.py`; numbers into this spec. Mutation testing
+not run: owner decision (2026-12-23); the owner decides at build time whether `cmut.py` runs on `sa_e085.c` (the E-P1 marks body was
+mutation-tested, and the E-P3 body is new code on a new frame format, so a run is advisable before the camera build).
 
 ## 5. Emulator checks (#175)
 

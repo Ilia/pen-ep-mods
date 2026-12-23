@@ -124,8 +124,9 @@ python3 -I tools/make.py builds/e-p3-v27-fdmf.json
 Tests to write with it (models: `test_fdmf2.py`, `run2.sh`, `harness2.S`): `mn10300-elf-run` with the real stub at 0x6E87A900, a
 fake getter at 0x6E630D6B (clobbers a0 / a1 / d1, answers per prm) and a fake check 79 at 0x6EC0BE06: MF (0xC021 == 1) -> fdget3
 returns 0 and never asks for 0x9121; 0, 2, 3, 255 -> the getter gets d0 = 0x9121, a0 = 0, d1 = 0 and its value comes back;
-cndmf: MF -> 1 without calling check 79; otherwise check 79's value; d2 / d3 / sp preserved. Then mutation (text mutator on
-`fdmf3.S`, AST mutator on the builder, as fdmf2) and CRAP; numbers into this spec.
+cndmf: MF -> 1 without calling check 79; otherwise check 79's value; d2 / d3 / sp preserved. Then CRAP (coverage + radon) on the
+builder; numbers into this spec. Mutation testing not run: owner decision (2026-12-23); the simulator cases above take every
+branch of both stubs (MF / not MF, check 79 grey / not grey), which E-P1 fdmf2's mutation run showed is what kills its mutants.
 
 ## 6. Emulator checks (for the E-P3 emulator issue #175)
 

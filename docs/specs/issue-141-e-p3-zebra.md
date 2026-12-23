@@ -38,7 +38,7 @@ No new hook, no new region: zebra and peaking are one build (`e-p3-v27-sa`) and 
 The build `e-p3-v27-sa` of #140 section 4 (same recipe, same commands); the ZEBRA row's menu data from #138. Tests added for the zebra
 in the same suites: a synthetic frame with ramps 200..255, each level marks exactly `Y >= T` (and only inside the picture rectangle);
 zebra over a peaking edge shows zebra; zebra in S-AF and C-AF; ZEBRA OFF draws nothing; the AF-frame owner case (img3 shadow not ours)
-hides. Mutation and CRAP with the peaking body (one source).
+hides. CRAP with the peaking body (one source); mutation: as #140 (owner decision).
 
 ## 5. Emulator checks (#175)
 

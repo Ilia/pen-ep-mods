@@ -188,7 +188,8 @@ zebra. D7: & ? ' ( ) , ! _ added, lower case folded, anything else is '?'. D2: a
 
 | Spec | SHA-256 | State |
 |---|---|---|
-| `builds/e-p1-v27-overlays3.json` | `fc79de94decf9cb2b879df1d6dfb733806bd7f60f08f81ae7b1882c3671f1541` | The same widgets switched by their menu rows (rebuild: `issue-50-overlay-toggles.md`); 10/10 host checks, camera pending. Test this one first |
+| `builds/e-p1-v27-overlays4.json` | `b7dfea9b18b5efce501f3b2e03a34b72715c6f6c2c9a749d29681dc46b0953f2` | The same widgets switched by their menu rows (rebuild: `issue-50-overlay-toggles.md`); 10/10 host checks, camera pending. Test this one first |
+| `builds/e-p1-v27-overlays4.json` | `fc79de94decf9cb2b879df1d6dfb733806bd7f60f08f81ae7b1882c3671f1541 | camera 2026-12-23: both rows switch, name and meter show; superseded by overlays4 (the owner wanted the camera's own font); sources in commit 5b46a19 |
 | `builds/e-p1-v27-overlays2.json` | `6c5cce61580f38edc355a422c727e978b1d03ce59d14207326897345f872354f | superseded: on the camera (2026-12-23) the pop-up did not move off OFF (no working copy for ids outside stock's ranges); sources in commit f2926e8 |
 | `builds/e-p1-v27-overlays.json` | `313918901afb21151db76b02ca9a63f6cead936701984a10dcc6e4ee66ad4da9 | superseded: on the camera (2026-12-23) the rows did not move off OFF, so neither overlay showed (value records in the raised section A tail, not yet loaded when the camera builds its lookup at start-up). Sources changed in place in the next commit; commit 53d7b6c holds them |
 | `builds/e-p1-v27-widgets2.json` | `00844779783f9b954bec46207ad37f3008785f1e40f4810deabe87d110dd4f70` | Trial with the film name and focus meter always on, over `e-p1-v27-fnar`; 9/9 host checks, camera pending |
@@ -206,3 +207,16 @@ bytes, the free regions and the hook. Camera steps: `docs/releases/e-p1-v2.7-wid
 
 Checks, 2026-12-23: as #41. Mutation: `film.c` 104 of 110 killed; the six left are two array sizes, a buffer one byte longer, two
 bounds that agree when equal, and a shift that only moves characters the font does not have.
+
+**Camera font (2026-12-23, `e-p1-v27-overlays4`).** Owner: the 5 x 7 plane font looks blocky; use the camera's own, the name under MF.
+`sdk/rt/osd.c` reads the camera's fixed live-view fonts where the camera itself draws from them (table 0xAFC9AD5C in the common bank,
+11 x {LCD, large} descriptors: u16 crop width, u16 height, 96 glyph addresses for 0x20..0x7F; glyphs are 2-bit run coded, value 1 outline,
+3 fill). No Olympus bitmap is in the sources. The name uses font 7 (12 x 20, one glyph every 10 pixels, the font of most live-view text),
+box {11, 168, 180, 20}: its fill starts at x 12, MF's left edge as measured on the camera photo (the emulator never draws MF: no lens).
+REL uses font 9 (12 x 12, 8 apart). The fonts have no '&': the name shows '+'. Every pixel of a box is written once (a row buffer
+in `data_b`). Cost with peaking and both widgets: about 870k instructions per redraw (overlays3: 779k; the camera-passed crop build 617k).
+Research scripts: `build/font-research/` (not in git). Mutation: `osd.c` 142 of 154 (survivors: the font-table address the tests replace,
+initial values always overwritten, a space already blank, an edge that clamps the same, a deleted statement whose uninitialised value
+the compiler fills the same way, a hand-made version of which check 74 kills, and widths of glyphs that do not exist), `film.c` 91 of 97,
+`meter.c` 94 of 106 (survivors as before, plus two bounds the rect never reaches). CRAP at most 10. `sdk/specs/widgets.toml` gained
+`rt/osd.c`, so it no longer rebuilds the pinned `e-p1-v27-widgets2`; commit 5b46a19 holds the sources that do.

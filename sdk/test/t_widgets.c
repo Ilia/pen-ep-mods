@@ -11,6 +11,113 @@
 
 static void poke32(unsigned a, unsigned v) { RW(a) = v; }
 
+/* ---- the camera's fonts, as rt/osd.c finds them (fake ones: patterned glyphs, written with the camera's run coding) ---- */
+#define GLYPHS (OSD_FONTS + 0x1000u)
+static unsigned glyph_at;
+
+static unsigned cell_w(unsigned f, unsigned ch) { return f != 7 ? 12 : ch == 'M' ? 20 : ch % 3 == 0 ? 16 : 12; }   /* cropped to 12 */
+static unsigned cell_h(unsigned f, unsigned ch) { return f == 9 ? 12 : ch == 'Q' ? 14 : 20; }
+
+/* value 0..3 of pixel (row, col) of the glyph of ch in font f: runs of up to 4; the first and last column are fill, so runs
+ * cross from one row into the next; 2 is never drawn */
+static unsigned gpix(unsigned f, unsigned ch, unsigned row, unsigned col)
+{
+	unsigned k = (row * 7 + col * 3 + ch + f) % 11;
+
+	if (col == 0 || col == cell_w(f, ch) - 1)
+		return 3;
+
+	return k < 4 ? 3 : k < 6 ? 1 : k == 6 ? 2 : 0;
+}
+
+static int in_table(unsigned f, unsigned ch)       /* a glyph of its own in the table: not ? _ }; font 9 no lower case */
+{
+	if (ch == '?' || ch == '_' || ch == '}')
+		return 0;
+	return f != 9 || !(ch >= 'a' && ch <= 'z');
+}
+
+static int covered(unsigned f, unsigned ch)        /* drawn: in the table, and printable but not '`' (the camera's rule) */
+{
+	return ch > 0x20 && ch < 0x7F && ch != '`' && in_table(f, ch);
+}
+
+static unsigned put_glyph(unsigned f, unsigned ch, unsigned w, unsigned h, int blank)
+{
+	unsigned a = glyph_at, k = 0, pos = 0;
+
+	RB(a) = (h - 1) & 255; RB(a + 1) = ((w - 1) & 15) << 4 | (h - 1) >> 8; RB(a + 2) = (w - 1) >> 4; RB(a + 3) = 1;
+	while (pos < w * h) {
+		unsigned v = blank ? 0 : gpix(f, ch, pos / w, pos % w), n = 1, nib;
+
+		while (n < 4 && pos + n < w * h && (blank ? 0 : gpix(f, ch, (pos + n) / w, (pos + n) % w)) == v)
+			n++;
+		nib = v << 2 | (n - 1);
+		if (k & 1)
+			RB(a + 4 + k / 2) |= nib << 4;
+		else
+			RB(a + 4 + k / 2) = nib;
+		k++;
+		pos += n;
+	}
+	for (pos = 0; pos < 8; pos++)                   /* fill runs behind each glyph: one read too far shows */
+		RB(a + 4 + (k + 1) / 2 + pos) = 0xFF;
+	glyph_at = (a + 4 + (k + 1) / 2 + 8 + 3) & ~3u;
+	return a;
+}
+
+static void fonts(void)
+{
+	unsigned f, c, i;
+
+	glyph_at = GLYPHS;
+	for (i = 0; i < 11; i++) {
+		poke32(OSD_FONTS + 8 * i, OSD_FONTS + 0x600);       /* fonts we do not use: an empty descriptor */
+		poke32(OSD_FONTS + 8 * i + 4, 0);
+	}
+	for (f = 7; f <= 9; f += 2) {
+		unsigned d = OSD_FONTS + 0x100 + 0x200 * (f == 9), blank = put_glyph(f, ' ', 12, f == 9 ? 12 : 20, 1);
+
+		poke32(OSD_FONTS + 8 * f, d);
+		RB(d) = 12; RB(d + 1) = 0; RB(d + 2) = f == 9 ? 12 : 20; RB(d + 3) = 0;
+		for (c = 0x20; c < 0x80; c++)
+			poke32(d + 4 + 4 * (c - 0x20), c > 0x20 && in_table(f, c) ? put_glyph(f, c, cell_w(f, c), cell_h(f, c), 0) : blank);
+	}
+	RB(RW(RW(OSD_FONTS + 8 * 7) + 4 + 4 * ('{' - 0x20)) + 3) = 2;      /* a glyph that is not one: drawn blank */
+}
+
+/* the plane colour of (row, col) of a box with s in font f, one glyph every adv pixels: a later glyph covers an earlier one */
+static unsigned model(const char *s, unsigned f, unsigned adv, unsigned row, unsigned col)
+{
+	unsigned i, v = 0;
+
+	for (i = 0; s[i] && i < 16; i++) {
+		unsigned ch = (unsigned char)s[i], c = col - i * adv, p;
+
+		if (!covered(f, ch) || (ch == '{' && f == 7) || c >= cell_w(f, ch) || c >= 12 || row >= cell_h(f, ch))
+			continue;
+		p = gpix(f, ch, row, c);
+		if (p == 3 || p == 1)
+			v = p == 3 ? 1 : 4;
+	}
+	return v;
+}
+
+/* the box at x, y, w, h holds s; the pixels round it still hold `around` */
+static int box_is(unsigned x, unsigned y, unsigned w, unsigned h, const char *s, unsigned f, unsigned adv, unsigned around)
+{
+	unsigned r, c;
+
+	for (r = 0; r < h + 2; r++)
+		for (c = 0; c < w + 2; c++) {
+			unsigned in = r && c && r <= h && c <= w, v = PLANE[(y + r - 1) * 320 + x + c - 1];
+
+			if (in ? v != model(s, f, adv, r - 1, c - 1) : v != around)
+				return 0;
+		}
+	return 1;
+}
+
 /* ---- meter ---- */
 /* every cell of the window differs from its right neighbour by dx and from the lower one by dy; the cells round it are wild */
 static void frame(unsigned base, unsigned y, unsigned dx, unsigned dy)
@@ -34,32 +141,27 @@ static void table(unsigned a, unsigned b, unsigned c, unsigned idx)
 	RW(LV_BUF_IDX) = idx;
 }
 
-static const struct ov_rect mr = {100, 192, 120, 14, OV_METER};
-
-static const char *rel[7] = {              /* "REL" at scale 1, written out from the glyph shapes */
-	"111100" "111110" "100000", "100010" "100000" "100000", "100010" "100000" "100000", "111100" "111100" "100000",
-	"101000" "100000" "100000", "100100" "100000" "100000", "100010" "111110" "111110",
-};
+static const struct ov_rect mr = {100, 192, 124, 14, OV_METER};
 
 static int bar(void)                       /* length of the drawn bar, -1 = the rect is not a well-formed meter */
 {
-	unsigned x, y, n = 0;
+	unsigned x, y, n = 0, b0 = 100 + 26;             /* "REL" in 26 columns, then the bar's frame and 96 columns */
 
-	for (x = 122; x < 218 && PLANE[199 * 320 + x] == 1; x++)
+	for (x = b0 + 1; x < b0 + 97 && PLANE[199 * 320 + x] == 1; x++)
 		n++;
 	for (y = 0; y < 14; y++) {
 		for (x = 0; x < 98; x++) {
 			unsigned want = y == 0 || y == 13 || x == 0 || x == 97 || x <= n;
-			if (PLANE[(192 + y) * 320 + 121 + x] != want)
+			if (PLANE[(192 + y) * 320 + b0 + x] != want)
 				return -1;
 		}
-		if (PLANE[(192 + y) * 320 + 219] != 0 || PLANE[(192 + y) * 320 + 99] != 9 || PLANE[(192 + y) * 320 + 220] != 9)
+		if (PLANE[(192 + y) * 320 + 99] != 9 || PLANE[(192 + y) * 320 + b0 + 98] != 9)
 			return -1;
-		for (x = 0; x < 21; x++)
-			if (PLANE[(192 + y) * 320 + 100 + x] != (unsigned)(y >= 3 && y <= 9 && x < 18 && rel[y - 3][x] == '1'))
+		for (x = 0; x < 26; x++)                       /* the caption one row down: font 9, 8 apart */
+			if (PLANE[(192 + y) * 320 + 100 + x] != (y ? model("REL", 9, 8, y - 1, x) : 0))
 				return -1;
 	}
-	for (x = 100; x < 220; x++)
+	for (x = 100; x < b0 + 98; x++)
 		if (PLANE[191 * 320 + x] != 9 || PLANE[206 * 320 + x] != 9)
 			return -1;
 	return n;
@@ -205,7 +307,7 @@ static void scene(unsigned mode, unsigned pic)
 static void test_film(void)
 {
 	static const unsigned char ids[] = {58, 61, 60, 62, 59, 63};
-	static const unsigned short odd[40] = {'a', 'z', '&', '`', '{', 0x3042, 0x141, '\'', '(', ')', ',', '!', '_', '?', '~', 'Q'};
+	static const unsigned short odd[40] = {'a', 'z', '&', '`', '{', 0x3042, 0x141, '\'', '(', ')', ' ', 0x7F, 0x1F, '~', 0x20AC, 'Q'};
 	char out[FILM_MAX + 2];
 	unsigned m, p, i, bad = 0;
 
@@ -236,31 +338,28 @@ static void test_film(void)
 	name(58, 15, odd);
 	check(film_name(69, out) == 15, 25);
 	for (i = 0; i < 15; i++)
-		check(out[i] == "AZ&????'(),!_??"[i], 26);
+		check(out[i] == "az+`{??'() ??~?"[i], 26);
 	/* drawn once per look, inside its rect only, which it clears */
 	{
-		static const struct ov_rect r = {8, 170, 180, 14, OV_LABEL};
-		unsigned x, y;
+		static const struct ov_rect r = {11, 168, 180, 20, OV_LABEL};
+		char want[16];
 
 		name(58, 15, 0);
 		film_draw(&r);                                  /* code 70 of the script above is on the plane */
 		fk_reset(); scene(69, 0);
 		paint(9); film_draw(&r);
 		check(call0(film_stale) == 0, 27);
-		for (y = 160; y < 200; y++)
-			for (x = 0; x < 200; x++) {
-				int in = x >= 8 && x < 188 && y >= 170 && y < 184;
-				check(in ? PLANE[y * 320 + x] <= 1 : PLANE[y * 320 + x] == 9, 28);
-			}
-		check(PLANE[170 * 320 + 9] == 0 && PLANE[170 * 320 + 14] == 1, 66);      /* "G..." of text 58, not a blank */
-		name(58, 3, 0);                                 /* a short name clears the rest of the rect, all 14 rows of it */
+		for (i = 0; i < 15; i++)
+			want[i] = 'A' + (58 + i) % 26;
+		want[15] = 0;
+		check(box_is(11, 168, 180, 20, want, 7, 10, 9), 28);        /* 15 glyphs 10 apart, the rest of the box cleared */
+		name(58, 3, 0);                                 /* a short name clears the rest of the box, all 20 rows of it */
 		paint(9); film_draw(&r);
-		for (y = 160; y < 200; y++)
-			for (x = 0; x < 200; x++) {
-				int in = x >= 8 && x < 188 && y >= 170 && y < 184;
-				unsigned v = PLANE[y * 320 + x];
-				check(!in ? v == 9 : x >= 8 + 36 ? v == 0 : v <= 1, 67);
-			}
+		want[3] = 0;
+		check(box_is(11, 168, 180, 20, want, 7, 10, 9), 67);
+		name(58, 5, odd + 2);                           /* '&' as '+'; one the font lacks, a broken glyph, non-ASCII: blank */
+		paint(9); film_draw(&r);
+		check(box_is(11, 168, 180, 20, "+`{" "?" "?", 7, 10, 9), 66);
 		film_reset();
 		check(call0(film_stale) == 1, 29);
 		fk_reset(); scene(0, 0);
@@ -341,14 +440,14 @@ static void test_compositor(void)
 	check(lit(&ov_layout[0]) == 0 && lit(&ov_layout[2]) == 0, 63);
 	frame(FRAME_A, 0, 0, 0);                           /* the bar falls without a clear or a second show */
 	call0(ov_tick); call0(ov_tick);
-	check(FK_COUNT(fw_plane_clear) == 0 && FK_COUNT(fw_plane_show) == 0 && lit(&ov_layout[2]) < 300, 38);
+	check(FK_COUNT(fw_plane_clear) == 0 && FK_COUNT(fw_plane_show) == 0 && lit(&ov_layout[2]) < 400, 38);
 	{                                                  /* another look: only the name's rect changes */
 		unsigned before = lit(&ov_layout[2]);
 
 		name(62, 1, 0);
 		env(1, 0, 1, 1, 72, 2);
 		call0(ov_tick);
-		check(FK_COUNT(fw_plane_clear) == 0 && lit(&ov_layout[0]) < 100 && lit(&ov_layout[0]) > 0 && lit(&ov_layout[2]) == before, 39);
+		check(FK_COUNT(fw_plane_clear) == 0 && lit(&ov_layout[0]) < 160 && lit(&ov_layout[0]) > 0 && lit(&ov_layout[2]) == before, 39);
 	}
 	env(1, 0, 1, 1, 3, 2);                             /* stock Picture Mode: the name goes, the meter stays */
 	paint(0);
@@ -383,12 +482,48 @@ static void test_always_on(void)                   /* the trial: no row is read,
 }
 #endif
 
+/* ---- the camera-font text itself ---- */
+static unsigned osd_case(void) { return osd_text(20, 30, 190, 20, 7, 10, "AzQ9+-./:@|"); }
+
+static void test_osd(void)
+{
+	static const char *texts[] = {"", "A", "Ag0", "QQQQ", "a b", "AzQ9+-./:@|", "ABCDEFGHIJKLMNOPQRS", "!~\x7F\x1F`?!"};
+	unsigned i, d7 = RW(OSD_FONTS + 8 * 7);
+
+	check(osd_glyph(7, 'A') == RW(d7 + 4 + 4 * ('A' - 0x20)) && osd_glyph(7, 'A'), 70);
+	check(!osd_glyph(7, ' ') && !osd_glyph(7, 0x1F) && !osd_glyph(7, 0x7F) && !osd_glyph(7, 0xC4) && !osd_glyph(7, '`'), 71);
+	check(!osd_glyph(7, '?') && !osd_glyph(9, 'a') && osd_glyph(7, 'a') && !osd_glyph(7, '{') && osd_glyph(7, '|'), 72);
+	check(osd_glyph(7, '!') && osd_glyph(7, '~') && !osd_glyph(7, 0x7F) && RW(d7 + 4 + 4 * 0x5F) != RW(d7 + 4), 80);
+	for (i = 0; i < 8; i++) {                         /* every pixel of the box, nothing round it; 16 glyphs at most */
+		char cut[17];
+		unsigned n;
+
+		for (n = 0; texts[i][n] && n < 16; n++)
+			cut[n] = texts[i][n];
+		cut[n] = 0;
+		paint(9);
+		check(osd_text(20, 30, 190, 20, 7, 10, texts[i]) == 20 + 10 * n, 73);
+		check(box_is(20, 30, 190, 20, cut, 7, 10, 9), 74);
+		paint(9);
+		osd_text(5, 100, 40, 12, 9, 8, texts[i]);        /* a narrow box cuts the text off */
+		check(box_is(5, 100, 40, 12, cut, 9, 8, 9), 75);
+	}
+	paint(9);                                         /* no wider than 192: the columns past it keep their value */
+	osd_text(0, 50, 250, 3, 7, 12, "ABCDEFGHIJKLMNOPQ");
+	check(box_is(0, 50, 192, 3, "ABCDEFGHIJKLMNOP", 7, 12, 9), 76);
+	paint(9);                                         /* through the simulator's register check */
+	check(call0(osd_case) == 20 + 110 && box_is(20, 30, 190, 20, "AzQ9+-./:@|", 7, 10, 9), 79);
+	regs_ok(77);
+}
+
 int main(void)
 {
+	fonts();
 #ifdef OV_ALWAYS_ON
 	test_always_on();
 	return fails;
 #endif
+	test_osd();
 	test_meter();
 	test_film();
 	test_compositor();

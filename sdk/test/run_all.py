@@ -6,12 +6,12 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import hostrun, simrun
 
 REG = {"registry": True}
-ENTRY = [("asm", "hook/entry.S"), ("c", "hook/tick.c"), ("c", "rt/rt.c"), ("c", "rt/text.c")]
+ENTRY = [("asm", "hook/entry.S"), ("c", "hook/tick.c"), ("c", "rt/rt.c"), ("c", "rt/text.c"), ("c", "rt/osd.c")]
 T = lambda n: ("c", f"test/{n}.c")
 COMMON = [("asm", "test/t_crt0.S"), ("asm", "test/t_run.S"), ("asm", "test/t_stock.S"), ("thunks", ""), ("fake", "")]
 
 # the 2.7 widgets; the frame table and the text table lie in the tests' RAM
-WIDGETS = {"OV_WIDGETS": "1", "OV_DEFAULT": "0", "FONT_EXTRA": "1", "FRAMES": "0x60320000u", "FILM_TEXTS": "0x60330000u"}
+WIDGETS = {"OV_WIDGETS": "1", "OV_DEFAULT": "0", "FONT_EXTRA": "1", "FRAMES": "0x60320000u", "FILM_TEXTS": "0x60330000u", "OSD_FONTS": "0x60340000u"}
 
 SUITES = {
     "abi": dict(units=COMMON + [T("t_abi")], link={}),
@@ -40,7 +40,7 @@ HOST = {
     "h_canary": dict(units=["features/canary/canary.c", "hook/tick.c", H("host_hw"), H("t_canary"), "gen/fake_host.c"], scen=range(27)),
     "h_ov": dict(units=["features/ov/ov.c", "rt/text.c", "features/canary/canary.c", H("host_hw"), H("t_ov"), "gen/fake_host.c"],
                  scen=[0], defines={"OV_DEFAULT": "(OV_LABEL|OV_PROBE)"}),
-    "h_widgets": dict(units=["features/ov/ov.c", "features/film/film.c", "features/meter/meter.c", "rt/text.c", "features/canary/canary.c",
+    "h_widgets": dict(units=["features/ov/ov.c", "features/film/film.c", "features/meter/meter.c", "rt/text.c", "rt/osd.c", "features/canary/canary.c",
                              H("host_hw"), H("t_widgets"), "gen/fake_host.c"], scen=[0], defines=WIDGETS),
     "h_sdk0": dict(units=["features/demo/demo.c", "rt/text.c", "features/canary/canary.c", H("host_hw"), H("t_sdk0"), "gen/fake_host.c"], scen=[0]),
     "h_rt": dict(units=["rt/rt.c", H("host_hw"), H("t_rt")], scen=[0], rename=True),

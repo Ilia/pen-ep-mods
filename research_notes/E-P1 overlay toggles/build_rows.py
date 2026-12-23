@@ -17,7 +17,7 @@ import build as sdk_build, build_menu, elf_ops, make, menu
 from menu import B, P16, P32
 from oe import unpack
 
-NAME = "e-p1-v27-overlays3"
+NAME = "e-p1-v27-overlays4"
 DESCRIPTION = ("E-P1 2.7, #17 #41 #49 #50 on e-p1-v27-fnar (2.6 + 2:1, #163 crop-aware peaking, #66 Fn aspect): the film name and the focus meter, each with "
                "its own saved OFF / ON row (FOCUS METER in Custom Menu A, FILM NAME in Custom Menu F; both start OFF), over the #89 menu contract with its "
                "features (PEAKING LVL in Custom F, MIN SHUTTER in Custom E). BODY 2.6. research_notes/E-P1 overlay toggles/.")

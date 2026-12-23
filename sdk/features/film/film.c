@@ -32,8 +32,9 @@ unsigned film_code(void)
 	return c >= 69 && c <= 74 ? c : 0;
 }
 
-/* the text record {u16 n, u16 1, n x UTF-16} as at most FILM_MAX upper-case characters of the plane font; '?' for a
- * character it does not have. Returns the length, 0 for a record that is not one */
+/* the text record {u16 n, u16 1, n x UTF-16} as at most FILM_MAX characters, as in the menu: '&' becomes '+' (the
+ * camera's live-view fonts have no '&'), any other non-ASCII character '?'; one the font lacks is drawn blank. Returns
+ * the length, 0 for a record that is not one */
 unsigned film_name(unsigned code, char *out)
 {
 	unsigned rec = RW(FILM_TEXTS + 16 * text_id[code - 69]);
@@ -45,13 +46,8 @@ unsigned film_name(unsigned code, char *out)
 		n = FILM_MAX;
 	for (i = 0; i < n; i++) {
 		unsigned c = half(rec + 4 + 2 * i);
-		const char *p = FONT_ALL;
 
-		if (c >= 'a' && c <= 'z')
-			c -= 'a' - 'A';
-		while (*p && (unsigned char)*p != c)
-			p++;
-		out[i] = *p ? *p : '?';
+		out[i] = c == '&' ? '+' : c >= 0x20 && c < 0x7F ? c : '?';
 	}
 	out[n] = 0;
 	return n;
@@ -70,12 +66,8 @@ int film_stale(void)
 void film_draw(const struct ov_rect *r)
 {
 	char name[FILM_MAX + 1];
-	unsigned x, y, end = r->x, code = film_code();
+	unsigned code = film_code();
 
-	if (code && film_name(code, name))
-		end = sdk_text_solid(r->x, r->y, 2, name);
-	for (y = 0; y < r->h; y++)
-		for (x = end; x < (unsigned)r->x + r->w; x++)
-			PLANE[(r->y + y) * PLANE_W + x] = 0;
+	osd_text(r->x, r->y, r->w, r->h, FILM_FONT, FILM_ADV, code && film_name(code, name) ? name : "");
 	shown = code;
 }

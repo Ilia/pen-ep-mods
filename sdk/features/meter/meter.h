@@ -5,7 +5,9 @@
 struct ov_rect;
 
 #define METER_BAR     96u     /* longest bar, plane pixels */
-#define METER_CAPTION 21u     /* "REL" at scale 1 and a gap; caption + bar + 2 frame pixels = 119 of the rect's 120 */
+#define METER_CAPTION 26u     /* "REL" in the camera's 12 x 12 font (3 glyphs 8 apart) and a gap; + bar + 2 frame = the rect's 124 */
+#define METER_FONT    9
+#define METER_ADV     8
 #ifndef METER_FLOOR
 #define METER_FLOOR   24u     /* smallest reference value: to be tuned on the camera (flat wall against a chart) */
 #endif

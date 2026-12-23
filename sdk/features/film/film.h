@@ -4,12 +4,12 @@
 
 struct ov_rect;
 
-#define FILM_MAX 15                   /* longest card name (docs/look-files.md): 180 pixels at scale 2 */
+#define FILM_MAX 15                   /* longest card name (docs/look-files.md): 150 pixels in the camera font */
 #ifndef FILM_TEXTS
 #define FILM_TEXTS 0xAFE8F234u        /* live text table: 16 bytes per text, word 0 = record address */
 #endif
-/* the plane font with FONT_EXTRA (rt/font5x7.h) */
-#define FONT_ALL " %+-./0123456789:ABCDEFGHIJKLMNOPQRSTUVWXYZ&?'(),!_"
+#define FILM_FONT 7                   /* the camera's 12 x 20 live-view font (rt/osd.c), one glyph every 10 pixels */
+#define FILM_ADV  10
 
 unsigned film_code(void);
 unsigned film_name(unsigned code, char *out);

@@ -26,5 +26,15 @@ void sdk_text(unsigned x, unsigned y, unsigned scale, unsigned colour, const cha
 /* the same in white with its background: every pixel of the 6 x 7 cells is written once, 1 or 0, so a redraw over itself
  * does not blink. Returns the x after the last cell */
 unsigned sdk_text_solid(unsigned x, unsigned y, unsigned scale, const char *s);
+#ifdef HOST
+#define SDK_DATA_B                    /* the host build has one data section */
+#else
+#define SDK_DATA_B __attribute__((section(".data_b")))   /* the larger RAM window (layout.toml data_b) */
+#endif
+/* text in the camera's own live-view font `font` (rt/osd.c; 7 = the 12 x 20 font of most live-view text, 9 = the
+ * 12 x 12 one of its small labels), one glyph every `adv` pixels, filling the whole box x, y, w, h (w <= 192): every
+ * pixel written once, 0 where no glyph is. Returns the x after the last glyph */
+unsigned osd_text(unsigned x, unsigned y, unsigned w, unsigned h, unsigned font, unsigned adv, const char *s);
+unsigned osd_glyph(unsigned font, unsigned c);   /* the glyph's address, 0 for a character the font lacks */
 
 #endif

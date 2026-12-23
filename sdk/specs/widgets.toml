@@ -41,6 +41,9 @@ kind = "c"
 file = "rt/text.c"
 [[unit]]
 kind = "c"
+file = "rt/osd.c"
+[[unit]]
+kind = "c"
 file = "features/canary/canary.c"
 [[unit]]
 kind = "c"

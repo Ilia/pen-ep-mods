@@ -76,10 +76,13 @@ int meter_stale(void)
 /* the whole rect: caption, frame, bar, background. Every pixel gets its final value directly, so a redraw does not blink */
 void meter_draw(const struct ov_rect *r)
 {
-	unsigned x, y, text = sdk_text_solid(r->x, r->y + 3, 1, "REL") - r->x;
+	unsigned x, y;
 
+	for (x = 0; x < METER_CAPTION; x++)                 /* the caption one row down, centred on the bar's 14 rows */
+		PLANE[r->y * PLANE_W + r->x + x] = 0;
+	osd_text(r->x, r->y + 1, METER_CAPTION, r->h - 1u, METER_FONT, METER_ADV, "REL");
 	for (y = 0; y < r->h; y++)
-		for (x = y - 3 < 7 ? text : 0; x < r->w; x++) {
+		for (x = METER_CAPTION; x < r->w; x++) {
 			unsigned b = x - METER_CAPTION;              /* column of the bar; wraps to a large number left of it */
 			unsigned on = b < METER_BAR + 2 && (y == 0 || y == r->h - 1u || b == METER_BAR + 1 || b <= level);
 

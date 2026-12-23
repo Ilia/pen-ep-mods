@@ -28,7 +28,7 @@ Design H: a reserved info-id range **7040-7047** (no immediate of 7040-7047 anyw
 - **Decisions 2026-12-10:** labels English only, "BATTERY %", "FOCUS METER", "FILM NAME" (owner). Placement and CLEAN VIEW taken at the proposed defaults (owner answered the labels only; can be changed before the build): FOCUS METER in Custom A (10 rows), BATTERY % and FILM NAME in Custom F (7 rows); CLEAN VIEW gets no saved row (#51 keeps it in RAM).
 - Camera steps: (1) canary: hooks + one row; OFF / ON, wrap, power-off, battery pull, ALL RESET, Myset recall, flash to stock and back; (2) all rows wired to the overlays + regression.
 
-**As built, 2026-12-23 (`e-p1-v27-overlays3`): design H with these differences.**
+**As built, 2026-12-23 (`e-p1-v27-overlays4`): design H with these differences.**
 
 - **A row needs a value record** (V, 0x6F39C268 users): without one 0x6F39C041 returns kind 0, and next / previous do nothing. Stock's 275 records
   sit in a packed table with a packed node array in RAM (0x60242CB4, the next variable follows at 0x6024354C), so neither can grow. A third hook on the
@@ -193,8 +193,9 @@ Rollback: power off, flash the previous file; hold OK at power-on with the card:
 
 | Build spec | sha256 of `DCOLYMP/E0689999.BIN` | State |
 |---|---|---|
-| `builds/e-p1-v27-overlays3.json` | `fc79de94decf9cb2b879df1d6dfb733806bd7f60f08f81ae7b1882c3671f1541` | Built 2026-12-23, pinned; 10/10 host checks, camera pending; plan `docs/releases/e-p1-v2.7-overlays3-test.md` |
-| `builds/e-p1-v27-overlays3.json` | `6c5cce61580f38edc355a422c727e978b1d03ce59d14207326897345f872354f | superseded: on the camera (2026-12-23) the pop-up did not move off OFF (no working copy for ids outside stock's ranges); sources in commit f2926e8 |
+| `builds/e-p1-v27-overlays4.json` | `b7dfea9b18b5efce501f3b2e03a34b72715c6f6c2c9a749d29681dc46b0953f2` | Built 2026-12-23, pinned; 10/10 host checks, camera pending; plan `docs/releases/e-p1-v2.7-overlays4-test.md` |
+| `builds/e-p1-v27-overlays4.json` | `fc79de94decf9cb2b879df1d6dfb733806bd7f60f08f81ae7b1882c3671f1541 | camera 2026-12-23: both rows switch, name and meter show; superseded by overlays4 (the owner wanted the camera's own font); sources in commit 5b46a19 |
+| `builds/e-p1-v27-overlays4.json` | `6c5cce61580f38edc355a422c727e978b1d03ce59d14207326897345f872354f | superseded: on the camera (2026-12-23) the pop-up did not move off OFF (no working copy for ids outside stock's ranges); sources in commit f2926e8 |
 | `builds/e-p1-v27-overlays.json` | `313918901afb21151db76b02ca9a63f6cead936701984a10dcc6e4ee66ad4da9 | superseded: on the camera (2026-12-23) the rows did not move off OFF, so neither overlay showed (value records in the raised section A tail, not yet loaded when the camera builds its lookup at start-up). Sources changed in place in the next commit; commit 53d7b6c holds them |
 
 ```sh

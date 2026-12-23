@@ -43,6 +43,10 @@ EDITS = [
     ("""  for (const [base, name] of BLOCKS) e.block(base, name);
 """, ""),
     ("e.store.set(0x9CE000F8, 1); intc.setLine(23, true);", f"e.store.set(0x9CE000F8, 1); intc.setLine({IRQ_POST}, true);"),
+    # CPU 0's idle loop is the start-up task's `bra self` at 0x6F19056C (priority 16, called from 0x6F19055A); 0x6F1907A4 is CPU 1's
+    ("export const IDLE = [0x6F1A8147, 0x6F1A815F, 0x6F1907A4];", "export const IDLE = [0x6F1A8147, 0x6F1A815F, 0x6F1907A4, 0x6F19056C];"),
+    # the battery check runs natively: the ADC model holds a full battery (900), so no stand-in is needed (S-BATT off)
+    ("  e.hook(0x6F1E2120, 'S-BATT', () => { e.ret(0x100); });\n", ""),
     ("polls: [[0xFFFFFFF0, 0xFFFFFFF0, 0x24]]", "polls: []"),
     ("const sp = R[SP] >>> 0, m = e.r32(sp + 24), q = R[D0] & 0xffff,", "const sp = R[SP] >>> 0, m = e.r32(sp + 20), q = R[D0] & 0xffff,"),
     # S-IMG on E070 (0x6F1EE1B0): the flag word at (8,sp), the result u16 at +68, the job type at +155 (E101: (12,sp), +104, +194)

@@ -36,7 +36,7 @@ export const RESET = { pc: 0x6F181420, sp: 0x47001FFC, psw: 0 };
 // the kernel's idle loops (`bra self` at 0x7e436825 and 0x7e43683d, reached from the kernel start 0x7e432a3f when no
 // task is ready) and the boot task's after Usr0 (OlyTaSE 0x7e449621 drops it to priority 16 and it loops writing 8 to
 // the halt word 0x8040, 0x7e44966c) (D)
-export const IDLE = [0x6F1A8147, 0x6F1A815F, 0x6F1907A4];
+export const IDLE = [0x6F1A8147, 0x6F1A815F, 0x6F1907A4, 0x6F19056C];
 // the MMIO blocks the firmware's start, menus, card and power-off use, as the boot lab declares them (X: every access
 // of the runs of docs/e101-boot-spec.md section 7 lands in one; an access elsewhere is refused). A block with a model
 // is src/boot/e101dev.mjs's; the others are plain storage (H-PLAINREG), named by the code that uses them
@@ -224,7 +224,6 @@ export function createE070({ rom, blocks, log = null, flashState = null, flashWr
   // S-BATT: the battery classifier 0x7e53963a(d0 = ADC reading, d1) -> 0x100 / 0x200 / d1 compares the reading with
   // thresholds from the adjustment data, which the boot lab does not have: always 0x100, the class for which the
   // caller 0x7e53903c sets the level to 100 (the quick start otherwise stops with "ErrLeBat", X)
-  e.hook(0x6F1E2120, 'S-BATT', () => { e.ret(0x100); });
   // observer: the firmware's error log 0x7e426d4b(d0 = code, the stack words its arguments); the first 3 of each code
   // and caller kept, 500 at most
   e.errLog = [];

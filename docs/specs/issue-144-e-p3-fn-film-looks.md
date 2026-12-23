@@ -29,7 +29,7 @@ map is hidden: Preset MF took code 621, which every rule treats as MF).
 | What | E-P3 | Label |
 |---|---|---|
 | Fn assignment setting | **id 72, prm 0x8612** (id -> tag table 0x6E9B2B60; 73-75 = 0x8622/32/42, the other buttons) | V |
-| Readers of setting 72 through the info getter | 0x6E8CF1E9 (segment 1), 0x6EC09578, 0x6EC09F8F (segment 2) | V (sites), U (which is the press handler) |
+| Readers of setting 72 through the info getter | 0x6E8CF1E9 (segment 1: compares Fn with code **15131** and calls 0x6E8CE722(15131, 2 or 0): a Fn-code-specific toggle; the E-PM2's Fn value list holds 15130/15132, so the E-P3 Fn codes are the same family) and 0x6EC09578, 0x6EC09F8F (segment 2: read 72, 74, 73 together, then query objects 15, 16, 11: a check over the three button settings, not the dispatcher) | V (code), I (roles) |
 | Button Function row | Custom Menu B row 13 (label 96, sub-page) | V (#138 s14.1) |
 | Picture Mode | setting 169, prm 0x9481; its mcon list holds the ten ART entries (films of #142), 0x6EA15C50 | V |
 | Live Control has a Picture Mode item and accepts ART entries | stock E-P3 behaviour | I (camera) |
@@ -48,9 +48,9 @@ the Button Function value record, the English texts.
 
 ## 5. What settles the U (next steps)
 
-1. The E086 pair map (`research_notes/E-P3 site map/xmap.mjs e086 e085`, queued behind the load guard): fovea names
-   the E-PL3's GUI tables (`menu_matrix`, `menu_actions`, `menu_evmap`, `menulist_vtable`, `ss_descs`); the E-PL3 and
-   E-P3 share segment-3 code more closely than the E-PM2.
+1. The E086 pair map ran (2026-12-23, #138 s13): it carries fovea's menu names that have references (menulist_vtable
+   0x6F1419B4, ss_descs 0x6F1AAA84, menu_cur_panel, custom_menu_items) but fovea names no Fn table; menu_matrix,
+   menu_actions and menu_evmap have no referenced start and did not carry.
 2. From the three readers of setting 72: follow the one in the GUI key path to the dispatcher (its table load).
 3. Key codes: section 3.6 of #138 (Fn key code U; a key probe on the camera, or the E-P3 emulator's key injection
    0x6E70FC4D with the GUI running, if #175 gets the GUI to its first state).

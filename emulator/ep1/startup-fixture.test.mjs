@@ -3,7 +3,7 @@ import test from 'node:test';
 import {execFileSync} from 'node:child_process';
 import {resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
-import {patchStartScenario,routeStartup} from './startup-fixture.mjs';
+import {patchStartScenario,patchBootMarks,routeStartup} from './startup-fixture.mjs';
 import {withStartupDivPolicy,checkStrictStart} from './startup-run.mjs';
 
 test('only start opts into deterministic overflow; other scenarios stay unchanged',()=>{
@@ -18,6 +18,24 @@ test('only start opts into deterministic overflow; other scenarios stay unchange
  assert.ok(routeStartup('wanted','wanted',result).source.includes('start:    {...detached,divResult:0,limit:38_000_000},'));
  assert.equal(routeStartup('wanted','other',result),result);
  assert.throws(()=>routeStartup('wanted','wanted',{source:'drift'}));
+});
+
+test('#42: the boot probe records every store of the battery mark, and refuses an unexpected boot.mjs',()=>{
+ const probes='  const probes = [...points.keys()];';
+ const call='    checkpoint(pc);\n    locale?.(pc);\n';
+ const src=`function f() {\n${probes}\n  it.setProbes(probes, pc => {\n${call}  });\n  function g(pc) {\n        checkpoint(pc);\n  }\n}`;
+ const out=patchBootMarks(src);
+ assert.ok(out.includes('const probes = [...points.keys(), 1866314667, 1866329441, 1866329804];'));
+ assert.ok(out.includes('report.batteryMarks = [];'));
+ assert.equal(out.split('report.batteryMarks.push').length,2,'one recorder, in the probe callback only');
+ assert.ok(out.includes('[1866314667,1866329441,1866329804].includes(pc)'));
+ assert.ok(out.includes('liveView: mem.ld8(0x601f79ad)'));
+ assert.throws(()=>patchBootMarks(src.replace(probes,'  const probes = [];')),/boot probes/);
+ assert.throws(()=>patchBootMarks(src.replace(call,'    checkpoint(pc);\n')),/probe callback/);
+ assert.throws(()=>patchBootMarks(src+call),/probe callback/);
+ const result={source:src,format:'module'};
+ assert.ok(routeStartup('scenarios','boot',result,'boot').source.includes('report.batteryMarks'));
+ assert.equal(routeStartup('scenarios','other',result,'boot'),result);
 });
 
 test('the real scenario table gets the policy without an early calibration fixture',()=>{
@@ -41,9 +59,10 @@ test('strict-start assertions require live polling and every milestone, not an e
  const names=['parameter-division','gui-queue-return','calibration-return','camera-startup-wait',
   'osd-job','camera-ramp-callback','camera-command-wait','camera-startup-resumed',
   'osd-submit','camera-sequence-irq','camera-frame-callback','exp-completion-callback','image-completion-irq'];
+ const marks=[{pc:'0x6f3db3ab',instruction:5,mark:255,liveView:0,livePolling:false}];
  const step={checkpoints:[...names,'bc-scpu-cs-error-8221'].map(name=>({name})),
-  guiQueue:{liveAt:27_000_000,polls:8000},display:{glyphs:100,bitmaps:[{}]},pc:'0x6f1a3b9f'};
- assert.deepEqual(checkStrictStart(step),{liveAt:27_000_000,polls:8000,glyphs:100,pc:'0x6f1a3b9f'});
+  guiQueue:{liveAt:27_000_000,polls:8000},display:{glyphs:100,bitmaps:[{}]},pc:'0x6f1a3b9f',batteryMarks:marks};
+ assert.deepEqual(checkStrictStart(step),{liveAt:27_000_000,polls:8000,glyphs:100,pc:'0x6f1a3b9f',batteryMarks:marks});
  for(const missing of names) assert.throws(()=>checkStrictStart(
   {...step,checkpoints:step.checkpoints.filter(point=>point.name!==missing)}),missing);
  for(const bad of [

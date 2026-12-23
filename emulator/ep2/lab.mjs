@@ -32,6 +32,6 @@ export async function openBody(binFile, options = {}, patch = null) {
   const cpu = await import(new URL('src/core/cpu.mjs', OM).href);
   const fw = host.readBin(binFile, 'E070');
   if (patch) patch(fw.rom);
-  const e = createE070({ rom: fw.rom, blocks: fw.blocks, takeFake: [], apiFake: [], ...options });
+  const e = createE070({ rom: fw.rom, blocks: fw.blocks, takeFake: [], apiFake: [], cam: true, ...options });
   return { e, fw, cpu, tasks };
 }

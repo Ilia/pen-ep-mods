@@ -1,0 +1,202 @@
+// #176: the E-P2 (E070 1.3) start-up to live polling and the live-view services, in om-emu's boot lab (lab.mjs), as #175's
+// emulator/e085/lv.mjs does for the E-P3. The image's own code runs from its reset vector on both cores; the camera sequencer, the
+// frame path and the mov task run natively, so the live-view hook site 0x6F559FF4 is passed once per frame. Evidence and labels:
+// docs/specs/issue-176-e-p2-emulator-full.md. Pure parts (tables, judging) are unit tested; the lab parts run through heavy.sh.
+import { openBody, BASE } from './lab.mjs';
+
+export const A = {
+  prmGet: 0x6F1C1124, prmSet: 0x6F1C1171, info: 0x6F373A3A, infoSet: 0x6F373A81,
+  lvWaitCall: 0x6F559EB8, lvWaitRet: 0x6F559EBD,   // the mov task's loop (0x6F559EAD): `call 0x6F559FF4,[],12`
+  lvWait: 0x6F559FF4, lvBack: 0x6F559FFD,          // the hook site and where its replay returns
+  frameBit: 0x6F559F90,                            // sets bit 0 (a new frame) of the mov task's event flag 51 (0x6F1AC790)
+  throughStart: 0x6F55A129, movTimeout: 0x60470930, // `mov d0,(cell)` with 30000 on live view's start
+  battCheck: 0x6F1E2120, battLevel: 0x603F3C62, battClass: 0x603F3C64, battFlag: 0x60452C30, battMark: 0x6F3A5374,
+  startSite: 0x6F1BB2FB, startCallee: 0x6F54DB08,  // the start-up hook's site: `call 0x6F54DB08,[],4` in task uS2_2
+  segEnd: 0x6F1BB2D4, segStart: 0x6F371000,        // the segment-A copy: end imm32 (stock 0x6F4EF77C), destination
+  tailEnd: 0x6F4F8000,                             // the raised tail a 2.7 build may use (#127 0.2, #136 9.1)
+  frames: 0x6F5CC004, frameIdx: 0x60470E64, displayBase: 0x9BE00028,
+};
+export const LV_ENTRY = '004208fca430094760';       // clr d0; mov d0,(8,sp); mov (0x60470930),d0
+export const CALL = { get: [0xc0, 12], set: [0xe0, 16], info: [0xc0, 12], lvWait: [0x00, 12], battCheck: [0x80, 8], battMark: [0x00, 4] };
+// the live-view cells the 2.7 features use: [address, bytes]
+export const CELLS = {
+  movTimeout: [0x60470930, 4], mf: [0x603F85E1, 1], focusLv: [0x603F85EA, 1], layout: [0x60453D24, 2], shownKind: [0x6046F5C6, 1],
+  outA: [0x6046F5C4, 1], outB: [0x6046F5C5, 1], gate: [0x6046F5BC, 1], faceOwner: [0x6046D1C5, 1], output: [0x60470A4D, 1],
+  pictureTop: [0x60470836, 2], pictureTopA: [0x60470830, 2], frameIdx: [0x60470E64, 4], takeFcsPtr: [0x603F85DC, 4],
+};
+// what the stock control must read in live view with a fresh settings bank (S-AF, no EVF); frameIdx turns with the frames
+export const LIVE = { movTimeout: 30000, mf: 0, focusLv: 1, takeFcsPtr: 0x603F85E0 };
+export const COMPARED = ['movTimeout', 'mf', 'focusLv', 'layout', 'outA', 'outB', 'gate', 'output', 'pictureTop', 'pictureTopA', 'takeFcsPtr'];
+// settings: [info id, prm tag] (#127 0.3)
+export const IDS = [[40, 0x8321], [71, 0x8612], [175, 0x9481], [398, 0x3081], [401, 0x30C1], [431, 0x3151]];
+export const TAGS = [0x9481, 0x3081, 0x3151, 0x8321, 0x8612, 0x30C1, 0x9A21, 0xC011, 0x81F1];
+// the error-log codes stock leaves in this lab: no adjustment data (2a001001), no sensor (0a012003, 25000502)
+export const STOCK_ERRORS = [0x2a001001, 0x0a012003, 0x25000502];
+
+export function stockMark(cls, level, flag) {
+  if (!(cls & 512)) return 255;
+  if (level === 100) return flag === 1 ? 100 : 255;
+  return [75, 50, 1].includes(level) ? level : 255;
+}
+export const MARK_CASES = [];
+for (const flag of [0, 1, 2]) for (const cls of [512, 256, 0x300, 0]) for (const level of [100, 76, 75, 50, 1, 0]) MARK_CASES.push([cls, level, flag]);
+
+const rel32 = (at, target) => { const r = (target - at) | 0; return [r & 255, (r >>> 8) & 255, (r >>> 16) & 255, (r >>> 24) & 255]; };
+export const callBytes = (at, target, regs, frame) => [0xdd, ...rel32(at, target), regs, frame];
+export const jmpBytes = (at, target) => [0xdc, ...rel32(at, target)];
+
+// byte ranges of block 0 where the candidate differs from stock, as [start, end) addresses, gaps up to 16 bytes joined
+export function diffRanges(rom, stock, base = BASE) {
+  const out = [];
+  for (let i = 0; i < rom.length; i++) {
+    if (rom[i] === stock[i]) continue;
+    const last = out.at(-1);
+    if (last && base + i - last[1] <= 16) last[1] = base + i + 1; else out.push([base + i, base + i + 1]);
+  }
+  return out;
+}
+// the parts of `ranges` no load covers (loads: [start, end) run-time addresses the reset code and the loaders filled)
+export function notLoaded(ranges, loads) {
+  let rest = ranges.map((r) => [...r]);
+  for (const [a, b] of loads) rest = rest.flatMap(([s, e]) => (b <= s || a >= e ? [[s, e]] : [[s, Math.min(e, a)], [Math.max(s, b), e]].filter(([x, y]) => x < y)));
+  return rest;
+}
+
+// --- judging (pure)
+export function startupChecks(o) {
+  const t0 = o.throughStartMs ?? Infinity, after = (l) => l.filter((x) => x > t0).length;
+  const frameRets = o.waitReturns.filter((r) => r.ms > t0 && r.d0 & 1).length;
+  return [
+    ['start: both kernels, Usr1_1, Pr2, prompt, no updater, no fault', o.stop === 'labtime' && o.cpu1Started && !o.cpu1Parked && o.console && !o.firmup, `stop ${o.stop}`],
+    ['start-up site 0x6F1BB2FB passed once, its callee returns', o.startSite === 1 && o.startCallee === 1 && o.startBack === 1, `${o.startSite} / ${o.startCallee} / ${o.startBack}`],
+    ['live view started natively (TAKE_FUNC 0x19)', o.liveStart && !o.liveFaked, o.liveStart ? 'issued' : 'not issued'],
+    ['through start: wait time-out 30000', Number.isFinite(t0) && o.cells.movTimeout === 30000, `at ${o.throughStartMs} ms, cell ${o.cells.movTimeout}`],
+    ['frames set the mov task\'s event flag', after(o.frameBits) >= 50, `${after(o.frameBits)}`],
+    ['the wait wrapper returns with the frame bit', frameRets >= 50, `${frameRets} of ${o.waitReturns.length} returns`],
+    ['every return keeps sp, d2, d3, a2, a3', o.waitReturns.length > 0 && o.waitReturns.every((r) => r.ok), `${o.waitReturns.filter((r) => !r.ok).length} wrong`],
+    ['hook site reached and replay returns (0x6F559FF4 -> 0x6F559FFD)', o.waitEntries.length > 0 && o.backHits === o.waitEntries.length, `${o.waitEntries.length} entries, ${o.backHits} returns`],
+    ['replay leaves (8,sp) = 0 and d0 = the time-out', o.backBad === 0, `${o.backBad} wrong`],
+    ['displayed buffers are the FRAMES table', o.displayBases.length === 3 && o.displayBases.every((b) => o.frames.includes(b)), o.displayBases.map((b) => b.toString(16)).join(' ')],
+    ['GUI keeps polling in live view', after(o.eventTimes) >= 50, `${after(o.eventTimes)} events`],
+    ['battery check and mark run', o.battChecks >= 1 && o.battMarks >= 1, `${o.battChecks} / ${o.battMarks}`],
+    ['OSD draws, every command known', o.osdBitmaps >= 100 && o.osdUnknown.length === 0, `${o.osdBitmaps} bitmaps ${o.osdUnknown.slice(0, 2).join('; ')}`],
+    ['no refused access, no new error-log code', o.denied === 0 && o.errors.every((x) => STOCK_ERRORS.includes(x)), `${o.denied} refused; ${[...new Set(o.errors)].map((x) => x.toString(16)).join(' ')}`],
+    ['every changed byte is loaded by the camera\'s own copies', o.missing.length === 0, o.missing.slice(0, 3).map(([a, b]) => `${a.toString(16)}-${b.toString(16)}`).join(' ')],
+    ['the copy tail survives (menu canary)', o.tailChanged === 0, `${o.tailBytes} bytes, ${o.tailChanged} changed, copy end ${o.segEnd.toString(16)}`],
+  ];
+}
+export function probeChecks(p, control = null) {
+  const out = [], vs = (v) => (control ? `stock ${v}` : 'control');
+  for (const [tag, v] of Object.entries(p.tags)) out.push([`prm get 0x${Number(tag).toString(16)} = ${v}`, Number.isInteger(v) && (!control || control.tags[tag] === v), vs(control?.tags[tag])]);
+  for (const [id, tag] of IDS) out.push([`info ${id} = prm 0x${tag.toString(16)}`, Number.isInteger(p.ids[id]) && p.ids[id] === p.ids[`tag${tag}`], `${p.ids[id]}`]);
+  if (!control) for (const [k, v] of Object.entries(LIVE)) out.push([`live cell ${k} = ${v}`, p.cells[k] === v, `${p.cells[k]}`]);
+  if (control) for (const k of COMPARED) out.push([`live cell ${k}`, p.cells[k] === control.cells[k], `${p.cells[k]}, stock ${control.cells[k]}`]);
+  out.push(['wait wrapper called directly (poll): returns, stack kept', p.wait.ok, JSON.stringify(p.wait)]);
+  for (const k of Object.keys(p.check)) out.push([`battery check raw/mode ${k}`, p.check[k].ok && (!control || control.check[k].d0 === p.check[k].d0), `${p.check[k].d0}, ${vs(control?.check[k].d0)}`]);
+  const bad = p.marks.filter(([c, l, f, got]) => got !== stockMark(c, l, f));
+  out.push([`GUI battery mark, ${p.marks.length} cases as stock`, p.marks.length === MARK_CASES.length && bad.length === 0, bad.length ? `first wrong ${JSON.stringify(bad[0])}` : '']);
+  out.push(['cells restored after the calls', p.restored, '']);
+  return out;
+}
+export const verdict = (rows) => ({ lines: rows.map(([n, ok, d]) => `${ok ? 'PASS' : 'FAIL'}  ${n}${d ? `  (${d})` : ''}`), ok: rows.length > 0 && rows.every(([, ok]) => ok) });
+
+// --- the lab
+const STUB = 0x00030000, STACK = 0x0003F000, TRAMP = 0x00030100, TAIL_FILL = 0xA5;
+
+export async function openLab(bin, { ms = 1500, trampoline = false, options = {}, stockRom = null } = {}) {
+  const loads = [[BASE, 0x6F190000]];
+  const log = (s) => { const m = /flashread0 vol 0 \S+ -> 0x(\w+) n=0x(\w+)/.exec(s); if (m) { const a = ((parseInt(m[1], 16) & 0x3fffffff) | 0x40000000) >>> 0; loads.push([a, a + parseInt(m[2], 16)]); } };
+  const lab = await openBody(bin, { log, ...options }, (rom) => {
+    if (!trampoline) return;
+    const o = A.lvWait - BASE;
+    if (Buffer.from(rom.subarray(o, o + 9)).toString('hex') !== LV_ENTRY) throw new Error('trampoline: the site is not stock');
+    rom.set([...jmpBytes(A.lvWait, TRAMP), 0xcb, 0xcb, 0xcb, 0xcb], o);
+  });
+  if (trampoline) lab.e.wr(TRAMP, [...Buffer.from(LV_ENTRY, 'hex'), ...jmpBytes(TRAMP + 9, A.lvBack)]);
+  return { ...lab, ms, trampoline, loads, diff: stockRom ? diffRanges(lab.fw.rom, stockRom) : [] };
+}
+
+export function runStart(lab) {
+  const { e, cpu, ms } = lab, { R, SP } = cpu, now = () => Number(e.labMs().toFixed(2));
+  const o = { waitEntries: [], waitReturns: [], frameBits: [], displayBases: [], backHits: 0, backBad: 0, trampHits: 0, battMarks: 0, battChecks: 0, prmCalls: 0, startSite: 0, startCallee: 0, startBack: 0 };
+  let pending = null, live = true;
+  const on = (pc, name, f) => { const prev = e.hooks.get(pc)?.fn; e.hook(pc, name, (l, p) => { if (live) f(); return prev?.(l, p); }); };
+  const keep = () => [R[SP], R[2], R[3], R[6], R[7]];
+  on(A.lvWaitCall, 'lv-call', () => { pending = keep(); });
+  on(A.lvWait, 'lv-wait', () => { o.waitEntries.push(now()); });
+  on(A.lvBack, 'lv-back', () => { o.backHits++; if (e.r32((R[SP] >>> 0) + 8) !== 0 || R[0] !== (e.r32(A.movTimeout) | 0)) o.backBad++; });
+  on(A.lvWaitRet, 'lv-ret', () => { const k = keep(); o.waitReturns.push({ ms: now(), d0: R[0] | 0, ok: pending !== null && k.every((v, i) => v === pending[i]) }); pending = null; });
+  on(A.frameBit, 'frame-bit', () => { o.frameBits.push(now()); });
+  on(A.throughStart, 'through-start', () => { o.throughStartMs ??= now(); });
+  on(A.battMark, 'batt-mark', () => { o.battMarks++; });
+  on(A.battCheck, 'batt-check', () => { o.battChecks++; });
+  on(A.startCallee, 'start-callee', () => { o.startCallee++; });
+  on(A.startSite + 7, 'start-back', () => { o.startBack++; });
+  if (lab.trampoline) on(TRAMP, 'lv-tramp', () => { o.trampHits++; });
+  // the start-up site runs after the segment copies: the tail behind the copy end gets the canary there
+  let tail = null;
+  on(A.startSite, 'start-site', () => {
+    if (o.startSite++) return;
+    const end = Math.min(e.r32(A.segEnd), A.tailEnd);
+    o.segEnd = e.r32(A.segEnd);
+    const plain = (end + 3) & ~3;
+    if (A.tailEnd > plain) e.wr(plain, new Uint8Array(A.tailEnd - plain).fill(TAIL_FILL));
+    tail = e.rd(0x6F4EF780, A.tailEnd - 0x6F4EF780).slice();
+  });
+  e.wHooks.set(A.displayBase, (v) => { const p = (v | 0x80000000) >>> 0; if (!o.displayBases.includes(p) && o.throughStartMs) o.displayBases.push(p); });
+  let r;
+  try { r = e.run({ maxLabMs: ms, maxMs: 2 * 3600 * 1000 }); } catch (x) { r = { why: 'exception', message: String(x.message) }; }
+  live = false;
+  const c1 = e.m.cores.state(), t19 = e.takeLog.filter((l) => /queue 111 cmd 19 /.test(l + ' '));
+  const nowTail = tail ? e.rd(0x6F4EF780, tail.length) : [];
+  Object.assign(o, {
+    stop: r.why, message: r.message, cpu1Started: c1.started, cpu1Parked: Boolean(c1.parked), console: ['Usr1_1', 'Pr2', ':-)'].every((t) => e.console.includes(t)), firmup: e.console.includes('[usr]firmup'),
+    liveStart: t19.length > 0, liveFaked: t19.some((l) => l.includes('FAKED')), eventTimes: e.evLog.map((x) => x[0]),
+    osdBitmaps: e.osd.bitmaps, osdUnknown: e.osd.log.slice(0, 8), denied: e.denied.length,
+    errors: e.errLog.map((l) => parseInt(/0x[0-9a-f]+/.exec(l)[0], 16)), cells: readCells(e), frames: [0, 4, 8].map((k) => e.r32(A.frames + k)),
+    missing: notLoaded(lab.diff, lab.loads), segEnd: o.segEnd ?? 0,
+    tailBytes: tail?.length ?? 0, tailChanged: tail ? tail.reduce((n, b, i) => n + (b !== nowTail[i]), 0) : -1,
+  });
+  return o;
+}
+
+export function readCells(e) {
+  return Object.fromEntries(Object.entries(CELLS).map(([k, [a, n]]) => [k, n === 1 ? e.r8(a) : n === 2 ? e.r16(a) : e.r32(a)]));
+}
+
+// call fn at an idle stop of CPU 0 from a RAM stub (`call fn,[regs],frame`), interrupts off, a private stack, every register
+// restored; set: {0: d0, 1: d1, 4: a0, 5: a1}
+export function callAt({ e, cpu }, fn, [regs, frame], set = {}, maxInsns = 5_000_000) {
+  const { R, SP, PC, PSW } = cpu, saved = R.slice(), at = { ok: false };
+  e.wr(STUB, callBytes(STUB, fn, regs, frame));
+  e.hook(STUB + 7, 'probe-done', () => 'stop');
+  R[PC] = STUB; R[SP] = STACK; R[PSW] &= ~0x800;
+  const want = { 2: 0x1234567, 3: 0x2345678, 6: 0x3456789, 7: 0x456789A };        // d2, d3, a2, a3: callee saved
+  for (const [k, v] of Object.entries({ ...want, ...set })) R[Number(k)] = v | 0;
+  let r;
+  try { r = e.run({ maxInsns, maxMs: 3600_000 }); } catch (x) { r = { why: `exception: ${x.message}` }; }
+  at.why = r.why; at.d0 = R[0] | 0; at.a0 = R[4] >>> 0;
+  at.ok = r.why === 'hook:probe-done' && (R[SP] >>> 0) === STACK && Object.entries(want).every(([k, v]) => k in set || !(regs & 0xf0) || R[Number(k)] === v);
+  e.unhook(STUB + 7);
+  R.set(saved);
+  return at;
+}
+export function stopAtIdle({ e }) {
+  e.onIdle = () => 'stop';
+  try { return e.run({ maxLabMs: 200, maxMs: 3600_000 }).why === 'hook:idle'; } finally { e.onIdle = null; }
+}
+
+export function probes(lab) {
+  const { e } = lab, p = { tags: {}, ids: {}, marks: [], check: {}, cells: readCells(e) };
+  const val = (r) => (r.ok ? r.d0 : `fault ${r.why}`);
+  for (const t of TAGS) p.tags[t] = val(callAt(lab, A.prmGet, CALL.get, { 0: t, 1: 0, 4: 0 }));
+  for (const [id, t] of IDS) { p.ids[id] = val(callAt(lab, A.info, CALL.info, { 0: id })); p.ids[`tag${t}`] = val(callAt(lab, A.prmGet, CALL.get, { 0: t, 1: 0, 4: 0 })); }
+  const cells = [[A.battLevel, 2], [A.battClass, 2], [A.battFlag, 4], [A.movTimeout, 4]], keep = cells.map(([a, n]) => e.rd(a, n).slice());
+  for (const [c, l, f] of MARK_CASES) { e.w16(A.battClass, c); e.w16(A.battLevel, l); e.w32(A.battFlag, f); p.marks.push([c, l, f, val(callAt(lab, A.battMark, CALL.battMark))]); }
+  e.w32(A.movTimeout, 0);
+  p.wait = callAt(lab, A.lvWait, CALL.lvWait);
+  for (const raw of [900, 700, 560]) for (const mode of [1, 0]) p.check[`${raw}/${mode}`] = callAt(lab, A.battCheck, CALL.battCheck, { 0: raw, 1: mode });
+  cells.forEach(([a], i) => e.wr(a, keep[i]));
+  p.restored = cells.every(([a, n], i) => Buffer.from(e.rd(a, n)).equals(Buffer.from(keep[i])));
+  return p;
+}

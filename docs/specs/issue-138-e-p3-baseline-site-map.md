@@ -397,7 +397,11 @@ dumps, no logic to test beyond the library), `crap.py`.
 - CRAP (`python3 -I crap.py cov.json e3map.py loadmap.py`): max 7.0 (`loadmap.main`, complexity 7, covered), none over
   30.
 - Mutation (`heavy.sh uv run ... mutmut run --max-children 2`, `pyproject.toml` scopes `e3map.py`, `loadmap.py`):
-  queued behind the load guard on 2026-12-23; result and survivor triage below when it has run.
+  **incomplete**. The 2026-12-23 run reached 181 of 489 mutants (134 killed, 13 survived, 34 with no covering test,
+  i.e. in the file loaders and the objdump runner), was paused by the load guard (load average 77, later above 200) and
+  then ended by SIGTERM. The survivors were not listed before the stop, so they are not triaged yet. To finish:
+  rerun the same command when the machine is calm, then `mutmut results` and triage each survivor here (a missing test
+  to write, or an equivalent mutant with the reason).
 
 ## Builds: reproduce and rebuild
 

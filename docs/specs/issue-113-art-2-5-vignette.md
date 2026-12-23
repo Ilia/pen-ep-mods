@@ -1,4 +1,6 @@
-# Spec: issue #113 (FL-18b) vignette for looks in ART 2 and ART 5, build `e-p1-v26-artvig`
+# Spec: issue #113 (FL-18b) vignette for looks in ART 2 and ART 5, built as `e-p1-v27-overlays15` (E-P1 2.7)
+
+**Status 2026-12-24: built and pinned as `e-p1-v27-overlays15` on the 2.7 line (sha256 `80d7ae7800ba1984040a28ee32ad7ff049825746d746cbe4c7bb3562548204d2`), 11 of 11 host checks on the card file including the new #113 replay; camera test pending (`docs/releases/e-p1-v2.7-overlays15-test.md`). See "As built" at the end; sections 0-9 are the research of 2026-12-09 (the build spec name `e-p1-v26-artvig` there was never made).**
 
 Written 2026-12-09 from static research. Nothing here is built or camera-tested. Labels: **V** read from the bytes (address given) or from a camera-passed
 research note (cited), **I** inferred, **U** needs a camera measurement. "Decide before build" items (section 4) are open choices, not guesses.
@@ -182,3 +184,163 @@ Rollback: hold OK at power-on with v25 / v26 alone in `DCOLYMP`; the sites are p
 ## 9. Effort
 
 S to build (54 B, two 5-byte sites, one builder flag, one simulator test, no loader, no menu, no text). M for the camera proof (steps 3-9; the "on" path has never run). Starts from `builds/e-p1-v25.json`; shares the builder with #111 / #112 / #25; depends on nothing; #90 D8 depends on it.
+
+## As built (2026-12-24)
+
+Owner, 2026-12-24 (issue comment): in E-P1 2.7, the look decides the vignette in every art slot, no menu switch; build from this spec on the 2.7
+alpha line, emulator first. Decisions taken by that: **D1 gated** (the route that keeps a slot without a vignette on the stock preview call),
+**D2 the pocket 0x6F1B3F92**, **D3 in 2.7**, **D6 base = the 2.7 line** (`e-p1-v27-overlays14`, which carries the v25 film-look stack through
+`e-p1-v27-fnar`). **D5:** no version change; the overlays line stays BODY 2.6 like overlays9-14 (owner's call when 2.7 is cut).
+
+### What changed
+
+| Part | File | What |
+|---|---|---|
+| Gate source | `research_notes/E-P1 art vignette/src/artvig.S`, `artvig.ld` | SS / GS as in 3.1, sections `.hs` (site S), `.hg` (site G), `.text` (pocket); the link script fixes PREVIEW 0x6F56F682, SF_RET 0x6F56F89F, GR_RET 0x6F56FB1A and asserts 5-byte sites and the 62 B pocket budget |
+| #113 builder | `research_notes/E-P1 art vignette/artvig.py` | `ops(out, stock0, image0)`: follows TS -> VIG (call at TS) -> SEL (call at VIG+0x1D, after `movhu (28216,a0),d0`) -> RECTAB (SEL's `mov imm,a2`) -> the records of codes 69 / 78 and 74 / 83 in the **base image**, checks each step's opcode bytes, the two sites (`mov a2,a0 ; call PREVIEW,[d2,d3,a2,a3],60`) and the pocket (0xFF in stock and base), assembles with REC2 / REC5 and links with TS / TG, returns three ops |
+| 2.7 line | `research_notes/E-P1 overlay toggles/build_rows.py` | `NAME = e-p1-v27-overlays15`; description gains the #113 sentence; `main()` appends `artvig.ops(...)` after the rows' stubs and includes them in its read-back proof |
+| Build spec | `builds/e-p1-v27-overlays15.json` | 575 ops = the 572 ops of overlays14, **unchanged and in the same order**, + 3 (block 0: 0x22B72 54 B, 0x3DE47A 5 B, 0x3DE6F5 5 B); pinned |
+| Host check | `emulator/ep1/artvig.mjs`, `emulator/ep1/artvig-run.mjs`, `emulator/check_e068.mjs` | below |
+| Camera helpers | `research_notes/E-P1 art vignette/make_looks.py`, `looks/`, `vig_measure.py` | the test look files and the corner / centre measurement |
+
+The op bytes are exactly the researched bytes of 3.1 (`fcadc03a1b6f...dcd6ffffff fcad003d1b6f...dcc5ffffff`, `dcf846c4ff`, `dc9844c4ff`; a test pins them).
+overlays15 differs from overlays14 in **58 bytes of block 0, all inside the three runs** (the other 6 of the 64 bytes already held their value: the
+`ff` in the rel32 of `jmp TS` / `jmp TG`); blocks 1 and up are identical.
+
+**Builder design choice.** The #113 ops come from their own small module, merged in by `build_rows.py` as the last step, rather than written
+inside `build_rows.py` or applied to the pinned overlays14 spec by a separate script: (1) the gate's addresses are read and checked in the image it
+goes on, so a later base that moves RECTAB or loses the v25 stack is refused rather than patched blind; (2) the line builder carries the ops
+forward, so overlays16 and later keep #113 without anyone remembering a second step; (3) `build_rows.py` gains three lines and stays the rows'
+builder; the module is reusable for the E-P2 / E-P3 ports (#131, #142), which need the same three ops with their own addresses. A test pins
+overlays15 = overlays14 + these three ops, so "every other op unchanged" is checked, not assumed.
+
+A trap found while building: an address given to the **assembler** (`as --defsym`) is absolute, and `jmp TS` then holds 0x6F1B3F7E itself in its
+rel32 field (`dc7e3f1b6f`). TS / TG therefore go to the linker only (pc-relative relocation, `dcd6ffffff`); REC2 / REC5 are data addresses and may go
+to the assembler. A test keeps this.
+
+### Static checks: map / scratch sharing and the key (V, disassembly of overlays15 block 0 and an immediate scan)
+
+| Fact | Where |
+|---|---|
+| The key 0x602682F0 / F2 / F4 is written after every still by 0x6F56F408 (caller 0x6F574F67) and cleared by 0x6F56F429; it is **read** only at 0x6F56F8B7, 0x6F56F8D2, 0x6F56F8DF (Pin Hole post-pass, through v25's P stub) and at 0x6F56FA0A (Grainy) | immediate scan of block 0: 0x602682F0 at 0x6F56F40E, 0x6F56F42C, 0x6F56F8B7, 0x6F56FA0A; F2 at 0x6F56F418, 0x6F56F438, 0x6F56F8D2; F4 at 0x6F56F422, 0x6F56F43F, 0x6F56F8DF |
+| Grainy's key test (`cmp 74 ; bne build ; cmp 83 ; beq skip`, 0x6F56FA10) can never skip: the grain texture is written into 0xA33E4A60 on **every** Grainy still, before the blend reads it | 0x6F56FA10-0x6F56FA16 |
+| Soft Focus writes the scratch (resize job, destination 0xA33E4A60 at 0x6F56F81F) before its blend reads it (0x6F56F84E), on every still | 0x6F56F815-0x6F56F88C |
+| The map 0x633E4A60 is named only by VIG (0x6F1B3F39) and Pin Hole (0x6F56F8A7); only the apply 0x6F1ED8FA reads it | immediate scan; 0xA33E4A60 also at 0x6F56FA92, 0x6F56FB9A, 0x6F56FC82 (grain) |
+| VIG clears the map header (0x6F1ED57E) before every build, so an ART 2 / ART 5 still never applies an old map, whatever the glow or grain left there | 0x6F1B3F53 |
+| Codes 69 / 74 / 78 / 83 never reach Pin Hole's post-pass (the dispatcher sends them to Soft Focus / Grainy before TA, 0x6F56EB78-0x6F56EB86), so a key left by ART 2 / ART 5 never matches a Pin Hole-path still: P invalidates and the map is rebuilt | 0x6F56EB62, P 0x6F1B3F0E |
+| The preview maker 0x6F56F682, the dispatcher, sites A-D, U1 / U2, VH / SEL / TA / P / VIG / TS / TG and the burst-block ops are byte-identical to overlays14 | the 58-byte diff |
+
+So a still cannot be corrupted through the shared area by the CPU's view of the data: the glow and the grain are always remade before they are
+read, and a map is applied only after a cleared header (ART 2 / ART 5) or a matching key of a Pin Hole-path still. **What the bytes cannot settle:**
+whether dirty D-cache lines of the map (written through the cached alias 0x633E4A60) can be written back over the next still's glow or grain
+(written by hardware into 0xA33E4A60) (F15, **U**). Stock Pin Hole -> Soft Focus has the same pattern; the camera order test (sheet step 7) is the proof.
+
+### Emulator check (host model, `emulator/ep1/artvig.mjs`)
+
+Runs on the E-P1 lab core (om-emu pinned by `check_e068.mjs`) with the **candidate's own bytes** from the art post-pass dispatcher 0x6F56EB62 on:
+Soft Focus 0x6F56F72A / Grainy 0x6F56FA08 / Pin Hole 0x6F56F8A3, site S / G, the gates, TA, P, SEL, VIG, TS, TG, the stock aspect crop, the map
+builder 0x6F1ED58F (with its dither 0x6F1ED554 and the table getter T) and the apply 0x6F1ED8FA **at full 4032 x 3024** (about 228-236 M
+instructions per still with a vignette), then the key store 0x6F56F408 between stills. Modelled: the hardware jobs (develop fills a flat YCbCr
+4:2:2 buffer Y 200, Cb / Cr 128; the resize into 0xA33E4A60 and the grain texture overwrite the map area except its 8-byte header, so a stale map
+would pass the builder's header test and only a cleared header or an invalidated key can stop it), the heap and the OS pool calls (0x6F1A0682 /
+0x6F1A0691), and the preview maker 0x6F56F682 (recorded with the buffer it would read). Each modelled call returns 0. Look tables: ART 2 the stock
+Pin Hole table (corner 47), ART 5 corner 512, ART 6 corner 256, so a map from the wrong slot shows.
+
+Ten stills in order, all at size 17 (4032 x 3024) and aspect 1, so a Pin Hole map and VIG's map have the same header:
+
+| Still | Code, enable | Checked on overlays15 | overlays14 (control) |
+|---|---|---|---|
+| art2-none, art5-none | 69 / 74, 0 | no vignette code, same preview record, **same RAM and image / scratch area** (sha256, stack window left out) as overlays14, **exactly 5 instructions more** (jmp, movhu, cmp, bne, jmp back: 170 vs 165, 144 vs 139) | (reference) |
+| art2, art2-78 | 69 / 78, 1 | corner / centre **0.047** (table 47/1024 = 0.046), centre 200, chroma untouched, map built from ART 2's table after a cleared header at 4032 x 3024, one preview after the apply that sees the vignette, status 0, key (69 or 78, 17, 1) | **ratio 1.000: vignette ignored** |
+| art5, art5-again, art5-83 | 74 / 74 / 83, 1, 1, 0x8000 | **0.501** (512/1024), rebuilt each time over the grain left in the area, grain texture made every still, preview after the apply | **1.000: ignored** |
+| art6-after-art2, art6-after-art5 | 73, 1 | 0.250, map **rebuilt** although the header matched (the key from ART 2 / ART 5 differs) | 0.250 |
+| art6-cached | 73, 1 | 0.250, map **reused** (same key: no clear, no dither), as stock Pin Hole | 0.250 |
+
+Plus: the gates alone for **every enable value 0..65535** at both sites (0 -> the stock call once, then SF_RET / GR_RET; anything else -> TS / TG,
+no preview; sp, a0, d2, d3, a2, a3 kept), callee-saved registers and sp checked after every still, and the candidate's block 0 differs from
+overlays14's only inside the three runs. Self-test on every run: the same stills on two broken copies of the candidate (gate `bne` -> `beq`; the
+plain `jmp TS` at S of 2.3 rc1-rc3) must fail, and do.
+
+Evidence, 2026-12-24 (all through `heavy.sh`):
+- `python3 -I tools/make.py builds/e-p1-v27-overlays15.json`: **11 of 11 host checks** (stock serializer, strict start-up, Fn confirm, Fn aspects,
+  widgets, rows, **#113**, crop, candidate serializer and film names 63/63, card and fallback -> Fn picker -> JPEG and ORF); card file staged
+  with the pinned sha256. (The run reported exit 145 from `heavy.sh`'s `wait` after a load back-off pause; `make.py` writes the card only after
+  every check passes, and the card file's sha256 is the pinned one.)
+- `node emulator/ep1/artvig-run.mjs` (every still reported): overlays15 **all passed**; `--build e-p1-v27-overlays14` **9 failed** (ART 2 / ART 5:
+  "vignette not applied" on all five vignette stills, no gate on the two others, no #113 bytes, gates; the three ART 6 stills pass); `--break gate`
+  4 failed; `--break plain` 2 failed (art2-none: not the stock path plus the gate; the gate scan).
+- Cost: about 2.5 min for the #113 test alone (21 min under V8 coverage instrumentation).
+
+**Not in the emulator, and why (camera steps):** the D-cache (om-emu has none; write-back of map lines over glow / grain scratch is the open
+question above); the drive / burst machinery (the 2026-12-05 hang and the truncated burst RAWs happened there; host-side it is excluded only in
+that the burst-block rules and every other byte are unchanged); the develop, resize, blend and encode hardware and the real preview maker (stand-ins);
+the CPU clock, so the save time (instruction counts above: a still with a vignette costs about what a 12 MP Pin Hole still with a map rebuild
+costs, 236 M); the stack size of the still task (the VIG path is about 80 B deeper than Pin Hole's, **U**); the loader reading the look file
+(enable words seeded as the loader writes them; the loader is unchanged and camera-passed for the other slots).
+
+### Tests and CRAP (2026-12-24)
+
+- `research_notes/E-P1 art vignette/test`: 27 passed (bytes = 3.1, disassembly of SS / GS and both sites, records followed through RECTAB on a
+  moved table, 12 refusals of a base without the v25 stack, 4 of sites / pocket, failing assembler and linker with old files present, the absolute
+  rel32 trap, overlays15 = overlays14 + 3 and its sha256, look files, measurement, `js_crap.py`).
+- `research_notes/E-P1 overlay toggles/test`: 29 passed, including the full rebuild of overlays15 from its sources to the pinned spec.
+- `sdk/test/test_repro.py`: 10 passed: `e-p1-v26-ov`, `e-p1-v26-batt-diag` (and `sdk0`, `s0`) still rebuild byte for byte.
+- `node --test emulator/ep1/*.test.mjs`: 28 of 29; the one failure, `startup-fixture.test.mjs` "strict-start assertions ..." (`batteryMarks:
+  undefined` not in the expected object), comes from commit 2f4013c (overlays14) and is untouched here.
+- CRAP (threshold 30; Python from coverage.py branch data with `research_notes/E-P2 address table/crap.py`, JavaScript from V8 block coverage of
+  the `make.py` run plus the unit tests with `research_notes/E-P1 art vignette/js_crap.py`): `artvig.py` max **8.0** (`records`), `make_looks.py`
+  6.0, `vig_measure.py` 3.0, `js_crap.py` 13.0, `build_rows.py` unchanged max 9.0; `emulator/ep1/artvig.mjs` max **7.0** (`replayArtVig`), all at
+  89-100 % coverage. `artvig-run.mjs` (a CLI, complexity 3) was not instrumented; it ran its pass and fail paths in the four evidence runs.
+- **Mutation testing not run (owner decision 2026-12-23).** Not judged needed before the camera test: the gate is two copies of six
+  instructions whose every exit is checked for all 65,536 enable values, and the self-test's two broken images are the two mutants that
+  matter (inverted test, no gate); the builder's refusals are each tested.
+
+### Camera-only questions
+
+1. Single frames with a vignette in ART 2 and ART 5: no hang, complete JPEG and ORF, the vignette in photo, rec view and playback (the
+   "on" path has never run on a camera).
+2. Save time against ART 6 with the same table (the CPU clock is unknown; D4).
+3. Stale D-cache lines of the map over the next still's glow or grain (order test).
+4. Bursts stay blocked in ART 2 / ART 5 and with film looks.
+5. Stack depth: 20 alternating stills without a reset.
+
+## Builds: reproduce and rebuild
+
+Checked 2026-12-24 on the Mac mini: the commands below were run and gave the sha256 in the table. The firmware file stays on that machine in
+`build/<name>/` (git-ignored, never published).
+
+| Build | Build spec | sha256 of `DCOLYMP/E0689999.BIN` | Pinned | State |
+|---|---|---|---|---|
+| `e-p1-v27-overlays15` (2.7 alpha, #113 on overlays14) | `builds/e-p1-v27-overlays15.json` (575 ops) | `80d7ae7800ba1984040a28ee32ad7ff049825746d746cbe4c7bb3562548204d2` | yes | built, 11/11 host checks, card file staged locally; camera test pending, plan `docs/releases/e-p1-v2.7-overlays15-test.md` |
+
+### 1. Firmware from the build spec
+
+```sh
+python3 -I tools/fetch.py e-p1                          # stock OLY_E_068_1402_0000_0000.BIN into firmware/, sha256 checked
+python3 -I tools/make.py builds/e-p1-v27-overlays15.json
+```
+
+`make.py` checks the stock sha256 and every `expect`, runs the E-P1 host checks (needs `build/ep1-lab` as in `emulator/ep1-nostalgia-om.md` and the
+2.6 reference `build/e-p1-v26/OLY_E_068_1402_0000_0000.BIN` from `builds/e-p1-v26.json`), writes
+`build/e-p1-v27-overlays15/card/DCOLYMP/E0689999.BIN` and refuses any result but the pinned sha256.
+
+### 2. The build spec from its sources
+
+```sh
+python3 -I "research_notes/E-P1 overlay toggles/build_rows.py" <ABSOLUTE scratch dir> [--write]
+```
+
+Needs `build/toolchain` (mn10300-elf as / ld / gcc) and the stock file. Compiles `sdk/specs/overlays.toml` over `builds/e-p1-v27-fnar.json`, adds
+the #89 contract, the rows and `src/rows.S`, then the three #113 ops (`research_notes/E-P1 art vignette/artvig.py`, which reads and checks
+TS / TG / VIG / SEL / RECTAB in that image), proves the ops reproduce the edited image with `tools/make.py`'s `apply` / `verify`, and writes
+`<scratch>/e-p1-v27-overlays15.json` (`--write`: also `builds/`). Run 2026-12-24: identical to the pinned spec (test
+`test_a_rebuild_gives_the_pinned_file`).
+
+### 3. The host check alone
+
+```sh
+node emulator/ep1/artvig-run.mjs                                            # overlays15 against overlays14: all passed
+node emulator/ep1/artvig-run.mjs --build e-p1-v27-overlays14                # must fail (ART 2 / ART 5 ignore the vignette)
+node emulator/ep1/artvig-run.mjs --break gate                               # must fail (also --break plain)
+```
+(each through `/Users/ilia/Source/firmware/camera/code/.pen-heavy-tools/heavy.sh` on the Mac mini; images built in memory from the specs).

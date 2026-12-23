@@ -1,6 +1,6 @@
 /* #146 (E-P3, E085 1.6): FACE DETECT reads OFF and is greyed while the AF mode is MF. The E-P3 form of E-P1 fdmf2 (#120, #122).
- * Placed at 0x6EA6CA00, inside the E-P3 code region (docs/specs/issue-147-*.md 2.1: the boot loader's main-segment copy end
- * 0x6EA6C974 is raised to 0x6EA80000 by one op, so these file bytes are in RAM after reset).
+ * Placed at 0x6E87A900, in route A of the E-P3 baseline map (#138 section 12: the dead `exp` debug printers 0x6E87A677-0x6E87AB4E of
+ * segment 1, copied at every reset; dead after op R0 nops their dispatcher's only call 0x6E87A518).
  *
  * "MF" = prm 0xC021 (setting 35, AF mode: 0 S-AF, 1 MF, 2 C-AF) == 1, read live through the stock settings getter. S-AF+MF is
  * prm 0x8DE1 (setting 111) and leaves 0xC021 at 0, so it stays stock.

@@ -15,7 +15,7 @@ Static research on E085 fw 1.6 (`OLY_E_085_1600_0000_0000.BIN`, block 0 base 0x6
    predicate).
 3. **Reading the E-P3 code** around strings (`[MOV] CMD THROUGH_START`, `TSK_DISP_FRAME`, `OSD TargetFrame: PaletteNo.0`), callers and
    immediates (`callers`, `imm_loads`, `word_refs`).
-4. **Every V row of the specs is a claim in `e3lv.py CLAIMS`**, re-read from the bytes by `e3lv.py check` (69 claims, all PASS on stock).
+4. **Every V row of the specs is a claim in `e3lv.py CLAIMS`**, re-read from the bytes by `e3lv.py check` (72 claims, all PASS on stock).
 
 ## Findings (summary; details and tables in the #147 spec)
 
@@ -42,7 +42,7 @@ Static research on E085 fw 1.6 (`OLY_E_085_1600_0000_0000.BIN`, block 0 base 0x6
 |---|---|
 | `e3lv.py` | twin / data / callers / imm / word-ref helpers and the claims check (`check`, `twin`, `data`) |
 | `test_e3lv.py`, `conftest.py` | unit tests on synthetic images (48) and the slow stock check (`-m slow`) |
-| `fdmf3.S` | the #146 stubs (73 B at 0x6EA6CA00; link with `--defsym GETTER=0x6E630D6B --defsym CHK79=0x6EC0BE06`) |
+| `fdmf3.S` | the #146 stubs (73 B at 0x6E87A900, route A; link with `--defsym GETTER=0x6E630D6B --defsym CHK79=0x6EC0BE06`) |
 | `xmap.mjs` | om-emu cross-build map driver (E086 or E068 -> E085); heavy, not used by the claims (the #138 agent builds the E086 map in its tree) |
 
 ```sh
@@ -55,7 +55,7 @@ uv run --no-project --python cpython-3.12-macos-aarch64-none --with pytest pytho
 
 | Measure | Result (2026-12-23) |
 |---|---|
-| Unit tests | 48 pass (0.1 s); slow stock check: 62/69 claims |
+| Unit tests | 48 pass (0.1 s); slow stock check: 62/72 claims |
 | Coverage (coverage.py, branch, unit tests only) | 97 %; the uncovered lines are the two I/O wrappers `image` / `insns` (run by the slow test) and the `__main__` guard |
 | CRAP (radon complexity, per-function coverage; threshold 30) | max 22.0 (`run`, complexity 22, 100 % covered), then `main` 12, `kept` 9, `xdata` 8; none over 30 |
 | Mutation (mutmut 3, `--max-children 2`, through `.pen-heavy-tools/heavy.sh`, unit tests as the oracle) | see below |

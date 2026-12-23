@@ -226,6 +226,10 @@ CLAIMS = [
     ("FACE DETECT setting 358 -> prm 0x9121", "bytes", 0x6E9B2B60 + 4 * 358, "2191"),
     ("AF mode setting 35 -> prm 0xC021", "bytes", 0x6E9B2B60 + 4 * 35, "21c0"),
     ("predicate 2 FACE DETECT getter call", "bytes", 0x6E78865D, "dd0e87eaffc00c"),
+    ("route A: printer dispatcher call (op R0)", "bytes", 0x6E87A518, "cdc5000004"),
+    ("route A: #146 stub site printer bytes", "bytes", 0x6E87A900, "dc02499c6e18dd3601e9ffa018f86202fcdc14499c6e18dd2501e9ff"
+     "a018f86204fcdc26499c6e18dd1401e9ffa018f86206fcdc38499c6e18dd0301e9ffa018f86208fcdc4a499c6e"),
+    ("route A: dispatcher's only caller", "callers", 0x6E87A5DD, (1, b"\x00\x04")),
     ("settings getter", "bytes", 0x6E630D6B, "8782b000c912"),
     # code space (#147): the boot loader's main-code segment and the gap after it
     ("main segment end immediate", "bytes", 0x6E60190A, "fccd74c9a66efcc1002096 91"),

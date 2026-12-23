@@ -4,7 +4,7 @@ Issue: https://github.com/Ilia/pen-ep-mods/issues/147. Milestone E-P3 2.7 (owner
 lens ring; level gauge #53 not planned). Body: E-P3, E085 fw 1.6 (`OLY_E_085_1600_0000_0000.BIN`), TruePic VI, block 0 runtime base
 0x6E601420, block-0 offset = address - 0x6E601420. Static research; nothing built or flashed.
 Labels: **V** read from bytes or disassembly (every V row of this spec is re-checked by
-`python3 -I "research_notes/E-P3 live view/e3lv.py" check`, 69 claims), **I** inferred (reason given), **U** unknown (what settles it).
+`python3 -I "research_notes/E-P3 live view/e3lv.py" check`, 72 claims), **I** inferred (reason given), **U** unknown (what settles it).
 Sibling specs: #140 peaking (`issue-140-e-p3-focus-peaking.md`), #141 zebra (`issue-141-e-p3-zebra.md`), #146 face detection in MF
 (`issue-146-e-p3-face-detect-mf.md`). Non-live-view symbols (settings, info, menu tables, text table, #89 contract, rows.S hooks) are the
 E-P3 baseline map's (#138, `issue-138-e-p3-baseline-site-map.md`); this spec names what it needs from there in section 7.
@@ -54,7 +54,10 @@ RAM and file are linear (`flash address = RAM - 0x2E341400`, e.g. 0x4035CC00 -> 
 fovea uses the RAM of the first gap at run time on the E-PL3 (its payload is loaded from the card to 0x6EA70000-0x6EAEA000, "clean in
 two short camera runs"), which says the firmware does not use that RAM (I for the E-P3: same code and layout).
 
-**The E-P3 code region (proposal, claimed in `docs/specs/README.md`):** one op **R** raises the main segment's copy end:
+**The E-P3 code region (claimed in `docs/specs/README.md`):** the baseline map (#138 section 12) found the same load map
+independently and names two routes: **route A**, 1,239 B of dead debug-printer code in segment 1 (0x6E87A677-0x6E87AB4E, op R0 at
+0x6E87A518; #139, #143 and #146 use it), and **route B**, this op, behind its data-only load probe **P1 `e-p3-v27-loadprobe`** (BODY
+line read from 0x6EA7F000). The SDK image needs route B (5-16 KB). One op **R** raises the main segment's copy end:
 0x6E60190A `fc cd 74 c9 a6 6e` -> `fc cd 00 00 a8 6e` (end 0x6EA80000, +77,452 B). Then file bytes 0x6EA6C980-0x6EA7FFFF are in RAM
 after every reset (code and initialised data), on the update path too (the reset loader runs before the update decision), and RAM
 0x6EA80000-0x6EAEEE00 stays a not-loaded hole for run-time buffers. Op R is identical in every E-P3 code build. The init-pointer table
@@ -62,8 +65,7 @@ that ends the main segment (0x6EA6C928, 19 entries, read with an explicit count 
 
 | Range | Use | Spec |
 |---|---|---|
-| 0x6EA6CA00-0x6EA6CAFF | #146 stubs (73 B) | #146 |
-| 0x6EA6CB00-0x6EA6CFFF | small stubs of other E-P3 specs | unclaimed |
+| 0x6EA6C980-0x6EA6CFFF | small stubs of other E-P3 specs (#146 uses #138's route A instead, 0x6E87A900, so it needs no load probe) | unclaimed |
 | 0x6EA6D000-0x6EA74FFF | SDK `.text` (32 KB; E-P1 2.7 uses about 5.3 KB: `.text` 4,116 B + rows 384 B + sa_body 764 B) | #147 |
 | 0x6EA75000-0x6EA76FFF (0xAEA75000 alias) | SDK `.data`, `.data_b`, canary bytes | #147 |
 | 0x6EA77000-0x6EA7FFFF | left for the E-P3 menu / rows code (#138, #89) | #138 to claim |
@@ -283,8 +285,9 @@ If #138 has not mapped one when a build needs it, the build's spec maps it and n
 
 | Stage | Build (base `e-p3-no-ibis-v17`, pinned) | Content | Gate |
 |---|---|---|---|
+| P1 | #138's `e-p3-v27-loadprobe` | op R + a BODY string at 0x6EA7F000 | #138 s12.1 (route B proven) |
 | P0 | **`e-p3-v27-p0`** (diagnostic, `diagnostic = true`) | op R; SDK canary; lvhook chain; batt_cap stub; a probe panel drawn alternately through plane path A (label "A", 5 s) and path B ("B", 5 s) in white 5 x 7 text: pass counter, MOV_TIMEOUT, gui super / state, disp_dev, gate byte 0x60604755, take_focus +5, camtop, img1 shadow, its flip-table x / y, 8 Y samples of the shown buffer (offsets 0, 1, 2, 3 of a 2 x 2 grid, so YUYV vs Y0Y1CbCr shows), img3 shadow, TSK ids, battery raw / mode / sequence, level, class, the canary digit; one line of the halved UI font ("ABC 123 %") | emulator E1-E3; camera P0 plan |
-| 1 | `e-p3-v27-fdmf` | #146 | its spec |
+| 1 | `e-p3-v27-fdmf` | #146 (route A, no P1 needed) | its spec |
 | 2 | `e-p3-v27-sa` | #140 + #141 marks (sa_e085.c), PEAKING / PEAKING LVL / ZEBRA rows (#138 menu work) | #140 / #141 specs |
 | 3 | `e-p3-v27-ov` | compositor + film name + meter + battery % + rows + clean view over stage 2, merged with stage 1 | this spec 6, 10 |
 
@@ -344,8 +347,9 @@ Stages 1-3 have their camera plans in #146, #140 / #141 and below (stage 3):
 
 ## 11. Conflicts
 
-- The E-P3 code region is new and shared: #146 (0x6EA6CA00-0x6EA6CAFF), this spec (0x6EA6D000-0x6EA76FFF, RAM 0x6EA80000-0x6EA9A3FF),
-  #138 / #89 reserve (0x6EA77000-0x6EA7FFFF). Op R must have one value across all E-P3 builds (0x6EA80000 here).
+- The E-P3 code region (route B) is new and shared: this spec (0x6EA6D000-0x6EA76FFF, RAM 0x6EA80000-0x6EA9A3FF), #138's P1 marker
+  (0x6EA7F000, inside the #138 / #89 reserve 0x6EA77000-0x6EA7FFFF). Op R must have one value across all E-P3 builds (0x6EA80000,
+  as #138's P1). Route A (0x6E87A677-0x6E87AB4E): #139, #143, #146 (0x6E87A900-0x6E87A97F).
 - #138's no-ibis builds (1.9, 1.10) edit setting 425's list, the BODY label and look tables: no overlap with any op here.
 - img3 is TSK_DISP_FRAME's: our plane yields to face / AF frames (2.3); #146 removes face frames in MF.
 - The E-P2 port (#127 / #129) is another body; nothing shared but the SDK changes of section 4, which must keep the E-P1 builds byte
@@ -361,7 +365,7 @@ Stages 1-3 have their camera plans in #146, #140 / #141 and below (stage 3):
 
 ## 13. Evidence and tools
 
-`research_notes/E-P3 live view/`: `e3lv.py` (twin / data / callers / imm / claims check, 69 claims, PASS on stock), `fdmf3.S` (#146),
+`research_notes/E-P3 live view/`: `e3lv.py` (twin / data / callers / imm / claims check, 72 claims, PASS on stock), `fdmf3.S` (#146),
 `xmap.mjs` (om-emu cross-build map for E086 / E068 -> E085, heavy, not needed by the claims; the #138 agent builds the E086 map in its
 tree), `test_e3lv.py` (section 14).
 

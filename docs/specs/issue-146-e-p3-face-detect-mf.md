@@ -40,33 +40,37 @@ This spec greys the row in MF (the same rule engine, new check) and leaves the d
 
 ## 3. Patch design
 
-Two stubs, 73 bytes, assembled from `research_notes/E-P3 live view/fdmf3.S` at **0x6EA6CA00** (linker symbols GETTER = 0x6E630D6B,
-CHK79 = 0x6EC0BE06):
+Two stubs, 73 bytes, assembled from `research_notes/E-P3 live view/fdmf3.S` at **0x6E87A900**, in **route A** of the baseline map
+(#138 section 12: the dead `exp` debug printers 0x6E87A677-0x6E87AB4E of segment 1, loaded at every reset; dead once op R0 nops their
+dispatcher's only call; #139 uses 0x6E87A677-0x6E87A6FF, #143 0x6E87A700-0x6E87A8FF). Linker symbols GETTER = 0x6E630D6B,
+CHK79 = 0x6EC0BE06:
 
 ```
-fdget3 (0x6EA6CA00): entered by the two retargeted `call ...,[d2,d3],12` (d0 = 0x9121, a0 = 0, d1 = 0)
+fdget3 (0x6E87A900): entered by the two retargeted `call ...,[d2,d3],12` (d0 = 0x9121, a0 = 0, d1 = 0)
   mov 0xC021,d0 ; call GETTER,[d2,d3],12        ; AF mode, live (a0 = 0, d1 = 0 as the site set them)
   cmp 1,d0 ; beq MF
   mov 0x9121,d0 ; mov 0,a0 ; clr d1 ; jmp GETTER  ; not MF: the stock read; the getter's ret returns to the site
 MF: clr d0 ; ret [d2,d3],12                      ; MF: FACE DETECT reads 0, the stored value untouched
-cndmf (0x6EA6CA23): check 57, entered by `calls (a0)` from the four rule readers
+cndmf (0x6E87A923): check 57, entered by `calls (a0)` from the four rule readers
   add -4,sp ; mov 0xC021,d0 ; mov 0,a0 ; clr d1 ; call GETTER,[d2,d3],12
   cmp 1,d0 ; beq G ; mov 0x6EC0BE06,a0 ; calls (a0) ; bra R    ; not MF: stock check 79's answer
 G: mov 1,d0
 R: ret [],4
 ```
 
-Bytes (73): `fccc21c00000dd6543bcffc00ca001c810fccc21910000900004dc5143bcff00dfc00c` (fdget3, 35 B)
-`f8fefcfccc21c00000900004dd3c43bcffc00ca001c80cfcdc06bec06ef0f0ca048001df0004` (cndmf, 38 B).
-`objdump` of the linked stub shows `call 6e630d6b <GETTER>,[d2,d3],12` at 0x6EA6CA06 and 0x6EA6CA2F and `jmp 6e630d6b` at 0x6EA6CA1A (V).
+Bytes (73): `fccc21c00000dd6564dbffc00ca001c810fccc21910000900004dc5164dbff00dfc00c` (fdget3, 35 B)
+`f8fefcfccc21c00000900004dd3c64dbffc00ca001c80cfcdc06bec06ef0f0ca048001df0004` (cndmf, 38 B).
+`objdump` of the linked stub shows `call 6e630d6b <GETTER>,[d2,d3],12` at 0x6E87A906 and 0x6E87A92F and `jmp 6e630d6b` at 0x6E87A91A (V).
+(The same source linked at 0x6EA6CA00, the #147 code region behind route B, gives the bytes with the displacements re-computed; route A
+is chosen because it needs no load probe.)
 
 | # | Address (block-0 offset) | Stock -> new | Role | Label |
 |---|---|---|---|---|
-| R | 0x6E60190A (0x4EA) | `fc cd 74 c9 a6 6e` -> `fc cd 00 00 a8 6e` | the boot loader's main-code segment copy ends at 0x6EA80000 instead of 0x6EA6C974, so the stubs' file bytes are in RAM (the E-P3 code region, #147 spec 2.1; the **same op in every E-P3 code build**) | V bytes; I effect (section 4) |
-| S | 0x6EA6CA00 (0x46B5E0) | 73 x `ff` -> the stubs | code | V (0xFF) |
-| 1 | 0x6E788639 (0x187219) | `dd 32 87 ea ff c0 0c` -> `dd c7 43 2e 00 c0 0c` | predicate 1 reads 0 in MF: no face engine start, no face task draws (required) | V |
-| 2 | 0x6E78865D (0x18723D) | `dd 0e 87 ea ff c0 0c` -> `dd a3 43 2e 00 c0 0c` | predicate 2 reads 0 in MF; its C-AF branch is false in MF anyway (required: else predicate 2 can still start face work in MF) | V |
-| 3 | 0x6EE88388 (0x886F68) | `74 b8 c0 6e` -> `23 ca a6 6e` | check 57 = cndmf | V |
+| R0 | 0x6E87A518 (0x2790F8) | `cd c5 00 00 04` -> `cb cb cb cb cb` | route A: the printer dispatcher's only call (debug shell `exp`) becomes nops; **the same op as #139 / #143** (one copy in a merged build) | V bytes (#138 s12, `e3lv.py`) |
+| S | 0x6E87A900 (0x2794E0), 73 B | printer code `dc02499c6e18dd3601e9ffa018f86202fcdc14499c6e18dd2501e9ffa018f86204fcdc26499c6e18dd1401e9ffa018f86206fcdc38499c6e18dd0301e9ffa018f86208fcdc4a499c6e` -> the stubs | code (dead printer bytes after R0) | V bytes |
+| 1 | 0x6E788639 (0x187219) | `dd 32 87 ea ff c0 0c` -> `dd c7 22 0f 00 c0 0c` | predicate 1 reads 0 in MF: no face engine start, no face task draws (required) | V |
+| 2 | 0x6E78865D (0x18723D) | `dd 0e 87 ea ff c0 0c` -> `dd a3 22 0f 00 c0 0c` | predicate 2 reads 0 in MF; its C-AF branch is false in MF anyway (required: else predicate 2 can still start face work in MF) | V |
+| 3 | 0x6EE88388 (0x886F68) | `74 b8 c0 6e` -> `23 a9 87 6e` | check 57 = cndmf | V |
 | 4 | 0x6EE8881D (0x8873FD) | `4f` -> `39` | setting 358's list ends with check 57 instead of 79 (cndmf contains 79) | V |
 
 Left stock on purpose (as on the E-P1): the AF-side readers (0x6E77AD5C, 0x6E782BA6), the exposure-packet copy 0x6E795E2E
@@ -80,10 +84,9 @@ saves a Myset (**U** whether Myset save reads through it): not in this build; de
 
 ### Memory placement and conflicts
 
-- 0x6EA6CA00-0x6EA6CA48 inside the E-P3 code region 0x6EA6C980-0x6EA7FFFF (#147 2.1, row added to `docs/specs/README.md`
-  "Claimed free space"); this spec owns **0x6EA6CA00-0x6EA6CAFF**.
-- Op R is byte-identical in every E-P3 code build (#140, #141, #147): merging is a no-op on it. A build that needs more than
-  0x6EA80000 raises it once for all, in the #147 layout.
+- 0x6E87A900-0x6E87A948 in route A; this spec claims **0x6E87A900-0x6E87A97F** (row in `docs/specs/README.md` "Claimed free
+  space"); 0x6E87A980-0x6E87AB4E stays unclaimed. #139 (0x6E87A677-0x6E87A6FF) and #143 (0x6E87A700-0x6E87A8FF) are disjoint.
+- Op R0 is byte-identical in #139, #143 and this build: merging is a no-op on it.
 - No other E-P3 spec writes 0x6E788639, 0x6E78865D, slot 57 or list 0x6EE88817 (the 1.9/1.10 IS edit is setting 425's list
   0x6EE886BD/BE, 0x15A bytes away; checked against `builds/e-p3-*.json` by the builder, section 5).
 - Interplay with #140 / #141 / #147 (overlay plane): with FACE DETECT ON and MF, no face frames are drawn, so the frame plane
@@ -93,8 +96,8 @@ saves a Myset (**U** whether Myset save reads through it): not in this build; de
 
 | Claim | Label |
 |---|---|
-| The boot loader at 0x6E601916 copies flash 0x4035CC00 -> RAM 0xAE69E000, length `0x6EA6C974 - 0x6E69E000` (the immediate at 0x6E60190A, its only use); RAM and file are linear (`flash = RAM - 0x2E341400`), so a larger length copies the next file bytes. The gaps between the loaded segments (0x6EA6C977-0x6EAEEE00 among them) are never copied: an image byte there is not in RAM unless a segment is extended | V (loader code 0x6E601735-0x6E601916, `e3lv.py` rows "main segment ...") |
-| RAM 0x6EA6C974-0x6EA80000 is not used by the firmware after boot | I: fovea loads its payload into the same place on the E-PL3 (its 0x6EA70000-0x6EAEA000, "clean in two short camera runs"), the same code base; E-P3 camera: the #147 P0 canary checks it every pass. Emulator check E1 below |
+| The boot loader at 0x6E601916 copies segment 1, 0x6E69E000-0x6EA6C974, at every reset (both start paths); route A (0x6E87A677-0x6E87AB4E) lies inside it, so the stubs' file bytes are in RAM before any face code runs. The gaps between segments are never copied (why the stubs are not in the 0xFF gap) | V (loader 0x6E601735-0x6E601916; #138 s12) |
+| After R0 nothing reaches 0x6E87A677-0x6E87AB4E: each printer's only caller is the dispatcher 0x6E87A5DD, whose only caller is 0x6E87A518 | V (#138 s12: callers scan; the E-PM2 twins were reclaimed the same way and ran on the E-PM2) |
 | The getter may be called from inside the predicates' frames (stack) | I: the stub adds one getter frame (12 B + 2 regs), smaller than the getter's normal depth below these callers; the E-P1 fdmf2 does the same (camera-passed in 2.6) |
 | A face task / engine already running when the user switches to MF stops at once | **U** (E-P1 same open row): camera step 3 |
 
@@ -103,12 +106,12 @@ saves a Myset (**U** whether Myset save reads through it): not in this build; de
 New build **`e-p3-v27-fdmf`**, base **`builds/e-p3-no-ibis-v17.json`** (pinned, camera-tested). Builder to write:
 `research_notes/E-P3 face detect MF/build_fdmf3.py` (model: `research_notes/E-P1 face detect MF/build_fdmf2.py`):
 
-1. assemble `fdmf3.S` with `build/toolchain/bin/mn10300-elf-as`, link at 0x6EA6CA00 with `--defsym GETTER=0x6E630D6B --defsym
+1. assemble `fdmf3.S` with `build/toolchain/bin/mn10300-elf-as`, link at 0x6E87A900 with `--defsym GETTER=0x6E630D6B --defsym
    CHK79=0x6EC0BE06`, `objcopy -O binary`; assert 73 bytes equal the hex in section 3;
-2. ops = the base's ops + R, S, 1-4, each with its stock bytes as `expect` (table above);
-3. assert: every `expect` matches stock; the stub range and 0x6EA6CA49-0x6EA6CAFF are 0xFF in stock; no `builds/e-p3-*.json`
-   writes any op range of this build except op R (identical bytes allowed); the four call / slot / list contexts of section 2
-   (bytes before each site: `mov 0x9121,d0; mov 0,a0; clr d1`);
+2. ops = the base's ops + R0, S, 1-4, each with its stock bytes as `expect` (table above);
+3. assert: every `expect` matches stock (the stub site quotes the 73 printer bytes); no `builds/e-p3-*.json` writes any op range
+   of this build except op R0 (identical bytes allowed); the four call / slot / list contexts of section 2 (bytes before each
+   site: `mov 0x9121,d0; mov 0,a0; clr d1`); the stub range lies in route A and outside #139's and #143's claims;
 4. `tools/make.py apply` + `verify`; write `builds/e-p3-v27-fdmf.json` (unpinned).
 
 ```sh
@@ -118,7 +121,7 @@ python3 -I "research_notes/E-P3 face detect MF/build_fdmf3.py" builds/e-p3-v27-f
 python3 -I tools/make.py builds/e-p3-v27-fdmf.json
 ```
 
-Tests to write with it (models: `test_fdmf2.py`, `run2.sh`, `harness2.S`): `mn10300-elf-run` with the real stub at 0x6EA6CA00, a
+Tests to write with it (models: `test_fdmf2.py`, `run2.sh`, `harness2.S`): `mn10300-elf-run` with the real stub at 0x6E87A900, a
 fake getter at 0x6E630D6B (clobbers a0 / a1 / d1, answers per prm) and a fake check 79 at 0x6EC0BE06: MF (0xC021 == 1) -> fdget3
 returns 0 and never asks for 0x9121; 0, 2, 3, 255 -> the getter gets d0 = 0x9121, a0 = 0, d1 = 0 and its value comes back;
 cndmf: MF -> 1 without calling check 79; otherwise check 79's value; d2 / d3 / sp preserved. Then mutation (text mutator on
@@ -128,7 +131,7 @@ cndmf: MF -> 1 without calling check 79; otherwise check 79's value; d2 / d3 / s
 
 | # | Entry / setup | Expected |
 |---|---|---|
-| E1 | Boot `e-p3-v27-fdmf` from reset as `emulator/check_e085.py` does | RAM 0x6EA6CA00..0x6EA6CA48 = the stub bytes after the loader (op R works); 0x6EA6CA49..0x6EA7FFFF = 0xFF; boot report equal to the base's; way back to stock passes |
+| E1 | Boot `e-p3-v27-fdmf` from reset as `emulator/check_e085.py` does | RAM 0x6E87A900..0x6E87A948 = the stub bytes after the reset copy; boot report equal to the base's (the debug shell's `exp` command no longer prints); way back to stock passes |
 | E2 | Call 0x6E78862F with a0 = a ctx whose +6 != 1, RAM model: the settings store answering prm 0x9121 = 1 and 0xC021 = 1 | d0 = 0 (stock build: 1) |
 | E3 | Same with 0xC021 = 0, then 2 | d0 = 1 (stock behaviour) |
 | E4 | Call 0x6E788653 with 0x9121 = 1, 0xC021 = 1 | d0 = 0; with 0xC021 = 2 and prm 0x6761 = 1: stock answer |
@@ -156,8 +159,8 @@ Rollback: flash `e-p3-no-ibis-v17` (or stock) with OK held.
 
 ## 8. Ready-to-build checklist
 
-E-P1 reference (1) yes; every site V (2, `e3lv.py check` 69/69); patch, placement, conflicts (3); recipe and checks (5); emulator
-(6) and camera (7) plans. Open: section 4 row 2 (RAM region use) is covered by E1 and camera step 1 / 6; row 4 is camera step 3.
+E-P1 reference (1) yes; every site V (2, `e3lv.py check` 72/72); patch, placement, conflicts (3); recipe and checks (5); emulator
+(6) and camera (7) plans. Open: section 4 row 4 is camera step 3. No dependency on a load probe (route A is in segment 1).
 
 ## Builds: reproduce and rebuild
 

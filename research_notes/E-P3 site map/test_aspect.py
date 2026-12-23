@@ -20,6 +20,7 @@ import mcon_scan  # noqa: E402
 import node_scan  # noqa: E402
 import stride_scan  # noqa: E402
 import vtext_scan  # noqa: E402
+from am33run import Cpu, signed, split  # noqa: E402
 from e3map import Body  # noqa: E402
 
 BASE = 0x6E601420
@@ -51,61 +52,8 @@ def img(tmp_path_factory):
 
 
 def run(im, a, n, regs, mem, stop, calls=None):
-    """Interpreter for the few AM33 instructions the new code uses. mem: address -> value (one cell per address);
-    reads fall back to the image. Returns the address it stopped at."""
     code = {ad: (len(by), t) for ad, by, t in im.dis(a, n)}
-    r, cmp_, pc = regs, (0, 0), a
-    sx = lambda v: v - (1 << 32) if v & 0x80000000 else v                       # noqa: E731
-    val = lambda s: r[s] if s in r else int(s, 0)                               # noqa: E731
-
-    def ea(s):
-        x = [q for q in re.split(r"[(),]", s) if q]
-        return sum(val(q) for q in x)
-
-    for _ in range(400):
-        if pc in stop:
-            return pc
-        ln, t = code[pc]
-        op, _, arg = t.partition("\t")
-        arg = re.sub(r"\s*<.*", "", arg)
-        s, _, dst = arg.rpartition(",")
-        if dst.endswith(")"):
-            k = arg.index("(", 1) if not arg.startswith("(") else 0
-            s, dst = arg[:k].rstrip(","), arg[k:]
-        pc += ln
-        if op in ("mov", "movhu") and dst.startswith("("):
-            mem[ea(dst)] = val(s)
-        elif op in ("mov", "movhu"):
-            if s.startswith("("):
-                e = ea(s)
-                r[dst] = mem[e] if e in mem else (im.body.u32(e) if op == "mov" else im.body.u16(e))
-            else:
-                r[dst] = val(s)
-        elif op == "add":
-            r[dst] += val(s)
-        elif op == "cmp":
-            cmp_ = (r[dst], val(s))
-        elif op == "clr":
-            r[arg] = 0
-        elif op == "inc":
-            r[arg] += 1
-        elif op == "inc4":
-            r[arg] += 4
-        elif op == "exthu":
-            r[arg] &= 0xFFFF
-        elif op == "calls":
-            calls()
-        elif op in ("jmp", "bra"):
-            pc = int(arg, 0)
-        elif op[0] == "b":
-            x, y = cmp_
-            ux, uy = x & 0xFFFFFFFF, y & 0xFFFFFFFF
-            if {"beq": ux == uy, "bne": ux != uy, "blt": sx(ux) < sx(uy), "bgt": sx(ux) > sx(uy),
-                    "ble": sx(ux) <= sx(uy), "bcs": ux < uy, "bhi": ux > uy}[op]:
-                pc = int(arg, 0)
-        elif op != "nop":
-            raise AssertionError(f"{pc:#x}: {t}")
-    raise AssertionError("does not end")
+    return Cpu(code.__getitem__, im.body, regs, mem, {0x7000: lambda c: calls()}).run(a, stop)
 
 
 STOCK_CODES = (1, 2, 3, 4, 9)
@@ -234,6 +182,14 @@ def test_mains(capsys, tmp_path):
     assert "0x6ea170a0 info 392" in capsys.readouterr().out
     assert stride_scan.main(["--lo", "6f1e3c00", "--hi", "6f1e3d00", "1", "3", "2", "4", "9"]) == 0
     assert "at 0x6f1e3c7c" in capsys.readouterr().out
+
+
+def test_interpreter():
+    assert signed(0xFFFFFFFF) == -1 and signed(5) == 5
+    assert split("(d0,a0),d1") == ("(d0,a0)", "d1") and split("d1,(4,a1)") == ("d1", "(4,a1)")
+    loop = {0: (1, "bra\t0")}
+    with pytest.raises(AssertionError, match="end"):
+        Cpu(loop.__getitem__, None, {}, {}).run(0, set())
 
 
 # ---- pure parts, synthetic ------------------------------------------------------------------------------------------

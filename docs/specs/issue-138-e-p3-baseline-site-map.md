@@ -469,7 +469,7 @@ dumps, no logic to test beyond the library), `crap.py`.
   loaders. The `[tool.mutmut]` section of `pyproject.toml` is kept for a later run.
 
 **Added 2026-12-24** (`test_aspect.py`: `aspect_ops.py`, `aspect_tables.py`, `mcon_scan.py`, `stride_scan.py`, `vtext_scan.py`, `node_scan.py`):
-20 tests, 47 with `test_e3map.py`, all pass (2026-12-24); they need the unpacked stock blocks and objdump. CRAP: max 12.0
+21 tests, 48 with `test_e3map.py`, all pass (2026-12-24); they need the unpacked stock blocks and objdump. CRAP: max 12.0
 (`aspect_ops.playback`, complexity 12, 100 % covered), none over 30. Mutation testing not run: owner decision; not needed before the issues are ready (the patch list asserts every
 stock byte and its code is executed by the tests).
 

@@ -1,10 +1,17 @@
-# E-P1 2.7 overlays5: camera test (not a release)
+# E-P1 2.7 overlays6: camera test (not a release)
 
-Card file: `build/e-p1-v27-overlays5/card/DCOLYMP/E0689999.BIN` · BODY 2.6
+Card file: `build/e-p1-v27-overlays6/card/DCOLYMP/E0689999.BIN` · BODY 2.6
 
-SHA-256 `bac62345850126d3c4b7f101d68ed64eaae9b01588d149554a35bc6885373324`
+SHA-256 `b335918a06469e50fa9bc121c27e6c4846393da6fcec93ec944d129b86f1bd70`
 
-**This replaces `e-p1-v27-overlays4`** (never flashed): the same, plus four corner marks round the area the focus meter measures.
+**Camera result, 2026-12-23, on `e-p1-v27-overlays5`:** owner: ok. Both rows switch and are saved, name and meter in the camera's font,
+corner marks shown in MF and gone in AF. Moving the camera shudders a little; accepted. Not reported: ALL RESET (6), crop edges (11),
+Fn aspect (12), dim-light photos (14), and steps 13, 15 to 17.
+
+**This file, `overlays6`, is `overlays5` with the film name 2 pixels to the right**, so its left edge is MF's (x 14, measured on the owner's
+photo). It needs no flash of its own: look at the alignment the next time a 2.7 build is flashed.
+
+**`overlays5` replaced `e-p1-v27-overlays4`** (never flashed): the same, plus four corner marks round the area the focus meter measures.
 
 **It also replaces `e-p1-v27-overlays3`**, whose rows worked on your camera (2026-12-23). What changed: the film name and the
 meter's REL are now drawn in the camera's own live-view font, with its dark outline, read from the camera itself; the name's left

@@ -367,7 +367,7 @@ static void test_film(void)
 		check(out[i] == "az+`{??'() ??~?"[i], 26);
 	/* drawn once per look, inside its rect only, which it clears */
 	{
-		static const struct ov_rect r = {11, 168, 180, 20, OV_LABEL};
+		static const struct ov_rect r = {13, 168, 180, 20, OV_LABEL};
 		char want[16];
 
 		name(58, 15, 0);
@@ -378,14 +378,14 @@ static void test_film(void)
 		for (i = 0; i < 15; i++)
 			want[i] = 'A' + (58 + i) % 26;
 		want[15] = 0;
-		check(box_is(11, 168, 180, 20, want, 7, 10, 9), 28);        /* 15 glyphs 10 apart, the rest of the box cleared */
+		check(box_is(13, 168, 180, 20, want, 7, 10, 9), 28);        /* 15 glyphs 10 apart, the rest of the box cleared */
 		name(58, 3, 0);                                 /* a short name clears the rest of the box, all 20 rows of it */
 		paint(9); film_draw(&r);
 		want[3] = 0;
-		check(box_is(11, 168, 180, 20, want, 7, 10, 9), 67);
+		check(box_is(13, 168, 180, 20, want, 7, 10, 9), 67);
 		name(58, 5, odd + 2);                           /* '&' as '+'; one the font lacks, a broken glyph, non-ASCII: blank */
 		paint(9); film_draw(&r);
-		check(box_is(11, 168, 180, 20, "+`{" "?" "?", 7, 10, 9), 66);
+		check(box_is(13, 168, 180, 20, "+`{" "?" "?", 7, 10, 9), 66);
 		film_reset();
 		check(call0(film_stale) == 1, 29);
 		fk_reset(); scene(0, 0);
@@ -491,6 +491,7 @@ static void test_compositor(void)
 	paint(2);                                          /* sa_body draws the plane again: stamped again, changed or not */
 	call0(ov_post);
 	check(lit(&ov_layout[0]) > 100 && lit(&ov_layout[2]) > 200, 46);
+	check(ov_layout[0].x == 13 && ov_layout[0].y == 168, 82);   /* one pixel of outline, then MF's left edge, x 14 */
 	check(ov_layout[0].y + ov_layout[0].h < ov_layout[2].y && ov_layout[2].y + ov_layout[2].h < 211 && ov_layout[0].x + ov_layout[0].w < 279 &&
 	      ov_layout[0].y > 160, 47);                       /* apart, above stock's bottom row, left of its right column, below the AF zone */
 }

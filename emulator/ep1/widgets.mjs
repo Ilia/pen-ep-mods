@@ -5,7 +5,10 @@ import { readFileSync } from 'node:fs';
 
 const base = 0x6f191420, hook = 0x6f52fb4e, back = 0x6f52fb57, sp = 0x60380000;
 const plane = 0xaee20000, frame = 0xae637000, shown = 0x6025b909, stride = 3840;
-const label = {x:11, y:168, w:180, h:20}, meter = {x:100, y:192, w:124, h:14}, caption = 26;
+const label = {x:13, y:168, w:180, h:20}, meter = {x:100, y:192, w:124, h:14}, caption = 26;
+// The left edge of the stock MF's white, measured on a photo of the owner's camera (2026-12-23) against the corner marks: the
+// emulator has no lens, so stock never draws MF here.
+const mfLeft = 14;
 const common = 0xafc84320, fonts = 0xafc9ad5c;          // the camera's fixed live-view fonts: block 1 offset + common
 const names = {69:'PRO-MIST', 70:'LEICA M', 71:'ORANGE & TEAL', 72:'EVERYTHING', 73:'CINE 800', 74:'TRI-X 400'};
 
@@ -141,6 +144,10 @@ export function replayWidgets({mem, cpu, it}, blocks, rows = false, corners = fa
   for (const [code,text] of Object.entries(names)) {                            // ART codes, then the same looks in P
     state(0,0,+code); assert.ok(nameIs(pass(3), text), `name ${text} in ART`);
     state(0,0,3,[70,69,71,72,74,73].indexOf(+code)+7); assert.ok(nameIs(pass(3), text), `name ${text} in P`);
+  }
+  state(0,0,70); {                                                              // LEICA M: the straight L stands under MF
+    const marks = pass(3), rows = Array.from({length:label.h}, (_,y) => marks.subarray((label.y+y)*320, (label.y+y+1)*320));
+    assert.equal(Math.min(...rows.map(r => r.indexOf(1)).filter(x => x >= 0)), mfLeft, 'name under MF');
   }
   state(0,0,3); pass(2); assert.equal(mem.ld8(shown),4, 'a stock Picture Mode must hide the plane');
 

@@ -22,9 +22,9 @@
 #define OV_ROW(id) (fw_info(id) == 1)
 #endif
 /* clear of what stock draws at the bottom (shutter 94,213 and aperture 147,213, both 20 high) and of the AF zone. The name
- * in the camera's 12 x 20 font: its fill starts one pixel into the cell, so a box at x 11 lines it up under the stock MF
- * at x 12 (measured on the camera, 2026-12-23); 20 rows hold capitals (rows 0-15) and descenders */
-#define OV_LABEL_RECT {11, 168, 180, 20, OV_LABEL}
+ * in the camera's 12 x 20 font: its fill starts one pixel into the cell, so a box at x 13 lines it up under the stock MF
+ * at x 14 (measured on the camera against the corner marks, 2026-12-23); 20 rows hold capitals (rows 0-15) and descenders */
+#define OV_LABEL_RECT {13, 168, 180, 20, OV_LABEL}
 #define OV_METER_RECT {100, 192, 124, 14, OV_METER}
 #else
 #define OV_BUILT (OV_LABEL | OV_PROBE)   /* bits the compositor can draw today */

@@ -14,6 +14,8 @@
 /* written only by the capture stub, in the battery task; the image's values mean "no sample yet" */
 volatile unsigned short batt_raw = 0xFFFF;
 volatile unsigned char batt_mode = 0, batt_seq = 0;
+/* 1 while our number is on the plane: the stock icon gives way (mark.S); every other state of the widget clears it */
+volatile unsigned char batt_hide = 0;
 
 static unsigned short last[3] = {0, 0, 0};
 static unsigned char got = 0, seq = 0, pct = 0, shown = 0;
@@ -76,6 +78,7 @@ int bpct_stale(void)
 void bpct_reset(void)
 {
 	shown = 0;
+	batt_hide = 0;
 }
 
 /* "NN%" right-aligned by leading spaces, in one call: every pixel of the rect written once */
@@ -91,4 +94,5 @@ void bpct_draw(const struct ov_rect *r)
 	s[4] = 0;
 	osd_text(r->x, r->y, r->w, r->h, BATT_FONT, BATT_ADV, s);
 	shown = v;
+	batt_hide = 1;
 }

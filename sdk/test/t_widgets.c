@@ -497,7 +497,7 @@ static void test_film(void)
 /* ---- the cells left out for the marks body ---- */
 static int owns(unsigned set, unsigned x, unsigned y)      /* a widget of the set (1 name, 2 meter, 4 battery) writes this pixel */
 {
-	return (set & 1 && x >= 40 && x < 194 && y >= 6 && y < 18) || (set & 4 && x >= 256 && x < 292 && y >= 6 && y < 18) ||
+	return (set & 1 && x >= 40 && x < 194 && y >= 6 && y < 18) || (set & 4 && x >= 280 && x < 316 && y >= 6 && y < 18) ||
 	       (set & 2 && ((x >= 100 && x < 224 && y >= 192 && y < 206) || mark(x, y) != NOT_MARK));
 }
 
@@ -546,16 +546,16 @@ static void test_holes(void)
 }
 
 /* ---- the battery percentage ---- */
-/* the battery rect {256, 6, 36, 12} holds s (four characters, right-aligned by spaces); round it 9 */
+/* the battery rect {280, 6, 36, 12} holds s (four characters, right-aligned by spaces); round it 9 */
 static int batt_is(const char *s)
 {
 	unsigned x, y;
 
 	for (y = 5; y < 19; y++)
-		for (x = 255; x < 293; x++) {
-			unsigned in = x >= 256 && x < 292 && y >= 6 && y < 18;
+		for (x = 279; x < 317; x++) {
+			unsigned in = x >= 280 && x < 316 && y >= 6 && y < 18;
 
-			if (PLANE[y * 320 + x] != (in ? model(s, 9, 8, y - 6, x - 256) : 9))
+			if (PLANE[y * 320 + x] != (in ? model(s, 9, 8, y - 6, x - 280) : 9))
 				return 0;
 		}
 	return 1;
@@ -609,7 +609,7 @@ static void test_batt(void)
 	check(call0(bpct_now) == 100 && bpct_stale(), 100);
 	paint(9);
 	dirty();
-	check(call0(draw_batt) == 0 && batt_is("100%") && !bpct_stale(), 101);
+	check(!batt_hide && call0(draw_batt) == 0 && batt_is("100%") && !bpct_stale() && batt_hide == 1, 101);   /* drawn: the stock icon gives way */
 	regs_ok(102);
 	sample(600);                                       /* the second waits for a third */
 	check(bpct_now() == 100 && !bpct_stale(), 103);
@@ -670,7 +670,7 @@ static void test_batt(void)
 	draw_batt();
 	check(!bpct_stale(), 120);
 	bpct_reset();
-	check(bpct_stale(), 121);
+	check(bpct_stale() && !batt_hide, 121);                    /* hidden: the stock icon is back */
 	RB(BATT_LEVEL) = 100;
 	for (i = 0; i < 3; i++) {                          /* never up within a power-on */
 		sample(700);
@@ -826,6 +826,11 @@ static void test_compositor(void)
 	env(0, 0, 0, 0, 71, 0);
 	FK_SCRIPT(fw_info, 7040, 1);
 	check(call0(ov_effective) == OV_BATT, 123);
+	RB(BATT_LEVEL) = 1;                                /* the warning band: the stock blinking icon, not the number */
+	check(call0(ov_effective) == 0, 149);
+	RB(BATT_LEVEL) = 75;
+	check(call0(ov_effective) == OV_BATT, 150);
+	RB(BATT_LEVEL) = 100;
 	RB(BATT_CLASS + 1) = 1;
 	check(call0(ov_effective) == 0, 124);
 	RB(BATT_CLASS + 1) = 2;
@@ -841,7 +846,7 @@ static void test_compositor(void)
 	env(0, 0, 0, 0, 71, 0);                            /* drawn alone: one clear, one show */
 	FK_SCRIPT(fw_info, 7040, 1);
 	paint(0);
-	check(call0(ov_tick) == 1 && FK_COUNT(fw_plane_show) == 1 && lit(&ov_layout[1]) > 20 && lit(&ov_layout[0]) == 0 && lit(&ov_layout[2]) == 0, 128);
+	check(call0(ov_tick) == 1 && FK_COUNT(fw_plane_show) == 1 && lit(&ov_layout[1]) > 20 && lit(&ov_layout[0]) == 0 && lit(&ov_layout[2]) == 0 && batt_hide == 1, 128);
 	env(0, 0, 0, 0, 71, 2);                            /* steady: not drawn again */
 	FK_SCRIPT(fw_info, 7040, 1);
 	paint(5);
@@ -854,7 +859,7 @@ static void test_compositor(void)
 	call0(ov_tick);
 	check(FK_COUNT(fw_plane_clear) == 0 && lit(&ov_layout[1]) > 20 && lit(&ov_layout[0]) == 0 && PLANE[100 * 320 + 100] == 5, 130);
 	env(0, 0, 0, 0, 71, 2);                            /* nothing wanted: hidden, the plane not ours */
-	check(call0(ov_tick) == 1 && FK_D0(fw_plane_show) == 4, 138);
+	check(call0(ov_tick) == 1 && FK_D0(fw_plane_show) == 4 && batt_hide == 0, 138);   /* hidden: the stock icon is back */
 	env(1, 2, 0, 0, 71, 4);                            /* with the marks: its cells are left out, and it is drawn before the show */
 	FK_SCRIPT(fw_info, 7040, 1);
 	paint(9);
@@ -871,8 +876,8 @@ static void test_compositor(void)
 	env(1, 2, 1, 1, 71, 2);                            /* the battery row off: back to the table without it */
 	call0(ov_tick);
 	check(RB(SA_SET) == 144 && RW(SA_HOLES) == (unsigned)(unsigned long)ov_holes.row, 134);
-	check(ov_layout[1].x == 256 && ov_layout[1].y == 6 && ov_layout[1].w == 36 && ov_layout[1].h == 12 && ov_layout[1].bit == OV_BATT, 135);
-	check(ov_layout[1].x + ov_layout[1].w <= 293, 143);   /* clear of the stock battery icon (about x 295..318, owner's photo 2026-12-23) */
+	check(ov_layout[1].x == 280 && ov_layout[1].y == 6 && ov_layout[1].w == 36 && ov_layout[1].h == 12 && ov_layout[1].bit == OV_BATT, 135);
+	check(ov_layout[1].x + ov_layout[1].w <= 318 && ov_layout[1].x + ov_layout[1].w > 295, 143);   /* in the stock icon's place (about x 295..318) */
 	check(ov_layout[0].x == 40 && ov_layout[0].y == 6 && ov_layout[0].w == 154 && ov_layout[0].h == 12, 82);   /* right of the mode icon */
 	check(ov_layout[0].x + FILM_INDENT >= 42 && ov_layout[0].y == ov_layout[1].y && ov_layout[0].x + ov_layout[0].w <= ov_layout[1].x &&
 	      ov_layout[0].y + ov_layout[0].h <= 72 && ov_layout[2].y + ov_layout[2].h < 211, 47);   /* the battery's row, left of it, above the AF window */

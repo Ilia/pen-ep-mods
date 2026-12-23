@@ -77,7 +77,7 @@ def test_the_capture_state_is_in_data_a_and_shares_no_byte(bd):
 def test_no_other_build_writes_the_hook_and_the_rest_is_ovs_or_inside_the_shared_image(bd):
     _, _, spec = bd
     for p in sorted((REPO / "builds").glob("*.json")):
-        if p.name not in ("e-p1-v26-batt-diag.json", "e-p1-v27-overlays9.json", "e-p1-v27-overlays10.json", "e-p1-v27-overlays11.json"):   # stage A; the 2.7 alphas with stage B
+        if p.name not in ("e-p1-v26-batt-diag.json", "e-p1-v27-overlays9.json", "e-p1-v27-overlays10.json", "e-p1-v27-overlays11.json", "e-p1-v27-overlays12.json"):   # stage A; the 2.7 alphas with stage B
             assert not ops_at(json.loads(p.read_text())["ops"], SITE, SITE + 6), p.name
     ov = json.loads((REPO / "builds/e-p1-v26-ov.json").read_text())["ops"]
     lay = gen_ld.load()

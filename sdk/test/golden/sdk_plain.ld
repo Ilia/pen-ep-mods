@@ -8,12 +8,14 @@ MEMORY {
 	startup (rx) : ORIGIN = 0x6f1b1a00, LENGTH = 0x20
 	lvhook (rx) : ORIGIN = 0x6f52fb4e, LENGTH = 0x9
 	battcap (rx) : ORIGIN = 0x6f1e0fa5, LENGTH = 0x6
+	battmark (rx) : ORIGIN = 0x6f37cfd2, LENGTH = 0x7
 }
 
 SECTIONS {
 	.startup : { KEEP(*(.startup)) } > startup
 	.lvhook  : { KEEP(*(.lvhook)) } > lvhook
 	.battcap : { KEEP(*(.battcap)) } > battcap
+	.battmark : { KEEP(*(.battmark)) } > battmark
 	.text    : { KEEP(*(.text.entry)) *(.text .text.*) *(.rodata .rodata.* .rdata)
 	} > core
 
@@ -25,4 +27,5 @@ SECTIONS {
 	ASSERT(SIZEOF(.startup) <= 0x20, "start-up stub overruns 0x6F1B1A20")
 	ASSERT(SIZEOF(.lvhook) == 9, "the hook must replace exactly the 9 bytes of whole instructions at 0x6F52FB4E")
 	ASSERT(SIZEOF(.battcap) == 6 || SIZEOF(.battcap) == 0, "the #42 hook must replace exactly the 6 bytes at 0x6F1E0FA5")
+	ASSERT(SIZEOF(.battmark) == 7 || SIZEOF(.battmark) == 0, "the #42 mark hook must replace exactly the 7 bytes at 0x6F37CFD2")
 }

@@ -49,3 +49,8 @@ origin = 0x6F1E0FA5
 length = 6                 # #42: entry of the battery check, `mov d0,d2; extbu d1; cmp 1,d1; bne` (6 bytes of whole instructions)
 kind = "hook"
 
+[region.battmark]
+origin = 0x6F37CFD2
+length = 7                 # #42: entry of the GUI battery mark, `call 0x6F351CD4,[],4` (one whole instruction)
+kind = "hook"
+

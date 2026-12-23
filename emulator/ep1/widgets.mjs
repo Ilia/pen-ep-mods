@@ -6,13 +6,17 @@ import { readFileSync } from 'node:fs';
 
 const base = 0x6f191420, hook = 0x6f52fb4e, back = 0x6f52fb57, sp = 0x60380000;
 const plane = 0xaee20000, frame = 0xae637000, shown = 0x6025b909, stride = 3840;
-const label = {x:40, y:6, w:154, h:12}, meter = {x:100, y:192, w:124, h:14}, caption = 26, batt = {x:256, y:6, w:36, h:12};
+const label = {x:40, y:6, w:154, h:12}, meter = {x:100, y:192, w:124, h:14}, caption = 26, batt = {x:280, y:6, w:36, h:12};
 // #42: the percent sign of the build (no live-view font has one), 10 x 12: # fill, o outline, . nothing
 const percent = ['oooo..oooo','o##o.oo##o','o##o.o##oo','o##ooo##o.','ooooo##oo.','...o##oo..',
                  '..oo##o...','.oo##oooo.','.o##oo##o.','oo##oo##o.','o##ooo##o.','oooo.oooo.'];
 // The stock battery icon, which the camera draws over our plane at power-on: measured on the owner's photo of overlays9
 // (2026-12-23) against our own "7", about x 295..318, y 2..20; with a pixel of margin. The emulator draws no stock OSD.
 const stockBattery = {x:293, y:0, w:27, h:23};
+// The GUI battery mark (#42 mark.S hooks its entry): 255 = no icon. Stock, as disassembled: on battery power (class bit 512) the
+// level 75 / 50 / 1 as it is, 100 only while the power-on display flag is 1, anything else 255
+const markFn = 0x6f37cfd2, markFlag = 0x6023f378, battClassAt = 0x601f34a0, lvFlag = 0x601f79ad, callAt = 0x603f0000;
+const stockMark = (cls, level, flag) => !(cls & 512) ? 255 : level === 100 ? (flag === 1 ? 100 : 255) : [75,50,1].includes(level) ? level : 255;
 const battCheck = 0x6f1e0fa5, battEq1 = 0x6f1e0fab, battNe1 = 0x6f1e0fb3, battLevel = 0x601f349e, battClass = 0x601f34a0;
 // The stock mode icon (P / A / S / M) top left: on the owner's photos of overlays10 (2026-12-23) the M icon ends at x 36 and our
 // name touched it; the owner wants 5 pixels between them, so nothing of ours left of x 42 (the emulator draws no stock OSD).
@@ -264,6 +268,39 @@ export function replayWidgets({mem, cpu, it}, blocks, rows = false, corners = fa
     }
     return out;
   }
+  // the image's mark hook: the jmp at the entry, then the hide byte the stub reads first (`movbu (abs32),d0` = fc a8 a32)
+  function hideAt() {
+    const at = Buffer.from(mem.dbgRead(markFn, 5));                              // byte reads: the operands are unaligned
+    assert.equal(at[0], 0xdc, 'jmp at the mark entry');
+    const stub = markFn + at.readInt32LE(1), code = Buffer.from(mem.dbgRead(stub, 6));
+    assert.deepEqual([code[0], code[1]], [0xfc, 0xa8], 'the stub reads the hide byte first');
+    return code.readUInt32LE(2);
+  }
+  // one call of the mark function as the GUI makes it: `call markFn,[],4` from a stub in RAM, stopped behind it
+  function mark() {
+    const rel = markFn - callAt;
+    mem.dbgWrite(callAt, Buffer.from([0xdd, rel & 255, rel >> 8 & 255, rel >> 16 & 255, rel >>> 24, 0x00, 0x04]));
+    cpu.resetCpu(10_000);
+    it.setBreakpoints([callAt+7]);
+    R[PC] = callAt; R[SP] = sp; R[D0] = 0x5a5a; R[2] = 22;
+    assert.equal(it.run(cpu.S.limit), it.RUN_BP, `mark: ${cpu.S.fault}`);
+    assert.deepEqual([R[SP], R[2]], [sp, 22], 'mark: stack and d2');
+    it.setBreakpoints([back]);
+    return R[D0] & 0xff;
+  }
+  // every combination: the hook changes the answer only to 255, only with the number showing, in live view, out of the warning band
+  function markCases() {
+    const hide = hideAt(), keep = [mem.ld8(hide), mem.ld8(lvFlag), mem.ld16(battLevel), mem.ld16(battClassAt), mem.ld8(markFlag)];
+    let n = 0;
+    for (const h of [0,1,2]) for (const lv of [0,1]) for (const level of [100,75,50,1,0]) for (const cls of [512,256,0x300,0]) for (const flag of [0,1]) {
+      mem.st8(hide,h); mem.st8(lvFlag,lv); mem.st16(battLevel,level); mem.st16(battClassAt,cls); mem.st8(markFlag,flag);
+      const want = h === 1 && lv === 1 && level !== 1 ? 255 : stockMark(cls, level, flag);
+      assert.equal(mark(), want, `mark: hide ${h}, live view ${lv}, level ${level}, class ${cls}, flag ${flag}`);
+      n++;
+    }
+    [mem.st8, mem.st8, mem.st16, mem.st16, mem.st8].forEach((st,i) => st.call(mem, [hide, lvFlag, battLevel, battClassAt, markFlag][i], keep[i]));
+    return n;
+  }
   function replayBattery() {
     const only = (marks, r) => marks.every((v,i) => { const x = i%320, y = Math.floor(i/320); return !v || (x >= r.x && x < r.x+r.w && y >= r.y && y < r.y+r.h); });
     const out = {};
@@ -271,14 +308,18 @@ export function replayWidgets({mem, cpu, it}, blocks, rows = false, corners = fa
     pass(3); assert.equal(mem.ld8(shown),4, 'no sample yet: nothing');
     sample(740); const first = pass(3);
     assert.equal(mem.ld8(shown),2); assert.ok(boxIs(first, batt, battBox('97')), 'battery 97%'); assert.ok(only(first, batt), 'the battery alone');
+    // the number may stand in the stock icon's place only while the icon gives way: with the power-on display on, stock wants it
     const under = first.findIndex((v,i) => v && i%320 >= stockBattery.x && i%320 < stockBattery.x+stockBattery.w && Math.floor(i/320) >= stockBattery.y && Math.floor(i/320) < stockBattery.y+stockBattery.h);
-    assert.equal(under, -1, `the number under the stock battery icon at ${under%320},${Math.floor(under/320)}`);
+    mem.st8(markFlag,1);
+    assert.ok(under === -1 || mark() === 255, `the number under the stock battery icon at ${under%320},${Math.floor(under/320)}`);
+    assert.equal(mem.ld8(hideAt()), 1, 'the number shows: the hide byte is set');
     assert.ok(Math.abs(batt.y + (batt.h-1)/2 - stockBatteryMid) <= 1, `the number's middle row ${batt.y + (batt.h-1)/2}, the icon's ${stockBatteryMid}`);
     sample(600); assert.ok(boxIs(pass(1), batt, battBox('97')), 'the second sample waits');
     sample(738); assert.ok(boxIs(pass(1), batt, battBox('96')), 'the median of three');
     sample(760); count.clear = count.show = 0;
     assert.ok(boxIs(pass(4), batt, battBox('96')), 'never up'); assert.deepEqual(count, {clear:0, show:0});
     rowsTo(0,0,0); pass(2); assert.equal(mem.ld8(shown),4, 'BATTERY % OFF');
+    assert.deepEqual([mem.ld8(hideAt()), mark()], [0, 100], 'BATTERY % OFF: the stock icon is back');
     rowsTo(0,0,1); mem.st16(battClass,256); pass(2); assert.equal(mem.ld8(shown),4, 'not on battery power');
     mem.st16(battClass,512); assert.ok(boxIs(pass(3), batt, battBox('96')), 'back on battery power');
     mem.st16(layout,8); pass(2); assert.equal(mem.ld8(shown),4, 'Live Control'); mem.st16(layout,5);
@@ -296,8 +337,12 @@ export function replayWidgets({mem, cpu, it}, blocks, rows = false, corners = fa
       const now = mem.dbgRead(plane,76800), bad = ours.find(i => now[i] !== all[i]);
       assert.equal(bad, undefined, `battery flicker at ${bad%320},${Math.floor(bad/320)}`);
     });
-    mem.st16(battLevel,1); sample(700); assert.ok(boxIs(pass(2), batt, battBox('5')), 'the stock warning caps it at 5%');
-    rowsTo(0,0,0); mem.st16(battLevel,100);
+    mem.st16(battLevel,1); sample(700); const warn = pass(2);
+    const ink = [...warn.keys()].filter(i => [1,4].includes(warn[i]) && i%320 >= batt.x && i%320 < batt.x+batt.w && Math.floor(i/320) >= batt.y && Math.floor(i/320) < batt.y+batt.h);
+    assert.equal(ink.length, 0, 'the warning band: the number gives way to the stock icon (peaking may mark its place)');
+    assert.deepEqual([mem.ld8(hideAt()), mark()], [0, 1], 'the warning band: the stock blinking icon');
+    rowsTo(0,0,0); mem.st16(battLevel,100); mem.st8(markFlag,0);
+    out.marks = markCases();
     state(1,2,71); pass(2);                                                      // peaking without the battery: the table the crop replay checks
     assert.equal(mem.ld8(0xaf1b1f17), 0);
     return out;

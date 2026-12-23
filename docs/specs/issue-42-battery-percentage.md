@@ -244,6 +244,14 @@ make a guestimate." No discharge log exists, so section 4.3 is built as an estim
 * **Text:** `NN%` in the camera's 12 x 12 live-view font 9 (owner's choice over the 5 x 7 font, the 12 x 20 font 7 and font 10),
   digits 8 apart, right-aligned by spaces in the rect {256, 6, 36, 12}, level with the stock battery icon (overlays9: {277, 8, ...}, under the icon at power-on; overlays10: {256, 8, 35, 12}, low); no font has '%', so `rt/osd.c` adds one (10 x 12, two dots
   and a 2-pixel slash, the strokes of the font) for any font that lacks it.
+* **In place of the stock icon** (owner, 2026-12-23, overlays12): the GUI battery mark 0x6F37CFD2 (section 3) is read only by the
+  GUI status routine, which stores it in 0x60244873 and redraws on a change; stock answers 255 = no icon on mains power and for a
+  full pack once `(0x6023F378)`, the power-on display flag, is 0. A 7-byte hook at its entry (`call 0x6F351CD4,[],4`, region
+  `battmark`, `sdk/features/batt/mark.S`) answers 255 while `batt_hide` (set by `bpct_draw`, cleared by `bpct_reset`) is 1, live
+  view is on (0x601F79AD) and the stock level is not 1; otherwise it replays stock. In the warning band (level 1) the compositor
+  hides the number and the stock blinking icon shows: the warning is untouched. The number moves into the icon's place, rect
+  {280, 6, 36, 12}. Stack: ink spacing made `osd_text`'s frame 200 B (was 132) on the live-view task (about 390 of 2,368 B used
+  before, #17).
 * **Row:** BATTERY % (item 7040, saved slot 4928), last in Custom Menu D (DISP / sound / PC) after FILM NAME, OFF until set. The
   compositor shows it when the row is ON and there is a number; the picture-only INFO style and Live Control hide it as the other
   widgets (#51). With peaking on, the marks body leaves out x 256..291, y 6..17 (the whole box) (a second row table, `ov_holes.row_b`).
@@ -258,7 +266,8 @@ on that machine in `build/<name>/` (git-ignored, never published); the build spe
 
 | Build | Build spec | sha256 of `DCOLYMP/E0689999.BIN` | Pinned | State |
 |---|---|---|---|---|
-| `e-p1-v27-overlays11` (2.7 alpha 3) | `builds/e-p1-v27-overlays11.json` | `5807c8d66020f19b9fd7ad789b4dfdf39499d018cccedeae958b9ff272fbe57f` | yes | on the card 2026-12-23, waiting for the camera test; the number at x 256..291, y 6..17, level with the stock icon; plan `docs/releases/e-p1-v2.7-overlays11-test.md` |
+| `e-p1-v27-overlays12` (2.7 alpha 4) | `builds/e-p1-v27-overlays12.json` | `f6296f27373ae9764a1c77fb0f91b32204743c027ce5b7ea3930384097442dad` | yes | on the card 2026-12-23, waiting for the camera test; replaces the stock icon; plan `docs/releases/e-p1-v2.7-overlays12-test.md` |
+| `e-p1-v27-overlays11` (2.7 alpha 3) | `builds/e-p1-v27-overlays11.json` | `5807c8d66020f19b9fd7ad789b4dfdf39499d018cccedeae958b9ff272fbe57f` | yes | superseded by overlays12 before a camera report; the number at x 256..291, y 6..17, level with the stock icon; plan `docs/releases/e-p1-v2.7-overlays11-test.md` |
 | `e-p1-v27-overlays10` (2.7 alpha 2) | `builds/e-p1-v27-overlays10.json` | `60444195d7fd64283e613ebfeceedf9cccda8c4df49e9d640317f4dd6120cb47` | yes | camera 2026-12-23: beside the stock icon, but 2 to 3 rows low; superseded by overlays11; the number at x 256..290, left of the stock battery icon; plan `docs/releases/e-p1-v2.7-overlays10-test.md` |
 | `e-p1-v27-overlays9` (2.7 alpha, stage B) | `builds/e-p1-v27-overlays9.json` | `1cc719f92573624a953723fa2d539d73607b697f2b02b447e590c016826e29af` | yes | camera 2026-12-23: works; at power-on the stock battery icon (about x 295..318, y 2..20) covered the number; superseded by overlays10 (sources in commit 1c804c2); plan `docs/releases/e-p1-v2.7-overlays9-test.md`; firmware and spec as in `docs/specs/issue-50-overlay-toggles.md` "Builds" |
 | `e-p1-v26-batt-diag` | `builds/e-p1-v26-batt-diag.json` (236 ops) | `809e3987b74030cd076369e339747f9e4070bd532456ca19d8e1ce6b8ce27653` | yes | on the camera 2026-12-23: the owner's two photos above (stage A done); plan `docs/releases/e-p1-v2.7-batt-diag-test.md` |

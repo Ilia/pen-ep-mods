@@ -194,7 +194,8 @@ Rollback: power off, flash the previous file; hold OK at power-on with the card:
 
 | Build spec | sha256 of `DCOLYMP/E0689999.BIN` | State |
 |---|---|---|
-| `builds/e-p1-v27-overlays11.json` | `5807c8d66020f19b9fd7ad789b4dfdf39499d018cccedeae958b9ff272fbe57f` | **2.7 alpha 3**: name 5 pixels after the mode icon, name and number 2 rows up (number level with the stock battery icon), boxes cover their whole holes (stale peaking after Live Control); 7/7 host checks; on the card 2026-12-23, waiting for the camera test; plan `docs/releases/e-p1-v2.7-overlays11-test.md` |
+| `builds/e-p1-v27-overlays12.json` | `f6296f27373ae9764a1c77fb0f91b32204743c027ce5b7ea3930384097442dad` | **2.7 alpha 4**: the battery percentage replaces the stock battery icon (mark hook 0x6F37CFD2, `sdk/features/batt/mark.S`; warning band stock), number at x 280..315; 7/7 host checks incl. 240 mark cases; on the card 2026-12-23, waiting for the camera test; plan `docs/releases/e-p1-v2.7-overlays12-test.md` |
+| `builds/e-p1-v27-overlays11.json` | `5807c8d66020f19b9fd7ad789b4dfdf39499d018cccedeae958b9ff272fbe57f` | **2.7 alpha 3**: name 5 pixels after the mode icon, name and number 2 rows up (number level with the stock battery icon), boxes cover their whole holes (stale peaking after Live Control); 7/7 host checks; superseded by overlays12 before a camera report; plan `docs/releases/e-p1-v2.7-overlays11-test.md` |
 | `builds/e-p1-v27-overlays10.json` | `60444195d7fd64283e613ebfeceedf9cccda8c4df49e9d640317f4dd6120cb47` | **2.7 alpha 2**: `overlays9` with the film name top left in font 9 (ink spacing, right of the mode icon) and the battery number left of the stock battery icon (camera finding on overlays9); 7/7 host checks; camera 2026-12-23: works, the name touched the M icon and the number sat low; superseded by overlays11; plan `docs/releases/e-p1-v2.7-overlays10-test.md` |
 | `builds/e-p1-v27-overlays9.json` | `1cc719f92573624a953723fa2d539d73607b697f2b02b447e590c016826e29af` | **2.7 alpha**: `overlays8` plus the battery percentage (#42) with its row BATTERY % (item 7040, slot 4928); FILM NAME moves from Custom F (the flash menu) to Custom D (DISP), BATTERY % after it (owner, 2026-12-23); 7/7 host checks (`--menu-only`); camera 2026-12-23: all good but the number under the stock battery icon at power-on; superseded by overlays10; sources in commit 1c804c2; plan `docs/releases/e-p1-v2.7-overlays9-test.md` |
 | `builds/e-p1-v27-overlays8.json` | `d74c5a3d61587d81549fc7c8dee8adb0b8b908c99691b31927e17c2e06e7664d` | sources in commit bb99825 (after the merge of the battery code, 63dbe22, the builder no longer gives this file); `overlays7` plus clean view (#51) and no name or meter in Live Control; 10/10 host checks, **passed on a camera 2026-12-23** (owner: "pass"); plan `docs/releases/e-p1-v2.7-overlays8-test.md` |
@@ -208,7 +209,7 @@ Rollback: power off, flash the previous file; hold OK at power-on with the card:
 
 ```sh
 python3 -I tools/fetch.py e-p1
-python3 -I tools/make.py builds/e-p1-v27-overlays11.json                                                   # firmware from the spec
+python3 -I tools/make.py builds/e-p1-v27-overlays12.json                                                   # firmware from the spec
 python3 -I "research_notes/E-P1 overlay toggles/build_rows.py" <ABSOLUTE scratch dir> [--write]            # the spec from its sources
 ```
 

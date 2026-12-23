@@ -20,8 +20,8 @@
 #define BAR    {50, 62, 48}              /* x 100..223 */
 #define THICK  {48, 7, 50, 7, 48}        /* the corner marks' horizontal arms, x 96..109 and 210..223 */
 #define THIN   {48, 2, 60, 2, 48}        /* their vertical ones, x 96..99 and 220..223 */
-#define BATT   {128, 18, 14}             /* x 256..291 */
-#define NAMEBATT {20, 77, 31, 18, 14}    /* both, on the same rows */
+#define BATT   {140, 18, 2}              /* x 280..315 */
+#define NAMEBATT {20, 77, 43, 18, 2}     /* both, on the same rows */
 #define KIND(k) (8 * (k))
 #define ROWS(b, top) {                                                                                         \
 		[0 ... 119] = (b), [3 ... 8] = (b) + KIND(top), [36 ... 37] = (b) + KIND(3), [38 ... 42] = (b) + KIND(4),    \
@@ -83,7 +83,7 @@ static unsigned ov_rows(void)                    /* the widgets whose menu row i
 
 	if (RB(LV_LAYOUT) == LV_CONTROL)
 		return 0;
-	if (OV_ROW(OV_INFO_BATT) && pct)
+	if (OV_ROW(OV_INFO_BATT) && pct && RB(BATT_LEVEL) != 1)    /* the warning band is the stock blinking icon's */
 		m |= OV_BATT;
 	if (RB(TAKEFCS_MF) == 1 && OV_ROW(OV_INFO_METER))
 		m |= OV_METER;

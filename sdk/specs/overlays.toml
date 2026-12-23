@@ -17,7 +17,7 @@ FONT_EXTRA = "1"
 [link]
 registry = true
 owner = "ov_tick"
-text_budget = 0x1000
+text_budget = 0x1200
 data_budget = 0x20
 
 [expect]
@@ -58,3 +58,6 @@ file = "features/batt/pct.c"
 [[unit]]
 kind = "asm"
 file = "features/batt/batt_cap.S"
+[[unit]]
+kind = "asm"
+file = "features/batt/mark.S"

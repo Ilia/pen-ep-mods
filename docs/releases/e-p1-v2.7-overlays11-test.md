@@ -4,6 +4,9 @@ Card file: `build/e-p1-v27-overlays11/card/DCOLYMP/E0689999.BIN` · BODY 2.6
 
 SHA-256 `5807c8d66020f19b9fd7ad789b4dfdf39499d018cccedeae958b9ff272fbe57f`
 
+**Superseded by `overlays12`** (2026-12-23) before a camera report: the owner asked for the percentage to replace the stock battery
+icon (`e-p1-v2.7-overlays12-test.md`).
+
 `overlays10` (camera 2026-12-23: works; the name touched the M icon, the number sat low beside the stock battery icon) with the top
 row moved:
 

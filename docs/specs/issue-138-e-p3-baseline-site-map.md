@@ -1,8 +1,18 @@
-# #138 [E-P3][2.8] Baseline and site map for the 2.x feature stack: implementation spec (research, 2026-12-08)
+# #138 [E-P3][2.7] Baseline and site map for the 2.x feature stack: implementation spec (research, 2026-12-08, revised 2026-12-23)
 
 Static research only. Nothing built, flashed or committed. Labels: **V** read from the bytes or disassembly (address given), **I** inferred, **U** needs a camera measurement or a search not done yet.
 Issue: https://github.com/Ilia/pen-ep-mods/issues/138. Unblocks #126, #139-#148.
 Base: stock E-P3 fw 1.6 (`firmware/OLY_E_085_1600_0000_0000.BIN`, E085, TruePic VI). Block 0 = main code, runtime base **0x6E601420** (container address 0x402C0000), uncached alias +0x40000000 (0x6E.. = 0xAE..). Block-0 offset = address - 0x6E601420. (V, `bodies/e-p3/NOTES.md` check 2.)
+
+**Revision 2026-12-23 (branch board/138, milestone E-P3 2.7).** Sections 12-14 are new: the load map (which bytes of
+block 0 the camera ever has in RAM), the E-P3 rows of `sdk/fw_api.toml` and `sdk/layout.toml`, and the menu contract
+(#89) and settings store (#92) as the E-P3 needs them. **Section 3.8 below is corrected by section 12:** the 0xFF run
+0x6EA6C977-0x6EAEEE00 and every other 0xFF run of section 3.8 lies outside every boot copy, so bytes a build writes
+there are never in RAM. Evidence scripts: `research_notes/E-P3 site map/` (`e3map.py`, `loadmap.py`, `xmap.mjs`).
+Twin sources: the E-PM2 (E101 1.6, EPM2Mod, camera-tested builds) through om-emu's pair map
+`build/xmap-e101-e085.i32` (emulator/xlate.mjs, 2,357,710 instruction pairs) and the E-PL3 (E086 1.6, fovea
+`sdk/arch/epl3/firmware.toml`, commit 2d9d3b8). "twin 12" = 12 following instructions equal with every number masked
+(`e3map.twin`).
 
 ## 1. Goal and acceptance criteria (from the issue)
 
@@ -219,6 +229,136 @@ P/A/S/M, ART modes and each art filter, ART BKT, menu (all pages), playback, RAW
 ## 11. Rollback
 
 Flash `firmware/OLY_E_085_1600_0000_0000.BIN` as `DCOLYMP/E0859999.BIN` alone on the card with OK held at power-on (emulator way-back check passes for every build, NOTES check 3; camera-proven stock -> 1.7 only), or flash `e-p3-no-ibis-v17`.
+
+## 12. Load map and code space (2026-12-23; replaces section 3.8)
+
+`python3 -I "research_notes/E-P3 site map/loadmap.py"` decodes every boot copy from its call site and checks the
+immediates in the stock bytes (V). Two flash readers: 0x6E601D7C (reset code, `call [d2,d3,a2,a3],36`; a0 flash
+source, a1 uncached destination, d1 length) and 0x6E62A4FC (tasks, `call [d2,a2],76`; a0 uncached destination, a1
+flash source, d0 length, d1 0x103). Flash source of every copy = 0x402C0020 + block-0 offset (header 32 B), so the
+copied bytes are the file's bytes at the same offset. Same scheme as the E-PM2 (EPM2Mod `code-space-map.md` §1).
+
+| Copy | Runtime range | Size | When | Site (end immediate) | Label |
+|---|---|---|---|---|---|
+| kernel | 0x6E610000-0x6E69827C | 557,692 | reset | 0x6E601774 (end 0x6E69827C at 0x6E60174D, kept in 0x60505280) | V |
+| segment-1 | 0x6E69E000-0x6EA6C974 | 3,991,924 | reset (both start paths, also the update path) | 0x6E601916 (end `mov 0x6EA6C974,d1` at **0x6E60190A**) | V |
+| .data image | 0x6EAEEE00-0x6EB012B0 | 74,928 | reset, then copied word by word to RAM 0x60348B80 (loop 0x6E601807) | 0x6E601799 (end at 0x6E601735) | V |
+| image-3 | 0x6EB07200-0x6EB08DFC | 7,164 | reset | 0x6E6017BE | V |
+| sram-image | 0x6F362E00-0x6F3633A0 | 1,440 | reset | 0x6E6017DA | V |
+| segment-2 | 0x6EB09A00-0x6EF00964 | 4,157,284 | Usr1, normal start only (I, as E-PM2) | 0x6E709D1C (end at 0x6E709D01) | V range, I when |
+| segment-3 (GUI) | 0x6EFB8A00-0x6F1E9288 | 2,295,944 | Usr1, normal start only (I) | 0x6E709DF4 (end at 0x6E709DE5) | V range, I when |
+| overlay-a | 0x6F1FEA00-0x6F2F4F84 | 1,009,028 | Usr2, on demand (I) | 0x6E70A0E9 | V range, I when |
+| overlay-b | 0x6F2FFA00-0x6F35EA78 | 389,240 | Usr2, on demand (I) | 0x6E70A168 | V range, I when |
+| (other flash) | 0x4005FC00 -> RAM 0x60541DCC, 1 KiB (Usr1); 0x40060000 -> 0x6FFBA000, 128 KiB (reset) | | | 0x6E709D4B, 0x6E601871 | V |
+
+Constructor tables (walker 0x6E624150(segment), called after each copy, V): segment 1 0x6EA6C928 (19 entries),
+segment 2 0x6EF0091C (18), segment 3 **0x6F1E9280 (2 entries: 0x6F03E182, 0x6F060562)**, called at 0x6E709E0A right
+after the segment-3 copy (Usr1). The E-PM2's camera-proven start point is an entry of segment 3's table pointed at a
+routine that chains to the old entry (EPM2Mod firmware-dive §2): the E-P3 equivalent is the last word 0x6F1E9284.
+
+**Never in RAM from the file** (outside every copy; V): 0x6E601420-0x6E610000 (reset code, run in place by the boot
+loader), 0x6E69827C-0x6E69E000 (23,940 B), **0x6EA6C974-0x6EAEEE00 (533,644 B: the run section 3.8 proposed)**,
+0x6EB012B0-0x6EB07200, 0x6EB08DFC-0x6EB09A00, 0x6EF00964-0x6EFB8A00 (753,820 B), 0x6F1E9288-0x6F1FEA00,
+0x6F2F4F84-0x6F2FFA00, 0x6F35EA78-0x6F362E00, 0x6F3633A0-0x6F3813E0. fovea's E-PL3 payload RAM 0x6EA70000-0x6EAEA000
+is this same gap used as **RAM** filled at run time from a card file (I for the E-P3: no stock constant points into it
+except the copy end itself, 0x6E60190C; 608 aligned chance words of byte ramps and code not triaged one by one).
+
+**0xFF runs inside copies** (>= 32 B, V): kernel 0x6E61008A-0x6E618000, 0x6E618010-0x6E620000 (the CPU0 vector page
+0x6E610000; NOTES check 3), 0x6E62006A-0x6E621000 (CPU1 page 0x6E620000), 0x6E684C54-0x6E684D94 (320 B inside a data
+table run: not used); segment 1: 96, 96, 92, 66, 37 B runs (0x6E904C80 is a table start pointed at by 0x6E6C199C:
+in use); sram-image tail 410 B. Segments 2 and 3 have **no** 0xFF run of 32 B or more. So the E-P3, like the E-PM2,
+has no clean free space in its loaded image: code needs one of the three routes below.
+
+| Route | Where | Size | Evidence | Label | Use for |
+|---|---|---|---|---|---|
+| A. Reclaimed dead code, segment 1 | the `exp` debug printers [mode] 0x6E87A677, [set] 0x6E87A864, [still] 0x6E87A8ED, [bv] 0x6E87AA80: **0x6E87A677-0x6E87AB4E (1,239 B)**; each has one caller in the printer dispatcher 0x6E87A5DD, whose only caller is the shell command at **0x6E87A518** (`call 0x6E87A5DD,[],4` = `cd c5 00 00 04`) | 1,239 B | twins 12/12 of the E-PM2 printers 0x7E69E9EA-0x7E69EEAF, which EPM2Mod reclaimed the same way (lss-core nops the dispatcher call 0x7E69E858) and where its `lss-core` (641 B) and `log-movie-time` code **ran on the camera** (EPM2Mod `space-ledger/candidates.tsv`, pana-aperture-ring NOTES) | V twin, V camera on the E-PM2, I on the E-P3 | early code (hooks on Usr0 and segment-1 paths): #139 stubs, #143 EXIF name |
+| B. Longer segment-1 copy | raise `mov 0x6EA6C974,d1` at 0x6E60190A (`fc cd 74 c9 a6 6e`; the value's bytes at block-0 offset 0x4EC) to 0x6EA80000: the file bytes 0x6EA6C974-0x6EA80000 (77,452 B) are then in RAM at every reset, on both start paths | up to 533,644 B | the end value has no other reference (V); OM-3 mod (GX1-GX4) and E-M10 mod camera-proved the same edit on other TruePic bodies; on the E-PM2 the segment-1 analogue is unprobed (EPM2Mod feasibility "longer load range: U"); fovea ran 488 KiB in this RAM on the E-PL3 | **U: camera probe P1 (section 12.1)** | everything else once P1 passes: SD loader, Fn picker, aspect code, overlays |
+| C. Reclaimed strings/handlers, segments 2-3 | E-P3 counterparts of EPM2Mod rows 1-8 (`sdk` name list, `sdk api` handlers, 3D helpers) | not measured | E-PM2 V; E-P3 not mapped | U | late (GUI) code if B fails |
+
+Decision for the 2.7 specs (#139 #142 #143 #144 #145, and proposed for #140 #141 #146 #147): **early code in route
+A; all other code and data in route B behind probe P1**; route C only if P1 fails. No E-P3 spec may place a byte in a
+"never in RAM" range without route B.
+
+### 12.1 Probe P1: `e-p3-v27-loadprobe` (new spec, camera; emulator first)
+
+Base `e-p3-no-ibis-films-v110` (or v17 if v110 is not camera-passed first). Three edits, data only:
+1. 0x6E60190A (offset 0x4EA): `fc cd 74 c9 a6 6e` -> `fc cd 00 00 a8 6e` (segment-1 copy end 0x6EA80000).
+2. 0x6EA7F000: L"%X.P1" (12 B) in the file (stock 0xFF).
+3. The BODY line format pointer 0x6F058326 (as v17) -> 0x6EA7F000.
+Pass: BODY shows "1.P1" on the FIRMWARE screen (the string came from the extended copy). Fail modes: "1.6"-style text
+missing or garbage (copy did not reach it: route B dead), or no boot (recover: hold OK at power-on with the stock file).
+The emulator check (for #175): boot `check_e085.py` stock and P1; P1 must reach `Usr1_3`/`:-)` with the same report
+as its base, the update path must still write the stock file, and RAM 0x6EA7F000 must hold the marker after the reset
+copy (stock: not the file's bytes). Then P1b (optional): a 4-byte `retf` stub at 0x6EA7F100 called from the IS blink
+hook of #139, to show that code there runs (I-cache: the copy runs before the code is ever executed, so no invalidate
+is needed; I).
+
+## 13. SDK core table: E-P3 rows for `sdk/fw_api.toml` and `sdk/layout.toml` (2026-12-23)
+
+Every row: E-P3 address, the call form all stock callers use (`e3map.callers`: regs, frame, callers counted), the first
+10 bytes (sig, as gen_fw.py checks), the twin evidence. Arguments as on the E-P1 unless said.
+
+| E-P1 row | E-P3 addr | regs, frame (callers) | sig | Evidence | Label |
+|---|---|---|---|---|---|
+| `fw_get` (prm getter: d0 prm, d1 index, a0 0) | **0x6E630D6B** | [d2,d3],12 (1,986) | `8782b000c9121ccd68f7` | E-PM2 prm_get 0x7E457C75 paired, twin 12; call sites load `mov tag,d0; mov 0,a0; clr d1` exactly as on the E-P1 | V |
+| `fw_set` (prm setter: d0 prm, d1 index, a0 0, a1 value) | **0x6E630DB8** | [d2,d3,a2],16 (212) | `968782b000c90f1ccd1a` | E-PM2 prm_set 0x7E457CED paired, twin 12; the code moves a1 to a2 and passes it as the value | V |
+| `fw_info` (info/setting id getter, d0 id; "Get_CameraInfo") | **0x6E85E1D8** | [d2,d3],16 (1,678) | `830042041f2d7017a7c0` | the body of E-PM2 0x7E67F82B, instruction for instruction (ids 6000+ read a RAM table at 0x6060..., the rest go through the id->tag table read by 0x6E85E302); the E-P3 has no `exthu` wrapper, callers call the body | V |
+| (new) `fw_info_set` (d0 id, d1 value; "Set_CameraInfo", no lock test on the E-P3) | **0x6E85E22A** | [d2,d3,a2],20 (188) | `f1e6820042041eaa08c9` | the body of E-PM2 0x7E67F899 | V |
+| `fw_key_post` | appevent_post **0x6EA6C8EA** | [],32 (48) | `4208460cf1d0f893043c` | section 3.6 (E-PL3 pair); key codes U (section 3.6) | V addr, U codes |
+| `fw_keepalive` | not found (E-PM2 sleep-timer hold 0x7E998F12 does not pair) | | | | U (only #81 needs it; not 2.7) |
+| `fw_take_ready`, `fw_defer`, `fw_lens_drive` | not 2.7; E-PM2 lens async DST_ABS 0x7E531C9F -> **0x6E72DEA2** ([a2,a3],12, 3 callers, twin 12) | | | | V (lens), U (rest) |
+| `fw_dist`, `fw_lens_rec`, `fw_focal_mm`, `LENS_*`, `FOCAL_NOW` | lens_info_get **0x6E71EA58** ([d2],8, 228 callers; E-PM2 0x7E51FD09 twin 12, returns the lens record, 0 without a lens) | | `821eaa02c22588cd42e4` | | V (function); data cells: section 13.1 |
+| `fw_stepper` (menu stepper / greyed) | no E-P1-style stepper. Grey: `app_check_mode` **0x6EC0AD50** ([d2,d3,a2,a3],48, E-PM2 0x7E9E8CCD twin 12) runs a setting's check list (section 3.2). Value allowed: **0x6F0FDE11**(setting, value) ([d2,d3],16, 98 callers; E-PM2 0x7EE01F3E twin 12; the picker skips a value whose answer is not 1, EPM2Mod snap-focus 5.11) | | `460482dd77f1a8ff0004` | | V |
+| `fw_timer` / `fw_timer_cancel` | SC_TTIMER unregister **0x6E70C300** ([d2],8; E-PM2 0x7E50708F twin 12); register: near 0x6E70C221 (E-PM2 0x7E506FF6 does not twin: frame 48 vs 20) | | | | V cancel, U register |
+| `fw_file` (whole-file RPC on the E-P1) | the E-P3 has per-call RPCs (fopen-style) instead: open 0x6E7B7518 ([],16), close 0x6E7B7540 ([],12), write 0x6E7B7571 ([],24), read 0x6E7B75D8 ([],24), remove 0x6E7B7670 ([],12); queue id u16 0x6E697D0A; card mounted u16 0x6059C92C | | | section 3.5; fovea signatures (path, mode)->fp; (buf, size, n, fp) | V addr, I args (fovea E-PL3) |
+| `fw_task_create` | fovea OlyTaskCreate E-PL3 0x6E62158D: the kernel range of E-PL3 and E-P3 is the same code at the same addresses where checked (fovea dbg_puts 0x6E606525 is called on the E-P3 too) | | | | I (bytes to check, E086 map running) |
+| `fw_fn_code` | E-PM2 Fn dispatcher 0x7ECD7A61 (32-slot hash {code-21, handler}) does not pair (GUI differs): section 14 / #144 | | | | U -> #144 |
+| `fw_plane_*`, `fw_display_lcd`, `fw_buf_addr`, `PALETTE`, `LV_BUF_IDX`, `MOV_TIMEOUT`, `TAKEFCS_LV`, `FACE_OWNER`, `SHOWN_KIND` | live view: the E-P3 live-view agent (#140 #141 #146 #147); this map's sections 3.1 and 3.6 | | | | - |
+| (new) stabiliser | type setter 0x6E70C20D / getter 0x6E70C218, type u16 **0x60542368**; bc_init **0x6E738C37** (one call, Usr0 0x6E7094A5 `dd 92 f7 02 00 00 04`); BC status 0x6E739389 (mode, `|0x8000` damage byte 0x6055F505); UI status wrapper **0x6E867574** ([d2,d3],12, 5 callers, the call of the BC status at 0x6E867583) | | | #139 spec | V |
+| (new) settings bank save | 0x6E85E6EA ([],48, 14 callers; E-PM2 bank save 0x7E680272 twin 12) | | `8001f8930404f89706f8` | | V |
+| (new) constructor walker | 0x6E624150 (segment id in d0) | | | section 12 | V |
+
+### 13.1 Data cells (RAM)
+
+| E-P1 row | E-P3 | Evidence | Label |
+|---|---|---|---|
+| `KEY_HELD` | key state function 0x6E70FB61 (section 3.6); held-key byte U | E-PL3 pair | V fn, U cell |
+| `LENS_PRESENT` | lens record pointer from 0x6E71EA58 (0 = no lens) | twin | V |
+| `BATT_LEVEL`, `BATT_CLASS` | battery task BCHK (E-PM2 BCHK_MAIN 0x7E53A1D0) not mapped | | U (#42 is not an E-P3 2.7 item of this agent) |
+| `TAKEFCS_MF` | prm 0xC021 (focus mode, MF = 1) through `fw_get` | E-PM2 snap-focus design 2.1 | I |
+| stabiliser damage / disable | 0x6055F505 / 0x6055F504 (bc_init clears both) | disassembly 0x6E738C37 | V |
+
+### 13.2 `layout.toml` regions for an E-P3 SDK build
+
+| Region | E-P1 | E-P3 | Label |
+|---|---|---|---|
+| `core` (code) | 0x6F334200, 7,680 B | route A 0x6E87A677-0x6E87AB4E (1,239 B, early) now; route B 0x6EA6C974-0x6EA80000 after P1 | V/I (A), U (B) |
+| `data_a` / `data_b` | 0xAF339E00 / 0xAF339E90 | inside route B (uncached alias 0xAEA7xxxx) after P1; before P1 no writable image RAM is proven. RAM-only state can use the never-loaded gap as RAM (fovea's way) only after P1 shows nothing else writes it | U |
+| `startup` hook | 0x6F1B1A00 (call in uS2_2) | segment-3 constructor table word 0x6F1E9284 (-> routine that ends `jmp 0x6F060562`) | V site, I behaviour (E-PM2 camera-proven pattern) |
+| `lvhook` | 0x6F52FB4E | live-view agent | - |
+| `battcap`, `battmark` | #42 | not mapped | U |
+| `keep_out` | | the claimed sites of sections 5 and 12; v17-v110 ops | V |
+
+## 14. Menu contract (#89) and settings store (#92) on the E-P3
+
+The E-P3 menu engine is the E-PM2's, not the E-P1's (no element table, no op-52 table): the GUI reads **settings by
+id** through `fw_info`/`fw_info_set`, each setting has a check list (section 3.2) and the Custom Menu is an item table
+of 16-byte rows. EPM2Mod adds rows this way on the E-PM2, camera-tested (`custom-menu-rows-6`: Peaking in A, Lowest S/S
+Setting and Spot Metering in E, Load Looks and Debug Log in J): the item table copied and grown, its child list, the
+page records that point at the child list, a list descriptor ("panel") per row, a value -> text list, the page code's
+row constants (last index, count, row-state array size) and the group sizes in the `.data` image. Section 14.1 maps
+each of those to the E-P3 (work in progress in this revision; the E-P3 live-view agent's rows #147 depend on it).
+
+| E-P1 piece (#89 / #92, `rows.S`) | E-PM2 (EPM2Mod) | E-P3 | Label |
+|---|---|---|---|
+| element table / item -> element | none: item table rows `{group, text, setting, order, help, value list, 0}` 16 B, 0x7EBF3000 (stock) | Custom Menu item table **0x6F1DAAAC**, 75 rows of 16 B (section 3.2; E-PL3 0x6F1E8EB0, 71 rows) | V |
+| op-52 value lists, value records | list descriptors (panel) `{setting, n, ptr items}`, e.g. 0x7F00BFBC; items 28 B `{.., text, .., value, ..}`; value -> text lists 24 B, table 0x7F014F90 | to map (14.1) | U |
+| screen state table | page code row constants (0x7EDE9xxx) + row-state array | to map | U |
+| group records (Custom E) | group sizes in the `.data` image (0x7E8EE850 + 2 g) | to map | U |
+| free setting id (#92) | dormant settings with no reader (EPM2Mod look-editor `settings.md`: 653, 451, 448 ...) | candidates to scan: setting ids of the 581-entry id->tag table 0x6E9B2B60 with no reader | U |
+| text (row label) | runtime write into the language table at each live-view refresh (EPM2Mod rule: "new menu texts are set at run time"); or in-place block-1 rename | block 1 English pointer array (section 3.2); runtime language table (fovea `osd_lang_cur` E-PL3 0x605FC9C0) | V table, U runtime cell |
+| MIN SHUTTER in Custom E (#76 on the E-P1) | Lowest S/S Setting, Custom E (`lss-menu`, `lss-core`), camera-tested | port of lss-menu + lss-core | U (14.1) |
+| PEAKING LVL, saved info-id array | Peaking list in Custom A (`peaking-menu`) | port | U (14.1) |
 
 ## Builds: reproduce and rebuild
 

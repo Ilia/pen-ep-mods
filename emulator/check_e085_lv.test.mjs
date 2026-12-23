@@ -8,7 +8,7 @@ import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import test from 'node:test';
-import { A, BASE, LV_ENTRY, CALL, TAGS, IDS, BATT_CASES, stockBattState, callBytes, jmpBytes, startupChecks, probeChecks, verdict } from './e085/lv.mjs';
+import { A, BASE, LV_ENTRY, CALL, CELL_COMPARED, TAGS, IDS, BATT_CASES, stockBattState, callBytes, jmpBytes, startupChecks, probeChecks, verdict } from './e085/lv.mjs';
 import { rows } from './check_e085_lv.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -67,12 +67,14 @@ test('start-up: a good run passes every row, each fault fails its own row', () =
 const probe = () => ({
   tags: Object.fromEntries(TAGS.map((t, i) => [t, i])), ids: Object.fromEntries(IDS.map(([id, tag]) => [id, TAGS.indexOf(tag)])),
   batt: BATT_CASES.map(([c, l]) => [c, l, stockBattState(c, l)]), wait: { ok: true, d0: 0 }, restored: true,
+  check: { 1: { ok: true, d0: 0x200 }, 0: { ok: true, d0: 0x200 } },
+  cells: { ...Object.fromEntries(CELL_COMPARED.map((k, i) => [k, i])), img3: 5, mf: 0 },
 });
 
 test('direct calls: equal to the control passes; any difference fails its row', () => {
   const ok = probeChecks(probe(), probe());
   assert.ok(ok.every(([, v]) => v));
-  assert.equal(ok.length, TAGS.length + IDS.length + 3);
+  assert.equal(ok.length, TAGS.length + IDS.length + 3 + 2 + CELL_COMPARED.length + 1);
   assert.ok(probeChecks(probe(), null).every(([, v]) => v), 'the control itself');
   const fails = (p, c = probe()) => probeChecks(p, c).filter(([, v]) => !v).map(([n]) => n);
   const t = probe(); t.tags[0x3151] = 9; assert.deepEqual(fails(t), ['getter tag 0x3151 = 9', 'info id 425 = getter tag 0x3151']);
@@ -82,6 +84,12 @@ test('direct calls: equal to the control passes; any difference fails its row', 
   const w = probe(); w.wait = { ok: false, d0: 0 }; assert.equal(fails(w).length, 1);
   const w2 = probe(); w2.wait = { ok: true, d0: 4 }; assert.equal(fails(w2).length, 1);
   const r = probe(); r.restored = false; assert.deepEqual(fails(r), ['cells restored after the calls']);
+  const c = probe(); c.check[0] = { ok: true, d0: 0x100 }; assert.deepEqual(fails(c), ['battery check (raw 700, mode 0) returns 256']);
+  const c2 = probe(); c2.check[1] = { ok: false, d0: 0x200 }; assert.equal(fails(c2, null).length, 1);
+  const g = probe(); g.cells.guiState = 9; assert.deepEqual(fails(g), ['context guiState = 9']);
+  const g2 = probe(); g2.cells.img3 = 77; assert.deepEqual(fails(g2), [], 'img3 is not compared');
+  const g3 = probe(); g3.cells.mf = 1; assert.deepEqual(fails(g3), ['take_focus +5 (MF) = 1']);
+  const g4 = probe(); delete g4.cells.mf; delete g4.cells.gate; assert.equal(fails(g4, null).length, 2);
 });
 
 test('verdict and rows', () => {
@@ -90,7 +98,7 @@ test('verdict and rows', () => {
   const run = { tag: 'stock', trampoline: true, idle: true, obs: good(), probes: probe() };
   const rs = rows(run, null);
   assert.ok(rs.every(([, ok]) => ok));
-  assert.equal(rs.length, 12 + 1 + 1 + TAGS.length + IDS.length + 3);
+  assert.equal(rs.length, 12 + 1 + 1 + TAGS.length + IDS.length + 3 + 2 + CELL_COMPARED.length + 1);
   assert.equal(rows({ ...run, obs: { ...good(), trampHits: 5 } }, null).filter(([, ok]) => !ok).length, 1);
   assert.equal(rows({ ...run, obs: { ...good(), trampHits: 0, waitEntries: [], backHits: 0 } }, null).filter(([, ok]) => !ok).length, 3);
   const cand = rows({ ...run, tag: 'candidate', trampoline: false, idle: false, probes: null }, run);

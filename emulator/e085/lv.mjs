@@ -31,11 +31,19 @@ export const A = {
   throughStart: 0x6E89B14D,  // `mov d0,(0x60605E70)` with d0 = 1000 on live view's start
   throughRun: 0x6E89C2B1,    // the other 1000 writer
   scam: 0x6E818246,          // S-CAM: the mechanism sequencer's requests (command 7 once per live-view frame)
+  battCheck: 0x6E73440E,     // battery check (d0 raw, d1 mode) `[d2],8`, the #42 capture site (E-P1 0x6F1E0FA5); S-BATT in the lab
 };
+// live-view context cells (#147 sections 2.3-2.5, V addresses): read in the lab with live view running; compared with the
+// control except the img shadows (a candidate's plane may own img3)
+export const CELLS = {
+  dispDev: [0x60604754, 1], gate: [0x60604755, 1], guiSuper: [0x607147A8, 1], guiState: [0x607147A9, 1], camtop: [0x605AED0D, 1],
+  flipIdx: [0x6060650C, 4], img1: [0x6034CB10, 4], img2: [0x6034CB14, 4], img3: [0x6034CB18, 4], movTimeout: [0x60605E70, 4],
+};
+export const CELL_COMPARED = ['dispDev', 'gate', 'guiSuper', 'guiState', 'camtop', 'movTimeout'];
 // the 9 entry bytes of the wait wrapper, whole instructions: clr d0; mov d0,(8,sp); mov (0x60605E70),d0
 export const LV_ENTRY = '004208fca4705e6060';
 // register lists of `call d32,[regs],frame` (the regs byte): [] 0x00, [d2] 0x80, [d2,d3] 0xc0
-export const CALL = { getter: [0xc0, 12], info: [0xc0, 16], battState: [0x80, 8], lvWait: [0x00, 12] };
+export const CALL = { getter: [0xc0, 12], info: [0xc0, 16], battState: [0x80, 8], lvWait: [0x00, 12], battCheck: [0x80, 8] };
 
 // the settings the 2.7 features read, by prm tag (E-P1 widgets.mjs / fnar.mjs / rows.mjs tags; E085's table from #138)
 export const TAGS = [0x9481, 0x3081, 0x3151, 0x30d1, 0x9a21, 0xc011, 0x8321, 0x81f1, 0x30c1];
@@ -92,6 +100,9 @@ export function probeChecks(p, control) {
   const bad = p.batt.filter(([cls, level, got]) => got !== stockBattState(cls, level));
   out.push([`GUI battery state, ${p.batt.length} cases`, p.batt.length === BATT_CASES.length && bad.length === 0, bad.length ? `first wrong ${JSON.stringify(bad[0])}` : 'all as stock']);
   out.push(['wait wrapper called directly (time-out 0): returns 0, stack kept', p.wait.ok && p.wait.d0 === 0, JSON.stringify(p.wait)]);
+  for (const [mode, r] of Object.entries(p.check)) out.push([`battery check (raw 700, mode ${mode}) returns ${r.d0}`, r.ok && (!control || control.check[mode].d0 === r.d0), control ? `stock ${control.check[mode].d0}` : 'control']);
+  for (const k of CELL_COMPARED) out.push([`context ${k} = ${p.cells[k]}`, p.cells[k] !== undefined && (!control || control.cells[k] === p.cells[k]), control ? `stock ${control.cells[k]}` : 'control']);
+  out.push([`take_focus +5 (MF) = ${p.cells.mf}`, p.cells.mf !== undefined && (!control || control.cells.mf === p.cells.mf), control ? `stock ${control.cells.mf}` : 'control']);
   out.push(['cells restored after the calls', p.restored, '']);
   return out;
 }
@@ -184,8 +195,16 @@ export function stopAtIdle({ e }) {
   return r.why === 'hook:idle';
 }
 
+export function readCells(e) {
+  const c = {};
+  for (const [k, [a, n]] of Object.entries(CELLS)) c[k] = n === 1 ? e.r8(a) : e.r32(a) | 0;
+  const tf = e.r32(0x60575E04);
+  c.mf = tf ? e.r8(tf + 5) : undefined;           // take_focus pointer, u8 at +5: 1 = MF (#147 2.5)
+  return c;
+}
+
 export function probes(lab) {
-  const { e } = lab, p = { tags: {}, ids: {}, batt: [], wait: null, restored: false };
+  const { e } = lab, p = { tags: {}, ids: {}, batt: [], wait: null, restored: false, cells: readCells(e), check: {} };
   for (const tag of TAGS) { const r = callAt(lab, A.getter, CALL.getter, { 0: tag, 1: 0, 4: 0 }); p.tags[tag] = r.ok ? r.d0 : `fault ${r.why}`; }
   for (const [id] of IDS) { const r = callAt(lab, A.info, CALL.info, { 0: id }); p.ids[id] = r.ok ? r.d0 : `fault ${r.why}`; }
   const keep = [e.r16(A.battLevel), e.r16(A.battClass), e.r32(A.movTimeout)];
@@ -198,6 +217,9 @@ export function probes(lab) {
   e.w32(A.movTimeout, 0);                          // TMO_POL: the wait returns at once
   p.wait = callAt(lab, A.lvWait, CALL.lvWait);
   e.w32(A.movTimeout, keep[2]);
+  e.unhook(A.battCheck);                           // S-BATT off: the stock check runs (no adjustment data: thresholds 0xff)
+  for (const mode of [1, 0]) p.check[mode] = callAt(lab, A.battCheck, CALL.battCheck, { 0: 700, 1: mode });
+  e.w16(A.battLevel, keep[0]); e.w16(A.battClass, keep[1]);
   p.restored = e.r16(A.battLevel) === keep[0] && e.r16(A.battClass) === keep[1] && e.r32(A.movTimeout) === keep[2];
   return p;
 }

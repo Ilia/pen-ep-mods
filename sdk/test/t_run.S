@@ -2,6 +2,7 @@
  * sp before / after (LOG+0xF0 / 0xF4), the four registers after (LOG+0x100..0x10C), d0 and a0 of the target (LOG+0x110 /
  * 0x114). The target address and the two arguments are read from LOG+0x120 / 0x124 / 0x128. */
 	.set	LOG, 0x60300000
+	.include "body_gen.inc"
 
 	.macro	RUNNER name, enter
 	.global	_run_\name
@@ -39,5 +40,9 @@ _run_\name:
 	.weak	s0_lv, s0_startup
 	.text
 	RUNNER c, "calls (a0)"
+	.if	SDK_BODY == 0x068
 	RUNNER lv, "call s0_lv,[a2],12"
+	.else                             /* junk where the wrapper keeps its local, (8,sp) after the call */
+	RUNNER lv, "mov sp,a0; add -4,a0; mov 0x0BADF00D,d1; mov d1,(a0); call s0_lv,[],12"
+	.endif
 	RUNNER start, "call s0_startup,[],4"

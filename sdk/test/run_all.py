@@ -51,14 +51,27 @@ HOST = {
 }
 
 
+# The suites that run again on another body's tables, as `<suite>@<code>`. The E-P2 is the E-P1's generation: every suite. The
+# widgets' battery samples are written for the E-P1's scale, so that suite keeps it; h_curve checks each body's own. The E-P3
+# has no plane path, camera font or frame format yet (sdk/bodies/e085/body.toml): the ABI, the chain and the late start-up.
+LAZY = dict(units=COMMON + [("asm", "hook/entry.S"), ("c", "hook/tick.c"), ("c", "hook/lazy.c"), ("c", "features/canary/canary.c"), T("t_lazy")], link=REG)
+SUITES |= {f"{n}@e070": {**s, "code": "e070"} for n, s in list(SUITES.items()) if n != "rt"}
+SUITES |= {f"{n}@e085": {**SUITES[n], "code": "e085"} for n in ("abi", "tick", "tick0", "tickdef")} | {"lazy@e085": {**LAZY, "code": "e085"}}
+HOST["h_curve"] = dict(units=["features/batt/pct.c", "rt/osd.c", H("host_hw"), H("t_curve"), "gen/fake_host.c"], scen=[0], defines={"OV_WIDGETS": "1"})
+HOST |= {f"{n}@e070": {**h, "code": "e070"} for n, h in list(HOST.items()) if n != "h_rt"}
+for t in (SUITES, HOST):
+    n = "widgets@e070" if t is SUITES else "h_widgets@e070"
+    t[n] = {**t[n], "defines": {**t[n]["defines"], "BATT_LOW": "552", "BATT_FULL": "745"}}
+
+
 def main(scratch: Path) -> int:
     bad = 0
     for name, s in SUITES.items():
-        rc = simrun.run(name, scratch / name, **s)
+        rc = simrun.run(name, scratch / name.replace("@", "_"), **s)
         print(f"{name}: {'pass' if rc == 0 else f'FAIL exit code {rc}'}")
         bad += rc != 0
     for name, h in HOST.items():
-        p = hostrun.prepare(scratch / name, h["units"], h.get("defines"), rename=h.get("rename", False))
+        p = hostrun.prepare(scratch / name.replace("@", "_"), h["units"], h.get("defines"), rename=h.get("rename", False), code=h.get("code", "e068"))
         rcs = hostrun.run_prepared(p, h["scen"])
         print(f"{name}: {'pass' if not any(rcs) else f'FAIL exit codes {rcs}'}")
         bad += any(rcs)

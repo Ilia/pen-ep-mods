@@ -90,11 +90,11 @@ def main(suites: str, rel: str, scratch: Path, jobs: int, first: str | None) -> 
     for suite in suites.split(","):
         if suite.startswith("h_"):
             h = run_all.HOST[suite]
-            preps[suite] = hostrun.prepare(scratch / "base" / suite, h["units"], h.get("defines"), coverage=False, rename=h.get("rename", False))
+            preps[suite] = hostrun.prepare(scratch / "base" / suite, h["units"], h.get("defines"), coverage=False, rename=h.get("rename", False), code=h.get("code", "e068"))
             ok = not any(hostrun.run_prepared(preps[suite], h["scen"]))
         else:
             s = run_all.SUITES[suite]
-            preps[suite] = simrun.prepare(scratch / "base" / suite, s["units"], s["link"], s.get("defines"))
+            preps[suite] = simrun.prepare(scratch / "base" / suite, s["units"], s["link"], s.get("defines"), s.get("code", "e068"))
             ok = simrun.run_prepared(preps[suite], suite, cycles=s.get("cycles", 20_000_000)) == 0
         if not ok:
             print(f"the unmutated suite {suite} does not pass")

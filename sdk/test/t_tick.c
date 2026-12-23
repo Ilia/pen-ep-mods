@@ -25,6 +25,7 @@ void t_post(void) { LOGW[0x98 / 4]++; LOGW[0x9C / 4] = LOGW[0x80 / 4]; }
 /* no owner and no post linked: the chain's defaults never own the plane (peaking runs), post does nothing */
 int main(void)
 {
+	RW(MOV_TIMEOUT) = LV_THROUGH;
 	check(call0(sdk_zero) == 0, 1);
 	regs_ok(2);
 	call0(sdk_nop);
@@ -32,7 +33,7 @@ int main(void)
 	run_lv();
 	regs_ok(6);
 	check(LOGW[0x40 / 4] == 1 && LOGW[0x44 / 4] == 1 && LOGW[0x50 / 4] < LOGW[0x54 / 4], 8);
-	check(LOGW[0x110 / 4] == 0x0AD7D861, 9);
+	check(LOGW[0x110 / 4] == LV_REPLAYED, 9);
 	return fails;
 }
 #else

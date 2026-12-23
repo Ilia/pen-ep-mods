@@ -30,7 +30,7 @@ static unsigned model_effective(unsigned user, unsigned pk, unsigned zb, unsigne
 	return m;
 }
 
-/* the pixel the widgets of `mask` leave at (x, y) over a cleared plane: text 1, outline of a layout rect 4, else 0 */
+/* the pixel the widgets of `mask` leave at (x, y) over a cleared plane: text 1, outline of a layout rect PAL_OUTLINE, else 0 */
 static unsigned model_px(unsigned x, unsigned y, unsigned mask)
 {
 	unsigned i;
@@ -46,14 +46,14 @@ static unsigned model_px(unsigned x, unsigned y, unsigned mask)
 			int inside_outer = x + 1 >= r->x && x <= (unsigned)r->x + r->w && y + 1 >= r->y && y <= (unsigned)r->y + r->h;
 			int inside_rect = x >= r->x && x < (unsigned)r->x + r->w && y >= r->y && y < (unsigned)r->y + r->h;
 			if (inside_outer && !inside_rect)
-				return 4;
+				return PAL_OUTLINE;
 		}
 	return 0;
 }
 
-static unsigned marks_bg(unsigned x, unsigned y)          /* what sa_body left: peaking 2 and zebra 3 in a pattern */
+static unsigned marks_bg(unsigned x, unsigned y)          /* what sa_body left: peaking and zebra in a pattern */
 {
-	return (x / 3 + y / 5) % 3 == 0 ? 2 : (x / 3 + y / 5) % 3 == 1 ? 3 : 0;
+	return (x / 3 + y / 5) % 3 == 0 ? PAL_PEAK : (x / 3 + y / 5) % 3 == 1 ? PAL_ZEBRA : 0;
 }
 
 static void plane_fill(int marks)
@@ -62,7 +62,7 @@ static void plane_fill(int marks)
 
 	for (y = 0; y < PLANE_H; y++)
 		for (x = 0; x < PLANE_W; x++)
-			PLANE[y * PLANE_W + x] = marks ? marks_bg(x, y) : 0;
+			PLANE[y * PLANE_PITCH + x] = marks ? marks_bg(x, y) : 0;
 }
 
 /* the plane equals bg (+ widgets of `mask`): every pixel in a 3-pixel band round each rect, a sparse grid elsewhere */
@@ -77,7 +77,7 @@ static int plane_is(unsigned mask, int marks)
 				unsigned want = model_px(x, y, mask);
 				if (!want && marks)
 					want = marks_bg(x, y);
-				bad += PLANE[y * PLANE_W + x] != want;
+				bad += PLANE[y * PLANE_PITCH + x] != want;
 			}
 	}
 	for (y = 0; y < PLANE_H; y += 3)
@@ -85,7 +85,7 @@ static int plane_is(unsigned mask, int marks)
 			unsigned want = model_px(x, y, mask);
 			if (!want && marks)
 				want = marks_bg(x, y);
-			bad += PLANE[y * PLANE_W + x] != want;
+			bad += PLANE[y * PLANE_PITCH + x] != want;
 		}
 	return bad == 0;
 }
@@ -94,7 +94,7 @@ static int plane_is(unsigned mask, int marks)
 static void env(unsigned lv, unsigned mf, unsigned face, unsigned shown, unsigned pk, unsigned zb, unsigned gate, unsigned lcd)
 {
 	fk_reset();
-	RW(MOV_TIMEOUT) = lv ? 60 : 0xFFFFFFFF;
+	RW(MOV_TIMEOUT) = lv ? LV_THROUGH : 0xFFFFFFFF;
 	RB(TAKEFCS_LV) = lv;
 	RB(TAKEFCS_MF) = mf;
 	RB(FACE_OWNER) = face;
@@ -233,7 +233,7 @@ static void test_refusals(void)
 				env(1, 0, 1, shown, 0, 0, 0, 0);
 				RB(FACE_OWNER) = face;
 				switch (c) {
-				case 0: RW(MOV_TIMEOUT) = 59; break;
+				case 0: RW(MOV_TIMEOUT) = LV_THROUGH - 1; break;
 				case 1: RW(MOV_TIMEOUT) = 0xFFFFFFFF; break;
 				case 2: RB(FACE_OWNER) = 0; break;
 				case 3: RB(TAKEFCS_LV) = 0; break;
@@ -256,6 +256,14 @@ static void test_refusals(void)
 	check(call0(ov_tick) == 1 && FK_COUNT(fw_plane_gate) == 1 && FK_COUNT(fw_plane_clear) == 0 && FK_COUNT(fw_plane_show) == 0, 25);
 	env(1, 0, 1, 2, 0, 0, 1, 0);
 	check(call0(ov_tick) == 1 && FK_COUNT(fw_plane_show) == 1 && FK_D0(fw_plane_show) == 4, 26);   /* shown: hidden */
+#ifdef PLANE_GUARD_A                                          /* E-P2: a show would be dropped while either guard is 1 */
+	for (c = 0; c < 2; c++) {
+		env(1, 0, 1, 0, 0, 0, 0, 0);
+		RB(c ? PLANE_GUARD_B : PLANE_GUARD_A) = 1;
+		check(call0(ov_tick) == 1 && FK_COUNT(fw_plane_clear) == 0 && FK_COUNT(fw_plane_show) == 0, 82);
+		RB(PLANE_GUARD_A) = RB(PLANE_GUARD_B) = 0;
+	}
+#endif
 }
 
 static void test_widgets(void)
@@ -273,9 +281,16 @@ static void test_widgets(void)
 	check(FK_COUNT(fw_plane_show) == 1 && FK_D0(fw_plane_show) == 2 && FK_D1(fw_plane_show) == PLANE_ID, 31);
 	check(FK_COUNT(fw_plane_gate) == 1, 32);
 	check(plane_is(OV_LABEL | OV_PROBE, 0), 33);
+#ifdef SDK_BODY_E068
 	check(pal_is(1, 255, 255, 255) && pal_is(2, 255, 0, 0) && pal_is(3, 255, 0, 255) && pal_is(4, 16, 16, 16) &&
 	      pal_is(5, 255, 32, 32) && pal_is(6, 32, 224, 32) && pal_is(7, 255, 224, 32), 34);
 	check(RB(PALETTE) == 0xEE && RB(PALETTE + 3) == 0xEE && RB(PALETTE + 7) == 0xEE && RB(PALETTE + 31) == 0xEE, 35);   /* only the entries, not the pads */
+#else                                                         /* E-P2: 1-3 are stock's white and face-frame colours */
+	check(pal_is(4, 255, 0, 0) && pal_is(5, 16, 16, 16) && pal_is(6, 255, 0, 255) && pal_is(7, 0, 0, 0), 34);
+	for (i = 0; i < 16; i++)
+		check(RB(PALETTE + i) == 0xEE, 35);
+	check(RB(PALETTE + 19) == 0xEE && RB(PALETTE + 31) == 0xEE, 35);
+#endif
 	check(RB(PALETTE + 32) == 0xEE, 36);                          /* nothing past entry 7 */
 	RB(SHOWN_KIND) = 2;                                           /* steady state: nothing to do */
 	pal_scribble();
@@ -336,25 +351,25 @@ static void test_marks(void)
 			continue;
 		regs_ok(48);
 		check(FK_COUNT(fw_plane_clear) == 0 && FK_COUNT(fw_plane_show) == 0 && FK_COUNT(fw_plane_gate) == 0, 50);
-		check(pal_is(1, 255, 255, 255) && pal_is(2, 255, g[pk], b[pk]) && pal_is(3, 255, 0, 255), 51);
+		check((PAL_FIRST > 1 || pal_is(1, 255, 255, 255)) && pal_is(PAL_PEAK, 255, g[pk], b[pk]) && pal_is(PAL_ZEBRA, 255, 0, 255), 51);
 		check(ov_last == ((pk ? OV_PEAK : OV_ZEBRA) | OV_LABEL | OV_PROBE), 52);
 	}
 	/* AF with only a PEAKING colour: no marks (they are MF-only): the widgets path, whatever the colour, palette 2 follows */
 	forget();
 	pal_scribble();
 	env(1, 0, 1, 0, 2, 0, 0, 0);
-	check(call0(ov_tick) == 1 && FK_COUNT(fw_plane_show) == 1 && pal_is(2, 255, 255, 0), 53);
+	check(call0(ov_tick) == 1 && FK_COUNT(fw_plane_show) == 1 && pal_is(PAL_PEAK, 255, 255, 0), 53);
 	/* pk 0x102 counts as 2; 4 and up keep the fixed default red */
 	forget();
 	env(1, 0, 1, 0, 0x103, 0, 0, 0);
 	pal_scribble();
 	call0(ov_tick);
-	check(pal_is(2, 255, 255, 255), 54);
+	check(pal_is(PAL_PEAK, 255, 255, 255), 54);
 	forget();
 	env(1, 0, 1, 0, 4, 0, 0, 0);
 	pal_scribble();
 	call0(ov_tick);
-	check(pal_is(2, 255, 0, 0), 55);
+	check(pal_is(PAL_PEAK, 255, 0, 0), 55);
 	/* zebra alone, plane already shown (by sa_body): no palette, no draw */
 	forget();
 	pal_scribble();
@@ -424,7 +439,7 @@ static void test_chain(void)
 	run_lv();
 	regs_ok(67);
 	check(LOGW[0x40 / 4] == 1 && LOGW[0x44 / 4] == 0 && FK_COUNT(fw_plane_show) == 1, 69);    /* the compositor owned the pass */
-	check(LOGW[0x110 / 4] == 0x0AD7D861, 70);
+	check(LOGW[0x110 / 4] == LV_REPLAYED, 70);
 	forget();
 	env(1, 1, 1, 0, 2, 0, 0, 0);
 	plane_fill(1);
@@ -438,9 +453,9 @@ static void test_chain(void)
 	check(plane_is(OV_LABEL, 1), 75);                              /* ... but post stamped the label over the marks */
 	ov_user = OV_LABEL | OV_PROBE;
 	LOGW[0x58 / 4] = 0;
-	RB(0xAF36DA73) = 0;
+	RB(VERSION_DIGIT) = 0;
 	run_start();
-	check(RB(0xAF36DA73) == '6' && LOGW[0x58 / 4] == 1, 76);
+	check(RB(VERSION_DIGIT) == '6' && LOGW[0x58 / 4] == 1, 76);
 	regs_ok(77);
 }
 #endif
@@ -466,7 +481,7 @@ static void test_text(void)
 			unsigned want = 0;
 			if (x >= 38 && x < 38 + 15 && y >= 30 && y < 30 + 21)
 				want = g2[(y - 30) / 3][(x - 38) / 3] == '1' ? 5 : 0;
-			bad += PLANE[y * PLANE_W + x] != want;
+			bad += PLANE[y * PLANE_PITCH + x] != want;
 		}
 	check(bad == 0, 80);
 	plane_fill(0);

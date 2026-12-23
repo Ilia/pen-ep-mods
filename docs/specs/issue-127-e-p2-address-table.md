@@ -2,6 +2,9 @@
 
 ## 0. E-P2 2.7 addendum (2026-12-23): the tables the 2.7 builds read first
 
+**Status 2026-12-24: ready.** Every symbol, region and site the 2.7 stack uses is mapped V or I with its evidence (0.2-0.4), the U rows
+left (`fw_task_create`, `LENS_REC`, `KEY_HELD`, `fw_focal_mm`'s a0) are not used by any 2.7 build; the per-feature ports run (0.6).
+
 Milestone **E-P2 2.7** (owner, 2026-12-23): E-P2 at parity with E-P1 2.7 = `builds/e-p1-v27-overlays14.json` (572 ops; branch board/49),
 without the lens ring. This section is the current table; sections 1-13 below are the 2026-12-08 research on the 2.6 build and stay as
 the record (their corrections are in 0.1). Labels as before: **V** two methods agree or a twin match / disassembly, **I** one method,
@@ -130,6 +133,63 @@ What the E-P2 port of `menu.py` / `build_rows.py` / `rows.S` changes (a per-body
 - Custom D on the E-P2 already holds 12 rows of other items (2237 first, 82 last): FILM NAME / BATTERY % go after item 82.
 - Model row: BULB FOCUSING is item **269** on the E-P2 (E-P1 267); its five elements and label are re-read by the E-P2 builder (element
   alignment + record kind check), not copied.
+
+### 0.4 Id maps the porter provides (V unless marked; `port_ep2.py`)
+
+| Space | Rule | Examples |
+|---|---|---|
+| settings / info ids | by prm tag (`setting`) | 71, 35, 65 same; 168 -> 169, 174 -> 175, 264 -> 266, 265 -> 267, 387 -> 389, 391 -> 393, 396 -> 398, 399 -> 401, 429 -> 431, 430 -> 432 |
+| item ids < 1000 | = info id; virtual items (2020, 2098-2100, 2107-2115, 2129, 2174, 2204, 2215) the same numbers | |
+| Fn values | renumbered with the items | 162 -> 163, 129 -> 130, 121 -> 122, 178 -> 179, 246 -> 247, 362 -> 364, 418 -> 420, 150 -> 151 (key only) |
+| English texts | difflib alignment, accepted only on equal strings (`text`) | 58-63 -> 59-64, 350 -> 360, 368 -> 380, 396 -> 408, 534 -> 549 |
+| text GUI ids | text + 58 (E-P1 + 56); class bounds E-P2 89-748 (E-P1 87-729), id-class function 0x6F555FB3 | |
+| image GUI ids | **renumbered**: by decoded pixels of both sizes (`image`); E-P2 images 749-1480, table 0xAFCA7A94 (block 1 0x23774), load base 0xAFC84320 on both | 1172-1179 -> 1114-1121, 1389 -> 1286, 1348-1353 -> 1247-1252, 1033 -> 994, 1090 -> 1048, 730 -> 749 (blank); the E-P1 picture-mode icons 952-972 have no twin (redrawn on the E-P2) |
+| element ids | difflib alignment of the id-ordered tables, same kind and size (`element`), list pointers by the records that hold them (`elem_ptr`) | 593-601 -> 595-603, 711 / 712 -> 713 / 714, 1539 -> 1536, 2773 same, 4645 / 4648 -> 4779 / 4782, 363 same |
+| Live Control | E-P1 descriptor 39 -> E-P2 descriptors **41** (PICTURE MODE first) and **42** (the E-P1 list), descriptor base 0x6F4A5F5C, 24 B each (#133) | |
+
+### 0.5 Placement of the E-P2 2.7 build (all 0xFF in E-P2 stock; `port_ep2.check_free` checks every byte and every stock reference)
+
+| E-P2 range | Content | Owner |
+|---|---|---|
+| 0x6F1B1A00-0x6F1B3FFF | start-up stub, overlay / peaking stubs (parked layout), route A 0x6F1B2200, SD loader 0x6F1B3000-0x6F1B3B00 | #131 / live view |
+| 0x6F1B4210-0x6F1B61FF | IS 0x6F1B4800-0x6F1B48FF, Fn R / H / SK 0x6F1B4900-0x6F1B4993 (flag 0xAF1B4AA0), aspect stubs 0x6F1B4B00-0x6F1B4BCA, sa_body 0x6F1B5F00- | #128 / #133 / #134 / live view |
+| 0x6F338500-0x6F33AC8F | peaking / zebra / screen aids data (parked layout) | live view (#129 #130) |
+| 0x6F33B100-0x6F33BB1F, 0x6F33C300-0x6F33C48F, 0x6F33E000-0x6F33E8C3 | route A menu data, per-slot stub + descriptor (D2), burst block | #131 |
+| 0x6F33DD00-0x6F33DD97, 0x6F33DDA0-0x6F33DF33 | EXIF stub; aspect strip, rect copy 0x6F33DE60, lists 0x6F33DEC0 | #132 / #134 |
+| 0x6F340400-0x6F3427FF, RAM 0xAF342C00-0xAF342DFF | shared C image (core 0x6F340400 +0x1E00, cold 0x6F342200), data_a / data_b | #85 / live view (#136) |
+| 0x6F342800-0x6F342BFF | #50 rows `.text` (<= 0x300) and `.data` (<= 0x100, at 0xAF342B00) | live view (#136) |
+| 0x6F343000-0x6F343FFF | Fn data, one-row Live Control, film-look list copies, GATE' / BODY, key function | #133 |
+| 0x6F344000-0x6F3444E3 | the six new aspect pictures + records | #134 |
+| 0x6F4F0000-0x6F4F6FFF (seg A end raised to 0x6F4F7000) | #89 menu-contract tables | live view (#136) |
+
+Element ids taken by this stack on the E-P2: 595-598, 602, 603 (Fn), 1238-1241, 538, 539 (film value texts), and the #89 range from 4846.
+Fn values taken: 175 (PICTURE MODE), 398 (IMAGE ASPECT).
+
+### 0.6 Per-issue builds, porter checks and tests (2026-12-24)
+
+| Build (areas) | Ops | Image sha256 | Spec |
+|---|---|---|---|
+| area_base,area_is | 8 | fda7b6a4...4fa6ca7 | #128 |
+| area_base,area_film,area_filmhook | 105 | 6c47b5bc...2a34e5e5 | #131 |
+| area_base,area_film,area_filmhook,area_exif | 107 | 3d54c500...998eb63f | #132 |
+| area_base,area_aspect | 238 | 3d7d95be...4910c90 | #134 |
+| area_base,area_is,area_film,area_exif,area_aspect | 343 | 55e9d281...7e680c88 | combined core (no SDK, no Fn) |
+| area_fn | to write | | #133 (recipe in its spec) |
+| area_sa, SDK image, #89 / #50 rows | | | live-view agent (#129 #130 #135 #136) |
+
+`research_notes/E-P2 port/test_port_ep2.py`: 44 tests pass (heavy.sh, about 2.5 min), the per-issue builds pinned by sha256. Coverage
+(branch): `port_ep2.py` 86 %, `sdk_map.py` 97 %, `menu_map.py` 91 %, `area_aspect.py` 87 %, `area_film.py` 89 %, `area_base.py` 100 %,
+`fn_facts.py` 94 %. CRAP (`crap.py`, threshold 30): no function over 30; highest `setup_maps` 29.5, `xwords` 25.5, `route_a_menu` 22.4
+(`reloc` was 37.9 at complexity 35 and is now split into four helpers). Mutation testing not run: owner decision (2026-12-23).
+
+### 0.7 For the E-P2 live-view agent (#129 #130 #135 #136)
+
+- The SDK `.lvhook` on the E-P2 (0x6F559FF4) must call **SD_BODY 0x6F1B300C** (the film looks' SD loader; in a film-only build
+  `area_filmhook` does it) and replay `clr d0; mov d0,(8,sp); mov (0x60470930),d0` before 0x6F559FFD.
+- Crop-border peaking (#163) on the E-P2 reads the rect copy **0x6F33DE60** (records {code,w,h,x,y}) and the RAM cell **0x60470A36**
+  (E-P1 0x6025D25A, record offset 8); details in `issue-134-e-p2-aspect.md` 2.3.
+- The Fn release hook 0x6F3E0CC5 and OK handler 0x6F3F044D are #133's; a clean-view Fn value (#51) must fall through R, as on the E-P1.
+- `fw_api` forms that differ on the E-P2 (0.2): plane clear frame 28, key post frame 40, defer frame 28, display_lcd `[d2],16`.
 
 Static research only. Nothing built, flashed or committed. Labels: **V** read from the bytes (address given) or two agreeing methods, **I** inferred (one method), **U** needs a camera measurement or a decision.
 Issue: https://github.com/Ilia/pen-ep-mods/issues/127 (unblocks #125, #128-#137). Base: stock E-P1 fw 1.4 (E068, block 0 base 0x6F191420) and stock E-P2 fw 1.3 (E070, block 0 base 0x6F181420). Block-0 offset = address - base.

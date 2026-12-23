@@ -79,6 +79,6 @@ Open camera-only questions: none beyond C2-C5 (behaviour of a damaged stabiliser
 
 ## 6. Tests and quality of the code written
 
-`research_notes/E-P2 port/test_port_ep2.py` (42 tests, all pass): the IS build pinned by image sha256, stub content (prm 0x3151 in both
+`research_notes/E-P2 port/test_port_ep2.py` (44 tests, all pass): the IS build pinned by image sha256, stub content (prm 0x3151 in both
 stubs), every site's stock check. Coverage (branch) of `area_base.py` 100 %, porter 86 %; CRAP: no function over 30 (see #127 s0.6).
 Mutation testing not run: owner decision (2026-12-23); not needed for this issue (8 ops, every byte pinned by the sha256 test).

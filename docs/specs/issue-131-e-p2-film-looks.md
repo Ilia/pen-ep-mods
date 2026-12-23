@@ -96,6 +96,6 @@ are the same TruePic V, I).
 ## 7. Tests
 
 `test_port_ep2.py` pins the film + EXIF build (105 ops, sha256 `c8237139...b098a`, which contains every film op) and checks ids, the route
-A stub fixes and the porter's refusals; 42 tests pass. CRAP of `area_film.py`: highest `route_a_menu` 22.4, `burst` 18.2 (under 30).
+A stub fixes and the porter's refusals; 44 tests pass. CRAP of `area_film.py`: highest `route_a_menu` 22.4, `burst` 18.2 (under 30).
 Mutation testing not run: owner decision (2026-12-23). It is not needed before the build: the tables are copied from E-P2 stock with
 shape asserts and the result is pinned byte for byte.

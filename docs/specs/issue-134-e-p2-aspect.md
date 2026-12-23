@@ -96,7 +96,7 @@ Aspect on Fn: add `area_fn` (#133) to the areas. The porter refuses any site who
 
 ## 6. Tests
 
-`test_port_ep2.py` (42 pass): the aspect build pinned, chain / tail / table mappings, drops with reasons, icon records, `transplant`,
+`test_port_ep2.py` (44 pass): the aspect build pinned, chain / tail / table mappings, drops with reasons, icon records, `transplant`,
 `identical_run`. Coverage (branch) `area_aspect.py` 87 %; CRAP highest `setup_maps` 29.5 (under 30: split it before adding a branch),
 `ports` 18.0. Mutation testing not run: owner decision (2026-12-23); not needed for readiness (every site is pinned, the rules refuse on any
 stock mismatch), but the rule functions are new code (the owner may want it before the merge build).

@@ -100,7 +100,7 @@ Open camera-only: which descriptor the OK handler opens in P/A/S/M (both swapped
 
 ## 6. Tests
 
-`fn_facts.py` (11 facts) runs in `test_port_ep2.py` (42 tests pass). The builder `area_fn.py` must ship with the same kind of tests:
+`fn_facts.py` (11 facts) runs in `test_port_ep2.py` (44 tests pass). The builder `area_fn.py` must ship with the same kind of tests:
 the op list vs E-P1 2.7 (every Fn op ported or dropped with a reason), pinned image sha256, decoded GATE' with no 174 / 396 / 387 / 391 /
 430 / 168 left, BODY's straight path after `calls 0x6F3F044D`, the one-row data asserted against desc 41. CRAP of `fn_facts.py`: every
 function under 10. Mutation testing not run: owner decision (2026-12-23); needed before the build is called final, because GATE' carries

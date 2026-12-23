@@ -255,6 +255,30 @@ def element(e1: int) -> int:
     return e2
 
 
+def elem_ptr(v1: int) -> int:
+    """An E-P1 list pointer that element records hold (fields 10-11 of 24-B records): the pointer the same record of the
+    aligned E-P2 elements holds. Every E-P1 element using it must agree (registered V); refuses otherwise."""
+    element(1)
+    votes: dict[int, int] = {}
+    for e1, e2 in _ELEM_ALIGN.items():
+        a1, a2 = ETAB1[e1], ETAB2[e2]
+        if a1 >> 24 != 0x6F or a2 >> 24 != 0x6F:
+            continue
+        for k in range(64):
+            r1 = P1.at(a1 + 24 * k, 24)
+            if r1 == bytes(24):
+                break
+            if struct.unpack_from("<I", r1, 20)[0] == v1:
+                r2 = P2.at(a2 + 24 * k, 24)
+                if r2[:2] == r1[:2]:
+                    v2 = struct.unpack_from("<I", r2, 20)[0]
+                    votes[v2] = votes.get(v2, 0) + 1
+    if len(votes) != 1:
+        raise Unmapped(f"list pointer {v1:#x}: E-P2 answers {votes}")
+    (v2, n), = votes.items()
+    return addr(v1, v2, "V" if n >= 2 else "I", f"list pointer held by {n} aligned element record(s)")
+
+
 def element_fixed(e1: int, e2: int, how: str) -> int:
     old = ELEMENT_FIXED.get(e1)
     if old and old[0] != e2:
@@ -269,6 +293,85 @@ def gui(g1: int) -> int:
     if 56 <= g1 < 56 + 676:
         return text(g1 - 56) + 58
     raise Unmapped(f"GUI {g1}: not a text GUI id")
+
+
+IMG_BASE = 0xAFC84320                       # block-1 load address of the image records, both bodies (E-P2 found 2026-12-23)
+IMG_TABLE = (0xAFC8A8EC, 0xAFCA7A94)        # image table, 8 B per id (small, large record pointer), first id IMG_FIRST
+IMG_FIRST = (730, 749)                      # id classes: E-P1 0x6F52BEEA (730-1563), E-P2 0x6F555FB3 (749-1480)
+IMG_END = (1564, 1481)
+
+
+def _pixels(b: bytes, do: int) -> bytes:
+    """The decoded pixels of a type-0 picture (header u32 (h-1) | (w-1) << 12 | 1 << 24, then nibbles colour << 2 |
+    run - 1, low nibble first, research_notes/E-P1 aspect ratios/icons.py decode); other data: its first 64 bytes."""
+    hw = struct.unpack_from("<I", b, do)[0]
+    if hw >> 24 != 1:
+        return b"raw" + b[do:do + 64]
+    h, w = (hw & 0xFFF) + 1, (hw >> 12 & 0xFFF) + 1
+    px = bytearray()
+    for y in b[do + 4:do + 4 + 2 * w * h]:
+        for n in (y & 15, y >> 4):
+            if len(px) < w * h:
+                px += bytes([n >> 2]) * ((n & 3) + 1)
+        if len(px) >= w * h:
+            break
+    return struct.pack("<HH", w, h) + bytes(px)
+
+
+def image_recs(body: Body, k: int) -> list[tuple | None]:
+    """Per image id (from IMG_FIRST): ((w, h, type, sha1 of the decoded pixels) small, (...) large), None when a pointer
+    is not a record."""
+    import hashlib
+    b, out = body.blocks[1], []
+    for n in range(IMG_END[k] - IMG_FIRST[k]):
+        ent = struct.unpack_from("<II", b, IMG_TABLE[k] - IMG_BASE + 8 * n)
+        rr = []
+        for e in ent:
+            ro = e - IMG_BASE
+            if not 0 <= ro < len(b) - 9:
+                rr = None
+                break
+            w, h, d, t = struct.unpack_from("<HHIB", b, ro)
+            do = d - IMG_BASE
+            if not 0 <= do < len(b):
+                rr = None
+                break
+            rr.append((w, h, t, hashlib.sha1(_pixels(b, do)).hexdigest()))
+        out.append(tuple(rr) if rr else None)
+    return out
+
+
+_IMG: dict[int, list[int]] | None = None
+IMAGE_FIXED = {730: (749, "the first image id of each body is the blank picture (no bitmap record): 414 of 414 aligned "
+                          "element records that show 730 on the E-P1 show 749 on the E-P2")}
+
+
+def image(g1: int) -> int:
+    """E-P1 image GUI id -> the one E-P2 image id whose small and large pictures (size, type, decoded pixels) are the
+    same. Refuses an id with no or several E-P2 twins (image ids are renumbered on the E-P2, not shifted)."""
+    global _IMG
+    if _IMG is None:
+        r1, r2 = image_recs(P1, 0), image_recs(P2, 1)
+        idx: dict = {}
+        for n, x in enumerate(r2):
+            if x:
+                idx.setdefault(x, []).append(IMG_FIRST[1] + n)
+        _IMG = {IMG_FIRST[0] + n: idx.get(x, []) for n, x in enumerate(r1) if x}
+    if g1 in IMAGE_FIXED:
+        return IMAGE_FIXED[g1][0]
+    hits = _IMG.get(g1, [])
+    if len(hits) != 1:
+        raise Unmapped(f"image GUI {g1}: {len(hits)} E-P2 images with the same bitmaps ({hits[:4]})")
+    return hits[0]
+
+
+def gui_any(g1: int) -> int:
+    """A GUI id of either class: text (87-729 on the E-P1) by text(), image (730-1563) by image()."""
+    if 87 <= g1 < 730:
+        return gui(g1)
+    if IMG_FIRST[0] <= g1 < IMG_END[0]:
+        return image(g1)
+    raise Unmapped(f"GUI {g1}: class not handled")
 
 
 def texts(body: Body, k: int, n: int) -> list[str | None]:
@@ -824,7 +927,9 @@ def setup_placement() -> None:
 
 # E-P2 ranges new bytes may use (#127 s6.3 pocket A sub-ranges widened to the clean run; pocket B 0x6F338500 up to
 # #85's claim 0x6F340400, i.e. with the s6.3 headroom 0x6F33E000-0x6F3403FF, which the rebuilt burst block uses)
-ALLOWED2 = [(0x6F1B1A00, 0x6F1B6200), (0x6F338500, 0x6F340400)]
+ALLOWED2 = [(0x6F1B1A00, 0x6F1B6200), (0x6F338500, 0x6F340400), (0x6F343000, 0x6F346000)]
+# 0x6F343000-0x6F345FFF: the 2.7 additions (Fn block 0x6F343000-0x6F343FFF, aspect icons 0x6F344000-0x6F344FFF), above
+# #85's shared image 0x6F340400-0x6F3427FF and its RAM 0xAF342C00-0xAF342DFF (#127 s0.2)
 
 
 # ---------------------------------------------------------------------------------------------------------------

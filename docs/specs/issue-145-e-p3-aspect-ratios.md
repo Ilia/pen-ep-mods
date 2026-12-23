@@ -117,6 +117,45 @@ tables directly, no class list.
 chosen aspect survives only in AspectRatio byte 0 and AspectFrame. As on the E-P1, new rows give correct frames with no
 code change: 2:1 (0, 504, 4031, 2519), 21:9 (0, 648, 4031, 2375), 65:24 (0, 768, 4031, 2255).
 
+### 2.5 Live view, still crop, AF windows (2026-12-24, all V unless marked)
+
+**No still crop chains.** The E-P1's hard-coded crop arithmetic (15/16, 7/8, 9/10, 20/21, 9/16, 5w/7) does not exist on
+the E-P3: a scan of segment 1 for a small-constant multiply before a divide finds no aspect case, and the still jobs
+take their sizes from the tables of 2.4 and from `0x6E74CB37`(aspect, &w, &h), table **0x6E93A230** (10 rows `{w, h}`, 128 x 96 grid; 10
+callers). The two `mov 12417,d0` at 0x6E752A47 and 0x6E752BF5 (12421) are JPEG error codes, not prm 0x3081.
+
+**Live view.** 0x6E89F67B maps prm 0x3081 to index = code - 1 (jump table 0x6E9E2724). Each reader loads `num, den`
+from a ratio copy and picks a class: **H** (full width, height = H x 4 den / (3 num)) or **W** (full height, width =
+W x 3 num / (4 den)). Index 1, 2, 7 = H; 3, 4, 5, 6, 8 = W; 0 = no cut. Every class choice:
+
+| # | Function | Ratio copy | Class choice for index 5 and 6 (codes 6, 7) | H target |
+|---|---|---|---|---|
+| L1 | 0x6E89E3AB | 0x6E9E1E5C | `cmp 5` 0x6E89E49F / `beq` **0x6E89E4A1**, `cmp 6` / `beq` **0x6E89E4A5** | 0x6E89E4AD |
+| L2 | 0x6E89ED18 | 0x6E9E1E5C | `beq` **0x6E89ED54**, **0x6E89ED58** | 0x6E89ED61 |
+| L3 | 0x6E8A0CF6 | 0x6E9E2884 | `beq` **0x6E8A0D2C**, **0x6E8A0D30** | 0x6E8A0D38 |
+| L4 | 0x6E8A0E87 | 0x6E9E2884 | `beq` **0x6E8A0EB8**, **0x6E8A0EBC** | 0x6E8A0EC4 |
+| L5 | 0x6E8A0F38 | 0x6E9E2884 | `beq` **0x6E8A0F70**, **0x6E8A0F74** | 0x6E8A0F7C |
+| L6 | 0x6E8A10F3 | 0x6E9E2884 | jump table **0x6E9E2988** words 5, 6 | 0x6E8A1115 |
+| L7 | 0x6E8A221A | 0x6E9E29AC | jump table **0x6E9E3748** words 5, 6 | 0x6E8A2261 |
+| L8 | 0x6E8A3398 | 0x6E9E376C | jump table **0x6E9E3B78** words 5, 6 | the word of index 1 |
+| L9 | 0x6E8ACDA7 | 0x6E9E9030 | jump table **0x6E9E909C** words 5, 6 | 0x6E8ACDBB |
+| - | 0x6E8A0335, 0x6E8ACF21 | 0x6E9E1E5C, 0x6E9E9030 | no class (0x6E8A0335 always computes a height for 640) | - |
+
+0x6E8A0A62 also reads the window table **0x6E9E1FA0** (10-byte rows by index, `{code, w, h, x, y}` in 640 x 480: 3:2
+640 x 426 at y 27, 16:9 640 x 360 at y 60, ... 3:4 360 x 480 at x 140).
+
+**The live-view window per code (the peaking crop table)** is that arithmetic on 640 x 480: 4:3 full; 3:2 640 x 426;
+16:9 640 x 360; 6:6 480 x 480; 5:4 600 x 480; 3:4 360 x 480; with the new ratio bytes **2:1 640 x 320, 21:9 640 x 274,
+65:24 640 x 236**.
+
+**AF / face windows: three copies, not two.** `{x0, x1, y0, y1}` u16, row = code: 0x6E9B9552 (320 x 240, read at
+0x6E86515C), 0x6E9C8468 (320 x 240, 0x6E88D113) and **0x6E9F2800** (640 x 480, clamp function 0x6E8C3B9B at 0x6E8C3BD8).
+
+**Other per-code tables:** `{num, den}` bytes per code at RAM 0x6034B15C (image 0x6EAF13DC; capture message 0x6E78E17E,
+which also refuses codes above 9); `{w, h}` u16 per code at RAM 0x603571FC (1920 set) and 0x60357224 (640 set), images
+0x6EAFD47C and 0x6EAFD4A4, read at 0x6EB6101E. 0x6E714AFA corrects four coordinates for codes 2 and 3 only; what it
+serves is **I** (touch or face coordinates), so camera step C9 checks touch AF at the new aspects.
+
 **State (2026-12-24): not ready.** Remaining static reads, none needing a camera: (1) tie the value list 0x6F1E3C7C
 to the Image Aspect row / Live Control strip / SCP and grow it to 1, 3, 2, 4, 5, 6, 8, 9 (and its count); (2) the case
 contents of the GUI switches for 6, 8, 9 (the icon and text each draws; texts for 5:4 / 2:1 / 21:9 / XPAN); (3) the

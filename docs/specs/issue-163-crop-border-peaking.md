@@ -104,3 +104,5 @@ row 188 when the picture ends one row early. `sa.S` with `HOLES=1` therefore mar
 whole cells (first cell row (y + 3) / 2, as many left out at the bottom), on every ratio with bars. The replay checks a flat picture whose
 edges lie -2 to +2 rows beside the table's. Rows on the bars are only cleared: 21:9 costs 386k instructions for two passes instead of 617k.
 `CROP=1` alone still builds the pinned crop trial.
+
+**Passed on a camera 2026-12-23** (`e-p1-v27-overlays7`, SHA-256 `dae74bd1cfb485c2b1e72c4be5de21ee3ec2fc390935dc43e18d6d110be9130f`): no lines along the bars in 21:9 or the other ratios.

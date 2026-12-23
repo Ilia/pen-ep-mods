@@ -4,6 +4,8 @@ Card file: `build/e-p1-v27-overlays7/card/DCOLYMP/E0689999.BIN` · BODY 2.6
 
 SHA-256 `dae74bd1cfb485c2b1e72c4be5de21ee3ec2fc390935dc43e18d6d110be9130f`
 
+**Camera result, 2026-12-23: steps 2 to 6 pass** (owner). Step 7 (hold OK at power-on) was not reported.
+
 Follows the camera results of 2026-12-23 on `overlays5` (`e-p1-v2.7-overlays6-test.md`). Only what changed needs testing:
 
 | # | Do this | Pass if |

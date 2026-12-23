@@ -90,7 +90,7 @@ New spec `builds/e-p3-v27-ibis.json` (name per the E-P3 2.7 series; never modify
   disassembling the patched image at each hook gives the jumps/calls above, and runs `tools/make.py` apply + verify;
 - then `python3 -I tools/make.py builds/e-p3-v27-ibis.json` -> `build/e-p3-v27-ibis/card/DCOLYMP/E0859999.BIN`.
 Tests for the builder: pytest (ops list, expects, refusals on a wrong stock byte, an op outside the claim, a hook
-that does not decode back), mutation with `mutmut --max-children 2` scoped to `build_ibis.py`, CRAP < 30.
+that does not decode back) and CRAP < 30 (mutation testing not run: owner decision).
 
 ## 5. Emulator checks (before the card; for the E-P3 emulator, #175)
 

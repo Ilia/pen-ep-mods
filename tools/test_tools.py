@@ -406,9 +406,12 @@ class Make(unittest.TestCase):
                                                root / "emulator/check_pen.mjs", code])
                         self.assertEqual(input, oe.unpack(candidate)[0][0].code)
                     else:
-                        body = ([root / "build/node/bin/node", root / "emulator/check_e070.mjs"] if code == "070" else
-                                [sys.executable, "-I", root / "emulator/check_e085.py"])
-                        self.assertEqual(cmd[:-1], ["nice", "-n", "15", *body])
+                        body = {"070": [[root / "build/node/bin/node", root / "emulator/check_e070.mjs"]],
+                                "085": [[sys.executable, "-I", root / "emulator/check_e085.py"],
+                                        [root / "build/node/bin/node", root / "emulator/check_e085_lv.mjs"]]}[code]
+                        self.assertEqual(cmd[:-1], ["nice", "-n", "15", *body[len(calls) - 1]])
+                        if len(calls) == 2:
+                            self.assertEqual(cmd[-1], calls[1][-1])      # the same snapshot as the first body check
                         snapshot = Path(cmd[-1])
                         self.assertEqual(snapshot.parent, root / "build")
                         self.assertEqual(snapshot.suffix, ".BIN")
@@ -417,7 +420,7 @@ class Make(unittest.TestCase):
 
                 with patch.object(mk.subprocess, "run", side_effect=check):
                     mk.build(path)
-                self.assertEqual(len(calls), 2 if code in ("070", "085") else 1)
+                self.assertEqual(len(calls), {"070": 2, "085": 3}.get(code, 1))
                 self.assertEqual(card.read_bytes(), candidate)
                 if code in ("070", "085"):
                     self.assertFalse(Path(calls[1][-1]).exists())

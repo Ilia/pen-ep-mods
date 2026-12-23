@@ -118,14 +118,17 @@ def check_pen(code: str, patched: bytes, card: Path) -> None:
     try:
         subprocess.run([*nice, ROOT / "build/node/bin/node", ROOT / "emulator/check_pen.mjs", code],
                        input=unpack(patched)[0][0].code, check=True)
-        # The body checks read the whole candidate container from a private snapshot (E070: #174, E085: #166).
-        body = {"070": [ROOT / "build/node/bin/node", ROOT / "emulator/check_e070.mjs"],
-                "085": [sys.executable, "-I", ROOT / "emulator/check_e085.py"]}.get(code)
+        # The body checks read the whole candidate container from a private snapshot, one after the other (E070: #174; E085: #166 boot
+        # and updater, #175 start-up to live polling and the live-view services).
+        body = {"070": [[ROOT / "build/node/bin/node", ROOT / "emulator/check_e070.mjs"]],
+                "085": [[sys.executable, "-I", ROOT / "emulator/check_e085.py"],
+                        [ROOT / "build/node/bin/node", ROOT / "emulator/check_e085_lv.mjs"]]}.get(code, [])
         if body:
             with tempfile.NamedTemporaryFile(dir=ROOT / "build", suffix=".BIN") as candidate:
                 candidate.write(patched)
                 candidate.flush()
-                subprocess.run([*nice, *body, candidate.name], check=True)
+                for cmd in body:
+                    subprocess.run([*nice, *cmd, candidate.name], check=True)
     except (OSError, subprocess.CalledProcessError) as exc:
         raise SystemExit(f"refusing to stage E{code}: emulator check failed: {exc}") from exc
 

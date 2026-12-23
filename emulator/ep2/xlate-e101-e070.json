@@ -1,0 +1,1507 @@
+{
+ "stats": {
+  "seeds": 72921,
+  "anchored": 3392,
+  "ambiguous": 464,
+  "looseAnchored": 451,
+  "filled": 1067,
+  "walks": 6444,
+  "walked": 231708,
+  "conflicts": 33
+ },
+ "addresses": [
+  {
+   "e101": "0x47000000",
+   "where": [
+    "src/boot/e101.mjs:77",
+    "src/boot/e101.mjs:80"
+   ],
+   "e070": "0x47000000",
+   "how": "votes 4/4"
+  },
+  {
+   "e101": "0x47001000",
+   "where": [
+    "src/boot/e101.mjs:77"
+   ]
+  },
+  {
+   "e101": "0x47001220",
+   "where": [
+    "src/boot/e101dev.mjs:19"
+   ]
+  },
+  {
+   "e101": "0x47001229",
+   "where": [
+    "src/boot/e101dev.mjs:20"
+   ]
+  },
+  {
+   "e101": "0x47001FFC",
+   "where": [
+    "src/boot/e101.mjs:34"
+   ]
+  },
+  {
+   "e101": "0x60000000",
+   "where": [
+    "src/boot/e101.mjs:160",
+    "src/boot/e101.mjs:451",
+    "src/boot/e101dev.mjs:180"
+   ],
+   "e070": "0x60000000",
+   "how": "votes 104/104"
+  },
+  {
+   "e101": "0x603F4674",
+   "where": [
+    "src/boot/e101.mjs:69"
+   ],
+   "e070": "0x603C5FF8",
+   "how": "votes 20/20"
+  },
+  {
+   "e101": "0x60404674",
+   "where": [
+    "src/boot/e101.mjs:69"
+   ],
+   "e070": "0x603D5FF8",
+   "how": "votes 20/20"
+  },
+  {
+   "e101": "0x604148C0",
+   "where": [
+    "src/boot/e101.mjs:409"
+   ],
+   "e070": "0x60441F28",
+   "how": "votes 28/28"
+  },
+  {
+   "e101": "0x60415538",
+   "where": [
+    "src/boot/e101.mjs:298",
+    "src/boot/e101.mjs:301"
+   ],
+   "e070": "0x604423B8",
+   "how": "votes 8/8"
+  },
+  {
+   "e101": "0x60416374",
+   "where": [
+    "src/boot/e101.mjs:313"
+   ],
+   "e070": "0x60443360",
+   "how": "votes 20/20"
+  },
+  {
+   "e101": "0x6041637C",
+   "where": [
+    "src/boot/e101.mjs:318",
+    "src/boot/e101.mjs:318"
+   ],
+   "e070": "0x60443368",
+   "how": "votes 16/16"
+  },
+  {
+   "e101": "0x6041637E",
+   "where": [
+    "src/boot/e101.mjs:326",
+    "src/boot/e101.mjs:326"
+   ]
+  },
+  {
+   "e101": "0x6041762C",
+   "where": [
+    "src/boot/e101.mjs:351",
+    "src/boot/e101.mjs:357"
+   ],
+   "e070": "0x604441C4",
+   "how": "votes 4/4"
+  },
+  {
+   "e101": "0x60419FDC",
+   "where": [
+    "src/boot/e101.mjs:340"
+   ],
+   "e070": "0x604442D4",
+   "how": "votes 8/8"
+  },
+  {
+   "e101": "0x6041A00C",
+   "where": [
+    "src/boot/e101.mjs:340"
+   ],
+   "e070": "0x60444304",
+   "how": "votes 8/8"
+  },
+  {
+   "e101": "0x7E421020",
+   "where": [
+    "src/boot/e101.mjs:3",
+    "src/boot/e101.mjs:32",
+    "src/boot/e101.mjs:34",
+    "src/boot/e101.mjs:103",
+    "src/boot/e101dev.mjs:4"
+   ]
+  },
+  {
+   "e101": "0x7E421115",
+   "where": [
+    "src/boot/e101.mjs:51"
+   ]
+  },
+  {
+   "e101": "0x7E4213C4",
+   "where": [
+    "src/boot/e101.mjs:53",
+    "src/boot/e101.mjs:422"
+   ]
+  },
+  {
+   "e101": "0x7E4213D9",
+   "where": [
+    "src/boot/e101.mjs:422"
+   ]
+  },
+  {
+   "e101": "0x7E4213F7",
+   "where": [
+    "src/boot/e101.mjs:113",
+    "src/boot/e101.mjs:121"
+   ]
+  },
+  {
+   "e101": "0x7E4217E6",
+   "where": [
+    "src/boot/e101.mjs:122",
+    "src/boot/e101.mjs:124"
+   ],
+   "e070": "0x6F18B46A",
+   "how": "calls 21/21"
+  },
+  {
+   "e101": "0x7E425F44",
+   "where": [
+    "src/boot/e101dev.mjs:9"
+   ],
+   "e070": "0x6F2A3346",
+   "how": "calls 2/2"
+  },
+  {
+   "e101": "0x7E425FA8",
+   "where": [
+    "src/boot/e101.mjs:284",
+    "src/boot/e101.mjs:289"
+   ]
+  },
+  {
+   "e101": "0x7E426045",
+   "where": [
+    "src/boot/e101.mjs:284",
+    "src/boot/e101.mjs:290"
+   ]
+  },
+  {
+   "e101": "0x7E42627B",
+   "where": [
+    "src/boot/e101.mjs:285",
+    "src/boot/e101.mjs:296"
+   ]
+  },
+  {
+   "e101": "0x7E426511",
+   "where": [
+    "src/boot/e101.mjs:111",
+    "src/boot/e101.mjs:112"
+   ]
+  },
+  {
+   "e101": "0x7E426B5D",
+   "where": [
+    "src/boot/e101.mjs:113",
+    "src/boot/e101.mjs:435"
+   ]
+  },
+  {
+   "e101": "0x7E426D4B",
+   "where": [
+    "src/boot/e101.mjs:260",
+    "src/boot/e101.mjs:264"
+   ],
+   "e070": "0x6F1E3463",
+   "how": "paired"
+  },
+  {
+   "e101": "0x7E430000",
+   "where": [
+    "src/boot/e101.mjs:103",
+    "src/boot/e101.mjs:107"
+   ],
+   "e070": "0x6F190000",
+   "how": "paired"
+  },
+  {
+   "e101": "0x7E432A3F",
+   "where": [
+    "src/boot/e101.mjs:35"
+   ],
+   "e070": "0x6F1A4551",
+   "how": "paired"
+  },
+  {
+   "e101": "0x7E43369F",
+   "where": [
+    "src/boot/e101.mjs:86"
+   ]
+  },
+  {
+   "e101": "0x7E436825",
+   "where": [
+    "src/boot/e101.mjs:35",
+    "src/boot/e101.mjs:38"
+   ],
+   "e070": "0x6F1A8147",
+   "how": "paired"
+  },
+  {
+   "e101": "0x7E43683D",
+   "where": [
+    "src/boot/e101.mjs:35",
+    "src/boot/e101.mjs:38"
+   ],
+   "e070": "0x6F1A815F",
+   "how": "paired"
+  },
+  {
+   "e101": "0x7E440000",
+   "where": [
+    "src/boot/e101.mjs:79"
+   ]
+  },
+  {
+   "e101": "0x7E449621",
+   "where": [
+    "src/boot/e101.mjs:36"
+   ],
+   "e070": "0x6F19052D",
+   "how": "paired"
+  },
+  {
+   "e101": "0x7E44966C",
+   "where": [
+    "src/boot/e101.mjs:37",
+    "src/boot/e101.mjs:38"
+   ],
+   "e070": "0x6F1907A4",
+   "how": "paired"
+  },
+  {
+   "e101": "0x7E44A043",
+   "where": [
+    "src/boot/e101.mjs:54"
+   ]
+  },
+  {
+   "e101": "0x7E44AD97",
+   "where": [
+    "src/boot/e101.mjs:50"
+   ],
+   "e070": "0x6F19083E",
+   "how": "paired"
+  },
+  {
+   "e101": "0x7E44B051",
+   "where": [
+    "src/boot/e101.mjs:50",
+    "src/boot/e101.mjs:109",
+    "src/boot/e101.mjs:110"
+   ],
+   "e070": "0x6F1908CF",
+   "how": "calls 4/4"
+  },
+  {
+   "e101": "0x7E44EB33",
+   "where": [
+    "src/boot/e101.mjs:424"
+   ]
+  },
+  {
+   "e101": "0x7E44EB5B",
+   "where": [
+    "src/boot/e101.mjs:430"
+   ]
+  },
+  {
+   "e101": "0x7E4519C5",
+   "where": [
+    "src/boot/e101.mjs:131",
+    "src/boot/e101.mjs:165"
+   ],
+   "e070": "0x6F19C657",
+   "how": "calls 8/8"
+  },
+  {
+   "e101": "0x7E451B69",
+   "where": [
+    "src/boot/e101.mjs:130",
+    "src/boot/e101.mjs:158"
+   ],
+   "e070": "0x6F19C6C0",
+   "how": "calls 2/2"
+  },
+  {
+   "e101": "0x7E4580BD",
+   "where": [
+    "src/boot/e101.mjs:142",
+    "src/boot/e101.mjs:144"
+   ],
+   "e070": "0x6F1C14D3",
+   "how": "paired"
+  },
+  {
+   "e101": "0x7E4583BF",
+   "where": [
+    "src/boot/e101.mjs:408"
+   ],
+   "e070": "0x6F29EBDF",
+   "how": "paired"
+  },
+  {
+   "e101": "0x7E4584A4",
+   "where": [
+    "src/boot/e101.mjs:412",
+    "src/boot/e101.mjs:417"
+   ],
+   "e070": "0x6F29ECC5",
+   "how": "paired"
+  },
+  {
+   "e101": "0x7E4585DC",
+   "where": [
+    "src/boot/e101.mjs:409",
+    "src/boot/e101.mjs:416"
+   ],
+   "e070": "0x6F29EE21",
+   "how": "paired"
+  },
+  {
+   "e101": "0x7E45AB01",
+   "where": [
+    "src/boot/e101dev.mjs:49"
+   ]
+  },
+  {
+   "e101": "0x7E45B33C",
+   "where": [
+    "src/boot/e101dev.mjs:52"
+   ]
+  },
+  {
+   "e101": "0x7E45B49D",
+   "where": [
+    "src/boot/e101dev.mjs:50"
+   ]
+  },
+  {
+   "e101": "0x7E45D120",
+   "where": [
+    "src/boot/e101.mjs:44"
+   ]
+  },
+  {
+   "e101": "0x7E45D2C3",
+   "where": [
+    "src/boot/e101dev.mjs:11"
+   ]
+  },
+  {
+   "e101": "0x7E45D444",
+   "where": [
+    "src/boot/e101dev.mjs:14"
+   ],
+   "e070": "0x6F2A3472",
+   "how": "paired"
+  },
+  {
+   "e101": "0x7E45D5C7",
+   "where": [
+    "src/boot/e101dev.mjs:18"
+   ],
+   "e070": "0x6F2A381E",
+   "how": "paired"
+  },
+  {
+   "e101": "0x7E45D6CD",
+   "where": [
+    "src/boot/e101dev.mjs:20"
+   ],
+   "e070": "0x6F2A3973",
+   "how": "calls 2/2"
+  },
+  {
+   "e101": "0x7E45D73F",
+   "where": [
+    "src/boot/e101dev.mjs:21"
+   ],
+   "e070": "0x6F2A3A04",
+   "how": "calls 4/4"
+  },
+  {
+   "e101": "0x7E45D756",
+   "where": [
+    "src/boot/e101dev.mjs:21"
+   ],
+   "e070": "0x6F2A3A1F",
+   "how": "paired"
+  },
+  {
+   "e101": "0x7E45D9C8",
+   "where": [
+    "src/boot/e101dev.mjs:125"
+   ],
+   "e070": "0x6F2A3C52",
+   "how": "paired"
+  },
+  {
+   "e101": "0x7E45D9F1",
+   "where": [
+    "src/boot/e101dev.mjs:126"
+   ],
+   "e070": "0x6F2A3C7B",
+   "how": "paired"
+  },
+  {
+   "e101": "0x7E45DA9D",
+   "where": [
+    "src/boot/e101.mjs:78"
+   ],
+   "e070": "0x6F2A3E45",
+   "how": "paired"
+  },
+  {
+   "e101": "0x7E45F14D",
+   "where": [
+    "src/boot/e101dev.mjs:117"
+   ],
+   "e070": "0x6F2A5407",
+   "how": "paired"
+  },
+  {
+   "e101": "0x7E45F219",
+   "where": [
+    "src/boot/e101.mjs:298"
+   ],
+   "e070": "0x6F2A547B",
+   "how": "paired"
+  },
+  {
+   "e101": "0x7E45F242",
+   "where": [
+    "src/boot/e101.mjs:299",
+    "src/boot/e101dev.mjs:117"
+   ]
+  },
+  {
+   "e101": "0x7E45F2A2",
+   "where": [
+    "src/boot/e101.mjs:298"
+   ],
+   "e070": "0x6F2A54EA",
+   "how": "paired"
+  },
+  {
+   "e101": "0x7E46144E",
+   "where": [
+    "src/boot/e101.mjs:203",
+    "src/boot/e101.mjs:209"
+   ],
+   "e070": "0x6F2A7158",
+   "how": "paired"
+  },
+  {
+   "e101": "0x7E462252",
+   "where": [
+    "src/boot/e101.mjs:52"
+   ]
+  },
+  {
+   "e101": "0x7E462465",
+   "where": [
+    "src/boot/e101dev.mjs:122",
+    "src/boot/e101dev.mjs:132"
+   ],
+   "e070": "0x6F2A803F",
+   "how": "paired"
+  },
+  {
+   "e101": "0x7E462557",
+   "where": [
+    "src/boot/e101dev.mjs:126"
+   ],
+   "e070": "0x6F2A813E",
+   "how": "paired"
+  },
+  {
+   "e101": "0x7E463275",
+   "where": [
+    "src/boot/e101.mjs:307",
+    "src/boot/e101.mjs:314"
+   ],
+   "e070": "0x6F2A8E25",
+   "how": "paired"
+  },
+  {
+   "e101": "0x7E4632AA",
+   "where": [
+    "src/boot/e101.mjs:307",
+    "src/boot/e101.mjs:321"
+   ],
+   "e070": "0x6F2A8E5A",
+   "how": "paired"
+  },
+  {
+   "e101": "0x7E4632FF",
+   "where": [
+    "src/boot/e101.mjs:309",
+    "src/boot/e101.mjs:318"
+   ],
+   "e070": "0x6F2A8EAF",
+   "how": "paired"
+  },
+  {
+   "e101": "0x7E463334",
+   "where": [
+    "src/boot/e101.mjs:310",
+    "src/boot/e101.mjs:326"
+   ],
+   "e070": "0x6F2A8EE4",
+   "how": "paired"
+  },
+  {
+   "e101": "0x7E4650A2",
+   "where": [
+    "src/boot/e101dev.mjs:120"
+   ],
+   "e070": "0x6F2AAAD6",
+   "how": "paired"
+  },
+  {
+   "e101": "0x7E466435",
+   "where": [
+    "src/boot/e101.mjs:63",
+    "src/boot/e101.mjs:217",
+    "src/boot/e101.mjs:220"
+   ],
+   "e070": "0x6F2AB975",
+   "how": "paired"
+  },
+  {
+   "e101": "0x7E466448",
+   "where": [
+    "src/boot/e101.mjs:217",
+    "src/boot/e101.mjs:221"
+   ],
+   "e070": "0x6F2AB988",
+   "how": "paired"
+  },
+  {
+   "e101": "0x7E468324",
+   "where": [
+    "src/boot/e101.mjs:350",
+    "src/boot/e101.mjs:354"
+   ],
+   "e070": "0x6F2ADED4",
+   "how": "paired"
+  },
+  {
+   "e101": "0x7E4686E8",
+   "where": [
+    "src/boot/e101.mjs:352",
+    "src/boot/e101.mjs:360"
+   ],
+   "e070": "0x6F2AE26C",
+   "how": "paired"
+  },
+  {
+   "e101": "0x7E469CDF",
+   "where": [
+    "src/boot/e101.mjs:329",
+    "src/boot/e101.mjs:335"
+   ],
+   "e070": "0x6F2AF160",
+   "how": "paired"
+  },
+  {
+   "e101": "0x7E469D76",
+   "where": [
+    "src/boot/e101.mjs:332",
+    "src/boot/e101.mjs:345"
+   ],
+   "e070": "0x6F2AF1F7",
+   "how": "paired"
+  },
+  {
+   "e101": "0x7E469D93",
+   "where": [
+    "src/boot/e101.mjs:332",
+    "src/boot/e101.mjs:347"
+   ],
+   "e070": "0x6F2AF214",
+   "how": "paired"
+  },
+  {
+   "e101": "0x7E4C6A40",
+   "where": [
+    "src/boot/e101dev.mjs:119"
+   ]
+  },
+  {
+   "e101": "0x7E4C6AF4",
+   "where": [
+    "src/boot/e101dev.mjs:119"
+   ]
+  },
+  {
+   "e101": "0x7E5018E8",
+   "where": [
+    "src/boot/e101.mjs:188"
+   ],
+   "e070": "0x6F2BAB9C",
+   "how": "calls 34/34"
+  },
+  {
+   "e101": "0x7E5018FC",
+   "where": [
+    "src/boot/e101.mjs:188",
+    "src/boot/e101.mjs:192"
+   ]
+  },
+  {
+   "e101": "0x7E5026D0",
+   "where": [
+    "src/boot/e101dev.mjs:17"
+   ]
+  },
+  {
+   "e101": "0x7E5026E6",
+   "where": [
+    "src/boot/e101.mjs:205"
+   ]
+  },
+  {
+   "e101": "0x7E5026FE",
+   "where": [
+    "src/boot/e101.mjs:212"
+   ]
+  },
+  {
+   "e101": "0x7E502705",
+   "where": [
+    "src/boot/e101.mjs:213",
+    "src/boot/e101.mjs:214"
+   ]
+  },
+  {
+   "e101": "0x7E502753",
+   "where": [
+    "src/boot/e101.mjs:205"
+   ]
+  },
+  {
+   "e101": "0x7E503A6E",
+   "where": [
+    "src/boot/e101.mjs:281",
+    "src/boot/e101.mjs:283"
+   ]
+  },
+  {
+   "e101": "0x7E508A6F",
+   "where": [
+    "src/boot/e101dev.mjs:20"
+   ],
+   "e070": "0x6F1BEE6A",
+   "how": "paired"
+  },
+  {
+   "e101": "0x7E50A7AC",
+   "where": [
+    "src/boot/e101keys.mjs:55",
+    "src/boot/e101keys.mjs:56",
+    "src/boot/e101keys.mjs:60"
+   ],
+   "e070": "0x6F1C2CA7",
+   "how": "calls 1/1"
+  },
+  {
+   "e101": "0x7E50AA1C",
+   "where": [
+    "src/boot/e101keys.mjs:46",
+    "src/boot/e101keys.mjs:47",
+    "src/boot/e101keys.mjs:50"
+   ],
+   "e070": "0x6F1C2E4B",
+   "how": "paired"
+  },
+  {
+   "e101": "0x7E50B40B",
+   "where": [
+    "src/boot/e101keys.mjs:28"
+   ]
+  },
+  {
+   "e101": "0x7E50B50D",
+   "where": [
+    "src/boot/e101keys.mjs:28",
+    "src/boot/e101keys.mjs:34"
+   ]
+  },
+  {
+   "e101": "0x7E50C5F2",
+   "where": [
+    "src/boot/e101keys.mjs:5"
+   ]
+  },
+  {
+   "e101": "0x7E50DAAF",
+   "where": [
+    "src/boot/e101.mjs:64"
+   ],
+   "e070": "0x6F1C5CBA",
+   "how": "paired"
+  },
+  {
+   "e101": "0x7E510185",
+   "where": [
+    "src/boot/e101.mjs:61"
+   ],
+   "e070": "0x6F1C8F36",
+   "how": "paired"
+  },
+  {
+   "e101": "0x7E5324B3",
+   "where": [
+    "src/boot/e101.mjs:62"
+   ]
+  },
+  {
+   "e101": "0x7E53903C",
+   "where": [
+    "src/boot/e101.mjs:258"
+   ],
+   "e070": "0x6F1E1A07",
+   "how": "paired"
+  },
+  {
+   "e101": "0x7E53963A",
+   "where": [
+    "src/boot/e101.mjs:256",
+    "src/boot/e101.mjs:259"
+   ],
+   "e070": "0x6F1E2120",
+   "how": "paired"
+  },
+  {
+   "e101": "0x7E53E792",
+   "where": [
+    "src/boot/e101.mjs:222",
+    "src/boot/e101.mjs:226"
+   ],
+   "e070": "0x6F1E7950",
+   "how": "paired"
+  },
+  {
+   "e101": "0x7E544BB5",
+   "where": [
+    "src/boot/e101.mjs:397"
+   ],
+   "e070": "0x6F1EDDC0",
+   "how": "calls 1/1"
+  },
+  {
+   "e101": "0x7E545590",
+   "where": [
+    "src/boot/e101.mjs:397"
+   ]
+  },
+  {
+   "e101": "0x7E5455BF",
+   "where": [
+    "src/boot/e101.mjs:400",
+    "src/boot/e101.mjs:403"
+   ],
+   "e070": "0x6F1EE1B0",
+   "how": "paired"
+  },
+  {
+   "e101": "0x7E5455C6",
+   "where": [
+    "src/boot/e101.mjs:406"
+   ],
+   "e070": "0x6F1EE1B7",
+   "how": "paired"
+  },
+  {
+   "e101": "0x7E5C1B5B",
+   "where": [
+    "src/boot/e101.mjs:276",
+    "src/boot/e101.mjs:279"
+   ]
+  },
+  {
+   "e101": "0x7E5C1B9F",
+   "where": [
+    "src/boot/e101.mjs:277",
+    "src/boot/e101.mjs:280"
+   ]
+  },
+  {
+   "e101": "0x7E5CBE99",
+   "where": [
+    "src/boot/e101dev.mjs:84"
+   ]
+  },
+  {
+   "e101": "0x7E5CC9C8",
+   "where": [
+    "src/boot/e101.mjs:206"
+   ]
+  },
+  {
+   "e101": "0x7E5CC9DE",
+   "where": [
+    "src/boot/e101dev.mjs:16"
+   ],
+   "e070": "0x6F233115",
+   "how": "paired"
+  },
+  {
+   "e101": "0x7E5CCDC3",
+   "where": [
+    "src/boot/e101.mjs:230"
+   ],
+   "e070": "0x6F2333B3",
+   "how": "paired"
+  },
+  {
+   "e101": "0x7E5CD934",
+   "where": [
+    "src/boot/e101.mjs:243"
+   ]
+  },
+  {
+   "e101": "0x7E5CE3E1",
+   "where": [
+    "src/boot/e101.mjs:243",
+    "src/boot/e101.mjs:248"
+   ],
+   "e070": "0x6F23466C",
+   "how": "paired"
+  },
+  {
+   "e101": "0x7E5CEABB",
+   "where": [
+    "src/boot/e101.mjs:227",
+    "src/boot/e101.mjs:233"
+   ],
+   "e070": "0x6F234C25",
+   "how": "paired"
+  },
+  {
+   "e101": "0x7E5DB697",
+   "where": [
+    "src/boot/e101.mjs:60"
+   ],
+   "e070": "0x6F23F918",
+   "how": "paired"
+  },
+  {
+   "e101": "0x7E628303",
+   "where": [
+    "src/boot/e101.mjs:361",
+    "src/boot/e101.mjs:368"
+   ],
+   "e070": "0x6F275E3D",
+   "how": "paired"
+  },
+  {
+   "e101": "0x7E629854",
+   "where": [
+    "src/boot/e101.mjs:57"
+   ],
+   "e070": "0x6F279BB9",
+   "how": "paired"
+  },
+  {
+   "e101": "0x7E62A9A3",
+   "where": [
+    "src/boot/e101.mjs:58"
+   ]
+  },
+  {
+   "e101": "0x7E64B364",
+   "where": [
+    "src/boot/e101.mjs:59"
+   ],
+   "e070": "0x6F28922D",
+   "how": "paired"
+  },
+  {
+   "e101": "0x7E64DBDB",
+   "where": [
+    "src/boot/e101.mjs:56"
+   ],
+   "e070": "0x6F28AB66",
+   "how": "paired"
+  },
+  {
+   "e101": "0x7E653AB1",
+   "where": [
+    "src/boot/e101.mjs:55"
+   ]
+  },
+  {
+   "e101": "0x7E67E493",
+   "where": [
+    "src/boot/e101.mjs:271",
+    "src/boot/e101.mjs:274"
+   ],
+   "e070": "0x6F372A27",
+   "how": "paired"
+  },
+  {
+   "e101": "0x7E67E502",
+   "where": [
+    "src/boot/e101.mjs:376",
+    "src/boot/e101.mjs:387"
+   ]
+  },
+  {
+   "e101": "0x7E67E5BB",
+   "where": [
+    "src/boot/e101.mjs:272",
+    "src/boot/e101.mjs:275"
+   ],
+   "e070": "0x6F372B33",
+   "how": "calls 1/1"
+  },
+  {
+   "e101": "0x7E68522D",
+   "where": [
+    "src/boot/e101.mjs:386"
+   ]
+  },
+  {
+   "e101": "0x7E6A318E",
+   "where": [
+    "src/boot/e101.mjs:193"
+   ]
+  },
+  {
+   "e101": "0x7E6A3203",
+   "where": [
+    "src/boot/e101.mjs:193",
+    "src/boot/e101.mjs:199"
+   ]
+  },
+  {
+   "e101": "0x7E6A3205",
+   "where": [
+    "src/boot/e101.mjs:201"
+   ]
+  },
+  {
+   "e101": "0x7E6B75C2",
+   "where": [
+    "src/boot/e101dev.mjs:94"
+   ]
+  },
+  {
+   "e101": "0x7E6B77D6",
+   "where": [
+    "src/boot/e101dev.mjs:94"
+   ]
+  },
+  {
+   "e101": "0x7E6B7B55",
+   "where": [
+    "src/boot/e101dev.mjs:98"
+   ]
+  },
+  {
+   "e101": "0x7E73522C",
+   "where": [
+    "src/boot/e101dev.mjs:11"
+   ]
+  },
+  {
+   "e101": "0x7E735254",
+   "where": [
+    "src/boot/e101dev.mjs:15"
+   ],
+   "e070": "0x6F2E94D0",
+   "how": "paired"
+  },
+  {
+   "e101": "0x7E7354CC",
+   "where": [
+    "src/boot/e101keys.mjs:28",
+    "src/boot/e101keys.mjs:34"
+   ]
+  },
+  {
+   "e101": "0x7EBA74BB",
+   "where": [
+    "src/boot/e101.mjs:268"
+   ]
+  },
+  {
+   "e101": "0x7EBA752B",
+   "where": [
+    "src/boot/e101.mjs:268",
+    "src/boot/e101.mjs:270"
+   ]
+  },
+  {
+   "e101": "0x7ECCD276",
+   "where": [
+    "src/boot/e101dev.mjs:163"
+   ],
+   "e070": "0x6F554DBD",
+   "how": "paired"
+  },
+  {
+   "e101": "0x7ECCD77A",
+   "where": [
+    "src/boot/e101dev.mjs:184"
+   ],
+   "e070": "0x6F555170",
+   "how": "paired"
+  },
+  {
+   "e101": "0x7ECE631E",
+   "where": [
+    "bin/boot.mjs:154"
+   ]
+  },
+  {
+   "e101": "0x7ECE6333",
+   "where": [
+    "bin/boot.mjs:153"
+   ]
+  },
+  {
+   "e101": "0x7F0A41B9",
+   "where": [
+    "src/boot/e101.mjs:65"
+   ]
+  },
+  {
+   "e101": "0x80000000",
+   "where": [
+    "src/boot/e101.mjs:43",
+    "src/boot/bootlab.mjs:12",
+    "src/boot/bootlab.mjs:35"
+   ],
+   "e070": "0x80000000",
+   "how": "votes 112/116"
+  },
+  {
+   "e101": "0x8FF00004",
+   "where": [
+    "src/boot/e101.mjs:442",
+    "src/boot/e101.mjs:447"
+   ],
+   "e070": "0x8FF00004",
+   "how": "votes 496/496"
+  },
+  {
+   "e101": "0x8FF0008C",
+   "where": [
+    "src/boot/e101.mjs:424",
+    "src/boot/e101.mjs:430"
+   ]
+  },
+  {
+   "e101": "0x8FF000AF",
+   "where": [
+    "src/boot/e101.mjs:424"
+   ]
+  },
+  {
+   "e101": "0x98000000",
+   "where": [
+    "src/boot/e101.mjs:44"
+   ]
+  },
+  {
+   "e101": "0x98200000",
+   "where": [
+    "src/boot/e101.mjs:45",
+    "src/boot/e101.mjs:45"
+   ]
+  },
+  {
+   "e101": "0x98300000",
+   "where": [
+    "src/boot/e101.mjs:46"
+   ]
+  },
+  {
+   "e101": "0x98400000",
+   "where": [
+    "src/boot/e101.mjs:47"
+   ]
+  },
+  {
+   "e101": "0x98500000",
+   "where": [
+    "src/boot/e101.mjs:48"
+   ]
+  },
+  {
+   "e101": "0x98600000",
+   "where": [
+    "src/boot/e101.mjs:45",
+    "src/boot/e101.mjs:49"
+   ]
+  },
+  {
+   "e101": "0x98700000",
+   "where": [
+    "src/boot/e101.mjs:50"
+   ]
+  },
+  {
+   "e101": "0x98800000",
+   "where": [
+    "src/boot/e101.mjs:51"
+   ]
+  },
+  {
+   "e101": "0x988000F0",
+   "where": [
+    "src/boot/e101.mjs:422",
+    "src/boot/e101.mjs:426"
+   ]
+  },
+  {
+   "e101": "0x98B00000",
+   "where": [
+    "src/boot/e101.mjs:52"
+   ]
+  },
+  {
+   "e101": "0x98C00000",
+   "where": [
+    "src/boot/e101.mjs:96",
+    "src/boot/e101dev.mjs:49",
+    "src/boot/e101dev.mjs:62",
+    "src/boot/e101dev.mjs:69"
+   ]
+  },
+  {
+   "e101": "0x98D00000",
+   "where": [
+    "src/boot/e101.mjs:53"
+   ]
+  },
+  {
+   "e101": "0x98D00140",
+   "where": [
+    "src/boot/e101.mjs:422",
+    "src/boot/e101.mjs:428"
+   ]
+  },
+  {
+   "e101": "0x98E00000",
+   "where": [
+    "src/boot/e101.mjs:95",
+    "src/boot/e101dev.mjs:7",
+    "src/boot/e101dev.mjs:27",
+    "src/boot/e101dev.mjs:32",
+    "src/boot/e101dev.mjs:32"
+   ],
+   "e070": "0x99C00000",
+   "how": "votes 4/4"
+  },
+  {
+   "e101": "0x98E00048",
+   "where": [
+    "src/boot/e101dev.mjs:35",
+    "src/boot/e101dev.mjs:41"
+   ]
+  },
+  {
+   "e101": "0x98E00050",
+   "where": [
+    "src/boot/e101dev.mjs:36",
+    "src/boot/e101dev.mjs:43"
+   ],
+   "e070": "0x99C00050",
+   "how": "votes 4/4"
+  },
+  {
+   "e101": "0x98E00058",
+   "where": [
+    "src/boot/e101dev.mjs:37",
+    "src/boot/e101dev.mjs:37"
+   ],
+   "e070": "0x99C00058",
+   "how": "votes 4/4"
+  },
+  {
+   "e101": "0x98E00068",
+   "where": [
+    "src/boot/e101dev.mjs:37"
+   ],
+   "e070": "0x99C00068",
+   "how": "votes 4/4"
+  },
+  {
+   "e101": "0x98E00098",
+   "where": [
+    "src/boot/e101dev.mjs:33",
+    "src/boot/e101dev.mjs:42"
+   ],
+   "e070": "0x99C00098",
+   "how": "votes 4/4"
+  },
+  {
+   "e101": "0x98E0009C",
+   "where": [
+    "src/boot/e101dev.mjs:34"
+   ],
+   "e070": "0x99C0009C",
+   "how": "votes 4/4"
+  },
+  {
+   "e101": "0x98E000A4",
+   "where": [
+    "src/boot/e101dev.mjs:31"
+   ]
+  },
+  {
+   "e101": "0x99000000",
+   "where": [
+    "src/boot/e101.mjs:97",
+    "src/boot/e101dev.mjs:83"
+   ],
+   "e070": "0x9A000000",
+   "how": "votes 8/12"
+  },
+  {
+   "e101": "0x9900203C",
+   "where": [
+    "src/boot/e101dev.mjs:88",
+    "src/boot/e101dev.mjs:88"
+   ],
+   "e070": "0x9A002038",
+   "how": "votes 4/8"
+  },
+  {
+   "e101": "0x99700000",
+   "where": [
+    "src/boot/e101.mjs:54"
+   ],
+   "e070": "0x9D200000",
+   "how": "votes 8/8"
+  },
+  {
+   "e101": "0x99900000",
+   "where": [
+    "src/boot/e101.mjs:55"
+   ]
+  },
+  {
+   "e101": "0x99A00000",
+   "where": [
+    "src/boot/e101.mjs:56"
+   ]
+  },
+  {
+   "e101": "0x99B00000",
+   "where": [
+    "src/boot/e101.mjs:57"
+   ]
+  },
+  {
+   "e101": "0x99C00000",
+   "where": [
+    "src/boot/e101.mjs:58"
+   ]
+  },
+  {
+   "e101": "0x99D00000",
+   "where": [
+    "src/boot/e101.mjs:59"
+   ]
+  },
+  {
+   "e101": "0x9A100000",
+   "where": [
+    "src/boot/e101.mjs:99",
+    "src/boot/e101dev.mjs:116",
+    "src/boot/e101dev.mjs:140",
+    "src/boot/e101dev.mjs:148"
+   ]
+  },
+  {
+   "e101": "0x9A1000F4",
+   "where": [
+    "src/boot/e101.mjs:305",
+    "src/boot/e101dev.mjs:156",
+    "src/boot/e101dev.mjs:156"
+   ],
+   "e070": "0x9CE000F8",
+   "how": "votes 4/4"
+  },
+  {
+   "e101": "0x9A100100",
+   "where": [
+    "src/boot/e101dev.mjs:156"
+   ]
+  },
+  {
+   "e101": "0x9A100110",
+   "where": [
+    "src/boot/e101dev.mjs:143",
+    "src/boot/e101dev.mjs:144"
+   ],
+   "e070": "0x9CE00110",
+   "how": "votes 8/8"
+  },
+  {
+   "e101": "0x9A200000",
+   "where": [
+    "src/boot/e101.mjs:60"
+   ],
+   "e070": "0x9B400000",
+   "how": "votes 4/4"
+  },
+  {
+   "e101": "0x9A300000",
+   "where": [
+    "src/boot/e101.mjs:61"
+   ],
+   "e070": "0x9B800000",
+   "how": "votes 12/12"
+  },
+  {
+   "e101": "0x9A400000",
+   "where": [
+    "src/boot/e101.mjs:62"
+   ]
+  },
+  {
+   "e101": "0x9A500000",
+   "where": [
+    "src/boot/e101.mjs:63"
+   ]
+  },
+  {
+   "e101": "0x9A600000",
+   "where": [
+    "src/boot/e101.mjs:64"
+   ]
+  },
+  {
+   "e101": "0x9A900000",
+   "where": [
+    "src/boot/e101.mjs:98",
+    "src/boot/e101dev.mjs:93"
+   ]
+  },
+  {
+   "e101": "0x9A90000C",
+   "where": [
+    "src/boot/e101dev.mjs:106",
+    "src/boot/e101dev.mjs:108"
+   ]
+  },
+  {
+   "e101": "0x9A900014",
+   "where": [
+    "src/boot/e101dev.mjs:106",
+    "src/boot/e101dev.mjs:109"
+   ]
+  },
+  {
+   "e101": "0x9A900400",
+   "where": [
+    "src/boot/e101dev.mjs:110"
+   ]
+  },
+  {
+   "e101": "0x9A900600",
+   "where": [
+    "src/boot/e101dev.mjs:110"
+   ]
+  },
+  {
+   "e101": "0x9A900800",
+   "where": [
+    "src/boot/e101dev.mjs:110"
+   ]
+  },
+  {
+   "e101": "0x9AA00000",
+   "where": [
+    "src/boot/e101.mjs:100",
+    "src/boot/e101dev.mjs:162",
+    "src/boot/e101dev.mjs:277"
+   ],
+   "e070": "0x9CC00000",
+   "how": "votes 4/4"
+  },
+  {
+   "e101": "0x9AA00004",
+   "where": [
+    "src/boot/e101dev.mjs:275"
+   ],
+   "e070": "0x9CC00004",
+   "how": "votes 4/4"
+  },
+  {
+   "e101": "0x9AA00018",
+   "where": [
+    "src/boot/e101dev.mjs:285"
+   ],
+   "e070": "0x9CC00018",
+   "how": "votes 4/4"
+  },
+  {
+   "e101": "0x9AB00000",
+   "where": [
+    "src/boot/e101.mjs:65"
+   ]
+  },
+  {
+   "e101": "0x9C000000",
+   "where": [
+    "src/boot/e101.mjs:66",
+    "src/boot/e101.mjs:66"
+   ]
+  },
+  {
+   "e101": "0x9E000000",
+   "where": [
+    "src/boot/e101.mjs:66"
+   ]
+  },
+  {
+   "e101": "0x9FFFFFFF",
+   "where": [
+    "src/boot/bootlab.mjs:12"
+   ]
+  },
+  {
+   "e101": "0xA0000000",
+   "where": [
+    "src/boot/bootlab.mjs:35"
+   ],
+   "e070": "0xA0000000",
+   "how": "votes 16/16"
+  }
+ ]
+}

@@ -1,0 +1,45 @@
+# #145 [E-P3][2.7] Aspect ratios 5:4, 21:9 and XPAN (+ 2:1, aspect on Fn, the crop table for peaking): spec (research, 2026-12-23; IN PROGRESS, not ready)
+
+Issue: https://github.com/Ilia/pen-ep-mods/issues/145. Body: E-P3, E085 fw 1.6, block 0 base 0x6E601420.
+Foundation: `docs/specs/issue-138-e-p3-baseline-site-map.md` (s3.7, s12, s14). Labels **V** / **I** / **U**.
+Evidence script: `research_notes/E-P3 site map/aspect_scan.py`, `menu_scan.py`.
+
+## 1. E-P1 reference
+
+E-P1 2.6 (#54-#64), 2.7 with #57 (2:1, "XPN", owner-confirmed in `e-p1-v26-ar7b`) and #66 (aspect on Fn):
+IMAGE ASPECT gets 5:4, 21:9, 65:24 (XPAN) and 2:1 in the native list; own live-view frame; cropped JPEG at every size;
+the ORF stays full frame with the crop in the maker note (AspectFrame); playback framing. The E-P1 reused its stock
+codes: 5 = 5:4 (already in the pipeline), codes 6-9 (7:6, 6:5, 7:5, 3:4) re-pointed to the new ratios; the crop
+control (#163) lists 1, 3, 2, 4, 5, 6, 8, 9. Sites by part (`research_notes/E-P1 aspect ratios/README.md` s1, stage 2):
+value list + menu elements, Live Control strip, LV ratio table + LV class chains, AF/face-frame area table, JPEG size
+tables (row = code - 1, 8 sizes), JPEG crop branches, preview/playback caps, EXIF AspectFrame (+5538/9), RAW full.
+
+## 2. E-P3 facts so far (V unless marked)
+
+| Part | E-P3 | Label |
+|---|---|---|
+| Setting | Image Aspect **id 392, prm 0x3081** (the E-P1's prm too); Shooting Menu row 0x6F1E01DA `{70, 396, 2, 392}`; check list [2, 17, 20, 21, 79]; texts 291 16:9, 292 4:3, 293 3:2, 294 6:6 | V (#138 s3.7) |
+| **Codes** | the **same nine codes as the E-P1**: 12-byte rows {u32 W, u32 H, u32 ?} from 0x6EEF9E70 (code 1): 1 4032x3024 (4:3), 2 4032x2688 (3:2), 3 4032x2272 (16:9), 4 3024x3024 (6:6), **5 3776x3024 (5:4)**, 6 3536x3024 (7:6), 7 3632x3024 (6:5), 8 4032x2880 (7:5), 9 2272x3024 (3:4); the same rows from 0x6EEF99C0 (after another 4032x3024 row at 0x6EEF99B4), and the same sizes as u16 records {W, H, n, 0} at 0x6EE9FD80 / 0x6EEA00A0 (role of n: U) | V (read) |
+| Ratio tables (LV) | five copies of the 10-pair u8 table `(4,3)(3,2)(16,9)(6,6)(5,4)(7,6)(6,5)(7,5)(3,4)(16,9)` at 0x6E9E1E5C, 0x6E9E2884, 0x6E9E29AC, 0x6E9E376C, 0x6E9E9030, with readers 0x6E89E3B4, 0x6E89ED28, 0x6E8A033A, 0x6E8A0A6A, 0x6E8A08A5, 0x6E8A0D09, 0x6E8A0E95, 0x6E8A0F4D, 0x6E8A10F9, 0x6E8A2224, 0x6E8A339F, 0x6E8ACDC6, 0x6E8ACF27 | V |
+| Readers of the setting | prm getter with 0x3081: 17 sites (first 0x6E714B00, 0x6E779D26, 0x6E782B79, 0x6E78E184, 0x6E793EC7, 0x6E795EDC, 0x6E7A6A2F, 0x6E7F2C2E, 0x6E88CBBF, 0x6E88D0CA, 0x6E89F681, 0x6E8C3BC8, ...); info getter with 392: 21 sites (0x6E86554A, 0x6E865663, 0x6E867791, 0x6E8679BC, 0x6E868E0A, 0x6E869260, 0x6E869F12, 0x6E86A061, 0x6EC1BCA5, 0x6EC1BEAC, 0x6EC1C250, 0x6EC1C3A7, ...) | V (sites), U (role of each) |
+| Value list of the menu (which codes the menu offers) | not an mcon record of the E-PM2 shape (`fn_scan.py`: none for id 392) | U |
+| Other JPEG sizes (M/S rows), crop rectangles, AF area table, playback caps, AspectFrame, LV class chains | not mapped | U |
+| Peaking crop table (for the live-view agent) | the LV window per code follows the LV ratio-table copy the LV path reads (one of the five) | U |
+
+So the E-P3 is the E-P1's aspect design one generation later (same codes, same 5:4 row, same ratio table): the
+E-P1's plan transfers (code 5 for 5:4; codes 6, 8, 9 re-pointed to 2:1, 21:9 and 65:24 as in `e-p1-v26-ar7b`), and
+each E-P1 site class has to be found again on the E-P3 from the reader lists above.
+
+## 3. What remains (the census), in the E-P1 stage order
+
+1. Stage 1 (menu + LV): the menu's value list (follow the Shooting Menu row's list id and the GUI readers of 392);
+   the Live Control strip; which ratio-table copy each LV reader uses (5 copies: decide which to edit; the E-P1 edited
+   one table + LV class chains); the AF/face-frame area table (E-P1 0x6F5AD33C `{x0,x1,y0,y1}` x 9: search the E-P3
+   for a 9-row table with the E-P1's 4:3 row values).
+2. Stage 2 (JPEG/RAW): the size tables for every JPEG size (E-P1 8 sizes: 4032/3200/2560/1536/1280/1024/640/160
+   rows), the per-code crop branches (E-P1 0x6F5567xx class: `5 = x 15/16, 6 = 7/8, 7 = 9/10, 8 = h 20/21, 9 = w 9/16`),
+   the playback caps, the EXIF AspectFrame writer, the RAW-full rule.
+3. Fn (#66): rides on #144's Fn mechanism (same GATE idea: a second Fn value that steps 392 with the stock stepper).
+4. The crop table for peaking: once stage 1 knows the LV window per code, publish it in #138 s13 for the live-view agent.
+Each step is static work of the kind done for #139/#143 (readers -> twin to the E-P1 site -> V); the camera then
+iterates as the E-P1 did (ar1-ar7). This issue stays In progress (no card move).

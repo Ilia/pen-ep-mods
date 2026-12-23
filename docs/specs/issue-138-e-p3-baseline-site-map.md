@@ -360,6 +360,26 @@ each of those to the E-P3 (work in progress in this revision; the E-P3 live-view
 | MIN SHUTTER in Custom E (#76 on the E-P1) | Lowest S/S Setting, Custom E (`lss-menu`, `lss-core`), camera-tested | port of lss-menu + lss-core | U (14.1) |
 | PEAKING LVL, saved info-id array | Peaking list in Custom A (`peaking-menu`) | port | U (14.1) |
 
+### 14.1 E-P3 Custom Menu facts (2026-12-23, `research_notes/E-P3 site map/menu_scan.py`)
+
+| Piece | E-P3 | Label |
+|---|---|---|
+| Item table | **0x6F1DAAAC**, rows of 16 B `{u16 group, u16 label text, u16 setting, u16 0, u16 order in group, u16 help text, u32 kind}` (kind 65536 = opens a sub-page, else the value-list id); **73 rows** (0-72), then end rows with group 146 at rows 73 and 75. Groups 0-9 = Custom Menu A-J: A 11 rows (AF Mode ... Face Priority), B 6 (AEL/AFL ... Lock; row 13 Button Function, setting 1, sub-page), C 2, D 16 (HDMI ... USB Mode), **E 9** (EV Step, Metering, AEL Metering, ISO, ISO Step, ISO-Auto Set, ISO-Auto, Bulb Timer, Anti-Shock), F 3 (X-Sync., **Slow Limit** row 45 setting 269, Flash+exp.comp), G 10, H 7, I 3, J 6 (Pixel Mapping ... Eye-Fi) | V (dump; labels by `e3map.english`) |
+| Item-table address loads | imm32 at 0x6F0DF2D1, 0x6F0DF40B, 0x6F0DF4B3, 0x6F0DF625, 0x6F0DF73C, 0x6F0DF747, 0x6F0DF990, 0x6F0DFA83, 0x6F0DFAF4 and the data word 0x6F0DFA94 (all in the Custom Menu page code, segment 3); no other reference | V (all aliases scanned: 9 imm + 1 data) |
+| Row constants (EPM2Mod's "last index / count" edits) | `cmp 72` at 0x6F0DF2BB, 0x6F0DF49B, 0x6F0DF4EF; `cmp 73` at 0x6F0DF2C8, 0x6F0DF456, 0x6F0DF4FC | V (the E-PM2's are 83/84 at the same kind of sites: open, UP, DOWN) |
+| Other tables loaded by that code | 0x6F1DB71C (at 0x6F0DF20C), 0x6F1DAF3C (at 0x6F0DF7F6, the end rows) | V loads, U meaning (the child list of EPM2Mod's design is the first candidate) |
+| Group sizes | not found as a u16 array equal to the per-group counts in the .data image (the E-PM2 keeps them at 0x7E8EE850): computed from the table at run time, or stored another way | U |
+| Settings read by the GUI | info getter 0x6E85E1D8 with id 392 (Image Aspect): 21 sites; with id 72 (Fn): 3 sites (0x6E8CF1E9, 0x6EC09578, 0x6EC09F8F); prm getter with 0x3081: 17 sites | V |
+
+What a row needs on the E-P3, by the E-PM2 recipe (camera-tested there): a copied and grown item table (the 9 loads
+and the data word re-pointed), the row constants +1 per row, the child list / page records (to locate: U), a list
+descriptor and a value -> text list for the new value list id (to locate: U), a setting id that no stock code reads
+(scan of the id -> tag table 0x6E9B2B60 and of the getters' call sites: U, per row) and the texts (in-place rename of
+an unreachable text, or the run-time write EPM2Mod uses). The located facts (item table, loads, constants) are V; the
+child list, list descriptors and value -> text lists are the remaining step, which the E-P3 live-view agent's #147
+builder takes over with the E086 pair map (fovea's `custom_menu_items`, `menu_matrix`, `menulist_vtable` names) when it
+is ready (`research_notes/E-P3 site map/xmap.mjs e086 e085`, queued 2026-12-23 behind the load guard).
+
 ## Builds: reproduce and rebuild
 
 Checked 2026-12-09 on the Mac mini: the `make.py` and builder commands below were run and gave the sha256 in the table (the stock

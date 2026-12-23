@@ -99,12 +99,25 @@ class Ctx:
         if set(self.p[k].at(lo, hi - lo)) != {0xFF}:
             raise Refused(f"E-P{k} {lo:#x}-{hi:#x} is not all 0xFF")
 
-    def no_refs(self, k: int, lo: int, hi: int) -> None:
-        """No 32-bit word (any 0x?F alias, any byte offset) and no rel16 / rel32 call or jmp lands in [lo, hi)."""
+    def no_refs(self, k: int, lo: int, hi: int, stray: frozenset[int] = frozenset()) -> None:
+        """No 32-bit word (any 0x?F alias, any byte offset) and no rel16 / rel32 call or jmp lands in [lo, hi), but for the
+        listed stray hits, each of which must not be an instruction operand (self.not_operand)."""
         b = self.p[k]
-        bad = lvmap.refs_into(b, lo, hi)
+        bad = [h for h in lvmap.refs_into(b, lo, hi) if h not in stray]
+        for h in sorted(stray):
+            self.not_operand(k, h)
         if bad:
             raise Refused(f"E-P{k} {lo:#x}-{hi:#x} is referenced from {[hex(x) for x in bad[:6]]}")
+
+    def not_operand(self, k: int, site: int) -> None:
+        """The word at `site` is part of no instruction that starts before it, in any decode that starts 1..16 bytes earlier:
+        it is data (text) or the tail of other instructions, not an address operand."""
+        b = self.p[k]
+        w = b.u32(site) & 0x0FFFFFFF
+        for st in range(site - 16, site):
+            for x, bb, t in b.dis(st, 0x20):
+                if x < site < x + len(bb) and any(v & 0x0FFFFFFF == w for v in lvmap.nums(t)):
+                    raise Refused(f"E-P{k} {site:#x}: operand of {t!r} at {x:#x}")
 
     def no_entry(self, k: int, lo: int, hi: int, start: int) -> None:
         """No branch, call or jmp (rel8 / rel16 / rel32) lands strictly inside (lo, hi): a hook may replace [lo, hi).
@@ -356,17 +369,21 @@ def rows(c: Ctx) -> list[dict]:
     row("fdmf2 grey slot 16", "hook", 0x6F3E77C0, 0x6F411790, "V", "fd",
         "grey-rule function table slot 16 = 0x6F3855D7 (the twin of E-P1 0x6F35DB34); #127 5.6",
         lambda: c.u32_at(2, 0x6F411790, 0x6F3855D7), lambda: c.u32_at(1, 0x6F3E77C0, 0x6F35DB34))
+    row("fdmf2 cond16", "func", 0x6F35DB34, 0x6F3855D7, "V", "fd", "stock grey condition 16 (setting 35 == 67): twin",
+        lambda: c.twin(0x6F35DB34, 0x6F3855D7, COND16_N))
     row("MF info", "setting", 36, 36, "V", "fd", "info 36 (focus mode, 1 = MF) read by fdget2 (#127: 39 of 39 paired getter calls)",
         lambda: c.tag(36, 36))
 
     # --- free space (E-P2 seg A, copied at reset) ------------------------------------------------------------------------
-    for name, lo, hi, what in REGIONS:
-        row(name, "region", lo, lo, "V", what, f"{lo:#x}-{hi:#x} ({hi - lo} B): all 0xFF and no reference into it on the E-P2",
-            lambda lo=lo, hi=hi: c.ff(2, lo, hi), lambda lo=lo, hi=hi: c.no_refs(2, lo, hi))
+    for name, lo, hi, what, stray in REGIONS:
+        row(name, "region", lo, lo, "V", what, f"{lo:#x}-{hi:#x} ({hi - lo} B): all 0xFF, no reference into it on the E-P2"
+            + (f" ({len(stray)} byte-level hits, none an instruction operand)" if stray else ""),
+            lambda lo=lo, hi=hi: c.ff(2, lo, hi), lambda lo=lo, hi=hi, stray=stray: c.no_refs(2, lo, hi, stray))
     return R
 
 
 FACE_N = 0x11
+COND16_N = 0x1A
 FRAMES_RUN = (0x6F535792, 0x6F560739, 0x12)        # `mov (idx),d0; mov FRAMES,a0; asl2 d0; mov (d0,a0),d0; retf`
 LV_Y2 = 0x60470836
 OTHER_FUNCS = [("fw_dist", 0x6F1DB901, 0x6F1DCA65), ("fw_keepalive", 0x6F3B9C79, 0x6F3E2EEE), ("fw_take_ready", 0x6F3CBA53, 0x6F3F5100),
@@ -374,12 +391,18 @@ OTHER_FUNCS = [("fw_dist", 0x6F1DB901, 0x6F1DCA65), ("fw_keepalive", 0x6F3B9C79,
                ("fw_set", 0x6F1C044E, 0x6F1C1171), ("fw_timer", 0x6F29E528, 0x6F2AAAD6), ("fw_timer_cancel", 0x6F29E549, 0x6F2AAAF7),
                ("fw_defer", 0x6F29D48C, 0x6F2A86CF), ("fw_fn_code", 0x6F361C5E, 0x6F389B3C)]
 FD_SITES = [(0x6F2116DD, 0x6F2168A2), (0x6F219B3F, 0x6F220728), (0x6F235A55, 0x6F23D74B), (0x6F2530CB, 0x6F25AF9C), (0x6F34CEEE, 0x6F373F0A)]
+SDK_STRAY = frozenset({0x6F25FDD3, 0x6F2BBAD8, 0x6F2BBBB8, 0x6F2BBBFE, 0x6F2BBC44, 0x6F2BC060, 0x6F2BC314, 0x6F2FD125, 0x6F49432F,
+                       0x6F49436A, 0x6F4943A6, 0x6F6290C3})
 # Free space for the E-P2 live-view stack: windows of the seg A run 0x6F338429-0x6F369000 (copied at reset) in which no byte-level
 # reference of any kind lands (lvmap.refs_into finds none), away from #127's pocket B (0x6F338500-0x6F33DFFF + headroom to 0x6F3403FF)
 # and #85's claim (0x6F340400-0x6F3427FF, RAM 0xAF342C00-0xAF342CFF).
-REGIONS = [("sdk core (+ #50 rows.S in its tail)", 0x6F359600, 0x6F35B400, "sdk"), ("sdk data_a + data_b", 0x6F35B600, 0x6F35B7C0, "sdk"),
-           ("marks body sa_body", 0x6F354600, 0x6F354E00, "sa"), ("marks state bytes", 0x6F354E10, 0x6F354E20, "sa"),
-           ("fdmf2 code", 0x6F363B00, 0x6F363C00, "fd")]
+REGIONS = [("marks body sa_body", 0x6F354600, 0x6F354E00, "sa", frozenset()),
+           ("marks state bytes", 0x6F354E10, 0x6F354E20, "sa", frozenset()),
+           ("fdmf2 code", 0x6F363B00, 0x6F363C00, "fd", frozenset()),
+           # the core agent's E-P2 SDK layout (#127 0.2, #85's claim grown): core + cold, data. Its byte-level hits are text ("..o4 ..")
+           # or instruction tails: each is checked not to be an operand in any decode
+           ("sdk core + cold (#127 0.2)", 0x6F340400, 0x6F342800, "sdk", SDK_STRAY),
+           ("sdk data (#127 0.2)", 0x6F342C00, 0x6F342E00, "sdk", frozenset({0x6F337FA6, 0x6F449E23, 0x6F5C0D37}))]
 
 
 def run(c: Ctx, rs: list[dict]) -> list[str]:

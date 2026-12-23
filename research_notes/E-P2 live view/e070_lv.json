@@ -580,6 +580,16 @@
   "ok": true
  },
  {
+  "name": "fdmf2 cond16",
+  "kind": "func",
+  "e1": 1865800500,
+  "e2": 1865962967,
+  "conf": "V",
+  "used": "fd",
+  "how": "stock grey condition 16 (setting 35 == 67): twin",
+  "ok": true
+ },
+ {
   "name": "MF info",
   "kind": "setting",
   "e1": 36,
@@ -590,33 +600,13 @@
   "ok": true
  },
  {
-  "name": "sdk core (+ #50 rows.S in its tail)",
-  "kind": "region",
-  "e1": 1865782784,
-  "e2": 1865782784,
-  "conf": "V",
-  "used": "sdk",
-  "how": "0x6f359600-0x6f35b400 (7680 B): all 0xFF and no reference into it on the E-P2",
-  "ok": true
- },
- {
-  "name": "sdk data_a + data_b",
-  "kind": "region",
-  "e1": 1865790976,
-  "e2": 1865790976,
-  "conf": "V",
-  "used": "sdk",
-  "how": "0x6f35b600-0x6f35b7c0 (448 B): all 0xFF and no reference into it on the E-P2",
-  "ok": true
- },
- {
   "name": "marks body sa_body",
   "kind": "region",
   "e1": 1865762304,
   "e2": 1865762304,
   "conf": "V",
   "used": "sa",
-  "how": "0x6f354600-0x6f354e00 (2048 B): all 0xFF and no reference into it on the E-P2",
+  "how": "0x6f354600-0x6f354e00 (2048 B): all 0xFF, no reference into it on the E-P2",
   "ok": true
  },
  {
@@ -626,7 +616,7 @@
   "e2": 1865764368,
   "conf": "V",
   "used": "sa",
-  "how": "0x6f354e10-0x6f354e20 (16 B): all 0xFF and no reference into it on the E-P2",
+  "how": "0x6f354e10-0x6f354e20 (16 B): all 0xFF, no reference into it on the E-P2",
   "ok": true
  },
  {
@@ -636,7 +626,27 @@
   "e2": 1865825024,
   "conf": "V",
   "used": "fd",
-  "how": "0x6f363b00-0x6f363c00 (256 B): all 0xFF and no reference into it on the E-P2",
+  "how": "0x6f363b00-0x6f363c00 (256 B): all 0xFF, no reference into it on the E-P2",
+  "ok": true
+ },
+ {
+  "name": "sdk core + cold (#127 0.2)",
+  "kind": "region",
+  "e1": 1865679872,
+  "e2": 1865679872,
+  "conf": "V",
+  "used": "sdk",
+  "how": "0x6f340400-0x6f342800 (9216 B): all 0xFF, no reference into it on the E-P2 (12 byte-level hits, none an instruction operand)",
+  "ok": true
+ },
+ {
+  "name": "sdk data (#127 0.2)",
+  "kind": "region",
+  "e1": 1865690112,
+  "e2": 1865690112,
+  "conf": "V",
+  "used": "sdk",
+  "how": "0x6f342c00-0x6f342e00 (512 B): all 0xFF, no reference into it on the E-P2 (3 byte-level hits, none an instruction operand)",
   "ok": true
  }
 ]

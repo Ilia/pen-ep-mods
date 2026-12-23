@@ -262,6 +262,16 @@ def test_no_refs_check():
         c.no_refs(2, 0x6F000010, 0x6F000011)
 
 
+@needs_stock
+def test_not_operand_and_stray(ctx):
+    ctx.not_operand(2, 0x6F2BBAD8)                                   # "..o4 .." text
+    with pytest.raises(Refused, match="operand"):
+        ctx.not_operand(2, 0x6F559FF9)                               # the hook's `mov (0x60470930),d0` operand
+    ctx.no_refs(2, 0x6F342C00, 0x6F342E00, frozenset({0x6F337FA6, 0x6F449E23, 0x6F5C0D37}))
+    with pytest.raises(Refused, match="referenced"):
+        ctx.no_refs(2, 0x6F342C00, 0x6F342E00, frozenset({0x6F337FA6, 0x6F449E23}))
+
+
 def test_pair_check():
     c = synth_ctx(b"")
     pairs = [(0x6F000000, 0x6F100000), (0x6025D1CC, 0x604707AC), (0xAEE20000, 0xAEDF0400)]
@@ -378,7 +388,7 @@ def test_tag_and_no_entry_refuse(ctx):
 def test_every_row_passes(table):
     rs, bad = table
     assert bad == [] and all(r["ok"] for r in rs)
-    assert len(rs) == 64 and sum(r["conf"] == "V" for r in rs) == 63
+    assert len(rs) == 65 and sum(r["conf"] == "V" for r in rs) == 64
 
 
 @needs_stock
@@ -408,10 +418,10 @@ def test_a_wrong_value_fails(ctx):
 @needs_stock
 def test_main_writes_the_three_files(tmp_path, capsys):
     assert map_lv.main([str(tmp_path)]) == 0
-    assert "64 rows, 64 pass, V 63, I 1" in capsys.readouterr().out
+    assert "65 rows, 65 pass, V 64, I 1" in capsys.readouterr().out
     rows = json.loads((tmp_path / "e070_lv.json").read_text())
-    assert len(rows) == 64 and "checks" not in rows[0]
-    assert (tmp_path / "e070_lv.md").read_text().count("\n") == 66
+    assert len(rows) == 65 and "checks" not in rows[0]
+    assert (tmp_path / "e070_lv.md").read_text().count("\n") == 67
     api = (tmp_path / "fw_api_e070.toml").read_text()
     assert 'name = "fw_display_lcd"\naddr = 0x6F55E9CA\nregs = ["d2"]\nframe = 16\ncallers = 6' in api
     assert map_lv.main([]) == 0

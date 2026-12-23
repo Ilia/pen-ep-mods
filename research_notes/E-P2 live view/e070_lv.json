@@ -1,0 +1,652 @@
+[
+ {
+  "name": "lvhook",
+  "kind": "hook",
+  "e1": 1867709262,
+  "e2": 1867882484,
+  "conf": "V",
+  "used": "sdk",
+  "how": "mov-task wait wrapper, entered once per pass of the task loop (E-P1 0x6F52F9A3 / E-P2 0x6F559EAD, twins but for the call's register list: E-P1 `[a2],12`, E-P2 `[],12`); its sole caller. The E-P2 wrapper waits on a queue (id u16 0x6F1AC790) with the time-out cell 0x60470930; 0x6F55A037 (#85's other candidate) is the dispatcher's receive tail = E-P1 0x6F52FBA6. Replay 9 B `clr d0; mov d0,(8,sp); mov (0x60470930),d0`, back at 0x6F559FFD; no branch lands inside the 9 bytes",
+  "ok": true
+ },
+ {
+  "name": "LV_BACK",
+  "kind": "sym",
+  "e1": 1867709271,
+  "e2": 1867882493,
+  "conf": "V",
+  "used": "sdk",
+  "how": "the hook site + 9: `mov sp,a0` (E-P2), the rest of the wrapper",
+  "ok": true
+ },
+ {
+  "name": "MOV_TIMEOUT",
+  "kind": "data",
+  "e1": 1613091624,
+  "e2": 1615268144,
+  "conf": "V",
+  "used": "sdk sa",
+  "how": "the wait time-out cell: the through-run start handler writes it (E-P1 60 at 0x6F52FD31, E-P2 30000 at 0x6F55A126), the stop handler -1 (0x6F52FD47 / 0x6F55A13D); the instructions after each store twin",
+  "ok": true
+ },
+ {
+  "name": "LV_THROUGH",
+  "kind": "const",
+  "e1": 60,
+  "e2": 30000,
+  "conf": "V",
+  "used": "sdk sa",
+  "how": "value of MOV_TIMEOUT while the live-view through-run is active (ov.c `RW(MOV_TIMEOUT) == 60`, sa.S `cmp 60`): 30000 on the E-P2 (the OS time-out unit differs; the pass cadence is a camera check)",
+  "ok": true
+ },
+ {
+  "name": "startup site",
+  "kind": "hook",
+  "e1": 1864085738,
+  "e2": 1864086267,
+  "conf": "V",
+  "used": "sdk",
+  "how": "after the two segment copies of the start-up task (E-P2 seg B1 0x6F371000+0x17E77C, B2 0x6F533000+0xD13C0): `call 0x6F54DB08,[],4`, 7 B; the base build turns it into `call 0x6F1B1A00,[],4` (#127 / #128 area_base)",
+  "ok": true
+ },
+ {
+  "name": "UPDATE_CHECK_NEXT",
+  "kind": "sym",
+  "e1": 1867646766,
+  "e2": 1867832072,
+  "conf": "V",
+  "used": "sdk",
+  "how": "the call the start-up stub re-issues (bytes of the site; the callee's first two instructions twin: display state <- 255)",
+  "ok": true
+ },
+ {
+  "name": "startup stub",
+  "kind": "region",
+  "e1": 1864047104,
+  "e2": 1864047104,
+  "conf": "V",
+  "used": "sdk",
+  "how": "0x20 B, all 0xFF on the E-P2 (pocket A, seg A)",
+  "ok": true
+ },
+ {
+  "name": "VERSION_DIGIT",
+  "kind": "const",
+  "e1": 2939607667,
+  "e2": 2939771865,
+  "conf": "V",
+  "used": "sdk",
+  "how": "immediate of the version marker `mov 0x3?,d0` that the base build puts at 0x6F395BD8 (stock `movbu (37,sp),d0`, the FIRMWARE minor digit; seg B1, copied before the stub runs); twin of app_dataosd_program_version_indicator",
+  "ok": true
+ },
+ {
+  "name": "SHOWN_KIND",
+  "kind": "data",
+  "e1": 1613084937,
+  "e2": 1615263174,
+  "conf": "V",
+  "used": "sdk sa",
+  "how": "twin of the kind recorder 0x6F5220EE / 0x6F54F82A",
+  "ok": true
+ },
+ {
+  "name": "fw_plane_show",
+  "kind": "func",
+  "e1": 1867648791,
+  "e2": 1867834095,
+  "conf": "V",
+  "used": "sdk sa",
+  "how": "same kind switch 1..4 (2: buf_addr(id) + show 0x6F54F8EC, 3, 4: hide 0x6F54F97E), 3 callers `[d2,d3,a2],16` both. **New on the E-P2**: the kind is recorded only while bytes 0x6046F5C4 and 0x6046F5C5 are 0, and show returns 0 at once while either is 1 (meaning U: an output state, VF-2 / HDMI; camera step)",
+  "ok": true
+ },
+ {
+  "name": "fw_plane_gate",
+  "kind": "func",
+  "e1": 1867653323,
+  "e2": 1867839491,
+  "conf": "V",
+  "used": "sdk sa",
+  "how": "0 = may show: display state (getter 0x6F54E3E1) is 6, 7 or 9 (E-P1 5 or 6) and byte 0x6046F5BC (E-P1 0x6025B900) is 0; 1 caller `[d2],8` both",
+  "ok": true
+ },
+ {
+  "name": "fw_plane_clear",
+  "kind": "func",
+  "e1": 1867707077,
+  "e2": 1867879627,
+  "conf": "V",
+  "used": "sdk",
+  "how": "the face-plane draw with 0 boxes: buf_addr(id), the 19,200-word clear, then `cmp 0,d2; bne; ret` (d1 = box count). Frame **28** on the E-P2 (68 on the E-P1); the E-P2 draw takes a 5th argument on the stack, read only when the count is not 0. 1 caller each (E-P1 0x6F56B9FB, E-P2 0x6F54C4F6)",
+  "ok": true
+ },
+ {
+  "name": "fw_display_lcd",
+  "kind": "func",
+  "e1": 1867727533,
+  "e2": 1867901386,
+  "conf": "V",
+  "used": "sdk sa",
+  "how": "0 = LCD: output byte 0x60470A4D (E-P1 0x6025D441) 1 -> 0, 2 -> 1 / 2 by 0x60470A4E, 4 -> 3 / 4 / 5 by the panel size (800 x 600 = 3: the VF-2 EVF, I). **Not a leaf on the E-P2**: `call ...,[d2],16` (E-P1 `[],0` + retf); 6 callers both",
+  "ok": true
+ },
+ {
+  "name": "PLANE",
+  "kind": "const",
+  "e1": 2934046720,
+  "e2": 2933851136,
+  "conf": "V",
+  "used": "sdk sa",
+  "how": "address of buffer 0x1F01 (the face plane, 320 x 240 x 1 B): the buffer-layout start-up loop stores 0xAEDF0400 + 76,800 i for ids 0x1F01.. (twin of E-P1 0x6F1FFF2A)",
+  "ok": true
+ },
+ {
+  "name": "PALETTE",
+  "kind": "data",
+  "e1": 1613091276,
+  "e2": 1615267756,
+  "conf": "V",
+  "used": "sdk sa",
+  "how": "palette entry 0 (8 x 4 B, R G B), read by the palette loader's RGB fetch (unique masked run + twin); entry 2 = 0x604707B4, 3 = 0x604707B8. Start-up clears 32 B there and sets entry 1 white (0x6F557DFD). #127 had it U",
+  "ok": true
+ },
+ {
+  "name": "FACE_OWNER",
+  "kind": "data",
+  "e1": 1613129577,
+  "e2": 1615253957,
+  "conf": "V",
+  "used": "sdk sa",
+  "how": "0 = the face task holds the plane: twin of the face-task init (E-P1 0x6F56B6CF / E-P2 0x6F54C0BD, #127 5.6)",
+  "ok": true
+ },
+ {
+  "name": "FRAMES",
+  "kind": "const",
+  "e1": 1868127200,
+  "e2": 1868349444,
+  "conf": "V",
+  "used": "sdk sa",
+  "how": "table of the three live-view buffers (E-P2 0xAE607400 / 0xAE9FBC00 / 0xAE212C00 = E-P1's - 0x2FC00 each); the displayed one is [(LV_BUF_IDX + 2) % 3]. Twin of the buffer-index code that reads it",
+  "ok": true
+ },
+ {
+  "name": "LV_BUF_IDX",
+  "kind": "data",
+  "e1": 1613092452,
+  "e2": 1615269476,
+  "conf": "V",
+  "used": "sdk sa",
+  "how": "live-view buffer index (same twin; #127: 7 of 7 references paired)",
+  "ok": true
+ },
+ {
+  "name": "LV_Y",
+  "kind": "data",
+  "e1": 1613091418,
+  "e2": 1615267894,
+  "conf": "V",
+  "used": "sa",
+  "how": "u16 LCD picture top of the crop window, written by the normal live-view set-up (twin of E-P1 0x6F532B96, unique masked run) and the ART set-up; the marks body's crop guard (#163) reads it",
+  "ok": true
+ },
+ {
+  "name": "TAKEFCS_MF",
+  "kind": "data",
+  "e1": 1612675493,
+  "e2": 1614775777,
+  "conf": "V",
+  "used": "sdk sa",
+  "how": "field 1 'mode_focus' of the TakeFcs struct (base 0x603F85E0, pointer cell 0x603F85DC): the firmware's own debug dump prints each field with its name (E-P1 0x6F20FA44.., E-P2 0x6F214D2E..)",
+  "ok": true
+ },
+ {
+  "name": "TAKEFCS_LV",
+  "kind": "data",
+  "e1": 1612675501,
+  "e2": 1614775786,
+  "conf": "V",
+  "used": "sdk sa",
+  "how": "field 'focus_lv': +9 on the E-P1, **+10** on the E-P2, which adds 'mode_af_tracking' at +4 (same debug dump)",
+  "ok": true
+ },
+ {
+  "name": "OSD_FONTS",
+  "kind": "const",
+  "e1": 2949229916,
+  "e2": 2949345956,
+  "conf": "V",
+  "used": "sdk",
+  "how": "live-view font table (11 x {LCD, large} descriptors): twin of the font getter (unique masked run); in block 1's common bank at offset 0x32F84 (E-P1 0x16A3C), runtime = 0xAFC84320 + offset on both; all 11 LCD fonts are byte for byte the E-P1's (sizes and the 96 glyphs each), so rt/osd.c and its 2-bit run format port unchanged",
+  "ok": true
+ },
+ {
+  "name": "FILM_TEXTS",
+  "kind": "const",
+  "e1": 2951279156,
+  "e2": 2951475868,
+  "conf": "V",
+  "used": "sdk",
+  "how": "English text table (16 B per text, word 0 = record): field +0x10 of the English entry of the language directory (block 1, row 3: flash 0x409FB800 -> offset 0x29B7E0)",
+  "ok": true
+ },
+ {
+  "name": "LV_LAYOUT",
+  "kind": "data",
+  "e1": 1612973156,
+  "e2": 1615150372,
+  "conf": "V",
+  "used": "sdk",
+  "how": "u16 info-layout type, set by 0x6F3A4B47(d0) (twin of 0x6F37C7A9, unique masked run); callers pass 1, 8 or 9 on both bodies (8 = Live Control / the Fn picker on the E-P1, camera-read; E-P2 meaning a camera step)",
+  "ok": true
+ },
+ {
+  "name": "LV_CONTROL",
+  "kind": "const",
+  "e1": 8,
+  "e2": 8,
+  "conf": "I",
+  "used": "sdk",
+  "how": "LV_LAYOUT value of Live Control: the setter's callers pass 8 at the twinned sites (E-P1 0x6F3B85FD / 0x6F3B86A5 / 0x6F3E2612, E-P2 0x6F3E1865 / 0x6F3E190D / 0x6F40C51D); camera step on the E-P2",
+  "ok": true
+ },
+ {
+  "name": "OV_INFO_STYLE",
+  "kind": "setting",
+  "e1": 40,
+  "e2": 40,
+  "conf": "V",
+  "used": "sdk",
+  "how": "info 40 'g_mode_simple_disp' (tag 0x8321): 0 = the picture-only INFO style (E-P1 camera probe); same id and tag on the E-P2",
+  "ok": true
+ },
+ {
+  "name": "PEAKING",
+  "kind": "setting",
+  "e1": 264,
+  "e2": 266,
+  "conf": "V",
+  "used": "sa",
+  "how": "prm tag 0x9A21 (same tag, unique)",
+  "ok": true
+ },
+ {
+  "name": "ZEBRA",
+  "kind": "setting",
+  "e1": 30,
+  "e2": 30,
+  "conf": "V",
+  "used": "sa",
+  "how": "prm tag 0x81F1",
+  "ok": true
+ },
+ {
+  "name": "PEAKING LVL",
+  "kind": "setting",
+  "e1": 399,
+  "e2": 401,
+  "conf": "V",
+  "used": "sa",
+  "how": "prm tag 0x30C1",
+  "ok": true
+ },
+ {
+  "name": "fw_get",
+  "kind": "func",
+  "e1": 1864107009,
+  "e2": 1864110372,
+  "conf": "V",
+  "used": "sdk sa fd",
+  "how": "settings getter (prm tag in d0): unique masked run + twin",
+  "ok": true
+ },
+ {
+  "name": "fw_info",
+  "kind": "func",
+  "e1": 1865730590,
+  "e2": 1865890362,
+  "conf": "V",
+  "used": "sdk batt fd",
+  "how": "info getter (id in d0): unique masked run + twin",
+  "ok": true
+ },
+ {
+  "name": "fw_buf_addr",
+  "kind": "func",
+  "e1": 1864368215,
+  "e2": 1864386001,
+  "conf": "V",
+  "used": "-",
+  "how": "buffer id -> address (result in d0)",
+  "ok": true
+ },
+ {
+  "name": "fw_dist",
+  "kind": "func",
+  "e1": 1864218881,
+  "e2": 1864223333,
+  "conf": "V",
+  "used": "-",
+  "how": "unique masked run of the whole instructions in the first 40 B + twin (not used by the 2.7 live-view stack)",
+  "ok": true
+ },
+ {
+  "name": "fw_keepalive",
+  "kind": "func",
+  "e1": 1866177657,
+  "e2": 1866346222,
+  "conf": "V",
+  "used": "-",
+  "how": "unique masked run of the whole instructions in the first 40 B + twin (not used by the 2.7 live-view stack)",
+  "ok": true
+ },
+ {
+  "name": "fw_take_ready",
+  "kind": "func",
+  "e1": 1866250835,
+  "e2": 1866420480,
+  "conf": "V",
+  "used": "-",
+  "how": "unique masked run of the whole instructions in the first 40 B + twin (not used by the 2.7 live-view stack)",
+  "ok": true
+ },
+ {
+  "name": "fw_lens_rec",
+  "kind": "func",
+  "e1": 1864168905,
+  "e2": 1864173498,
+  "conf": "V",
+  "used": "-",
+  "how": "unique masked run of the whole instructions in the first 40 B + twin (not used by the 2.7 live-view stack)",
+  "ok": true
+ },
+ {
+  "name": "fw_focal_mm",
+  "kind": "func",
+  "e1": 1864237090,
+  "e2": 1864241578,
+  "conf": "V",
+  "used": "-",
+  "how": "unique masked run of the whole instructions in the first 40 B + twin (not used by the 2.7 live-view stack)",
+  "ok": true
+ },
+ {
+  "name": "fw_stepper",
+  "kind": "func",
+  "e1": 1866024244,
+  "e2": 1866190524,
+  "conf": "V",
+  "used": "-",
+  "how": "unique masked run of the whole instructions in the first 40 B + twin (not used by the 2.7 live-view stack)",
+  "ok": true
+ },
+ {
+  "name": "fw_set",
+  "kind": "func",
+  "e1": 1864107086,
+  "e2": 1864110449,
+  "conf": "V",
+  "used": "-",
+  "how": "unique masked run of the whole instructions in the first 40 B + twin (not used by the 2.7 live-view stack)",
+  "ok": true
+ },
+ {
+  "name": "fw_timer",
+  "kind": "func",
+  "e1": 1865016616,
+  "e2": 1865067222,
+  "conf": "V",
+  "used": "-",
+  "how": "unique masked run of the whole instructions in the first 40 B + twin (not used by the 2.7 live-view stack)",
+  "ok": true
+ },
+ {
+  "name": "fw_timer_cancel",
+  "kind": "func",
+  "e1": 1865016649,
+  "e2": 1865067255,
+  "conf": "V",
+  "used": "-",
+  "how": "unique masked run of the whole instructions in the first 40 B + twin (not used by the 2.7 live-view stack)",
+  "ok": true
+ },
+ {
+  "name": "fw_defer",
+  "kind": "func",
+  "e1": 1865012364,
+  "e2": 1865057999,
+  "conf": "V",
+  "used": "-",
+  "how": "unique masked run of the whole instructions in the first 40 B + twin (not used by the 2.7 live-view stack)",
+  "ok": true
+ },
+ {
+  "name": "fw_fn_code",
+  "kind": "func",
+  "e1": 1865817182,
+  "e2": 1865980732,
+  "conf": "V",
+  "used": "-",
+  "how": "unique masked run of the whole instructions in the first 40 B + twin (not used by the 2.7 live-view stack)",
+  "ok": true
+ },
+ {
+  "name": "battcap",
+  "kind": "hook",
+  "e1": 1864241061,
+  "e2": 1864245536,
+  "conf": "V",
+  "used": "batt",
+  "how": "entry of the battery check (d0 raw A/D, d1 mode), unique masked run + twin; the same 6 replay bytes `mov d0,d2; extbu d1; cmp 1,d1; bne`; 2 callers `[d2],8` after an A/D read of channel 4 (0x6F1E1E50), modes 0 and 1",
+  "ok": true
+ },
+ {
+  "name": "BATT_CHK_EQ1",
+  "kind": "sym",
+  "e1": 1864241067,
+  "e2": 1864245542,
+  "conf": "V",
+  "used": "batt",
+  "how": "after the 6 bytes, mode 1: `call 0x6F1E1B34,[d2],8` (starts `mov 11,d0`)",
+  "ok": true
+ },
+ {
+  "name": "BATT_CHK_NE1",
+  "kind": "sym",
+  "e1": 1864241075,
+  "e2": 1864245550,
+  "conf": "V",
+  "used": "batt",
+  "how": "the bne's target: `call 0x6F1E2D4B,[],0` (starts `movhu (0x603F3C6C),d0`)",
+  "ok": true
+ },
+ {
+  "name": "BATT_THRESH",
+  "kind": "const",
+  "e1": 1865367404,
+  "e2": 1865421576,
+  "conf": "V",
+  "used": "batt",
+  "how": "flash threshold table (7 rows x 11 x 4 B, raw >> 2): twin of its reader 0x6F1E0A83 / 0x6F1E1BFE. **Its low entries differ**: E-P1 138 everywhere, E-P2 141 (rows 0-1) and 146 (rows 2-5); the high entries 152..171 are equal",
+  "ok": true
+ },
+ {
+  "name": "battmark",
+  "kind": "hook",
+  "e1": 1865928658,
+  "e2": 1866093428,
+  "conf": "V",
+  "used": "batt",
+  "how": "GUI battery mark (returns 100 / 75 / 50 / 1, 255 = no icon), unique masked run + twin; first instruction `call 0x6F378DFE,[],4` (7 B); 4 callers `[],4` both",
+  "ok": true
+ },
+ {
+  "name": "BATT_MARK_CLASS",
+  "kind": "sym",
+  "e1": 1865751764,
+  "e2": 1865911806,
+  "conf": "V",
+  "used": "batt",
+  "how": "class wrapper `call 0x6F1E2D0C,[],0; exthu d0; ret [],4`",
+  "ok": true
+ },
+ {
+  "name": "BATT_MARK_BACK",
+  "kind": "sym",
+  "e1": 1865928665,
+  "e2": 1866093435,
+  "conf": "V",
+  "used": "batt",
+  "how": "after the first instruction: `mov 255,d1; exthu d0; btst 512,d0`",
+  "ok": true
+ },
+ {
+  "name": "BATT_CLASS",
+  "kind": "data",
+  "e1": 1612657824,
+  "e2": 1614756964,
+  "conf": "V",
+  "used": "batt",
+  "how": "u16 256 / 512 (512 = on battery): getter 0x6F1E2D0C, called by the class wrapper",
+  "ok": true
+ },
+ {
+  "name": "BATT_LEVEL",
+  "kind": "data",
+  "e1": 1612657822,
+  "e2": 1614756962,
+  "conf": "V",
+  "used": "batt sdk",
+  "how": "stock 4-step level 100 / 75 / 50 / 1 (low byte): getter 0x6F1E2CE8, called by the level wrapper 0x6F378E0E (twin of 0x6F351CE4, the mark's second call)",
+  "ok": true
+ },
+ {
+  "name": "fdmf2 site 0x6f2116dd",
+  "kind": "hook",
+  "e1": 1864439517,
+  "e2": 1864460450,
+  "conf": "V",
+  "used": "fd",
+  "how": "`call fw_get,[d2,d3],12` read for prm 0x9111 (FACE DETECT); #127 table V",
+  "ok": true
+ },
+ {
+  "name": "fdmf2 site 0x6f219b3f",
+  "kind": "hook",
+  "e1": 1864473407,
+  "e2": 1864501032,
+  "conf": "V",
+  "used": "fd",
+  "how": "`call fw_get,[d2,d3],12` read for prm 0x9111 (FACE DETECT); #127 table V",
+  "ok": true
+ },
+ {
+  "name": "fdmf2 site 0x6f235a55",
+  "kind": "hook",
+  "e1": 1864587861,
+  "e2": 1864619851,
+  "conf": "V",
+  "used": "fd",
+  "how": "`call fw_get,[d2,d3],12` read for prm 0x9111 (FACE DETECT); #127 table V",
+  "ok": true
+ },
+ {
+  "name": "fdmf2 site 0x6f2530cb",
+  "kind": "hook",
+  "e1": 1864708299,
+  "e2": 1864740764,
+  "conf": "V",
+  "used": "fd",
+  "how": "`call fw_get,[d2,d3],12` read for prm 0x9111 (FACE DETECT); #127 table V",
+  "ok": true
+ },
+ {
+  "name": "fdmf2 site 0x6f34ceee",
+  "kind": "hook",
+  "e1": 1865731822,
+  "e2": 1865891594,
+  "conf": "V",
+  "used": "fd",
+  "how": "`call fw_get,[d2,d3],12` read for prm 0x9111 (FACE DETECT); #127 table V",
+  "ok": true
+ },
+ {
+  "name": "fdmf2 grey slot 16",
+  "kind": "hook",
+  "e1": 1866364864,
+  "e2": 1866536848,
+  "conf": "V",
+  "used": "fd",
+  "how": "grey-rule function table slot 16 = 0x6F3855D7 (the twin of E-P1 0x6F35DB34); #127 5.6",
+  "ok": true
+ },
+ {
+  "name": "fdmf2 cond16",
+  "kind": "func",
+  "e1": 1865800500,
+  "e2": 1865962967,
+  "conf": "V",
+  "used": "fd",
+  "how": "stock grey condition 16 (setting 35 == 67): twin",
+  "ok": true
+ },
+ {
+  "name": "MF info",
+  "kind": "setting",
+  "e1": 36,
+  "e2": 36,
+  "conf": "V",
+  "used": "fd",
+  "how": "info 36 (focus mode, 1 = MF) read by fdget2 (#127: 39 of 39 paired getter calls)",
+  "ok": true
+ },
+ {
+  "name": "marks body sa_body",
+  "kind": "region",
+  "e1": 1865762304,
+  "e2": 1865762304,
+  "conf": "V",
+  "used": "sa",
+  "how": "0x6f354600-0x6f354e00 (2048 B): all 0xFF, no reference into it on the E-P2",
+  "ok": true
+ },
+ {
+  "name": "marks state bytes",
+  "kind": "region",
+  "e1": 1865764368,
+  "e2": 1865764368,
+  "conf": "V",
+  "used": "sa",
+  "how": "0x6f354e10-0x6f354e20 (16 B): all 0xFF, no reference into it on the E-P2",
+  "ok": true
+ },
+ {
+  "name": "fdmf2 code",
+  "kind": "region",
+  "e1": 1865825024,
+  "e2": 1865825024,
+  "conf": "V",
+  "used": "fd",
+  "how": "0x6f363b00-0x6f363c00 (256 B): all 0xFF, no reference into it on the E-P2",
+  "ok": true
+ },
+ {
+  "name": "sdk core + cold (#127 0.2)",
+  "kind": "region",
+  "e1": 1865679872,
+  "e2": 1865679872,
+  "conf": "V",
+  "used": "sdk",
+  "how": "0x6f340400-0x6f342800 (9216 B): all 0xFF, no reference into it on the E-P2 (12 byte-level hits, none an instruction operand)",
+  "ok": true
+ },
+ {
+  "name": "sdk data (#127 0.2)",
+  "kind": "region",
+  "e1": 1865690112,
+  "e2": 1865690112,
+  "conf": "V",
+  "used": "sdk",
+  "how": "0x6f342c00-0x6f342e00 (512 B): all 0xFF, no reference into it on the E-P2 (3 byte-level hits, none an instruction operand)",
+  "ok": true
+ }
+]

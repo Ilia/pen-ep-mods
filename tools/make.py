@@ -118,11 +118,13 @@ def check_pen(code: str, patched: bytes, card: Path) -> None:
     try:
         subprocess.run([*nice, ROOT / "build/node/bin/node", ROOT / "emulator/check_pen.mjs", code],
                        input=unpack(patched)[0][0].code, check=True)
-        # The body checks read the whole candidate container from a private snapshot, one after the other (E070: #174; E085: #166 boot
-        # and updater, #175 start-up to live polling and the live-view services).
-        body = {"070": [[ROOT / "build/node/bin/node", ROOT / "emulator/check_e070.mjs"]],
+        # The body checks read the whole candidate container from a private snapshot, one after the other (E070: #174 start-up
+        # stage 1 and the live-view skeleton, #176 start-up to live polling and the full replay; E085: #166 boot and updater,
+        # #175 start-up to live polling and the live-view services). Union of the #174 and #175 tables.
+        node = ROOT / "build/node/bin/node"
+        body = {"070": [[node, ROOT / "emulator/check_e070.mjs"]],
                 "085": [[sys.executable, "-I", ROOT / "emulator/check_e085.py"],
-                        [ROOT / "build/node/bin/node", ROOT / "emulator/check_e085_lv.mjs"]]}.get(code, [])
+                        [node, ROOT / "emulator/check_e085_lv.mjs"]]}.get(code, [])
         if body:
             with tempfile.NamedTemporaryFile(dir=ROOT / "build", suffix=".BIN") as candidate:
                 candidate.write(patched)

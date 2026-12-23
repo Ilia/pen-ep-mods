@@ -175,6 +175,31 @@ static void paint(unsigned v)
 		PLANE[i] = v;
 }
 
+/* what the corner marks put at plane pixel (x, y): 0 = nothing. The window is x 96..223, y 72..167 */
+static unsigned mark(unsigned x, unsigned y)
+{
+	unsigned dx, dy;
+
+	if (x < 96 || x > 223 || y < 72 || y > 167)
+		return 0;
+	dx = x < 160 ? x - 96 : 223 - x;
+	dy = y < 120 ? y - 72 : 167 - y;
+	if (dx > 13 || dy > 13 || (dx > 2 && dy > 2))
+		return 0;
+	return (dx == 1 && dy >= 1 && dy <= 12) || (dy == 1 && dx >= 1 && dx <= 12) ? 1 : 4;
+}
+
+static int marks_are(unsigned around)      /* the marks, and nothing else above the meter's rect */
+{
+	unsigned x, y;
+
+	for (y = 0; y < 192; y++)
+		for (x = 0; x < 320; x++)
+			if (PLANE[y * 320 + x] != (mark(x, y) ? mark(x, y) : around))
+				return 0;
+	return 1;
+}
+
 static int sampled(void)                   /* one sampling pass and one idle pass, then draw */
 {
 	call0(meter_stale); call0(meter_stale);
@@ -194,6 +219,7 @@ static void test_meter(void)
 	check(call0(meter_stale) == 1, 17);
 	paint(9); meter_draw(&mr);
 	check(bar() == 0, 18);
+	check(marks_are(9), 81);
 	table(FRAME_A, 0x60000004, 0x60000004, 1);         /* index 1 -> entry 0 */
 	call0(meter_stale); meter_draw(&mr);
 	check(bar() == 96, 19);
@@ -419,12 +445,12 @@ static void test_compositor(void)
 	paint(0);                                          /* one row on: the other widget is not drawn */
 	env(1, 0, 0, 1, 71, 0);
 	call0(ov_tick);
-	check(lit(&ov_layout[0]) > 100 && lit(&ov_layout[2]) == 0, 61);
+	check(lit(&ov_layout[0]) > 100 && lit(&ov_layout[2]) == 0 && !PLANE[73 * 320 + 97], 61);
 	env(0, 0, 0, 0, 71, 2); call0(ov_tick);
 	paint(0);
 	env(1, 0, 1, 0, 71, 0);
 	call0(ov_tick);
-	check(lit(&ov_layout[0]) == 0 && lit(&ov_layout[2]) > 1000, 62);
+	check(lit(&ov_layout[0]) == 0 && lit(&ov_layout[2]) > 1000 && marks_are(0), 62);
 	env(0, 0, 0, 0, 71, 2); call0(ov_tick);
 	paint(0);
 	env(1, 0, 1, 1, 71, 0);                            /* both on: one clear, one show */

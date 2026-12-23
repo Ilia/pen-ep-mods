@@ -8,6 +8,7 @@ struct ov_rect;
 #define METER_CAPTION 26u     /* "REL" in the camera's 12 x 12 font (3 glyphs 8 apart) and a gap; + bar + 2 frame = the rect's 124 */
 #define METER_FONT    9
 #define METER_ADV     8
+#define METER_ARM     14u     /* length of a corner mark, outline included */
 #ifndef METER_FLOOR
 #define METER_FLOOR   24u     /* smallest reference value: to be tuned on the camera (flat wall against a chart) */
 #endif

@@ -47,7 +47,17 @@ function bar(marks) {
 }
 
 // `rows`: the build has the saved menu rows (#50): entries 4929 (meter) and 4930 (film) of tag 0x85d4 switch the widgets.
-export function replayWidgets({mem, cpu, it}, blocks, rows = false) {
+// #41 corner marks: the measured window on the plane, a white line between outlines on its inner edge
+const area = {x:96, y:72, w:128, h:96}, arm = 14;
+function mark(x, y) {
+  const dx = Math.min(x-area.x, area.x+area.w-1-x), dy = Math.min(y-area.y, area.y+area.h-1-y);
+  if (dx < 0 || dy < 0 || dx >= arm || dy >= arm || Math.min(dx,dy) > 2) return 0;
+  return Math.min(dx,dy) === 1 && Math.max(dx,dy) < arm-1 ? 1 : 4;
+}
+const markPixels = Array.from({length:76800}, (_,i) => [i, mark(i%320, Math.floor(i/320))]).filter(([,v]) => v);
+const marksAre = marks => markPixels.every(([i,v]) => marks[i] === v);
+
+export function replayWidgets({mem, cpu, it}, blocks, rows = false, corners = false) {
   mem.initMemory(24 << 20);
   it.resetInterp();
   for (const [addr,size,off] of [
@@ -79,6 +89,12 @@ export function replayWidgets({mem, cpu, it}, blocks, rows = false) {
   const picture = contrast => {
     const data = Buffer.alloc(stride*240, 90);
     if (contrast) for (let i=0; i<data.length; i+=12) data[i] = 90+contrast;
+    mem.dbgWrite(frame, data);
+  };
+  // detail only where inside(x, y) of the 320 x 240 plane grid says so (6 bytes and one line per plane pixel)
+  const partly = inside => {
+    const data = Buffer.alloc(stride*240, 90);
+    for (let y=0; y<240; y++) for (let x=0; x<320; x+=2) if (inside(x,y)) data[y*stride + 6*x] = 130;
     mem.dbgWrite(frame, data);
   };
   let most = 0;
@@ -132,6 +148,18 @@ export function replayWidgets({mem, cpu, it}, blocks, rows = false) {
   const flat = bar(measure('meter', () => pass(4)));
   picture(40); const sharpMarks = pass(4), sharp = bar(sharpMarks);
   assert.ok(captionIs(sharpMarks), 'REL in the camera font');
+  if (corners) {
+    const alone = sharpMarks.filter((v,i) => v && Math.floor(i/320) < label.y).length;
+    assert.ok(marksAre(sharpMarks), 'corner marks'); assert.equal(alone, markPixels.length, 'only the marks above the name');
+    // the marks tell the truth: detail inside them fills the bar, detail everywhere else leaves it empty
+    const within = (x,y) => x >= area.x && x < area.x+area.w && y >= area.y && y < area.y+area.h;
+    // the differences to the right and below look one sample out of a cell, so leave a cell's width round the area flat
+    const near = (x,y) => x >= area.x-2 && x < area.x+area.w+2 && y >= area.y-2 && y < area.y+area.h+2;
+    state(0,0,3); pass(2); state(1,0,71);
+    partly((x,y) => !near(x,y)); assert.equal(bar(pass(4)), 0, 'detail outside the marks');
+    partly(within); assert.equal(bar(pass(4)), 96, 'detail inside the marks');
+  }
+  picture(10); state(0,0,3); pass(2); picture(40); state(1,0,71); pass(4);
   picture(10); const soft = bar(pass(4));
   assert.equal(flat,0); assert.equal(sharp,96); assert.ok(soft > 10 && soft < 48, `soft ${soft}`);
   count.clear = count.show = 0; pass(6);
@@ -141,6 +169,11 @@ export function replayWidgets({mem, cpu, it}, blocks, rows = false) {
   const both = measure('peaking', () => pass(8));
   assert.ok(nameIs(both, names[71]) && captionIs(both)); assert.equal(bar(both),96);
   assert.ok(both.filter(v => v === 2).length > 10000, 'peaking marks');
+  if (corners) assert.ok(marksAre(both), 'corner marks over peaking');
+  if (corners) {                                                                // AF: the meter goes, the name stays, no mark is left
+    state(0,0,71); const af = pass(4);
+    assert.ok(nameIs(af, names[71]) && markPixels.every(([i]) => af[i] === 0), 'marks left in AF');
+  }
   state(0,2,3); pass(2); assert.equal(mem.ld8(shown),4);
   return {names:Object.values(names), bars:{flat,soft,sharp}, instructions:cost};
 }

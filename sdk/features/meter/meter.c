@@ -1,8 +1,8 @@
 /* #41 focus contrast meter (docs/specs/issue-41-focus-meter.md): a relative bar for the centre of the picture in MF.
  * The value is the sum of the same two luma differences per cell as peaking (sa.S), over 64 x 48 cells. The window lies
  * inside the picture of all eight aspect ratios (XPN, the lowest, shows cell rows 31..88). The bar is scaled to the best
- * value seen lately, so it says "sharper / softer", never a distance. Reads the displayed frame, writes only its own
- * state and, in meter_draw, its layout rect. */
+ * value seen lately, so it says "sharper / softer", never a distance. Four corner marks show the window. Reads the
+ * displayed frame, writes only its own state and, in meter_draw, its layout rect and the marks. */
 #include "../ov/ov.h"
 #include "meter.h"
 
@@ -73,6 +73,23 @@ int meter_stale(void)
 	return level != shown;
 }
 
+/* corner marks on the inner edge of the window, 2 x 2 plane pixels per cell as peaking (sa.S): a white line between two
+ * outline lines. They go with the plane: whatever hides the meter clears or hides it */
+static void meter_corners(void)
+{
+	unsigned x, y;
+
+	for (y = 0; y < METER_ARM; y++)
+		for (x = 0; x < (y < 3 ? METER_ARM : 3u); x++) {
+			unsigned v = (x == 1 && y - 1 < METER_ARM - 2) || (y == 1 && x - 1 < METER_ARM - 2) ? 1 : 4;
+			unsigned l = 2 * WIN_CX + x, r = 2 * (WIN_CX + WIN_W) - 1 - x;
+			volatile unsigned char *top = &PLANE[(2 * WIN_CY + y) * PLANE_W];
+			volatile unsigned char *end = &PLANE[(2 * (WIN_CY + WIN_H) - 1 - y) * PLANE_W];
+
+			top[l] = top[r] = end[l] = end[r] = v;
+		}
+}
+
 /* the whole rect: caption, frame, bar, background. Every pixel gets its final value directly, so a redraw does not blink */
 void meter_draw(const struct ov_rect *r)
 {
@@ -88,5 +105,6 @@ void meter_draw(const struct ov_rect *r)
 
 			PLANE[(r->y + y) * PLANE_W + r->x + x] = on;
 		}
+	meter_corners();
 	shown = level;
 }

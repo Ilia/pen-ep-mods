@@ -184,8 +184,9 @@ inside the picture of all eight aspect ratios. Measured on the host CPU: about 1
 
 | Spec | SHA-256 | State |
 |---|---|---|
-| `builds/e-p1-v27-overlays4.json` | `b7dfea9b18b5efce501f3b2e03a34b72715c6f6c2c9a749d29681dc46b0953f2` | The same widgets switched by their menu rows (rebuild: `issue-50-overlay-toggles.md`); 10/10 host checks, camera pending. Test this one first |
-| `builds/e-p1-v27-overlays4.json` | `fc79de94decf9cb2b879df1d6dfb733806bd7f60f08f81ae7b1882c3671f1541 | camera 2026-12-23: both rows switch, name and meter show; superseded by overlays4 (the owner wanted the camera's own font); sources in commit 5b46a19 |
+| `builds/e-p1-v27-overlays5.json` | `bac62345850126d3c4b7f101d68ed64eaae9b01588d149554a35bc6885373324` | The same widgets switched by their menu rows (rebuild: `issue-50-overlay-toggles.md`); 10/10 host checks, camera pending. Test this one first |
+| `builds/e-p1-v27-overlays4.json` | `b7dfea9b18b5efce501f3b2e03a34b72715c6f6c2c9a749d29681dc46b0953f2 | superseded by overlays5 (corner marks for the meter) before any flash; sources in commit 3c82d2d |
+| `builds/e-p1-v27-overlays5.json` | `fc79de94decf9cb2b879df1d6dfb733806bd7f60f08f81ae7b1882c3671f1541 | camera 2026-12-23: both rows switch, name and meter show; superseded by overlays4 (the owner wanted the camera's own font); sources in commit 5b46a19 |
 | `builds/e-p1-v27-overlays2.json` | `6c5cce61580f38edc355a422c727e978b1d03ce59d14207326897345f872354f | superseded: on the camera (2026-12-23) the pop-up did not move off OFF (no working copy for ids outside stock's ranges); sources in commit f2926e8 |
 | `builds/e-p1-v27-overlays.json` | `313918901afb21151db76b02ca9a63f6cead936701984a10dcc6e4ee66ad4da9 | superseded: on the camera (2026-12-23) the rows did not move off OFF, so neither overlay showed (value records in the raised section A tail, not yet loaded when the camera builds its lookup at start-up). Sources changed in place in the next commit; commit 53d7b6c holds them |
 | `builds/e-p1-v27-widgets2.json` | `00844779783f9b954bec46207ad37f3008785f1e40f4810deabe87d110dd4f70` | Trial with the film name and focus meter always on, over `e-p1-v27-fnar`; 9/9 host checks, camera pending |
@@ -219,3 +220,10 @@ initial values always overwritten, a space already blank, an edge that clamps th
 the compiler fills the same way, a hand-made version of which check 74 kills, and widths of glyphs that do not exist), `film.c` 91 of 97,
 `meter.c` 94 of 106 (survivors as before, plus two bounds the rect never reaches). CRAP at most 10. `sdk/specs/widgets.toml` gained
 `rt/osd.c`, so it no longer rebuilds the pinned `e-p1-v27-widgets2`; commit 5b46a19 holds the sources that do.
+
+**Corner marks (2026-12-23, `e-p1-v27-overlays5`).** Owner: show where the measurement is made. Four 14-pixel corners (a white line between two
+outline lines) on the inner edge of the window, plane x 96-223, y 72-167 (40 % of the frame each way, inside the picture of all eight ratios),
+computed from the same `WIN_*` constants as the measurement. Drawn with the meter, so they need no switch or clean-up of their own. The replay
+checks them pixel by pixel, over peaking too, that detail only inside fills the bar and detail only outside leaves it at 0, and that none is left
+in AF. Cost: about 6k instructions per redraw. Mutation: `meter.c` 150 of 162, no survivor in the new code. CRAP at most 10. The window's size is
+the owner's to judge on the camera.

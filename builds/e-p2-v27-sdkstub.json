@@ -1,0 +1,44 @@
+{
+ "name": "e-p2-v27-sdkstub",
+ "description": "E-P2 1.3, #177: SDK stub over stock, start-up canary only. EMULATOR EVIDENCE, NOT FOR A CAMERA: no camera test plan. sdk/specs/e070-stub.toml, docs/specs/issue-177-sdk-per-body.md.",
+ "stock": "OLY_E_070_1302_0000_0000.BIN",
+ "stock_sha256": "c2b0adb18a84a8e45d1c8b646d1b59b0a59479bd6202477a89ab7effc6c51df7",
+ "sha256": "711931975dee2dd073fbcbdf2491f951dec8cf01865f8b00855112c32a8f1df5",
+ "ops": [
+  {
+   "block": 0,
+   "offset": "0x39edb",
+   "expect": "dd0d2839000004",
+   "new": "dd0567ffff0004",
+   "note": "startcall: start-up task, after both segment copies: `call 0x6F54DB08,[],4` -> `call 0x6F1B1A00,[],4` (the stub re-issues it)"
+  },
+  {
+   "block": 0,
+   "offset": "0x2147b8",
+   "expect": "f8b825",
+   "new": "2c3500",
+   "note": "body_digit: FIRMWARE minor digit: `movbu (37,sp),d0` -> `mov 0x35,d0`; its middle byte is VERSION_DIGIT"
+  },
+  {
+   "block": 0,
+   "offset": "0x305e0",
+   "expect": "ffffffffffffffffffffffffffffffffffffffffffffff",
+   "new": "dd00ea18000000fc82d95b39afddfbc039000004df0004",
+   "note": ".startup at 0x6f1b1a00 (23 B, from the ELF)"
+  },
+  {
+   "block": 0,
+   "offset": "0x1befe0",
+   "expect": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+   "new": "cf20f8fef0dd620000000000fcde3005346ffcda3405346fc60df002420cf0f052580ccaefdf20148001fc82012c34aff0fc8001fc82002c34aff0fcf1e080a5f050f040fac8a500c80500f0fc805af050f040a05ac9f580fff050f040f2301428fff8c41ff0fccfe0f8fef0fcaa2505346ff89a0ffcaa2605346ffcab2705346ffca8022c34aff230fc82022c34affca8022c34afa05ac807803fcc8700fccc5f2c34afdd98ffffff0000a000c8ecfccc902c34afdd87ffffff0000a000c8dbfcccbf2d34afdd76ffffff0000a000c8cafcdc3005346ffcd83405346fc8bcfcde2c05346ffcda3005346fc8aef000f0f0f002f0f0fca8012c34afa000c89cfca8002c34afa000c8928814e0f8b90fe4178503f247ec850a08f2faf274f2e18030e4dfe01c010101400000003204346f2804346f",
+   "note": ".text at 0x6f340400 (308 B, from the ELF)"
+  },
+  {
+   "block": 0,
+   "offset": "0x1c17e0",
+   "expect": "ffffff",
+   "new": "0000a5",
+   "note": ".data at 0xaf342c00 (3 B, from the ELF)"
+  }
+ ]
+}

@@ -6,7 +6,7 @@
 
 /* ---- Start-up: entered by `call s0_startup,[],4` from the start-up task, after both segment copies (E-P1: v25's stub
  * site 0x6F1B1A00, called at 0x6F1BB0EA; E-P2: op startcall) ---- */
-	.ifdef	VERSION_DIGIT
+	.ifdef	HAVE_STARTUP
 	.section .startup,"ax",@progbits
 	.global	s0_startup
 s0_startup:
@@ -18,6 +18,7 @@ s0_startup:
 
 /* ---- Live view: jumped to from the entry of the mov task's wait wrapper, inside that function's frame (E-P1 `[a2],12`,
  * E-P2 and E-P3 `[],12`). The chain keeps d2 d3 a2 a3 and sp; d0 d1 a0 a1 are dead there ---- */
+	.ifdef	HAVE_LVHOOK
 	.section .lvhook,"ax",@progbits
 	.global	s0_lvhook
 s0_lvhook:
@@ -39,3 +40,4 @@ s0_lv:
 	call	_sdk_post,[],0                 /* C: after the marks, e.g. text over them */
 1:	LV_REPLAY                     /* the 9 bytes the hook replaced, at the entry sp */
 	jmp	LV_BACK
+	.endif

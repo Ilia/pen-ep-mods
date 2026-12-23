@@ -211,11 +211,12 @@ read from RECTAB by the builder, not typed in.
 ### 8.5 Emulator check (exists: `emulator/ep2/artvig.mjs`, `artvig-run.mjs`; for #176 to wire into `make.py`)
 
 ```sh
-node emulator/ep2/artvig-run.mjs builds/e-p2-v27-film.json --self-test      # about 5 min; any E-P2 spec that contains area_film
+node emulator/ep2/artvig-run.mjs builds/e-p2-v27-film.json --self-test      # a few minutes; any E-P2 spec that contains area_film
 node emulator/ep2/artvig-run.mjs builds/e-p2-v27-film.json --quick          # codes, UI tests, loader chain: seconds
 ```
 It runs on the E-P1 lab's CPU core (`build/ep1-lab/core/emu`) with the **candidate's own bytes**: loader, dispatcher, class predicate, the three
 post-passes, the module, map build with its dither, apply at 4032 x 3024, key store. The control is the same spec without the module's ops.
+Final run on the committed files: film build 26 of 26 lines ok (self-test included), combined build 23 of 23.
 Exports for #176: `checkCodes`, `checkLoader`, `checkGates`, `runStills`, `checkStill`, `breakImage`, `broken`.
 Modeled: develop, resize, blend and grain-texture jobs, heap, kernel pool, file service, the cache write-back (its place in the order is checked), preview.
 
@@ -232,7 +233,7 @@ Modeled: develop, resize, blend and grain-texture jobs, heap, kernel pool, file 
 | Crops: 16:9; code 9; code 8 | the corner sits at the crop corner (film: 2268 x 3024, 4032 x 2880; combined: **XPN 4032 x 1488, 21:9 4032 x 1728**) | pass / pass |
 | Self-test: texture gate removed; plain jump at Soft Focus; map key always "same" | each rejected | 3 of 3 rejected |
 
-Cost in instructions: map build + apply 235 M per still, 134 M when the map is kept (ART 1, 3, 4, 6 repeated). Stock Pin Hole: 217 M with this look table.
+Cost in instructions: map build + apply 235 M per still, 134 M when the map is kept (ART 1, 3, 4, 6 repeated). Stock Pin Hole: 217 M with the built-in table.
 
 Not in the emulator: the D-cache itself, hardware jobs, encoder, burst machinery (bursts stay blocked), CPU clock, task stack size, U3's screen.
 
@@ -257,7 +258,8 @@ codes 73 / 82, which stock never takes (camera-passed on the E-P1, V1); what U3'
 
 ### 8.7 Tests and CRAP
 
-`test_port_ep2.py` (class `TestVignette`, 12 cases): sites, whole instructions, module text, class table, RECTAB records, refusals of another stock image and of
-a bad link. `area_vig.py`: coverage 100 %, CRAP at most 11.0 (`check_stock`). `emulator/ep2/artvig.test.mjs`: 7 tests. JS CRAP: @@JS@@
+`test_port_ep2.py` (class `TestVignette`, 13 cases): sites, whole instructions, module text, class table, RECTAB records, refusals of another stock image and of
+a bad link. `area_vig.py`: coverage 100 %, CRAP at most 11.0 (`check_stock`). `emulator/ep2/artvig.test.mjs`: 7 tests. JavaScript CRAP (V8 block coverage of the unit tests plus codes, loader and gates;
+`js_crap.py` from board/113): highest `checkCodes` 10.0, `checkGates` 9.0, none over 30.
 Mutation testing not run: owner decision (2026-12-23); not judged needed: the running check covers every enable value and rejects the three broken images that
 matter.

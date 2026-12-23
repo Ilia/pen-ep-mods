@@ -14,7 +14,6 @@ unsigned bpct_of(unsigned raw);       /* the estimate for one raw sample, 1..100
 unsigned bpct_now(void);              /* once a pass: takes a new sample; the value to show, 0 = none */
 int bpct_stale(void);                 /* 1 = the value on the plane is not the one to show */
 void bpct_reset(void);                /* the widget is hidden */
-void bpct_draw(const struct ov_rect *r);    /* also lets mark.S hide the stock icon, until bpct_reset */
-extern volatile unsigned char batt_hide;
+void bpct_draw(const struct ov_rect *r);
 
 #endif

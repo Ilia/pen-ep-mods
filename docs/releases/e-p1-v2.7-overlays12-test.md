@@ -4,6 +4,10 @@ Card file: `build/e-p1-v27-overlays12/card/DCOLYMP/E0689999.BIN` · BODY 2.6
 
 SHA-256 `f6296f27373ae9764a1c77fb0f91b32204743c027ce5b7ea3930384097442dad`
 
+**Camera result, 2026-12-23** (owner, photo): for the first 30 s or so after power-on the stock icon and our number both show, the icon
+over the number. The GUI asks for the mark once at power-on, before our first reading, and then not again until its power-on display
+ends; the hook waited for our number to be drawn. `overlays13` answers from the BATTERY % row instead. Superseded.
+
 `overlays11` with the **battery percentage in place of the stock battery icon** (owner, 2026-12-23: the number beside the icon looked
 odd):
 

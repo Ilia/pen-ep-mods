@@ -609,7 +609,7 @@ static void test_batt(void)
 	check(call0(bpct_now) == 100 && bpct_stale(), 100);
 	paint(9);
 	dirty();
-	check(!batt_hide && call0(draw_batt) == 0 && batt_is("100%") && !bpct_stale() && batt_hide == 1, 101);   /* drawn: the stock icon gives way */
+	check(call0(draw_batt) == 0 && batt_is("100%") && !bpct_stale(), 101);
 	regs_ok(102);
 	sample(600);                                       /* the second waits for a third */
 	check(bpct_now() == 100 && !bpct_stale(), 103);
@@ -670,7 +670,7 @@ static void test_batt(void)
 	draw_batt();
 	check(!bpct_stale(), 120);
 	bpct_reset();
-	check(bpct_stale() && !batt_hide, 121);                    /* hidden: the stock icon is back */
+	check(bpct_stale(), 121);
 	RB(BATT_LEVEL) = 100;
 	for (i = 0; i < 3; i++) {                          /* never up within a power-on */
 		sample(700);
@@ -846,7 +846,7 @@ static void test_compositor(void)
 	env(0, 0, 0, 0, 71, 0);                            /* drawn alone: one clear, one show */
 	FK_SCRIPT(fw_info, 7040, 1);
 	paint(0);
-	check(call0(ov_tick) == 1 && FK_COUNT(fw_plane_show) == 1 && lit(&ov_layout[1]) > 20 && lit(&ov_layout[0]) == 0 && lit(&ov_layout[2]) == 0 && batt_hide == 1, 128);
+	check(call0(ov_tick) == 1 && FK_COUNT(fw_plane_show) == 1 && lit(&ov_layout[1]) > 20 && lit(&ov_layout[0]) == 0 && lit(&ov_layout[2]) == 0, 128);
 	env(0, 0, 0, 0, 71, 2);                            /* steady: not drawn again */
 	FK_SCRIPT(fw_info, 7040, 1);
 	paint(5);
@@ -859,7 +859,7 @@ static void test_compositor(void)
 	call0(ov_tick);
 	check(FK_COUNT(fw_plane_clear) == 0 && lit(&ov_layout[1]) > 20 && lit(&ov_layout[0]) == 0 && PLANE[100 * 320 + 100] == 5, 130);
 	env(0, 0, 0, 0, 71, 2);                            /* nothing wanted: hidden, the plane not ours */
-	check(call0(ov_tick) == 1 && FK_D0(fw_plane_show) == 4 && batt_hide == 0, 138);   /* hidden: the stock icon is back */
+	check(call0(ov_tick) == 1 && FK_D0(fw_plane_show) == 4, 138);
 	env(1, 2, 0, 0, 71, 4);                            /* with the marks: its cells are left out, and it is drawn before the show */
 	FK_SCRIPT(fw_info, 7040, 1);
 	paint(9);

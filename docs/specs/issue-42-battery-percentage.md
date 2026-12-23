@@ -247,8 +247,10 @@ make a guestimate." No discharge log exists, so section 4.3 is built as an estim
 * **In place of the stock icon** (owner, 2026-12-23, overlays12): the GUI battery mark 0x6F37CFD2 (section 3) is read only by the
   GUI status routine, which stores it in 0x60244873 and redraws on a change; stock answers 255 = no icon on mains power and for a
   full pack once `(0x6023F378)`, the power-on display flag, is 0. A 7-byte hook at its entry (`call 0x6F351CD4,[],4`, region
-  `battmark`, `sdk/features/batt/mark.S`) answers 255 while `batt_hide` (set by `bpct_draw`, cleared by `bpct_reset`) is 1, live
-  view is on (0x601F79AD) and the stock level is not 1; otherwise it replays stock. In the warning band (level 1) the compositor
+  `battmark`, `sdk/features/batt/mark.S`) answers 255 while the BATTERY % row (info 7040, through the stock info getter) is ON,
+  live view is on (0x601F79AD) and the stock level is not 1; otherwise it replays stock. The GUI asks on its own events only (at
+  power-on once, then not for about 30 s), so the answer cannot wait for our first drawing: overlays12 did, and the camera showed
+  the stock icon over the number for 30 s. In the warning band (level 1) the compositor
   hides the number and the stock blinking icon shows: the warning is untouched. The number moves into the icon's place, rect
   {280, 6, 36, 12}. Stack: ink spacing made `osd_text`'s frame 200 B (was 132) on the live-view task (about 390 of 2,368 B used
   before, #17).
@@ -266,7 +268,8 @@ on that machine in `build/<name>/` (git-ignored, never published); the build spe
 
 | Build | Build spec | sha256 of `DCOLYMP/E0689999.BIN` | Pinned | State |
 |---|---|---|---|---|
-| `e-p1-v27-overlays12` (2.7 alpha 4) | `builds/e-p1-v27-overlays12.json` | `f6296f27373ae9764a1c77fb0f91b32204743c027ce5b7ea3930384097442dad` | yes | on the card 2026-12-23, waiting for the camera test; replaces the stock icon; plan `docs/releases/e-p1-v2.7-overlays12-test.md` |
+| `e-p1-v27-overlays13` (2.7 alpha 5) | `builds/e-p1-v27-overlays13.json` | `caad61c037d2193c85e0cb8c8e4710b14cdb7fe4846e45284ef0afdbac078fde` | yes | built, not yet on the card; the hook answers from the BATTERY % row; plan `docs/releases/e-p1-v2.7-overlays13-test.md` |
+| `e-p1-v27-overlays12` (2.7 alpha 4) | `builds/e-p1-v27-overlays12.json` | `f6296f27373ae9764a1c77fb0f91b32204743c027ce5b7ea3930384097442dad` | yes | camera 2026-12-23: the stock icon over the number for the first 30 s after power-on; superseded by overlays13; replaces the stock icon; plan `docs/releases/e-p1-v2.7-overlays12-test.md` |
 | `e-p1-v27-overlays11` (2.7 alpha 3) | `builds/e-p1-v27-overlays11.json` | `5807c8d66020f19b9fd7ad789b4dfdf39499d018cccedeae958b9ff272fbe57f` | yes | superseded by overlays12 before a camera report; the number at x 256..291, y 6..17, level with the stock icon; plan `docs/releases/e-p1-v2.7-overlays11-test.md` |
 | `e-p1-v27-overlays10` (2.7 alpha 2) | `builds/e-p1-v27-overlays10.json` | `60444195d7fd64283e613ebfeceedf9cccda8c4df49e9d640317f4dd6120cb47` | yes | camera 2026-12-23: beside the stock icon, but 2 to 3 rows low; superseded by overlays11; the number at x 256..290, left of the stock battery icon; plan `docs/releases/e-p1-v2.7-overlays10-test.md` |
 | `e-p1-v27-overlays9` (2.7 alpha, stage B) | `builds/e-p1-v27-overlays9.json` | `1cc719f92573624a953723fa2d539d73607b697f2b02b447e590c016826e29af` | yes | camera 2026-12-23: works; at power-on the stock battery icon (about x 295..318, y 2..20) covered the number; superseded by overlays10 (sources in commit 1c804c2); plan `docs/releases/e-p1-v2.7-overlays9-test.md`; firmware and spec as in `docs/specs/issue-50-overlay-toggles.md` "Builds" |

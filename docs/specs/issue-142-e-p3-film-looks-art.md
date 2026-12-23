@@ -144,7 +144,7 @@ This part is "ready" only as far as P1: if P1 fails, the loader moves to route C
   build's: one film per slot. v18's Portra 400 ops stay.
 - #143 reads the slot names (table T); #144 opens the Picture Mode list where these entries appear; #145 does not touch
   these tables.
-- Route A: phase 1 needs none; phase 2's selector stub (60 B) takes 0x6E87A900-0x6E87A97F if route B is not used.
+- Route A: phase 1 needs none; phase 2's selector stub (60 B) takes 0x6E87A980-0x6E87A9FF if route B is not used (0x6E87A900-0x6E87A97F is #146's, docs/specs/README.md on board/140).
 
 ## 5. Build recipe
 

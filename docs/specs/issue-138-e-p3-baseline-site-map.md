@@ -374,14 +374,44 @@ each of those to the E-P3 (work in progress in this revision; the E-P3 live-view
 | Group sizes | not found as a u16 array equal to the per-group counts in the .data image (the E-PM2 keeps them at 0x7E8EE850): computed from the table at run time, or stored another way | U |
 | Settings read by the GUI | info getter 0x6E85E1D8 with id 392 (Image Aspect): 21 sites; with id 72 (Fn): 3 sites (0x6E8CF1E9, 0x6EC09578, 0x6EC09F8F); prm getter with 0x3081: 17 sites | V |
 
-What a row needs on the E-P3, by the E-PM2 recipe (camera-tested there): a copied and grown item table (the 9 loads
-and the data word re-pointed), the row constants +1 per row, the child list / page records (to locate: U), a list
-descriptor and a value -> text list for the new value list id (to locate: U), a setting id that no stock code reads
-(scan of the id -> tag table 0x6E9B2B60 and of the getters' call sites: U, per row) and the texts (in-place rename of
-an unreachable text, or the run-time write EPM2Mod uses). The located facts (item table, loads, constants) are V; the
-child list, list descriptors and value -> text lists are the remaining step, which the E-P3 live-view agent's #147
-builder takes over with the E086 pair map (fovea's `custom_menu_items`, `menu_matrix`, `menulist_vtable` names) when it
-is ready (`research_notes/E-P3 site map/xmap.mjs e086 e085`, run 2026-12-23: 5,295,356 instructions paired, 70,678 data votes; the names it carries are in s13).
+### 14.2 Menu internals (2026-12-23, second pass: `menu_scan2.py`, `menu_scan4.py`, fovea `sdk/lib/ui_epl3.c`)
+
+| Piece | E-P3 | Evidence | Label |
+|---|---|---|---|
+| Child ("kid") list | **0x6F1DBB3C**, one 8-byte record per item row, `{u32 node, u32 avail setting}`: node = the page/list node the row opens (list rows: the row's list id, 35 of 36 list rows equal), avail = the setting whose check list greys the row (row 72 Eye-Fi = {173, 547}; fovea's E-PL3 `custom_menu_kid70` = {169, 547}, the same record one release apart). Writing avail = 0xFFF1 makes a row never grey (fovea, camera-tested on the E-PL3) | dump; fovea | V |
+| Page records | 10 records of 40 B at 0x6F1DD1F8 + 40 g (g = tab A..J), word +8 = the child list (data words 0x6F1DD200 ... 0x6F1DD368: the only references to 0x6F1DBB3C) | scan | V |
+| Group sizes | u16 x 10 at **0x6EAF9908** in the .data image = RAM **0x60353688** (11, 6, 2, 16, 9, 3, 10, 7, 3, 6 rows for A..J) | scan (the .data image copy rule of s12) | V |
+| Row-state array | cleared with `mov 146,d1` at **0x6F0DF21A** (2 B x 73 rows) in the Custom Menu page code | scan | V |
+| Item table, loads, row constants | s14.1 | | V |
+| E-PM2 list descriptors / 28-byte items / value -> text table | **do not exist in that form on the E-P3**: no `{setting, count, ..., items}` descriptor is pointed at by any table for the 73 (node, setting) pairs, and no 28-byte item with the E-PM2's `2000, value, 192, 197` signature exists (0 hits; 814 on the E-PM2). The E-P3/E-PL3 generation builds each row's value text in code (fovea: `custom_menu_build` writes the 0x2D8-byte list model, GUI data slot 0xF, that the stock list view draws) | scans | V (absence), so the E-PM2 row recipe does not port |
+| GUI state machine (fovea's camera-tested E-PL3 settings page) | super-state descriptors `ss_descs` **0x6F1AAA84** (16 words); **SS_MENU_MAIN = 0x6F1BB054** (15 states, 68 rows, 220 actions, 68 map rows, matrix **0x6F1BABE0**, actions **0x6F1BA870**, event map **0x6F1BA650**, wide byte 0); event map rows 5 / 6 = RIGHT 0x900A / OK 0x900C; matrix cells (row 5 / 6, state 4 StWizardMenu) = actions 12 / 13; actions 0, 1, 2 = 0x6F062017, 0x6F06201B, 0x6F06201F (no-ops), 12 = 0x6F0717B9 (RIGHT), 13 = 0x6F071C8B (OK), 200 = 0x6F0795A3 (GENIFA); super 0x0D = the stub descriptor 0x6F1B662C; GUI data store setter `gui_data_set` 0x6EFD893C; `gui_cur_panel` 0x60352238, `menu_cur_panel` 0x60352490, `custom_panel` 0x60353630, `custom_cur_item` 0x603536A2, `menu_flags_ptr` 0x60352F98, menu list view class 0x6F1419B4 | read: every one of fovea's 31 install-time stock words has its E-P3 value (E086 map, s13) | V |
+| Language array in RAM (`osd_lang_cur`) | not carried by the map (fovea E-PL3 0x605FC9C0) | | U (the row-text step; see below) |
+
+**Consequence for the rows of #147 (and #50/#76/#92 parity).** Two ways, the first proven on this generation:
+- **R1, fovea's settings page (camera-tested on the E-PL3, all stock words V on the E-P3):** the last row of Custom
+  tab J (Eye-Fi, row 72) becomes the entry of one list page; OK/RIGHT on it (a wrapper action cloned into
+  SS_MENU_MAIN's action table, RAM writes after checking the stock words) switches to super 0x0D, whose descriptor
+  publishes a list model in GUI data slot 0xF; the stock list view draws it (titles = lent language ids of Custom
+  tabs A-D while the page is open). All the E-P1 rows (PEAKING, PEAKING LVL, ZEBRA, FILM NAME, FOCUS METER,
+  BATTERY %, MIN SHUTTER) are options of that page. Code about 2-3 KiB: route B of s12 (probe P1). The one U, the
+  RAM address of the language array, is found at install the way fovea checks it (a pointer whose table entries are
+  in block 1's language blob), or from its readers.
+- **R2, stock rows in the Custom tabs (the E-P1 / E-PM2 placement):** item table grown and moved (9 loads + 1 word),
+  kid records, group size +1, row constants +1 (6 sites), row-state clear +2; and per row a node whose value list
+  and value text the GUI code builds (no table form): U, needs the code of `custom_menu_build` (fovea E-PL3 name;
+  its E-P3 address via the E086 map) read first.
+Recommended: R1 for 2.7 (decision D-M1 for the owner: one "Features" entry in Custom J instead of rows in tabs A,
+D and E).
+
+**Settings store (#92) on the E-P3:** tag **0x85D4** exists with **10,800 entries** (registry record 0x6E6753AC,
+`d4 85 30 2a`, defaults 0); its users index it `slot x 1162 + bank x 581 + id` (ids 0-580 = the 581 setting ids;
+copy loops 0x6E85E593 / 0x6E85E5CF move 1,162 entries, slot a u8; reader 0x6E85E604 checks id <= 580). The E-P1 has
+the same structure (5,000 entries, 862 per slot) and its #92 store uses the spare tail 4936-4999. On the E-P3 no
+slot can reach past index 9 x 1162 - 1 = 10,457 within the 10,800 entries, so **indices 10,458-10,799 are spare**;
+proposed store: **0x85D4 indices 10,736-10,799** (64 entries, the E-P1 layout of two 128-byte slots with CRC-32),
+read/write with the prm getter/setter (d0 0x85D4, d1 index). Labels: layout V (code read), spare I (array bound; the
+other literal users 0x6E85688B (debug dump), 0x6EB8C2A7, 0x6F3275D6 not read), power-off save U (the E-P1's camera
+step C0, same here).
 
 ## 15. Evidence scripts: tests, mutation, CRAP (2026-12-23)
 

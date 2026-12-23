@@ -132,7 +132,7 @@ def pointer_hits(data: bytes, base: int, lo: int, hi: int) -> list[tuple[int, in
 def main(argv: list[str]) -> int:
     minlen = int(argv[argv.index("--min") + 1]) if "--min" in argv else 32
     bd = body("e085")
-    bad = check_copies(bd)
+    bad = check_copies(bd, COPIES)
     if bad:
         print("\n".join(bad))
         return 1

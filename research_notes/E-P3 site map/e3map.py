@@ -120,11 +120,13 @@ def dis(bd: Body, a: int, n: int) -> list[tuple[int, bytes, str]]:
 
 
 NUM = re.compile(r"-?0x[0-9a-f]+|-?\b\d+\b")
+SYM = re.compile(r"\s*<[^>]*>")
 
 
 def norm(text: str) -> str:
-    """Instruction text with every number replaced by #, objdump's `<sym>` comments dropped."""
-    return NUM.sub("#", text.split("<")[0].strip())
+    """Instruction text with every number replaced by # (register names such as d2 keep their digit) and objdump's
+    `<sym>` comments dropped."""
+    return NUM.sub("#", SYM.sub("", text)).strip()
 
 
 def twin(ia: list[tuple[int, bytes, str]], ib: list[tuple[int, bytes, str]], n: int = 12) -> int:

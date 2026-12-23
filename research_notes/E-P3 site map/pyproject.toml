@@ -1,0 +1,9 @@
+# tests:     uv run --no-project --python cpython-3.12-macos-aarch64-none --with pytest pytest -q test_e3map.py
+# mutation:  heavy.sh uv run --no-project --python cpython-3.12-macos-aarch64-none --with mutmut --with pytest mutmut run --max-children 2
+# CRAP:      python3 -I crap.py (coverage json from pytest --cov, branch)
+[tool.mutmut]
+# Workers: --max-children 2 on the command line, always (mutmut 3.10 reads no worker setting from this file).
+source_paths = ["e3map.py", "loadmap.py"]
+also_copy = ["test_e3map.py"]
+pytest_add_cli_args_test_selection = ["test_e3map.py"]
+timeout_constant = 30.0

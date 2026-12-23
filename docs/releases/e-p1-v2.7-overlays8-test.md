@@ -4,6 +4,9 @@ Card file: `build/e-p1-v27-overlays8/card/DCOLYMP/E0689999.BIN` · BODY 2.6
 
 SHA-256 `d74c5a3d61587d81549fc7c8dee8adb0b8b908c99691b31927e17c2e06e7664d`
 
+**Camera result, 2026-12-23: pass** (owner), for the picture-only style in MF, the way back, Live Control and MENU and back. Not reported
+one by one: AF, playback, power-off, a photo, the histogram (4, 5, 7) and step 8.
+
 `overlays7` (camera pass 2026-12-23) plus two things: the camera's picture-only INFO style now hides everything of ours too (#51), and
 the film name and the meter leave Live Control and the Fn picker alone.
 

@@ -265,5 +265,5 @@ No native INFO identifier or final trigger is known until that test.
 
 | Build spec | SHA-256 | State |
 |---|---|---|
-| `builds/e-p1-v27-overlays8.json` | `d74c5a3d61587d81549fc7c8dee8adb0b8b908c99691b31927e17c2e06e7664d` | Clean view; 10/10 host checks, camera pending; plan `docs/releases/e-p1-v2.7-overlays8-test.md`; rebuild commands in `issue-50-overlay-toggles.md` |
+| `builds/e-p1-v27-overlays8.json` | `d74c5a3d61587d81549fc7c8dee8adb0b8b908c99691b31927e17c2e06e7664d` | Clean view; 10/10 host checks, **passed on a camera 2026-12-23** (owner: "pass"); plan `docs/releases/e-p1-v2.7-overlays8-test.md`; rebuild commands in `issue-50-overlay-toggles.md` |
 | `builds/e-p1-v27-cleanp.json` | `163a0cee9bc4bf8fab9903f1d31dd59bf25c1d6da74e2a252e7295c88f080cd4` | Probe; done its job on the camera 2026-12-23 |

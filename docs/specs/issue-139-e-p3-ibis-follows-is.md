@@ -146,9 +146,10 @@ The stubs are MN10300 assembly, assembled and disassembled back (listing in the 
 tests are the emulator checks of section 5 (harness runs on the om-emu CPU core, to be added by the E-P3 emulator issue
 #175). There is no mutation tool for MN10300 assembly in this repository (`sdk/tools/cmut.py` mutates C only); the
 emulator harness must include a negative control (a corrupted stub fails), as the E-P1 film-name stub's harness did
-(26/26, corrupted 17/26). The builder named in section 4 is Python and gets pytest, `mutmut --max-children 2` and CRAP
-when it is written. The evidence library used here (`research_notes/E-P3 site map/e3map.py`, `loadmap.py`) is tested
-and mutated under #138 (its spec, section 15).
+(26/26, corrupted 17/26). The builder named in section 4 is Python and gets pytest and CRAP when it is written. Mutation testing not run:
+owner decision (2026-12-23); not needed before this spec is ready, since the stub bytes are pinned by assembly and
+disassembly and their behaviour is checked by the emulator harness with a negative control. The evidence library
+(`research_notes/E-P3 site map/e3map.py`, `loadmap.py`) is tested under #138 (section 15).
 
 ## Builds: reproduce and rebuild
 

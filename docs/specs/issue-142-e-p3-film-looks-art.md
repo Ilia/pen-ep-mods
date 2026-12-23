@@ -155,7 +155,7 @@ Builder checks: input sha256 (E-P1 stock and the E-P1 2.7 image, E-P3 stock), mo
 1 for each table written (pointer scan of all blocks, `tools/e3_audit.py`), the six-axis/saturation stubs decode to the
 expected `mov imm32,a0` before their records are written, names fit in place, no op outside the slot data and names,
 then `tools/make.py` apply + verify. Tests: pytest for each step (curve inversion and composition, clamp/refusal,
-the name fit, the six-axis mapping), mutation `mutmut --max-children 2` on the builder, CRAP < 30.
+the name fit, the six-axis mapping) and CRAP < 30 (mutation testing not run: owner decision).
 Phase 2 and the loader: after P1; same builder with `--phase 2`, an assembled `ts.S` and `loader.S`.
 
 ## 6. Emulator checks (for #175)

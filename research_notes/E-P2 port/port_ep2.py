@@ -565,6 +565,67 @@ def _rel_size(ins: bytes) -> tuple[int, bool]:
     return 1, True
 
 
+def _apply_fix(ad: int, b: bytes, t: str, f: Fix) -> bytes:
+    """A deliberate instruction change: the E-P1 instruction must be f.text1 and the new bytes the same length."""
+    if t != f.text1:
+        raise Refused(f"fix at {ad:#x}: E-P1 text is {t!r}, not {f.text1!r}")
+    if len(f.new) != len(b):
+        raise Refused(f"fix at {ad:#x}: length {len(f.new)} != {len(b)}")
+    return f.new
+
+
+def _reloc_branch(ad: int, b: bytes, t: str, m, a1: int, a2: int, lo: int, hi: int,
+                  ev: list[str]) -> tuple[bytes, dict[int, int]]:
+    """A pc-relative branch / call: the target inside [lo, hi) moves with the blob, any other goes through T; a call
+    must use a register list and frame the E-P2 callers of the target use."""
+    tgt1 = int(m.group(2), 16)
+    inside = lo <= tgt1 < hi
+    tgt2 = a2 + (tgt1 - a1) if inside else T(tgt1)
+    if not inside:
+        ev.append(f"{ad:#x} {m.group(1)} {tgt1:#x} -> {tgt2:#x} ({conf_of(tgt1)})")
+    nb = bytes(b)
+    if tgt2 - (a2 + ad - a1) != tgt1 - ad:
+        size, sg = _rel_size(b)
+        nb = _patch_field(nb, tgt1 - ad, tgt2 - (a2 + ad - a1), size, sg)
+    cm = _CALLFORM.match(t)
+    if cm and not inside:
+        fm = (cm.group(2), int(cm.group(3)))
+        if form2(tgt2) and fm not in form2(tgt2):
+            raise Refused(f"{ad:#x} {t}: E-P2 callers of {tgt2:#x} use {sorted(form2(tgt2))}, not {fm}")
+    return nb, {tgt1: tgt2}
+
+
+def _reloc_operands(ad: int, b: bytes, t: str, a1: int, a2: int, lo: int, hi: int,
+                    ev: list[str]) -> tuple[bytes, dict[int, int]]:
+    """Address operands: into the blob (or its uncached alias) move with it, others go through T."""
+    nb, mapping = bytes(b), {}
+    for v in nums(t):
+        if not is_addr(v) or v in mapping:
+            continue
+        v2 = v + a2 - a1 if (lo <= v < hi or lo <= v - ALIAS < hi) else T(v)
+        mapping[v] = v2
+        if v2 != v:
+            nb = _patch_field(nb, v, v2, 4, False)
+            ev.append(f"{ad:#x} {t}: {v:#x} -> {v2:#x} ({conf_of(v)})")
+    return nb, mapping
+
+
+def _reloc_verify(out: bytes, a2: int, want: list) -> None:
+    """Decode the relocated blob at its E-P2 address: same count, fixed instructions as stated, every other instruction
+    the E-P1 one with exactly its mapped numbers changed."""
+    ins2 = disasm(out, a2, a2, a2 + len(out))
+    if len(ins2) != len(want) or sum(len(b) for _, b, _ in ins2) != len(out):
+        raise Refused(f"{a2:#x}: relocated blob decodes to a different instruction count")
+    for (ad2, _b, t2), w in zip(ins2, want):
+        if w[0] == "text":
+            if t2 != w[1]:
+                raise Refused(f"{ad2:#x}: fixed instruction decodes as {t2!r}, not {w[1]!r}")
+            continue
+        _, t1, mp = w
+        if t1.split()[0] != t2.split()[0] or [mp.get(v, v) for v in nums(t1)] != nums(t2):
+            raise Refused(f"{ad2:#x}: {t1!r} relocated to {t2!r}")
+
+
 def reloc(a1: int, code1: bytes, a2: int, fixes: dict[int, Fix] | None = None,
           inside: tuple[int, int] | None = None) -> tuple[bytes, list[str]]:
     """Relocate the code blob code1 (E-P1 address a1) to E-P2 address a2. Every pc-relative target outside `inside`
@@ -580,59 +641,18 @@ def reloc(a1: int, code1: bytes, a2: int, fixes: dict[int, Fix] | None = None,
     for ad, b, t in ins1:
         if ad in fixes:
             f = fixes.pop(ad)
-            if t != f.text1:
-                raise Refused(f"fix at {ad:#x}: E-P1 text is {t!r}, not {f.text1!r}")
-            if len(f.new) != len(b):
-                raise Refused(f"fix at {ad:#x}: length {len(f.new)} != {len(b)}")
-            out += f.new
+            out += _apply_fix(ad, b, t, f)
             want.append(("text", f.text2))
             ev.append(f"{ad:#x} {t} -> {f.text2}: {f.why}")
             continue
-        nb = bytes(b)
         m = _BRANCH.match(t)
-        mapping: dict[int, int] = {}
-        if m:
-            tgt1 = int(m.group(2), 16)
-            if lo <= tgt1 < hi:
-                tgt2 = a2 + (tgt1 - a1)
-            else:
-                tgt2 = T(tgt1)
-                ev.append(f"{ad:#x} {m.group(1)} {tgt1:#x} -> {tgt2:#x} ({conf_of(tgt1)})")
-            if tgt2 - (a2 + ad - a1) != tgt1 - ad:
-                size, sg = _rel_size(b)
-                nb = _patch_field(nb, tgt1 - ad, tgt2 - (a2 + ad - a1), size, sg)
-            mapping[tgt1] = tgt2
-            cm = _CALLFORM.match(t)
-            if cm and not (lo <= tgt1 < hi):
-                fm = (cm.group(2), int(cm.group(3)))
-                if form2(tgt2) and fm not in form2(tgt2):
-                    raise Refused(f"{ad:#x} {t}: E-P2 callers of {tgt2:#x} use {sorted(form2(tgt2))}, not {fm}")
-        else:
-            for v in nums(t):
-                if is_addr(v) and v not in mapping:
-                    if lo <= v < hi or lo <= v - ALIAS < hi:          # into the blob itself (or its uncached alias)
-                        v2 = v + a2 - a1
-                    else:
-                        v2 = T(v)
-                    mapping[v] = v2
-                    if v2 != v:
-                        nb = _patch_field(nb, v, v2, 4, False)
-                        ev.append(f"{ad:#x} {t}: {v:#x} -> {v2:#x} ({conf_of(v)})")
+        nb, mapping = (_reloc_branch(ad, b, t, m, a1, a2, lo, hi, ev) if m
+                       else _reloc_operands(ad, b, t, a1, a2, lo, hi, ev))
         out += nb
         want.append(("map", t, mapping))
     if fixes:
         raise Refused(f"fixes not applied: {[hex(k) for k in fixes]}")
-    ins2 = disasm(bytes(out), a2, a2, a2 + len(out))
-    if len(ins2) != len(want) or sum(len(b) for _, b, _ in ins2) != len(out):
-        raise Refused(f"{a2:#x}: relocated blob decodes to a different instruction count")
-    for (ad2, _b, t2), w in zip(ins2, want):
-        if w[0] == "text":
-            if t2 != w[1]:
-                raise Refused(f"{ad2:#x}: fixed instruction decodes as {t2!r}, not {w[1]!r}")
-            continue
-        _, t1, mp = w
-        if t1.split()[0] != t2.split()[0] or [mp.get(v, v) for v in nums(t1)] != nums(t2):
-            raise Refused(f"{ad2:#x}: {t1!r} relocated to {t2!r}")
+    _reloc_verify(bytes(out), a2, want)
     return bytes(out), ev
 
 
@@ -716,17 +736,6 @@ def same(i: int, a2: int, conf: str, how: str) -> Port:
     return Port(i, o.block, a2, o.new, conf, how)
 
 
-def blob(i: int, new2: bytes, conf: str, how: str, ev: list[str] | None = None, a2: int | None = None) -> Port:
-    """A new blob (E-P1 bytes over 0xFF) placed by the placement map unless a2 is given."""
-    o = op1(i)
-    if not o.free:
-        raise Refused(f"op {i} is not a free-space op")
-    a2 = a2 if a2 is not None else placed(o.a1)
-    if a2 is None:
-        raise Unmapped(f"op {i}: no placement for {o.a1:#x}")
-    return Port(i, 0, a2, new2, conf, how, ev or [])
-
-
 def code(i: int, conf: str, how: str, fixes: dict[int, Fix] | None = None, a2: int | None = None,
          length: int | None = None) -> Port:
     """A new code blob relocated to its placement. length cuts the blob (dead code after it is not ported)."""
@@ -781,31 +790,6 @@ def emit(p: Port) -> dict:
     else:
         out["new"] = p.new.hex()
     out["note"] = f"[E-P1 op {p.i}, {where}, {p.conf}: {p.how}] {note}"
-    return out
-
-
-def copy_parts(new2: bytes, src2_off: int, block: int = 0, min_run: int = 16) -> list[dict]:
-    """Express new2 as copy pieces of E-P2 stock block `block` starting at src2_off (runs of at least min_run equal bytes)
-    and hex pieces, so a long Olympus table is not quoted in the spec."""
-    src, out, k = P2.blocks[block][src2_off:src2_off + len(new2)], [], 0
-    while k < len(new2):
-        j = k
-        while j < len(new2) and j < len(src) and new2[j] == src[j]:
-            j += 1
-        if j - k >= min_run:
-            out.append({"copy": hex(src2_off + k), "length": j - k})
-            k = j
-            continue
-        e = max(j, k + 1)
-        while e < len(new2):
-            m = e
-            while m < len(new2) and m < len(src) and new2[m] == src[m]:
-                m += 1
-            if m - e >= min_run:
-                break
-            e = max(m, e + 1)
-        out.append({"hex": new2[k:e].hex()})
-        k = e
     return out
 
 
@@ -935,7 +919,7 @@ ALLOWED2 = [(0x6F1B1A00, 0x6F1B6200), (0x6F338500, 0x6F340400), (0x6F343000, 0x6
 # ---------------------------------------------------------------------------------------------------------------
 # Whole build
 
-AREAS = ["area_base", "area_film", "area_fn", "area_aspect", "area_sa"]
+AREAS = ["area_base", "area_is", "area_exif", "area_film", "area_fn", "area_aspect", "area_sa"]
 
 
 def collect(areas: list[str] | None = None) -> list[Port]:
@@ -946,7 +930,11 @@ def collect(areas: list[str] | None = None) -> list[Port]:
     sys.path.insert(0, str(HERE))
     ports: list[Port] = []
     for name in areas or AREAS:
-        ports += importlib.import_module(name).ports()
+        try:
+            mod = importlib.import_module(name)
+        except ModuleNotFoundError as e:
+            raise Refused(f"area {name} is not written ({e})") from e
+        ports += mod.ports()
     seen: dict[int, int] = {}
     for p in ports:
         seen[p.i] = seen.get(p.i, 0) + 1

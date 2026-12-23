@@ -588,7 +588,7 @@
     "curated"
    ],
    "name": "SD_BODY",
-   "evidence": "v25 new code, placed at its E-P1 address on the E-P2 (pocket A, #127 s6.3; port_v26 setup_placement)"
+   "evidence": "v25 new code, placed at its E-P1 address on the E-P2 (pocket A, #127 s6.3; port_ep2 setup_placement)"
   },
   {
    "e_p1": 1864048437,

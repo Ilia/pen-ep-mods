@@ -9,7 +9,7 @@ Rules (in order):
   same     a stock table / code patch whose E-P2 counterpart (the #127 table row, or the pair map) holds exactly the E-P1
            stock bytes: the new bytes are the E-P1 ones
   curated  hand-checked sites (CURATED below, each with its evidence)
-Run `python3 -I area_aspect.py` for the survey (which rule takes each op, what is left)."""
+Run `python3 -I area_aspect.py` to list every op's E-P2 address, label and rule."""
 from __future__ import annotations
 
 import bisect, json, struct, sys
@@ -653,68 +653,11 @@ def curated(i: int) -> Port | None:
     return None
 
 
-def survey() -> None:
-    from collections import Counter
-    c = Counter()
-    for d in setup_maps():
-        print("constant differs:", d)
-    for i in OPS:
-        o = op1(i)
-        kind = "free" if o.free else ("block1" if o.block else None)
-        if kind is None:
-            if elem_of(o.a1):
-                try:
-                    element_port(i)
-                    kind = "element"
-                except (Refused, Unmapped) as ex:
-                    kind = f"element?"
-                    print(i, hex(o.a1), "element:", ex)
-            else:
-                try:
-                    pt = same_port(i)
-                    kind = "same" if pt else "left"
-                    if pt:
-                        RESOLVED[o.a1] = (pt.a2, pt.conf)
-                except (Refused, Unmapped) as ex:
-                    print(i, hex(o.a1), "same_port:", ex)
-                    kind = "left"
-        c[kind] += 1
-    for i in OPS:
-        o = op1(i)
-        if not o.free and not o.block and not elem_of(o.a1) and o.a1 not in RESOLVED:
-            pt = None
-            for rule in (jt_port, rel8_port, block_port):
-                try:
-                    pt = rule(i)
-                except (Refused, Unmapped) as ex:
-                    print(i, rule.__name__, "refused:", ex)
-                if pt:
-                    break
-            pt = pt or run_port(i, 0x1000)
-            if pt:
-                RESOLVED[o.a1] = (pt.a2, pt.conf)
-                c["run"] += 1
-                c["left"] -= 1
-                continue
-            r = table_row(o.a1)
-            print(i, "left", hex(o.a1), o.n, r and (hex(r["e_p2"]), r["conf"]), o.note[:80])
-    for i in OPS:
-        o = op1(i)
-        if o.free or o.block:
-            kind = "free" if o.free else "block1"
-            r = table_row(o.a1)
-            print(i, kind, hex(o.a1), o.n, r and (hex(r["e_p2"]), r["conf"]), o.note[:80])
-    print(c)
-
-
 if __name__ == "__main__":
     import port_ep2
     from collections import Counter
     port_ep2.setup_placement()
-    if "--survey" in sys.argv:
-        survey()
-    else:
-        ps = ports()
-        print(Counter(p.conf for p in ps), len(ps), "ports")
-        for p in ps:
-            print(p.i, hex(p.a2) if p.a2 else "dropped", p.conf, p.how[:110])
+    ps = ports()
+    print(Counter(p.conf for p in ps), len(ps), "ports")
+    for p in ps:
+        print(p.i, hex(p.a2) if p.a2 else "dropped", p.conf, p.how[:110])

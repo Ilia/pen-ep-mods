@@ -6,6 +6,7 @@ V, I = "V", "I"
 
 
 def ports() -> list[Port]:
+    """The version marker (BODY 2.6 on the FIRMWARE screen) with its start-up stub: the base of every E-P2 2.7 build."""
     out = []
     # --- version marker: app_dataosd_program_version_indicator, body branch (e-p2-no-ibis-v14 uses the minor digit site)
     out.append(same(0, 0x6F395BCC, V, "BODY major digit movbu (36,sp),d0: the instruction before v14's minor-digit site "
@@ -16,11 +17,16 @@ def ports() -> list[Port]:
     # `call 0x6F54DB08,[],4` (#127 curated row, fovea-port README Q3). The stub replays the E-P2 site's own call target.
     addr(0x6F52072E, 0x6F54DB08, V, "the call the E-P2 start-up site 0x6F1BB2FB makes (dd0d2839000004): the stub replays "
                                     "the E-P2 stock target, whatever its body")
+    addr(0x6F1C0401, 0x6F1C1124, V, "settings getter (pair map + callers 1398/1384, fovea-port README 40/40)")
     out.append(code(2, V, "start-up stub: '6' into the minor digit, replay of the E-P2 start-up call"))
     out.append(code_site(3, 0x6F1BB2FB, V, "start-up call site after the two segment copies (#127 curated, fovea-port "
                                            "README); E-P2 dd0d2839000004 = E-P1 dd445636000004 with the target masked"))
-    # --- stabiliser follows IS (#3)
-    addr(0x6F1C0401, 0x6F1C1124, V, "settings getter (pair map + callers 1398/1384, fovea-port README 40/40)")
+    return out
+
+
+def ports_is() -> list[Port]:
+    """#128: stabiliser follows the IS setting (E-P1 #3, 2.5): bc_init redirect + stub, IS blink mask hook + stub."""
+    out = []
     addr(0x6F1E5948, 0x6F1E69D3, V, "bc_init: the single call in the start-up task, E-P2 0x6F1BB118 (#127 curated)")
     addr(0x60191E2C, 0x60391EC8, V, "stabiliser type cell: the E-P2 setter 0x6F1BD178 `mov 1,d0; movhu d0,(0x60391EC8)` "
                                     "(bodies/e-p2/NOTES.md, camera-passed edit 1) and 2 of 2 references paired")
@@ -37,7 +43,12 @@ def ports() -> list[Port]:
                                     "from 0x6F350C34 / 0x6F377CC2 decode the same with the call target masked)")
     out.append(code_site(155, 0x6F377CC2, V, "first 5 bytes of the wrapper's `call 0x6F1E7129,[d2],8` -> jmp stub"))
     out.append(code(156, V, "IS blink mask stub: status, getter, type cell, jmp back 0x6F377CC9"))
-    # --- film name in EXIF (FL-08)
+    return out
+
+
+def ports_exif() -> list[Port]:
+    """#132: film look name in ImageDescription (E-P1 FL-08): serialiser entry hook + stub (needs area_film's looks)."""
+    out = []
     addr(0x6F567156, 0x6F593651, V, "Exif serialiser 0x6F59364C (fovea-port V: entry 430c2c4949, 4 callers) + 5")
     out.append(code_site(428, 0x6F59364C, V, "Exif serialiser entry -> jmp stub"))
     out.append(exif_stub())

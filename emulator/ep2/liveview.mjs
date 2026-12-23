@@ -47,7 +47,10 @@ export function checkWrapper(p = E070) {
 }
 
 // L2: the INFO getter and setter on the ids the 2.7 features read; prm get / set answered from a map keyed by tag:index.
-export function checkInfo(p = E070, ids = [40, 71, 175, 401, 431]) {
+// The tags are the stock E070 answers (40 INFO style, 71 Fn, 175 PICTURE MODE, 401 / 431 as #166) and equal E068's.
+export const TAGS = { 40: 0x8321, 71: 0x8612, 175: 0x9481, 401: 0x30c1, 431: 0x3151 };
+export function checkInfo(p = E070, expected = TAGS) {
+  const ids = Object.keys(expected).map(Number);
   const saved = new Map(), log = [];
   const key = () => `${(R[D0] & 0xffff).toString(16)}:${R[1] & 0xffff}`;
   const svc = () => services([
@@ -56,8 +59,7 @@ export function checkInfo(p = E070, ids = [40, 71, 175, 401, 431]) {
   ]);
   const out = {};
   for (const id of ids) {
-    const tag = mem.ld32(p.tags + 4 * id) & 0xffff;
-    assert.ok(tag, `tag of ${id}`);
+    const tag = expected[id];
     log.length = 0;
     call(p.infoSet, 0xe0, 16, { [D0]: id, 1: 3 }, svc());
     const setLog = log.splice(0);

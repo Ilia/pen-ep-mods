@@ -17,13 +17,14 @@ const profile = new URL('./profile.mjs', import.meta.url).href;
 registerHooks({
   load(url, context, next) {
     const result = next(url, context);
-    return url === boot ? { ...result, source: portBoot(result.source.toString(), profile) } : result;
+    if (url !== boot) return result;
+    return { ...result, source: portBoot(result.source.toString(), profile, undefined, { discover: process.env.E070_DISCOVER === '1' }) };
   },
 });
 const { boot: runBoot, applicationProbe } = await import(boot);
 const { blocks, headers } = unpack(readFileSync(file));
 register(blocks);
-const input = { blocks, headers, core: { cpu, it, mem }, ...(limit ? { limit: Number(limit) } : {}) };
+const input = { blocks, headers, core: { cpu, it, mem }, trace: process.env.E070_TRACE === '1', ...(limit ? { limit: Number(limit) } : {}) };
 const report = mode === 'app'
   ? await applicationProbe({ ...input, batteryAdc: 900, usb: 'detached', keyInput: 'gpio' })
   : await runBoot(input);

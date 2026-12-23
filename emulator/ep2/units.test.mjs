@@ -7,7 +7,9 @@ import { portSource, replaceExact, isE068 } from './port.mjs';
 import { portBoot, ROWS, STAGE2, KEEP, table } from './e070-boot.mjs';
 import { decode, unpack } from './oe.mjs';
 import { blockProfile, register, STOCK } from './profile.mjs';
-import { checkStartup, runStartup, EXPECTED } from './startup.mjs';
+import { checkStartup, runStartup, EXPECTED, LIMIT } from './startup.mjs';
+import { POLL, POINTS, WINDOWS } from './e070-boot.mjs';
+import { patch } from './oe.mjs';
 import { collect, row, inCode, inData } from './xlate.mjs';
 
 const lab = new URL('../../build/ep1-lab/lab/tools/emulator/dual/boot.mjs', import.meta.url);
@@ -61,6 +63,10 @@ test('portBoot: the pinned lab source ports totally, with no E068 literal left',
   assert.match(out, /const FLASH_RET = 0x6f18b598;/);
   assert.match(out, /S\.vectorPage = 0x6f190000;/);
   assert.match(out, /scope: 'E070 \(E068 lab model, #174 port\)/);
+  assert.match(out, /'idle'\]\]\);\n  for \(const \[pc, name\] of \[\[1863849517,"e070-handler-register"\]/);
+  assert.match(out, /\[0x99a00140, 0x99a00143\],\n  \[0x8fe00000, 0x8fe00000\],\n  \[0x8ff00000, 0x8ff00007\],\n\];/);
+  assert.doesNotMatch(out, /report\.unmodelled/);
+  assert.match(portBoot(src, 'x', undefined, { discover: true }), /const u = report\.unmodelled \?\?= \[\]/);
   for (const line of out.split('\n')) {
     const code = line.split('//')[0];
     for (const m of code.matchAll(/\b0x([0-9a-f]{8})\b/gi)) {
@@ -124,23 +130,47 @@ test('block profile: stock E070, a registered candidate, nothing else', () => {
 });
 
 const report = (over = {}) => ({
-  checkpoints: [{ name: 'reset' }, { name: 'flash-init-return' }],
-  flashReads: [{ source: '0x4006ec00', destination: '0xaf190000', length: 0x1e1000, backed: 0x1e1000 }],
-  status: 'blocked', reason: 'Instruction limit', pc: '0x6f190000', instructions: 8_000_000, ...over,
+  checkpoints: EXPECTED.boot.checkpoints.map((name) => ({ name })),
+  flashReads: [{ source: '0x4006ec00', destination: '0xaf190000', length: 0x1e1000, backed: 0x1e1000 }, ...Array(6).fill({})],
+  status: 'blocked', reason: 'Instruction limit', pc: '0x6f1a43e6', instructions: LIMIT, ...over,
 });
 
-test('checkStartup: order, first read, backing, expected stop', () => {
-  assert.match(checkStartup(report()).summary, /^reset > flash-init-return; 1 flash reads; blocked: Instruction limit/);
-  assert.throws(() => checkStartup(report({ checkpoints: [{ name: 'flash-init-return' }, { name: 'reset' }] })), /checkpoint 0/);
-  assert.throws(() => checkStartup(report({ checkpoints: [{ name: 'reset' }] })), /checkpoint 1/);
+test('checkStartup: order, first read, backing, reads, expected stop', () => {
+  assert.match(checkStartup(report()).summary, /^reset > flash-init-return > e070-handler-register > kernel-kcb > kernel-cpu-local > icr-poll; 7 flash reads; blocked: Instruction limit at 0x6f1a43e6/);
+  const names = EXPECTED.boot.checkpoints;
+  assert.throws(() => checkStartup(report({ checkpoints: [names[1], names[0], ...names.slice(2)].map((name) => ({ name })) })), /checkpoint 0/);
+  assert.throws(() => checkStartup(report({ checkpoints: names.slice(0, 5).map((name) => ({ name })) })), /checkpoint 5/);
   assert.throws(() => checkStartup(report({ flashReads: [] })), /first flash read/);
-  assert.throws(() => checkStartup(report({ flashReads: [{ ...report().flashReads[0], length: 0x1aa000 }] })), /first flash read/);
-  assert.throws(() => checkStartup(report({ flashReads: [{ ...report().flashReads[0], backed: 5 }] })), /backed/);
-  const exp = { ...EXPECTED.boot, status: 'passed', reason: 'R', minInstructions: 9e6 };
-  assert.throws(() => checkStartup(report(), exp), /Instruction limit/);
-  assert.throws(() => checkStartup(report({ status: 'passed' }), exp), /Expected values to be strictly equal/);
-  assert.throws(() => checkStartup(report({ status: 'passed', reason: 'R' }), exp), /instructions/);
-  assert.ok(checkStartup(report({ status: 'passed', reason: 'R', instructions: 9e6 }), exp));
+  const first = report().flashReads[0];
+  assert.throws(() => checkStartup(report({ flashReads: [{ ...first, length: 0x1aa000 }] })), /first flash read/);
+  assert.throws(() => checkStartup(report({ flashReads: [{ ...first, backed: 5 }] })), /backed/);
+  assert.throws(() => checkStartup(report({ flashReads: [first] })), /flash reads/);
+  assert.throws(() => checkStartup(report({ reason: 'CPU fault 1 at 0x0' })), (e) => e.actual === 'CPU fault 1 at 0x0');
+  assert.throws(() => checkStartup(report({ status: 'passed' })), (e) => e.actual === 'passed' && e.expected === 'blocked');
+  for (const pc of [POLL[0] - 1, POLL[1] + 1]) assert.throws(() => checkStartup(report({ pc: '0x' + pc.toString(16) })), /stop at/);
+  for (const pc of POLL) assert.ok(checkStartup(report({ pc: '0x' + pc.toString(16) })));
+  const exp = { checkpoints: ['reset'], firstRead: { source: '0x4006ec00', destination: '0xaf190000', length: 0x1e1000 }, minInstructions: 5e6 };
+  assert.throws(() => checkStartup(report(), exp), /instructions/);
+  assert.ok(checkStartup(report({ instructions: 5e6, pc: '0x1' }), exp), 'no stop, reads or status asked');
+});
+
+test('E070 boot additions: windows inside one bank, points distinct', () => {
+  for (const [lo, hi] of WINDOWS) assert.ok(lo <= hi && lo >>> 16 === hi >>> 16);
+  assert.equal(new Set(POINTS.map((p) => p[0])).size, POINTS.length);
+  assert.deepEqual(POINTS.map((p) => p[1]), EXPECTED.boot.checkpoints.slice(2));
+});
+
+test('patch: writes decoded bytes and keeps the checksum', () => {
+  const data = container([Buffer.alloc(32, 1), Buffer.alloc(16, 2)]);
+  const out = patch(data, 1, 4, [9, 8]);
+  const { blocks } = unpack(out);
+  assert.deepEqual([...blocks[1].subarray(3, 7)], [2, 9, 8, 2]);
+  assert.deepEqual([...blocks[0]], Array(32).fill(1));
+  assert.ok(data.equals(container([Buffer.alloc(32, 1), Buffer.alloc(16, 2)])), 'input unchanged');
+  assert.deepEqual([...unpack(patch(data, 0, 31, [7])).blocks[0].subarray(30)], [1, 7]);
+  assert.throws(() => patch(data, 2, 0, [1]), /block 2/);
+  assert.throws(() => patch(data, 1, 15, [1, 2]), /inside the block/);
+  assert.throws(() => patch(data, 1, -1, [1]), /inside the block/);
 });
 
 test('runStartup: child arguments, failures and the JSON report', () => {
@@ -149,6 +179,8 @@ test('runStartup: child arguments, failures and the JSON report', () => {
   assert.deepEqual(runStartup('X.BIN', 'app', 123, ok), { a: 1 });
   assert.deepEqual(seen.slice(1), ['X.BIN', 'app', '123']);
   runStartup('X.BIN', undefined, undefined, ok);
+  assert.deepEqual(seen.slice(1), ['X.BIN', 'boot', '4000000']);
+  runStartup('X.BIN', 'boot', 0, ok);
   assert.deepEqual(seen.slice(1), ['X.BIN', 'boot']);
   assert.throws(() => runStartup('X', 'boot', 0, () => ({ status: 1, stderr: 'boom' })), /start-up child: boom/);
   assert.throws(() => runStartup('X', 'boot', 0, () => ({ error: new Error('spawn') })), /spawn/);

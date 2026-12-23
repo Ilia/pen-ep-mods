@@ -6,6 +6,7 @@
 import { portSource, replaceExact } from './port.mjs';
 
 export const LAB = 'build/ep1-lab/lab';
+const hex = (v) => '0x' + (v >>> 0).toString(16).padStart(8, '0');
 let u = 0;
 const U = () => 0x5f000000 + 16 * u++;
 
@@ -44,12 +45,45 @@ export const STAGE2 = [
 // the same on both bodies: DRAM region bases and the lab's own stack and scratch frames
 export const KEEP = new Set([0x60000000, 0xa0000000, 0x60ff0000, 0x60ee0000, 0x60ffff00]);
 
-export function portBoot(src, profileUrl, rows = ROWS) {
+// Device registers the E070 start-up uses and the E068 lab does not model, each found by a refused access (first pc) and
+// kept as plain storage (the lab's rule for its own windows: unmodelled fields keep the last value written).
+export const WINDOWS = [
+  [0x99a00140, 0x99a00143, 'written once with handler 0x6F18B608 at 0x6F18162D, right after the loader (E070 only)'],
+  // The E070 kernel is the om-emu E101 family (src/boot/e101.mjs: KCB pointer per CPU at 0x8FF00004 + 4 cpu), not E068's
+  [0x8fe00000, 0x8fe00000, 'kernel interrupt-control byte, bclr d0,(a0) at 0x6F1A3C5C'],
+  [0x8ff00000, 0x8ff00007, 'kernel CPU-local area: halfword at 0x6F1A8220, KCB pointer of CPU 0 at 0x6F1A44C5'],
+];
+
+// E070 checkpoints after the loader (V: each is the instruction named, read on the E070 bytes)
+export const POINTS = [
+  [0x6f18162d, 'e070-handler-register', 'mov a0,(a1): 0x6F18B608 -> 0x99A00140'],
+  [0x6f1a44c5, 'kernel-kcb', 'mov d1,(d0,a0): KCB 0x6F1AC98C -> 0x8FF00004'],
+  [0x6f1a8220, 'kernel-cpu-local', 'movhu d0,(0x8FF00000)'],
+  [0x6f1a43e3, 'icr-poll', 'setlb: poll of an interrupt control register (0x8900 + 4n) for its request bit'],
+];
+// the E070 stop on stock: inside the poll loop 0x6F1A43E3..0x6F1A43EA, which waits for a request flag that only the
+// interrupt controller sets; the lab's board has no E070 interrupt controller model (spec section 3)
+export const POLL = [0x6f1a43e3, 0x6f1a43ea];
+
+// discover: research only (emulator/ep2/probe.mjs). Unmodelled accesses are recorded in report.unmodelled instead of
+// stopping the run; never used by a check.
+export function portBoot(src, profileUrl, rows = ROWS, { discover = false, windows = WINDOWS, points = POINTS } = {}) {
   const map = table(rows);
   for (const v of STAGE2) if (!map.has(v)) map.set(v, U());
-  let out = replaceExact(src, "import { blockProfile } from './firmware.mjs';", `import { blockProfile } from '${profileUrl}';`);
+  // E068 literals first, so the E070 additions below are never looked up as E068 addresses
+  let out = portSource(src, map, KEEP).source;
+  out = replaceExact(out, "'idle']]);", "'idle']]);\n  for (const [pc, name] of " +
+    JSON.stringify(points.map(([pc, name]) => [pc, name])) + ') points.set(pc, name);');
+  out = replaceExact(out, "import { blockProfile } from './firmware.mjs';", `import { blockProfile } from '${profileUrl}';`);
+  const last = '[0x9bc00000, 0x9bc0002f], [0x9ce00000, 0x9ce0072b],\n];';
+  out = replaceExact(out, last, last.slice(0, -3) + windows.map(([lo, hi]) => `\n  [${hex(lo)}, ${hex(hi)}],`).join('') + '\n];');
+  if (discover) {
+    out = replaceExact(out, "      throw new Blocked('Unmodelled ' + op + ' at ' + h(a));",
+      "      { const u = report.unmodelled ??= []; if (u.length < 512 && !u.some(x => x.addr === h(a) && x.op === op)) " +
+      "u.push({op, addr: h(a), width: w, value: h(v), pc: h(R[PC]), instruction: S.insns}); }");
+  }
   // the E070 loader's first read is 0x1E1000 bytes (E068 0x1AA000): flash 0x4006EC00 -> 0xAF190000
   out = replaceExact(out, 'report.flashReads[0]?.backed === 0x1aa000', 'report.flashReads[0]?.backed === 0x1e1000');
   out = replaceExact(out, "scope: 'E068 reset to scheduled user process", "scope: 'E070 (E068 lab model, #174 port) reset to scheduled user process");
-  return portSource(out, map, KEEP).source;
+  return out;
 }

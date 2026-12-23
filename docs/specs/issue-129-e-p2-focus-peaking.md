@@ -54,7 +54,7 @@ ops 3, 5, 6, 184): the SDK chain (#136 section 2.2) calls the body directly, so 
   builds' tests).
 - **Defaults (stage 2a, D1):** with `PEAK_DEFAULT`, `PKLVL_DEFAULT` (and #130's `ZEBRA_DEFAULT`) defined, each of the three `FW_GET`
   blocks becomes `mov <default>,d0` (same following code: the `cmp 4` clamp, the MF / live-view rule); without them the body reads the
-  tags as on the E-P1 (stage 2b, rows).
+  tags as on the E-P1 (the build with rows).
 - Entry and exit unchanged: entered inside the caller's `call PEAK_BODY,[d2,d3,a2,a3],20` (hook/entry.S), leaves with
   `ret [d2,d3,a2,a3],20` on every path; a2 / a3 free in the loop.
 - `HOLES`, `CROP` and the GUARD exactly as in E-P1 2.7 (the plane, the cell grid and the buffer format are the E-P1's: #136 2.3 / 2.4).
@@ -62,19 +62,20 @@ ops 3, 5, 6, 184): the SDK chain (#136 section 2.2) calls the body directly, so 
 
 **Chain:** `PEAK_BODY = 0x6F354600` in the E-P2 body table; owner `sdk_zero` in stage 2 (marks alone), `ov_tick` in #136 stage 3.
 
-**Rows (stage 2b, D1):** PEAKING (266: OFF / R / Ye / W) and PEAKING LVL (401: LOW / NORMAL / HIGH, raw 0 NORMAL) as the last rows of
+**Rows: built as a dry run (2026-12-24), `research_notes/E-P2 live view/rows_e070.py`, #136 section 6.1.** The table maps the E-P1 ops; the builder
+makes new elements and records instead of taking over dormant ones. PEAKING (266: OFF / R / Ye / W) and PEAKING LVL (401: LOW / NORMAL / HIGH, raw 0 NORMAL) are rows of
 Custom Menu A (E-P2 group A [36, 258, 259, 119, 269, 55, 419], #127 0.3), by the v25 method of `build_sa.py` with #127's E-P2 menu
 constants. The E-P1 menu ops and their E-P2 counterparts (#127 `table.json`; DESC / groups / op-52 / element table from #127 0.3):
 
 | E-P1 op | What | E-P2 | Label |
 |---|---|---|---|
-| 7-15 | new items, flags, p3, p4, values, op-52 list, YELLOW / WHITE value elements, 4-entry pop-up (data in free space) | rebuilt in the #89 arena 0x6F4F0000- (#127 0.3) | build |
+| 7-15 | new items, flags, p3, p4, values, op-52 list, YELLOW / WHITE value elements, 4-entry pop-up (data in free space) | rebuilt in the #89 arena 0x6F4F0000- (#136 6.1) | V |
 | 16, 185, 191-193 | screen 5: state table copy, count, row-state / list-state lists | DESC **0x6F4A5FD4** (130 states, table 0x6F49A6B4, lists 0x6F49C5A8 / 0x6F49C4E4) | V (#127 0.3) |
 | 194-197 | Custom Menu template state map, group A items / count / flags | state map cell 0x6F49C4DC, group A 0x6F49C340 | V (#127 0.3) |
-| 17-18, 210-212, 230-232 | value records: 264's list / count; dormant 265 / 266 records taken over for 399 / 30 | 266's record (E-P2 value records, 289 of them); dormant **267 / 268** (tags 0x9A31 / 0x9A41: the E-P1 265 / 266) with the same reader pattern as on the E-P1 (2 and 1 constant reads) | I (record addresses from #127 table.json rows 0x6F4D5790.. I) |
-| 19-20, 208-209, 228-229 | op-52 value -> element lists of 264 / 399 / 30 | op-52 table **0x6F48E678** (122 entries): the entries whose key is 266 / 401 / 30 | V table, entry found by key at build time |
-| 21-25, 198-207, 217-227 | elements: pop-ups, value elements, row labels (587 / 588 / 591, 764 / 766 / 767, 786-790, slots 682-685, free 1239 / 1240) | 589, 767, 1236 / 1237 (free elements, #127 0.1); slots 682-685 -> the E-P2 ids that the element alignment gives, re-checked by record kind (#127 rule D3) | I |
-| 26-27, 213-215, 233 | English texts 451 (PEAKING), 422 (W:WHITE), 419-421 (PEAKING LVL run), 418 (ZEBRA) | the E-P2 English table 0x2CAC3C, text ids by content (`port_ep2.text`), GUI = text + 58 | I (table rows 0x2C9BCA, 0x2C996E, 0x2C9938, 0x2C9926) |
+| 17-18, 210-212, 230-232 | value records: 264's list / count; dormant 265 / 266 records taken over for 399 / 30 | 266's stock record **0x6F4D578C** (list and count); 401 and 30 have no stock record and get new ones in the row stubs; 267 / 268 are left alone | V |
+| 19-20, 208-209, 228-229 | op-52 value -> element lists of 264 / 399 / 30 | entries 68 / 102 / 105 of the moved copy of table **0x6F48E678** (found by key) | V |
+| 21-25, 198-207, 217-227 | elements: pop-ups, value elements, row labels (dormant and free ids re-used) | new elements 4918-4937 for the three rows; no stock element changes | V |
+| 26-27, 213-215, 233 | English texts re-used for the labels and W | texts 564-566 and 570 (print sizes B1-B3, B7) point to new records; the DIAL FUNCTION titles stay stock | V |
 | 216 | default of 399: 1 -> 0 | defaults table **0x6F4CE560** (u32 per id; twin of its three readers 0x6F3C3E7E / 0x6F3C3FEC / 0x6F3C42E5), entry of 401 = **0x6F4CEBA4**, stock `01000000` -> `00000000`; 266 and 30 are already 0 | V |
 | 401 | Custom Menu variant 0x6F3E1FBB (mask 8) | **0x6F40BEAA `c9 30` -> `c9 2b`** (3.1) | V |
 | 402-405 | grey-condition records of 30 / 264 / 399 and the predicate list | records of 30 / 266 / 401 at **0x6F412600 / 0x6F412390 / 0x6F4125AC**, new lists without condition 10 (3.1) | V |
@@ -90,8 +91,8 @@ screens **5 / 6 / 7** (entries 28-30), as on the E-P1 (26-28), and our rows are 
 movie ART (setting 35 in 78-83, 87, 88) keeps 2.
 
 **Grey conditions.** Records `{item, list pointer, count}` of 12 B, table **0x6F411DD8** (270 records, E-P1 0x6F3E7DAC / 256), byte lists of
-condition numbers into the function table **0x6F411744** (E-P1 0x6F3E7780). **The condition numbers differ on the E-P2**: its three first
-functions are new, and the others are reordered. By function body: E-P1 3 / 4 / 8 / 9 / 10 / 11 = E-P2 **3 / 4 / 10 / 11 / 13 / 14**.
+condition numbers into the function table **0x6F411744** (E-P1 0x6F3E7780). **The condition numbers differ on the E-P2**: 0-4 are the
+same, then it has extra conditions of its own (setting 35 == 76, 77, 88). By function body: E-P1 3 / 4 / 8 / 9 / 10 / 11 = E-P2 **3 / 4 / 10 / 11 / 13 / 14**.
 
 | Item | Record | Stock list | New list |
 |---|---|---|---|
@@ -126,8 +127,8 @@ Checks: #136 section 8, plus: the body op lies in 0x6F354600-0x6F354DFF over 0xF
 forms (`call 0x6F55E9CA,[d2],16` once, `call 0x6F1C1124,[d2,d3],12` zero times with defaults / three times without); E-P1 `sa.S`
 without `E070` assembles to the pinned bytes (0x24AE0 op of overlays14).
 
-Stage 2b `e-p2-v27-sarows`: the same without the defaults, plus the rows of section 3 (an E-P2 port of `build_sa.py`'s rows over #127's
-menu constants), all its sites are mapped (section 3).
+Rows `e-p2-v27-sarows`: the same without the defaults (the body reads its tags), then `rows_e070.py` over that spec (#136 6.1). It adds all six
+rows; for a marks-only build the overlay rows of its `ROWS` table are left out (they would switch nothing).
 
 ## 6. Emulator checks (#174)
 
@@ -136,6 +137,7 @@ menu constants), all its sites are mapped (section 3).
 | S1 | The `sa.S` simulator harness (`research_notes/E-P1 screen aids/test/run.sh`, fakes of the four stock functions entered the stock way) built with `--defsym E070=1` and E-P2 memory regions (0x6F354600, 0xAF354E00, 0x60470000, 0x603F8000, 0x6046D000, 0xAEDF0400, 0xAE200000-0xAEA00000) | every case of the E-P1 sweep (PEAKING x ZEBRA x PK LVL, cadence, hide on key change, MF / LV gating, refusals for MOV_TIMEOUT != 30000, face task, non-LCD, gate) passes; plane indices 4 / 6, palette entries 4 / 6 written, 2 / 3 untouched; the FW_DISP fake checks it was entered with `[d2],16` |
 | S2 | #136 E5 on the built image (hook at 0x6F559FF4, frame pattern at FRAMES[(idx + 2) % 3]) | plane 0xAEDF0400 equals the C model of the cell rule |
 | S3 | Boot (#136 E1) | unchanged boot report |
+| S4 | Menu rows: #136 9.1, R1-R3, R6-R11 | as listed there |
 
 ## 7. Camera test plan (`e-p2-v27-sa`, after stage 0 and S1-S3)
 
@@ -148,20 +150,20 @@ menu constants), all its sites are mapped (section 3).
 | 5 | 16:9, XPN, 2:1, 21:9 (with #134) | no line along the crop edges (GUARD) |
 | 6 | MENU, playback, magnify x7 / x10, movie, VF-2 / HDMI if at hand | no marks off the LCD, no hang |
 | 7 | Shoot stills / burst | no marks in saved files (`tools/photo_check.py`) |
-| 8 | Stage 2b only: MENU > Custom A > PEAKING (OFF / R / Ye / W) and PEAKING LVL (LOW / NORMAL / HIGH) | rows switch, values kept over power-off, marks follow |
+| 8 | With the rows: MENU > Custom A > PEAKING (OFF / R / Ye / W) and PEAKING LVL (LOW / NORMAL / HIGH) | rows switch, values kept over power-off, marks follow; also reachable and not grey in ART. A camera that never had ALL RESET since the flash may start at LOW (stock stored 1) |
 | 9 | Hold OK at power-on | updater starts |
 
 ## 8. Decide before build
 
 | # | Decision | Default |
 |---|---|---|
-| D1 | Rows: stage 2a with build-time defaults first, rows in 2b (the E-P3 plan's D5) | yes |
+| D1 | Rows from the first marks build, or build-time defaults first | rows (the builder exists and is read back over the real base); defaults are the fallback |
 | D2 | Palette indices (#136 D1) | peaking 4, zebra 6 |
 | D3 | Defaults for 2a | PEAKING Red, PEAKING LVL NORMAL |
 
 ## 9. Tests and CRAP of code written for this spec
 
-None beyond #136's evidence tools (`research_notes/E-P2 live view/`: 35 tests, coverage 98-99 %, CRAP max 14). The `sa.S` change is a
+The row builder and the evidence tools are #136's (`research_notes/E-P2 live view/`: 63 tests, coverage 97-99 %, CRAP max 14). The `sa.S` change is a
 build-stage task with its simulator harness (S1). **Mutation testing not run: owner decision (2026-12-23)**; the E-P1 `sa.S` mutation
 results (83 mutants, 82 killed, the survivor equivalent: screen aids README Part C) carry over to the unchanged loop; the E-P2 `.set`
 block is checked by S1.
@@ -171,7 +173,7 @@ block is checked by S1.
 | Build | Build spec | sha256 | Pinned | State |
 |---|---|---|---|---|
 | `e-p2-v27-sa` | `builds/e-p2-v27-sa.json` (from `sdk/specs/e-p2-sa.toml`) | not built | no | spec ready (after #136 section 4 and stage 0) |
-| `e-p2-v27-sarows` | `builds/e-p2-v27-sarows.json` | not built | no | sites mapped; after `e-p2-v27-sa` |
+| `e-p2-v27-sarows` | `builds/e-p2-v27-sarows.json` | not built | no | row builder ready (#136 6.1) |
 
 1. Firmware from the build spec: `python3 -I tools/fetch.py e-p2` then `python3 -I tools/make.py builds/<name>.json`.
 2. The build spec from its sources: `python3 -I sdk/build.py sdk/specs/e-p2-sa.toml <absolute scratch> --write-spec` (toolchain of

@@ -1,6 +1,7 @@
 """The E-P2 menu rows (rows_e070.py), read back from the finished image the way the camera's tables are read, and compared with stock.
-The reader below shares no code with the builder. One dry-run build over the E070 stock file serves all tests."""
-import json, struct, sys
+The reader below shares no code with the builder. One dry-run build serves all tests: over the E070 stock file, or over the base spec that
+E070_BASE names ("stock" below is then the base image; run it on every base the rows are merged into)."""
+import json, os, struct, sys
 from pathlib import Path
 
 import pytest
@@ -89,13 +90,14 @@ class Cam:
 @pytest.fixture(scope="module")
 def built(tmp_path_factory):
     out = tmp_path_factory.mktemp("rows")
-    img, ops, sha = rw.build(out, [])
+    base = json.loads(Path(os.environ["E070_BASE"]).read_text())["ops"] if "E070_BASE" in os.environ else []
+    img, ops, sha = rw.build(out, base)
     code = bytearray(img.c[0])
     for o in ops:
         if o["note"].startswith("#136 rows: ."):
             new = bytes.fromhex(o["new"])
             code[int(o["offset"], 16):int(o["offset"], 16) + len(new)] = new
-    return Cam(code, img.c[1]), Cam(img.stock[0], img.stock[1]), ops, sha, out
+    return Cam(code, img.c[1]), Cam(img.p[0], img.p[1]), ops, sha, base
 
 
 def test_groups(built):
@@ -285,7 +287,30 @@ def test_source_edit_is_strict():
 def test_main(tmp_path, capsys, built):
     assert rw.main([]) == 2
     base = tmp_path / "base.json"
-    base.write_text(json.dumps({"ops": []}))
+    base.write_text(json.dumps({"ops": built[4]}))
     assert rw.main([str(tmp_path / "o"), str(base)]) == 0
     assert built[3] in capsys.readouterr().out
     assert json.loads((tmp_path / "o/e-p2-rows.json").read_text())["ops"] == built[2]
+
+
+# function: E-P1 (emulator/ep1/rows.mjs), E-P2, whole-instruction run that is unique on the E-P2 (0: placed by its neighbour), callers' form
+REPLAY = {"link": (0x6F39BB98, 0x6F3C48BC, 63, (0xB0, 12)), "find": (0x6F39C268, 0x6F3C4F8C, 63, (0, 0)), "kind": (0x6F39C041, 0x6F3C4D65, 64, (0, 4)),
+          "shown": (0x6F394668, 0x6F3BCFF0, 64, (0xF0, 20)), "select": (0x6F3946E0, 0x6F3BD068, 0, (0xE0, 16)),
+          "next": (0x6F39BC2A, 0x6F3C494E, 60, (0xA0, 24)), "previous": (0x6F39BBEF, 0x6F3C4913, 61, (0xA0, 24)),
+          "open": (0x6F394A6C, 0x6F3BD43A, 63, (0, 4)), "cursor": (0x6F394D5C, 0x6F3BD72A, 0, (0xC0, 16)),
+          "down": (0x6F394A7E, 0x6F3BD44C, 63, (0xF0, 92)), "up": (0x6F394B53, 0x6F3BD521, 63, (0xF0, 92)), "ok": (0x6F394A5A, 0x6F3BD428, 61, (0x80, 8)),
+          "allowed": (0x6F396D4D, 0x6F3BF88B, 32, (0xE0, 16)), "allowed2": (0x6F396DB2, 0x6F3BF8F0, 28, (0x80, 8)),
+          "redraw": (0x6F3A01BF, 0x6F3C8EA5, 63, (0, 4))}
+
+
+@pytest.mark.parametrize("name", REPLAY)
+def test_replay_functions(name):
+    """The functions the emulator's row check runs (#176) have the E-P1's code and call form."""
+    p1, p2 = lvmap.load(1), lvmap.load(2)
+    a1, a2, n, form = REPLAY[name]
+    if n:
+        assert lvmap.find2(p1, p2, a1, n) == [a2]
+    for body, a in ((p1, a1), (p2, a2)):
+        forms = {(body.u8(s + (3 if k == "call16" else 5)), body.u8(s + (4 if k == "call16" else 6))) for s, k in lvmap.callers(body, a)}
+        assert forms == {form}, (body.name, forms)
+    lvmap.twin(p1, p2, a1, a2, lvmap.whole(p1, a1, 14))

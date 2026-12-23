@@ -25,12 +25,11 @@ Research: `research_notes/E-P1 screen aids/README.md` Part A; E-P1 ART zebra cur
 ## 3. Patch design
 
 `sa.S` with `E070` (#129 section 3). Zebra's part: `.set PAL_ZEBRA, 6`; `PAL3 = PALETTE + 24`; with `ZEBRA_DEFAULT` the zebra `FW_GET`
-block becomes `mov ZEBRA_DEFAULT,d0` (stage 2a); without it, the prm 0x81F1 read as on the E-P1 (stage 2b, rows).
+block becomes `mov ZEBRA_DEFAULT,d0` (stage 2a); without it, the prm 0x81F1 read as on the E-P1 (the build with rows).
 
-Rows (stage 2b): ZEBRA (30: OFF / LOW / NORMAL / HIGH) as the last row of Custom Menu A after PEAKING LVL. E-P1 ops 217-233 (value elements
-788-790 re-texted, slot 685, pop-up 683, row element 786 label text 418 = ZEBRA, op-52 entry of 30, value record taken over from dormant
-266 -> E-P2 268) and 402-403 (predicate list and grey record of item 30): mapped with #129's rows table; the grey record of item 30 is one
-of #129's three U rows (stage 2b only).
+Row: ZEBRA (30: OFF / LOW / NORMAL / HIGH) in Custom Menu A after PEAKING LVL, **built as a dry run** by `rows_e070.py` (#136 section 6.1): new elements
+4931-4937, label text 566, a value record of its own (setting 30 has none in stock) with raw values 0 1 2 3, and the grey record 0x6F412600
+without the ART condition (#129 section 3.1), so the row works in ART. Stock's default is 0 = OFF. No dormant element or record is taken over.
 
 ## 4. Conflicts
 
@@ -39,14 +38,13 @@ holds the plane (FACE_OWNER 0) no zebra (E-P1 behaviour; camera step 4).
 
 ## 5. Build recipe and checks
 
-As #129 section 5: `e-p2-v27-sa` with `--defsym ZEBRA_DEFAULT=<n>` (proposal: 0 = OFF for the first peaking test, a second build with 2 =
-NORMAL for the zebra test), stage 2b `e-p2-v27-sarows` with the row. Extra check: the assembled body holds `and 0x0606` and writes
+As #129 section 5: `e-p2-v27-sa` with `--defsym ZEBRA_DEFAULT=<n>` (fallback only), or `e-p2-v27-sarows` with the row. Extra check: the assembled body holds `and 0x0606` and writes
 0x604707C4-C6.
 
 ## 6. Emulator checks (#174)
 
 #129's S1 sweep includes ZEBRA x PEAKING x PK LVL. Zebra's own expectations: Y 249/250, 234/235, 219/220 boundaries per level; a cell
-with both edge and zebra = index 6; ZEBRA on in AF (MFFLAG 0) still draws; palette entry 6 = (255, 0, 255), entries 2 / 3 untouched.
+with both edge and zebra = index 6; the row: #136 9.1 R6 (4 values), R8, R9; ZEBRA on in AF (MFFLAG 0) still draws; palette entry 6 = (255, 0, 255), entries 2 / 3 untouched.
 
 ## 7. Camera test plan (`e-p2-v27-sa` with ZEBRA NORMAL)
 
@@ -57,7 +55,7 @@ with both edge and zebra = index 6; ZEBRA on in AF (MFFLAG 0) still draws; palet
 | 3 | Live view not visibly slower than stock with zebra on in AF | as stock |
 | 4 | Face detection ON in AF on faces | face frames green / orange; no zebra while frames show (E-P1 behaviour) |
 | 5 | MENU, playback, capture, magnify, movie | no marks, no hang, none in saved files |
-| 6 | Stage 2b: MENU > Custom A > ZEBRA | OFF / LOW / NORMAL / HIGH switch and persist |
+| 6 | MENU > Custom A > ZEBRA, also in ART | OFF / LOW / NORMAL / HIGH switch and persist; not grey in ART |
 
 ## 8. Decide before build
 
@@ -76,6 +74,6 @@ the E-P2 constants are checked by the simulator sweep).
 | Build | Build spec | sha256 | Pinned | State |
 |---|---|---|---|---|
 | `e-p2-v27-sa` (with ZEBRA_DEFAULT) | `builds/e-p2-v27-sa.json` | not built | no | spec ready (#129) |
-| `e-p2-v27-sarows` | `builds/e-p2-v27-sarows.json` | not built | no | after #129's three U rows |
+| `e-p2-v27-sarows` | `builds/e-p2-v27-sarows.json` | not built | no | row builder ready (#136 6.1) |
 
 Commands: #129 "Builds: reproduce and rebuild".

@@ -29,7 +29,7 @@ menu row is greyed; S-AF, C-AF and S-AF+MF (prm 0x8DE1, leaves 0xC021 at 0) stay
 | site 4 packet fill | 0x6F2530CB | **0x6F25AF9C** | same |
 | site 5 the info getter's own getter call | 0x6F34CEEE | **0x6F373F0A** | same |
 | grey condition 16 (stock function) | 0x6F35DB34 | **0x6F3855D7** | twin (26 B: `mov 35,d0; call info; cmp 67,d0` ...) |
-| grey-condition function table, this condition's word | 0x6F3E77C0 (= 0x6F35DB34), **condition 16** of table 0x6F3E7780 | **0x6F411790** (= 0x6F3855D7), **condition 19** of table 0x6F411744 (its first three functions are new on the E-P2) | word read; the table base is the one its two readers load (0x6F38521D, 0x6F3852E4) |
+| grey-condition function table, this condition's word | 0x6F3E77C0 (= 0x6F35DB34), **condition 16** of table 0x6F3E7780 | **0x6F411790** (= 0x6F3855D7), **condition 19** of table 0x6F411744 (the E-P2 has three conditions more before it) | word read; the table base is the one its two readers load (0x6F38521D, 0x6F3852E4) |
 | code (69 B) | 0x6F32E3B2 | **0x6F363B00-0x6F363B44** | 0xFF, no byte-level reference (`map_lv.py` region row); not in #127's pocket B (whose 0x6F33DD00 slot has stray hits) |
 
 ## 3. Patch design (same as the E-P1, E-P2 addresses)
@@ -107,7 +107,7 @@ The E-P1 simulator harness (`research_notes/E-P1 face detect MF/harness2.S`, `ru
 
 ## 8. Tests and CRAP
 
-No new code beyond #136's evidence tools (35 tests, coverage 98-99 %, CRAP max 14); the E-P2 builder is a constants change of the
+No new code beyond #136's evidence tools (63 tests, coverage 97-99 %, CRAP max 14); the E-P2 builder is a constants change of the
 camera-passed E-P1 builder and keeps its tests (`test_fdmf2.py`, simulator `run2.sh`). **Mutation testing not run: owner decision
 (2026-12-23)**; the E-P1 `fdmf2.S` and builder results carry over; not needed for readiness.
 

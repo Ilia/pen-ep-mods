@@ -124,7 +124,9 @@ none is an instruction operand in any decode (`map_lv.py` `not_operand`); the al
 
 | Region | E-P2 | Content |
 |---|---|---|
-| core (code) | **0x6F340400 + 0x1E00** | `.text` (E-P1 2.7: 4,116 B) and, in its tail, the #50 rows stubs (0x6F341E00 + 0x300) and their data (0xAF342100 + 0x100), as on the E-P1 (core + 0x1A00) |
+| core (code) | **0x6F340400 + 0x1E00** | `.text` (E-P1 2.7: 4,116 B) |
+| menu-row stubs | **0x6F342800 + 0x400** (code to 0x6F342AFF, data 0xAF342B00 + 0x100) | `rows.S` for the E-P2 (6.1; #127 0.5) |
+| menu-row state table and small lists | **0x6F359600-0x6F35B5FF** | screen 5's 142 states, value and grey lists (6.1); no byte-level hit |
 | cold | 0x6F342200 + 0x600 | not used by 2.7 (#85) |
 | data_a / data_b | **0xAF342C00 + 0x60 / 0xAF342C90 + 0x130** | canary bytes **0xAF342C5F, 0xAF342C90, 0xAF342DBF** |
 | marks body (#129) | **0x6F354600-0x6F354DFF**, state bytes **0xAF354E10-0xAF354E1F** | `sa.S` (HOLES): no byte-level hit at all |
@@ -132,7 +134,7 @@ none is an instruction operand in any decode (`map_lv.py` `not_operand`); the al
 | start-up stub | 0x6F1B1A00 + 0x20 | pocket A, 0xFF |
 
 Other E-P2 claims (#127 0.3 / 6.3): pocket B 0x6F338500-0x6F33DFFF + headroom to 0x6F3403FF (2.6 port), the #89 arena
-0x6F4F0000-0x6F4F6FFF (in the copy gap, raised copy end), pocket A sub-ranges. None overlaps the regions above.
+0x6F4F0000-0x6F4F7FFF (in the copy gap, raised copy end; **32 KB, 6.1**, #127 0.3 says 28), pocket A sub-ranges. None overlaps the regions above.
 
 ## 3. `fw_api.toml` for the E-P2 (every E-P1 row)
 
@@ -178,7 +180,7 @@ Draft rows with register list, frame, caller count and signature read from E-P2 
 | lvhook | 0x6F52FB4E, 9 | **0x6F559FF4, 9**, replay `004208fca430094760` |
 | battcap | 0x6F1E0FA5, 6 | **0x6F1E2120, 6**, replay `8215a501c90a` |
 | battmark | 0x6F37CFD2, 7 | **0x6F3A5374, 7**, replay `dd8a3afdff0004` |
-| keep_out | E-P1 builds' data | 0x6F338500-0x6F3403FF (2.6 port pocket B + headroom), 0x6F342200-0x6F3427FF (cold), 0x6F354600-0x6F354E1F (marks body and state), 0x6F363B00-0x6F363BFF (fdmf2), 0x6F4F0000-0x6F4F6FFF (#89) |
+| keep_out | E-P1 builds' data | 0x6F338500-0x6F3403FF (2.6 port pocket B + headroom), 0x6F342200-0x6F3427FF (cold), 0x6F354600-0x6F354E1F (marks body and state), 0x6F363B00-0x6F363BFF (fdmf2), 0x6F342800-0x6F342BFF and 0x6F359600-0x6F35B5FF (rows), 0x6F4F0000-0x6F4F7FFF (#89) |
 
 Parameterisation (written before the first E-P2 SDK build; the E-P1 builds stay byte identical: `sdk/test/test_repro.py`):
 
@@ -223,13 +225,52 @@ nothing of ours may live there (it does not: the chain only calls).
 | Feature | E-P2 design | Gating facts |
 |---|---|---|
 | #49 compositor | ov.c unchanged but for 5's macros; owner rule FACE_OWNER; hide = kind 4 when we showed | V; U the two new show guards (stage 0) |
-| #50 rows | FOCUS METER (Custom A), FILM NAME and BATTERY % (Custom D, after item 82: the E-P2 Custom D list differs) over the E-P2 #89 contract; info ids 7040-7042 (free on the E-P2, V); rows.S constants `cmp 289`, ids 0-451, BUCKETS 0x604564B8, model row BULB FOCUSING = item 269, element ids from 4846: all in #127 0.3 | #127 (V / I there) |
+| #50 rows | six rows and MIN SHUTTER: **6.1**, builder written and run | V |
 | #17 film name | film.c with the 5 changes; font 9 at the E-P1 place {40, 6, 154, 12} (the E-P2 GUI is the E-P1's generation: mode icon position I, camera photo) | V font; I position |
 | #41 focus meter | meter.c unchanged (same buffer format and window); MF via TAKEFCS_MF | V |
 | #42 battery % | batt_cap.S at 0x6F1E2120, mark.S at 0x6F3A5374 (both V); pct.c curve per body: **BATT_LOW = 584** (146 x 4: the same cell of row 5 of the threshold table that gave the E-P1 its 552) and **BATT_FULL = 745** (I: the high thresholds are equal on both bodies, so the A/D scale is the same; the E-P1 value is the owner's camera reading); camera log refines both (stage 3 row 2) | V hooks; I curve |
 | #51 clean view | info 40 == 0 and LV_LAYOUT == 8 as on the E-P1 | V cells; I values (stage 0) |
 | #57 2:1, #66 aspect on Fn | the aspect tables and the Fn stepper are #134 / #133 (#127's porter areas); live-view side: the marks body's CROP / GUARD read LV_Y 0x60470836 (V) and the LCD rectangle table of the E-P2 aspect port (#134); the meter window lies inside the XPN picture as on the E-P1 (same 320 x 240 plane) | #134 |
 | #10 low-light, #163 crop-aware | #129 | |
+
+### 6.1 The menu rows (#50, #89, #129, #130): built as a dry run, 2026-12-24
+
+Builder **`research_notes/E-P2 live view/rows_e070.py`** (with `src/rows_e070.ld`). It uses the E-P1's own `menu.py`, `build_rows.py` and `rows.S`
+with E-P2 constants, takes any E070 base spec, and proves its ops with `make.apply` + `make.verify`. It never writes `builds/`. Run over
+stock (124 ops) and over #127's base (area_base, area_is, area_film with the vignette, area_exif, area_aspect: 357 ops, sha256
+`34b7bb4f...`), giving 481 ops with no conflict. The read-back tests pass on both.
+
+| Tab | Rows after the change (new ones in bold; places as E-P1 2.7) |
+|---|---|
+| Custom A | 36, 258, 259, 119, 269, 55, 419, **266 PEAKING, 401 PEAKING LVL, 30 ZEBRA, 7041 FOCUS METER** (11, as the E-P1) |
+| Custom D | the 12 stock rows, **7042 FILM NAME, 7040 BATTERY %** (14, as the E-P1) |
+| Custom E | the 10 stock rows, **275 MIN SHUTTER** (stock SLOW LIMIT, from Custom F; 11, as the E-P1) |
+| Custom F | 24, 27, 178, 177 |
+
+| Row | Values in pop-up order (raw value: text) | Stored in | Default |
+|---|---|---|---|
+| PEAKING 266 | 0 OFF, 1 R, 2 Ye, 3 W | its own setting (tag 0x9A21) | OFF |
+| PEAKING LVL 401 | 1 LOW, 0 NORMAL, 2 HIGH | its own setting (tag 0x30C1) | NORMAL (default word 1 -> 0) |
+| ZEBRA 30 | 0 OFF, 1 LOW, 2 NORMAL, 3 HIGH | its own setting (tag 0x81F1) | OFF |
+| FOCUS METER 7041, FILM NAME 7042, BATTERY % 7040 | 0 OFF, 1 ON | saved array 0x85D4, entries 4929 / 4930 / 4928 | OFF |
+
+What differs from the E-P1 build, and why:
+
+- **Every row has elements of its own**, ids 4918-4952 (35), cloned from BULB FOCUSING (item 269: elements 610 row, 612 help, 611 pop-up, 613 / 614
+  values); 3 and 4 value pop-ups use the layout of stock element 605 (the E-P1's 603). So no dormant element, no value record of settings
+  267 / 268 and no DIAL FUNCTION title is taken over, as the E-P1 2.6 rows had to. The `rows` id range is 4918-4955 (#127 0.3 gave 4918-4945), ID_LIMIT 4956.
+- **Value records:** 266 has a stock record (0x6F4D578C, its list and count change). **401 and 30 have none**, so they get records in the
+  stubs beside the three overlay rows (five nodes behind stock's 289).
+- **Labels:** seven texts that only the PictBridge print sizes B1-B7 use (564-570, one element each) point to records in the arena; the
+  E-P1 build used B1-B3 the same way. R (683), Ye (681), LOW (325), NORMAL (161), HIGH (324), OFF (103) and ON (101) are stock texts. W is ours (570).
+  MIN SHUTTER replaces text 491 in its own record (only the row, element 659, and its pop-up, 660, show it). English only, as on the E-P1.
+- **State table:** stock's 130 states cannot grow in place (E-P1: 129, already moved by v25). Copied to 0x6F359600, 142 states; stock's
+  own 3 and 4 value rows use the same handler words as the model row (V).
+- **ART:** Custom Menu variant, grey records and default: #129 section 3.1.
+- `rows.S` changes: `cmp 275` -> `cmp 289`, bucket array 0x604564B8, the two extra records. The nine hooks replace the E-P1's bytes exactly, but
+  for that 289.
+- **The #89 claim grows to 0x6F4F0000-0x6F4F7FFF** (seg A copy end 0x6F4F8000; the arena is used to 0x6F4F742C). The gap runs to 0x6F533000.
+- The #89 stage-0 canary (element 4846) is not needed: every one of the six rows already depends on the moved element table.
 
 ## 7. What this takes from the core agent (#127, board/127)
 
@@ -252,7 +293,7 @@ fw_plane_show / gate, TAKEFCS and battcap / battmark I and hands them to this ag
 Stage 0 is #127's camera canary C1 ("a mark in live view with the 0x6F559FF4 hook") with the readings that settle this spec's I / U rows.
 
 Builder: `sdk/build.py` with the per-body tables (section 4); recipes `sdk/specs/e-p2-sdk0.toml`, `e-p2-sa.toml`, `e-p2-ov.toml`; the rows
-by the E-P2 port of `build_rows.py` (#127 0.3 constants), which also replaces the marks-body op with its HOLES variant as on the E-P1:
+by `rows_e070.py` (6.1) over the spec `sdk/build.py` writes, then the marks-body op in its HOLES variant as on the E-P1:
 
 ```sh
 python3 -I tools/fetch.py e-p2
@@ -260,6 +301,7 @@ python3 -I tools/oe.py unpack firmware/OLY_E_070_1302_0000_0000.BIN
 python3 -I "research_notes/E-P2 port/port_ep2.py" --areas area_base,area_film,... --out builds/e-p2-v27-base.json     # #127
 python3 -I sdk/build.py sdk/specs/e-p2-sdk0.toml "$PWD/build/e-p2-v27-sdk0-scratch" --write-spec
 python3 -I tools/make.py builds/e-p2-v27-sdk0.json
+python3 -I "research_notes/E-P2 live view/rows_e070.py" "$PWD/build/e-p2-rows" <base spec>.json     # adds the menu rows (6.1)
 ```
 
 Checks (as on the E-P1): toolchain and flags of `sdk/VERSIONS`; the E-P2 fw_api rows against E070 block 0 (forms, counts, sig); every
@@ -275,6 +317,46 @@ regions alone; byte-level hits into core = `expect.refs`; `make.apply` + `make.v
 | E3 | Call 0x6F1E2120 with d0 = 700, d1 = 1 and d1 = 0 | capture cells = 700 / mode / seq + 1; d0 at return equals the stock build's (256 / 512 rule) |
 | E4 | Call 0x6F3A5374 with the BATTERY % row (info 7040) ON / OFF, 0x603F3C62 = 75 / 1, 0x603F3C64 = 512 | ON and 75: 255; OFF: stock (75); level 1: stock (1) |
 | E5 | Stage 2/3: E2's frame with 0x60470E64 = 0 and a frame buffer pattern at 0xAE212C00 (= FRAMES[2]) | plane 0xAEDF0400 holds the expected marks (index 4 / 6 per the C model of #129); palette entries 4 / 6 written, entries 2 / 3 untouched |
+
+### 9.1 Checks of the menu rows (for #176)
+
+The E-P1's `emulator/ep1/rows.mjs` with the E-P2 addresses. **Reference:** the same image with stock's bytes back at the nine hooks, and the
+stock OFF / ON row BULB FOCUSING (item **269**). **Input:** the image `rows_e070.py` gives (over stock or over a base) until a build exists.
+
+| Role in `rows.mjs` | E-P1 | E-P2 | Call form |
+|---|---|---|---|
+| link (value-record hash builder) | 0x6F39BB98 | **0x6F3C48BC** | `[d2,a2,a3],12` |
+| find / kind | 0x6F39C268 / 0x6F39C041 | **0x6F3C4F8C / 0x6F3C4D65** | `[],0` / `[],4` |
+| shown / select | 0x6F394668 / 0x6F3946E0 | **0x6F3BCFF0 / 0x6F3BD068** | `[d2,d3,a2,a3],20` / `[d2,d3,a2],16` |
+| next / previous | 0x6F39BC2A / 0x6F39BBEF | **0x6F3C494E / 0x6F3C4913** | `[d2,a2],24` |
+| open / ok | 0x6F394A6C / 0x6F394A5A | **0x6F3BD43A / 0x6F3BD428** | `[],4` / `[d2],8` |
+| cursor | 0x6F394D5C | **0x6F3BD72A** | `[d2,d3],16` |
+| down / up | 0x6F394A7E / 0x6F394B53 | **0x6F3BD44C / 0x6F3BD521** | `[d2,d3,a2,a3],92` |
+| get / set (hooked) | 0x6F34CA1E / 0x6F34CA65 | **0x6F373A3A / 0x6F373A81** | `[d2,d3],12` / `[d2,d3,a2],16` |
+| wga / wsa / wgb / wsb (hooked) | 0x6F39AFB8 / AF50 / B089 / B021 | **0x6F3C3CDC / 0x6F3C3C74 / 0x6F3C3DAD / 0x6F3C3D45** | `[d2],4` / `[],0` |
+| modelled: prm get / set | 0x6F1C0401 / 0x6F1C044E | **0x6F1C1124 / 0x6F1C1171** | |
+| modelled: allowed (two), redraw | 0x6F396D4D, 0x6F396DB2, 0x6F3A01BF | **0x6F3BF88B, 0x6F3BF8F0, 0x6F3C8EA5** | |
+| modelled: ISO conversion (id 9) | 0x6F1BC9B0 / 0x6F1BC9B4 | **0x6F1BCACB / 0x6F1BCACF** | |
+| cells: id 6000, buckets, nodes, word behind stock's nodes | 0x6023DE5C, 0x60242AB4, 0x60242CB4, + 8 x 275 | **0x604516D8, 0x604564B8, 0x604566B8, 0x60456FC0** | |
+| value record table, count | 0x6F4A40A8, 275 | **0x6F4D46D4, 289** | |
+| nine hook sites | | 0x6F373A3A 5, 0x6F373A81 5, 0x6F3C490A 6, 0x6F3C3CDC 5, 0x6F3C3C74 5, 0x6F3C3DAD 5, 0x6F3C3D45 5, 0x6F3C3AF3 7, 0x6F3C3B71 7 | bytes each |
+| raised copy tail (cleared while link runs) | 0x6F4BE850-0x6F4D0000 | **0x6F4EF77C-0x6F4F8000** | |
+
+`test_rows_e070.py` checks code and call form of every function in this table's first part against the E-P1's.
+
+| # | Check | Expected |
+|---|---|---|
+| R1 | link, with the raised tail cleared | every stock record found as before; find(401 / 30 / 7040 / 7041 / 7042) gives our records, 266 stock's; nothing written behind the nodes at 0x60456FC0 |
+| R2 | get / set for every id 0-1099, 5970-6029, 6900-7199, 0xFFF8, 0xFFFF and dirty upper halves | as stock, but for 7040-7047: array 0x85D4 entry 4928 + (id - 7040); get gives 1 only for a stored 1 |
+| R3 | working tables: open, then read, write and read back, ids 0-**452**, 999-1027, 2999-3016, 3999-4020 (stock ranges and one past each edge) | as stock; 7040-7047 hold their own entries in both tables; 7039, 7048, 7055, 0xFFFF read 0 and write nothing behind the tables |
+| R4 | session on 7041 / 7042 / 7040: kind, shown, next and previous from 0 and 1 (**wrap**), select 1, 1, 0, 1 | the same answers and redraw requests as item 269; only this row's array entry is written |
+| R5 | pop-up on each: open on the saved value, down, ok, open, up, ok (**save and read back**) | as item 269: 0 1 1 1 1 0 0 0; open shows the saved value whatever the tables held |
+| R6 | the same for 266 and 30 (4 values) and 401 (3), against a stock row with as many values | cursor steps through every line and wraps as stock's; ok stores raw 0 1 2 3 / 0 1 2 3 / **1 0 2** in the row's own setting; shown gives the line back |
+| R7 | labels, values and pop-ups through the OSD text routine | the texts of 6.1; MIN SHUTTER in Custom E and as its pop-up's title |
+| R8 | the grey test 0x6F3851BE for 266 / 401 / 30 with 169 = 1, 410 = 1 (ART), then movie (setting 35 = 78) | not grey in ART; grey in movie, as stock |
+| R9 | variant 0x6F40BE51 (d0 = 2107, d1 = 8): P / A / S / M, ART (169 = 1, 410 = 1), SCN (169 = 1, 410 = 0), movie ART (35 = 78) | 0, **0** (stock 2), 1, 2 |
+| R10 | walk down and up through all nine tabs from the first row of A | every row once, back to the start; the tab of each row is right |
+| R11 | broken-image controls: a hook's bytes back to stock, count 288, a zeroed node | R1, R2 or R4 fails |
 
 RAM model: the cells of sections 2.2-2.6. The lab runs no live view, so frame contents and output are camera steps.
 
@@ -301,7 +383,8 @@ RAM model: the cells of sections 2.2-2.6. The lab runs no live view, so frame co
 | 3 | MF meter on a chart; flat wall | bar peaks at focus; wall stays short |
 | 4 | Picture-only INFO style, Live Control | nothing of ours (marks included in the picture-only style); back on leaving |
 | 5 | Peaking / zebra with the widgets; face detection afterwards in AF | marks leave the widgets' cells out; face frames green / orange |
-| 6 | Regression: #127 section 12 C3 (P / A / S / M, ART, menu, playback, power cycle, `tools/photo_check.py`) | as the base |
+| 6 | MENU > Custom A, D, E, F: each new row, its pop-up, OFF / ON or its values; A to I and back with the up and down keys; the same in ART; power off and on | labels, places and values of 6.1; values kept; rows usable in ART; no wrong text anywhere in Custom Menu |
+| 7 | Regression: #127 section 12 C3 (P / A / S / M, ART, menu, playback, power cycle, `tools/photo_check.py`) | as the base |
 
 ## 11. Conflicts
 
@@ -318,7 +401,7 @@ RAM model: the cells of sections 2.2-2.6. The lab runs no live view, so frame co
 | D1 | Palette indices on the E-P2 (stock 2 / 3 are face-frame colours) | peaking 4, outline 5, zebra 6 (per-body macros) |
 | D2 | Per-body tables layout (`sdk/bodies/<body>/`) shared with #147 | yes, one change for both |
 | D3 | BATT_LOW / BATT_FULL for the first E-P2 % build | 584 / 745, refined from the stage-0 log |
-| D4 | Rows first or defaults first for #129 / #130 (their D1) | defaults first, rows when the E-P2 build_rows port exists |
+| D4 | Rows first or defaults first for #129 / #130 (their D1) | **rows from the first marks build** (the row builder exists, 6.1); the defaults build stays the fallback if a row fails on the camera |
 
 ## 13. Evidence and tools; tests and CRAP
 
@@ -328,19 +411,22 @@ markdown table, the draft E-P2 fw_api rows), `test/test_lv.py`, outputs `e070_lv
 Reproduce: `python3 -I "research_notes/E-P2 live view/map_lv.py" "research_notes/E-P2 live view"` (needs `firmware/` with both stock files
 and `build/toolchain`; about 15 s).
 
-- Tests: `uv run --no-project --python cpython-3.12-macos-aarch64-none --with pytest python -m pytest "research_notes/E-P2 live view/test"`:
-  **35 passed** (synthetic images for every scanner and check; the stock images for the decoders, the refusals, every row and the quoted values).
-- Branch coverage: `lvmap.py` 98 %, `map_lv.py` 99 %. **CRAP** (`research_notes/E-P2 address table/crap.py`, threshold 30): max **14.0**
-  (`map_lv.main`), then `lvmap.main` 13.0, `lvmap.twin` 12.0, `lvmap.callers` 8.0; none over 30.
-- **Mutation testing not run: owner decision (2026-12-23).** Not needed for readiness: these are evidence readers whose every row is
-  re-checked against the stock bytes, and a wrong check shows as a failing row or a refused twin.
+- `rows_e070.py` with `src/rows_e070.ld` (6.1) and `test/test_rows_e070.py`: a reader that shares no code with the builder walks groups, elements,
+  texts, value lists, value records, the state chain (both ways, all nine tabs), the grey records and the stubs. `E070_BASE=<spec.json>`
+  runs the same tests over a base; do that for every base the rows are merged into.
+- Tests: `uv run --no-project --python cpython-3.12-macos-aarch64-none --with pytest python -m pytest "research_notes/E-P2 live view/test"` (through
+  `calm.sh`, about 4.5 min): **63 passed** over stock; the 28 row tests also pass over #127's 357-op base.
+- Coverage: `lvmap.py` 97 %, `map_lv.py` 99 %, `rows_e070.py` 99 %. **CRAP** (threshold 30): max **14.0** (`map_lv.main`), `lvmap.main` 13.0,
+  `rows_e070.tables` and `lvmap.twin` 12.0; none over 30.
+- **Mutation testing not run: owner decision (2026-12-23).** Not needed for readiness: every address row is re-checked against the stock bytes, the
+  rows are read back from the finished image by separate code, and #176 runs them.
 
 ## Builds: reproduce and rebuild
 
 | Build | Build spec | sha256 | Pinned | State |
 |---|---|---|---|---|
 | `e-p2-v27-sdk0` | `builds/e-p2-v27-sdk0.json` (from `sdk/specs/e-p2-sdk0.toml`, after section 4) | not built | no | spec ready |
-| `e-p2-v27-overlays` | `builds/e-p2-v27-overlays.json` (from `sdk/specs/e-p2-ov.toml` + the E-P2 `build_rows.py`) | not built | no | after stages 0-2 |
+| `e-p2-v27-overlays` | `builds/e-p2-v27-overlays.json` (from `sdk/specs/e-p2-ov.toml` + `rows_e070.py`) | not built | no | after stages 0-2 |
 
 1. Firmware from the build spec: `python3 -I tools/fetch.py e-p2` then `python3 -I tools/make.py builds/<name>.json`.
 2. The build spec from its sources: `python3 -I sdk/build.py sdk/specs/<recipe>.toml <absolute scratch> --write-spec` (needs `build/toolchain`

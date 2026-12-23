@@ -188,7 +188,8 @@ zebra. D7: & ? ' ( ) , ! _ added, lower case folded, anything else is '?'. D2: a
 
 | Spec | SHA-256 | State |
 |---|---|---|
-| `builds/e-p1-v27-overlays2.json` | `6c5cce61580f38edc355a422c727e978b1d03ce59d14207326897345f872354f` | The same widgets switched by their menu rows (rebuild: `issue-50-overlay-toggles.md`); 10/10 host checks, camera pending. Test this one first |
+| `builds/e-p1-v27-overlays3.json` | `fc79de94decf9cb2b879df1d6dfb733806bd7f60f08f81ae7b1882c3671f1541` | The same widgets switched by their menu rows (rebuild: `issue-50-overlay-toggles.md`); 10/10 host checks, camera pending. Test this one first |
+| `builds/e-p1-v27-overlays2.json` | `6c5cce61580f38edc355a422c727e978b1d03ce59d14207326897345f872354f | superseded: on the camera (2026-12-23) the pop-up did not move off OFF (no working copy for ids outside stock's ranges); sources in commit f2926e8 |
 | `builds/e-p1-v27-overlays.json` | `313918901afb21151db76b02ca9a63f6cead936701984a10dcc6e4ee66ad4da9 | superseded: on the camera (2026-12-23) the rows did not move off OFF, so neither overlay showed (value records in the raised section A tail, not yet loaded when the camera builds its lookup at start-up). Sources changed in place in the next commit; commit 53d7b6c holds them |
 | `builds/e-p1-v27-widgets2.json` | `00844779783f9b954bec46207ad37f3008785f1e40f4810deabe87d110dd4f70` | Trial with the film name and focus meter always on, over `e-p1-v27-fnar`; 9/9 host checks, camera pending |
 | `builds/e-p1-v27-widgets.json` | `5ffebb5347298d7d7373764fbc61e1265d40be0d0d485a68be4f3d11dc73354b` | Superseded before any camera result: the meter redrew a steady full bar and both widgets blanked their rect before drawing (possible flicker). Its sources were changed in place, so only the spec rebuilds it |

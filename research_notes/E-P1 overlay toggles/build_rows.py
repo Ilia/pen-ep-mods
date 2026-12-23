@@ -17,7 +17,7 @@ import build as sdk_build, build_menu, elf_ops, make, menu
 from menu import B, P16, P32
 from oe import unpack
 
-NAME = "e-p1-v27-overlays2"
+NAME = "e-p1-v27-overlays3"
 DESCRIPTION = ("E-P1 2.7, #17 #41 #49 #50 on e-p1-v27-fnar (2.6 + 2:1, #163 crop-aware peaking, #66 Fn aspect): the film name and the focus meter, each with "
                "its own saved OFF / ON row (FOCUS METER in Custom Menu A, FILM NAME in Custom Menu F; both start OFF), over the #89 menu contract with its "
                "features (PEAKING LVL in Custom F, MIN SHUTTER in Custom E). BODY 2.6. research_notes/E-P1 overlay toggles/.")
@@ -151,7 +151,7 @@ def stubs(out: Path, stock0: bytes) -> list[dict]:
     for o in ops:
         o["note"] = "#50 rows: " + o["note"]
         assert o["expect"] == "ff" * (len(o["new"]) // 2) or o["note"].startswith("#50 rows: .h"), o["note"]
-    assert len(ops) == 5
+    assert len(ops) == 11
     return ops
 
 
@@ -162,13 +162,14 @@ def main(out: Path, write: bool) -> tuple[menu.Image, dict]:
     stock = (ROOT / "firmware" / base["stock"]).read_bytes()
     img = build_menu.image(base["ops"], stock)
     add_rows(img, ROWS)
-    ops = menu.merge_ops(base["ops"], img) + stubs(out, img.stock[0])
+    hooks = stubs(out, img.stock[0])
+    ops = menu.merge_ops(base["ops"], img) + hooks
     patched, edits = make.apply(stock, ops)
     bad = make.verify(stock, patched, edits)
     assert not bad, bad
     pb = unpack(patched)[0]
     want = bytearray(img.c[0])
-    for o in ops[-5:]:
+    for o in hooks:
         at, new = int(o["offset"], 16), bytes.fromhex(o["new"])
         want[at:at + len(new)] = new
     assert bytes(pb[0].code) == bytes(want) and bytes(pb[1].code) == bytes(img.c[1]), "the ops do not reproduce the edited image"

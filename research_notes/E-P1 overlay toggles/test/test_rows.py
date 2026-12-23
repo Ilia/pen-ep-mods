@@ -118,7 +118,7 @@ def test_stock_items_keep_their_first_pair_and_value_list():
 @BOTH
 def test_the_value_record_is_the_stock_one_with_our_item_and_is_loaded_at_start_up(row):
     img = base()[0]
-    nodes = struct.unpack("<5I", at(0xAF335FC0, 20))
+    nodes = struct.unpack("<5I", at(0xAF335F00, 20))
     a = nodes[2 * br.ROWS.index(row)]
     model = next(0x6F4A40A8 + 20 * i for i in range(275) if img.u16(0x6F4A40A8 + 20 * i) == br.MODEL)
     rec = at(a, 20)
@@ -229,22 +229,36 @@ def test_only_named_places_change():
 def test_the_stubs_are_five_ops_over_free_or_hooked_bytes(tmp_path):
     ops = br.stubs(tmp_path, base()[0].stock[0])
     at = {int(o["offset"], 16) + B: bytes.fromhex(o["new"]) for o in ops}
-    assert sorted(at) == [0x6F335F00, 0x6F335FC0, 0x6F34CA1E, 0x6F34CA65, 0x6F39BBE6]
-    code = at[0x6F335F00]
-    # what a hook overwrites is replayed: `mov 6000,d1` and `cmp 9,d2`, each followed by the jump behind the hook
-    jump = lambda i, to: code[i:i + 5] == b"\xdc" + struct.pack("<i", to - (0x6F335F00 + i))
+    hooks = {0x6F34CA1E: 5, 0x6F34CA65: 5, 0x6F39BBE6: 6, 0x6F39AFB8: 5, 0x6F39AF50: 5, 0x6F39B089: 5, 0x6F39B021: 5, 0x6F39ADCF: 7, 0x6F39AE4D: 7}
+    assert sorted(at) == sorted([0x6F335C00, 0x6F335F00, *hooks]) and {a: len(at[a]) for a in hooks} == hooks
+    assert at[0x6F335F00][20:] == bytes(64)                       # both working tables start at 0
+    code = at[0x6F335C00]
+    # what a hook overwrites is replayed, followed by the jump behind the hook: `mov 6000,d1`, `cmp 9,d2`, `clr d2` for the two table
+    # getters (their `cmp d2,d0; blt` never branches for an id cleared to 16 bits), `cmp 20,d3; blt` for the copy loops
+    jump = lambda i, to: code[i:i + 5] == b"\xdc" + struct.pack("<i", to - (0x6F335C00 + i))
     assert jump(code.index(bytes.fromhex("2d7017")) + 3, 0x6F34CA23) and jump(code.index(bytes.fromhex("8daa09")) + 3, 0x6F34CA6A)
+    to_ = lambda i: 0x6F335C00 + i + struct.unpack("<i", code[i + 1:i + 5])[0]
+    backs = [i for i in range(len(code) - 4) if code[i] == 0xDC and not 0x6F335C00 <= to_(i) < 0x6F335C00 + len(code) and B <= to_(i) < 0x6F4D0000]
+    targets = {0x6F335C00 + i + struct.unpack("<i", code[i + 1:i + 5])[0] for i in backs}
+    assert targets == {0x6F34CA23, 0x6F34CA6A, 0x6F39BBB5, 0x6F39AFBD, 0x6F39AF55, 0x6F39B08E, 0x6F39B026, 0x6F39ADB6, 0x6F39AE34}
+    for i in backs:
+        to = 0x6F335C00 + i + struct.unpack("<i", code[i + 1:i + 5])[0]
+        if to in (0x6F39AFBD, 0x6F39B08E):
+            assert code[i - 1] == 0x08                            # clr d2
+    for h in (0x6F39ADCF, 0x6F39AE4D):                            # each copy-loop hook lands on the replayed `cmp 20,d3`
+        entry = h + struct.unpack("<i", at[h][1:5])[0] - 0x6F335C00
+        assert at[h][5:] == b"\xcb\xcb" and code[entry:entry + 2] == bytes.fromhex("af14") and code[entry + 2] == 0xC0
     assert all(o["note"].startswith("#50 rows: .") for o in ops)
     for a, new in at.items():
-        if a not in (0x6F34CA1E, 0x6F34CA65, 0x6F39BBE6):
+        if a not in hooks:
             assert base()[0].free(a, len(new))
         else:
-            assert new[0] == 0xDC and 0x6F335F00 <= a + struct.unpack("<i", new[1:5])[0] < 0x6F335F00 + len(code)
+            assert new[0] == 0xDC and 0x6F335C00 <= a + struct.unpack("<i", new[1:5])[0] < 0x6F335C00 + len(code)
 
 
 def test_a_stub_over_used_bytes_is_refused(tmp_path):
     stock0 = bytearray(base()[0].stock[0])
-    stock0[0x6F335F10 - B] = 0
+    stock0[0x6F335C10 - B] = 0
     with pytest.raises(AssertionError, match="#50 rows: .text"):
         br.stubs(tmp_path, bytes(stock0))
 

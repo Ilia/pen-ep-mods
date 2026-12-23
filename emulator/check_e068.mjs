@@ -26,7 +26,7 @@ const {values} = parseArgs({options:{
   'menu-only':{type:'boolean', default:false},
 }});
 const name = values.build;
-const rows = /^e-p1-v27-overlays2?$/.test(name);
+const rows = /^e-p1-v27-overlays[23]?$/.test(name);
 const widgets = rows || /^e-p1-v27-widgets2?$/.test(name);
 const fnAspect = widgets || name === 'e-p1-v27-fnar';
 const cleanProbe = name === 'e-p1-v27-cleanp';

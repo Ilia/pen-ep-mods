@@ -9,6 +9,7 @@
 #ifdef OV_WIDGETS
 #include "../film/film.h"
 #include "../meter/meter.h"
+#include "../batt/pct.h"
 
 /* The cells (2 x 2 pixels) the widgets own, left out by the marks body (sa.S, HOLES): it would draw over them on every
  * second pass, and stamping them again afterwards flickers (camera, 2026-12-23). row[] = the kind of each cell row times 8;
@@ -19,23 +20,26 @@
 #define BAR    {50, 62, 48}              /* x 100..223 */
 #define THICK  {48, 7, 50, 7, 48}        /* the corner marks' horizontal arms, x 96..109 and 210..223 */
 #define THIN   {48, 2, 60, 2, 48}        /* their vertical ones, x 96..99 and 220..223 */
+#define BATT   {138, 18, 4}              /* x 276..311: the battery's rect and the column before it */
 #define KIND(k) (8 * (k))
+#define ROWS(b, batt) {                                                                                         \
+		[0 ... 119] = (b), [4 ... 9] = (b) + KIND(batt), [36 ... 37] = (b) + KIND(3), [38 ... 42] = (b) + KIND(4),  \
+		[77 ... 81] = (b) + KIND(4), [82 ... 83] = (b) + KIND(3), [84 ... 93] = (b) + KIND(1), [96 ... 102] = (b) + KIND(2) }
 const struct ov_holes ov_holes = {
+	ROWS(120, 5),
+	ROWS(0, 0),
 	{
-		[36 ... 37] = KIND(3), [38 ... 42] = KIND(4), [77 ... 81] = KIND(4), [82 ... 83] = KIND(3),
-		[84 ... 93] = KIND(1), [96 ... 102] = KIND(2),
-	}, {
-		{NONE, NONE, NONE, NONE, NONE},
-		{NONE, NAME, NONE, NONE, NONE},
-		{NONE, NONE, BAR, THICK, THIN},
-		{NONE, NAME, BAR, THICK, THIN},
+		{NONE, NONE, NONE, NONE, NONE, BATT},
+		{NONE, NAME, NONE, NONE, NONE, BATT},
+		{NONE, NONE, BAR, THICK, THIN, BATT},
+		{NONE, NAME, BAR, THICK, THIN, BATT},
 	},
 };
 
 static void ov_leave_out(unsigned m)
 {
 	RB(SA_SET) = sizeof ov_holes.span[0] * ((m & OV_LABEL ? 1 : 0) + (m & OV_METER ? 2 : 0));
-	RW(SA_HOLES) = (unsigned)(unsigned long)&ov_holes;
+	RW(SA_HOLES) = (unsigned)(unsigned long)(m & OV_BATT ? ov_holes.row_b : ov_holes.row);
 }
 #endif
 
@@ -74,10 +78,12 @@ static void ov_palette(void)
 #ifdef OV_WIDGETS
 static unsigned ov_rows(void)                    /* the widgets whose menu row is on and that have something to say */
 {
-	unsigned m = 0;
+	unsigned m = 0, pct = bpct_now();                   /* every pass: the battery's samples are taken as they come */
 
 	if (RB(LV_LAYOUT) == LV_CONTROL)
 		return 0;
+	if (OV_ROW(OV_INFO_BATT) && pct)
+		m |= OV_BATT;
 	if (RB(TAKEFCS_MF) == 1 && OV_ROW(OV_INFO_METER))
 		m |= OV_METER;
 	if (OV_ROW(OV_INFO_FILM) && film_code())
@@ -144,6 +150,10 @@ static void ov_refresh(unsigned m, int all)
 		film_reset();
 	else if (film_stale() || all)
 		film_draw(&ov_layout[0]);
+	if (!(m & OV_BATT))
+		bpct_reset();
+	else if (bpct_stale() || all)
+		bpct_draw(&ov_layout[1]);
 }
 
 static void ov_draw(unsigned m)

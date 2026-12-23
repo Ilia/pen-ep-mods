@@ -194,18 +194,19 @@ Rollback: power off, flash the previous file; hold OK at power-on with the card:
 
 | Build spec | sha256 of `DCOLYMP/E0689999.BIN` | State |
 |---|---|---|
-| `builds/e-p1-v27-overlays8.json` | `d74c5a3d61587d81549fc7c8dee8adb0b8b908c99691b31927e17c2e06e7664d | `overlays7` plus clean view (#51) and no name or meter in Live Control; 10/10 host checks, **passed on a camera 2026-12-23** (owner: "pass"); plan `docs/releases/e-p1-v2.7-overlays8-test.md` |
+| `builds/e-p1-v27-overlays9.json` | `1cc719f92573624a953723fa2d539d73607b697f2b02b447e590c016826e29af` | **2.7 alpha**: `overlays8` plus the battery percentage (#42) with its row BATTERY % (item 7040, slot 4928); FILM NAME moves from Custom F (the flash menu) to Custom D (DISP), BATTERY % after it (owner, 2026-12-23); 7/7 host checks (`--menu-only`); on the card 2026-12-23, waiting for the camera test; plan `docs/releases/e-p1-v2.7-overlays9-test.md` |
+| `builds/e-p1-v27-overlays8.json` | `d74c5a3d61587d81549fc7c8dee8adb0b8b908c99691b31927e17c2e06e7664d` | sources in commit bb99825 (after the merge of the battery code, 63dbe22, the builder no longer gives this file); `overlays7` plus clean view (#51) and no name or meter in Live Control; 10/10 host checks, **passed on a camera 2026-12-23** (owner: "pass"); plan `docs/releases/e-p1-v2.7-overlays8-test.md` |
 | `builds/e-p1-v27-overlays7.json` | `dae74bd1cfb485c2b1e72c4be5de21ee3ec2fc390935dc43e18d6d110be9130f | no flicker with peaking (#49), clean crop edges (#163), PEAKING LVL back under PEAKING; 10/10 host checks; sources in commit 98817c4; **passed on a camera 2026-12-23** (owner: every changed step passes); plan `docs/releases/e-p1-v2.7-overlays7-test.md` |
 | `builds/e-p1-v27-overlays6.json` | `b335918a06469e50fa9bc121c27e6c4846393da6fcec93ec944d129b86f1bd70 | superseded by overlays7 before any flash; sources in commit ccb72de |
 | `builds/e-p1-v27-overlays5.json` | `bac62345850126d3c4b7f101d68ed64eaae9b01588d149554a35bc6885373324 | **passed on a camera 2026-12-23** (owner: ok; rows switch and are saved, marks gone in AF; live view shudders a little when moving, accepted); superseded by overlays6 (name position); sources in commit 070d2ef |
 | `builds/e-p1-v27-overlays4.json` | `b7dfea9b18b5efce501f3b2e03a34b72715c6f6c2c9a749d29681dc46b0953f2 | superseded by overlays5 (corner marks for the meter) before any flash; sources in commit 3c82d2d |
-| `builds/e-p1-v27-overlays8.json` | `fc79de94decf9cb2b879df1d6dfb733806bd7f60f08f81ae7b1882c3671f1541 | camera 2026-12-23: both rows switch, name and meter show; superseded by overlays4 (the owner wanted the camera's own font); sources in commit 5b46a19 |
-| `builds/e-p1-v27-overlays8.json` | `6c5cce61580f38edc355a422c727e978b1d03ce59d14207326897345f872354f | superseded: on the camera (2026-12-23) the pop-up did not move off OFF (no working copy for ids outside stock's ranges); sources in commit f2926e8 |
+| `builds/e-p1-v27-overlays3.json` | `fc79de94decf9cb2b879df1d6dfb733806bd7f60f08f81ae7b1882c3671f1541 | camera 2026-12-23: both rows switch, name and meter show; superseded by overlays4 (the owner wanted the camera's own font); sources in commit 5b46a19 |
+| `builds/e-p1-v27-overlays2.json` | `6c5cce61580f38edc355a422c727e978b1d03ce59d14207326897345f872354f | superseded: on the camera (2026-12-23) the pop-up did not move off OFF (no working copy for ids outside stock's ranges); sources in commit f2926e8 |
 | `builds/e-p1-v27-overlays.json` | `313918901afb21151db76b02ca9a63f6cead936701984a10dcc6e4ee66ad4da9 | superseded: on the camera (2026-12-23) the rows did not move off OFF, so neither overlay showed (value records in the raised section A tail, not yet loaded when the camera builds its lookup at start-up). Sources changed in place in the next commit; commit 53d7b6c holds them |
 
 ```sh
 python3 -I tools/fetch.py e-p1
-python3 -I tools/make.py builds/e-p1-v27-overlays2.json                                                   # firmware from the spec
+python3 -I tools/make.py builds/e-p1-v27-overlays9.json                                                   # firmware from the spec
 python3 -I "research_notes/E-P1 overlay toggles/build_rows.py" <ABSOLUTE scratch dir> [--write]            # the spec from its sources
 ```
 
@@ -217,6 +218,17 @@ Checks, 2026-12-23: 23 tests in `research_notes/E-P1 overlay toggles/test`, 222 
 (a failed assembler or linker with old files present, added since; not rerun); the rest are note texts (caught by the rebuild test), file-name case on this
 file system, and equivalents. `src/rows.S` against `emulator/ep1/rows.mjs`: 79 of 81 killed; the two left (a mask of 63, and falling through to stock
 code that ignores our ids) change nothing. CRAP at most 9.
+
+Checks for `e-p1-v27-overlays9` (2.7 alpha), 2026-12-23: 29 tests here, 230 SDK tests, 123 of #89's, every simulator and host suite
+(the widget suites with 45 new battery checks), 7/7 host checks on the card file; `e-p1-v26-ov` and `e-p1-v26-batt-diag` still rebuild byte
+for byte. New in the emulator: battery samples through the image's own capture stub at 0x6F1E0FA5 and the real live-view hook (first
+sample at once, median of three, never up, OFF, mains, Live Control, picture-only, 5 % cap), no battery pixel changes during a pass with
+peaking and all three widgets, and the crop replay checks all eight sets of left-out cells. Mutation: `pct.c` 91 of 111 (left: initial
+values overwritten before they are read, boundaries where both sides give the same percentage, a buffer one byte larger, and a
+terminator of 1, which draws nothing); `osd.c` 192 of 207 (as for #17, plus four header bytes of the '%' glyph that a 12-row box cannot
+show); `build_rows.py` 629 killed, 39 survived (note texts and site names, file-name case on this file system, signed struct formats and
+an alignment default that give the same bytes, a state-map fill that the rows' own entries overwrite; none in the new D tab code; `main()`
+140 not in the run). CRAP at most 10. Cost: 852,617 instructions a pass with peaking and all three widgets (782,033 before).
 
 Checks for `e-p1-v27-overlays2`, 2026-12-23: 23 tests, 10/10 host checks; the start-up check fails on `e-p1-v27-overlays` and passes here. Mutation:
 `build_rows.py` 557 killed, 40 survived (note texts, file-name case, equivalents as above; `main()` 127 not in the run), the value records in

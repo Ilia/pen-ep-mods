@@ -1,7 +1,7 @@
-# e-p1-v27-ovbase (#17 film name, #41 focus meter, #49): the compositor part of e-p1-v27-overlays, each widget switched by its saved row (#50).
+# e-p1-v27-ovbase (#17 film name, #41 focus meter, #42 battery, #49): the compositor part of e-p1-v27-overlays, each widget switched by its saved row (#50).
 # Not a build of its own: research_notes/E-P1 overlay toggles/build_rows.py adds the rows. Over the crop fix (#163) and Fn aspect (#66): e-p1-v27-fnar. The SDK's start-up stub and hook win where fnar has its own.
 name = "e-p1-v27-ovbase"
-description = "Compositor part of e-p1-v27-overlays (#17 #41 #49 #50): no rows yet, so both widgets stay off. Input of build_rows.py, not flashed."
+description = "Compositor part of e-p1-v27-overlays (#17 #41 #42 #49 #50): no rows yet, so every widget stays off. Input of build_rows.py, not flashed."
 base = "builds/e-p1-v27-fnar.json"
 replaced = [0x205E0, 0x39E72E]
 
@@ -52,3 +52,9 @@ file = "features/film/film.c"
 [[unit]]
 kind = "c"
 file = "features/meter/meter.c"
+[[unit]]
+kind = "c"
+file = "features/batt/pct.c"
+[[unit]]
+kind = "asm"
+file = "features/batt/batt_cap.S"

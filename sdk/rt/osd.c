@@ -17,6 +17,16 @@
 #define OSD_MAX   16u                 /* longest text */
 
 struct run { unsigned short k; unsigned char left, val, w, h; };   /* where each glyph's decoding stands; its cell */
+typedef const volatile unsigned char *glyph_p;
+
+#ifdef FONT_EXTRA
+/* #42: '%', which no live-view font has, drawn for font 9 (12 x 12, its 2-pixel strokes): two dots and a slash, 10 wide.
+ * Our own bitmap, in the camera's glyph format. Used for every font that lacks '%' */
+static const unsigned char pct_glyph[] = {
+	0x0B, 0x90, 0x00, 0x01, 0x17, 0x47, 0x4D, 0x50, 0x5D, 0x4D, 0x40, 0x6D, 0x6D, 0x4D, 0x70, 0xD4, 0x35,
+	0xD4, 0x35, 0xD5, 0x34, 0xD5, 0x17, 0xD4, 0xD5, 0x04, 0xD5, 0xD5, 0x04, 0xD4, 0xD6, 0x04, 0x07, 0x07,
+};
+#endif
 
 static unsigned char row_buf[OSD_ROW] SDK_DATA_B = {0};
 static struct run runs[OSD_MAX] SDK_DATA_B = {{0, 0, 0, 0, 0}};
@@ -41,8 +51,20 @@ unsigned osd_glyph(unsigned font, unsigned c)
 	return g == word(d + 4) || RB(g + 3) != 1 ? 0 : g;
 }
 
+/* the glyph's bytes, 0 for none */
+static glyph_p glyph_bytes(unsigned font, unsigned c)
+{
+	unsigned g = osd_glyph(font, c);
+
+#ifdef FONT_EXTRA
+	if (!g && c == '%')
+		return pct_glyph;
+#endif
+	return g ? &RB(g) : 0;
+}
+
 /* one row of glyph g into row_buf from column at: values 0 none, 1 outline, 3 fill -> plane 0, 4, 1 */
-static void glyph_row(unsigned g, struct run *s, unsigned at, unsigned crop, unsigned w)
+static void glyph_row(glyph_p g, struct run *s, unsigned at, unsigned crop, unsigned w)
 {
 	unsigned col = 0;
 
@@ -50,7 +72,7 @@ static void glyph_row(unsigned g, struct run *s, unsigned at, unsigned crop, uns
 		unsigned n, end;
 
 		if (!s->left) {
-			unsigned nib = RB(g + 4 + (s->k >> 1)) >> (4 * (s->k & 1)) & 15;
+			unsigned nib = g[4 + (s->k >> 1)] >> (4 * (s->k & 1)) & 15;
 
 			s->k++;
 			s->val = nib >> 2;
@@ -71,16 +93,17 @@ static void glyph_row(unsigned g, struct run *s, unsigned at, unsigned crop, uns
 
 unsigned osd_text(unsigned x, unsigned y, unsigned w, unsigned h, unsigned font, unsigned adv, const char *s)
 {
-	unsigned d = word(OSD_FONTS + 8 * font), crop = half(d), g[OSD_MAX], n, row, col, i;
+	unsigned d = word(OSD_FONTS + 8 * font), crop = half(d), n, row, col, i;
+	glyph_p g[OSD_MAX];
 
 	if (w > OSD_ROW)
 		w = OSD_ROW;
 	for (n = 0; s[n] && n < OSD_MAX; n++) {
-		unsigned a = g[n] = osd_glyph(font, (unsigned char)s[n]);
+		glyph_p a = g[n] = glyph_bytes(font, (unsigned char)s[n]);
 
 		runs[n].k = runs[n].left = 0;
-		runs[n].w = a ? 1 + (RB(a + 1) >> 4) + 16 * RB(a + 2) : 0;     /* live-view cells: at most 20 x 22 */
-		runs[n].h = a ? 1 + RB(a) : 0;                                  /* so the height's high nibble is 0 */
+		runs[n].w = a ? 1 + (a[1] >> 4) + 16 * a[2] : 0;              /* live-view cells: at most 20 x 22 */
+		runs[n].h = a ? 1 + a[0] : 0;                                  /* so the height's high nibble is 0 */
 	}
 	for (row = 0; row < h; row++) {
 		volatile unsigned char *p = &PLANE[(y + row) * PLANE_W + x];

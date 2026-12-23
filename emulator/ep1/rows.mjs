@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 
 const base = 0x6f191420, sp = 0x60380000, call = 0x60300000, value = 0x60300100;
 const store = 0x85d4, model = 267;
-export const rows = [{item:7041, slot:4929}, {item:7042, slot:4930}];
+export const rows = [{item:7041, slot:4929}, {item:7042, slot:4930}, {item:7040, slot:4928}];
 // entry, saved registers and frame of the stock functions (from their ret)
 const fn = {
   link:[0x6f39bb98,0xb0,12], find:[0x6f39c268,0,0], kind:[0x6f39c041,0,4], shown:[0x6f394668,0xf0,20], select:[0x6f3946e0,0xe0,16],
@@ -68,7 +68,7 @@ export function replayRows(core, stock, blocks) {
   let m = menu(core, plain);
   const count = 275, table = 0x6f4a40a8, ids = Array.from({length:count}, (_,i) => m.mem.ld16(table+20*i));
   const probe = [...Array(1100).keys(), ...Array.from({length:60},(_,i)=>5970+i), ...Array.from({length:300},(_,i)=>6900+i), 0xfff8, 0xffff,
-    0x10000+7041, 0x70000+7042, 0x10000+264];                                   // callers may leave the upper half of d0 dirty
+    0x10000+7041, 0x70000+7042, 0x30000+7040, 0x10000+264];                                   // callers may leave the upper half of d0 dirty
   const cell = 0x6023de5c, after = 0x60242cb4+8*count;                          // id 6000 lives in RAM; the first word behind stock's nodes
   const answers = m => probe.map(id => { m.mem.st16(cell,0x1234); m.log.length = 0; const {d0} = m.run('get',id,0x99,0x55); return [id,d0,...m.log.splice(0)]; });
   const sets = m => probe.map(id => { m.mem.st16(cell,0); m.log.length = 0; m.run('set',id,5,0x55); return [id,m.mem.ld16(cell),...m.log.splice(0)]; });
@@ -157,7 +157,7 @@ export function replayRows(core, stock, blocks) {
     assert.equal(m.run('wsb',0x70000|id(k),0x77+k).d1, 0x77+k, 'setter keeps d1');
   }
   assert.deepEqual(eight.map(k => [m.run('wga',id(k)).d0, m.run('wgb',0x20000|id(k)).d0]), eight.map(k => [0x55+k, 0x77+k]));
-  const behind = [0x6f335f54, 0x6f336000], free = Buffer.from(m.mem.dbgRead(behind[0], behind[1]-behind[0]));   // after work_b
+  const behind = [0x6f335f5c, 0x6f336000], free = Buffer.from(m.mem.dbgRead(behind[0], behind[1]-behind[0]));   // after work_b
   for (const edge of [7039,7048,7055,0xffff]) {
     m.run('wsa',edge,9); m.run('wsb',edge,9);
     assert.deepEqual([m.run('wga',edge).d0, m.run('wgb',edge).d0], [0,0], `id ${edge} is not ours`);

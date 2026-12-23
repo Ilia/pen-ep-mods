@@ -1,11 +1,16 @@
-// #17 film name and #41 focus meter: run the candidate's whole live-view hook (compositor, real sa_body, stamp) on
-// synthetic frames, with the candidate's own English text table. Only the stock services are modelled.
+// #17 film name, #41 focus meter and #42 battery: run the candidate's whole live-view hook (compositor, real sa_body, stamp) on
+// synthetic frames, with the candidate's own English text table. Only the stock services are modelled. The battery's samples
+// go in through the candidate's own capture stub at the stock battery check.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 const base = 0x6f191420, hook = 0x6f52fb4e, back = 0x6f52fb57, sp = 0x60380000;
 const plane = 0xaee20000, frame = 0xae637000, shown = 0x6025b909, stride = 3840;
-const label = {x:12, y:168, w:182, h:20}, meter = {x:100, y:192, w:124, h:14}, caption = 26;
+const label = {x:12, y:168, w:182, h:20}, meter = {x:100, y:192, w:124, h:14}, caption = 26, batt = {x:277, y:8, w:35, h:12};
+// #42: the percent sign of the build (no live-view font has one), 10 x 12: # fill, o outline, . nothing
+const percent = ['oooo..oooo','o##o.oo##o','o##o.o##oo','o##ooo##o.','ooooo##oo.','...o##oo..',
+                 '..oo##o...','.oo##oooo.','.o##oo##o.','oo##oo##o.','o##ooo##o.','oooo.oooo.'];
+const battCheck = 0x6f1e0fa5, battEq1 = 0x6f1e0fab, battNe1 = 0x6f1e0fb3, battLevel = 0x601f349e, battClass = 0x601f34a0;
 // The left edge of the stock MF's white, measured on a photo of the owner's camera (2026-12-23) against the corner marks: the
 // emulator has no lens, so stock never draws MF here.
 const mfLeft = 14;
@@ -61,7 +66,7 @@ function mark(x, y) {                      // undefined = not a pixel of the mar
 const markPixels = Array.from({length:76800}, (_,i) => [i, mark(i%320, Math.floor(i/320))]).filter(([,v]) => v !== undefined);
 const marksAre = marks => markPixels.every(([i,v]) => marks[i] === v);
 
-export function replayWidgets({mem, cpu, it}, blocks, rows = false, corners = false, steady = false, clean = false) {
+export function replayWidgets({mem, cpu, it}, blocks, rows = false, corners = false, steady = false, clean = false, battery = false) {
   mem.initMemory(24 << 20);
   it.resetInterp();
   for (const [addr,size,off] of [
@@ -131,7 +136,7 @@ export function replayWidgets({mem, cpu, it}, blocks, rows = false, corners = fa
     marks.subarray(meter.y*320 + meter.x, meter.y*320 + meter.x + caption).every(v => v === 0);
   const measure = (key,fn) => { most = 0; const r = fn(); cost[key] = most; return r; };
 
-  const rowsTo = (meter,film) => { settings.set('row4929',meter); settings.set('row4930',film); };
+  const rowsTo = (meter,film,batt=0) => { settings.set('row4929',meter); settings.set('row4930',film); settings.set('row4928',batt); };
   if (rows) {
     picture(40); state(1,0,71);
     const inside = (marks,r) => marks.some((v,i) => v && i%320 >= r.x && i%320 < r.x+r.w && i >= r.y*320 && i < (r.y+r.h)*320);
@@ -221,7 +226,59 @@ export function replayWidgets({mem, cpu, it}, blocks, rows = false, corners = fa
       mem.st16(layout,5); assert.ok(Buffer.from(pass(6)).equals(before), 'back from Live Control');
     }
   }
+  if (battery) Object.assign(cost, replayBattery());
   state(0,2,3); pass(2); assert.equal(mem.ld8(shown),4);
   const table = steady ? mem.ld32(0xaf1b1f18) >>> 0 : 0;                        // the cells left out (#49), for the crop replay
   return {table, names:Object.values(names), bars:{flat,soft,sharp}, instructions:cost};
+
+  // #42: a stock battery sample through the build's capture stub (d0 raw, d1 mode); the check goes on at its own next instruction
+  function sample(raw, mode = 1) {
+    cpu.resetCpu(10_000);
+    it.setBreakpoints([battEq1, battNe1]);
+    R[PC] = battCheck; R[SP] = sp; R[D0] = raw; R[1] = mode; R[2] = 22;
+    assert.equal(it.run(cpu.S.limit), it.RUN_BP, `capture stub: ${cpu.S.fault}`);
+    assert.deepEqual([R[PC], R[2] & 0xffff, R[SP]], [mode === 1 ? battEq1 : battNe1, raw, sp], 'the replayed check');
+    it.setBreakpoints([back]);
+  }
+  // what the rect must hold: the digits right-aligned in three places in the camera's font 9, our '%', one clear column
+  function battBox(digits) {
+    const out = draw(digits.padStart(3,' '), 9, 8, batt.w, batt.h);
+    for (let y = 0; y < 12; y++) for (let x = 0; x < 10; x++) {
+      const c = percent[y][x];
+      if (c !== '.') out[y*batt.w + 24 + x] = c === '#' ? 1 : 4;
+    }
+    return out;
+  }
+  function replayBattery() {
+    const only = (marks, r) => marks.every((v,i) => { const x = i%320, y = Math.floor(i/320); return !v || (x >= r.x && x < r.x+r.w && y >= r.y && y < r.y+r.h); });
+    const out = {};
+    picture(0); state(0,0,3); rowsTo(0,0,1); mem.st16(battLevel,100); mem.st16(battClass,512);
+    pass(3); assert.equal(mem.ld8(shown),4, 'no sample yet: nothing');
+    sample(740); const first = pass(3);
+    assert.equal(mem.ld8(shown),2); assert.ok(boxIs(first, batt, battBox('97')), 'battery 97%'); assert.ok(only(first, batt), 'the battery alone');
+    sample(600); assert.ok(boxIs(pass(1), batt, battBox('97')), 'the second sample waits');
+    sample(738); assert.ok(boxIs(pass(1), batt, battBox('96')), 'the median of three');
+    sample(760); count.clear = count.show = 0;
+    assert.ok(boxIs(pass(4), batt, battBox('96')), 'never up'); assert.deepEqual(count, {clear:0, show:0});
+    rowsTo(0,0,0); pass(2); assert.equal(mem.ld8(shown),4, 'BATTERY % OFF');
+    rowsTo(0,0,1); mem.st16(battClass,256); pass(2); assert.equal(mem.ld8(shown),4, 'not on battery power');
+    mem.st16(battClass,512); assert.ok(boxIs(pass(3), batt, battBox('96')), 'back on battery power');
+    mem.st16(layout,8); pass(2); assert.equal(mem.ld8(shown),4, 'Live Control'); mem.st16(layout,5);
+    settings.set(0x8321,0); pass(2); assert.equal(mem.ld8(shown),4, 'picture-only style'); settings.set(0x8321,1);
+    // with peaking and the other two: its cells are left out of the marks, and none of its pixels changes during a pass
+    picture(60); state(1,2,71); rowsTo(1,1,1);
+    const all = (most = 0, pass(8)); out['peaking+battery'] = most;
+    assert.ok(boxIs(all, batt, battBox('96')) && nameIs(all, names[71]) && captionIs(all), 'three widgets over peaking');
+    assert.ok(all.filter(v => v === 2).length > 10000, 'peaking marks');
+    const ours = [...all.keys()].filter(i => { const x = i%320, y = Math.floor(i/320); return x >= batt.x && x < batt.x+batt.w && y >= batt.y && y < batt.y+batt.h; });
+    for (let n = 0; n < 3; n++) pass(1, () => {
+      const now = mem.dbgRead(plane,76800), bad = ours.find(i => now[i] !== all[i]);
+      assert.equal(bad, undefined, `battery flicker at ${bad%320},${Math.floor(bad/320)}`);
+    });
+    mem.st16(battLevel,1); sample(700); assert.ok(boxIs(pass(2), batt, battBox('5')), 'the stock warning caps it at 5%');
+    rowsTo(0,0,0); mem.st16(battLevel,100);
+    state(1,2,71); pass(2);                                                      // peaking without the battery: the table the crop replay checks
+    assert.equal(mem.ld8(0xaf1b1f17), 0);
+    return out;
+  }
 }

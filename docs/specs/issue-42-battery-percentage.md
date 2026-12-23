@@ -229,6 +229,28 @@ Tests: `sdk/test/t_batt.c` + `t_battrun.S` (simulator suite `batt`: the real hoo
 the line, rect, redraw rule and stamp), host suite `h_batt`, `sdk/test/test_batt.py` (hook op, stub listing, state placement, no other build
 or README row on the hook site), `test_repro.py` pins the build. Camera test plan: `docs/releases/e-p1-v2.7-batt-diag-test.md`.
 
+## As built: stage B in the 2.7 alpha (2026-12-23)
+
+The owner asked for the percentage after two photos of the stage-A line, about 20 minutes apart with live view on: `740 1 53 100 2`
+then `716 1 61 100 2` (24 counts, 8 samples: one stock sample about every 2.5 minutes; level 100, class 2 = battery). "The rest you can
+make a guestimate." No discharge log exists, so section 4.3 is built as an estimate and differs from it where noted:
+
+* **Curve:** a straight line, `bpct_of(raw)` = 100 from `BATT_FULL` 745 up, 1 at `BATT_LOW` 552 and below (138 x 4, the lowest
+  threshold byte of the flash table 0x6F2F3F6C, where stock drops to level 1), linear between. The two photos read 97 % and 85 %,
+  about two hours of live view a charge. The 6-point table of 4.3 waits for a log (photos when the stock icon changes level).
+* **Filter:** the first sample shows at once (no `--%`: nothing is shown until there is a number); the second waits; from the third
+  on, the median of the last three (4.3 said five: with one sample every 2.5 minutes five would lag 10 minutes).
+* **Monotone, cap, class:** as 4.3. At most 5 % while the stock level is 1; nothing unless class is 512.
+* **Text:** `NN%` in the camera's 12 x 12 live-view font 9 (owner's choice over the 5 x 7 font, the 12 x 20 font 7 and font 10),
+  digits 8 apart, right-aligned by spaces in the rect {277, 8, 35, 12}; no font has '%', so `rt/osd.c` adds one (10 x 12, two dots
+  and a 2-pixel slash, the strokes of the font) for any font that lacks it.
+* **Row:** BATTERY % (item 7040, saved slot 4928), last in Custom Menu D (DISP / sound / PC) after FILM NAME, OFF until set. The
+  compositor shows it when the row is ON and there is a number; the picture-only INFO style and Live Control hide it as the other
+  widgets (#51). With peaking on, the marks body leaves out x 276..311, y 8..19 (a second row table, `ov_holes.row_b`).
+* **Sources:** `sdk/features/batt/pct.c`, `pct.h` and the stage-A capture stub `batt_cap.S` in `sdk/specs/overlays.toml` (no
+  `batt.c`: the stub's cells are defined in `pct.c`); built by `research_notes/E-P1 overlay toggles/build_rows.py` as
+  `e-p1-v27-overlays9` (spec `docs/specs/issue-50-overlay-toggles.md`).
+
 ## Builds: reproduce and rebuild
 
 Checked 2026-12-10 on the Mac mini: the `make.py` and builder commands below were run and gave the sha256 in the table. The firmware file stays
@@ -236,7 +258,8 @@ on that machine in `build/<name>/` (git-ignored, never published); the build spe
 
 | Build | Build spec | sha256 of `DCOLYMP/E0689999.BIN` | Pinned | State |
 |---|---|---|---|---|
-| `e-p1-v26-batt-diag` | `builds/e-p1-v26-batt-diag.json` (236 ops) | `809e3987b74030cd076369e339747f9e4070bd532456ca19d8e1ce6b8ce27653` | yes | built, not yet on a camera; plan `docs/releases/e-p1-v2.7-batt-diag-test.md` |
+| `e-p1-v27-overlays9` (2.7 alpha, stage B) | `builds/e-p1-v27-overlays9.json` | `1cc719f92573624a953723fa2d539d73607b697f2b02b447e590c016826e29af` | yes | on the card 2026-12-23, waiting for the camera test; plan `docs/releases/e-p1-v2.7-overlays9-test.md`; firmware and spec as in `docs/specs/issue-50-overlay-toggles.md` "Builds" |
+| `e-p1-v26-batt-diag` | `builds/e-p1-v26-batt-diag.json` (236 ops) | `809e3987b74030cd076369e339747f9e4070bd532456ca19d8e1ce6b8ce27653` | yes | on the camera 2026-12-23: the owner's two photos above (stage A done); plan `docs/releases/e-p1-v2.7-batt-diag-test.md` |
 
 ### 1. Firmware from the build spec
 

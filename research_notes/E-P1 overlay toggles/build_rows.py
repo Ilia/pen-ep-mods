@@ -17,14 +17,20 @@ import build as sdk_build, build_menu, elf_ops, make, menu
 from menu import B, P16, P32
 from oe import unpack
 
-NAME = "e-p1-v27-overlays8"
-DESCRIPTION = ("E-P1 2.7, #17 #41 #49 #50 on e-p1-v27-fnar (2.6 + 2:1, #163 crop-aware peaking, #66 Fn aspect): the film name and the focus meter, each with "
-               "its own saved OFF / ON row (FOCUS METER in Custom Menu A, FILM NAME in Custom Menu F; both start OFF), over the #89 menu contract with its "
-               "canary and MIN SHUTTER in Custom E (PEAKING LVL stays under PEAKING in Custom A). Peaking leaves out the overlays' cells and the crop edges. #51: the picture-only INFO style hides all of it, Live Control the name and the meter. BODY 2.6. research_notes/E-P1 overlay toggles/.")
+NAME = "e-p1-v27-overlays9"
+DESCRIPTION = ("E-P1 2.7 alpha, #17 #41 #42 #49 #50 #51 on e-p1-v27-fnar (2.6 + 2:1, #163 crop-aware peaking, #66 Fn aspect): the film name, the focus "
+               "meter and the battery percentage, each with its own saved OFF / ON row (FOCUS METER in Custom Menu A, FILM NAME and BATTERY % last in Custom "
+               "Menu D, DISP; all start OFF), over the #89 menu contract with its canary and MIN SHUTTER in Custom E (PEAKING LVL stays under PEAKING in Custom A). "
+               "Peaking leaves out the overlays' cells and the crop edges. #51: the picture-only INFO style hides all of it, Live Control the widgets. "
+               "No lens ring (#117). BODY 2.6. research_notes/E-P1 overlay toggles/.")
 # item id = info id (src/rows.S keeps 7040-7047 in the saved array); `ids`: row, help, pop-up, value OFF, value ON (menu.py ALLOC, owner "rows");
 # `text`: an English text index whose stock record is only a WB fine-tune label of element 3142-3150, see test_the_label_texts_are_free
 ROWS = [dict(item=7041, tab="A", label="FOCUS METER", text=549, ids=range(4781, 4786)),
-        dict(item=7042, tab="F", label="FILM NAME", text=550, ids=range(4786, 4791))]
+        dict(item=7042, tab="D", label="FILM NAME", text=550, ids=range(4786, 4791)),
+        dict(item=7040, tab="D", label="BATTERY %", text=551, ids=range(4791, 4796))]
+# the tabs a row may join: menu.py's three, and Custom D (DISP / sound / PC: HDMI ... LEVEL GAUGE), group record {2110, items, n, flags}
+GROUPS = menu.GROUPS | {"D": 0x6F46E928}
+TAB = menu.TAB | {"D": 3}
 MODEL = 267                                         # BULB FOCUSING: a stock OFF / ON row with a two-line pop-up
 MODEL_IDS = (608, 610, 609, 611, 612)               # its row, help, pop-up, value OFF, value ON
 MODEL_LABEL = 524
@@ -103,7 +109,7 @@ def grow_screen(img: menu.Image, rows: list[dict]) -> None:
 
 def link_row(img: menu.Image, row: dict) -> None:
     """The row becomes the last one of its tab: neighbours, tab word, row numbers, group lists."""
-    s, tab = menu.Screen(img), menu.TAB[row["tab"]]
+    s, tab = menu.Screen(img), TAB[row["tab"]]
     r, l = s.p3[row["item"]], s.p4[row["item"]]
     last = s.tab_rows(tab)[-1]
     after, num = s.w(last, 2), (s.m(last) >> 8 & 0xFF) + 1
@@ -115,8 +121,8 @@ def link_row(img: menu.Image, row: dict) -> None:
     s.setw(r, 4, tab, note)
     s.setm(r, tab + 1 << 16 | num << 8, note)
     s.setm(l, tab + 1 << 16 | num << 8 | 1, note)
-    items, flags = menu.read_group(img, menu.GROUPS[row["tab"]])
-    menu.set_group(img, menu.GROUPS[row["tab"]], items + [row["item"]], flags + [1])
+    items, flags = menu.read_group(img, GROUPS[row["tab"]])
+    menu.set_group(img, GROUPS[row["tab"]], items + [row["item"]], flags + [1])
 
 
 def set_label(img: menu.Image, row: dict) -> None:

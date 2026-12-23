@@ -11,8 +11,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import build_rows as br
 from build_rows import B, P16, P32, ROOT, menu
 
-METER, FILM = br.ROWS
-BOTH = pytest.mark.parametrize("row", br.ROWS, ids=["meter", "film"])
+METER, FILM, BATT = br.ROWS
+BOTH = pytest.mark.parametrize("row", br.ROWS, ids=["meter", "film", "batt"])
 
 
 @functools.lru_cache(None)
@@ -111,18 +111,18 @@ def test_stock_items_keep_their_first_pair_and_value_list():
     before = copy.deepcopy(base()[0])
     first = lambda ps: dict(reversed(ps))
     was, now = first(menu.pairs(before)), first(menu.pairs(img))
-    assert {k: v for k, v in now.items() if was.get(k) != v} == {264: 4708, 7041: 4781, 7042: 4786}
+    assert {k: v for k, v in now.items() if was.get(k) != v} == {264: 4708, 7041: 4781, 7042: 4786, 7040: 4791}
     assert op52(img)[:122] == op52(before)
 
 
 @BOTH
 def test_the_value_record_is_the_stock_one_with_our_item_and_is_loaded_at_start_up(row):
     img = base()[0]
-    nodes = struct.unpack("<5I", at(0xAF335F00, 20))
+    nodes = struct.unpack("<7I", at(0xAF335F00, 28))
     a = nodes[2 * br.ROWS.index(row)]
     model = next(0x6F4A40A8 + 20 * i for i in range(275) if img.u16(0x6F4A40A8 + 20 * i) == br.MODEL)
     rec = at(a, 20)
-    assert a % 4 == 0 and rec[:4] == P16(row["item"], 128) and nodes[4] == 0
+    assert a % 4 == 0 and rec[:4] == P16(row["item"], 128) and nodes[6] == 0
     assert rec[2:4] == img.rd(model + 2, 2) and rec[8:20] == img.rd(model + 8, 12)
     lst = struct.unpack("<I", rec[4:8])[0]
     assert at(lst, 2) == b"\0\1" == img.rd(img.u32(model + 4), 2)
@@ -133,13 +133,14 @@ def test_the_value_record_is_the_stock_one_with_our_item_and_is_loaded_at_start_
 def test_the_menus_hold_the_rows_last_and_every_link_agrees():
     img, _ = built()
     s = menu.Screen(img)
-    group = lambda t: menu.read_group(img, menu.GROUPS[t])
+    group = lambda t: menu.read_group(img, br.GROUPS[t])
     assert group("A") == ([36, 256, 257, 118, 267, 55, 417, 264, 399, 30, 7041], [1] * 11)      # PEAKING LVL right under PEAKING
-    assert group("F") == ([24, 27, 177, 176, 7042], [1] * 5)
+    assert group("F") == ([24, 27, 177, 176], [1] * 4)                                    # the flash menu as stock
+    assert group("D") == ([422, 1013, 28, 48, 119, 52, 362, 2174, 427, 149, 398, 157, 7042, 7040], [1] * 7 + [2] + [1] * 6)   # DISP: FILM NAME, BATTERY % last
     assert group("E")[0][-1] == 273
     item = {v: k for k, v in s.p3.items()}
-    for t in "AEF":
-        rows = s.tab_rows(menu.TAB[t])
+    for t in "ADEF":
+        rows = s.tab_rows(br.TAB[t])
         assert [item[r] for r in rows] == group(t)[0]
         assert [s.m(r) >> 8 & 0xFF for r in rows] == list(range(1, len(rows) + 1))
         for r in rows:
@@ -153,7 +154,7 @@ def test_the_menus_hold_the_rows_last_and_every_link_agrees():
     while at not in seen:
         seen.append(at)
         at = s.w(at, 2)
-    assert at == seen[0] and {s.p3[i] for t in "AEF" for i in group(t)[0]} <= set(seen)
+    assert at == seen[0] and {s.p3[i] for t in "ADEF" for i in group(t)[0]} <= set(seen)
 
 
 @BOTH
@@ -161,26 +162,26 @@ def test_the_new_states_behave_as_the_stock_rows(row):
     img, _ = built()
     s = menu.Screen(img)
     r, l, mr, ml = s.p3[row["item"]], s.p4[row["item"]], s.p3[br.MODEL], s.p4[br.MODEL]
-    assert (r, l) == ((135, 136) if row is METER else (137, 138)) and s.n == 139
+    assert (r, l) == {7041: (135, 136), 7042: (137, 138), 7040: (139, 140)}[row["item"]] and s.n == 141
     assert [s.w(r, k) for k in (1, 3, 5, 7, 9, 10, 11, 12)] == [s.w(mr, k) for k in (1, 3, 5, 7, 9, 10, 11, 12)]
-    assert s.w(r, 4) == menu.TAB[row["tab"]]
+    assert s.w(r, 4) == br.TAB[row["tab"]]
     assert [s.w(l, k) for k in range(13)] == [{ml: l, mr: r, 0x200000 | ml: 0x200000 | l}.get(v, v) for v in (s.w(ml, k) for k in range(13))]
 
 
 def test_the_state_tables_are_the_old_ones_plus_ours():
     img, before = built()[0], base()[0]
     a, b = menu.Screen(img), menu.Screen(before)
-    assert a.tbl == b.tbl and a.n == b.n + 4
+    assert a.tbl == b.tbl and a.n == b.n + 6
     assert [a.p3[i] for i in b.p3] == list(b.p3.values()) and [a.p4[i] for i in b.p4] == list(b.p4.values())
-    assert set(a.p3) - set(b.p3) == set(a.p4) - set(b.p4) == {7041, 7042}
+    assert set(a.p3) - set(b.p3) == set(a.p4) - set(b.p4) == {7040, 7041, 7042}
     same = [s for s in range(b.n) if a.m(s) != b.m(s)]
-    moved = {b.p3[i] for i in (273, 176)} | {b.p4[i] for i in (273, 176)}
+    moved = {b.p3[i] for i in (273, 176, 157)} | {b.p4[i] for i in (273, 176, 157)}
     assert set(same) <= moved
     assert a.smap % 4 == 0 and all(img.u32(menu.DESC + k) % 4 == 0 for k in (12, 16))
 
 
 def test_a_state_table_without_room_is_refused(monkeypatch):
-    for end, ok in ((0x6F33003C, True), (0x6F33003B, False)):
+    for end, ok in ((0x6F3300A4, True), (0x6F3300A3, False)):
         monkeypatch.setattr(br, "STATE_END", end)
         img = copy.deepcopy(base()[0])
         if ok:
@@ -190,7 +191,7 @@ def test_a_state_table_without_room_is_refused(monkeypatch):
                 br.grow_screen(img, br.ROWS)
     monkeypatch.undo()
     img = copy.deepcopy(base()[0])
-    img.c[0][0x6F33003B - B] = 0
+    img.c[0][0x6F3300A3 - B] = 0
     with pytest.raises(menu.AllocError, match="cannot grow in place"):
         br.grow_screen(img, br.ROWS)
 
@@ -204,21 +205,21 @@ def test_the_label_is_reached_by_its_uncached_name(row):
 
 
 def test_the_label_texts_are_free():
-    """549 and 550 are the print sizes B1 and B2 (PictBridge): one element each, no row and no other text of the build uses them."""
+    """549-551 are the print sizes B1-B3 (PictBridge): one element each, no row and no other text of the build uses them."""
     img, before = built()[0], base()[0]
-    for idx, was, eid in ((549, "B1", 3142), (550, "B2", 3143)):
+    for idx, was, eid in ((549, "B1", 3142), (550, "B2", 3143), (551, "B3", 3144)):
         a = struct.unpack("<I", before.rd(menu.TEXT_TABLE + 16 * idx, 4, 1))[0] - menu.TEXT_BASE
         assert before.rd(a, 10, 1) == menu.text_record(was)
         gui = idx + 56
         users = [e for e in range(4708) if menu.elem_addr(before, e) != menu.EMPTY and any(gui in f[1:10] for f in fields(before, e))
                  and any((f[0], f[4]) == (8, gui) or (f[0], f[1]) == (3, gui) or (f[0], f[5]) == (8, gui) and f[1] == 20 for f in fields(before, e))]
         assert users == [eid]
-    assert [i for i in range(1500) if img.rd(menu.TEXT_TABLE + 16 * i, 4, 1) != before.rd(menu.TEXT_TABLE + 16 * i, 4, 1)] == [549, 550]
+    assert [i for i in range(1500) if img.rd(menu.TEXT_TABLE + 16 * i, 4, 1) != before.rd(menu.TEXT_TABLE + 16 * i, 4, 1)] == [549, 550, 551]
 
 
 def test_only_named_places_change():
     img, before = built()[0], base()[0]
-    named = [(0x6F1BB0C3, 4), (0x6F32FF6C, 208), (0x6F3633D8, 4), (0x6F3633F3, 1), (0x6F365C6B, 4), (0x6F365C99, 4), (0x6F3ECA80, 8),
+    named = [(0x6F1BB0C3, 4), (0x6F32FF6C, 312), (0x6F3633D8, 4), (0x6F3633F3, 1), (0x6F365C6B, 4), (0x6F365C99, 4), (0x6F3ECA80, 8),
              (menu.STATE_MAP_CELL, 4), (menu.DESC, 20), (0x6F46E898, 0x6F46EA34 - 0x6F46E898), (0x6F33BA1C, 40),
              (menu.Screen(before).tbl, 52 * 135), (menu.Screen(before).smap, 4 * 135), (menu.CLAIM[0], menu.CLAIM[1] - menu.CLAIM[0])]
     where = [B + i for i, (x, y) in enumerate(zip(img.c[0], before.c[0])) if x != y]
@@ -231,7 +232,7 @@ def test_the_stubs_are_five_ops_over_free_or_hooked_bytes(tmp_path):
     at = {int(o["offset"], 16) + B: bytes.fromhex(o["new"]) for o in ops}
     hooks = {0x6F34CA1E: 5, 0x6F34CA65: 5, 0x6F39BBE6: 6, 0x6F39AFB8: 5, 0x6F39AF50: 5, 0x6F39B089: 5, 0x6F39B021: 5, 0x6F39ADCF: 7, 0x6F39AE4D: 7}
     assert sorted(at) == sorted([0x6F335C00, 0x6F335F00, *hooks]) and {a: len(at[a]) for a in hooks} == hooks
-    assert at[0x6F335F00][20:] == bytes(64)                       # both working tables start at 0
+    assert at[0x6F335F00][28:] == bytes(64)                       # both working tables start at 0
     code = at[0x6F335C00]
     # what a hook overwrites is replayed, followed by the jump behind the hook: `mov 6000,d1`, `cmp 9,d2`, `clr d2` for the two table
     # getters (their `cmp d2,d0; blt` never branches for an id cleared to 16 bits), `cmp 20,d3; blt` for the copy loops
@@ -284,7 +285,7 @@ def test_the_pinned_build_has_these_rows_and_stubs(tmp_path):
     spec, img = pinned()
     made, _ = built()
     assert spec["name"] == br.NAME and spec["description"] == br.DESCRIPTION
-    for lo, hi in (menu.CLAIM, (0x6F32E400, 0x6F33003C), (0x6F46E898, 0x6F46EA38), (menu.DESC, menu.DESC + 20)):
+    for lo, hi in (menu.CLAIM, (0x6F32E400, 0x6F3300A4), (0x6F46E898, 0x6F46EA38), (menu.DESC, menu.DESC + 20)):
         assert img.rd(lo, hi - lo) == made.rd(lo, hi - lo)
     assert bytes(img.c[1]) == bytes(made.c[1])
     for o in br.stubs(tmp_path, base()[0].stock[0]):
@@ -308,10 +309,10 @@ def test_the_marks_body_replaces_the_crop_one_in_its_erased_run(tmp_path):
         br.marks_body(tmp_path, ops, bytes(used))
 
 
-def test_the_two_info_ids_are_the_ones_the_compositor_reads():
+def test_the_info_ids_are_the_ones_the_compositor_reads():
     h = (ROOT / "sdk/features/ov/ov.h").read_text()
     ids = {k: int(v) for k, v in re.findall(r"#define OV_INFO_(\w+)\s+(\d+)u", h)}
-    assert ids == {"METER": METER["item"], "FILM": FILM["item"], "STYLE": 40}
+    assert ids == {"BATT": BATT["item"], "METER": METER["item"], "FILM": FILM["item"], "STYLE": 40}
 
 
 @pytest.mark.skipif("mutants" in str(Path(__file__)), reason="two full builds, 40 s")

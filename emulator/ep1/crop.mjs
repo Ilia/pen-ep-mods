@@ -115,9 +115,10 @@ function checkPlane(rect, pixels, {marks, visible}, sn, zb, {guard = false, hole
   }
 }
 
-// #49: the cells of the overlay widgets, written here from the spec, per set (1 name, 2 meter)
+// #49: the cells of the overlay widgets, written here from the spec, per set (1 name, 2 meter, 4 battery #42)
 function owned(set, x, y) {
   if (set & 1 && x >= 12 && x < 194 && y >= 168 && y < 188) return true;
+  if (set & 4 && x >= 276 && x < 312 && y >= 8 && y < 20) return true;
   if (!(set & 2)) return false;
   const dx = Math.min(x-96,223-x), dy = Math.min(y-72,167-y);
   return x >= 100 && x < 224 && y >= 192 && y < 206 || dx >= 0 && dy >= 0 && dx < 14 && dy < 14 && Math.min(dx,dy) < 4;
@@ -133,10 +134,11 @@ export function checkEdges(draw) {
     }
 }
 
-function checkHoles(mem, draw) {
+// With the battery (#42) the table has six kinds a set, and the battery's own row table 120 bytes before the other
+function checkHoles(mem, draw, battery) {
   const table = mem.ld32(0xaf1b1f18), set = 0xaf1b1f17;
-  for (const rect of [rects[0],rects[1],rects.at(-1)]) for (let k = 0; k < 4; k++) {
-    mem.st32(0xaf1b1f18,holeTable); mem.st8(set,40*k);
+  for (const rect of [rects[0],rects[1],rects.at(-1)]) for (let k = 0; k < (battery ? 8 : 4); k++) {
+    mem.st32(0xaf1b1f18,k & 4 ? holeTable-120 : holeTable); mem.st8(set,(battery ? 48 : 40)*(k & 3));
     const detail = picture(rect,true);
     mem.dbgWrite(plane,new Uint8Array(76800).fill(77));
     checkPlane(rect,detail,draw(detail,rect[4],2,0,1),0,1,{guard:true, kept:77, holes:(x,y) => owned(k,x,y)});
@@ -145,7 +147,7 @@ function checkHoles(mem, draw) {
 }
 let holeTable;
 
-export function replayCrop(core, main, control = false, table = 0) {
+export function replayCrop(core, main, control = false, table = 0, battery = false) {
   const draw = camera(core,main), opts = {guard:Boolean(table)};
   if (table) { holeTable = table; core.mem.st32(0xaf1b1f18,0xffffffff); }        // the image's initial value: no holes
   const report = {};
@@ -174,7 +176,7 @@ export function replayCrop(core, main, control = false, table = 0) {
     }
   }
   if (!control) checkTransitions(core.mem,draw,opts);
-  if (table) { checkEdges(draw); checkHoles(core.mem,draw); }
+  if (table) { checkEdges(draw); checkHoles(core.mem,draw,battery); }
   return report;
 }
 

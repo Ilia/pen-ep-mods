@@ -1,6 +1,6 @@
 # E-P1 #50: the saved on / off rows' own storage and value records. Three hooks into stock code (docs/specs/issue-50 section 0):
 #   info getter 0x6F34CA1E and setter 0x6F34CA65: ids 7040-7047 live in the spare entries 4928-4935 of the saved array 0x85D4
-#   value-record hash builder 0x6F39BB98: after stock's 275 records, two more (static nodes: stock's node array is full)
+#   value-record hash builder 0x6F39BB98: after stock's 275 records, three more (static nodes: stock's node array is full)
 # The records and their nodes sit here, in a section loaded with the code: the builder runs early at start-up, when the raised
 # end of section A (#89, where the rows' tables are) may not be loaded yet.
 #   the menu's two working tables (0x6F39AFB8 / 0x6F39AF50 read and write table A, 0x6F39B089 / 0x6F39B021 table B, and the copy
@@ -163,11 +163,17 @@ rec_film:
 	.long	values, 0
 	.hword	2, 1
 	.byte	0, 1, 0, 0
+rec_batt:
+	.hword	7040, 128
+	.long	values, 0
+	.hword	2, 1
+	.byte	0, 1, 0, 0
 values:	.byte	0, 1			# OFF, ON
 
 	.section .data,"aw"		# written once at start-up, through the uncached name
 nodes:	.long	rec_meter, 0
 	.long	rec_film, 0
+	.long	rec_batt, 0
 	.long	0
 work_a:	.fill	IDS, 4, 0
 work_b:	.fill	IDS, 4, 0

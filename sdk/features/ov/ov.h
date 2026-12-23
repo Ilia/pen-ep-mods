@@ -14,9 +14,10 @@
 #define OV_CLEAN 0x80    /* #51: nothing is drawn, the plane is hidden */
 struct ov_rect { unsigned short x, y, w, h; unsigned char bit; };   /* plane pixels, 320x240 */
 
-#ifdef OV_WIDGETS                         /* 2.7: the film name (#17) and the focus meter (#41), each switched by its own menu row (#50) */
-#define OV_BUILT (OV_LABEL | OV_METER)
-#define OV_INFO_METER 7041u              /* info ids of the rows' own storage: 0 or never written = OFF, 1 = ON */
+#ifdef OV_WIDGETS                         /* 2.7: the film name (#17), the focus meter (#41) and the battery (#42), each switched by its own menu row (#50) */
+#define OV_BUILT (OV_LABEL | OV_METER | OV_BATT)
+#define OV_INFO_BATT  7040u              /* info ids of the rows' own storage: 0 or never written = OFF, 1 = ON */
+#define OV_INFO_METER 7041u
 #define OV_INFO_FILM  7042u
 #define OV_ROW(id) (fw_info(id) == 1)
 /* what the camera shows (probe e-p1-v27-cleanp, owner's photos 2026-12-23): info 40 is the INFO style, 0 = the picture only,
@@ -31,7 +32,9 @@ struct ov_rect { unsigned short x, y, w, h; unsigned char bit; };   /* plane pix
  * works in 2 x 2 cells, and what a widget owns is left out of it (ov_holes); 20 rows hold capitals (rows 0-15) and descenders */
 #define OV_LABEL_RECT {12, 168, 182, 20, OV_LABEL}
 #define OV_METER_RECT {100, 192, 124, 14, OV_METER}
-#define OV_BATT_RECT  {256, 8, 56, 14, OV_BATT}
+/* the battery: "100%" in the 12 x 12 font, 35 pixels with its clear column; top right, 8 pixels in from the plane's edges.
+ * Nothing of stock's is drawn there in live view (owner's photos, 2026-12-23). Its cells for the marks body are x 276..311 */
+#define OV_BATT_RECT  {277, 8, 35, 12, OV_BATT}
 #else
 #define OV_LABEL_RECT {8, 108, 36, 14, OV_LABEL}
 #define OV_METER_RECT {100, 216, 120, 14, OV_METER}
@@ -56,8 +59,11 @@ extern const struct ov_rect ov_layout[OV_NRECT];
 
 #ifdef OV_WIDGETS
 /* what the marks body leaves out (sa.S, HOLES): kind of each of the 120 cell rows, times 8; cells to draw / skip per set of
- * widgets (1 name, 2 meter) and kind. sa_body reads the table's address and the set's offset from its two RAM cells */
-struct ov_holes { unsigned char row[120], span[4][5][8]; };
+ * widgets (1 name, 2 meter) and kind. sa_body reads the table's address and the set's offset from its two RAM cells, and a
+ * row's list at table + 120 + kind + set. With the battery shown the table is row_b: its kinds are 120 more, so they reach the
+ * same lists past row[], and its battery rows reach kind 5 instead of 0 */
+#define OV_KINDS 6
+struct ov_holes { unsigned char row_b[120], row[120], span[4][OV_KINDS][8]; };
 extern const struct ov_holes ov_holes;
 #ifndef SA_SET
 #define SA_SET   0xAF1B1F17u

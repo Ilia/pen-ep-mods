@@ -1,9 +1,13 @@
-/* #17 film name, #41 focus meter and the compositor that shows them (features/ov with OV_WIDGETS), in the simulator and on
+/* #17 film name, #41 focus meter, #42 battery percentage and the compositor that shows them (features/ov with OV_WIDGETS), in the simulator and on
  * the host. The models here are written from the specs, not from the sources. Exit 0 = pass, 100 + n = check n first. */
 #include "t_common.h"
 #include "../features/ov/ov.h"
 #include "../features/film/film.h"
 #include "../features/meter/meter.h"
+#include "../features/batt/pct.h"
+
+extern volatile unsigned short batt_raw;            /* the capture stub's cells (pct.c) */
+extern volatile unsigned char batt_seq;
 
 #define FRAME_A 0x60000000u + 0x100000u
 #define TEXTS   FILM_TEXTS
@@ -30,9 +34,9 @@ static unsigned gpix(unsigned f, unsigned ch, unsigned row, unsigned col)
 	return k < 4 ? 3 : k < 6 ? 1 : k == 6 ? 2 : 0;
 }
 
-static int in_table(unsigned f, unsigned ch)       /* a glyph of its own in the table: not ? _ }; font 9 no lower case */
+static int in_table(unsigned f, unsigned ch)       /* a glyph of its own in the table: not ? _ } % (no live-view font has '%'); font 9 no lower case */
 {
-	if (ch == '?' || ch == '_' || ch == '}')
+	if (ch == '?' || ch == '_' || ch == '}' || ch == '%')
 		return 0;
 	return f != 9 || !(ch >= 'a' && ch <= 'z');
 }
@@ -86,6 +90,19 @@ static void fonts(void)
 	RB(RW(RW(OSD_FONTS + 8 * 7) + 4 + 4 * ('{' - 0x20)) + 3) = 2;      /* a glyph that is not one: drawn blank */
 }
 
+/* our '%' (# fill, o outline, . nothing), 10 x 12, for every font that lacks one */
+static const char *const pct_rows[12] = {
+	"oooo..oooo", "o##o.oo##o", "o##o.o##oo", "o##ooo##o.", "ooooo##oo.", "...o##oo..",
+	"..oo##o...", ".oo##oooo.", ".o##oo##o.", "oo##oo##o.", "o##ooo##o.", "oooo.oooo.",
+};
+
+static unsigned pct_pix(unsigned row, unsigned col)
+{
+	char c = row < 12 && col < 10 ? pct_rows[row][col] : '.';
+
+	return c == '#' ? 1 : c == 'o' ? 4 : 0;
+}
+
 /* the plane colour of (row, col) of a box with s in font f, one glyph every adv pixels: a later glyph covers an earlier one */
 static unsigned model(const char *s, unsigned f, unsigned adv, unsigned row, unsigned col)
 {
@@ -94,6 +111,11 @@ static unsigned model(const char *s, unsigned f, unsigned adv, unsigned row, uns
 	for (i = 0; s[i] && i < 16; i++) {
 		unsigned ch = (unsigned char)s[i], c = col - i * adv, p;
 
+		if (ch == '%') {
+			if (pct_pix(row, c))
+				v = pct_pix(row, c);
+			continue;
+		}
 		if (!covered(f, ch) || (ch == '{' && f == 7) || c >= cell_w(f, ch) || c >= 12 || row >= cell_h(f, ch))
 			continue;
 		p = gpix(f, ch, row, c);
@@ -408,9 +430,9 @@ static void test_film(void)
 }
 
 /* ---- the cells left out for the marks body ---- */
-static int owns(unsigned set, unsigned x, unsigned y)      /* a widget of the set (1 name, 2 meter) writes this pixel */
+static int owns(unsigned set, unsigned x, unsigned y)      /* a widget of the set (1 name, 2 meter, 4 battery) writes this pixel */
 {
-	return (set & 1 && x >= 12 && x < 194 && y >= 168 && y < 188) ||
+	return (set & 1 && x >= 12 && x < 194 && y >= 168 && y < 188) || (set & 4 && x >= 276 && x < 312 && y >= 8 && y < 20) ||
 	       (set & 2 && ((x >= 100 && x < 224 && y >= 192 && y < 206) || mark(x, y) != NOT_MARK));
 }
 
@@ -420,7 +442,7 @@ static int body(unsigned set, unsigned v)
 	unsigned r, i;
 
 	for (r = 0; r < 120; r++) {
-		const unsigned char *s = (const unsigned char *)&ov_holes + 120 + 40 * set + ov_holes.row[r];
+		const unsigned char *t = set & 4 ? ov_holes.row_b : ov_holes.row, *s = t + 120 + 48 * (set & 3) + t[r];
 		unsigned c = 0, n;
 
 		for (;;) {
@@ -442,7 +464,7 @@ static void test_holes(void)
 {
 	unsigned set, x, y, bad = 0;
 
-	for (set = 0; set < 4; set++) {
+	for (set = 0; set < 8; set++) {
 		paint(9);
 		check(body(set, 2) == 0, 83);
 		for (y = 0; y < 240; y++)
@@ -452,7 +474,141 @@ static void test_holes(void)
 	check(bad == 0, 84);
 }
 
-/* ---- the compositor with both widgets ---- */
+/* ---- the battery percentage ---- */
+/* the battery rect {277, 8, 35, 12} holds s (four characters, right-aligned by spaces); round it 9 */
+static int batt_is(const char *s)
+{
+	unsigned x, y;
+
+	for (y = 7; y < 21; y++)
+		for (x = 276; x < 313; x++) {
+			unsigned in = x >= 277 && x < 312 && y >= 8 && y < 20;
+
+			if (PLANE[y * 320 + x] != (in ? model(s, 9, 8, y - 8, x - 277) : 9))
+				return 0;
+		}
+	return 1;
+}
+
+static void dirty(void)                        /* the stack below the caller full of digits: an unterminated text would show them */
+{
+	volatile char junk[96];
+	unsigned i;
+
+	for (i = 0; i < sizeof junk; i++)
+		junk[i] = '8';
+}
+
+static void sample(unsigned raw)               /* what the capture stub does with a stock sample */
+{
+	batt_raw = raw;
+	batt_seq++;
+}
+
+static unsigned draw_batt(void)
+{
+	bpct_draw(&ov_layout[1]);
+	return 0;
+}
+
+static void test_batt(void)
+{
+	static const unsigned short raw[] = {0, 552, 553, 648, 716, 740, 744, 745, 800, 1023, 0xFFFF};
+	static const unsigned char want[] = {1, 1, 1, 50, 85, 97, 99, 100, 100, 100, 100};
+	unsigned i, prev = 1, bad = 0;
+
+	for (i = 0; i < 11; i++)
+		check(bpct_of(raw[i]) == want[i], 94);
+	for (i = 0; i < 1100; i++) {                      /* 1..100, never down as the raw value goes up */
+		unsigned p = bpct_of(i);
+
+		bad += p < prev || p > 100;
+		prev = p;
+	}
+	check(bad == 0, 95);
+	RB(BATT_CLASS) = 0; RB(BATT_CLASS + 1) = 2; RB(BATT_LEVEL) = 100;
+	check(call0(bpct_now) == 0 && !bpct_stale(), 96);  /* no sample yet */
+	sample(0xFFFF);
+	check(bpct_now() == 0, 97);
+	sample(0);
+	check(bpct_now() == 0, 98);
+	sample(1024);
+	check(bpct_now() == 0, 99);
+	sample(760);                                       /* the first sample shows at once */
+	check(call0(bpct_now) == 100 && bpct_stale(), 100);
+	paint(9);
+	dirty();
+	check(call0(draw_batt) == 0 && batt_is("100%") && !bpct_stale(), 101);
+	regs_ok(102);
+	sample(600);                                       /* the second waits for a third */
+	check(bpct_now() == 100 && !bpct_stale(), 103);
+	sample(740);                                       /* the median of 760 600 740 */
+	check(bpct_now() == 97 && bpct_stale(), 104);
+	paint(9);
+	dirty();
+	draw_batt();
+	check(batt_is(" 97%"), 105);
+	sample(738);                                       /* 600 740 738 */
+	check(bpct_now() == 96, 106);
+	sample(745);                                       /* 740 738 745 is 97: never up */
+	check(bpct_now() == 96, 107);
+	sample(500);                                       /* 738 745 500: one low sample does not count */
+	check(bpct_now() == 96, 108);
+	batt_raw = 560;                                    /* no new sample */
+	check(bpct_now() == 96, 109);
+	sample(0);                                         /* no reading: the last three stay 745 500 700 */
+	bpct_now();
+	sample(700);
+	check(bpct_now() == 76, 110);
+	sample(1023);                                      /* the top of the range is a reading: 500 700 1023 */
+	check(bpct_now() == 76, 111);
+	sample(690);                                       /* 700 1023 690 */
+	check(bpct_now() == 76, 112);
+	sample(650);                                       /* 1023 690 650 */
+	check(bpct_now() == 71, 113);
+	sample(570); bpct_now();                           /* two digits down to 10, then one: 690 650 570, 650 570 570 */
+	sample(570);
+	check(bpct_now() == 10, 139);
+	paint(9);
+	dirty();
+	draw_batt();
+	check(batt_is(" 10%"), 140);
+	sample(568); bpct_now();                           /* 570 570 568, 570 568 568 */
+	sample(568);
+	check(bpct_now() == 9, 141);
+	paint(9);
+	dirty();
+	draw_batt();
+	check(batt_is("  9%"), 142);
+	RB(BATT_LEVEL) = 1;                                /* the stock warning: at most 5. 568 568 700 */
+	sample(700);
+	check(bpct_now() == 5, 114);
+	paint(9);
+	draw_batt();
+	check(batt_is("  5%"), 115);
+	sample(552);                                       /* below the cap it is the estimate: 568 700 552, then 700 552 552 */
+	check(bpct_now() == 5, 116);
+	sample(552);
+	check(bpct_now() == 1, 136);
+	RB(BATT_CLASS + 1) = 1;                            /* not on battery power: nothing */
+	check(bpct_now() == 0, 117);
+	RB(BATT_CLASS + 1) = 2; RB(BATT_CLASS) = 1;
+	check(bpct_now() == 0, 118);
+	RB(BATT_CLASS) = 0;
+	check(bpct_now() == 1 && bpct_stale(), 119);
+	draw_batt();
+	check(!bpct_stale(), 120);
+	bpct_reset();
+	check(bpct_stale(), 121);
+	RB(BATT_LEVEL) = 100;
+	for (i = 0; i < 3; i++) {                          /* never up within a power-on */
+		sample(700);
+		bpct_now();
+	}
+	check(bpct_now() == 1, 122);
+}
+
+/* ---- the compositor with all three widgets ---- */
 static void env(unsigned mf, unsigned pk, unsigned meter, unsigned film, unsigned mode, unsigned shown)
 {
 	fk_reset();
@@ -564,7 +720,7 @@ static void test_compositor(void)
 	for (k = 0; k < 4; k++) {
 		env(1, 2, k >> 1, k & 1, 71, 4);
 		paint(9);
-		check(call0(ov_tick) == 0 && RB(SA_SET) == 40 * k && RW(SA_HOLES) == (unsigned)(unsigned long)&ov_holes, 42);
+		check(call0(ov_tick) == 0 && RB(SA_SET) == 48 * k && RW(SA_HOLES) == (unsigned)(unsigned long)ov_holes.row, 42);
 		regs_ok(43);
 		for (a = b = i = 0; i < 76800; i++) {
 			a += owns(k, i % 320, i / 320) && PLANE[i] == 9;
@@ -584,10 +740,10 @@ static void test_compositor(void)
 	check(lit(&ov_layout[0]) > 0 && lit(&ov_layout[2]) == 0 && PLANE[73 * 320 + 97] == 5, 85);
 	env(1, 2, 0, 1, 72, 2);                            /* the meter off, then on again while the marks show */
 	call0(ov_tick);
-	check(RB(SA_SET) == 40 && PLANE[73 * 320 + 97] == 5, 86);
+	check(RB(SA_SET) == 48 && PLANE[73 * 320 + 97] == 5, 86);
 	env(1, 2, 1, 1, 72, 2);
 	call0(ov_tick);
-	check(RB(SA_SET) == 120 && lit(&ov_layout[2]) > 200 && PLANE[73 * 320 + 97] == 1, 87);
+	check(RB(SA_SET) == 144 && lit(&ov_layout[2]) > 200 && PLANE[73 * 320 + 97] == 1, 87);
 	env(1, 2, 1, 1, 72, 4);                            /* the plane is someone else's: nothing drawn; drawn once it is free */
 	FK_RETV(fw_plane_gate) = 1;
 	paint(5);
@@ -595,6 +751,58 @@ static void test_compositor(void)
 	env(1, 2, 1, 1, 72, 2);
 	call0(ov_tick);
 	check(lit(&ov_layout[0]) > 0 && lit(&ov_layout[2]) > 200, 89);
+	/* the battery: its own row, only on battery power, hidden in Live Control and in the picture-only style */
+	env(0, 0, 0, 0, 71, 0);
+	FK_SCRIPT(fw_info, 7040, 1);
+	check(call0(ov_effective) == OV_BATT, 123);
+	RB(BATT_CLASS + 1) = 1;
+	check(call0(ov_effective) == 0, 124);
+	RB(BATT_CLASS + 1) = 2;
+	RB(0x60240464) = 8;
+	check(call0(ov_effective) == 0, 125);
+	env(0, 0, 0, 0, 71, 0);
+	FK_SCRIPT(fw_info, 7040, 1);
+	fk_info40(0);
+	check(call0(ov_effective) == 0, 126);
+	env(0, 0, 0, 0, 71, 0);
+	FK_SCRIPT(fw_info, 7040, 0xFFFFFFFF);
+	check(call0(ov_effective) == 0, 127);
+	env(0, 0, 0, 0, 71, 0);                            /* drawn alone: one clear, one show */
+	FK_SCRIPT(fw_info, 7040, 1);
+	paint(0);
+	check(call0(ov_tick) == 1 && FK_COUNT(fw_plane_show) == 1 && lit(&ov_layout[1]) > 20 && lit(&ov_layout[0]) == 0 && lit(&ov_layout[2]) == 0, 128);
+	env(0, 0, 0, 0, 71, 2);                            /* steady: not drawn again */
+	FK_SCRIPT(fw_info, 7040, 1);
+	paint(5);
+	call0(ov_tick);
+	check(lit(&ov_layout[1]) == 0, 129);
+	sample(400);                                       /* a sample comes in: no redraw while the value stays */
+	call0(ov_tick);
+	check(lit(&ov_layout[1]) == 0, 137);
+	bpct_reset();                                      /* hidden and shown again: drawn, its rect alone, no clear */
+	call0(ov_tick);
+	check(FK_COUNT(fw_plane_clear) == 0 && lit(&ov_layout[1]) > 20 && lit(&ov_layout[0]) == 0 && PLANE[100 * 320 + 100] == 5, 130);
+	env(0, 0, 0, 0, 71, 2);                            /* nothing wanted: hidden, the plane not ours */
+	check(call0(ov_tick) == 1 && FK_D0(fw_plane_show) == 4, 138);
+	env(1, 2, 0, 0, 71, 4);                            /* with the marks: its cells are left out, and it is drawn before the show */
+	FK_SCRIPT(fw_info, 7040, 1);
+	paint(9);
+	check(call0(ov_tick) == 0 && RB(SA_SET) == 0 && RW(SA_HOLES) == (unsigned)(unsigned long)ov_holes.row_b, 131);
+	for (a = b = i = 0; i < 76800; i++) {                /* its rect written, the column before it left alone */
+		unsigned drawn = owns(4, i % 320, i / 320) && i % 320 != 276;
+
+		a += drawn && PLANE[i] == 9;
+		b += !drawn && PLANE[i] != 9;
+	}
+	check(a == 0 && b == 0, 132);
+	env(1, 2, 1, 1, 71, 2);                            /* all three with the marks */
+	FK_SCRIPT(fw_info, 7040, 1);
+	call0(ov_tick);
+	check(RB(SA_SET) == 144 && RW(SA_HOLES) == (unsigned)(unsigned long)ov_holes.row_b, 133);
+	env(1, 2, 1, 1, 71, 2);                            /* the battery row off: back to the table without it */
+	call0(ov_tick);
+	check(RB(SA_SET) == 144 && RW(SA_HOLES) == (unsigned)(unsigned long)ov_holes.row, 134);
+	check(ov_layout[1].x == 277 && ov_layout[1].y == 8 && ov_layout[1].w == 35 && ov_layout[1].h == 12 && ov_layout[1].bit == OV_BATT, 135);
 	check(ov_layout[0].x == 12 && ov_layout[0].y == 168, 82);   /* a clear column, one of outline, then MF's left edge, x 14 */
 	check(ov_layout[0].y + ov_layout[0].h < ov_layout[2].y && ov_layout[2].y + ov_layout[2].h < 211 && ov_layout[0].x + ov_layout[0].w < 279 &&
 	      ov_layout[0].y > 160, 47);                       /* apart, above stock's bottom row, left of its right column, below the AF zone */
@@ -629,6 +837,12 @@ static void test_osd(void)
 	paint(9);                                         /* no wider than 192: the columns past it keep their value */
 	osd_text(0, 50, 250, 3, 7, 12, "ABCDEFGHIJKLMNOPQ");
 	check(box_is(0, 50, 192, 3, "ABCDEFGHIJKLMNOP", 7, 12, 9), 76);
+	check(!osd_glyph(9, '%') && !osd_glyph(7, '%'), 91);   /* ours is drawn, but it is not the font's */
+	paint(9);
+	check(osd_text(5, 100, 40, 12, 9, 8, "85%") == 5 + 24 && box_is(5, 100, 40, 12, "85%", 9, 8, 9), 92);
+	paint(9);
+	osd_text(5, 100, 40, 20, 7, 10, "%A%");
+	check(box_is(5, 100, 40, 20, "%A%", 7, 10, 9), 93);
 	paint(9);                                         /* through the simulator's register check */
 	check(call0(osd_case) == 20 + 110 && box_is(20, 30, 190, 20, "AzQ9+-./:@|", 7, 10, 9), 79);
 	regs_ok(77);
@@ -641,6 +855,7 @@ int main(void)
 	test_meter();
 	test_film();
 	test_holes();
+	test_batt();
 	test_compositor();
 	return fails;
 }

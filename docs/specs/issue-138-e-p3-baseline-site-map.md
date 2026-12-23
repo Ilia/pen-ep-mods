@@ -380,6 +380,22 @@ child list, list descriptors and value -> text lists are the remaining step, whi
 builder takes over with the E086 pair map (fovea's `custom_menu_items`, `menu_matrix`, `menulist_vtable` names) when it
 is ready (`research_notes/E-P3 site map/xmap.mjs e086 e085`, queued 2026-12-23 behind the load guard).
 
+## 15. Evidence scripts: tests, mutation, CRAP (2026-12-23)
+
+`research_notes/E-P3 site map/`: `e3map.py` (bodies, pair maps, objdump parsing, masked twin compare, call sites and
+frames, immediate references, English texts), `loadmap.py` (boot copies, gaps, 0xFF runs, pointer scan), `xmap.mjs`
+(om-emu pair maps, heavy), the read-only scanners `aspect_scan.py`, `fn_scan.py`, `menu_scan.py` (one-off evidence
+dumps, no logic to test beyond the library), `crap.py`.
+
+- Tests: `test_e3map.py`, 27 host tests on synthetic inputs (no stock file):
+  `uv run --no-project --python cpython-3.12-macos-aarch64-none --with pytest --with pytest-cov pytest -q test_e3map.py --cov=e3map --cov=loadmap --cov-branch`.
+  27 passed; coverage e3map 97 %, loadmap 98 % (uncovered: the file loaders `body()`, `block1()`, the objdump runner
+  `dis()` and `__main__`).
+- CRAP (`python3 -I crap.py cov.json e3map.py loadmap.py`): max 7.0 (`loadmap.main`, complexity 7, covered), none over
+  30.
+- Mutation (`heavy.sh uv run ... mutmut run --max-children 2`, `pyproject.toml` scopes `e3map.py`, `loadmap.py`):
+  queued behind the load guard on 2026-12-23; result and survivor triage below when it has run.
+
 ## Builds: reproduce and rebuild
 
 Checked 2026-12-09 on the Mac mini: the `make.py` and builder commands below were run and gave the sha256 in the table (the stock

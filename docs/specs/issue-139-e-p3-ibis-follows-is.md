@@ -140,6 +140,16 @@ freeze. Way back: `e-p3-no-ibis-v17` or stock.
 All sites V except: value 0 = OFF (I, settled by E1/C3) and "settings loaded at bc_init" (I, settled by E1/C4; the
 failure is visible and benign). No U blocks the build.
 
+## Tests, mutation, CRAP of the code in this spec
+
+The stubs are MN10300 assembly, assembled and disassembled back (listing in the research folder). Their behavioural
+tests are the emulator checks of section 5 (harness runs on the om-emu CPU core, to be added by the E-P3 emulator issue
+#175). There is no mutation tool for MN10300 assembly in this repository (`sdk/tools/cmut.py` mutates C only); the
+emulator harness must include a negative control (a corrupted stub fails), as the E-P1 film-name stub's harness did
+(26/26, corrupted 17/26). The builder named in section 4 is Python and gets pytest, `mutmut --max-children 2` and CRAP
+when it is written. The evidence library used here (`research_notes/E-P3 site map/e3map.py`, `loadmap.py`) is tested
+and mutated under #138 (its spec, section 15).
+
 ## Builds: reproduce and rebuild
 
 | Build | Build spec | sha256 | Pinned | State |

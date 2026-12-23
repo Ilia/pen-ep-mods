@@ -311,12 +311,13 @@ Every row: E-P3 address, the call form all stock callers use (`e3map.callers`: r
 | `fw_stepper` (menu stepper / greyed) | no E-P1-style stepper. Grey: `app_check_mode` **0x6EC0AD50** ([d2,d3,a2,a3],48, E-PM2 0x7E9E8CCD twin 12) runs a setting's check list (section 3.2). Value allowed: **0x6F0FDE11**(setting, value) ([d2,d3],16, 98 callers; E-PM2 0x7EE01F3E twin 12; the picker skips a value whose answer is not 1, EPM2Mod snap-focus 5.11) | | `460482dd77f1a8ff0004` | | V |
 | `fw_timer` / `fw_timer_cancel` | SC_TTIMER unregister **0x6E70C300** ([d2],8; E-PM2 0x7E50708F twin 12); register: near 0x6E70C221 (E-PM2 0x7E506FF6 does not twin: frame 48 vs 20) | | | | V cancel, U register |
 | `fw_file` (whole-file RPC on the E-P1) | the E-P3 has per-call RPCs (fopen-style) instead: open 0x6E7B7518 ([],16), close 0x6E7B7540 ([],12), write 0x6E7B7571 ([],24), read 0x6E7B75D8 ([],24), remove 0x6E7B7670 ([],12); queue id u16 0x6E697D0A; card mounted u16 0x6059C92C | | | section 3.5; fovea signatures (path, mode)->fp; (buf, size, n, fp) | V addr, I args (fovea E-PL3) |
-| `fw_task_create` | fovea OlyTaskCreate E-PL3 0x6E62158D: the kernel range of E-PL3 and E-P3 is the same code at the same addresses where checked (fovea dbg_puts 0x6E606525 is called on the E-P3 too) | | | | I (bytes to check, E086 map running) |
+| `fw_task_create` | OlyTaskCreate **0x6E62158D** (fovea: name, entry, mode, exinf, priority, stack size, stack base; [d2,d3,a2,a3],48), OlyTaskStart 0x6E6213E0, Stop 0x6E621458, Sleep 0x6E6214FC, Wakeup 0x6E6214A4: the same addresses as the E-PL3 | | | E086 pair map twin 12 each | V |
 | `fw_fn_code` | E-PM2 Fn dispatcher 0x7ECD7A61 (32-slot hash {code-21, handler}) does not pair (GUI differs): section 14 / #144 | | | | U -> #144 |
 | `fw_plane_*`, `fw_display_lcd`, `fw_buf_addr`, `PALETTE`, `LV_BUF_IDX`, `MOV_TIMEOUT`, `TAKEFCS_LV`, `FACE_OWNER`, `SHOWN_KIND` | live view: the E-P3 live-view agent (#140 #141 #146 #147); this map's sections 3.1 and 3.6 | | | | - |
 | (new) stabiliser | type setter 0x6E70C20D / getter 0x6E70C218, type u16 **0x60542368**; bc_init **0x6E738C37** (one call, Usr0 0x6E7094A5 `dd 92 f7 02 00 00 04`); BC status 0x6E739389 (mode, `|0x8000` damage byte 0x6055F505); UI status wrapper **0x6E867574** ([d2,d3],12, 5 callers, the call of the BC status at 0x6E867583) | | | #139 spec | V |
 | (new) settings bank save | 0x6E85E6EA ([],48, 14 callers; E-PM2 bank save 0x7E680272 twin 12) | | `8001f8930404f89706f8` | | V |
 | (new) constructor walker | 0x6E624150 (segment id in d0) | | | section 12 | V |
+| (new) E-PL3 names on the E-P3 (fovea `firmware.toml`, E086 map 2026-12-23, twin 12 each) | rpc_fopen 0x6E7B7518, fclose 0x6E7B7540, fread 0x6E7B75D8, fwrite 0x6E7B7571, fremove 0x6E7B7670 (so the file RPC arguments of fovea hold: (path, mode) -> fp; (buf, size, n, fp)); ui_key_get_state 0x6E70FB61, ui_key_inject_level 0x6E70FC4D; gui_data_set 0x6EFD893C; prop_get_obj 0x6E630D48; lens_focal_length_now 0x6E73345A; cam_request 0x6E818246; setting_get = `fw_info` 0x6E85E1D8 (fovea's name); setting_ctl_get 0x6EB8CF8B; api_disp_Disp_LayerCustom 0x6E857A2E | | | | V |
 
 ### 13.1 Data cells (RAM)
 
@@ -327,6 +328,8 @@ Every row: E-P3 address, the call form all stock callers use (`e3map.callers`: r
 | `BATT_LEVEL`, `BATT_CLASS` | battery task BCHK (E-PM2 BCHK_MAIN 0x7E53A1D0) not mapped | | U (#42 is not an E-P3 2.7 item of this agent) |
 | `TAKEFCS_MF` | prm 0xC021 (focus mode, MF = 1) through `fw_get` | E-PM2 snap-focus design 2.1 | I |
 | stabiliser damage / disable | 0x6055F505 / 0x6055F504 (bc_init clears both) | disassembly 0x6E738C37 | V |
+| E-PL3 data names on the E-P3 (fovea, E086 data votes) | core_id 0x8050 (4/4), fat_mounted u16 0x6059C92C (36/36), lens_attached u16 0x60552206 (188/188), lens_obj_dst 0x6055226C (8/8), gui_cur_panel s16 0x60352238 (32/32), gui_app 0x6034E2C8, gui_super 0x607147A8 (4/4), menu_cur_panel 0x60352490 (1744/1744), menu_flags_ptr 0x60352F98, custom_panel 0x60353630, custom_cur_item s16 0x603536A2 (92/92), custom_menu_items 0x6F1DAAAC (36/36, = s14.1), menulist_vtable 0x6F1419B4, ss_descs 0x6F1AAA84, setting_ctl_vtable 0x6EE3F778, key ring 0x60551694/98, appevent hook slot 0x605FD608; menu code menu_act_ok 0x6F071C8B, menu_act_genifa 0x6F0795A3 | votes all agree | V |
+| not carried by the map | menu_matrix, menu_actions, menu_evmap, ss_desc_menu, custom_menu_kid70, osd_lang_cur, gui_image_table, gui_state (no stock word references their start: the E-PL3 address + a nearby offset is the starting point, U) | | U |
 
 ### 13.2 `layout.toml` regions for an E-P3 SDK build
 
@@ -378,7 +381,7 @@ descriptor and a value -> text list for the new value list id (to locate: U), a 
 an unreachable text, or the run-time write EPM2Mod uses). The located facts (item table, loads, constants) are V; the
 child list, list descriptors and value -> text lists are the remaining step, which the E-P3 live-view agent's #147
 builder takes over with the E086 pair map (fovea's `custom_menu_items`, `menu_matrix`, `menulist_vtable` names) when it
-is ready (`research_notes/E-P3 site map/xmap.mjs e086 e085`, queued 2026-12-23 behind the load guard).
+is ready (`research_notes/E-P3 site map/xmap.mjs e086 e085`, run 2026-12-23: 5,295,356 instructions paired, 70,678 data votes; the names it carries are in s13).
 
 ## 15. Evidence scripts: tests, mutation, CRAP (2026-12-23)
 

@@ -63,8 +63,8 @@ hides. Mutation and CRAP with the peaking body (one source).
 
 ## 7. Ready-to-build status
 
-Same as #140: sites V, design, recipe and plans written; gated by P0 (plane path, frame constants, luma range) and by #138 (the ZEBRA
-row). No other U.
+Same as #140: sites V, design, recipe and plans written; gated by P0 (plane path, frame constants, luma range); the ZEBRA row is a
+later build (#147 D5), the first builds take `-DZEBRA_DEFAULT` (one build per level for the camera test). No other U.
 
 ## Builds: reproduce and rebuild
 

@@ -281,6 +281,19 @@ settings for PEAKING / PEAKING LVL / ZEBRA / FILM NAME / FOCUS METER / BATTERY %
 text table (block 1, 0x59CD54, #138 3.2) for the film names, the E-P3 look slots (10 art filters, 1.10 films), Fn key codes for #66.
 If #138 has not mapped one when a build needs it, the build's spec maps it and notes it for #138 (none was needed for #146).
 
+State on 2026-12-23 (#138 section 14, read from its tree): the E-P3 menu engine is the E-PM2's (settings by id through `fw_info` /
+`fw_info_set` 0x6E85E22A, check lists, a Custom Menu item table 0x6F1DAAAC of 16-byte rows, row constants `cmp 72` / `cmp 73` in the
+page code). Mapped V: the item table, its 9 loads and data word, the row constants. Still to map (static, not camera): the child list /
+page records, the list descriptors and value -> text lists, a dormant setting id per row, the run-time row text. #138 hands these to
+the #147 builder (with the E086 pair map); section 7.1 keeps what this spec found towards them.
+
+**So the builds are staged on the rows (D5):** every live-view build of this spec, #140 and #141 first ships with **build-time
+defaults** instead of rows (the E-P1 #49 D2a rule: `-DPEAK_DEFAULT`, `-DPKLVL_DEFAULT`, `-DZEBRA_DEFAULT`, `-DOV_DEFAULT` baked into
+`.data`, one build per default set for the camera test), and the rows are added by a later build once the row pieces above are mapped
+(the E-PM2 recipe, camera-tested there as EPM2Mod `custom-menu-rows-6` with Peaking in Custom A). The code reads its settings through
+one function per value (`sa_peak()`, `sa_pklvl()`, `sa_zebra()`, `ov_row(bit)`), which is a constant in the first builds and `fw_info`
+of the row's setting afterwards: no other code changes when the rows arrive.
+
 ## 8. Build plan
 
 | Stage | Build (base `e-p3-no-ibis-v17`, pinned) | Content | Gate |
@@ -362,6 +375,8 @@ Stages 1-3 have their camera plans in #146, #140 / #141 and below (stage 3):
   2.7; the E-P3 BODY label is the data edit of the no-ibis builds).
 - **D3** fonts: halved UI font if P0 row 8 says legible, else 5 x 7 for the battery number and the film name.
 - **D4** #146 menu value in MF (its D1).
+- **D5** rows: first builds with build-time defaults, rows in a later build (section 7). Owner: which defaults for the first camera
+  builds (proposal: PEAKING Red, PEAKING LVL NORMAL, ZEBRA OFF, FILM NAME / FOCUS METER / BATTERY % ON).
 
 ## 13. Evidence and tools
 

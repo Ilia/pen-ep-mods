@@ -106,6 +106,9 @@ the hook entry with fakes at 0x6E888ADE / 0x6E630D6B. C mutation with `sdk/tools
 
 ## 6. Camera tests (`e-p3-v27-sa`; after P0 has fixed the frame constants and D1)
 
+Before the rows exist (#147 D5) the colour and level steps use builds that differ only in `-DPEAK_DEFAULT` / `-DPKLVL_DEFAULT`
+(the builder writes one spec per set: `e-p3-v27-sa-r40`, `-y40`, `-w40`, `-r64`, `-r24`); with the rows, one build and the menu.
+
 | # | Do | Pass if |
 |---|---|---|
 | 1 | FIRMWARE screen; start-up | BODY as the base; no slower start |
@@ -124,7 +127,8 @@ the hook entry with fakes at 0x6E888ADE / 0x6E630D6B. C mutation with `sdk/tools
 
 Sites V (section 2, #147 2); design (3); recipe (4); emulator (5) and camera (6) plans. **Gated by P0** (#147 8, a camera-test step):
 plane path (D1), frame byte order and the picture rectangle per aspect (constants of `sa_e085.c`), the live-view screen states.
-Gated by #138: the two dormant settings and their rows. No other U.
+The rows (PEAKING, PEAKING LVL) are a later build (#147 D5): the first `e-p3-v27-sa` builds read build-time defaults
+(`-DPEAK_DEFAULT`, `-DPKLVL_DEFAULT`), so they do not wait for the row map. No other U.
 
 ## Builds: reproduce and rebuild
 

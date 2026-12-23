@@ -45,6 +45,15 @@ map is hidden: Preset MF took code 621, which every rule treats as MF).
 | GUI tables | super 0x02's descriptor 0x6F1C077C (37 states, 87 rows, 160 actions; key rows for GUI events 0x9004-0x9032); SS_MENU_MAIN 0x6F1BB054 (#138 s14.2) | read | V |
 | Fn GUI path | the Fn handler is not a dispatcher table on the E-P3 (no E-PM2-shaped hash); the GUI accessors getSetting 0x6EFBF7DF / setSetting 0x6EFBF7B4 take GUI ids (e.g. 15131, toggled 17/18 by the action at 0x6EFC7BC1) | read | V code, U meaning |
 
+### 4.1 Correction (2026-12-24): the Fn value list exists
+
+Section 3 says no mode-controller record of setting 72 was found; that search wrongly required a GUI pointer. It is
+record **0x6EA16204**, 16 u16 values at **0x6EA151BE**: `2244 66 158 117 2131 125 32 2109 2261 2262 2263 2264 414
+15135 51 2000` (2000 = Off, V; `mcon_scan.py 72`); setting 73 has the same values (0x6EA151DE), setting 74 eleven
+(0x6EA151FE). `0x6EFC84D9`(event), called at 0x6EFC6A45 and compared with 2000 there, returns the function of a key
+event (V call, I role). A new "PICTURE MODE" Fn value is therefore a real alternative to the event-hook design below; it
+still needs the dispatcher, the picker and the rules, so the F1 design stands until those are read.
+
 ## 5. Design (fovea's camera-tested E-PL3 mechanism)
 
 No new Fn FUNCTION value (the picker list, the mcon value list of setting 72 and its rules stay stock: on the

@@ -25,7 +25,7 @@ want the bypass; it is not merged with this one (decision D1).
 | What | E-P3 | Evidence | Label |
 |---|---|---|---|
 | IS setting | **setting 425, prm tag 0x3151** (id->tag table 0x6E9B2B60 + 4 x 425); Shooting Menu 2 row 0x6F1E01EE `{147, 399, 2, 425}`; English texts 147 "Image Stabilizer", 302 "I.S. 1", 303 "I.S. 2", 330 "I.S. 3" | read; `e3map.english` | V |
-| Meaning of value 0 | OFF | E-P1 429 (V, 0x6F37E334), E-PM2 Image Stabilizer lists OFF first; no E-P3 reader of tag 0x3151 by immediate (the GUI reads id 425 through `fw_info`); value list not decoded | **I** -> emulator E1 and camera C3 settle it |
+| Meaning of value 0 | OFF | value -> text list 0x6F1E6368 of the Image Stabilizer row: `{0, 191 "Off"}, {1, 302 "I.S. 1"}, {2, 303 "I.S. 2"}, {3, 330 "I.S. 3"}` (read 2026-12-24, `vtext_scan.py`); the mode controller's list of setting 425 (0x6EA15E08) is 0, 1, 2, 3 | **V** |
 | Settings getter | 0x6E630D6B, `mov tag,d0; mov 0,a0; clr d1; call [d2,d3],12` at all 1,986 call sites | #138 s13 | V |
 | Stabiliser type | u16 **0x60542368**; setter 0x6E70C20D `mov 1,d0; movhu d0,(0x60542368); retf` called once from Usr0 0x6E709194; getter 0x6E70C218 (8 callers) | NOTES check 2; read | V |
 | bc_init | **0x6E738C37**: clears 0x6055F504 (disable), 0x6055F505 (damage), 0x6055F5E8/EA; `if type == 1` (0x6E739489) calls 0x6E63BEE1; module inits; `ret [],4` at 0x6E738C8F. Twin of E-PM2 0x7E53D90C | disassembly, pair | V |
@@ -137,7 +137,7 @@ freeze. Way back: `e-p3-no-ibis-v17` or stock.
 
 ## 8. Ready-to-build status
 
-All sites V except: value 0 = OFF (I, settled by E1/C3) and "settings loaded at bc_init" (I, settled by E1/C4; the
+All sites V (value 0 = OFF: V since 2026-12-24) except "settings loaded at bc_init" (I, settled by E1/C4; the
 failure is visible and benign). No U blocks the build.
 
 ## Tests, mutation, CRAP of the code in this spec

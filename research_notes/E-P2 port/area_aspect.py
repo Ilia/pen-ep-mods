@@ -129,7 +129,9 @@ def same_port(i: int) -> Port | None:
     for a2, how, conf in cands:
         if P2.at(a2, o.n) == o.stock:
             agree = sum(1 for c in cands if c[0] == a2)
-            return equal_site(i, a2, V if conf == "V" or agree >= 2 else I, f"{how}; E-P2 stock bytes equal the E-P1 stock")
+            run = identical_run(o.a1, a2, o.n)
+            grade = V if conf == "V" or agree >= 2 or run >= 24 else I
+            return equal_site(i, a2, grade, f"{how}; E-P2 stock bytes equal the E-P1 stock ({run} B identical around)")
     return None
 
 

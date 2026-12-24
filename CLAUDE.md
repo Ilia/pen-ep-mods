@@ -55,6 +55,13 @@ mutation scripts (`sdk/tools/cmut.py`, `research_notes/E-P1 lens ring/mutate_rin
 The board and the milestones are the plan. `README.md` "Roadmap" names the releases and `TODO.md` points at the board; when
 a release ships, update the README version tables and the roadmap row, nothing else.
 
+## A final release shows its own version
+
+Owner, 2026-12-25: from the final 2.7 on, every **final** release, on every body, shows its own number in MENU > Setup > FIRMWARE
+(2.7 shows BODY 2.7). The digit stays computed by the start-up self-check (`sdk/features/canary/canary.c`), so it remains the sign
+that the code started. Set it before the last camera test: it changes the firmware bytes. 2.10 and later need a design first, as the
+screen has one character for the minor version (#179).
+
 ## Camera findings go into the emulator
 
 The owner wants as few camera flashes as possible. Every build passes the emulator checks (`tools/make.py` gate) before it goes to

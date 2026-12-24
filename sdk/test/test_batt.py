@@ -101,3 +101,32 @@ def test_the_readme_claims_the_hook_site_only_for_42():
 def test_the_layout_declares_the_hook_as_six_bytes_at_the_site():
     r = E068.layout()["region"]["battcap"]
     assert (r["origin"], r["length"], r["kind"]) == (SITE, 6, "hook")
+
+
+ICON_SITES = {"battmark": (0x6F37CFD2, "dd024dfdff0004"), "battop": (0x6F461F9C, "d334366f"), "batticn": (0x6F37FEA4, "cdc5e4c00c")}
+FIRST = {"battmark": 12, "battop": 16, "batticn": 16}           # the first alpha that writes each icon hook
+
+
+@pytest.mark.parametrize("region", ICON_SITES)
+def test_the_icon_hooks_are_written_only_by_the_alphas_and_over_their_stock_bytes(region):
+    at, stock = ICON_SITES[region]
+    r = E068.layout()["region"][region]
+    assert (r["origin"], r["length"], r["stock"]) == (at, len(stock) // 2, stock)
+    for p in sorted((REPO / "builds").glob("*.json")):
+        hit = ops_at(json.loads(p.read_text())["ops"], at, at + len(stock) // 2)
+        m = re.fullmatch(r"e-p1-v27-overlays(\d+)\.json", p.name)
+        if m and int(m[1]) >= FIRST[region]:
+            assert len(hit) == 1 and hit[0]["expect"] == stock and int(hit[0]["offset"], 16) == at - BASE, p.name
+        else:
+            assert not hit, p.name
+
+
+def test_overlays16_is_overlays15_with_the_two_icon_hooks_and_its_new_code_only():
+    a, b = (json.loads((REPO / f"builds/e-p1-v27-overlays{n}.json").read_text())["ops"] for n in (15, 16))
+    key = lambda o: (o["block"], o["offset"].lower())
+    old, new = {key(o): o for o in a}, {key(o): o for o in b}
+    added = [new[k]["note"] for k in new if k not in old]
+    changed = [new[k]["note"] for k in new if k in old and new[k] != old[k]]
+    assert set(old) <= set(new)
+    assert sorted(n.split(" at ")[0] for n in added) == [".batticn", ".battop"]
+    assert changed == [new[(0, hex(0x6F334200 - BASE))]["note"]], changed        # the shared C image (.text)

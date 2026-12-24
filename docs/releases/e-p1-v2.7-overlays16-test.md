@@ -4,6 +4,10 @@ Card file: `build/e-p1-v27-overlays16/card/DCOLYMP/E0689999.BIN` · BODY 2.6
 
 SHA-256 `077f4fb76c294f6d5c7253949c814b5660d8842c16b425cb24a26d150c5da157`
 
+**Camera result, 2026-12-24: pass** (owner: "it works"): with BATTERY % ON the stock battery icon no longer shows at power-on; the
+percentage stands in its place. Not reported one by one: turning the row ON with the icon showing, the other screens, the warning band
+(the blinking icon at level 1, seen when the battery is next low).
+
 `overlays15` plus **#42: with BATTERY % ON the stock battery icon is not drawn at power-on either.** overlays15 only told the status
 line "no icon"; the icon is drawn by two other pieces of the camera that never ask (the battery element of each screen layout, and the
 icon of the second display plane). Both now draw nothing while BATTERY % is ON, outside the warning band. Everything else is the same

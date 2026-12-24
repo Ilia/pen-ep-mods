@@ -31,3 +31,40 @@ batt_mark:
 	ret	[],4
 1:	call	BATT_MARK_CLASS,[],4		/* replay */
 	jmp	BATT_MARK_BACK
+
+/* The icon itself (camera, overlays15): drawn from a second battery-level function, BATT_MARK2 0x6F37E369 (frame [d2,d3],12,
+ * d0 = mode). Its two drawing callers come here instead: the image picker (0x6F36351E, a 7-byte `call`, replaced in place) and
+ * the icon bits (0x6F37FEA4, a 5-byte short `call`, replaced by a jump to a trampoline that makes the call and returns behind
+ * it). batt_mark2 answers 255 (no icon, as stock on mains power) on the same condition as batt_mark, else enters the stock
+ * function with the frame and argument its caller set up. The third caller, 0x6F35FDF7, sets the battery-state flags from the
+ * true level and stays stock. */
+	.section .battpic,"ax",@progbits
+	.global	batt_pic_hook
+batt_pic_hook:
+	call	batt_mark2,[d2,d3],12
+
+	.section .batticn,"ax",@progbits
+	.global	batt_icn_hook
+batt_icn_hook:
+	jmp	batt_icn_tramp
+
+	.section .text.batt_mark2,"ax",@progbits
+	.global	batt_icn_tramp, batt_mark2
+batt_icn_tramp:
+	call	batt_mark2,[d2,d3],12
+	jmp	BATT_ICON_BACK
+
+batt_mark2:				/* entered as BATT_MARK2 is: d2, d3 saved by the call, d0 = mode */
+	mov	d0,d2			/* the mode, kept across the info call (the stock function moves it to d2 too) */
+	movbu	(BATT_LEVEL),d0
+	cmp	1,d0
+	beq	2f
+	mov	ROW,d0
+	CALL_FW_INFO				/* d2 survives: the call saves and restores it */
+	cmp	1,d0
+	bne	2f
+	mov	255,d0
+	ret	[d2,d3],12
+2:	mov	d2,d0			/* the mode back */
+	jmp	BATT_MARK2
+

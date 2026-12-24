@@ -14,8 +14,9 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import gen_fw
 
-SECTIONS = ("startup", "lvhook", "battcap", "battmark")                     # hook sections, each in the region of its name
-HOOKS = {"battcap": "the #42 hook", "battmark": "the #42 mark hook"}     # optional hook sections and their name in a message
+SECTIONS = ("startup", "lvhook", "battcap", "battmark", "battpic", "batticn")   # hook sections, each in the region of its name
+HOOKS = {"battcap": "the #42 hook", "battmark": "the #42 mark hook",       # optional hook sections and their name in a message
+         "battpic": "the #42 icon picker hook", "batticn": "the #42 icon bits hook"}
 KINDS = ("code", "data", "hook")
 RO_SECTIONS = "*(.text .text.*) *(.rodata .rodata.* .rdata)"
 

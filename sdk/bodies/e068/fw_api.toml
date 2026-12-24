@@ -304,6 +304,16 @@ addr = 0x6F37CFD9
 src = "GUI battery mark 0x6F37CFD2 after its first instruction: `mov 255,d1; exthu d0; btst 512,d0` ... `ret [],4` (#42 mark stub)"
 
 [[sym]]
+name = "BATT_MARK2"
+addr = 0x6F37E369
+src = "second GUI battery level 0x6F37E369, frame [d2,d3],12, d0 = mode: 255 unless class has bit 0x200; then the level if 75 / 50 / 1, 100 only if mode != 1 or the power-on display flag is set. Called by 0x6F35FDF7 (state flags), 0x6F36351E (image picker), 0x6F37FEA4 (icon bits) (#42 batt_mark2)"
+
+[[sym]]
+name = "BATT_ICON_BACK"
+addr = 0x6F37FEA9
+src = "icon-bits routine after its 5-byte call of 0x6F37E369 at 0x6F37FEA4: `extbu d0; cmp 100,d0` (#42 batt_mark2 trampoline)"
+
+[[sym]]
 name = "BATT_CHK_NE1"
 addr = 0x6F1E0FB3
 src = "battery check 0x6F1E0FA5, target of its `bne`, mode not 1: `call 0x6F1E1CB0,[],0` (#42 capture stub)"

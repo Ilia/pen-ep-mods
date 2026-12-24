@@ -16,6 +16,11 @@ const stockBattery = {x:293, y:0, w:27, h:23};
 // The GUI battery mark (#42 mark.S hooks its entry): 255 = no icon. Stock, as disassembled: on battery power (class bit 512) the
 // level 75 / 50 / 1 as it is, 100 only while the power-on display flag is 1, anything else 255
 const markFn = 0x6f37cfd2, markFlag = 0x6023f378, battClassAt = 0x601f34a0, lvFlag = 0x601f79ad, callAt = 0x603f0000;
+// The icon itself (camera, overlays15): the routine 0x6F37FE90(a0, a1) sets the icon bits of two display records (+85) from the
+// second battery level 0x6F37E369 with mode 0: 100 -> a0 record |= 0x83, 75 -> a0 |= 0x81, 50 -> a1 |= 0x81, else none (stock,
+// as disassembled); it draws only while 0x6023F379 is not 1
+const iconFn = 0x6f37fe90, iconFlag = 0x6023f379, recA = 0x603e0000, recB = 0x603e0100;
+const stockIcon = (cls, level) => !(cls & 512) ? [0, 0] : level === 100 ? [0x83, 0] : level === 75 ? [0x81, 0] : level === 50 ? [0, 0x81] : [0, 0];
 const stockMark = (cls, level, flag) => !(cls & 512) ? 255 : level === 100 ? (flag === 1 ? 100 : 255) : [75,50,1].includes(level) ? level : 255;
 const battCheck = 0x6f1e0fa5, battEq1 = 0x6f1e0fab, battNe1 = 0x6f1e0fb3, battLevel = 0x601f349e, battClass = 0x601f34a0;
 // The stock mode icon (P / A / S / M) top left: on the owner's photos of overlays10 (2026-12-23) the M icon ends at x 36 and our
@@ -81,7 +86,7 @@ function mark(x, y) {                      // undefined = not a pixel of the mar
 const markPixels = Array.from({length:76800}, (_,i) => [i, mark(i%320, Math.floor(i/320))]).filter(([,v]) => v !== undefined);
 const marksAre = marks => markPixels.every(([i,v]) => marks[i] === v);
 
-export function replayWidgets({mem, cpu, it}, blocks, rows = false, corners = false, steady = false, clean = false, battery = false) {
+export function replayWidgets({mem, cpu, it}, blocks, rows = false, corners = false, steady = false, clean = false, battery = false, iconHook = false) {
   mem.initMemory(24 << 20);
   it.resetInterp();
   for (const [addr,size,off] of [
@@ -281,6 +286,33 @@ export function replayWidgets({mem, cpu, it}, blocks, rows = false, corners = fa
     it.setBreakpoints([back]);
     return R[D0] & 0xff;
   }
+  // one run of the icon-bits routine as the GUI makes it: `call iconFn,[a2,a3],12` with two zeroed records; their +85 bytes
+  function icon() {
+    const rel = iconFn - callAt;
+    mem.dbgWrite(callAt, Buffer.from([0xdd, rel & 255, rel >> 8 & 255, rel >> 16 & 255, rel >>> 24, 0x30, 0x0c]));
+    mem.dbgWrite(recA, new Uint8Array(0x200));
+    cpu.resetCpu(20_000);
+    it.setBreakpoints([callAt+7]);
+    it.setProbes([...services.keys()], pc => { R[D0] = services.get(pc)[1](); });
+    R[PC] = callAt; R[SP] = sp; R[8] = recA; R[9] = recB; R[2] = 22;
+    assert.equal(it.run(cpu.S.limit), it.RUN_BP, `icon: ${JSON.stringify(cpu.S.fault)} pc ${(R[PC]>>>0).toString(16)}`);
+    assert.deepEqual([R[SP], R[2]], [sp, 22], 'icon: stack and d2');
+    it.setBreakpoints([back]);
+    return [mem.ld8(recA+85), mem.ld8(recB+85)];
+  }
+  function iconCases() {
+    const keep = [settings.get('row4928'), mem.ld16(battLevel), mem.ld16(battClassAt), mem.ld8(iconFlag)];
+    let n = 0;
+    mem.st8(iconFlag, 0);
+    for (const row of [0,1,2]) for (const level of [100,75,50,1,0]) for (const cls of [512,256,0x300,0]) {
+      settings.set('row4928',row); mem.st16(battLevel,level); mem.st16(battClassAt,cls);
+      const want = row === 1 && level !== 1 ? [0, 0] : stockIcon(cls, level);
+      assert.deepEqual(icon(), want, `icon bits: BATTERY % ${row}, level ${level}, class ${cls}`);
+      n++;
+    }
+    settings.set('row4928',keep[0]); mem.st16(battLevel,keep[1]); mem.st16(battClassAt,keep[2]); mem.st8(iconFlag,keep[3]);
+    return n;
+  }
   // every combination: the hook changes the answer only to 255, only with BATTERY % ON (whether or not the number is drawn yet:
   // camera, overlays12, the GUI asks once at power-on and then not for about 30 s), out of the warning band, whatever the live-view
   // flag (camera, overlays13: the icon still showed at power-on; the GUI builds its status line before live view sets the flag, I:
@@ -341,6 +373,7 @@ export function replayWidgets({mem, cpu, it}, blocks, rows = false, corners = fa
     assert.equal(mark(), 1, 'the warning band: the stock blinking icon');
     rowsTo(0,0,0); mem.st16(battLevel,100); mem.st8(markFlag,0);
     out.marks = markCases();
+    if (iconHook) out.icons = iconCases();
     state(1,2,71); pass(2);                                                      // peaking without the battery: the table the crop replay checks
     assert.equal(mem.ld8(0xaf1b1f17), 0);
     return out;

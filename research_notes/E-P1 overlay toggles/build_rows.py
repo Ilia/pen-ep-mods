@@ -18,13 +18,13 @@ import artvig, build as sdk_build, build_menu, elf_ops, make, menu
 from menu import B, P16, P32
 from oe import unpack
 
-NAME = "e-p1-v27-overlays15"
+NAME = "e-p1-v27-overlays16"
 DESCRIPTION = ("E-P1 2.7 alpha, #17 #41 #42 #49 #50 #51 on e-p1-v27-fnar (2.6 + 2:1, #163 crop-aware peaking, #66 Fn aspect): the film name, the focus "
                "meter and the battery percentage, each with its own saved OFF / ON row (FOCUS METER in Custom Menu A, FILM NAME and BATTERY % last in Custom "
                "Menu D, DISP; all start OFF). Top row in the camera's small font: the film name 5 pixels right of the mode icon, the battery percentage in the place of the stock battery icon, which is not drawn while BATTERY % is ON, outside the warning band, over the #89 menu contract with its canary and MIN SHUTTER in Custom E (PEAKING LVL stays under PEAKING in Custom A). "
                "Peaking leaves out the overlays' cells and the crop edges. #51: the picture-only INFO style hides all of it, Live Control the widgets. "
                "#113: ART 2 and ART 5 apply a look's vignette like ART 1, 3, 4 and 6 (gates at 0x6F1B3F92; a slot without one runs the stock "
-               "preview call). No lens ring (#117). BODY 2.6. research_notes/E-P1 overlay toggles/, research_notes/E-P1 art vignette/.")
+               "preview call). The stock battery icon is also kept from drawing (0x6F36351E, 0x6F37FEA4: overlays15 showed it at power-on). No lens ring (#117). BODY 2.6. research_notes/E-P1 overlay toggles/, research_notes/E-P1 art vignette/.")
 # item id = info id (src/rows.S keeps 7040-7047 in the saved array); `ids`: row, help, pop-up, value OFF, value ON (menu.py ALLOC, owner "rows");
 # `text`: an English text index whose stock record is only a WB fine-tune label of element 3142-3150, see test_the_label_texts_are_free
 ROWS = [dict(item=7041, tab="A", label="FOCUS METER", text=549, ids=range(4781, 4786)),

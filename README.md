@@ -92,20 +92,20 @@ The following releases are planned targets, not download announcements or guaran
 
 ## Quick start
 
-Python 3.9+, macOS or Linux. E-P1 `v26` and `v27` builds also require Node 24+
-and the [one-time emulator setup](emulator/ep1-nostalgia-om.md#one-time-setup).
+Python 3.9+, macOS or Linux. That is all a released (pinned) build needs. Unpinned E-P1 `v26` and `v27`
+development builds, and `make.py --check`, also need Node 24+ and the
+[one-time emulator setup](emulator/ep1-nostalgia-om.md#one-time-setup).
 
 ```sh
 git clone https://github.com/Ilia/pen-ep-mods && cd pen-ep-mods
 python3 -I tools/fetch.py                            # official firmware into firmware/, sha256 checked
-# Complete the linked emulator setup first for E-P1 v26/v27.
 python3 -I tools/make.py builds/e-p1-v26.json  # -> build/e-p1-v26/card/DCOLYMP/E0689999.BIN
 ```
 
 `make.py` checks the stock file's sha256, every expected byte, the block layout and checksums, and (for a pinned
-build) that the result is the tested file. For E-P1 v26/v27 it runs the local
-emulator checks **before** writing `card/DCOLYMP/E0689999.BIN`. Build `e-p1-v26`
-first: it supplies the reference image for subsequent candidates. Use only
+build) that the result is the tested file. For an unpinned E-P1 v26/v27 build (or with
+`--check`) it runs the local emulator checks **before** writing `card/DCOLYMP/E0689999.BIN`; build `e-p1-v26`
+first, as it supplies the reference image for those checks. Use only
 the staged card file from a successful run.
 
 **E-P1: the full guide is [docs/flashing-e-p1.md](docs/flashing-e-p1.md)** (build, settings before flashing, flash, check,

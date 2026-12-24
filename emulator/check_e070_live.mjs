@@ -60,7 +60,7 @@ export function child(bin, trampoline, exec = spawnSync, mode = '--run') {
 const main = Boolean(process.argv[1]) && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 if (main && args[0] === '--run') process.stdout.write(JSON.stringify(await one(args[1], args.includes('--trampoline'))));
 else if (main && args[0] === '--looks') { const r = await runLooks(args[1]); delete r.obs.cells; process.stdout.write(JSON.stringify({ rows: looksChecks(r) })); }
-else if (main && args[0].startsWith('--marks-')) process.stdout.write(JSON.stringify(await runMarks(args[1], args[0].slice(8))));
+else if (main && args[0]?.startsWith('--marks-')) process.stdout.write(JSON.stringify(await runMarks(args[1], args[0].slice(8))));
 else if (main && args[0] === '--battery') process.stdout.write(JSON.stringify({ rows: batteryOnChecks(await runBatteryOn(args[1])) }));
 else if (main && args[0] === '--japanese') process.stdout.write(JSON.stringify({ note: japaneseNote(await runJapanese(args[1])) }));
 else if (main) {

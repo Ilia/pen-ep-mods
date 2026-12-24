@@ -1,12 +1,13 @@
+  34.2  comp 20  cov  67%  emulator/check_e070_live.mjs (top)
   28.0  comp 28  cov 100%  ep2/live.mjs probeChecks
   26.0  comp 26  cov 100%  ep2/e070osd.mjs bitmap
   20.0  comp  4  cov   0%  ep2/e070.mjs fill
   20.0  comp  4  cov   0%  ep2/e070.mjs (top)
-  18.0  comp 18  cov 100%  emulator/check_e070_live.mjs (top)
   17.0  comp 17  cov  99%  ep2/live.mjs startupChecks
   16.8  comp 10  cov  59%  ep2/e070.mjs (top)
   16.1  comp 16  cov  94%  ep2/e070osd.mjs write
   15.0  comp 15  cov 100%  ep2/live.mjs keyChecks
+  14.0  comp 14  cov 100%  ep2/marks.mjs marksChecks
   14.0  comp 14  cov 100%  ep2/e070dev.mjs write
   12.4  comp  6  cov  44%  ep2/e070.mjs (top)
   12.0  comp 12  cov  96%  ep2/e070dev.mjs read
@@ -24,17 +25,20 @@
    9.0  comp  9  cov 100%  ep2/live.mjs probes
    9.0  comp  9  cov 100%  ep2/rows.mjs checkRows
    8.1  comp  8  cov  87%  ep2/e070osd.mjs o.exec
+   8.0  comp  8  cov  97%  emulator/check_e070_live.mjs rows
+   8.0  comp  8  cov  99%  ep2/marks.mjs runMarks
    8.0  comp  8  cov  99%  ep2/e070dev.mjs read
-   8.0  comp  8  cov 100%  emulator/check_e070_live.mjs rows
    8.0  comp  8  cov 100%  ep2/e070osd.mjs fill
    7.3  comp  7  cov  83%  ep2/e070.mjs (top)
    7.0  comp  7  cov  95%  ep2/e070dev.mjs read
    7.0  comp  7  cov  96%  ep2/live.mjs runStart
    7.0  comp  7  cov 100%  ep2/e070dev.mjs write
+   7.0  comp  7  cov 100%  ep2/liveview.mjs checkSites
    6.1  comp  6  cov  86%  ep2/e070.mjs (top)
    6.0  comp  6  cov  91%  ep2/e070.mjs (top)
    6.0  comp  6  cov  94%  ep2/live.mjs callAt
    6.0  comp  6  cov  97%  ep2/e070.mjs tasks
+   6.0  comp  2  cov   0%  emulator/check_e070_live.mjs (top)
    6.0  comp  2  cov   0%  ep2/e070.mjs (top)
    6.0  comp  2  cov   0%  ep2/e070.mjs (top)
    6.0  comp  2  cov   0%  ep2/e070.mjs (top)
@@ -44,6 +48,7 @@
    5.0  comp  5  cov 100%  ep2/live.mjs stockMark
    5.0  comp  5  cov 100%  ep2/live.mjs stockIcon
    5.0  comp  5  cov 100%  ep2/live.mjs diffRanges
+   5.0  comp  5  cov 100%  ep2/liveview.mjs stockMark
    4.3  comp  4  cov  73%  ep2/e070dev.mjs read
    4.1  comp  2  cov  19%  ep2/e070.mjs (top)
    4.0  comp  4  cov  86%  ep2/aspect.mjs (top)
@@ -56,22 +61,27 @@
    4.0  comp  4  cov 100%  ep2/live.mjs exifName
    4.0  comp  4  cov 100%  ep2/live.mjs descriptions
    4.0  comp  4  cov 100%  ep2/looks.mjs runLooks
+   4.0  comp  4  cov 100%  ep2/marks.mjs frame
    4.0  comp  4  cov 100%  ep2/rows.mjs session
    4.0  comp  4  cov 100%  ep2/e070dev.mjs fire
    4.0  comp  4  cov 100%  ep2/e070osd.mjs run
    4.0  comp  4  cov 100%  ep2/e070-boot.mjs portBoot
+   4.0  comp  4  cov 100%  ep2/liveview.mjs checkMark
+   4.0  comp  4  cov 100%  ep2/liveview.mjs checkBattery
    4.0  comp  3  cov  52%  ep2/live.mjs (top)
    3.1  comp  3  cov  80%  ep2/e070dev.mjs lab.press
    3.1  comp  3  cov  81%  ep2/live.mjs (top)
    3.1  comp  3  cov  82%  ep2/e070dev.mjs read
    3.0  comp  3  cov  87%  ep2/e070osd.mjs rdPix
    3.0  comp  3  cov  89%  ep2/live.mjs (top)
+   3.0  comp  3  cov  96%  ep2/marks.mjs (top)
    3.0  comp  3  cov  98%  ep2/live.mjs (top)
    3.0  comp  3  cov  98%  ep2/e070.mjs (top)
+   3.0  comp  3  cov  98%  emulator/check_e070_live.mjs hostRows
    3.0  comp  3  cov  99%  emulator/check_e070_live.mjs child
    3.0  comp  3  cov 100%  emulator/check_e070_live.mjs one
-   3.0  comp  3  cov 100%  emulator/check_e070_live.mjs hostRows
    3.0  comp  3  cov 100%  ep2/live.mjs batteryOnChecks
+   3.0  comp  3  cov 100%  ep2/live.mjs (top)
    3.0  comp  3  cov 100%  ep2/live.mjs (top)
    3.0  comp  3  cov 100%  ep2/live.mjs (top)
    3.0  comp  3  cov 100%  ep2/live.mjs (top)
@@ -89,11 +99,16 @@
    3.0  comp  3  cov 100%  ep2/e070osd.mjs wrPix
    3.0  comp  3  cov 100%  ep2/e070osd.mjs bad
    3.0  comp  3  cov 100%  ep2/e070osd.mjs field64
-   3.0  comp  3  cov 100%  ep2/live.mjs (top)
-   3.0  comp  3  cov 100%  ep2/live.mjs (top)
+   3.0  comp  3  cov 100%  ep2/marks.mjs (top)
+   3.0  comp  3  cov 100%  ep2/liveview.mjs checkWrapper
+   3.0  comp  3  cov 100%  ep2/e070.test.mjs (top)
    3.0  comp  3  cov 100%  ep2/aspect.mjs (top)
+   3.0  comp  3  cov 100%  ep2/live.mjs (top)
    2.4  comp  2  cov  54%  ep2/live.mjs val
+   2.3  comp  2  cov  60%  ep2/marks.mjs (top)
    2.1  comp  2  cov  70%  ep2/live.mjs settle
+   2.1  comp  2  cov  75%  ep2/marks.mjs (top)
+   2.0  comp  2  cov  77%  ep2/liveview.mjs run
    2.0  comp  2  cov  81%  ep2/e070dev.mjs read
    2.0  comp  2  cov  81%  ep2/e070dev.mjs fire
    2.0  comp  2  cov  84%  ep2/live.mjs (top)
@@ -105,9 +120,15 @@
    2.0  comp  2  cov  93%  ep2/live.mjs (top)
    2.0  comp  2  cov  93%  ep2/e070dev.mjs read
    2.0  comp  2  cov  94%  ep2/lab.mjs cardImage
+   2.0  comp  2  cov  94%  ep2/liveview.mjs (top)
    2.0  comp  2  cov  94%  ep2/e070dev.mjs read
    2.0  comp  2  cov 100%  emulator/check_e070_live.mjs opt
-   2.0  comp  2  cov 100%  emulator/check_e070_live.mjs (top)
+   2.0  comp  1  cov   0%  emulator/check_e070_live.mjs (top)
+   2.0  comp  1  cov   0%  emulator/check_e070_live.mjs extra
+   2.0  comp  1  cov   0%  emulator/check_e070_live.mjs (top)
+   2.0  comp  1  cov   0%  emulator/check_e070_live.mjs (top)
+   2.0  comp  1  cov   0%  emulator/check_e070_live.mjs (top)
+   2.0  comp  1  cov   0%  emulator/check_e070_live.mjs (top)
    2.0  comp  2  cov 100%  ep2/live.mjs notLoaded
    2.0  comp  2  cov 100%  ep2/live.mjs verdict
    2.0  comp  2  cov 100%  ep2/live.mjs log
@@ -152,22 +173,23 @@
    2.0  comp  1  cov   0%  ep2/e070dev.mjs (top)
    2.0  comp  1  cov   0%  ep2/e070dev.mjs write
    2.0  comp  2  cov 100%  ep2/e070osd.mjs read
-   2.0  comp  2  cov 100%  ep2/live.mjs (top)
-   2.0  comp  2  cov 100%  ep2/live.mjs (top)
-   2.0  comp  2  cov 100%  ep2/live.mjs vs
-   2.0  comp  2  cov 100%  ep2/live.mjs (top)
+   2.0  comp  2  cov 100%  ep2/liveview.mjs checkInfo
+   2.0  comp  2  cov 100%  ep2/e070.mjs (top)
+   2.0  comp  2  cov 100%  ep2/e070.test.mjs (top)
+   2.0  comp  2  cov 100%  ep2/liveview.mjs (top)
+   2.0  comp  2  cov 100%  ep2/liveview.mjs (top)
    2.0  comp  2  cov 100%  ep2/rows.mjs (top)
    2.0  comp  2  cov 100%  ep2/rows.mjs mode
    2.0  comp  2  cov 100%  ep2/rows.mjs (top)
    2.0  comp  2  cov 100%  ep2/rows.mjs mine
    2.0  comp  2  cov 100%  ep2/rows.mjs (top)
    2.0  comp  2  cov 100%  ep2/rows.mjs (top)
-   2.0  comp  2  cov 100%  ep2/e070.mjs (top)
+   2.0  comp  2  cov 100%  ep2/live.mjs (top)
+   2.0  comp  2  cov 100%  ep2/live.mjs vs
+   2.0  comp  2  cov 100%  ep2/live.mjs (top)
+   2.0  comp  2  cov 100%  ep2/live.mjs (top)
+   2.0  comp  2  cov 100%  ep2/marks.mjs (top)
    1.0  comp  1  cov  95%  ep2/live.mjs on
-   1.0  comp  1  cov 100%  emulator/check_e070_live.mjs (top)
-   1.0  comp  1  cov 100%  emulator/check_e070_live.mjs extra
-   1.0  comp  1  cov 100%  emulator/check_e070_live.mjs (top)
-   1.0  comp  1  cov 100%  emulator/check_e070_live.mjs (top)
    1.0  comp  1  cov 100%  ep2/live.mjs iconPaths
    1.0  comp  1  cov 100%  ep2/live.mjs iconPixels
    1.0  comp  1  cov 100%  ep2/live.mjs runBatteryOn
@@ -175,6 +197,7 @@
    1.0  comp  1  cov 100%  ep2/live.mjs rel32
    1.0  comp  1  cov 100%  ep2/live.mjs callBytes
    1.0  comp  1  cov 100%  ep2/live.mjs jmpBytes
+   1.0  comp  1  cov 100%  ep2/live.mjs (top)
    1.0  comp  1  cov 100%  ep2/live.mjs (top)
    1.0  comp  1  cov 100%  ep2/live.mjs now
    1.0  comp  1  cov 100%  ep2/live.mjs keep
@@ -195,26 +218,33 @@
    1.0  comp  1  cov 100%  ep2/live.mjs (top)
    1.0  comp  1  cov 100%  ep2/live.mjs (top)
    1.0  comp  1  cov 100%  ep2/live.mjs readCells
+   1.0  comp  1  cov 100%  ep2/live.mjs (top)
    1.0  comp  1  cov 100%  ep2/live.mjs stopAtIdle
+   1.0  comp  1  cov 100%  ep2/live.mjs e.onIdle
+   1.0  comp  1  cov 100%  ep2/live.mjs (top)
+   1.0  comp  1  cov 100%  ep2/live.mjs (top)
+   1.0  comp  1  cov 100%  ep2/live.mjs (top)
+   1.0  comp  1  cov 100%  ep2/live.mjs (top)
+   1.0  comp  1  cov 100%  ep2/live.mjs (top)
+   1.0  comp  1  cov 100%  ep2/live.mjs (top)
+   1.0  comp  1  cov 100%  ep2/live.mjs (top)
+   1.0  comp  1  cov 100%  ep2/live.mjs (top)
    1.0  comp  1  cov 100%  ep2/live.mjs runKeys
+   1.0  comp  1  cov 100%  ep2/live.mjs (top)
+   1.0  comp  1  cov 100%  ep2/live.mjs press
+   1.0  comp  1  cov 100%  ep2/live.mjs (top)
+   1.0  comp  1  cov 100%  ep2/live.mjs (top)
    1.0  comp  1  cov 100%  ep2/live.mjs hasEvent
    1.0  comp  1  cov 100%  ep2/lab.mjs (top)
    1.0  comp  1  cov 100%  ep2/lab.mjs registerModel
    1.0  comp  1  cov 100%  ep2/looks.mjs (top)
    1.0  comp  1  cov 100%  ep2/looks.mjs curveOf
-   1.0  comp  1  cov 100%  ep2/looks.mjs (top)
-   1.0  comp  1  cov 100%  ep2/looks.mjs (top)
    1.0  comp  1  cov 100%  ep2/looks.mjs files
    1.0  comp  1  cov 100%  ep2/looks.mjs cardTree
-   1.0  comp  1  cov 100%  ep2/looks.mjs (top)
    1.0  comp  1  cov 100%  ep2/looks.mjs hasLoader
-   1.0  comp  1  cov 100%  ep2/looks.mjs (top)
-   1.0  comp  1  cov 100%  ep2/looks.mjs (top)
-   1.0  comp  1  cov 100%  ep2/looks.mjs (top)
-   1.0  comp  1  cov 100%  ep2/looks.mjs (top)
-   1.0  comp  1  cov 100%  ep2/looks.mjs (top)
-   1.0  comp  1  cov 100%  ep2/looks.mjs (top)
-   1.0  comp  1  cov 100%  ep2/looks.mjs (top)
+   1.0  comp  1  cov 100%  ep2/marks.mjs (top)
+   1.0  comp  1  cov 100%  ep2/marks.mjs hasMarks
+   1.0  comp  1  cov 100%  ep2/marks.mjs survey
    1.0  comp  1  cov 100%  ep2/aspect.mjs (top)
    1.0  comp  1  cov 100%  ep2/aspect.mjs (top)
    1.0  comp  1  cov 100%  ep2/aspect.mjs (top)
@@ -246,6 +276,7 @@
    1.0  comp  1  cov 100%  ep2/e070.mjs i2cAsync
    1.0  comp  1  cov 100%  ep2/e070.mjs e.at
    1.0  comp  1  cov 100%  ep2/e070.mjs (top)
+   1.0  comp  1  cov 100%  ep2/e070.mjs (top)
    1.0  comp  1  cov 100%  ep2/e070.mjs taskReport
    1.0  comp  1  cov 100%  ep2/e070dev.mjs (top)
    1.0  comp  1  cov 100%  ep2/e070dev.mjs adc
@@ -272,26 +303,75 @@
    1.0  comp  1  cov 100%  ep2/e070osd.mjs cpu
    1.0  comp  1  cov 100%  ep2/e070osd.mjs hi
    1.0  comp  1  cov 100%  ep2/e070osd.mjs dims
+   1.0  comp  1  cov 100%  ep2/e070osd.mjs (top)
    1.0  comp  1  cov 100%  ep2/e070osd.mjs lut
    1.0  comp  1  cov 100%  ep2/live.mjs (top)
-   1.0  comp  1  cov 100%  ep2/live.mjs (top)
-   1.0  comp  1  cov 100%  ep2/live.mjs e.onIdle
-   1.0  comp  1  cov 100%  ep2/live.mjs (top)
-   1.0  comp  1  cov 100%  ep2/live.mjs (top)
-   1.0  comp  1  cov 100%  ep2/live.mjs (top)
-   1.0  comp  1  cov 100%  ep2/live.mjs (top)
-   1.0  comp  1  cov 100%  ep2/live.mjs (top)
-   1.0  comp  1  cov 100%  ep2/live.mjs (top)
-   1.0  comp  1  cov 100%  ep2/live.mjs (top)
-   1.0  comp  1  cov 100%  ep2/live.mjs (top)
-   1.0  comp  1  cov 100%  ep2/live.mjs (top)
-   1.0  comp  1  cov 100%  ep2/live.mjs press
-   1.0  comp  1  cov 100%  ep2/live.mjs (top)
-   1.0  comp  1  cov 100%  ep2/live.mjs (top)
+   1.0  comp  1  cov 100%  ep2/marks.mjs guard
+   1.0  comp  1  cov 100%  ep2/e070-boot.mjs (top)
+   1.0  comp  1  cov 100%  ep2/e070-boot.mjs hex
+   1.0  comp  1  cov 100%  ep2/e070-boot.mjs U
+   1.0  comp  1  cov 100%  ep2/e070-boot.mjs table
+   1.0  comp  1  cov 100%  ep2/e070-boot.mjs (top)
+   1.0  comp  1  cov 100%  ep2/e070-boot.mjs (top)
+   1.0  comp  1  cov 100%  ep2/e070-boot.mjs (top)
+   1.0  comp  1  cov 100%  ep2/liveview.mjs (top)
+   1.0  comp  1  cov 100%  ep2/liveview.mjs at
+   1.0  comp  1  cov 100%  ep2/liveview.mjs replayLiveView
    1.0  comp  1  cov 100%  ep2/e070.mjs (top)
-   1.0  comp  1  cov 100%  ep2/e070osd.mjs (top)
-   1.0  comp  1  cov 100%  ep2/live.mjs (top)
-   1.0  comp  1  cov 100%  emulator/check_e070_live.mjs (top)
+   1.0  comp  1  cov 100%  ep2/e070.mjs (top)
+   1.0  comp  1  cov 100%  ep2/e070.mjs (top)
+   1.0  comp  1  cov 100%  ep2/e070.mjs (top)
+   1.0  comp  1  cov 100%  ep2/e070.test.mjs (top)
+   1.0  comp  1  cov 100%  ep2/e070.test.mjs broken
+   1.0  comp  1  cov 100%  ep2/e070.test.mjs (top)
+   1.0  comp  1  cov 100%  ep2/e070.test.mjs (top)
+   1.0  comp  1  cov 100%  ep2/e070.test.mjs (top)
+   1.0  comp  1  cov 100%  ep2/e070.test.mjs (top)
+   1.0  comp  1  cov 100%  ep2/e070.test.mjs (top)
+   1.0  comp  1  cov 100%  ep2/e070.test.mjs (top)
+   1.0  comp  1  cov 100%  ep2/e070.test.mjs (top)
+   1.0  comp  1  cov 100%  ep2/e070.test.mjs (top)
+   1.0  comp  1  cov 100%  ep2/e070.test.mjs (top)
+   1.0  comp  1  cov 100%  ep2/liveview.mjs (top)
+   1.0  comp  1  cov 100%  ep2/liveview.mjs key
+   1.0  comp  1  cov 100%  ep2/liveview.mjs svc
+   1.0  comp  1  cov 100%  ep2/liveview.mjs (top)
+   1.0  comp  1  cov 100%  ep2/aspect.mjs (top)
+   1.0  comp  1  cov 100%  ep2/aspect.mjs (top)
+   1.0  comp  1  cov 100%  ep2/aspect.mjs (top)
+   1.0  comp  1  cov 100%  ep2/aspect.mjs (top)
+   1.0  comp  1  cov 100%  ep2/aspect.mjs (top)
+   1.0  comp  1  cov 100%  ep2/aspect.mjs (top)
+   1.0  comp  1  cov 100%  ep2/aspect.mjs (top)
+   1.0  comp  1  cov 100%  ep2/rows.mjs (top)
+   1.0  comp  1  cov 100%  ep2/rows.mjs key
+   1.0  comp  1  cov 100%  ep2/rows.mjs d0
+   1.0  comp  1  cov 100%  ep2/rows.mjs d0
+   1.0  comp  1  cov 100%  ep2/rows.mjs d0
+   1.0  comp  1  cov 100%  ep2/rows.mjs (top)
+   1.0  comp  1  cov 100%  ep2/rows.mjs (top)
+   1.0  comp  1  cov 100%  ep2/rows.mjs (top)
+   1.0  comp  1  cov 100%  ep2/rows.mjs run
+   1.0  comp  1  cov 100%  ep2/rows.mjs step
+   1.0  comp  1  cov 100%  ep2/rows.mjs link
+   1.0  comp  1  cov 100%  ep2/rows.mjs (top)
+   1.0  comp  1  cov 100%  ep2/rows.mjs (top)
+   1.0  comp  1  cov 100%  ep2/rows.mjs (top)
+   1.0  comp  1  cov 100%  ep2/rows.mjs (top)
+   1.0  comp  1  cov 100%  ep2/rows.mjs (top)
+   1.0  comp  1  cov 100%  ep2/rows.mjs (top)
+   1.0  comp  1  cov 100%  ep2/rows.mjs grey
+   1.0  comp  1  cov 100%  ep2/rows.mjs row
+   1.0  comp  1  cov 100%  ep2/rows.mjs variant
+   1.0  comp  1  cov 100%  ep2/rows.mjs own
+   1.0  comp  1  cov 100%  ep2/rows.mjs (top)
+   1.0  comp  1  cov 100%  ep2/rows.mjs (top)
+   1.0  comp  1  cov 100%  ep2/rows.mjs (top)
+   1.0  comp  1  cov 100%  ep2/rows.mjs at
+   1.0  comp  1  cov 100%  ep2/rows.mjs read
+   1.0  comp  1  cov 100%  ep2/rows.mjs (top)
+   1.0  comp  1  cov 100%  ep2/rows.mjs (top)
+   1.0  comp  1  cov 100%  ep2/rows.mjs assert.throws.name
    1.0  comp  1  cov 100%  emulator/check_e070_live.mjs (top)
    1.0  comp  1  cov 100%  emulator/check_e070_live.mjs (top)
    1.0  comp  1  cov 100%  emulator/check_e070_live.mjs (top)
@@ -317,51 +397,15 @@
    1.0  comp  1  cov 100%  ep2/live.mjs (top)
    1.0  comp  1  cov 100%  ep2/live.mjs (top)
    1.0  comp  1  cov 100%  ep2/live.mjs (top)
-   1.0  comp  1  cov 100%  ep2/aspect.mjs (top)
-   1.0  comp  1  cov 100%  ep2/aspect.mjs (top)
-   1.0  comp  1  cov 100%  ep2/aspect.mjs (top)
-   1.0  comp  1  cov 100%  ep2/aspect.mjs (top)
-   1.0  comp  1  cov 100%  ep2/aspect.mjs (top)
-   1.0  comp  1  cov 100%  ep2/aspect.mjs (top)
-   1.0  comp  1  cov 100%  ep2/aspect.mjs (top)
-   1.0  comp  1  cov 100%  ep2/rows.mjs (top)
-   1.0  comp  1  cov 100%  ep2/rows.mjs key
-   1.0  comp  1  cov 100%  ep2/rows.mjs d0
-   1.0  comp  1  cov 100%  ep2/rows.mjs d0
-   1.0  comp  1  cov 100%  ep2/rows.mjs d0
-   1.0  comp  1  cov 100%  ep2/rows.mjs (top)
-   1.0  comp  1  cov 100%  ep2/rows.mjs (top)
-   1.0  comp  1  cov 100%  ep2/rows.mjs (top)
-   1.0  comp  1  cov 100%  ep2/rows.mjs run
-   1.0  comp  1  cov 100%  ep2/rows.mjs step
-   1.0  comp  1  cov 100%  ep2/rows.mjs link
-   1.0  comp  1  cov 100%  ep2/rows.mjs (top)
-   1.0  comp  1  cov 100%  ep2/rows.mjs grey
-   1.0  comp  1  cov 100%  ep2/rows.mjs row
-   1.0  comp  1  cov 100%  ep2/rows.mjs variant
-   1.0  comp  1  cov 100%  ep2/rows.mjs (top)
-   1.0  comp  1  cov 100%  ep2/rows.mjs (top)
-   1.0  comp  1  cov 100%  ep2/rows.mjs (top)
-   1.0  comp  1  cov 100%  ep2/rows.mjs (top)
-   1.0  comp  1  cov 100%  ep2/rows.mjs (top)
-   1.0  comp  1  cov 100%  ep2/rows.mjs own
-   1.0  comp  1  cov 100%  ep2/rows.mjs (top)
-   1.0  comp  1  cov 100%  ep2/rows.mjs (top)
-   1.0  comp  1  cov 100%  ep2/rows.mjs (top)
-   1.0  comp  1  cov 100%  ep2/rows.mjs at
-   1.0  comp  1  cov 100%  ep2/rows.mjs read
-   1.0  comp  1  cov 100%  ep2/rows.mjs (top)
-   1.0  comp  1  cov 100%  ep2/e070-boot.mjs (top)
-   1.0  comp  1  cov 100%  ep2/e070-boot.mjs hex
-   1.0  comp  1  cov 100%  ep2/e070-boot.mjs U
-   1.0  comp  1  cov 100%  ep2/e070-boot.mjs table
-   1.0  comp  1  cov 100%  ep2/e070-boot.mjs (top)
-   1.0  comp  1  cov 100%  ep2/e070-boot.mjs (top)
-   1.0  comp  1  cov 100%  ep2/e070-boot.mjs (top)
-   1.0  comp  1  cov 100%  ep2/e070.mjs (top)
-   1.0  comp  1  cov 100%  ep2/e070.mjs (top)
-   1.0  comp  1  cov 100%  ep2/e070.mjs (top)
-   1.0  comp  1  cov 100%  ep2/e070.mjs (top)
-   1.0  comp  1  cov 100%  ep2/rows.mjs (top)
-   1.0  comp  1  cov 100%  ep2/rows.mjs assert.throws.name
-functions 366, over 30: 0
+   1.0  comp  1  cov 100%  ep2/looks.mjs (top)
+   1.0  comp  1  cov 100%  ep2/looks.mjs (top)
+   1.0  comp  1  cov 100%  ep2/looks.mjs (top)
+   1.0  comp  1  cov 100%  ep2/looks.mjs (top)
+   1.0  comp  1  cov 100%  ep2/looks.mjs (top)
+   1.0  comp  1  cov 100%  ep2/looks.mjs (top)
+   1.0  comp  1  cov 100%  ep2/looks.mjs (top)
+   1.0  comp  1  cov 100%  emulator/check_e070_live.mjs (top)
+   1.0  comp  1  cov 100%  ep2/looks.mjs (top)
+   1.0  comp  1  cov 100%  ep2/looks.mjs (top)
+   1.0  comp  1  cov 100%  ep2/looks.mjs (top)
+functions 410, over 30: 1

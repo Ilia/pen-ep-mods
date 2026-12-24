@@ -10,14 +10,15 @@ export const A = {
   lvWait: 0x6F559FF4, lvBack: 0x6F559FFD,          // the hook site and where its replay returns
   frameBit: 0x6F559F90,                            // sets bit 0 (a new frame) of the mov task's event flag 51 (0x6F1AC790)
   throughStart: 0x6F55A129, movTimeout: 0x60470930, // `mov d0,(cell)` with 30000 on live view's start
-  battCheck: 0x6F1E2120, battLevel: 0x603F3C62, battClass: 0x603F3C64, battFlag: 0x60452C30, battMark: 0x6F3A5374,
+  battCheck: 0x6F1E2120, battLevel: 0x603F3C62, battClass: 0x603F3C64, battFlag: 0x60452C30, battMark: 0x6F3A5374, battIcon: 0x6F3A6721,
+  // battIcon draws the live-view status icon (caller 0x6F38B3FC); battMark is asked by the 0x6F404C54 widget only, never in the start
   startSite: 0x6F1BB2FB, startCallee: 0x6F54DB08,  // the start-up hook's site: `call 0x6F54DB08,[],4` in task uS2_2
   segEnd: 0x6F1BB2D4, segStart: 0x6F371000,        // the segment-A copy: end imm32 (stock 0x6F4EF77C), destination
   tailEnd: 0x6F4F8000,                             // the raised tail a 2.7 build may use (#127 0.2, #136 9.1)
   frames: 0x6F5CC004, frameIdx: 0x60470E64, displayBase: 0x9BE00028,
 };
 export const LV_ENTRY = '004208fca430094760';       // clr d0; mov d0,(8,sp); mov (0x60470930),d0
-export const CALL = { get: [0xc0, 12], set: [0xe0, 16], info: [0xc0, 12], lvWait: [0x00, 12], battCheck: [0x80, 8], battMark: [0x00, 4] };
+export const CALL = { get: [0xc0, 12], set: [0xe0, 16], info: [0xc0, 12], lvWait: [0x00, 12], battCheck: [0x80, 8], battMark: [0x00, 4], battIcon: [0xc0, 12] };
 // the live-view cells the 2.7 features use: [address, bytes]
 export const CELLS = {
   movTimeout: [0x60470930, 4], mf: [0x603F85E1, 1], focusLv: [0x603F85EA, 1], layout: [0x60453D24, 2], shownKind: [0x6046F5C6, 1],
@@ -25,7 +26,7 @@ export const CELLS = {
   pictureTop: [0x60470836, 2], pictureTopA: [0x60470830, 2], frameIdx: [0x60470E64, 4], takeFcsPtr: [0x603F85DC, 4],
 };
 // what the stock control must read in live view with a fresh settings bank and an empty card (S-AF, no EVF, plain live view); frameIdx turns with the frames
-export const LIVE = { movTimeout: 30000, mf: 0, focusLv: 1, layout: 1, gate: 0, outA: 0, outB: 0, output: 1, takeFcsPtr: 0x603F85E0 };
+export const LIVE = { movTimeout: 30000, mf: 0, focusLv: 1, layout: 5, gate: 1, outA: 0, outB: 0, output: 1, takeFcsPtr: 0x603F85E0 };
 export const COMPARED = ['movTimeout', 'mf', 'focusLv', 'layout', 'outA', 'outB', 'gate', 'output', 'pictureTop', 'pictureTopA', 'takeFcsPtr'];
 // settings: [info id, prm tag] (#127 0.3)
 export const IDS = [[40, 0x8321], [71, 0x8612], [175, 0x9481], [398, 0x3081], [401, 0x30C1], [431, 0x3151]];
@@ -36,6 +37,13 @@ export const STOCK_ERRORS = [0x2a001001, 0x0a012003, 0x25000502];
 export function stockMark(cls, level, flag) {
   if (!(cls & 512)) return 255;
   if (level === 100) return flag === 1 ? 100 : 255;
+  return [75, 50, 1].includes(level) ? level : 255;
+}
+// the live-view icon's answer (0x6F3A6721, d0 = 1, the live-view caller's): as the mark, but a full pack without the power-on flag
+// also gives 255 and any other flag 100
+export function stockIcon(cls, level, flag) {
+  if (!(cls & 512)) return 255;
+  if (level === 100) return flag & 255 ? 100 : 255;
   return [75, 50, 1].includes(level) ? level : 255;
 }
 export const MARK_CASES = [];
@@ -78,7 +86,7 @@ export function startupChecks(o) {
     ['replay leaves (8,sp) = 0 and d0 = the time-out', o.backBad === 0, `${o.backBad} wrong`],
     ['displayed buffers are the FRAMES table', o.displayBases.length === 3 && o.displayBases.every((b) => o.frames.includes(b)), o.displayBases.map((b) => b.toString(16)).join(' ')],
     ['GUI keeps polling in live view', after(o.eventTimes) >= 50, `${after(o.eventTimes)} events`],
-    ['battery check and mark run', o.battChecks >= 1 && o.battMarks >= 1, `${o.battChecks} / ${o.battMarks}`],
+    ['battery check and live-view icon routine run', o.battChecks >= 1 && o.battIcons >= 1, `${o.battChecks} / ${o.battIcons}; mark 0x6F3A5374 ${o.battMarks}`],
     ['OSD draws, every command known', o.osdBitmaps >= 100 && o.osdUnknown.length === 0, `${o.osdBitmaps} bitmaps ${o.osdUnknown.slice(0, 2).join('; ')}`],
     ['no refused access, no new error-log code', o.denied === 0 && o.errors.every((x) => STOCK_ERRORS.includes(x)), `${o.denied} refused; ${[...new Set(o.errors)].map((x) => x.toString(16)).join(' ')}`],
     ['every changed byte is loaded by the camera\'s own copies', o.missing.length === 0, o.missing.slice(0, 3).map(([a, b]) => `${a.toString(16)}-${b.toString(16)}`).join(' ')],
@@ -95,6 +103,8 @@ export function probeChecks(p, control = null) {
   for (const k of Object.keys(p.check)) out.push([`battery check raw/mode ${k}`, p.check[k].ok && (!control || control.check[k].d0 === p.check[k].d0), `${p.check[k].d0}, ${vs(control?.check[k].d0)}`]);
   const bad = p.marks.filter(([c, l, f, got]) => got !== stockMark(c, l, f));
   out.push([`GUI battery mark, ${p.marks.length} cases as stock`, p.marks.length === MARK_CASES.length && bad.length === 0, bad.length ? `first wrong ${JSON.stringify(bad[0])}` : '']);
+  const badIcon = p.icons.filter(([c, l, f, got]) => got !== stockIcon(c, l, f));
+  out.push([`live-view battery icon, ${p.icons.length} cases as stock`, p.icons.length === MARK_CASES.length && badIcon.length === 0, badIcon.length ? `first wrong ${JSON.stringify(badIcon[0])}` : '']);
   out.push(['cells restored after the calls', p.restored, '']);
   return out;
 }
@@ -118,7 +128,7 @@ export async function openLab(bin, { ms = 1500, trampoline = false, options = {}
 
 export function runStart(lab) {
   const { e, cpu, ms } = lab, { R, SP } = cpu, now = () => Number(e.labMs().toFixed(2));
-  const o = { waitEntries: [], waitReturns: [], frameBits: [], displayBases: [], backHits: 0, backBad: 0, trampHits: 0, battMarks: 0, battChecks: 0, prmCalls: 0, startSite: 0, startCallee: 0, startBack: 0 };
+  const o = { waitEntries: [], waitReturns: [], frameBits: [], displayBases: [], backHits: 0, backBad: 0, trampHits: 0, battMarks: 0, battIcons: 0, battChecks: 0, prmCalls: 0, startSite: 0, startCallee: 0, startBack: 0 };
   let pending = null, live = true;
   const on = (pc, name, f) => { const prev = e.hooks.get(pc)?.fn; e.hook(pc, name, (l, p) => { if (live) f(); return prev?.(l, p); }); };
   const keep = () => [R[SP], R[2], R[3], R[6], R[7]];
@@ -129,6 +139,7 @@ export function runStart(lab) {
   on(A.frameBit, 'frame-bit', () => { o.frameBits.push(now()); });
   on(A.throughStart, 'through-start', () => { o.throughStartMs ??= now(); });
   on(A.battMark, 'batt-mark', () => { o.battMarks++; });
+  on(A.battIcon, 'batt-icon', () => { o.battIcons++; });
   on(A.battCheck, 'batt-check', () => { o.battChecks++; });
   on(A.startCallee, 'start-callee', () => { o.startCallee++; });
   on(A.startSite + 7, 'start-back', () => { o.startBack++; });
@@ -187,12 +198,12 @@ export function stopAtIdle({ e }) {
 }
 
 export function probes(lab) {
-  const { e } = lab, p = { tags: {}, ids: {}, marks: [], check: {}, cells: readCells(e) };
+  const { e } = lab, p = { tags: {}, ids: {}, marks: [], icons: [], check: {}, cells: readCells(e) };
   const val = (r) => (r.ok ? r.d0 : `fault ${r.why}`);
   for (const t of TAGS) p.tags[t] = val(callAt(lab, A.prmGet, CALL.get, { 0: t, 1: 0, 4: 0 }));
   for (const [id, t] of IDS) { p.ids[id] = val(callAt(lab, A.info, CALL.info, { 0: id })); p.ids[`tag${t}`] = val(callAt(lab, A.prmGet, CALL.get, { 0: t, 1: 0, 4: 0 })); }
   const cells = [[A.battLevel, 2], [A.battClass, 2], [A.battFlag, 4], [A.movTimeout, 4]], keep = cells.map(([a, n]) => e.rd(a, n).slice());
-  for (const [c, l, f] of MARK_CASES) { e.w16(A.battClass, c); e.w16(A.battLevel, l); e.w32(A.battFlag, f); p.marks.push([c, l, f, val(callAt(lab, A.battMark, CALL.battMark))]); }
+  for (const [c, l, f] of MARK_CASES) { e.w16(A.battClass, c); e.w16(A.battLevel, l); e.w32(A.battFlag, f); p.marks.push([c, l, f, val(callAt(lab, A.battMark, CALL.battMark))]); p.icons.push([c, l, f, val(callAt(lab, A.battIcon, CALL.battIcon, { 0: 1 }))]); }
   e.w32(A.movTimeout, 0);
   p.wait = callAt(lab, A.lvWait, CALL.lvWait);
   for (const raw of [900, 700, 560]) for (const mode of [1, 0]) p.check[`${raw}/${mode}`] = callAt(lab, A.battCheck, CALL.battCheck, { 0: raw, 1: mode });

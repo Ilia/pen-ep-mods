@@ -249,3 +249,13 @@ test('emulator: the boot body keeps flash writes and lists its tasks', { skip: !
   assert.ok(page, 'the written page is kept');
   assert.equal(Buffer.from(page[1], 'base64')[5], 5);
 });
+
+test('emulator: the command: usage, a passing build with its known note, a refused one', { skip: !INTEGRATION || !existsSync(exifBin) }, () => {
+  const cli = (...a) => spawnSync(process.execPath, [join(root, 'emulator/check_e070_live.mjs'), ...a], { encoding: 'utf8', maxBuffer: 64 << 20 });
+  assert.equal(cli().status, 2);
+  const json = join(tmp, 'out.json'), good = cli(exifBin, '--json', json);
+  assert.equal(good.status, 0, good.stdout.split('\n').filter((l) => l.startsWith('FAIL')).join('\n') + good.stderr);
+  assert.match(good.stdout, /KNOWN .*Japanese/); assert.ok(JSON.parse(readFileSync(json)).candidate.obs);
+  const bad = cli(brokenFile('icon-both-cli', [...HIDE_OP, ...HIDE_BITS]));
+  assert.equal(bad.status, 1); assert.match(bad.stdout, /FAIL {2}candidate: battery icon: with BATTERY % ON/);
+});

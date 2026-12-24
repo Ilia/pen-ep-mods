@@ -29,8 +29,9 @@ export function iconPaths(main) {
 // drawn pixels in the icon's box (x 292-317, y 2-15) on the main (+0x38) and the second (+0x34) 4-bit plane
 export function iconPixels(e) {
   return [0x38, 0x34].map((o) => {
-    const base = (((e.store.get(0x9BE00000 + o) ?? 0) & 0x3fffffff) | 0x40000000) >>> 0;
+    const at = e.store.get(0x9BE00000 + o) ?? 0, base = ((at & 0x3fffffff) | 0x40000000) >>> 0;
     let n = 0;
+    if (!at) return 0;                                            // a run that never set the display up
     for (let y = 2; y < 16; y++) for (const b of e.rd(base + y * 480 + 146, 13)) n += ((b & 15) !== 0) + (b >> 4 !== 0);
     return n;
   });

@@ -51,3 +51,14 @@ def test_rows_read_coverage_json_worst_first_and_skip_other_files():
     r = pycrap.rows(data, {"a.py": SRC})
     assert [n for _, n, _, _ in r] == ["a.py:busy", "a.py:K.m", "a.py:flat"]
     assert r[0] == (11 * 11 * 0.5 ** 3 + 11, "a.py:busy", 11, 0.5) and r[1][3] == 1.0 and r[2] == (1.0, "a.py:flat", 1, 1.0)
+
+
+def test_main_exits_1_when_a_test_fails_and_0_when_all_pass(tmp_path, monkeypatch, capsys):
+    import pytest
+    pytest.importorskip("coverage")
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "m164.py").write_text("def f(a):\n    return 1 if a else 2\n")
+    for body, rc in (("m164.f(1) == 1 and m164.f(0) == 2", 0), ("m164.f(1) == 3", 1)):
+        (tmp_path / "test_m164.py").write_text(f"import sys\nsys.path.insert(0, {str(tmp_path)!r})\nimport m164\ndef test_f():\n    assert {body}\n")
+        assert pycrap.main(["m164.py"], ["test_m164.py"]) == rc
+        assert ("the tests failed" in capsys.readouterr().out) == bool(rc)

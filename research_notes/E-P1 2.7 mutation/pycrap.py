@@ -6,7 +6,7 @@
 The generalised research_notes/E-P1 menu contract/crap_menu.py: comp = 1 + if / elif / for / while / except / ternary / comprehension
 (+ its ifs) / extra and-or operands of the function body (nested functions counted in their parent too: an approximation that can only
 raise it); cov = (covered lines + covered branches) / (lines + branches) of the function. Prints every function, worst first; exit 1
-if any is over 30.
+if any is over 30 or a test failed.
 """
 import ast, json, subprocess, sys, tempfile
 from pathlib import Path
@@ -65,13 +65,15 @@ def main(files: list[str], tests: list[str]) -> int:
     here = Path.cwd()
     with tempfile.TemporaryDirectory() as d:
         cov, js = Path(d) / ".coverage", Path(d) / "cov.json"
-        subprocess.run([sys.executable, "-m", "coverage", "run", "--branch", "--data-file", str(cov), "--include", ",".join(str(here / f) for f in files),
-                        "-m", "pytest", "-q", "-p", "no:cacheprovider", *tests], cwd=here)
+        tests_rc = subprocess.run([sys.executable, "-m", "coverage", "run", "--branch", "--data-file", str(cov), "--include", ",".join(str(here / f) for f in files),
+                        "-m", "pytest", "-q", "-p", "no:cacheprovider", *tests], cwd=here).returncode
         subprocess.run([sys.executable, "-m", "coverage", "json", "--data-file", str(cov), "-o", str(js)], cwd=here, check=True, capture_output=True)
         res = rows(json.loads(js.read_text()), {Path(f).name: (here / f).read_text() for f in files})
     for c, name, comp, cv in res:
         print(f"{c:6.1f}  comp {comp:2d}  cov {cv:6.1%}  {name}{'  OVER 30' if c > 30 else ''}")
-    return int(bool(res) and res[0][0] > 30)
+    if tests_rc:
+        print(f"the tests failed (pytest exit code {tests_rc})")
+    return int(tests_rc != 0 or bool(res) and res[0][0] > 30)
 
 
 if __name__ == "__main__":

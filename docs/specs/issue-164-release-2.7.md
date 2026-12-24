@@ -114,7 +114,7 @@ Files repeated in run 2 / 3 (make.py after the merge, and the three whose tests 
 (`make.apply` / `make.part`, unchanged by the merge, were run again in run 4: 106 / 106 killed. The recheck of the tested mutants of run 1,
 `oe.main` 20-27 and `merge_specs` span 17 / merge 54, killed all of them.)
 
-tools/ total after the new tests: 3597 mutants, 3529 killed, 2 timeouts, 66 survivors, all equivalent: **98.2 %, every non-equivalent killed**.
+tools/ total after the new tests: 3597 mutants, 3521 killed, 2 timeouts, 74 survivors, all equivalent: **97.9 % (timeouts counted as killed), every non-equivalent killed**.
 
 Survivors of the repeated files:
 

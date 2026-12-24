@@ -62,7 +62,7 @@ test('strict-start assertions require live polling and every milestone, not an e
  const marks=[{pc:'0x6f3db3ab',instruction:5,mark:255,liveView:0,livePolling:false}];
  const step={checkpoints:[...names,'bc-scpu-cs-error-8221'].map(name=>({name})),
   guiQueue:{liveAt:27_000_000,polls:8000},display:{glyphs:100,bitmaps:[{}]},pc:'0x6f1a3b9f',batteryMarks:marks};
- assert.deepEqual(checkStrictStart(step),{liveAt:27_000_000,polls:8000,glyphs:100,pc:'0x6f1a3b9f',batteryMarks:marks});
+ assert.deepEqual(checkStrictStart(step),{liveAt:27_000_000,polls:8000,glyphs:100,pc:'0x6f1a3b9f',batteryMarks:marks,topRight:[],commands:[]});
  for(const missing of names) assert.throws(()=>checkStrictStart(
   {...step,checkpoints:step.checkpoints.filter(point=>point.name!==missing)}),missing);
  for(const bad of [
@@ -91,4 +91,17 @@ test('the child-only fixture restores NODE_OPTIONS on return and error',async()=
  } finally {
   if(previous===undefined)delete process.env.NODE_OPTIONS;else process.env.NODE_OPTIONS=previous;
  }
+});
+
+test('the row ON start may lose the battery icon and nothing else',()=>{
+ const job=pointer=>({kind:1,x:294,y:3,pointer}),cmd=(command,x,y,resource)=>({command,x,y,width:22,height:13,resource});
+ const other=cmd(23,1,86,1436),icon=[cmd(23,290,0,1390),cmd(3,294,3,1390)];
+ const off={topRight:[job('0xafcc6780'),job('0xafcc66c0'),{...job('0xa01596e0'),kind:2}],commands:[other,...icon,other]};
+ const on={topRight:[],commands:[other]};
+ checkRowStart(off,on);
+ assert.throws(()=>checkRowStart(off,{...on,topRight:[job('0xafcc66c0')]}),/icon at power-on/);
+ assert.throws(()=>checkRowStart(off,{...on,commands:[]}),/recorded/);
+ assert.throws(()=>checkRowStart(off,{...on,commands:[other,icon[0]]}),/not the battery icon/);
+ assert.throws(()=>checkRowStart(off,{...on,commands:[cmd(1,1,1,1)]}),/not the battery icon/);
+ assert.throws(()=>checkRowStart({...off,topRight:[job('0xafcc66c0')]},on),/both planes/);
 });

@@ -20,11 +20,7 @@ batt_mark_hook:
 	.section .text.batt_mark,"ax",@progbits
 	.global	batt_mark
 batt_mark:
-	movbu	(BATT_LEVEL),d0
-	cmp	1,d0
-	beq	1f
-	mov	ROW,d0
-	CALL_FW_INFO				/* d0 = info id -> d0; ids 7040-7047 are the rows' (rows.S): 1 = ON */
+	call	batt_hide,[],4
 	cmp	1,d0
 	bne	1f
 	mov	255,d0
@@ -32,21 +28,58 @@ batt_mark:
 1:	call	BATT_MARK_CLASS,[],4		/* replay */
 	jmp	BATT_MARK_BACK
 
-/* The icon itself (camera, overlays15): drawn from a second battery-level function, BATT_MARK2 0x6F37E369 (frame [d2,d3],12,
- * d0 = mode). Its two drawing callers come here instead: the image picker (0x6F36351E, a 7-byte `call`, replaced in place) and
- * the icon bits (0x6F37FEA4, a 5-byte short `call`, replaced by a jump to a trampoline that makes the call and returns behind
- * it). batt_mark2 answers 255 (no icon, as stock on mains power) on the same condition as batt_mark, else enters the stock
- * function with the frame and argument its caller set up. The third caller, 0x6F35FDF7, sets the battery-state flags from the
- * true level and stays stock. */
-	.section .battpic,"ax",@progbits
-	.global	batt_pic_hook
-batt_pic_hook:
-	call	batt_mark2,[d2,d3],12
+/* The one condition of all three hooks: d0 = 1 when the stock icon gives way (BATTERY % row ON, stock level not 1). */
+	.global	batt_hide
+batt_hide:
+	movbu	(BATT_LEVEL),d0
+	cmp	1,d0
+	beq	1f
+	mov	ROW,d0
+	CALL_FW_INFO				/* d0 = info id -> d0; ids 7040-7047 are the rows' (rows.S): 1 = ON */
+	ret	[],4
+1:	clr	d0
+	ret	[],4
+
+/* The icon itself (camera, overlays15: it still showed at power-on). The mark above only makes the status routine redraw; the
+ * icon is drawn in two other places, which never ask it:
+ *
+ * 1. GUI op 8/1, the battery element (elements 5-9: one per display layout), handler BATT_OP 0x6F3634D3. It draws image 1390 or
+ *    1391 whatever the level is: a level of 255 only leaves the colours at their defaults, so the level cannot hide it. Its one
+ *    pointer, entry 1 of the op table (0x6F461F9C), points to batt_op instead. Hidden: nothing is drawn, no background is saved,
+ *    and the "level 50 not drawn yet" flag is cleared as the handler does at its end, so the stock flag sequence goes on.
+ * 2. The icon bits of the second plane's display record (+85), set by 0x6F37FE90 from a second battery level, BATT_MARK2
+ *    0x6F37E369 (frame [d2,d3],12, d0 = mode). Its 5-byte short `call` at 0x6F37FEA4 becomes a jump to a trampoline that calls
+ *    batt_mark2 and returns behind it. Hidden: 255, no bits, as stock on mains power.
+ *
+ * The third caller of BATT_MARK2, 0x6F35FDF7, sets the battery-state flags from the true level and stays stock. */
+	.section .battop,"ax",@progbits
+	.global	batt_op_hook
+batt_op_hook:
+	.long	batt_op
 
 	.section .batticn,"ax",@progbits
 	.global	batt_icn_hook
 batt_icn_hook:
 	jmp	batt_icn_tramp
+
+	.section .text.batt_op,"ax",@progbits
+	.global	batt_op
+batt_op:				/* entered by `calls (a1)`: d0 = page, a0 = the element record; returns 0 */
+	movm	[d2,a2],(sp)
+	add	-4,sp
+	mov	d0,d2
+	mov	a0,a2
+	call	batt_hide,[],4
+	cmp	1,d0
+	beq	1f
+	mov	d2,d0
+	mov	a2,a0
+	add	4,sp			/* everything back as it was at entry: the stock handler makes its own frame */
+	movm	(sp),[d2,a2]
+	jmp	BATT_OP
+1:	call	BATT_OP_DONE,[],0
+	clr	d0
+	ret	[d2,a2],12
 
 	.section .text.batt_mark2,"ax",@progbits
 	.global	batt_icn_tramp, batt_mark2
@@ -55,16 +88,11 @@ batt_icn_tramp:
 	jmp	BATT_ICON_BACK
 
 batt_mark2:				/* entered as BATT_MARK2 is: d2, d3 saved by the call, d0 = mode */
-	mov	d0,d2			/* the mode, kept across the info call (the stock function moves it to d2 too) */
-	movbu	(BATT_LEVEL),d0
+	mov	d0,d2			/* the mode (the stock function moves it to d2 too) */
+	call	batt_hide,[],4
 	cmp	1,d0
-	beq	2f
-	mov	ROW,d0
-	CALL_FW_INFO				/* d2 survives: the call saves and restores it */
-	cmp	1,d0
-	bne	2f
+	bne	1f
 	mov	255,d0
 	ret	[d2,d3],12
-2:	mov	d2,d0			/* the mode back */
+1:	mov	d2,d0			/* the mode back */
 	jmp	BATT_MARK2
-

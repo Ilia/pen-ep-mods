@@ -213,6 +213,19 @@ export function checkGates(core, main) {
   return seen;
 }
 
+// The control of a later build: the candidate itself with the #113 bytes as they were in `before` (the build without #113), so it
+// differs by #113 only whatever else the candidate adds. `passed` is the image whose #113 bytes passed on the camera (overlays15):
+// the candidate must carry exactly those.
+export function controlFor(cand, before, passed) {
+  const out = Buffer.from(cand);
+  for (const [a, n] of ranges) {
+    const i = a - base;
+    assert.ok(cand.subarray(i, i + n).equals(passed.subarray(i, i + n)), `the #113 bytes at 0x${a.toString(16)} are not the camera-passed ones`);
+    before.copy(out, i, i, i + n);
+  }
+  return out;
+}
+
 // Static: the candidate differs from the build before #113 in `main` only inside `ranges`.
 export function checkBytes(cand, ctl) {
   assert.equal(cand.length, ctl.length);

@@ -309,6 +309,16 @@ addr = 0x6F37E369
 src = "second GUI battery level 0x6F37E369, frame [d2,d3],12, d0 = mode: 255 unless class has bit 0x200; then the level if 75 / 50 / 1, 100 only if mode != 1 or the power-on display flag is set. Called by 0x6F35FDF7 (state flags), 0x6F36351E (image picker), 0x6F37FEA4 (icon bits) (#42 batt_mark2)"
 
 [[sym]]
+name = "BATT_OP"
+addr = 0x6F3634D3
+src = "handler of GUI op 8/1, the battery element, entered by `calls (a1)`: `movm [d2,d3,a2,a3],(sp); add -64,sp` ... `ret [d2,d3,a2,a3],80`; d0 = page, a0 = record; always draws image +10 or +12; returns 0. One pointer: op table entry 0x6F461F9C (#42 batt_op)"
+
+[[sym]]
+name = "BATT_OP_DONE"
+addr = 0x6F362669
+src = "clears 0x6023F379 (level 50 not drawn yet), `retf [],0`; the one call is the end of BATT_OP, 0x6F363607 (#42 batt_op)"
+
+[[sym]]
 name = "BATT_ICON_BACK"
 addr = 0x6F37FEA9
 src = "icon-bits routine after its 5-byte call of 0x6F37E369 at 0x6F37FEA4: `extbu d0; cmp 100,d0` (#42 batt_mark2 trampoline)"

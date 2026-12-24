@@ -60,18 +60,15 @@ length = 7                 # #42: entry of the GUI battery mark, `call 0x6F351CD
 kind = "hook"
 stock = "dd024dfdff0004"
 
-# #42 (camera, overlays15: the stock icon still showed at power-on): the icon is drawn from a second battery-level function,
-# 0x6F37E369 (d0 = mode; with mode 0 a full pack answers 100 whatever the power-on display flag). Of its three callers the two
-# that draw are redirected to mark.S's batt_mark2; the third, 0x6F35FDF7, which sets the battery-state flags, stays stock.
-[region.battpic]
-origin = 0x6F36351E
-length = 7                 # icon image picker: `call 0x6F37E369,[d2,d3],12` (dd form)
+# #42 (camera, overlays15: the stock icon still showed at power-on): what draws the icon, see sdk/features/batt/mark.S.
+[region.battop]
+origin = 0x6F461F9C
+length = 4                 # GUI op table 0x6F461F98, entry 1 (op 8/1, the battery element): pointer to its handler 0x6F3634D3
 kind = "hook"
-stock = "dd4bae0100c00c"
+stock = "d334366f"
 
 [region.batticn]
 origin = 0x6F37FEA4
 length = 5                 # icon bits of the display record (+85): `call 0x6F37E369,[d2,d3],12` (cd form)
 kind = "hook"
 stock = "cdc5e4c00c"
-

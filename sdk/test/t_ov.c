@@ -489,10 +489,33 @@ static void test_text(void)
 	check(plane_is(0, 0), 81);
 }
 
+/* sdk_text_solid: every pixel of the 6 x 7 cells is written (dots 1, background and the gap column 0), a missing character is a
+ * blank cell, nothing outside the cells changes, and the column after the text comes back. The plane starts at 9 to see both */
+static void test_text_solid(void)
+{
+	static const char *g2[7] = {"011100", "100010", "000010", "000100", "001000", "010000", "111110"};   /* the glyph "2" */
+	unsigned x, y, bad = 0;
+
+	for (y = 0; y < 80; y++)
+		for (x = 0; x < 100; x++)
+			PLANE[y * PLANE_PITCH + x] = 9;
+	check(sdk_text_solid(20, 30, 3, "?22") == 20 + 3 * 18, 86);
+	for (y = 26; y < 58; y++)
+		for (x = 14; x < 82; x++) {
+			unsigned want = 9;
+			if (x >= 20 && x < 74 && y >= 30 && y < 51)
+				want = x < 38 ? 0 : g2[(y - 30) / 3][(x - 38) / 3 % 6] == '1';
+			bad += PLANE[y * PLANE_PITCH + x] != want;
+		}
+	check(bad == 0, 87);
+	plane_fill(0);
+}
+
 int main(void)
 {
 	test_initial();
 	test_text();
+	test_text_solid();
 	test_layout();
 	test_set();
 	test_effective();

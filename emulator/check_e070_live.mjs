@@ -11,6 +11,7 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { openLab, runStart, stopAtIdle, probes, runKeys, keyChecks, startupChecks, probeChecks, verdict, ROWS_DEFAULTS, iconPaths, runBatteryOn, batteryOnChecks, namesFilms, runJapanese, japaneseNote } from './ep2/live.mjs';
 import { runLooks, looksChecks } from './ep2/looks.mjs';
+import { runMarks, marksChecks, hasMarks } from './ep2/marks.mjs';
 import { checkAspect } from './ep2/aspect.mjs';
 import { checkRows, checkStockRow, hasRows } from './ep2/rows.mjs';
 import { unpack } from './ep2/oe.mjs';
@@ -59,6 +60,7 @@ export function child(bin, trampoline, exec = spawnSync, mode = '--run') {
 const main = Boolean(process.argv[1]) && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 if (main && args[0] === '--run') process.stdout.write(JSON.stringify(await one(args[1], args.includes('--trampoline'))));
 else if (main && args[0] === '--looks') { const r = await runLooks(args[1]); delete r.obs.cells; process.stdout.write(JSON.stringify({ rows: looksChecks(r) })); }
+else if (main && args[0].startsWith('--marks-')) process.stdout.write(JSON.stringify(await runMarks(args[1], args[0].slice(8))));
 else if (main && args[0] === '--battery') process.stdout.write(JSON.stringify({ rows: batteryOnChecks(await runBatteryOn(args[1])) }));
 else if (main && args[0] === '--japanese') process.stdout.write(JSON.stringify({ note: japaneseNote(await runJapanese(args[1])) }));
 else if (main) {
@@ -70,7 +72,8 @@ else if (main) {
   const host = hostRows(candMain, Buffer.from(unpack(readFileSync(STOCK)).blocks[0]));
   const extra = (mode) => child(path.resolve(cand), false, spawnSync, mode);
   const battery = iconPaths(candMain).op ? extra('--battery').rows.map(([n, ok, d]) => [`candidate: ${n}`, ok, d]) : [];
-  const all = [...rows(control, null), ...rows(candidate, control), ...looks, ...battery, ...host], v = verdict(all);
+  const marks = ['off', 'peak', 'zebra'].flatMap((m) => marksChecks(extra(`--marks-${m}`), hasMarks(candMain))).map(([n, ok, d]) => [`candidate: ${n}`, ok, d]);
+  const all = [...rows(control, null), ...rows(candidate, control), ...looks, ...marks, ...battery, ...host], v = verdict(all);
   for (const l of v.lines) console.log(l);
   if (candidate.probes && namesFilms(candidate.probes)) console.log(extra('--japanese').note);
   console.log(`${all.filter(([, ok]) => ok).length}/${all.length} passed (stock ${control.wallMs} ms, candidate ${candidate.wallMs} ms wall)`);

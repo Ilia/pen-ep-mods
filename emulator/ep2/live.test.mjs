@@ -10,6 +10,7 @@ import { after, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import * as L from './live.mjs';
 import * as K from './looks.mjs';
+import * as M from './marks.mjs';
 import { patch, unpack } from './oe.mjs';
 
 const root = fileURLToPath(new URL('../..', import.meta.url));
@@ -170,6 +171,19 @@ test('a failing child run is refused', async () => {
   assert.deepEqual(child('x.BIN', false, (_, a) => ({ status: 0, stdout: JSON.stringify(a.slice(1, 3)) })), ['--run', 'x.BIN']);
 });
 
+test('marks rows: stock empty, a marks build at the edge, faults', () => {
+  const f = M.frame(); assert.deepEqual([f[4 * 239], f[4 * 240]], [M.DARK, M.BRIGHT]);
+  const p = new Uint8Array(76800); assert.deepEqual(M.survey(p), { counts: {}, lo: 320, hi: -1 });
+  p[320 + 7] = 4; p[640 + 9] = 5; assert.deepEqual(M.survey(p), { counts: { 4: 1, 5: 1 }, lo: 7, hi: 9 });
+  const m = Buffer.alloc(0x51ffc0, 0xff); assert.equal(M.hasMarks(m), false); m[0x6f354600 - 0x6f181420] = 0; assert.equal(M.hasMarks(m), true);
+  const r = (o) => ({ mode: 'peak', passes: 3, samples: 9, changed: 0, why: 'limit', beside: true, counts: { 4: 240, 5: 40 }, lo: 159, hi: 161, ...o });
+  const ok = (o, draws = true) => M.marksChecks(r(o), draws).every(([, k]) => k), none = { counts: {}, lo: 320, hi: -1 };
+  assert.deepEqual([ok({}), ok({}, false), ok(none, false), ok(none), ok({ mode: 'off' }), ok({ mode: 'off', ...none })], [true, false, true, false, false, true]);
+  assert.deepEqual([ok({ lo: 20 }), ok({ hi: 300 }), ok({ counts: { 4: 240, 2: 1 } }), ok({ changed: 1 }), ok({ beside: false }), ok({ passes: 1 }), ok({ why: 'fault' })], Array(7).fill(false));
+  const z = { mode: 'zebra', counts: { 6: 9000 }, lo: 160, hi: 319 };
+  assert.deepEqual([ok(z), ok({ ...z, lo: 100 }), ok({ ...z, counts: { 4: 9000 } })], [true, false, false]);
+});
+
 // --- emulator controls
 const stockFile = join(root, 'firmware/OLY_E_070_1302_0000_0000.BIN');
 const tmp = INTEGRATION ? mkdtempSync(join(root, 'build/e070-live-test-')) : null;
@@ -245,4 +259,15 @@ test('emulator: the command: usage, a passing build with its known note, a refus
   assert.match(good.stdout, /KNOWN .*Japanese/); assert.ok(JSON.parse(readFileSync(json)).candidate.obs);
   const bad = cli(brokenFile('icon-both-cli', [...HIDE_OP, ...HIDE_BITS]));
   assert.equal(bad.status, 1); assert.match(bad.stdout, /FAIL {2}candidate: battery icon: with BATTERY % ON/);
+});
+
+// a hook that replays the site correctly but also writes one plane pixel each pass: every row of the start passes, the marks rows must not
+test('emulator: stock keeps the plane empty; a hook that writes one pixel of it is refused', { skip: !INTEGRATION }, () => {
+  const code = [0x80, 0x04, 0xfc, 0x82, 0x10, 0x04, 0xdf, 0xae, ...Buffer.from(L.LV_ENTRY, 'hex')];
+  code.push(...L.jmpBytes(0x6f342800 + code.length, L.A.lvBack));
+  const f = brokenFile('pixel', [[L.A.lvWait, [...L.jmpBytes(L.A.lvWait, 0x6f342800), 0xcb, 0xcb, 0xcb, 0xcb]], [0x6f342800, code]]);
+  assert.ok(M.marksChecks(run(stockFile, '--marks-peak'), false).every(([, ok]) => ok));
+  const r = run(f, '--marks-peak');
+  assert.deepEqual([r.counts, r.lo], [{ 4: 1 }, 16]);
+  assert.ok(M.marksChecks(r, false).some(([, ok]) => !ok)); assert.ok(M.marksChecks(r, true).some(([, ok]) => !ok));
 });

@@ -1,5 +1,5 @@
 """pytest for cfg_model.py (the #92 reference model); fast, the mutation oracle for cfg_model.py."""
-import struct, zlib
+import hashlib, struct, zlib
 from pathlib import Path
 
 import pytest
@@ -60,3 +60,26 @@ def test_vectors_cover_every_case():
     assert cfg_model.pack(v) == cfg_model.pack(cfg_model.vectors(2000))   # deterministic
 
 
+# ---- #164: gaps found by the 2.7 mutation run ----
+
+def test_get_reads_the_field_of_the_active_slot():
+    a, b = cfg_model.slot(1, range(100, 130)), cfg_model.slot(2, range(200, 230))
+    assert [cfg_model.get(a, b, i) for i in (0, 1, 29)] == [200, 201, 229]                  # B is newer
+    assert [cfg_model.get(a, [0] * 32, i) for i in (0, 1, 29)] == [100, 101, 129]
+    assert cfg_model.get(a, b, 30) == cfg_model.get(a, b, 31) == 0                          # word 31 is the CRC, not a field
+
+
+def test_set_keeps_the_other_fields_of_the_active_slot():
+    a, b = cfg_model.slot(9, range(100, 130)), cfg_model.slot(8, range(200, 230))
+    assert cfg_model.set_(a, b, 4, 7) == (0, "B", cfg_model.slot(10, [*range(100, 104), 7, *range(105, 130)]))
+    assert cfg_model.set_([0] * 32, b, 4, 7) == (0, "A", cfg_model.slot(9, [*range(200, 204), 7, *range(205, 230)]))
+    assert cfg_model.set_([0] * 32, [0] * 32, 4, 7) == (0, "A", cfg_model.slot(1, [0, 0, 0, 0, 7] + [0] * 25))
+
+
+def test_a_short_field_list_is_filled_with_zeros():
+    assert cfg_model.slot(1, [5]) == cfg_model.slot(1, [5] + [0] * 29) and cfg_model.slot(1, [5])[2:31] == [0] * 29
+
+
+def test_the_default_vectors_are_the_pinned_ones():
+    """The simulator test's input: a change of the generator must be deliberate (every kind of spoiled record, the packed layout)."""
+    assert hashlib.sha256(cfg_model.pack(cfg_model.vectors())).hexdigest() == "b5ef9eb61b80412dbb6977c2c9eb2ec4edc9aff0177d76d6c66b1c80f00e5597"

@@ -92,6 +92,17 @@ class Cli(unittest.TestCase):
             self.assertIn(f"{Path(d) / 'build' / 'X' / 'b0.bin'}  kind 0x100 addr 0x402c0000 32 bytes", out.getvalue())
             self.assertEqual((Path(d) / "build" / "X" / "b0.bin").read_bytes(), code)
 
+    def test_check_reports_a_failed_round_trip_and_exits_1(self):
+        with tempfile.TemporaryDirectory() as d:
+            f = Path(d) / "X.BIN"
+            f.write_bytes(image(bytes(32)))
+            out = io.StringIO()
+            with patch.object(oe, "repack", return_value=b"other"), contextlib.redirect_stdout(out), \
+                    self.assertRaises(SystemExit) as e:
+                oe.main("check", [str(f)])
+            self.assertEqual(e.exception.code, 1)
+            self.assertEqual(out.getvalue(), "X.BIN: 1 blocks, model 0850, round-trip FAILED\n")
+
 
 def call16(at: int, target: int) -> bytes:
     return b"\xcd" + struct.pack("<h", target - at) + b"\0\0"
@@ -283,6 +294,15 @@ class Make(unittest.TestCase):
         patched, edits = mk.apply(stock, NO_IBIS)
         blocks, tail = oe.unpack(patched)
         return mk.verify(stock, change(blocks, tail, patched), edits)
+
+    def test_only_the_four_checksum_bytes_after_an_edited_block_may_change(self):
+        """The byte after the last block's checksum word is the tail's first: a change there is outside the edits."""
+        stock = patchable()
+        patched, edits = mk.apply(stock, [{"block": 1, "offset": "0x5", "expect": "11", "new": "22"}])
+        after = 64 + 0x400 + 64 + 32                        # one past block 1's checksum word
+        p = bytearray(patched)
+        p[after] ^= 1
+        self.assertEqual(mk.verify(stock, bytes(p), edits), ["tail differs", f"file bytes changed outside the edits and the checksums: ['{hex(after)}']"])
 
     def test_verify_catches_each_kind_of_unintended_change(self):
         def extra_code(b, t, p): b[0].code = b[0].code[:0x10] + b"\x55" + b[0].code[0x11:]; return oe.repack(b, t)

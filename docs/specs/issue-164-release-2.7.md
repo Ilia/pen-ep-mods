@@ -58,3 +58,42 @@ Survivors and triage:
 | `build.build` 41, 165 | `FIRMWARE`, `BUILDS` | equiv: case-insensitive file system |
 | `build.build` 38 (suspicious) | `ROOT / "firmware" * b.stock` | killed late (TypeError on every build); rerun below |
 | `gen_fw.main` 5 (suspicious) | `argv[0].startswith(None)` | killed late (TypeError on every call with an argument); rerun below |
+
+#### tools/ (oe.py, make.py, elf_ops.py, merge_specs.py, release_check.py and the 2.0-2.6 porters)
+
+`source_paths` covers the tools of the 2.7 build path (`make.py`, `oe.py`, `elf_ops.py`, `merge_specs.py`, `release_check.py`). Not listed and
+not mutated: `fetch.py` (downloads stock files from the maker's catalogue; network, unchanged since 2026-12-09, not in the build of an image
+from its spec), `compare_dis.py` (an objdump wrapper for research), `e3_audit.py` (E-P3 research, mutated on its own in #138: 157 / 157).
+
+Run 1 (whole set, before board/164-flash): 3568 mutants, 2751 killed, 86 survived, 731 "no tests", 0 timeouts. The 731 "no tests" were
+in `port_film_xp.py`, `photo_check.py` and `epm2mod_luts.py`, whose tests skip here without the EPM2Mod data (`third_party/EPM2Mod` is
+an empty submodule in this worktree) and pillow (not in the header's environment). Run 2 repeats `make.*` (after merging board/164-flash:
+a pinned build skips the emulator unless `--check`) and those three files with the EPM2Mod data linked in and `--with pillow`; the other
+files keep their run-1 results:
+
+| file | mutants | killed | survived | no tests | score |
+|---|---|---|---|---|---|
+| oe.py | 174 | 168 | 6 | 0 | 96.6 % |
+| elf_ops.py | 118 | 112 | 6 | 0 | 94.9 % |
+| merge_specs.py | 378 | 363 | 15 | 0 | 96.0 % |
+| release_check.py | 179 | 176 | 3 | 0 | 98.3 % |
+| check_no_ibis_v.py | 161 | 159 | 2 | 0 | 98.8 % |
+| no_ibis_sites.py | 77 | 77 | 0 | 0 | 100 % |
+| port_ep1_film_mod.py | 283 | 278 | 5 | 0 | 98.2 % |
+
+Survivors (run 1, files not repeated):
+
+| mutant | change | triage |
+|---|---|---|
+| `oe.unpack` 16 | block length `<I` -> `<i` | equiv: block lengths are far below 2^31 |
+| `oe.main` 20, 23, 24, 26, 27 | `check`: "OK" whatever the result, "FAILED" text, `sys.exit(None)` / `sys.exit(2)` on a failed round trip | test: `Cli.test_check_reports_a_failed_round_trip_and_exits_1` (exact line, exit code 1) |
+| `elf_ops.sections` 13, 29, 40 | `<H` / `<I` / `<3H` -> signed | equiv: e_machine, e_shoff and the section header counts are far below the sign bit |
+| `elf_ops.main` 11, 13, 21 | `indent=1` -> `None` / none / `2` of the printed JSON | equiv: print layout of a CLI for people; the ops are the same |
+| `merge_specs.canon` 21, 44 | expect / new / part hex in upper case instead of lower | equiv: `canon` is only an identity key, compared with other `canon` results; any one case is as good |
+| `merge_specs.canon` 42, 43 | the key `hex` of a part renamed | equiv: same reason |
+| `merge_specs.span` 17 | `len(hex) // 2` -> `/ 2` for a part | test: `test_where` of a parts op (a float end cannot be formatted with `#x`) |
+| `merge_specs.merge` 54 | `continue` -> `break` after a pair of changes that do not touch | test: `test_an_overlap_after_a_pair_that_does_not_touch_is_still_found` |
+| `merge_specs.built_sha` 5, `release_check.check` 7, `release_check.main` 21, 35, `check_no_ibis_v.main` 7, `port_ep1_film_mod.main` 9, 14, 131 | `FIRMWARE` / `BUILDS` | equiv: case-insensitive file system |
+| `merge_specs.main` 2, 3, 4, 5, 28, 30, 33, 34 | argparse description and `--take` help text | equiv: help text |
+| `check_no_ibis_v.check` 76 | address `<I` -> `<i` | equiv: E-P3 addresses are below 2^31, the packed bytes are the same |
+| `port_ep1_film_mod.vignette` 20, 38 | 64 gains `<64H` -> `<64h` | equiv: gains are at most 1024 |

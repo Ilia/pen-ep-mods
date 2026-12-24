@@ -39,6 +39,12 @@ export function descriptions(tiff) {
   }
   return out;
 }
+// live-view aids (#129 #130 #136): the marks plane, id 0x1F01 (buf_addr 0x6F2045D1, clear 0x6F5594CB), the palette 0x604707AC
+// (8 x RGBx), the fixed live-view font table 0xAFCB72A4 (block 1 offset 0x32F84, 11 fonts), FRAMES 0x6F5CC004
+export const AIDS = { bufAddr: 0x6F2045D1, clear: 0x6F5594CB, planeId: 0x1F01, plane: 0xAEDF0400, planeLen: 76800, palette: 0x604707AC,
+  fonts: 0xAFCB72A4, fontsOff: 0x32F84, fontCount: 11 };
+// the stock palette at start-up (0x6F557DFD): 1 white, 2 green, 3 orange (face frames), 4-7 free (D1: peaking 4, outline 5, zebra 6)
+export const STOCK_PALETTE = [[0, 0, 0], [255, 255, 255], [0, 255, 0], [255, 75, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]];
 export const LV_ENTRY = '004208fca430094760';       // clr d0; mov d0,(8,sp); mov (0x60470930),d0
 export const CALL = { get: [0xc0, 12], set: [0xe0, 16], info: [0xc0, 12], lvWait: [0x00, 12], battCheck: [0x80, 8], battMark: [0x00, 4], battIcon: [0xc0, 12] };
 // the live-view cells the 2.7 features use: [address, bytes]
@@ -51,6 +57,7 @@ export const CELLS = {
 export const LIVE = { movTimeout: 30000, mf: 0, focusLv: 1, layout: 5, gate: 1, outA: 0, outB: 0, output: 1, takeFcsPtr: 0x603F85E0 };
 export const COMPARED = ['movTimeout', 'mf', 'focusLv', 'layout', 'outA', 'outB', 'gate', 'output', 'pictureTop', 'pictureTopA', 'takeFcsPtr'];
 // settings: [info id, prm tag] (#127 0.3)
+export const ROWS_DEFAULTS = { [0x30C1]: 0 };
 export const IDS = [[40, 0x8321], [71, 0x8612], [175, 0x9481], [398, 0x3081], [401, 0x30C1], [431, 0x3151]];
 export const TAGS = [0x9481, 0x3081, 0x3151, 0x8321, 0x8612, 0x30C1, 0x9A21, 0xC011, 0x81F1];
 // the error-log codes stock leaves in this lab: no adjustment data (2a001001), no sensor (0a012003, 25000502)
@@ -115,9 +122,10 @@ export function startupChecks(o) {
     ['the copy tail survives (menu canary)', o.tailChanged === 0, `${o.tailBytes} bytes, ${o.tailChanged} changed, copy end ${o.segEnd.toString(16)}`],
   ];
 }
-export function probeChecks(p, control = null) {
+// expect: {tag: value} defaults a build declares (rows: PEAKING LVL 401 = tag 0x30C1 stored 1 -> 0, #136 6.1)
+export function probeChecks(p, control = null, expect = {}) {
   const out = [], vs = (v) => (control ? `stock ${v}` : 'control');
-  for (const [tag, v] of Object.entries(p.tags)) out.push([`prm get 0x${Number(tag).toString(16)} = ${v}`, Number.isInteger(v) && (!control || control.tags[tag] === v), vs(control?.tags[tag])]);
+  for (const [tag, v] of Object.entries(p.tags)) out.push([`prm get 0x${Number(tag).toString(16)} = ${v}`, Number.isInteger(v) && (!control || (tag in expect ? expect[tag] === v : control.tags[tag] === v)), tag in expect ? `declared ${expect[tag]}` : vs(control?.tags[tag])]);
   for (const [id, tag] of IDS) out.push([`info ${id} = prm 0x${tag.toString(16)}`, Number.isInteger(p.ids[id]) && p.ids[id] === p.ids[`tag${tag}`], `${p.ids[id]}`]);
   if (!control) for (const [k, v] of Object.entries(LIVE)) out.push([`live cell ${k} = ${v}`, p.cells[k] === v, `${p.cells[k]}`]);
   if (control) for (const k of COMPARED) out.push([`live cell ${k}`, p.cells[k] === control.cells[k], `${p.cells[k]}, stock ${control.cells[k]}`]);
@@ -127,6 +135,14 @@ export function probeChecks(p, control = null) {
   out.push([`GUI battery mark, ${p.marks.length} cases as stock`, p.marks.length === MARK_CASES.length && bad.length === 0, bad.length ? `first wrong ${JSON.stringify(bad[0])}` : '']);
   const badIcon = p.icons.filter(([c, l, f, got]) => got !== stockIcon(c, l, f));
   out.push([`live-view battery icon, ${p.icons.length} cases as stock`, p.icons.length === MARK_CASES.length && badIcon.length === 0, badIcon.length ? `first wrong ${JSON.stringify(badIcon[0])}` : '']);
+  if (p.planeAddr !== undefined) {
+    out.push([`plane id 0x1F01 is at 0x${p.planeAddr.toString(16)}`, p.planeAddr === AIDS.plane, '']);
+    out.push(['plane clear 0x6F5594CB clears exactly 76,800 B there', p.planeClear, '']);
+    if (!control) out.push(['stock leaves the plane empty in live view', p.planeBefore, '']);
+    out.push(['palette: entries 1-3 (white, face green / orange) as stock', JSON.stringify(p.palette.slice(1, 4)) === JSON.stringify(STOCK_PALETTE.slice(1, 4)), JSON.stringify(p.palette)]);
+    if (!control) out.push(['palette: entries 4-7 free in stock', p.palette.slice(4).every((c) => c.every((v) => v === 0)), '']);
+    out.push([`live-view fonts at 0x${AIDS.fonts.toString(16)}: 11 pointers into block 1`, p.fontPtrs.every((a) => a >= 0xAFBF4660 && a < 0xAFF00000) && (!control || control.fonts === p.fonts), p.fontPtrs.map((a) => a.toString(16)).join(' ')]);
+  }
   if (p.exif) {
     const film = Object.entries(p.exif).some(([c, d]) => d[0] !== MARKER);
     const bad = Object.entries(p.exif).filter(([c, d]) => d.length !== 1 || d[0] !== (film ? exifName(Number(c)) : MARKER));
@@ -238,6 +254,17 @@ export function probes(lab) {
   p.wait = callAt(lab, A.lvWait, CALL.lvWait);
   for (const raw of [900, 700, 560]) for (const mode of [1, 0]) p.check[`${raw}/${mode}`] = callAt(lab, A.battCheck, CALL.battCheck, { 0: raw, 1: mode });
   cells.forEach(([a], i) => e.wr(a, keep[i]));
+  // the plane: where the camera's buffer table puts id 0x1F01, and what its clear (draw with 0 boxes) clears
+  const pl = AIDS.plane, guard = [e.rd(pl - 64, 64).slice(), e.rd(pl + AIDS.planeLen, 64).slice()], keepPlane = e.rd(pl, AIDS.planeLen).slice();
+  p.planeAddr = callAt(lab, AIDS.bufAddr, [0xc0, 20], { 0: AIDS.planeId }).d0 >>> 0;
+  p.planeBefore = Buffer.from(keepPlane).every((b) => b === 0);
+  e.wr(pl, new Uint8Array(AIDS.planeLen).fill(0x55));
+  const cl = callAt(lab, AIDS.clear, [0xf0, 28], { 0: AIDS.planeId, 1: 0, 4: 0, 5: 0 });
+  p.planeClear = cl.ok && Buffer.from(e.rd(pl, AIDS.planeLen)).every((b) => b === 0) && Buffer.from(e.rd(pl - 64, 64)).equals(Buffer.from(guard[0])) && Buffer.from(e.rd(pl + AIDS.planeLen, 64)).equals(Buffer.from(guard[1]));
+  e.wr(pl, keepPlane);
+  p.palette = Array.from({ length: 8 }, (_, i) => [0, 1, 2].map((k) => e.r8(AIDS.palette + 4 * i + k)));
+  p.fonts = Buffer.from(e.rd(AIDS.fonts, 4 * AIDS.fontCount)).toString('hex');
+  p.fontPtrs = Array.from({ length: AIDS.fontCount }, (_, i) => e.r32(AIDS.fonts + 4 * i));
   p.exif = {};
   for (const code of EXIF_CODES) {
     e.wr(EXIF.ctx, new Uint8Array(0x8000)); e.wr(EXIF.out, new Uint8Array(0x10000));
@@ -247,4 +274,48 @@ export function probes(lab) {
   }
   p.restored = cells.every(([a, n], i) => Buffer.from(e.rd(a, n)).equals(Buffer.from(keep[i])));
   return p;
+}
+
+// Keys in live view (#133 #134 #51): real key presses (the OK switch and the key ladder, e070dev.mjs) on the running camera. Fn with the
+// stock assignment (setting 71 = 364, FACE DETECT) turns face detection on; Fn = 398 (IMAGE ASPECT) and 175 (PICTURE MODE): stock does
+// nothing (no function code), a build with #133's Fn hook steps the aspect / opens the picture mode strip (it posts OK, 0x02000004);
+// OK opens Live Control (layout 8); INFO changes the style; MENU (key 0x85) leaves live view (time-out -1).
+export const KEY_EVENTS = { fn: 0x200000d, ok: 0x2000004, info: 0x2000083, menu: 0x2000085 };
+export function runKeys(lab) {
+  const { e, cpu } = lab, ev = [], out = {};
+  e.hook(0x6F1C2CA7, 'key-post', () => { ev.push(cpu.R[0] >>> 0); });
+  const settle = (ms) => { const t = e.labMs(); try { e.run({ maxLabMs: ms, maxMs: 3600_000 }); } catch (x) { out.error = String(x.message); } return e.labMs() - t; };
+  const press = (key, name) => {
+    ev.length = 0;
+    e.at(e.labMs() + 1, () => e.press(key)); e.at(e.labMs() + 60, () => e.release(key));
+    settle(400);
+    out[name] = { events: [...ev], cells: readCells(e), aspect: callAt(lab, A.info, CALL.info, { 0: 398 }).d0, mode: callAt(lab, A.info, CALL.info, { 0: 175 }).d0, fn: callAt(lab, A.info, CALL.info, { 0: 71 }).d0 };
+  };
+  settle(1100);
+  press('fn', 'fnFace'); press('fn', 'fnFaceOff');
+  callAt(lab, A.infoSet, CALL.set, { 0: 71, 1: 398 }); press('fn', 'fnAspect'); press('fn', 'fnAspect2');
+  callAt(lab, A.infoSet, CALL.set, { 0: 71, 1: 175 }); press('fn', 'fnMode');
+  callAt(lab, A.infoSet, CALL.set, { 0: 71, 1: 364 });
+  press('info', 'info'); press('ok', 'ok'); press('ok', 'okBack'); press('k85', 'menu');
+  return out;
+}
+const hasEvent = (r, ev) => r.events.includes(ev);
+export function keyChecks(k, control = null) {
+  const rows = [
+    ['keys: Fn (stock FACE DETECT) turns face detection on, again off', hasEvent(k.fnFace, KEY_EVENTS.fn) && k.fnFace.cells.faceOwner === 0 && k.fnFaceOff.cells.faceOwner === 1, `owner ${k.fnFace.cells.faceOwner} / ${k.fnFaceOff.cells.faceOwner}`],
+    ['keys: INFO in live view', hasEvent(k.info, KEY_EVENTS.info) && k.info.cells.movTimeout === 30000, `layout ${k.info.cells.layout}`],
+    ['keys: OK opens Live Control (layout 8), OK again leaves it', hasEvent(k.ok, KEY_EVENTS.ok) && k.ok.cells.layout === 8 && k.okBack.cells.layout !== 8, `${k.ok.cells.layout} / ${k.okBack.cells.layout}`],
+    ['keys: MENU leaves live view', hasEvent(k.menu, KEY_EVENTS.menu) && k.menu.cells.movTimeout === -1 >>> 0, `${k.menu.cells.movTimeout}`],
+    ['keys: no fault', !k.error, k.error ?? ''],
+  ];
+  const stepped = k.fnAspect.aspect !== k.fnFaceOff.aspect;
+  if (!control) {
+    rows.push(['keys (stock): Fn = IMAGE ASPECT does nothing', !stepped && k.fnAspect2.aspect === k.fnFaceOff.aspect, `aspect ${k.fnFaceOff.aspect} -> ${k.fnAspect.aspect}`]);
+    rows.push(['keys (stock): Fn = PICTURE MODE opens nothing', !hasEvent(k.fnMode, KEY_EVENTS.ok) && k.fnMode.cells.layout === k.fnAspect2.cells.layout, `events ${k.fnMode.events.map((x) => x.toString(16)).join(' ')}`]);
+  } else {
+    const fnBuild = stepped || hasEvent(k.fnMode, KEY_EVENTS.ok);
+    rows.push([`keys: Fn = IMAGE ASPECT ${fnBuild ? 'steps the aspect' : 'as stock'}`, fnBuild ? stepped && k.fnAspect2.aspect !== k.fnAspect.aspect : !stepped, `aspect ${k.fnFaceOff.aspect} -> ${k.fnAspect.aspect} -> ${k.fnAspect2.aspect}`]);
+    rows.push([`keys: Fn = PICTURE MODE ${fnBuild ? 'opens the picture mode strip (posts OK)' : 'as stock'}`, fnBuild ? hasEvent(k.fnMode, KEY_EVENTS.ok) : !hasEvent(k.fnMode, KEY_EVENTS.ok), `events ${k.fnMode.events.map((x) => x.toString(16)).join(' ')}`]);
+  }
+  return rows;
 }

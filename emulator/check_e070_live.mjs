@@ -9,7 +9,10 @@ import { spawnSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
-import { openLab, runStart, stopAtIdle, probes, startupChecks, probeChecks, verdict } from './ep2/live.mjs';
+import { openLab, runStart, stopAtIdle, probes, runKeys, keyChecks, startupChecks, probeChecks, verdict, ROWS_DEFAULTS } from './ep2/live.mjs';
+import { runLooks, looksChecks } from './ep2/looks.mjs';
+import { checkAspect } from './ep2/aspect.mjs';
+import { checkRows, checkStockRow, hasRows } from './ep2/rows.mjs';
 import { unpack } from './ep2/oe.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -20,20 +23,32 @@ const ms = Number(opt('--ms', 1500));
 
 async function one(bin, trampoline) {
   const lab = await openLab(bin, { ms, trampoline, stockRom: unpack(readFileSync(STOCK)).blocks[0] }), t0 = Date.now();
-  const obs = runStart(lab), idle = stopAtIdle(lab), p = idle ? probes(lab) : null;
-  return { trampoline, wallMs: Date.now() - t0, idle, obs, probes: p };
+  const obs = runStart(lab), idle = stopAtIdle(lab), p = idle ? probes(lab) : null, keys = idle ? runKeys(lab) : null;
+  return { trampoline, wallMs: Date.now() - t0, idle, obs, probes: p, keys };
 }
 
 export function rows(run, control) {
   const r = startupChecks(run.obs);
   if (run.trampoline) r.push(['replay trampoline taken at every pass', run.obs.trampHits === run.obs.waitEntries.length && run.obs.trampHits > 0, `${run.obs.trampHits}`]);
   r.push(['idle stop for direct calls', run.idle, '']);
-  if (run.probes) r.push(...probeChecks(run.probes, control?.probes ?? null));
+  if (run.probes) r.push(...probeChecks(run.probes, control?.probes ?? null, run.rowsBuild ? ROWS_DEFAULTS : {}));
+  if (run.keys) r.push(...keyChecks(run.keys, control?.keys ?? null));
   return r.map(([n, ok, d]) => [`${run.tag}: ${n}`, ok, d]);
 }
 
-export function child(bin, trampoline, exec = spawnSync) {
-  const a = [fileURLToPath(import.meta.url), '--run', bin, '--ms', String(ms), ...(trampoline ? ['--trampoline'] : [])];
+// the checks that need no lab: menu rows (#136 9.1) and the aspect case blocks (#134), on the candidate's block 0 against stock's
+export function hostRows(candMain, stockMain) {
+  const r = [];
+  const guard = (name, f) => { try { const out = f(); r.push([name, true, typeof out === 'object' ? JSON.stringify(out) : String(out ?? '')]); } catch (x) { r.push([name, false, String(x.message).split('\n')[0]]); } };
+  guard('menu rows: stock row BULB FOCUSING (control)', () => checkStockRow(stockMain).join(' '));
+  if (hasRows(candMain)) guard('menu rows R1-R6, R8, R9 (#136 9.1)', () => checkRows(candMain, stockMain));
+  else guard('menu rows (no rows in the candidate): stock answers', () => checkStockRow(candMain).join(' '));
+  for (const row of checkAspect(candMain, stockMain)) r.push(row);
+  return r.map(([n, ok, d]) => [`candidate: ${n}`, ok, d]);
+}
+
+export function child(bin, trampoline, exec = spawnSync, mode = '--run') {
+  const a = [fileURLToPath(import.meta.url), mode, bin, '--ms', String(ms), ...(trampoline ? ['--trampoline'] : [])];
   const res = exec(process.execPath, a, { encoding: 'utf8', maxBuffer: 64 << 20, timeout: 3 * 3600 * 1000 });
   if (res.status !== 0) throw new Error(`run of ${bin} failed (${res.status}): ${(res.stderr || '').slice(-600)}`);
   return JSON.parse(res.stdout);
@@ -41,11 +56,15 @@ export function child(bin, trampoline, exec = spawnSync) {
 
 const main = Boolean(process.argv[1]) && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 if (main && args[0] === '--run') process.stdout.write(JSON.stringify(await one(args[1], args.includes('--trampoline'))));
+else if (main && args[0] === '--looks') { const r = await runLooks(args[1]); delete r.obs.cells; process.stdout.write(JSON.stringify({ rows: looksChecks(r) })); }
 else if (main) {
   const cand = args.find((a, i) => !a.startsWith('--') && !['--ms', '--json'].includes(args[i - 1]));
   if (!cand) { console.error('usage: check_e070_live.mjs CANDIDATE.BIN [--ms N] [--json OUT]'); process.exit(2); }
-  const control = { ...child(STOCK, true), tag: 'stock' }, candidate = { ...child(path.resolve(cand), false), tag: 'candidate' };
-  const all = [...rows(control, null), ...rows(candidate, control)], v = verdict(all);
+  const candMain = Buffer.from(unpack(readFileSync(path.resolve(cand))).blocks[0]);
+  const control = { ...child(STOCK, true), tag: 'stock' }, candidate = { ...child(path.resolve(cand), false), tag: 'candidate', rowsBuild: hasRows(candMain) };
+  const looks = child(path.resolve(cand), false, spawnSync, '--looks').rows.map(([n, ok, d]) => [`candidate: ${n}`, ok, d]);
+  const host = hostRows(candMain, Buffer.from(unpack(readFileSync(STOCK)).blocks[0]));
+  const all = [...rows(control, null), ...rows(candidate, control), ...looks, ...host], v = verdict(all);
   for (const l of v.lines) console.log(l);
   console.log(`${all.filter(([, ok]) => ok).length}/${all.length} passed (stock ${control.wallMs} ms, candidate ${candidate.wallMs} ms wall)`);
   if (opt('--json')) writeFileSync(opt('--json'), JSON.stringify({ control, candidate }, null, 1));

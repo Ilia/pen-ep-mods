@@ -31,6 +31,7 @@ const rows = /^e-p1-v27-overlays([2-9]|1[0-5])?$/.test(name);
 const widgets = rows || /^e-p1-v27-widgets2?$/.test(name);
 const fnAspect = widgets || name === 'e-p1-v27-fnar';
 const cleanProbe = name === 'e-p1-v27-cleanp';
+const iconHook = /^e-p1-v27-overlays1[2-9]$/.test(name);              // #42: the stock battery icon gives way (overlays12 on)
 const artVig = name === 'e-p1-v27-overlays15';   // #113; its control is the build before it
 assert.match(name, /^e-p1-v2[67][a-z0-9-]*$/);
 const root = resolve(values.root);
@@ -86,7 +87,17 @@ await test('host model: stock and candidate strict startup pass DIV and reach li
     const before = checkStrictStart(await replay('start','app',{id:'stock-start',scenario:'start',language:undefined,image:stock,proof:undefined},fw.STOCK));
     const candidate = checkStrictStart(await replay('start','app',{scenario:'start',language:undefined}));
     console.log('battery marks at start-up', JSON.stringify(candidate.batteryMarks));
-    writeFileSync(join(out,'startup.json'), JSON.stringify({name,hash:proof.outputHash,stock:before,candidate}, null, 2));
+    // #42 (camera, overlays15): with BATTERY % ON the stock battery icon must not be drawn at power-on. Stock draws it top
+    // right (the control: the corner record works); the candidate starts again with the row read as ON.
+    let rowOn;
+    if (iconHook) {
+      assert.ok(before.topRight.length > 0, 'stock draws its battery icon top right at power-on (the corner record works)');
+      process.env.PEN_BATTERY_ROW = '1';
+      try { rowOn = checkStrictStart(await replay('start','app',{id:'start-row',scenario:'start',language:undefined})); }
+      finally { delete process.env.PEN_BATTERY_ROW; }
+      assert.deepEqual(rowOn.topRight, [], `BATTERY % ON: the stock battery icon at power-on ${JSON.stringify(rowOn.topRight)}`);
+    }
+    writeFileSync(join(out,'startup.json'), JSON.stringify({name,hash:proof.outputHash,stock:before,candidate,rowOn}, null, 2));
   });
 });
 await test('host model: assisted Fn → Right → OK writes Flat once and closes', async () => {

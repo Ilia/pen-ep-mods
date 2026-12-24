@@ -14,7 +14,8 @@ export function checkStrictStart(step) {
   assert.ok(step.guiQueue.polls > 1000);
   assert.ok(step.display.glyphs > 0);
   assert.ok(step.display.bitmaps.length > 0);
-  return {liveAt:step.guiQueue.liveAt,polls:step.guiQueue.polls,glyphs:step.display.glyphs,pc:step.pc,batteryMarks:step.batteryMarks};
+  return {liveAt:step.guiQueue.liveAt,polls:step.guiQueue.polls,glyphs:step.display.glyphs,pc:step.pc,batteryMarks:step.batteryMarks,
+    topRight:step.display.topRight ?? []};
 }
 
 export async function withStartupDivPolicy(enabled,run) {

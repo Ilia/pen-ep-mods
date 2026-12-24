@@ -31,7 +31,7 @@ SECTIONS {
 	.data_b  : { *(.data_b .data_b.*) } > data_b
 	.hbss : { t_*.o(.bss .bss.* COMMON) } > harness
 	.bss     : { *(.bss .bss.* COMMON) } > data_a
-	/DISCARD/ : { *(.comment) *(.note*) *(.eh_frame*) *(.gnu*) *(.startup) }
+	/DISCARD/ : { *(.comment) *(.note*) *(.eh_frame*) *(.gnu*) *(.startup) *(.battop) *(.batticn) }
 	ASSERT(SIZEOF(.bss) == 0, ".bss must be empty: nothing zeroes it (use initialised .data)")
 	ASSERT(SIZEOF(.lvhook) == 9 || SIZEOF(.lvhook) == 0, "the hook must replace exactly the 9 bytes of whole instructions at 0x6E89AF67")
 	ASSERT(SIZEOF(.battcap) == 6 || SIZEOF(.battcap) == 0, "the #42 hook must replace exactly the 6 bytes at 0x6E73440E")

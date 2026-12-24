@@ -11,4 +11,6 @@
 #define SDK_LVHOOK_ORIGIN 0x6f52fb4eu
 #define SDK_BATTCAP_ORIGIN 0x6f1e0fa5u
 #define SDK_BATTMARK_ORIGIN 0x6f37cfd2u
+#define SDK_BATTOP_ORIGIN 0x6f461f9cu
+#define SDK_BATTICN_ORIGIN 0x6f37fea4u
 #endif

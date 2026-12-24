@@ -33,7 +33,7 @@ SECTIONS {
 	.data    : { *(.data .data.*) } > data_a
 	.data_b  : { *(.data_b .data_b.*) } > data_b
 	.bss     : { *(.bss .bss.* COMMON) } > data_a
-	/DISCARD/ : { *(.comment) *(.note*) *(.eh_frame*) *(.gnu*) }
+	/DISCARD/ : { *(.comment) *(.note*) *(.eh_frame*) *(.gnu*) *(.battop) *(.batticn) }
 	ASSERT(SIZEOF(.bss) == 0, ".bss must be empty: nothing zeroes it (use initialised .data)")
 	ASSERT(SIZEOF(.startup) <= 0x20, "start-up stub overruns 0x6F1B1A20")
 	ASSERT(SIZEOF(.lvhook) == 9, "the hook must replace exactly the 9 bytes of whole instructions at 0x6F559FF4")

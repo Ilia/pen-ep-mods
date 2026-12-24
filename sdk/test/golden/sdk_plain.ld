@@ -9,6 +9,8 @@ MEMORY {
 	lvhook (rx) : ORIGIN = 0x6f52fb4e, LENGTH = 0x9
 	battcap (rx) : ORIGIN = 0x6f1e0fa5, LENGTH = 0x6
 	battmark (rx) : ORIGIN = 0x6f37cfd2, LENGTH = 0x7
+	battop (rx) : ORIGIN = 0x6f461f9c, LENGTH = 0x4
+	batticn (rx) : ORIGIN = 0x6f37fea4, LENGTH = 0x5
 }
 
 SECTIONS {
@@ -16,6 +18,8 @@ SECTIONS {
 	.lvhook  : { KEEP(*(.lvhook)) } > lvhook
 	.battcap : { KEEP(*(.battcap)) } > battcap
 	.battmark : { KEEP(*(.battmark)) } > battmark
+	.battop  : { KEEP(*(.battop)) } > battop
+	.batticn : { KEEP(*(.batticn)) } > batticn
 	.text    : { KEEP(*(.text.entry)) *(.text .text.*) *(.rodata .rodata.* .rdata)
 	} > core
 
@@ -28,4 +32,6 @@ SECTIONS {
 	ASSERT(SIZEOF(.lvhook) == 9, "the hook must replace exactly the 9 bytes of whole instructions at 0x6F52FB4E")
 	ASSERT(SIZEOF(.battcap) == 6 || SIZEOF(.battcap) == 0, "the #42 hook must replace exactly the 6 bytes at 0x6F1E0FA5")
 	ASSERT(SIZEOF(.battmark) == 7 || SIZEOF(.battmark) == 0, "the #42 mark hook must replace exactly the 7 bytes at 0x6F37CFD2")
+	ASSERT(SIZEOF(.battop) == 4 || SIZEOF(.battop) == 0, "the #42 battery element hook must replace exactly the 4 bytes at 0x6F461F9C")
+	ASSERT(SIZEOF(.batticn) == 5 || SIZEOF(.batticn) == 0, "the #42 icon bits hook must replace exactly the 5 bytes at 0x6F37FEA4")
 }

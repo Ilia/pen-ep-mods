@@ -108,6 +108,10 @@ emulator checks **before** writing `card/DCOLYMP/E0689999.BIN`. Build `e-p1-v26`
 first: it supplies the reference image for subsequent candidates. Use only
 the staged card file from a successful run.
 
+**E-P1: the full guide is [docs/flashing-e-p1.md](docs/flashing-e-p1.md)** (build, settings before flashing, flash, check,
+going back, troubleshooting). A released build needs only Python: a pinned build skips the emulator checks, because
+`make.py` refuses any result that is not the camera-tested file.
+
 **Flashing** (the steps used on the tested E-P1; same updater code on the E-P2 and E-P3):
 
 1. Charge the battery fully. Format the card in the camera.

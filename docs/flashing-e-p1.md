@@ -79,7 +79,7 @@ Flash the official file the same way: `firmware/OLY_E_068_1402_0000_0000.BIN` (d
 copied to the card as `DCOLYMP/E0689999.BIN`, alone. Do the settings of section 3 first (Picture Mode stock, Image
 Aspect 4:3). Afterwards FIRMWARE shows BODY 1.4.
 
-Tested on one E-P1 on 2026-12-24: from the 2.7 beta back to stock 1.4.
+Tested on one E-P1 on 2026-12-24: from the 2.7 beta back to stock 1.4, and from stock 1.4 to the 2.7 beta again.
 Your photos and the `LOOKS` folder on the card are not touched by a flash.
 
 ## 6. Troubleshooting

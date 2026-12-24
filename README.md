@@ -121,7 +121,7 @@ going back, troubleshooting). A released build needs only Python: a pinned build
    Do not switch off or open a cover. When the lamp blinks (a few minutes), switch off and on.
 5. Check MENU → Setup → FIRMWARE, then follow the camera test in `bodies/<body>/NOTES.md`.
 
-**Going back:** the stock file, same steps. Tested on one E-P1 on 2026-12-24 (2.7 beta back to stock 1.4). On the E-P3
+**Going back:** the stock file, same steps. Tested on one E-P1 on 2026-12-24 (2.7 beta back to stock 1.4, and forward to the 2.7 beta again). On the E-P3
 the emulator ran this to the end; on an E-P2 or E-P3 camera it is not yet tested. A body with no stabilizer (all no-IBIS builds) skips the stabilizer step of the
 update.
 

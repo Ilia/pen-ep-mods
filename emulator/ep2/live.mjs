@@ -17,6 +17,28 @@ export const A = {
   tailEnd: 0x6F4F8000,                             // the raised tail a 2.7 build may use (#127 0.2, #136 9.1)
   frames: 0x6F5CC004, frameIdx: 0x60470E64, displayBase: 0x9BE00028,
 };
+// EXIF (#132): the serializer 0x6F59364C (`call ..,[d2,d3,a2,a3],36` at its 4 callers), a0 = the still context, a1 = the TIFF out;
+// ImageDescription is ctx + 1384 (32 B), the art code u16 ctx + 28416. A film build names the look; stock keeps the description
+export const EXIF = { fn: 0x6F59364C, call: [0xf0, 36], ctx: 0x00014000, out: 0x0001C000, desc: 1384, code: 28416 };
+export const LOOK_NAMES = { 70: 'LEICA M', 69: 'PRO-MIST', 71: 'ORANGE & TEAL', 72: 'EVERYTHING', 74: 'TRI-X 400', 73: 'CINE 800' };
+export const EXIF_CODES = [0, 69, 70, 71, 72, 73, 74, 78, 79, 80, 81, 82, 83, 84, 86, 88];
+export const MARKER = 'PEN serializer fixture'.padEnd(31) + '\0';
+// the name a film build writes for an art code: LV codes 69-74, still codes 78-83 (= LV + 9); others keep the description
+export function exifName(code) {
+  const lv = code >= 78 && code <= 83 ? code - 9 : code;
+  return LOOK_NAMES[lv] ? LOOK_NAMES[lv].padEnd(31) + '\0' : MARKER;
+}
+// the ImageDescription values of a TIFF (IFD0 tag 0x10E, ASCII, 32 B)
+export function descriptions(tiff) {
+  const b = Buffer.from(tiff), out = [];
+  if (b.readUInt32LE(0) !== 0x002a4949) return ['not a TIFF'];
+  const ifd = b.readUInt32LE(4);
+  for (let i = 0; i < b.readUInt16LE(ifd); i++) {
+    const pos = ifd + 2 + 12 * i;
+    if (b.readUInt16LE(pos) === 0x10e) out.push(b.toString('latin1', b.readUInt32LE(pos + 8), b.readUInt32LE(pos + 8) + b.readUInt32LE(pos + 4)));
+  }
+  return out;
+}
 export const LV_ENTRY = '004208fca430094760';       // clr d0; mov d0,(8,sp); mov (0x60470930),d0
 export const CALL = { get: [0xc0, 12], set: [0xe0, 16], info: [0xc0, 12], lvWait: [0x00, 12], battCheck: [0x80, 8], battMark: [0x00, 4], battIcon: [0xc0, 12] };
 // the live-view cells the 2.7 features use: [address, bytes]
@@ -105,6 +127,11 @@ export function probeChecks(p, control = null) {
   out.push([`GUI battery mark, ${p.marks.length} cases as stock`, p.marks.length === MARK_CASES.length && bad.length === 0, bad.length ? `first wrong ${JSON.stringify(bad[0])}` : '']);
   const badIcon = p.icons.filter(([c, l, f, got]) => got !== stockIcon(c, l, f));
   out.push([`live-view battery icon, ${p.icons.length} cases as stock`, p.icons.length === MARK_CASES.length && badIcon.length === 0, badIcon.length ? `first wrong ${JSON.stringify(badIcon[0])}` : '']);
+  if (p.exif) {
+    const film = Object.entries(p.exif).some(([c, d]) => d[0] !== MARKER);
+    const bad = Object.entries(p.exif).filter(([c, d]) => d.length !== 1 || d[0] !== (film ? exifName(Number(c)) : MARKER));
+    out.push([`EXIF ImageDescription for ${EXIF_CODES.length} art codes (${film ? 'film names' : 'stock text kept'})`, bad.length === 0 && (!control || control.exif[0][0] === MARKER), bad.length ? `code ${bad[0][0]}: ${JSON.stringify(bad[0][1])}` : '']);
+  }
   out.push(['cells restored after the calls', p.restored, '']);
   return out;
 }
@@ -113,7 +140,7 @@ export const verdict = (rows) => ({ lines: rows.map(([n, ok, d]) => `${ok ? 'PAS
 // --- the lab
 const STUB = 0x00030000, STACK = 0x0003F000, TRAMP = 0x00030100, TAIL_FILL = 0xA5;
 
-export async function openLab(bin, { ms = 1500, trampoline = false, options = {}, stockRom = null, card = { entries: [] } } = {}) {
+export async function openLab(bin, { ms = 1500, trampoline = false, options = {}, stockRom = null, card = { entries: [] }, language = 1 } = {}) {
   const loads = [[BASE, 0x6F190000]];
   const log = (s) => { const m = /flashread0 vol 0 \S+ -> 0x(\w+) n=0x(\w+)/.exec(s); if (m) { const a = ((parseInt(m[1], 16) & 0x3fffffff) | 0x40000000) >>> 0; loads.push([a, a + parseInt(m[2], 16)]); } };
   const lab = await openBody(bin, { log, rtc: RTC, card: await cardImage(card), ...options }, (rom) => {
@@ -122,6 +149,9 @@ export async function openLab(bin, { ms = 1500, trampoline = false, options = {}
     if (Buffer.from(rom.subarray(o, o + 9)).toString('hex') !== LV_ENTRY) throw new Error('trampoline: the site is not stock');
     rom.set([...jmpBytes(A.lvWait, TRAMP), 0xcb, 0xcb, 0xcb, 0xcb], o);
   });
+  // S-LANGUAGE (language: the camera's id, 1 = English): the language setting (prm 0x85E1) reads that id; the camera then loads and
+  // uses that pack itself. Without it a fresh settings bank starts in Japanese (id 0)
+  if (language !== null) { const prev = lab.e.hooks.get(A.prmGet)?.fn; lab.e.hook(A.prmGet, 'S-LANGUAGE', (l, p) => { if ((lab.cpu.R[0] & 0xffff) === 0x85e1) { lab.e.ret(language); return; } return prev?.(l, p); }); }
   if (trampoline) lab.e.wr(TRAMP, [...Buffer.from(LV_ENTRY, 'hex'), ...jmpBytes(TRAMP + 9, A.lvBack)]);
   return { ...lab, ms, trampoline, loads, diff: stockRom ? diffRanges(lab.fw.rom, stockRom) : [] };
 }
@@ -186,7 +216,7 @@ export function callAt({ e, cpu }, fn, [regs, frame], set = {}, maxInsns = 5_000
   for (const [k, v] of Object.entries({ ...want, ...set })) R[Number(k)] = v | 0;
   let r;
   try { r = e.run({ maxInsns, maxMs: 3600_000 }); } catch (x) { r = { why: `exception: ${x.message}` }; }
-  at.why = r.why; at.d0 = R[0] | 0; at.a0 = R[4] >>> 0;
+  at.why = r.why === 'fault' ? `fault ${r.code} at ${(r.pc >>> 0).toString(16)}` : r.why; at.d0 = R[0] | 0; at.a0 = R[4] >>> 0;
   at.ok = r.why === 'hook:probe-done' && (R[SP] >>> 0) === STACK && Object.entries(want).every(([k, v]) => k in set || !(regs & 0xf0) || R[Number(k)] === v);
   e.unhook(STUB + 7);
   R.set(saved);
@@ -208,6 +238,13 @@ export function probes(lab) {
   p.wait = callAt(lab, A.lvWait, CALL.lvWait);
   for (const raw of [900, 700, 560]) for (const mode of [1, 0]) p.check[`${raw}/${mode}`] = callAt(lab, A.battCheck, CALL.battCheck, { 0: raw, 1: mode });
   cells.forEach(([a], i) => e.wr(a, keep[i]));
+  p.exif = {};
+  for (const code of EXIF_CODES) {
+    e.wr(EXIF.ctx, new Uint8Array(0x8000)); e.wr(EXIF.out, new Uint8Array(0x10000));
+    e.wr(EXIF.ctx + EXIF.desc, Buffer.from(MARKER, 'latin1')); e.w32(EXIF.ctx + 48, 20000); e.w16(EXIF.ctx + EXIF.code, code);
+    const r = callAt(lab, EXIF.fn, EXIF.call, { 4: EXIF.ctx, 5: EXIF.out });
+    p.exif[code] = r.ok ? descriptions(e.rd(EXIF.out, 0x10000)) : [`fault ${r.why}`];
+  }
   p.restored = cells.every(([a, n], i) => Buffer.from(e.rd(a, n)).equals(Buffer.from(keep[i])));
   return p;
 }

@@ -3,7 +3,7 @@
 import { writeFileSync } from 'node:fs';
 import { openLab, readCells, A } from '../../emulator/ep2/live.mjs';
 const [out, keys, ms = '4000', watch = ''] = process.argv.slice(2);
-const { e, cpu } = await openLab(process.env.BIN ?? 'firmware/OLY_E_070_1302_0000_0000.BIN', {});
+const { e, cpu } = await openLab(process.env.BIN ?? 'firmware/OLY_E_070_1302_0000_0000.BIN', process.env.LANG_ID ? { language: Number(process.env.LANG_ID) } : {});
 const h = (v) => (v >>> 0).toString(16), seen = {};
 for (const a of watch.split(',').filter(Boolean)) { const pc = parseInt(a, 16), prev = e.hooks.get(pc)?.fn; e.hook(pc, a, (l, p) => { const k = `${a} d0=${h(cpu.R[0])} from ${h(cpu.R[cpu.MDR])}`; if (!(seen[k] = (seen[k] ?? 0) + 1) || seen[k] === 1) console.log(e.labMs().toFixed(0), k); return prev?.(l, p); }); }
 const events = [];

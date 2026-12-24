@@ -20,7 +20,9 @@ Going back to stock **passed on the owner's E-P1** (owner: "going to 1.4 works")
 | Result | the camera runs stock E-P1 1.4 (owner) |
 | Not recorded one by one | lamp times, a RAW+JPEG `photo_check.py` run on stock |
 
-The way forward again (stock 1.4 to the 2.7 beta) is the next card step, recorded with the beta release (#164). The host tools of
+**The way forward again passed too, 2026-12-24** (owner: "flash back is good"): stock 1.4 to `e-p1-v27-overlays16` (sha256
+`077f4fb76c294f6d5c7253949c814b5660d8842c16b425cb24a26d150c5da157`), card `DCOLYMP/E0689999.BIN` alone, header `0680`, the card's
+photo files (698, 3 of them shot on stock) and `LOOKS/` left in place. The host tools of
 section 3 (T1 zero-op spec, T2 `card_check.py`, T3 `recovery_audit.py`, `docs/restore-stock.md`) were not built: the owner closed the
 issue on the camera result. They remain a good idea before a wider release; open a new issue if wanted.
 

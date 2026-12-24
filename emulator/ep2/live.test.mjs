@@ -1,0 +1,204 @@
+// #176 tests. Pure parts always; the emulator controls with E070_LIVE_INTEGRATION=1, only through heavy.sh:
+//   build/node/bin/node --test emulator/ep2/live.test.mjs
+//   E070_LIVE_INTEGRATION=1 heavy.sh build/node/bin/node --test --test-concurrency=1 emulator/ep2/live.test.mjs
+// The broken images are written to a temporary folder under build/ and removed.
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { after, test } from 'node:test';
+import { fileURLToPath } from 'node:url';
+import * as L from './live.mjs';
+import * as K from './looks.mjs';
+import { patch, unpack } from './oe.mjs';
+
+const root = fileURLToPath(new URL('../..', import.meta.url));
+const INTEGRATION = process.env.E070_LIVE_INTEGRATION === '1';
+
+// --- pure
+test('stock battery answers', () => {
+  assert.equal(L.stockMark(256, 75, 0), 255);
+  assert.deepEqual([100, 75, 50, 1, 76, 0].map((l) => L.stockMark(512, l, 1)), [100, 75, 50, 1, 255, 255]);
+  assert.equal(L.stockMark(512, 100, 0), 255);
+  assert.deepEqual([0, 1, 2].map((f) => L.stockIcon(512, 100, f)), [255, 100, 100]);
+  assert.equal(L.stockIcon(0x300, 50, 0), 50);
+  assert.equal(L.stockIcon(256, 50, 0), 255);
+  assert.equal(L.MARK_CASES.length, 72);
+});
+
+test('call and jump encodings', () => {
+  assert.deepEqual(L.callBytes(0x30000, 0x30010, 0xc0, 12), [0xdd, 0x10, 0, 0, 0, 0xc0, 12]);
+  assert.deepEqual(L.jmpBytes(0x6f559ff4, 0x30100), [0xdc, ...Buffer.from(Int32Array.of(0x30100 - 0x6f559ff4).buffer)]);
+});
+
+test('changed ranges and what no load covers', () => {
+  const a = Buffer.alloc(100), b = Buffer.from(a);
+  b[3] = 1; b[10] = 1; b[50] = 1; b[99] = 1;
+  assert.deepEqual(L.diffRanges(b, a, 1000), [[1003, 1011], [1050, 1051], [1099, 1100]]);
+  assert.deepEqual(L.diffRanges(a, a), []);
+  assert.deepEqual(L.notLoaded([[10, 20], [30, 40]], [[0, 12], [15, 35]]), [[12, 15], [35, 40]]);
+  assert.deepEqual(L.notLoaded([[10, 20]], [[0, 100]]), []);
+  assert.deepEqual(L.notLoaded([[10, 20]], []), [[10, 20]]);
+});
+
+test('EXIF names and TIFF descriptions', () => {
+  assert.equal(L.exifName(70), 'LEICA M'.padEnd(31) + '\0');
+  assert.equal(L.exifName(79), L.exifName(70));
+  assert.equal(L.exifName(83), L.exifName(74));
+  for (const c of [0, 84, 86, 88, 77]) assert.equal(L.exifName(c), L.MARKER);
+  const t = Buffer.alloc(200); t.writeUInt32LE(0x002a4949, 0); t.writeUInt32LE(8, 4); t.writeUInt16LE(2, 8);
+  t.writeUInt16LE(0x110, 10); t.writeUInt16LE(0x10e, 22); t.writeUInt16LE(2, 24); t.writeUInt32LE(4, 26); t.writeUInt32LE(100, 30); t.write('abc\0', 100, 'latin1');
+  assert.deepEqual(L.descriptions(t), ['abc\0']);
+  assert.deepEqual(L.descriptions(Buffer.alloc(16)), ['not a TIFF']);
+});
+
+const goodObs = () => ({
+  stop: 'labtime', cpu1Started: true, cpu1Parked: false, console: true, firmup: false, startSite: 1, startCallee: 1, startBack: 1,
+  liveStart: true, liveFaked: false, throughStartMs: 500, cells: { movTimeout: 30000 },
+  frameBits: Array.from({ length: 60 }, (_, i) => 510 + i), waitReturns: Array.from({ length: 60 }, (_, i) => ({ ms: 510 + i, d0: 1, ok: true })),
+  waitEntries: Array(61).fill(1), backHits: 61, backBad: 0, displayBases: [1, 2, 3], frames: [1, 2, 3], eventTimes: Array(60).fill(600),
+  battChecks: 2, battIcons: 3, battMarks: 0, osdBitmaps: 132, osdUnknown: [], denied: 0, errors: [0x2a001001], missing: [], segEnd: 0x6f4ef77c, tailBytes: 10, tailChanged: 0,
+});
+test('start-up rows: a good run passes, each fault fails its row', () => {
+  assert.ok(L.startupChecks(goodObs()).every(([, ok]) => ok));
+  const faults = [
+    ['stop', 'fault', 0], ['firmup', true, 0], ['startSite', 2, 1], ['liveFaked', true, 2], ['throughStartMs', undefined, 3], ['frameBits', [], 4],
+    ['waitReturns', [{ ms: 600, d0: 0, ok: true }], 5], ['backHits', 3, 7], ['backBad', 1, 8], ['displayBases', [1, 9, 3], 9], ['eventTimes', [], 10],
+    ['battIcons', 0, 11], ['osdUnknown', ['x'], 12], ['errors', [5], 13], ['missing', [[1, 2]], 14], ['tailChanged', 1, 15],
+  ];
+  for (const [k, v, row] of faults) {
+    const r = L.startupChecks({ ...goodObs(), [k]: v });
+    assert.equal(r[row][1], false, `${k} -> row ${row} ${r[row][0]}`);
+  }
+  assert.equal(L.startupChecks({ ...goodObs(), waitReturns: [{ ms: 600, d0: 1, ok: false }] })[6][1], false);
+});
+
+const goodProbes = () => ({
+  tags: Object.fromEntries(L.TAGS.map((t) => [t, 1])), ids: Object.fromEntries(L.IDS.flatMap(([id, t]) => [[id, 1], [`tag${t}`, 1]])),
+  cells: { ...L.LIVE }, wait: { ok: true }, check: { '700/1': { ok: true, d0: 512 } },
+  marks: L.MARK_CASES.map(([c, l, f]) => [c, l, f, L.stockMark(c, l, f)]), icons: L.MARK_CASES.map(([c, l, f]) => [c, l, f, L.stockIcon(c, l, f)]),
+  planeAddr: L.AIDS.plane, planeClear: true, planeBefore: true, palette: L.STOCK_PALETTE, fonts: 'ab', fontPtrs: Array(11).fill(0xafcb0000),
+  exif: Object.fromEntries(L.EXIF_CODES.map((c) => [c, [L.MARKER]])), restored: true,
+});
+test('probe rows: control and candidate', () => {
+  const ctl = goodProbes();
+  assert.ok(L.probeChecks(ctl).every(([, ok]) => ok));
+  assert.ok(L.probeChecks(goodProbes(), ctl).every(([, ok]) => ok));
+  const film = goodProbes(); film.exif = Object.fromEntries(L.EXIF_CODES.map((c) => [c, [L.exifName(c)]]));
+  assert.ok(L.probeChecks(film, ctl).every(([, ok]) => ok), 'film names');
+  const fail = (change, name) => { const p = goodProbes(); change(p); assert.ok(L.probeChecks(p, ctl).some(([n, ok]) => !ok && n.includes(name)), name); };
+  fail((p) => { p.tags[0x9481] = 2; }, 'prm get 0x9481');
+  fail((p) => { p.ids[175] = 7; }, 'info 175');
+  fail((p) => { p.cells.layout = 9; }, 'live cell layout');
+  fail((p) => { p.wait.ok = false; }, 'wait wrapper');
+  fail((p) => { p.check['700/1'].d0 = 256; }, 'battery check');
+  fail((p) => { p.marks[3][3] = 7; }, 'GUI battery mark');
+  fail((p) => { p.icons[3][3] = 7; }, 'live-view battery icon');
+  fail((p) => { p.planeAddr = 1; }, 'plane id');
+  fail((p) => { p.planeClear = false; }, 'plane clear');
+  fail((p) => { p.palette = [...L.STOCK_PALETTE]; p.palette[2] = [0, 0, 0]; }, 'entries 1-3');
+  fail((p) => { p.fonts = 'cd'; }, 'fonts');
+  fail((p) => { p.exif[70] = ['x']; }, 'EXIF');
+  fail((p) => { p.restored = false; }, 'restored');
+  const p = goodProbes(); p.tags[0x30c1] = 0;
+  assert.ok(L.probeChecks(p, ctl, L.ROWS_DEFAULTS).every(([, ok]) => ok), 'declared default');
+  assert.ok(!L.probeChecks(p, ctl).every(([, ok]) => ok));
+  const s = goodProbes(); s.cells.layout = 9; s.palette = [...L.STOCK_PALETTE]; s.palette[5] = [1, 1, 1]; s.planeBefore = false;
+  assert.equal(L.probeChecks(s).filter(([, ok]) => !ok).length, 3, 'stock: live cells, free palette, empty plane');
+  const v = L.verdict([['a', true, ''], ['b', false, 'x']]);
+  assert.deepEqual(v, { lines: ['PASS  a', 'FAIL  b  (x)'], ok: false });
+  assert.equal(L.verdict([]).ok, false);
+});
+
+const key = (events, cells = {}, more = {}) => ({ events, cells: { faceOwner: 1, layout: 5, movTimeout: 30000, ...cells }, aspect: 1, ...more });
+const goodKeys = () => ({
+  fnFace: key([L.KEY_EVENTS.fn], { faceOwner: 0 }), fnFaceOff: key([L.KEY_EVENTS.fn]), fnAspect: key([L.KEY_EVENTS.fn]), fnAspect2: key([L.KEY_EVENTS.fn]),
+  fnMode: key([L.KEY_EVENTS.fn]), info: key([L.KEY_EVENTS.info]), ok: key([L.KEY_EVENTS.ok], { layout: 8 }), okBack: key([L.KEY_EVENTS.ok]),
+  menu: key([L.KEY_EVENTS.menu], { movTimeout: 0xffffffff }),
+});
+test('key rows: stock, a build with the Fn hook, faults', () => {
+  assert.ok(L.keyChecks(goodKeys()).every(([, ok]) => ok));
+  assert.ok(L.keyChecks(goodKeys(), {}).every(([, ok]) => ok), 'candidate as stock');
+  const fn = goodKeys(); fn.fnAspect.aspect = 2; fn.fnAspect2.aspect = 3; fn.fnMode.events.push(L.KEY_EVENTS.ok);
+  assert.ok(L.keyChecks(fn, {}).every(([, ok]) => ok), 'build with #133');
+  assert.ok(!L.keyChecks(fn).every(([, ok]) => ok), 'stock must not step');
+  const half = goodKeys(); half.fnAspect.aspect = 2; half.fnAspect2.aspect = 2;
+  assert.ok(!L.keyChecks(half, {}).every(([, ok]) => ok), 'one step only');
+  for (const [k, change] of [['fnFace', (r) => { r.cells.faceOwner = 1; }], ['ok', (r) => { r.cells.layout = 5; }], ['menu', (r) => { r.cells.movTimeout = 30000; }], ['info', (r) => { r.events = []; }]]) {
+    const g = goodKeys(); change(g[k]); assert.ok(!L.keyChecks(g).every(([, ok]) => ok), k);
+  }
+  assert.ok(!L.keyChecks({ ...goodKeys(), error: 'x' }).every(([, ok]) => ok));
+});
+
+test('look files: curves, records, rows', () => {
+  assert.notDeepEqual(K.curveOf(1), K.curveOf(2));
+  const f = K.files();
+  assert.deepEqual(Object.keys(f), ['1', '2', '3', '5', '6']);
+  assert.equal(f[5].readUInt16LE(16 + 400), 5, 'falling curve');
+  assert.equal(K.record(null).readUInt16LE(0), 0);
+  assert.equal(K.record([1024, 9]).readUInt16LE(4), 9);
+  assert.deepEqual(K.find(Buffer.from('abcabc'), Buffer.from('bc')), [1, 4]);
+  assert.equal(K.cardTree(f).entries[0].dir.entries[0].name, 'ART1.LUT');
+  const rom = Buffer.alloc(0x51ffc0, 0xff); assert.equal(K.hasLoader(rom), false); rom[K.SD_BODY - 0x6f181420] = 1; assert.equal(K.hasLoader(rom), true);
+  const obs = { waitReturns: Array(60).fill({ ok: true }), backHits: 60, denied: 0 };
+  const curves = (good) => Object.fromEntries([1, 2, 3, 4, 5, 6].map((n) => [n, good(n) ? [1] : []]));
+  const records = Object.fromEntries([1, 2, 3, 4, 5, 6].map((n) => [n, K.record(K.VIGNETTE.includes(n) ? K.files()[n] && null : null).toString('hex')]));
+  const okRun = { loader: true, bodyHits: 60, passes: 60, obs, cardReads: 9, curves: curves((n) => K.VALID.includes(n)), records };
+  const rows = K.looksChecks(okRun);
+  assert.ok(rows.filter(([n]) => !n.includes('vignette')).every(([, ok]) => ok));
+  assert.ok(!K.looksChecks({ ...okRun, bodyHits: 0 }).every(([, ok]) => ok));
+  assert.ok(!K.looksChecks({ ...okRun, curves: curves((n) => n === 5) }).every(([, ok]) => ok));
+  assert.ok(K.looksChecks({ loader: false, obs, passes: 60, cardReads: 1, curves: curves(() => false) }).every(([, ok]) => ok));
+  assert.ok(!K.looksChecks({ loader: false, obs, passes: 60, cardReads: 1, curves: curves((n) => n === 1) }).every(([, ok]) => ok));
+});
+
+// --- emulator controls
+const stockFile = join(root, 'firmware/OLY_E_070_1302_0000_0000.BIN');
+const tmp = INTEGRATION ? mkdtempSync(join(root, 'build/e070-live-test-')) : null;
+after(() => { if (tmp) rmSync(tmp, { recursive: true, force: true }); });
+const run = (bin, mode = '--run', extra = []) => {
+  const r = spawnSync(process.execPath, [join(root, 'emulator/check_e070_live.mjs'), mode, bin, '--ms', '1500', ...extra], { encoding: 'utf8', maxBuffer: 64 << 20 });
+  assert.equal(r.status, 0, r.stderr);
+  return JSON.parse(r.stdout);
+};
+const BASE = 0x6f181420;
+const brokenFile = (name, edits, from = stockFile) => {
+  let b = readFileSync(from);
+  for (const [addr, bytes] of edits) b = patch(b, 0, addr - BASE, bytes);
+  const f = join(tmp, `${name}.BIN`); writeFileSync(f, b); return f;
+};
+const failed = (rows) => rows.filter(([, ok]) => !ok).map(([n]) => n);
+
+test('emulator: stock passes every row, as control and as candidate', { skip: !INTEGRATION }, async () => {
+  const { rows } = await import('../check_e070_live.mjs');
+  const ctl = { ...run(stockFile, '--run', ['--trampoline']), tag: 'stock' }, cand = { ...run(stockFile), tag: 'candidate' };
+  assert.deepEqual(failed([...rows(ctl, null), ...rows(cand, ctl)]), []);
+  globalThis.control = ctl;
+});
+
+// [name, edits, a word the failing row's name holds]
+const BROKEN = [
+  ['wait-frame', [[0x6f55a01d, [0xdf, 0x00, 0x08]]], 'start'],
+  ['through-29999', [[0x6f55a126, [0x2c, 0x2f, 0x75]]], 'through start'],
+  ['icon-76', [[0x6f3a6741, [0xa5, 0x4c]]], 'live-view battery icon'],
+  ['palette-orange', [[0x6f557e42, [0x80, 0x4c]]], 'palette'],
+  ['not-loaded', [[0x6f4f0000, [0x00]]], 'loaded by the camera'],
+];
+for (const [name, edits, word] of BROKEN) test(`emulator: broken image ${name} fails "${word}"`, { skip: !INTEGRATION }, async () => {
+  const { rows } = await import('../check_e070_live.mjs');
+  const f = failed(rows({ ...run(brokenFile(name, edits)), tag: 'candidate' }, globalThis.control));
+  assert.ok(f.some((n) => n.includes(word)), `${name}: ${f.join('; ') || 'nothing failed'}`);
+});
+
+const film = join(root, 'build/ep2-specs/film.BIN'), exifBin = join(root, 'build/ep2-specs/exif.BIN');
+test('emulator: the film build loads the look files; with its hook back to stock it does not', { skip: !INTEGRATION || !existsSync(film) }, () => {
+  assert.deepEqual(failed(run(film, '--looks').rows), []);
+  const f = failed(run(brokenFile('film-nohook', [[0x6f559ff4, Buffer.from(L.LV_ENTRY, 'hex')]], film), '--looks').rows);
+  assert.ok(f.some((n) => n.includes('loader body')), f.join('; '));
+});
+test('emulator: the EXIF build names the looks; with the code offset by one it fails', { skip: !INTEGRATION || !existsSync(exifBin) }, async () => {
+  const { rows } = await import('../check_e070_live.mjs');
+  assert.deepEqual(failed(rows({ ...run(exifBin), tag: 'candidate' }, globalThis.control)), []);
+  const f = failed(rows({ ...run(brokenFile('exif-off', [[0x6f33dd06, [0x2a, 0xba]]], exifBin)), tag: 'candidate' }, globalThis.control));
+  assert.ok(f.some((n) => n.includes('EXIF')), f.join('; '));
+});

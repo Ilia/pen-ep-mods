@@ -203,7 +203,9 @@ camera. Hold OK at power-on.
 - **Going back to stock** ([#6](https://github.com/Ilia/pen-ep-mods/issues/6)): flash the official
   `OLY_E_068_1402_0000_0000.BIN` the same way. Both directions were camera-tested on one E-P1 on 2026-12-24: 2.7 beta
   to stock 1.4, and stock 1.4 to the 2.7 beta.
-- **Before flashing other firmware:** set Picture Mode to a stock entry (e.g. Natural) and Image Aspect to 4:3. Other
-  firmware does not know the film-look entries or the ratios 2:1, 5:4, 21:9 and XPN, and an unknown ratio can freeze
-  live view. The alpha test sheets also set Fn FUNCTION to a stock value and IS to OFF first.
-- **Recovery:** if the camera ever stops responding, take the battery out. Holding OK at power-on starts the updater.
+- **Before flashing other firmware:** set Picture Mode to a stock entry (e.g. Natural), Image Aspect to 4:3, and Fn
+  FUNCTION to a stock value (not IMAGE ASPECT or PICTURE MODE); the tested sequence also set IS to OFF. Other firmware
+  does not know the film-look entries, the new Fn values or the ratios 2:1, 5:4, 21:9 and XPN, and an unknown ratio can
+  freeze live view.
+- **Recovery:** if the camera stops responding in normal use, take the battery out and put it back. **Never during a
+  flash** (while the card lamp is on after holding OK at power-on): wait for the lamp to blink.

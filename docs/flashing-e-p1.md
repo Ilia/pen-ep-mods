@@ -47,15 +47,17 @@ Settings that other firmware does not know must be put back to stock values firs
 **leaving**:
 
 1. **Picture Mode → a stock entry** (e.g. Natural), not a film look in Picture Mode 7–12.
-2. **Image Aspect → 4:3** if it is set to 2:1, 5:4, 21:9 or XPAN.
+2. **Image Aspect → 4:3** if it is set to 2:1, 5:4, 21:9 or XPAN (XPN).
+3. **Custom Menu B → Fn FUNCTION → a stock value**, not IMAGE ASPECT (2.7) or PICTURE MODE (2.5 on).
+4. **IS → OFF**, as in the tested sequence.
 
 Then:
 
-3. Format the card **in the camera** (Shooting Menu 1 → CARD SETUP → FORMAT).
-4. On the computer, make a folder `DCOLYMP` at the top of the card and copy the built `E0689999.BIN` into it.
+5. Format the card **in the camera** (Shooting Menu 1 → CARD SETUP → FORMAT).
+6. On the computer, make a folder `DCOLYMP` at the top of the card and copy the built `E0689999.BIN` into it.
    **It must be the only file in `DCOLYMP`.** On a Mac, copy with `cp -X` (or delete any `._E0689999.BIN` file
    afterwards) so no hidden extra file lands next to it.
-5. Eject the card properly.
+7. Eject the card properly.
 
 To use your own film looks, also put the `LOOKS` folder on the card (see [look-files.md](look-files.md)); it can stay
 on the card while you flash.
@@ -76,8 +78,8 @@ to check for each version.
 ## 5. Going back to stock
 
 Flash the official file the same way: `firmware/OLY_E_068_1402_0000_0000.BIN` (downloaded by `fetch.py` in step 2),
-copied to the card as `DCOLYMP/E0689999.BIN`, alone. Do the settings of section 3 first (Picture Mode stock, Image
-Aspect 4:3). Afterwards FIRMWARE shows BODY 1.4.
+copied to the card as `DCOLYMP/E0689999.BIN`, alone. Do the settings of section 3 first (Picture Mode, Image Aspect,
+Fn FUNCTION, IS). Afterwards FIRMWARE shows BODY 1.4.
 
 Tested on one E-P1 on 2026-12-24: from the 2.7 beta back to stock 1.4, and from stock 1.4 to the 2.7 beta again.
 Your photos and the `LOOKS` folder on the card are not touched by a flash.

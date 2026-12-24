@@ -126,7 +126,7 @@ at the point below.
 **Design:** English only. Both readers act only while (0xAFE5F110) == 0xAFE8F234. In any other language: EXIF stock text, no
 name on screen. Menu labels: the 33 other packs' entries of the 14 rewritten texts point to English records in block 0.
 
-**Built (WIP, not tested end to end), branch `board/178-wip`, commit ddc133c (local, from 1f06924):**
+**Built (WIP, not tested end to end), branch `board/178-wip`, commit 1a76f94 (local, on top of this section's commit):**
 - `desc_en.s`: 2.6's stub with the guard, 3 instructions at its start; code ends 0x6F33A075, before the table. Assembles with
   `fix.py desc_en.s`.
 - `fix.py`: now path-independent; it still gives overlays16's stub bytes exactly from `desc.s` (checked).

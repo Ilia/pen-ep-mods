@@ -33,6 +33,10 @@ and `crap.py` are test tools (tested by `sdk/test/test_tools.py`, not in the rel
 | | mutants | killed | survived | suspicious | timeouts | no tests | score |
 |---|---|---|---|---|---|---|---|
 | first run | 2738 | 2708 | 28 | 2 | 0 | 0 | 98.9 % (2708 / 2738; suspicious counted as not killed) |
+| after the new tests | 2738 | 2718 | 20 | 0 | 0 | 0 | 99.3 %; the 20 left are equivalent or layout-bound (below), so every non-equivalent mutant is killed |
+
+Recheck (2026-12-24 evening, mutmut run of the ten named mutants with the new tests): `body.load` 18, `gen_fw.body_arg` 13 and 17, `gen_fw.main` 5,
+`build.body_ops` 10 and 12, `build.check_needs` 37, `build.build` 16, 18 and 38: all 10 killed.
 
 Survivors and triage:
 
@@ -56,8 +60,8 @@ Survivors and triage:
 | `build.image` 5 | `VERSIONS` -> `versions` | equiv: case-insensitive file system |
 | `build.build` 16, 18 | `spec.get("link", {})` -> `None` / no default | test: a recipe without `[link]` selects with `{}` (`test_a_recipe_without_link_selects_with_an_empty_link_table`) |
 | `build.build` 41, 165 | `FIRMWARE`, `BUILDS` | equiv: case-insensitive file system |
-| `build.build` 38 (suspicious) | `ROOT / "firmware" * b.stock` | killed late (TypeError on every build); rerun below |
-| `gen_fw.main` 5 (suspicious) | `argv[0].startswith(None)` | killed late (TypeError on every call with an argument); rerun below |
+| `build.build` 38 (suspicious) | `ROOT / "firmware" * b.stock` | killed in the recheck |
+| `gen_fw.main` 5 (suspicious) | `argv[0].startswith(None)` | killed in the recheck |
 
 #### tools/ (oe.py, make.py, elf_ops.py, merge_specs.py, release_check.py and the 2.0-2.6 porters)
 
@@ -97,3 +101,40 @@ Survivors (run 1, files not repeated):
 | `merge_specs.main` 2, 3, 4, 5, 28, 30, 33, 34 | argparse description and `--take` help text | equiv: help text |
 | `check_no_ibis_v.check` 76 | address `<I` -> `<i` | equiv: E-P3 addresses are below 2^31, the packed bytes are the same |
 | `port_ep1_film_mod.vignette` 20, 38 | 64 gains `<64H` -> `<64h` | equiv: gains are at most 1024 |
+
+Files repeated in run 2 / 3 (make.py after the merge, and the three whose tests now run):
+
+| file | mutants | killed | survived | timeouts | score | after the new tests |
+|---|---|---|---|---|---|---|
+| make.py | 475 | 472 | 3 | 0 | 99.4 % | 473 killed (`verify` 79 killed in the recheck); 2 equivalent left |
+| port_film_xp.py | 878 | 852 | 26 | 0 | 97.0 % | all 26 equivalent |
+| photo_check.py | 572 | 564 | 6 | 2 | 98.6 % (timeouts counted as killed) | 565 killed (`check_jpg_file` 10); 5 equivalent left |
+| epm2mod_luts.py | 302 | 291 | 11 | 0 | 96.4 % | all 11 equivalent |
+
+(`make.apply` / `make.part`, unchanged by the merge, were run again in run 4: 106 / 106 killed. The recheck of the tested mutants of run 1,
+`oe.main` 20-27 and `merge_specs` span 17 / merge 54, killed all of them.)
+
+tools/ total after the new tests: 3597 mutants, 3529 killed, 2 timeouts, 66 survivors, all equivalent: **98.2 %, every non-equivalent killed**.
+
+Survivors of the repeated files:
+
+| mutant | change | triage |
+|---|---|---|
+| `make.verify` 79 | the allowed checksum range one byte longer (`+ 65`) | test: `Make.test_only_the_four_checksum_bytes_after_an_edited_block_may_change` (the tail's first byte after the last block) |
+| `make.check_pen` 31, 33 | body-check table `.get(code, [])` -> `None` / no default | equiv: the result is only tested for truth (`if body:`), `None` and `[]` are both false |
+| `port_film_xp.ops` 19, 84, 100, `slot_ops` 46, 71, 107 | `<256H` / `<2H` -> signed | equiv: tone values <= 1023, gains small and positive |
+| `port_film_xp.slot_ops` 14, 25, 127, 153 | `<8I` / `<II` / `<I` -> signed | equiv: E-P3 addresses and the six-axis values are below 2^31 |
+| `port_film_xp.ops` 30, 39 | 9 default columns read instead of 8 | equiv: `zip` with the 8 film columns, and only `dB[0..7]` are used |
+| `port_film_xp.names` 5, 8, 17 | codec name `UTF-16-LE` | equiv: Python codec names ignore case |
+| `port_film_xp.fit` 21, 25 | `.npy` header searched from byte 11 | equiv: byte 10 is the header's `{`, the searched text starts later |
+| `port_film_xp.fit` 65 | gain `<q` -> `<Q` | equiv: the gain is positive |
+| `port_film_xp.main` 7, 8, 15, 16 | stock file names in another case | equiv: case-insensitive file system |
+| `epm2mod_luts.npy` 11, 15 | header length `<h`; header from byte 11 | equiv: length < 2^15; `{` at byte 10 |
+| `epm2mod_luts.look` 7, 38, 42, 49 | `ASCII`; `<hh`; flags `1 | 33`; `<256h` | equiv: codec name case; small values; `1 | 33 == 1 | 32 == 33`; tones <= 1023 |
+| `epm2mod_luts.film_look` 5, 6, `main` 29 | path names in another case | equiv: case-insensitive file system |
+| `epm2mod_luts.main` 51, 53 | printed name slice to 723; `rstrip(bytes(2))` | equiv: the file is 722 bytes; `rstrip` takes a set of bytes, both are {0} |
+| `photo_check.tiff_tags` 133 | codec `ASCII` | equiv: codec name case |
+| `photo_check.jpeg_structure` 76 | SOF range end 0xCF -> 0xD0 | equiv: 0xD0-0xD7 are handled (skipped) before this test |
+| `photo_check.check_make_model` 10, 22 | default of a missing tag `""` -> `"XXXX"` | equiv: neither contains `OLYMPUS` / `E-P1`, the verdict is the same |
+| `photo_check.check_jpg_file` 10 | `w and h` -> `w or h` | test: `test_a_frame_with_a_zero_dimension_is_not_judged_by_aspect` |
+| `photo_check.check_dir` 23 | `res += ...` -> `res = ...` for the ORF | equiv: `res` is still empty there (the no-ORF branch is the other arm) |

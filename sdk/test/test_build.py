@@ -312,6 +312,8 @@ def test_body_ops_are_the_layouts_named_ops_in_the_recipes_order():
         {"block": 0, "offset": "0x20", "expect": "01", "new": "02", "note": "q: Q"}, {"block": 0, "offset": "0x10", "expect": "01", "new": "02", "note": "p: P"}]
     with pytest.raises(Refuse, match="op z is not in this body's layout.toml"):
         build.body_ops({"ops": ["z"]}, lay)
+    with pytest.raises(Refuse, match="op z is not in this body's layout.toml"):      # a layout without any [op] table
+        build.body_ops({"ops": ["z"]}, {"base": BASE})
 
 
 def test_check_needs_wants_the_op_that_brings_a_region_into_ram():
@@ -325,6 +327,9 @@ def test_check_needs_wants_the_op_that_brings_a_region_into_ram():
         with pytest.raises(Refuse) as e:
             build.check_needs(lay, [code], [code, *wrong])
         assert str(e.value) == ".text is only in RAM with op copy, which neither the recipe nor its base has"
+    # an op is in a region only with all of its bytes: 6 bytes from 0x10C overrun core (ends 0x110), so it is in no region and
+    # needs nothing here (check_ops refuses it); its first 4 bytes alone would be in core
+    build.check_needs(lay, [op(BASE + 0x10C, "aabbccddeeff")], [])
 
 
 def test_body_of_and_base_of(monkeypatch, tmp_path):

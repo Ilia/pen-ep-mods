@@ -209,3 +209,11 @@ def test_expectations_that_hold_pass(monkeypatch, tmp_path):
     (tmp_path / "the.elf").write_bytes(b"ELF")
     monkeypatch.setattr(build, "link", r.rec("link", tmp_path / "the.elf"))
     assert build.build(r.recipe, r.scratch)["ops"] == 1
+
+
+def test_a_recipe_without_link_selects_with_an_empty_link_table(monkeypatch, tmp_path):
+    r = Rig(monkeypatch, tmp_path, spec_text=SPEC_TEXT.replace("[link]\nregistry = true\n", ""))
+    (tmp_path / "the.elf").write_bytes(b"ELF")
+    monkeypatch.setattr(build, "link", r.rec("link", tmp_path / "the.elf"))
+    build.build(r.recipe, r.scratch)
+    assert r.call("select")[1] == (r.lay, {})

@@ -4,7 +4,7 @@ import {execFileSync} from 'node:child_process';
 import {resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {patchStartScenario,patchBootMarks,routeStartup} from './startup-fixture.mjs';
-import {withStartupDivPolicy,checkStrictStart} from './startup-run.mjs';
+import {withStartupDivPolicy,checkStrictStart,checkRowStart} from './startup-run.mjs';
 
 test('only start opts into deterministic overflow; other scenarios stay unchanged',()=>{
  const src=`const camera = {...detached,divResult:0,limit:38_000_000};\nstart:    {...detached},\nconfirm:  {...fn174},`;
@@ -23,9 +23,10 @@ test('only start opts into deterministic overflow; other scenarios stay unchange
 test('#42: the boot probe records every store of the battery mark, and refuses an unexpected boot.mjs',()=>{
  const probes='  const probes = [...points.keys()];';
  const call='    checkpoint(pc);\n    locale?.(pc);\n';
- const src=`function f() {\n${probes}\n  it.setProbes(probes, pc => {\n${call}  });\n  function g(pc) {\n        checkpoint(pc);\n  }\n}`;
+ const glyph='      out.glyphs++;\n', copy='        const dst = surfaces.get(target);\n';
+ const src=`function f() {\n${probes}\n  it.setProbes(probes, pc => {\n${call}  });\n  function g(pc) {\n        checkpoint(pc);\n  }\n${glyph}${copy}}`;
  const out=patchBootMarks(src);
- assert.ok(out.includes('const probes = [...points.keys(), 1866314667, 1866329441, 1866329804];'));
+ assert.ok(out.includes('const probes = [...points.keys(), 1866314667, 1866329441, 1866329804, 1865636894];'));
  assert.ok(out.includes('report.batteryMarks = [];'));
  assert.equal(out.split('report.batteryMarks.push').length,2,'one recorder, in the probe callback only');
  assert.ok(out.includes('[1866314667,1866329441,1866329804].includes(pc)'));
@@ -33,6 +34,10 @@ test('#42: the boot probe records every store of the battery mark, and refuses a
  assert.throws(()=>patchBootMarks(src.replace(probes,'  const probes = [];')),/boot probes/);
  assert.throws(()=>patchBootMarks(src.replace(call,'    checkpoint(pc);\n')),/probe callback/);
  assert.throws(()=>patchBootMarks(src+call),/probe callback/);
+ assert.throws(()=>patchBootMarks(src.replace(glyph,'')),/glyph job/);
+ assert.throws(()=>patchBootMarks(src.replace(copy,'')),/copy job/);
+ assert.equal(out.split('out.topRight ??= []').length,3,'the corner recorder after the glyph and before the copy');
+ assert.ok(out.includes("process.env.PEN_BATTERY_ROW === '1' && (R[3] & 0xffff) === 7040) R[0] = 1;"));
  const result={source:src,format:'module'};
  assert.ok(routeStartup('scenarios','boot',result,'boot').source.includes('report.batteryMarks'));
  assert.equal(routeStartup('scenarios','other',result,'boot'),result);

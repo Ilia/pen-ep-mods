@@ -17,7 +17,8 @@ const { blocks } = unpack(data);
 assert.equal(blocks.length, 4, 'four OE blocks');
 
 const lv = replayLiveView(blocks[0]);
-console.log(`PASS E070 live view: wrapper queue ${lv.wrapper.queue} x${lv.wrapper.calls}, info tags ${JSON.stringify(lv.tags)}, ` +
-  `${lv.marks} battery marks, battery check ${lv.battery.join(' ')}`);
+const text = (v, f) => (v === 'hooked' ? 'hooked (judged by check_e070_live.mjs)' : f(v));
+console.log(`PASS E070 live view: wrapper ${text(lv.wrapper, (w) => `queue ${w.queue} x${w.calls}`)}, info tags ${JSON.stringify(lv.tags)}, ` +
+  `battery marks ${text(lv.marks, String)}, battery check ${text(lv.battery, (l) => l.join(' '))}`);
 const start = checkStartup(await runStartup(file));
 console.log(`PASS E070 start-up: ${start.summary}`);

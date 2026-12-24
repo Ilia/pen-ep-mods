@@ -201,3 +201,14 @@ test('xlate: collect skips comments and other ranges; rows by pair, calls or vot
   assert.deepEqual(row(0x60001000, [], map, img, b), { e068: '0x60001000', where: [], e070: '0x60201000', how: 'votes 3/4' });
   assert.deepEqual(row(0x60009000, [], map, img, b), { e068: '0x60009000', where: [] });
 });
+
+test('#176: hook sites: stock, a whole jmp hook, anything else refused', async () => {
+  const { checkSites } = await import('./liveview.mjs');
+  const base = 0x6f181420, m = Buffer.alloc(0x51ffc0), put = (a, h) => Buffer.from(h, 'hex').copy(m, a - base);
+  put(0x6f559eb8, 'cd3c01000c'); put(0x6f559ff4, '004208fca430094760'); put(0x6f3a5374, 'dd8a3afdff0004'); put(0x6f1e2120, '8215a501c90a');
+  assert.deepEqual(checkSites(m), { wrapper: false, mark: false, battery: false });
+  put(0x6f559ff4, 'dc0c90c5ffcbcbcbcb'); put(0x6f1e2120, 'dc00001000cb');
+  assert.deepEqual(checkSites(m), { wrapper: true, mark: false, battery: true });
+  put(0x6f559ff4, 'dc0c90c5ffcbcbcb60'); assert.throws(() => checkSites(m), /first 9 bytes/, 'a stock byte left behind');
+  put(0x6f559ff4, 'dc0000007fcbcbcbcb'); assert.throws(() => checkSites(m), /first 9 bytes/, 'a jump out of block 0');
+});

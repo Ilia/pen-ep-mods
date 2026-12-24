@@ -103,21 +103,28 @@ export function checkBattery(p = E070) {
   return out;
 }
 
-// The stock bytes a candidate's hooks replace and must replay (the #129 / #136 builders check them as `expect`).
+// The sites a 2.7 build hooks: stock, or replaced by one whole `jmp rel32` + nops into block 0 (#176). Anything else is refused. Returns
+// which are hooked: such a routine needs its feature's memory, so it is judged on the running camera (emulator/check_e070_live.mjs), not
+// in isolation here.
 export function checkSites(main, p = E070, base = 0x6f181420) {
   const at = (a, n) => main.subarray(a - base, a - base + n).toString('hex');
   assert.equal(at(p.wrapperCall, 5), 'cd3c01000c', 'the wrapper\'s only call');
-  assert.equal(at(p.wrapper, 9), p.replay, 'the wrapper\'s first 9 bytes');
-  assert.equal(at(p.mark, 7), 'dd8a3afdff0004', 'the mark\'s first instruction');
-  assert.equal(at(p.battCheck, 6), '8215a501c90a', 'the battery check\'s entry');
+  const hooked = {};
+  for (const [name, addr, stock, what] of [['wrapper', p.wrapper, p.replay, 'the wrapper\'s first 9 bytes'],
+    ['mark', p.mark, 'dd8a3afdff0004', 'the mark\'s first instruction'], ['battery', p.battCheck, '8215a501c90a', 'the battery check\'s entry']]) {
+    const n = stock.length / 2, now = at(addr, n), to = addr + main.readInt32LE(addr - base + 1);
+    hooked[name] = now !== stock && now.startsWith('dc') && now.slice(10) === 'cb'.repeat(n - 5) && to >= base && to < base + main.length;
+    if (!hooked[name]) assert.equal(now, stock, what);
+  }
+  return hooked;
 }
 
 export function replayLiveView(main) {
   load(main);
-  checkSites(main);
-  const wrapper = checkWrapper();
+  const hooked = checkSites(main), run = (name, f) => (hooked[name] ? 'hooked' : f());
+  const wrapper = run('wrapper', checkWrapper);
   const tags = checkInfo();
-  const marks = checkMark();
-  const battery = checkBattery();
+  const marks = run('mark', checkMark);
+  const battery = run('battery', checkBattery);
   return { wrapper, tags, marks, battery };
 }

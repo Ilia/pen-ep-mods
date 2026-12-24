@@ -8,6 +8,7 @@ import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { unpack } from './oe.mjs';
 import { checkAspect, heights, MOVED } from './aspect.mjs';
+import { checkStabiliser, hasIs, rule } from './stab.mjs';
 import { checkRows, checkStockRow, hasRows, reference, selfTest } from './rows.mjs';
 
 const root = fileURLToPath(new URL('../..', import.meta.url)), BASE = 0x6f181420;
@@ -44,8 +45,16 @@ test('hostRows: every host row of stock and of the rows over the core base passe
   const { hostRows } = await import('../check_e070_live.mjs');
   for (const f of ['firmware/OLY_E_070_1302_0000_0000.BIN', 'build/ep2-specs/rows-core.BIN']) {
     const r = hostRows(main(f), stock);
-    assert.deepEqual(r.filter(([, ok]) => !ok), []); assert.equal(r.length, 7);
+    assert.deepEqual(r.filter(([, ok]) => !ok), []); assert.equal(r.length, 8);
   }
   const b = main('build/ep2-specs/rows-core.BIN'); stock.copy(b, 0x6f373a3a - BASE, 0x6f373a3a - BASE, 0x6f373a3a - BASE + 5);
   assert.ok(hostRows(b, stock).some(([n, ok]) => !ok && n.includes('menu rows')));
+});
+
+test('stabiliser: stock ignores the setting, the core build follows it, a stub reading another setting is refused', { skip: !have('build/ep2-specs/core.BIN') }, () => {
+  assert.equal(hasIs(stock), false); assert.equal(checkStabiliser(stock, stock)[0][1], true);
+  const c = main('build/ep2-specs/core.BIN'); assert.equal(hasIs(c), true); assert.deepEqual(checkStabiliser(c, stock)[0].slice(1), [true, '']);
+  const b = Buffer.from(c); b[0x6f1b4801 - BASE] ^= 1; assert.equal(checkStabiliser(b, stock)[0][1], false, 'start stub');
+  const d = Buffer.from(c); d[0x6f1b4849 - BASE] ^= 1; assert.equal(checkStabiliser(d, stock)[0][1], false, 'UI stub');
+  assert.deepEqual([rule([0, 0x8001, 1], 0x8001), rule([1, 0x4001, 0], 0x4001), rule([1, 1, 0], 1)], [{ init: 0, ui: 1 }, { init: 0, ui: 0x4001 }, { init: 0, ui: 0x8001 }]);
 });

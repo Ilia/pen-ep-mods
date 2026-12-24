@@ -12,6 +12,7 @@ import path from 'node:path';
 import { openLab, runStart, stopAtIdle, probes, runKeys, keyChecks, startupChecks, probeChecks, verdict, ROWS_DEFAULTS, iconPaths, runBatteryOn, batteryOnChecks, namesFilms, runJapanese, japaneseNote } from './ep2/live.mjs';
 import { runLooks, looksChecks } from './ep2/looks.mjs';
 import { runMarks, marksChecks, hasMarks } from './ep2/marks.mjs';
+import { checkStabiliser } from './ep2/stab.mjs';
 import { checkAspect } from './ep2/aspect.mjs';
 import { checkRows, checkStockRow, hasRows } from './ep2/rows.mjs';
 import { unpack } from './ep2/oe.mjs';
@@ -46,7 +47,7 @@ export function hostRows(candMain, stockMain) {
   else guard('menu rows (no rows in the candidate): stock answers', () => checkStockRow(candMain).join(' '));
   const icon = iconPaths(candMain);
   r.push([`battery icon: ${icon.op || icon.bits ? 'both drawing paths taken' : 'both drawing paths stock'}`, icon.op === icon.bits, `op table entry ${icon.op ? 'hooked' : 'stock'}, icon bits ${icon.bits ? 'hooked' : 'stock'}`]);
-  for (const row of checkAspect(candMain, stockMain)) r.push(row);
+  for (const row of [...checkStabiliser(candMain, stockMain), ...checkAspect(candMain, stockMain)]) r.push(row);
   return r.map(([n, ok, d]) => [`candidate: ${n}`, ok, d]);
 }
 

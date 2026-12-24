@@ -118,10 +118,25 @@ export function kernelTimer(lab) {
 // 0x9CE00000 GIO, as the E-PM2's 0x9A100000: one-shot timers +0x10 + 12k (table 0x6F3376F4: 0..9 share IRQ 14, 10..14 have 15..19),
 // status +0xc4.. (write 1 to clear), enable +0xdc.. (table 0x6F3377A8); deferred-call triggers +0xf4 / +0xf8 / +0xfc = IRQ 20 / 21 / 22
 // (0x6F2A53EB); the bit-search unit +0x110 -> +0x104 leading zeros, +0x108 trailing zeros (32: none)
+// The keys: OK is pin 0x40 (port word +0x4c8, IRQ 51), the ladder on ADC input 3 with its edge pin 0x63 (port +0x634, IRQ 58); a port's
+// edge enables are at +12, its status at +16 (write 1 to clear; bit 4 falling, bit 0 rising; descriptors 0x6F3347D0..). Ladder steps
+// (thresholds 0x6F2E968C, codes 0x6F2E9600, the E-P1's): the middle of each. lab.press / lab.release only drive the electrical inputs;
+// the camera debounces, decodes and queues the key itself
+export const LADDER = { fn: 16, info: 66, k85: 134, k86: 204, k0e: 277, right: 357, left: 450, up: 556, down: 678 };
+const PORTS = { ok: [0x4c8, 51], ladder: [0x634, 58] };
 export function gio(lab) {
   const intc = lab.m.devices.intc, clock = lab.m.devices.clock;
   const gt = lab.gioTimers = { us: new Array(15).fill(1000), at: new Array(15).fill(Infinity), st: [0, 0, 0, 0, 0, 0], en: [0, 0, 0, 0, 0, 0] };
   const lines = () => { for (let g = 0; g < 6; g++) intc.setLine(IRQ.GIO_SHARED + g, (gt.st[g] & gt.en[g]) !== 0); };
+  const port = { ok: 0, ladder: 0 }, reg = (o) => lab.store.get(0x9CE00000 + o) ?? 0;
+  const portLines = () => { for (const [k, [o, irq]] of Object.entries(PORTS)) intc.setLine(irq, (port[k] & reg(o + 12)) !== 0); };
+  const edge = (k, bit) => { port[k] |= bit; portLines(); };
+  lab.press = (key) => {
+    if (key === 'ok') { lab.pins.set(0x40, 0); edge('ok', 16); return; }
+    if (!(key in LADDER)) throw new Error(`press: no key ${key}`);
+    lab.adc[3] = LADDER[key]; edge('ladder', 1);
+  };
+  lab.release = (key) => { if (key === 'ok') { lab.pins.set(0x40, 1); edge('ok', 1); } else lab.adc[3] = 900; };
   lab.hook(0x6F2A803F, 'S-GIOTIMER', () => { const r = lab.m.getRegs(), k = r[0] & 0xffff; if (k < 15) gt.us[k] = lab.r32(r[4] >>> 0); });
   clock.add({
     next: () => Math.min(...gt.at),
@@ -132,6 +147,7 @@ export function gio(lab) {
       const o = a - 0x9CE00000;
       if (o >= 0xC4 && o <= 0xD8) return gt.st[(o - 0xC4) >> 2];
       if (o >= 0xDC && o <= 0xF0) return gt.en[(o - 0xDC) >> 2];
+      for (const [k, [p]] of Object.entries(PORTS)) if (o === p + 16) return port[k];
       if (o === 0x104) return Math.clz32(lab.store.get(0x9CE00110) ?? 0);
       if (o === 0x108) { const v = lab.store.get(0x9CE00110) ?? 0; return v ? 31 - Math.clz32(v & -v) : 32; }
       return undefined;
@@ -142,6 +158,10 @@ export function gio(lab) {
         const k = (o - 0x10) / 12;
         gt.at[k] = (v & 1) ? clock.t + Math.max(1, gt.us[k]) * 1000 : Infinity;
         return false;
+      }
+      for (const [k, [p]] of Object.entries(PORTS)) {
+        if (o === p + 16) { port[k] &= ~v; portLines(); return true; }
+        if (o === p + 12) { lab.store.set(a, v >>> 0); portLines(); return true; }
       }
       if (o >= 0xC4 && o <= 0xD8) { gt.st[(o - 0xC4) >> 2] &= ~v; lines(); return true; }
       if (o >= 0xDC && o <= 0xF0) { gt.en[(o - 0xDC) >> 2] = v >>> 0; lines(); return true; }

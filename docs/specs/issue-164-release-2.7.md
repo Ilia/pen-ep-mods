@@ -333,3 +333,43 @@ tested code 94.2 % (629 / 668); after the tests of 2ed45f7 94.6 % (632 / 668).
 | `swap` 13, `op52_entry` 29 | signed struct formats | equiv: ids and values are below 2^15 |
 | `key_function` 7 | count read as 2 bytes, first used | equiv |
 | `assemble` 4, `stubs` 14, 16, `marks_body` 18, 19, 21 | path names in another case | equiv: case-insensitive file system |
+
+### CRAP (comp² × (1 − cov)³ + comp, threshold 30), 2026-12-25
+
+No function is over 30. C from gcov over all host suites (`sdk/tools/crap.py`), Python from coverage.py line + branch data
+(`research_notes/E-P1 2.7 mutation/pycrap.py`), after the new tests:
+
+| code | highest | next | tests |
+|---|---|---|---|
+| SDK C (all of rt, hook, features) | `osd_text` 14.0 | `ov_refresh`, `meter_corners`, `sdk_text`, `s0_tick` 10.0 | 35 / 35 simulator and host suites |
+| sdk Python | `gen_ld.validate` 15.0 | `gen_fw.check_func` 12.0 | 204 passed; the other SDK tests 33 passed |
+| tools | `merge_specs.merge` 29.0 | `make.verify` 20.0 | 189 passed |
+| overlay toggles | `grow_screen` 9.0 | `add_rows` 7.0 | 31 passed, the rebuild included |
+| menu contract | `menu.merge_ops` 27.0 | `menu._repiece` 17.0 | 132 passed |
+| cfg store | `vectors` 14.0 | `vectors.spoil` 7.0 | 18 passed (test_cfg_model.py) |
+| art vignette | `records` 8.0 | `ops` 7.0 | 33 passed |
+
+C functions are at 100 % line and branch coverage except `lazy.c:lazy` (6.0; E-P3 only, run by the simulator suite, no host suite).
+`merge_specs.merge` (complexity 29) and `menu.merge_ops` (27) pass only because they are fully covered: two more branches push `merge` over the
+line at any coverage. Split them the next time either is changed.
+
+### Firmware bytes and closing checks, 2026-12-25
+
+* `python3 -I tools/make.py --check builds/e-p1-v27-overlays16.json`: every emulator check passed, image and card file sha256
+  `077f4fb76c294f6d5c7253949c814b5660d8842c16b425cb24a26d150c5da157` = pinned. `builds/e-p1-v27-beta1.json` has the same ops and sha256.
+  The check needs the built `e-p1-v26`, `e-p1-v27-crop` and `e-p1-v27-fnar` in `build/`; without `build/e-p1-v26` it stops with ENOENT.
+* `sdk/test/test_repro.py`: 14 / 14 (`e-p1-v26-ov`, `e-p1-v26-batt-diag` and the others byte for byte).
+* No firmware source changed on this branch: only tests, `sdk/tools/cmut.py`, mutmut configuration, `pycrap.py` and documents, plus `tools/make.py`
+  through the merge of board/164-flash.
+* **Hand mutants and stale bytecode.** A mutant of the same length, restored within the same second, leaves a `.pyc` that Python still takes as
+  current. That happened here with `make.py` (`+ 65`) and `menu.py` (`1501`): two of the new tests failed on correct sources until the caches were
+  removed. Set `PYTHONDONTWRITEBYTECODE=1` for hand mutants. Both files and `test_repro` were run again on clean caches.
+
+### Not mutated
+
+* Assembly: `cmut.py` mutates C only (see the C section).
+* JavaScript emulator checks (`emulator/*.mjs`, `emulator/ep1/*.mjs`): no StrykerJS in this repository. Not set up; offered to the owner.
+* `build_menu.main` and `build_rows.main`: "no tests" inside mutmut by design, covered by the full-build tests.
+* Lens ring: 2.8.
+
+**Result: no survivor points to a fault in the 2.7 firmware.**

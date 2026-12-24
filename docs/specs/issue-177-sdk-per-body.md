@@ -60,6 +60,10 @@ files and `e068_body_gen.*` are new.
 | `research_notes/E-P1 overlay toggles/test` | 29 passed (includes the full overlays15 rebuild) |
 | `tools/test_tools.py` | 46 passed, 3 skipped |
 
+Not from this branch: seven tests in four older E-P1 folders fail with the same messages at its starting commit e62db75. `test_artmenu2`, `test_fdmf`,
+`test_fdmf2` and `test_memprobe` expect no other build in ranges that later E-P1 builds now use; `test_build_ring2`, `3` and `5` need the folder
+`build/e-p1-v26`, which this worktree does not link.
+
 Coverage (branch): `body.py` 100 %, `gen_fw.py`, `gen_ld.py`, `build.py` 99 %. CRAP (threshold 30): Python max **15.0** (`gen_ld.validate`), C max
 **14.0** (`osd_text`); none over 30. `stub_e070.mjs`, `stub_e085.mjs` and `identity.py` are evidence scripts, run, without unit tests of their own.
 

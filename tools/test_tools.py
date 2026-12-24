@@ -175,7 +175,7 @@ NO_IBIS = [{"block": 0, "offset": "0x101", "expect": "01", "new": "00"},
 def BODY_CHECKS(root: Path) -> dict:
     """The body checks make.py must run after check_pen.mjs, in order, each on the candidate snapshot (#174 #175 #176)."""
     node = root / "build/node/bin/node"
-    return {"070": [[node, root / "emulator/check_e070.mjs"]],
+    return {"070": [[node, root / "emulator/check_e070.mjs"], [node, root / "emulator/check_e070_live.mjs"]],
             "085": [[sys.executable, "-I", root / "emulator/check_e085.py"], [node, root / "emulator/check_e085_lv.mjs"]]}
 
 
@@ -438,6 +438,25 @@ class Make(unittest.TestCase):
                         self.assertEqual(str(e.exception), f"refusing to stage E{code}: emulator check failed: {error}")
                         self.assertEqual(run.call_count, i + 1)
                         self.assertFalse(card.exists())
+
+    def test_e070_vignette_spec_also_runs_the_artvig_check_on_the_spec(self):
+        """#176: an E070 spec with the #131 vignette module runs emulator/ep2/artvig-run.mjs on the spec after the body checks;
+        a spec without it, and another body with it, do not; its failure refuses staging."""
+        with tempfile.TemporaryDirectory() as tmp, patch.object(mk, "ROOT", Path(tmp)):
+            root, spec_path = Path(tmp), Path(tmp) / "s.json"
+            (root / "build").mkdir()
+            vig, candidate = {"ops": [{"block": 0, "note": "x src/vig_ep2.S y"}]}, mk.apply(patchable(), NO_IBIS)[0]
+            for code, spec, extra in (("070", vig, True), ("070", {"ops": [{"block": 0, "note": "other"}]}, False), ("085", vig, False)):
+                with self.subTest(code=code, extra=extra), patch.object(mk.subprocess, "run") as run:
+                    mk.check_pen(code, candidate, root / "card.bin", spec_path, spec)
+                    last = run.call_args_list[-1].args[0]
+                    want = ["nice", "-n", "15", root / "build/node/bin/node", root / "emulator/ep2/artvig-run.mjs", spec_path]
+                    self.assertEqual(last == want, extra)
+                    self.assertEqual(run.call_count, 1 + len(BODY_CHECKS(root).get(code, [])) + extra)
+            error = mk.subprocess.CalledProcessError(1, "artvig")
+            with patch.object(mk.subprocess, "run", side_effect=[None, None, None, error]):
+                with self.assertRaises(SystemExit):
+                    mk.check_pen("070", candidate, root / "card.bin", spec_path, vig)
 
     @patch.object(mk, "check_pen")
     def test_build_writes_only_its_own_folder_and_honours_the_pin(self, gate):

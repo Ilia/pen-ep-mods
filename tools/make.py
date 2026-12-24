@@ -111,7 +111,7 @@ def check_ep1(name: str, digest: str, edits: dict, card: Path) -> None:
                          "see emulator/ep1-nostalgia-om.md") from exc
 
 
-def check_pen(code: str, patched: bytes, card: Path) -> None:
+def check_pen(code: str, patched: bytes, card: Path, spec_path: Path | None = None, spec: dict | None = None) -> None:
     """Run against the bytes we will stage, never a pre-existing extracted block or card."""
     card.unlink(missing_ok=True)
     nice = ["nice", "-n", "15"]
@@ -120,9 +120,10 @@ def check_pen(code: str, patched: bytes, card: Path) -> None:
                        input=unpack(patched)[0][0].code, check=True)
         # The body checks read the whole candidate container from a private snapshot, one after the other (E070: #174 start-up
         # stage 1 and the live-view skeleton, #176 start-up to live polling and the full replay; E085: #166 boot and updater,
-        # #175 start-up to live polling and the live-view services). Union of the #174 and #175 tables.
+        # #175 start-up to live polling and the live-view services). Union of the #174 and #175 tables. E070 specs with the #131 vignette
+        # module also run its loader-to-photo check on the spec itself (#176).
         node = ROOT / "build/node/bin/node"
-        body = {"070": [[node, ROOT / "emulator/check_e070.mjs"]],
+        body = {"070": [[node, ROOT / "emulator/check_e070.mjs"], [node, ROOT / "emulator/check_e070_live.mjs"]],
                 "085": [[sys.executable, "-I", ROOT / "emulator/check_e085.py"],
                         [node, ROOT / "emulator/check_e085_lv.mjs"]]}.get(code, [])
         if body:
@@ -131,6 +132,8 @@ def check_pen(code: str, patched: bytes, card: Path) -> None:
                 candidate.flush()
                 for cmd in body:
                     subprocess.run([*nice, *cmd, candidate.name], check=True)
+        if code == "070" and spec_path is not None and any("src/vig_ep2.S" in (o.get("note") or "") for o in (spec or {}).get("ops", [])):
+            subprocess.run([*nice, node, ROOT / "emulator/ep2/artvig-run.mjs", spec_path], check=True)
     except (OSError, subprocess.CalledProcessError) as exc:
         raise SystemExit(f"refusing to stage E{code}: emulator check failed: {exc}") from exc
 
@@ -155,7 +158,7 @@ def build(spec_path: Path) -> tuple[Path, str]:
     if code == "068" and spec["name"].startswith(("e-p1-v26", "e-p1-v27")):
         check_ep1(spec["name"], digest, edits, card)
     elif code in ("070", "085", "108"):
-        check_pen(code, patched, card)
+        check_pen(code, patched, card, spec_path, spec)
     card.parent.mkdir(parents=True, exist_ok=True)
     card.write_bytes(patched)
     print(f"{spec['name']}: {len(edits)} bytes in {len({k for k, _ in edits})} block(s), "

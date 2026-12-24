@@ -28,6 +28,9 @@ and focus peaking. You build each file yourself from the official firmware; no f
 
 - **Zebra in ART (2.6):** zebra marks the finished look, not the sensor. SD-card looks whose curve ends below white
   (often ART 2–5) show few or no marks; check exposure in P/A/S/M. See the [2.6 notes](docs/releases/e-p1-v2.6.md).
+- **Camera language (2.6): keep it on English while using film looks.** In other languages the film look name in
+  EXIF reads the wrong memory and crashed the emulator; not yet tried on a real camera. 2.6 was camera-tested in English.
+  Fixed in 2.7 ([#178](https://github.com/Ilia/pen-ep-mods/issues/178)).
 - **Before flashing other firmware (2.6):** set Image Aspect to 4:3; 5:4, 21:9 and XPAN are unknown to older firmware.
 
 - **Stabiliser (2.5):** with IS OFF the stabiliser is not started at all. Switching IS on after starting with it off

@@ -1,7 +1,7 @@
 """Self-checks for oe.py and no_ibis_sites.py on synthetic data.  python3 -I tools/test_tools.py"""
 import contextlib, hashlib, io, json, os, struct, sys, tempfile, unittest, zipfile
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import call, patch
 
 sys.path.insert(0, str(Path(__file__).parent))
 import oe
@@ -381,6 +381,83 @@ class Make(unittest.TestCase):
                 (root / "firmware/OLY_E_086_1600_0000_0000.BIN").write_bytes(stock)
                 mk.build(path)
                 run.assert_not_called()
+
+    def test_pinned_build_skips_the_emulator_unless_asked_and_a_wrong_result_never_reaches_it(self):
+        """#164: a pinned spec is refused unless its result is the camera-tested file, so users need no emulator."""
+        stock = patchable()
+        digest = hashlib.sha256(mk.apply(stock, NO_IBIS)[0]).hexdigest()
+        for code, name in (("068", "e-p1-v27-beta1"), ("068", "e-p1-v26"), ("070", "t"), ("085", "t"), ("108", "t")):
+            with self.subTest(code=code, name=name), tempfile.TemporaryDirectory() as tmp, \
+                    patch.object(mk, "ROOT", Path(tmp)):
+                root = Path(tmp)
+                filename = f"OLY_E_{code}_1600_0000_0000.BIN"
+                (root / "firmware").mkdir()
+                (root / "firmware" / filename).write_bytes(stock)
+                path = root / "s.json"
+                spec = dict(name=name, stock=filename, stock_sha256=hashlib.sha256(stock).hexdigest(), ops=NO_IBIS)
+                card = root / f"build/{name}/card/DCOLYMP/E{code}9999.BIN"
+                path.write_text(json.dumps(dict(spec, sha256=digest)))
+                with patch.object(mk, "check_ep1") as ep1, patch.object(mk, "check_pen") as pen, \
+                        contextlib.redirect_stdout(io.StringIO()) as out:
+                    self.assertEqual(mk.build(path), (card, digest))
+                    ep1.assert_not_called(); pen.assert_not_called()
+                    self.assertEqual(out.getvalue().splitlines()[0], f"{name}: emulator checks skipped: the result is the "
+                                     "pinned, camera-tested file (--check runs them)")
+                    self.assertEqual(hashlib.sha256(card.read_bytes()).hexdigest(), digest)
+                    mk.build(path, check=True)
+                    gate = ep1 if code == "068" else pen
+                    gate.assert_called_once()
+                    (ep1 if gate is pen else pen).assert_not_called()
+                    self.assertEqual(gate.call_args.args[-1], card)
+                    path.write_text(json.dumps(dict(spec, sha256="0" * 64)))
+                    with self.assertRaises(SystemExit):
+                        mk.build(path)
+                    gate.assert_called_once()
+                    path.write_text(json.dumps(spec))
+                    mk.build(path)
+                    self.assertEqual(gate.call_count, 2)
+                    self.assertNotIn("skipped", out.getvalue().splitlines()[-1])
+
+    def test_e070_gate_under_both_paths_unpinned_or_check_runs_it_all_pinned_runs_none(self):
+        """#176: the whole E070 gate (four commands with the vignette module) runs for an unpinned spec and for --check only."""
+        stock = patchable()
+        ops = [dict(NO_IBIS[0], note="src/vig_ep2.S"), *NO_IBIS[1:]]
+        digest = hashlib.sha256(mk.apply(stock, ops)[0]).hexdigest()
+        with tempfile.TemporaryDirectory() as tmp, patch.object(mk, "ROOT", Path(tmp)):
+            root, path = Path(tmp), Path(tmp) / "s.json"
+            (root / "firmware").mkdir()
+            (root / "firmware/OLY_E_070_1302_0000_0000.BIN").write_bytes(stock)
+            spec = dict(name="t", stock="OLY_E_070_1302_0000_0000.BIN", stock_sha256=hashlib.sha256(stock).hexdigest(), ops=ops)
+            for pin, check, commands in ((None, False, 4), (digest, False, 0), (digest, True, 4)):
+                with self.subTest(pin=bool(pin), check=check), patch.object(mk.subprocess, "run") as run, \
+                        contextlib.redirect_stdout(io.StringIO()):
+                    path.write_text(json.dumps(dict(spec, sha256=pin) if pin else spec))
+                    mk.build(path, check=check)
+                    scripts = [Path(a).name for c in run.call_args_list for a in c.args[0] if str(a).endswith(".mjs")]
+                    self.assertEqual(scripts, ["check_pen.mjs", "check_e070.mjs", "check_e070_live.mjs", "artvig-run.mjs"][:commands])
+
+    def test_pinned_build_without_an_emulator_gate_prints_no_skip_line(self):
+        stock = patchable()
+        digest = hashlib.sha256(mk.apply(stock, NO_IBIS)[0]).hexdigest()
+        with tempfile.TemporaryDirectory() as tmp, patch.object(mk, "ROOT", Path(tmp)):
+            root = Path(tmp)
+            (root / "firmware").mkdir()
+            (root / "firmware/OLY_E_068_1402_0000_0000.BIN").write_bytes(stock)
+            path = root / "s.json"
+            path.write_text(json.dumps(dict(name="e-p1-v25", stock="OLY_E_068_1402_0000_0000.BIN", ops=NO_IBIS,
+                                            stock_sha256=hashlib.sha256(stock).hexdigest(), sha256=digest)))
+            with patch.object(mk.subprocess, "run") as run, contextlib.redirect_stdout(io.StringIO()) as out:
+                mk.build(path)
+            run.assert_not_called()
+            self.assertNotIn("skipped", out.getvalue())
+
+    def test_main_reads_check_anywhere_and_builds_every_spec(self):
+        with patch.object(mk, "build") as b:
+            mk.main(["a.json", "--check", "b.json"])
+            self.assertEqual(b.call_args_list, [call(Path("a.json"), True), call(Path("b.json"), True)])
+            b.reset_mock()
+            mk.main(["a.json"])
+            b.assert_called_once_with(Path("a.json"), False)
 
     def test_either_film_site_requires_full_checks_even_on_failure(self):
         with tempfile.TemporaryDirectory() as tmp, patch.object(mk, "ROOT", Path(tmp)):

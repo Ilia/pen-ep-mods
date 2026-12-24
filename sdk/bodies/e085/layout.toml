@@ -1,0 +1,62 @@
+# E-P3 (E085 1.6): the free space the shared C image may write, the hook sites and the named ops. Fields as
+# sdk/bodies/e068/layout.toml. Placement: docs/specs/issue-147-e-p3-sdk-port.md 2.1 / 4, issue-138 section 12 (route B).
+# THE CODE REGION IS ONLY IN RAM WITH op copy_end: stock ends the reset copy of the main segment at 0x6EA6C974. Route B is
+# not camera-proven yet (probe e-p3-v27-loadprobe).
+
+keep_out = [
+  [0x6EA6C974, 0x6EA6D000],   # end of the stock segment, then small stubs of other E-P3 specs
+  [0x6EA77000, 0x6EA7D800],   # menu / rows code (#138, #89)
+  [0x6EA7D800, 0x6EA7E000],   # vignette stubs and tables (#142)
+  [0x6EA7E000, 0x6EA7E800],   # aspect ratios (#145)
+  [0x6EA7E800, 0x6EA80000],   # menu / rows code, and the load probe's marker 0x6EA7F000
+]
+canary_bytes = [0xAEA75FFF, 0xAEA76000, 0xAEA76FFF]
+harness = { origin = 0x6EA90000, length = 0x8000 }
+
+[default_sym]
+SD_BODY = "sdk_none"
+PEAK_BODY = "sdk_none"
+
+[region.core]
+origin = 0x6EA6D000
+length = 0x8000
+kind = "code"
+needs = "copy_end"
+
+[region.data_a]
+origin = 0xAEA75000
+length = 0x1000
+reserve_tail = 1
+kind = "data"
+needs = "copy_end"
+
+[region.data_b]
+origin = 0xAEA76000
+length = 0x1000
+kind = "data"
+needs = "copy_end"
+
+# No start-up region: hook/lazy.c runs the canary and SDK_INIT at the first live-view pass (#147 D2).
+[region.lvhook]
+origin = 0x6E89AF67
+length = 9                 # mov task wait wrapper: `clr d0; mov d0,(8,sp); mov (0x60605E70),d0`
+kind = "hook"
+stock = "004208fca4705e6060"
+
+[region.battcap]
+origin = 0x6E73440E
+length = 6                 # battery check, the E-P1's bytes
+kind = "hook"
+stock = "8215a501c90a"
+
+[region.battmark]
+origin = 0x6EBC88C3
+length = 8                 # GUI battery state, `clr d2; call 0x6E86B820,[],4`; needs its own stub (#147 5, mark_e085.S)
+kind = "hook"
+stock = "08dd5c2fcaff0004"
+
+[op.copy_end]
+addr = 0x6E60190A
+stock = "fccd74c9a66e"
+new = "fccd0000a86e"
+src = "reset loader: end of the main segment's copy 0x6EA6C974 -> 0x6EA80000 (one value in every E-P3 build, #138 12.1, #147 2.1)"

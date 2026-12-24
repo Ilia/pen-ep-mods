@@ -4,7 +4,7 @@ import {execFileSync} from 'node:child_process';
 import {resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {patchStartScenario,patchBootMarks,routeStartup} from './startup-fixture.mjs';
-import {withStartupDivPolicy,checkStrictStart} from './startup-run.mjs';
+import {withStartupDivPolicy,checkStrictStart,checkRowStart} from './startup-run.mjs';
 
 test('only start opts into deterministic overflow; other scenarios stay unchanged',()=>{
  const src=`const camera = {...detached,divResult:0,limit:38_000_000};\nstart:    {...detached},\nconfirm:  {...fn174},`;
@@ -23,9 +23,10 @@ test('only start opts into deterministic overflow; other scenarios stay unchange
 test('#42: the boot probe records every store of the battery mark, and refuses an unexpected boot.mjs',()=>{
  const probes='  const probes = [...points.keys()];';
  const call='    checkpoint(pc);\n    locale?.(pc);\n';
- const src=`function f() {\n${probes}\n  it.setProbes(probes, pc => {\n${call}  });\n  function g(pc) {\n        checkpoint(pc);\n  }\n}`;
+ const glyph='      out.glyphs++;\n', copy='        const dst = surfaces.get(target);\n';
+ const src=`function f() {\n${probes}\n  it.setProbes(probes, pc => {\n${call}  });\n  function g(pc) {\n        checkpoint(pc);\n  }\n${glyph}${copy}}`;
  const out=patchBootMarks(src);
- assert.ok(out.includes('const probes = [...points.keys(), 1866314667, 1866329441, 1866329804];'));
+ assert.ok(out.includes('const probes = [...points.keys(), 1866314667, 1866329441, 1866329804, 1865636894];'));
  assert.ok(out.includes('report.batteryMarks = [];'));
  assert.equal(out.split('report.batteryMarks.push').length,2,'one recorder, in the probe callback only');
  assert.ok(out.includes('[1866314667,1866329441,1866329804].includes(pc)'));
@@ -33,6 +34,10 @@ test('#42: the boot probe records every store of the battery mark, and refuses a
  assert.throws(()=>patchBootMarks(src.replace(probes,'  const probes = [];')),/boot probes/);
  assert.throws(()=>patchBootMarks(src.replace(call,'    checkpoint(pc);\n')),/probe callback/);
  assert.throws(()=>patchBootMarks(src+call),/probe callback/);
+ assert.throws(()=>patchBootMarks(src.replace(glyph,'')),/glyph job/);
+ assert.throws(()=>patchBootMarks(src.replace(copy,'')),/copy job/);
+ assert.equal(out.split('out.topRight ??= []').length,3,'the corner recorder after the glyph and before the copy');
+ assert.ok(out.includes("process.env.PEN_BATTERY_ROW === '1' && (R[3] & 0xffff) === 7040) R[0] = 1;"));
  const result={source:src,format:'module'};
  assert.ok(routeStartup('scenarios','boot',result,'boot').source.includes('report.batteryMarks'));
  assert.equal(routeStartup('scenarios','other',result,'boot'),result);
@@ -62,7 +67,7 @@ test('strict-start assertions require live polling and every milestone, not an e
  const marks=[{pc:'0x6f3db3ab',instruction:5,mark:255,liveView:0,livePolling:false}];
  const step={checkpoints:[...names,'bc-scpu-cs-error-8221'].map(name=>({name})),
   guiQueue:{liveAt:27_000_000,polls:8000},display:{glyphs:100,bitmaps:[{}]},pc:'0x6f1a3b9f',batteryMarks:marks};
- assert.deepEqual(checkStrictStart(step),{liveAt:27_000_000,polls:8000,glyphs:100,pc:'0x6f1a3b9f',batteryMarks:marks});
+ assert.deepEqual(checkStrictStart(step),{liveAt:27_000_000,polls:8000,glyphs:100,pc:'0x6f1a3b9f',batteryMarks:marks,topRight:[],commands:[]});
  for(const missing of names) assert.throws(()=>checkStrictStart(
   {...step,checkpoints:step.checkpoints.filter(point=>point.name!==missing)}),missing);
  for(const bad of [
@@ -91,4 +96,17 @@ test('the child-only fixture restores NODE_OPTIONS on return and error',async()=
  } finally {
   if(previous===undefined)delete process.env.NODE_OPTIONS;else process.env.NODE_OPTIONS=previous;
  }
+});
+
+test('the row ON start may lose the battery icon and nothing else',()=>{
+ const job=pointer=>({kind:1,x:294,y:3,pointer}),cmd=(command,x,y,resource)=>({command,x,y,width:22,height:13,resource});
+ const other=cmd(23,1,86,1436),icon=[cmd(23,290,0,1390),cmd(3,294,3,1390)];
+ const off={topRight:[job('0xafcc6780'),job('0xafcc66c0'),{...job('0xa01596e0'),kind:2}],commands:[other,...icon,other]};
+ const on={topRight:[],commands:[other]};
+ checkRowStart(off,on);
+ assert.throws(()=>checkRowStart(off,{...on,topRight:[job('0xafcc66c0')]}),/icon at power-on/);
+ assert.throws(()=>checkRowStart(off,{...on,commands:[]}),/recorded/);
+ assert.throws(()=>checkRowStart(off,{...on,commands:[other,icon[0]]}),/not the battery icon/);
+ assert.throws(()=>checkRowStart(off,{...on,commands:[cmd(1,1,1,1)]}),/not the battery icon/);
+ assert.throws(()=>checkRowStart({...off,topRight:[job('0xafcc66c0')]},on),/both planes/);
 });

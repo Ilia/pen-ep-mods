@@ -11,8 +11,8 @@ import pytest
 import build
 import gen_fw
 import gen_ld
-from build import BASE, Refuse
-from conftest import REPO, SDK, needs_stock
+from build import Refuse
+from conftest import BASE, E068, SDK, needs_stock
 from test_build import LAY, op
 from test_gen_fw import TABLE, row, with_row
 
@@ -42,7 +42,7 @@ def test_golden_synthetic_table(name):
 
 @pytest.mark.parametrize("name", sorted(gen_fw.outputs(TABLE)))
 def test_golden_real_table(name):
-    check_golden(f"real_{name}", gen_fw.outputs(gen_fw.load(SDK / "fw_api.toml"))[name])
+    check_golden(f"real_{name}", gen_fw.outputs(E068.table())[name])
 
 
 LINKS = {"plain": {}, "sdk0": {"registry": True, "owner": "s0_tick", "text_budget": 0xA00},
@@ -52,13 +52,13 @@ LINKS = {"plain": {}, "sdk0": {"registry": True, "owner": "s0_tick", "text_budge
 
 @pytest.mark.parametrize("name", sorted(LINKS))
 def test_golden_link_scripts(name):
-    lay = gen_ld.load(SDK / "layout.toml")
+    lay = E068.layout()
     check_golden(f"sdk_{name}.ld", gen_ld.render(lay, LINKS[name]))
     check_golden(f"sdk_{name}_harness.ld", gen_ld.render(lay, LINKS[name], True))
 
 
 def test_golden_layout_header():
-    check_golden("layout_gen.h", gen_ld.render_header(gen_ld.load(SDK / "layout.toml")))
+    check_golden("layout_gen.h", gen_ld.render_header(E068.layout()))
 
 
 # ---- gen_fw -----------------------------------------------------------------------------------------------------------
@@ -69,13 +69,13 @@ def test_missing_keys_use_their_defaults():
     assert gen_fw.proto(r) == "void fw_int(void);"
     host = gen_fw.render_fake_host({"func": [r]})
     assert host.endswith("void fw_int(void)\n{\n\tfk_log[0]++;\n\tfk_log[1] = 0;\n\tfk_log[2] = 0;\n\tfk_log[3] = 0;\n\tfk_log[4] = 0;\n\t;\n}\n")
-    assert gen_fw.validate({}) is None
-    gen_fw.validate({"func": [row("fw_int")]})
-    gen_fw.validate({"sym": [{"name": "A", "addr": 0x6F191420, "src": "x"}]})
-    gen_fw.validate({"data": [{"name": "B", "addr": 0x60000000, "width": 1, "src": "x"}]})
-    assert refused(gen_fw.TableError, gen_fw.validate, {"sym": [{"name": "A", "addr": 1}, {"name": "A", "addr": 2}]}) == "duplicate name"
-    assert refused(gen_fw.TableError, gen_fw.validate, {"data": [{"name": "A", "addr": 7, "width": 1}, {"name": "B", "addr": 7, "width": 1}]}) == "duplicate addr"
-    assert refused(gen_fw.TableError, gen_fw.validate, {"sym": [{"name": "A", "addr": 0x6F191420}], "data": [{"name": "A", "addr": 0x60000000}]}) == "duplicate name"
+    assert gen_fw.validate({}, E068) is None
+    gen_fw.validate({"func": [row("fw_int")]}, E068)
+    gen_fw.validate({"sym": [{"name": "A", "addr": 0x6F191420, "src": "x"}]}, E068)
+    gen_fw.validate({"data": [{"name": "B", "addr": 0x60000000, "width": 1, "src": "x"}]}, E068)
+    assert refused(gen_fw.TableError, gen_fw.validate, {"sym": [{"name": "A", "addr": 1}, {"name": "A", "addr": 2}]}, E068) == "duplicate name"
+    assert refused(gen_fw.TableError, gen_fw.validate, {"data": [{"name": "A", "addr": 7, "width": 1}, {"name": "B", "addr": 7, "width": 1}]}, E068) == "duplicate addr"
+    assert refused(gen_fw.TableError, gen_fw.validate, {"sym": [{"name": "A", "addr": 0x6F191420}], "data": [{"name": "A", "addr": 0x60000000}]}, E068) == "duplicate name"
 
 
 @pytest.mark.parametrize("addr, ok", [(0x6F191420 - 1, False), (0x6F191420, True), (0x6F191420 + 0x600000 - 1, True), (0x6F191420 + 0x600000, False),
@@ -83,11 +83,11 @@ def test_missing_keys_use_their_defaults():
 def test_address_ranges_of_table_entries(addr, ok):
     t = {"sym": [{"name": "S", "addr": addr, "src": "x"}]}
     if ok:
-        gen_fw.validate(t)
+        gen_fw.validate(t, E068)
     else:
-        assert refused(gen_fw.TableError, gen_fw.validate, t) == f"S: address {addr:#x} is outside block 0 / RAM"
+        assert refused(gen_fw.TableError, gen_fw.validate, t, E068) == f"S: address {addr:#x} is outside block 0 / RAM"
     t = {"data": [{"name": "D", "addr": addr, "width": 1, "src": "x"}]}
-    assert (refused(gen_fw.TableError, gen_fw.validate, t) if not ok else None) in (None, f"D: address {addr:#x} is outside block 0 / RAM")
+    assert (refused(gen_fw.TableError, gen_fw.validate, t, E068) if not ok else None) in (None, f"D: address {addr:#x} is outside block 0 / RAM")
 
 
 def test_check_func_messages_are_exact():
@@ -134,32 +134,32 @@ def test_call_sites_edges():
     n = 0x40
     code = bytearray(n)
     code[n - 4] = 0xCD                         # a call that does not fit
-    assert list(gen_fw.call_sites(bytes(code))) == []
+    assert list(gen_fw.call_sites(bytes(code), BASE)) == []
     code = bytearray(n)
     code[0] = 0xDD                             # at the very first byte
-    assert [c[3] for c in gen_fw.call_sites(bytes(code))] == [gen_fw.BLOCK_BASE]
+    assert [c[3] for c in gen_fw.call_sites(bytes(code), BASE)] == [BASE]
     code = bytearray(n)
     code[n - 6], code[n - 5] = 0xDD, 0xCD      # a truncated dd does not stop the scan: the cd after it is complete
-    assert [c[3] for c in gen_fw.call_sites(bytes(code))] == [gen_fw.BLOCK_BASE + n - 5]
+    assert [c[3] for c in gen_fw.call_sites(bytes(code), BASE)] == [BASE + n - 5]
     code = bytearray(n)
     code[10] = 0xDD
     code[11:15] = (-4 & 0xFFFFFFFF).to_bytes(4, "little")        # a negative displacement is a backward call
     code[15], code[16] = 0xE0, 12
-    assert list(gen_fw.call_sites(bytes(code))) == [(gen_fw.BLOCK_BASE + 6, 0xE0, 12, gen_fw.BLOCK_BASE + 10)]
+    assert list(gen_fw.call_sites(bytes(code), BASE)) == [(BASE + 6, 0xE0, 12, BASE + 10)]
 
 
 def test_main_usage_exit_codes_files_and_hash_line(tmp_path, capsys, monkeypatch):
     assert gen_fw.main([]) == 2
     assert capsys.readouterr().out == gen_fw.__doc__ + "\n"
     assert gen_fw.main([str(tmp_path / "a/b/c")]) == 0
-    assert capsys.readouterr().out == f"{len(gen_fw.thunks(gen_fw.load(SDK / 'fw_api.toml')))} thunks, table hash " \
-        f"{gen_fw.table_hash(gen_fw.load(SDK / 'fw_api.toml'))[:16]}\n"
+    assert capsys.readouterr().out == f"{len(gen_fw.thunks(E068.table()))} thunks, table hash " \
+        f"{gen_fw.table_hash(E068.table())[:16]}\n"
     assert sorted(p.name for p in (tmp_path / "a/b/c").iterdir()) == ["fake_gen.S", "fake_host.c", "fw_gen.h", "fw_syms.ld", "fw_tab.h", "fw_thunks.S"]
 
 
 @needs_stock
 def test_main_check_prints_every_drift_line_and_fails(tmp_path, capsys, monkeypatch):
-    monkeypatch.setattr(gen_fw, "check_stock", lambda t, code: ["first problem", "second problem"])
+    monkeypatch.setattr(gen_fw, "check_stock", lambda t, code, base: ["first problem", "second problem"])
     assert gen_fw.main([str(tmp_path / "y"), "--check"]) == 1
     assert capsys.readouterr().out == "first problem\nsecond problem\n"
 
@@ -174,14 +174,14 @@ def test_layout_without_keep_out_or_canary_bytes_is_valid_and_has_no_canary_defi
 
 
 def test_keep_out_uses_both_of_its_ends_and_a_canary_byte_must_be_inside_a_data_region():
-    lay = copy.deepcopy(gen_ld.load(SDK / "layout.toml"))
+    lay = copy.deepcopy(E068.layout())
     lay["keep_out"] = [[0x6F334000, 0x6F334201]]
     assert refused(gen_ld.LayoutError, gen_ld.validate, lay) == "region core overlaps keep_out 0x6f334000-0x6f334201"
     lay["keep_out"] = [[0x6F334000, 0x6F334200]]
     gen_ld.validate(lay)
     lay["keep_out"] = [[0x6F336000 - 1, 0x6F336010]]
     assert refused(gen_ld.LayoutError, gen_ld.validate, lay) == "region core overlaps keep_out 0x6f335fff-0x6f336010"
-    lay = copy.deepcopy(gen_ld.load(SDK / "layout.toml"))
+    lay = copy.deepcopy(E068.layout())
     lay["canary_bytes"] = [0xAF339E00 + 0x60]                    # one past data_a
     assert refused(gen_ld.LayoutError, gen_ld.validate, lay) == "canary byte 0xaf339e60 is in no data region"
     lay["canary_bytes"] = [0xAF339E5F, 0xAF339E00, 0xAF339EBF + 0x70 - 1]
@@ -201,17 +201,8 @@ def test_main_usage_nested_output_and_file_names(tmp_path, capsys):
 def test_check_env_hash_message_names_the_table_hash_and_the_pin(monkeypatch, tmp_path):
     monkeypatch.setattr(build, "sh", lambda tool, *a: "G\n" if str(tool).endswith("gcc") else "B\n")
     monkeypatch.setattr(build.gen_fw, "table_hash", lambda t: "H1" if t == {"t": 1} else "wrong")
-    assert refused(Refuse, build.check_env, {"gcc": "G", "binutils": "B", "api_table": "H0"}, {"t": 1}, tmp_path) == \
-        "fw_api.toml hash H1 is not the one in sdk/VERSIONS (H0)"
-
-
-def test_check_hook_messages_are_exact():
-    from test_build import hook_case, REPLAY
-    spec, sc, new = hook_case()
-    assert refused(Refuse, build.check_hook, spec, sc, new[:2]) == "the image has no start-up stub, live-view hook or .text"
-    assert refused(Refuse, build.check_hook, {"hook": {"site": 0x21, "replay": REPLAY}}, sc, new) == "the bytes at the hook site are not the replayed bytes"
-    new[2] = {"note": ".text at z", "new": "1122"}
-    assert refused(Refuse, build.check_hook, spec, sc, new) == "the replayed hook bytes are missing from .text"
+    assert refused(Refuse, build.check_env, {"gcc": "G", "binutils": "B", "api_table": {"e0": "H0"}}, "e0", {"t": 1}, tmp_path) == \
+        "e0 fw_api.toml hash H1 is not the one in sdk/VERSIONS (H0)"
 
 
 def test_check_ops_goes_on_after_a_hook_region_and_works_without_keep_out():
@@ -264,9 +255,9 @@ def test_used_rows_asks_nm_about_the_elf(monkeypatch, tmp_path):
 
 def test_generate_makes_missing_parents_and_accepts_an_existing_directory(tmp_path):
     import gen_fw as g
-    lay, table = gen_ld.load(SDK / "layout.toml"), g.load(SDK / "fw_api.toml")
-    build.generate({}, lay, table, tmp_path / "a/b/c")
-    build.generate({}, lay, table, tmp_path / "a/b/c")
+    lay, table = E068.layout(), E068.table()
+    build.generate({}, E068, lay, table, tmp_path / "a/b/c")
+    build.generate({}, E068, lay, table, tmp_path / "a/b/c")
     assert (tmp_path / "a/b/c/sdk.ld").exists()
 
 
@@ -314,10 +305,10 @@ def test_spec_json_carries_the_ops_verbatim():
 
 def test_the_defaults_of_generate_and_asserts_are_the_stock_link_not_the_harness(tmp_path):
     import gen_fw as g
-    build.generate({}, gen_ld.load(SDK / "layout.toml"), g.load(SDK / "fw_api.toml"), tmp_path)
+    build.generate({}, E068, E068.layout(), E068.table(), tmp_path)
     assert "ENTRY(s0_startup)" in (tmp_path / "sdk.ld").read_text()
-    assert gen_ld.asserts({}) == gen_ld.asserts({}, False)
-    assert '\tASSERT(SIZEOF(.lvhook) == 9, "the hook must replace exactly the 9 bytes of whole instructions at 0x6F52FB4E")' in gen_ld.asserts({})
+    assert gen_ld.asserts(E068.layout(), {}) == gen_ld.asserts(E068.layout(), {}, False)
+    assert '\tASSERT(SIZEOF(.lvhook) == 9, "the hook must replace exactly the 9 bytes of whole instructions at 0x6F52FB4E")' in gen_ld.asserts(E068.layout(), {})
 
 
 def test_header_and_syms_of_a_table_with_only_functions():
@@ -377,12 +368,12 @@ def test_assemble_and_the_stock_check_messages_are_exact(monkeypatch, tmp_path):
     from test_build_flow import Rig
     r = Rig(monkeypatch, tmp_path)
     (r.root / "firmware" / "S.BIN").write_bytes(b"other")
-    assert refused(Refuse, build.build, r.recipe, r.scratch) == "the stock file is not the one the base spec names"
+    assert refused(Refuse, build.build, r.recipe, r.scratch) == "firmware/S.BIN is not the stock file of body e0"
 
 
 def test_check_base_looks_at_regions_after_a_hook_region(monkeypatch):
     from types import SimpleNamespace
-    lay = {"region": {"hook": {"origin": 0x6F52FB4E, "length": 9, "kind": "hook"}, "core": {"origin": 0x6F334200, "length": 0x10, "kind": "code"}}}
+    lay = {"base": BASE, "region": {"hook": {"origin": 0x6F52FB4E, "length": 9, "kind": "hook"}, "core": {"origin": 0x6F334200, "length": 0x10, "kind": "code"}}}
     bad = bytearray(b"\xff" * 0x400000)
     bad[0x6F334200 - BASE] = 0
     monkeypatch.setattr(build.make, "apply", lambda s, ops: (bytes(bad), None))
@@ -401,20 +392,20 @@ def test_refs_edges_the_range_start_is_inside_and_a_call_at_the_very_first_byte_
     lo, hi = 0x6F334200, 0x6F334400
     b = bytearray(0x20)
     struct.pack_into("<I", b, 8, lo)                                   # exactly the first address of the range
-    assert build.refs(bytes(b), lo, hi) == [f"word {lo:#x} at {BASE + 8:#x}"]
+    assert build.refs(bytes(b), lo, hi, BASE) == [f"word {lo:#x} at {BASE + 8:#x}"]
     b = bytearray(0x20)
     b[0] = 0xDD
     struct.pack_into("<i", b, 1, lo - BASE)                            # at offset 0, aimed at the first address
-    assert build.refs(bytes(b), lo, hi) == [f"rel32 0xdd at {BASE:#x}"]
+    assert build.refs(bytes(b), lo, hi, BASE) == [f"rel32 0xdd at {BASE:#x}"]
     b = bytearray(0x20)
     b[6] = 0xDD
     struct.pack_into("<i", b, 7, lo - (BASE + 6))
-    assert build.refs(bytes(b), lo, hi) == [f"rel32 0xdd at {BASE + 6:#x}"]
+    assert build.refs(bytes(b), lo, hi, BASE) == [f"rel32 0xdd at {BASE + 6:#x}"]
 
 
 def test_check_refs_adds_up_the_references_of_every_code_region(capsys):
     import struct
-    lay = {"region": {"a": {"origin": 0x6F334200, "length": 0x100, "kind": "code"}, "b": {"origin": 0x6F335000, "length": 0x100, "kind": "code"}}}
+    lay = {"base": BASE, "region": {"a": {"origin": 0x6F334200, "length": 0x100, "kind": "code"}, "b": {"origin": 0x6F335000, "length": 0x100, "kind": "code"}}}
     v = bytearray(0x40)
     struct.pack_into("<I", v, 4, 0x6F334210)
     struct.pack_into("<I", v, 12, 0x6F335010)

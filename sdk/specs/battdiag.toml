@@ -1,13 +1,10 @@
 # e-p1-v26-batt-diag (#42 stage A): e-p1-v26-ov with the PROBE outlines off and the BATT widget on: a 6-byte capture hook
 # in the stock battery check and one diagnostic line top right. Same base, merge and live-view hook as ov.toml.
 name = "e-p1-v26-batt-diag"
+body = "e068"
 description = "E-P1 1.4, #42 battery percentage stage A, diagnostic build, on the #49 compositor (e-p1-v26-ov) and 2.6 screen aids (e-p1-v26-sa-both2): a 6-byte hook at the stock battery check 0x6F1E0FA5 records the raw A/D value, mode and a sample counter; white line 'RAW MODE SEQ LEVEL CLASS' top right of live view, '2.6' at the left edge, no layout outlines. No percentage. BODY 2.6 = the canary passed. sdk/features/batt, docs/specs/issue-42-battery-percentage.md (Opus-verified: pending)."
 base = "builds/e-p1-v25.json"
 replaced = [0x205E0, 0x39E72E]
-
-[hook]
-site = 0x39E72E
-replay = "3e5298fccc61d8d70a"
 
 [merge]
 specs = ["builds/e-p1-v26-sa-both2.json"]

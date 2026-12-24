@@ -1,6 +1,6 @@
 /* Text in the camera's own live-view fonts (#17, #41; owner 2026-12-23: "the camera's own font"). The glyphs are read
  * where the camera draws its own live-view text from, so no Olympus bitmap is in our sources:
- *   fonts      table of 11 x {LCD size, large size} descriptor addresses (common bank, the same for every language)
+ *   fonts      (OSD_FONTS, body.toml) table of 11 x {LCD size, large size} descriptor addresses (common bank, the same for every language)
  *   descriptor u16 crop width, u16 height, then 96 glyph addresses for characters 0x20..0x7F; slot 0 (space) is the
  *              blank, and a character the font lacks points at the same blank
  *   glyph      bytes 0..2 the cell size (w = 1 + (b1 >> 4) + 16 b2, h = 1 + b0 + 256 (b1 & 15)), byte 3 = 1, then
@@ -10,9 +10,6 @@
  * all 0 between rows: the copy to the plane clears it. Runs are taken whole, not a pixel at a time (live-view time). */
 #include "sdk.h"
 
-#ifndef OSD_FONTS
-#define OSD_FONTS 0xAFC9AD5Cu
-#endif
 #define OSD_ROW   192u                /* widest box */
 #define OSD_MAX   16u                 /* longest text */
 #define OSD_SPACE 5u                  /* ink spacing: a space, or a character the font lacks, moves the pen this far */
@@ -84,7 +81,7 @@ static void ink(glyph_p g, unsigned w, unsigned h, unsigned crop, unsigned *lo, 
 	*hi = r;
 }
 
-/* one row of glyph g into row_buf from column at: values 0 none, 1 outline, 3 fill -> plane 0, 4, 1 */
+/* one row of glyph g into row_buf from column at: values 0 none, 1 outline, 3 fill -> plane 0, PAL_OUTLINE, PAL_WHITE */
 static void glyph_row(glyph_p g, struct run *s, unsigned at, unsigned crop, unsigned w)
 {
 	unsigned col = 0;
@@ -103,7 +100,7 @@ static void glyph_row(glyph_p g, struct run *s, unsigned at, unsigned crop, unsi
 		s->left -= n;
 		end = col + n;
 		if (s->val & 1) {
-			unsigned v = s->val == 3 ? 1 : 4;
+			unsigned v = s->val == 3 ? PAL_WHITE : PAL_OUTLINE;
 
 			for (; col < end && col < crop && at + col < w; col++)
 				row_buf[at + col] = v;
@@ -141,7 +138,7 @@ unsigned osd_text(unsigned x, unsigned y, unsigned w, unsigned h, unsigned font,
 		}
 	}
 	for (row = 0; row < h; row++) {
-		volatile unsigned char *p = &PLANE[(y + row) * PLANE_W + x];
+		volatile unsigned char *p = &PLANE[(y + row) * PLANE_PITCH + x];
 
 		for (i = 0; i < n; i++)
 			if (row < runs[i].h)

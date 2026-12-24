@@ -263,6 +263,82 @@ make a guestimate." No discharge log exists, so section 4.3 is built as an estim
   `batt.c`: the stub's cells are defined in `pct.c`); built by `research_notes/E-P1 overlay toggles/build_rows.py` as
   `e-p1-v27-overlays9` (spec `docs/specs/issue-50-overlay-toggles.md`).
 
+## As built: the stock icon itself (overlays16, 2026-12-24)
+
+Camera, overlays15 (2026-12-24): with BATTERY % ON the stock battery icon still showed at power-on. The mark hook of overlays12-15
+(`batt_mark`, 0x6F37CFD2) was right but not enough: the mark is read only by the GUI status routine, which stores it in
+0x60244873 and redraws on a change. **Nothing that draws the icon asks it.** Evidence labels: V = disassembly or an emulator run,
+I = inferred (with why), U = unknown.
+
+**What draws the icon** (V: an emulated stock start-up with probes on every candidate, `research_notes/E-P1 battery icon/trace_icon.mjs`;
+references by `refs.py` there; then the strict start-up of `check_e068.mjs`):
+
+| Path | Where | What it does | Label |
+|---|---|---|---|
+| GUI op 8/1, "battery element" | elements 5-9 (record `{8, 1, x, y, mode, 1390, 1391, 0, colours, ptr}` at 0x6F45A42C, 0x6F45A460, 0x6F45A494, 0x6F45A4C8, 0x6F45A4FC: one per display layout; x 290/652/870/580, y 0) | The GUI's op dispatcher (0x6F39E642 and 0x6F39E62D, both `mov (0x6F3ECA88),a`, `calls`) runs entry 1 of the op table 0x6F461F98: handler **0x6F3634D3**. It saves the background (0x6F39ED4A), draws image **1390** (glyph 0xAFCC66C0, LCD plane) through 0x6F37E7C9 and clears 0x6023F379 (0x6F362669). The level from 0x6F37E369 only picks image 1391 (75) or the colours (100 / 75); **every other level, 255 included, still draws image 1390** in default colours. This is the outline the WIP still showed, at x 294, y 3, 22 x 13 on the screen | V |
+| Icon bits of the second plane | 0x6F37FE90(a0, a1), callers through the table at 0x6F466694... | Or-s 0x83 / 0x81 into +85 of two display records from 0x6F37E369 with mode 0, only while 0x6023F379 != 1. Those bits draw image **1391's glyph 0xAFCC6780 on the second plane** (0xAF0E8800) and switch that plane on (display control 0x26; with 255 forced it stays 0x22, no second plane) | V (emulator: forcing 255 at 0x6F37FEA9 removed the 0xAFCC6780 job and the second plane) |
+| The image picker 0x6F36351E (the WIP's first hook) | inside handler 0x6F3634D3 | The call that picks the image / colours. Hooking it hides nothing (see the first row); dropped | V |
+| Elements 1432 / 1434 (images 1433 / 1435, items 183 / 184) | op 8/49 records 0x6F426E5C, 0x6F427024 | Not the live-view icon: their descriptors 0xAFCC6700 / 0xAFCC67C0 point to the same glyph data, but no 8/49 record runs at start-up (no probe hit); the glyph pointer the display probe records is the glyph, not the image index. The owner's session's lead was this shared glyph | V (no hit), I (where 1432 / 1434 show: another screen, not traced) |
+| Flag 0x6023F378 (power-on display, setter 0x6F362648 from 0x6F35FDB0) | | Decides only whether a full pack answers 100 or 255 in mode 1 (the mark, and 0x6F37E369 mode 1). It is set to 1 at power-on on battery power (V, emulator) and does not hide op 8/1 either way | V |
+
+Emulated stock start-up (overlays16 run, `startup.json`): 17 jobs in the top-right corner, 219 glyphs: 0xAFCC66C0 on the LCD planes,
+0xAFCC6780 once on the second plane, the rest the widget's save / restore copies (kind 2).
+
+**The fix** (`sdk/features/batt/mark.S`, regions in `sdk/bodies/e068/layout.toml`, symbols in `fw_api.toml`):
+
+1. `batt_hide`: the one condition, shared by all hooks: d0 = 1 when the stock level (0x601F349E low byte) is not 1 and BATTERY %
+   (info 7040, through the stock info getter) is ON. `batt_mark` now calls it (same answers as overlays12-15: 240 cases).
+2. Region **`battop`**, 0x6F461F9C, 4 bytes (stock `d3 34 36 6f`): op table entry 1 points to **`batt_op`**. Hidden: no background
+   save, no draw, 0x6023F379 cleared as the stock handler's last call does (`BATT_OP_DONE` 0x6F362669), return 0. Otherwise every
+   register and the stack back as at entry and `jmp BATT_OP` (0x6F3634D3). One pointer, no stock code changed; the only readers of
+   the table are the two dispatcher loads (V: whole-image scan for 0x6F461F98 / 0x6F3ECA88 references).
+3. Region **`batticn`**, 0x6F37FEA4, 5 bytes (stock `cd c5 e4 c0 0c`): `jmp batt_icn_tramp`; the trampoline calls **`batt_mark2`**
+   (255 when hidden, else jumps into 0x6F37E369 with the caller's frame and mode) and returns to 0x6F37FEA9 (`BATT_ICON_BACK`).
+4. The third caller of 0x6F37E369, 0x6F35FDF7 (battery-state flags, decides 0x6023F379 at level 50), stays stock. The WIP's
+   `battpic` region (0x6F36351E) is gone.
+
+Conditions: only while the row is ON and outside the warning band (level 1 draws stock: the blinking icon). Row OFF, row value 2
+(not used), any class, any level: the stock path, instruction for instruction. With the row ON the icon is also gone in other
+screens that use elements 5-9 (playback, control panel) at levels 100 / 75 / 50, as the owner decided for overlays14 (I: which
+screens use which of the five layouts is not traced).
+
+**Evidence (V, emulator):**
+
+* `check_e068.mjs --build e-p1-v27-overlays16`: 12 of 12. Start-up: stock 17 corner jobs (both battery glyphs); the build with the
+  row OFF 16 (both glyphs; one fewer save copy, the same as overlays15); with the row ON **0**, and its draw commands are the row OFF
+  ones less exactly the icon's (`checkRowStart`: no other command lost or added). Frame `start-row/00.png`: no icon top right.
+* New `emulator/ep1/batticon.mjs` (check "the stock battery icon is drawn as stock, or not at all ..."): the image's own op
+  dispatcher, op 8/1 handler and icon-bits routine, on stock and on the build, for every combination of row 0/1/2 x level
+  100/75/50/1/0 x class 512/256/0x300/0 x power-on flag 0/1 x 0x6023F379 0/1 (240), five elements each, against a stock model
+  written from the disassembly (`stockLevel`, `stockPicture`, `stockBits`): stock draws as modelled in 1200 + 240 cases; the build
+  hides in exactly the 320 element cases with row 1 and level not 1, draws stock in the other 880 and sets stock bits in all others;
+  flags after each run as stock; stack and d2 d3 a2 a3 kept. Each hook put back alone (`unhook`) makes it fail: both rejected.
+* `widgets.mjs` mark cases (240) unchanged and passing on the refactored `batt_mark`.
+* The WIP's `iconCases` in `widgets.mjs` (with the a0 / a1 register fault) is removed; `batticon.mjs` sets a0 / a1 through the
+  cpu's `A0` index.
+
+**The #113 check's control** (task fault 2): `artvig.mjs` `controlFor(candidate, overlays14, overlays15)` = the candidate itself with
+overlays14's bytes at the three #113 runs. It first asserts the candidate's #113 bytes equal the camera-passed overlays15's (2026-12-24),
+so the control differs from the candidate **only** by #113 whatever else a later build adds; `checkBytes` then finds the 58 #113 bytes
+and nothing else. Limiting the comparison to the #113 sites would have let any other change of a later build into the "stock path"
+memory comparison unnoticed; this way the stills compare like with like.
+
+**Tests and CRAP** (threshold 30; no mutation testing: owner decision 2026-12-23). `node --test emulator/ep1/*.test.mjs` 37 of 37
+(new: `batticon.test.mjs` 5, the `checkRowStart` and `controlFor` cases; the boot-probe test, stale since 11953ea, updated to the
+corner recorder and row probe). `sdk/test` pytest 279 passed (with `test_repro`: `e-p1-v26-sdk0`, `e-p1-v26-ov`, `e-p1-v26-batt-diag`
+rebuild to their pinned sha256 and ops, and the camera-passed `e-p1-v26-s0`), plus 2 new in `test_batt.py` (each icon hook site only in
+the alphas that own it, over its stock bytes; overlays16 = overlays15 + the two hooks + its `.text`); `run_all.py` simulator and host
+suites all pass (E068, E070, E085); overlay toggles + art vignette pytest 55 passed, 1 skipped. Golden link scripts updated for the two
+regions. CRAP, JavaScript (V8 coverage of the make.py run and the unit tests, `js_crap.py`): `batticon.mjs` max 8.0 (`replayIcon`),
+`startup-run.mjs` max 4.0, `startup-fixture.mjs` max 5.0, `artvig.mjs` max 7.0 (`controlFor` 2.0), all at 100 % coverage; Python (coverage.py branch, `crap.py`): `build_rows.py` max 9.0 (`grow_screen`); `gen_ld.py` changed only
+in its two constant tuples (max 15.0 as in `sdk/README.md`). The stubs (`batt_hide`, `batt_op`, `batt_mark`, `batt_mark2`, complexity 2
+each) run both ways in the emulator cases: CRAP 2.
+
+**Camera-only questions:** (1) power-on with the row ON: no icon from the first frame (the emulated start-up stops at live polling,
+about 30 s of camera time is not run); (2) row turned ON in the menu while the icon is up: back in live view the icon is gone (I: the
+screen is redrawn on menu exit; the hidden handler does not clear an icon already on the page); (3) the warning band still blinks;
+(4) other screens with the row ON (playback, control panel): no icon, nothing else missing (I).
+
 ## Builds: reproduce and rebuild
 
 Checked 2026-12-10 on the Mac mini: the `make.py` and builder commands below were run and gave the sha256 in the table. The firmware file stays
@@ -270,6 +346,8 @@ on that machine in `build/<name>/` (git-ignored, never published); the build spe
 
 | Build | Build spec | sha256 of `DCOLYMP/E0689999.BIN` | Pinned | State |
 |---|---|---|---|---|
+| `e-p1-v27-overlays16` (2.7 alpha 8) | `builds/e-p1-v27-overlays16.json` (577 ops) | `077f4fb76c294f6d5c7253949c814b5660d8842c16b425cb24a26d150c5da157` | yes | **passed on the camera 2026-12-24** (owner: "it works"; no stock icon at power-on with BATTERY % ON); check_e068 12 of 12; the icon's two drawing paths hooked (op table entry 0x6F461F9C, icon bits 0x6F37FEA4); plan `docs/releases/e-p1-v2.7-overlays16-test.md` |
+| `e-p1-v27-overlays15` (2.7 alpha 7, #113) | `builds/e-p1-v27-overlays15.json` | `80d7ae7800ba1984040a28ee32ad7ff049825746d746cbe4c7bb3562548204d2` | yes | camera 2026-12-24: the vignette passed; the stock icon still showed at power-on; superseded by overlays16 (sources in commit b636d2a); plan `docs/releases/e-p1-v2.7-overlays15-test.md` |
 | `e-p1-v27-overlays14` (2.7 alpha 6) | `builds/e-p1-v27-overlays14.json` | `f46cb6905cc728e86d21c67668fb7345570eca0afe70fb5ec4d4f033ca02d220` | yes | built, not yet on the card; no live-view condition in the hook; plan `docs/releases/e-p1-v2.7-overlays14-test.md` |
 | `e-p1-v27-overlays13` (2.7 alpha 5) | `builds/e-p1-v27-overlays13.json` | `caad61c037d2193c85e0cb8c8e4710b14cdb7fe4846e45284ef0afdbac078fde` | yes | camera 2026-12-23: the icon still showed at power-on; superseded by overlays14; the hook answers from the BATTERY % row; plan `docs/releases/e-p1-v2.7-overlays13-test.md` |
 | `e-p1-v27-overlays12` (2.7 alpha 4) | `builds/e-p1-v27-overlays12.json` | `f6296f27373ae9764a1c77fb0f91b32204743c027ce5b7ea3930384097442dad` | yes | camera 2026-12-23: the stock icon over the number for the first 30 s after power-on; superseded by overlays13; replaces the stock icon; plan `docs/releases/e-p1-v2.7-overlays12-test.md` |
@@ -287,6 +365,9 @@ python3 -I tools/fetch.py e-p1            # the stock file OLY_E_068_1402_0000_0
 python3 -I tools/make.py builds/e-p1-v26-batt-diag.json
 ```
 
+The 2.7 alphas the same way, e.g. `python3 -I tools/make.py builds/e-p1-v27-overlays16.json` (it also runs `emulator/check_e068.mjs`
+and refuses to stage on a failure; about 20 minutes, mostly the #113 stills: run it through the heavy-job lock).
+
 `tools/make.py` checks the stock file's sha256 and every `expect` byte (the hook's `82 15 a5 01 c9 0a` among them), writes
 `build/e-p1-v26-batt-diag/card/DCOLYMP/E0689999.BIN` and prints its sha256, which must equal the table. For a pinned spec it refuses to write anything else.
 
@@ -299,6 +380,16 @@ Needs the C toolchain in `build/toolchain` (git-ignored; see `docs/specs/issue-4
 python3 -I sdk/build.py sdk/specs/battdiag.toml <ABSOLUTE scratch dir>                      # build and prove; writes only in the scratch dir
 python3 -I sdk/build.py sdk/specs/battdiag.toml <ABSOLUTE scratch dir> --write-spec --pin   # the same, and writes builds/e-p1-v26-batt-diag.json
 ```
+
+The 2.7 alphas from their sources (checked 2026-12-24 for overlays16: it wrote the pinned sha256 above):
+
+```sh
+python3 -I "research_notes/E-P1 overlay toggles/build_rows.py" <ABSOLUTE scratch dir> --write     # sdk/specs/overlays.toml + rows + #113; writes builds/e-p1-v27-overlays16.json
+```
+
+Needs the toolchain and `firmware/OLY_E_068_1402_0000_0000.BIN`; it builds the SDK image (`sdk/features/batt/mark.S` among it), the
+rows, the #113 ops, checks every op with `make.apply` + `make.verify` and that the ops reproduce the edited image, and prints the sha256.
+overlays15 and earlier are rebuilt from their own commits (the builder's `NAME` moves on).
 
 Sources: the recipe `sdk/specs/battdiag.toml` (`sdk/features/batt/`, `sdk/features/ov/` with `OV_WITH_BATT`, the shared `sdk/hook`, `sdk/rt`, canary)
 over the base `builds/e-p1-v25.json`, merged with `builds/e-p1-v26-sa-both2.json`. The builder checks the toolchain, flags and stock table

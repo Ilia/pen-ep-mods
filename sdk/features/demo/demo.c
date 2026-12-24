@@ -4,7 +4,7 @@
 #include "sdk.h"
 
 #define TEXT       "2.6"
-#define TEXT_X     8                 /* plane pixels (320x240 = the LCD) */
+#define TEXT_X     8                 /* plane pixels */
 #define TEXT_Y     108
 #define TEXT_SCALE 2
 
@@ -15,22 +15,22 @@ static unsigned char owned = 0;
  * with a PEAKING colour, and whenever there is nothing to show (peaking's off path then hides a plane still shown). */
 int s0_tick(void)
 {
-	if (RW(MOV_TIMEOUT) != 60 || RB(TAKEFCS_LV) != 1 || RB(FACE_OWNER) == 0 || fw_display_lcd() != 0) {
+	if (!LV_RUNS() || !LV_IS_ON() || !PLANE_IS_FREE() || !OUTPUT_IS_LCD()) {
 		owned = 0;
 		return 0;
 	}
-	if (RB(TAKEFCS_MF) == 1 && (unsigned char)(fw_get(PRM_PEAKING) - 1) < 3) {
+	if (FOCUS_IS_MF() && (unsigned char)(fw_get(PRM_PEAKING) - 1) < 3) {
 		owned = 0;
 		return 0;
 	}
-	if (fw_plane_gate() != 0) {
+	if (!PLANE_MAY_SHOW()) {
 		owned = 0;
 		return 0;
 	}
-	if (!owned || RB(SHOWN_KIND) != 2) {
-		fw_plane_clear(PLANE_ID, 1);
-		sdk_text(TEXT_X, TEXT_Y, TEXT_SCALE, 1, TEXT);
-		fw_plane_show(2, PLANE_ID);
+	if (!owned || !PLANE_IS_SHOWN()) {
+		plane_clear();
+		sdk_text(TEXT_X, TEXT_Y, TEXT_SCALE, PAL_WHITE, TEXT);
+		plane_show();
 		owned = 1;
 	}
 	return 1;

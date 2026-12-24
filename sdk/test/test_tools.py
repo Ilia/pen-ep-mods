@@ -185,7 +185,7 @@ def test_cmut_run_one_reports_a_survivor_with_its_line(tmp_path, monkeypatch):
 def test_crap_main_over_all_host_suites_reports_every_function_and_passes(tmp_path, capsys):
     import hostrun, run_all
     for name, h in run_all.HOST.items():
-        p = hostrun.prepare(tmp_path / name, h["units"], h.get("defines"), rename=h.get("rename", False))
+        p = hostrun.prepare(tmp_path / name.replace("@", "_"), h["units"], h.get("defines"), rename=h.get("rename", False), code=h.get("code", "e068"))
         assert hostrun.run_prepared(p, h["scen"]) == [0] * len(list(h["scen"]))
     assert crap.main(tmp_path) == 0
     out = capsys.readouterr().out

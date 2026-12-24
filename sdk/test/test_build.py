@@ -8,10 +8,10 @@ import pytest
 
 import build
 import gen_ld
-from build import BASE, Refuse
-from conftest import REPO, SDK, needs_stock, needs_toolchain
+from build import Refuse
+from conftest import BASE, E068, REPO, SDK, needs_stock, needs_toolchain
 
-LAY = {"keep_out": [[0x6F334300, 0x6F334310]],
+LAY = {"base": BASE, "keep_out": [[0x6F334300, 0x6F334310]],
        "region": {"core": {"origin": 0x6F334200, "length": 0x200, "kind": "code"},
                   "data": {"origin": 0xAF339E00, "length": 0x10, "kind": "data"},
                   "hook": {"origin": 0x6F52FB4E, "length": 9, "kind": "hook"}}}
@@ -35,7 +35,7 @@ def test_sh_returns_stdout_and_names_a_failing_tool():
 
 def test_check_env_refuses_a_relative_scratch_directory_first():
     with pytest.raises(Refuse, match="must be an absolute path, not rel/dir"):
-        build.check_env({}, {}, Path("rel/dir"))
+        build.check_env({}, "x", {}, Path("rel/dir"))
 
 
 def fake_sh(gcc, ld):
@@ -45,20 +45,20 @@ def fake_sh(gcc, ld):
 
 
 def test_check_env_compares_compiler_assembler_and_table(monkeypatch, tmp_path):
-    ver = {"gcc": "G", "binutils": "B", "api_table": "H"}
+    ver = {"gcc": "G", "binutils": "B", "api_table": {"x": "H"}}
     monkeypatch.setattr(build.gen_fw, "table_hash", lambda t: "H")
     monkeypatch.setattr(build, "sh", fake_sh("G", "B"))
-    build.check_env(ver, {}, tmp_path)
+    build.check_env(ver, "x", {}, tmp_path)
     monkeypatch.setattr(build, "sh", fake_sh("G2", "B"))
     with pytest.raises(Refuse, match="gcc is 'G2', sdk/VERSIONS pins 'G'"):
-        build.check_env(ver, {}, tmp_path)
+        build.check_env(ver, "x", {}, tmp_path)
     monkeypatch.setattr(build, "sh", fake_sh("G", "B2"))
     with pytest.raises(Refuse, match="binutils is 'B2', sdk/VERSIONS pins 'B'"):
-        build.check_env(ver, {}, tmp_path)
+        build.check_env(ver, "x", {}, tmp_path)
     monkeypatch.setattr(build, "sh", fake_sh("G", "B"))
     monkeypatch.setattr(build.gen_fw, "table_hash", lambda t: "H2")
-    with pytest.raises(Refuse, match="hash H2 is not the one in sdk/VERSIONS"):
-        build.check_env(ver, {}, tmp_path)
+    with pytest.raises(Refuse, match="x fw_api.toml hash H2 is not the one in sdk/VERSIONS"):
+        build.check_env(ver, "x", {}, tmp_path)
 
 
 @needs_toolchain
@@ -66,7 +66,7 @@ def test_the_pinned_versions_match_the_installed_toolchain(tmp_path):
     import tomllib
     import gen_fw
     ver = tomllib.loads((SDK / "VERSIONS").read_text())
-    build.check_env(ver, gen_fw.load(SDK / "fw_api.toml"), tmp_path)
+    build.check_env(ver, "e068", E068.table(), tmp_path)
 
 
 # ---- sources, units -------------------------------------------------------------------------------------------------
@@ -197,15 +197,15 @@ def test_refs_finds_words_at_any_byte_offset_and_any_alias():
     struct.pack_into("<I", b, 20, 0xAF334300)            # the uncached name
     struct.pack_into("<I", b, 40, 0x6F334400)            # one past the range
     struct.pack_into("<I", b, 50, 0x6F3341FF)            # one before
-    out = build.refs(bytes(b), 0x6F334200, 0x6F334400)
+    out = build.refs(bytes(b), 0x6F334200, 0x6F334400, BASE)
     assert out == [f"word 0x6f334210 at {BASE + 3:#x}", f"word 0xaf334300 at {BASE + 20:#x}"]
 
 
 def test_refs_finds_a_word_in_the_last_four_bytes_and_ignores_a_truncated_one():
     b = blob(16)
     struct.pack_into("<I", b, 12, 0x6F334210)
-    assert build.refs(bytes(b), 0x6F334200, 0x6F334400) == [f"word 0x6f334210 at {BASE + 12:#x}"]
-    assert build.refs(bytes(b[:15]), 0x6F334200, 0x6F334400) == []
+    assert build.refs(bytes(b), 0x6F334200, 0x6F334400, BASE) == [f"word 0x6f334210 at {BASE + 12:#x}"]
+    assert build.refs(bytes(b[:15]), 0x6F334200, 0x6F334400, BASE) == []
 
 
 def test_refs_finds_calls_with_a_32_bit_displacement_in_either_form():
@@ -216,12 +216,12 @@ def test_refs_finds_calls_with_a_32_bit_displacement_in_either_form():
     struct.pack_into("<i", b, 25, 0x6F3342FF - (BASE + 24))
     b[40] = 0xDD
     struct.pack_into("<i", b, 41, 0x6F334400 - (BASE + 40))      # outside
-    assert build.refs(bytes(b), 0x6F334200, 0x6F334400) == [f"rel32 0xdd at {BASE + 8:#x}", f"rel32 0xdc at {BASE + 24:#x}"]
+    assert build.refs(bytes(b), 0x6F334200, 0x6F334400, BASE) == [f"rel32 0xdd at {BASE + 8:#x}", f"rel32 0xdc at {BASE + 24:#x}"]
     b = blob(9)
     b[4] = 0xDD
     struct.pack_into("<i", b, 5, 0x6F334210 - (BASE + 4))
-    assert len(build.refs(bytes(b), 0x6F334200, 0x6F334400)) == 1          # the displacement ends the block exactly
-    assert build.refs(bytes(b[:8]), 0x6F334200, 0x6F334400) == []
+    assert len(build.refs(bytes(b), 0x6F334200, 0x6F334400, BASE)) == 1          # the displacement ends the block exactly
+    assert build.refs(bytes(b[:8]), 0x6F334200, 0x6F334400, BASE) == []
 
 
 def test_refs_are_in_address_order_and_a_call_lower_than_the_range_is_not_a_ref():
@@ -229,8 +229,8 @@ def test_refs_are_in_address_order_and_a_call_lower_than_the_range_is_not_a_ref(
     b[30] = 0xDD
     struct.pack_into("<i", b, 31, 0x6F334210 - (BASE + 30))
     struct.pack_into("<I", b, 4, 0x6F334210)
-    assert [r.split()[0] for r in build.refs(bytes(b), 0x6F334200, 0x6F334400)] == ["word", "rel32"]
-    assert build.refs(bytes(blob()), 0x6F334200, 0x6F334400) == []
+    assert [r.split()[0] for r in build.refs(bytes(b), 0x6F334200, 0x6F334400, BASE)] == ["word", "rel32"]
+    assert build.refs(bytes(blob()), 0x6F334200, 0x6F334400, BASE) == []
 
 
 def test_check_refs_counts_only_code_regions_and_compares_with_the_recipe(capsys):
@@ -254,34 +254,94 @@ REPLAY = "3e5298fccc61d8d70a"
 
 
 def hook_case():
-    sc = bytearray(0x100)
-    sc[0x20:0x29] = bytes.fromhex(REPLAY)
-    spec = {"hook": {"site": 0x20, "replay": REPLAY}}
+    lay = {"base": BASE, "region": {"startup": {"origin": 0x6F1B1A00, "length": 0x20, "kind": "hook"},
+                                    "lvhook": {"origin": BASE + 0x20, "length": 9, "kind": "hook", "stock": REPLAY}}}
     new = [{"note": ".startup at x", "new": "00"}, {"note": ".lvhook at y", "new": "00"}, {"note": ".text at z", "new": "11" + REPLAY + "22"}]
-    return spec, bytes(sc), new
+    return lay, new
 
 
 def test_check_hook_passes_and_names_each_failure():
-    spec, sc, new = hook_case()
-    build.check_hook(spec, sc, new)
-    with pytest.raises(Refuse, match="no start-up stub, live-view hook or .text"):
-        build.check_hook(spec, sc, new[:2])
-    with pytest.raises(Refuse, match="no start-up stub"):
-        build.check_hook(spec, sc, new[1:])
-    with pytest.raises(Refuse, match="no start-up stub"):
-        build.check_hook(spec, sc, [new[0], new[2]])
-    with pytest.raises(Refuse, match="bytes at the hook site are not the replayed bytes"):
-        build.check_hook({"hook": {"site": 0x21, "replay": REPLAY}}, sc, new)
-    with pytest.raises(Refuse, match="bytes at the hook site"):
-        build.check_hook(spec, sc[:0x28] + b"\x00" + sc[0x29:], new)
+    lay, new = hook_case()
+    build.check_hook(lay, new)
+    for less in (new[:2], new[1:], [new[0], new[2]]):
+        with pytest.raises(Refuse, match="no start-up stub, live-view hook or .text"):
+            build.check_hook(lay, less)
     new[2] = {"note": ".text at z", "new": "1122"}
     with pytest.raises(Refuse, match="replayed hook bytes are missing from .text"):
-        build.check_hook(spec, sc, new)
-    spec2, sc2, new2 = hook_case()
-    new2.append({"note": ".data at q", "new": REPLAY})                  # the replay in another section does not count
-    new2[2] = {"note": ".text at z", "new": "1122"}
+        build.check_hook(lay, new)
+    new.append({"note": ".data at q", "new": REPLAY})                  # the replay in another section does not count
     with pytest.raises(Refuse, match="missing from .text"):
-        build.check_hook(spec2, sc2, new2)
+        build.check_hook(lay, new)
+
+
+def test_check_hook_asks_only_for_the_hooks_the_layout_has():
+    lay, new = hook_case()
+    build.check_hook({**lay, "region": {"lvhook": lay["region"]["lvhook"]}}, new[1:])             # no start-up region: E-P3
+    build.check_hook({**lay, "region": {"startup": lay["region"]["startup"]}}, [new[0], {"note": ".text at z", "new": "11"}])   # lvhook dropped
+    with pytest.raises(Refuse, match="no start-up stub"):
+        build.check_hook({**lay, "region": {}}, new[:2])
+
+
+def test_check_sites_compares_every_hook_region_and_named_op_with_stock():
+    lay, _ = hook_case()
+    sc = bytearray(b"\xff" * 0x100)
+    sc[0x20:0x29] = bytes.fromhex(REPLAY)
+    sc[0x40:0x43] = b"\x01\x02\x03"
+    lay["op"] = {"o": {"addr": BASE + 0x40, "stock": "010203", "new": "0a0b0c", "src": "s"}}
+    build.check_sites(lay, bytes(sc))
+    build.check_sites({"base": BASE, "region": {}}, b"")
+    for at, msg in ((0x28, f"hook region lvhook: stock block 0 does not have {REPLAY} at {BASE + 0x20:#x}"),
+                    (0x42, f"op o: stock block 0 does not have 010203 at {BASE + 0x40:#x}")):
+        bad = bytearray(sc)
+        bad[at] ^= 1
+        with pytest.raises(Refuse) as e:
+            build.check_sites(lay, bytes(bad))
+        assert str(e.value) == msg
+    lay["op"]["o"]["new"] = "0a0b"                                      # an op that changes the length
+    with pytest.raises(Refuse, match="op o: stock"):
+        build.check_sites(lay, bytes(sc))
+    lay["region"]["lvhook"]["length"] = 10                              # a region longer than its stock bytes
+    with pytest.raises(Refuse, match="hook region lvhook: stock"):
+        build.check_sites(lay, bytes(sc))
+
+
+def test_body_ops_are_the_layouts_named_ops_in_the_recipes_order():
+    lay = {"base": BASE, "op": {n: {"addr": BASE + a, "stock": "01", "new": "02", "src": n.upper()} for n, a in (("p", 0x10), ("q", 0x20))}}
+    assert build.body_ops({}, lay) == [] == build.body_ops({"ops": []}, {"base": BASE})
+    assert build.body_ops({"ops": ["q", "p"]}, lay) == [
+        {"block": 0, "offset": "0x20", "expect": "01", "new": "02", "note": "q: Q"}, {"block": 0, "offset": "0x10", "expect": "01", "new": "02", "note": "p: P"}]
+    with pytest.raises(Refuse, match="op z is not in this body's layout.toml"):
+        build.body_ops({"ops": ["z"]}, lay)
+
+
+def test_check_needs_wants_the_op_that_brings_a_region_into_ram():
+    lay = {"base": BASE, "region": {"core": {"origin": BASE + 0x100, "length": 0x10, "kind": "code", "needs": "copy"},
+                                    "free": {"origin": BASE + 0x200, "length": 0x10, "kind": "code"}},
+           "op": {"copy": {"addr": BASE + 0x40, "stock": "01", "new": "0a", "src": "s"}}}
+    code, copy = op(BASE + 0x100, "aa", note=".text"), {"block": 0, "offset": "0x40", "new": "0A"}
+    build.check_needs(lay, [code], [code, copy])
+    build.check_needs(lay, [op(BASE + 0x200, "aa"), op(BASE + 0x300, "aa")], [{"block": 0, "offset": "0x0"}])      # no need, no region; an op without `new`
+    for wrong in ([], [{**copy, "new": "0b"}], [{**copy, "offset": "0x41"}], [{**copy, "block": 1}]):
+        with pytest.raises(Refuse) as e:
+            build.check_needs(lay, [code], [code, *wrong])
+        assert str(e.value) == ".text is only in RAM with op copy, which neither the recipe nor its base has"
+
+
+def test_body_of_and_base_of(monkeypatch, tmp_path):
+    assert build.body_of({"body": "e070"}).name == "E-P2"
+    with pytest.raises(Refuse, match="the recipe names no body: add body = one of e068, e070, e085"):
+        build.body_of({})
+    with pytest.raises(Refuse, match="no body 'e101': sdk/bodies has e068, e070, e085"):
+        build.body_of({"body": "e101"})
+    assert build.base_of({}, E068) == {"stock": E068.stock, "stock_sha256": E068.stock_sha256, "ops": []}
+    monkeypatch.setattr(build, "ROOT", tmp_path)
+    base = {"stock": E068.stock, "stock_sha256": E068.stock_sha256, "ops": [1]}
+    (tmp_path / "b.json").write_text(json.dumps(base))
+    assert build.base_of({"base": "b.json"}, E068) == base
+    for field in ("stock", "stock_sha256"):
+        (tmp_path / "b.json").write_text(json.dumps({**base, field: "other"}))
+        with pytest.raises(Refuse, match="b.json is over .*, not the stock file of body e068"):
+            build.base_of({"base": "b.json"}, E068)
 
 
 def test_assemble_drops_exactly_the_replaced_ops_and_appends_the_new_ones():
@@ -293,6 +353,7 @@ def test_assemble_drops_exactly_the_replaced_ops_and_appends_the_new_ones():
         build.assemble({"replaced": [0x10, 0x99]}, base, [])
     with pytest.raises(Refuse):
         build.assemble({"replaced": [0x10]}, {"ops": [base["ops"][2]]}, [])
+    assert build.assemble({}, base, [{"n": 1}]) == [*base["ops"], {"n": 1}]              # nothing replaced
 
 
 def test_merged_without_a_merge_section_is_the_identity():
@@ -340,11 +401,11 @@ def test_spec_json_with_and_without_a_pin_puts_sha256_after_stock_sha256():
 
 def test_generate_writes_the_thunks_the_link_script_and_the_header(tmp_path):
     import gen_fw
-    build.generate({"link": {"registry": True}}, gen_ld.load(SDK / "layout.toml"), gen_fw.load(SDK / "fw_api.toml"), tmp_path / "g")
+    build.generate({"link": {"registry": True}}, E068, E068.layout(), E068.table(), tmp_path / "g")
     names = sorted(p.name for p in (tmp_path / "g").iterdir())
-    assert names == ["fake_gen.S", "fake_host.c", "fw_gen.h", "fw_syms.ld", "fw_tab.h", "fw_thunks.S", "layout_gen.h", "sdk.ld"]
+    assert names == ["body_gen.h", "body_gen.inc", "ctx.h", "fake_gen.S", "fake_host.c", "fw_gen.h", "fw_syms.ld", "fw_tab.h", "fw_thunks.S", "layout_gen.h", "sdk.ld"]
     assert "_sdk_owner" in (tmp_path / "g/sdk.ld").read_text()
-    build.generate({}, gen_ld.load(SDK / "layout.toml"), gen_fw.load(SDK / "fw_api.toml"), tmp_path / "h", harness=True)
+    build.generate({}, E068, E068.layout(), E068.table(), tmp_path / "h", harness=True)
     assert "ENTRY(_start)" in (tmp_path / "h/sdk.ld").read_text()
 
 
@@ -353,10 +414,10 @@ def test_generate_writes_the_thunks_the_link_script_and_the_header(tmp_path):
 @pytest.fixture(scope="module")
 def real():
     """(stock, base spec, stock block 0, base build's block 0), computed once."""
-    stock = (REPO / "firmware" / build.STOCK).read_bytes()
+    stock = (REPO / "firmware" / E068.stock).read_bytes()
     base = json.loads((REPO / "builds/e-p1-v25.json").read_text())
     sc = build.unpack(stock)[0][0].code
-    return stock, base, sc, build.check_base({}, base, stock, gen_ld.load(SDK / "layout.toml"), sc)
+    return stock, base, sc, build.check_base({}, base, stock, E068.layout(), sc)
 
 
 @needs_stock
@@ -368,7 +429,7 @@ def test_the_real_base_leaves_the_regions_alone_and_has_its_own_start_up_stub(re
 @needs_stock
 def test_the_real_base_has_the_three_known_false_references_into_the_code_region(real):
     stock, base, sc, v25c = real
-    build.check_refs({"expect": {"refs": 3}}, v25c, gen_ld.load(SDK / "layout.toml"))
+    build.check_refs({"expect": {"refs": 3}}, v25c, E068.layout())
 
 
 @needs_stock
@@ -383,7 +444,7 @@ def test_check_base_refuses_a_dirty_region_in_stock_or_in_the_base_build(monkeyp
     size = 0x400000
     clean = b"\xff" * size
     for region, addr, n in (("core", 0x6F334200, 0x1E00), ("data_a", 0xAF339E00, 0x60), ("data_b", 0xAF339E90, 0x130), ("startup", 0, 0)):
-        lay = gen_ld.load(SDK / "layout.toml")
+        lay = E068.layout()
         lo = (addr & 0x0FFFFFFF | 0x60000000) - BASE
         for where in (lo, lo + n - 1):                       # the first and the last byte of the region
             if not n:
@@ -397,12 +458,12 @@ def test_check_base_refuses_a_dirty_region_in_stock_or_in_the_base_build(monkeyp
                     build.check_base({}, {"ops": []}, b"", lay, sc)
     monkeypatch.setattr(build.make, "apply", lambda s, ops: (clean, None))
     monkeypatch.setattr(build, "unpack", lambda v: [[SimpleNamespace(code=v)]])
-    assert build.check_base({}, {"ops": []}, b"", gen_ld.load(SDK / "layout.toml"), clean) == clean
+    assert build.check_base({}, {"ops": []}, b"", E068.layout(), clean) == clean
 
 
 def test_check_base_does_not_look_past_either_end_of_a_region(monkeypatch):
     from types import SimpleNamespace
-    lay = gen_ld.load(SDK / "layout.toml")
+    lay = E068.layout()
     for off in (0x6F334200 - 1, 0x6F334200 + 0x1E00):         # the bytes just outside core
         bad = bytearray(b"\xff" * 0x400000)
         bad[off - BASE] = 0

@@ -1,0 +1,4818 @@
+{
+ "e-p1-v27-overlays16": {
+  "packs": [
+   {
+    "code": "JPN",
+    "id": 0,
+    "table": 2951783920,
+    "length": 712464,
+    "signal": false,
+    "readers": [
+     {
+      "text": 58,
+      "p": 1987542866,
+      "stub": "fault (bus)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 61,
+      "p": 4283522303,
+      "stub": "fault (misaligned)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 60,
+      "p": 2121733239,
+      "stub": "fault (misaligned)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 62,
+      "p": 1997961079,
+      "stub": "fault (misaligned)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 59,
+      "p": 1729298690,
+      "stub": "reads RAM outside the pack",
+      "screen": "reads RAM outside the pack"
+     },
+     {
+      "text": 63,
+      "p": 322123215,
+      "stub": "fault (misaligned)",
+      "screen": "fault (bus)"
+     }
+    ],
+    "loaderWrites": [],
+    "shows": {
+     "58": "ファンタジックフォーカス",
+     "59": "トイフォト",
+     "60": "デイドリーム",
+     "61": "ポップアート",
+     "62": "ライトトーン",
+     "63": "ラフモノクローム",
+     "350": "白い紙にむけて\r",
+     "418": "ダイヤル",
+     "419": "ダイヤル",
+     "420": "ダイヤル",
+     "421": "ダイヤル",
+     "422": "ダイヤル",
+     "451": "アイピースシャッター",
+     "477": "ѷ",
+     "534": "100mm×150mm",
+     "535": "11\"×17\"",
+     "537": "8\"×10\"",
+     "547": "A9",
+     "548": "B0",
+     "549": "B1",
+     "550": "B2",
+     "551": "B3"
+    }
+   },
+   {
+    "code": "ENU",
+    "id": 1,
+    "table": 2951279156,
+    "length": 207700,
+    "signal": true,
+    "readers": [
+     {
+      "text": 58,
+      "p": 2951264700,
+      "stub": "writes \"PRO-MIST\"",
+      "screen": "byte reads, in the pack n 8: draws"
+     },
+     {
+      "text": 61,
+      "p": 2951264786,
+      "stub": "writes \"LEICA M\"",
+      "screen": "byte reads, in the pack n 7: draws"
+     },
+     {
+      "text": 60,
+      "p": 2951264748,
+      "stub": "writes \"ORANGE & TEAL\"",
+      "screen": "byte reads, in the pack n 13: draws"
+     },
+     {
+      "text": 62,
+      "p": 2951264806,
+      "stub": "writes \"EVERYTHING\"",
+      "screen": "byte reads, in the pack n 10: draws"
+     },
+     {
+      "text": 59,
+      "p": 2951264726,
+      "stub": "writes \"CINE 800\"",
+      "screen": "byte reads, in the pack n 8: draws"
+     },
+     {
+      "text": 63,
+      "p": 2951264832,
+      "stub": "writes \"TRI-X 400\"",
+      "screen": "byte reads, in the pack n 9: draws"
+     }
+    ],
+    "loaderWrites": [
+     58,
+     61,
+     60,
+     62,
+     59,
+     63
+    ],
+    "shows": {
+     "58": "PRO-MIST",
+     "59": "CINE 800",
+     "60": "ORANGE & TEAL",
+     "61": "LEICA M",
+     "62": "EVERYTHING",
+     "63": "TRI-X 400",
+     "350": "Fn opens PICTURE MODE:\r",
+     "418": "ZEBRA",
+     "419": "PEAKING LVL",
+     "420": "DIAL A",
+     "421": "W",
+     "422": "W:WHITE",
+     "451": "PEAKING",
+     "477": "MIN SHUTTER",
+     "534": "XPN",
+     "535": "21:9",
+     "537": "5:4",
+     "547": "2:1",
+     "548": "B",
+     "549": "FOCUS METER",
+     "550": "FILM NAME",
+     "551": "BATTERY %"
+    }
+   },
+   {
+    "code": "DEU",
+    "id": 2,
+    "table": 2951262192,
+    "length": 190736,
+    "signal": false,
+    "readers": [
+     {
+      "text": 58,
+      "p": null,
+      "stub": "entry past the pack: stale RAM (U)",
+      "screen": "entry past the pack: stale RAM (U)"
+     },
+     {
+      "text": 61,
+      "p": null,
+      "stub": "entry past the pack: stale RAM (U)",
+      "screen": "entry past the pack: stale RAM (U)"
+     },
+     {
+      "text": 60,
+      "p": null,
+      "stub": "entry past the pack: stale RAM (U)",
+      "screen": "entry past the pack: stale RAM (U)"
+     },
+     {
+      "text": 62,
+      "p": null,
+      "stub": "entry past the pack: stale RAM (U)",
+      "screen": "entry past the pack: stale RAM (U)"
+     },
+     {
+      "text": 59,
+      "p": null,
+      "stub": "entry past the pack: stale RAM (U)",
+      "screen": "entry past the pack: stale RAM (U)"
+     },
+     {
+      "text": 63,
+      "p": null,
+      "stub": "entry past the pack: stale RAM (U)",
+      "screen": "entry past the pack: stale RAM (U)"
+     }
+    ],
+    "loaderWrites": [],
+    "shows": {
+     "58": "SOFT FOKUS",
+     "59": "LOCHKAMERA",
+     "60": "BLASSE FARBEN",
+     "61": "POP ART",
+     "62": "WEICHES LICHT",
+     "63": "MONOCHROM FILM",
+     "350": "Richten Sie die\r",
+     "418": "EINSTELLRAD P",
+     "419": "EINSTELLRAD M",
+     "420": "EINSTELLRAD A",
+     "421": "EINSTELLRAD S",
+     "422": "EINSTELLRAD MENU",
+     "451": "SUCHERVERSCHLUSS",
+     "477": "ѷ",
+     "534": "100mm×150mm",
+     "535": "11\"×17\"",
+     "537": "8\"×10\"",
+     "547": "A9",
+     "548": "B0",
+     "549": "B1",
+     "550": "B2",
+     "551": "B3"
+    }
+   },
+   {
+    "code": "FRA",
+    "id": 3,
+    "table": 2951286088,
+    "length": 214632,
+    "signal": false,
+    "readers": [
+     {
+      "text": 58,
+      "p": 4784197,
+      "stub": "fault (misaligned)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 61,
+      "p": 4522064,
+      "stub": "fault (bus)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 60,
+      "p": 4522055,
+      "stub": "fault (misaligned)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 62,
+      "p": 4587521,
+      "stub": "fault (misaligned)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 59,
+      "p": 458752,
+      "stub": "fault (bus)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 63,
+      "p": 5111897,
+      "stub": "fault (misaligned)",
+      "screen": "fault (bus)"
+     }
+    ],
+    "loaderWrites": [],
+    "shows": {
+     "58": "SOFT FOCUS",
+     "59": "STENOPE",
+     "60": "TON NEUTRE&LUMINEUX",
+     "61": "POP ART",
+     "62": "TONALITE LUMINEUSE",
+     "63": "FILM GRANULEUX",
+     "350": "Visez une feuille de\r",
+     "418": "MOLETTE P",
+     "419": "MOLETTE M",
+     "420": "MOLETTE A",
+     "421": "MOLETTE S",
+     "422": "MOLETTE MENU",
+     "451": "LEVIER D'ŒILLETON",
+     "477": "FLASH LENT ",
+     "534": "100mm×150mm",
+     "535": "11\"×17\"",
+     "537": "8\"×10\"",
+     "547": "A9",
+     "548": "B0",
+     "549": "B1",
+     "550": "B2",
+     "551": "B3"
+    }
+   },
+   {
+    "code": "ESP",
+    "id": 4,
+    "table": 2951279568,
+    "length": 208112,
+    "signal": false,
+    "readers": [
+     {
+      "text": 58,
+      "p": 22,
+      "stub": "reads RAM outside the pack",
+      "screen": "reads RAM outside the pack"
+     },
+     {
+      "text": 61,
+      "p": 22,
+      "stub": "reads RAM outside the pack",
+      "screen": "reads RAM outside the pack"
+     },
+     {
+      "text": 60,
+      "p": 22,
+      "stub": "reads RAM outside the pack",
+      "screen": "reads RAM outside the pack"
+     },
+     {
+      "text": 62,
+      "p": 22,
+      "stub": "reads RAM outside the pack",
+      "screen": "reads RAM outside the pack"
+     },
+     {
+      "text": 59,
+      "p": 22,
+      "stub": "reads RAM outside the pack",
+      "screen": "reads RAM outside the pack"
+     },
+     {
+      "text": 63,
+      "p": 22,
+      "stub": "reads RAM outside the pack",
+      "screen": "reads RAM outside the pack"
+     }
+    ],
+    "loaderWrites": [],
+    "shows": {
+     "58": "ENFOQUE SUAVE",
+     "59": "ESTENOPEICO",
+     "60": "COLOR PÁLIDO",
+     "61": "POP ART",
+     "62": "TONO CLARO",
+     "63": "B/N ANTIGUO",
+     "350": "Encuadrar una hoja\r",
+     "418": "MAND CONTR. P",
+     "419": "MAND CONTR. M",
+     "420": "MAND CONTR. A",
+     "421": "MAND CONTR. S",
+     "422": "MAND CONTR. MENU",
+     "451": "OBT.DEL OCULAR",
+     "477": "ѷ",
+     "534": "100mm×150mm",
+     "535": "11\"×17\"",
+     "537": "8\"×10\"",
+     "547": "A9",
+     "548": "B0",
+     "549": "B1",
+     "550": "B2",
+     "551": "B3"
+    }
+   },
+   {
+    "code": "CHS",
+    "id": 5,
+    "table": 2952028788,
+    "length": 957332,
+    "signal": false,
+    "readers": [
+     {
+      "text": 58,
+      "p": 2130667283,
+      "stub": "fault (misaligned)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 61,
+      "p": 1593180503,
+      "stub": "fault (misaligned)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 60,
+      "p": 937424111,
+      "stub": "fault (misaligned)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 62,
+      "p": 4285492982,
+      "stub": "fault (bus)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 59,
+      "p": 4128468980,
+      "stub": "fault (bus)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 63,
+      "p": 4158611839,
+      "stub": "fault (misaligned)",
+      "screen": "fault (bus)"
+     }
+    ],
+    "loaderWrites": [],
+    "shows": {
+     "58": "柔焦效果",
+     "59": "针孔相机效果",
+     "60": "淡化及增亮色调效果",
+     "61": "浓郁色调效果",
+     "62": "柔光效果",
+     "63": "照片怀旧颗粒效果",
+     "350": "将相机对准一张白纸。",
+     "418": "拨盘",
+     "419": "拨盘",
+     "420": "拨盘",
+     "421": "拨盘",
+     "422": "拨盘",
+     "451": "目镜快门",
+     "477": "慢同步限制",
+     "534": "100mm×150mm",
+     "535": "11\"×17\"",
+     "537": "8\"×10\"",
+     "547": "A9",
+     "548": "B0",
+     "549": "B1",
+     "550": "B2",
+     "551": "B3"
+    }
+   },
+   {
+    "code": "CHT",
+    "id": 6,
+    "table": 2952060768,
+    "length": 989312,
+    "signal": false,
+    "readers": [
+     {
+      "text": 58,
+      "p": 1735604081,
+      "stub": "fault (misaligned)",
+      "screen": "reads RAM outside the pack"
+     },
+     {
+      "text": 61,
+      "p": 858993411,
+      "stub": "fault (misaligned)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 60,
+      "p": 739455795,
+      "stub": "fault (misaligned)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 62,
+      "p": 2113884419,
+      "stub": "fault (misaligned)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 59,
+      "p": 322122547,
+      "stub": "fault (misaligned)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 63,
+      "p": 4144193535,
+      "stub": "fault (misaligned)",
+      "screen": "fault (bus)"
+     }
+    ],
+    "loaderWrites": [],
+    "shows": {
+     "58": "柔焦效果",
+     "59": "針孔相機效果",
+     "60": "淡化及加光色調效果",
+     "61": "濃化色調效果",
+     "62": "柔光效果",
+     "63": "懷舊相片粗粒子效果",
+     "350": "請把相機鏡頭對準一張白紙。",
+     "418": "撥盤",
+     "419": "撥盤",
+     "420": "撥盤",
+     "421": "撥盤",
+     "422": "撥盤",
+     "451": "接目鏡快門",
+     "477": "慢同步速度制限",
+     "534": "100mm×150mm",
+     "535": "11\"×17\"",
+     "537": "8\"×10\"",
+     "547": "A9",
+     "548": "B0",
+     "549": "B1",
+     "550": "B2",
+     "551": "B3"
+    }
+   },
+   {
+    "code": "KOR",
+    "id": 7,
+    "table": 2951788588,
+    "length": 717132,
+    "signal": false,
+    "readers": [
+     {
+      "text": 58,
+      "p": 0,
+      "stub": "reads RAM outside the pack",
+      "screen": "reads RAM outside the pack"
+     },
+     {
+      "text": 61,
+      "p": 0,
+      "stub": "reads RAM outside the pack",
+      "screen": "reads RAM outside the pack"
+     },
+     {
+      "text": 60,
+      "p": 0,
+      "stub": "reads RAM outside the pack",
+      "screen": "reads RAM outside the pack"
+     },
+     {
+      "text": 62,
+      "p": 0,
+      "stub": "reads RAM outside the pack",
+      "screen": "reads RAM outside the pack"
+     },
+     {
+      "text": 59,
+      "p": 0,
+      "stub": "reads RAM outside the pack",
+      "screen": "reads RAM outside the pack"
+     },
+     {
+      "text": 63,
+      "p": 0,
+      "stub": "reads RAM outside the pack",
+      "screen": "reads RAM outside the pack"
+     }
+    ],
+    "loaderWrites": [],
+    "shows": {
+     "58": "소프트",
+     "59": "토이",
+     "60": "엷고",
+     "61": "팝",
+     "62": "라이트",
+     "63": "거친필름효과",
+     "350": "흰종이를",
+     "418": "다이얼",
+     "419": "다이얼",
+     "420": "다이얼",
+     "421": "다이얼",
+     "422": "다이얼",
+     "451": "아이피스　셔터",
+     "477": "ѷ",
+     "534": "100mm×150mm",
+     "535": "11\"×17\"",
+     "537": "8\"×10\"",
+     "547": "A9",
+     "548": "B0",
+     "549": "B1",
+     "550": "B2",
+     "551": "B3"
+    }
+   },
+   {
+    "code": "ITA",
+    "id": 9,
+    "table": 2951280604,
+    "length": 209148,
+    "signal": false,
+    "readers": [
+     {
+      "text": 58,
+      "p": 7536720,
+      "stub": "fault (bus)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 61,
+      "p": 196608,
+      "stub": "fault (bus)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 60,
+      "p": 4325421,
+      "stub": "fault (misaligned)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 62,
+      "p": 4718593,
+      "stub": "fault (misaligned)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 59,
+      "p": 65615,
+      "stub": "fault (misaligned)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 63,
+      "p": 5177410,
+      "stub": "fault (bus)",
+      "screen": "fault (bus)"
+     }
+    ],
+    "loaderWrites": [],
+    "shows": {
+     "58": "SOFT FOCUS",
+     "59": "FORO STENOPEICO",
+     "60": "COLORI CHIARI E LEGGERI",
+     "61": "POP ART",
+     "62": "TONI LEGGERI",
+     "63": "GRANA PELLICOLA",
+     "350": "Puntare la fotocamera\r",
+     "418": "SELETTORE P",
+     "419": "SELETTORE M",
+     "420": "SELETTORE A",
+     "421": "SELETTORE S",
+     "422": "SELETTORE MENU",
+     "451": "TENDINA PER OCULARE",
+     "477": "ѷ",
+     "534": "100mm×150mm",
+     "535": "11\"×17\"",
+     "537": "8\"×10\"",
+     "547": "A9",
+     "548": "B0",
+     "549": "B1",
+     "550": "B2",
+     "551": "B3"
+    }
+   },
+   {
+    "code": "RUS",
+    "id": 10,
+    "table": 2951297184,
+    "length": 225728,
+    "signal": false,
+    "readers": [
+     {
+      "text": 58,
+      "p": 853045,
+      "stub": "fault (misaligned)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 61,
+      "p": 72287291,
+      "stub": "fault (misaligned)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 60,
+      "p": 71042104,
+      "stub": "fault (bus)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 62,
+      "p": 70779965,
+      "stub": "fault (misaligned)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 59,
+      "p": 2098245,
+      "stub": "fault (misaligned)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 63,
+      "p": 71238721,
+      "stub": "fault (misaligned)",
+      "screen": "fault (bus)"
+     }
+    ],
+    "loaderWrites": [],
+    "shows": {
+     "58": "МЯГКИЙ ФОКУС",
+     "59": "ПИНХОЛ",
+     "60": "БЛЕДНЫЕ ЦВЕТА",
+     "61": "ПОП АРТ",
+     "62": "СВЕТЛАЯ ТОНАЛЬНОСТЬ",
+     "63": "ЗЕРНИСТОСТЬ",
+     "350": "Направьте объектив\r",
+     "418": "ДИСК P",
+     "419": "ДИСК M",
+     "420": "ДИСК A",
+     "421": "ДИСК S",
+     "422": "ДИСК MENU",
+     "451": "ЗАТВОР ОКУЛЯРА",
+     "477": "ѷ",
+     "534": "100mm×150mm",
+     "535": "11\"×17\"",
+     "537": "8\"×10\"",
+     "547": "A9",
+     "548": "B0",
+     "549": "B1",
+     "550": "B2",
+     "551": "B3"
+    }
+   },
+   {
+    "code": "PTG",
+    "id": 8,
+    "table": 2951282952,
+    "length": 211496,
+    "signal": false,
+    "readers": [
+     {
+      "text": 58,
+      "p": 4587521,
+      "stub": "fault (misaligned)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 61,
+      "p": 327680,
+      "stub": "fault (bus)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 60,
+      "p": 5046348,
+      "stub": "fault (bus)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 62,
+      "p": 327680,
+      "stub": "fault (bus)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 59,
+      "p": 4980819,
+      "stub": "fault (misaligned)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 63,
+      "p": 524288,
+      "stub": "fault (bus)",
+      "screen": "fault (bus)"
+     }
+    ],
+    "loaderWrites": [],
+    "shows": {
+     "58": "FOCO SUAVE",
+     "59": "CÂMARA PINHOLE",
+     "60": "COR SUAVE&FORTE",
+     "61": "ARTE POP",
+     "62": "LUZ SUAVE",
+     "63": "FILME GRANULADO",
+     "350": "Aponte a câmara a uma\r",
+     "418": "SELECTOR P",
+     "419": "SELECTOR M",
+     "420": "SELECTOR A",
+     "421": "SELECTOR S",
+     "422": "SELECTOR MENU",
+     "451": "OBTURADOR DA OCULAR",
+     "477": "ѷ",
+     "534": "100mm×150mm",
+     "535": "11\"×17\"",
+     "537": "8\"×10\"",
+     "547": "A9",
+     "548": "B0",
+     "549": "B1",
+     "550": "B2",
+     "551": "B3"
+    }
+   },
+   {
+    "code": "CSY",
+    "id": 11,
+    "table": 2951288852,
+    "length": 217396,
+    "signal": false,
+    "readers": [
+     {
+      "text": 58,
+      "p": 2097234,
+      "stub": "fault (bus)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 61,
+      "p": 4587571,
+      "stub": "fault (misaligned)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 60,
+      "p": 4915232,
+      "stub": "fault (bus)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 62,
+      "p": 75,
+      "stub": "fault (misaligned)",
+      "screen": "reads RAM outside the pack"
+     },
+     {
+      "text": 59,
+      "p": 82,
+      "stub": "reads RAM outside the pack",
+      "screen": "reads RAM outside the pack"
+     },
+     {
+      "text": 63,
+      "p": 4915232,
+      "stub": "fault (bus)",
+      "screen": "fault (bus)"
+     }
+    ],
+    "loaderWrites": [],
+    "shows": {
+     "58": "JEMNÁ KRESBA",
+     "59": "CAMERA OBSCURA",
+     "60": "BLEDÉ & SVĚTLÉ BARVY",
+     "61": "POP-ART",
+     "62": "JEMNÉ SVĚTLO",
+     "63": "ZRNITÝ FILM",
+     "350": "Zamiřte fotoaparátem\r",
+     "418": "VOLIČ P",
+     "419": "VOLIČ M",
+     "420": "VOLIČ A",
+     "421": "VOLIČ S",
+     "422": "VOLIČ MENU",
+     "451": "UZÁVĚR OČNICE",
+     "477": "ѷ",
+     "534": "100mm×150mm",
+     "535": "11\"×17\"",
+     "537": "8\"×10\"",
+     "547": "A9",
+     "548": "B0",
+     "549": "B1",
+     "550": "B2",
+     "551": "B3"
+    }
+   },
+   {
+    "code": "NLD",
+    "id": 12,
+    "table": 2951280056,
+    "length": 208600,
+    "signal": false,
+    "readers": [
+     {
+      "text": 58,
+      "p": 45,
+      "stub": "fault (misaligned)",
+      "screen": "reads RAM outside the pack"
+     },
+     {
+      "text": 61,
+      "p": 45,
+      "stub": "fault (misaligned)",
+      "screen": "reads RAM outside the pack"
+     },
+     {
+      "text": 60,
+      "p": 45,
+      "stub": "fault (misaligned)",
+      "screen": "reads RAM outside the pack"
+     },
+     {
+      "text": 62,
+      "p": 45,
+      "stub": "fault (misaligned)",
+      "screen": "reads RAM outside the pack"
+     },
+     {
+      "text": 59,
+      "p": 45,
+      "stub": "fault (misaligned)",
+      "screen": "reads RAM outside the pack"
+     },
+     {
+      "text": 63,
+      "p": 45,
+      "stub": "fault (misaligned)",
+      "screen": "reads RAM outside the pack"
+     }
+    ],
+    "loaderWrites": [],
+    "shows": {
+     "58": "SOFT-FOCUS",
+     "59": "PINHOLE",
+     "60": "BLEKE/LICHTE KLEUR",
+     "61": "POPART",
+     "62": "LICHTE TONEN",
+     "63": "KORRELIGE FILM",
+     "350": "Richt de camera op\r",
+     "418": "REGELAAR P",
+     "419": "REGELAAR M",
+     "420": "REGELAAR A",
+     "421": "REGELAAR S",
+     "422": "REGELAAR MENU",
+     "451": "OCULAIRSLUITER",
+     "477": "ѷ",
+     "534": "100mm×150mm",
+     "535": "11\"×17\"",
+     "537": "8\"×10\"",
+     "547": "A9",
+     "548": "B0",
+     "549": "B1",
+     "550": "B2",
+     "551": "B3"
+    }
+   },
+   {
+    "code": "DAN",
+    "id": 14,
+    "table": 2951279896,
+    "length": 208440,
+    "signal": false,
+    "readers": [
+     {
+      "text": 58,
+      "p": 11,
+      "stub": "fault (misaligned)",
+      "screen": "reads RAM outside the pack"
+     },
+     {
+      "text": 61,
+      "p": 11,
+      "stub": "fault (misaligned)",
+      "screen": "reads RAM outside the pack"
+     },
+     {
+      "text": 60,
+      "p": 11,
+      "stub": "fault (misaligned)",
+      "screen": "reads RAM outside the pack"
+     },
+     {
+      "text": 62,
+      "p": 11,
+      "stub": "fault (misaligned)",
+      "screen": "reads RAM outside the pack"
+     },
+     {
+      "text": 59,
+      "p": 11,
+      "stub": "fault (misaligned)",
+      "screen": "reads RAM outside the pack"
+     },
+     {
+      "text": 63,
+      "p": 11,
+      "stub": "fault (misaligned)",
+      "screen": "reads RAM outside the pack"
+     }
+    ],
+    "loaderWrites": [],
+    "shows": {
+     "58": "BLØDTEGNING",
+     "59": "HULKAMERA",
+     "60": "BLEGE&LYSE FARVER",
+     "61": "POPKUNST",
+     "62": "LYSTONET",
+     "63": "KORNET FILM",
+     "350": "Ret kameraet mod et\r",
+     "418": "OMSKIFTER P",
+     "419": "OMSKIFTER M",
+     "420": "OMSKIFTER A",
+     "421": "OMSKIFTER S",
+     "422": "OMSKIFTER MENU",
+     "451": "SØGERLUKKER",
+     "477": "ѷ",
+     "534": "100mm×150mm",
+     "535": "11\"×17\"",
+     "537": "8\"×10\"",
+     "547": "A9",
+     "548": "B0",
+     "549": "B1",
+     "550": "B2",
+     "551": "B3"
+    }
+   },
+   {
+    "code": "NOR",
+    "id": 15,
+    "table": 2951278716,
+    "length": 207260,
+    "signal": false,
+    "readers": [
+     {
+      "text": 58,
+      "p": 46,
+      "stub": "reads RAM outside the pack",
+      "screen": "reads RAM outside the pack"
+     },
+     {
+      "text": 61,
+      "p": 46,
+      "stub": "reads RAM outside the pack",
+      "screen": "reads RAM outside the pack"
+     },
+     {
+      "text": 60,
+      "p": 46,
+      "stub": "reads RAM outside the pack",
+      "screen": "reads RAM outside the pack"
+     },
+     {
+      "text": 62,
+      "p": 46,
+      "stub": "reads RAM outside the pack",
+      "screen": "reads RAM outside the pack"
+     },
+     {
+      "text": 59,
+      "p": 46,
+      "stub": "reads RAM outside the pack",
+      "screen": "reads RAM outside the pack"
+     },
+     {
+      "text": 63,
+      "p": 46,
+      "stub": "reads RAM outside the pack",
+      "screen": "reads RAM outside the pack"
+     }
+    ],
+    "loaderWrites": [],
+    "shows": {
+     "58": "SOFTFOKUS",
+     "59": "NØKKELHULL",
+     "60": "BLEKE&LYSE FARGER",
+     "61": "POPKUNST",
+     "62": "LYS TONE",
+     "63": "KORNET FILM",
+     "350": "Rett kameraet mot\r",
+     "418": "NUMMERSKIVE P",
+     "419": "NUMMERSKIVE M",
+     "420": "NUMMERSKIVE A",
+     "421": "NUMMERSKIVE S",
+     "422": "NUMMERSKIVE MENU",
+     "451": "OKULARLUKKER",
+     "477": "ѷ",
+     "534": "100mm×150mm",
+     "535": "11\"×17\"",
+     "537": "8\"×10\"",
+     "547": "A9",
+     "548": "B0",
+     "549": "B1",
+     "550": "B2",
+     "551": "B3"
+    }
+   },
+   {
+    "code": "SVE",
+    "id": 13,
+    "table": 2951278772,
+    "length": 207316,
+    "signal": false,
+    "readers": [
+     {
+      "text": 58,
+      "p": 2951265140,
+      "stub": "writes \"Ϻ\"",
+      "screen": "byte reads, in the pack n 1: draws"
+     },
+     {
+      "text": 61,
+      "p": 2951265244,
+      "stub": "writes \"STILLBILD\"",
+      "screen": "byte reads, in the pack n 9: draws"
+     },
+     {
+      "text": 60,
+      "p": 2951265204,
+      "stub": "writes \"ֆ\"",
+      "screen": "byte reads, in the pack n 1: draws"
+     },
+     {
+      "text": 62,
+      "p": 2951265268,
+      "stub": "writes \"VIDEOSEKVENS\"",
+      "screen": "byte reads, in the pack n 12: draws"
+     },
+     {
+      "text": 59,
+      "p": 2951265164,
+      "stub": "writes \"և\"",
+      "screen": "byte reads, in the pack n 1: draws"
+     },
+     {
+      "text": 63,
+      "p": 2951265298,
+      "stub": "writes \"MOTIVPROGRAM\"",
+      "screen": "byte reads, in the pack n 12: draws"
+     }
+    ],
+    "loaderWrites": [],
+    "shows": {
+     "58": "SOFT FOKUS",
+     "59": "HÅLKAMERA",
+     "60": "BLEK&LJUS FÄRG",
+     "61": "FÄRGSTARK",
+     "62": "MJUK TON",
+     "63": "GROVKORNIG FILM",
+     "350": "Rikta kameran mot ett\r",
+     "418": "FUNKTIONSRATT P",
+     "419": "FUNKTIONSRATT M",
+     "420": "FUNKTIONSRATT A",
+     "421": "FUNKTIONSRATT S",
+     "422": "FUNKTIONSRATT MENU",
+     "451": "OKULARSLUTARE",
+     "477": "ѷ",
+     "534": "100mm×150mm",
+     "535": "11\"×17\"",
+     "537": "8\"×10\"",
+     "547": "A9",
+     "548": "B0",
+     "549": "B1",
+     "550": "B2",
+     "551": "B3"
+    }
+   },
+   {
+    "code": "ELL",
+    "id": 21,
+    "table": 2951297300,
+    "length": 225844,
+    "signal": false,
+    "readers": [
+     {
+      "text": 58,
+      "p": 4587521,
+      "stub": "fault (misaligned)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 61,
+      "p": 63112117,
+      "stub": "fault (misaligned)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 60,
+      "p": 4587521,
+      "stub": "fault (misaligned)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 62,
+      "p": 5701664,
+      "stub": "fault (bus)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 59,
+      "p": 60096544,
+      "stub": "fault (bus)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 63,
+      "p": 65554,
+      "stub": "fault (bus)",
+      "screen": "fault (bus)"
+     }
+    ],
+    "loaderWrites": [],
+    "shows": {
+     "58": "ΑΠΑΛΗ ΕΣΤΙΑΣΗ",
+     "59": "PIN HOLE",
+     "60": "ΑΠΑΛΟ ΧΡΩΜΑ",
+     "61": "POP ART",
+     "62": "ΑΠΑΛΗ ΤΟΝΙΚΟΤΗΤΑ",
+     "63": "ΚΟΚΚΩΔEΣ ΦΙΛΜ",
+     "350": "ф",
+     "418": "ΛΕΙΤΟΥΡΓΙΑ P",
+     "419": "ΛΕΙΤΟΥΡΓΙΑ M",
+     "420": "ΛΕΙΤΟΥΡΓΙΑ A",
+     "421": "ΛΕΙΤΟΥΡΓΙΑ S",
+     "422": "ΛΕΙΤΟΥΡΓΙΑ MENU",
+     "451": "ΚΛΕΙΣΤΡΟ ΠΡΟΣΟΦΘΑΛΜΙΟΥ",
+     "477": "ѷ",
+     "534": "100mm×150mm",
+     "535": "11\"×17\"",
+     "537": "8\"×10\"",
+     "547": "A9",
+     "548": "B0",
+     "549": "B1",
+     "550": "B2",
+     "551": "B3"
+    }
+   },
+   {
+    "code": "ETI",
+    "id": 25,
+    "table": 2951285192,
+    "length": 213736,
+    "signal": false,
+    "readers": [
+     {
+      "text": 58,
+      "p": 5636141,
+      "stub": "fault (misaligned)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 61,
+      "p": 5505100,
+      "stub": "fault (bus)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 60,
+      "p": 4653132,
+      "stub": "fault (bus)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 62,
+      "p": 5505097,
+      "stub": "fault (misaligned)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 59,
+      "p": 5046273,
+      "stub": "fault (misaligned)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 63,
+      "p": 3276801,
+      "stub": "fault (misaligned)",
+      "screen": "fault (bus)"
+     }
+    ],
+    "loaderWrites": [],
+    "shows": {
+     "58": "PEHME FOOKUS",
+     "59": "PUNKTAVA",
+     "60": "KAHVATUD VÄRVID",
+     "61": "POPKUNST",
+     "62": "PEHME VALGUS",
+     "63": "TERALINE FILM",
+     "350": "ф",
+     "418": "KETAS,P",
+     "419": "KETAS,M",
+     "420": "KETAS,A",
+     "421": "KETAS,S",
+     "422": "KETAS,MENU",
+     "451": "PILDIOTSIJA KATE",
+     "477": "ѷ",
+     "534": "100mm×150mm",
+     "535": "11\"×17\"",
+     "537": "8\"×10\"",
+     "547": "A9",
+     "548": "B0",
+     "549": "B1",
+     "550": "B2",
+     "551": "B3"
+    }
+   },
+   {
+    "code": "FIN",
+    "id": 16,
+    "table": 2951280648,
+    "length": 209192,
+    "signal": false,
+    "readers": [
+     {
+      "text": 58,
+      "p": 5374037,
+      "stub": "fault (misaligned)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 61,
+      "p": 262144,
+      "stub": "fault (bus)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 60,
+      "p": 4784193,
+      "stub": "fault (misaligned)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 62,
+      "p": 76283974,
+      "stub": "fault (bus)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 59,
+      "p": 65545,
+      "stub": "fault (misaligned)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 63,
+      "p": 196608,
+      "stub": "fault (bus)",
+      "screen": "fault (bus)"
+     }
+    ],
+    "loaderWrites": [],
+    "shows": {
+     "58": "PEHMEÄ TARKENNUS",
+     "59": "NEULANREIKÄ",
+     "60": "VAALEA&KEVYT VÄRI",
+     "61": "POPTAIDE",
+     "62": "VALON SÄVY",
+     "63": "RAKEINEN FILMI",
+     "350": "ф",
+     "418": "VALINTAKIEKKO P",
+     "419": "VALINTAKIEKKO M",
+     "420": "VALINTAKIEKKO A",
+     "421": "VALINTAKIEKKO S",
+     "422": "VALINTAKIEKKO MENU",
+     "451": "ETSIMEN SULJIN",
+     "477": "ѷ",
+     "534": "100mm×150mm",
+     "535": "11\"×17\"",
+     "537": "8\"×10\"",
+     "547": "A9",
+     "548": "B0",
+     "549": "B1",
+     "550": "B2",
+     "551": "B3"
+    }
+   },
+   {
+    "code": "HRV",
+    "id": 17,
+    "table": 2951288320,
+    "length": 216864,
+    "signal": false,
+    "readers": [
+     {
+      "text": 58,
+      "p": 17629263,
+      "stub": "fault (misaligned)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 61,
+      "p": 6357108,
+      "stub": "fault (bus)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 60,
+      "p": 2097253,
+      "stub": "fault (misaligned)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 62,
+      "p": 6881396,
+      "stub": "fault (bus)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 59,
+      "p": 7340064,
+      "stub": "fault (bus)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 63,
+      "p": 7143535,
+      "stub": "fault (misaligned)",
+      "screen": "fault (bus)"
+     }
+    ],
+    "loaderWrites": [],
+    "shows": {
+     "58": "MEKANI FOKUS",
+     "59": "PIN HOLE",
+     "60": "BLIJEDE&SVIJETLE BOJE",
+     "61": "POP ART",
+     "62": "SVIJETLI TON",
+     "63": "ZRNATI FILM",
+     "350": "ф",
+     "418": "KOTAČIĆ P",
+     "419": "KOTAČIĆ M",
+     "420": "KOTAČIĆ A",
+     "421": "KOTAČIĆ S",
+     "422": "KOTAČIĆ MENU",
+     "451": "ZATVARAČ TRAŽILA",
+     "477": "ѷ",
+     "534": "100mm×150mm",
+     "535": "11\"×17\"",
+     "537": "8\"×10\"",
+     "547": "A9",
+     "548": "B0",
+     "549": "B1",
+     "550": "B2",
+     "551": "B3"
+    }
+   },
+   {
+    "code": "HUN",
+    "id": 19,
+    "table": 2951288836,
+    "length": 217380,
+    "signal": false,
+    "readers": [
+     {
+      "text": 58,
+      "p": 12648516,
+      "stub": "fault (bus)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 61,
+      "p": 3014730,
+      "stub": "fault (bus)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 60,
+      "p": 12648516,
+      "stub": "fault (bus)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 62,
+      "p": 12648517,
+      "stub": "fault (misaligned)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 59,
+      "p": 5374032,
+      "stub": "fault (bus)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 63,
+      "p": 4653129,
+      "stub": "fault (misaligned)",
+      "screen": "fault (bus)"
+     }
+    ],
+    "loaderWrites": [],
+    "shows": {
+     "58": "LÁGY FÓKUSZ",
+     "59": "PIN HOLE",
+     "60": "HALV. ÉS VILÁGOS SZÍN",
+     "61": "POP ART",
+     "62": "FÉNYTÓNUS",
+     "63": "SZEMCSÉS FILM",
+     "350": "ф",
+     "418": "P TÁRCSA",
+     "419": "M TÁRCSA",
+     "420": "A TÁRCSA",
+     "421": "S TÁRCSA",
+     "422": "MENU TÁRCSA",
+     "451": "KERESŐZÁR",
+     "477": "ѷ",
+     "534": "100mm×150mm",
+     "535": "11\"×17\"",
+     "537": "8\"×10\"",
+     "547": "A9",
+     "548": "B0",
+     "549": "B1",
+     "550": "B2",
+     "551": "B3"
+    }
+   },
+   {
+    "code": "LTH",
+    "id": 26,
+    "table": 2951289408,
+    "length": 217952,
+    "signal": false,
+    "readers": [
+     {
+      "text": 58,
+      "p": 5505025,
+      "stub": "fault (misaligned)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 61,
+      "p": 65545,
+      "stub": "fault (misaligned)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 60,
+      "p": 5439573,
+      "stub": "fault (misaligned)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 62,
+      "p": 5636161,
+      "stub": "fault (misaligned)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 59,
+      "p": 4259915,
+      "stub": "fault (misaligned)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 63,
+      "p": 5570635,
+      "stub": "fault (misaligned)",
+      "screen": "fault (bus)"
+     }
+    ],
+    "loaderWrites": [],
+    "shows": {
+     "58": "ŠVELNUS FOKUSAVIMAS",
+     "59": "PINHOLE",
+     "60": "BLYŠKI, ŠVIESI SPALVA",
+     "61": "POPARTAS",
+     "62": "ŠVIESUS TONAS",
+     "63": "GRŪDĖTAS SLUOKSNIS",
+     "350": "ф",
+     "418": "PERJUNGTI P",
+     "419": "PERJUNGTI M",
+     "420": "PERJUNGTI A",
+     "421": "PERJUNGTI S",
+     "422": "PERJUNGTI MENU",
+     "451": "OKULIARO UŽRAKTAS",
+     "477": "ѷ",
+     "534": "100mm×150mm",
+     "535": "11\"×17\"",
+     "537": "8\"×10\"",
+     "547": "A9",
+     "548": "B0",
+     "549": "B1",
+     "550": "B2",
+     "551": "B3"
+    }
+   },
+   {
+    "code": "LVI",
+    "id": 24,
+    "table": 2951289908,
+    "length": 218452,
+    "signal": false,
+    "readers": [
+     {
+      "text": 58,
+      "p": 5374017,
+      "stub": "fault (misaligned)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 61,
+      "p": 524288,
+      "stub": "fault (bus)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 60,
+      "p": 4980737,
+      "stub": "fault (misaligned)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 62,
+      "p": 20644155,
+      "stub": "fault (misaligned)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 59,
+      "p": 5439762,
+      "stub": "fault (bus)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 63,
+      "p": 5373984,
+      "stub": "fault (bus)",
+      "screen": "fault (bus)"
+     }
+    ],
+    "loaderWrites": [],
+    "shows": {
+     "58": "MAIGS FOKUSS",
+     "59": "PIN HOLE",
+     "60": "BLĀVA&GAIŠA KRĀSA",
+     "61": "POPMĀKSLA",
+     "62": "GAIŠS TONIS",
+     "63": "GRAUDAINA FILMA",
+     "350": "ф",
+     "418": "SKALA P",
+     "419": "SKALA M",
+     "420": "SKALA A",
+     "421": "SKALA S",
+     "422": "SKALA MENU",
+     "451": "OKULĀRA AIZVARS",
+     "477": "ѷ",
+     "534": "100mm×150mm",
+     "535": "11\"×17\"",
+     "537": "8\"×10\"",
+     "547": "A9",
+     "548": "B0",
+     "549": "B1",
+     "550": "B2",
+     "551": "B3"
+    }
+   },
+   {
+    "code": "PLK",
+    "id": 20,
+    "table": 2951288588,
+    "length": 217132,
+    "signal": false,
+    "readers": [
+     {
+      "text": 58,
+      "p": 6619248,
+      "stub": "fault (bus)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 61,
+      "p": 1638413,
+      "stub": "fault (misaligned)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 60,
+      "p": 6357024,
+      "stub": "fault (bus)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 62,
+      "p": 7929975,
+      "stub": "fault (misaligned)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 59,
+      "p": 7798816,
+      "stub": "fault (bus)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 63,
+      "p": 7274576,
+      "stub": "fault (bus)",
+      "screen": "fault (bus)"
+     }
+    ],
+    "loaderWrites": [],
+    "shows": {
+     "58": "ZMIĘKCZENIE OSTROŚCI",
+     "59": "FOTOGRAFIA OTWORKOWA",
+     "60": "JASNY I LEKKI KOLOR",
+     "61": "POP ART",
+     "62": "TONOWANIE ŚWIATŁA",
+     "63": "ZIARNISTY FILM",
+     "350": "ф",
+     "418": "POKRĘTŁO P",
+     "419": "POKRĘTŁO M",
+     "420": "POKRĘTŁO A",
+     "421": "POKRĘTŁO S",
+     "422": "POKRĘTŁO MENU",
+     "451": "ZASŁONA OKULARU",
+     "477": "DŁUG. BŁYSKU ",
+     "534": "100mm×150mm",
+     "535": "11\"×17\"",
+     "537": "8\"×10\"",
+     "547": "A9",
+     "548": "B0",
+     "549": "B1",
+     "550": "B2",
+     "551": "B3"
+    }
+   },
+   {
+    "code": "SKY",
+    "id": 22,
+    "table": 2951289676,
+    "length": 218220,
+    "signal": false,
+    "readers": [
+     {
+      "text": 58,
+      "p": 65546,
+      "stub": "fault (bus)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 61,
+      "p": 88,
+      "stub": "reads RAM outside the pack",
+      "screen": "reads RAM outside the pack"
+     },
+     {
+      "text": 60,
+      "p": 4980805,
+      "stub": "fault (misaligned)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 62,
+      "p": 5111876,
+      "stub": "fault (bus)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 59,
+      "p": 4980820,
+      "stub": "fault (bus)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 63,
+      "p": 69,
+      "stub": "fault (misaligned)",
+      "screen": "reads RAM outside the pack"
+     }
+    ],
+    "loaderWrites": [],
+    "shows": {
+     "58": "ZJEMNENIE",
+     "59": "PIN HOLE FOTOAPARÁT",
+     "60": "VYBLEDNUTÉ FARBY",
+     "61": "ART POP",
+     "62": "SVETLÉ TÓNY",
+     "63": "ZRNITÝ FILM",
+     "350": "ф",
+     "418": "DIAL P",
+     "419": "DIAL M",
+     "420": "DIAL A",
+     "421": "DIAL S",
+     "422": "DIAL MENU",
+     "451": "PÁČKA UZAVRETIA. HĽADÁČIKA",
+     "477": "ѷ",
+     "534": "100mm×150mm",
+     "535": "11\"×17\"",
+     "537": "8\"×10\"",
+     "547": "A9",
+     "548": "B0",
+     "549": "B1",
+     "550": "B2",
+     "551": "B3"
+    }
+   },
+   {
+    "code": "SLV",
+    "id": 18,
+    "table": 2951290544,
+    "length": 219088,
+    "signal": false,
+    "readers": [
+     {
+      "text": 58,
+      "p": 65568,
+      "stub": "fault (bus)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 61,
+      "p": 4980805,
+      "stub": "fault (misaligned)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 60,
+      "p": 5570592,
+      "stub": "fault (bus)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 62,
+      "p": 5374021,
+      "stub": "fault (misaligned)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 59,
+      "p": 4915290,
+      "stub": "fault (bus)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 63,
+      "p": 2097230,
+      "stub": "fault (bus)",
+      "screen": "fault (bus)"
+     }
+    ],
+    "loaderWrites": [],
+    "shows": {
+     "58": "MEHKA OSTRINA",
+     "59": "STARINSKI FOTOAPARAT",
+     "60": "BLEDE&SVETLE BARVE",
+     "61": "POUDARJENE BARVE",
+     "62": "MEHKA SVETLOBA",
+     "63": "ZRNATA SLIKA",
+     "350": "ф",
+     "418": "GUMB P",
+     "419": "GUMB M",
+     "420": "GUMB A",
+     "421": "GUMB S",
+     "422": "GUMB MENU",
+     "451": "ZAKLOP OPTIČNEGA ISKALA",
+     "477": "ѷ",
+     "534": "100mm×150mm",
+     "535": "11\"×17\"",
+     "537": "8\"×10\"",
+     "547": "A9",
+     "548": "B0",
+     "549": "B1",
+     "550": "B2",
+     "551": "B3"
+    }
+   },
+   {
+    "code": "SRB",
+    "id": 28,
+    "table": 2951292512,
+    "length": 221056,
+    "signal": false,
+    "readers": [
+     {
+      "text": 58,
+      "p": 5177417,
+      "stub": "fault (misaligned)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 61,
+      "p": 5111884,
+      "stub": "fault (bus)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 60,
+      "p": 1114112,
+      "stub": "fault (bus)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 62,
+      "p": 5111873,
+      "stub": "fault (misaligned)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 59,
+      "p": 5505089,
+      "stub": "fault (misaligned)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 63,
+      "p": 5505376,
+      "stub": "fault (bus)",
+      "screen": "fault (bus)"
+     }
+    ],
+    "loaderWrites": [],
+    "shows": {
+     "58": "MEKI FOKUS",
+     "59": "KROZ KLJUČAONICU",
+     "60": "PRIGUŠENE BOJE",
+     "61": "NAGLAŠENE BOJE",
+     "62": "MEKO SVETLO",
+     "63": "KRUPNO ZRNO",
+     "350": "ф",
+     "418": "TOČKIĆ P",
+     "419": "TOČKIĆ M",
+     "420": "TOČKIĆ A",
+     "421": "TOČKIĆ S",
+     "422": "TOČKIĆ MENU",
+     "451": "ZATVARAČ OKULARA",
+     "477": "ѷ",
+     "534": "100mm×150mm",
+     "535": "11\"×17\"",
+     "537": "8\"×10\"",
+     "547": "A9",
+     "548": "B0",
+     "549": "B1",
+     "550": "B2",
+     "551": "B3"
+    }
+   },
+   {
+    "code": "TRK",
+    "id": 23,
+    "table": 2951283880,
+    "length": 212424,
+    "signal": false,
+    "readers": [
+     {
+      "text": 58,
+      "p": 2097153,
+      "stub": "fault (misaligned)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 61,
+      "p": 4259917,
+      "stub": "fault (misaligned)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 60,
+      "p": 2097218,
+      "stub": "fault (bus)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 62,
+      "p": 4259872,
+      "stub": "fault (bus)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 59,
+      "p": 4784195,
+      "stub": "fault (misaligned)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 63,
+      "p": 5439561,
+      "stub": "fault (misaligned)",
+      "screen": "fault (bus)"
+     }
+    ],
+    "loaderWrites": [],
+    "shows": {
+     "58": "YUMUŞAK ODAK",
+     "59": "İĞNE DELİĞİ",
+     "60": "SOLUK&AÇIK RENK",
+     "61": "POP SANAT",
+     "62": "AÇIK TON",
+     "63": "GRANLİ FİLM",
+     "350": "ф",
+     "418": "KADRAN,P",
+     "419": "KADRAN,M",
+     "420": "KADRAN,A",
+     "421": "KADRAN,S",
+     "422": "KADRAN,MENU",
+     "451": "VİZÖR PERDESİ",
+     "477": "ѷ",
+     "534": "100mm×150mm",
+     "535": "11\"×17\"",
+     "537": "8\"×10\"",
+     "547": "A9",
+     "548": "B0",
+     "549": "B1",
+     "550": "B2",
+     "551": "B3"
+    }
+   },
+   {
+    "code": "UKR",
+    "id": 27,
+    "table": 2951299292,
+    "length": 227836,
+    "signal": false,
+    "readers": [
+     {
+      "text": 58,
+      "p": 65547,
+      "stub": "fault (misaligned)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 61,
+      "p": 70517822,
+      "stub": "fault (bus)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 60,
+      "p": 2098224,
+      "stub": "fault (bus)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 62,
+      "p": 71631920,
+      "stub": "fault (bus)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 59,
+      "p": 71042110,
+      "stub": "fault (bus)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 63,
+      "p": 71697469,
+      "stub": "fault (misaligned)",
+      "screen": "fault (bus)"
+     }
+    ],
+    "loaderWrites": [],
+    "shows": {
+     "58": "М'ЯКИЙ ФОКУС",
+     "59": "ПІНХОЛ",
+     "60": "БЛІДІ КОЛЬОРИ",
+     "61": "ПОП АРТ",
+     "62": "СВІТЛА ТОНАЛЬНІСТЬ",
+     "63": "ЗЕРНИСТІСТЬ",
+     "350": "ф",
+     "418": "ДИСК У РЕЖИМІ P",
+     "419": "ДИСК У РЕЖИМІ М",
+     "420": "ДИСК У РЕЖИМІ A",
+     "421": "ДИСК У РЕЖИМІ S",
+     "422": "ДИСК У РЕЖИМІ MENU",
+     "451": "ЗАТВОР ОКУЛЯРУ",
+     "477": "ѷ",
+     "534": "100mm×150mm",
+     "535": "11\"×17\"",
+     "537": "8\"×10\"",
+     "547": "A9",
+     "548": "B0",
+     "549": "B1",
+     "550": "B2",
+     "551": "B3"
+    }
+   },
+   {
+    "code": "THA",
+    "id": 29,
+    "table": 2951300196,
+    "length": 228740,
+    "signal": false,
+    "readers": [
+     {
+      "text": 58,
+      "p": 0,
+      "stub": "reads RAM outside the pack",
+      "screen": "reads RAM outside the pack"
+     },
+     {
+      "text": 61,
+      "p": 0,
+      "stub": "reads RAM outside the pack",
+      "screen": "reads RAM outside the pack"
+     },
+     {
+      "text": 60,
+      "p": 0,
+      "stub": "reads RAM outside the pack",
+      "screen": "reads RAM outside the pack"
+     },
+     {
+      "text": 62,
+      "p": 0,
+      "stub": "reads RAM outside the pack",
+      "screen": "reads RAM outside the pack"
+     },
+     {
+      "text": 59,
+      "p": 0,
+      "stub": "reads RAM outside the pack",
+      "screen": "reads RAM outside the pack"
+     },
+     {
+      "text": 63,
+      "p": 0,
+      "stub": "reads RAM outside the pack",
+      "screen": "reads RAM outside the pack"
+     }
+    ],
+    "loaderWrites": [],
+    "shows": {
+     "58": "ภาพน๜ม",
+     "59": "กล๝องรเขม",
+     "60": "สซดจาง",
+     "61": "ปอปอารต",
+     "62": "โทนแสงอ๜อน",
+     "63": "ภาพเกรนแตก",
+     "350": "เลงกล๝องไป\r",
+     "418": "แป๝นปรบ",
+     "419": "แป๝นปรบ",
+     "420": "แป๝นปรบ",
+     "421": "แป๝นปรบ",
+     "422": "แป๝นปรบเมน",
+     "451": "อายพส",
+     "477": " ",
+     "534": "100mm×150mm",
+     "535": "11\"×17\"",
+     "537": "8\"×10\"",
+     "547": "A9",
+     "548": "B0",
+     "549": "B1",
+     "550": "B2",
+     "551": "B3"
+    }
+   },
+   {
+    "code": "BGR",
+    "id": 30,
+    "table": 2951296016,
+    "length": 224560,
+    "signal": false,
+    "readers": [
+     {
+      "text": 58,
+      "p": 68617232,
+      "stub": "fault (bus)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 61,
+      "p": 71172128,
+      "stub": "fault (bus)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 60,
+      "p": 71173184,
+      "stub": "fault (bus)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 62,
+      "p": 3015728,
+      "stub": "fault (bus)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 59,
+      "p": 68943919,
+      "stub": "fault (misaligned)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 63,
+      "p": 2884687,
+      "stub": "fault (misaligned)",
+      "screen": "fault (bus)"
+     }
+    ],
+    "loaderWrites": [],
+    "shows": {
+     "58": "МЕК ФОКУС",
+     "59": "PIN HOLE ЕФЕКТ",
+     "60": "БЛЕДИ&СВЕТЛИ ЦВЕТОВЕ",
+     "61": "ПОДСИЛЕНИ ЦВЕТОВЕ",
+     "62": "МЕК СВЕТЪЛ ТОН",
+     "63": "ФИЛМОВО ЗЪРНО",
+     "350": "Насочете апарата\r",
+     "418": "РИНГ Р PROGRAM",
+     "419": "РИНГ М РЪЧЕН",
+     "420": "РИНГ А БЛЕНДА",
+     "421": "РИНГ S SPEED",
+     "422": "МЕНЮ РИНГ",
+     "451": "ЗАТВОР НА ВИЗЬОРА",
+     "477": "ѷ",
+     "534": "100mm×150mm",
+     "535": "11\"×17\"",
+     "537": "8\"×10\"",
+     "547": "A9",
+     "548": "B0",
+     "549": "B1",
+     "550": "B2",
+     "551": "B3"
+    }
+   },
+   {
+    "code": "IND",
+    "id": 31,
+    "table": 2951278928,
+    "length": 207472,
+    "signal": false,
+    "readers": [
+     {
+      "text": 58,
+      "p": 22,
+      "stub": "reads RAM outside the pack",
+      "screen": "reads RAM outside the pack"
+     },
+     {
+      "text": 61,
+      "p": 22,
+      "stub": "reads RAM outside the pack",
+      "screen": "reads RAM outside the pack"
+     },
+     {
+      "text": 60,
+      "p": 22,
+      "stub": "reads RAM outside the pack",
+      "screen": "reads RAM outside the pack"
+     },
+     {
+      "text": 62,
+      "p": 22,
+      "stub": "reads RAM outside the pack",
+      "screen": "reads RAM outside the pack"
+     },
+     {
+      "text": 59,
+      "p": 22,
+      "stub": "reads RAM outside the pack",
+      "screen": "reads RAM outside the pack"
+     },
+     {
+      "text": 63,
+      "p": 22,
+      "stub": "reads RAM outside the pack",
+      "screen": "reads RAM outside the pack"
+     }
+    ],
+    "loaderWrites": [],
+    "shows": {
+     "58": "FOKUS HALUS",
+     "59": "LUBANG JARUM",
+     "60": "WARNA PUCAT&TERANG",
+     "61": "SENI POP",
+     "62": "NADA TERANG",
+     "63": "FILM BERBUTIR",
+     "350": "Arahkan kamera\r",
+     "418": "DIAL P",
+     "419": "DIAL M",
+     "420": "DIAL A",
+     "421": "DIAL S",
+     "422": "DIAL MENU",
+     "451": "PENUTUP EYEPIECE",
+     "477": "ѷ",
+     "534": "100mm×150mm",
+     "535": "11\"×17\"",
+     "537": "8\"×10\"",
+     "547": "A9",
+     "548": "B0",
+     "549": "B1",
+     "550": "B2",
+     "551": "B3"
+    }
+   },
+   {
+    "code": "MSL",
+    "id": 32,
+    "table": 2951277824,
+    "length": 206368,
+    "signal": false,
+    "readers": [
+     {
+      "text": 58,
+      "p": 22,
+      "stub": "reads RAM outside the pack",
+      "screen": "reads RAM outside the pack"
+     },
+     {
+      "text": 61,
+      "p": 22,
+      "stub": "reads RAM outside the pack",
+      "screen": "reads RAM outside the pack"
+     },
+     {
+      "text": 60,
+      "p": 22,
+      "stub": "reads RAM outside the pack",
+      "screen": "reads RAM outside the pack"
+     },
+     {
+      "text": 62,
+      "p": 22,
+      "stub": "reads RAM outside the pack",
+      "screen": "reads RAM outside the pack"
+     },
+     {
+      "text": 59,
+      "p": 22,
+      "stub": "reads RAM outside the pack",
+      "screen": "reads RAM outside the pack"
+     },
+     {
+      "text": 63,
+      "p": 22,
+      "stub": "reads RAM outside the pack",
+      "screen": "reads RAM outside the pack"
+     }
+    ],
+    "loaderWrites": [],
+    "shows": {
+     "58": "FOKUS LEMBUT",
+     "59": "PIN HOLE",
+     "60": "WARNA PUDAR&TERANG",
+     "61": "SENI POP",
+     "62": "WARNA LEMBUT",
+     "63": "FILEM IRA",
+     "350": "Hala kamera ke\r",
+     "418": "DIAL P",
+     "419": "DIAL M",
+     "420": "DIAL A",
+     "421": "DIAL S",
+     "422": "MENU DIAL",
+     "451": "PENGATUP PENELEK",
+     "477": "ѷ",
+     "534": "100mm×150mm",
+     "535": "11\"×17\"",
+     "537": "8\"×10\"",
+     "547": "A9",
+     "548": "B0",
+     "549": "B1",
+     "550": "B2",
+     "551": "B3"
+    }
+   },
+   {
+    "code": "ROM",
+    "id": 33,
+    "table": 2951285256,
+    "length": 213800,
+    "signal": false,
+    "readers": [
+     {
+      "text": 58,
+      "p": 5570643,
+      "stub": "fault (misaligned)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 61,
+      "p": 5374020,
+      "stub": "fault (bus)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 60,
+      "p": 3276801,
+      "stub": "fault (misaligned)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 62,
+      "p": 5177428,
+      "stub": "fault (bus)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 59,
+      "p": 2097221,
+      "stub": "fault (misaligned)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 63,
+      "p": 4587521,
+      "stub": "fault (misaligned)",
+      "screen": "fault (bus)"
+     }
+    ],
+    "loaderWrites": [],
+    "shows": {
+     "58": "FOCALIZARE FINA",
+     "59": "PIN HOLE",
+     "60": "COLORIT PASTEL",
+     "61": "POP ART",
+     "62": "TONURI DESCHISE",
+     "63": "GRANULATIE MONOCROMA",
+     "350": "Indreapta camera\r",
+     "418": "ALEGE P",
+     "419": "ALEGE M",
+     "420": "ALEGE A",
+     "421": "ALEGE S",
+     "422": "ALEGE MENIU",
+     "451": "OBTURATOR VIZOR",
+     "477": "ѷ",
+     "534": "100mm×150mm",
+     "535": "11\"×17\"",
+     "537": "8\"×10\"",
+     "547": "A9",
+     "548": "B0",
+     "549": "B1",
+     "550": "B2",
+     "551": "B3"
+    }
+   }
+  ],
+  "edited": [
+   {
+    "text": 58,
+    "stock": "SOFT FOCUS",
+    "now": "PRO-MIST",
+    "entry": 2951264700
+   },
+   {
+    "text": 59,
+    "stock": "PIN HOLE",
+    "now": "CINE 800",
+    "entry": 2951264726
+   },
+   {
+    "text": 60,
+    "stock": "PALE&LIGHT COLOR",
+    "now": "ORANGE & TEAL",
+    "entry": 2951264748
+   },
+   {
+    "text": 61,
+    "stock": "POP ART",
+    "now": "LEICA M",
+    "entry": 2951264786
+   },
+   {
+    "text": 62,
+    "stock": "LIGHT TONE",
+    "now": "EVERYTHING",
+    "entry": 2951264806
+   },
+   {
+    "text": 63,
+    "stock": "GRAINY FILM",
+    "now": "TRI-X 400",
+    "entry": 2951264832
+   },
+   {
+    "text": 350,
+    "stock": "Point the camera at\r",
+    "now": "Fn opens PICTURE MODE:\r",
+    "entry": 2951271688
+   },
+   {
+    "text": 418,
+    "stock": "DIAL P",
+    "now": "ZEBRA",
+    "entry": 2951274300
+   },
+   {
+    "text": 419,
+    "stock": "DIAL M",
+    "now": "PEAKING LVL",
+    "entry": 2951274318
+   },
+   {
+    "text": 420,
+    "stock": "DIAL A",
+    "now": "DIAL A",
+    "entry": 2951274346
+   },
+   {
+    "text": 421,
+    "stock": "DIAL S",
+    "now": "W",
+    "entry": 2951274364
+   },
+   {
+    "text": 422,
+    "stock": "DIAL MENU",
+    "now": "W:WHITE",
+    "entry": 2951274372
+   },
+   {
+    "text": 451,
+    "stock": "EYEPIECE SHUTTER",
+    "now": "PEAKING",
+    "entry": 2951274976
+   },
+   {
+    "text": 477,
+    "stock": "ѷ",
+    "now": "MIN SHUTTER",
+    "entry": 2951275692
+   },
+   {
+    "text": 534,
+    "stock": "100mm×150mm",
+    "now": "XPN",
+    "entry": 2951276806
+   },
+   {
+    "text": 535,
+    "stock": "11\"×17\"",
+    "now": "21:9",
+    "entry": 2951276834
+   },
+   {
+    "text": 537,
+    "stock": "8\"×10\"",
+    "now": "5:4",
+    "entry": 2951276870
+   },
+   {
+    "text": 547,
+    "stock": "A9",
+    "now": "2:1",
+    "entry": 2951276978
+   },
+   {
+    "text": 548,
+    "stock": "B0",
+    "now": "B",
+    "entry": 2951276990
+   },
+   {
+    "text": 549,
+    "stock": "B1",
+    "now": "FOCUS METER",
+    "entry": 2941057528
+   },
+   {
+    "text": 550,
+    "stock": "B2",
+    "now": "FILM NAME",
+    "entry": 2941057608
+   },
+   {
+    "text": 551,
+    "stock": "B3",
+    "now": "BATTERY %",
+    "entry": 2941057688
+   }
+  ],
+  "signalUnique": [
+   "ENU"
+  ]
+ },
+ "e-p1-v26": {
+  "packs": [
+   {
+    "code": "JPN",
+    "id": 0,
+    "table": 2951783920,
+    "length": 712464,
+    "signal": false,
+    "readers": [
+     {
+      "text": 58,
+      "p": 1987542866,
+      "stub": "fault (bus)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 61,
+      "p": 4283522303,
+      "stub": "fault (misaligned)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 60,
+      "p": 2121733239,
+      "stub": "fault (misaligned)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 62,
+      "p": 1997961079,
+      "stub": "fault (misaligned)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 59,
+      "p": 1729298690,
+      "stub": "reads RAM outside the pack",
+      "screen": "reads RAM outside the pack"
+     },
+     {
+      "text": 63,
+      "p": 322123215,
+      "stub": "fault (misaligned)",
+      "screen": "fault (bus)"
+     }
+    ],
+    "loaderWrites": [],
+    "shows": {
+     "58": "ファンタジックフォーカス",
+     "59": "トイフォト",
+     "60": "デイドリーム",
+     "61": "ポップアート",
+     "62": "ライトトーン",
+     "63": "ラフモノクローム",
+     "350": "白い紙にむけて\r",
+     "418": "ダイヤル",
+     "419": "ダイヤル",
+     "420": "ダイヤル",
+     "421": "ダイヤル",
+     "422": "ダイヤル",
+     "451": "アイピースシャッター",
+     "534": "100mm×150mm",
+     "535": "11\"×17\"",
+     "537": "8\"×10\""
+    }
+   },
+   {
+    "code": "ENU",
+    "id": 1,
+    "table": 2951279156,
+    "length": 207700,
+    "signal": true,
+    "readers": [
+     {
+      "text": 58,
+      "p": 2951264700,
+      "stub": "writes \"PRO-MIST\"",
+      "screen": "byte reads, in the pack n 8: draws"
+     },
+     {
+      "text": 61,
+      "p": 2951264786,
+      "stub": "writes \"LEICA M\"",
+      "screen": "byte reads, in the pack n 7: draws"
+     },
+     {
+      "text": 60,
+      "p": 2951264748,
+      "stub": "writes \"ORANGE & TEAL\"",
+      "screen": "byte reads, in the pack n 13: draws"
+     },
+     {
+      "text": 62,
+      "p": 2951264806,
+      "stub": "writes \"EVERYTHING\"",
+      "screen": "byte reads, in the pack n 10: draws"
+     },
+     {
+      "text": 59,
+      "p": 2951264726,
+      "stub": "writes \"CINE 800\"",
+      "screen": "byte reads, in the pack n 8: draws"
+     },
+     {
+      "text": 63,
+      "p": 2951264832,
+      "stub": "writes \"TRI-X 400\"",
+      "screen": "byte reads, in the pack n 9: draws"
+     }
+    ],
+    "loaderWrites": [
+     58,
+     61,
+     60,
+     62,
+     59,
+     63
+    ],
+    "shows": {
+     "58": "PRO-MIST",
+     "59": "CINE 800",
+     "60": "ORANGE & TEAL",
+     "61": "LEICA M",
+     "62": "EVERYTHING",
+     "63": "TRI-X 400",
+     "350": "Fn opens PICTURE MODE:\r",
+     "418": "ZEBRA",
+     "419": "PEAKING LVL",
+     "420": "DIAL A",
+     "421": "W",
+     "422": "W:WHITE",
+     "451": "PEAKING",
+     "534": "XPAN",
+     "535": "21:9",
+     "537": "5:4"
+    }
+   },
+   {
+    "code": "DEU",
+    "id": 2,
+    "table": 2951262192,
+    "length": 190736,
+    "signal": false,
+    "readers": [
+     {
+      "text": 58,
+      "p": null,
+      "stub": "entry past the pack: stale RAM (U)",
+      "screen": "entry past the pack: stale RAM (U)"
+     },
+     {
+      "text": 61,
+      "p": null,
+      "stub": "entry past the pack: stale RAM (U)",
+      "screen": "entry past the pack: stale RAM (U)"
+     },
+     {
+      "text": 60,
+      "p": null,
+      "stub": "entry past the pack: stale RAM (U)",
+      "screen": "entry past the pack: stale RAM (U)"
+     },
+     {
+      "text": 62,
+      "p": null,
+      "stub": "entry past the pack: stale RAM (U)",
+      "screen": "entry past the pack: stale RAM (U)"
+     },
+     {
+      "text": 59,
+      "p": null,
+      "stub": "entry past the pack: stale RAM (U)",
+      "screen": "entry past the pack: stale RAM (U)"
+     },
+     {
+      "text": 63,
+      "p": null,
+      "stub": "entry past the pack: stale RAM (U)",
+      "screen": "entry past the pack: stale RAM (U)"
+     }
+    ],
+    "loaderWrites": [],
+    "shows": {
+     "58": "SOFT FOKUS",
+     "59": "LOCHKAMERA",
+     "60": "BLASSE FARBEN",
+     "61": "POP ART",
+     "62": "WEICHES LICHT",
+     "63": "MONOCHROM FILM",
+     "350": "Richten Sie die\r",
+     "418": "EINSTELLRAD P",
+     "419": "EINSTELLRAD M",
+     "420": "EINSTELLRAD A",
+     "421": "EINSTELLRAD S",
+     "422": "EINSTELLRAD MENU",
+     "451": "SUCHERVERSCHLUSS",
+     "534": "100mm×150mm",
+     "535": "11\"×17\"",
+     "537": "8\"×10\""
+    }
+   },
+   {
+    "code": "FRA",
+    "id": 3,
+    "table": 2951286088,
+    "length": 214632,
+    "signal": false,
+    "readers": [
+     {
+      "text": 58,
+      "p": 4784197,
+      "stub": "fault (misaligned)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 61,
+      "p": 4522064,
+      "stub": "fault (bus)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 60,
+      "p": 4522055,
+      "stub": "fault (misaligned)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 62,
+      "p": 4587521,
+      "stub": "fault (misaligned)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 59,
+      "p": 458752,
+      "stub": "fault (bus)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 63,
+      "p": 5111897,
+      "stub": "fault (misaligned)",
+      "screen": "fault (bus)"
+     }
+    ],
+    "loaderWrites": [],
+    "shows": {
+     "58": "SOFT FOCUS",
+     "59": "STENOPE",
+     "60": "TON NEUTRE&LUMINEUX",
+     "61": "POP ART",
+     "62": "TONALITE LUMINEUSE",
+     "63": "FILM GRANULEUX",
+     "350": "Visez une feuille de\r",
+     "418": "MOLETTE P",
+     "419": "MOLETTE M",
+     "420": "MOLETTE A",
+     "421": "MOLETTE S",
+     "422": "MOLETTE MENU",
+     "451": "LEVIER D'ŒILLETON",
+     "534": "100mm×150mm",
+     "535": "11\"×17\"",
+     "537": "8\"×10\""
+    }
+   },
+   {
+    "code": "ESP",
+    "id": 4,
+    "table": 2951279568,
+    "length": 208112,
+    "signal": false,
+    "readers": [
+     {
+      "text": 58,
+      "p": 22,
+      "stub": "reads RAM outside the pack",
+      "screen": "reads RAM outside the pack"
+     },
+     {
+      "text": 61,
+      "p": 22,
+      "stub": "reads RAM outside the pack",
+      "screen": "reads RAM outside the pack"
+     },
+     {
+      "text": 60,
+      "p": 22,
+      "stub": "reads RAM outside the pack",
+      "screen": "reads RAM outside the pack"
+     },
+     {
+      "text": 62,
+      "p": 22,
+      "stub": "reads RAM outside the pack",
+      "screen": "reads RAM outside the pack"
+     },
+     {
+      "text": 59,
+      "p": 22,
+      "stub": "reads RAM outside the pack",
+      "screen": "reads RAM outside the pack"
+     },
+     {
+      "text": 63,
+      "p": 22,
+      "stub": "reads RAM outside the pack",
+      "screen": "reads RAM outside the pack"
+     }
+    ],
+    "loaderWrites": [],
+    "shows": {
+     "58": "ENFOQUE SUAVE",
+     "59": "ESTENOPEICO",
+     "60": "COLOR PÁLIDO",
+     "61": "POP ART",
+     "62": "TONO CLARO",
+     "63": "B/N ANTIGUO",
+     "350": "Encuadrar una hoja\r",
+     "418": "MAND CONTR. P",
+     "419": "MAND CONTR. M",
+     "420": "MAND CONTR. A",
+     "421": "MAND CONTR. S",
+     "422": "MAND CONTR. MENU",
+     "451": "OBT.DEL OCULAR",
+     "534": "100mm×150mm",
+     "535": "11\"×17\"",
+     "537": "8\"×10\""
+    }
+   },
+   {
+    "code": "CHS",
+    "id": 5,
+    "table": 2952028788,
+    "length": 957332,
+    "signal": false,
+    "readers": [
+     {
+      "text": 58,
+      "p": 2130667283,
+      "stub": "fault (misaligned)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 61,
+      "p": 1593180503,
+      "stub": "fault (misaligned)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 60,
+      "p": 937424111,
+      "stub": "fault (misaligned)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 62,
+      "p": 4285492982,
+      "stub": "fault (bus)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 59,
+      "p": 4128468980,
+      "stub": "fault (bus)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 63,
+      "p": 4158611839,
+      "stub": "fault (misaligned)",
+      "screen": "fault (bus)"
+     }
+    ],
+    "loaderWrites": [],
+    "shows": {
+     "58": "柔焦效果",
+     "59": "针孔相机效果",
+     "60": "淡化及增亮色调效果",
+     "61": "浓郁色调效果",
+     "62": "柔光效果",
+     "63": "照片怀旧颗粒效果",
+     "350": "将相机对准一张白纸。",
+     "418": "拨盘",
+     "419": "拨盘",
+     "420": "拨盘",
+     "421": "拨盘",
+     "422": "拨盘",
+     "451": "目镜快门",
+     "534": "100mm×150mm",
+     "535": "11\"×17\"",
+     "537": "8\"×10\""
+    }
+   },
+   {
+    "code": "CHT",
+    "id": 6,
+    "table": 2952060768,
+    "length": 989312,
+    "signal": false,
+    "readers": [
+     {
+      "text": 58,
+      "p": 1735604081,
+      "stub": "fault (misaligned)",
+      "screen": "reads RAM outside the pack"
+     },
+     {
+      "text": 61,
+      "p": 858993411,
+      "stub": "fault (misaligned)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 60,
+      "p": 739455795,
+      "stub": "fault (misaligned)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 62,
+      "p": 2113884419,
+      "stub": "fault (misaligned)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 59,
+      "p": 322122547,
+      "stub": "fault (misaligned)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 63,
+      "p": 4144193535,
+      "stub": "fault (misaligned)",
+      "screen": "fault (bus)"
+     }
+    ],
+    "loaderWrites": [],
+    "shows": {
+     "58": "柔焦效果",
+     "59": "針孔相機效果",
+     "60": "淡化及加光色調效果",
+     "61": "濃化色調效果",
+     "62": "柔光效果",
+     "63": "懷舊相片粗粒子效果",
+     "350": "請把相機鏡頭對準一張白紙。",
+     "418": "撥盤",
+     "419": "撥盤",
+     "420": "撥盤",
+     "421": "撥盤",
+     "422": "撥盤",
+     "451": "接目鏡快門",
+     "534": "100mm×150mm",
+     "535": "11\"×17\"",
+     "537": "8\"×10\""
+    }
+   },
+   {
+    "code": "KOR",
+    "id": 7,
+    "table": 2951788588,
+    "length": 717132,
+    "signal": false,
+    "readers": [
+     {
+      "text": 58,
+      "p": 0,
+      "stub": "reads RAM outside the pack",
+      "screen": "reads RAM outside the pack"
+     },
+     {
+      "text": 61,
+      "p": 0,
+      "stub": "reads RAM outside the pack",
+      "screen": "reads RAM outside the pack"
+     },
+     {
+      "text": 60,
+      "p": 0,
+      "stub": "reads RAM outside the pack",
+      "screen": "reads RAM outside the pack"
+     },
+     {
+      "text": 62,
+      "p": 0,
+      "stub": "reads RAM outside the pack",
+      "screen": "reads RAM outside the pack"
+     },
+     {
+      "text": 59,
+      "p": 0,
+      "stub": "reads RAM outside the pack",
+      "screen": "reads RAM outside the pack"
+     },
+     {
+      "text": 63,
+      "p": 0,
+      "stub": "reads RAM outside the pack",
+      "screen": "reads RAM outside the pack"
+     }
+    ],
+    "loaderWrites": [],
+    "shows": {
+     "58": "소프트",
+     "59": "토이",
+     "60": "엷고",
+     "61": "팝",
+     "62": "라이트",
+     "63": "거친필름효과",
+     "350": "흰종이를",
+     "418": "다이얼",
+     "419": "다이얼",
+     "420": "다이얼",
+     "421": "다이얼",
+     "422": "다이얼",
+     "451": "아이피스　셔터",
+     "534": "100mm×150mm",
+     "535": "11\"×17\"",
+     "537": "8\"×10\""
+    }
+   },
+   {
+    "code": "ITA",
+    "id": 9,
+    "table": 2951280604,
+    "length": 209148,
+    "signal": false,
+    "readers": [
+     {
+      "text": 58,
+      "p": 7536720,
+      "stub": "fault (bus)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 61,
+      "p": 196608,
+      "stub": "fault (bus)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 60,
+      "p": 4325421,
+      "stub": "fault (misaligned)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 62,
+      "p": 4718593,
+      "stub": "fault (misaligned)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 59,
+      "p": 65615,
+      "stub": "fault (misaligned)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 63,
+      "p": 5177410,
+      "stub": "fault (bus)",
+      "screen": "fault (bus)"
+     }
+    ],
+    "loaderWrites": [],
+    "shows": {
+     "58": "SOFT FOCUS",
+     "59": "FORO STENOPEICO",
+     "60": "COLORI CHIARI E LEGGERI",
+     "61": "POP ART",
+     "62": "TONI LEGGERI",
+     "63": "GRANA PELLICOLA",
+     "350": "Puntare la fotocamera\r",
+     "418": "SELETTORE P",
+     "419": "SELETTORE M",
+     "420": "SELETTORE A",
+     "421": "SELETTORE S",
+     "422": "SELETTORE MENU",
+     "451": "TENDINA PER OCULARE",
+     "534": "100mm×150mm",
+     "535": "11\"×17\"",
+     "537": "8\"×10\""
+    }
+   },
+   {
+    "code": "RUS",
+    "id": 10,
+    "table": 2951297184,
+    "length": 225728,
+    "signal": false,
+    "readers": [
+     {
+      "text": 58,
+      "p": 853045,
+      "stub": "fault (misaligned)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 61,
+      "p": 72287291,
+      "stub": "fault (misaligned)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 60,
+      "p": 71042104,
+      "stub": "fault (bus)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 62,
+      "p": 70779965,
+      "stub": "fault (misaligned)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 59,
+      "p": 2098245,
+      "stub": "fault (misaligned)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 63,
+      "p": 71238721,
+      "stub": "fault (misaligned)",
+      "screen": "fault (bus)"
+     }
+    ],
+    "loaderWrites": [],
+    "shows": {
+     "58": "МЯГКИЙ ФОКУС",
+     "59": "ПИНХОЛ",
+     "60": "БЛЕДНЫЕ ЦВЕТА",
+     "61": "ПОП АРТ",
+     "62": "СВЕТЛАЯ ТОНАЛЬНОСТЬ",
+     "63": "ЗЕРНИСТОСТЬ",
+     "350": "Направьте объектив\r",
+     "418": "ДИСК P",
+     "419": "ДИСК M",
+     "420": "ДИСК A",
+     "421": "ДИСК S",
+     "422": "ДИСК MENU",
+     "451": "ЗАТВОР ОКУЛЯРА",
+     "534": "100mm×150mm",
+     "535": "11\"×17\"",
+     "537": "8\"×10\""
+    }
+   },
+   {
+    "code": "PTG",
+    "id": 8,
+    "table": 2951282952,
+    "length": 211496,
+    "signal": false,
+    "readers": [
+     {
+      "text": 58,
+      "p": 4587521,
+      "stub": "fault (misaligned)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 61,
+      "p": 327680,
+      "stub": "fault (bus)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 60,
+      "p": 5046348,
+      "stub": "fault (bus)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 62,
+      "p": 327680,
+      "stub": "fault (bus)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 59,
+      "p": 4980819,
+      "stub": "fault (misaligned)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 63,
+      "p": 524288,
+      "stub": "fault (bus)",
+      "screen": "fault (bus)"
+     }
+    ],
+    "loaderWrites": [],
+    "shows": {
+     "58": "FOCO SUAVE",
+     "59": "CÂMARA PINHOLE",
+     "60": "COR SUAVE&FORTE",
+     "61": "ARTE POP",
+     "62": "LUZ SUAVE",
+     "63": "FILME GRANULADO",
+     "350": "Aponte a câmara a uma\r",
+     "418": "SELECTOR P",
+     "419": "SELECTOR M",
+     "420": "SELECTOR A",
+     "421": "SELECTOR S",
+     "422": "SELECTOR MENU",
+     "451": "OBTURADOR DA OCULAR",
+     "534": "100mm×150mm",
+     "535": "11\"×17\"",
+     "537": "8\"×10\""
+    }
+   },
+   {
+    "code": "CSY",
+    "id": 11,
+    "table": 2951288852,
+    "length": 217396,
+    "signal": false,
+    "readers": [
+     {
+      "text": 58,
+      "p": 2097234,
+      "stub": "fault (bus)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 61,
+      "p": 4587571,
+      "stub": "fault (misaligned)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 60,
+      "p": 4915232,
+      "stub": "fault (bus)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 62,
+      "p": 75,
+      "stub": "fault (misaligned)",
+      "screen": "reads RAM outside the pack"
+     },
+     {
+      "text": 59,
+      "p": 82,
+      "stub": "reads RAM outside the pack",
+      "screen": "reads RAM outside the pack"
+     },
+     {
+      "text": 63,
+      "p": 4915232,
+      "stub": "fault (bus)",
+      "screen": "fault (bus)"
+     }
+    ],
+    "loaderWrites": [],
+    "shows": {
+     "58": "JEMNÁ KRESBA",
+     "59": "CAMERA OBSCURA",
+     "60": "BLEDÉ & SVĚTLÉ BARVY",
+     "61": "POP-ART",
+     "62": "JEMNÉ SVĚTLO",
+     "63": "ZRNITÝ FILM",
+     "350": "Zamiřte fotoaparátem\r",
+     "418": "VOLIČ P",
+     "419": "VOLIČ M",
+     "420": "VOLIČ A",
+     "421": "VOLIČ S",
+     "422": "VOLIČ MENU",
+     "451": "UZÁVĚR OČNICE",
+     "534": "100mm×150mm",
+     "535": "11\"×17\"",
+     "537": "8\"×10\""
+    }
+   },
+   {
+    "code": "NLD",
+    "id": 12,
+    "table": 2951280056,
+    "length": 208600,
+    "signal": false,
+    "readers": [
+     {
+      "text": 58,
+      "p": 45,
+      "stub": "fault (misaligned)",
+      "screen": "reads RAM outside the pack"
+     },
+     {
+      "text": 61,
+      "p": 45,
+      "stub": "fault (misaligned)",
+      "screen": "reads RAM outside the pack"
+     },
+     {
+      "text": 60,
+      "p": 45,
+      "stub": "fault (misaligned)",
+      "screen": "reads RAM outside the pack"
+     },
+     {
+      "text": 62,
+      "p": 45,
+      "stub": "fault (misaligned)",
+      "screen": "reads RAM outside the pack"
+     },
+     {
+      "text": 59,
+      "p": 45,
+      "stub": "fault (misaligned)",
+      "screen": "reads RAM outside the pack"
+     },
+     {
+      "text": 63,
+      "p": 45,
+      "stub": "fault (misaligned)",
+      "screen": "reads RAM outside the pack"
+     }
+    ],
+    "loaderWrites": [],
+    "shows": {
+     "58": "SOFT-FOCUS",
+     "59": "PINHOLE",
+     "60": "BLEKE/LICHTE KLEUR",
+     "61": "POPART",
+     "62": "LICHTE TONEN",
+     "63": "KORRELIGE FILM",
+     "350": "Richt de camera op\r",
+     "418": "REGELAAR P",
+     "419": "REGELAAR M",
+     "420": "REGELAAR A",
+     "421": "REGELAAR S",
+     "422": "REGELAAR MENU",
+     "451": "OCULAIRSLUITER",
+     "534": "100mm×150mm",
+     "535": "11\"×17\"",
+     "537": "8\"×10\""
+    }
+   },
+   {
+    "code": "DAN",
+    "id": 14,
+    "table": 2951279896,
+    "length": 208440,
+    "signal": false,
+    "readers": [
+     {
+      "text": 58,
+      "p": 11,
+      "stub": "fault (misaligned)",
+      "screen": "reads RAM outside the pack"
+     },
+     {
+      "text": 61,
+      "p": 11,
+      "stub": "fault (misaligned)",
+      "screen": "reads RAM outside the pack"
+     },
+     {
+      "text": 60,
+      "p": 11,
+      "stub": "fault (misaligned)",
+      "screen": "reads RAM outside the pack"
+     },
+     {
+      "text": 62,
+      "p": 11,
+      "stub": "fault (misaligned)",
+      "screen": "reads RAM outside the pack"
+     },
+     {
+      "text": 59,
+      "p": 11,
+      "stub": "fault (misaligned)",
+      "screen": "reads RAM outside the pack"
+     },
+     {
+      "text": 63,
+      "p": 11,
+      "stub": "fault (misaligned)",
+      "screen": "reads RAM outside the pack"
+     }
+    ],
+    "loaderWrites": [],
+    "shows": {
+     "58": "BLØDTEGNING",
+     "59": "HULKAMERA",
+     "60": "BLEGE&LYSE FARVER",
+     "61": "POPKUNST",
+     "62": "LYSTONET",
+     "63": "KORNET FILM",
+     "350": "Ret kameraet mod et\r",
+     "418": "OMSKIFTER P",
+     "419": "OMSKIFTER M",
+     "420": "OMSKIFTER A",
+     "421": "OMSKIFTER S",
+     "422": "OMSKIFTER MENU",
+     "451": "SØGERLUKKER",
+     "534": "100mm×150mm",
+     "535": "11\"×17\"",
+     "537": "8\"×10\""
+    }
+   },
+   {
+    "code": "NOR",
+    "id": 15,
+    "table": 2951278716,
+    "length": 207260,
+    "signal": false,
+    "readers": [
+     {
+      "text": 58,
+      "p": 46,
+      "stub": "reads RAM outside the pack",
+      "screen": "reads RAM outside the pack"
+     },
+     {
+      "text": 61,
+      "p": 46,
+      "stub": "reads RAM outside the pack",
+      "screen": "reads RAM outside the pack"
+     },
+     {
+      "text": 60,
+      "p": 46,
+      "stub": "reads RAM outside the pack",
+      "screen": "reads RAM outside the pack"
+     },
+     {
+      "text": 62,
+      "p": 46,
+      "stub": "reads RAM outside the pack",
+      "screen": "reads RAM outside the pack"
+     },
+     {
+      "text": 59,
+      "p": 46,
+      "stub": "reads RAM outside the pack",
+      "screen": "reads RAM outside the pack"
+     },
+     {
+      "text": 63,
+      "p": 46,
+      "stub": "reads RAM outside the pack",
+      "screen": "reads RAM outside the pack"
+     }
+    ],
+    "loaderWrites": [],
+    "shows": {
+     "58": "SOFTFOKUS",
+     "59": "NØKKELHULL",
+     "60": "BLEKE&LYSE FARGER",
+     "61": "POPKUNST",
+     "62": "LYS TONE",
+     "63": "KORNET FILM",
+     "350": "Rett kameraet mot\r",
+     "418": "NUMMERSKIVE P",
+     "419": "NUMMERSKIVE M",
+     "420": "NUMMERSKIVE A",
+     "421": "NUMMERSKIVE S",
+     "422": "NUMMERSKIVE MENU",
+     "451": "OKULARLUKKER",
+     "534": "100mm×150mm",
+     "535": "11\"×17\"",
+     "537": "8\"×10\""
+    }
+   },
+   {
+    "code": "SVE",
+    "id": 13,
+    "table": 2951278772,
+    "length": 207316,
+    "signal": false,
+    "readers": [
+     {
+      "text": 58,
+      "p": 2951265140,
+      "stub": "writes \"Ϻ\"",
+      "screen": "byte reads, in the pack n 1: draws"
+     },
+     {
+      "text": 61,
+      "p": 2951265244,
+      "stub": "writes \"STILLBILD\"",
+      "screen": "byte reads, in the pack n 9: draws"
+     },
+     {
+      "text": 60,
+      "p": 2951265204,
+      "stub": "writes \"ֆ\"",
+      "screen": "byte reads, in the pack n 1: draws"
+     },
+     {
+      "text": 62,
+      "p": 2951265268,
+      "stub": "writes \"VIDEOSEKVENS\"",
+      "screen": "byte reads, in the pack n 12: draws"
+     },
+     {
+      "text": 59,
+      "p": 2951265164,
+      "stub": "writes \"և\"",
+      "screen": "byte reads, in the pack n 1: draws"
+     },
+     {
+      "text": 63,
+      "p": 2951265298,
+      "stub": "writes \"MOTIVPROGRAM\"",
+      "screen": "byte reads, in the pack n 12: draws"
+     }
+    ],
+    "loaderWrites": [],
+    "shows": {
+     "58": "SOFT FOKUS",
+     "59": "HÅLKAMERA",
+     "60": "BLEK&LJUS FÄRG",
+     "61": "FÄRGSTARK",
+     "62": "MJUK TON",
+     "63": "GROVKORNIG FILM",
+     "350": "Rikta kameran mot ett\r",
+     "418": "FUNKTIONSRATT P",
+     "419": "FUNKTIONSRATT M",
+     "420": "FUNKTIONSRATT A",
+     "421": "FUNKTIONSRATT S",
+     "422": "FUNKTIONSRATT MENU",
+     "451": "OKULARSLUTARE",
+     "534": "100mm×150mm",
+     "535": "11\"×17\"",
+     "537": "8\"×10\""
+    }
+   },
+   {
+    "code": "ELL",
+    "id": 21,
+    "table": 2951297300,
+    "length": 225844,
+    "signal": false,
+    "readers": [
+     {
+      "text": 58,
+      "p": 4587521,
+      "stub": "fault (misaligned)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 61,
+      "p": 63112117,
+      "stub": "fault (misaligned)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 60,
+      "p": 4587521,
+      "stub": "fault (misaligned)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 62,
+      "p": 5701664,
+      "stub": "fault (bus)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 59,
+      "p": 60096544,
+      "stub": "fault (bus)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 63,
+      "p": 65554,
+      "stub": "fault (bus)",
+      "screen": "fault (bus)"
+     }
+    ],
+    "loaderWrites": [],
+    "shows": {
+     "58": "ΑΠΑΛΗ ΕΣΤΙΑΣΗ",
+     "59": "PIN HOLE",
+     "60": "ΑΠΑΛΟ ΧΡΩΜΑ",
+     "61": "POP ART",
+     "62": "ΑΠΑΛΗ ΤΟΝΙΚΟΤΗΤΑ",
+     "63": "ΚΟΚΚΩΔEΣ ΦΙΛΜ",
+     "350": "ф",
+     "418": "ΛΕΙΤΟΥΡΓΙΑ P",
+     "419": "ΛΕΙΤΟΥΡΓΙΑ M",
+     "420": "ΛΕΙΤΟΥΡΓΙΑ A",
+     "421": "ΛΕΙΤΟΥΡΓΙΑ S",
+     "422": "ΛΕΙΤΟΥΡΓΙΑ MENU",
+     "451": "ΚΛΕΙΣΤΡΟ ΠΡΟΣΟΦΘΑΛΜΙΟΥ",
+     "534": "100mm×150mm",
+     "535": "11\"×17\"",
+     "537": "8\"×10\""
+    }
+   },
+   {
+    "code": "ETI",
+    "id": 25,
+    "table": 2951285192,
+    "length": 213736,
+    "signal": false,
+    "readers": [
+     {
+      "text": 58,
+      "p": 5636141,
+      "stub": "fault (misaligned)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 61,
+      "p": 5505100,
+      "stub": "fault (bus)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 60,
+      "p": 4653132,
+      "stub": "fault (bus)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 62,
+      "p": 5505097,
+      "stub": "fault (misaligned)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 59,
+      "p": 5046273,
+      "stub": "fault (misaligned)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 63,
+      "p": 3276801,
+      "stub": "fault (misaligned)",
+      "screen": "fault (bus)"
+     }
+    ],
+    "loaderWrites": [],
+    "shows": {
+     "58": "PEHME FOOKUS",
+     "59": "PUNKTAVA",
+     "60": "KAHVATUD VÄRVID",
+     "61": "POPKUNST",
+     "62": "PEHME VALGUS",
+     "63": "TERALINE FILM",
+     "350": "ф",
+     "418": "KETAS,P",
+     "419": "KETAS,M",
+     "420": "KETAS,A",
+     "421": "KETAS,S",
+     "422": "KETAS,MENU",
+     "451": "PILDIOTSIJA KATE",
+     "534": "100mm×150mm",
+     "535": "11\"×17\"",
+     "537": "8\"×10\""
+    }
+   },
+   {
+    "code": "FIN",
+    "id": 16,
+    "table": 2951280648,
+    "length": 209192,
+    "signal": false,
+    "readers": [
+     {
+      "text": 58,
+      "p": 5374037,
+      "stub": "fault (misaligned)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 61,
+      "p": 262144,
+      "stub": "fault (bus)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 60,
+      "p": 4784193,
+      "stub": "fault (misaligned)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 62,
+      "p": 76283974,
+      "stub": "fault (bus)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 59,
+      "p": 65545,
+      "stub": "fault (misaligned)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 63,
+      "p": 196608,
+      "stub": "fault (bus)",
+      "screen": "fault (bus)"
+     }
+    ],
+    "loaderWrites": [],
+    "shows": {
+     "58": "PEHMEÄ TARKENNUS",
+     "59": "NEULANREIKÄ",
+     "60": "VAALEA&KEVYT VÄRI",
+     "61": "POPTAIDE",
+     "62": "VALON SÄVY",
+     "63": "RAKEINEN FILMI",
+     "350": "ф",
+     "418": "VALINTAKIEKKO P",
+     "419": "VALINTAKIEKKO M",
+     "420": "VALINTAKIEKKO A",
+     "421": "VALINTAKIEKKO S",
+     "422": "VALINTAKIEKKO MENU",
+     "451": "ETSIMEN SULJIN",
+     "534": "100mm×150mm",
+     "535": "11\"×17\"",
+     "537": "8\"×10\""
+    }
+   },
+   {
+    "code": "HRV",
+    "id": 17,
+    "table": 2951288320,
+    "length": 216864,
+    "signal": false,
+    "readers": [
+     {
+      "text": 58,
+      "p": 17629263,
+      "stub": "fault (misaligned)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 61,
+      "p": 6357108,
+      "stub": "fault (bus)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 60,
+      "p": 2097253,
+      "stub": "fault (misaligned)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 62,
+      "p": 6881396,
+      "stub": "fault (bus)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 59,
+      "p": 7340064,
+      "stub": "fault (bus)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 63,
+      "p": 7143535,
+      "stub": "fault (misaligned)",
+      "screen": "fault (bus)"
+     }
+    ],
+    "loaderWrites": [],
+    "shows": {
+     "58": "MEKANI FOKUS",
+     "59": "PIN HOLE",
+     "60": "BLIJEDE&SVIJETLE BOJE",
+     "61": "POP ART",
+     "62": "SVIJETLI TON",
+     "63": "ZRNATI FILM",
+     "350": "ф",
+     "418": "KOTAČIĆ P",
+     "419": "KOTAČIĆ M",
+     "420": "KOTAČIĆ A",
+     "421": "KOTAČIĆ S",
+     "422": "KOTAČIĆ MENU",
+     "451": "ZATVARAČ TRAŽILA",
+     "534": "100mm×150mm",
+     "535": "11\"×17\"",
+     "537": "8\"×10\""
+    }
+   },
+   {
+    "code": "HUN",
+    "id": 19,
+    "table": 2951288836,
+    "length": 217380,
+    "signal": false,
+    "readers": [
+     {
+      "text": 58,
+      "p": 12648516,
+      "stub": "fault (bus)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 61,
+      "p": 3014730,
+      "stub": "fault (bus)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 60,
+      "p": 12648516,
+      "stub": "fault (bus)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 62,
+      "p": 12648517,
+      "stub": "fault (misaligned)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 59,
+      "p": 5374032,
+      "stub": "fault (bus)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 63,
+      "p": 4653129,
+      "stub": "fault (misaligned)",
+      "screen": "fault (bus)"
+     }
+    ],
+    "loaderWrites": [],
+    "shows": {
+     "58": "LÁGY FÓKUSZ",
+     "59": "PIN HOLE",
+     "60": "HALV. ÉS VILÁGOS SZÍN",
+     "61": "POP ART",
+     "62": "FÉNYTÓNUS",
+     "63": "SZEMCSÉS FILM",
+     "350": "ф",
+     "418": "P TÁRCSA",
+     "419": "M TÁRCSA",
+     "420": "A TÁRCSA",
+     "421": "S TÁRCSA",
+     "422": "MENU TÁRCSA",
+     "451": "KERESŐZÁR",
+     "534": "100mm×150mm",
+     "535": "11\"×17\"",
+     "537": "8\"×10\""
+    }
+   },
+   {
+    "code": "LTH",
+    "id": 26,
+    "table": 2951289408,
+    "length": 217952,
+    "signal": false,
+    "readers": [
+     {
+      "text": 58,
+      "p": 5505025,
+      "stub": "fault (misaligned)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 61,
+      "p": 65545,
+      "stub": "fault (misaligned)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 60,
+      "p": 5439573,
+      "stub": "fault (misaligned)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 62,
+      "p": 5636161,
+      "stub": "fault (misaligned)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 59,
+      "p": 4259915,
+      "stub": "fault (misaligned)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 63,
+      "p": 5570635,
+      "stub": "fault (misaligned)",
+      "screen": "fault (bus)"
+     }
+    ],
+    "loaderWrites": [],
+    "shows": {
+     "58": "ŠVELNUS FOKUSAVIMAS",
+     "59": "PINHOLE",
+     "60": "BLYŠKI, ŠVIESI SPALVA",
+     "61": "POPARTAS",
+     "62": "ŠVIESUS TONAS",
+     "63": "GRŪDĖTAS SLUOKSNIS",
+     "350": "ф",
+     "418": "PERJUNGTI P",
+     "419": "PERJUNGTI M",
+     "420": "PERJUNGTI A",
+     "421": "PERJUNGTI S",
+     "422": "PERJUNGTI MENU",
+     "451": "OKULIARO UŽRAKTAS",
+     "534": "100mm×150mm",
+     "535": "11\"×17\"",
+     "537": "8\"×10\""
+    }
+   },
+   {
+    "code": "LVI",
+    "id": 24,
+    "table": 2951289908,
+    "length": 218452,
+    "signal": false,
+    "readers": [
+     {
+      "text": 58,
+      "p": 5374017,
+      "stub": "fault (misaligned)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 61,
+      "p": 524288,
+      "stub": "fault (bus)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 60,
+      "p": 4980737,
+      "stub": "fault (misaligned)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 62,
+      "p": 20644155,
+      "stub": "fault (misaligned)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 59,
+      "p": 5439762,
+      "stub": "fault (bus)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 63,
+      "p": 5373984,
+      "stub": "fault (bus)",
+      "screen": "fault (bus)"
+     }
+    ],
+    "loaderWrites": [],
+    "shows": {
+     "58": "MAIGS FOKUSS",
+     "59": "PIN HOLE",
+     "60": "BLĀVA&GAIŠA KRĀSA",
+     "61": "POPMĀKSLA",
+     "62": "GAIŠS TONIS",
+     "63": "GRAUDAINA FILMA",
+     "350": "ф",
+     "418": "SKALA P",
+     "419": "SKALA M",
+     "420": "SKALA A",
+     "421": "SKALA S",
+     "422": "SKALA MENU",
+     "451": "OKULĀRA AIZVARS",
+     "534": "100mm×150mm",
+     "535": "11\"×17\"",
+     "537": "8\"×10\""
+    }
+   },
+   {
+    "code": "PLK",
+    "id": 20,
+    "table": 2951288588,
+    "length": 217132,
+    "signal": false,
+    "readers": [
+     {
+      "text": 58,
+      "p": 6619248,
+      "stub": "fault (bus)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 61,
+      "p": 1638413,
+      "stub": "fault (misaligned)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 60,
+      "p": 6357024,
+      "stub": "fault (bus)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 62,
+      "p": 7929975,
+      "stub": "fault (misaligned)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 59,
+      "p": 7798816,
+      "stub": "fault (bus)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 63,
+      "p": 7274576,
+      "stub": "fault (bus)",
+      "screen": "fault (bus)"
+     }
+    ],
+    "loaderWrites": [],
+    "shows": {
+     "58": "ZMIĘKCZENIE OSTROŚCI",
+     "59": "FOTOGRAFIA OTWORKOWA",
+     "60": "JASNY I LEKKI KOLOR",
+     "61": "POP ART",
+     "62": "TONOWANIE ŚWIATŁA",
+     "63": "ZIARNISTY FILM",
+     "350": "ф",
+     "418": "POKRĘTŁO P",
+     "419": "POKRĘTŁO M",
+     "420": "POKRĘTŁO A",
+     "421": "POKRĘTŁO S",
+     "422": "POKRĘTŁO MENU",
+     "451": "ZASŁONA OKULARU",
+     "534": "100mm×150mm",
+     "535": "11\"×17\"",
+     "537": "8\"×10\""
+    }
+   },
+   {
+    "code": "SKY",
+    "id": 22,
+    "table": 2951289676,
+    "length": 218220,
+    "signal": false,
+    "readers": [
+     {
+      "text": 58,
+      "p": 65546,
+      "stub": "fault (bus)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 61,
+      "p": 88,
+      "stub": "reads RAM outside the pack",
+      "screen": "reads RAM outside the pack"
+     },
+     {
+      "text": 60,
+      "p": 4980805,
+      "stub": "fault (misaligned)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 62,
+      "p": 5111876,
+      "stub": "fault (bus)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 59,
+      "p": 4980820,
+      "stub": "fault (bus)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 63,
+      "p": 69,
+      "stub": "fault (misaligned)",
+      "screen": "reads RAM outside the pack"
+     }
+    ],
+    "loaderWrites": [],
+    "shows": {
+     "58": "ZJEMNENIE",
+     "59": "PIN HOLE FOTOAPARÁT",
+     "60": "VYBLEDNUTÉ FARBY",
+     "61": "ART POP",
+     "62": "SVETLÉ TÓNY",
+     "63": "ZRNITÝ FILM",
+     "350": "ф",
+     "418": "DIAL P",
+     "419": "DIAL M",
+     "420": "DIAL A",
+     "421": "DIAL S",
+     "422": "DIAL MENU",
+     "451": "PÁČKA UZAVRETIA. HĽADÁČIKA",
+     "534": "100mm×150mm",
+     "535": "11\"×17\"",
+     "537": "8\"×10\""
+    }
+   },
+   {
+    "code": "SLV",
+    "id": 18,
+    "table": 2951290544,
+    "length": 219088,
+    "signal": false,
+    "readers": [
+     {
+      "text": 58,
+      "p": 65568,
+      "stub": "fault (bus)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 61,
+      "p": 4980805,
+      "stub": "fault (misaligned)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 60,
+      "p": 5570592,
+      "stub": "fault (bus)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 62,
+      "p": 5374021,
+      "stub": "fault (misaligned)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 59,
+      "p": 4915290,
+      "stub": "fault (bus)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 63,
+      "p": 2097230,
+      "stub": "fault (bus)",
+      "screen": "fault (bus)"
+     }
+    ],
+    "loaderWrites": [],
+    "shows": {
+     "58": "MEHKA OSTRINA",
+     "59": "STARINSKI FOTOAPARAT",
+     "60": "BLEDE&SVETLE BARVE",
+     "61": "POUDARJENE BARVE",
+     "62": "MEHKA SVETLOBA",
+     "63": "ZRNATA SLIKA",
+     "350": "ф",
+     "418": "GUMB P",
+     "419": "GUMB M",
+     "420": "GUMB A",
+     "421": "GUMB S",
+     "422": "GUMB MENU",
+     "451": "ZAKLOP OPTIČNEGA ISKALA",
+     "534": "100mm×150mm",
+     "535": "11\"×17\"",
+     "537": "8\"×10\""
+    }
+   },
+   {
+    "code": "SRB",
+    "id": 28,
+    "table": 2951292512,
+    "length": 221056,
+    "signal": false,
+    "readers": [
+     {
+      "text": 58,
+      "p": 5177417,
+      "stub": "fault (misaligned)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 61,
+      "p": 5111884,
+      "stub": "fault (bus)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 60,
+      "p": 1114112,
+      "stub": "fault (bus)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 62,
+      "p": 5111873,
+      "stub": "fault (misaligned)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 59,
+      "p": 5505089,
+      "stub": "fault (misaligned)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 63,
+      "p": 5505376,
+      "stub": "fault (bus)",
+      "screen": "fault (bus)"
+     }
+    ],
+    "loaderWrites": [],
+    "shows": {
+     "58": "MEKI FOKUS",
+     "59": "KROZ KLJUČAONICU",
+     "60": "PRIGUŠENE BOJE",
+     "61": "NAGLAŠENE BOJE",
+     "62": "MEKO SVETLO",
+     "63": "KRUPNO ZRNO",
+     "350": "ф",
+     "418": "TOČKIĆ P",
+     "419": "TOČKIĆ M",
+     "420": "TOČKIĆ A",
+     "421": "TOČKIĆ S",
+     "422": "TOČKIĆ MENU",
+     "451": "ZATVARAČ OKULARA",
+     "534": "100mm×150mm",
+     "535": "11\"×17\"",
+     "537": "8\"×10\""
+    }
+   },
+   {
+    "code": "TRK",
+    "id": 23,
+    "table": 2951283880,
+    "length": 212424,
+    "signal": false,
+    "readers": [
+     {
+      "text": 58,
+      "p": 2097153,
+      "stub": "fault (misaligned)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 61,
+      "p": 4259917,
+      "stub": "fault (misaligned)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 60,
+      "p": 2097218,
+      "stub": "fault (bus)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 62,
+      "p": 4259872,
+      "stub": "fault (bus)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 59,
+      "p": 4784195,
+      "stub": "fault (misaligned)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 63,
+      "p": 5439561,
+      "stub": "fault (misaligned)",
+      "screen": "fault (bus)"
+     }
+    ],
+    "loaderWrites": [],
+    "shows": {
+     "58": "YUMUŞAK ODAK",
+     "59": "İĞNE DELİĞİ",
+     "60": "SOLUK&AÇIK RENK",
+     "61": "POP SANAT",
+     "62": "AÇIK TON",
+     "63": "GRANLİ FİLM",
+     "350": "ф",
+     "418": "KADRAN,P",
+     "419": "KADRAN,M",
+     "420": "KADRAN,A",
+     "421": "KADRAN,S",
+     "422": "KADRAN,MENU",
+     "451": "VİZÖR PERDESİ",
+     "534": "100mm×150mm",
+     "535": "11\"×17\"",
+     "537": "8\"×10\""
+    }
+   },
+   {
+    "code": "UKR",
+    "id": 27,
+    "table": 2951299292,
+    "length": 227836,
+    "signal": false,
+    "readers": [
+     {
+      "text": 58,
+      "p": 65547,
+      "stub": "fault (misaligned)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 61,
+      "p": 70517822,
+      "stub": "fault (bus)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 60,
+      "p": 2098224,
+      "stub": "fault (bus)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 62,
+      "p": 71631920,
+      "stub": "fault (bus)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 59,
+      "p": 71042110,
+      "stub": "fault (bus)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 63,
+      "p": 71697469,
+      "stub": "fault (misaligned)",
+      "screen": "fault (bus)"
+     }
+    ],
+    "loaderWrites": [],
+    "shows": {
+     "58": "М'ЯКИЙ ФОКУС",
+     "59": "ПІНХОЛ",
+     "60": "БЛІДІ КОЛЬОРИ",
+     "61": "ПОП АРТ",
+     "62": "СВІТЛА ТОНАЛЬНІСТЬ",
+     "63": "ЗЕРНИСТІСТЬ",
+     "350": "ф",
+     "418": "ДИСК У РЕЖИМІ P",
+     "419": "ДИСК У РЕЖИМІ М",
+     "420": "ДИСК У РЕЖИМІ A",
+     "421": "ДИСК У РЕЖИМІ S",
+     "422": "ДИСК У РЕЖИМІ MENU",
+     "451": "ЗАТВОР ОКУЛЯРУ",
+     "534": "100mm×150mm",
+     "535": "11\"×17\"",
+     "537": "8\"×10\""
+    }
+   },
+   {
+    "code": "THA",
+    "id": 29,
+    "table": 2951300196,
+    "length": 228740,
+    "signal": false,
+    "readers": [
+     {
+      "text": 58,
+      "p": 0,
+      "stub": "reads RAM outside the pack",
+      "screen": "reads RAM outside the pack"
+     },
+     {
+      "text": 61,
+      "p": 0,
+      "stub": "reads RAM outside the pack",
+      "screen": "reads RAM outside the pack"
+     },
+     {
+      "text": 60,
+      "p": 0,
+      "stub": "reads RAM outside the pack",
+      "screen": "reads RAM outside the pack"
+     },
+     {
+      "text": 62,
+      "p": 0,
+      "stub": "reads RAM outside the pack",
+      "screen": "reads RAM outside the pack"
+     },
+     {
+      "text": 59,
+      "p": 0,
+      "stub": "reads RAM outside the pack",
+      "screen": "reads RAM outside the pack"
+     },
+     {
+      "text": 63,
+      "p": 0,
+      "stub": "reads RAM outside the pack",
+      "screen": "reads RAM outside the pack"
+     }
+    ],
+    "loaderWrites": [],
+    "shows": {
+     "58": "ภาพน๜ม",
+     "59": "กล๝องรเขม",
+     "60": "สซดจาง",
+     "61": "ปอปอารต",
+     "62": "โทนแสงอ๜อน",
+     "63": "ภาพเกรนแตก",
+     "350": "เลงกล๝องไป\r",
+     "418": "แป๝นปรบ",
+     "419": "แป๝นปรบ",
+     "420": "แป๝นปรบ",
+     "421": "แป๝นปรบ",
+     "422": "แป๝นปรบเมน",
+     "451": "อายพส",
+     "534": "100mm×150mm",
+     "535": "11\"×17\"",
+     "537": "8\"×10\""
+    }
+   },
+   {
+    "code": "BGR",
+    "id": 30,
+    "table": 2951296016,
+    "length": 224560,
+    "signal": false,
+    "readers": [
+     {
+      "text": 58,
+      "p": 68617232,
+      "stub": "fault (bus)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 61,
+      "p": 71172128,
+      "stub": "fault (bus)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 60,
+      "p": 71173184,
+      "stub": "fault (bus)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 62,
+      "p": 3015728,
+      "stub": "fault (bus)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 59,
+      "p": 68943919,
+      "stub": "fault (misaligned)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 63,
+      "p": 2884687,
+      "stub": "fault (misaligned)",
+      "screen": "fault (bus)"
+     }
+    ],
+    "loaderWrites": [],
+    "shows": {
+     "58": "МЕК ФОКУС",
+     "59": "PIN HOLE ЕФЕКТ",
+     "60": "БЛЕДИ&СВЕТЛИ ЦВЕТОВЕ",
+     "61": "ПОДСИЛЕНИ ЦВЕТОВЕ",
+     "62": "МЕК СВЕТЪЛ ТОН",
+     "63": "ФИЛМОВО ЗЪРНО",
+     "350": "Насочете апарата\r",
+     "418": "РИНГ Р PROGRAM",
+     "419": "РИНГ М РЪЧЕН",
+     "420": "РИНГ А БЛЕНДА",
+     "421": "РИНГ S SPEED",
+     "422": "МЕНЮ РИНГ",
+     "451": "ЗАТВОР НА ВИЗЬОРА",
+     "534": "100mm×150mm",
+     "535": "11\"×17\"",
+     "537": "8\"×10\""
+    }
+   },
+   {
+    "code": "IND",
+    "id": 31,
+    "table": 2951278928,
+    "length": 207472,
+    "signal": false,
+    "readers": [
+     {
+      "text": 58,
+      "p": 22,
+      "stub": "reads RAM outside the pack",
+      "screen": "reads RAM outside the pack"
+     },
+     {
+      "text": 61,
+      "p": 22,
+      "stub": "reads RAM outside the pack",
+      "screen": "reads RAM outside the pack"
+     },
+     {
+      "text": 60,
+      "p": 22,
+      "stub": "reads RAM outside the pack",
+      "screen": "reads RAM outside the pack"
+     },
+     {
+      "text": 62,
+      "p": 22,
+      "stub": "reads RAM outside the pack",
+      "screen": "reads RAM outside the pack"
+     },
+     {
+      "text": 59,
+      "p": 22,
+      "stub": "reads RAM outside the pack",
+      "screen": "reads RAM outside the pack"
+     },
+     {
+      "text": 63,
+      "p": 22,
+      "stub": "reads RAM outside the pack",
+      "screen": "reads RAM outside the pack"
+     }
+    ],
+    "loaderWrites": [],
+    "shows": {
+     "58": "FOKUS HALUS",
+     "59": "LUBANG JARUM",
+     "60": "WARNA PUCAT&TERANG",
+     "61": "SENI POP",
+     "62": "NADA TERANG",
+     "63": "FILM BERBUTIR",
+     "350": "Arahkan kamera\r",
+     "418": "DIAL P",
+     "419": "DIAL M",
+     "420": "DIAL A",
+     "421": "DIAL S",
+     "422": "DIAL MENU",
+     "451": "PENUTUP EYEPIECE",
+     "534": "100mm×150mm",
+     "535": "11\"×17\"",
+     "537": "8\"×10\""
+    }
+   },
+   {
+    "code": "MSL",
+    "id": 32,
+    "table": 2951277824,
+    "length": 206368,
+    "signal": false,
+    "readers": [
+     {
+      "text": 58,
+      "p": 22,
+      "stub": "reads RAM outside the pack",
+      "screen": "reads RAM outside the pack"
+     },
+     {
+      "text": 61,
+      "p": 22,
+      "stub": "reads RAM outside the pack",
+      "screen": "reads RAM outside the pack"
+     },
+     {
+      "text": 60,
+      "p": 22,
+      "stub": "reads RAM outside the pack",
+      "screen": "reads RAM outside the pack"
+     },
+     {
+      "text": 62,
+      "p": 22,
+      "stub": "reads RAM outside the pack",
+      "screen": "reads RAM outside the pack"
+     },
+     {
+      "text": 59,
+      "p": 22,
+      "stub": "reads RAM outside the pack",
+      "screen": "reads RAM outside the pack"
+     },
+     {
+      "text": 63,
+      "p": 22,
+      "stub": "reads RAM outside the pack",
+      "screen": "reads RAM outside the pack"
+     }
+    ],
+    "loaderWrites": [],
+    "shows": {
+     "58": "FOKUS LEMBUT",
+     "59": "PIN HOLE",
+     "60": "WARNA PUDAR&TERANG",
+     "61": "SENI POP",
+     "62": "WARNA LEMBUT",
+     "63": "FILEM IRA",
+     "350": "Hala kamera ke\r",
+     "418": "DIAL P",
+     "419": "DIAL M",
+     "420": "DIAL A",
+     "421": "DIAL S",
+     "422": "MENU DIAL",
+     "451": "PENGATUP PENELEK",
+     "534": "100mm×150mm",
+     "535": "11\"×17\"",
+     "537": "8\"×10\""
+    }
+   },
+   {
+    "code": "ROM",
+    "id": 33,
+    "table": 2951285256,
+    "length": 213800,
+    "signal": false,
+    "readers": [
+     {
+      "text": 58,
+      "p": 5570643,
+      "stub": "fault (misaligned)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 61,
+      "p": 5374020,
+      "stub": "fault (bus)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 60,
+      "p": 3276801,
+      "stub": "fault (misaligned)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 62,
+      "p": 5177428,
+      "stub": "fault (bus)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 59,
+      "p": 2097221,
+      "stub": "fault (misaligned)",
+      "screen": "fault (bus)"
+     },
+     {
+      "text": 63,
+      "p": 4587521,
+      "stub": "fault (misaligned)",
+      "screen": "fault (bus)"
+     }
+    ],
+    "loaderWrites": [],
+    "shows": {
+     "58": "FOCALIZARE FINA",
+     "59": "PIN HOLE",
+     "60": "COLORIT PASTEL",
+     "61": "POP ART",
+     "62": "TONURI DESCHISE",
+     "63": "GRANULATIE MONOCROMA",
+     "350": "Indreapta camera\r",
+     "418": "ALEGE P",
+     "419": "ALEGE M",
+     "420": "ALEGE A",
+     "421": "ALEGE S",
+     "422": "ALEGE MENIU",
+     "451": "OBTURATOR VIZOR",
+     "534": "100mm×150mm",
+     "535": "11\"×17\"",
+     "537": "8\"×10\""
+    }
+   }
+  ],
+  "edited": [
+   {
+    "text": 58,
+    "stock": "SOFT FOCUS",
+    "now": "PRO-MIST",
+    "entry": 2951264700
+   },
+   {
+    "text": 59,
+    "stock": "PIN HOLE",
+    "now": "CINE 800",
+    "entry": 2951264726
+   },
+   {
+    "text": 60,
+    "stock": "PALE&LIGHT COLOR",
+    "now": "ORANGE & TEAL",
+    "entry": 2951264748
+   },
+   {
+    "text": 61,
+    "stock": "POP ART",
+    "now": "LEICA M",
+    "entry": 2951264786
+   },
+   {
+    "text": 62,
+    "stock": "LIGHT TONE",
+    "now": "EVERYTHING",
+    "entry": 2951264806
+   },
+   {
+    "text": 63,
+    "stock": "GRAINY FILM",
+    "now": "TRI-X 400",
+    "entry": 2951264832
+   },
+   {
+    "text": 350,
+    "stock": "Point the camera at\r",
+    "now": "Fn opens PICTURE MODE:\r",
+    "entry": 2951271688
+   },
+   {
+    "text": 418,
+    "stock": "DIAL P",
+    "now": "ZEBRA",
+    "entry": 2951274300
+   },
+   {
+    "text": 419,
+    "stock": "DIAL M",
+    "now": "PEAKING LVL",
+    "entry": 2951274318
+   },
+   {
+    "text": 420,
+    "stock": "DIAL A",
+    "now": "DIAL A",
+    "entry": 2951274346
+   },
+   {
+    "text": 421,
+    "stock": "DIAL S",
+    "now": "W",
+    "entry": 2951274364
+   },
+   {
+    "text": 422,
+    "stock": "DIAL MENU",
+    "now": "W:WHITE",
+    "entry": 2951274372
+   },
+   {
+    "text": 451,
+    "stock": "EYEPIECE SHUTTER",
+    "now": "PEAKING",
+    "entry": 2951274976
+   },
+   {
+    "text": 534,
+    "stock": "100mm×150mm",
+    "now": "XPAN",
+    "entry": 2951276806
+   },
+   {
+    "text": 535,
+    "stock": "11\"×17\"",
+    "now": "21:9",
+    "entry": 2951276834
+   },
+   {
+    "text": 537,
+    "stock": "8\"×10\"",
+    "now": "5:4",
+    "entry": 2951276870
+   }
+  ],
+  "signalUnique": [
+   "ENU"
+  ]
+ }
+}

@@ -2,11 +2,15 @@
 
     python3 -I sdk/build.py sdk/specs/<recipe>.toml <absolute scratch dir> [--write-spec] [--pin]
 
+The recipe names the camera body (`body = "e068"`): its tables are sdk/bodies/<code>/ (sdk/body.py). `base` is the build
+the ops go over; without it they go over the body's stock file.
+
 Generates the thunks / link script (gen_fw.py, gen_ld.py), compiles and links with the pinned toolchain, turns the ELF
 into ops (tools/elf_ops.py), puts them over the base spec (the ops the recipe replaces are dropped), optionally merges
-other specs (tools/merge_specs.py), and checks: toolchain / flags / stock table equal sdk/VERSIONS, every new byte is in
-a declared region and over 0xFF in stock, nothing in keep_out, the hook's replayed bytes are the stock ones, the base
-build leaves the regions alone, and make.apply + make.verify accept the result. Writes only inside the scratch dir;
+other specs (tools/merge_specs.py), and checks: toolchain / flags / stock table equal sdk/VERSIONS, every hook site and
+named op has its stock bytes, every new byte is in a declared region and over 0xFF in stock, nothing in keep_out, the
+hook's replayed bytes are the stock ones, the base build leaves the regions alone, a region that is only in RAM with an op
+(`needs`) has that op, and make.apply + make.verify accept the result. Writes only inside the scratch dir;
 --write-spec writes builds/<name>.json (--pin: with the sha256 of the build). Any violation: message, exit 1, nothing
 written. A recipe is documented in sdk/README.md.
 """
@@ -17,12 +21,11 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 sys.path.insert(0, str(ROOT / "tools"))
 sys.path.insert(0, str(HERE))
+import body as bodies
 import elf_ops, gen_fw, gen_ld, make, merge_specs
 from oe import unpack
 
-BASE = 0x6F191420
 ALIASES = {0x0F, 0x2F, 0x4F, 0x6F, 0x8F, 0xAF, 0xCF, 0xEF}     # top byte of an address in the 0x?F alias family
-STOCK = "OLY_E_068_1402_0000_0000.BIN"
 TC = ROOT / "build/toolchain/bin/mn10300-elf-"
 
 
@@ -40,15 +43,16 @@ def sh(*args, cwd=None) -> str:
     return r.stdout
 
 
-def check_env(ver: dict, table: dict, scratch: Path) -> None:
+def check_env(ver: dict, code: str, table: dict, scratch: Path) -> None:
     if not scratch.is_absolute():
         raise Refuse(f"the scratch directory must be an absolute path, not {scratch}")
     got = {"gcc": sh(f"{TC}gcc", "--version").splitlines()[0], "binutils": sh(f"{TC}as", "--version").splitlines()[0]}
     for k, v in got.items():
         if v != ver[k]:
             raise Refuse(f"{k} is {v!r}, sdk/VERSIONS pins {ver[k]!r}")
-    if gen_fw.table_hash(table) != ver["api_table"]:
-        raise Refuse(f"fw_api.toml hash {gen_fw.table_hash(table)} is not the one in sdk/VERSIONS ({ver['api_table']})")
+    pin = ver["api_table"].get(code)
+    if gen_fw.table_hash(table) != pin:
+        raise Refuse(f"{code} fw_api.toml hash {gen_fw.table_hash(table)} is not the one in sdk/VERSIONS ({pin})")
 
 
 def unit_files(spec: dict, gen: Path) -> list[tuple[str, Path]]:
@@ -117,7 +121,7 @@ def region_of(lay: dict, a: int, n: int):
 def check_ops(ops: list[dict], lay: dict) -> None:
     """Every new byte lies in a declared region, over 0xFF in stock (hooks: the whole region is one op's), outside keep_out."""
     for op in ops:
-        a, n = BASE + int(op["offset"], 16), len(op["new"]) // 2
+        a, n = lay["base"] + int(op["offset"], 16), len(op["new"]) // 2
         name, r = region_of(lay, a, n)
         if r is None:
             raise Refuse(f"{op['note']} is outside every declared region")
@@ -135,18 +139,18 @@ ALIAS_TOP = re.compile(rb"(?=(?s:.{3})[" + b"".join(b"\\x%02x" % a for a in sort
 CALL_LEAD = re.compile(rb"[\xdc\xdd]")
 
 
-def refs(code: bytes, lo: int, hi: int) -> list[str]:
+def refs(code: bytes, lo: int, hi: int, base: int) -> list[str]:
     """Every 32-bit word (any byte offset, any 0x?F alias) or dd/dc rel32 that points into [lo, hi)."""
     out = []
     for m in ALIAS_TOP.finditer(code):
         i = m.start()
         w = struct.unpack_from("<I", code, i)[0]
         if lo & 0x0FFFFFFF <= w & 0x0FFFFFFF < hi & 0x0FFFFFFF:
-            out.append((i, f"word {w:#x} at {BASE + i:#x}"))
+            out.append((i, f"word {w:#x} at {base + i:#x}"))
     for m in CALL_LEAD.finditer(code, 0, len(code) - 4):
         i = m.start()
-        if lo <= (BASE + i + struct.unpack_from("<i", code, i + 1)[0]) & 0xFFFFFFFF < hi:
-            out.append((i, f"rel32 {code[i]:#x} at {BASE + i:#x}"))
+        if lo <= (base + i + struct.unpack_from("<i", code, i + 1)[0]) & 0xFFFFFFFF < hi:
+            out.append((i, f"rel32 {code[i]:#x} at {base + i:#x}"))
     return [t for _, t in sorted(out)]
 
 
@@ -157,7 +161,8 @@ def check_base(spec: dict, base: dict, stock: bytes, lay: dict, sc: bytes) -> by
     for name, r in lay["region"].items():
         if r["kind"] == "hook":
             continue
-        a, b = (r["origin"] & 0x0FFFFFFF | 0x60000000) - BASE, (r["origin"] & 0x0FFFFFFF | 0x60000000) - BASE + r["length"]
+        a = (r["origin"] & 0x0FFFFFFF | 0x60000000) - lay["base"]
+        b = a + r["length"]
         if sc[a:b] != b"\xff" * (b - a) or v25c[a:b] != b"\xff" * (b - a):
             raise Refuse(f"region {name} is not 0xFF in stock and in the base build")
     return v25c
@@ -167,27 +172,58 @@ def check_refs(spec: dict, v25c: bytes, lay: dict) -> None:
     n = 0
     for name, r in lay["region"].items():
         if r["kind"] == "code":
-            n += len(refs(v25c, r["origin"], r["origin"] + r["length"]))
+            n += len(refs(v25c, r["origin"], r["origin"] + r["length"], lay["base"]))
     want = spec.get("expect", {}).get("refs")
     print(f"references into the code regions in the base build: {n}" + (f" (recipe expects {want})" if want is not None else ""))
     if want is not None and n != want:
         raise Refuse(f"{n} references into the free run from the base build, the recipe expects {want}: look at them")
 
 
-def check_hook(spec: dict, sc: bytes, new: list[dict]) -> None:
-    if not {".startup", ".lvhook", ".text"} <= {o["note"].split()[0] for o in new}:
+def check_sites(lay: dict, sc: bytes) -> None:
+    """Every hook region and named op of the layout that states its stock bytes has them in stock block 0."""
+    sites = [(f"hook region {n}", r["origin"], r["stock"], r["length"]) for n, r in lay["region"].items() if "stock" in r]
+    sites += [(f"op {n}", o["addr"], o["stock"], len(o["new"]) // 2) for n, o in lay.get("op", {}).items()]
+    for what, addr, stock, n in sites:
+        want, at = bytes.fromhex(stock), addr - lay["base"]
+        if len(want) != n or sc[at:at + n] != want:
+            raise Refuse(f"{what}: stock block 0 does not have {stock} at {addr:#x}")
+
+
+def check_hook(lay: dict, new: list[dict]) -> None:
+    """The image fills the start-up and live-view regions of the layout, and .text re-issues the bytes the live-view hook replaces."""
+    want = [n for n in ("startup", "lvhook") if n in lay["region"]]
+    if not {f".{n}" for n in want} | {".text"} <= {o["note"].split()[0] for o in new}:
         raise Refuse("the image has no start-up stub, live-view hook or .text")
-    hk = spec["hook"]
-    replay, site = bytes.fromhex(hk["replay"]), hk["site"]
-    if sc[site:site + len(replay)] != replay:
-        raise Refuse("the bytes at the hook site are not the replayed bytes")
-    if replay not in bytes.fromhex(next(o["new"] for o in new if o["note"].startswith(".text"))):
+    text = bytes.fromhex(next(o["new"] for o in new if o["note"].startswith(".text")))
+    if "lvhook" in want and bytes.fromhex(lay["region"]["lvhook"]["stock"]) not in text:
         raise Refuse("the replayed hook bytes are missing from .text")
 
 
+def body_ops(spec: dict, lay: dict) -> list[dict]:
+    """The layout's named ops the recipe asks for (`ops = [...]`), as build-spec ops."""
+    out = []
+    for n in spec.get("ops", []):
+        if n not in lay.get("op", {}):
+            raise Refuse(f"op {n} is not in this body's layout.toml")
+        o = lay["op"][n]
+        out.append({"block": 0, "offset": hex(o["addr"] - lay["base"]), "expect": o["stock"], "new": o["new"], "note": f"{n}: {o['src']}"})
+    return out
+
+
+def check_needs(lay: dict, new: list[dict], ops: list[dict]) -> None:
+    """A region that is only in RAM with a named op (`needs`) may only be linked into when the whole build has that op."""
+    have = {(o["block"], int(o["offset"], 16), o.get("new", "").lower()) for o in ops}
+    for o in new:
+        _, r = region_of(lay, lay["base"] + int(o["offset"], 16), len(o["new"]) // 2)
+        need = r and r.get("needs")
+        if need and (0, lay["op"][need]["addr"] - lay["base"], lay["op"][need]["new"]) not in have:
+            raise Refuse(f"{o['note']} is only in RAM with op {need}, which neither the recipe nor its base has")
+
+
 def assemble(spec: dict, base: dict, new: list[dict]) -> list[dict]:
-    old = [o for o in base["ops"] if o["block"] == 0 and int(o["offset"], 16) in spec["replaced"]]
-    if len(old) != len(spec["replaced"]):
+    gone = spec.get("replaced", [])
+    old = [o for o in base["ops"] if o["block"] == 0 and int(o["offset"], 16) in gone]
+    if len(old) != len(gone):
         raise Refuse("the base build no longer has the ops this recipe replaces")
     return [o for o in base["ops"] if o not in old] + new
 
@@ -224,54 +260,82 @@ def spec_json(spec: dict, base: dict, ops: list[dict], sha: str | None) -> str:
     return json.dumps(out, indent=1) + "\n"
 
 
-def generate(spec: dict, lay: dict, table: dict, gen: Path, harness: bool = False) -> None:
+def generate(spec: dict, b: bodies.Body, lay: dict, table: dict, gen: Path, harness: bool = False) -> None:
     gen.mkdir(parents=True, exist_ok=True)
-    for name, text in gen_fw.outputs(table).items():
+    for name, text in {**gen_fw.outputs(table), **bodies.outputs(b, table, lay)}.items():
         (gen / name).write_text(text)
     (gen / "sdk.ld").write_text(gen_ld.render(lay, spec.get("link", {}), harness))
     (gen / "layout_gen.h").write_text(gen_ld.render_header(lay))
 
 
-def build(recipe: Path, scratch: Path, write: str | None = None) -> dict:
-    spec = tomllib.loads(recipe.read_text())
+def body_of(spec: dict) -> bodies.Body:
+    if "body" not in spec:
+        raise Refuse(f"the recipe names no body: add body = one of {', '.join(bodies.bodies())}")
+    try:
+        return bodies.load(spec["body"])
+    except bodies.BodyError as e:
+        raise Refuse(str(e))
+
+
+def base_of(spec: dict, b: bodies.Body) -> dict:
+    """The base build spec; without one, the body's stock file and no ops."""
+    if "base" not in spec:
+        return {"stock": b.stock, "stock_sha256": b.stock_sha256, "ops": []}
+    base = json.loads((ROOT / spec["base"]).read_text())
+    if (base["stock"], base["stock_sha256"]) != (b.stock, b.stock_sha256):
+        raise Refuse(f"{spec['base']} is over {base['stock']}, not the stock file of body {b.code}")
+    return base
+
+
+def check_expect(want: dict, sha: str, n: int) -> None:
+    if "sha256" in want and want["sha256"] != sha:
+        raise Refuse(f"the build is {sha}, the recipe expects {want['sha256']}")
+    if "ops" in want and want["ops"] != n:
+        raise Refuse(f"{n} ops, the recipe expects {want['ops']}")
+
+
+def image(spec: dict, b: bodies.Body, lay: dict, table: dict, scratch: Path) -> Path:
+    """Generate, compile and link: the ELF."""
     ver = tomllib.loads((HERE / "VERSIONS").read_text())
-    table = gen_fw.load(HERE / "fw_api.toml")
-    gen_fw.validate(table)
-    check_env(ver, table, scratch)
-    lay = gen_ld.load()
+    check_env(ver, b.code, table, scratch)
     gen, obj = scratch / "gen", scratch / "obj"
     for d in (gen, obj):
         d.mkdir(parents=True, exist_ok=True)
-    generate(spec, lay, table, gen)
+    generate(spec, b, lay, table, gen)
     objs = [compile_unit(i, k, p, spec, ver, gen, obj) for i, (k, p) in enumerate(unit_files(spec, gen))]
-    elf = link(objs, gen, scratch)
-    base = json.loads((ROOT / spec["base"]).read_text())
-    stock = (ROOT / "firmware" / base["stock"]).read_bytes()
-    if hashlib.sha256(stock).hexdigest() != base["stock_sha256"]:
-        raise Refuse("the stock file is not the one the base spec names")
+    return link(objs, gen, scratch)
+
+
+def build(recipe: Path, scratch: Path, write: str | None = None) -> dict:
+    spec = tomllib.loads(recipe.read_text())
+    b = body_of(spec)
+    table = b.table()
+    gen_fw.validate(table, b)
+    lay = gen_ld.select(b.layout(), spec.get("link", {}))
+    elf = image(spec, b, lay, table, scratch)
+    base = base_of(spec, b)
+    stock = (ROOT / "firmware" / b.stock).read_bytes()
+    if hashlib.sha256(stock).hexdigest() != b.stock_sha256:
+        raise Refuse(f"firmware/{b.stock} is not the stock file of body {b.code}")
     sc = unpack(stock)[0][0].code
-    drift = gen_fw.check_stock(table, sc)
+    drift = gen_fw.check_stock(table, sc, b.base)
     if drift:
-        raise Refuse("fw_api.toml no longer matches stock block 0:\n  " + "\n  ".join(drift))
+        raise Refuse(f"{b.code} fw_api.toml no longer matches stock block 0:\n  " + "\n  ".join(drift))
+    check_sites(lay, sc)
     check_probe(table, spec.get("diagnostic", False), used_rows(elf))
-    new = elf_ops.to_ops(elf.read_bytes(), sc)
+    new = elf_ops.to_ops(elf.read_bytes(), sc, b.base)
     check_ops(new, lay)
-    v25c = check_base(spec, base, stock, lay, sc)
-    check_refs(spec, v25c, lay)
-    check_hook(spec, sc, new)
-    ops = merged(spec, base, assemble(spec, base, new))
+    check_refs(spec, check_base(spec, base, stock, lay, sc), lay)
+    check_hook(lay, new)
+    ops = merged(spec, base, assemble(spec, base, body_ops(spec, lay) + new))
+    check_needs(lay, new, ops)
     sha = prove(stock, ops)
-    report = {"sha256": sha, "ops": len(ops), "new": [(o["note"], len(o["new"]) // 2) for o in new],
-              "stack": stack_report(obj), "api_table": gen_fw.table_hash(table)}
-    want = spec.get("expect", {})
-    if "sha256" in want and want["sha256"] != sha:
-        raise Refuse(f"the build is {sha}, the recipe expects {want['sha256']}")
-    if "ops" in want and want["ops"] != len(ops):
-        raise Refuse(f"{len(ops)} ops, the recipe expects {want['ops']}")
+    check_expect(spec.get("expect", {}), sha, len(ops))
     (scratch / f"{spec['name']}.json").write_text(spec_json(spec, base, ops, None))
     if write:
         (ROOT / "builds" / f"{spec['name']}.json").write_text(spec_json(spec, base, ops, sha if write == "pin" else None))
-    return report
+    return {"sha256": sha, "ops": len(ops), "new": [(o["note"], len(o["new"]) // 2) for o in new],
+            "stack": stack_report(scratch / "obj"), "api_table": gen_fw.table_hash(table)}
 
 
 def main(argv: list[str]) -> int:

@@ -6,15 +6,11 @@
 #include "../ov/ov.h"
 #include "meter.h"
 
-#ifndef FRAMES                        /* tests put the table in their RAM model */
-#define FRAMES     0x6F595BE0u        /* the three live-view buffers; the displayed one is [(index + 2) % 3] (sa.S) */
-#endif
-#define WIN_CX     48u
-#define WIN_CY     36u
+/* the window in cells of 2 x 2 plane pixels, in the middle of the plane; the frame's format is LV_* of body.toml */
 #define WIN_W      64u
 #define WIN_H      48u
-#define CELL_X     12u                /* bytes from cell to cell: 6 samples, Y0 Y1 Cb Cr */
-#define CELL_Y     7680u              /* two lines of 3840 bytes */
+#define WIN_CX     (PLANE_W / 4 - WIN_W / 2)
+#define WIN_CY     (PLANE_H / 4 - WIN_H / 2)
 
 static unsigned short ref = 0;        /* recent best raw value, 0 = unset */
 static unsigned char level = 0, shown = 0xFF, pass = 0;
@@ -30,12 +26,12 @@ static unsigned meter_raw(unsigned frame)
 	unsigned row, col, sum = 0;
 
 	for (row = 0; row < WIN_H; row++) {
-		unsigned p = frame + (WIN_CY + row) * CELL_Y + WIN_CX * CELL_X;
+		unsigned p = frame + (WIN_CY + row) * LV_CELL_Y + WIN_CX * LV_CELL_X;
 
-		for (col = 0; col < WIN_W; col++, p += CELL_X) {
+		for (col = 0; col < WIN_W; col++, p += LV_CELL_X) {
 			unsigned y = RB(p);
 
-			sum += gap(y, RB(p + 5)) + gap(y, RB(p + 3840));
+			sum += gap(y, RB(p + LV_NEXT_Y)) + gap(y, RB(p + LV_LINE));
 		}
 	}
 	return sum >> 10;
@@ -82,10 +78,10 @@ static void meter_corners(void)
 
 	for (y = 0; y < METER_ARM; y++)
 		for (x = 0; x < (y < 4 ? METER_ARM : 4u); x++) {
-			unsigned v = x > 2 && y > 2 ? 0 : (x == 1 && y - 1 < METER_ARM - 2) || (y == 1 && x - 1 < METER_ARM - 2) ? 1 : 4;
+			unsigned v = x > 2 && y > 2 ? 0 : (x == 1 && y - 1 < METER_ARM - 2) || (y == 1 && x - 1 < METER_ARM - 2) ? PAL_WHITE : PAL_OUTLINE;
 			unsigned l = 2 * WIN_CX + x, r = 2 * (WIN_CX + WIN_W) - 1 - x;
-			volatile unsigned char *top = &PLANE[(2 * WIN_CY + y) * PLANE_W];
-			volatile unsigned char *end = &PLANE[(2 * (WIN_CY + WIN_H) - 1 - y) * PLANE_W];
+			volatile unsigned char *top = &PLANE[(2 * WIN_CY + y) * PLANE_PITCH];
+			volatile unsigned char *end = &PLANE[(2 * (WIN_CY + WIN_H) - 1 - y) * PLANE_PITCH];
 
 			top[l] = top[r] = end[l] = end[r] = v;
 		}
@@ -97,14 +93,14 @@ void meter_draw(const struct ov_rect *r)
 	unsigned x, y;
 
 	for (x = 0; x < METER_CAPTION; x++)                 /* the caption one row down, centred on the bar's 14 rows */
-		PLANE[r->y * PLANE_W + r->x + x] = 0;
+		PLANE[r->y * PLANE_PITCH + r->x + x] = 0;
 	osd_text(r->x, r->y + 1, METER_CAPTION, r->h - 1u, METER_FONT, METER_ADV, "REL");
 	for (y = 0; y < r->h; y++)
 		for (x = METER_CAPTION; x < r->w; x++) {
 			unsigned b = x - METER_CAPTION;              /* column of the bar; wraps to a large number left of it */
 			unsigned on = b < METER_BAR + 2 && (y == 0 || y == r->h - 1u || b == METER_BAR + 1 || b <= level);
 
-			PLANE[(r->y + y) * PLANE_W + r->x + x] = on;
+			PLANE[(r->y + y) * PLANE_PITCH + r->x + x] = on;
 		}
 	meter_corners();
 	shown = level;

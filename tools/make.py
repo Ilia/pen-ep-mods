@@ -1,6 +1,7 @@
 """Build one firmware from a build spec, and prove it differs from stock only where the spec says.
 
     python3 -I tools/make.py builds/e-p3-no-ibis-v17.json
+    python3 -I tools/make.py --check builds/e-p1-v27-overlays16.json   # also run the emulator checks on a pinned build
 
 A spec (builds/*.json): {"name", "stock" (file in firmware/), "stock_sha256", "ops": [{"block", "offset", "expect" or
 "expect_sha256", "new", "note"}], "sha256"}. Each op replaces the stock bytes at `offset` of a decoded block with `new`
@@ -11,8 +12,10 @@ so a spec can move or extend Olympus tables without quoting them. "sha256", once
 the build then refuses to produce anything else.
 
 Each build writes its BIN and card/DCOLYMP/E<code>9999.BIN under build/<name>/.
-E-P1 v26/v27 also write local emulator traces before staging the card file.
-E070, E085 and E108 run candidate MAIN routines; E085 also runs boot and updater tests.
+Before staging an unpinned candidate, E-P1 v26/v27 write local emulator traces, E070, E085 and E108 run candidate MAIN
+routines, and E085 also runs boot and updater tests. A pinned build skips them: the result is refused unless it is the
+camera-tested file byte for byte, a stronger proof than any emulator run, so a user needs only Python (#164). --check
+runs them on a pinned build too.
 """
 import hashlib, json, subprocess, sys, tempfile
 from pathlib import Path
@@ -138,7 +141,7 @@ def check_pen(code: str, patched: bytes, card: Path, spec_path: Path | None = No
         raise SystemExit(f"refusing to stage E{code}: emulator check failed: {exc}") from exc
 
 
-def build(spec_path: Path) -> tuple[Path, str]:
+def build(spec_path: Path, check: bool = False) -> tuple[Path, str]:
     spec = json.loads(spec_path.read_text())
     stock = (ROOT / "firmware" / spec["stock"]).read_bytes()
     if hashlib.sha256(stock).hexdigest() != spec["stock_sha256"]:
@@ -155,10 +158,14 @@ def build(spec_path: Path) -> tuple[Path, str]:
     card = out / "card" / "DCOLYMP" / f"E{code}9999.BIN"
     out.mkdir(parents=True, exist_ok=True)
     (out / spec["stock"]).write_bytes(patched)
-    if code == "068" and spec["name"].startswith(("e-p1-v26", "e-p1-v27")):
+    pinned = bool(spec.get("sha256"))
+    emulated = code == "068" and spec["name"].startswith(("e-p1-v26", "e-p1-v27")) or code in ("070", "085", "108")
+    if emulated and pinned and not check:
+        print(f"{spec['name']}: emulator checks skipped: the result is the pinned, camera-tested file (--check runs them)")
+    elif code == "068" and emulated:
         check_ep1(spec["name"], digest, edits, card)
-    elif code in ("070", "085", "108"):
-        check_pen(code, patched, card, spec_path, spec)
+    elif emulated:
+        check_pen(code, patched, card, spec_path=spec_path, spec=spec)
     card.parent.mkdir(parents=True, exist_ok=True)
     card.write_bytes(patched)
     print(f"{spec['name']}: {len(edits)} bytes in {len({k for k, _ in edits})} block(s), "
@@ -167,6 +174,12 @@ def build(spec_path: Path) -> tuple[Path, str]:
     return card, digest
 
 
+def main(argv: list[str]) -> None:
+    check = "--check" in argv
+    for p in argv:
+        if p != "--check":
+            build(Path(p), check)
+
+
 if __name__ == "__main__":
-    for p in sys.argv[1:]:
-        build(Path(p))
+    main(sys.argv[1:])

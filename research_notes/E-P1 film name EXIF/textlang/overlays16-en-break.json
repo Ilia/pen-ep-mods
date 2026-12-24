@@ -1,0 +1,564 @@
+{
+  "build": "e-p1-v27-overlays16",
+  "sha256": "077f4fb76c294f6d5c7253949c814b5660d8842c16b425cb24a26d150c5da157",
+  "break": true,
+  "languages": {
+    "en": {
+      "liveAt": 27957072,
+      "polls": 8960,
+      "reason": "Instruction limit",
+      "language": {
+        "id": 1,
+        "code": "ENU",
+        "table": "0xafe8f234",
+        "loaded": true
+      },
+      "stubBytes": true,
+      "records": [
+        {
+          "code": 69,
+          "text": 58,
+          "entry": "0xafe8f5d4",
+          "pointer": "0x30000000",
+          "fault": "fault 2 at 0x30000000",
+          "exif": null,
+          "screen": null
+        },
+        {
+          "code": 70,
+          "text": 61,
+          "entry": "0xafe8f604",
+          "pointer": "0xafe8ba12",
+          "n": 7,
+          "utf16": "LEICA M",
+          "exif": "LEICA M",
+          "screen": "LEICA M"
+        },
+        {
+          "code": 71,
+          "text": 60,
+          "entry": "0xafe8f5f4",
+          "pointer": "0xafe8b9ec",
+          "n": 13,
+          "utf16": "ORANGE & TEAL",
+          "exif": "ORANGE & TEAL",
+          "screen": "ORANGE + TEAL"
+        },
+        {
+          "code": 72,
+          "text": 62,
+          "entry": "0xafe8f614",
+          "pointer": "0xafe8ba26",
+          "n": 10,
+          "utf16": "EVERYTHING",
+          "exif": "EVERYTHING",
+          "screen": "EVERYTHING"
+        },
+        {
+          "code": 73,
+          "text": 59,
+          "entry": "0xafe8f5e4",
+          "pointer": "0xafe8b9d6",
+          "n": 8,
+          "utf16": "CINE 800",
+          "exif": "CINE 800",
+          "screen": "CINE 800"
+        },
+        {
+          "code": 74,
+          "text": 63,
+          "entry": "0xafe8f624",
+          "pointer": "0xafe8ba40",
+          "n": 9,
+          "utf16": "TRI-X 400",
+          "exif": "TRI-X 400",
+          "screen": "TRI-X 400"
+        }
+      ],
+      "stub": [
+        {
+          "code": 69,
+          "text": 58,
+          "record": {
+            "entry": "0xafe8f5d4",
+            "pointer": "0x30000000",
+            "fault": "fault 2 at 0x30000000"
+          },
+          "rc": "fault",
+          "fault": "fault 2 at 0x30000000",
+          "writes": [],
+          "field": "OLYMPUS DIGITAL CAMERA",
+          "failed": "stub did not return to the serialiser (fault, pc 1865654307, fault fault 2 at 0x30000000)\n\n'fault' !== 'bp'\n"
+        },
+        {
+          "code": 70,
+          "text": 61,
+          "record": {
+            "entry": "0xafe8f604",
+            "pointer": "0xafe8ba12",
+            "n": 7
+          },
+          "rc": "bp",
+          "fault": null,
+          "writes": [
+            [
+              1384,
+              1391
+            ],
+            [
+              1392,
+              1399
+            ],
+            [
+              1400,
+              1406
+            ]
+          ],
+          "field": "LEICA M"
+        },
+        {
+          "code": 71,
+          "text": 60,
+          "record": {
+            "entry": "0xafe8f5f4",
+            "pointer": "0xafe8b9ec",
+            "n": 13
+          },
+          "rc": "bp",
+          "fault": null,
+          "writes": [
+            [
+              1385,
+              1399
+            ],
+            [
+              1400,
+              1406
+            ]
+          ],
+          "field": "ORANGE & TEAL"
+        },
+        {
+          "code": 72,
+          "text": 62,
+          "record": {
+            "entry": "0xafe8f614",
+            "pointer": "0xafe8ba26",
+            "n": 10
+          },
+          "rc": "bp",
+          "fault": null,
+          "writes": [
+            [
+              1384,
+              1399
+            ],
+            [
+              1400,
+              1406
+            ]
+          ],
+          "field": "EVERYTHING"
+        },
+        {
+          "code": 73,
+          "text": 59,
+          "record": {
+            "entry": "0xafe8f5e4",
+            "pointer": "0xafe8b9d6",
+            "n": 8
+          },
+          "rc": "bp",
+          "fault": null,
+          "writes": [
+            [
+              1384,
+              1399
+            ],
+            [
+              1400,
+              1406
+            ]
+          ],
+          "field": "CINE 800"
+        },
+        {
+          "code": 74,
+          "text": 63,
+          "record": {
+            "entry": "0xafe8f624",
+            "pointer": "0xafe8ba40",
+            "n": 9
+          },
+          "rc": "bp",
+          "fault": null,
+          "writes": [
+            [
+              1384,
+              1399
+            ],
+            [
+              1400,
+              1406
+            ]
+          ],
+          "field": "TRI-X 400"
+        },
+        {
+          "code": 78,
+          "text": 58,
+          "record": {
+            "entry": "0xafe8f5d4",
+            "pointer": "0x30000000",
+            "fault": "fault 2 at 0x30000000"
+          },
+          "rc": "fault",
+          "fault": "fault 2 at 0x30000000",
+          "writes": [],
+          "field": "OLYMPUS DIGITAL CAMERA",
+          "failed": "stub did not return to the serialiser (fault, pc 1865654307, fault fault 2 at 0x30000000)\n\n'fault' !== 'bp'\n"
+        },
+        {
+          "code": 79,
+          "text": 61,
+          "record": {
+            "entry": "0xafe8f604",
+            "pointer": "0xafe8ba12",
+            "n": 7
+          },
+          "rc": "bp",
+          "fault": null,
+          "writes": [
+            [
+              1384,
+              1391
+            ],
+            [
+              1392,
+              1399
+            ],
+            [
+              1400,
+              1406
+            ]
+          ],
+          "field": "LEICA M"
+        },
+        {
+          "code": 80,
+          "text": 60,
+          "record": {
+            "entry": "0xafe8f5f4",
+            "pointer": "0xafe8b9ec",
+            "n": 13
+          },
+          "rc": "bp",
+          "fault": null,
+          "writes": [
+            [
+              1385,
+              1399
+            ],
+            [
+              1400,
+              1406
+            ]
+          ],
+          "field": "ORANGE & TEAL"
+        },
+        {
+          "code": 81,
+          "text": 62,
+          "record": {
+            "entry": "0xafe8f614",
+            "pointer": "0xafe8ba26",
+            "n": 10
+          },
+          "rc": "bp",
+          "fault": null,
+          "writes": [
+            [
+              1384,
+              1399
+            ],
+            [
+              1400,
+              1406
+            ]
+          ],
+          "field": "EVERYTHING"
+        },
+        {
+          "code": 82,
+          "text": 59,
+          "record": {
+            "entry": "0xafe8f5e4",
+            "pointer": "0xafe8b9d6",
+            "n": 8
+          },
+          "rc": "bp",
+          "fault": null,
+          "writes": [
+            [
+              1384,
+              1399
+            ],
+            [
+              1400,
+              1406
+            ]
+          ],
+          "field": "CINE 800"
+        },
+        {
+          "code": 83,
+          "text": 63,
+          "record": {
+            "entry": "0xafe8f624",
+            "pointer": "0xafe8ba40",
+            "n": 9
+          },
+          "rc": "bp",
+          "fault": null,
+          "writes": [
+            [
+              1384,
+              1399
+            ],
+            [
+              1400,
+              1406
+            ]
+          ],
+          "field": "TRI-X 400"
+        },
+        {
+          "code": 3,
+          "record": null,
+          "rc": "bp",
+          "fault": null,
+          "writes": [],
+          "field": "OLYMPUS DIGITAL CAMERA"
+        },
+        {
+          "code": 4,
+          "record": null,
+          "rc": "bp",
+          "fault": null,
+          "writes": [],
+          "field": "OLYMPUS DIGITAL CAMERA"
+        },
+        {
+          "code": 5,
+          "record": null,
+          "rc": "bp",
+          "fault": null,
+          "writes": [],
+          "field": "OLYMPUS DIGITAL CAMERA"
+        },
+        {
+          "code": 6,
+          "record": null,
+          "rc": "bp",
+          "fault": null,
+          "writes": [],
+          "field": "OLYMPUS DIGITAL CAMERA"
+        },
+        {
+          "code": 68,
+          "record": null,
+          "rc": "bp",
+          "fault": null,
+          "writes": [],
+          "field": "OLYMPUS DIGITAL CAMERA"
+        },
+        {
+          "code": 75,
+          "record": null,
+          "rc": "bp",
+          "fault": null,
+          "writes": [],
+          "field": "OLYMPUS DIGITAL CAMERA"
+        },
+        {
+          "code": 77,
+          "record": null,
+          "rc": "bp",
+          "fault": null,
+          "writes": [],
+          "field": "OLYMPUS DIGITAL CAMERA"
+        },
+        {
+          "code": 84,
+          "record": null,
+          "rc": "bp",
+          "fault": null,
+          "writes": [],
+          "field": "OLYMPUS DIGITAL CAMERA"
+        },
+        {
+          "code": 0,
+          "record": null,
+          "rc": "bp",
+          "fault": null,
+          "writes": [],
+          "field": "OLYMPUS DIGITAL CAMERA"
+        },
+        {
+          "code": 65535,
+          "record": null,
+          "rc": "bp",
+          "fault": null,
+          "writes": [],
+          "field": "OLYMPUS DIGITAL CAMERA"
+        }
+      ],
+      "screen": [
+        {
+          "mode": 69,
+          "look": 1,
+          "code": 69,
+          "run": {
+            "rc": 2,
+            "pc": "0x6f334a90",
+            "fault": "fault 2 at 0x30000000"
+          },
+          "name": null,
+          "ink": 0,
+          "shown": 0,
+          "failed": "hook {\"rc\":2,\"pc\":\"0x6f334a90\",\"fault\":\"fault 2 at 0x30000000\"}"
+        },
+        {
+          "mode": 70,
+          "look": 1,
+          "code": 70,
+          "run": {
+            "rc": "bp"
+          },
+          "name": "LEICA M",
+          "ink": 484,
+          "shown": 2
+        },
+        {
+          "mode": 71,
+          "look": 1,
+          "code": 71,
+          "run": {
+            "rc": "bp"
+          },
+          "name": "ORANGE + TEAL",
+          "ink": 917,
+          "shown": 2
+        },
+        {
+          "mode": 72,
+          "look": 1,
+          "code": 72,
+          "run": {
+            "rc": "bp"
+          },
+          "name": "EVERYTHING",
+          "ink": 827,
+          "shown": 2
+        },
+        {
+          "mode": 73,
+          "look": 1,
+          "code": 73,
+          "run": {
+            "rc": "bp"
+          },
+          "name": "CINE 800",
+          "ink": 569,
+          "shown": 2
+        },
+        {
+          "mode": 74,
+          "look": 1,
+          "code": 74,
+          "run": {
+            "rc": "bp"
+          },
+          "name": "TRI-X 400",
+          "ink": 588,
+          "shown": 2
+        },
+        {
+          "mode": 3,
+          "look": 7,
+          "code": 70,
+          "run": {
+            "rc": "bp"
+          },
+          "name": "LEICA M",
+          "ink": 484,
+          "shown": 2
+        },
+        {
+          "mode": 3,
+          "look": 8,
+          "code": 69,
+          "run": {
+            "rc": 2,
+            "pc": "0x6f334a90",
+            "fault": "fault 2 at 0x30000000"
+          },
+          "name": null,
+          "ink": 484,
+          "shown": 2,
+          "failed": "hook {\"rc\":2,\"pc\":\"0x6f334a90\",\"fault\":\"fault 2 at 0x30000000\"}"
+        },
+        {
+          "mode": 3,
+          "look": 9,
+          "code": 71,
+          "run": {
+            "rc": "bp"
+          },
+          "name": "ORANGE + TEAL",
+          "ink": 917,
+          "shown": 2
+        },
+        {
+          "mode": 3,
+          "look": 10,
+          "code": 72,
+          "run": {
+            "rc": "bp"
+          },
+          "name": "EVERYTHING",
+          "ink": 827,
+          "shown": 2
+        },
+        {
+          "mode": 3,
+          "look": 11,
+          "code": 74,
+          "run": {
+            "rc": "bp"
+          },
+          "name": "TRI-X 400",
+          "ink": 588,
+          "shown": 2
+        },
+        {
+          "mode": 3,
+          "look": 12,
+          "code": 73,
+          "run": {
+            "rc": "bp"
+          },
+          "name": "CINE 800",
+          "ink": 569,
+          "shown": 2
+        }
+      ],
+      "failures": [
+        "code 69: stub did not return to the serialiser (fault, pc 1865654307, fault fault 2 at 0x30000000)\n\n'fault' !== 'bp'\n",
+        "code 78: stub did not return to the serialiser (fault, pc 1865654307, fault fault 2 at 0x30000000)\n\n'fault' !== 'bp'\n",
+        "mode 69 look 1: hook {\"rc\":2,\"pc\":\"0x6f334a90\",\"fault\":\"fault 2 at 0x30000000\"}",
+        "mode 3 look 8: hook {\"rc\":2,\"pc\":\"0x6f334a90\",\"fault\":\"fault 2 at 0x30000000\"}"
+      ]
+    }
+  }
+}

@@ -19,7 +19,7 @@ static const char *art[7] = {
 
 static void live(unsigned lv, unsigned mf, unsigned face, unsigned shown)
 {
-	RW(MOV_TIMEOUT) = lv ? 60 : 0xFFFFFFFF;
+	RW(MOV_TIMEOUT) = lv ? LV_THROUGH : 0xFFFFFFFF;
 	RB(TAKEFCS_LV) = lv;
 	RB(TAKEFCS_MF) = mf;
 	RB(FACE_OWNER) = face;
@@ -30,12 +30,12 @@ static void live(unsigned lv, unsigned mf, unsigned face, unsigned shown)
 static void startup_chain(void)
 {
 	LOGW[0x58 / 4] = 0;
-	RB(0xAF36DA73) = 0;
+	RB(VERSION_DIGIT) = 0;
 	run_start();
 	check(LOGW[0x58 / 4] == 1, 1);                       /* re-issued the replaced call */
-	check(RB(0xAF36DA73) == '6', 2);                     /* first canary run: C, .rodata, .data, three windows, tables */
+	check(RB(VERSION_DIGIT) == '6', 2);                     /* first canary run: C, .rodata, .data, three windows, tables */
 	regs_ok(3);
-	check(RB(0xAF339E5F) == 0xFF && RB(0xAF339E90) == 0xFF && RB(0xAF339FBF) == 0xFF, 5);   /* windows restored */
+	check(RB(SDK_CANARY_BYTE_0) == 0xFF && RB(SDK_CANARY_BYTE_1) == 0xFF && RB(SDK_CANARY_BYTE_2) == 0xFF, 5);   /* windows restored */
 	check(call0(sdk_canary) == '?', 6);                  /* the probe byte toggled back: the second run reports a fault */
 	regs_ok(7);
 }
@@ -45,13 +45,13 @@ static void demo_text(void)
 {
 	unsigned x, y, bad = 0;
 
-	check(PLANE[0] == 0 && PLANE[107 * 320 + 8] == 0 && PLANE[122 * 320 + 8] == 0, 9);        /* nothing outside the box */
+	check(PLANE[0] == 0 && PLANE[107 * PLANE_PITCH + 8] == 0 && PLANE[122 * PLANE_PITCH + 8] == 0, 9);        /* nothing outside the box */
 	for (y = 0; y < 14; y++)
 		for (x = 0; x < 3 * 6 * 2 + 10; x++) {
 			unsigned col = x / 2, row = y / 2, want = 0;
 			if (col < 18)
 				want = art[row][col] == '1';
-			if (PLANE[(108 + y) * 320 + 8 + x] != want)
+			if (PLANE[(108 + y) * PLANE_PITCH + 8 + x] != want)
 				bad++;
 		}
 	check(bad == 0, 10);
@@ -71,9 +71,9 @@ static void demo_owner(void)
 	check(FK_COUNT(fw_plane_clear) == 0 && FK_COUNT(fw_plane_show) == 0, 14);
 	live(1, 0, 1, 0);                                    /* live view, plane free: draws and shows */
 	check(call0(s0_tick) == 1, 15); regs_ok(16);
-	check(FK_COUNT(fw_plane_clear) == 1 && FK_D0(fw_plane_clear) == 0x1F01 && FK_D1(fw_plane_clear) == 0 &&
+	check(FK_COUNT(fw_plane_clear) == 1 && FK_D0(fw_plane_clear) == PLANE_ID && FK_D1(fw_plane_clear) == 0 &&
 	      FK_A0(fw_plane_clear) == 0 && FK_A1(fw_plane_clear) == 1, 18);
-	check(FK_COUNT(fw_plane_show) == 1 && FK_D0(fw_plane_show) == 2 && FK_D1(fw_plane_show) == 0x1F01, 19);
+	check(FK_COUNT(fw_plane_show) == 1 && FK_D0(fw_plane_show) == 2 && FK_D1(fw_plane_show) == PLANE_ID, 19);
 	demo_text();
 	RB(SHOWN_KIND) = 2;                                  /* already shown by us: nothing more per pass */
 	check(call0(s0_tick) == 1 && FK_COUNT(fw_plane_clear) == 1 && FK_COUNT(fw_plane_show) == 1, 20);
@@ -116,7 +116,7 @@ static void demo_owner(void)
 		FK_RETV(fw_get) = 0;
 		check(call0(s0_tick) == 1 && FK_COUNT(fw_plane_clear) == before + 1, 34 + i);
 	}
-	live(1, 0, 1, 2);                                    /* the focus-side live-view flag: refuses with the time-out at 60 */
+	live(1, 0, 1, 2);                                    /* the focus-side live-view flag: refuses with the time-out right */
 	RB(TAKEFCS_LV) = 0;
 	check(call0(s0_tick) == 0, 40);
 	RB(TAKEFCS_LV) = 1;
@@ -131,9 +131,13 @@ static void chain(void)
 	run_lv();
 	check(LOGW[0x40 / 4] == 1 && LOGW[0x44 / 4] == 0, 42);        /* owned: peaking skipped */
 	regs_ok(43);
-	check(LOGW[0x110 / 4] == 0x0AD7D861, 45);                     /* the replayed mov reached LV_BACK in d0 ... */
-	check(LOGW[0x4C / 4] == 0x0AD7D861, 46);
+	check(LOGW[0x110 / 4] == LV_REPLAYED, 45);                     /* the replayed mov reached LV_BACK in d0 ... */
+	check(LOGW[0x4C / 4] == LV_REPLAYED, 46);
+#ifdef SDK_BODY_E068
 	check(LOGW[0x48 / 4] != 0, 47);                               /* ... and a0 = a2 + 4 */
+#else
+	check(LOGW[0x48 / 4] == 1, 47);                               /* ... and the wrapper's local (8,sp) is 0 */
+#endif
 	RB(FACE_OWNER) = 0;                                           /* not ours: peaking runs, after the SD body */
 	run_lv();
 	check(LOGW[0x40 / 4] == 2 && LOGW[0x44 / 4] == 1 && LOGW[0x50 / 4] < LOGW[0x54 / 4], 48);

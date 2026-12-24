@@ -16,7 +16,9 @@ writes only inside the scratch dir (and `builds/<name>.json` on request). Any br
 
 ## What it refuses (T9)
 
-A compiler, assembler or flag set other than `sdk/VERSIONS`; an edited `fw_api.toml`; a thunk whose stock callers disagree
+A compiler, assembler or flag set other than `sdk/VERSIONS`; an edited `fw_api.toml` (one hash per body); a recipe
+without a `body`; a base over another body's stock file; a hook site or named op whose stock bytes are not there; a region that
+is only in RAM with a named op (`needs`) in a build without that op; a thunk whose stock callers disagree
 with its row (frame, register list, count, signature bytes); a `probe` row linked into a build the recipe does not call
 `diagnostic`; a relative scratch path; a `.su` file missing; a `.bss`; `.text` or `.data` over the recipe's budget; a
 symbol that moved from its fixed address; a section outside a declared region, over bytes that are not 0xFF in stock, in
@@ -28,9 +30,10 @@ result that `make.apply` + `make.verify` do not prove.
 
 | Path | Contents |
 |---|---|
-| `fw_api.toml` | the stock-function table: address, register list, frame, callers, signature bytes, argument mapping, constants, status (`camera` seen working, `spec` from reading code, `probe` not yet seen) |
+| `bodies/<code>/`, `body.py` | one folder per camera body (`e068` E-P1, `e070` E-P2, `e085` E-P3), see "Bodies" |
+| `bodies/<code>/fw_api.toml` | the stock-function table: address, register list, frame, callers, signature bytes, argument mapping, constants, status (`camera` seen working, `spec` from reading code, `probe` not yet seen) |
 | `gen_fw.py` | table -> `fw_thunks.S` (one thunk per row), `fw_gen.h`, `fw_syms.ld`, the simulator fakes and the host fakes; `check_stock` scans block 0 for the callers |
-| `layout.toml`, `gen_ld.py` | the regions an sdk build may write (core code, data windows, the hook sites: start-up, live view, #42 battery check), `keep_out` ranges of other builds, the three canary bytes; link script and `layout_gen.h` |
+| `bodies/<code>/layout.toml`, `gen_ld.py` | the regions an sdk build may write (core code, data windows, the hook sites: start-up, live view, #42 battery check), `keep_out` ranges of other builds, the three canary bytes; link script and `layout_gen.h` |
 | `build.py`, `VERSIONS`, `specs/*.toml` | the builder, the pinned versions, one recipe per build |
 | `hook/` | `entry.S` (start-up stub and the live-view chain), `tick.c` (registry walk) |
 | `rt/` | `memcpy`/`memset`/`memcmp`/`strlen`, 5x7 text |
@@ -44,25 +47,43 @@ result that `make.apply` + `make.verify` do not prove.
 
 * `void f(void)` or `int f(void)` only. GCC passes d0/d1 and the hook cannot spill more. Stock functions are called through
   the generated thunks (`fw_*`), which open a word, make the stock call with the function's own register list and frame, and
-  restore. A new stock function is a row in `fw_api.toml`.
-* No `.bss`: nothing zeroes it. Every variable has an initial value. Data goes to the data windows of `layout.toml`.
+  restore. A new stock function is a row in the body's `fw_api.toml`.
+* No `.bss`: nothing zeroes it. Every variable has an initial value. Data goes to the data windows of the body's `layout.toml`.
 * Work that runs every live-view pass registers with `SDK_PRE_TICK(name, fn)` (run in the order of the names) and start-up
   work with `SDK_INIT(name, fn)`. Name `00_canary` is the canary's. A build with one feature that owns the plane names
   `owner` (and `post`) in its recipe's `[link]`: the chain is pre-ticks, owner; if the owner returns 0, the stock peaking
   body, then `post`; then the replayed hook bytes and a jump back.
 * Stack: the live-view task has little. The builder prints the deepest frames (today at most 56 bytes, `ov_draw`).
 
+## Bodies
+
+| File of `bodies/<code>/` | Holds | Reaches the C as |
+|---|---|---|
+| `body.toml` | stock file and sha256, block-0 and RAM range, `[const]` numbers with their evidence | `body_gen.h` (`#ifndef` / `#define`), `body_gen.inc` (`.set`) |
+| `fw_api.toml` | stock functions with this body's register list, frame, caller count and signature; symbols; data cells | thunks, `fw_gen.h` |
+| `layout.toml` | regions, hook sites with their stock bytes (`stock`), `keep_out`, named ops (`[op.*]`), `[default_sym]` | link script, `LV_REPLAY` |
+| `ctx.h` | the questions the C asks (`LV_RUNS()`, `FOCUS_IS_MF()`, `PLANE_IS_FREE()` ...) and the plane calls | included by `fw.h` |
+
+* **No number of one body in `features/`, `rt/`, `hook/`, `include/`**, and no `#ifdef SDK_BODY_...` there: a feature asks for a
+  number or a question by name (`test_body.py` checks both). A number a body does not have is absent, so the feature does not compile for it.
+* **A new body**: copy a folder; `gen_fw.py --body <code> --check` until every row matches its stock file; put the table's hash under
+  `[api_table]` in `VERSIONS`; add the code to `CODES` in `test/test_body.py` and its suites to `test/run_all.py`; write the golden
+  files with `UPDATE_GOLDEN=1` and read them; link a stub recipe (`specs/e070-stub.toml`) and run it through the body's emulator checks.
+* **A body without a start-up site** (E-P3) has no `[region.startup]`: add the unit `hook/lazy.c`, which runs the canary and the
+  `SDK_INIT` entries in the first live-view pass. **A base without an SD loader or marks body**: add the unit `hook/none.S`.
+
 ## Adding things
 
 * **A stock function**: add a `[[func]]` row (address, `regs`, `frame`, `callers`, `sig`, `args`/`set`/`ret`, `status`,
-  `src`). `python3 -I sdk/gen_fw.py <scratch> --check` compares it with stock block 0. Update `api_table` in `VERSIONS` (the
+  `src`). `python3 -I sdk/gen_fw.py <scratch> --body <code> --check` compares it with stock block 0. Update the body's hash under `[api_table]` in `VERSIONS` (the
   builder prints the hash it wants) and rebuild the reproduction gate.
-* **A feature**: a folder under `features/`, a recipe in `specs/` (`name`, `description`, `base`, `replaced`, `[hook]`,
+* **A feature**: a folder under `features/`, a recipe in `specs/` (`name`, `body`, `description`, `base`, `replaced`, `ops`,
   `[expect]`, `[link]`, `[define]`, `[merge]`, and a `[[unit]]` per source: kind `asm`, `c` or `thunks`), tests in `test/`.
-* **A region**: only in `layout.toml`, and only after `docs/specs/README.md` "Claimed free space" has the row.
+* **A region**: only in the body's `layout.toml`, and only after `docs/specs/README.md` "Claimed free space" has the row.
 
-Recipe fields: `base` (the spec the ops go over), `replaced` (block-0 offsets of the base ops this build rewrites), `[hook]
-site`/`replay`, `[expect] sha256`/`ops`/`refs`, `[link] registry owner post text_budget data_budget fixed`, top-level `diagnostic` (allows `probe` rows),
+Recipe fields: `body`, `base` (the spec the ops go over; absent = the body's stock file), `replaced` (block-0 offsets of the base
+ops this build rewrites), `ops` (named ops of the layout the base does not have), `[link] drop` (hook regions left alone) and
+`[link.sym]` (addresses for the layout's `[default_sym]` names), `[expect] sha256`/`ops`/`refs`, `[link] registry owner post text_budget data_budget fixed`, top-level `diagnostic` (allows `probe` rows),
 `[define]` (C macros), `[merge] specs` (other builds merged over the same base; the recipe's own change wins).
 
 ## Tests

@@ -1,0 +1,32 @@
+# E-P3 (E085, firmware 1.6). Fields as sdk/bodies/e068/body.toml. Evidence: docs/specs/issue-147-e-p3-sdk-port.md (sections in
+# brackets; V = read from the stock bytes, I = inferred), issue-140 / issue-141 (palette), issue-138 section 12-13. Nothing here
+# is camera-tested. A constant this body does not have (yet) is absent, so a feature that needs it does not compile:
+#   OSD_FONTS            the camera font has another glyph format [2.7]
+#   FILM_*, PICTURE_*    the film looks and their texts are not mapped (#138)
+#   LV_CELL_*, LV_LINE   the frame is YUYV 800 x 600, not a whole number of samples a plane cell [2.4], settled by probe P0
+#   SA_SET, SA_HOLES     the marks body is another one (#140)
+#   BATT_FULL, BATT_LOW  the A/D scale differs and is not known [2.6]: needs the owner's battery log
+#   VERSION_DIGIT        no start-up hook; the canary's digit is in sdk_digit (hook/lazy.c)
+code = "e085"
+name = "E-P3"
+stock = "OLY_E_085_1600_0000_0000.BIN"
+stock_sha256 = "1fb43cbd58ba5d16672bcf304546c4787c279a29f6eb5c5e7626351a5a2a1e13"
+block = [0x6E601420, 0x6F3813E0]
+ram = [0x60000000, 0x60800000]
+
+[const]
+LV_THROUGH    = { v = 1000, src = "MOV_TIMEOUT at THROUGH_START 0x6E89B14A [2.2] V" }
+PLANE_ADDR    = { v = 0xAEA80000, src = "our own img3 buffer in the RAM gap behind the raised copy end [2.1, 2.3 path A] I" }
+PLANE_W       = { v = 360, src = "source width on the TFT, 0x6E88FA1B [2.3] V" }
+PLANE_H       = { v = 240, src = "[2.3] V" }
+PLANE_PITCH   = { v = 448, src = "[2.3] V" }
+PAL_WHITE     = { v = 1, src = "stock white 254,254,254, shared [2.3] V" }
+PAL_OUTLINE   = { v = 4, src = "#140: stock 2 and 3 are the AF / face frames' green and orange" }
+PAL_PEAK      = { v = 5, src = "#140" }
+PAL_ZEBRA     = { v = 6, src = "#140, #141" }
+PAL_WARN      = { v = 7, src = "#140" }
+PAL_FIRST     = { v = 4, src = "first entry the compositor writes: 0-3 are stock colours [2.3] V" }
+FRAMES        = { v = 0x6E9E6444, src = "ROM table of the three display buffers [2.4] V" }
+PRM_ASPECT    = { v = 0x3081, src = "setting tag of the image aspect, for fw_get. The marks body must read the aspect here, not through the GUI getter 0x6F0FDBAE, which #145 hooks and which then answers with an alias (#138, #145)" }
+BATT_CLASS_A  = { v = 0x200, src = "BATT_CLASS on battery power [2.6] I" }
+BATT_CLASS_B  = { v = 0x400, src = "the other battery class [2.6] I" }

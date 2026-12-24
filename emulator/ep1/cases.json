@@ -18,6 +18,17 @@
       "guiQueue":{"startupTokens":["0x00000000","0x00000000"]}
     }]
   },
+  "start-row": {
+    "status": "blocked",
+    "reason": "Instruction limit",
+    "steps": [{
+      "key":"start","status":"blocked","reason":"Instruction limit","instructions":38000000,
+      "division":{"pc":"0x6f207817","dividend":0,"divisor":0,"overflow":true,"assumedQuotient":0,"assumedRemainder":0},
+      "calibration":{"applied":false,"observed":{"sample":[177,195,128,128]}},
+      "display":{"control":"0x00000022","bitmaps":[{}]},
+      "guiQueue":{"startupTokens":["0x00000000","0x00000000"]}
+    }]
+  },
   "confirm": {
     "status": "blocked",
     "steps": [{

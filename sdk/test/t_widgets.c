@@ -102,7 +102,7 @@ static unsigned pct_pix(unsigned row, unsigned col)
 {
 	char c = row < 12 && col < 10 ? pct_rows[row][col] : '.';
 
-	return c == '#' ? 1 : c == 'o' ? 4 : 0;
+	return c == '#' ? 1 : c == 'o' ? PAL_OUTLINE : 0;
 }
 
 /* ink spacing (adv 0): each glyph's first drawn column on the previous glyph's last; a space or a glyph the font does not
@@ -131,7 +131,7 @@ static unsigned model_ink(const char *s, unsigned f, unsigned row, unsigned col)
 			continue;
 		p = gpix(f, ch, row, c);
 		if (p == 3 || p == 1)
-			v = p == 3 ? 1 : 4;
+			v = p == 3 ? 1 : PAL_OUTLINE;
 	}
 	return v;
 }
@@ -179,7 +179,7 @@ static unsigned model(const char *s, unsigned f, unsigned adv, unsigned row, uns
 			continue;
 		p = gpix(f, ch, row, c);
 		if (p == 3 || p == 1)
-			v = p == 3 ? 1 : 4;
+			v = p == 3 ? 1 : PAL_OUTLINE;
 	}
 	return v;
 }
@@ -191,7 +191,7 @@ static int box_is(unsigned x, unsigned y, unsigned w, unsigned h, const char *s,
 
 	for (r = 0; r < h + 2; r++)
 		for (c = 0; c < w + 2; c++) {
-			unsigned in = r && c && r <= h && c <= w, v = PLANE[(y + r - 1) * 320 + x + c - 1];
+			unsigned in = r && c && r <= h && c <= w, v = PLANE[(y + r - 1) * PLANE_PITCH + x + c - 1];
 
 			if (in ? v != model(s, f, adv, r - 1, c - 1) : v != around)
 				return 0;
@@ -228,22 +228,22 @@ static int bar(void)                       /* length of the drawn bar, -1 = the 
 {
 	unsigned x, y, n = 0, b0 = 100 + 26;             /* "REL" in 26 columns, then the bar's frame and 96 columns */
 
-	for (x = b0 + 1; x < b0 + 97 && PLANE[199 * 320 + x] == 1; x++)
+	for (x = b0 + 1; x < b0 + 97 && PLANE[199 * PLANE_PITCH + x] == 1; x++)
 		n++;
 	for (y = 0; y < 14; y++) {
 		for (x = 0; x < 98; x++) {
 			unsigned want = y == 0 || y == 13 || x == 0 || x == 97 || x <= n;
-			if (PLANE[(192 + y) * 320 + b0 + x] != want)
+			if (PLANE[(192 + y) * PLANE_PITCH + b0 + x] != want)
 				return -1;
 		}
-		if (PLANE[(192 + y) * 320 + 99] != 9 || PLANE[(192 + y) * 320 + b0 + 98] != 9)
+		if (PLANE[(192 + y) * PLANE_PITCH + 99] != 9 || PLANE[(192 + y) * PLANE_PITCH + b0 + 98] != 9)
 			return -1;
 		for (x = 0; x < 26; x++)                       /* the caption one row down: font 9, 8 apart */
-			if (PLANE[(192 + y) * 320 + 100 + x] != (y ? model("REL", 9, 8, y - 1, x) : 0))
+			if (PLANE[(192 + y) * PLANE_PITCH + 100 + x] != (y ? model("REL", 9, 8, y - 1, x) : 0))
 				return -1;
 	}
 	for (x = 100; x < b0 + 98; x++)
-		if (PLANE[191 * 320 + x] != 9 || PLANE[206 * 320 + x] != 9)
+		if (PLANE[191 * PLANE_PITCH + x] != 9 || PLANE[206 * PLANE_PITCH + x] != 9)
 			return -1;
 	return n;
 }
@@ -270,7 +270,7 @@ static unsigned mark(unsigned x, unsigned y)
 		return NOT_MARK;
 	if (dx > 2 && dy > 2)
 		return 0;                                      /* one clear line inside the arms, to whole cells */
-	return (dx == 1 && dy >= 1 && dy <= 12) || (dy == 1 && dx >= 1 && dx <= 12) ? 1 : 4;
+	return (dx == 1 && dy >= 1 && dy <= 12) || (dy == 1 && dx >= 1 && dx <= 12) ? 1 : PAL_OUTLINE;
 }
 
 static int marks_are(unsigned around)      /* the marks, and nothing else above the meter's rect */
@@ -279,7 +279,7 @@ static int marks_are(unsigned around)      /* the marks, and nothing else above 
 
 	for (y = 0; y < 192; y++)
 		for (x = 0; x < 320; x++)
-			if (PLANE[y * 320 + x] != (mark(x, y) != NOT_MARK ? mark(x, y) : around))
+			if (PLANE[y * PLANE_PITCH + x] != (mark(x, y) != NOT_MARK ? mark(x, y) : around))
 				return 0;
 	return 1;
 }
@@ -383,20 +383,22 @@ static void test_meter(void)
 }
 
 /* ---- film ---- */
+#define ID0 FILM_TEXT_ID0              /* the six looks' texts */
+#define P0  PICTURE_FIRST              /* and Picture Mode values */
 static int name_is(const char *s)          /* columns 40 and 41 clear, the text from 42 to the end of the box, font 9 by ink */
 {
 	unsigned y, n = 0;
 
 	for (y = 6; y < 18; y++) {
-		n += (PLANE[y * 320 + 40] == 0) + (PLANE[y * 320 + 41] == 0);
-		PLANE[y * 320 + 40] = PLANE[y * 320 + 41] = 9;
+		n += (PLANE[y * PLANE_PITCH + 40] == 0) + (PLANE[y * PLANE_PITCH + 41] == 0);
+		PLANE[y * PLANE_PITCH + 40] = PLANE[y * PLANE_PITCH + 41] = 9;
 	}
 	return n == 24 && box_is(42, 6, 152, 12, s, 9, 0, 9);
 }
 
 static void name(unsigned id, unsigned n, const unsigned short *s)
 {
-	unsigned i, rec = RECS + 128 * (id - 58);
+	unsigned i, rec = RECS + 128 * (id - ID0);
 
 	poke32(TEXTS + 16 * id, rec);
 	RB(rec) = n; RB(rec + 1) = n >> 8; RB(rec + 2) = 1; RB(rec + 3) = 0;
@@ -414,7 +416,7 @@ static unsigned model_code(unsigned mode, unsigned pic)
 	default: return 0;
 	}
 	switch (pic & 0xFF) {
-	case 7: return 70; case 8: return 69; case 9: return 71; case 10: return 72; case 11: return 74; case 12: return 73;
+	case P0: return 70; case P0 + 1: return 69; case P0 + 2: return 71; case P0 + 3: return 72; case P0 + 4: return 74; case P0 + 5: return 73;
 	}
 	return 0;
 }
@@ -427,7 +429,7 @@ static void scene(unsigned mode, unsigned pic)
 
 static void test_film(void)
 {
-	static const unsigned char ids[] = {58, 61, 60, 62, 59, 63};
+	static const unsigned char ids[] = {ID0, ID0 + 3, ID0 + 2, ID0 + 4, ID0 + 1, ID0 + 5};
 	static const unsigned short odd[40] = {'a', 'z', '&', '`', '{', 0x3042, 0x141, '\'', '(', ')', ' ', 0x7F, 0x1F, '~', 0x20AC, 'Q'};
 	char out[FILM_MAX + 2];
 	unsigned m, p, i, bad = 0;
@@ -440,9 +442,9 @@ static void test_film(void)
 			bad += call0(film_code) != model_code(m, p);
 		}
 	check(bad == 0, 20);
-	fk_reset(); scene(0x103, 0x207);                  /* only the low byte of a setting counts */
+	fk_reset(); scene(0x103, 0x200 + P0);                  /* only the low byte of a setting counts */
 	check(call0(film_code) == 70, 21);
-	for (i = 58; i < 64; i++)
+	for (i = ID0; i < ID0 + 6; i++)
 		name(i, 5, 0);
 	for (i = 0; i < 6; i++) {                         /* each code reads its own text */
 		check(film_name(69 + i, out) == 5 && out[0] == (char)('A' + ids[i] % 26) && out[4] == (char)('A' + (ids[i] + 4) % 26) && !out[5], 22);
@@ -450,13 +452,13 @@ static void test_film(void)
 	for (i = 0; i < 40; i++) {
 		unsigned want = i == 0 || i > 31 ? 0 : i > 15 ? 15 : i;
 
-		name(58, i, 0);
+		name(ID0, i, 0);
 		out[15] = out[16] = 'x';
 		check(film_name(69, out) == want && out[16] == 'x' && (!want || !out[want]), 23);
 	}
-	name(58, 0x105, 0);
+	name(ID0, 0x105, 0);
 	check(film_name(69, out) == 0, 24);
-	name(58, 15, odd);
+	name(ID0, 15, odd);
 	check(film_name(69, out) == 15, 25);
 	for (i = 0; i < 15; i++)
 		check(out[i] == "AZ+`{??'() ??~?"[i], 26);
@@ -465,26 +467,26 @@ static void test_film(void)
 		static const struct ov_rect r = {40, 6, 154, 12, OV_LABEL};
 		char want[16];
 
-		name(58, 15, 0);
+		name(ID0, 15, 0);
 		film_draw(&r);                                  /* code 70 of the script above is on the plane */
 		fk_reset(); scene(69, 0);
 		paint(9); film_draw(&r);
 		check(call0(film_stale) == 0, 27);
 		for (i = 0; i < 15; i++)
-			want[i] = 'A' + (58 + i) % 26;
+			want[i] = 'A' + (ID0 + i) % 26;
 		want[15] = 0;
 		check(name_is(want), 28);        /* 15 glyphs by their ink, the rest of the box cleared */
-		name(58, 3, 0);                                 /* a short name clears the rest of the box, all 12 rows of it */
+		name(ID0, 3, 0);                                 /* a short name clears the rest of the box, all 12 rows of it */
 		paint(9); film_draw(&r);
 		want[3] = 0;
 		check(name_is(want), 67);
-		name(58, 5, odd + 2);                           /* '&' as '+'; ones the font lacks ('`', '?'): gaps */
+		name(ID0, 5, odd + 2);                           /* '&' as '+'; ones the font lacks ('`', '?'): gaps */
 		paint(9); film_draw(&r);
 		check(name_is("+`{" "?" "?"), 66);
-		name(58, 4, odd + 10);                          /* a space, then the next glyph 5 columns on */
+		name(ID0, 4, odd + 10);                          /* a space, then the next glyph 5 columns on */
 		paint(9); film_draw(&r);
 		check(name_is(" ??~"), 144);
-		name(58, 2, odd);                               /* small letters as capitals */
+		name(ID0, 2, odd);                               /* small letters as capitals */
 		paint(9); film_draw(&r);
 		check(name_is("AZ"), 145);
 		film_reset();
@@ -520,7 +522,7 @@ static int body(unsigned set, unsigned v)
 			if (!(n = *s++))
 				return -1;                               /* the loop draws at least one cell */
 			for (i = 0; i < n; i++, c++)
-				PLANE[2 * r * 320 + 2 * c] = PLANE[2 * r * 320 + 2 * c + 1] = PLANE[(2 * r + 1) * 320 + 2 * c] = PLANE[(2 * r + 1) * 320 + 2 * c + 1] = v;
+				PLANE[2 * r * PLANE_PITCH + 2 * c] = PLANE[2 * r * PLANE_PITCH + 2 * c + 1] = PLANE[(2 * r + 1) * PLANE_PITCH + 2 * c] = PLANE[(2 * r + 1) * PLANE_PITCH + 2 * c + 1] = v;
 			if (!(n = *s++))
 				break;
 			c += n;
@@ -540,7 +542,7 @@ static void test_holes(void)
 		check(body(set, 2) == 0, 83);
 		for (y = 0; y < 240; y++)
 			for (x = 0; x < 320; x++)
-				bad += PLANE[y * 320 + x] != (owns(set, x, y) ? 9 : 2);
+				bad += PLANE[y * PLANE_PITCH + x] != (owns(set, x, y) ? 9 : 2);
 	}
 	check(bad == 0, 84);
 }
@@ -555,7 +557,7 @@ static int batt_is(const char *s)
 		for (x = 279; x < 317; x++) {
 			unsigned in = x >= 280 && x < 316 && y >= 6 && y < 18;
 
-			if (PLANE[y * 320 + x] != (in ? model(s, 9, 8, y - 6, x - 280) : 9))
+			if (PLANE[y * PLANE_PITCH + x] != (in ? model(s, 9, 8, y - 6, x - 280) : 9))
 				return 0;
 		}
 	return 1;
@@ -683,10 +685,10 @@ static void test_batt(void)
 static void env(unsigned mf, unsigned pk, unsigned meter, unsigned film, unsigned mode, unsigned shown)
 {
 	fk_reset();
-	RW(MOV_TIMEOUT) = 60; RB(TAKEFCS_LV) = 1; RB(TAKEFCS_MF) = mf; RB(FACE_OWNER) = 1; RB(SHOWN_KIND) = shown;
+	RW(MOV_TIMEOUT) = LV_THROUGH; RB(TAKEFCS_LV) = 1; RB(TAKEFCS_MF) = mf; RB(FACE_OWNER) = 1; RB(SHOWN_KIND) = shown;
 	FK_SCRIPT(fw_get, PRM_PEAKING, pk);
 	FK_SCRIPT(fw_get, PRM_ZEBRA, 0);
-	RB(0x60240464) = 5; RB(0x60240465) = 0;
+	RB(LV_LAYOUT) = 5; RB(LV_LAYOUT + 1) = 0;
 	FK_SCRIPT(fw_info, 40, 1);
 	FK_SCRIPT(fw_info, 7041, meter);
 	FK_SCRIPT(fw_info, 7042, film);
@@ -704,7 +706,7 @@ static unsigned lit(const struct ov_rect *r)       /* pixels drawn in a rect */
 
 	for (y = r->y; y < (unsigned)r->y + r->h; y++)
 		for (x = r->x; x < (unsigned)r->x + r->w; x++)
-			n += PLANE[y * 320 + x] == 1;
+			n += PLANE[y * PLANE_PITCH + x] == 1;
 	return n;
 }
 
@@ -727,7 +729,7 @@ static void test_compositor(void)
 			for (lay = 0; lay < 24; lay++) {
 				pk = lay >= 12;                                 /* each layout with peaking off and on */
 				env(1, pk, 1, 1, 71, 0);
-				RB(0x60240464) = lay % 12;
+				RB(LV_LAYOUT) = lay % 12;
 				fk_info40(style);
 				check(call0(ov_effective) == (unsigned)(!style ? 0 : (pk ? OV_PEAK : 0) | (lay % 12 == 8 ? 0 : OV_METER | OV_LABEL)), 90);
 			}
@@ -742,7 +744,7 @@ static void test_compositor(void)
 	ov_set(OV_CLEAN, 0);
 	table(FRAME_A, FRAME_A, FRAME_A, 0);
 	frame(FRAME_A, 0, 255, 0);
-	for (i = 58; i < 64; i++)
+	for (i = ID0; i < ID0 + 6; i++)
 		name(i, 15, 0);
 
 	env(0, 0, 0, 0, 71, 0);                            /* everything off: the plane is never touched */
@@ -750,7 +752,7 @@ static void test_compositor(void)
 	paint(0);                                          /* one row on: the other widget is not drawn */
 	env(1, 0, 0, 1, 71, 0);
 	call0(ov_tick);
-	check(lit(&ov_layout[0]) > 100 && lit(&ov_layout[2]) == 0 && !PLANE[73 * 320 + 97], 61);
+	check(lit(&ov_layout[0]) > 100 && lit(&ov_layout[2]) == 0 && !PLANE[73 * PLANE_PITCH + 97], 61);
 	env(0, 0, 0, 0, 71, 2); call0(ov_tick);
 	paint(0);
 	env(1, 0, 1, 0, 71, 0);
@@ -775,7 +777,7 @@ static void test_compositor(void)
 	{                                                  /* another look: only the name's rect changes */
 		unsigned before = lit(&ov_layout[2]);
 
-		name(62, 1, 0);
+		name(ID0 + 4, 1, 0);
 		env(1, 0, 1, 1, 72, 2);
 		call0(ov_tick);
 		check(FK_COUNT(fw_plane_clear) == 0 && lit(&ov_layout[0]) < 160 && lit(&ov_layout[0]) > 0 && lit(&ov_layout[2]) == before, 39);
@@ -808,13 +810,13 @@ static void test_compositor(void)
 	check(bad == 0 && FK_COUNT(fw_plane_show) == 0 && FK_COUNT(fw_plane_clear) == 0, 46);
 	env(1, 2, 1, 1, 72, 2);                            /* another look: its box alone */
 	call0(ov_tick);
-	check(lit(&ov_layout[0]) > 0 && lit(&ov_layout[2]) == 0 && PLANE[73 * 320 + 97] == 5, 85);
+	check(lit(&ov_layout[0]) > 0 && lit(&ov_layout[2]) == 0 && PLANE[73 * PLANE_PITCH + 97] == 5, 85);
 	env(1, 2, 0, 1, 72, 2);                            /* the meter off, then on again while the marks show */
 	call0(ov_tick);
-	check(RB(SA_SET) == 48 && PLANE[73 * 320 + 97] == 5, 86);
+	check(RB(SA_SET) == 48 && PLANE[73 * PLANE_PITCH + 97] == 5, 86);
 	env(1, 2, 1, 1, 72, 2);
 	call0(ov_tick);
-	check(RB(SA_SET) == 144 && lit(&ov_layout[2]) > 200 && PLANE[73 * 320 + 97] == 1, 87);
+	check(RB(SA_SET) == 144 && lit(&ov_layout[2]) > 200 && PLANE[73 * PLANE_PITCH + 97] == 1, 87);
 	env(1, 2, 1, 1, 72, 4);                            /* the plane is someone else's: nothing drawn; drawn once it is free */
 	FK_RETV(fw_plane_gate) = 1;
 	paint(5);
@@ -834,7 +836,7 @@ static void test_compositor(void)
 	RB(BATT_CLASS + 1) = 1;
 	check(call0(ov_effective) == 0, 124);
 	RB(BATT_CLASS + 1) = 2;
-	RB(0x60240464) = 8;
+	RB(LV_LAYOUT) = 8;
 	check(call0(ov_effective) == 0, 125);
 	env(0, 0, 0, 0, 71, 0);
 	FK_SCRIPT(fw_info, 7040, 1);
@@ -857,7 +859,7 @@ static void test_compositor(void)
 	check(lit(&ov_layout[1]) == 0, 137);
 	bpct_reset();                                      /* hidden and shown again: drawn, its rect alone, no clear */
 	call0(ov_tick);
-	check(FK_COUNT(fw_plane_clear) == 0 && lit(&ov_layout[1]) > 20 && lit(&ov_layout[0]) == 0 && PLANE[100 * 320 + 100] == 5, 130);
+	check(FK_COUNT(fw_plane_clear) == 0 && lit(&ov_layout[1]) > 20 && lit(&ov_layout[0]) == 0 && PLANE[100 * PLANE_PITCH + 100] == 5, 130);
 	env(0, 0, 0, 0, 71, 2);                            /* nothing wanted: hidden, the plane not ours */
 	check(call0(ov_tick) == 1 && FK_D0(fw_plane_show) == 4, 138);
 	env(1, 2, 0, 0, 71, 4);                            /* with the marks: its cells are left out, and it is drawn before the show */

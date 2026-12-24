@@ -1,14 +1,11 @@
 # e-p1-v26-ov (#49 stage 1): the overlay compositor over the screen aids. Ops of e-p1-v26-sa-both2 + the SDK image
 # (compositor, registry, thunks, canary) over v25; the SDK's start-up stub and hook win where sa-both2 has its own.
 name = "e-p1-v26-ov"
+body = "e068"
 description = "E-P1 1.4, #49 overlay compositor, diagnostic build, on 2.6 screen aids (e-p1-v26-sa-both2: PEAKING LVL and ZEBRA rows): one owner of the live-view plane through the #84 build layer. Widgets: white '2.6' at the left edge (LABEL) and an outline round every layout rect (PROBE), drawn under/over peaking and zebra marks. BODY 2.6 = the canary passed. sdk/features/ov, docs/specs/issue-49-overlay-compositor.md (Opus-verified: pending)."
 base = "builds/e-p1-v25.json"
 replaced = [0x205E0, 0x39E72E]
 diagnostic = true                    # the layout probe (PROBE bit) is on by default
-
-[hook]
-site = 0x39E72E
-replay = "3e5298fccc61d8d70a"
 
 [merge]
 specs = ["builds/e-p1-v26-sa-both2.json"]

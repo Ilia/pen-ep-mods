@@ -41,3 +41,107 @@ Static study + emulated stub test, fw 1.4 block 0 (address = 0x6F191420 + offset
 7. **Tests.** `emu_desc.mjs` on the op's stub bytes: 26/26. New `emu_serialiser.mjs` (args: block-0 file, block-1 file, optional `stock`) runs the **real serialiser** from a `call …,[d2,d3,a2,a3],36` with the real block-1 text table and parses the TIFF: 37/37 on v26 for types 0/1/2, codes 2/3/75 (stock text), 69–74, 78, 83 (built-in names), an SD-style record (KODAK 200) and 0x7F/0x1F → '?'. Stock block 0 with `stock` gives 37/37, without it 9/37 (negative control). Whole 32 KiB output stock vs v26: identical for non-art codes; for art codes, differences only inside TIFF base+1384…+1415.
 
 Camera checks to add: RAW+JPEG in ART (expect the ORF to carry the name with ArtFilter Off); a non-English language (expect a translated built-in name or '?', no SD name); a stock Picture Mode shot right after an ART shot (expect "OLYMPUS DIGITAL CAMERA").
+
+## Emulator check, non-English language (#164, 2026-12-24): FAULTS, blocks the 2.7 beta
+
+**Verdict: the stub faults on a look shot in every non-English language the lab can load, and so does #17's film name on
+screen (FILM NAME ON). English passes.** This also holds for the shipped 2.6 (same stub bytes). It corrects the
+"Independent verification" point 4 above ("it is the *live* entry"): that was inferred, and it is wrong.
+
+Check: `emulator/ep1/textlang.mjs` (harness), `emulator/ep1/textlang-run.mjs` (runner), tests `emulator/ep1/textlang.test.mjs`.
+Each language: the lab's real start-up (`applicationProbe`, `divResult:0`, 38 M instructions, the `camera` scenario's inputs)
+with `language`, which lets the camera's own loader read that pack from flash into RAM; then, in that RAM, (a) the stub
+0x6F33A000 called directly as the serialiser's jmp enters it (a0 = a guard-filled context with ctx[28216] = the code), stopped
+at its jmp back 0x6F567156, for codes 69..74 and 78..83 and ten codes it must leave alone; (b) the build's live-view hook
+0x6F52FB4E with FILM NAME ON (stock services stood in as `widgets.mjs` does) in ART 69..74 and in P with Picture Mode 7..12.
+Pass = no fault, the stub returns with d0 0x4949 and d1/a0/a1/sp kept, writes only ctx+1384..1415 and exactly what its rule
+gives for the live record; the hook returns with its registers, nothing written past the plane, and the name box holds exactly
+what film.c's rule gives (or nothing).
+
+```sh
+python3 -I tools/make.py builds/e-p1-v27-overlays16.json   # or apply the ops only: the file must have the pinned sha256
+heavy.sh node emulator/ep1/textlang-run.mjs --out DIR                          # ja, en, zh-CN, zh-TW
+heavy.sh node emulator/ep1/textlang-run.mjs --languages en --break --out DIR   # negative control
+```
+
+Results, `e-p1-v27-overlays16` (sha256 077f4fb7...a157), evidence in `textlang/`:
+
+| Language | pack loaded (V) | table the camera uses (V) | stub: 12 look codes (V) | screen: 12 cases (V) |
+|---|---|---|---|---|
+| Japanese (a fresh camera's) | JPN, 712480 B at 0xAFE5F100 | 0xAFF0A5F0 | 10 fault, 2 (code 73/82) write nothing | 10 fault at pc 0x6F334A90, 2 draw nothing |
+| English | ENU | 0xAFE8F234 | 12 write the name (PRO-MIST ... TRI-X 400) | 12 draw the name |
+| Simplified Chinese | CHS | 0xAFF46274 | 12 fault | 12 fault |
+| Traditional Chinese | CHT | 0xAFF4DF60 | 12 fault | 10 fault, 2 draw nothing |
+
+The ten codes the stub must leave alone return with the stock text in every language (V). Start-up reached live polling in
+every run (liveAt about 27.95 M instructions) (V).
+
+- **Why (V):** both readers take word 0 of the fixed address 0xAFE8F234 + 16 * text. That is the English pack's table. In
+  another language the camera loads that language's pack over the same RAM from 0xAFE5F100 on: the Japanese pack is 712480
+  bytes, so 0xAFE8F234 is inside it, and the six words there are pack data, not pointers. In Japanese, ART 2's look (text 58)
+  reads 0x76777F52 (outside RAM: fault 2, bus error). Texts 61, 60, 62 and 63 read odd addresses (0xFF515CFF, 0x7E771477,
+  0x77167777, 0x133335CF), so the stub's `movhu` faults (fault 3, misaligned). Text 59 reads 0x67130102, where n = 0, so
+  nothing is written. The stub faults at 0x6F33A023, `movhu (a2),d3`, the load of n. film.c reads the record bytewise, so
+  only the addresses outside RAM fault there (pc 0x6F334A90).
+- **Which shots (V by the code paths above; I for the camera):** any still whose ctx[28216] is an ART code: ART 1 to 6 on the
+  mode dial, and P/A/S/M with Picture Mode 7 to 12 (the route A getter gives 69..74). Movie codes 78..83 likewise, if a movie
+  path reaches the serialiser (U). The screen fault needs FILM NAME ON (default OFF) and a look active in live view.
+- **On the camera (I):** the emulator maps 256 MiB at 0x60000000 and its 0xA0000000 alias. A read outside that, or a misaligned
+  halfword, faults there. The record words are the real pack bytes, loaded by the camera's own loader (V). Whether each one
+  faults on the real bus, and what a fault does in that task (crash, lock-up, reset), is U until a camera test. Even where
+  nothing faults, the readers take pack data as a record, so they write or draw garbage or nothing; never the translated name.
+- **Negative control (V):** in English, with the entry of text 58 pointed at 0x30000000 after start-up, exactly codes 69 and 78
+  (stub) and ART 69 and P with Picture Mode 8 (screen) fail: 4 failures (`textlang/overlays16-en-break.json`).
+- **2.6 (V):** `e-p1-v26` (sha256 772f95cd...1f1d) in Japanese: the same 10 stub faults (`textlang/v26-ja.json`). 2.6 has no
+  film-name widget, so its screen rows only show that the hook returns. Its "fail" for a missing name there is expected.
+- **Fix direction (I, not built):** take the table from the loaded pack's header, the word at 0xAFE5F110 (pack base + 16). It
+  held 0xAFE8F234 / 0xAFF0A5F0 / 0xAFF46274 / 0xAFF4DF60 in the four runs above (V); the lab's `selectedExif` and
+  `activeLabel` read it the same way. Or act only while that word is 0xAFE8F234 (English), which is where SD-loaded names
+  exist. With the header table, the Japanese text 59 is トイフォト (lab test `boot-language.test.mjs`), so the EXIF would read '?????'.
+  Each change needs a new build, this check passing in all four languages, and a camera test in Japanese.
+- Not added to `check_e068.mjs`: there it would fail every E-P1 2.6 / 2.7 build, `make.py` included, until the fix exists.
+  That is the owner's call. Tests: `textlang.test.mjs` 9/9 (fake core). CRAP (V8 coverage, `research_notes/E-P2 emulator/crap.mjs`):
+  34 functions, highest 10 (`screenCases`), none over 30. Mutation testing not run (owner decision, 2026-12-23).
+
+## State for 2.8 (#178, 2026-12-24)
+
+Owner decision: the language fix moves to E-P1 2.8. The 2.7 beta ships overlays16 unchanged, with a warning. The fix work stopped
+at the point below.
+
+**Audit** (`research_notes/E-P1 language audit/`, all 34 language packs of block 1, both builds; emulator for ja/en/zh-CN/zh-TW):
+- **Signal (V):** each pack's header word at 0xAFE5F110 is its own text table. Only English holds 0xAFE8F234. In the emulator
+  it is 0 until the first pack is loaded: the lab's language test reads 0 at the pack base at 7 M instructions. A pack is copied
+  whole over the previous one, header first (V for the copy: one flash read of the whole pack, ja then the chosen language in the
+  same start-up; I that the copy runs forward).
+- **EXIF stub (2.6 and 2.7):** faults on at least one look in 25 of the 33 other packs (static prediction; emulator V for ja and
+  zh). It reads RAM outside its pack in 6 (U) and stale RAM in German (U). In Swedish it writes wrong words.
+- **#17 screen name (2.7, FILM NAME ON):** faults in 23 packs (prediction; emulator V for ja and zh); Swedish draws wrong words.
+- **SD loader:** writes nothing in any other language (V).
+- **Menus:** nothing faults (I: each pack's own table, the stock path; the lab cannot open MENU). The rows and the 2.6 aspect
+  values show unrelated stock texts: PEAKING = "EYEPIECE SHUTTER", FOCUS METER / FILM NAME / BATTERY % = "B1" / "B2" / "B3",
+  XPN / 21:9 / 5:4 / 2:1 = print sizes and "A9", and so on (audit README).
+- **2.6 exposure:** the same EXIF stub, so a shot in ART 1-6 or P/A/S/M with Picture Mode 7-12 in another language. 2.6 has no
+  screen name. 2.6 also has the wrong aspect and peaking labels.
+
+**Design:** English only. Both readers act only while (0xAFE5F110) == 0xAFE8F234. In any other language: EXIF stock text, no
+name on screen. Menu labels: the 33 other packs' entries of the 14 rewritten texts point to English records in block 0.
+
+**Built (WIP, not tested end to end), branch `board/178-wip`, commit 1a76f94 (local, on top of this section's commit):**
+- `desc_en.s`: 2.6's stub with the guard, 3 instructions at its start; code ends 0x6F33A075, before the table. Assembles with
+  `fix.py desc_en.s`.
+- `fix.py`: now path-independent; it still gives overlays16's stub bytes exactly from `desc.s` (checked).
+- `sdk/features/film/film.c`: `english()` guard in `film_code` and `film_name`. `FILM_PACK` is set in `sdk/bodies/e068`
+  (0xAFE5F110) and in e070 (0 = never: the E-P2 pack header is U). Simulator test cases 151-154 in `t_widgets.c`;
+  `run_all.py` WIDGETS defines `FILM_PACK`; golden body files updated.
+- `build_rows.py`: NAME overlays17, `english_stub` (replaces the stub op, asserting the old one is 2.6's) and `english_labels`
+  (the pack repointing). Not built: the first build was stopped.
+- Not done: `builds/e-p1-v27-overlays17.json`; `textlang-run.mjs` on overlays17 (it must pass in all four languages: the
+  stub writes nothing, the screen draws nothing); textlang as a `check_e068.mjs` gate for builds that carry the guard; test_rows
+  and test_batt updates (pinned name, new ops); the SDK suites; test_repro (e-p1-v26-ov / batt-diag do not compile film.c, so
+  they should not change: I); specs and a camera test sheet in Japanese.
+
+**Next command** (on `board/178-wip`, with the 2.8 base merged):
+```sh
+heavy.sh python3 -I "research_notes/E-P1 overlay toggles/build_rows.py" <scratch> --write
+heavy.sh node emulator/ep1/textlang-run.mjs --build e-p1-v27-overlays17 --out <dir>
+```

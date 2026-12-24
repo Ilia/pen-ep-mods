@@ -8,8 +8,8 @@ import pytest
 
 import build
 import gen_ld
-from build import BASE, TC
-from conftest import REPO, needs_stock, needs_toolchain
+from build import TC
+from conftest import BASE, E068, REPO, needs_stock, needs_toolchain
 
 SITE, STOCK_ENTRY = 0x6F1E0FA5, "8215a501c90a"          # mov d0,d2; extbu d1; cmp 1,d1; bne 0x6F1E0FB3
 
@@ -60,7 +60,7 @@ def test_the_stub_is_the_replayed_entry_plus_three_stores(bd):
 @needs_stock
 def test_the_capture_state_is_in_data_a_and_shares_no_byte(bd):
     _, scratch, _ = bd
-    lay = gen_ld.load()
+    lay = E068.layout()
     lo, hi = gen_ld.span(lay["region"]["data_a"])
     hi -= lay["region"]["data_a"]["reserve_tail"]
     nm = build.sh(f"{TC}nm", "-S", "-n", scratch / "sdk.elf")
@@ -77,10 +77,10 @@ def test_the_capture_state_is_in_data_a_and_shares_no_byte(bd):
 def test_no_other_build_writes_the_hook_and_the_rest_is_ovs_or_inside_the_shared_image(bd):
     _, _, spec = bd
     for p in sorted((REPO / "builds").glob("*.json")):
-        if p.name not in ("e-p1-v26-batt-diag.json", "e-p1-v27-overlays9.json", "e-p1-v27-overlays10.json", "e-p1-v27-overlays11.json", "e-p1-v27-overlays12.json", "e-p1-v27-overlays13.json", "e-p1-v27-overlays14.json"):   # stage A; the 2.7 alphas with stage B
+        if p.name not in ("e-p1-v26-batt-diag.json", "e-p1-v27-overlays9.json", "e-p1-v27-overlays10.json", "e-p1-v27-overlays11.json", "e-p1-v27-overlays12.json", "e-p1-v27-overlays13.json", "e-p1-v27-overlays14.json", "e-p1-v27-overlays15.json", "e-p1-v27-overlays16.json"):   # stage A; the 2.7 alphas with stage B
             assert not ops_at(json.loads(p.read_text())["ops"], SITE, SITE + 6), p.name
     ov = json.loads((REPO / "builds/e-p1-v26-ov.json").read_text())["ops"]
-    lay = gen_ld.load()
+    lay = E068.layout()
     shared = [gen_ld.span(lay["region"][n]) for n in ("core", "data_a")]
     for o in spec["ops"]:
         if o not in ov and int(o["offset"], 16) != SITE - BASE:
@@ -99,5 +99,34 @@ def test_the_readme_claims_the_hook_site_only_for_42():
 
 
 def test_the_layout_declares_the_hook_as_six_bytes_at_the_site():
-    r = gen_ld.load()["region"]["battcap"]
+    r = E068.layout()["region"]["battcap"]
     assert (r["origin"], r["length"], r["kind"]) == (SITE, 6, "hook")
+
+
+ICON_SITES = {"battmark": (0x6F37CFD2, "dd024dfdff0004"), "battop": (0x6F461F9C, "d334366f"), "batticn": (0x6F37FEA4, "cdc5e4c00c")}
+FIRST = {"battmark": 12, "battop": 16, "batticn": 16}           # the first alpha that writes each icon hook
+
+
+@pytest.mark.parametrize("region", ICON_SITES)
+def test_the_icon_hooks_are_written_only_by_the_alphas_and_over_their_stock_bytes(region):
+    at, stock = ICON_SITES[region]
+    r = E068.layout()["region"][region]
+    assert (r["origin"], r["length"], r["stock"]) == (at, len(stock) // 2, stock)
+    for p in sorted((REPO / "builds").glob("*.json")):
+        hit = ops_at(json.loads(p.read_text())["ops"], at, at + len(stock) // 2)
+        m = re.fullmatch(r"e-p1-v27-overlays(\d+)\.json", p.name)
+        if m and int(m[1]) >= FIRST[region]:
+            assert len(hit) == 1 and hit[0]["expect"] == stock and int(hit[0]["offset"], 16) == at - BASE, p.name
+        else:
+            assert not hit, p.name
+
+
+def test_overlays16_is_overlays15_with_the_two_icon_hooks_and_its_new_code_only():
+    a, b = (json.loads((REPO / f"builds/e-p1-v27-overlays{n}.json").read_text())["ops"] for n in (15, 16))
+    key = lambda o: (o["block"], o["offset"].lower())
+    old, new = {key(o): o for o in a}, {key(o): o for o in b}
+    added = [new[k]["note"] for k in new if k not in old]
+    changed = [new[k]["note"] for k in new if k in old and new[k] != old[k]]
+    assert set(old) <= set(new)
+    assert sorted(n.split(" at ")[0] for n in added) == [".batticn", ".battop"]
+    assert changed == [new[(0, hex(0x6F334200 - BASE))]["note"]], changed        # the shared C image (.text)

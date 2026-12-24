@@ -1,7 +1,7 @@
 // #113 check logic on synthetic records; the replay itself runs in check_e068.mjs / artvig-run.mjs on the lab core.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { breakImage, checkBytes, checkStill, checkVignette, ranges, stills, tables } from './artvig.mjs';
+import { breakImage, checkBytes, checkStill, checkVignette, controlFor, ranges, stills, tables } from './artvig.mjs';
 
 const base = 0x6f191420, OBJ = 0x60330000;
 const shot = (slot, over = {}) => {
@@ -85,4 +85,17 @@ test('the broken images: the gate flipped, the plain jmp of rc1-rc3; refused on 
   assert.equal(breakImage(img, 'plain').toString('hex', 0x6f56f89a - base, 0x6f56f89f - base), 'dce446c4ff');
   assert.equal(img[0x6f1b3f9a - base], 0xc9, 'the original is left alone');
   assert.throws(() => breakImage(Buffer.alloc(0x400000), 'gate'), /not a #113 gate/);
+});
+
+test('the control is the candidate without #113, and the #113 bytes must be the camera-passed ones', () => {
+  const before = Buffer.alloc(0x400000, 0xff), passed = Buffer.from(before);
+  for (const [a, n] of ranges) passed.fill(7, a - base, a - base + n);
+  const cand = Buffer.from(passed);
+  cand[100] = 1;                                                                 // something else the later build adds
+  const ctl = controlFor(cand, before, passed);
+  assert.equal(ctl[100], 1);
+  assert.equal(checkBytes(cand, ctl), 64);
+  assert.equal(cand[ranges[0][0] - base], 7, 'the candidate is left alone');
+  cand[ranges[1][0] - base] = 8;
+  assert.throws(() => controlFor(cand, before, passed), /not the camera-passed ones/);
 });

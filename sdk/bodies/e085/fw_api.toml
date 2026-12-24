@@ -1,0 +1,274 @@
+# Stock functions and cells of the E-P3 (E085 1.6) for the shared C build layer. Fields and rules: sdk/bodies/e068/fw_api.toml.
+# regs / frame / callers / sig are read from E085 block 0 and checked against it by every build (gen_fw.check_stock); evidence
+# per row: docs/specs/issue-147-e-p3-sdk-port.md section 3, issue-138-e-p3-baseline-site-map.md section 13 (V = verified, I =
+# inferred). The E-P1 rows that have no counterpart here (the plane clear and gate, SHOWN_KIND, FACE_OWNER, TAKEFCS_*, the
+# start-up and v25 symbols) are answered by ctx.h, hook/lazy.c and layout.toml [default_sym].
+
+[[func]]
+name = "fw_get"
+addr = 0x6E630D6B
+regs = ["d2", "d3"]
+frame = 12
+callers = 1986
+sig = "8782b000c9121ccd68f7"
+args = [{ n = "prm", to = "d0" }]
+set = { d1 = 0, a0 = 0 }
+ret = "int"
+status = "spec"
+src = "settings getter, index 0 (#138 13 V)"
+
+[[func]]
+name = "fw_info"
+addr = 0x6E85E1D8
+regs = ["d2", "d3"]
+frame = 16
+callers = 1678
+sig = "830042041f2d7017a7c0"
+args = [{ n = "id", to = "d0" }]
+ret = "int"
+status = "spec"
+src = "info / setting id getter (V); frame 16, the E-P1 has 12"
+
+[[func]]
+name = "fw_info_set"
+addr = 0x6E85E22A
+regs = ["d2", "d3", "a2"]
+frame = 20
+callers = 188
+sig = "f1e6820042041eaa08c9"
+args = [{ n = "id", to = "d0" }, { n = "value", to = "d1" }]
+ret = "void"
+status = "spec"
+src = "info / setting id setter (#138 13 V)"
+
+[[func]]
+name = "fw_plane_show"
+addr = 0x6E888ADE
+regs = ["d2"]
+frame = 8
+callers = 3
+sig = "8614a001c810a002c80c"
+args = [{ n = "kind", to = "d0" }, { n = "id", to = "d1" }]
+ret = "void"
+status = "spec"
+src = "#147 2.3 V: img3: kind 1 / 2 set-up and show, 3 off, 4 off and restore; acts only while DISP_GATE is 2"
+
+[[func]]
+name = "fw_disp_dev"
+addr = 0x6E888988
+regs = []
+frame = 0
+callers = 51
+sig = "fca854476060de0000fc"
+ret = "int"
+leaf = true
+status = "spec"
+src = "#147 2.5 V: output device, 1 = TFT (the E-P1 fw_display_lcd returns 0 for the LCD)"
+
+[[func]]
+name = "fw_buf_addr"
+addr = 0x6E76CB82
+regs = ["d2", "d3", "a2", "a3"]
+frame = 44
+callers = 130
+sig = "1c044614fcad78395760"
+args = [{ n = "id", to = "d0" }]
+ret = "int"
+status = "spec"
+src = "buffer id to address (V)"
+
+[[func]]
+name = "fw_lens_rec"
+addr = 0x6E71EA58
+regs = ["d2"]
+frame = 8
+callers = 228
+sig = "821eaa02c22588cd42e4"
+args = [{ n = "n", to = "d0" }]
+ret = "ptr"
+status = "spec"
+src = "lens record, 0 without a lens (#138 13 V)"
+
+[[func]]
+name = "fw_set"
+addr = 0x6E630DB8
+regs = ["d2", "d3", "a2"]
+frame = 16
+callers = 212
+sig = "968782b000c90f1ccd1a"
+thunk = false
+status = "spec"
+src = "settings setter: d0 prm, d1 index, a0 0, a1 value (#138 13 V)"
+
+[[func]]
+name = "fw_key_post"
+addr = 0x6EA6C8EA
+regs = []
+frame = 32
+callers = 48
+sig = "4208460cf1d0f893043c"
+thunk = false
+status = "spec"
+src = "appevent_post (#138 3.6 V); key codes U"
+
+[[func]]
+name = "fw_layer_custom"
+addr = 0x6E857A2E
+regs = ["d2", "d3", "a2", "a3"]
+frame = 84
+callers = 6
+sig = "43108001fcdc19d59a6e"
+thunk = false
+status = "spec"
+src = "api_disp_Disp_LayerCustom (#147 2.3 V), plane path B only"
+
+[[func]]
+name = "fw_frames_draw"
+addr = 0x6EFBDAD7
+regs = ["d2", "d3", "a2", "a3"]
+frame = 32
+callers = 2
+sig = "97430c861cdda6f07aff"
+thunk = false
+status = "spec"
+src = "draw boxes into a stock frame buffer (id, count, boxes, colour) (#147 2.3 V)"
+
+[[func]]
+name = "fw_frames_clear"
+addr = 0x6EFBDB5A
+regs = []
+frame = 4
+callers = 1
+sig = "1cdd27f07afff02cf1e0"
+thunk = false
+status = "spec"
+src = "clear a stock frame buffer by id (#147 2.3 V); ours is cleared by C"
+
+# Stock code that hand-written hooks call or return to.
+[[sym]]
+name = "LV_BACK"
+addr = 0x6E89AF70
+src = "0x6E89AF67 + 9: the rest of the mov task wait wrapper (V)"
+
+[[sym]]
+name = "BATT_CHK_EQ1"
+addr = 0x6E734414
+src = "battery check 0x6E73440E after its 6 entry bytes, mode 1 (V)"
+
+[[sym]]
+name = "BATT_CHK_NE1"
+addr = 0x6E73441C
+src = "battery check, mode not 1 (V)"
+
+[[sym]]
+name = "BATT_MARK_CLASS"
+addr = 0x6E86B820
+src = "called by the second instruction of the GUI battery state 0x6EBC88C3 (V)"
+
+[[sym]]
+name = "BATT_MARK_BACK"
+addr = 0x6EBC88CB
+src = "the GUI battery state after its first 8 bytes (V)"
+
+# Data cells.
+[[data]]
+name = "MOV_TIMEOUT"
+addr = 0x60605E70
+width = 4
+src = "mov wait time-out: 1000 = live-view through-run, -1 = not running (V)"
+
+[[data]]
+name = "GUI_SUPER"
+addr = 0x607147A8
+width = 1
+src = "GUI super state, 2 = every live-view screen (V address, I value)"
+
+[[data]]
+name = "GUI_STATE"
+addr = 0x607147A9
+width = 1
+src = "GUI state within it: 0x09 = image only (V address, I value)"
+
+[[data]]
+name = "TAKE_FOCUS"
+addr = 0x60575E04
+width = 4
+src = "POINTER to take_focus; its byte +5 is 1 in manual focus (V)"
+
+[[data]]
+name = "DISP_DEV"
+addr = 0x60604754
+width = 1
+src = "output device, 1 = TFT (V)"
+
+[[data]]
+name = "DISP_GATE"
+addr = 0x60604755
+width = 1
+src = "fw_plane_show acts while this is 2 (V code, U meaning)"
+
+[[data]]
+name = "IMG1_SHADOW"
+addr = 0x6034CB10
+width = 4
+src = "live-view buffer on screen (V)"
+
+[[data]]
+name = "IMG2_SHADOW"
+addr = 0x6034CB14
+width = 4
+src = "(V)"
+
+[[data]]
+name = "IMG3_SHADOW"
+addr = 0x6034CB18
+width = 4
+src = "face / AF frame layer: 0 = none (V)"
+
+[[data]]
+name = "DISP_HOLD"
+addr = 0x6034CBE8
+width = 4
+src = "display update hold state (V)"
+
+[[data]]
+name = "PALETTE"
+addr = 0x6067CA08
+width = 4
+src = "img3 palette entry 0; entry n at +4n, bytes R G B (V)"
+
+[[data]]
+name = "LV_BUF_IDX"
+addr = 0x6060650C
+width = 4
+src = "live-view buffer index (V)"
+
+[[data]]
+name = "LV_FLIP_TABLE"
+addr = 0x606065B0
+width = 4
+src = "16-byte entries {addr, x, y, u8} (V)"
+
+[[data]]
+name = "CAMTOP_STATE"
+addr = 0x605AED0D
+width = 1
+src = "8 = magnified live view (V address, I value)"
+
+[[data]]
+name = "LENS_PRESENT"
+addr = 0x60552206
+width = 2
+src = "lens attached u16 (V)"
+
+[[data]]
+name = "BATT_LEVEL"
+addr = 0x6055F46A
+width = 2
+src = "battery level u16, 100 / 75 / 50 / 1 (V cell, I values)"
+
+[[data]]
+name = "BATT_CLASS"
+addr = 0x6055F46C
+width = 2
+src = "battery class u16, 0x100 mains, 0x200 / 0x400 battery (V)"

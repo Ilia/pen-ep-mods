@@ -1,0 +1,100 @@
+#164 text readers: e-p1-v27-overlays16 077f4fb76c294f6d5c7253949c814b5660d8842c16b425cb24a26d150c5da157
+ja: live polling true (27952407), pack JPN loaded true, table 0xaff0a5f0
+  text 58 (code 69): entry 0xafe8f5d4 -> 0x76777f52 n - FAULT fault 2 at 0x76777f52
+  text 61 (code 70): entry 0xafe8f604 -> 0xff515cff n - FAULT fault 3 at 0xff515cff
+  text 60 (code 71): entry 0xafe8f5f4 -> 0x7e771477 n - FAULT fault 3 at 0x7e771477
+  text 62 (code 72): entry 0xafe8f614 -> 0x77167777 n - FAULT fault 3 at 0x77167777
+  text 59 (code 73): entry 0xafe8f5e4 -> 0x67130102 n 0 "" exif "OLYMPUS DIGITAL CAMERA" screen ""
+  text 63 (code 74): entry 0xafe8f624 -> 0x133335cf n - FAULT fault 3 at 0x133335cf
+  stub: 22 calls {"fault":10,"bp":12}; screen: 12 cases, 2 returned, names [null,""]
+  FAIL code 69: stub did not return to the serialiser (fault, pc 1865654307, fault fault 2 at 0x76777f52)
+  FAIL code 70: stub did not return to the serialiser (fault, pc 1865654307, fault fault 3 at 0xff515cff)
+  FAIL code 71: stub did not return to the serialiser (fault, pc 1865654307, fault fault 3 at 0x7e771477)
+  FAIL code 72: stub did not return to the serialiser (fault, pc 1865654307, fault fault 3 at 0x77167777)
+  FAIL code 74: stub did not return to the serialiser (fault, pc 1865654307, fault fault 3 at 0x133335cf)
+  FAIL code 78: stub did not return to the serialiser (fault, pc 1865654307, fault fault 2 at 0x76777f52)
+  FAIL code 79: stub did not return to the serialiser (fault, pc 1865654307, fault fault 3 at 0xff515cff)
+  FAIL code 80: stub did not return to the serialiser (fault, pc 1865654307, fault fault 3 at 0x7e771477)
+  FAIL code 81: stub did not return to the serialiser (fault, pc 1865654307, fault fault 3 at 0x77167777)
+  FAIL code 83: stub did not return to the serialiser (fault, pc 1865654307, fault fault 3 at 0x133335cf)
+  FAIL mode 69 look 1: hook {"rc":2,"pc":"0x6f334a90","fault":"fault 2 at 0x76777f52"}
+  FAIL mode 70 look 1: hook {"rc":2,"pc":"0x6f334a90","fault":"fault 2 at 0xff515cff"}
+  FAIL mode 71 look 1: hook {"rc":2,"pc":"0x6f334a90","fault":"fault 2 at 0x7e771477"}
+  FAIL mode 72 look 1: hook {"rc":2,"pc":"0x6f334a90","fault":"fault 2 at 0x77167777"}
+  FAIL mode 74 look 1: hook {"rc":2,"pc":"0x6f334a90","fault":"fault 2 at 0x133335cf"}
+  FAIL mode 3 look 7: hook {"rc":2,"pc":"0x6f334a90","fault":"fault 2 at 0xff515cff"}
+  FAIL mode 3 look 8: hook {"rc":2,"pc":"0x6f334a90","fault":"fault 2 at 0x76777f52"}
+  FAIL mode 3 look 9: hook {"rc":2,"pc":"0x6f334a90","fault":"fault 2 at 0x7e771477"}
+  FAIL mode 3 look 10: hook {"rc":2,"pc":"0x6f334a90","fault":"fault 2 at 0x77167777"}
+  FAIL mode 3 look 11: hook {"rc":2,"pc":"0x6f334a90","fault":"fault 2 at 0x133335cf"}
+en: live polling true (27957072), pack ENU loaded true, table 0xafe8f234
+  text 58 (code 69): entry 0xafe8f5d4 -> 0xafe8b9bc n 8 "PRO-MIST" exif "PRO-MIST" screen "PRO-MIST"
+  text 61 (code 70): entry 0xafe8f604 -> 0xafe8ba12 n 7 "LEICA M" exif "LEICA M" screen "LEICA M"
+  text 60 (code 71): entry 0xafe8f5f4 -> 0xafe8b9ec n 13 "ORANGE & TEAL" exif "ORANGE & TEAL" screen "ORANGE + TEAL"
+  text 62 (code 72): entry 0xafe8f614 -> 0xafe8ba26 n 10 "EVERYTHING" exif "EVERYTHING" screen "EVERYTHING"
+  text 59 (code 73): entry 0xafe8f5e4 -> 0xafe8b9d6 n 8 "CINE 800" exif "CINE 800" screen "CINE 800"
+  text 63 (code 74): entry 0xafe8f624 -> 0xafe8ba40 n 9 "TRI-X 400" exif "TRI-X 400" screen "TRI-X 400"
+  stub: 22 calls {"bp":22}; screen: 12 cases, 12 returned, names ["PRO-MIST","LEICA M","ORANGE + TEAL","EVERYTHING","CINE 800","TRI-X 400"]
+zh-CN: live polling true (27957236), pack CHS loaded true, table 0xaff46274
+  text 58 (code 69): entry 0xafe8f5d4 -> 0x7eff6713 n - FAULT fault 3 at 0x7eff6713
+  text 61 (code 70): entry 0xafe8f604 -> 0x5ef60157 n - FAULT fault 3 at 0x5ef60157
+  text 60 (code 71): entry 0xafe8f5f4 -> 0x37dff4ef n - FAULT fault 3 at 0x37dff4ef
+  text 62 (code 72): entry 0xafe8f614 -> 0xff6f6ef6 n - FAULT fault 2 at 0xff6f6ef6
+  text 59 (code 73): entry 0xafe8f5e4 -> 0xf6136ff4 n - FAULT fault 2 at 0xf6136ff4
+  text 63 (code 74): entry 0xafe8f624 -> 0xf7df617f n - FAULT fault 3 at 0xf7df617f
+  stub: 22 calls {"fault":12,"bp":10}; screen: 12 cases, 0 returned, names [null]
+  FAIL code 69: stub did not return to the serialiser (fault, pc 1865654307, fault fault 3 at 0x7eff6713)
+  FAIL code 70: stub did not return to the serialiser (fault, pc 1865654307, fault fault 3 at 0x5ef60157)
+  FAIL code 71: stub did not return to the serialiser (fault, pc 1865654307, fault fault 3 at 0x37dff4ef)
+  FAIL code 72: stub did not return to the serialiser (fault, pc 1865654307, fault fault 2 at 0xff6f6ef6)
+  FAIL code 73: stub did not return to the serialiser (fault, pc 1865654307, fault fault 2 at 0xf6136ff4)
+  FAIL code 74: stub did not return to the serialiser (fault, pc 1865654307, fault fault 3 at 0xf7df617f)
+  FAIL code 78: stub did not return to the serialiser (fault, pc 1865654307, fault fault 3 at 0x7eff6713)
+  FAIL code 79: stub did not return to the serialiser (fault, pc 1865654307, fault fault 3 at 0x5ef60157)
+  FAIL code 80: stub did not return to the serialiser (fault, pc 1865654307, fault fault 3 at 0x37dff4ef)
+  FAIL code 81: stub did not return to the serialiser (fault, pc 1865654307, fault fault 2 at 0xff6f6ef6)
+  FAIL code 82: stub did not return to the serialiser (fault, pc 1865654307, fault fault 2 at 0xf6136ff4)
+  FAIL code 83: stub did not return to the serialiser (fault, pc 1865654307, fault fault 3 at 0xf7df617f)
+  FAIL mode 69 look 1: hook {"rc":2,"pc":"0x6f334a90","fault":"fault 2 at 0x7eff6713"}
+  FAIL mode 70 look 1: hook {"rc":2,"pc":"0x6f334a90","fault":"fault 2 at 0x5ef60157"}
+  FAIL mode 71 look 1: hook {"rc":2,"pc":"0x6f334a90","fault":"fault 2 at 0x37dff4ef"}
+  FAIL mode 72 look 1: hook {"rc":2,"pc":"0x6f334a90","fault":"fault 2 at 0xff6f6ef6"}
+  FAIL mode 73 look 1: hook {"rc":2,"pc":"0x6f334a90","fault":"fault 2 at 0xf6136ff4"}
+  FAIL mode 74 look 1: hook {"rc":2,"pc":"0x6f334a90","fault":"fault 2 at 0xf7df617f"}
+  FAIL mode 3 look 7: hook {"rc":2,"pc":"0x6f334a90","fault":"fault 2 at 0x5ef60157"}
+  FAIL mode 3 look 8: hook {"rc":2,"pc":"0x6f334a90","fault":"fault 2 at 0x7eff6713"}
+  FAIL mode 3 look 9: hook {"rc":2,"pc":"0x6f334a90","fault":"fault 2 at 0x37dff4ef"}
+  FAIL mode 3 look 10: hook {"rc":2,"pc":"0x6f334a90","fault":"fault 2 at 0xff6f6ef6"}
+  FAIL mode 3 look 11: hook {"rc":2,"pc":"0x6f334a90","fault":"fault 2 at 0xf7df617f"}
+  FAIL mode 3 look 12: hook {"rc":2,"pc":"0x6f334a90","fault":"fault 2 at 0xf6136ff4"}
+zh-TW: live polling true (27957277), pack CHT loaded true, table 0xaff4df60
+  text 58 (code 69): entry 0xafe8f5d4 -> 0x67733771 n - FAULT fault 3 at 0x67733771
+  text 61 (code 70): entry 0xafe8f604 -> 0x33333303 n - FAULT fault 3 at 0x33333303
+  text 60 (code 71): entry 0xafe8f5f4 -> 0x2c133333 n - FAULT fault 3 at 0x2c133333
+  text 62 (code 72): entry 0xafe8f614 -> 0x7dff5103 n - FAULT fault 3 at 0x7dff5103
+  text 59 (code 73): entry 0xafe8f5e4 -> 0x13333333 n - FAULT fault 3 at 0x13333333
+  text 63 (code 74): entry 0xafe8f624 -> 0xf7035fff n - FAULT fault 3 at 0xf7035fff
+  stub: 22 calls {"fault":12,"bp":10}; screen: 12 cases, 2 returned, names ["",null]
+  FAIL code 69: stub did not return to the serialiser (fault, pc 1865654307, fault fault 3 at 0x67733771)
+  FAIL code 70: stub did not return to the serialiser (fault, pc 1865654307, fault fault 3 at 0x33333303)
+  FAIL code 71: stub did not return to the serialiser (fault, pc 1865654307, fault fault 3 at 0x2c133333)
+  FAIL code 72: stub did not return to the serialiser (fault, pc 1865654307, fault fault 3 at 0x7dff5103)
+  FAIL code 73: stub did not return to the serialiser (fault, pc 1865654307, fault fault 3 at 0x13333333)
+  FAIL code 74: stub did not return to the serialiser (fault, pc 1865654307, fault fault 3 at 0xf7035fff)
+  FAIL code 78: stub did not return to the serialiser (fault, pc 1865654307, fault fault 3 at 0x67733771)
+  FAIL code 79: stub did not return to the serialiser (fault, pc 1865654307, fault fault 3 at 0x33333303)
+  FAIL code 80: stub did not return to the serialiser (fault, pc 1865654307, fault fault 3 at 0x2c133333)
+  FAIL code 81: stub did not return to the serialiser (fault, pc 1865654307, fault fault 3 at 0x7dff5103)
+  FAIL code 82: stub did not return to the serialiser (fault, pc 1865654307, fault fault 3 at 0x13333333)
+  FAIL code 83: stub did not return to the serialiser (fault, pc 1865654307, fault fault 3 at 0xf7035fff)
+  FAIL mode 70 look 1: hook {"rc":2,"pc":"0x6f334a90","fault":"fault 2 at 0x33333303"}
+  FAIL mode 71 look 1: hook {"rc":2,"pc":"0x6f334a90","fault":"fault 2 at 0x2c133333"}
+  FAIL mode 72 look 1: hook {"rc":2,"pc":"0x6f334a90","fault":"fault 2 at 0x7dff5103"}
+  FAIL mode 73 look 1: hook {"rc":2,"pc":"0x6f334a90","fault":"fault 2 at 0x13333333"}
+  FAIL mode 74 look 1: hook {"rc":2,"pc":"0x6f334a90","fault":"fault 2 at 0xf7035fff"}
+  FAIL mode 3 look 7: hook {"rc":2,"pc":"0x6f334a90","fault":"fault 2 at 0x33333303"}
+  FAIL mode 3 look 9: hook {"rc":2,"pc":"0x6f334a90","fault":"fault 2 at 0x2c133333"}
+  FAIL mode 3 look 10: hook {"rc":2,"pc":"0x6f334a90","fault":"fault 2 at 0x7dff5103"}
+  FAIL mode 3 look 11: hook {"rc":2,"pc":"0x6f334a90","fault":"fault 2 at 0xf7035fff"}
+  FAIL mode 3 look 12: hook {"rc":2,"pc":"0x6f334a90","fault":"fault 2 at 0x13333333"}
+66 failed

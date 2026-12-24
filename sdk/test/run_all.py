@@ -11,7 +11,7 @@ T = lambda n: ("c", f"test/{n}.c")
 COMMON = [("asm", "test/t_crt0.S"), ("asm", "test/t_run.S"), ("asm", "test/t_stock.S"), ("thunks", ""), ("fake", "")]
 
 # the 2.7 widgets; the frame table and the text table lie in the tests' RAM
-WIDGETS = {"OV_WIDGETS": "1", "OV_DEFAULT": "0", "FONT_EXTRA": "1", "FRAMES": "0x60320000u", "FILM_TEXTS": "0x60330000u", "OSD_FONTS": "0x60340000u",
+WIDGETS = {"OV_WIDGETS": "1", "OV_DEFAULT": "0", "FONT_EXTRA": "1", "FRAMES": "0x60320000u", "FILM_TEXTS": "0x60330000u", "FILM_PACK": "0x60338000u", "OSD_FONTS": "0x60340000u",
            "SA_SET": "0x60350000u", "SA_HOLES": "0x60350004u"}
 BATT = {"OV_DEFAULT": "(OV_LABEL|OV_BATT)", "OV_WITH_BATT": 1}       # as sdk/specs/battdiag.toml
 

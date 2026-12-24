@@ -25,6 +25,7 @@
 	.set	LV_CONTROL, 0x8
 	.set	OSD_FONTS, 0xafc9ad5c
 	.set	FILM_TEXTS, 0xafe8f234
+	.set	FILM_PACK, 0xafe5f110
 	.set	FILM_TEXT_ID0, 0x3a
 	.set	PICTURE_FIRST, 0x7
 	.set	SA_SET, 0xaf1b1f17

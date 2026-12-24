@@ -78,6 +78,9 @@
 #ifndef FILM_TEXTS
 #define FILM_TEXTS 0xafe8f234u   /* live text table: 16 bytes a text, word 0 = record address */
 #endif
+#ifndef FILM_PACK
+#define FILM_PACK 0xafe5f110u   /* loaded language pack's header word: its text table; FILM_TEXTS only for English (#164, all 34 packs) */
+#endif
 #ifndef FILM_TEXT_ID0
 #define FILM_TEXT_ID0 58   /* text id of ART code 69, the first of the six looks (E-P1 film name EXIF/README.md) */
 #endif

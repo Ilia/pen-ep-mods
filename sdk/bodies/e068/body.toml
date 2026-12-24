@@ -34,6 +34,7 @@ LV_LAYOUT     = { v = 0x60240464, src = "layout type: 5 or 6 in live view, 8 in 
 LV_CONTROL    = { v = 8, src = "its value there" }
 OSD_FONTS     = { v = 0xAFC9AD5C, src = "live-view font table, 11 x {LCD, large} (rt/osd.c)" }
 FILM_TEXTS    = { v = 0xAFE8F234, src = "live text table: 16 bytes a text, word 0 = record address" }
+FILM_PACK     = { v = 0xAFE5F110, src = "loaded language pack's header word: its text table; FILM_TEXTS only for English (#164, all 34 packs)" }
 FILM_TEXT_ID0 = { v = 58, src = "text id of ART code 69, the first of the six looks (E-P1 film name EXIF/README.md)" }
 PICTURE_FIRST = { v = 7, src = "first Picture Mode value that is one of our looks (6 stock modes, 1-6)" }
 SA_SET        = { v = 0xAF1B1F17, src = "marks body: the set of widgets shown (sa.S, HOLES)" }

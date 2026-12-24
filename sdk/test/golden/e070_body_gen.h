@@ -69,6 +69,9 @@
 #ifndef FILM_TEXTS
 #define FILM_TEXTS 0xafebf29cu   /* English text table [2.7] V */
 #endif
+#ifndef FILM_PACK
+#define FILM_PACK 0   /* U: the E070 language pack header is not mapped (#164): 0 = the film name is never drawn */
+#endif
 #ifndef FILM_TEXT_ID0
 #define FILM_TEXT_ID0 59   /* texts are shifted by one (#127 0.1) V */
 #endif

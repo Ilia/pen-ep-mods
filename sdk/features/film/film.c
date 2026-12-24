@@ -2,6 +2,10 @@
  * read from the same text entry as the menus, so a name from the card (LOOKS/ARTn.LUT) shows as it does there.
  * The active look follows the rule of v25's mode stub 0x6F1B2200, through the stock settings getter: an ART code is the
  * look itself; in P / A / S / M a Picture Mode from PICTURE_FIRST on selects one. Stills only: movie codes 78..83 show no name.
+ * Only while the camera's language is English (#164): FILM_TEXTS is the English pack's table, and another language's pack is
+ * loaded over the same RAM, where those entries hold pack data (the emulator faulted in Japanese and Chinese). The loaded pack's
+ * header word FILM_PACK is its own table, FILM_TEXTS only for English (all 34 packs, research_notes/E-P1 language audit/); a
+ * body without one (FILM_PACK 0) never shows a name.
  * Writes only its own state and, in film_draw, its layout rect. */
 #include "../ov/ov.h"
 #include "film.h"
@@ -19,10 +23,20 @@ static unsigned half(unsigned a)
 	return RB(a) | RB(a + 1) << 8;
 }
 
-/* 69..74 while a look is active, else 0 */
+/* the English pack is loaded */
+static int english(void)
+{
+	return FILM_PACK && RW(FILM_PACK) == FILM_TEXTS;
+}
+
+/* 69..74 while a look is active and the language is English, else 0 */
 unsigned film_code(void)
 {
-	unsigned c = fw_get(PRM_MODE) & 0xFF;
+	unsigned c;
+
+	if (!english())
+		return 0;
+	c = fw_get(PRM_MODE) & 0xFF;
 
 	if (c >= 3 && c <= 6) {
 		unsigned p = (fw_get(PRM_PICTURE) & 0xFF) - PICTURE_FIRST;
@@ -37,9 +51,12 @@ unsigned film_code(void)
  * font lacks is a gap. Returns the length, 0 for a record that is not one */
 unsigned film_name(unsigned code, char *out)
 {
-	unsigned rec = RW(FILM_TEXTS + 16 * text_id[code - 69]);
-	unsigned n = half(rec), i;
+	unsigned rec, n, i;
 
+	if (!english())
+		return 0;
+	rec = RW(FILM_TEXTS + 16 * text_id[code - 69]);
+	n = half(rec);
 	if (n - 1 >= 31)
 		return 0;
 	if (n > FILM_MAX)

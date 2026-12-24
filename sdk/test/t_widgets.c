@@ -494,6 +494,22 @@ static void test_film(void)
 		fk_reset(); scene(0, 0);
 		check(call0(film_stale) == 0, 58);
 	}
+	/* #164: another language's pack (its own table in the header word), or none loaded yet: no look and no name, without
+	 * reading the English table; English again: both back */
+	name(ID0, 5, 0);
+	for (i = 0; i < 3; i++) {
+		poke32(FILM_PACK, i == 0 ? FILM_TEXTS + 16 : i == 1 ? 0 : 0xAFF0A5F0u);
+		poke32(FILM_TEXTS + 16 * ID0, 0x00490045u);       /* what the French pack holds there: odd, outside RAM */
+		fk_reset(); scene(69, 0);
+		check(call0(film_code) == 0, 151);
+		check(film_name(69, out) == 0, 152);
+		out[0] = 'x';
+		check(film_name(70, out) == 0 && out[0] == 'x', 153);
+	}
+	poke32(FILM_PACK, FILM_TEXTS);
+	name(ID0, 5, 0);
+	fk_reset(); scene(69, 0);
+	check(call0(film_code) == 69 && film_name(69, out) == 5, 154);
 }
 
 /* ---- the cells left out for the marks body ---- */
@@ -939,6 +955,7 @@ static void test_osd(void)
 
 int main(void)
 {
+	poke32(FILM_PACK, FILM_TEXTS);                     /* the English pack is loaded (#164) */
 	fonts();
 	test_osd();
 	test_meter();

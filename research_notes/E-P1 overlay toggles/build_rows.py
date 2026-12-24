@@ -4,27 +4,31 @@
 
 Compiles the compositor (sdk/specs/overlays.toml), then adds over it: the #89 menu contract with SLOW LIMIT moved to Custom E as MIN SHUTTER
 (PEAKING LVL stays under PEAKING in Custom A), one row per entry of ROWS, the three stubs of src/rows.S, and last the three #113 ops
-(research_notes/E-P1 art vignette/artvig.py: a look's vignette in ART 2 and ART 5). Checks the result with tools/make.py and by
-reading it back. Writes <scratch>/<NAME>.json; --write also writes the pinned builds/<NAME>.json.
+(research_notes/E-P1 art vignette/artvig.py: a look's vignette in ART 2 and ART 5). #164 (overlays17): the film-name EXIF stub with its
+English-pack guard (research_notes/E-P1 film name EXIF/desc_en.s), the SDK's film name with the same guard (sdk/features/film/film.c), and
+the texts the build rewrites in the English pack shown in English in the 33 other packs too (english_labels). Checks the result with
+tools/make.py and by reading it back. Writes <scratch>/<NAME>.json; --write also writes the pinned builds/<NAME>.json.
 """
 import hashlib, json, struct, subprocess, sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ROOT = next(p for p in HERE.parents if (p / "tools/make.py").exists())      # the repo root (also from mutmut's copy)
-for d in ("research_notes/E-P1 menu contract", "research_notes/E-P1 art vignette", "tools", "sdk"):
+for d in ("research_notes/E-P1 menu contract", "research_notes/E-P1 art vignette", "research_notes/E-P1 film name EXIF", "tools", "sdk"):
     sys.path.insert(0, str(ROOT / d))
-import artvig, build as sdk_build, build_menu, elf_ops, make, menu
+import artvig, build as sdk_build, build_menu, elf_ops, fix as film_exif, make, menu
 from menu import B, P16, P32
 from oe import unpack
 
-NAME = "e-p1-v27-overlays16"
-DESCRIPTION = ("E-P1 2.7 alpha, #17 #41 #42 #49 #50 #51 on e-p1-v27-fnar (2.6 + 2:1, #163 crop-aware peaking, #66 Fn aspect): the film name, the focus "
-               "meter and the battery percentage, each with its own saved OFF / ON row (FOCUS METER in Custom Menu A, FILM NAME and BATTERY % last in Custom "
-               "Menu D, DISP; all start OFF). Top row in the camera's small font: the film name 5 pixels right of the mode icon, the battery percentage in the place of the stock battery icon, which is not drawn while BATTERY % is ON, outside the warning band, over the #89 menu contract with its canary and MIN SHUTTER in Custom E (PEAKING LVL stays under PEAKING in Custom A). "
-               "Peaking leaves out the overlays' cells and the crop edges. #51: the picture-only INFO style hides all of it, Live Control the widgets. "
-               "#113: ART 2 and ART 5 apply a look's vignette like ART 1, 3, 4 and 6 (gates at 0x6F1B3F92; a slot without one runs the stock "
-               "preview call). The stock battery icon is also kept from drawing (op table 0x6F461F9C, 0x6F37FEA4: overlays15 showed it at power-on). No lens ring (#117). BODY 2.6. research_notes/E-P1 overlay toggles/, research_notes/E-P1 art vignette/.")
+NAME = "e-p1-v27-overlays17"
+DESCRIPTION = ("E-P1 2.7 beta candidate, #164 on e-p1-v27-overlays16: the film name in EXIF and on screen only while the camera's language is English "
+               "(the loaded pack's header word 0xAFE5F110 == 0xAFE8F234, the English table; 2.6's EXIF stub and #17 read that table at a fixed address, "
+               "and in another language it holds pack data: the emulator faulted in Japanese and Chinese). In any other language EXIF keeps "
+               "OLYMPUS DIGITAL CAMERA and the top row shows no name. The 14 texts the build rewrites in the English pack (row labels FOCUS METER, FILM NAME, "
+               "BATTERY %, PEAKING, PEAKING LVL, ZEBRA, MIN SHUTTER, the peaking colour W, the aspects 2:1 21:9 XPN 5:4, the Fn PICTURE MODE help) show in "
+               "English in the 33 other language packs too (their table entries point to copies in block 0), in place of unrelated stock texts. "
+               "Otherwise overlays16 (2.7 alpha, camera-passed 2026-12-24): #17 #41 #42 #49 #50 #51 #57 #66 #89 #113 #163 on 2.6; no lens ring (#117); "
+               "BODY 2.6. research_notes/E-P1 film name EXIF/, research_notes/E-P1 language audit/, research_notes/E-P1 overlay toggles/.")
 # item id = info id (src/rows.S keeps 7040-7047 in the saved array); `ids`: row, help, pop-up, value OFF, value ON (menu.py ALLOC, owner "rows");
 # `text`: an English text index whose stock record is only a WB fine-tune label of element 3142-3150, see test_the_label_texts_are_free
 ROWS = [dict(item=7041, tab="A", label="FOCUS METER", text=549, ids=range(4781, 4786)),
@@ -178,14 +182,80 @@ def marks_body(out: Path, base_ops: list[dict], stock0: bytes) -> list[dict]:
     return [*base_ops[:at], dict(new, note="#49 #163: sa_body without the cells of the overlay widgets and the crop edges (sa.S, HOLES=1)"), *base_ops[at + 1:]]
 
 
+# #164: the English texts the build rewrites (research_notes/E-P1 language audit/: every edited English text; 58-63 stay each language's
+# stock look names, 420 and 548 are only moved), and where the language packs lie: block 1 starts with their directory, row r at
+# 16 * (r + 2) = {flash address, length}; each pack is pre-relocated for BANK, its header word (+16) is its own text table
+LABEL_TEXTS = (350, 418, 419, 421, 422, 451, 477, 534, 535, 537, 547, 549, 550, 551)
+BANK, ENGLISH_TABLE, FLASH1, UNCACHED = 0xAFE5F100, 0xAFE8F234, 0x40700020, 0x40000000
+
+
+def language_packs(b1: bytes) -> list[dict]:
+    """The directory at the start of block 1: {start (block-1 offset), length, table, code} per pack."""
+    out = []
+    for row in range(64):
+        at = 16 * (row + 2)
+        addr, length = struct.unpack_from("<II", b1, at)
+        if not addr or addr < FLASH1 or addr - FLASH1 + length > len(b1):
+            break
+        start = addr - FLASH1
+        out.append(dict(start=start, length=length, table=struct.unpack_from("<I", b1, start + 16)[0], code=bytes(b1[start + 4:start + 7]).decode()))
+    return out
+
+
+def english_labels(img: menu.Image) -> dict:
+    """Every other pack's entry of each LABEL_TEXTS text points to the English record, kept in block 0 (a pack is loaded over the English
+    one, so its records cannot be pointed at): the labels #89 already put there, a copy of the English record for the others. Returns
+    {text: record address} as the packs now hold it."""
+    packs = language_packs(img.c[1])
+    english = [p for p in packs if p["table"] == ENGLISH_TABLE]
+    assert [p["code"] for p in english] == ["ENU"] and len(packs) == 34, [p["code"] for p in packs]
+    target = {}
+    for t in LABEL_TEXTS:
+        p = struct.unpack("<I", img.rd(menu.TEXT_TABLE + 16 * t, 4, 1))[0]
+        if menu.ARENA[0] <= p - UNCACHED < menu.ARENA[1]:
+            target[t] = p
+            continue
+        o = p - menu.TEXT_BASE
+        n = struct.unpack_from("<H", img.c[1], o)[0]
+        assert 1 <= n <= 64 and struct.unpack_from("<H", img.c[1], o + 2)[0] == 1, (t, n)
+        rec = img.rd(o, 4 + 2 * n + 2, 1)
+        a = img.alloc(len(rec))
+        img.wr(a, rec, f"#164: English text {t} for the other languages: {rec[4:4 + 2 * n].decode('utf-16-le')!r}")
+        target[t] = a + UNCACHED
+    for pack in packs:
+        if pack is english[0]:
+            continue
+        for t in LABEL_TEXTS:
+            at = pack["start"] + pack["table"] + 16 * t - BANK
+            was = struct.unpack_from("<I", img.c[1], at)[0]
+            assert at + 4 <= pack["start"] + pack["length"] and BANK <= was < BANK + pack["length"], (pack["code"], t, hex(was))
+            img.wr(at, P32(target[t]), f"#164: {pack['code']} text {t} -> the English record", blk=1)
+    return target
+
+
+def english_stub(out: Path, ops: list[dict], stock0: bytes) -> list[dict]:
+    """`ops` with the film-name EXIF stub 0x6F33A000 (2.6's desc.s) replaced by desc_en.s, its English-pack guard (#164)."""
+    at, = [i for i, o in enumerate(ops) if (o["block"], o["offset"].lower()) == (0, "0x1a8be0")]
+    old = ops[at]
+    assert old["note"].startswith("FL-08: ImageDescription stub") and bytes.fromhex(old["new"]) == film_exif.build(film_exif.HERE / "desc.s", out), \
+        "the stub to replace must be 2.6's"
+    new = film_exif.build(film_exif.HERE / "desc_en.s", out)
+    assert stock0[0x1A8BE0:0x1A8BE0 + len(new)] == b"\xff" * len(new)
+    note = ("#164: ImageDescription stub 0x6F33A000-0x6F33A075 + table 0x6F33A080 (research_notes/E-P1 film name EXIF/desc_en.s): only while the "
+            "loaded language pack is English (word 0xAFE5F110 == 0xAFE8F234), ctx[28216] art code 69-74/78-83 -> the English text-table record of that "
+            "look (SD-loaded names included) -> ctx+1384; in any other language nothing is written (stock OLYMPUS DIGITAL CAMERA)")
+    return [*ops[:at], dict(old, new=new.hex(), note=note), *ops[at + 1:]]
+
+
 def main(out: Path, write: bool) -> tuple[menu.Image, dict]:
     out.mkdir(parents=True, exist_ok=True)
     sdk_build.build(ROOT / "sdk/specs/overlays.toml", out)
     base = json.loads((out / "e-p1-v27-ovbase.json").read_text())
     stock = (ROOT / "firmware" / base["stock"]).read_bytes()
-    base["ops"] = marks_body(out, base["ops"], unpack(stock)[0][0].code)
+    base["ops"] = english_stub(out, marks_body(out, base["ops"], unpack(stock)[0][0].code), unpack(stock)[0][0].code)
     img = build_menu.image(base["ops"], stock)
     add_rows(img, ROWS)
+    english_labels(img)
     hooks = stubs(out, img.stock[0])
     vig = artvig.ops(out, img.stock[0], bytes(img.c[0]))
     ops = menu.merge_ops(base["ops"], img) + hooks + vig

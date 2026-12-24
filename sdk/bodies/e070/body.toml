@@ -30,6 +30,7 @@ LV_LAYOUT     = { v = 0x60453D24, src = "layout type [2.5] V" }
 LV_CONTROL    = { v = 8, src = "Live Control [2.5] I (camera stage 0)" }
 OSD_FONTS     = { v = 0xAFCB72A4, src = "live-view font table: all 11 LCD fonts are the E-P1's byte for byte [2.7] V" }
 FILM_TEXTS    = { v = 0xAFEBF29C, src = "English text table [2.7] V" }
+FILM_PACK     = { v = 0, src = "U: the E070 language pack header is not mapped (#164): 0 = the film name is never drawn" }
 FILM_TEXT_ID0 = { v = 59, src = "texts are shifted by one (#127 0.1) V" }
 PICTURE_FIRST = { v = 8, src = "7 stock Picture Modes (#127 0.1) V" }
 SA_SET        = { v = 0xAF354E17, src = "marks body state (#129): placement of the E-P2 marks body" }

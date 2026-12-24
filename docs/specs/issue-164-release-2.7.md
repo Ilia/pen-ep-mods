@@ -290,3 +290,46 @@ Survivors of run 2, all equivalent:
 | `check_claims` 14 | message slice 100 -> 101 | message text |
 
 The timeout (`_repiece` 54, `j += 1` -> `j = 1`: an endless loop) counts as killed.
+
+#### art vignette (artvig.py, make_looks.py)
+
+| run | file | mutants | killed | survived | score |
+|---|---|---|---|---|---|
+| 1 | artvig.py | 328 | 273 | 55 | 83.2 % |
+| 1 | make_looks.py | 94 | 79 | 15 | 84.0 % |
+| 2 (a1d25ff) | artvig.py | 328 | 295 | 33 | 89.9 % |
+| 2 (a1d25ff) | make_looks.py | 94 | 89 | 5 | 94.7 % |
+
+Tests added after run 1: `ops` called afresh against overlays15's three ops with their notes and into a missing folder; ART 5's two codes need one
+record and not zero; the 62-byte pocket limit (62 accepted, 63 refused); the look header word, a look without a name, names of 1 and 15
+characters, `main` into a missing folder and over its own files. The 38 left are equivalent:
+
+| mutant | why equivalent |
+|---|---|
+| `u32` 8, `rel` 13 (signed / unsigned) | addresses are below 2^31; the rel32 targets TS / TG go back to lie ahead of them (positive displacement), and any other target is refused either way |
+| `records` 23, 24, 41, 42, 71, 72, 97, 98, 119, 121, `ops` 37 | refusal texts |
+| `records` 48, 56, 61, 69 (`width` None / 5) | any width but 2 selects the 32-bit form |
+| `records` 96, 108, 118 | `bytes.fromhex` ignores case |
+| `records` 149, 151, 155, 156 (`rec[0]` for `rec[1]`, `rec[2]` for `rec[3]`) | the same assert demands that the two are equal |
+| `assemble` 4, 14, 15, 20, 30, 35, 38, 42 | path names in another case: case-insensitive file system |
+| `ops` 78 | `// 2` -> `/ 2` of an even hex length |
+| `make_looks.look` 24, 32, 47 | signed 16-bit packing of values <= 1024 |
+| `make_looks.look` 59 | codec name case |
+| `make_looks.look` 62 (`0 < len(n)` -> `<=`) | an empty `n` means no name, which the `or not name` accepts anyway |
+
+#### overlay toggles (build_rows.py, the 2.7 build line)
+
+820 mutants: 629 killed, 39 survived, 152 "no tests". The 152 are `build_rows.main`: its test `test_a_rebuild_gives_the_pinned_file` makes two full
+builds and is skipped inside mutmut's copy on purpose; it compares the whole spec, op notes included, with the pinned overlays16. Score of the
+tested code 94.2 % (629 / 668); after the tests of 2ed45f7 94.6 % (632 / 668).
+
+| mutant | change | triage |
+|---|---|---|
+| `key_function` 23 | takes the first op-52 entry that is **not** the model's | test: `test_the_key_function_is_read_from_the_models_own_entry`. In the stock table entry 0 has the same key function, so the 2.7 bytes are right |
+| `op52_entry` 5, `move_table` 5 | `alloc` with the default alignment 2 instead of 4 | test: `test_new_tables_are_word_aligned_wherever_the_arena_stands` |
+| 20 notes -> `None` or changed (`add_elements` 40, 45; `op52_entry` 10; `move_table` 9, 15, 16, 19; `grow_screen` 58, 142, 150; `link_row` 27, 35, 44, 53, 62, 71, 79, 92; `set_label` 9, 17) | journal notes | no byte of the image; the notes in the spec are pinned by the rebuild test |
+| `grow_screen` 54, 64, 65, 87, 88, `marks_body` 40 | refusal texts and names of write sites | equiv: a site only has to be named |
+| `grow_screen` 85 | new state-map words 1 instead of 0 | equiv: `link_row` writes both words of every new row |
+| `swap` 13, `op52_entry` 29 | signed struct formats | equiv: ids and values are below 2^15 |
+| `key_function` 7 | count read as 2 bytes, first used | equiv |
+| `assemble` 4, `stubs` 14, 16, `marks_body` 18, 19, 21 | path names in another case | equiv: case-insensitive file system |

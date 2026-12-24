@@ -117,8 +117,8 @@ the staged card file from a successful run.
    Do not switch off or open a cover. When the lamp blinks (a few minutes), switch off and on.
 5. Check MENU → Setup → FIRMWARE, then follow the camera test in `bodies/<body>/NOTES.md`.
 
-**Going back:** the stock file, same steps. On the E-P3 the emulator ran this to the end; on a camera it is not
-yet tested on any of these bodies. A body with no stabilizer (all no-IBIS builds) skips the stabilizer step of the
+**Going back:** the stock file, same steps. Tested on one E-P1 on 2026-12-24 (2.7 beta back to stock 1.4). On the E-P3
+the emulator ran this to the end; on an E-P2 or E-P3 camera it is not yet tested. A body with no stabilizer (all no-IBIS builds) skips the stabilizer step of the
 update.
 
 Only for a body whose stabilizer is broken: a no-IBIS build gives a working body no stabilization.

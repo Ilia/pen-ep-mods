@@ -7,6 +7,23 @@ Block 0 runtime base 0x6F191420; block-0 offset = address - 0x6F191420. Stock = 
 
 **Framing (owner, 2026-12-07):** features are built into the firmware; no runtime plugins in 2.x. Restoring stock is therefore a flash of the original file through the stock updater, nothing else.
 
+## Camera result, 2026-12-24 (closes the issue)
+
+Going back to stock **passed on the owner's E-P1** (owner: "going to 1.4 works").
+
+| | |
+|---|---|
+| Starting build | `e-p1-v27-overlays16` = the 2.7 beta bytes, sha256 `077f4fb76c294f6d5c7253949c814b5660d8842c16b425cb24a26d150c5da157` (it carries the v25-on bc_init stub hook, the PRE family of section 2.3) |
+| Card file | `DCOLYMP/E0689999.BIN` alone = `firmware/OLY_E_068_1402_0000_0000.BIN`, sha256 `5d132d8482714294a8157f3dc857a93550fdd9a3c3e2cb42714daf4c2dcbe654`, header bytes 2-3 `0680`; copied with `cp -X`, `._*` removed; the card's 695 photo files and `LOOKS/` left in place |
+| Before flashing | Picture Mode to a stock entry, Image Aspect 4:3 (the notes' pre-flash list) |
+| Steps | OK held at power-on, stock updater, lamp, power cycle |
+| Result | the camera runs stock E-P1 1.4 (owner) |
+| Not recorded one by one | lamp times, a RAW+JPEG `photo_check.py` run on stock |
+
+The way forward again (stock 1.4 to the 2.7 beta) is the next card step, recorded with the beta release (#164). The host tools of
+section 3 (T1 zero-op spec, T2 `card_check.py`, T3 `recovery_audit.py`, `docs/restore-stock.md`) were not built: the owner closed the
+issue on the camera result. They remain a good idea before a wider release; open a new issue if wanted.
+
 ## 0. Verdict
 
 | Question | Answer |

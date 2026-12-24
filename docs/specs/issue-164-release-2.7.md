@@ -231,3 +231,62 @@ Survivors and triage (all equivalent after the new tests; none is a firmware fau
 
 osd.c after the new test (`t_widgets.c` `test_ink`, checks 160-165: hand-made glyphs with outline edges, one column of ink, no ink), each survivor
 run again through cmut's mutant path against h_widgets: the 7 marked "test" are killed, the 17 equivalents survive (249 / 266).
+
+### Python, research_notes (mutmut 3.10)
+
+`source_paths` checked against the 2.7 code: the overlay toggles project lists `build_rows.py` (the 2.7 build line); the menu contract lists
+`menu.py` and `build_menu.py`; the cfg store lists `cfg_model.py` (the cfg store, #92, has no op in overlays16: its model is mutated because the
+project is configured, its builder `build_cfg.py` is checked by hand mutants as its README says). Nothing of 2.7 was missing from these lists;
+`artvig.py` had no project and got one (above). The overlay toggles project had no memory-cap `conftest.py`: added (d41aabb).
+
+**mutmut and cached fixtures.** mutmut 3.10 runs the tests in workers forked from one process that has already imported the tests. A test that
+reads a module-level `lru_cache` filled before the fork (art vignette `made()`, overlay toggles `base()` / `linked()`) sees the unmutated
+result, so mutants on that path survive although the test would catch them in a normal run. The new tests call the function afresh.
+
+#### cfg store (cfg_model.py)
+
+| run | mutants | killed | survived | score |
+|---|---|---|---|---|
+| 1 | 339 | 232 | 107 | 68.4 % |
+| after the new tests (b762914) | 339 | 335 | 4 | 98.8 % |
+
+Run 1's survivors were real gaps: `get` was only ever asked for field values that happened to be equal in both slots, `set_` was never checked to
+keep the other fields of the active slot, a short field list's padding was not checked, and nothing pinned the generator of the simulator's
+vectors (`vectors()` 84 survivors: the C test reads whatever it makes). New tests: `test_get_reads_the_field_of_the_active_slot`,
+`test_set_keeps_the_other_fields_of_the_active_slot`, `test_a_short_field_list_is_filled_with_zeros`, `test_the_default_vectors_are_the_pinned_ones`
+(sha256 of the packed default vectors). The 4 left are equivalent: `r.random() < .5 / .4 / .4 / .15` -> `<=`, which no draw of the pinned seed
+hits (the vectors' sha256 is unchanged).
+
+#### menu contract (menu.py, build_menu.py)
+
+| run | file | mutants | killed | survived | timeouts | no tests | score of the tested |
+|---|---|---|---|---|---|---|---|
+| 1 | menu.py | 1260 | 1207 | 52 | 1 | 0 | 95.9 % |
+| 1 | build_menu.py | 322 | 142 | 5 | 0 | 175 | 96.6 % |
+| 2 (b762914) | menu.py | 1260 | 1213 | 46 | 1 | 0 | 96.3 % |
+| 2 (b762914) | build_menu.py | 322 | 205 | 5 | 0 | 112 | 97.6 % |
+
+The 112 "no tests" are `build_menu.main`: it builds three full images and is tested by `test/test_menu_build.py` (34 tests, 86 s), which the
+project's `pytest_add_cli_args_test_selection` leaves out of the mutation run on purpose; it passed (2026-12-24). Tests added after run 1:
+`build_one` per stage (feature order, the stage 1 tables), `image` (blocks 0 and 1 of patched and stock), the stock source of the table copies,
+the order of notes of writes at one address, the note of an element without one, the message of an unallocated id; after run 2:
+`test_rename_text_reads_the_first_1500_entries_only` (3ed50f6), checked by hand to kill `rename_text` 25.
+
+Survivors of run 2, all equivalent:
+
+| mutant | change | why equivalent |
+|---|---|---|
+| 31 note / message texts (`relocate_elements` 22, 23, 34, 35, 47, 48; `raise_seg_a_end` 3-5, 15-17; `put_element` 8, 9, 19-21; `relocate_tables` 15, 34, 35, 46, 47, 69, 95, 96, 107, 108; `set_group` 28, 29, 43, 44) | case or `XX` | journal notes and refusal texts: no byte of an image depends on them, the tests match their meaning |
+| `check_id` 7 | `ALLOC[0][0]` -> `[0][1]` in the message | both are 4708 (the first range is one id) |
+| `text_record` 10, 14 | `<2h`; codec name case | lengths < 2^15; codec names ignore case |
+| `pairs` 3, `relocate_tables` 73, `set_pair` 3 | `ITEMS_REFS[0]` -> `[1]` | both references hold the same table (written together, checked by `test_op52_and_item_copies_decode_to_the_old_tables`) |
+| `relocate_tables` 7 | count read as 2 bytes, first used | the first byte is the same |
+| `set_group` 73 | `pf < CLAIM[0]` -> `<=` | only adds a site name; the arena starts above `CLAIM[0]`, so `pf == CLAIM[0]` never happens |
+| `Screen.move` 64 | renumber rows `> idx` -> `>= idx` | the only states at row `idx` are the moved row and its list state, both written again at the end of `move` |
+| `rename_text` 26, 27, 47 | record start bounds `0 <` -> `1 <` / `0 <=`; `< size` -> `<=` | no text record starts at block-1 offset 0 or 1, or at the end of the block |
+| `merge_ops` 95, 96 | cut points `s < x` -> `<=`, `x < e` -> `<=` | `s` and `e` are already in the set |
+| `build_menu.features` 9, `readme_rows` 6, 7 | path names in upper case | case-insensitive file system |
+| `readme_rows` 11 | `index` -> `rindex` of the heading | the heading is in the README once |
+| `check_claims` 14 | message slice 100 -> 101 | message text |
+
+The timeout (`_repiece` 54, `j += 1` -> `j = 1`: an endless loop) counts as killed.

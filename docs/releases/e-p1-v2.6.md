@@ -11,7 +11,7 @@
 >   in Japanese and in Chinese. This has not yet been tried on a real camera in another language.
 > - **What to do:** set MENU → Setup → language to **English**. Or go back to stock 1.4 (going back and forward again
 >   was tested on a real E-P1 on 2026-12-24; same steps as flashing, with the official file), or use 2.5, which does not
->   have this code. Release 2.7 fixes it: the film look name is then only written while the camera language is English.
+>   have this code. 2.7 has the same limitation (and its on-screen film name too); the fix is planned for 2.8.
 
 Build spec: `builds/e-p1-v26.json`, built from the official E-P1 1.4 firmware. No firmware file is published: build
 it yourself (see the README).

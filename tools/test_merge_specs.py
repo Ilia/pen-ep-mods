@@ -59,9 +59,16 @@ class Pieces(unittest.TestCase):
 
     def test_where(self):
         self.assertEqual(ms.where(op("0x10", "aabb", block=1)), "block 1 0x10-0x11")
+        p = {"block": 1, "offset": "0x100", "parts": [{"hex": "aabb"}, {"copy": "0x5", "length": 7}, {"hex": "cc"}]}
+        self.assertEqual(ms.where(p), "block 1 0x100-0x109")          # whole bytes: the end is an integer
 
 
 class Merge(unittest.TestCase):
+    def test_an_overlap_after_a_pair_that_does_not_touch_is_still_found(self):
+        x, y, z = op("0x50", "11"), op("0x60", "22"), op("0x50", "33")     # x, y apart; x, z on the same byte
+        ops, rep = ms.merge(BASE, {"x": BASE + [x], "y": BASE + [y], "z": BASE + [z]})
+        self.assertEqual(rep["conflicts"], ["block 0 0x50-0x50 (x) and block 0 0x50-0x50 (z) overlap with different bytes"])
+
     def test_nothing_changed_gives_the_base(self):
         ops, rep = ms.merge(BASE, {"a": BASE, "b": BASE})
         self.assertEqual(ops, BASE)

@@ -92,6 +92,17 @@ class Cli(unittest.TestCase):
             self.assertIn(f"{Path(d) / 'build' / 'X' / 'b0.bin'}  kind 0x100 addr 0x402c0000 32 bytes", out.getvalue())
             self.assertEqual((Path(d) / "build" / "X" / "b0.bin").read_bytes(), code)
 
+    def test_check_reports_a_failed_round_trip_and_exits_1(self):
+        with tempfile.TemporaryDirectory() as d:
+            f = Path(d) / "X.BIN"
+            f.write_bytes(image(bytes(32)))
+            out = io.StringIO()
+            with patch.object(oe, "repack", return_value=b"other"), contextlib.redirect_stdout(out), \
+                    self.assertRaises(SystemExit) as e:
+                oe.main("check", [str(f)])
+            self.assertEqual(e.exception.code, 1)
+            self.assertEqual(out.getvalue(), "X.BIN: 1 blocks, model 0850, round-trip FAILED\n")
+
 
 def call16(at: int, target: int) -> bytes:
     return b"\xcd" + struct.pack("<h", target - at) + b"\0\0"

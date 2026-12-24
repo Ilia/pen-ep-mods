@@ -10,20 +10,17 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 SDK = HERE.parent
 sys.path.insert(0, str(SDK))
-import build, gen_fw, gen_ld
+import body, build
 from build import Refuse
 
 CC = ["cc", "-std=gnu11", "-O0", "-g", "-m64", "-DHOST", "-fno-builtin", "-Wall", "-Wextra", "-Wno-unused-function"]
 RENAME = ["-Dmemcpy=rt_memcpy", "-Dmemset=rt_memset", "-Dmemcmp=rt_memcmp", "-Dstrlen=rt_strlen"]
 
 
-def generate(scratch: Path) -> Path:
-    gen = scratch / "gen"
-    gen.mkdir(parents=True, exist_ok=True)
-    for name, text in gen_fw.outputs(gen_fw.load(SDK / "fw_api.toml")).items():
-        (gen / name).write_text(text)
-    (gen / "layout_gen.h").write_text(gen_ld.render_header(gen_ld.load()))
-    return gen
+def generate(scratch: Path, code: str) -> Path:
+    b = body.load(code)
+    build.generate({}, b, b.layout(), b.table(), scratch / "gen")
+    return scratch / "gen"
 
 
 def compile_one(rel: str, use: Path, obj: Path, gen: Path, defines: dict, coverage: bool, rename: bool) -> Path:
@@ -37,8 +34,9 @@ def compile_one(rel: str, use: Path, obj: Path, gen: Path, defines: dict, covera
     return o
 
 
-def prepare(scratch: Path, units: list[str], defines: dict | None = None, coverage: bool = True, rename: bool = False) -> dict:
-    gen = generate(scratch)
+def prepare(scratch: Path, units: list[str], defines: dict | None = None, coverage: bool = True, rename: bool = False,
+            code: str = "e068") -> dict:
+    gen = generate(scratch, code)
     obj = scratch / "obj"
     obj.mkdir(exist_ok=True)
     objs = {rel: compile_one(rel, gen / "fake_host.c" if rel == "gen/fake_host.c" else SDK / rel, obj, gen, defines or {}, coverage,

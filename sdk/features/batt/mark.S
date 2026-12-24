@@ -8,7 +8,7 @@
  * the row ON the icon is therefore also gone in playback and the menus at levels 75 and 50 (owner's choice). Anything else runs
  * stock exactly. The warning band (level 1, the blinking icon) is always stock. It reads the row through the stock
  * info getter, as the menu does; d0, d1, a0 and a1 are scratch here (the replayed call clobbers them too); no write. */
-	.set	LEVEL,     0x601F349E		/* BATT_LEVEL: the stock 4-step level, 100 / 75 / 50 / 1 (low byte) */
+	.include "body_gen.inc"			/* BATT_LEVEL: the stock 4-step level, 100 / 75 / 50 / 1 (low byte); CALL_FW_INFO */
 	.set	ROW,       7040			/* BATTERY % (ov.h OV_INFO_BATT) */
 	.section .battmark,"ax",@progbits
 	.global	batt_mark_hook
@@ -20,11 +20,11 @@ batt_mark_hook:
 	.section .text.batt_mark,"ax",@progbits
 	.global	batt_mark
 batt_mark:
-	movbu	(LEVEL),d0
+	movbu	(BATT_LEVEL),d0
 	cmp	1,d0
 	beq	1f
 	mov	ROW,d0
-	call	FWA_fw_info,[d2,d3],12		/* 0x6F34CA1E: d0 = info id -> d0; ids 7040-7047 are the rows' (rows.S): 1 = ON */
+	CALL_FW_INFO				/* d0 = info id -> d0; ids 7040-7047 are the rows' (rows.S): 1 = ON */
 	cmp	1,d0
 	bne	1f
 	mov	255,d0

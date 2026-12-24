@@ -11,22 +11,31 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 SDK = HERE.parent
 sys.path.insert(0, str(SDK))
-import build, gen_fw, gen_ld
+import body, build
 
-MEM = ["0x6F1B0000,0x10000", "0x6F1E0000,0x2000", "0x6F330000,0x30000", "0x6F520000,0x20000", "0x60000000,0x400000", "0xAEE20000,0x20000",
-       "0xAF330000,0x10000", "0xAF360000,0x20000"]
+PAGE = 0x10000
 
 
-def generate(scratch: Path, link: dict) -> Path:
-    gen = scratch / "gen"
-    gen.mkdir(parents=True, exist_ok=True)
-    table = gen_fw.load(SDK / "fw_api.toml")
-    lay = gen_ld.load()
-    for name, text in gen_fw.outputs(table).items():
-        (gen / name).write_text(text)
-    (gen / "sdk.ld").write_text(gen_ld.render(lay, link, harness=True))
-    (gen / "layout_gen.h").write_text(gen_ld.render_header(lay))
-    return gen
+def memory(b: body.Body) -> list[str]:
+    """`start,length` of the simulator's memory: the body's RAM, every region of its layout, the test region, the plane, the
+    FIRMWARE digit's page, in whole pages, joined where they meet."""
+    lay = b.layout()
+    spans = [b.ram] + [(r["origin"], r["origin"] + r["length"]) for r in [*lay["region"].values(), lay["harness"]]]
+    p, d = (b.const.get(n, {}).get("v") for n in ("PLANE_ADDR", "VERSION_DIGIT"))
+    spans += [(p, p + b.const["PLANE_PITCH"]["v"] * b.const["PLANE_H"]["v"])] + ([(d, d + 1)] if d else [])
+    out: list[list[int]] = []
+    for lo, hi in sorted((lo // PAGE * PAGE, -(-hi // PAGE) * PAGE) for lo, hi in spans):
+        if out and lo <= out[-1][1]:
+            out[-1][1] = max(out[-1][1], hi)
+        else:
+            out.append([lo, hi])
+    return [f"{lo:#x},{hi - lo:#x}" for lo, hi in out]
+
+
+def generate(scratch: Path, link: dict, code: str) -> Path:
+    b = body.load(code)
+    build.generate({"link": link}, b, b.layout(), b.table(), scratch / "gen", harness=True)
+    return scratch / "gen"
 
 
 def compile_one(kind: str, rel: str, src: Path, use: Path, obj: Path, gen: Path, defines: dict) -> Path:
@@ -47,14 +56,14 @@ def source(kind: str, rel: str, gen: Path) -> Path:
     return {"thunks": gen / "fw_thunks.S", "fake": gen / "fake_gen.S"}.get(kind) or SDK / rel
 
 
-def prepare(scratch: Path, units, link: dict, defines: dict | None = None) -> dict:
+def prepare(scratch: Path, units, link: dict, defines: dict | None = None, code: str = "e068") -> dict:
     """Generate and compile everything once; run_prepared links and runs (with one unit swapped, for mutation runs)."""
     scratch.mkdir(parents=True, exist_ok=True)
-    gen = generate(scratch, link)
+    gen = generate(scratch, link, code)
     obj = scratch / "obj"
     obj.mkdir(exist_ok=True)
     objs = {rel or k: compile_one(k, rel, source(k, rel, gen), source(k, rel, gen), obj, gen, defines or {}) for k, rel in units}
-    return {"scratch": scratch, "gen": gen, "units": list(units), "objs": objs, "defines": defines or {}}
+    return {"scratch": scratch, "gen": gen, "units": list(units), "objs": objs, "defines": defines or {}, "mem": memory(body.load(code))}
 
 
 def run_prepared(p: dict, name: str, swap: tuple[str, Path] | None = None, cycles: int = 20_000_000, work: Path | None = None) -> int:
@@ -75,12 +84,12 @@ def run_prepared(p: dict, name: str, swap: tuple[str, Path] | None = None, cycle
     # input-file patterns of the link script (t_*.o) are matched against the names as given: link from the object directory
     build.sh(f"{build.TC}ld", "-L", p["gen"], "-T", p["gen"] / "sdk.ld", "--gc-sections", "-o", elf, *[o.name for o in objs.values()], cwd=work)
     cmd = [f"{build.TC}run", "--watch-cycles-int", str(cycles)]
-    for m in MEM:
+    for m in p["mem"]:
         cmd += ["--memory-region", m]
     return subprocess.run(cmd + [str(elf)], capture_output=True, text=True).returncode
 
 
 def run(name: str, scratch: Path, units, link: dict, defines: dict | None = None, swap: dict | None = None,
-        cycles: int = 20_000_000) -> int:
-    p = prepare(scratch, units, link, defines)
+        cycles: int = 20_000_000, code: str = "e068") -> int:
+    p = prepare(scratch, units, link, defines, code)
     return run_prepared(p, name, next(iter(swap.items())) if swap else None, cycles)

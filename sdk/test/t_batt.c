@@ -8,7 +8,7 @@ extern volatile unsigned short batt_raw;
 extern volatile unsigned char batt_mode, batt_seq;
 void batt_line(char *s);
 
-#define DATA_A 0xAF339E00u
+#define DATA_A SDK_DATA_A_ORIGIN
 #define BX 108
 #define BY 8
 #define BW 204
@@ -17,7 +17,7 @@ void batt_line(char *s);
 static void env(unsigned shown, unsigned pk, unsigned zb, unsigned mf)
 {
 	fk_reset();
-	RW(MOV_TIMEOUT) = 60;
+	RW(MOV_TIMEOUT) = LV_THROUGH;
 	RB(TAKEFCS_LV) = 1;
 	RB(TAKEFCS_MF) = mf;
 	RB(FACE_OWNER) = 1;
@@ -44,7 +44,7 @@ static void sample(unsigned raw, unsigned mode, unsigned seq, unsigned level, un
 	RB(BATT_CLASS + 1) = cls >> 8;
 }
 
-static void plane_clear(void)
+static void plane_wipe(void)
 {
 	unsigned i;
 
@@ -164,7 +164,7 @@ static void test_redraw(void)
 	ov_user = OV_LABEL | OV_BATT;
 	sample(700, 0, 3, 75, 512);
 	forget();
-	plane_clear();
+	plane_wipe();
 	env(0, 0, 0, 0);
 	check(call0(ov_tick) == 1 && FK_COUNT(fw_plane_clear) == 1 && FK_COUNT(fw_plane_show) == 1, 40);
 	regs_ok(41);
@@ -179,7 +179,7 @@ static void test_redraw(void)
 		case 5: RB(BATT_CLASS) = steps[i].v & 0xFF; RB(BATT_CLASS + 1) = steps[i].v >> 8; break;
 		case 6: RB(BATT_LEVEL) = steps[i].v & 0xFF; RB(BATT_CLASS) = steps[i].v >> 16; RB(BATT_CLASS + 1) = 0; break;
 		}
-		plane_clear();
+		plane_wipe();
 		check(call0(ov_tick) == 1, 44);
 		n += steps[i].redraw;
 		check(FK_COUNT(fw_plane_clear) == n && FK_COUNT(fw_plane_show) == n, 45 + i);
@@ -188,7 +188,7 @@ static void test_redraw(void)
 	}
 	/* BATT off (#50 would do this): a new sample does not redraw the label */
 	ov_set(OV_BATT, 0);
-	plane_clear();
+	plane_wipe();
 	call0(ov_tick);                                            /* the widgets changed: one redraw, label only */
 	check(FK_COUNT(fw_plane_clear) == n + 1 && batt_shows("                 "), 90);
 	batt_seq = 9;
@@ -206,15 +206,15 @@ static void test_post(void)
 	env(0, 0, 2, 0);
 	check(call0(ov_tick) == 0 && ov_last == (OV_ZEBRA | OV_LABEL | OV_BATT), 92);
 	RB(SHOWN_KIND) = 2;
-	plane_clear();
+	plane_wipe();
 	call0(ov_post);
 	regs_ok(93);
 	check(batt_shows("  512 0  20 100 2"), 95);
-	plane_clear();
+	plane_wipe();
 	call0(ov_post);
 	check(batt_shows("  512 0  20 100 2"), 96);
 	RB(SHOWN_KIND) = 4;                                        /* hidden: untouched */
-	plane_clear();
+	plane_wipe();
 	call0(ov_post);
 	check(batt_shows("                 "), 97);
 }
@@ -278,7 +278,7 @@ static void test_capture(void)
 	check(batt_seq == 255, 87);
 	enter(5, 0, 1, got);
 	check(batt_seq == 0 && batt_raw == 5 && got[0] == 2, 88);
-	check(RB(0x6F1E0FA5) == 0xDC && RB(0x6F1E0FAA) == 0xCB, 89);         /* the hook site: jmp rel32, nop */
+	check(RB(SDK_BATTCAP_ORIGIN) == 0xDC && RB(SDK_BATTCAP_ORIGIN + 5) == 0xCB, 89);         /* the hook site: jmp rel32, nop */
 }
 #endif
 

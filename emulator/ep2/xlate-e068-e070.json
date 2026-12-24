@@ -1,0 +1,2018 @@
+{
+ "stats": {
+  "seeds": 20366,
+  "anchored": 13973,
+  "ambiguous": 613,
+  "looseAnchored": 276,
+  "filled": 483,
+  "walks": 8739,
+  "walked": 1404060,
+  "conflicts": 28
+ },
+ "addresses": [
+  {
+   "e068": "0x60000000",
+   "where": [
+    "build/ep1-lab/lab/tools/emulator/dual/boot.mjs:614",
+    "build/ep1-lab/lab/tools/emulator/dual/boot.mjs:1029",
+    "emulator/ep1/widgets.mjs:88",
+    "emulator/ep1/crop.mjs:16",
+    "emulator/ep1/rows.mjs:22",
+    "emulator/ep1/fnar.mjs:14",
+    "emulator/ep1/clean.mjs:14"
+   ],
+   "e070": "0x60000000",
+   "how": "votes 540/540"
+  },
+  {
+   "e068": "0x60028E70",
+   "where": [
+    "build/ep1-lab/lab/tools/emulator/dual/boot.mjs:796",
+    "build/ep1-lab/lab/tools/emulator/dual/boot.mjs:868",
+    "build/ep1-lab/lab/tools/emulator/dual/boot.mjs:872",
+    "build/ep1-lab/lab/tools/emulator/dual/boot.mjs:1071",
+    "build/ep1-lab/lab/tools/emulator/dual/boot.mjs:1121",
+    "build/ep1-lab/lab/tools/emulator/dual/queues.mjs:47"
+   ]
+  },
+  {
+   "e068": "0x6018BF14",
+   "where": [
+    "build/ep1-lab/lab/tools/emulator/dual/boot.mjs:535"
+   ],
+   "e070": "0x6038D718",
+   "how": "votes 28/28"
+  },
+  {
+   "e068": "0x6018DD3C",
+   "where": [
+    "emulator/ep1/fnar.mjs:74"
+   ],
+   "e070": "0x6038F5B4",
+   "how": "votes 196/196"
+  },
+  {
+   "e068": "0x60192114",
+   "where": [
+    "build/ep1-lab/lab/tools/emulator/dual/boot.mjs:534",
+    "build/ep1-lab/lab/tools/emulator/dual/boot.mjs:735",
+    "build/ep1-lab/lab/tools/emulator/dual/fn-assignment.mjs:8"
+   ],
+   "e070": "0x603927BC",
+   "how": "votes 8/8"
+  },
+  {
+   "e068": "0x60192118",
+   "where": [
+    "build/ep1-lab/lab/tools/emulator/dual/zoom-replay.mjs:17"
+   ]
+  },
+  {
+   "e068": "0x601D5A16",
+   "where": [
+    "build/ep1-lab/lab/tools/emulator/dual/zoom-replay.mjs:36"
+   ]
+  },
+  {
+   "e068": "0x601DA8FC",
+   "where": [
+    "build/ep1-lab/lab/tools/emulator/dual/boot.mjs:541",
+    "build/ep1-lab/lab/tools/emulator/dual/boot.mjs:555"
+   ]
+  },
+  {
+   "e068": "0x601DA900",
+   "where": [
+    "build/ep1-lab/lab/tools/emulator/dual/fn-assignment.mjs:9"
+   ]
+  },
+  {
+   "e068": "0x601DA910",
+   "where": [
+    "build/ep1-lab/lab/tools/emulator/dual/zoom-replay.mjs:22"
+   ]
+  },
+  {
+   "e068": "0x601DC134",
+   "where": [
+    "build/ep1-lab/lab/tools/emulator/dual/zoom-replay.mjs:37"
+   ]
+  },
+  {
+   "e068": "0x601DC1C4",
+   "where": [
+    "build/ep1-lab/lab/tools/emulator/dual/boot.mjs:738"
+   ]
+  },
+  {
+   "e068": "0x601DC22E",
+   "where": [
+    "build/ep1-lab/lab/tools/emulator/dual/zoom-replay.mjs:22"
+   ]
+  },
+  {
+   "e068": "0x601DC23B",
+   "where": [
+    "build/ep1-lab/lab/tools/emulator/dual/zoom-replay.mjs:36"
+   ]
+  },
+  {
+   "e068": "0x601DC2D5",
+   "where": [
+    "build/ep1-lab/lab/tools/emulator/dual/zoom-replay.mjs:37"
+   ]
+  },
+  {
+   "e068": "0x601E5A48",
+   "where": [
+    "build/ep1-lab/lab/tools/emulator/dual/boot.mjs:915"
+   ],
+   "e070": "0x603E60F0",
+   "how": "votes 8/8"
+  },
+  {
+   "e068": "0x601E5CE0",
+   "where": [
+    "sdk/fw_api.toml:386"
+   ]
+  },
+  {
+   "e068": "0x601E754E",
+   "where": [
+    "sdk/fw_api.toml:356"
+   ],
+   "e070": "0x603E7D06",
+   "how": "votes 132/132"
+  },
+  {
+   "e068": "0x601E7EA0",
+   "where": [
+    "sdk/fw_api.toml:380"
+   ]
+  },
+  {
+   "e068": "0x601E9910",
+   "where": [
+    "sdk/fw_api.toml:163"
+   ],
+   "e070": "0x603EA0D4",
+   "how": "votes 16/16"
+  },
+  {
+   "e068": "0x601F3324",
+   "where": [
+    "sdk/fw_api.toml:374"
+   ],
+   "e070": "0x603F3AE8",
+   "how": "votes 24/24"
+  },
+  {
+   "e068": "0x601F349E",
+   "where": [
+    "emulator/ep1/widgets.mjs:20",
+    "sdk/fw_api.toml:362"
+   ],
+   "e070": "0x603F3C62",
+   "how": "votes 16/16"
+  },
+  {
+   "e068": "0x601F34A0",
+   "where": [
+    "emulator/ep1/widgets.mjs:18",
+    "emulator/ep1/widgets.mjs:20",
+    "sdk/fw_api.toml:368"
+   ],
+   "e070": "0x603F3C64",
+   "how": "votes 12/12"
+  },
+  {
+   "e068": "0x601F71C8",
+   "where": [
+    "build/ep1-lab/lab/tools/emulator/dual/boot.mjs:580",
+    "build/ep1-lab/lab/tools/emulator/dual/boot.mjs:1072"
+   ]
+  },
+  {
+   "e068": "0x601F79A5",
+   "where": [
+    "emulator/ep1/widgets.mjs:143",
+    "emulator/ep1/crop.mjs:41",
+    "emulator/ep1/crop.mjs:193",
+    "sdk/fw_api.toml:326"
+   ]
+  },
+  {
+   "e068": "0x601F79AD",
+   "where": [
+    "emulator/ep1/startup-fixture.mjs:27",
+    "emulator/ep1/widgets.mjs:18",
+    "emulator/ep1/widgets.mjs:108",
+    "emulator/ep1/crop.mjs:40",
+    "emulator/ep1/crop.mjs:193",
+    "emulator/ep1/clean.mjs:76",
+    "sdk/fw_api.toml:320"
+   ]
+  },
+  {
+   "e068": "0x601F7A4C",
+   "where": [
+    "build/ep1-lab/lab/tools/emulator/dual/zoom-replay.mjs:61",
+    "build/ep1-lab/lab/tools/emulator/dual/zoom-replay.mjs:62",
+    "build/ep1-lab/lab/tools/emulator/dual/zoom-replay.mjs:62",
+    "build/ep1-lab/lab/tools/emulator/dual/zoom-replay.mjs:63",
+    "build/ep1-lab/lab/tools/emulator/dual/zoom-replay.mjs:67",
+    "build/ep1-lab/lab/tools/emulator/dual/zoom-replay.mjs:67"
+   ],
+   "e070": "0x603F8698",
+   "how": "votes 60/60"
+  },
+  {
+   "e068": "0x6023DE5C",
+   "where": [
+    "emulator/ep1/rows.mjs:72"
+   ],
+   "e070": "0x604516D8",
+   "how": "votes 16/16"
+  },
+  {
+   "e068": "0x6023ECB0",
+   "where": [
+    "build/ep1-lab/lab/tools/emulator/dual/zoom-replay.mjs:53",
+    "build/ep1-lab/lab/tools/emulator/dual/zoom-replay.mjs:56"
+   ],
+   "e070": "0x60452568",
+   "how": "votes 16/16"
+  },
+  {
+   "e068": "0x6023F378",
+   "where": [
+    "emulator/ep1/widgets.mjs:18"
+   ],
+   "e070": "0x60452C30",
+   "how": "votes 8/8"
+  },
+  {
+   "e068": "0x60240464",
+   "where": [
+    "emulator/ep1/widgets.mjs:113",
+    "emulator/ep1/clean.mjs:74"
+   ],
+   "e070": "0x60453D24",
+   "how": "votes 24/24"
+  },
+  {
+   "e068": "0x60240F84",
+   "where": [
+    "build/ep1-lab/lab/tools/emulator/dual/boot.mjs:42"
+   ],
+   "e070": "0x60454848",
+   "how": "votes 20/20"
+  },
+  {
+   "e068": "0x60240F98",
+   "where": [
+    "build/ep1-lab/lab/tools/emulator/dual/boot.mjs:910"
+   ],
+   "e070": "0x6045485C",
+   "how": "votes 16/16"
+  },
+  {
+   "e068": "0x60242AB4",
+   "where": [
+    "emulator/ep1/fnar.mjs:20"
+   ],
+   "e070": "0x604564B8",
+   "how": "votes 16/16"
+  },
+  {
+   "e068": "0x60242CB4",
+   "where": [
+    "emulator/ep1/rows.mjs:72"
+   ],
+   "e070": "0x604566B8",
+   "how": "votes 4/4"
+  },
+  {
+   "e068": "0x602435F2",
+   "where": [
+    "emulator/ep1/clean.mjs:74",
+    "emulator/ep1/clean.mjs:90"
+   ],
+   "e070": "0x60457066",
+   "how": "votes 32/32"
+  },
+  {
+   "e068": "0x60243E48",
+   "where": [
+    "emulator/ep1/clean.mjs:74"
+   ],
+   "e070": "0x604578BC",
+   "how": "votes 72/72"
+  },
+  {
+   "e068": "0x60243E4A",
+   "where": [
+    "emulator/ep1/clean.mjs:74"
+   ],
+   "e070": "0x604578BE",
+   "how": "votes 20/20"
+  },
+  {
+   "e068": "0x60243E4C",
+   "where": [
+    "emulator/ep1/clean.mjs:74"
+   ],
+   "e070": "0x604578C0",
+   "how": "votes 20/20"
+  },
+  {
+   "e068": "0x60243E8C",
+   "where": [
+    "build/ep1-lab/lab/tools/emulator/dual/boot.mjs:1103"
+   ],
+   "e070": "0x60457900",
+   "how": "votes 28/28"
+  },
+  {
+   "e068": "0x60243E90",
+   "where": [
+    "build/ep1-lab/lab/tools/emulator/dual/boot.mjs:1103"
+   ],
+   "e070": "0x60457904",
+   "how": "votes 20/20"
+  },
+  {
+   "e068": "0x60243F58",
+   "where": [
+    "build/ep1-lab/lab/tools/emulator/dual/zoom-replay.mjs:54",
+    "build/ep1-lab/lab/tools/emulator/dual/zoom-replay.mjs:56"
+   ],
+   "e070": "0x604579D0",
+   "how": "votes 4/4"
+  },
+  {
+   "e068": "0x60244248",
+   "where": [
+    "emulator/ep1/fnar.mjs:5"
+   ],
+   "e070": "0x60457CC4",
+   "how": "votes 12/12"
+  },
+  {
+   "e068": "0x60244C16",
+   "where": [
+    "build/ep1-lab/lab/tools/emulator/dual/boot.mjs:745",
+    "build/ep1-lab/lab/tools/emulator/dual/boot.mjs:826"
+   ],
+   "e070": "0x60458696",
+   "how": "votes 8/8"
+  },
+  {
+   "e068": "0x6025B909",
+   "where": [
+    "emulator/ep1/widgets.mjs:8",
+    "emulator/ep1/crop.mjs:6",
+    "emulator/ep1/clean.mjs:7",
+    "sdk/fw_api.toml:338"
+   ],
+   "e070": "0x6046F5C6",
+   "how": "votes 12/16"
+  },
+  {
+   "e068": "0x6025C53C",
+   "where": [
+    "build/ep1-lab/lab/tools/emulator/dual/boot.mjs:543"
+   ],
+   "e070": "0x6046FB1C",
+   "how": "votes 12/12"
+  },
+  {
+   "e068": "0x6025C5C4",
+   "where": [
+    "build/ep1-lab/lab/tools/emulator/dual/boot.mjs:540"
+   ],
+   "e070": "0x6046FBA4",
+   "how": "votes 24/24"
+  },
+  {
+   "e068": "0x6025D1CC",
+   "where": [
+    "sdk/fw_api.toml:344"
+   ],
+   "e070": "0x604707AC",
+   "how": "votes 12/12"
+  },
+  {
+   "e068": "0x6025D1D4",
+   "where": [
+    "emulator/ep1/crop.mjs:174"
+   ]
+  },
+  {
+   "e068": "0x6025D25A",
+   "where": [
+    "emulator/ep1/crop.mjs:6"
+   ],
+   "e070": "0x60470836",
+   "how": "votes 4/4"
+  },
+  {
+   "e068": "0x6025D328",
+   "where": [
+    "emulator/ep1/widgets.mjs:108",
+    "emulator/ep1/crop.mjs:38",
+    "emulator/ep1/clean.mjs:76",
+    "sdk/fw_api.toml:314"
+   ],
+   "e070": "0x60470930",
+   "how": "votes 4/4"
+  },
+  {
+   "e068": "0x6025D664",
+   "where": [
+    "emulator/ep1/widgets.mjs:109",
+    "sdk/fw_api.toml:350"
+   ],
+   "e070": "0x60470E64",
+   "how": "votes 28/28"
+  },
+  {
+   "e068": "0x60266769",
+   "where": [
+    "emulator/ep1/widgets.mjs:108",
+    "emulator/ep1/crop.mjs:39",
+    "emulator/ep1/clean.mjs:76",
+    "sdk/fw_api.toml:332"
+   ]
+  },
+  {
+   "e068": "0x60300000",
+   "where": [
+    "emulator/ep1/crop.mjs:21",
+    "emulator/ep1/rows.mjs:6",
+    "emulator/ep1/fnar.mjs:7",
+    "emulator/ep1/clean.mjs:5"
+   ]
+  },
+  {
+   "e068": "0x60300100",
+   "where": [
+    "emulator/ep1/rows.mjs:6"
+   ]
+  },
+  {
+   "e068": "0x60380000",
+   "where": [
+    "emulator/ep1/widgets.mjs:7",
+    "emulator/ep1/crop.mjs:57",
+    "emulator/ep1/crop.mjs:60",
+    "emulator/ep1/rows.mjs:6",
+    "emulator/ep1/fnar.mjs:5",
+    "emulator/ep1/clean.mjs:5"
+   ]
+  },
+  {
+   "e068": "0x603F0000",
+   "where": [
+    "emulator/ep1/widgets.mjs:18"
+   ]
+  },
+  {
+   "e068": "0x60EE0000",
+   "where": [
+    "build/ep1-lab/lab/tools/emulator/dual/boot.mjs:571",
+    "build/ep1-lab/lab/tools/emulator/dual/boot.mjs:1069"
+   ]
+  },
+  {
+   "e068": "0x60FF0000",
+   "where": [
+    "build/ep1-lab/lab/tools/emulator/dual/boot.mjs:1037"
+   ]
+  },
+  {
+   "e068": "0x60FFFF00",
+   "where": [
+    "build/ep1-lab/lab/tools/emulator/dual/boot.mjs:614"
+   ]
+  },
+  {
+   "e068": "0x6F190000",
+   "where": [
+    "emulator/ep1/widgets.mjs:88",
+    "emulator/ep1/crop.mjs:16",
+    "emulator/ep1/rows.mjs:22",
+    "emulator/ep1/fnar.mjs:14",
+    "emulator/ep1/clean.mjs:14"
+   ]
+  },
+  {
+   "e068": "0x6F191420",
+   "where": [
+    "build/ep1-lab/lab/tools/emulator/dual/boot.mjs:17",
+    "emulator/ep1/widgets.mjs:7",
+    "emulator/ep1/crop.mjs:5",
+    "emulator/ep1/rows.mjs:6",
+    "emulator/ep1/fnar.mjs:5",
+    "emulator/ep1/clean.mjs:5",
+    "emulator/ep1/replay.mjs:47"
+   ]
+  },
+  {
+   "e068": "0x6F1A0000",
+   "where": [
+    "build/ep1-lab/lab/tools/emulator/dual/boot.mjs:205"
+   ],
+   "e070": "0x6F190000",
+   "how": "paired"
+  },
+  {
+   "e068": "0x6F1A0010",
+   "where": [
+    "build/ep1-lab/lab/tools/emulator/dual/boot.mjs:21"
+   ]
+  },
+  {
+   "e068": "0x6F1A04BA",
+   "where": [
+    "build/ep1-lab/lab/tools/emulator/dual/queues.mjs:6"
+   ]
+  },
+  {
+   "e068": "0x6F1A04C2",
+   "where": [
+    "build/ep1-lab/lab/tools/emulator/dual/queues.mjs:6"
+   ]
+  },
+  {
+   "e068": "0x6F1A04C5",
+   "where": [
+    "build/ep1-lab/lab/tools/emulator/dual/boot.mjs:40",
+    "build/ep1-lab/lab/tools/emulator/dual/queues.mjs:5"
+   ]
+  },
+  {
+   "e068": "0x6F1A04CD",
+   "where": [
+    "build/ep1-lab/lab/tools/emulator/dual/boot.mjs:41",
+    "build/ep1-lab/lab/tools/emulator/dual/queues.mjs:5"
+   ]
+  },
+  {
+   "e068": "0x6F1B1F20",
+   "where": [
+    "sdk/fw_api.toml:279"
+   ]
+  },
+  {
+   "e068": "0x6F1B1F35",
+   "where": [
+    "emulator/ep1/crop.mjs:23",
+    "sdk/fw_api.toml:278"
+   ]
+  },
+  {
+   "e068": "0x6F1B3000",
+   "where": [
+    "sdk/fw_api.toml:274"
+   ]
+  },
+  {
+   "e068": "0x6F1B300C",
+   "where": [
+    "emulator/ep1/widgets.mjs:97",
+    "sdk/fw_api.toml:273"
+   ]
+  },
+  {
+   "e068": "0x6F1B4900",
+   "where": [
+    "build/ep1-lab/lab/tools/emulator/dual/boot.mjs:58"
+   ]
+  },
+  {
+   "e068": "0x6F1BB092",
+   "where": [
+    "build/ep1-lab/lab/tools/emulator/dual/boot.mjs:22"
+   ]
+  },
+  {
+   "e068": "0x6F1BBAB0",
+   "where": [
+    "sdk/fw_api.toml:249"
+   ]
+  },
+  {
+   "e068": "0x6F1BC9B0",
+   "where": [
+    "emulator/ep1/rows.mjs:36"
+   ],
+   "e070": "0x6F1BCACB",
+   "how": "paired"
+  },
+  {
+   "e068": "0x6F1BC9B4",
+   "where": [
+    "emulator/ep1/rows.mjs:36"
+   ],
+   "e070": "0x6F1BCACF",
+   "how": "paired"
+  },
+  {
+   "e068": "0x6F1BC9E7",
+   "where": [
+    "sdk/fw_api.toml:227"
+   ],
+   "e070": "0x6F1BCBCE",
+   "how": "calls 5/5"
+  },
+  {
+   "e068": "0x6F1C0401",
+   "where": [
+    "build/ep1-lab/lab/tools/emulator/dual/boot.mjs:23",
+    "emulator/ep1/widgets.mjs:98",
+    "emulator/ep1/crop.mjs:25",
+    "emulator/ep1/rows.mjs:28",
+    "emulator/ep1/clean.mjs:27",
+    "sdk/fw_api.toml:64"
+   ],
+   "e070": "0x6F1C1124",
+   "how": "paired"
+  },
+  {
+   "e068": "0x6F1C044E",
+   "where": [
+    "emulator/ep1/rows.mjs:32",
+    "sdk/fw_api.toml:183"
+   ],
+   "e070": "0x6F1C1171",
+   "how": "paired"
+  },
+  {
+   "e068": "0x6F1C1F59",
+   "where": [
+    "build/ep1-lab/lab/tools/emulator/dual/boot.mjs:38"
+   ],
+   "e070": "0x6F1C2BE1",
+   "how": "paired"
+  },
+  {
+   "e068": "0x6F1C201F",
+   "where": [
+    "emulator/ep1/clean.mjs:6",
+    "sdk/fw_api.toml:89"
+   ],
+   "e070": "0x6F1C2CA7",
+   "how": "paired"
+  },
+  {
+   "e068": "0x6F1C2024",
+   "where": [
+    "emulator/ep1/clean.mjs:6"
+   ],
+   "e070": "0x6F1C2CAC",
+   "how": "paired"
+  },
+  {
+   "e068": "0x6F1C2027",
+   "where": [
+    "emulator/ep1/clean.mjs:6"
+   ]
+  },
+  {
+   "e068": "0x6F1CF5C9",
+   "where": [
+    "sdk/fw_api.toml:146"
+   ],
+   "e070": "0x6F1D07BA",
+   "how": "paired"
+  },
+  {
+   "e068": "0x6F1DB901",
+   "where": [
+    "sdk/fw_api.toml:101"
+   ],
+   "e070": "0x6F1DCA65",
+   "how": "paired"
+  },
+  {
+   "e068": "0x6F1E0022",
+   "where": [
+    "sdk/fw_api.toml:158"
+   ],
+   "e070": "0x6F1E11AA",
+   "how": "paired"
+  },
+  {
+   "e068": "0x6F1E09B9",
+   "where": [
+    "sdk/fw_api.toml:294"
+   ],
+   "e070": "0x6F1E1B34",
+   "how": "paired"
+  },
+  {
+   "e068": "0x6F1E0FA5",
+   "where": [
+    "emulator/ep1/widgets.mjs:20",
+    "sdk/fw_api.toml:294",
+    "sdk/fw_api.toml:309"
+   ],
+   "e070": "0x6F1E2120",
+   "how": "paired"
+  },
+  {
+   "e068": "0x6F1E0FAB",
+   "where": [
+    "emulator/ep1/widgets.mjs:20",
+    "sdk/fw_api.toml:293"
+   ],
+   "e070": "0x6F1E2126",
+   "how": "paired"
+  },
+  {
+   "e068": "0x6F1E0FB3",
+   "where": [
+    "emulator/ep1/widgets.mjs:20",
+    "sdk/fw_api.toml:308"
+   ],
+   "e070": "0x6F1E212E",
+   "how": "paired"
+  },
+  {
+   "e068": "0x6F1E1C71",
+   "where": [
+    "sdk/fw_api.toml:299",
+    "sdk/fw_api.toml:370"
+   ],
+   "e070": "0x6F1E2D0C",
+   "how": "paired"
+  },
+  {
+   "e068": "0x6F1E1CB0",
+   "where": [
+    "sdk/fw_api.toml:309"
+   ],
+   "e070": "0x6F1E2D4B",
+   "how": "paired"
+  },
+  {
+   "e068": "0x6F1E7C32",
+   "where": [
+    "build/ep1-lab/lab/tools/emulator/dual/boot.mjs:1054"
+   ],
+   "e070": "0x6F1E8CB8",
+   "how": "paired"
+  },
+  {
+   "e068": "0x6F1F3130",
+   "where": [
+    "build/ep1-lab/lab/tools/emulator/dual/boot.mjs:1061"
+   ],
+   "e070": "0x6F1F4445",
+   "how": "paired"
+  },
+  {
+   "e068": "0x6F200057",
+   "where": [
+    "sdk/fw_api.toml:134"
+   ],
+   "e070": "0x6F2045D1",
+   "how": "paired"
+  },
+  {
+   "e068": "0x6F2071E6",
+   "where": [
+    "build/ep1-lab/lab/tools/emulator/dual/boot.mjs:33"
+   ],
+   "e070": "0x6F20B722",
+   "how": "paired"
+  },
+  {
+   "e068": "0x6F207817",
+   "where": [
+    "build/ep1-lab/lab/tools/emulator/dual/boot.mjs:1045",
+    "build/ep1-lab/lab/tools/emulator/dual/boot.mjs:1178",
+    "build/ep1-lab/lab/tools/emulator/dual/div.mjs:9",
+    "build/ep1-lab/lab/tools/emulator/dual/div.mjs:27",
+    "emulator/ep1/replay.mjs:42"
+   ],
+   "e070": "0x6F20BD53",
+   "how": "paired"
+  },
+  {
+   "e068": "0x6F20809C",
+   "where": [
+    "build/ep1-lab/lab/tools/emulator/dual/boot.mjs:34"
+   ],
+   "e070": "0x6F20C5D8",
+   "how": "paired"
+  },
+  {
+   "e068": "0x6F2119F4",
+   "where": [
+    "build/ep1-lab/lab/tools/emulator/dual/boot.mjs:1055"
+   ],
+   "e070": "0x6F217625",
+   "how": "paired"
+  },
+  {
+   "e068": "0x6F211EDE",
+   "where": [
+    "build/ep1-lab/lab/tools/emulator/dual/boot.mjs:1056"
+   ]
+  },
+  {
+   "e068": "0x6F2150FE",
+   "where": [
+    "build/ep1-lab/lab/tools/emulator/dual/boot.mjs:44"
+   ],
+   "e070": "0x6F21BF11",
+   "how": "paired"
+  },
+  {
+   "e068": "0x6F264409",
+   "where": [
+    "sdk/fw_api.toml:260"
+   ],
+   "e070": "0x6F26C2B1",
+   "how": "paired"
+  },
+  {
+   "e068": "0x6F28B514",
+   "where": [
+    "build/ep1-lab/lab/tools/emulator/dual/boot.mjs:1058"
+   ],
+   "e070": "0x6F293A0F",
+   "how": "paired"
+  },
+  {
+   "e068": "0x6F28F697",
+   "where": [
+    "build/ep1-lab/lab/tools/emulator/dual/boot.mjs:1059"
+   ],
+   "e070": "0x6F297F02",
+   "how": "paired"
+  },
+  {
+   "e068": "0x6F28F7E2",
+   "where": [
+    "build/ep1-lab/lab/tools/emulator/dual/boot.mjs:45"
+   ],
+   "e070": "0x6F29802B",
+   "how": "paired"
+  },
+  {
+   "e068": "0x6F29D48C",
+   "where": [
+    "sdk/fw_api.toml:216"
+   ],
+   "e070": "0x6F2A86CF",
+   "how": "paired"
+  },
+  {
+   "e068": "0x6F29E528",
+   "where": [
+    "sdk/fw_api.toml:194"
+   ],
+   "e070": "0x6F2AAAD6",
+   "how": "paired"
+  },
+  {
+   "e068": "0x6F29E549",
+   "where": [
+    "sdk/fw_api.toml:205"
+   ],
+   "e070": "0x6F2AAAF7",
+   "how": "paired"
+  },
+  {
+   "e068": "0x6F32E35D",
+   "where": [
+    "emulator/ep1/fnar.mjs:53"
+   ],
+   "e070": "0x6F3383D5",
+   "how": "paired"
+  },
+  {
+   "e068": "0x6F330F60",
+   "where": [
+    "build/ep1-lab/lab/tools/emulator/dual/fn-assignment.mjs:10"
+   ],
+   "e070": "0x6F33AFD7",
+   "how": "paired"
+  },
+  {
+   "e068": "0x6F331100",
+   "where": [
+    "build/ep1-lab/lab/tools/emulator/dual/zoom-replay.mjs:26"
+   ],
+   "e070": "0x6F33B177",
+   "how": "paired"
+  },
+  {
+   "e068": "0x6F331300",
+   "where": [
+    "build/ep1-lab/lab/tools/emulator/dual/zoom-replay.mjs:25"
+   ],
+   "e070": "0x6F33B377",
+   "how": "paired"
+  },
+  {
+   "e068": "0x6F33130C",
+   "where": [
+    "build/ep1-lab/lab/tools/emulator/dual/zoom-replay.mjs:26"
+   ],
+   "e070": "0x6F33B383",
+   "how": "paired"
+  },
+  {
+   "e068": "0x6F332C13",
+   "where": [
+    "build/ep1-lab/lab/tools/emulator/dual/boot.mjs:60"
+   ],
+   "e070": "0x6F33CC8A",
+   "how": "paired"
+  },
+  {
+   "e068": "0x6F334207",
+   "where": [
+    "emulator/ep1/clean.mjs:35",
+    "emulator/ep1/clean.mjs:35",
+    "emulator/ep1/clean.mjs:36",
+    "emulator/ep1/clean.mjs:37"
+   ],
+   "e070": "0x6F33E27E",
+   "how": "paired"
+  },
+  {
+   "e068": "0x6F335F5C",
+   "where": [
+    "emulator/ep1/rows.mjs:160"
+   ],
+   "e070": "0x6F33FFD3",
+   "how": "paired"
+  },
+  {
+   "e068": "0x6F336000",
+   "where": [
+    "emulator/ep1/rows.mjs:160"
+   ],
+   "e070": "0x6F340077",
+   "how": "paired"
+  },
+  {
+   "e068": "0x6F339E00",
+   "where": [
+    "emulator/ep1/widgets.mjs:92",
+    "emulator/ep1/clean.mjs:19",
+    "emulator/ep1/clean.mjs:19",
+    "emulator/ep1/clean.mjs:37"
+   ],
+   "e070": "0x6F343E77",
+   "how": "paired"
+  },
+  {
+   "e068": "0x6F33A000",
+   "where": [
+    "emulator/ep1/widgets.mjs:92",
+    "emulator/ep1/replay.mjs:43"
+   ],
+   "e070": "0x6F344077",
+   "how": "paired"
+  },
+  {
+   "e068": "0x6F33A230",
+   "where": [
+    "emulator/ep1/crop.mjs:157"
+   ],
+   "e070": "0x6F3442A7",
+   "how": "paired"
+  },
+  {
+   "e068": "0x6F33B000",
+   "where": [
+    "emulator/ep1/fnar.mjs:86"
+   ],
+   "e070": "0x6F345077",
+   "how": "paired"
+  },
+  {
+   "e068": "0x6F34ABB4",
+   "where": [
+    "build/ep1-lab/lab/tools/emulator/dual/boot.mjs:47"
+   ],
+   "e070": "0x6F371C1E",
+   "how": "paired"
+  },
+  {
+   "e068": "0x6F34BD23",
+   "where": [
+    "build/ep1-lab/lab/tools/emulator/dual/boot.mjs:36"
+   ],
+   "e070": "0x6F372D9D",
+   "how": "paired"
+  },
+  {
+   "e068": "0x6F34CA1E",
+   "where": [
+    "emulator/ep1/rows.mjs:12",
+    "emulator/ep1/rows.mjs:63",
+    "emulator/ep1/fnar.mjs:27",
+    "emulator/ep1/clean.mjs:28",
+    "sdk/fw_api.toml:77"
+   ],
+   "e070": "0x6F373A3A",
+   "how": "paired"
+  },
+  {
+   "e068": "0x6F34CA65",
+   "where": [
+    "emulator/ep1/rows.mjs:12",
+    "emulator/ep1/rows.mjs:63"
+   ],
+   "e070": "0x6F373A81",
+   "how": "paired"
+  },
+  {
+   "e068": "0x6F34CAB1",
+   "where": [
+    "build/ep1-lab/lab/tools/emulator/dual/boot.mjs:61",
+    "emulator/ep1/replay.mjs:42"
+   ],
+   "e070": "0x6F373ACD",
+   "how": "paired"
+  },
+  {
+   "e068": "0x6F351CD4",
+   "where": [
+    "sdk/fw_api.toml:298",
+    "sdk/fw_api.toml:299"
+   ],
+   "e070": "0x6F378DFE",
+   "how": "paired"
+  },
+  {
+   "e068": "0x6F35D71F",
+   "where": [
+    "emulator/ep1/fnar.mjs:35"
+   ],
+   "e070": "0x6F3851BE",
+   "how": "paired"
+  },
+  {
+   "e068": "0x6F361C5E",
+   "where": [
+    "sdk/fw_api.toml:238"
+   ],
+   "e070": "0x6F389B3C",
+   "how": "paired"
+  },
+  {
+   "e068": "0x6F37CFD2",
+   "where": [
+    "emulator/ep1/widgets.mjs:18",
+    "sdk/fw_api.toml:299",
+    "sdk/fw_api.toml:304"
+   ],
+   "e070": "0x6F3A5374",
+   "how": "paired"
+  },
+  {
+   "e068": "0x6F37CFD9",
+   "where": [
+    "sdk/fw_api.toml:303"
+   ],
+   "e070": "0x6F3A537B",
+   "how": "paired"
+  },
+  {
+   "e068": "0x6F390AEB",
+   "where": [
+    "build/ep1-lab/lab/tools/emulator/dual/boot.mjs:37"
+   ],
+   "e070": "0x6F3B9063",
+   "how": "paired"
+  },
+  {
+   "e068": "0x6F3911BD",
+   "where": [
+    "build/ep1-lab/lab/tools/emulator/dual/boot.mjs:59",
+    "emulator/ep1/replay.mjs:42"
+   ]
+  },
+  {
+   "e068": "0x6F394534",
+   "where": [
+    "sdk/fw_api.toml:170"
+   ],
+   "e070": "0x6F3BCEBC",
+   "how": "paired"
+  },
+  {
+   "e068": "0x6F394668",
+   "where": [
+    "emulator/ep1/rows.mjs:11",
+    "emulator/ep1/fnar.mjs:31"
+   ],
+   "e070": "0x6F3BCFF0",
+   "how": "paired"
+  },
+  {
+   "e068": "0x6F3946E0",
+   "where": [
+    "emulator/ep1/rows.mjs:11"
+   ],
+   "e070": "0x6F3BD068",
+   "how": "paired"
+  },
+  {
+   "e068": "0x6F394A5A",
+   "where": [
+    "emulator/ep1/rows.mjs:15"
+   ],
+   "e070": "0x6F3BD428",
+   "how": "paired"
+  },
+  {
+   "e068": "0x6F394A6C",
+   "where": [
+    "emulator/ep1/rows.mjs:15"
+   ],
+   "e070": "0x6F3BD43A",
+   "how": "paired"
+  },
+  {
+   "e068": "0x6F394A7E",
+   "where": [
+    "emulator/ep1/rows.mjs:15"
+   ],
+   "e070": "0x6F3BD44C",
+   "how": "paired"
+  },
+  {
+   "e068": "0x6F394B53",
+   "where": [
+    "emulator/ep1/rows.mjs:15"
+   ],
+   "e070": "0x6F3BD521",
+   "how": "paired"
+  },
+  {
+   "e068": "0x6F394D5C",
+   "where": [
+    "emulator/ep1/rows.mjs:15"
+   ],
+   "e070": "0x6F3BD72A",
+   "how": "paired"
+  },
+  {
+   "e068": "0x6F39524F",
+   "where": [
+    "emulator/ep1/fnar.mjs:49"
+   ],
+   "e070": "0x6F3BDC1D",
+   "how": "paired"
+  },
+  {
+   "e068": "0x6F396D4D",
+   "where": [
+    "emulator/ep1/rows.mjs:37",
+    "emulator/ep1/fnar.mjs:43"
+   ],
+   "e070": "0x6F3BF88B",
+   "how": "paired"
+  },
+  {
+   "e068": "0x6F396DB2",
+   "where": [
+    "emulator/ep1/rows.mjs:37"
+   ],
+   "e070": "0x6F3BF8F0",
+   "how": "paired"
+  },
+  {
+   "e068": "0x6F39ADCF",
+   "where": [
+    "emulator/ep1/rows.mjs:64"
+   ],
+   "e070": "0x6F3C3AF3",
+   "how": "paired"
+  },
+  {
+   "e068": "0x6F39AE4D",
+   "where": [
+    "emulator/ep1/rows.mjs:64"
+   ],
+   "e070": "0x6F3C3B71",
+   "how": "paired"
+  },
+  {
+   "e068": "0x6F39AF50",
+   "where": [
+    "emulator/ep1/rows.mjs:14",
+    "emulator/ep1/rows.mjs:63"
+   ],
+   "e070": "0x6F3C3C74",
+   "how": "paired"
+  },
+  {
+   "e068": "0x6F39AFB8",
+   "where": [
+    "emulator/ep1/rows.mjs:14",
+    "emulator/ep1/rows.mjs:63"
+   ],
+   "e070": "0x6F3C3CDC",
+   "how": "paired"
+  },
+  {
+   "e068": "0x6F39B021",
+   "where": [
+    "emulator/ep1/rows.mjs:14",
+    "emulator/ep1/rows.mjs:63"
+   ],
+   "e070": "0x6F3C3D45",
+   "how": "paired"
+  },
+  {
+   "e068": "0x6F39B089",
+   "where": [
+    "emulator/ep1/rows.mjs:14",
+    "emulator/ep1/rows.mjs:63"
+   ],
+   "e070": "0x6F3C3DAD",
+   "how": "paired"
+  },
+  {
+   "e068": "0x6F39BB98",
+   "where": [
+    "emulator/ep1/rows.mjs:11"
+   ],
+   "e070": "0x6F3C48BC",
+   "how": "paired"
+  },
+  {
+   "e068": "0x6F39BBE6",
+   "where": [
+    "emulator/ep1/rows.mjs:63"
+   ],
+   "e070": "0x6F3C490A",
+   "how": "paired"
+  },
+  {
+   "e068": "0x6F39BBEF",
+   "where": [
+    "emulator/ep1/rows.mjs:12"
+   ],
+   "e070": "0x6F3C4913",
+   "how": "paired"
+  },
+  {
+   "e068": "0x6F39BC2A",
+   "where": [
+    "emulator/ep1/rows.mjs:12"
+   ],
+   "e070": "0x6F3C494E",
+   "how": "paired"
+  },
+  {
+   "e068": "0x6F39C041",
+   "where": [
+    "emulator/ep1/rows.mjs:11"
+   ],
+   "e070": "0x6F3C4D65",
+   "how": "paired"
+  },
+  {
+   "e068": "0x6F39C268",
+   "where": [
+    "emulator/ep1/rows.mjs:11"
+   ],
+   "e070": "0x6F3C4F8C",
+   "how": "paired"
+  },
+  {
+   "e068": "0x6F3A01BF",
+   "where": [
+    "emulator/ep1/rows.mjs:38"
+   ],
+   "e070": "0x6F3C8EA5",
+   "how": "paired"
+  },
+  {
+   "e068": "0x6F3A63D6",
+   "where": [
+    "build/ep1-lab/lab/tools/emulator/dual/boot.mjs:1050"
+   ],
+   "e070": "0x6F3CF0BC",
+   "how": "paired"
+  },
+  {
+   "e068": "0x6F3B78E1",
+   "where": [
+    "build/ep1-lab/lab/tools/emulator/dual/boot.mjs:55",
+    "emulator/ep1/replay.mjs:42"
+   ],
+   "e070": "0x6F3E0B27",
+   "how": "paired"
+  },
+  {
+   "e068": "0x6F3B78F7",
+   "where": [
+    "build/ep1-lab/lab/tools/emulator/dual/boot.mjs:56"
+   ],
+   "e070": "0x6F3E0B3D",
+   "how": "paired"
+  },
+  {
+   "e068": "0x6F3B7A67",
+   "where": [
+    "emulator/ep1/fnar.mjs:6"
+   ],
+   "e070": "0x6F3E0CC5",
+   "how": "paired"
+  },
+  {
+   "e068": "0x6F3B7A6C",
+   "where": [
+    "emulator/ep1/fnar.mjs:6"
+   ],
+   "e070": "0x6F3E0CCA",
+   "how": "paired"
+  },
+  {
+   "e068": "0x6F3B7A9C",
+   "where": [
+    "emulator/ep1/fnar.mjs:6"
+   ],
+   "e070": "0x6F3E0CFA",
+   "how": "paired"
+  },
+  {
+   "e068": "0x6F3B9AF1",
+   "where": [
+    "build/ep1-lab/lab/tools/emulator/dual/boot.mjs:1057"
+   ],
+   "e070": "0x6F3E2D66",
+   "how": "paired"
+  },
+  {
+   "e068": "0x6F3B9B19",
+   "where": [
+    "build/ep1-lab/lab/tools/emulator/dual/boot.mjs:43"
+   ],
+   "e070": "0x6F3E2D8E",
+   "how": "paired"
+  },
+  {
+   "e068": "0x6F3B9C79",
+   "where": [
+    "sdk/fw_api.toml:112"
+   ],
+   "e070": "0x6F3E2EEE",
+   "how": "paired"
+  },
+  {
+   "e068": "0x6F3BA22A",
+   "where": [
+    "build/ep1-lab/lab/tools/emulator/dual/boot.mjs:48"
+   ],
+   "e070": "0x6F3E34B1",
+   "how": "paired"
+  },
+  {
+   "e068": "0x6F3BA231",
+   "where": [
+    "build/ep1-lab/lab/tools/emulator/dual/boot.mjs:49"
+   ],
+   "e070": "0x6F3E34B8",
+   "how": "paired"
+  },
+  {
+   "e068": "0x6F3BA2B9",
+   "where": [
+    "build/ep1-lab/lab/tools/emulator/dual/boot.mjs:51"
+   ],
+   "e070": "0x6F3E3540",
+   "how": "paired"
+  },
+  {
+   "e068": "0x6F3BA35A",
+   "where": [
+    "emulator/ep1/fnar.mjs:39"
+   ],
+   "e070": "0x6F3E35E1",
+   "how": "paired"
+  },
+  {
+   "e068": "0x6F3C6DC7",
+   "where": [
+    "build/ep1-lab/lab/tools/emulator/dual/boot.mjs:54",
+    "emulator/ep1/replay.mjs:42"
+   ],
+   "e070": "0x6F3F044D",
+   "how": "paired"
+  },
+  {
+   "e068": "0x6F3C8D52",
+   "where": [
+    "build/ep1-lab/lab/tools/emulator/dual/boot.mjs:57"
+   ],
+   "e070": "0x6F3F244B",
+   "how": "paired"
+  },
+  {
+   "e068": "0x6F3C96B3",
+   "where": [
+    "build/ep1-lab/lab/tools/emulator/dual/boot.mjs:53"
+   ],
+   "e070": "0x6F3F2DBD",
+   "how": "paired"
+  },
+  {
+   "e068": "0x6F3CBA53",
+   "where": [
+    "sdk/fw_api.toml:123"
+   ],
+   "e070": "0x6F3F5100",
+   "how": "paired"
+  },
+  {
+   "e068": "0x6F3D8069",
+   "where": [
+    "build/ep1-lab/lab/tools/emulator/dual/boot.mjs:50"
+   ],
+   "e070": "0x6F401C9F",
+   "how": "paired"
+  },
+  {
+   "e068": "0x6F3D80E3",
+   "where": [
+    "build/ep1-lab/lab/tools/emulator/dual/boot.mjs:52"
+   ],
+   "e070": "0x6F401D19",
+   "how": "paired"
+  },
+  {
+   "e068": "0x6F3DB3AB",
+   "where": [
+    "emulator/ep1/startup-fixture.mjs:19"
+   ],
+   "e070": "0x6F405129",
+   "how": "paired"
+  },
+  {
+   "e068": "0x6F3DED61",
+   "where": [
+    "emulator/ep1/startup-fixture.mjs:19"
+   ],
+   "e070": "0x6F408BE2",
+   "how": "paired"
+  },
+  {
+   "e068": "0x6F3DEECC",
+   "where": [
+    "emulator/ep1/startup-fixture.mjs:19"
+   ],
+   "e070": "0x6F408D4D",
+   "how": "paired"
+  },
+  {
+   "e068": "0x6F3E4850",
+   "where": [
+    "build/ep1-lab/lab/tools/emulator/dual/zoom-replay.mjs:18"
+   ],
+   "e070": "0x6F40E774",
+   "how": "paired"
+  },
+  {
+   "e068": "0x6F3E9470",
+   "where": [
+    "build/ep1-lab/lab/tools/emulator/dual/fn-assignment.mjs:23"
+   ],
+   "e070": "0x6F413554",
+   "how": "paired"
+  },
+  {
+   "e068": "0x6F3E9474",
+   "where": [
+    "build/ep1-lab/lab/tools/emulator/dual/fn-assignment.mjs:23"
+   ],
+   "e070": "0x6F413558",
+   "how": "paired"
+  },
+  {
+   "e068": "0x6F429AD0",
+   "where": [
+    "emulator/ep1/fnar.mjs:87"
+   ]
+  },
+  {
+   "e068": "0x6F429AE8",
+   "where": [
+    "emulator/ep1/fnar.mjs:87"
+   ]
+  },
+  {
+   "e068": "0x6F45AA0C",
+   "where": [
+    "emulator/ep1/fnar.mjs:91",
+    "emulator/ep1/fnar.mjs:95"
+   ]
+  },
+  {
+   "e068": "0x6F45B36C",
+   "where": [
+    "emulator/ep1/fnar.mjs:128"
+   ]
+  },
+  {
+   "e068": "0x6F460FCC",
+   "where": [
+    "emulator/ep1/fnar.mjs:68"
+   ]
+  },
+  {
+   "e068": "0x6F477C54",
+   "where": [
+    "build/ep1-lab/lab/tools/emulator/dual/boot.mjs:745",
+    "build/ep1-lab/lab/tools/emulator/dual/boot.mjs:825",
+    "build/ep1-lab/lab/tools/emulator/dual/boot.mjs:826"
+   ]
+  },
+  {
+   "e068": "0x6F49E4C4",
+   "where": [
+    "build/ep1-lab/lab/tools/emulator/dual/fn-assignment.mjs:20"
+   ]
+  },
+  {
+   "e068": "0x6F4A40A8",
+   "where": [
+    "emulator/ep1/rows.mjs:69"
+   ]
+  },
+  {
+   "e068": "0x6F4A4800",
+   "where": [
+    "build/ep1-lab/lab/tools/emulator/dual/fn-assignment.mjs:24"
+   ]
+  },
+  {
+   "e068": "0x6F4A4804",
+   "where": [
+    "build/ep1-lab/lab/tools/emulator/dual/fn-assignment.mjs:25",
+    "emulator/ep1/fnar.mjs:85"
+   ]
+  },
+  {
+   "e068": "0x6F4A480C",
+   "where": [
+    "build/ep1-lab/lab/tools/emulator/dual/fn-assignment.mjs:25",
+    "emulator/ep1/fnar.mjs:84",
+    "emulator/ep1/fnar.mjs:127",
+    "emulator/ep1/fnar-fixture.mjs:10",
+    "emulator/ep1/fnar-fixture.mjs:13"
+   ],
+   "e070": "0x6F4D4E4C",
+   "how": "paired"
+  },
+  {
+   "e068": "0x6F4A480E",
+   "where": [
+    "build/ep1-lab/lab/tools/emulator/dual/fn-assignment.mjs:26"
+   ],
+   "e070": "0x6F4D4E4E",
+   "how": "paired"
+  },
+  {
+   "e068": "0x6F4A482C",
+   "where": [
+    "build/ep1-lab/lab/tools/emulator/dual/zoom-replay.mjs:25"
+   ]
+  },
+  {
+   "e068": "0x6F4A4834",
+   "where": [
+    "build/ep1-lab/lab/tools/emulator/dual/zoom-replay.mjs:25"
+   ]
+  },
+  {
+   "e068": "0x6F4A5408",
+   "where": [
+    "emulator/ep1/fnar.mjs:21"
+   ]
+  },
+  {
+   "e068": "0x6F4A5419",
+   "where": [
+    "emulator/ep1/fnar.mjs:129"
+   ]
+  },
+  {
+   "e068": "0x6F4B18A0",
+   "where": [
+    "emulator/ep1/fnar.mjs:73"
+   ]
+  },
+  {
+   "e068": "0x6F4B1988",
+   "where": [
+    "emulator/ep1/fnar.mjs:40"
+   ]
+  },
+  {
+   "e068": "0x6F4B1A60",
+   "where": [
+    "build/ep1-lab/lab/tools/emulator/dual/zoom-replay.mjs:26"
+   ]
+  },
+  {
+   "e068": "0x6F4BE850",
+   "where": [
+    "emulator/ep1/rows.mjs:77"
+   ]
+  },
+  {
+   "e068": "0x6F4D0000",
+   "where": [
+    "emulator/ep1/rows.mjs:77"
+   ],
+   "e070": "0x6F4FA518",
+   "how": "paired"
+  },
+  {
+   "e068": "0x6F52072E",
+   "where": [
+    "build/ep1-lab/lab/tools/emulator/dual/boot.mjs:1043",
+    "sdk/fw_api.toml:288"
+   ]
+  },
+  {
+   "e068": "0x6F520F17",
+   "where": [
+    "emulator/ep1/widgets.mjs:103",
+    "emulator/ep1/crop.mjs:25",
+    "emulator/ep1/clean.mjs:24",
+    "sdk/fw_api.toml:29"
+   ]
+  },
+  {
+   "e068": "0x6F5220CB",
+   "where": [
+    "emulator/ep1/widgets.mjs:104",
+    "emulator/ep1/crop.mjs:25",
+    "emulator/ep1/clean.mjs:25",
+    "sdk/fw_api.toml:41"
+   ],
+   "e070": "0x6F54F803",
+   "how": "paired"
+  },
+  {
+   "e068": "0x6F529C93",
+   "where": [
+    "build/ep1-lab/lab/tools/emulator/dual/boot.mjs:67"
+   ],
+   "e070": "0x6F553BAF",
+   "how": "paired"
+  },
+  {
+   "e068": "0x6F52BCDD",
+   "where": [
+    "build/ep1-lab/lab/tools/emulator/dual/boot.mjs:24"
+   ],
+   "e070": "0x6F555DA6",
+   "how": "paired"
+  },
+  {
+   "e068": "0x6F52DE5E",
+   "where": [
+    "build/ep1-lab/lab/tools/emulator/dual/boot.mjs:66"
+   ],
+   "e070": "0x6F557F70",
+   "how": "paired"
+  },
+  {
+   "e068": "0x6F52F2C5",
+   "where": [
+    "emulator/ep1/widgets.mjs:102",
+    "emulator/ep1/clean.mjs:23",
+    "sdk/fw_api.toml:16"
+   ]
+  },
+  {
+   "e068": "0x6F52F7C9",
+   "where": [
+    "build/ep1-lab/lab/tools/emulator/dual/boot.mjs:1044"
+   ],
+   "e070": "0x6F559C99",
+   "how": "paired"
+  },
+  {
+   "e068": "0x6F52FB4E",
+   "where": [
+    "emulator/ep1/widgets.mjs:7",
+    "sdk/fw_api.toml:284"
+   ],
+   "e070": "0x6F55A037",
+   "how": "paired"
+  },
+  {
+   "e068": "0x6F52FB57",
+   "where": [
+    "emulator/ep1/widgets.mjs:7",
+    "sdk/fw_api.toml:283"
+   ]
+  },
+  {
+   "e068": "0x6F5342AD",
+   "where": [
+    "emulator/ep1/widgets.mjs:104",
+    "emulator/ep1/crop.mjs:25",
+    "emulator/ep1/clean.mjs:26",
+    "sdk/fw_api.toml:52"
+   ],
+   "e070": "0x6F55E9CA",
+   "how": "paired"
+  },
+  {
+   "e068": "0x6F56502D",
+   "where": [
+    "build/ep1-lab/lab/tools/emulator/dual/boot.mjs:1060"
+   ]
+  },
+  {
+   "e068": "0x6F565180",
+   "where": [
+    "build/ep1-lab/lab/tools/emulator/dual/boot.mjs:46"
+   ]
+  },
+  {
+   "e068": "0x6F567151",
+   "where": [
+    "emulator/ep1/replay.mjs:43"
+   ],
+   "e070": "0x6F59364C",
+   "how": "paired"
+  },
+  {
+   "e068": "0x6F56C396",
+   "where": [
+    "build/ep1-lab/lab/tools/emulator/dual/boot.mjs:1062"
+   ],
+   "e070": "0x6F5995CB",
+   "how": "paired"
+  },
+  {
+   "e068": "0x6F595BE8",
+   "where": [
+    "emulator/ep1/crop.mjs:42"
+   ]
+  },
+  {
+   "e068": "0x6F6299AC",
+   "where": [
+    "build/ep1-lab/lab/tools/emulator/dual/boot.mjs:1051"
+   ],
+   "e070": "0x6F62993A",
+   "how": "paired"
+  },
+  {
+   "e068": "0x6F6733D3",
+   "where": [
+    "build/ep1-lab/lab/tools/emulator/dual/boot.mjs:1052"
+   ],
+   "e070": "0x6F672456",
+   "how": "paired"
+  },
+  {
+   "e068": "0xA0000000",
+   "where": [
+    "build/ep1-lab/lab/tools/emulator/dual/boot.mjs:1029"
+   ],
+   "e070": "0xA0000000",
+   "how": "votes 84/84"
+  },
+  {
+   "e068": "0xAE630000",
+   "where": [
+    "emulator/ep1/widgets.mjs:88",
+    "emulator/ep1/crop.mjs:17"
+   ]
+  },
+  {
+   "e068": "0xAE637000",
+   "where": [
+    "emulator/ep1/widgets.mjs:8",
+    "emulator/ep1/crop.mjs:5"
+   ],
+   "e070": "0xAE607400",
+   "how": "votes 4/4"
+  },
+  {
+   "e068": "0xAEE20000",
+   "where": [
+    "emulator/ep1/widgets.mjs:8",
+    "emulator/ep1/widgets.mjs:88",
+    "emulator/ep1/crop.mjs:5",
+    "emulator/ep1/crop.mjs:17",
+    "emulator/ep1/clean.mjs:7",
+    "emulator/ep1/clean.mjs:15"
+   ],
+   "e070": "0xAEDF0400",
+   "how": "votes 4/4"
+  },
+  {
+   "e068": "0xAEEEE400",
+   "where": [
+    "build/ep1-lab/lab/tools/emulator/dual/boot.mjs:592"
+   ],
+   "e070": "0xAEEBE800",
+   "how": "votes 8/8"
+  },
+  {
+   "e068": "0xAEF97000",
+   "where": [
+    "build/ep1-lab/lab/tools/emulator/dual/boot.mjs:593",
+    "build/ep1-lab/lab/tools/emulator/dual/boot.mjs:642",
+    "build/ep1-lab/lab/tools/emulator/dual/boot.mjs:647",
+    "build/ep1-lab/lab/tools/emulator/dual/boot.mjs:688"
+   ],
+   "e070": "0xAEF67400",
+   "how": "votes 4/4"
+  },
+  {
+   "e068": "0xAF03FC00",
+   "where": [
+    "build/ep1-lab/lab/tools/emulator/dual/boot.mjs:593"
+   ],
+   "e070": "0xAF010000",
+   "how": "votes 8/8"
+  },
+  {
+   "e068": "0xAF094200",
+   "where": [
+    "build/ep1-lab/lab/tools/emulator/dual/boot.mjs:593"
+   ],
+   "e070": "0xAF064600",
+   "how": "votes 8/8"
+  },
+  {
+   "e068": "0xAF0E8800",
+   "where": [
+    "build/ep1-lab/lab/tools/emulator/dual/boot.mjs:593"
+   ],
+   "e070": "0xAF0B8C00",
+   "how": "votes 12/12"
+  },
+  {
+   "e068": "0xAF13CE00",
+   "where": [
+    "build/ep1-lab/lab/tools/emulator/dual/boot.mjs:593"
+   ],
+   "e070": "0xAF10D200",
+   "how": "votes 8/8"
+  },
+  {
+   "e068": "0xAF190000",
+   "where": [
+    "emulator/ep1/rows.mjs:22"
+   ]
+  },
+  {
+   "e068": "0xAF1B0000",
+   "where": [
+    "emulator/ep1/widgets.mjs:89",
+    "emulator/ep1/crop.mjs:18",
+    "emulator/ep1/fnar.mjs:15",
+    "emulator/ep1/clean.mjs:15"
+   ]
+  },
+  {
+   "e068": "0xAF1B1F10",
+   "where": [
+    "emulator/ep1/crop.mjs:43"
+   ]
+  },
+  {
+   "e068": "0xAF1B1F17",
+   "where": [
+    "emulator/ep1/widgets.mjs:345",
+    "emulator/ep1/crop.mjs:139"
+   ]
+  },
+  {
+   "e068": "0xAF1B1F18",
+   "where": [
+    "emulator/ep1/widgets.mjs:250",
+    "emulator/ep1/crop.mjs:139",
+    "emulator/ep1/crop.mjs:141",
+    "emulator/ep1/crop.mjs:146",
+    "emulator/ep1/crop.mjs:152"
+   ]
+  },
+  {
+   "e068": "0xAF1B4AA0",
+   "where": [
+    "emulator/ep1/fnar.mjs:7"
+   ]
+  },
+  {
+   "e068": "0xAF330000",
+   "where": [
+    "emulator/ep1/widgets.mjs:89",
+    "emulator/ep1/clean.mjs:16"
+   ]
+  },
+  {
+   "e068": "0xAF339E00",
+   "where": [
+    "emulator/ep1/widgets.mjs:92",
+    "emulator/ep1/clean.mjs:7"
+   ]
+  },
+  {
+   "e068": "0xAF360000",
+   "where": [
+    "emulator/ep1/clean.mjs:16"
+   ]
+  },
+  {
+   "e068": "0xAFC6F920",
+   "where": [
+    "build/ep1-lab/lab/tools/emulator/dual/boot.mjs:649",
+    "build/ep1-lab/lab/tools/emulator/dual/boot.mjs:660"
+   ]
+  },
+  {
+   "e068": "0xAFC80000",
+   "where": [
+    "emulator/ep1/widgets.mjs:89"
+   ]
+  },
+  {
+   "e068": "0xAFC84320",
+   "where": [
+    "emulator/ep1/widgets.mjs:26"
+   ]
+  },
+  {
+   "e068": "0xAFC9AD5C",
+   "where": [
+    "emulator/ep1/widgets.mjs:26"
+   ],
+   "e070": "0xAFCB72A4",
+   "how": "votes 4/4"
+  },
+  {
+   "e068": "0xAFCD0000",
+   "where": [
+    "emulator/ep1/widgets.mjs:94"
+   ]
+  },
+  {
+   "e068": "0xAFE50000",
+   "where": [
+    "emulator/ep1/widgets.mjs:89"
+   ]
+  },
+  {
+   "e068": "0xAFE5F100",
+   "where": [
+    "build/ep1-lab/lab/tools/emulator/dual/boot.mjs:25"
+   ],
+   "e070": "0xAFE8FE40",
+   "how": "votes 12/12"
+  },
+  {
+   "e068": "0xAFE5F120",
+   "where": [
+    "emulator/ep1/widgets.mjs:93"
+   ]
+  },
+  {
+   "e068": "0xAFE8F234",
+   "where": [
+    "build/ep1-lab/lab/tools/emulator/dual/boot.mjs:29"
+   ]
+  },
+  {
+   "e068": "0xAFF0A5F0",
+   "where": [
+    "build/ep1-lab/lab/tools/emulator/dual/boot.mjs:28"
+   ]
+  },
+  {
+   "e068": "0xAFF46274",
+   "where": [
+    "build/ep1-lab/lab/tools/emulator/dual/boot.mjs:30"
+   ]
+  },
+  {
+   "e068": "0xAFF4DF60",
+   "where": [
+    "build/ep1-lab/lab/tools/emulator/dual/boot.mjs:31"
+   ]
+  }
+ ]
+}

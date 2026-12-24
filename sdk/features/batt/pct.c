@@ -5,7 +5,7 @@
  *   - the first sample shows at once; from the third on, the median of the last three, so one low reading (the flash
  *     charging) does not count;
  *   - never higher than what was shown since power-on, and at most BATT_WARN while the stock level is 1, so the number never
- *     contradicts the camera's own warning. Shown only on battery power (class 512).
+ *     contradicts the camera's own warning. Shown only on battery power (BATT_CLASS_A, _B).
  * This build has no batt.c: the stub's three cells are defined here. Reads them and two stock cells; writes only its own
  * state and, in bpct_draw, its rect. */
 #include "../ov/ov.h"
@@ -65,7 +65,8 @@ unsigned bpct_now(void)
 		if (raw - 1 < 0x3FF)                    /* 1..1023: 0 and the image's 0xFFFF are no reading */
 			take(raw);
 	}
-	return (RB(BATT_CLASS) | RB(BATT_CLASS + 1) << 8) == 512 ? pct : 0;
+	raw = RB(BATT_CLASS) | RB(BATT_CLASS + 1) << 8;
+	return raw == BATT_CLASS_A || raw == BATT_CLASS_B ? pct : 0;
 }
 
 int bpct_stale(void)

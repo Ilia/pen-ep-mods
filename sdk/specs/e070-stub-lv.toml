@@ -1,0 +1,32 @@
+# e-p2-v27-sdkstub-lv (#177): e070-stub.toml with the live-view hook as well: the chain calls no SD loader and no marks body
+# (sdk_none), the owner is sdk_zero, the replay is the stock bytes. Emulator evidence only: check_e070.mjs pins those bytes and so
+# refuses any hooked image; research_notes/SDK per body/stub_e070.mjs runs its live-view checks through the hook.
+name = "e-p2-v27-sdkstub-lv"
+body = "e070"
+description = "E-P2 1.3, #177: SDK stub over stock, start-up canary and a live-view hook that draws nothing. EMULATOR EVIDENCE, NOT FOR A CAMERA: no camera test plan. sdk/specs/e070-stub-lv.toml, docs/specs/issue-177-sdk-per-body.md."
+ops = ["startcall", "body_digit"]
+
+[expect]
+refs = 11                        # byte patterns that look like references into the core region, all read in #136 2.8
+
+[link]
+registry = true
+text_budget = 0x400
+
+[[unit]]
+kind = "asm"
+file = "hook/entry.S"
+[[unit]]
+kind = "asm"
+file = "hook/none.S"
+[[unit]]
+kind = "thunks"
+[[unit]]
+kind = "c"
+file = "hook/tick.c"
+[[unit]]
+kind = "c"
+file = "rt/rt.c"
+[[unit]]
+kind = "c"
+file = "features/canary/canary.c"

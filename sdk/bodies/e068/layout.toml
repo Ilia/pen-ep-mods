@@ -18,6 +18,9 @@ keep_out = [
 # One byte in each window that the extended canary writes and reads back (C1): last byte of data_a, both ends of data_b.
 canary_bytes = [0xAF339E5F, 0xAF339E90, 0xAF339FBF]
 
+# Where the simulator tests link their own code (sdk/test only: no build has it).
+harness = { origin = 0x6F350000, length = 0x8000 }
+
 [region.core]
 origin = 0x6F334200
 length = 0x1E00            # 7,680 B, README row #84 (#49 / #48 text said 0x1000, #53 0x1400, #51 0x1200: all inside)
@@ -43,14 +46,17 @@ kind = "hook"
 origin = 0x6F52FB4E
 length = 9                 # entry of the mov task wait wrapper: 9 bytes of whole instructions
 kind = "hook"
+stock = "3e5298fccc61d8d70a"
 
 [region.battcap]
 origin = 0x6F1E0FA5
 length = 6                 # #42: entry of the battery check, `mov d0,d2; extbu d1; cmp 1,d1; bne` (6 bytes of whole instructions)
 kind = "hook"
+stock = "8215a501c90a"
 
 [region.battmark]
 origin = 0x6F37CFD2
 length = 7                 # #42: entry of the GUI battery mark, `call 0x6F351CD4,[],4` (one whole instruction)
 kind = "hook"
+stock = "dd024dfdff0004"
 

@@ -1,16 +1,16 @@
 /* #17 active film name (docs/specs/issue-17-film-name-screen.md): the name of the look that live view and the JPEG use,
  * read from the same text entry as the menus, so a name from the card (LOOKS/ARTn.LUT) shows as it does there.
  * The active look follows the rule of v25's mode stub 0x6F1B2200, through the stock settings getter: an ART code is the
- * look itself; in P / A / S / M a Picture Mode of 7..12 selects one. Stills only: movie codes 78..83 show no name.
+ * look itself; in P / A / S / M a Picture Mode from PICTURE_FIRST on selects one. Stills only: movie codes 78..83 show no name.
  * Writes only its own state and, in film_draw, its layout rect. */
 #include "../ov/ov.h"
 #include "film.h"
 
 #define PRM_MODE    0xC011u           /* shooting mode code: 3..6 = P A S M, 69..74 = ART */
-#define PRM_PICTURE 0x9481u           /* Picture Mode, 7..12 = the six looks */
+#define PRM_PICTURE 0x9481u           /* Picture Mode, PICTURE_FIRST.. = the six looks */
 
 static const unsigned char by_picture[6] = {70, 69, 71, 72, 74, 73};     /* the table at 0x6F1B2260 */
-static const unsigned char text_id[6] = {58, 61, 60, 62, 59, 63};        /* codes 69..74 (E-P1 film name EXIF/README.md) */
+static const unsigned char text_id[6] = {FILM_TEXT_ID0, FILM_TEXT_ID0 + 3, FILM_TEXT_ID0 + 2, FILM_TEXT_ID0 + 4, FILM_TEXT_ID0 + 1, FILM_TEXT_ID0 + 5};   /* codes 69..74 (E-P1 film name EXIF/README.md) */
 
 static unsigned char shown = 0;       /* code of the name on the plane, 0 = none */
 
@@ -25,7 +25,7 @@ unsigned film_code(void)
 	unsigned c = fw_get(PRM_MODE) & 0xFF;
 
 	if (c >= 3 && c <= 6) {
-		unsigned p = (fw_get(PRM_PICTURE) & 0xFF) - 7;
+		unsigned p = (fw_get(PRM_PICTURE) & 0xFF) - PICTURE_FIRST;
 
 		return p < 6 ? by_picture[p] : 0;
 	}
@@ -69,8 +69,8 @@ void film_draw(const struct ov_rect *r)
 	unsigned y, code = film_code();
 
 	for (y = 0; y < r->h; y++) {                        /* the box is even for the marks body, the text FILM_INDENT columns in */
-		PLANE[(r->y + y) * PLANE_W + r->x] = 0;
-		PLANE[(r->y + y) * PLANE_W + r->x + 1] = 0;
+		PLANE[(r->y + y) * PLANE_PITCH + r->x] = 0;
+		PLANE[(r->y + y) * PLANE_PITCH + r->x + 1] = 0;
 	}
 	osd_text(r->x + FILM_INDENT, r->y, r->w - FILM_INDENT, r->h, FILM_FONT, FILM_ADV, code && film_name(code, name) ? name : "");
 	shown = code;

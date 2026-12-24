@@ -4,4 +4,8 @@ sdk_version = "0.1"
 gcc = "mn10300-elf-gcc (GCC) 16.2.0"
 binutils = "GNU assembler (GNU Binutils) 2.43.1"
 cflags = "-Os -ffreestanding -mno-mult-bug -fno-common -ffunction-sections -fdata-sections -fno-zero-initialized-in-bss -fstack-usage -Wall -Wextra"
-api_table = "ab256e2a6180d3be830bb6f041dffc9c92d4c0bcf19976220343633729481d47"
+
+[api_table]                 # one per body: sdk/bodies/<code>/fw_api.toml
+e068 = "ab256e2a6180d3be830bb6f041dffc9c92d4c0bcf19976220343633729481d47"
+e070 = "713f687633f1ba62384662f232cf4ae13149f5352d8433d3d10f33cb7e3cc47a"
+e085 = "c8ad17eab87f8baef8d443f5ccb862559db98d0c624224a6678126cb3226f857"

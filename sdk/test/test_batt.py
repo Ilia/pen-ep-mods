@@ -8,8 +8,8 @@ import pytest
 
 import build
 import gen_ld
-from build import BASE, TC
-from conftest import REPO, needs_stock, needs_toolchain
+from build import TC
+from conftest import BASE, E068, REPO, needs_stock, needs_toolchain
 
 SITE, STOCK_ENTRY = 0x6F1E0FA5, "8215a501c90a"          # mov d0,d2; extbu d1; cmp 1,d1; bne 0x6F1E0FB3
 
@@ -60,7 +60,7 @@ def test_the_stub_is_the_replayed_entry_plus_three_stores(bd):
 @needs_stock
 def test_the_capture_state_is_in_data_a_and_shares_no_byte(bd):
     _, scratch, _ = bd
-    lay = gen_ld.load()
+    lay = E068.layout()
     lo, hi = gen_ld.span(lay["region"]["data_a"])
     hi -= lay["region"]["data_a"]["reserve_tail"]
     nm = build.sh(f"{TC}nm", "-S", "-n", scratch / "sdk.elf")
@@ -77,10 +77,10 @@ def test_the_capture_state_is_in_data_a_and_shares_no_byte(bd):
 def test_no_other_build_writes_the_hook_and_the_rest_is_ovs_or_inside_the_shared_image(bd):
     _, _, spec = bd
     for p in sorted((REPO / "builds").glob("*.json")):
-        if p.name not in ("e-p1-v26-batt-diag.json", "e-p1-v27-overlays9.json", "e-p1-v27-overlays10.json", "e-p1-v27-overlays11.json", "e-p1-v27-overlays12.json", "e-p1-v27-overlays13.json", "e-p1-v27-overlays14.json"):   # stage A; the 2.7 alphas with stage B
+        if p.name not in ("e-p1-v26-batt-diag.json", "e-p1-v27-overlays9.json", "e-p1-v27-overlays10.json", "e-p1-v27-overlays11.json", "e-p1-v27-overlays12.json", "e-p1-v27-overlays13.json", "e-p1-v27-overlays14.json", "e-p1-v27-overlays15.json"):   # stage A; the 2.7 alphas with stage B
             assert not ops_at(json.loads(p.read_text())["ops"], SITE, SITE + 6), p.name
     ov = json.loads((REPO / "builds/e-p1-v26-ov.json").read_text())["ops"]
-    lay = gen_ld.load()
+    lay = E068.layout()
     shared = [gen_ld.span(lay["region"][n]) for n in ("core", "data_a")]
     for o in spec["ops"]:
         if o not in ov and int(o["offset"], 16) != SITE - BASE:
@@ -99,5 +99,5 @@ def test_the_readme_claims_the_hook_site_only_for_42():
 
 
 def test_the_layout_declares_the_hook_as_six_bytes_at_the_site():
-    r = gen_ld.load()["region"]["battcap"]
+    r = E068.layout()["region"]["battcap"]
     assert (r["origin"], r["length"], r["kind"]) == (SITE, 6, "hook")

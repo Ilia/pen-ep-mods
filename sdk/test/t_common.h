@@ -23,6 +23,13 @@ extern unsigned fk_log[], fk_ret[], fk_tab[];
 #define FK_A1(n)    FKL[FK_##n * 8 + 4]
 #define FK_RETV(n)  FKR[FK_##n]
 
+/* what the replayed hook bytes leave in d0 on the way back into the wait wrapper */
+#ifdef SDK_BODY_E068
+#define LV_REPLAYED 0x0AD7D861u           /* the event-flag id */
+#else
+#define LV_REPLAYED RW(MOV_TIMEOUT)       /* the time-out */
+#endif
+
 static int fails;
 static void check(int ok, int code)
 {

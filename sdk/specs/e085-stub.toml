@@ -1,0 +1,35 @@
+# e-p3-v27-sdkstub (#177): the smallest SDK image on the E-P3, over stock: the raised copy end (route B) brings it into RAM, the
+# live-view hook runs the chain (no marks body, owner sdk_zero), and hook/lazy.c runs the canary in its first pass; the digit
+# stays in sdk_digit. Emulator evidence only: route B is not camera-proven (probe e-p3-v27-loadprobe).
+name = "e-p3-v27-sdkstub"
+body = "e085"
+description = "E-P3 1.6, #177: SDK stub over stock: copy end raised to 0x6EA80000, live-view hook that draws nothing, canary in its first pass. EMULATOR EVIDENCE, NOT FOR A CAMERA: route B is not camera-proven. sdk/specs/e085-stub.toml, docs/specs/issue-177-sdk-per-body.md."
+ops = ["copy_end"]
+
+[expect]
+refs = 1                         # 0x6E9C8885: the last word of a pointer table before the text "[hist_calc end2ap", not a jump
+
+[link]
+registry = true
+text_budget = 0x400
+
+[[unit]]
+kind = "asm"
+file = "hook/entry.S"
+[[unit]]
+kind = "asm"
+file = "hook/none.S"
+[[unit]]
+kind = "thunks"
+[[unit]]
+kind = "c"
+file = "hook/tick.c"
+[[unit]]
+kind = "c"
+file = "hook/lazy.c"
+[[unit]]
+kind = "c"
+file = "rt/rt.c"
+[[unit]]
+kind = "c"
+file = "features/canary/canary.c"

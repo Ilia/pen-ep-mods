@@ -409,6 +409,15 @@ def test_rename_text_the_room_is_up_to_the_next_record():
         menu.rename_text(img, 0, "ABC")
 
 
+
+def test_rename_text_reads_the_first_1500_entries_only():
+    """entry 1500 is past the English text table: a record start it seems to give is not a neighbour"""
+    img = world()
+    at = struct.unpack("<I", img.rd(menu.TEXT_TABLE + 16, 4, 1))[0]
+    img.c[1][menu.TEXT_TABLE + 16 * 1500:menu.TEXT_TABLE + 16 * 1500 + 4] = struct.pack("<I", at + 8)
+    menu.rename_text(img, 1, "ABCD")                       # the whole 14 B record, not 8
+
+
 # ---- ops: merge_ops ----
 
 FREE = 0x6F4A0000                                        # 0xFF in the synthetic world, outside the claim

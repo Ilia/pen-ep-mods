@@ -138,3 +138,12 @@ Survivors of the repeated files:
 | `photo_check.check_make_model` 10, 22 | default of a missing tag `""` -> `"XXXX"` | equiv: neither contains `OLYMPUS` / `E-P1`, the verdict is the same |
 | `photo_check.check_jpg_file` 10 | `w and h` -> `w or h` | test: `test_a_frame_with_a_zero_dimension_is_not_judged_by_aspect` |
 | `photo_check.check_dir` 23 | `res += ...` -> `res = ...` for the ORF | equiv: `res` is still empty there (the no-ORF branch is the other arm) |
+
+#### research_notes builders not in a mutmut project
+
+`artvig.py` / `make_looks.py` got a project for this run (below). Three more builders wrote ops of the 2.7 image and have no mutmut project; each
+was mutated when it was written and is unchanged since (`git log`), so those results stand and were not repeated: `E-P1 aspect ratios/build_ar7.py`
+(2:1; 508 mutants, 504 killed, 1 gap fixed, 3 equivalent), `E-P1 Fn aspect/build_fnar.py` (78 / 78, builder and assembly), `E-P1 screen aids/build_crop.py`
+(issue #163: 20 / 20 assembled variants plus the builder's checks). `E-P1 aspect ratios/icons.py` never had a finished run (85 of 328 mutants, 2026-12-10; the
+owner ruled then that one-off data builders are not mutated); its output is pinned by the image sha256.
+Lens ring (`research_notes/E-P1 lens ring/`) is 2.8: skipped.

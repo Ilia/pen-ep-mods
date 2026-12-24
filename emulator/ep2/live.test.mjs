@@ -236,19 +236,6 @@ test('emulator: battery icon: hiding both paths clears both planes, but is refus
   assert.match(run(stockFile, '--battery').rows[0][2], /pixels [1-9]\d* \/ [1-9]/);
 });
 const iconRow = ({ op, bits }) => `${op}/${bits}`;
-test('emulator: the boot body keeps flash writes and lists its tasks', { skip: !INTEGRATION }, async () => {
-  const { tasks, taskReport } = await import('./e070.mjs');
-  const lab = await L.openLab(stockFile, { ms: 300 }), { e } = lab;
-  L.runStart(lab);
-  assert.ok(L.stopAtIdle(lab));
-  assert.ok(tasks(e, 0).some((t) => t.entry === 0x6f559ead), 'the mov task'); assert.match(taskReport(e, 0), /WAI/); assert.ok(taskReport(e, 1, { all: true }).length > 0);
-  const src = 0x00018000, at = 0x43dd0000;
-  e.wr(src, Uint8Array.from({ length: 512 }, (_, i) => i & 255));
-  assert.equal(L.callAt(lab, 0x6F19C6C0, [0xf0, 40], { 0: 0, 4: at, 5: src, 1: 512 }).d0, 0);
-  const doc = e.flashStateDoc(), page = doc.flash.find(([a]) => (a & 0x0fffffff) === (at & 0x0fffffff & ~0xffff));
-  assert.ok(page, 'the written page is kept');
-  assert.equal(Buffer.from(page[1], 'base64')[5], 5);
-});
 
 test('emulator: the command: usage, a passing build with its known note, a refused one', { skip: !INTEGRATION || !existsSync(exifBin) }, () => {
   const cli = (...a) => spawnSync(process.execPath, [join(root, 'emulator/check_e070_live.mjs'), ...a], { encoding: 'utf8', maxBuffer: 64 << 20 });

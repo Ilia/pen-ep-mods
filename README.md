@@ -1,6 +1,7 @@
 # pen-ep-mods
 
 [![pen-ep-mods status on Camera Firmware Hacks: source only](https://camerafirmwarehacks.com/badge/pen-ep-mods.svg)](https://camerafirmwarehacks.com/projects/pen-ep-mods)
+[![Ilia on Camera Firmware Hacks: 1 project](https://camerafirmwarehacks.com/badge/hackers/ilia/rank.svg)](https://camerafirmwarehacks.com/projects/pen-ep-mods)
 
 Custom firmware for the **Olympus PEN E-P1, E-P2 and E-P3**: stabiliser off for bodies with a broken IBIS, film looks,
 and focus peaking. You build each file yourself from the official firmware; no firmware is published here.

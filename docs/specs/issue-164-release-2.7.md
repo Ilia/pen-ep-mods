@@ -147,3 +147,88 @@ was mutated when it was written and is unchanged since (`git log`), so those res
 (issue #163: 20 / 20 assembled variants plus the builder's checks). `E-P1 aspect ratios/icons.py` never had a finished run (85 of 328 mutants, 2026-12-10; the
 owner ruled then that one-off data builders are not mutated); its output is pinned by the image sha256.
 Lens ring (`research_notes/E-P1 lens ring/`) is 2.8: skipped.
+
+### C (sdk/tools/cmut.py)
+
+**The tool was wrong at first.** `cmut.py` gave each mutant a quarter of the suite's cycles (`cycles // 4`). The `widgets` suite needs about 3.4
+of its 4 billion cycles, so even the unchanged file hit the cap (exit 5) and every mutant of `pct.c`, `film.c`, `meter.c`, `osd.c` and `ov.c`
+counted as killed: the first run reported 100 % for all five. Shown by putting the unchanged `meter.c` through the mutant path (cycles/4: exit 5,
+full: 0). Fixed in 11e4869: a mutant gets the suite's full cycles, and before the run the unchanged file goes through the same path and must
+survive, or `cmut.py` refuses (`test_cmut_judges_with_the_full_cycles_and_refuses_a_suite_that_kills_the_unchanged_file`). All numbers below are
+from the fixed tool. (The 2.7 issue specs' C mutation numbers, e.g. `pct.c` 91 of 111 in #50, came from runs before the widgets suite
+grew; they are close to these, so those runs were not affected the same way, but this run does not rely on them.)
+
+Each file ran against every simulator and host suite that compiles it (host suites first: a mutant is killed as soon as one suite fails):
+
+| file | suites | mutants (valid) | killed | survived | score | in the 2.7 image |
+|---|---|---|---|---|---|---|
+| rt/rt.c | h_rt, rt | 12 | 12 | 0 | 100 % | yes |
+| hook/tick.c | h_canary, tick, tick0, tickdef | 5 | 5 | 0 | 100 % | yes |
+| rt/text.c | h_ov, h_batt, h_sdk0, ov, batt | 74 | 72 | 2 | 97.3 % | yes (`sdk_text` is not called by 2.7; `sdk_text_solid` by nothing) |
+| rt/osd.c | h_curve, h_widgets, widgets | 266 | 242, then 249 | 24, then 17 | 91.0 % -> 93.6 % | yes |
+| features/ov/ov.c | h_ov, h_batt, h_widgets, ov, batt, widgets | 319 | 304 | 15 | 95.3 % | yes |
+| features/film/film.c | h_widgets, widgets | 120 | 114 | 6 | 95.0 % | yes |
+| features/meter/meter.c | h_widgets, widgets | 166 | 155 | 11 | 93.4 % | yes |
+| features/batt/pct.c | h_curve, h_widgets, widgets | 113 | 92 | 21 | 81.4 % | yes |
+| features/canary/canary.c | h_canary, h_ov, h_sdk0, ov, sdk0 | 63 | 58 | 5 | 92.1 % | yes |
+| features/batt/batt.c | h_batt, batt | 64 | 60 | 4 | 93.8 % | no: only `e-p1-v26-batt-diag` (battdiag.toml) |
+| hook/lazy.c | lazy@e085 | 6 | 5 | 1 | 83.3 % | no: E-P3 only (no start-up hook) |
+
+`text.c` first scored 36 / 74: `sdk_text_solid` had no test and no caller. It is not linked into any image (`--gc-sections`, nothing references
+it), so this was untested dead code, not a firmware fault. Test added (`t_ov.c` `test_text_solid`, checks 86 / 87); then 72 / 74.
+
+Not mutated: hand-written assembly (`hook/entry.S`, `features/batt/batt_cap.S`, `features/batt/mark.S`, `hook/none.S`): `cmut.py` mutates C
+only. `mark.S` (the two stock-battery-icon hooks of overlays16) is covered by `emulator/ep1/batticon.mjs`, which fails when either hook is
+reverted (#42 spec, As built). `features/demo/demo.c` is in no 2.7 image (stage 0 / sdk0 only) and was not repeated.
+
+Survivors and triage (all equivalent after the new tests; none is a firmware fault):
+
+| file:line | change | triage |
+|---|---|---|
+| text.c 16 | `col < 5` -> `<= 5` / `< 6` | equiv: `0x10 >> 5 == 0`, the sixth column never has a dot |
+| osd.c 24 (x4) | header bytes of our '%' glyph: height 12 -> 13 or +256 rows, byte 3 = 1 changed | equiv: the boxes that draw it are 12 rows; its ink already spans columns 0-9, so a longer scan cannot widen it; byte 3 is only checked for the camera's glyphs |
+| osd.c 30 (x5) | initial values of `runs[]` | equiv: every field is written before it is read |
+| osd.c 46 | `c <= 0x20` -> `<` | equiv: the space's table entry is the blank glyph, refused by the next test |
+| osd.c 67 | `l = 255` -> 254 / 256 | equiv: no column reaches 254 (cells are at most 20 wide); with no ink, `lo > hi` either way |
+| osd.c 67 | `r = 0` -> 1 | test: `test_ink` "LO" (a glyph whose ink is column 0 only) |
+| osd.c 73 | `nib >> 2 & 1` -> `>> 3` / `& 2` (outline not ink) | test: `test_ink` "OJ", "O" (a glyph whose outermost ink is outline, as the camera's are) |
+| osd.c 75, 76 | `<` / `>` -> `<=` / `>=` in the extent update | equiv: equal values give the same extent |
+| osd.c 99 | `s->left < s->w - col` -> `<=` | equiv: equal values give the same run length |
+| osd.c 118 | `w > OSD_ROW` -> `>=` | equiv: w = 192 is set to 192 |
+| osd.c 124, 125 | width or height of a missing glyph 0 -> 1 | equiv: the other one stays 0, so `glyph_row` is never entered (h 0) or reads nothing (w 0) |
+| osd.c 134 | `lo > hi` -> `>=` | test: `test_ink` "J" (one-column glyph, its column must be the box's first) |
+| osd.c 135 | `lo = hi = 0` deleted | test: `test_ink` "EO" (a glyph without ink) |
+| osd.c 135 | `lo = hi = 1` | equiv: a glyph without ink draws nothing wherever it starts, and the pen ends where it was |
+| ov.c 28, 29 | range `[36 ... 37]` -> `38`, `[77 ... 81]` -> `82` | equiv: the next designator writes rows 38 and 82 again (the later one wins) |
+| ov.c 43 | `span[0]` -> `span[1]` in `sizeof` | equiv: all four sets have the same size |
+| ov.c 61 (x3) | `pal_fixed[8 - PAL_FIRST][3]` dimensions | equiv: a larger array; the loop and the designated initialisers are unchanged |
+| ov.c 147, 151 (x4) | outline loops start at 1 / end one early | equiv: only in builds without OV_WIDGETS (probe outlines); each corner pixel is drawn by both loops |
+| ov.c 177, 255 | `ov_refresh(.., 1)` -> 2 | equiv: `all` is only tested for truth |
+| ov.c 212, 255 | `ov_refresh(0, ..)` / `: 0` -> 1 | equiv: 1 is OV_PEAK, no widget bit: the same resets |
+| ov.c 212 | `ov_refresh(0, 0)` -> `(0, 1)` | equiv: with no widget wanted every branch resets, `all` is not read |
+| film.c 12, 13, 68 | array sizes +1 | equiv: never indexed past the old size |
+| film.c 19 | `half()`: `<< 8` -> `<< 9` | equiv: the high byte is 0 for a length and for ASCII; any other character is >= 256 either way and shows '?' |
+| film.c 45 | `n > FILM_MAX` -> `>=` | equiv: n = FILM_MAX is set to FILM_MAX |
+| film.c 47 | `i < n` -> `<=` | equiv: the extra character lands on `out[n]`, which the terminator overwrites; `out` has FILM_MAX + 1 bytes |
+| meter.c 15, 56 | `ref` reset to 1 instead of 0 | equiv: the next sample takes max(ref - ref/32, raw, METER_FLOOR) = the same |
+| meter.c 16, 59 | `shown` "unset" 0xFF -> 0xFE | equiv: the level is at most METER_BAR (96), never either |
+| meter.c 20, 46, 48 | `>` / `<` -> `>=` / `<=` | equiv: equal values give the same result |
+| meter.c 67 | `pass++` -> `pass--` | equiv: every second pass either way (bit 0 alternates) |
+| meter.c 95 | caption clear one column wider | equiv: that column is the bar's first, written right after |
+| meter.c 101 | `b < METER_BAR + 2` -> `<=` / `+ 3` | equiv: the rect is 124 = 26 + 96 + 2 wide, so b never reaches 98 |
+| pct.c 15, 16, 18, 19 | initial values of the capture cells, `last[]`, `seq` | equiv: `last[]` is filled before the median reads it; an initial `seq` of 1 only consumes the image's 0xFFFF "no reading", which `take` refuses |
+| pct.c 23, 25 | `>=` / `<=` at BATT_FULL / BATT_LOW | equiv: the line gives 100 % / 1 % there too |
+| pct.c 32, 38, 53, 55 | strict / non-strict comparisons | equiv: equal values give the same result |
+| pct.c 48 | `got < 3` -> `<=` / `< 4` | equiv: only `got == 1` and `got == 2` are tested; 3 and 4 both take the median |
+| pct.c 69 | `||` -> `&&` in the battery class test | equiv on the E-P1 (and E-P2): BATT_CLASS_A = BATT_CLASS_B = 512. **Not on the E-P3** (0x200 / 0x400): its port needs a widgets case with the second class |
+| pct.c 85, 92 | `s[5]` -> 6; terminator `s[4] = 1` | equiv: with BATT_ADV 8 the fifth cell starts at x + 32 (character 1: no glyph, draws nothing) and any later one at x + 40, outside the 36-wide rect |
+| canary.c 9 (x2) | `weights[4]` size, the unused fourth weight | equiv: the loop reads three |
+| canary.c 14, 19 | `init_ran` / `tick_ran` = 2 | equiv: truth values |
+| canary.c 64 | `sum % 10` -> `% 11` | equiv: sum is 6 |
+| batt.c 12 | `drawn` = 0xFFFFFFFE, or 0 (0x100000000 truncated) | equiv on the camera: key() = 0 needs class 0, but BATT_CLASS is always 256 or 512; 0xFFFFFFFE needs class 0xFFFF |
+| batt.c 13 | `line[19]` | equiv: larger buffer |
+| batt.c 56 | class "other" 10 -> 11 | equiv: both show '-' in the one-character field |
+| lazy.c 12 | `ran = 2` | equiv: truth value |
+
+osd.c after the new test (`t_widgets.c` `test_ink`, checks 160-165: hand-made glyphs with outline edges, one column of ink, no ink), each survivor
+run again through cmut's mutant path against h_widgets: the 7 marked "test" are killed, the 17 equivalents survive (249 / 266).

@@ -55,8 +55,12 @@ HOST = {
 # widgets' battery samples are written for the E-P1's scale, so that suite keeps it; h_curve checks each body's own. The E-P3
 # has no plane path, camera font or frame format yet (sdk/bodies/e085/body.toml): the ABI, the chain and the late start-up.
 LAZY = dict(units=COMMON + [("asm", "hook/entry.S"), ("c", "hook/tick.c"), ("c", "hook/lazy.c"), ("c", "features/canary/canary.c"), T("t_lazy")], link=REG)
+# #179: the suites that read the start-up digit, again with the 7 of the final 2.7 (every other suite is the default, 6)
+SUITES |= {f"{n}7": {**SUITES[n], "defines": {**SUITES[n].get("defines", {}), "SDK_DIGIT": 7}} for n in ("sdk0", "ov")}
+HOST["h_canary7"] = {**HOST["h_canary"], "defines": {"SDK_DIGIT": 7}}
 SUITES |= {f"{n}@e070": {**s, "code": "e070"} for n, s in list(SUITES.items()) if n != "rt"}
-SUITES |= {f"{n}@e085": {**SUITES[n], "code": "e085"} for n in ("abi", "tick", "tick0", "tickdef")} | {"lazy@e085": {**LAZY, "code": "e085"}}
+SUITES |= {f"{n}@e085": {**SUITES[n], "code": "e085"} for n in ("abi", "tick", "tick0", "tickdef")} | {"lazy@e085": {**LAZY, "code": "e085"},
+                                                                                                         "lazy7@e085": {**LAZY, "defines": {"SDK_DIGIT": 7}, "code": "e085"}}
 HOST["h_curve"] = dict(units=["features/batt/pct.c", "rt/osd.c", H("host_hw"), H("t_curve"), "gen/fake_host.c"], scen=[0], defines={"OV_WIDGETS": "1"})
 HOST |= {f"{n}@e070": {**h, "code": "e070"} for n, h in list(HOST.items()) if n != "h_rt"}
 for t in (SUITES, HOST):

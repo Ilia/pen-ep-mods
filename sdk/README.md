@@ -83,7 +83,7 @@ result that `make.apply` + `make.verify` do not prove.
 
 Recipe fields: `body`, `base` (the spec the ops go over; absent = the body's stock file), `replaced` (block-0 offsets of the base
 ops this build rewrites), `ops` (named ops of the layout the base does not have), `[link] drop` (hook regions left alone) and
-`[link.sym]` (addresses for the layout's `[default_sym]` names), `[expect] sha256`/`ops`/`refs`, `[link] registry owner post text_budget data_budget fixed`, top-level `diagnostic` (allows `probe` rows),
+`[link.sym]` (addresses for the layout's `[default_sym]` names), `[expect] sha256`/`ops`/`refs`, `[link] registry owner post text_budget data_budget fixed`, top-level `diagnostic` (allows `probe` rows) and `digit` (the FIRMWARE minor digit the canary computes, 0-9, default 6, #179),
 `[define]` (C macros), `[merge] specs` (other builds merged over the same base; the recipe's own change wins).
 
 ## Tests

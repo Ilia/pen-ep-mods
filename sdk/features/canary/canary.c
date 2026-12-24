@@ -1,12 +1,21 @@
-/* Start-up canary of the shared build layer, extending stage 0's: returns the FIRMWARE minor digit, '6' if C code,
- * .rodata (a table and a multiply), .data (a written-back byte), the three RAM windows and the registry all work.
+/* Start-up canary of the shared build layer, extending stage 0's: returns the FIRMWARE minor digit, SDK_DIGIT ('6' unless the
+ * recipe has `digit`, #179) if C code, .rodata (a table and a multiply), .data (a written-back byte), the three RAM windows and
+ * the registry all work. The digit is a sum over .rodata, never a constant in the code: it stays the sign that the code ran.
  * The windows are the bytes of layout.toml canary_bytes: each is written with two patterns, read back, and restored
  * to 0xFF. The registry check calls the first init and the first pre-tick entry through the sorted tables. */
 #include "sdk.h"
 
 /* volatile, or GCC folds the sum to a constant and keeps the toggled byte in a register (stage 0, first version) */
 static volatile unsigned char probe = 0xA5;
-static const volatile unsigned char weights[4] = {1, 1, 1, 0x40};   /* the fourth is what a runaway loop would add */
+#ifndef SDK_DIGIT
+#define SDK_DIGIT 6
+#endif
+#if SDK_DIGIT < 0 || SDK_DIGIT > 9
+#error "SDK_DIGIT is one character of the FIRMWARE screen: 0 to 9"
+#endif
+/* The first weight carries the digit (6: 1, 7: 2), so builds that differ only in it differ in this one byte; the fourth is what
+ * a runaway loop would add */
+static const volatile unsigned char weights[4] = {(SDK_DIGIT + 5) % 10, 1, 1, 0x40};
 static volatile unsigned char init_ran = 0, tick_ran = 0;
 
 static void canary_init(void)
@@ -53,7 +62,7 @@ unsigned char sdk_canary(void)
 	unsigned i, sum = 0;
 
 	for (i = 0; i < 3; i++)
-		sum += weights[i] * (i + 1);        /* 1+2+3 = 6 */
+		sum += weights[i] * (i + 1);        /* SDK_DIGIT+5 + 2+3: 6 is 1+2+3, 7 is 2+2+3 */
 	probe ^= 0xFF;
 	if (probe != 0x5A)
 		return '?';

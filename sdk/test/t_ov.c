@@ -455,7 +455,7 @@ static void test_chain(void)
 	LOGW[0x58 / 4] = 0;
 	RB(VERSION_DIGIT) = 0;
 	run_start();
-	check(RB(VERSION_DIGIT) == '6' && LOGW[0x58 / 4] == 1, 76);
+	check(RB(VERSION_DIGIT) == PASS_DIGIT && LOGW[0x58 / 4] == 1, 76);
 	regs_ok(77);
 }
 #endif

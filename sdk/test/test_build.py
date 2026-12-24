@@ -494,3 +494,30 @@ def test_main_passes_the_write_mode_through(monkeypatch, tmp_path, capsys):
     assert [w for _, _, w in got] == [None, "plain", "pin", "pin"] and got[0][:2] == (Path("r.toml"), Path("/s"))
     out = capsys.readouterr().out.splitlines()
     assert out[:3] == ["ops 3, API table 0123456789abcdef", "  new: .text at 1", "deepest C function frames: {'g': 8, 'f': 4}"] and out[3] == "sha256 S"
+
+
+# ---- the FIRMWARE minor digit (#179) ------------------------------------------------------------------------------------------
+
+def test_a_recipe_without_a_digit_defines_nothing():
+    spec = {"name": "x", "define": {"A": "1"}}
+    assert build.with_digit(spec) is spec
+
+
+@pytest.mark.parametrize("digit", [0, 6, 7, 9])
+def test_the_digit_reaches_the_canary_as_a_define_and_the_callers_wins(digit):
+    spec = {"name": "x", "digit": 3, "define": {"A": "1"}}
+    assert build.with_digit(spec) == {"name": "x", "digit": 3, "define": {"A": "1", "SDK_DIGIT": 3}}
+    assert build.with_digit(spec, digit)["define"] == {"A": "1", "SDK_DIGIT": digit} and spec["define"] == {"A": "1"}
+    assert build.with_digit({"name": "x"}, digit) == {"name": "x", "digit": digit, "define": {"SDK_DIGIT": digit}}
+
+
+@pytest.mark.parametrize("digit", [-1, 10, "7", 7.0, True])
+def test_a_digit_that_is_not_one_character_is_refused(digit):
+    for args in (({"digit": digit},), ({}, digit)):
+        with pytest.raises(Refuse, match="the FIRMWARE screen has one character for it, 0 to 9"):
+            build.with_digit(*args)
+
+
+def test_the_digit_is_not_set_by_a_define():
+    with pytest.raises(Refuse, match="use the recipe's top-level `digit`"):
+        build.with_digit({"define": {"SDK_DIGIT": 7}})

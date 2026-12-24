@@ -217,3 +217,8 @@ def test_a_recipe_without_link_selects_with_an_empty_link_table(monkeypatch, tmp
     monkeypatch.setattr(build, "link", r.rec("link", tmp_path / "the.elf"))
     build.build(r.recipe, r.scratch)
     assert r.call("select")[1] == (r.lay, {})
+
+
+def test_the_digit_of_the_caller_reaches_every_compile(rig):
+    build.build(rig.recipe, rig.scratch, digit=7)
+    assert [c[1][3]["define"] for c in rig.calls if c[0] == "compile_unit"] == [{"SDK_DIGIT": 7}] * 2

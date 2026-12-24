@@ -102,3 +102,46 @@ every run (liveAt about 27.95 M instructions) (V).
 - Not added to `check_e068.mjs`: there it would fail every E-P1 2.6 / 2.7 build, `make.py` included, until the fix exists.
   That is the owner's call. Tests: `textlang.test.mjs` 9/9 (fake core). CRAP (V8 coverage, `research_notes/E-P2 emulator/crap.mjs`):
   34 functions, highest 10 (`screenCases`), none over 30. Mutation testing not run (owner decision, 2026-12-23).
+
+## State for 2.8 (#178, 2026-12-24)
+
+Owner decision: the language fix moves to E-P1 2.8. The 2.7 beta ships overlays16 unchanged, with a warning. The fix work stopped
+at the point below.
+
+**Audit** (`research_notes/E-P1 language audit/`, all 34 language packs of block 1, both builds; emulator for ja/en/zh-CN/zh-TW):
+- **Signal (V):** each pack's header word at 0xAFE5F110 is its own text table. Only English holds 0xAFE8F234. In the emulator
+  it is 0 until the first pack is loaded: the lab's language test reads 0 at the pack base at 7 M instructions. A pack is copied
+  whole over the previous one, header first (V for the copy: one flash read of the whole pack, ja then the chosen language in the
+  same start-up; I that the copy runs forward).
+- **EXIF stub (2.6 and 2.7):** faults on at least one look in 25 of the 33 other packs (static prediction; emulator V for ja and
+  zh). It reads RAM outside its pack in 6 (U) and stale RAM in German (U). In Swedish it writes wrong words.
+- **#17 screen name (2.7, FILM NAME ON):** faults in 23 packs (prediction; emulator V for ja and zh); Swedish draws wrong words.
+- **SD loader:** writes nothing in any other language (V).
+- **Menus:** nothing faults (I: each pack's own table, the stock path; the lab cannot open MENU). The rows and the 2.6 aspect
+  values show unrelated stock texts: PEAKING = "EYEPIECE SHUTTER", FOCUS METER / FILM NAME / BATTERY % = "B1" / "B2" / "B3",
+  XPN / 21:9 / 5:4 / 2:1 = print sizes and "A9", and so on (audit README).
+- **2.6 exposure:** the same EXIF stub, so a shot in ART 1-6 or P/A/S/M with Picture Mode 7-12 in another language. 2.6 has no
+  screen name. 2.6 also has the wrong aspect and peaking labels.
+
+**Design:** English only. Both readers act only while (0xAFE5F110) == 0xAFE8F234. In any other language: EXIF stock text, no
+name on screen. Menu labels: the 33 other packs' entries of the 14 rewritten texts point to English records in block 0.
+
+**Built (WIP, not tested end to end), branch `board/178-wip`, commit ddc133c (local, from 1f06924):**
+- `desc_en.s`: 2.6's stub with the guard, 3 instructions at its start; code ends 0x6F33A075, before the table. Assembles with
+  `fix.py desc_en.s`.
+- `fix.py`: now path-independent; it still gives overlays16's stub bytes exactly from `desc.s` (checked).
+- `sdk/features/film/film.c`: `english()` guard in `film_code` and `film_name`. `FILM_PACK` is set in `sdk/bodies/e068`
+  (0xAFE5F110) and in e070 (0 = never: the E-P2 pack header is U). Simulator test cases 151-154 in `t_widgets.c`;
+  `run_all.py` WIDGETS defines `FILM_PACK`; golden body files updated.
+- `build_rows.py`: NAME overlays17, `english_stub` (replaces the stub op, asserting the old one is 2.6's) and `english_labels`
+  (the pack repointing). Not built: the first build was stopped.
+- Not done: `builds/e-p1-v27-overlays17.json`; `textlang-run.mjs` on overlays17 (it must pass in all four languages: the
+  stub writes nothing, the screen draws nothing); textlang as a `check_e068.mjs` gate for builds that carry the guard; test_rows
+  and test_batt updates (pinned name, new ops); the SDK suites; test_repro (e-p1-v26-ov / batt-diag do not compile film.c, so
+  they should not change: I); specs and a camera test sheet in Japanese.
+
+**Next command** (on `board/178-wip`, with the 2.8 base merged):
+```sh
+heavy.sh python3 -I "research_notes/E-P1 overlay toggles/build_rows.py" <scratch> --write
+heavy.sh node emulator/ep1/textlang-run.mjs --build e-p1-v27-overlays17 --out <dir>
+```

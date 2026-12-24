@@ -24,7 +24,8 @@ test('#42: the boot probe records every store of the battery mark, and refuses a
  const probes='  const probes = [...points.keys()];';
  const call='    checkpoint(pc);\n    locale?.(pc);\n';
  const glyph='      out.glyphs++;\n', copy='        const dst = surfaces.get(target);\n';
- const src=`function f() {\n${probes}\n  it.setProbes(probes, pc => {\n${call}  });\n  function g(pc) {\n        checkpoint(pc);\n  }\n${glyph}${copy}}`;
+ const end='    return {...report, status, reason, instructions: S.insns};\n';
+ const src=`function f() {\n${end}${probes}\n  it.setProbes(probes, pc => {\n${call}  });\n  function g(pc) {\n        checkpoint(pc);\n  }\n${glyph}${copy}}`;
  const out=patchBootMarks(src);
  assert.ok(out.includes('const probes = [...points.keys(), 1866314667, 1866329441, 1866329804, 1865636894];'));
  assert.ok(out.includes('report.batteryMarks = [];'));
@@ -36,6 +37,8 @@ test('#42: the boot probe records every store of the battery mark, and refuses a
  assert.throws(()=>patchBootMarks(src+call),/probe callback/);
  assert.throws(()=>patchBootMarks(src.replace(glyph,'')),/glyph job/);
  assert.throws(()=>patchBootMarks(src.replace(copy,'')),/copy job/);
+ assert.throws(()=>patchBootMarks(src.replace(end,'')),/end of the boot report/);
+ assert.ok(out.includes('report.versionDigit = String.fromCharCode(mem.ld8(2939607667));\n    return {...report'),'#179: the FIRMWARE digit, read at the end');
  assert.equal(out.split('out.topRight ??= []').length,3,'the corner recorder after the glyph and before the copy');
  assert.ok(out.includes("process.env.PEN_BATTERY_ROW === '1' && (R[3] & 0xffff) === 7040) R[0] = 1;"));
  const result={source:src,format:'module'};
@@ -66,8 +69,8 @@ test('strict-start assertions require live polling and every milestone, not an e
   'osd-submit','camera-sequence-irq','camera-frame-callback','exp-completion-callback','image-completion-irq'];
  const marks=[{pc:'0x6f3db3ab',instruction:5,mark:255,liveView:0,livePolling:false}];
  const step={checkpoints:[...names,'bc-scpu-cs-error-8221'].map(name=>({name})),
-  guiQueue:{liveAt:27_000_000,polls:8000},display:{glyphs:100,bitmaps:[{}]},pc:'0x6f1a3b9f',batteryMarks:marks};
- assert.deepEqual(checkStrictStart(step),{liveAt:27_000_000,polls:8000,glyphs:100,pc:'0x6f1a3b9f',batteryMarks:marks,topRight:[],commands:[]});
+  guiQueue:{liveAt:27_000_000,polls:8000},display:{glyphs:100,bitmaps:[{}]},pc:'0x6f1a3b9f',batteryMarks:marks,versionDigit:'7'};
+ assert.deepEqual(checkStrictStart(step),{liveAt:27_000_000,polls:8000,glyphs:100,pc:'0x6f1a3b9f',batteryMarks:marks,versionDigit:'7',topRight:[],commands:[]});
  for(const missing of names) assert.throws(()=>checkStrictStart(
   {...step,checkpoints:step.checkpoints.filter(point=>point.name!==missing)}),missing);
  for(const bad of [

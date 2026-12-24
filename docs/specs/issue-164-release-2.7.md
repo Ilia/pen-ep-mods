@@ -150,13 +150,12 @@ Lens ring (`research_notes/E-P1 lens ring/`) is 2.8: skipped.
 
 ### C (sdk/tools/cmut.py)
 
-**The tool was wrong at first.** `cmut.py` gave each mutant a quarter of the suite's cycles (`cycles // 4`). The `widgets` suite needs about 3.4
-of its 4 billion cycles, so even the unchanged file hit the cap (exit 5) and every mutant of `pct.c`, `film.c`, `meter.c`, `osd.c` and `ov.c`
+**The tool was wrong at first.** `cmut.py` gave each mutant a quarter of the suite's cycles (`cycles // 4`). The `widgets` suite needs more than a
+quarter of its 4-billion-cycle cap, so even the unchanged file hit the cap (exit 5) and every mutant of `pct.c`, `film.c`, `meter.c`, `osd.c` and `ov.c`
 counted as killed: the first run reported 100 % for all five. Shown by putting the unchanged `meter.c` through the mutant path (cycles/4: exit 5,
 full: 0). Fixed in 11e4869: a mutant gets the suite's full cycles, and before the run the unchanged file goes through the same path and must
 survive, or `cmut.py` refuses (`test_cmut_judges_with_the_full_cycles_and_refuses_a_suite_that_kills_the_unchanged_file`). All numbers below are
-from the fixed tool. (The 2.7 issue specs' C mutation numbers, e.g. `pct.c` 91 of 111 in #50, came from runs before the widgets suite
-grew; they are close to these, so those runs were not affected the same way, but this run does not rely on them.)
+from the fixed tool. (The C mutation numbers in the 2.7 issue specs are not relied on here.)
 
 Each file ran against every simulator and host suite that compiles it (host suites first: a mutant is killed as soon as one suite fails):
 

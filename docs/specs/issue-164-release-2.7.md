@@ -358,6 +358,9 @@ line at any coverage. Split them the next time either is changed.
 * `python3 -I tools/make.py --check builds/e-p1-v27-overlays16.json`: every emulator check passed, image and card file sha256
   `077f4fb76c294f6d5c7253949c814b5660d8842c16b425cb24a26d150c5da157` = pinned. `builds/e-p1-v27-beta1.json` has the same ops and sha256.
   The check needs the built `e-p1-v26`, `e-p1-v27-crop` and `e-p1-v27-fnar` in `build/`; without `build/e-p1-v26` it stops with ENOENT.
+* `emulator/check_e068.mjs` picks its 2.7 checks by build name (`e-p1-v27-overlaysN`). `e-p1-v27-beta1` matches none of the patterns (tag
+  `e-p1-v2.7-beta1` and board/49), so `make.py --check builds/e-p1-v27-beta1.json` would leave out the Fn aspect, widgets, rows, battery icon,
+  vignette and crop checks (read from the code, not run). Use the overlays16 spec for `--check` until the release names are added.
 * `sdk/test/test_repro.py`: 14 / 14 (`e-p1-v26-ov`, `e-p1-v26-batt-diag` and the others byte for byte).
 * No firmware source changed on this branch: only tests, `sdk/tools/cmut.py`, mutmut configuration, `pycrap.py` and documents, plus `tools/make.py`
   through the merge of board/164-flash.

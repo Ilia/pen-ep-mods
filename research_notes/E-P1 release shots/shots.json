@@ -1,0 +1,85 @@
+{
+ "build": "e-p1-v27-overlays16",
+ "sha256": "077f4fb76c294f6d5c7253949c814b5660d8842c16b425cb24a26d150c5da157",
+ "shots": {
+  "live-rows-off.png": {
+   "liveAt": 27957072,
+   "language": "ENU",
+   "rows": "all OFF",
+   "width": 960,
+   "height": 720,
+   "rgbaSha256": "8caa128c0dbc717e1968ff855b6b0b0d833df62c4dd61e07e96782a3fb7bc91f"
+  },
+  "live-battery-on.png": {
+   "liveAt": 27704772,
+   "language": "ENU",
+   "rows": "BATTERY % ON",
+   "stockIconJobs": 0,
+   "width": 960,
+   "height": 720,
+   "rgbaSha256": "f012825f33d4136f53b1e5d2671c89fd420b6e2a7ae8b226a01586dbcec12738"
+  },
+  "overlay-top-row-meter.png": {
+   "settings": "ART 1 (LEICA M), MF, FILM NAME / FOCUS METER / BATTERY % ON",
+   "battery": "3 samples raw 738 through the capture stub",
+   "ink": {
+    "name": 484,
+    "battery": 280,
+    "meter": 474
+   },
+   "palette": [
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     255,
+     255,
+     255
+    ],
+    [
+     255,
+     0,
+     0
+    ],
+    [
+     255,
+     0,
+     255
+    ],
+    [
+     16,
+     16,
+     16
+    ],
+    [
+     255,
+     32,
+     32
+    ],
+    [
+     32,
+     224,
+     32
+    ],
+    [
+     255,
+     224,
+     32
+    ]
+   ],
+   "width": 960,
+   "height": 720,
+   "rgbaSha256": "6a65389e88fab023ebe0b97154ce033931bb4edb1a838da5b436f067fde98e63"
+  },
+  "picture-mode-card-name.png": {
+   "lab": "ui replay fn, right",
+   "name": "LOCAL PROFILE",
+   "width": 960,
+   "height": 720,
+   "rgbaSha256": "1970306a8bd582c1d308fc6ba723caa754712e1a1e9e7fdbaafe52b937e2ae66",
+   "status": "blocked"
+  }
+ }
+}

@@ -1,11 +1,12 @@
 // #176 research: how far the E070 runs in the boot lab, with the stand-ins and refused accesses it met (evidence for the spec;
 // nothing judges with it).   heavy.sh build/node/bin/node "research_notes/E-P2 emulator/explore101.mjs" [BIN] [--ms N] [--insns N]
-import { openBody } from '../../emulator/ep2/lab.mjs';
+import { openBody, cardImage } from '../../emulator/ep2/lab.mjs';
 const args = process.argv.slice(2), opt = (n, d) => { const i = args.indexOf(n); return i < 0 ? d : args[i + 1]; };
 const bin = args.find((a, i) => /\.BIN$/.test(a)) ?? 'firmware/OLY_E_070_1302_0000_0000.BIN';
 const h8 = (v) => '0x' + (v >>> 0).toString(16);
 const say = args.includes('--log') ? (s) => console.log(s) : null;
-const { e, cpu, tasks } = await openBody(bin, { log: say, cam: args.includes('--cam') });
+const cardOpt = opt('--card') ? { card: await cardImage(opt('--card')) } : {};
+const { e, cpu, tasks } = await openBody(bin, { ...cardOpt, log: say, cam: args.includes('--cam') });
 for (const w of (opt('--watch', '')).split(',').filter(Boolean)) { const [a, n] = w.split(':'), prev = e.hooks.get(parseInt(a, 16))?.fn; e.hook(parseInt(a, 16), n, (l, pc) => { console.log(`  [${n}] ${e.labMs().toFixed(2)} ${e.onCpu1 ? 'c1 ' : ''}${e.regs()}`); return prev?.(l, pc); }); }
 if (args.includes('--mmio')) e.mmioLog = (d, a, s, v) => console.log(d, h8(a), h8(v), h8(cpu.R[cpu.PC]));
 const t0 = Date.now();

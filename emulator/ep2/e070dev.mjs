@@ -23,9 +23,13 @@ export const PLAIN = [
 
 // 0x99C00000 the system controller: the E-PM2's 0x98E00000 device at the E-P1's address. +0xa4 the command word reads 0 (done at
 // once, 0x6F2A3346); +0x00 bit 1 the retained power domain; +0x48 wake factors, write 1 to clear (bit 0 = factor 1,
-// event 12, the ON/OFF button: the GUI's start 0x6F3DEA62 begins shooting for event 12 only and otherwise powers off, 0x6F3DEADF); +0x58 + 4k bit 31 port k's level, +0x50 the pending ports (IRQ 104)
-export function systemController(lab, { wakeFactor = 1, ports = 0x1f } = {}) {
-  const intc = lab.m.devices.intc, sys = { wake: wakeFactor, pend: 0 };
+// event 12, the ON/OFF button: the GUI's start 0x6F3DEA62 begins shooting for event 12 only and otherwise powers off, 0x6F3DEADF); +0x58 + 4k bit 31 port k's level, +0x50 the pending ports (IRQ 104).
+// S-RTC (rtc: Unix seconds): +0x98 the seconds counter, +0x9c bits 5..14 milliseconds, +0x00 bits 2..7 = 42 'clock set' (0x6F2A3A04,
+// 0x6F2A3973, as the E-PM2's 0x98E00098); without it the start asks for the date
+export function systemController(lab, { wakeFactor = 1, ports = 0x1f, rtc = null } = {}) {
+  const intc = lab.m.devices.intc, clock = lab.m.devices.clock, sys = { wake: wakeFactor, pend: 0 };
+  let clk = null;
+  if (rtc !== null) { clk = { base: rtc >>> 0, t0: 0 }; lab.store.set(0x99C00000, 42 << 2); }
   lab.ports = ports;
   lab.setPorts = (levels) => { sys.pend |= (lab.ports ^ levels) & 0x1f; lab.ports = levels; intc.setLine(IRQ.SYS_PORT, sys.pend !== 0); };
   return {
@@ -33,6 +37,8 @@ export function systemController(lab, { wakeFactor = 1, ports = 0x1f } = {}) {
       const o = a - 0x99C00000;
       if (o === 0xa4) return 0;
       if (o === 0x00) return ((lab.store.get(a) ?? 0) | 2) >>> 0;
+      if (clk && o === 0x98) return (clk.base + Math.floor((clock.t - clk.t0) / 1e9)) >>> 0;
+      if (clk && o === 0x9c) return ((Math.floor(clock.t / 1e6) % 1000) << 5) >>> 0;
       if (o === 0x48) return sys.wake;
       if (o === 0x50) return sys.pend;
       if (o >= 0x58 && o <= 0x68) return (((lab.ports >>> ((o - 0x58) >> 2)) & 1) << 31) >>> 0;
@@ -40,6 +46,7 @@ export function systemController(lab, { wakeFactor = 1, ports = 0x1f } = {}) {
     },
     write(a, v) {
       const o = a - 0x99C00000;
+      if (clk && o === 0x98) { clk.base = v >>> 0; clk.t0 = clock.t; return true; }
       if (o === 0x48) { sys.wake &= ~v; return true; }
       if (o === 0x50) { sys.pend &= ~v; intc.setLine(IRQ.SYS_PORT, sys.pend !== 0); return true; }
       return false;
@@ -226,7 +233,7 @@ export function frontEnd(lab) {
   lab.block(0x9B800000, 'mechanism timing unit (0x6F1C8F36)', { read: (a) => (a === 0x9B8000B0 ? (reg(a) | 1) >>> 0 : undefined), write: () => false });
 }
 
-export function addDevices(lab) {
+export function addDevices(lab, { rtc = null } = {}) {
   frontEnd(lab);
   lab.block(0x80000000, 'NAND controller', nand(lab));
   // S-FLASHID: the NAND ID read 0x6F19C544 -> maker << 16 | device; without a known chip (0xEC0005 / 14 / 15 / 24 / 25,
@@ -235,7 +242,7 @@ export function addDevices(lab) {
   lab.hook(0x6F19C544, 'S-FLASHID', () => lab.ret(0xEC0024));
   // the serial console's port: transmit slot free (+0x1c); the characters are taken at putchar (S-CONSOLE)
   lab.takeOver(0x98E00000, 'console serial port', { read: (a) => (a === 0x98E0001C ? 1 : undefined), write: () => false });
-  lab.block(0x99C00000, 'system controller', systemController(lab));
+  lab.block(0x99C00000, 'system controller', systemController(lab, { rtc }));
   lab.block(0x99800000, 'ADC', adc(lab));
   lab.block(0x99200000, 'kernel timer', kernelTimer(lab));
   lab.block(0x9A000000, 'SD host', { read: (a) => (a === 0x9A00203C ? ((lab.store.get(a) ?? 0) | 0x2000) >>> 0 : undefined), write: () => false });

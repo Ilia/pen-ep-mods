@@ -212,7 +212,6 @@ export function createE070({ rom, blocks, log = null, flashState = null, flashWr
   // and the record's callback (+8)(a0 = record, d0 = status) is posted as the host interrupt would call it
   if (card) {
     attachCard(e, card);
-    e.ports &= ~4;
     e.hook(0x6F23466C, 'S-SDCMD-async', () => {
       const c = R[A0] >>> 0, st = e.sdCmd(c);
       if (e.sdLog.length < 200) e.sdLog.push(hex(e.rd(c, 96)));

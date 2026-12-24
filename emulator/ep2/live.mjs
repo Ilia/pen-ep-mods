@@ -2,7 +2,7 @@
 // emulator/e085/lv.mjs does for the E-P3. The image's own code runs from its reset vector on both cores; the camera sequencer, the
 // frame path and the mov task run natively, so the live-view hook site 0x6F559FF4 is passed once per frame. Evidence and labels:
 // docs/specs/issue-176-e-p2-emulator-full.md. Pure parts (tables, judging) are unit tested; the lab parts run through heavy.sh.
-import { openBody, BASE } from './lab.mjs';
+import { openBody, cardImage, BASE, RTC } from './lab.mjs';
 
 export const A = {
   prmGet: 0x6F1C1124, prmSet: 0x6F1C1171, info: 0x6F373A3A, infoSet: 0x6F373A81,
@@ -24,8 +24,8 @@ export const CELLS = {
   outA: [0x6046F5C4, 1], outB: [0x6046F5C5, 1], gate: [0x6046F5BC, 1], faceOwner: [0x6046D1C5, 1], output: [0x60470A4D, 1],
   pictureTop: [0x60470836, 2], pictureTopA: [0x60470830, 2], frameIdx: [0x60470E64, 4], takeFcsPtr: [0x603F85DC, 4],
 };
-// what the stock control must read in live view with a fresh settings bank (S-AF, no EVF); frameIdx turns with the frames
-export const LIVE = { movTimeout: 30000, mf: 0, focusLv: 1, takeFcsPtr: 0x603F85E0 };
+// what the stock control must read in live view with a fresh settings bank and an empty card (S-AF, no EVF, plain live view); frameIdx turns with the frames
+export const LIVE = { movTimeout: 30000, mf: 0, focusLv: 1, layout: 1, gate: 0, outA: 0, outB: 0, output: 1, takeFcsPtr: 0x603F85E0 };
 export const COMPARED = ['movTimeout', 'mf', 'focusLv', 'layout', 'outA', 'outB', 'gate', 'output', 'pictureTop', 'pictureTopA', 'takeFcsPtr'];
 // settings: [info id, prm tag] (#127 0.3)
 export const IDS = [[40, 0x8321], [71, 0x8612], [175, 0x9481], [398, 0x3081], [401, 0x30C1], [431, 0x3151]];
@@ -103,10 +103,10 @@ export const verdict = (rows) => ({ lines: rows.map(([n, ok, d]) => `${ok ? 'PAS
 // --- the lab
 const STUB = 0x00030000, STACK = 0x0003F000, TRAMP = 0x00030100, TAIL_FILL = 0xA5;
 
-export async function openLab(bin, { ms = 1500, trampoline = false, options = {}, stockRom = null } = {}) {
+export async function openLab(bin, { ms = 1500, trampoline = false, options = {}, stockRom = null, card = { entries: [] } } = {}) {
   const loads = [[BASE, 0x6F190000]];
   const log = (s) => { const m = /flashread0 vol 0 \S+ -> 0x(\w+) n=0x(\w+)/.exec(s); if (m) { const a = ((parseInt(m[1], 16) & 0x3fffffff) | 0x40000000) >>> 0; loads.push([a, a + parseInt(m[2], 16)]); } };
-  const lab = await openBody(bin, { log, ...options }, (rom) => {
+  const lab = await openBody(bin, { log, rtc: RTC, card: await cardImage(card), ...options }, (rom) => {
     if (!trampoline) return;
     const o = A.lvWait - BASE;
     if (Buffer.from(rom.subarray(o, o + 9)).toString('hex') !== LV_ENTRY) throw new Error('trampoline: the site is not stock');

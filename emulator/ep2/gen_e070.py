@@ -47,6 +47,8 @@ EDITS = [
     ("export const IDLE = [0x6F1A8147, 0x6F1A815F, 0x6F1907A4];", "export const IDLE = [0x6F1A8147, 0x6F1A815F, 0x6F1907A4, 0x6F19056C];"),
     # the battery check runs natively: the ADC model holds a full battery (900), so no stand-in is needed (S-BATT off)
     ("  e.hook(0x6F1E2120, 'S-BATT', () => { e.ret(0x100); });\n", ""),
+    # the card's presence is not port 2 here: E070's port 2 is key 0x400, the cable (table 0x6F2E94D0)
+    ("    e.ports &= ~4;\n", ""),
     ("polls: [[0xFFFFFFF0, 0xFFFFFFF0, 0x24]]", "polls: []"),
     ("const sp = R[SP] >>> 0, m = e.r32(sp + 24), q = R[D0] & 0xffff,", "const sp = R[SP] >>> 0, m = e.r32(sp + 20), q = R[D0] & 0xffff,"),
     # S-IMG on E070 (0x6F1EE1B0): the flag word at (8,sp), the result u16 at +68, the job type at +155 (E101: (12,sp), +104, +194)

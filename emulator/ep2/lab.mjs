@@ -3,6 +3,8 @@
 // gen_e070.py) with the E-P1 SoC's device blocks (e070dev.mjs); om-emu itself is not changed, the model E070 is registered here.
 export const BASE = 0x6F181420, ROM_LEN = 0x51FFC0;
 export const STOCK_SHA = 'f5f0512c3e50ca6b16fd49ffadeadf14eed4971a97c7a56ceca3d2e722b738f5';
+// the clock every check starts with (S-RTC): 2026-01-01 00:00 UTC; without one the camera asks for the date
+export const RTC = 1767225600;
 const OM = new URL('../../third_party/om-emu/emu/', import.meta.url);
 
 // The E070 board on om-emu's E101 entry (E118 family), each fact read on the E070 bytes:
@@ -34,4 +36,12 @@ export async function openBody(binFile, options = {}, patch = null) {
   if (patch) patch(fw.rom);
   const e = createE070({ rom: fw.rom, blocks: fw.blocks, takeFake: [], apiFake: [], cam: true, ...options });
   return { e, fw, cpu, tasks };
+}
+
+// a FAT16 card image (om-emu's card model, S-CARD) for createE070's card option: src is a host folder or om-emu's tree
+// {entries: [{name, data} | {name, dir: tree}]}
+export async function cardImage(src) {
+  const { buildFat16 } = await import(new URL('src/boot/e101card.mjs', OM).href);
+  const { folderTree } = await import(new URL('host/boot.mjs', OM).href);
+  return buildFat16(typeof src === 'string' ? folderTree(src) : src).img;
 }

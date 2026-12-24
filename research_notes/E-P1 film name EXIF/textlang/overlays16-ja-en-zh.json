@@ -1,0 +1,2101 @@
+{
+  "build": "e-p1-v27-overlays16",
+  "sha256": "077f4fb76c294f6d5c7253949c814b5660d8842c16b425cb24a26d150c5da157",
+  "break": false,
+  "languages": {
+    "ja": {
+      "liveAt": 27952407,
+      "polls": 8958,
+      "reason": "Instruction limit",
+      "language": {
+        "id": 0,
+        "code": "JPN",
+        "table": "0xaff0a5f0",
+        "loaded": true
+      },
+      "stubBytes": true,
+      "records": [
+        {
+          "code": 69,
+          "text": 58,
+          "entry": "0xafe8f5d4",
+          "pointer": "0x76777f52",
+          "fault": "fault 2 at 0x76777f52",
+          "exif": null,
+          "screen": null
+        },
+        {
+          "code": 70,
+          "text": 61,
+          "entry": "0xafe8f604",
+          "pointer": "0xff515cff",
+          "fault": "fault 3 at 0xff515cff",
+          "exif": null,
+          "screen": null
+        },
+        {
+          "code": 71,
+          "text": 60,
+          "entry": "0xafe8f5f4",
+          "pointer": "0x7e771477",
+          "fault": "fault 3 at 0x7e771477",
+          "exif": null,
+          "screen": null
+        },
+        {
+          "code": 72,
+          "text": 62,
+          "entry": "0xafe8f614",
+          "pointer": "0x77167777",
+          "fault": "fault 3 at 0x77167777",
+          "exif": null,
+          "screen": null
+        },
+        {
+          "code": 73,
+          "text": 59,
+          "entry": "0xafe8f5e4",
+          "pointer": "0x67130102",
+          "n": 0,
+          "utf16": "",
+          "exif": "OLYMPUS DIGITAL CAMERA",
+          "screen": ""
+        },
+        {
+          "code": 74,
+          "text": 63,
+          "entry": "0xafe8f624",
+          "pointer": "0x133335cf",
+          "fault": "fault 3 at 0x133335cf",
+          "exif": null,
+          "screen": null
+        }
+      ],
+      "stub": [
+        {
+          "code": 69,
+          "text": 58,
+          "record": {
+            "entry": "0xafe8f5d4",
+            "pointer": "0x76777f52",
+            "fault": "fault 2 at 0x76777f52"
+          },
+          "rc": "fault",
+          "fault": "fault 2 at 0x76777f52",
+          "writes": [],
+          "field": "OLYMPUS DIGITAL CAMERA",
+          "failed": "stub did not return to the serialiser (fault, pc 1865654307, fault fault 2 at 0x76777f52)"
+        },
+        {
+          "code": 70,
+          "text": 61,
+          "record": {
+            "entry": "0xafe8f604",
+            "pointer": "0xff515cff",
+            "fault": "fault 3 at 0xff515cff"
+          },
+          "rc": "fault",
+          "fault": "fault 3 at 0xff515cff",
+          "writes": [],
+          "field": "OLYMPUS DIGITAL CAMERA",
+          "failed": "stub did not return to the serialiser (fault, pc 1865654307, fault fault 3 at 0xff515cff)"
+        },
+        {
+          "code": 71,
+          "text": 60,
+          "record": {
+            "entry": "0xafe8f5f4",
+            "pointer": "0x7e771477",
+            "fault": "fault 3 at 0x7e771477"
+          },
+          "rc": "fault",
+          "fault": "fault 3 at 0x7e771477",
+          "writes": [],
+          "field": "OLYMPUS DIGITAL CAMERA",
+          "failed": "stub did not return to the serialiser (fault, pc 1865654307, fault fault 3 at 0x7e771477)"
+        },
+        {
+          "code": 72,
+          "text": 62,
+          "record": {
+            "entry": "0xafe8f614",
+            "pointer": "0x77167777",
+            "fault": "fault 3 at 0x77167777"
+          },
+          "rc": "fault",
+          "fault": "fault 3 at 0x77167777",
+          "writes": [],
+          "field": "OLYMPUS DIGITAL CAMERA",
+          "failed": "stub did not return to the serialiser (fault, pc 1865654307, fault fault 3 at 0x77167777)"
+        },
+        {
+          "code": 73,
+          "text": 59,
+          "record": {
+            "entry": "0xafe8f5e4",
+            "pointer": "0x67130102",
+            "n": 0
+          },
+          "rc": "bp",
+          "fault": null,
+          "writes": [],
+          "field": "OLYMPUS DIGITAL CAMERA"
+        },
+        {
+          "code": 74,
+          "text": 63,
+          "record": {
+            "entry": "0xafe8f624",
+            "pointer": "0x133335cf",
+            "fault": "fault 3 at 0x133335cf"
+          },
+          "rc": "fault",
+          "fault": "fault 3 at 0x133335cf",
+          "writes": [],
+          "field": "OLYMPUS DIGITAL CAMERA",
+          "failed": "stub did not return to the serialiser (fault, pc 1865654307, fault fault 3 at 0x133335cf)"
+        },
+        {
+          "code": 78,
+          "text": 58,
+          "record": {
+            "entry": "0xafe8f5d4",
+            "pointer": "0x76777f52",
+            "fault": "fault 2 at 0x76777f52"
+          },
+          "rc": "fault",
+          "fault": "fault 2 at 0x76777f52",
+          "writes": [],
+          "field": "OLYMPUS DIGITAL CAMERA",
+          "failed": "stub did not return to the serialiser (fault, pc 1865654307, fault fault 2 at 0x76777f52)"
+        },
+        {
+          "code": 79,
+          "text": 61,
+          "record": {
+            "entry": "0xafe8f604",
+            "pointer": "0xff515cff",
+            "fault": "fault 3 at 0xff515cff"
+          },
+          "rc": "fault",
+          "fault": "fault 3 at 0xff515cff",
+          "writes": [],
+          "field": "OLYMPUS DIGITAL CAMERA",
+          "failed": "stub did not return to the serialiser (fault, pc 1865654307, fault fault 3 at 0xff515cff)"
+        },
+        {
+          "code": 80,
+          "text": 60,
+          "record": {
+            "entry": "0xafe8f5f4",
+            "pointer": "0x7e771477",
+            "fault": "fault 3 at 0x7e771477"
+          },
+          "rc": "fault",
+          "fault": "fault 3 at 0x7e771477",
+          "writes": [],
+          "field": "OLYMPUS DIGITAL CAMERA",
+          "failed": "stub did not return to the serialiser (fault, pc 1865654307, fault fault 3 at 0x7e771477)"
+        },
+        {
+          "code": 81,
+          "text": 62,
+          "record": {
+            "entry": "0xafe8f614",
+            "pointer": "0x77167777",
+            "fault": "fault 3 at 0x77167777"
+          },
+          "rc": "fault",
+          "fault": "fault 3 at 0x77167777",
+          "writes": [],
+          "field": "OLYMPUS DIGITAL CAMERA",
+          "failed": "stub did not return to the serialiser (fault, pc 1865654307, fault fault 3 at 0x77167777)"
+        },
+        {
+          "code": 82,
+          "text": 59,
+          "record": {
+            "entry": "0xafe8f5e4",
+            "pointer": "0x67130102",
+            "n": 0
+          },
+          "rc": "bp",
+          "fault": null,
+          "writes": [],
+          "field": "OLYMPUS DIGITAL CAMERA"
+        },
+        {
+          "code": 83,
+          "text": 63,
+          "record": {
+            "entry": "0xafe8f624",
+            "pointer": "0x133335cf",
+            "fault": "fault 3 at 0x133335cf"
+          },
+          "rc": "fault",
+          "fault": "fault 3 at 0x133335cf",
+          "writes": [],
+          "field": "OLYMPUS DIGITAL CAMERA",
+          "failed": "stub did not return to the serialiser (fault, pc 1865654307, fault fault 3 at 0x133335cf)"
+        },
+        {
+          "code": 3,
+          "record": null,
+          "rc": "bp",
+          "fault": null,
+          "writes": [],
+          "field": "OLYMPUS DIGITAL CAMERA"
+        },
+        {
+          "code": 4,
+          "record": null,
+          "rc": "bp",
+          "fault": null,
+          "writes": [],
+          "field": "OLYMPUS DIGITAL CAMERA"
+        },
+        {
+          "code": 5,
+          "record": null,
+          "rc": "bp",
+          "fault": null,
+          "writes": [],
+          "field": "OLYMPUS DIGITAL CAMERA"
+        },
+        {
+          "code": 6,
+          "record": null,
+          "rc": "bp",
+          "fault": null,
+          "writes": [],
+          "field": "OLYMPUS DIGITAL CAMERA"
+        },
+        {
+          "code": 68,
+          "record": null,
+          "rc": "bp",
+          "fault": null,
+          "writes": [],
+          "field": "OLYMPUS DIGITAL CAMERA"
+        },
+        {
+          "code": 75,
+          "record": null,
+          "rc": "bp",
+          "fault": null,
+          "writes": [],
+          "field": "OLYMPUS DIGITAL CAMERA"
+        },
+        {
+          "code": 77,
+          "record": null,
+          "rc": "bp",
+          "fault": null,
+          "writes": [],
+          "field": "OLYMPUS DIGITAL CAMERA"
+        },
+        {
+          "code": 84,
+          "record": null,
+          "rc": "bp",
+          "fault": null,
+          "writes": [],
+          "field": "OLYMPUS DIGITAL CAMERA"
+        },
+        {
+          "code": 0,
+          "record": null,
+          "rc": "bp",
+          "fault": null,
+          "writes": [],
+          "field": "OLYMPUS DIGITAL CAMERA"
+        },
+        {
+          "code": 65535,
+          "record": null,
+          "rc": "bp",
+          "fault": null,
+          "writes": [],
+          "field": "OLYMPUS DIGITAL CAMERA"
+        }
+      ],
+      "screen": [
+        {
+          "mode": 69,
+          "look": 1,
+          "code": 69,
+          "run": {
+            "rc": 2,
+            "pc": "0x6f334a90",
+            "fault": "fault 2 at 0x76777f52"
+          },
+          "name": null,
+          "ink": 0,
+          "shown": 0,
+          "failed": "hook {\"rc\":2,\"pc\":\"0x6f334a90\",\"fault\":\"fault 2 at 0x76777f52\"}"
+        },
+        {
+          "mode": 70,
+          "look": 1,
+          "code": 70,
+          "run": {
+            "rc": 2,
+            "pc": "0x6f334a90",
+            "fault": "fault 2 at 0xff515cff"
+          },
+          "name": null,
+          "ink": 0,
+          "shown": 0,
+          "failed": "hook {\"rc\":2,\"pc\":\"0x6f334a90\",\"fault\":\"fault 2 at 0xff515cff\"}"
+        },
+        {
+          "mode": 71,
+          "look": 1,
+          "code": 71,
+          "run": {
+            "rc": 2,
+            "pc": "0x6f334a90",
+            "fault": "fault 2 at 0x7e771477"
+          },
+          "name": null,
+          "ink": 0,
+          "shown": 0,
+          "failed": "hook {\"rc\":2,\"pc\":\"0x6f334a90\",\"fault\":\"fault 2 at 0x7e771477\"}"
+        },
+        {
+          "mode": 72,
+          "look": 1,
+          "code": 72,
+          "run": {
+            "rc": 2,
+            "pc": "0x6f334a90",
+            "fault": "fault 2 at 0x77167777"
+          },
+          "name": null,
+          "ink": 0,
+          "shown": 0,
+          "failed": "hook {\"rc\":2,\"pc\":\"0x6f334a90\",\"fault\":\"fault 2 at 0x77167777\"}"
+        },
+        {
+          "mode": 73,
+          "look": 1,
+          "code": 73,
+          "run": {
+            "rc": "bp"
+          },
+          "name": "",
+          "ink": 0,
+          "shown": 2
+        },
+        {
+          "mode": 74,
+          "look": 1,
+          "code": 74,
+          "run": {
+            "rc": 2,
+            "pc": "0x6f334a90",
+            "fault": "fault 2 at 0x133335cf"
+          },
+          "name": null,
+          "ink": 0,
+          "shown": 2,
+          "failed": "hook {\"rc\":2,\"pc\":\"0x6f334a90\",\"fault\":\"fault 2 at 0x133335cf\"}"
+        },
+        {
+          "mode": 3,
+          "look": 7,
+          "code": 70,
+          "run": {
+            "rc": 2,
+            "pc": "0x6f334a90",
+            "fault": "fault 2 at 0xff515cff"
+          },
+          "name": null,
+          "ink": 0,
+          "shown": 2,
+          "failed": "hook {\"rc\":2,\"pc\":\"0x6f334a90\",\"fault\":\"fault 2 at 0xff515cff\"}"
+        },
+        {
+          "mode": 3,
+          "look": 8,
+          "code": 69,
+          "run": {
+            "rc": 2,
+            "pc": "0x6f334a90",
+            "fault": "fault 2 at 0x76777f52"
+          },
+          "name": null,
+          "ink": 0,
+          "shown": 2,
+          "failed": "hook {\"rc\":2,\"pc\":\"0x6f334a90\",\"fault\":\"fault 2 at 0x76777f52\"}"
+        },
+        {
+          "mode": 3,
+          "look": 9,
+          "code": 71,
+          "run": {
+            "rc": 2,
+            "pc": "0x6f334a90",
+            "fault": "fault 2 at 0x7e771477"
+          },
+          "name": null,
+          "ink": 0,
+          "shown": 2,
+          "failed": "hook {\"rc\":2,\"pc\":\"0x6f334a90\",\"fault\":\"fault 2 at 0x7e771477\"}"
+        },
+        {
+          "mode": 3,
+          "look": 10,
+          "code": 72,
+          "run": {
+            "rc": 2,
+            "pc": "0x6f334a90",
+            "fault": "fault 2 at 0x77167777"
+          },
+          "name": null,
+          "ink": 0,
+          "shown": 2,
+          "failed": "hook {\"rc\":2,\"pc\":\"0x6f334a90\",\"fault\":\"fault 2 at 0x77167777\"}"
+        },
+        {
+          "mode": 3,
+          "look": 11,
+          "code": 74,
+          "run": {
+            "rc": 2,
+            "pc": "0x6f334a90",
+            "fault": "fault 2 at 0x133335cf"
+          },
+          "name": null,
+          "ink": 0,
+          "shown": 2,
+          "failed": "hook {\"rc\":2,\"pc\":\"0x6f334a90\",\"fault\":\"fault 2 at 0x133335cf\"}"
+        },
+        {
+          "mode": 3,
+          "look": 12,
+          "code": 73,
+          "run": {
+            "rc": "bp"
+          },
+          "name": "",
+          "ink": 0,
+          "shown": 2
+        }
+      ],
+      "failures": [
+        "code 69: stub did not return to the serialiser (fault, pc 1865654307, fault fault 2 at 0x76777f52)",
+        "code 70: stub did not return to the serialiser (fault, pc 1865654307, fault fault 3 at 0xff515cff)",
+        "code 71: stub did not return to the serialiser (fault, pc 1865654307, fault fault 3 at 0x7e771477)",
+        "code 72: stub did not return to the serialiser (fault, pc 1865654307, fault fault 3 at 0x77167777)",
+        "code 74: stub did not return to the serialiser (fault, pc 1865654307, fault fault 3 at 0x133335cf)",
+        "code 78: stub did not return to the serialiser (fault, pc 1865654307, fault fault 2 at 0x76777f52)",
+        "code 79: stub did not return to the serialiser (fault, pc 1865654307, fault fault 3 at 0xff515cff)",
+        "code 80: stub did not return to the serialiser (fault, pc 1865654307, fault fault 3 at 0x7e771477)",
+        "code 81: stub did not return to the serialiser (fault, pc 1865654307, fault fault 3 at 0x77167777)",
+        "code 83: stub did not return to the serialiser (fault, pc 1865654307, fault fault 3 at 0x133335cf)",
+        "mode 69 look 1: hook {\"rc\":2,\"pc\":\"0x6f334a90\",\"fault\":\"fault 2 at 0x76777f52\"}",
+        "mode 70 look 1: hook {\"rc\":2,\"pc\":\"0x6f334a90\",\"fault\":\"fault 2 at 0xff515cff\"}",
+        "mode 71 look 1: hook {\"rc\":2,\"pc\":\"0x6f334a90\",\"fault\":\"fault 2 at 0x7e771477\"}",
+        "mode 72 look 1: hook {\"rc\":2,\"pc\":\"0x6f334a90\",\"fault\":\"fault 2 at 0x77167777\"}",
+        "mode 74 look 1: hook {\"rc\":2,\"pc\":\"0x6f334a90\",\"fault\":\"fault 2 at 0x133335cf\"}",
+        "mode 3 look 7: hook {\"rc\":2,\"pc\":\"0x6f334a90\",\"fault\":\"fault 2 at 0xff515cff\"}",
+        "mode 3 look 8: hook {\"rc\":2,\"pc\":\"0x6f334a90\",\"fault\":\"fault 2 at 0x76777f52\"}",
+        "mode 3 look 9: hook {\"rc\":2,\"pc\":\"0x6f334a90\",\"fault\":\"fault 2 at 0x7e771477\"}",
+        "mode 3 look 10: hook {\"rc\":2,\"pc\":\"0x6f334a90\",\"fault\":\"fault 2 at 0x77167777\"}",
+        "mode 3 look 11: hook {\"rc\":2,\"pc\":\"0x6f334a90\",\"fault\":\"fault 2 at 0x133335cf\"}"
+      ]
+    },
+    "en": {
+      "liveAt": 27957072,
+      "polls": 8960,
+      "reason": "Instruction limit",
+      "language": {
+        "id": 1,
+        "code": "ENU",
+        "table": "0xafe8f234",
+        "loaded": true
+      },
+      "stubBytes": true,
+      "records": [
+        {
+          "code": 69,
+          "text": 58,
+          "entry": "0xafe8f5d4",
+          "pointer": "0xafe8b9bc",
+          "n": 8,
+          "utf16": "PRO-MIST",
+          "exif": "PRO-MIST",
+          "screen": "PRO-MIST"
+        },
+        {
+          "code": 70,
+          "text": 61,
+          "entry": "0xafe8f604",
+          "pointer": "0xafe8ba12",
+          "n": 7,
+          "utf16": "LEICA M",
+          "exif": "LEICA M",
+          "screen": "LEICA M"
+        },
+        {
+          "code": 71,
+          "text": 60,
+          "entry": "0xafe8f5f4",
+          "pointer": "0xafe8b9ec",
+          "n": 13,
+          "utf16": "ORANGE & TEAL",
+          "exif": "ORANGE & TEAL",
+          "screen": "ORANGE + TEAL"
+        },
+        {
+          "code": 72,
+          "text": 62,
+          "entry": "0xafe8f614",
+          "pointer": "0xafe8ba26",
+          "n": 10,
+          "utf16": "EVERYTHING",
+          "exif": "EVERYTHING",
+          "screen": "EVERYTHING"
+        },
+        {
+          "code": 73,
+          "text": 59,
+          "entry": "0xafe8f5e4",
+          "pointer": "0xafe8b9d6",
+          "n": 8,
+          "utf16": "CINE 800",
+          "exif": "CINE 800",
+          "screen": "CINE 800"
+        },
+        {
+          "code": 74,
+          "text": 63,
+          "entry": "0xafe8f624",
+          "pointer": "0xafe8ba40",
+          "n": 9,
+          "utf16": "TRI-X 400",
+          "exif": "TRI-X 400",
+          "screen": "TRI-X 400"
+        }
+      ],
+      "stub": [
+        {
+          "code": 69,
+          "text": 58,
+          "record": {
+            "entry": "0xafe8f5d4",
+            "pointer": "0xafe8b9bc",
+            "n": 8
+          },
+          "rc": "bp",
+          "fault": null,
+          "writes": [
+            [
+              1384,
+              1390
+            ],
+            [
+              1391,
+              1399
+            ],
+            [
+              1400,
+              1406
+            ]
+          ],
+          "field": "PRO-MIST"
+        },
+        {
+          "code": 70,
+          "text": 61,
+          "record": {
+            "entry": "0xafe8f604",
+            "pointer": "0xafe8ba12",
+            "n": 7
+          },
+          "rc": "bp",
+          "fault": null,
+          "writes": [
+            [
+              1384,
+              1391
+            ],
+            [
+              1392,
+              1399
+            ],
+            [
+              1400,
+              1406
+            ]
+          ],
+          "field": "LEICA M"
+        },
+        {
+          "code": 71,
+          "text": 60,
+          "record": {
+            "entry": "0xafe8f5f4",
+            "pointer": "0xafe8b9ec",
+            "n": 13
+          },
+          "rc": "bp",
+          "fault": null,
+          "writes": [
+            [
+              1385,
+              1399
+            ],
+            [
+              1400,
+              1406
+            ]
+          ],
+          "field": "ORANGE & TEAL"
+        },
+        {
+          "code": 72,
+          "text": 62,
+          "record": {
+            "entry": "0xafe8f614",
+            "pointer": "0xafe8ba26",
+            "n": 10
+          },
+          "rc": "bp",
+          "fault": null,
+          "writes": [
+            [
+              1384,
+              1399
+            ],
+            [
+              1400,
+              1406
+            ]
+          ],
+          "field": "EVERYTHING"
+        },
+        {
+          "code": 73,
+          "text": 59,
+          "record": {
+            "entry": "0xafe8f5e4",
+            "pointer": "0xafe8b9d6",
+            "n": 8
+          },
+          "rc": "bp",
+          "fault": null,
+          "writes": [
+            [
+              1384,
+              1399
+            ],
+            [
+              1400,
+              1406
+            ]
+          ],
+          "field": "CINE 800"
+        },
+        {
+          "code": 74,
+          "text": 63,
+          "record": {
+            "entry": "0xafe8f624",
+            "pointer": "0xafe8ba40",
+            "n": 9
+          },
+          "rc": "bp",
+          "fault": null,
+          "writes": [
+            [
+              1384,
+              1399
+            ],
+            [
+              1400,
+              1406
+            ]
+          ],
+          "field": "TRI-X 400"
+        },
+        {
+          "code": 78,
+          "text": 58,
+          "record": {
+            "entry": "0xafe8f5d4",
+            "pointer": "0xafe8b9bc",
+            "n": 8
+          },
+          "rc": "bp",
+          "fault": null,
+          "writes": [
+            [
+              1384,
+              1390
+            ],
+            [
+              1391,
+              1399
+            ],
+            [
+              1400,
+              1406
+            ]
+          ],
+          "field": "PRO-MIST"
+        },
+        {
+          "code": 79,
+          "text": 61,
+          "record": {
+            "entry": "0xafe8f604",
+            "pointer": "0xafe8ba12",
+            "n": 7
+          },
+          "rc": "bp",
+          "fault": null,
+          "writes": [
+            [
+              1384,
+              1391
+            ],
+            [
+              1392,
+              1399
+            ],
+            [
+              1400,
+              1406
+            ]
+          ],
+          "field": "LEICA M"
+        },
+        {
+          "code": 80,
+          "text": 60,
+          "record": {
+            "entry": "0xafe8f5f4",
+            "pointer": "0xafe8b9ec",
+            "n": 13
+          },
+          "rc": "bp",
+          "fault": null,
+          "writes": [
+            [
+              1385,
+              1399
+            ],
+            [
+              1400,
+              1406
+            ]
+          ],
+          "field": "ORANGE & TEAL"
+        },
+        {
+          "code": 81,
+          "text": 62,
+          "record": {
+            "entry": "0xafe8f614",
+            "pointer": "0xafe8ba26",
+            "n": 10
+          },
+          "rc": "bp",
+          "fault": null,
+          "writes": [
+            [
+              1384,
+              1399
+            ],
+            [
+              1400,
+              1406
+            ]
+          ],
+          "field": "EVERYTHING"
+        },
+        {
+          "code": 82,
+          "text": 59,
+          "record": {
+            "entry": "0xafe8f5e4",
+            "pointer": "0xafe8b9d6",
+            "n": 8
+          },
+          "rc": "bp",
+          "fault": null,
+          "writes": [
+            [
+              1384,
+              1399
+            ],
+            [
+              1400,
+              1406
+            ]
+          ],
+          "field": "CINE 800"
+        },
+        {
+          "code": 83,
+          "text": 63,
+          "record": {
+            "entry": "0xafe8f624",
+            "pointer": "0xafe8ba40",
+            "n": 9
+          },
+          "rc": "bp",
+          "fault": null,
+          "writes": [
+            [
+              1384,
+              1399
+            ],
+            [
+              1400,
+              1406
+            ]
+          ],
+          "field": "TRI-X 400"
+        },
+        {
+          "code": 3,
+          "record": null,
+          "rc": "bp",
+          "fault": null,
+          "writes": [],
+          "field": "OLYMPUS DIGITAL CAMERA"
+        },
+        {
+          "code": 4,
+          "record": null,
+          "rc": "bp",
+          "fault": null,
+          "writes": [],
+          "field": "OLYMPUS DIGITAL CAMERA"
+        },
+        {
+          "code": 5,
+          "record": null,
+          "rc": "bp",
+          "fault": null,
+          "writes": [],
+          "field": "OLYMPUS DIGITAL CAMERA"
+        },
+        {
+          "code": 6,
+          "record": null,
+          "rc": "bp",
+          "fault": null,
+          "writes": [],
+          "field": "OLYMPUS DIGITAL CAMERA"
+        },
+        {
+          "code": 68,
+          "record": null,
+          "rc": "bp",
+          "fault": null,
+          "writes": [],
+          "field": "OLYMPUS DIGITAL CAMERA"
+        },
+        {
+          "code": 75,
+          "record": null,
+          "rc": "bp",
+          "fault": null,
+          "writes": [],
+          "field": "OLYMPUS DIGITAL CAMERA"
+        },
+        {
+          "code": 77,
+          "record": null,
+          "rc": "bp",
+          "fault": null,
+          "writes": [],
+          "field": "OLYMPUS DIGITAL CAMERA"
+        },
+        {
+          "code": 84,
+          "record": null,
+          "rc": "bp",
+          "fault": null,
+          "writes": [],
+          "field": "OLYMPUS DIGITAL CAMERA"
+        },
+        {
+          "code": 0,
+          "record": null,
+          "rc": "bp",
+          "fault": null,
+          "writes": [],
+          "field": "OLYMPUS DIGITAL CAMERA"
+        },
+        {
+          "code": 65535,
+          "record": null,
+          "rc": "bp",
+          "fault": null,
+          "writes": [],
+          "field": "OLYMPUS DIGITAL CAMERA"
+        }
+      ],
+      "screen": [
+        {
+          "mode": 69,
+          "look": 1,
+          "code": 69,
+          "run": {
+            "rc": "bp"
+          },
+          "name": "PRO-MIST",
+          "ink": 612,
+          "shown": 2
+        },
+        {
+          "mode": 70,
+          "look": 1,
+          "code": 70,
+          "run": {
+            "rc": "bp"
+          },
+          "name": "LEICA M",
+          "ink": 484,
+          "shown": 2
+        },
+        {
+          "mode": 71,
+          "look": 1,
+          "code": 71,
+          "run": {
+            "rc": "bp"
+          },
+          "name": "ORANGE + TEAL",
+          "ink": 917,
+          "shown": 2
+        },
+        {
+          "mode": 72,
+          "look": 1,
+          "code": 72,
+          "run": {
+            "rc": "bp"
+          },
+          "name": "EVERYTHING",
+          "ink": 827,
+          "shown": 2
+        },
+        {
+          "mode": 73,
+          "look": 1,
+          "code": 73,
+          "run": {
+            "rc": "bp"
+          },
+          "name": "CINE 800",
+          "ink": 569,
+          "shown": 2
+        },
+        {
+          "mode": 74,
+          "look": 1,
+          "code": 74,
+          "run": {
+            "rc": "bp"
+          },
+          "name": "TRI-X 400",
+          "ink": 588,
+          "shown": 2
+        },
+        {
+          "mode": 3,
+          "look": 7,
+          "code": 70,
+          "run": {
+            "rc": "bp"
+          },
+          "name": "LEICA M",
+          "ink": 484,
+          "shown": 2
+        },
+        {
+          "mode": 3,
+          "look": 8,
+          "code": 69,
+          "run": {
+            "rc": "bp"
+          },
+          "name": "PRO-MIST",
+          "ink": 612,
+          "shown": 2
+        },
+        {
+          "mode": 3,
+          "look": 9,
+          "code": 71,
+          "run": {
+            "rc": "bp"
+          },
+          "name": "ORANGE + TEAL",
+          "ink": 917,
+          "shown": 2
+        },
+        {
+          "mode": 3,
+          "look": 10,
+          "code": 72,
+          "run": {
+            "rc": "bp"
+          },
+          "name": "EVERYTHING",
+          "ink": 827,
+          "shown": 2
+        },
+        {
+          "mode": 3,
+          "look": 11,
+          "code": 74,
+          "run": {
+            "rc": "bp"
+          },
+          "name": "TRI-X 400",
+          "ink": 588,
+          "shown": 2
+        },
+        {
+          "mode": 3,
+          "look": 12,
+          "code": 73,
+          "run": {
+            "rc": "bp"
+          },
+          "name": "CINE 800",
+          "ink": 569,
+          "shown": 2
+        }
+      ],
+      "failures": []
+    },
+    "zh-CN": {
+      "liveAt": 27957236,
+      "polls": 8960,
+      "reason": "Instruction limit",
+      "language": {
+        "id": 5,
+        "code": "CHS",
+        "table": "0xaff46274",
+        "loaded": true
+      },
+      "stubBytes": true,
+      "records": [
+        {
+          "code": 69,
+          "text": 58,
+          "entry": "0xafe8f5d4",
+          "pointer": "0x7eff6713",
+          "fault": "fault 3 at 0x7eff6713",
+          "exif": null,
+          "screen": null
+        },
+        {
+          "code": 70,
+          "text": 61,
+          "entry": "0xafe8f604",
+          "pointer": "0x5ef60157",
+          "fault": "fault 3 at 0x5ef60157",
+          "exif": null,
+          "screen": null
+        },
+        {
+          "code": 71,
+          "text": 60,
+          "entry": "0xafe8f5f4",
+          "pointer": "0x37dff4ef",
+          "fault": "fault 3 at 0x37dff4ef",
+          "exif": null,
+          "screen": null
+        },
+        {
+          "code": 72,
+          "text": 62,
+          "entry": "0xafe8f614",
+          "pointer": "0xff6f6ef6",
+          "fault": "fault 2 at 0xff6f6ef6",
+          "exif": null,
+          "screen": null
+        },
+        {
+          "code": 73,
+          "text": 59,
+          "entry": "0xafe8f5e4",
+          "pointer": "0xf6136ff4",
+          "fault": "fault 2 at 0xf6136ff4",
+          "exif": null,
+          "screen": null
+        },
+        {
+          "code": 74,
+          "text": 63,
+          "entry": "0xafe8f624",
+          "pointer": "0xf7df617f",
+          "fault": "fault 3 at 0xf7df617f",
+          "exif": null,
+          "screen": null
+        }
+      ],
+      "stub": [
+        {
+          "code": 69,
+          "text": 58,
+          "record": {
+            "entry": "0xafe8f5d4",
+            "pointer": "0x7eff6713",
+            "fault": "fault 3 at 0x7eff6713"
+          },
+          "rc": "fault",
+          "fault": "fault 3 at 0x7eff6713",
+          "writes": [],
+          "field": "OLYMPUS DIGITAL CAMERA",
+          "failed": "stub did not return to the serialiser (fault, pc 1865654307, fault fault 3 at 0x7eff6713)"
+        },
+        {
+          "code": 70,
+          "text": 61,
+          "record": {
+            "entry": "0xafe8f604",
+            "pointer": "0x5ef60157",
+            "fault": "fault 3 at 0x5ef60157"
+          },
+          "rc": "fault",
+          "fault": "fault 3 at 0x5ef60157",
+          "writes": [],
+          "field": "OLYMPUS DIGITAL CAMERA",
+          "failed": "stub did not return to the serialiser (fault, pc 1865654307, fault fault 3 at 0x5ef60157)"
+        },
+        {
+          "code": 71,
+          "text": 60,
+          "record": {
+            "entry": "0xafe8f5f4",
+            "pointer": "0x37dff4ef",
+            "fault": "fault 3 at 0x37dff4ef"
+          },
+          "rc": "fault",
+          "fault": "fault 3 at 0x37dff4ef",
+          "writes": [],
+          "field": "OLYMPUS DIGITAL CAMERA",
+          "failed": "stub did not return to the serialiser (fault, pc 1865654307, fault fault 3 at 0x37dff4ef)"
+        },
+        {
+          "code": 72,
+          "text": 62,
+          "record": {
+            "entry": "0xafe8f614",
+            "pointer": "0xff6f6ef6",
+            "fault": "fault 2 at 0xff6f6ef6"
+          },
+          "rc": "fault",
+          "fault": "fault 2 at 0xff6f6ef6",
+          "writes": [],
+          "field": "OLYMPUS DIGITAL CAMERA",
+          "failed": "stub did not return to the serialiser (fault, pc 1865654307, fault fault 2 at 0xff6f6ef6)"
+        },
+        {
+          "code": 73,
+          "text": 59,
+          "record": {
+            "entry": "0xafe8f5e4",
+            "pointer": "0xf6136ff4",
+            "fault": "fault 2 at 0xf6136ff4"
+          },
+          "rc": "fault",
+          "fault": "fault 2 at 0xf6136ff4",
+          "writes": [],
+          "field": "OLYMPUS DIGITAL CAMERA",
+          "failed": "stub did not return to the serialiser (fault, pc 1865654307, fault fault 2 at 0xf6136ff4)"
+        },
+        {
+          "code": 74,
+          "text": 63,
+          "record": {
+            "entry": "0xafe8f624",
+            "pointer": "0xf7df617f",
+            "fault": "fault 3 at 0xf7df617f"
+          },
+          "rc": "fault",
+          "fault": "fault 3 at 0xf7df617f",
+          "writes": [],
+          "field": "OLYMPUS DIGITAL CAMERA",
+          "failed": "stub did not return to the serialiser (fault, pc 1865654307, fault fault 3 at 0xf7df617f)"
+        },
+        {
+          "code": 78,
+          "text": 58,
+          "record": {
+            "entry": "0xafe8f5d4",
+            "pointer": "0x7eff6713",
+            "fault": "fault 3 at 0x7eff6713"
+          },
+          "rc": "fault",
+          "fault": "fault 3 at 0x7eff6713",
+          "writes": [],
+          "field": "OLYMPUS DIGITAL CAMERA",
+          "failed": "stub did not return to the serialiser (fault, pc 1865654307, fault fault 3 at 0x7eff6713)"
+        },
+        {
+          "code": 79,
+          "text": 61,
+          "record": {
+            "entry": "0xafe8f604",
+            "pointer": "0x5ef60157",
+            "fault": "fault 3 at 0x5ef60157"
+          },
+          "rc": "fault",
+          "fault": "fault 3 at 0x5ef60157",
+          "writes": [],
+          "field": "OLYMPUS DIGITAL CAMERA",
+          "failed": "stub did not return to the serialiser (fault, pc 1865654307, fault fault 3 at 0x5ef60157)"
+        },
+        {
+          "code": 80,
+          "text": 60,
+          "record": {
+            "entry": "0xafe8f5f4",
+            "pointer": "0x37dff4ef",
+            "fault": "fault 3 at 0x37dff4ef"
+          },
+          "rc": "fault",
+          "fault": "fault 3 at 0x37dff4ef",
+          "writes": [],
+          "field": "OLYMPUS DIGITAL CAMERA",
+          "failed": "stub did not return to the serialiser (fault, pc 1865654307, fault fault 3 at 0x37dff4ef)"
+        },
+        {
+          "code": 81,
+          "text": 62,
+          "record": {
+            "entry": "0xafe8f614",
+            "pointer": "0xff6f6ef6",
+            "fault": "fault 2 at 0xff6f6ef6"
+          },
+          "rc": "fault",
+          "fault": "fault 2 at 0xff6f6ef6",
+          "writes": [],
+          "field": "OLYMPUS DIGITAL CAMERA",
+          "failed": "stub did not return to the serialiser (fault, pc 1865654307, fault fault 2 at 0xff6f6ef6)"
+        },
+        {
+          "code": 82,
+          "text": 59,
+          "record": {
+            "entry": "0xafe8f5e4",
+            "pointer": "0xf6136ff4",
+            "fault": "fault 2 at 0xf6136ff4"
+          },
+          "rc": "fault",
+          "fault": "fault 2 at 0xf6136ff4",
+          "writes": [],
+          "field": "OLYMPUS DIGITAL CAMERA",
+          "failed": "stub did not return to the serialiser (fault, pc 1865654307, fault fault 2 at 0xf6136ff4)"
+        },
+        {
+          "code": 83,
+          "text": 63,
+          "record": {
+            "entry": "0xafe8f624",
+            "pointer": "0xf7df617f",
+            "fault": "fault 3 at 0xf7df617f"
+          },
+          "rc": "fault",
+          "fault": "fault 3 at 0xf7df617f",
+          "writes": [],
+          "field": "OLYMPUS DIGITAL CAMERA",
+          "failed": "stub did not return to the serialiser (fault, pc 1865654307, fault fault 3 at 0xf7df617f)"
+        },
+        {
+          "code": 3,
+          "record": null,
+          "rc": "bp",
+          "fault": null,
+          "writes": [],
+          "field": "OLYMPUS DIGITAL CAMERA"
+        },
+        {
+          "code": 4,
+          "record": null,
+          "rc": "bp",
+          "fault": null,
+          "writes": [],
+          "field": "OLYMPUS DIGITAL CAMERA"
+        },
+        {
+          "code": 5,
+          "record": null,
+          "rc": "bp",
+          "fault": null,
+          "writes": [],
+          "field": "OLYMPUS DIGITAL CAMERA"
+        },
+        {
+          "code": 6,
+          "record": null,
+          "rc": "bp",
+          "fault": null,
+          "writes": [],
+          "field": "OLYMPUS DIGITAL CAMERA"
+        },
+        {
+          "code": 68,
+          "record": null,
+          "rc": "bp",
+          "fault": null,
+          "writes": [],
+          "field": "OLYMPUS DIGITAL CAMERA"
+        },
+        {
+          "code": 75,
+          "record": null,
+          "rc": "bp",
+          "fault": null,
+          "writes": [],
+          "field": "OLYMPUS DIGITAL CAMERA"
+        },
+        {
+          "code": 77,
+          "record": null,
+          "rc": "bp",
+          "fault": null,
+          "writes": [],
+          "field": "OLYMPUS DIGITAL CAMERA"
+        },
+        {
+          "code": 84,
+          "record": null,
+          "rc": "bp",
+          "fault": null,
+          "writes": [],
+          "field": "OLYMPUS DIGITAL CAMERA"
+        },
+        {
+          "code": 0,
+          "record": null,
+          "rc": "bp",
+          "fault": null,
+          "writes": [],
+          "field": "OLYMPUS DIGITAL CAMERA"
+        },
+        {
+          "code": 65535,
+          "record": null,
+          "rc": "bp",
+          "fault": null,
+          "writes": [],
+          "field": "OLYMPUS DIGITAL CAMERA"
+        }
+      ],
+      "screen": [
+        {
+          "mode": 69,
+          "look": 1,
+          "code": 69,
+          "run": {
+            "rc": 2,
+            "pc": "0x6f334a90",
+            "fault": "fault 2 at 0x7eff6713"
+          },
+          "name": null,
+          "ink": 0,
+          "shown": 0,
+          "failed": "hook {\"rc\":2,\"pc\":\"0x6f334a90\",\"fault\":\"fault 2 at 0x7eff6713\"}"
+        },
+        {
+          "mode": 70,
+          "look": 1,
+          "code": 70,
+          "run": {
+            "rc": 2,
+            "pc": "0x6f334a90",
+            "fault": "fault 2 at 0x5ef60157"
+          },
+          "name": null,
+          "ink": 0,
+          "shown": 0,
+          "failed": "hook {\"rc\":2,\"pc\":\"0x6f334a90\",\"fault\":\"fault 2 at 0x5ef60157\"}"
+        },
+        {
+          "mode": 71,
+          "look": 1,
+          "code": 71,
+          "run": {
+            "rc": 2,
+            "pc": "0x6f334a90",
+            "fault": "fault 2 at 0x37dff4ef"
+          },
+          "name": null,
+          "ink": 0,
+          "shown": 0,
+          "failed": "hook {\"rc\":2,\"pc\":\"0x6f334a90\",\"fault\":\"fault 2 at 0x37dff4ef\"}"
+        },
+        {
+          "mode": 72,
+          "look": 1,
+          "code": 72,
+          "run": {
+            "rc": 2,
+            "pc": "0x6f334a90",
+            "fault": "fault 2 at 0xff6f6ef6"
+          },
+          "name": null,
+          "ink": 0,
+          "shown": 0,
+          "failed": "hook {\"rc\":2,\"pc\":\"0x6f334a90\",\"fault\":\"fault 2 at 0xff6f6ef6\"}"
+        },
+        {
+          "mode": 73,
+          "look": 1,
+          "code": 73,
+          "run": {
+            "rc": 2,
+            "pc": "0x6f334a90",
+            "fault": "fault 2 at 0xf6136ff4"
+          },
+          "name": null,
+          "ink": 0,
+          "shown": 0,
+          "failed": "hook {\"rc\":2,\"pc\":\"0x6f334a90\",\"fault\":\"fault 2 at 0xf6136ff4\"}"
+        },
+        {
+          "mode": 74,
+          "look": 1,
+          "code": 74,
+          "run": {
+            "rc": 2,
+            "pc": "0x6f334a90",
+            "fault": "fault 2 at 0xf7df617f"
+          },
+          "name": null,
+          "ink": 0,
+          "shown": 0,
+          "failed": "hook {\"rc\":2,\"pc\":\"0x6f334a90\",\"fault\":\"fault 2 at 0xf7df617f\"}"
+        },
+        {
+          "mode": 3,
+          "look": 7,
+          "code": 70,
+          "run": {
+            "rc": 2,
+            "pc": "0x6f334a90",
+            "fault": "fault 2 at 0x5ef60157"
+          },
+          "name": null,
+          "ink": 0,
+          "shown": 0,
+          "failed": "hook {\"rc\":2,\"pc\":\"0x6f334a90\",\"fault\":\"fault 2 at 0x5ef60157\"}"
+        },
+        {
+          "mode": 3,
+          "look": 8,
+          "code": 69,
+          "run": {
+            "rc": 2,
+            "pc": "0x6f334a90",
+            "fault": "fault 2 at 0x7eff6713"
+          },
+          "name": null,
+          "ink": 0,
+          "shown": 0,
+          "failed": "hook {\"rc\":2,\"pc\":\"0x6f334a90\",\"fault\":\"fault 2 at 0x7eff6713\"}"
+        },
+        {
+          "mode": 3,
+          "look": 9,
+          "code": 71,
+          "run": {
+            "rc": 2,
+            "pc": "0x6f334a90",
+            "fault": "fault 2 at 0x37dff4ef"
+          },
+          "name": null,
+          "ink": 0,
+          "shown": 0,
+          "failed": "hook {\"rc\":2,\"pc\":\"0x6f334a90\",\"fault\":\"fault 2 at 0x37dff4ef\"}"
+        },
+        {
+          "mode": 3,
+          "look": 10,
+          "code": 72,
+          "run": {
+            "rc": 2,
+            "pc": "0x6f334a90",
+            "fault": "fault 2 at 0xff6f6ef6"
+          },
+          "name": null,
+          "ink": 0,
+          "shown": 0,
+          "failed": "hook {\"rc\":2,\"pc\":\"0x6f334a90\",\"fault\":\"fault 2 at 0xff6f6ef6\"}"
+        },
+        {
+          "mode": 3,
+          "look": 11,
+          "code": 74,
+          "run": {
+            "rc": 2,
+            "pc": "0x6f334a90",
+            "fault": "fault 2 at 0xf7df617f"
+          },
+          "name": null,
+          "ink": 0,
+          "shown": 0,
+          "failed": "hook {\"rc\":2,\"pc\":\"0x6f334a90\",\"fault\":\"fault 2 at 0xf7df617f\"}"
+        },
+        {
+          "mode": 3,
+          "look": 12,
+          "code": 73,
+          "run": {
+            "rc": 2,
+            "pc": "0x6f334a90",
+            "fault": "fault 2 at 0xf6136ff4"
+          },
+          "name": null,
+          "ink": 0,
+          "shown": 0,
+          "failed": "hook {\"rc\":2,\"pc\":\"0x6f334a90\",\"fault\":\"fault 2 at 0xf6136ff4\"}"
+        }
+      ],
+      "failures": [
+        "code 69: stub did not return to the serialiser (fault, pc 1865654307, fault fault 3 at 0x7eff6713)",
+        "code 70: stub did not return to the serialiser (fault, pc 1865654307, fault fault 3 at 0x5ef60157)",
+        "code 71: stub did not return to the serialiser (fault, pc 1865654307, fault fault 3 at 0x37dff4ef)",
+        "code 72: stub did not return to the serialiser (fault, pc 1865654307, fault fault 2 at 0xff6f6ef6)",
+        "code 73: stub did not return to the serialiser (fault, pc 1865654307, fault fault 2 at 0xf6136ff4)",
+        "code 74: stub did not return to the serialiser (fault, pc 1865654307, fault fault 3 at 0xf7df617f)",
+        "code 78: stub did not return to the serialiser (fault, pc 1865654307, fault fault 3 at 0x7eff6713)",
+        "code 79: stub did not return to the serialiser (fault, pc 1865654307, fault fault 3 at 0x5ef60157)",
+        "code 80: stub did not return to the serialiser (fault, pc 1865654307, fault fault 3 at 0x37dff4ef)",
+        "code 81: stub did not return to the serialiser (fault, pc 1865654307, fault fault 2 at 0xff6f6ef6)",
+        "code 82: stub did not return to the serialiser (fault, pc 1865654307, fault fault 2 at 0xf6136ff4)",
+        "code 83: stub did not return to the serialiser (fault, pc 1865654307, fault fault 3 at 0xf7df617f)",
+        "mode 69 look 1: hook {\"rc\":2,\"pc\":\"0x6f334a90\",\"fault\":\"fault 2 at 0x7eff6713\"}",
+        "mode 70 look 1: hook {\"rc\":2,\"pc\":\"0x6f334a90\",\"fault\":\"fault 2 at 0x5ef60157\"}",
+        "mode 71 look 1: hook {\"rc\":2,\"pc\":\"0x6f334a90\",\"fault\":\"fault 2 at 0x37dff4ef\"}",
+        "mode 72 look 1: hook {\"rc\":2,\"pc\":\"0x6f334a90\",\"fault\":\"fault 2 at 0xff6f6ef6\"}",
+        "mode 73 look 1: hook {\"rc\":2,\"pc\":\"0x6f334a90\",\"fault\":\"fault 2 at 0xf6136ff4\"}",
+        "mode 74 look 1: hook {\"rc\":2,\"pc\":\"0x6f334a90\",\"fault\":\"fault 2 at 0xf7df617f\"}",
+        "mode 3 look 7: hook {\"rc\":2,\"pc\":\"0x6f334a90\",\"fault\":\"fault 2 at 0x5ef60157\"}",
+        "mode 3 look 8: hook {\"rc\":2,\"pc\":\"0x6f334a90\",\"fault\":\"fault 2 at 0x7eff6713\"}",
+        "mode 3 look 9: hook {\"rc\":2,\"pc\":\"0x6f334a90\",\"fault\":\"fault 2 at 0x37dff4ef\"}",
+        "mode 3 look 10: hook {\"rc\":2,\"pc\":\"0x6f334a90\",\"fault\":\"fault 2 at 0xff6f6ef6\"}",
+        "mode 3 look 11: hook {\"rc\":2,\"pc\":\"0x6f334a90\",\"fault\":\"fault 2 at 0xf7df617f\"}",
+        "mode 3 look 12: hook {\"rc\":2,\"pc\":\"0x6f334a90\",\"fault\":\"fault 2 at 0xf6136ff4\"}"
+      ]
+    },
+    "zh-TW": {
+      "liveAt": 27957277,
+      "polls": 8961,
+      "reason": "Instruction limit",
+      "language": {
+        "id": 6,
+        "code": "CHT",
+        "table": "0xaff4df60",
+        "loaded": true
+      },
+      "stubBytes": true,
+      "records": [
+        {
+          "code": 69,
+          "text": 58,
+          "entry": "0xafe8f5d4",
+          "pointer": "0x67733771",
+          "fault": "fault 3 at 0x67733771",
+          "exif": null,
+          "screen": ""
+        },
+        {
+          "code": 70,
+          "text": 61,
+          "entry": "0xafe8f604",
+          "pointer": "0x33333303",
+          "fault": "fault 3 at 0x33333303",
+          "exif": null,
+          "screen": null
+        },
+        {
+          "code": 71,
+          "text": 60,
+          "entry": "0xafe8f5f4",
+          "pointer": "0x2c133333",
+          "fault": "fault 3 at 0x2c133333",
+          "exif": null,
+          "screen": null
+        },
+        {
+          "code": 72,
+          "text": 62,
+          "entry": "0xafe8f614",
+          "pointer": "0x7dff5103",
+          "fault": "fault 3 at 0x7dff5103",
+          "exif": null,
+          "screen": null
+        },
+        {
+          "code": 73,
+          "text": 59,
+          "entry": "0xafe8f5e4",
+          "pointer": "0x13333333",
+          "fault": "fault 3 at 0x13333333",
+          "exif": null,
+          "screen": null
+        },
+        {
+          "code": 74,
+          "text": 63,
+          "entry": "0xafe8f624",
+          "pointer": "0xf7035fff",
+          "fault": "fault 3 at 0xf7035fff",
+          "exif": null,
+          "screen": null
+        }
+      ],
+      "stub": [
+        {
+          "code": 69,
+          "text": 58,
+          "record": {
+            "entry": "0xafe8f5d4",
+            "pointer": "0x67733771",
+            "fault": "fault 3 at 0x67733771"
+          },
+          "rc": "fault",
+          "fault": "fault 3 at 0x67733771",
+          "writes": [],
+          "field": "OLYMPUS DIGITAL CAMERA",
+          "failed": "stub did not return to the serialiser (fault, pc 1865654307, fault fault 3 at 0x67733771)"
+        },
+        {
+          "code": 70,
+          "text": 61,
+          "record": {
+            "entry": "0xafe8f604",
+            "pointer": "0x33333303",
+            "fault": "fault 3 at 0x33333303"
+          },
+          "rc": "fault",
+          "fault": "fault 3 at 0x33333303",
+          "writes": [],
+          "field": "OLYMPUS DIGITAL CAMERA",
+          "failed": "stub did not return to the serialiser (fault, pc 1865654307, fault fault 3 at 0x33333303)"
+        },
+        {
+          "code": 71,
+          "text": 60,
+          "record": {
+            "entry": "0xafe8f5f4",
+            "pointer": "0x2c133333",
+            "fault": "fault 3 at 0x2c133333"
+          },
+          "rc": "fault",
+          "fault": "fault 3 at 0x2c133333",
+          "writes": [],
+          "field": "OLYMPUS DIGITAL CAMERA",
+          "failed": "stub did not return to the serialiser (fault, pc 1865654307, fault fault 3 at 0x2c133333)"
+        },
+        {
+          "code": 72,
+          "text": 62,
+          "record": {
+            "entry": "0xafe8f614",
+            "pointer": "0x7dff5103",
+            "fault": "fault 3 at 0x7dff5103"
+          },
+          "rc": "fault",
+          "fault": "fault 3 at 0x7dff5103",
+          "writes": [],
+          "field": "OLYMPUS DIGITAL CAMERA",
+          "failed": "stub did not return to the serialiser (fault, pc 1865654307, fault fault 3 at 0x7dff5103)"
+        },
+        {
+          "code": 73,
+          "text": 59,
+          "record": {
+            "entry": "0xafe8f5e4",
+            "pointer": "0x13333333",
+            "fault": "fault 3 at 0x13333333"
+          },
+          "rc": "fault",
+          "fault": "fault 3 at 0x13333333",
+          "writes": [],
+          "field": "OLYMPUS DIGITAL CAMERA",
+          "failed": "stub did not return to the serialiser (fault, pc 1865654307, fault fault 3 at 0x13333333)"
+        },
+        {
+          "code": 74,
+          "text": 63,
+          "record": {
+            "entry": "0xafe8f624",
+            "pointer": "0xf7035fff",
+            "fault": "fault 3 at 0xf7035fff"
+          },
+          "rc": "fault",
+          "fault": "fault 3 at 0xf7035fff",
+          "writes": [],
+          "field": "OLYMPUS DIGITAL CAMERA",
+          "failed": "stub did not return to the serialiser (fault, pc 1865654307, fault fault 3 at 0xf7035fff)"
+        },
+        {
+          "code": 78,
+          "text": 58,
+          "record": {
+            "entry": "0xafe8f5d4",
+            "pointer": "0x67733771",
+            "fault": "fault 3 at 0x67733771"
+          },
+          "rc": "fault",
+          "fault": "fault 3 at 0x67733771",
+          "writes": [],
+          "field": "OLYMPUS DIGITAL CAMERA",
+          "failed": "stub did not return to the serialiser (fault, pc 1865654307, fault fault 3 at 0x67733771)"
+        },
+        {
+          "code": 79,
+          "text": 61,
+          "record": {
+            "entry": "0xafe8f604",
+            "pointer": "0x33333303",
+            "fault": "fault 3 at 0x33333303"
+          },
+          "rc": "fault",
+          "fault": "fault 3 at 0x33333303",
+          "writes": [],
+          "field": "OLYMPUS DIGITAL CAMERA",
+          "failed": "stub did not return to the serialiser (fault, pc 1865654307, fault fault 3 at 0x33333303)"
+        },
+        {
+          "code": 80,
+          "text": 60,
+          "record": {
+            "entry": "0xafe8f5f4",
+            "pointer": "0x2c133333",
+            "fault": "fault 3 at 0x2c133333"
+          },
+          "rc": "fault",
+          "fault": "fault 3 at 0x2c133333",
+          "writes": [],
+          "field": "OLYMPUS DIGITAL CAMERA",
+          "failed": "stub did not return to the serialiser (fault, pc 1865654307, fault fault 3 at 0x2c133333)"
+        },
+        {
+          "code": 81,
+          "text": 62,
+          "record": {
+            "entry": "0xafe8f614",
+            "pointer": "0x7dff5103",
+            "fault": "fault 3 at 0x7dff5103"
+          },
+          "rc": "fault",
+          "fault": "fault 3 at 0x7dff5103",
+          "writes": [],
+          "field": "OLYMPUS DIGITAL CAMERA",
+          "failed": "stub did not return to the serialiser (fault, pc 1865654307, fault fault 3 at 0x7dff5103)"
+        },
+        {
+          "code": 82,
+          "text": 59,
+          "record": {
+            "entry": "0xafe8f5e4",
+            "pointer": "0x13333333",
+            "fault": "fault 3 at 0x13333333"
+          },
+          "rc": "fault",
+          "fault": "fault 3 at 0x13333333",
+          "writes": [],
+          "field": "OLYMPUS DIGITAL CAMERA",
+          "failed": "stub did not return to the serialiser (fault, pc 1865654307, fault fault 3 at 0x13333333)"
+        },
+        {
+          "code": 83,
+          "text": 63,
+          "record": {
+            "entry": "0xafe8f624",
+            "pointer": "0xf7035fff",
+            "fault": "fault 3 at 0xf7035fff"
+          },
+          "rc": "fault",
+          "fault": "fault 3 at 0xf7035fff",
+          "writes": [],
+          "field": "OLYMPUS DIGITAL CAMERA",
+          "failed": "stub did not return to the serialiser (fault, pc 1865654307, fault fault 3 at 0xf7035fff)"
+        },
+        {
+          "code": 3,
+          "record": null,
+          "rc": "bp",
+          "fault": null,
+          "writes": [],
+          "field": "OLYMPUS DIGITAL CAMERA"
+        },
+        {
+          "code": 4,
+          "record": null,
+          "rc": "bp",
+          "fault": null,
+          "writes": [],
+          "field": "OLYMPUS DIGITAL CAMERA"
+        },
+        {
+          "code": 5,
+          "record": null,
+          "rc": "bp",
+          "fault": null,
+          "writes": [],
+          "field": "OLYMPUS DIGITAL CAMERA"
+        },
+        {
+          "code": 6,
+          "record": null,
+          "rc": "bp",
+          "fault": null,
+          "writes": [],
+          "field": "OLYMPUS DIGITAL CAMERA"
+        },
+        {
+          "code": 68,
+          "record": null,
+          "rc": "bp",
+          "fault": null,
+          "writes": [],
+          "field": "OLYMPUS DIGITAL CAMERA"
+        },
+        {
+          "code": 75,
+          "record": null,
+          "rc": "bp",
+          "fault": null,
+          "writes": [],
+          "field": "OLYMPUS DIGITAL CAMERA"
+        },
+        {
+          "code": 77,
+          "record": null,
+          "rc": "bp",
+          "fault": null,
+          "writes": [],
+          "field": "OLYMPUS DIGITAL CAMERA"
+        },
+        {
+          "code": 84,
+          "record": null,
+          "rc": "bp",
+          "fault": null,
+          "writes": [],
+          "field": "OLYMPUS DIGITAL CAMERA"
+        },
+        {
+          "code": 0,
+          "record": null,
+          "rc": "bp",
+          "fault": null,
+          "writes": [],
+          "field": "OLYMPUS DIGITAL CAMERA"
+        },
+        {
+          "code": 65535,
+          "record": null,
+          "rc": "bp",
+          "fault": null,
+          "writes": [],
+          "field": "OLYMPUS DIGITAL CAMERA"
+        }
+      ],
+      "screen": [
+        {
+          "mode": 69,
+          "look": 1,
+          "code": 69,
+          "run": {
+            "rc": "bp"
+          },
+          "name": "",
+          "ink": 0,
+          "shown": 2
+        },
+        {
+          "mode": 70,
+          "look": 1,
+          "code": 70,
+          "run": {
+            "rc": 2,
+            "pc": "0x6f334a90",
+            "fault": "fault 2 at 0x33333303"
+          },
+          "name": null,
+          "ink": 0,
+          "shown": 2,
+          "failed": "hook {\"rc\":2,\"pc\":\"0x6f334a90\",\"fault\":\"fault 2 at 0x33333303\"}"
+        },
+        {
+          "mode": 71,
+          "look": 1,
+          "code": 71,
+          "run": {
+            "rc": 2,
+            "pc": "0x6f334a90",
+            "fault": "fault 2 at 0x2c133333"
+          },
+          "name": null,
+          "ink": 0,
+          "shown": 2,
+          "failed": "hook {\"rc\":2,\"pc\":\"0x6f334a90\",\"fault\":\"fault 2 at 0x2c133333\"}"
+        },
+        {
+          "mode": 72,
+          "look": 1,
+          "code": 72,
+          "run": {
+            "rc": 2,
+            "pc": "0x6f334a90",
+            "fault": "fault 2 at 0x7dff5103"
+          },
+          "name": null,
+          "ink": 0,
+          "shown": 2,
+          "failed": "hook {\"rc\":2,\"pc\":\"0x6f334a90\",\"fault\":\"fault 2 at 0x7dff5103\"}"
+        },
+        {
+          "mode": 73,
+          "look": 1,
+          "code": 73,
+          "run": {
+            "rc": 2,
+            "pc": "0x6f334a90",
+            "fault": "fault 2 at 0x13333333"
+          },
+          "name": null,
+          "ink": 0,
+          "shown": 2,
+          "failed": "hook {\"rc\":2,\"pc\":\"0x6f334a90\",\"fault\":\"fault 2 at 0x13333333\"}"
+        },
+        {
+          "mode": 74,
+          "look": 1,
+          "code": 74,
+          "run": {
+            "rc": 2,
+            "pc": "0x6f334a90",
+            "fault": "fault 2 at 0xf7035fff"
+          },
+          "name": null,
+          "ink": 0,
+          "shown": 2,
+          "failed": "hook {\"rc\":2,\"pc\":\"0x6f334a90\",\"fault\":\"fault 2 at 0xf7035fff\"}"
+        },
+        {
+          "mode": 3,
+          "look": 7,
+          "code": 70,
+          "run": {
+            "rc": 2,
+            "pc": "0x6f334a90",
+            "fault": "fault 2 at 0x33333303"
+          },
+          "name": null,
+          "ink": 0,
+          "shown": 2,
+          "failed": "hook {\"rc\":2,\"pc\":\"0x6f334a90\",\"fault\":\"fault 2 at 0x33333303\"}"
+        },
+        {
+          "mode": 3,
+          "look": 8,
+          "code": 69,
+          "run": {
+            "rc": "bp"
+          },
+          "name": "",
+          "ink": 0,
+          "shown": 2
+        },
+        {
+          "mode": 3,
+          "look": 9,
+          "code": 71,
+          "run": {
+            "rc": 2,
+            "pc": "0x6f334a90",
+            "fault": "fault 2 at 0x2c133333"
+          },
+          "name": null,
+          "ink": 0,
+          "shown": 2,
+          "failed": "hook {\"rc\":2,\"pc\":\"0x6f334a90\",\"fault\":\"fault 2 at 0x2c133333\"}"
+        },
+        {
+          "mode": 3,
+          "look": 10,
+          "code": 72,
+          "run": {
+            "rc": 2,
+            "pc": "0x6f334a90",
+            "fault": "fault 2 at 0x7dff5103"
+          },
+          "name": null,
+          "ink": 0,
+          "shown": 2,
+          "failed": "hook {\"rc\":2,\"pc\":\"0x6f334a90\",\"fault\":\"fault 2 at 0x7dff5103\"}"
+        },
+        {
+          "mode": 3,
+          "look": 11,
+          "code": 74,
+          "run": {
+            "rc": 2,
+            "pc": "0x6f334a90",
+            "fault": "fault 2 at 0xf7035fff"
+          },
+          "name": null,
+          "ink": 0,
+          "shown": 2,
+          "failed": "hook {\"rc\":2,\"pc\":\"0x6f334a90\",\"fault\":\"fault 2 at 0xf7035fff\"}"
+        },
+        {
+          "mode": 3,
+          "look": 12,
+          "code": 73,
+          "run": {
+            "rc": 2,
+            "pc": "0x6f334a90",
+            "fault": "fault 2 at 0x13333333"
+          },
+          "name": null,
+          "ink": 0,
+          "shown": 2,
+          "failed": "hook {\"rc\":2,\"pc\":\"0x6f334a90\",\"fault\":\"fault 2 at 0x13333333\"}"
+        }
+      ],
+      "failures": [
+        "code 69: stub did not return to the serialiser (fault, pc 1865654307, fault fault 3 at 0x67733771)",
+        "code 70: stub did not return to the serialiser (fault, pc 1865654307, fault fault 3 at 0x33333303)",
+        "code 71: stub did not return to the serialiser (fault, pc 1865654307, fault fault 3 at 0x2c133333)",
+        "code 72: stub did not return to the serialiser (fault, pc 1865654307, fault fault 3 at 0x7dff5103)",
+        "code 73: stub did not return to the serialiser (fault, pc 1865654307, fault fault 3 at 0x13333333)",
+        "code 74: stub did not return to the serialiser (fault, pc 1865654307, fault fault 3 at 0xf7035fff)",
+        "code 78: stub did not return to the serialiser (fault, pc 1865654307, fault fault 3 at 0x67733771)",
+        "code 79: stub did not return to the serialiser (fault, pc 1865654307, fault fault 3 at 0x33333303)",
+        "code 80: stub did not return to the serialiser (fault, pc 1865654307, fault fault 3 at 0x2c133333)",
+        "code 81: stub did not return to the serialiser (fault, pc 1865654307, fault fault 3 at 0x7dff5103)",
+        "code 82: stub did not return to the serialiser (fault, pc 1865654307, fault fault 3 at 0x13333333)",
+        "code 83: stub did not return to the serialiser (fault, pc 1865654307, fault fault 3 at 0xf7035fff)",
+        "mode 70 look 1: hook {\"rc\":2,\"pc\":\"0x6f334a90\",\"fault\":\"fault 2 at 0x33333303\"}",
+        "mode 71 look 1: hook {\"rc\":2,\"pc\":\"0x6f334a90\",\"fault\":\"fault 2 at 0x2c133333\"}",
+        "mode 72 look 1: hook {\"rc\":2,\"pc\":\"0x6f334a90\",\"fault\":\"fault 2 at 0x7dff5103\"}",
+        "mode 73 look 1: hook {\"rc\":2,\"pc\":\"0x6f334a90\",\"fault\":\"fault 2 at 0x13333333\"}",
+        "mode 74 look 1: hook {\"rc\":2,\"pc\":\"0x6f334a90\",\"fault\":\"fault 2 at 0xf7035fff\"}",
+        "mode 3 look 7: hook {\"rc\":2,\"pc\":\"0x6f334a90\",\"fault\":\"fault 2 at 0x33333303\"}",
+        "mode 3 look 9: hook {\"rc\":2,\"pc\":\"0x6f334a90\",\"fault\":\"fault 2 at 0x2c133333\"}",
+        "mode 3 look 10: hook {\"rc\":2,\"pc\":\"0x6f334a90\",\"fault\":\"fault 2 at 0x7dff5103\"}",
+        "mode 3 look 11: hook {\"rc\":2,\"pc\":\"0x6f334a90\",\"fault\":\"fault 2 at 0xf7035fff\"}",
+        "mode 3 look 12: hook {\"rc\":2,\"pc\":\"0x6f334a90\",\"fault\":\"fault 2 at 0x13333333\"}"
+      ]
+    }
+  }
+}

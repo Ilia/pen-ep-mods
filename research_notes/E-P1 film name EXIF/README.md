@@ -41,3 +41,64 @@ Static study + emulated stub test, fw 1.4 block 0 (address = 0x6F191420 + offset
 7. **Tests.** `emu_desc.mjs` on the op's stub bytes: 26/26. New `emu_serialiser.mjs` (args: block-0 file, block-1 file, optional `stock`) runs the **real serialiser** from a `call …,[d2,d3,a2,a3],36` with the real block-1 text table and parses the TIFF: 37/37 on v26 for types 0/1/2, codes 2/3/75 (stock text), 69–74, 78, 83 (built-in names), an SD-style record (KODAK 200) and 0x7F/0x1F → '?'. Stock block 0 with `stock` gives 37/37, without it 9/37 (negative control). Whole 32 KiB output stock vs v26: identical for non-art codes; for art codes, differences only inside TIFF base+1384…+1415.
 
 Camera checks to add: RAW+JPEG in ART (expect the ORF to carry the name with ArtFilter Off); a non-English language (expect a translated built-in name or '?', no SD name); a stock Picture Mode shot right after an ART shot (expect "OLYMPUS DIGITAL CAMERA").
+
+## Emulator check, non-English language (#164, 2026-12-24): FAULTS, blocks the 2.7 beta
+
+**Verdict: the stub faults on a look shot in every non-English language the lab can load, and so does #17's film name on
+screen (FILM NAME ON). English passes.** This also holds for the shipped 2.6 (same stub bytes). It corrects the
+"Independent verification" point 4 above ("it is the *live* entry"): that was inferred, and it is wrong.
+
+Check: `emulator/ep1/textlang.mjs` (harness), `emulator/ep1/textlang-run.mjs` (runner), tests `emulator/ep1/textlang.test.mjs`.
+Each language: the lab's real start-up (`applicationProbe`, `divResult:0`, 38 M instructions, the `camera` scenario's inputs)
+with `language`, which lets the camera's own loader read that pack from flash into RAM; then, in that RAM, (a) the stub
+0x6F33A000 called directly as the serialiser's jmp enters it (a0 = a guard-filled context with ctx[28216] = the code), stopped
+at its jmp back 0x6F567156, for codes 69..74 and 78..83 and ten codes it must leave alone; (b) the build's live-view hook
+0x6F52FB4E with FILM NAME ON (stock services stood in as `widgets.mjs` does) in ART 69..74 and in P with Picture Mode 7..12.
+Pass = no fault, the stub returns with d0 0x4949 and d1/a0/a1/sp kept, writes only ctx+1384..1415 and exactly what its rule
+gives for the live record; the hook returns with its registers, nothing written past the plane, and the name box holds exactly
+what film.c's rule gives (or nothing).
+
+```sh
+python3 -I tools/make.py builds/e-p1-v27-overlays16.json   # or apply the ops only: the file must have the pinned sha256
+heavy.sh node emulator/ep1/textlang-run.mjs --out DIR                          # ja, en, zh-CN, zh-TW
+heavy.sh node emulator/ep1/textlang-run.mjs --languages en --break --out DIR   # negative control
+```
+
+Results, `e-p1-v27-overlays16` (sha256 077f4fb7...a157), evidence in `textlang/`:
+
+| Language | pack loaded (V) | table the camera uses (V) | stub: 12 look codes (V) | screen: 12 cases (V) |
+|---|---|---|---|---|
+| Japanese (a fresh camera's) | JPN, 712480 B at 0xAFE5F100 | 0xAFF0A5F0 | 10 fault, 2 (code 73/82) write nothing | 10 fault at pc 0x6F334A90, 2 draw nothing |
+| English | ENU | 0xAFE8F234 | 12 write the name (PRO-MIST ... TRI-X 400) | 12 draw the name |
+| Simplified Chinese | CHS | 0xAFF46274 | 12 fault | 12 fault |
+| Traditional Chinese | CHT | 0xAFF4DF60 | 12 fault | 10 fault, 2 draw nothing |
+
+The ten codes the stub must leave alone return with the stock text in every language (V). Start-up reached live polling in
+every run (liveAt about 27.95 M instructions) (V).
+
+- **Why (V):** both readers take word 0 of the fixed address 0xAFE8F234 + 16 * text. That is the English pack's table. In
+  another language the camera loads that language's pack over the same RAM from 0xAFE5F100 on: the Japanese pack is 712480
+  bytes, so 0xAFE8F234 is inside it, and the six words there are pack data, not pointers. In Japanese, ART 2's look (text 58)
+  reads 0x76777F52 (outside RAM: fault 2, bus error). Texts 61, 60, 62 and 63 read odd addresses (0xFF515CFF, 0x7E771477,
+  0x77167777, 0x133335CF), so the stub's `movhu` faults (fault 3, misaligned). Text 59 reads 0x67130102, where n = 0, so
+  nothing is written. The stub faults at 0x6F33A023, `movhu (a2),d3`, the load of n. film.c reads the record bytewise, so
+  only the addresses outside RAM fault there (pc 0x6F334A90).
+- **Which shots (V by the code paths above; I for the camera):** any still whose ctx[28216] is an ART code: ART 1 to 6 on the
+  mode dial, and P/A/S/M with Picture Mode 7 to 12 (the route A getter gives 69..74). Movie codes 78..83 likewise, if a movie
+  path reaches the serialiser (U). The screen fault needs FILM NAME ON (default OFF) and a look active in live view.
+- **On the camera (I):** the emulator maps 256 MiB at 0x60000000 and its 0xA0000000 alias. A read outside that, or a misaligned
+  halfword, faults there. The record words are the real pack bytes, loaded by the camera's own loader (V). Whether each one
+  faults on the real bus, and what a fault does in that task (crash, lock-up, reset), is U until a camera test. Even where
+  nothing faults, the readers take pack data as a record, so they write or draw garbage or nothing; never the translated name.
+- **Negative control (V):** in English, with the entry of text 58 pointed at 0x30000000 after start-up, exactly codes 69 and 78
+  (stub) and ART 69 and P with Picture Mode 8 (screen) fail: 4 failures (`textlang/overlays16-en-break.json`).
+- **2.6 (V):** `e-p1-v26` (sha256 772f95cd...1f1d) in Japanese: the same 10 stub faults (`textlang/v26-ja.json`). 2.6 has no
+  film-name widget, so its screen rows only show that the hook returns. Its "fail" for a missing name there is expected.
+- **Fix direction (I, not built):** take the table from the loaded pack's header, the word at 0xAFE5F110 (pack base + 16). It
+  held 0xAFE8F234 / 0xAFF0A5F0 / 0xAFF46274 / 0xAFF4DF60 in the four runs above (V); the lab's `selectedExif` and
+  `activeLabel` read it the same way. Or act only while that word is 0xAFE8F234 (English), which is where SD-loaded names
+  exist. With the header table, the Japanese text 59 is トイフォト (lab test `boot-language.test.mjs`), so the EXIF would read '?????'.
+  Each change needs a new build, this check passing in all four languages, and a camera test in Japanese.
+- Not added to `check_e068.mjs`: there it would fail every E-P1 2.6 / 2.7 build, `make.py` included, until the fix exists.
+  That is the owner's call. Tests: `textlang.test.mjs` 9/9 (fake core). CRAP (V8 coverage, `research_notes/E-P2 emulator/crap.mjs`):
+  34 functions, highest 10 (`screenCases`), none over 30. Mutation testing not run (owner decision, 2026-12-23).

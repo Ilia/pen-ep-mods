@@ -27,7 +27,7 @@ const common = 0xafc84320, fonts = 0xafc9ad5c;          // the camera's fixed li
 const names = {69:'PRO-MIST', 70:'LEICA M', 71:'ORANGE & TEAL', 72:'EVERYTHING', 73:'CINE 800', 74:'TRI-X 400'};
 
 // The camera's own glyphs, decoded here from block 1 independently of sdk/rt/osd.c: what the box must hold, pixel by pixel.
-function camera(block1) {
+export function camera(block1) {
   const u16 = a => block1.readUInt16LE(a - common), u32 = a => block1.readUInt32LE(a - common), u8 = a => block1[a - common];
   // adv 0: ink spacing, as the camera sets REL: each glyph's first drawn column on the previous glyph's last; a space or a
   // character the font lacks moves the pen 5 columns

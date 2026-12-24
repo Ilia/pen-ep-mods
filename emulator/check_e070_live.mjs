@@ -9,7 +9,7 @@ import { spawnSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
-import { openLab, runStart, stopAtIdle, probes, runKeys, keyChecks, startupChecks, probeChecks, verdict, ROWS_DEFAULTS } from './ep2/live.mjs';
+import { openLab, runStart, stopAtIdle, probes, runKeys, keyChecks, startupChecks, probeChecks, verdict, ROWS_DEFAULTS, iconPaths, runBatteryOn, batteryOnChecks, namesFilms, runJapanese, japaneseNote } from './ep2/live.mjs';
 import { runLooks, looksChecks } from './ep2/looks.mjs';
 import { checkAspect } from './ep2/aspect.mjs';
 import { checkRows, checkStockRow, hasRows } from './ep2/rows.mjs';
@@ -43,6 +43,8 @@ export function hostRows(candMain, stockMain) {
   guard('menu rows: stock row BULB FOCUSING (control)', () => checkStockRow(stockMain).join(' '));
   if (hasRows(candMain)) guard('menu rows R1-R6, R8, R9 (#136 9.1)', () => checkRows(candMain, stockMain));
   else guard('menu rows (no rows in the candidate): stock answers', () => checkStockRow(candMain).join(' '));
+  const icon = iconPaths(candMain);
+  r.push([`battery icon: ${icon.op || icon.bits ? 'both drawing paths taken' : 'both drawing paths stock'}`, icon.op === icon.bits, `op table entry ${icon.op ? 'hooked' : 'stock'}, icon bits ${icon.bits ? 'hooked' : 'stock'}`]);
   for (const row of checkAspect(candMain, stockMain)) r.push(row);
   return r.map(([n, ok, d]) => [`candidate: ${n}`, ok, d]);
 }
@@ -57,6 +59,8 @@ export function child(bin, trampoline, exec = spawnSync, mode = '--run') {
 const main = Boolean(process.argv[1]) && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 if (main && args[0] === '--run') process.stdout.write(JSON.stringify(await one(args[1], args.includes('--trampoline'))));
 else if (main && args[0] === '--looks') { const r = await runLooks(args[1]); delete r.obs.cells; process.stdout.write(JSON.stringify({ rows: looksChecks(r) })); }
+else if (main && args[0] === '--battery') process.stdout.write(JSON.stringify({ rows: batteryOnChecks(await runBatteryOn(args[1])) }));
+else if (main && args[0] === '--japanese') process.stdout.write(JSON.stringify({ note: japaneseNote(await runJapanese(args[1])) }));
 else if (main) {
   const cand = args.find((a, i) => !a.startsWith('--') && !['--ms', '--json'].includes(args[i - 1]));
   if (!cand) { console.error('usage: check_e070_live.mjs CANDIDATE.BIN [--ms N] [--json OUT]'); process.exit(2); }
@@ -64,8 +68,11 @@ else if (main) {
   const control = { ...child(STOCK, true), tag: 'stock' }, candidate = { ...child(path.resolve(cand), false), tag: 'candidate', rowsBuild: hasRows(candMain) };
   const looks = child(path.resolve(cand), false, spawnSync, '--looks').rows.map(([n, ok, d]) => [`candidate: ${n}`, ok, d]);
   const host = hostRows(candMain, Buffer.from(unpack(readFileSync(STOCK)).blocks[0]));
-  const all = [...rows(control, null), ...rows(candidate, control), ...looks, ...host], v = verdict(all);
+  const extra = (mode) => child(path.resolve(cand), false, spawnSync, mode);
+  const battery = iconPaths(candMain).op ? extra('--battery').rows.map(([n, ok, d]) => [`candidate: ${n}`, ok, d]) : [];
+  const all = [...rows(control, null), ...rows(candidate, control), ...looks, ...battery, ...host], v = verdict(all);
   for (const l of v.lines) console.log(l);
+  if (candidate.probes && namesFilms(candidate.probes)) console.log(extra('--japanese').note);
   console.log(`${all.filter(([, ok]) => ok).length}/${all.length} passed (stock ${control.wallMs} ms, candidate ${candidate.wallMs} ms wall)`);
   if (opt('--json')) writeFileSync(opt('--json'), JSON.stringify({ control, candidate }, null, 1));
   process.exit(v.ok ? 0 : 1);

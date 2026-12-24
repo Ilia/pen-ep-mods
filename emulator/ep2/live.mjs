@@ -11,12 +11,40 @@ export const A = {
   frameBit: 0x6F559F90,                            // sets bit 0 (a new frame) of the mov task's event flag 51 (0x6F1AC790)
   throughStart: 0x6F55A129, movTimeout: 0x60470930, // `mov d0,(cell)` with 30000 on live view's start
   battCheck: 0x6F1E2120, battLevel: 0x603F3C62, battClass: 0x603F3C64, battFlag: 0x60452C30, battMark: 0x6F3A5374, battIcon: 0x6F3A6721,
-  // battIcon draws the live-view status icon (caller 0x6F38B3FC); battMark is asked by the 0x6F404C54 widget only, never in the start
+  // battIcon only picks the level's colours for the two paths that draw the live-view icon (ICON below); 255 there still draws it.
+  // battMark is asked by the 0x6F404C54 widget only, never in the start
   startSite: 0x6F1BB2FB, startCallee: 0x6F54DB08,  // the start-up hook's site: `call 0x6F54DB08,[],4` in task uS2_2
   segEnd: 0x6F1BB2D4, segStart: 0x6F371000,        // the segment-A copy: end imm32 (stock 0x6F4EF77C), destination
   tailEnd: 0x6F4F8000,                             // the raised tail a 2.7 build may use (#127 0.2, #136 9.1)
   frames: 0x6F5CC004, frameIdx: 0x60470E64, displayBase: 0x9BE00028,
 };
+// The two paths that draw the stock battery icon, the twins of #42 "As built: the stock icon itself" (E-P1 0x6F461F9C -> 0x6F3634D3 and
+// 0x6F37FEA4): entry 1 of the GUI op table 0x6F48F820 (cell 0x6F416C7C) draws it on the main plane, the icon bits (0x6F3A8248) on the
+// second one. A build that hides the icon must take both, and hide it only while BATTERY % (7040 = array 0x85D4 entry 4928) is ON
+export const ICON = { op: 0x6F48F824, opStock: 'b1b3386f', bits: 0x6F3A825C, bitsStock: 'cdc5e4c00c', rowTag: 0x85D4, rowIndex: 4928 };
+export function iconPaths(main) {
+  const at = (a, n) => Buffer.from(main.subarray(a - BASE, a - BASE + n)).toString('hex');
+  return { op: at(ICON.op, 4) !== ICON.opStock, bits: at(ICON.bits, 5) !== ICON.bitsStock };
+}
+// drawn pixels in the icon's box (x 292-317, y 2-15) on the main (+0x38) and the second (+0x34) 4-bit plane
+export function iconPixels(e) {
+  return [0x38, 0x34].map((o) => {
+    const base = (((e.store.get(0x9BE00000 + o) ?? 0) & 0x3fffffff) | 0x40000000) >>> 0;
+    let n = 0;
+    for (let y = 2; y < 16; y++) for (const b of e.rd(base + y * 480 + 146, 13)) n += ((b & 15) !== 0) + (b >> 4 !== 0);
+    return n;
+  });
+}
+// a start with the BATTERY % row stored ON (S-ROW: only the saved array's word is supplied)
+export async function runBatteryOn(bin, { ms = 1200 } = {}) {
+  const lab = await openLab(bin, { ms }), { e, cpu } = lab, prev = e.hooks.get(A.prmGet)?.fn;
+  let asked = 0;
+  e.hook(A.prmGet, 'S-ROW', (l, p) => { if ((cpu.R[0] & 0xffff) === ICON.rowTag && (cpu.R[1] & 0xffff) === ICON.rowIndex) { asked++; e.ret(1); return; } return prev?.(l, p); });
+  const obs = runStart(lab);
+  return { asked, stop: obs.stop, icon: iconPixels(e) };
+}
+export const batteryOnChecks = (r) => [['battery icon: with BATTERY % ON the start draws none, on either plane', r.stop === 'labtime' && r.asked > 0 && r.icon.every((n) => n === 0), `row read ${r.asked} times, pixels ${r.icon.join(' / ')}`]];
+
 // EXIF (#132): the serializer 0x6F59364C (`call ..,[d2,d3,a2,a3],36` at its 4 callers), a0 = the still context, a1 = the TIFF out;
 // ImageDescription is ctx + 1384 (32 B), the art code u16 ctx + 28416. A film build names the look; stock keeps the description
 export const EXIF = { fn: 0x6F59364C, call: [0xf0, 36], ctx: 0x00014000, out: 0x0001C000, desc: 1384, code: 28416 };
@@ -28,6 +56,7 @@ export function exifName(code) {
   const lv = code >= 78 && code <= 83 ? code - 9 : code;
   return LOOK_NAMES[lv] ? LOOK_NAMES[lv].padEnd(31) + '\0' : MARKER;
 }
+export const namesFilms = (p) => Object.values(p.exif).some((d) => d[0] !== MARKER);
 // the ImageDescription values of a TIFF (IFD0 tag 0x10E, ASCII, 32 B)
 export function descriptions(tiff) {
   const b = Buffer.from(tiff), out = [];
@@ -116,6 +145,7 @@ export function startupChecks(o) {
     ['displayed buffers are the FRAMES table', o.displayBases.length === 3 && o.displayBases.every((b) => o.frames.includes(b)), o.displayBases.map((b) => b.toString(16)).join(' ')],
     ['GUI keeps polling in live view', after(o.eventTimes) >= 50, `${after(o.eventTimes)} events`],
     ['battery check and live-view icon routine run', o.battChecks >= 1 && o.battIcons >= 1, `${o.battChecks} / ${o.battIcons}; mark 0x6F3A5374 ${o.battMarks}`],
+    ['the stock battery icon is drawn on both planes', o.icon.every((n) => n >= 200), `${o.icon.join(' / ')} pixels`],
     ['OSD draws, every command known', o.osdBitmaps >= 100 && o.osdUnknown.length === 0, `${o.osdBitmaps} bitmaps ${o.osdUnknown.slice(0, 2).join('; ')}`],
     ['no refused access, no new error-log code', o.denied === 0 && o.errors.every((x) => STOCK_ERRORS.includes(x)), `${o.denied} refused; ${[...new Set(o.errors)].map((x) => x.toString(16)).join(' ')}`],
     ['every changed byte is loaded by the camera\'s own copies', o.missing.length === 0, o.missing.slice(0, 3).map(([a, b]) => `${a.toString(16)}-${b.toString(16)}`).join(' ')],
@@ -144,7 +174,7 @@ export function probeChecks(p, control = null, expect = {}) {
     out.push([`live-view fonts at 0x${AIDS.fonts.toString(16)}: 11 pointers into block 1`, p.fontPtrs.every((a) => a >= 0xAFBF4660 && a < 0xAFF00000) && (!control || control.fonts === p.fonts), p.fontPtrs.map((a) => a.toString(16)).join(' ')]);
   }
   if (p.exif) {
-    const film = Object.entries(p.exif).some(([c, d]) => d[0] !== MARKER);
+    const film = namesFilms(p);
     const bad = Object.entries(p.exif).filter(([c, d]) => d.length !== 1 || d[0] !== (film ? exifName(Number(c)) : MARKER));
     out.push([`EXIF ImageDescription for ${EXIF_CODES.length} art codes (${film ? 'film names' : 'stock text kept'})`, bad.length === 0 && (!control || control.exif[0][0] === MARKER), bad.length ? `code ${bad[0][0]}: ${JSON.stringify(bad[0][1])}` : '']);
   }
@@ -210,7 +240,7 @@ export function runStart(lab) {
     stop: r.why, message: r.message, cpu1Started: c1.started, cpu1Parked: Boolean(c1.parked), console: ['Usr1_1', 'Pr2', ':-)'].every((t) => e.console.includes(t)), firmup: e.console.includes('[usr]firmup'),
     liveStart: t19.length > 0, liveFaked: t19.some((l) => l.includes('FAKED')), eventTimes: e.evLog.map((x) => x[0]),
     osdBitmaps: e.osd.bitmaps, osdUnknown: e.osd.log.slice(0, 8), denied: e.denied.length,
-    errors: e.errLog.map((l) => parseInt(/0x[0-9a-f]+/.exec(l)[0], 16)), cells: readCells(e), frames: [0, 4, 8].map((k) => e.r32(A.frames + k)),
+    errors: e.errLog.map((l) => parseInt(/0x[0-9a-f]+/.exec(l)[0], 16)), cells: readCells(e), icon: iconPixels(e), frames: [0, 4, 8].map((k) => e.r32(A.frames + k)),
     missing: notLoaded(lab.diff, lab.loads), segEnd: o.segEnd ?? 0,
     tailBytes: tail?.length ?? 0, tailChanged: tail ? tail.reduce((n, b, i) => n + (b !== nowTail[i]), 0) : -1,
   });
@@ -265,15 +295,33 @@ export function probes(lab) {
   p.palette = Array.from({ length: 8 }, (_, i) => [0, 1, 2].map((k) => e.r8(AIDS.palette + 4 * i + k)));
   p.fonts = Buffer.from(e.rd(AIDS.fonts, 4 * AIDS.fontCount)).toString('hex');
   p.fontPtrs = Array.from({ length: AIDS.fontCount }, (_, i) => e.r32(AIDS.fonts + 4 * i));
-  p.exif = {};
+  p.exif = exifNames(lab);
+  p.restored = cells.every(([a, n], i) => Buffer.from(e.rd(a, n)).equals(Buffer.from(keep[i])));
+  return p;
+}
+
+export function exifNames(lab) {
+  const { e } = lab, names = {};
   for (const code of EXIF_CODES) {
     e.wr(EXIF.ctx, new Uint8Array(0x8000)); e.wr(EXIF.out, new Uint8Array(0x10000));
     e.wr(EXIF.ctx + EXIF.desc, Buffer.from(MARKER, 'latin1')); e.w32(EXIF.ctx + 48, 20000); e.w16(EXIF.ctx + EXIF.code, code);
     const r = callAt(lab, EXIF.fn, EXIF.call, { 4: EXIF.ctx, 5: EXIF.out });
-    p.exif[code] = r.ok ? descriptions(e.rd(EXIF.out, 0x10000)) : [`fault ${r.why}`];
+    names[code] = r.ok ? descriptions(e.rd(EXIF.out, 0x10000)) : [`fault ${r.why}`];
   }
-  p.restored = cells.every(([a, n], i) => Buffer.from(e.rd(a, n)).equals(Buffer.from(keep[i])));
-  return p;
+  return names;
+}
+
+// The film names with the Japanese pack (language 0): a KNOWN failing case, not a gate (owner, 2026-12-24, #132 #136: E-P2 2.7 stays
+// identical to E-P1 2.7; the fix for every body is #178, 2.8). Reported only
+export async function runJapanese(bin) {
+  const lab = await openLab(bin, { ms: 1200, language: 0 });
+  runStart(lab);
+  return stopAtIdle(lab) ? exifNames(lab) : { 0: ['no idle stop'] };
+}
+export function japaneseNote(names) {
+  const bad = Object.entries(names).filter(([c, d]) => d.length !== 1 || ![exifName(Number(c)), MARKER].includes(d[0]));
+  return bad.length ? `KNOWN  film names with the Japanese pack: ${bad.length} of ${Object.keys(names).length} codes wrong, first ${bad[0][0]}: ${JSON.stringify(bad[0][1])} (#178, not a gate)`
+    : 'KNOWN  film names with the Japanese pack: no fault any more (#178): make it a gate';
 }
 
 // Keys in live view (#133 #134 #51): real key presses (the OK switch and the key ladder, e070dev.mjs) on the running camera. Fn with the

@@ -57,14 +57,14 @@ const goodObs = () => ({
   liveStart: true, liveFaked: false, throughStartMs: 500, cells: { movTimeout: 30000 },
   frameBits: Array.from({ length: 60 }, (_, i) => 510 + i), waitReturns: Array.from({ length: 60 }, (_, i) => ({ ms: 510 + i, d0: 1, ok: true })),
   waitEntries: Array(61).fill(1), backHits: 61, backBad: 0, displayBases: [1, 2, 3], frames: [1, 2, 3], eventTimes: Array(60).fill(600),
-  battChecks: 2, battIcons: 3, battMarks: 0, osdBitmaps: 132, osdUnknown: [], denied: 0, errors: [0x2a001001], missing: [], segEnd: 0x6f4ef77c, tailBytes: 10, tailChanged: 0,
+  battChecks: 2, battIcons: 3, battMarks: 0, icon: [274, 234], osdBitmaps: 132, osdUnknown: [], denied: 0, errors: [0x2a001001], missing: [], segEnd: 0x6f4ef77c, tailBytes: 10, tailChanged: 0,
 });
 test('start-up rows: a good run passes, each fault fails its row', () => {
   assert.ok(L.startupChecks(goodObs()).every(([, ok]) => ok));
   const faults = [
     ['stop', 'fault', 0], ['firmup', true, 0], ['startSite', 2, 1], ['liveFaked', true, 2], ['throughStartMs', undefined, 3], ['frameBits', [], 4],
     ['waitReturns', [{ ms: 600, d0: 0, ok: true }], 5], ['backHits', 3, 7], ['backBad', 1, 8], ['displayBases', [1, 9, 3], 9], ['eventTimes', [], 10],
-    ['battIcons', 0, 11], ['osdUnknown', ['x'], 12], ['errors', [5], 13], ['missing', [[1, 2]], 14], ['tailChanged', 1, 15],
+    ['battIcons', 0, 11], ['icon', [274, 0], 12], ['osdUnknown', ['x'], 13], ['errors', [5], 14], ['missing', [[1, 2]], 15], ['tailChanged', 1, 16],
   ];
   for (const [k, v, row] of faults) {
     const r = L.startupChecks({ ...goodObs(), [k]: v });
@@ -152,6 +152,24 @@ test('look files: curves, records, rows', () => {
   assert.ok(!K.looksChecks({ loader: false, obs, passes: 60, cardReads: 1, curves: curves((n) => n === 1) }).every(([, ok]) => ok));
 });
 
+test('battery icon paths and the row-ON verdict', () => {
+  const m = Buffer.alloc(0x51ffc0), put = (a, h) => Buffer.from(h, 'hex').copy(m, a - 0x6f181420);
+  put(L.ICON.op, L.ICON.opStock); put(L.ICON.bits, L.ICON.bitsStock);
+  assert.deepEqual(L.iconPaths(m), { op: false, bits: false });
+  put(L.ICON.op, '0028346f'); assert.deepEqual(L.iconPaths(m), { op: true, bits: false });
+  const ok = (r) => L.batteryOnChecks({ stop: 'labtime', asked: 3, icon: [0, 0], ...r })[0][1];
+  assert.deepEqual([ok({}), ok({ icon: [0, 5] }), ok({ asked: 0 }), ok({ stop: 'fault' })], [true, false, false, false]);
+});
+test('Japanese film names are a note, never a verdict', () => {
+  assert.match(L.japaneseNote({ 0: [L.MARKER], 70: ['fault'] }), /^KNOWN .*1 of 2 codes wrong, first 70/);
+  assert.match(L.japaneseNote({ 0: [L.MARKER], 70: [L.exifName(70)] }), /make it a gate/);
+});
+test('a failing child run is refused', async () => {
+  const { child } = await import('../check_e070_live.mjs');
+  assert.throws(() => child('x.BIN', true, () => ({ status: 1, stderr: 'boom' })), /failed \(1\): boom/);
+  assert.deepEqual(child('x.BIN', false, (_, a) => ({ status: 0, stdout: JSON.stringify(a.slice(1, 3)) })), ['--run', 'x.BIN']);
+});
+
 // --- emulator controls
 const stockFile = join(root, 'firmware/OLY_E_070_1302_0000_0000.BIN');
 const tmp = INTEGRATION ? mkdtempSync(join(root, 'build/e070-live-test-')) : null;
@@ -199,6 +217,35 @@ test('emulator: the film build loads the look files; with its hook back to stock
 test('emulator: the EXIF build names the looks; with the code offset by one it fails', { skip: !INTEGRATION || !existsSync(exifBin) }, async () => {
   const { rows } = await import('../check_e070_live.mjs');
   assert.deepEqual(failed(rows({ ...run(exifBin), tag: 'candidate' }, globalThis.control)), []);
+  assert.match(run(exifBin, '--japanese').note, /^KNOWN .*codes wrong.*#178, not a gate/);
   const f = failed(rows({ ...run(brokenFile('exif-off', [[0x6f33dd06, [0x2a, 0xba]]], exifBin)), tag: 'candidate' }, globalThis.control));
   assert.ok(f.some((n) => n.includes('EXIF')), f.join('; '));
+});
+
+// hides the icon always: op entry 1 -> `clr d0; rets`, the icon bits get 255. With the row ON that is right; with it OFF the icon is missing
+const HIDE_OP = [[L.ICON.op, [0x00, 0x28, 0x34, 0x6f]], [0x6f342800, [0x00, 0xf0, 0xfc]]], HIDE_BITS = [[L.ICON.bits, [0x2c, 0xff, 0x00, 0xcb, 0xcb]]];
+test('emulator: battery icon: hiding both paths clears both planes, but is refused with the row OFF or never read; one path is refused', { skip: !INTEGRATION }, async () => {
+  const { rows, hostRows } = await import('../check_e070_live.mjs');
+  const both = brokenFile('icon-both', [...HIDE_OP, ...HIDE_BITS]), one = brokenFile('icon-bits', HIDE_BITS), stock = unpack(readFileSync(stockFile)).blocks[0];
+  const batt = (f) => iconRow(L.iconPaths(unpack(readFileSync(f)).blocks[0]));
+  assert.deepEqual([batt(both), batt(one)], ['true/true', 'false/true']);
+  assert.ok(failed(rows({ ...run(both), tag: 'candidate' }, globalThis.control)).some((n) => n.includes('battery icon is drawn')));
+  assert.ok(failed(hostRows(unpack(readFileSync(one)).blocks[0], stock)).some((n) => n.includes('battery icon')));
+  const [[, ok, detail]] = run(both, '--battery').rows;
+  assert.deepEqual([ok, detail], [false, 'row read 0 times, pixels 0 / 0']);
+  assert.match(run(stockFile, '--battery').rows[0][2], /pixels [1-9]\d* \/ [1-9]/);
+});
+const iconRow = ({ op, bits }) => `${op}/${bits}`;
+test('emulator: the boot body keeps flash writes and lists its tasks', { skip: !INTEGRATION }, async () => {
+  const { tasks, taskReport } = await import('./e070.mjs');
+  const lab = await L.openLab(stockFile, { ms: 300 }), { e } = lab;
+  L.runStart(lab);
+  assert.ok(L.stopAtIdle(lab));
+  assert.ok(tasks(e, 0).some((t) => t.entry === 0x6f559ead), 'the mov task'); assert.match(taskReport(e, 0), /WAI/); assert.ok(taskReport(e, 1, { all: true }).length > 0);
+  const src = 0x00018000, at = 0x43dd0000;
+  e.wr(src, Uint8Array.from({ length: 512 }, (_, i) => i & 255));
+  assert.equal(L.callAt(lab, 0x6F19C6C0, [0xf0, 40], { 0: 0, 4: at, 5: src, 1: 512 }).d0, 0);
+  const doc = e.flashStateDoc(), page = doc.flash.find(([a]) => (a & 0x0fffffff) === (at & 0x0fffffff & ~0xffff));
+  assert.ok(page, 'the written page is kept');
+  assert.equal(Buffer.from(page[1], 'base64')[5], 5);
 });

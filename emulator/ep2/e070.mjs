@@ -331,13 +331,6 @@ export function createE070({ rom, blocks, log = null, flashState = null, flashWr
   // the next live-view frame) is answered one frame (A-FRAME) later. cam: true lets the real sequencer run (it ends in
   // "Damage 3b83" after 1.5 s: the shutter never reports its position, X)
   e.camLog = [];
-  if (!cam) e.hook(0x6F275E3D, 'S-CAM', () => {
-    const p = R[A0] >>> 0, cmd = e.r16(p), cb = e.r32(p + 40);
-    if (e.camLog.length < 300 && cmd !== 7) e.camLog.push(`${e.labMs().toFixed(1)} cmd ${cmd} b2=${e.r8(p + 2)} mode ${e.r8(p + 3)} from ${(R[MDR] >>> 0).toString(16)}`);
-    if (cmd < 3 || cmd > 0x7f) return;
-    if (cb) { if (cmd === 7) e.at(e.labMs() + 16.683, () => e.post(cb, p, 0)); else e.post(cb, p, 0); }
-    e.ret(0);
-  });
   // S-TAKEAPI: the camera API messages to the TAKE_FUNC task (queue 113) whose command is in takeFake are not sent. The
   // hook stands on api_exec_start's queue write 0x7e67e502 (OlyQeWr(d0 = queue, a0 -> {record, length}, d1 =
   // time-out)); for a faked command the same call writes the reply a worker would send: the 12-byte record {u16 status

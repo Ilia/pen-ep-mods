@@ -112,6 +112,10 @@ def edit(text: str, edits=EDITS, drop=DROP_LINES) -> str:
     text, n = re.subn(r"export const BLOCKS = \[\n.*?\n\];\n", "", text, flags=re.S)
     if n != 1:
         raise SystemExit("gen_e070: BLOCKS drifted")
+    # the camera sequencer always runs natively on E070 (e070dev.mjs frontEnd), so the mechanism stand-in S-CAM is dropped
+    text, n = re.subn(r"  if \(!cam\) e\.hook\(0x6F275E3D, 'S-CAM', \(\) => \{\n.*?\n  \}\);\n", "", text, flags=re.S)
+    if n != 1:
+        raise SystemExit("gen_e070: S-CAM drifted")
     return text.replace("createE101", "createE070").replace("e.model = 'E101'", "e.model = 'E070'")
 
 

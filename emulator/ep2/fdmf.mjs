@@ -61,11 +61,27 @@ export function answers(main) {
   });
 }
 
-// the grey tables of a build equal stock's but for condition 19's word (condition table to the highest listed condition, both rule tables)
-export function tablesAsStock(main, stockMain) {
-  const { top } = ruleFacts(stockMain), rng = [[F.table, 4 * (top + 1)], ...F.rules.map(([t, n]) => [t, 12 * n])];
-  const diff = [];
-  for (const [a, len] of rng) for (let i = 0; i < len; i++) if (main[a - BASE + i] !== stockMain[a - BASE + i] && !(a + i >= F.slot && a + i < F.slot + 4)) diff.push(a + i);
+// #136's known change of the rule tables (rows usable in ART, issue-136 6.1 / #129 3.1): the grey records of PEAKING 266, PEAKING LVL 401
+// and ZEBRA 30 point at a copy of their stock list without condition 10 (ART). Nothing else of the tables may differ.
+export const ROWS_ART = { items: [266, 401, 30], art: 10 };
+const ruleList = (img, r) => { const l = img.readUInt32LE(r + 4) - BASE; return [...img.subarray(l, l + img.readUInt32LE(r + 8))]; };
+export function rowsArtRecord(main, stockMain, r) {
+  const item = main.readUInt16LE(r), want = ruleList(stockMain, r).filter((c) => c !== ROWS_ART.art);
+  return ROWS_ART.items.includes(item) && item === stockMain.readUInt16LE(r) && main.readUInt16LE(r + 2) === stockMain.readUInt16LE(r + 2)
+    && ruleList(stockMain, r).includes(ROWS_ART.art) && ruleList(main, r).join() === want.join();
+}
+
+// the grey tables of a build equal stock's but for condition 19's word (condition table to the highest listed condition, both rule
+// tables) and for #136's rows records above. Returns the other differing bytes and the rows items accepted.
+export function tablesAsStock(main, stockMain, accepted = []) {
+  const { top } = ruleFacts(stockMain), diff = [];
+  for (let i = 0; i < 4 * (top + 1); i++) { const a = F.table + i; if (main[a - BASE] !== stockMain[a - BASE] && !(a >= F.slot && a < F.slot + 4)) diff.push(a); }
+  for (const [t, n] of F.rules) for (let k = 0; k < n; k++) {
+    const r = t + 12 * k - BASE;
+    if (main.subarray(r, r + 12).equals(stockMain.subarray(r, r + 12))) continue;
+    if (rowsArtRecord(main, stockMain, r)) { accepted.push(main.readUInt16LE(r)); continue; }
+    for (let i = 0; i < 12; i++) if (main[r + i] !== stockMain[r + i]) diff.push(r + i + BASE);
+  }
   return diff;
 }
 
@@ -79,9 +95,10 @@ export function checkFdmf(main, stockMain) {
   const ref = answers(stockMain), got = answers(main), ours = hasFdmf(main);
   const want = CASES.map((c, i) => (ours ? rule(c, ref[i]) : ref[i]));
   const bad = CASES.findIndex((_, i) => JSON.stringify(got[i]) !== JSON.stringify(want[i]));
-  const diff = tablesAsStock(main, stockMain), { users } = ruleFacts(main);
+  const rows = [], diff = tablesAsStock(main, stockMain, rows), { users } = ruleFacts(main);
   return [[`face detection (${ours ? 'off and greyed in MF' : 'as stock'}): info, four engine reads, grey condition ${F.no}, ${CASES.length} cases`, bad < 0,
     bad < 0 ? '' : `FACE DETECT, AF mode, setting 35 ${CASES[bad]}: ${JSON.stringify(got[bad])}, expected ${JSON.stringify(want[bad])}`],
   [`face detection: grey tables as stock but condition ${F.no}, which only item ${F.fd} lists`, diff.length === 0 && users.join() === String(F.fd),
-    `${diff.length} other bytes differ${diff.length ? ` (first 0x${diff[0].toString(16)})` : ''}; condition ${F.no} listed by ${users.join(' ')}`]];
+    `${diff.length} other bytes differ${diff.length ? ` (first 0x${diff[0].toString(16)})` : ''}; condition ${F.no} listed by ${users.join(' ')}`
+    + `${rows.length ? `; #136 rows records without ART accepted: ${rows.join(' ')}` : ''}`]];
 }

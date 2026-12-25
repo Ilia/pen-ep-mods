@@ -22,6 +22,17 @@ export const HOOKS = [[0x6f373a3a, 5], [0x6f373a81, 5], [0x6f3c490a, 6], [0x6f3c
 const TABLE = 0x6f4d46d4, COUNT = 289, CELL = 0x604516d8, BEHIND = 0x604566b8 + 8 * COUNT, TAIL = [0x6f4ef77c, 0x6f4f8000], WORK = [0x6f342b00, 0x6f342c00];
 export const hasRows = (main) => main[0x6f3c490a - BASE] === 0xdc || main.subarray(0x6f342800 - BASE, 0x6f342810 - BASE).some((b) => b !== 0xff);
 
+// #135's known change of the getter (face detection off in MF): with its grey word in place, the info getter's read of FACE DETECT (364)
+// first reads the AF mode (prm 0xC021) and then, outside MF, FACE DETECT itself with the stock answer. Only that read of only that id
+// may differ from stock in R2.
+export const FDMF = { slot: 0x6f411790, stock: 0x6f3855d7, id: 364, af: 'c021:0' };
+export const hasFdmf = (main) => main.readUInt32LE(FDMF.slot - BASE) !== FDMF.stock;
+export function fdRead(main, stockEntry) {
+  if (!hasFdmf(main) || stockEntry[0] !== FDMF.id) return stockEntry;
+  const [id, d0, ...log] = stockEntry;
+  return [id, d0, ['get', FDMF.af, 0], ...log];
+}
+
 export function menu(main) {
   load(main);
   const saved = new Map(), log = [], key = () => `${(R[D0] & 0xffff).toString(16)}:${R[1] & 0xffff}`;
@@ -120,7 +131,7 @@ export function checkRows(main, stockMain, ref = reference(stockMain)) {
   for (const [item] of ROWS) assert.notEqual(m.run('find', item).a0, 0, `R1: no record of ${item}`);
   // R3 working tables, R2 getter and setter
   assert.deepEqual(tables(m), ref.filled, 'R3: stock working tables');
-  getAll(m).forEach((r, i) => assert.deepEqual(r, mine(r[0]) ? [r[0], 0, ['get', `85d4:${OWN[2] + own(r[0])}`, 0]] : ref.before[i], `R2: get ${r[0]}`));
+  getAll(m).forEach((r, i) => assert.deepEqual(r, mine(r[0]) ? [r[0], 0, ['get', `85d4:${OWN[2] + own(r[0])}`, 0]] : fdRead(main, ref.before[i]), `R2: get ${r[0]}`));
   setAll(m).forEach((r, i) => assert.deepEqual(r, mine(r[0]) ? [r[0], 0, ['set', `85d4:${OWN[2] + own(r[0])}`, 0, 5]] : ref.written[i], `R2: set ${r[0]}`));
   m.saved.clear();
   // R4, R5: our OFF / ON rows against the stock one

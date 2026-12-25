@@ -16,7 +16,7 @@ OV_DIAG_ROW = "1"
 registry = true
 owner = "ov_tick"
 text_budget = 0x1E00
-data_budget = 0x40
+data_budget = 0x50
 
 [link.sym]
 PEAK_BODY = 0x6F354600

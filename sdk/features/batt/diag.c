@@ -21,7 +21,7 @@ extern volatile unsigned char batt_mode, batt_seq;
 
 static unsigned char d_max = 0, o_max = 0, a_max = 0, b_max = 0, g_min = 0xFF;
 static unsigned drawn = 0;                          /* key() of the panel on the plane, 0 = none */
-static char line[DIAG_CHARS + 1] = "";              /* in .data, not on the live-view task's stack */
+static char line[DIAG_BUF] = "";                    /* in .data, not on the live-view task's stack */
 
 static unsigned up(unsigned char *m, unsigned v)
 {
@@ -99,10 +99,10 @@ static void pad(char *s, char *p)
 {
 	while (p < s + DIAG_CHARS)
 		*p++ = ' ';
-	*p = 0;
+	s[DIAG_CHARS] = 0;                  /* a longer line is cut: the panel is DIAG_CHARS wide */
 }
 
-/* line k of the panel into s (DIAG_CHARS + 1 bytes); the longest a line can be is 24 characters (R65535 M255 S255 L255 C65535) */
+/* line k of the panel into s (DIAG_BUF bytes); real readings give at most 23 characters (R1023 M1 S255 L100 C512) */
 static void one(unsigned k, char *s)
 {
 	char *p = s;
@@ -134,7 +134,7 @@ static void one(unsigned k, char *s)
 	pad(s, p);
 }
 
-void diag_lines(char out[3][DIAG_CHARS + 1])
+void diag_lines(char out[3][DIAG_BUF])
 {
 	unsigned k;
 

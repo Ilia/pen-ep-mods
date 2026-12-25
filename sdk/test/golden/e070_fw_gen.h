@@ -37,6 +37,8 @@ unsigned fw_stepper(unsigned item);
 #define SHOWN_KIND 0x6046f5c6u   /* 1 B: kind of the last plane call: 2 = a plane is shown (V) */
 #define PLANE_GUARD_A 0x6046f5c4u   /* 1 B: fw_plane_show(2) does nothing while this is 1 (V code, U meaning) */
 #define PLANE_GUARD_B 0x6046f5c5u   /* 1 B: as PLANE_GUARD_A */
+#define PLANE_GATE_BYTE 0x6046f5bcu   /* 1 B: the byte fw_plane_gate 0x6F54F803 tests: 1 while the live picture is shown, drawing allowed while it is not 0 (#176 4, V by the run); read by BATTERY % RAW (diag.c) */
+#define OUTPUT_KIND 0x60470a4du   /* 1 B: output byte fw_display_lcd 0x6F55E9CA maps: 1 -> 0 (LCD), 2 -> 1 / 2, 4 -> 3 / 4 / 5 by panel size (#136 2.3, V code, I meaning); read by BATTERY % RAW (diag.c) */
 #define PALETTE 0x604707acu   /* 4 B: palette entry 0; entry n at +4n, bytes R G B (V) */
 #define LV_BUF_IDX 0x60470e64u   /* 4 B: live-view buffer index (V) */
 #define LENS_PRESENT 0x603e7d06u   /* 1 B: lens present (V) */

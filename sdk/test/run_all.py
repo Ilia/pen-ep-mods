@@ -68,6 +68,14 @@ for t in (SUITES, HOST):
     t[n] = {**t[n], "defines": {**t[n]["defines"], "BATT_LOW": "552", "BATT_FULL": "745"}}
 
 
+# #136 BATTERY % RAW (E-P2 only: OV_DIAG_ROW in sdk/specs/e070-ov.toml)
+DIAG = {"OV_WIDGETS": "1", "FONT_EXTRA": "1"}
+SUITES["diag@e070"] = dict(units=COMMON + ENTRY + [("c", "features/canary/canary.c"), ("c", "features/batt/pct.c"), ("c", "features/batt/diag.c"), T("t_diag")],
+                           link=REG, defines=DIAG, cycles=400_000_000, code="e070")
+HOST["h_diag@e070"] = dict(units=["features/batt/diag.c", "features/batt/pct.c", "rt/text.c", "rt/osd.c", H("host_hw"), H("t_diag"), "gen/fake_host.c"],
+                           scen=[0], defines=DIAG, code="e070")
+
+
 def main(scratch: Path) -> int:
     bad = 0
     for name, s in SUITES.items():

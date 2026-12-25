@@ -13,11 +13,12 @@ If a step fails, write down its number and what you saw, and go on. If the camer
 
 1. **Camera language: English** (MENU > Setup). Other languages can crash with film looks (#178).
 2. In the firmware you are leaving: Picture Mode Natural, Image Aspect 4:3, Fn FUNCTION on a stock value, IS OFF. Fully charged battery.
-3. Copy your own `LOOKS` folder from the card to the computer.
-4. Format the card in the camera. On the computer, copy to the card:
-   - `E0689999.BIN` into a folder `DCOLYMP` (the only file in it);
-   - the two files of the **`none` set** into a folder `LOOKS`: `ART2.LUT` and `ART5.LUT` from
-     `research_notes/E-P1 art vignette/looks/none/`.
+3. Copy your own `LOOKS` folder from the card to the computer. **Do not format the card if it holds photos you want to keep:**
+   formatting erases them, and the earlier flashes of this camera worked without it.
+4. On the computer, copy to the card:
+   - `E0689999.BIN` into the folder `DCOLYMP` (the only file in it);
+   - the three test looks `ART2.LUT`, `ART5.LUT` and `ART6.LUT` from `research_notes/E-P1 art vignette/looks/vig/` into `LOOKS`,
+     over your own. Your ART 1, 3 and 4 can stay.
 5. Flash: camera off, hold OK, switch on, release OK. Wait until the card lamp blinks. Switch off, then on.
 6. Set RAW+JPEG, size L, 4:3, single frame.
 
@@ -27,7 +28,7 @@ If a step fails, write down its number and what you saw, and go on. If the camer
 |---|---|---|
 | A1 | MENU > Setup > FIRMWARE | **BODY 2.7**. (2.? = the self-check failed; 2.5 = it did not run; 2.6 = wrong file. Stop and report any of these) |
 | A2 | Mode dial on P. Custom Menu D > BATTERY % ON and FILM NAME ON. Custom Menu A > FOCUS METER ON and PEAKING a colour. Picture Mode: any film look. MF, live view | Top left the name of the look, top right a percentage, near the bottom the REL bar and four corner marks; coloured edges on sharp detail. The bar grows as you focus |
-| A3 | Mode dial on ART, slot 2. Take one photo | FILM NAME says FLAT PRO-MIST. The photo is saved and plays back. Its name is checked on the computer (D2) |
+| A3 | Mode dial on ART, slot 2. Take one photo | FILM NAME says VIG PRO-MIST. The photo is saved and plays back. Its name is checked on the computer (D2) |
 | A4 | Mode dial on P, Picture Mode Natural. Custom Menu B > Fn FUNCTION > IMAGE ASPECT. In live view press Fn eight times | 16:9, 3:2, 6:6, 5:4, 2:1, 21:9, XPN, 4:3: one step per press |
 
 ## B. Never reported from a camera: battery and Fn (about 5 minutes)
@@ -39,36 +40,28 @@ If a step fails, write down its number and what you saw, and go on. If the camer
 | B3 | Fn is still on IMAGE ASPECT, frame 4:3. Press Fn once in each of these: iAUTO, ART, SCN, movie, with a menu open, in playback, in magnified live view. Go back to P after each | The aspect is still 4:3 every time, and nothing freezes |
 | B4 | Only if the battery happens to run low during the test | The stock blinking battery icon replaces the number. Otherwise write "not seen" |
 
-## C. Vignette in ART 2 and ART 5: needs the test looks (about 10 minutes)
+## C. Vignette in ART 2 and ART 5 (about 10 minutes)
 
-Test looks: `none` = no vignette, `vig` = strong dark corners. Point the camera at an evenly lit wall that fills the frame, on a tripod if you have one.
+The test looks have strong dark corners. Point the camera at an evenly lit wall that fills the frame, on a tripod if you have one.
 "Save time" = from pressing the shutter until the card lamp goes off.
 
-**With the `none` set (already on the card):**
-
 | # | Do this | Pass if |
 |---|---|---|
-| C1 | One photo in ART 2, one in ART 5. Time each save | ART 2 glows, ART 5 is grainy black and white; no dark corners beyond the lens's own. Write the two times down |
-
-**Now change the looks:** power off, card in the computer, delete the files in `LOOKS` and copy the three files of
-`research_notes/E-P1 art vignette/looks/vig/` there (`ART2.LUT`, `ART5.LUT`, `ART6.LUT`). Card back, power on.
-
-| # | Do this | Pass if |
-|---|---|---|
-| C2 | Live view in ART 2, then ART 5 | FILM NAME says VIG PRO-MIST, then VIG TRI-X. Live view is smooth and has **no** dark corners (they are in photos only) |
-| C3 | One photo each in ART 6, ART 2, ART 5. Time each save | All three have the same strong dark corners. Write the times down (slower than C1 is expected) |
-| C4 | Sequential drive: hold the shutter down in ART 2, then in ART 5. Then back to single frame | One photo per press |
-| C5 | Size M, then size S: one photo each in ART 2 and ART 5. Back to L | Dark corners at both sizes |
-| C6 | 20 photos in a row, changing slot each time: ART 2, ART 5, ART 6, ART 2, ART 5, ART 6 ... | No freeze. ART 5 always black and white, the others in colour; no blotches or patterns |
-| C7 | Power off and on. Play back a few of these photos and zoom into a corner. Then live view in ART 2 | Photos and zoom are normal; the name is still VIG PRO-MIST |
+| C1 | Live view in ART 2, then ART 5 | FILM NAME says VIG PRO-MIST, then VIG TRI-X. Live view is smooth and has **no** dark corners (they are in photos only) |
+| C2 | One photo each in ART 6, ART 2, ART 5. Time each save | All three have the same strong dark corners. Write the times down |
+| C3 | Sequential drive: hold the shutter down in ART 2, then in ART 5. Then back to single frame | One photo per press |
+| C4 | Size M, then size S: one photo each in ART 2 and ART 5. Back to L | Dark corners at both sizes |
+| C5 | 20 photos in a row, changing slot each time: ART 2, ART 5, ART 6, ART 2, ART 5, ART 6 ... | No freeze. ART 5 always black and white, the others in colour; no blotches or patterns |
+| C6 | Power off and on. Play back a few of these photos and zoom into a corner. Then live view in ART 2 | Photos and zoom are normal; the name is still VIG PRO-MIST |
 
 ## D. On the computer, and tidy up
 
 | # | Do this | Pass if |
 |---|---|---|
-| D1 | The two checks below | `photo_check.py` ends with `0 errors`. `vig_measure.py`: at each size, ART 2 and ART 5 with `vig` are within 0.05 of ART 6 at L |
-| D2 | `exiftool -ImageDescription "/Volumes/NO NAME/DCIM/100OLYMP"` | The A3 photo says FLAT PRO-MIST, in the JPEG and in the ORF |
-| D3 | Put your own `LOOKS` files back | Your own names show in the ART menu |
+| D1 | The two checks below | `photo_check.py` ends with `0 errors`. `vig_measure.py`: at each size, ART 2 and ART 5 are within 0.05 of ART 6 at L |
+| D2 | `exiftool -ImageDescription "/Volumes/NO NAME/DCIM/100OLYMP"` | The A3 photo says VIG PRO-MIST, in the JPEG and in the ORF |
+| D3 | Put your own `LOOKS` files back, card in the camera, power on | Your own names show in the ART menu |
+| D4 | One photo in ART 2 and one in ART 5 with your own looks, which have no vignette. Time each save | ART 2 glows, ART 5 is grainy black and white; no dark corners beyond the lens's own. Faster than C2 is expected |
 
 ```sh
 cd tools && uv run --no-project --python cpython-3.12-macos-aarch64-none --with pillow --with rawpy python -I photo_check.py "/Volumes/NO NAME/DCIM"
@@ -87,5 +80,5 @@ emulated start-up the version digit is 7, and the camera's own FIRMWARE screen c
 does not run). A byte-by-byte comparison with beta 1 shows one changed code byte, plus the checksum that covers it.
 
 Not modelled, so these camera steps stay: how the LCD looks (A2), the menu round trip with the icon showing (B1), other screens (B2),
-the camera modes other than P (B3), save times (C1, C3), the burst machinery (C4), the data cache over many shots (C6), and settings
-and looks after a power cycle (C7). Details: `docs/specs/issue-179-firmware-version.md`.
+the camera modes other than P (B3), save times (C2, D4), the burst machinery (C3), the data cache over many shots (C5), and settings
+and looks after a power cycle (C6). Details: `docs/specs/issue-179-firmware-version.md`.

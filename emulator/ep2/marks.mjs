@@ -12,10 +12,12 @@ export const EDGE = 160, REACH = 3, DARK = 60, BRIGHT = 245;              // pla
 export const TAGS = { peaking: 0x9A21, zebra: 0x81F1 };
 // the marks body's region (#129: 0x6F354600-0x6F354DFF, 0xFF in stock): a build that fills it draws
 export const hasMarks = (main) => main[0x6F354600 - 0x6F181420] !== 0xff;
+// The edge lies 2 samples inside cell 80 (plane columns 160-161): the cell rule compares a cell's luma samples 0 and 3 (sa.S), so an edge
+// exactly on a cell boundary is in no cell and is never marked (found on the first marks build, e-p2-v27-sdk, 2026-12-25)
 export function frame() {
   const b = new Uint8Array(3840 * 240);
   for (let y = 0; y < 240; y++) for (let s = 0; s < 960; s += 2) {
-    const o = y * 3840 + 4 * (s >> 1), v = s < EDGE * 3 ? DARK : BRIGHT;
+    const o = y * 3840 + 4 * (s >> 1), v = s < EDGE * 3 + 2 ? DARK : BRIGHT;
     b[o] = v; b[o + 1] = v; b[o + 2] = 128; b[o + 3] = 128;
   }
   return b;

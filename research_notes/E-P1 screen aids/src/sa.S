@@ -11,7 +11,13 @@
  * block per 160x120 cell, as v25 (the cell samples Y(x,y), Y(x+1,y), Y(x,y+1) of the displayed 960x240 buffer).
  *
  * Every absolute number is a `.set` constant (a data operand); stock functions are linker symbols (FW_*).
+ *
+ * E070 (E-P2 1.3, #129 #130, --defsym E070=1, linked by sa_e070.ld): the same body with the E-P2 cells (docs/specs/
+ * issue-129-e-p2-focus-peaking.md section 2), the through-run time-out 30000, fw_display_lcd entered `[d2],16`, and the
+ * colours in palette entries 4 (peaking) and 6 (zebra): the E-P2 face task draws its frames with 2 and 3. Without E070
+ * every byte is the E-P1's.
  */
+	.ifndef	E070
 	.set	LAST,      0xAF1B1F10   /* key of the last pass (pk | zb << 2), 0xFF at boot: v25's byte */
 	.set	CNT,       0xAF1B1F11   /* pass counter, 0xFF at boot: v25's byte */
 	.set	ROWC,      0xAF1B1F12   /* rows left in the pass (set before use) */
@@ -32,17 +38,48 @@
 	.set	TAG_SN,    0x30C1
 	.set	TAG_ZB,    0x81F1
 	.set	MASK,      1            /* redraw every (MASK+1)th pass once shown */
-
+	.set	THROUGH_ON, 60          /* its value then */
+	.set	PAL_PEAK,  2            /* plane index of an edge */
+	.set	PAL_ZEBRA, 3            /* plane index of a clipped cell (PAL_PEAK | PAL_ZEBRA = PAL_ZEBRA) */
 	.set	LV_Y,      0x6025D25A   /* LCD picture top, u16, written by normal and ART LV setup */
+	.set	STATE,     0xAF1B1F10   /* the state bytes below */
+	.else
+	.set	LAST,      0xAF354E10   /* E-P2: the same 16 state bytes, 0xFF in stock, copied at reset (#129 2) */
+	.set	CNT,       0xAF354E11
+	.set	ROWC,      0xAF354E12
+	.set	PK,        0xAF354E13
+	.set	ZB,        0xAF354E14
+	.set	SN,        0xAF354E15
+	.set	MFFLAG,    0x603F85E1   /* TakeFcs mode_focus */
+	.set	LVFLAG,    0x603F85EA   /* TakeFcs focus_lv */
+	.set	THROUGH,   0x60470930   /* mov wait time-out: 30000 = through-run active (#136 2.2) */
+	.set	THROUGH_ON, 30000
+	.set	FACEPLANE, 0x6046D1C5
+	.set	SHOWN,     0x6046F5C6
+	.set	IDX,       0x60470E64
+	.set	PAL_PEAK,  4
+	.set	PAL_ZEBRA, 6
+	.set	PAL2,      0x604707AC + 4 * PAL_PEAK
+	.set	PAL3,      0x604707AC + 4 * PAL_ZEBRA
+	.set	FRAMES,    0x6F5CC004
+	.set	PLANE,     0xAEDF0400
+	.set	TAG_PK,    0x9A21       /* setting 266 on the E-P2: the tags are the E-P1's */
+	.set	TAG_SN,    0x30C1       /* 401 */
+	.set	TAG_ZB,    0x81F1       /* 30 */
+	.set	MASK,      1
+	.set	LV_Y,      0x60470836
+	.set	STATE,     0xAF354E10
+	.endif
+
 	.ifdef	HOLES
 	/* The cells the overlay widgets occupy are left out (#49: a widget drawn over by the marks and stamped again flickers).
 	 * HOLES -> {u8 row[120]: span list offset per cell row; lists at +120 + SET}: cells to draw, cells to skip, ..., cells to
 	 * draw, 0 (160 cells in all, every count to draw at least 1). The compositor writes both cells before every pass; -1 (the
 	 * image's initial value) = no holes. */
-	.set	ZT,        0xAF1B1F16   /* 256 - zebra threshold, u8 */
-	.set	SET,       0xAF1B1F17   /* offset of the list set for the widgets shown now, u8 */
-	.set	HOLES,     0xAF1B1F18   /* table address */
-	.set	SPAN,      0xAF1B1F1C   /* next byte of this row's list */
+	.set	ZT,        STATE + 6    /* 256 - zebra threshold, u8 */
+	.set	SET,       STATE + 7    /* offset of the list set for the widgets shown now, u8 */
+	.set	HOLES,     STATE + 8    /* table address */
+	.set	SPAN,      STATE + 12   /* next byte of this row's list */
 	.endif
 	.section .text,"ax",@progbits
 	.global	sa_body
@@ -104,9 +141,13 @@ off:	movbu	(SHOWN),d0
 done:	ret	[d2,d3,a2,a3],20
 
 same:	mov	(THROUGH),d0
-	cmp	60,d0
+	cmp	THROUGH_ON,d0
 	bne	off
+	.ifndef	E070
 	call	FW_DISP,[],0       /* 0 = 960x240 (LCD) */
+	.else
+	call	FW_DISP,[d2],16    /* the E-P2's is not a leaf (#136 2.3) */
+	.endif
 	cmp	0,d0
 	bne	off
 	movbu	(FACEPLANE),d0
@@ -234,14 +275,14 @@ sa_draw:
 	add	a3,d2              /* d - TH */
 	asr	31,d2
 	not	d2                 /* -1 where d >= TH */
-	and	0x0202,d2          /* two pixels of index 2 */
+	and	PAL_PEAK * 0x101,d2   /* two pixels of the peaking index */
 	movbu	(a0),d0            /* zebra: (Y + 256 - T) >> 8 is 1 where Y >= T */
 	mov	a2,d3
 	add	d0,d3
 	lsr	8,d3
 	clr	d0
 	sub	d3,d0
-	and	0x0303,d0          /* two pixels of index 3 */
+	and	PAL_ZEBRA * 0x101,d0  /* two pixels of the zebra index */
 	or	d0,d2
 	.if	\half == 1
 	clr	d0

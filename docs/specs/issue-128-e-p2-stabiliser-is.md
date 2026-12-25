@@ -77,6 +77,55 @@ Camera (owner's E-P2, broken stabiliser, the body that passed v14):
 
 Open camera-only questions: none beyond C2-C5 (behaviour of a damaged stabiliser unit is by construction the v14 / E-P1 behaviour).
 
+## 5.1 The owner's E-P2: broken stabiliser, runs `e-p2-no-ibis-v14` (owner, 2026-12-25)
+
+The body shows BODY 1.4 and runs `e-p2-no-ibis-v14` (type byte 0x3BD59 `01 -> 00` and the marker). Its stabiliser is broken (red IS icon
+blinks on stock). There is no stock flash first: the 2.7 candidate goes straight over v14. Going back to stock from v14 has never been
+tried on this body (`bodies/e-p2/NOTES.md`, Next).
+
+**Where the stub runs (V, disassembly of E-P2 stock).** One straight-line start-up function calls, in order: the type setter
+`call 0x6F1BD178` at 0x6F1BAF04 (writes 1 to 0x60391EC8; v14 makes it write 0), bc_init `call 0x6F1E69D3` at **0x6F1BB118** (our stub
+0x6F1B4800 sits in front of it), then the updater decision `call 0x6F1ECC51` at **0x6F1BB235** (returns 1: prints `[usr]firmup` and
+the card updater runs; else `Usr1_1` and the normal start). There is no branch or return between them. So, as on the E-P1 (#6 section
+2.3, family "PRE"), the stub runs **on the update path, before the decision**, and the updater sees whatever type the stub left. The
+updater's two type tests (0x6F1ED150, 0x6F1ED671, NOTES lines 50-55) skip the stabiliser firmware step (`NON_STAB`, `BURE_FUZAI`) when
+the type is not 1. Pocket A (0x6F1B4800) lies below the start-up code itself in the range copied at reset, so the stub is loaded on both
+paths (the E070 gate's loaded-bytes row passes and the start runs through the stub natively).
+
+**What the type is, measured (V, E070 lab, `research_notes/E-P2 emulator/is_updater.mjs`, one start each to live polling):**
+
+| Image | Type after the setter | Type at bc_init | Type at the updater decision | Commands to the stabiliser unit (0x6F1E7A7D) |
+|---|---|---|---|---|
+| stock 1.3 | 1 | 1 | 1 | 7 |
+| `e-p2-no-ibis-v14` | 0 | 0 | 0 | 0 |
+| #128 build, IS OFF | 1 | **0** | **0** | **0** |
+| #128 build, IS ON | 1 | 1 | 1 | 11 |
+
+Every read of the type through its getter 0x6F1BD183 comes after bc_init (all from 0x6F1E722D), so the setter's 1 is never seen in the
+IS OFF case. The lab has no stabiliser unit: commands are counted, not answered, and the IS ON count (11 against stock's 7) is not a
+camera prediction.
+
+**(a) IS OFF on this body = v14.** Same type at the start and at the decision, no command to the unit, and the #3 blink mask clears the
+damage bit while IS is 0 (gate row "stabiliser: start type and UI status, 16 cases"). Camera step S1 of the test sheet confirms it.
+
+**(b) Flashing away from the 2.7 candidate later** (to stock or to the next build). The updater that runs is the candidate's own block 0,
+which is stock code (no op of the candidate is in the updater window; audit in the classic build's section of the test sheet).
+
+| IS setting when flashing away | Type the updater sees | Updater path | Evidence on this body |
+|---|---|---|---|
+| OFF | 0 | stabiliser step skipped (`NON_STAB` / `BURE_FUZAI`), as v14's updater will do when the candidate is flashed over v14 | V lab + V disassembly; on a camera, the v14 -> candidate flash is the first run of this path on an E-P2 (the E-P1 ran the same path for every flash from v15 to v24) |
+| ON | 1 | the stock path: the updater runs its stabiliser firmware step on the broken unit | the stock updater did exactly this twice on this body (BODY 1.0 -> 1.3 and 1.3 -> v14, type 1 both times) and both updates ran to the end (NOTES test log); what the step itself did on the broken unit is not known (I: it did not stop the update) |
+
+**Decision: no extra patch is needed**, and none is made. Forcing type 0 on the update path regardless of IS would mean a new edit in
+the decision branch (for example at 0x6F1BB241, the `[usr]firmup` side), an edit on the updater path that no build has had on any body;
+it would add risk to the one path that must never fail, to remove a risk the body has already passed twice. Instead the flashing guide
+says: **set IMAGE STABILIZER to OFF before flashing away** (already on the E-P1 pre-flash list). If the owner forgets, the update takes
+the stock path this body has completed twice. If the owner wants the forced type 0 anyway, it is a small stub at that branch plus an
+OK-held camera step; ask before building it.
+
+**(c) Camera test runs with IS OFF.** Any IS ON step is marked "working stabilisers only"; on this body IS ON shows the blinking red IS
+icon (as stock), which is not a failure.
+
 ## 6. Tests and quality of the code written
 
 `research_notes/E-P2 port/test_port_ep2.py` (56 tests, all pass): the IS build pinned by image sha256, stub content (prm 0x3151 in both

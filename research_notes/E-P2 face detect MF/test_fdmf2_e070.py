@@ -135,3 +135,51 @@ def test_no_overlap_with_the_other_e_p2_parts():
     for name, ops in parts.items():
         _, rep = merge_specs.merge([], {name: ops, "fdmf": B.ops()})
         assert rep["conflicts"] == [], name
+
+
+# ---- added by the mutation run of 2026-12-25 (E-P2 2.7 candidate) ----
+
+def test_assembled_makes_a_nested_folder_and_checks_every_tool(tmp_path, monkeypatch):
+    """a failing as / ld / objcopy must stop the build: the scratch folder may hold an older fdmf2.bin"""
+    seen, real = [], B.subprocess.run
+
+    def rec(cmd, **kw):
+        seen.append((Path(cmd[0]).name, kw))
+        return real(cmd, **kw)
+    monkeypatch.setattr(B.subprocess, "run", rec)
+    for _ in range(2):
+        assert B.assembled(tmp_path / "a" / "b") == B.code()
+    assert seen == [(f"mn10300-elf-{t}", {"check": True}) for t in ("as", "ld", "objcopy")] * 2
+
+
+def test_words_into_takes_a_range_inside_one_page_of_block_0_only():
+    assert B.words_into(b"", 0x6F363BF0, 16) == []                   # to the page's last byte
+    for lo, n in ((0x6F363BF0, 17), (0x60363B00, 16)):               # one byte past it; not a code address
+        with pytest.raises(AssertionError):
+            B.words_into(b"", lo, n)
+
+
+def test_a_stray_pointer_is_reported_at_its_address():
+    b = bytearray(B0)
+    struct.pack_into("<I", b, 0x6F1B0000 - B.BASE, B.CODE + 8)
+    assert B.check_stock(bytes(b)) == ["stock word at 0x6f1b0000 points into the code range"]
+
+
+def test_build_lists_every_failure(tmp_path, monkeypatch):
+    monkeypatch.setattr(B, "assembled", lambda scratch: b"")
+    monkeypatch.setattr(B, "check_stock", lambda b0: ["first"])
+    with pytest.raises(B.Refused, match=r"^first; the assembled fdmf2.S differs from code\(\)$"):
+        B.build(tmp_path / "b", STOCK)
+
+
+def test_main_messages_and_file_layout(tmp_path, capsys, monkeypatch):
+    assert B.main([]) == 2
+    out = capsys.readouterr()
+    assert out.out == "" and out.err == B.__doc__.split("\n\n")[1].strip() + "\n" and "build_fdmf2_e070.py" in out.err
+    f = tmp_path / "x.json"
+    assert B.main([str(tmp_path / "s"), "--write", str(f)]) == 0
+    assert f.read_text() == SPEC.read_text() and capsys.readouterr().out.endswith(f"\nwrote {f}\n")
+    monkeypatch.setattr(B, "build", lambda scratch, stock: (_ for _ in ()).throw(B.Refused("why")))
+    assert B.main([str(tmp_path / "s")]) == 1
+    out = capsys.readouterr()
+    assert (out.out, out.err) == ("", "FAILED: why\n")

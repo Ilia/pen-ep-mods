@@ -505,8 +505,30 @@ class Make(unittest.TestCase):
                 mk.check_version(name, "068", shown)
         for name in ("e-p1-v26", "e-p1-v25", "e-p1-v27-beta1", "e-p1-v27-overlays16", "t"):
             mk.check_version(name, "068", b"never read")                       # older releases and test builds are exempt
-        with self.assertRaisesRegex(SystemExit, "no rule reads the FIRMWARE digits of E070"):
-            mk.check_version("e-p2-v27", "070", b"never read")
+        with self.assertRaisesRegex(SystemExit, "no rule reads the FIRMWARE digits of E085"):
+            mk.check_version("e-p3-v27", "085", b"never read")
+
+    @unittest.skipUnless((Path(__file__).resolve().parent.parent / "firmware/OLY_E_070_1302_0000_0000.BIN").exists(), "stock firmware not fetched")
+    def test_the_e070_digits_are_read_at_its_own_sites(self):
+        """#179 on the E-P2: the SDK half shows 2.6; the final name needs 2.7; a 2.7 test build is gated for 2.6; without the major-digit op
+        (the #177 stubs) no version is asked and none can be read."""
+        repo = Path(__file__).resolve().parent.parent
+        stock = (repo / "firmware/OLY_E_070_1302_0000_0000.BIN").read_bytes()
+        sdk, stub = (json.loads((repo / f"builds/{n}.json").read_text())["ops"] for n in ("e-p2-v27-sdk", "e-p2-v27-sdkstub"))
+        six = mk.apply(stock, sdk)[0]
+        main = oe.unpack(six)[0][0].code
+        self.assertEqual(mk.shown_version(main, "070"), "26")
+        mk.check_version("e-p2-v27-sdk", "070", six)
+        with self.assertRaisesRegex(SystemExit, "e-p2-v27 would show BODY 2.6 on the FIRMWARE screen, not 2.7"):
+            mk.check_version("e-p2-v27", "070", six)
+        at = 0x1BEFE0 + main[0x1BEFE0:0x1C0DE0].find(b"\x01\x01\x40") - 1            # the self-check's first weight: 1 -> 2 shows 2.7
+        self.assertEqual(mk.shown_version(main[:at] + bytes([main[at] + 1]) + main[at + 1:], "070"), "27")
+        self.assertEqual([mk.gate_version(n, "070", six) for n in ("e-p2-v27-sdk", "e-p2-v27", "e-p2-v28", "e-p2-no-ibis-v14")], ["2.6", "2.7", "2.8", None])
+        bare = mk.apply(stock, stub)[0]
+        self.assertIsNone(mk.gate_version("e-p2-v27-sdkstub", "070", bare))
+        with self.assertRaisesRegex(SystemExit, "major digit is not set"):
+            mk.shown_version(oe.unpack(bare)[0][0].code, "070")
+        self.assertEqual(mk.shown_version(main[:0x2147AC] + b"\x2c\x33\x00" + main[0x2147AF:], "070"), "36")
 
     def test_build_and_release_check_refuse_a_release_with_the_wrong_digit(self):
         import release_check as rc

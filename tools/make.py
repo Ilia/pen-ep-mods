@@ -12,12 +12,13 @@ so a spec can move or extend Olympus tables without quoting them. "sha256", once
 the build then refuses to produce anything else.
 
 Each build writes its BIN and card/DCOLYMP/E<code>9999.BIN under build/<name>/.
-Before staging an unpinned candidate, E-P1 v26/v27 write local emulator traces, E070, E085 and E108 run candidate MAIN
+A final release (e-p1-vNM, from 2.7 on) is refused unless its FIRMWARE screen shows its own version (#179).
+Before staging an unpinned candidate, E-P1 v26 and later write local emulator traces, E070, E085 and E108 run candidate MAIN
 routines, and E085 also runs boot and updater tests. A pinned build skips them: the result is refused unless it is the
 camera-tested file byte for byte, a stronger proof than any emulator run, so a user needs only Python (#164). --check
 runs them on a pinned build too.
 """
-import hashlib, json, subprocess, sys, tempfile
+import hashlib, json, re, subprocess, sys, tempfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
@@ -97,6 +98,38 @@ def part(code: bytes, p: dict) -> bytes:
     return code[src:src + p["length"]]
 
 
+FINAL = re.compile(r"e-p\d-v(\d)(\d)")          # a final release: no suffix (betas, candidates and test builds have one)
+DIGIT_WRITE = bytes.fromhex("fc8273da36af")      # movbu d0,(0xAF36DA73): the start-up stub writes the minor digit
+
+
+def shown_version(main: bytes) -> str:
+    """The two digits an E-P1 image shows on the FIRMWARE screen, read from its bytes (#179): the major is the immediate of op 0x1DC646,
+    the minor what the start-up stub writes: a constant (2.6 and older) or the SDK self-check's sum over its table."""
+    if main[0x1DC646:0x1DC649:2] != b"\x2c\x00":
+        raise SystemExit("refusing: the FIRMWARE major digit is not set by this build (op 0x1DC646)")
+    major, stub = chr(main[0x1DC647]), main[0x205E0:0x205F7]
+    if stub[0] == 0x80 and stub[2:8] == DIGIT_WRITE:                      # mov imm8,d0
+        return major + chr(stub[1])
+    core = main[0x1A2DE0:0x1A4BE0]                                        # the SDK's code region, sdk/bodies/e068/layout.toml
+    at = core.find(b"\x01\x01\x40")                                        # weights {w, 1, 1, 0x40} of features/canary/canary.c
+    if stub[0] != 0xDD or stub[7:13] != DIGIT_WRITE or at < 1 or core.count(b"\x01\x01\x40") != 1:
+        raise SystemExit("refusing: cannot read the FIRMWARE minor digit from this image")
+    return major + str((core[at - 1] + 2 + 3) % 10)
+
+
+def check_version(name: str, code: str, patched: bytes) -> None:
+    """A final release from 2.7 on shows its own version on the FIRMWARE screen (owner, 2026-12-25). The gate's emulator run proves the
+    digit after start-up; this reads it from the bytes, so a pinned build and release_check.py are held to it too."""
+    m = FINAL.fullmatch(name)
+    if not m or int(m[1] + m[2]) < 27:
+        return
+    if code != "068":
+        raise SystemExit(f"refusing: {name} is a final release and no rule reads the FIRMWARE digits of E{code} yet (#179)")
+    shown = shown_version(unpack(patched)[0][0].code)
+    if shown != m[1] + m[2]:
+        raise SystemExit(f"refusing: {name} would show BODY {shown[0]}.{shown[1]} on the FIRMWARE screen, not {m[1]}.{m[2]}")
+
+
 def check_ep1(name: str, digest: str, edits: dict, card: Path) -> None:
     """Check the exact candidate before staging it, even for an unpinned development spec."""
     # A failed rerun must not leave an earlier image in the generated card folder.
@@ -153,13 +186,14 @@ def build(spec_path: Path, check: bool = False) -> tuple[Path, str]:
     digest = hashlib.sha256(patched).hexdigest()
     if spec.get("sha256") and digest != spec["sha256"]:
         raise SystemExit(f"refusing: result {digest} is not the pinned {spec['sha256']} (a tested build must not change)")
-    out = ROOT / "build" / spec["name"]
     code = spec["stock"].split("_")[2]
+    check_version(spec["name"], code, patched)
+    out = ROOT / "build" / spec["name"]
     card = out / "card" / "DCOLYMP" / f"E{code}9999.BIN"
     out.mkdir(parents=True, exist_ok=True)
     (out / spec["stock"]).write_bytes(patched)
     pinned = bool(spec.get("sha256"))
-    emulated = code == "068" and spec["name"].startswith(("e-p1-v26", "e-p1-v27")) or code in ("070", "085", "108")
+    emulated = code == "068" and re.match(r"e-p1-v(2[6-9]|[3-9]\d)", spec["name"]) or code in ("070", "085", "108")
     if emulated and pinned and not check:
         print(f"{spec['name']}: emulator checks skipped: the result is the pinned, camera-tested file (--check runs them)")
     elif code == "068" and emulated:

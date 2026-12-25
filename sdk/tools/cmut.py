@@ -5,7 +5,9 @@ research_notes/E-P1 lens ring/mutate_ring.py and stage 0, generalised: any file,
 
 One mutant per operator / constant / deleted statement of the code lines of the file (comments, includes and string
 literals are left alone). The suite is built once; a mutant recompiles only the one file and relinks. Killed = the suite
-fails or hangs; a mutant that does not compile is invalid and not counted. Prints the score and every survivor.
+fails or hangs; a mutant that does not compile is invalid and not counted. Prints the score and every survivor. Before the
+run the unchanged source goes through the same path as a mutant and must survive: a suite that fails there (a cycle cap too
+small for it, say) would count every mutant as killed (#164: the widgets suite at a quarter of its cycles did).
 """
 import re, shutil, sys
 from concurrent.futures import ThreadPoolExecutor
@@ -74,7 +76,7 @@ def run_one(args):
             if suite.startswith("h_"):
                 dead = any(hostrun.run_prepared(prep, run_all.HOST[suite]["scen"], (rel, f), d / suite))
             else:
-                dead = simrun.run_prepared(prep, suite, (rel, f), run_all.SUITES[suite].get("cycles", 20_000_000) // 4, d / suite)
+                dead = simrun.run_prepared(prep, suite, (rel, f), run_all.SUITES[suite].get("cycles", 20_000_000), d / suite)
             if dead:
                 status = "killed"
                 break
@@ -101,6 +103,9 @@ def main(suites: str, rel: str, scratch: Path, jobs: int, first: str | None) -> 
             return 1
     src = (SDK / rel).read_text()
     todo = [(i, m, src, preps, rel, scratch / "work") for i, m in enumerate(mutants(src, first))]
+    if run_one((-1, (0, 0, "", "nothing"), src, preps, rel, scratch / "work"))[0] != "SURVIVED":
+        print(f"the unchanged {rel} does not survive {suites}: the suites cannot judge its mutants")
+        return 1
     jobs = max(1, min(jobs, MAX_JOBS))  # hard cap: the Mac mini crashed under wider runs
     os.nice(10)
     with ThreadPoolExecutor(jobs) as ex:

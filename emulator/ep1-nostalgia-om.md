@@ -1,7 +1,11 @@
 # E-P1: local Nostalgia-OM checks
 
 `tools/make.py` runs these checks automatically for E068 builds named
-`e-p1-v26…` or `e-p1-v27…`. The runner reads the local images and writes
+`e-p1-v26…` and later. Which checks a build gets is one table by name,
+[`ep1/select.mjs`](ep1/select.mjs): a 2.7 or later name that is not in it is
+refused, so add a row for a new build line. Every 2.7 build is also checked
+for the digits its FIRMWARE screen shows
+([#179](../docs/specs/issue-179-firmware-version.md)). The runner reads the local images and writes
 local reports. A passing test means the
 specific host observation matched, including the expected **blocked** startup
 and display states. The [camera checklist](../docs/camera-checklist.md) still

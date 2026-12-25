@@ -13,13 +13,13 @@ int main(void)
 	check(sdk_digit == 0 && inits == 0, 1);
 	run_lv();
 	regs_ok(2);
-	check(sdk_digit == '6' && inits == 1, 4);          /* C, .rodata, .data, the three windows, the tables */
+	check(sdk_digit == PASS_DIGIT && inits == 1, 4);          /* C, .rodata, .data, the three windows, the tables */
 	check(LOGW[0x4C / 4] == LV_THROUGH && LOGW[0x48 / 4] == 1, 5);
 	check(LOGW[0x40 / 4] == 1 && LOGW[0x44 / 4] == 1, 6);
 	run_lv();
 	run_lv();
 	regs_ok(7);
-	check(sdk_digit == '6' && inits == 1 && LOGW[0x40 / 4] == 3, 9);
+	check(sdk_digit == PASS_DIGIT && inits == 1 && LOGW[0x40 / 4] == 3, 9);
 	check(RB(SDK_CANARY_BYTE_0) == 0xFF && RB(SDK_CANARY_BYTE_1) == 0xFF && RB(SDK_CANARY_BYTE_2) == 0xFF, 10);
 	return fails;
 }

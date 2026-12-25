@@ -10,8 +10,18 @@ sys.path[:0] = [str(SDK), str(HERE), str(REPO / "tools")]
 
 import body
 
-E068 = body.load("e068")               # the body the unit tests use unless they say otherwise
-BASE = E068.base
+
+def __getattr__(name):
+    """E068 (the body the unit tests use unless they say otherwise) and BASE (its block 0 address), loaded on first use: mutmut 3.10
+    stops the whole run when loading conftest.py raises (pytest exit code 4), which body.load does under its forced-fail check"""
+    if name == "E068":
+        globals()["E068"] = body.load("e068")
+        return globals()["E068"]
+    if name == "BASE":
+        return __getattr__("E068").base
+    raise AttributeError(name)
+
+
 TOOLCHAIN = (REPO / "build/toolchain/bin/mn10300-elf-gcc").exists()
 STOCK = (REPO / "firmware/OLY_E_068_1402_0000_0000.BIN").exists()
 needs_toolchain = pytest.mark.skipif(not TOOLCHAIN, reason="build/toolchain is not installed")

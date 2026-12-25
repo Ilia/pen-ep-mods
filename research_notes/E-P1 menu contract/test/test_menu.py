@@ -409,6 +409,15 @@ def test_rename_text_the_room_is_up_to_the_next_record():
         menu.rename_text(img, 0, "ABC")
 
 
+
+def test_rename_text_reads_the_first_1500_entries_only():
+    """entry 1500 is past the English text table: a record start it seems to give is not a neighbour"""
+    img = world()
+    at = struct.unpack("<I", img.rd(menu.TEXT_TABLE + 16, 4, 1))[0]
+    img.c[1][menu.TEXT_TABLE + 16 * 1500:menu.TEXT_TABLE + 16 * 1500 + 4] = struct.pack("<I", at + 8)
+    menu.rename_text(img, 1, "ABCD")                       # the whole 14 B record, not 8
+
+
 # ---- ops: merge_ops ----
 
 FREE = 0x6F4A0000                                        # 0xFF in the synthetic world, outside the claim
@@ -784,3 +793,56 @@ def test_every_journal_note_is_text_and_merge_can_join_them():
     assert img.j and all(isinstance(j[3], str) and j[3] for j in img.j)
     ops = final(img, [])
     assert all(o["note"].startswith("#89: ") and "None" not in o["note"] for o in ops)
+
+
+# ---- #164: gaps found by the 2.7 mutation run ----
+
+def test_an_unallocated_id_is_refused_with_the_whole_range():
+    with pytest.raises(AllocError, match=r"^element id 4808 is not allocated \(new ids are 4708-4807\)$"):
+        menu.check_id("rows", 4808)
+
+
+def test_an_element_without_a_note_is_journalled_by_id_and_owner():
+    img = world()
+    menu.relocate_elements(img)
+    menu.put_element(img, "rows", 4780, [b"\x01" * 24])
+    assert "element 4780 (rows)" in [j[3] for j in img.j]
+
+
+def test_the_table_copies_name_the_stock_bytes_they_come_from():
+    """src: merge_ops then writes copy pieces, not Olympus bytes"""
+    img = world()
+    menu.relocate_tables(img)
+    src = {j[1] + B: j[4] for j in img.j}
+    assert src[menu.OP52_NEW] == W.OP52_OLD - B and src[menu.ITEMS_NEW] == W.ITEMS_OLD - B
+
+
+def test_writes_at_one_address_keep_their_order_in_the_note():
+    img = world()
+    a = menu.CLAIM[0]
+    img.wr(a, b"\x01\x02\x03\x04", "z first")
+    img.wr(a, b"\x05\x06", "a second")
+    op, = menu.merge_ops([], img)
+    assert (op["offset"], op["new"], op["note"]) == (hex(a - B), "05060304", "#89: z first; a second")
+
+
+def test_image_takes_the_patched_and_the_stock_code_of_blocks_0_and_1(monkeypatch):
+    from types import SimpleNamespace as NS
+    files = {b"stock": [NS(code=b"s0"), NS(code=b"s1"), NS(code=b"s2")], b"patched": [NS(code=b"p0"), NS(code=b"p1"), NS(code=b"p2")]}
+    monkeypatch.setattr(bm.make, "apply", lambda stock, ops: (b"patched", {}) if (stock, ops) == (b"stock", ["op"]) else None)
+    monkeypatch.setattr(bm, "unpack", lambda f: (files[f], b"tail"))
+    img = bm.image(["op"], b"stock")
+    assert (img.c, img.p, img.stock) == ([b"p0", b"p1"], [b"p0", b"p1"], [b"s0", b"s1"])
+
+
+@pytest.mark.parametrize("stage, want", [(0, ["elements", "end", "f0"]), (1, ["elements", "end", "f0", "tables", "f1"]),
+                                         (2, ["elements", "end", "f0", "tables", "f1", "f2"])])
+def test_build_one_applies_the_features_up_to_its_stage_in_order(monkeypatch, stage, want):
+    img, calls = object(), []
+    monkeypatch.setattr(bm, "image", lambda ops, stock: img if (ops, stock) == (["base"], b"stock") else None)
+    monkeypatch.setattr(bm, "features", lambda: [{"stage": k, "name": f"f{k}"} for k in range(4)])
+    monkeypatch.setattr(bm, "apply_feature", lambda i, f: calls.append(f["name"] if i is img else "wrong image"))
+    for name, tag in (("relocate_elements", "elements"), ("raise_seg_a_end", "end"), ("relocate_tables", "tables")):
+        monkeypatch.setattr(menu, name, lambda i, tag=tag: calls.append(tag if i is img else "wrong image"))
+    monkeypatch.setattr(menu, "merge_ops", lambda ops, i: ["merged"] if (ops, i) == (["base"], img) else None)
+    assert bm.build_one({"ops": ["base"]}, b"stock", stage) == (img, ["merged"]) and calls == want

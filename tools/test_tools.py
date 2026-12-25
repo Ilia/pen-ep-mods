@@ -92,6 +92,17 @@ class Cli(unittest.TestCase):
             self.assertIn(f"{Path(d) / 'build' / 'X' / 'b0.bin'}  kind 0x100 addr 0x402c0000 32 bytes", out.getvalue())
             self.assertEqual((Path(d) / "build" / "X" / "b0.bin").read_bytes(), code)
 
+    def test_check_reports_a_failed_round_trip_and_exits_1(self):
+        with tempfile.TemporaryDirectory() as d:
+            f = Path(d) / "X.BIN"
+            f.write_bytes(image(bytes(32)))
+            out = io.StringIO()
+            with patch.object(oe, "repack", return_value=b"other"), contextlib.redirect_stdout(out), \
+                    self.assertRaises(SystemExit) as e:
+                oe.main("check", [str(f)])
+            self.assertEqual(e.exception.code, 1)
+            self.assertEqual(out.getvalue(), "X.BIN: 1 blocks, model 0850, round-trip FAILED\n")
+
 
 def call16(at: int, target: int) -> bytes:
     return b"\xcd" + struct.pack("<h", target - at) + b"\0\0"
@@ -284,6 +295,15 @@ class Make(unittest.TestCase):
         blocks, tail = oe.unpack(patched)
         return mk.verify(stock, change(blocks, tail, patched), edits)
 
+    def test_only_the_four_checksum_bytes_after_an_edited_block_may_change(self):
+        """The byte after the last block's checksum word is the tail's first: a change there is outside the edits."""
+        stock = patchable()
+        patched, edits = mk.apply(stock, [{"block": 1, "offset": "0x5", "expect": "11", "new": "22"}])
+        after = 64 + 0x400 + 64 + 32                        # one past block 1's checksum word
+        p = bytearray(patched)
+        p[after] ^= 1
+        self.assertEqual(mk.verify(stock, bytes(p), edits), ["tail differs", f"file bytes changed outside the edits and the checksums: ['{hex(after)}']"])
+
     def test_verify_catches_each_kind_of_unintended_change(self):
         def extra_code(b, t, p): b[0].code = b[0].code[:0x10] + b"\x55" + b[0].code[0x11:]; return oe.repack(b, t)
         def other_block(b, t, p): b[1].code = b"\x22" + b[1].code[1:]; return oe.repack(b, t)
@@ -450,6 +470,78 @@ class Make(unittest.TestCase):
                 mk.build(path)
             run.assert_not_called()
             self.assertNotIn("skipped", out.getvalue())
+
+    @staticmethod
+    def ep1_main(stub=bytes.fromhex("dd00000000 0000 fc8273da36af"), table=bytes((2, 1, 1, 0x40)), major=b"\x2c\x32\x00") -> bytes:
+        """block 0 of an E-P1 image with only what shown_version reads"""
+        code = bytearray(0x1DC660)
+        code[0x1DC646:0x1DC649], code[0x205E0:0x205E0 + len(stub)] = major, stub
+        code[0x1A2F00:0x1A2F00 + len(table)] = table
+        return bytes(code)
+
+    def test_shown_version_reads_both_digits(self):
+        self.assertEqual(mk.shown_version(self.ep1_main()), "27")
+        self.assertEqual(mk.shown_version(self.ep1_main(table=bytes((1, 1, 1, 0x40)))), "26")
+        self.assertEqual(mk.shown_version(self.ep1_main(table=bytes((5, 1, 1, 0x40)), major=b"\x2c\x33\x00")), "30")
+        constant = bytes.fromhex("8036 fc8273da36af")                       # 2.6 and older: the stub writes a constant, no table needed
+        self.assertEqual(mk.shown_version(self.ep1_main(stub=constant, table=b"")), "26")
+
+    def test_shown_version_refuses_what_it_cannot_read(self):
+        two = bytes((2, 1, 1, 0x40, 1, 1, 1, 0x40))
+        for bad in (dict(table=b""), dict(table=two), dict(stub=b"\xdd" + bytes(12)), dict(stub=bytes.fromhex("8036")),
+                    dict(stub=bytes.fromhex("cd00000000 0000 fc8273da36af"))):
+            with self.subTest(bad), self.assertRaisesRegex(SystemExit, "cannot read the FIRMWARE minor digit"):
+                mk.shown_version(self.ep1_main(**bad))
+        for major in (b"\xf8\xb8\x24", b"\x2c\x32\x01"):
+            with self.assertRaisesRegex(SystemExit, "major digit is not set"):
+                mk.shown_version(self.ep1_main(major=major))
+
+    def test_a_final_release_must_show_its_own_version(self):
+        six, seven = image(self.ep1_main(table=bytes((1, 1, 1, 0x40)))), image(self.ep1_main())
+        mk.check_version("e-p1-v27", "068", seven)
+        for name, shown, own in (("e-p1-v27", six, "2.6 on the FIRMWARE screen, not 2.7"), ("e-p1-v28", seven, "2.7 on the FIRMWARE screen, not 2.8"),
+                                 ("e-p1-v30", seven, "2.7 on the FIRMWARE screen, not 3.0")):
+            with self.assertRaisesRegex(SystemExit, f"{name} would show BODY {own}"):
+                mk.check_version(name, "068", shown)
+        for name in ("e-p1-v26", "e-p1-v25", "e-p1-v27-beta1", "e-p1-v27-overlays16", "t"):
+            mk.check_version(name, "068", b"never read")                       # older releases and test builds are exempt
+        with self.assertRaisesRegex(SystemExit, "no rule reads the FIRMWARE digits of E070"):
+            mk.check_version("e-p2-v27", "070", b"never read")
+
+    def test_build_and_release_check_refuse_a_release_with_the_wrong_digit(self):
+        import release_check as rc
+        stock = image(self.ep1_main(table=bytes((1, 1, 1, 0x40))))
+        ops = [{"block": 0, "offset": "0x1a2f00", "expect": "01", "new": "02"}]
+        with tempfile.TemporaryDirectory() as tmp, patch.object(mk, "ROOT", Path(tmp)), patch.object(oe, "ROOT", Path(tmp)), \
+                patch.object(mk, "check_ep1") as gate, contextlib.redirect_stdout(io.StringIO()):
+            root = Path(tmp)
+            (root / "firmware").mkdir()
+            (root / "firmware/OLY_E_068_1402_0000_0000.BIN").write_bytes(stock)
+            path = root / "s.json"
+            for o, ok in ((ops, True), ([dict(ops[0], new="03")], False)):
+                spec = dict(name="e-p1-v27", stock="OLY_E_068_1402_0000_0000.BIN", stock_sha256=hashlib.sha256(stock).hexdigest(), ops=o)
+                spec["sha256"] = hashlib.sha256(mk.apply(stock, o)[0]).hexdigest()
+                path.write_text(json.dumps(spec))
+                if ok:
+                    mk.build(path, check=True)
+                    self.assertEqual(rc.check(path)[0], "OK")
+                else:
+                    with self.assertRaisesRegex(SystemExit, "would show BODY 2.8"):
+                        mk.build(path, check=True)
+                    self.assertRegex(rc.check(path)[0], "FAIL: refusing: e-p1-v27 would show BODY 2.8")
+            gate.assert_called_once()
+
+    def test_every_e_p1_build_from_2_6_on_goes_through_the_emulator(self):
+        for name, runs in (("e-p1-v25", 0), ("e-p1-v26", 1), ("e-p1-v28-x", 1), ("e-p1-v30-x", 1)):
+            with self.subTest(name), tempfile.TemporaryDirectory() as tmp, patch.object(mk, "ROOT", Path(tmp)), \
+                    patch.object(mk, "check_ep1") as gate, contextlib.redirect_stdout(io.StringIO()):
+                (Path(tmp) / "firmware").mkdir()
+                (Path(tmp) / "firmware/OLY_E_068_1402_0000_0000.BIN").write_bytes(patchable())
+                path = Path(tmp) / "s.json"
+                path.write_text(json.dumps(dict(name=name, stock="OLY_E_068_1402_0000_0000.BIN", ops=NO_IBIS,
+                                                stock_sha256=hashlib.sha256(patchable()).hexdigest())))
+                mk.build(path)
+                self.assertEqual(gate.call_count, runs)
 
     def test_main_reads_check_anywhere_and_builds_every_spec(self):
         with patch.object(mk, "build") as b:

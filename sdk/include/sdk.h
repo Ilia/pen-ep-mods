@@ -18,7 +18,7 @@ void sdk_nop(void);                    /* default post */
 extern const sdk_fn sdk_tick_start[], sdk_tick_end[], sdk_init_start[], sdk_init_end[];   /* linker symbols */
 #endif
 
-/* features/canary: '0' + 6 when C code, .rodata, .data, the three RAM windows and the registry work, '?' if not */
+/* features/canary: '0' + SDK_DIGIT (6, or the recipe's `digit`) when C code, .rodata, .data, the three RAM windows and the registry work, '?' if not */
 unsigned char sdk_canary(void);
 
 /* rt/text.c: 5x7 text on the plane, `scale` pixels per dot, `colour` = palette index */

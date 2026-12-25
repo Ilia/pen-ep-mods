@@ -81,13 +81,20 @@ The 2.7 test builds must show 2.6. Old `e-p1-v26-*` test builds are not asked.
 
 Results:
 
-@GATE@
+| Build | Checks | Digit after start-up | Screen text |
+|---|---|---|---|
+| `e-p1-v27-beta1` (`make.py --check`) | 13 of 13 pass | 6 | 2.6 |
+| `e-p1-v27` (`make.py`) | 13 of 13 pass | 7 | 2.7 |
+
+The 13 are the 12 that overlays16 had plus `version`. Run 2026-12-25 through `heavy.sh`, about 3 minutes each. `release_check.py`: 0 failed,
+0 skipped, so every pinned build is still byte-identical. `version.mjs` was also run over every `e-p1-v26*` and `e-p1-v27*` spec: all 2.7 test builds
+show 2.6; only the three `e-p1-v26-cfg*` builds show another version (2.0).
 
 ## Builds: reproduce and rebuild
 
 | Build spec | sha256 of `DCOLYMP/E0689999.BIN` | State |
 |---|---|---|
-| `builds/e-p1-v27.json` | `@SHA@` | **not pinned: not camera-tested yet.** 2.7 final candidate, BODY 2.7 |
+| `builds/e-p1-v27.json` | `e551666f77e17f23034a88f779837bd18e373b76e0fb8c0a132a7afdae701a7b` | **not pinned: not camera-tested yet.** 2.7 final candidate, BODY 2.7 |
 | `builds/e-p1-v27-beta1.json` = `builds/e-p1-v27-overlays16.json` | `077f4fb76c294f6d5c7253949c814b5660d8842c16b425cb24a26d150c5da157` | pinned, camera-passed 2026-12-24, BODY 2.6 |
 
 ```sh
@@ -103,7 +110,13 @@ The builder needs `build/toolchain` and the base spec `builds/e-p1-v27-fnar.json
 
 ## Tests
 
-@TESTS@
+2026-12-25: SDK pytest 307 passed; `run_all.py` all 42 simulator and host suites pass, four kinds of them again with digit 7 (`sdk07`, `ov7`,
+`lazy7`, `h_canary7`, whose failure scenarios must show `?`); builder tests 32 passed; emulator unit tests 52 passed; tools tests 164 passed, 43 skipped (40 need Pillow, 3 the EPM2Mod submodule; none concern this change).
+
+CRAP (threshold 30), all touched functions under it: `canary.c:sdk_canary` 7; `build.py:with_digit` 6, `build` 6; `make.py:build` 16, `shown_version` 8,
+`check_version` 5; `release_check.py:check` 6; `build_rows.py:main` 7. All have 100 % coverage except `build_rows.py:main` (93.9 %). No CRAP tool covers the
+JavaScript: `select.mjs`, `version.mjs`, `startup-fixture.mjs` and `startup-run.mjs` have 100 % line and branch coverage. `check_e068.mjs` is the gate itself
+and has no unit test.
 
 Mutation testing not run (owner decision). Changed functions, for a scoped run: `sdk/build.py` `with_digit`, `build`; `sdk/features/canary/canary.c`
 (the table); `tools/make.py` `shown_version`, `check_version`, `build`; `tools/release_check.py` `check`; `build_rows.py` `main`;

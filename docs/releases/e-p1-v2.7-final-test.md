@@ -2,7 +2,7 @@
 
 Card file: `build/e-p1-v27/card/DCOLYMP/E0689999.BIN` · **BODY 2.7**
 
-SHA-256 `@SHA@` (not camera-tested yet)
+SHA-256 `e551666f77e17f23034a88f779837bd18e373b76e0fb8c0a132a7afdae701a7b` (not camera-tested yet)
 
 This is 2.7 beta 1 with **one byte changed**: the camera now shows BODY 2.7 instead of BODY 2.6. Part A checks that and the main
 features. Parts B and C check what was never reported from a camera (listed in the beta 1 notes). Plan about 20 minutes, plus copying files.
@@ -26,9 +26,9 @@ If a step fails, write down its number and what you saw, and go on. If the camer
 | # | Do this | Pass if |
 |---|---|---|
 | A1 | MENU > Setup > FIRMWARE | **BODY 2.7**. (2.? = the self-check failed; 2.5 = it did not run; 2.6 = wrong file. Stop and report any of these) |
-| A2 | Custom Menu D > BATTERY % ON and FILM NAME ON. Custom Menu A > FOCUS METER ON and PEAKING a colour. Mode dial on ART, slot 2, MF, live view | Top left FLAT PRO-MIST, top right a percentage, near the bottom the REL bar and four corner marks; coloured edges on sharp detail. The bar grows as you focus |
-| A3 | Take one photo in this slot | Saved and plays back. Its name is checked on the computer (D2) |
-| A4 | Mode dial on P. Custom Menu B > Fn FUNCTION > IMAGE ASPECT. In live view press Fn eight times | 16:9, 3:2, 6:6, 5:4, 2:1, 21:9, XPN, 4:3: one step per press |
+| A2 | Mode dial on P. Custom Menu D > BATTERY % ON and FILM NAME ON. Custom Menu A > FOCUS METER ON and PEAKING a colour. Picture Mode: any film look. MF, live view | Top left the name of the look, top right a percentage, near the bottom the REL bar and four corner marks; coloured edges on sharp detail. The bar grows as you focus |
+| A3 | Mode dial on ART, slot 2. Take one photo | FILM NAME says FLAT PRO-MIST. The photo is saved and plays back. Its name is checked on the computer (D2) |
+| A4 | Mode dial on P, Picture Mode Natural. Custom Menu B > Fn FUNCTION > IMAGE ASPECT. In live view press Fn eight times | 16:9, 3:2, 6:6, 5:4, 2:1, 21:9, XPN, 4:3: one step per press |
 
 ## B. Never reported from a camera: battery and Fn (about 5 minutes)
 
@@ -82,7 +82,9 @@ cd tools && uv run --no-project --python cpython-3.12-macos-aarch64-none --with 
 
 ## Checked on the computer, not on a camera
 
-@GATE@
+13 of 13 emulator checks pass on this exact card file (`python3 -I tools/make.py builds/e-p1-v27.json`), the same 13 as for beta 1. After the
+emulated start-up the version digit is 7, and the camera's own FIRMWARE screen code writes "2.7" ("2.?" when the self-check fails, "2.5" when it
+does not run). A byte-by-byte comparison with beta 1 shows one changed code byte, plus the checksum that covers it.
 
 Not modelled, so these camera steps stay: how the LCD looks (A2), the menu round trip with the icon showing (B1), other screens (B2),
 the camera modes other than P (B3), save times (C1, C3), the burst machinery (C4), the data cache over many shots (C6), and settings

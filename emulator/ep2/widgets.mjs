@@ -402,3 +402,24 @@ export function checkWidgets(main, block1, stockMain) {
 }
 // the build has the 2.7 widgets: the shared C image in its region and both stock icon paths hooked
 export const hasWidgets = (main) => main[W.core - BASE] !== 0xff && main.readUInt32LE(W.op - BASE) !== 0x6f38b3b1;
+
+// Broken images, each with the check that must refuse it (block-0 patches, found by their bytes so a rebuild moves them with the code)
+const find = (main, hex, from, to) => { const at = main.subarray(from - BASE, to - BASE).indexOf(Buffer.from(hex, 'hex')); assert.ok(at >= 0, `no ${hex}`); return from - BASE + at; };
+const stockBytes = (b, stock, a, n) => stock.copy(b, a - BASE, a - BASE, a - BASE + n);
+export const BROKEN = {
+  'the film name one row lower': (b) => { b[find(b, '280006009a000c0010', W.core, W.core + 0x1e00) + 2] = 7; },
+  'the meter one row lower': (b) => { b[find(b, '6400c0007c000e0008', W.core, W.core + 0x1e00) + 2] = 0xc1; },
+  'the battery capture hook back to stock': (b, stock) => stockBytes(b, stock, W.battCheck, 6),
+  'the icon bits path back to stock': (b, stock) => stockBytes(b, stock, W.icn, 5),
+  'BATTERY % RAW read as OFF (the getter asks for 7041)': (b) => { b[find(b, 'facb801b', 0x6F342800, 0x6F342B00) + 2] = 0x81; },
+  'peaking in palette 2, the face frames\' green': (b) => { const at = find(b, 'fae20404', 0x6F354600, 0x6F354E00); b[at + 2] = b[at + 3] = 2; },
+};
+export function selfTest(main, block1, stockMain) {
+  const out = [];
+  for (const [name, change] of Object.entries(BROKEN)) {
+    const b = Buffer.from(main); change(b, stockMain);
+    assert.throws(() => checkWidgets(b, block1, stockMain), { name: 'AssertionError' }, `accepted: ${name}`);
+    out.push(name);
+  }
+  return out;
+}

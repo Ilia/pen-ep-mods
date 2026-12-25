@@ -79,3 +79,18 @@ export function checkVersion(main, expected) {
   assert.notEqual(wrong, result.body, 'the digit is computed from the table, not a constant');
   return { ...result, wrong };
 }
+
+// Broken images the check must refuse: a wrong first weight (another digit), the start-up stub not reached (the image's own 5), a major
+// digit of 3
+export const BROKEN = {
+  'a wrong weight in the self-check': (b) => { b[weightsAt(b)] ^= 3; },
+  'the start-up call back to stock': (b, stock) => stock.copy(b, 0x6F1BB2FB - BASE, 0x6F1BB2FB - BASE, 0x6F1BB2FB - BASE + 7),
+  'major digit 3': (b) => { b[V.majorAt - BASE] = 0x33; },
+};
+export function selfTest(main, stockMain, expected) {
+  return Object.entries(BROKEN).map(([name, change]) => {
+    const b = Buffer.from(main); change(b, stockMain);
+    assert.throws(() => checkVersion(b, expected), { name: 'AssertionError' }, `accepted: ${name}`);
+    return name;
+  });
+}

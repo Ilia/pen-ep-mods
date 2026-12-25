@@ -72,6 +72,11 @@ for t in (SUITES, HOST):
 DIAG = {"OV_WIDGETS": "1", "FONT_EXTRA": "1"}
 SUITES["diag@e070"] = dict(units=COMMON + ENTRY + [("c", "features/canary/canary.c"), ("c", "features/batt/pct.c"), ("c", "features/batt/diag.c"), T("t_diag")],
                            link=REG, defines=DIAG, cycles=400_000_000, code="e070")
+# the compositor with the RAW row compiled in, on the widget tests (the RAW value itself is t_diag's and the E070 gate's widget replay)
+SUITES["widgets_diag@e070"] = {**SUITES["widgets@e070"], "units": SUITES["widgets@e070"]["units"][:-1] + [("c", "features/batt/diag.c"), T("t_widgets")],
+                               "defines": {**SUITES["widgets@e070"]["defines"], "OV_DIAG_ROW": "1"}}
+HOST["h_widgets_diag@e070"] = {**HOST["h_widgets@e070"], "units": ["features/batt/diag.c", *HOST["h_widgets@e070"]["units"]],
+                               "defines": {**HOST["h_widgets@e070"]["defines"], "OV_DIAG_ROW": "1"}}
 HOST["h_diag@e070"] = dict(units=["features/batt/diag.c", "features/batt/pct.c", "rt/text.c", "rt/osd.c", H("host_hw"), H("t_diag"), "gen/fake_host.c"],
                            scen=[0], defines=DIAG, code="e070")
 

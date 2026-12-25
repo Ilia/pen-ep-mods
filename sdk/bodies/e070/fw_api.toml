@@ -271,6 +271,26 @@ addr = 0x6F3A537B
 src = "the GUI battery mark after it (V)"
 
 [[sym]]
+name = "BATT_MARK2"
+addr = 0x6F3A6721
+src = "second GUI battery level, twin of E-P1 0x6F37E369 (same 18 bytes, call target 0x6F378DFE = BATT_MARK_CLASS), frame [d2,d3],12, d0 = mode; 3 callers: 0x6F387CBD, 0x6F38B3FC (in BATT_OP), 0x6F3A825C (icon bits) (#176 4, V)"
+
+[[sym]]
+name = "BATT_OP"
+addr = 0x6F38B3B1
+src = "handler of GUI op 8/1, the battery element: twin of E-P1 0x6F3634D3 over its whole 0x13D bytes (lvmap twin), ends `ret [d2,d3,a2,a3],80`; one pointer: op table 0x6F48F820 entry 1 = 0x6F48F824 (#176 4, V)"
+
+[[sym]]
+name = "BATT_OP_DONE"
+addr = 0x6F38A547
+src = "`clr d0; movbu d0,(0x60452C31); retf [],0`, twin of E-P1 0x6F362669; the one call is the end of BATT_OP, 0x6F38B4E5 (V)"
+
+[[sym]]
+name = "BATT_ICON_BACK"
+addr = 0x6F3A8261
+src = "icon-bits routine 0x6F3A8248 after its 5-byte call of BATT_MARK2 at 0x6F3A825C: `extbu d0; cmp 100,d0` (#176 4, V)"
+
+[[sym]]
 name = "BATT_CHK_NE1"
 addr = 0x6F1E212E
 src = "battery check, mode not 1 (V)"
@@ -317,6 +337,18 @@ name = "PLANE_GUARD_B"
 addr = 0x6046F5C5
 width = 1
 src = "as PLANE_GUARD_A"
+
+[[data]]
+name = "PLANE_GATE_BYTE"
+addr = 0x6046F5BC
+width = 1
+src = "the byte fw_plane_gate 0x6F54F803 tests: 1 while the live picture is shown, drawing allowed while it is not 0 (#176 4, V by the run); read by BATTERY % RAW (diag.c)"
+
+[[data]]
+name = "OUTPUT_KIND"
+addr = 0x60470A4D
+width = 1
+src = "output byte fw_display_lcd 0x6F55E9CA maps: 1 -> 0 (LCD), 2 -> 1 / 2, 4 -> 3 / 4 / 5 by panel size (#136 2.3, V code, I meaning); read by BATTERY % RAW (diag.c)"
 
 [[data]]
 name = "PALETTE"

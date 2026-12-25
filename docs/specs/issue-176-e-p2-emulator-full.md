@@ -157,6 +157,17 @@ mkdir -p build/shots; BIN=OUT.BIN LANG_ID=1 heavy.sh node "research_notes/E-P2 e
 Needs the links #174 lists (`build/node`, `build/toolchain`, `build/ep1-lab`, `firmware/*.BIN`, om-emu). The tests that use `build/ep2-specs` images skip without them:
 build the specs with `port_ep2.py` / `rows_e070.py`, then `image.py`.
 
+## 9. Added for the E-P2 2.7 builds (2026-12-25, #136)
+
+- **Widgets** (`emulator/ep2/widgets.mjs`, host check in `check_e070_live.mjs` when the core region and both icon paths are in the image): the section 6 gap for text,
+  meter and percentage pixels is closed (#136 14.4). The film name is read from the candidate's own English texts; with the look loader in the image it must be
+  the six look names.
+- **Version** (`emulator/ep2/version.mjs`, with `--version` from `tools/make.py`) and the digit after the start-up to live polling.
+- **Marks (M)** runs on a real body; its planted edge moved 2 samples into cell 80 (on the boundary the cell rule cannot see it).
+- **Rows**: BATTERY % has three values (RAW); it moved to the R6 group, junk values still read OFF, a stored 2 reads 2 for 7040 only.
+- `artvig-run.mjs` reads `parts` ops (rows builds have them).
+- Unit tests: `widgets.test.mjs` 6 passed (with `E070_SDK_BIN`, 6 + 3 broken images refused).
+
 ## Builds: reproduce and rebuild
 
 This issue has no firmware build. The images in section 7 come from the #127 porter, `rows_e070.py`, #177's stub spec and the v14 spec, through `image.py`.

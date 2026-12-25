@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 // #176 E-P2 (E070 1.3) start-up to live polling and live-view services (docs/specs/issue-176-e-p2-emulator-full.md):
-//   node emulator/check_e070_live.mjs CANDIDATE.BIN [--ms 1500] [--json OUT]
+//   node emulator/check_e070_live.mjs CANDIDATE.BIN [--ms 1500] [--json OUT] [--version 2.7]
 // runs stock (the control, with a replay trampoline at the live-view hook site) and then the candidate, each in its own process, and
-// prints one PASS / FAIL line per check; exit 0 when every check of both passes.
+// prints one PASS / FAIL line per check; exit 0 when every check of both passes. --version N.M (tools/make.py passes it for a 2.7 build:
+// 2.6 for a test build, the release's own for a final one, #179): the FIRMWARE screen and the digit after the start-up.
 //   node emulator/check_e070_live.mjs --run BIN [--trampoline] [--ms N]      one run, JSON on stdout
 // An emulator job: only through .pen-heavy-tools/heavy.sh (tools/make.py runs it serially at nice 15).
 import { spawnSync } from 'node:child_process';
@@ -16,6 +17,8 @@ import { checkStabiliser } from './ep2/stab.mjs';
 import { checkAspect } from './ep2/aspect.mjs';
 import { checkFdmf } from './ep2/fdmf.mjs';
 import { checkRows, checkStockRow, hasRows } from './ep2/rows.mjs';
+import { checkWidgets, hasWidgets } from './ep2/widgets.mjs';
+import { checkVersion, V } from './ep2/version.mjs';
 import { unpack } from './ep2/oe.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -26,8 +29,8 @@ const ms = Number(opt('--ms', 1500));
 
 async function one(bin, trampoline) {
   const lab = await openLab(bin, { ms, trampoline, stockRom: unpack(readFileSync(STOCK)).blocks[0] }), t0 = Date.now();
-  const obs = runStart(lab), idle = stopAtIdle(lab), p = idle ? probes(lab) : null, keys = idle ? runKeys(lab) : null;
-  return { trampoline, wallMs: Date.now() - t0, idle, obs, probes: p, keys };
+  const obs = runStart(lab), digit = String.fromCharCode(lab.e.r8(V.digitAt)), idle = stopAtIdle(lab), p = idle ? probes(lab) : null, keys = idle ? runKeys(lab) : null;
+  return { trampoline, wallMs: Date.now() - t0, idle, obs, digit, probes: p, keys };
 }
 
 export function rows(run, control) {
@@ -39,9 +42,9 @@ export function rows(run, control) {
   return r.map(([n, ok, d]) => [`${run.tag}: ${n}`, ok, d]);
 }
 
-// the checks that need no lab: menu rows (#136 9.1), stabiliser (#128), the aspect case blocks (#134) and face detection in MF (#135),
-// on the candidate's block 0 against stock's
-export function hostRows(candMain, stockMain) {
+// the checks that need no lab: menu rows (#136 9.1), stabiliser (#128), the aspect case blocks (#134), face detection in MF (#135),
+// the widgets (#136) and the FIRMWARE screen (#179), on the candidate's block 0 against stock's
+export function hostRows(candMain, stockMain, candBlock1 = null, version = null) {
   const r = [];
   const guard = (name, f) => { try { const out = f(); r.push([name, true, typeof out === 'object' ? JSON.stringify(out) : String(out ?? '')]); } catch (x) { r.push([name, false, String(x.message).split('\n')[0]]); } };
   guard('menu rows: stock row BULB FOCUSING (control)', () => checkStockRow(stockMain).join(' '));
@@ -50,6 +53,8 @@ export function hostRows(candMain, stockMain) {
   const icon = iconPaths(candMain);
   r.push([`battery icon: ${icon.op || icon.bits ? 'both drawing paths taken' : 'both drawing paths stock'}`, icon.op === icon.bits, `op table entry ${icon.op ? 'hooked' : 'stock'}, icon bits ${icon.bits ? 'hooked' : 'stock'}`]);
   for (const row of [...checkStabiliser(candMain, stockMain), ...checkAspect(candMain, stockMain), ...checkFdmf(candMain, stockMain)]) r.push(row);
+  if (candBlock1 && hasWidgets(candMain)) guard('widgets (#136): film name, focus meter, battery %, BATTERY % RAW, clean view, the three icon paths', () => checkWidgets(candMain, candBlock1, stockMain));
+  if (version) guard(`FIRMWARE screen shows BODY ${version} (#179)`, () => { const v = checkVersion(candMain, version.replace('.', '')); return `${v.idle} / ${v.body} / ${v.again}${v.wrong ? ` / wrong table ${v.wrong}` : ''}`; });
   return r.map(([n, ok, d]) => [`candidate: ${n}`, ok, d]);
 }
 
@@ -67,12 +72,14 @@ else if (main && args[0]?.startsWith('--marks-')) process.stdout.write(JSON.stri
 else if (main && args[0] === '--battery') process.stdout.write(JSON.stringify({ rows: batteryOnChecks(await runBatteryOn(args[1])) }));
 else if (main && args[0] === '--japanese') process.stdout.write(JSON.stringify({ note: japaneseNote(await runJapanese(args[1])) }));
 else if (main) {
-  const cand = args.find((a, i) => !a.startsWith('--') && !['--ms', '--json'].includes(args[i - 1]));
+  const cand = args.find((a, i) => !a.startsWith('--') && !['--ms', '--json', '--version'].includes(args[i - 1]));
   if (!cand) { console.error('usage: check_e070_live.mjs CANDIDATE.BIN [--ms N] [--json OUT]'); process.exit(2); }
-  const candMain = Buffer.from(unpack(readFileSync(path.resolve(cand))).blocks[0]);
+  const candBlocks = unpack(readFileSync(path.resolve(cand))).blocks, candMain = Buffer.from(candBlocks[0]), version = opt('--version');
+  if (version && !/^\d\.\d$/.test(version)) { console.error(`--version ${version}: N.M`); process.exit(2); }
   const control = { ...child(STOCK, true), tag: 'stock' }, candidate = { ...child(path.resolve(cand), false), tag: 'candidate', rowsBuild: hasRows(candMain) };
   const looks = child(path.resolve(cand), false, spawnSync, '--looks').rows.map(([n, ok, d]) => [`candidate: ${n}`, ok, d]);
-  const host = hostRows(candMain, Buffer.from(unpack(readFileSync(STOCK)).blocks[0]));
+  const host = hostRows(candMain, Buffer.from(unpack(readFileSync(STOCK)).blocks[0]), Buffer.from(candBlocks[1]), version);
+  if (version) host.push([`candidate: FIRMWARE minor digit after the start-up to live polling is ${version[2]} (#179)`, candidate.digit === version[2], candidate.digit]);
   const extra = (mode) => child(path.resolve(cand), false, spawnSync, mode);
   const battery = iconPaths(candMain).op ? extra('--battery').rows.map(([n, ok, d]) => [`candidate: ${n}`, ok, d]) : [];
   const marks = ['off', 'peak', 'zebra'].flatMap((m) => marksChecks(extra(`--marks-${m}`), hasMarks(candMain))).map(([n, ok, d]) => [`candidate: ${n}`, ok, d]);

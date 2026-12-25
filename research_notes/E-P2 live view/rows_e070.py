@@ -35,6 +35,7 @@ MODEL, MODEL_IDS, MODEL_LABEL = 269, (610, 612, 611, 613, 614), 540      # BULB 
 POPUP4 = 605                                         # the stock pop-up whose layout the E-P1 rows of 3 and 4 values use (E-P1 element 603)
 TEXT_GUI = 58                                        # GUI id = English text index + 58 (E-P1 56)
 OFF, ON, R, YE, NORMAL, LOW, HIGH, W = 161, 159, 741, 739, 219, 383, 382, 628     # value texts; W is a label of our own (text 570)
+RAW = 593                                            # stock English text 535 "RAW" (+ 58), one part (496 has a second one): BATTERY % RAW (sdk/features/batt/diag.c)
 STATES = (0x6F359600, 0x6F35B600)                    # the state table and the two small lists: no byte-level reference (map_lv.py)
 MARKS = 0x6F35B5C0                                   # value lists and grey-condition list, at the end of that run
 VALUES4, VALUES_LVL, GREY = MARKS, MARKS + 4, MARKS + 8                  # 0 1 2 3 | 1 0 2 | 3 4 11 13 14
@@ -45,7 +46,7 @@ ROWS = [
     dict(item=30, tab="A", label="ZEBRA", text=566, values=[(0, OFF), (1, LOW), (2, NORMAL), (3, HIGH)]),
     dict(item=7041, tab="A", label="FOCUS METER", text=567, values=[(0, OFF), (1, ON)]),
     dict(item=7042, tab="D", label="FILM NAME", text=568, values=[(0, OFF), (1, ON)]),
-    dict(item=7040, tab="D", label="BATTERY %", text=569, values=[(0, OFF), (1, ON)])]
+    dict(item=7040, tab="D", label="BATTERY %", text=569, values=[(0, OFF), (1, ON), (2, RAW)])]
 W_TEXT = 570
 MIN_SHUTTER = dict(item=275, src="F", dst="E", text=491, label="MIN SHUTTER")
 PEAK_RECORD = 0x6F4D578C                             # value record of 266, stock [0, 1]
@@ -173,12 +174,20 @@ def edit(img: menu.Image) -> list[dict]:
     return rows
 
 
+# rows.S's getter returns 1 only for a stored 1 (an entry never written is OFF); on the E-P2 BATTERY % (7040) also returns a stored 2 = RAW
+GET_ONE = "\tcmp\t1,d0\n\tbeq\t2f\n\tclr\td0\n2:\tret\t[d2,d3],12\n"
+GET_RAW = ("\tcmp\t1,d0\n\tbeq\t2f\n\tcmp\t2,d0\t\t\t# E-P2: BATTERY % RAW (#136), for id 7040 only\n\tbne\t3f\n\tcmp\tID0,d3\n\tbeq\t2f\n"
+           "3:\tclr\td0\n2:\tret\t[d2,d3],12\n")
+BATT_REC = "rec_batt:\n\t.hword\t7040, 128\n\t.long\tvalues, 0\n\t.hword\t2, 1\n"
+
+
 def stub_source(text: str) -> str:
-    """rows.S for the E-P2: its own bucket array and record count, and the value records of 401 and 30."""
+    """rows.S for the E-P2: its own bucket array and record count, the value records of 401 and 30, and BATTERY % with three values."""
     rec = lambda n, item, lst, c: f"{n}:\n\t.hword\t{item}, 128\n\t.long\t{lst:#x}, 0\n\t.hword\t{c}, 1\n\t.byte\t0, 1, 0, 0\n"
     for old, new in (("BUCKETS = 0x60242AB4", "BUCKETS = 0x604564B8"), ("cmp\t275,d1", "cmp\t289,d1"),
                      ("values:\t.byte\t0, 1", rec("rec_lvl", 401, VALUES_LVL, 3) + rec("rec_zebra", 30, VALUES4, 4) + "values:\t.byte\t0, 1"),
-                     ("\t.long\trec_batt, 0\n", "\t.long\trec_batt, 0\n\t.long\trec_lvl, 0\n\t.long\trec_zebra, 0\n")):
+                     ("\t.long\trec_batt, 0\n", "\t.long\trec_batt, 0\n\t.long\trec_lvl, 0\n\t.long\trec_zebra, 0\n"),
+                     (GET_ONE, GET_RAW), (BATT_REC, BATT_REC.replace("values, 0", f"{VALUES4:#x}, 0").replace("2, 1", "3, 1"))):
         assert text.count(old) == 1, old
         text = text.replace(old, new)
     return text

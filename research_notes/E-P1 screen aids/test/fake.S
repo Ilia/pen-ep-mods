@@ -51,7 +51,11 @@ FW_SHOW:                        /* (d0 kind, d1 id): logs, sets SHOWN = kind lik
 	mov	d2,(LOG+0x20)
 	mov	d0,(LOG+0x24)
 	mov	d1,(LOG+0x28)
+	.ifndef	E070
 	movbu	d0,(0x6025B909)
+	.else
+	movbu	d0,(0x6046F5C6)
+	.endif
 	CLOB
 	mov	JUNK,a2
 	ret	[d2,d3,a2],16
@@ -66,5 +70,11 @@ FW_GATE:
 	.section .t_disp,"ax"
 	.global	FW_DISP
 FW_DISP:
+	.ifndef	E070
 	mov	(LOG+0x34),d0
 	retf	[],0
+	.else				/* E-P2: entered `call ...,[d2],16` (not a leaf); a caller of the E-P1 form loses its frame */
+	mov	(LOG+0x34),d0
+	mov	JUNK,d2
+	ret	[d2],16
+	.endif

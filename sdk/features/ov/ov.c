@@ -10,6 +10,9 @@
 #include "../film/film.h"
 #include "../meter/meter.h"
 #include "../batt/pct.h"
+#ifdef OV_DIAG_ROW
+#include "../batt/diag.h"
+#endif
 
 /* The cells (2 x 2 pixels) the widgets own, left out by the marks body (sa.S, HOLES): it would draw over them on every
  * second pass, and stamping them again afterwards flickers (camera, 2026-12-23). row[] = the kind of each cell row times 8;
@@ -104,6 +107,10 @@ static unsigned ov_rows(void)                    /* the widgets whose menu row i
 		m |= OV_METER;
 	if (OV_ROW(OV_INFO_FILM) && film_code())
 		m |= OV_LABEL;
+#ifdef OV_DIAG_ROW
+	if (fw_info(OV_INFO_BATT) == OV_BATT_RAW)
+		m |= OV_DIAG;
+#endif
 	return m;
 }
 #endif
@@ -118,6 +125,10 @@ unsigned ov_effective(void)
 	if (PICTURE_ONLY())                 /* #51: the picture-only style is clean of ours too, marks included */
 		return 0;
 	m = ov_rows();
+#ifdef OV_DIAG_ROW
+	if (m & OV_DIAG)                    /* the panel is read with the marks off: they would draw over it */
+		return m;
+#endif
 #endif
 	if ((unsigned char)(fw_get(PRM_PEAKING) - 1) < 3 && FOCUS_IS_MF() && LV_IS_ON())
 		m |= OV_PEAK;
@@ -170,6 +181,12 @@ static void ov_refresh(unsigned m, int all)
 		bpct_reset();
 	else if (bpct_stale() || all)
 		bpct_draw(&ov_layout[1]);
+#ifdef OV_DIAG_ROW
+	if (!(m & OV_DIAG))
+		diag_reset();
+	else if (diag_stale() || all)
+		diag_draw();
+#endif
 }
 
 static void ov_draw(unsigned m)
@@ -239,6 +256,10 @@ int ov_tick(void)
 {
 	unsigned m;
 
+#ifdef OV_DIAG_ROW
+	if (fw_info(OV_INFO_BATT) == OV_BATT_RAW)    /* every pass, whatever the screen: the panel's maxima */
+		diag_sample();
+#endif
 	if (!ov_context_ok())
 		return ov_hide();
 	m = ov_last = ov_effective();

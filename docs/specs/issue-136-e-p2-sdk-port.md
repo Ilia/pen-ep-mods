@@ -12,6 +12,16 @@ Sibling specs: #129 peaking (`issue-129-e-p2-focus-peaking.md`), #130 zebra (`is
 the per-op porter) are the E-P2 core agent's: `docs/specs/issue-127-e-p2-address-table.md` section 0 on branch board/127. This spec
 takes those rows from there and does not repeat them (section 7). Model: the E-P3 plan `issue-147-e-p3-sdk-port.md` (board/140).
 
+## State (2026-12-25, build)
+
+- **Built, not camera-tested:** `builds/e-p2-v27-sdk.json`, the SDK half of the one E-P2 2.7 candidate (owner's plan A, 2026-12-25), over stock.
+  E070 gate (`tools/make.py`): **154 of 154** checks pass. sha256 of the card file `6e4a049a8cd23997070aeadbdf0478b31430413f94d2e1174b30615f5420703a`, not pinned.
+- **Plan A replaces stage 0:** there is no `e-p2-v27-sdk0` probe flash. What it was to read is shown by the candidate itself, only on request:
+  BATTERY % has a third value, **RAW** (section 14.3).
+- **Next:** the final combine with the patch half (`builds/e-p2-v27-classic.json`, the other agent) by
+  `build_sdk_e070.py --base=builds/e-p2-v27-classic.json --name=e-p2-v27 --digit=7` (section 14.5). A rehearsal over #127's film build passes
+  the gate (166 of 166, vignette replay all passed). Camera steps: `docs/releases/e-p2-v2.7-candidate-sdk-test.md` (draft).
+
 > **Corrections from the running emulator (#176, 2026-12-25; `issue-176-e-p2-emulator-full.md` section 4).** (1) Gate byte 0x6046F5BC: the gate allows drawing when it is
 > **not 0** (it reads 1 in live view), the opposite of 2.3. (2) LV_LAYOUT is **5** in plain live view; 8 = Live Control is confirmed. (3) The battery mark 0x6F3A5374 (2.6, E4)
 > does not control the live-view icon: hook the two drawing paths **0x6F48F824** and **0x6F3A825C**. (4) The wait at the hook site is an event flag, once per frame.
@@ -425,13 +435,99 @@ and `build/toolchain`; about 15 s).
 - **Mutation testing not run: owner decision (2026-12-23).** Not needed for readiness: every address row is re-checked against the stock bytes, the
   rows are read back from the finished image by separate code, and #176 runs them.
 
+## 14. As built (2026-12-25)
+
+### 14.1 What is in `e-p2-v27-sdk`
+
+| Part | Source | Where (E070) |
+|---|---|---|
+| start-up stub (self-check, digit), live-view chain, battery capture, GUI battery mark | `sdk/hook/entry.S`, `features/canary`, `features/batt/batt_cap.S`, `mark.S` | 0x6F1B1A00 (23 B), 0x6F559FF4, 0x6F1E2120, 0x6F3A5374 |
+| **both drawing paths of the stock battery icon** (#176 4) | `mark.S` `batt_op`, `batt_icn_tramp` (unchanged source) | op table entry 0x6F48F824 -> `batt_op`; 0x6F3A825C -> trampoline, back 0x6F3A8261 |
+| compositor, film name, meter, percentage, clean view, RAW panel | `ov.c`, `film.c`, `meter.c`, `pct.c`, `diag.c` (new), `rt/osd.c`, `rt/text.c` | `.text` 5,864 B at 0x6F340400 (of 0x1E00), `.data` 0xAF342C00 (budget 0x50 of 0x5F), `.data_b` 288 of 304 B |
+| marks (peaking, PEAKING LVL, zebra; HOLES, CROP guard) | `research_notes/E-P1 screen aids/src/sa.S` with `E070`, `sa_e070.ld` | 0x6F354600, 766 of 2,048 B; state 0xAF354E10-1F |
+| menu rows | `rows_e070.py` (#136 6.1) | 36 elements 4918-4953, stubs 0x6F342800, states 0x6F359600, arena to 0x6F4F74B0 |
+| FIRMWARE digits | named ops `startcall`, `body_digit` (0x6F395BD8, the camera-tested v14 site), **`body_major`** (0x6F395BCC, new, I) | screen shows BODY 2.6 (test build) |
+
+Recipe `sdk/specs/e070-ov.toml` (the E-P1 `overlays.toml` with `body = "e070"`, `OV_DIAG_ROW`, `PEAK_BODY = 0x6F354600`, `hook/none.S` for `SD_BODY` over stock);
+builder `research_notes/E-P2 live view/build_sdk_e070.py`. All memory is inside the claims of `docs/specs/README.md` row 270 (#129 / #130 / #136); nothing new is claimed.
+
+### 14.2 Changes to shared sources (E-P1 bytes unchanged: `identity.py` prints `same` for all five pinned E-P1 builds)
+
+- `sa.S`: an `.ifndef E070 / .else` block of cells; `cmp THROUGH_ON`, `call FW_DISP,[d2],16` on the E-P2, `and PAL_PEAK * 0x101` / `PAL_ZEBRA * 0x101`. The four
+  E-P1 variants (plain, HOLES, CROP, both) assemble to the same bytes as before.
+- `ov.h` / `ov.c`: RAW (`OV_DIAG`), all inside `#ifdef OV_DIAG_ROW`, which only the E070 recipe defines.
+- `rows_e070.py`: BATTERY % values OFF / ON / RAW (stock text 535 "RAW"; 496 has a second part); `rows.S`'s getter returns a stored 2 for 7040 only, every
+  other value and every other id as before ("1 only for a stored 1"); value record of 7040 with 3 values.
+
+### 14.3 BATTERY % RAW: the probe readings without a probe flash
+
+MENU > Custom Menu D > BATTERY % > RAW. With RAW: no percentage, the stock battery icon stays (on all three paths), no peaking or zebra marks (they would draw over
+the panel), and three lines of white 5 x 7 text at x 8, y 140 / 156 / 172:
+
+| Line | Fields | Answers |
+|---|---|---|
+| `R712 M1 S23 L75 C512` | raw A/D of the last battery sample, mode, sample counter, stock level (100 / 75 / 50 / 1), class | BATT_LOW / BATT_FULL of the E-P2 (584 / 745 are I): photograph just charged, every 15 min, and when the stock icon starts to blink |
+| `P79 D0/3 O1/4` | the percentage the curve gives; `fw_display_lcd()` now / most since power-on; output byte 0x60470A4D now / most | the values for the VF-2 EVF and HDMI (I: 3-5 and 1-2) |
+| `A0/1 B0/1 G1/0` | guard bytes 0x6046F5C4, 0x6046F5C5 now / most; gate byte 0x6046F5BC now / least | when the two guards become 1 (U), when the gate closes |
+
+Nothing is drawn while the picture is on the EVF or HDMI or while a guard is 1, so the "most" values are taken on every live-view pass from power-on and read
+on the LCD afterwards. Cost in normal use: no menu row, one more info read a frame. Not taken from the probe: MOV_TIMEOUT, TAKEFCS, FACE_OWNER, SHOWN_KIND,
+LV_LAYOUT (read by #176's emulator: V), and the INFO-style values (the clean-view camera step tests the result directly).
+
+### 14.4 Checks added to the E070 gate (`emulator/check_e070_live.mjs`)
+
+| Check | File | Refuses (shown on broken images) |
+|---|---|---|
+| widgets: film name in ART and Picture Mode (camera font 9, the candidate's own English texts; with the looks, the six look names), meter (REL, corner marks, bars 0 / 25 / 96), peaking under the widgets with no flicker, clean view, EVF / guards / gate / face task / live view off, percentage (median, never up, warning band), the three icon paths over 90 cases against the stock file, RAW panel text pixel by pixel incl. the maxima | `emulator/ep2/widgets.mjs` | name one row lower, meter one row lower, capture hook stock, icon-bits path stock, RAW read as OFF, peaking in palette 2 (6 of 6) |
+| FIRMWARE screen (the image's stub, then the camera's own screen routine 0x6F395ADF): 2.5 without the stub, the build's digits with it, `2.?` after a second self-check, another digit with a wrong weight | `emulator/ep2/version.mjs` | wrong weight, stub writing beside the digit, major 3 (3 of 3) |
+| digit at 0xAF395BD9 after the emulated start-up to live polling | `check_e070_live.mjs` | start-up call left stock: digit 5 (lab run) |
+| marks (M), now on a real marks body: peaking 480 pixels at columns 160-161, zebra from 162 | `emulator/ep2/marks.mjs` | peaking in palette 2 (lab run: `{"2":480}`) |
+
+The marks check's planted edge was on a cell boundary, where the cell rule (samples 0 and 3 of a cell) sees nothing; it is now 2 samples into cell 80. `tools/make.py`
+passes `--version` to the gate: a final release its own digits, a 2.7 test build 2.6 (`gate_version`).
+
+### 14.5 The final combine
+
+```sh
+python3 -I "research_notes/E-P2 live view/build_sdk_e070.py" "$PWD/build/e-p2-v27-scratch" --base=builds/e-p2-v27-classic.json --name=e-p2-v27 --digit=7 --write
+python3 -I tools/make.py builds/e-p2-v27.json
+```
+
+Over a base the builder asks only for the named ops the base lacks (a different byte there is refused), replaces the base's start-up stub (0x6F1B1A00) and a
+film-only live-view hook (0x6F559FF4 and its return 0x6F1B1F20), and links `SD_BODY = 0x6F1B300C` when the base has the look loader. The rows go last,
+over the whole result. **Rehearsal** over #127's `area_base,area_film,area_filmhook` (sha256 `1a6bc2f5…`, the stand-in for the patch half): 251 ops, gate
+166 of 166 (looks loaded on every pass, film names PRO-MIST ... TRI-X 400) and the vignette replay all passed, after `artvig-run.mjs` learned `parts` ops.
+Risks for the combine: a patch half that uses the #89 arena or element ids 4918-4955 (the rows' own) would collide; `make.py` would refuse overlapping ops.
+
+### 14.6 Tests and CRAP
+
+- SDK: `run_all.py` 46 of 46 suites (new: `diag@e070`, `h_diag@e070`, `widgets_diag@e070`, `h_widgets_diag@e070`); `pytest sdk/test` 309 passed.
+- Rows and builder: `research_notes/E-P2 live view/test` 63 passed over the SDK base (`E070_BASE`), `test_build_sdk_e070.py` 6 passed.
+- `tools/test_tools.py` 59 passed, 3 skipped (EPM2Mod submodule). `emulator/ep2/widgets.test.mjs` 6 passed (with `E070_SDK_BIN`: every broken image refused).
+- `sa.S` S1 harness: `run_e070.sh` and `run.sh` exit 0.
+- CRAP (threshold 30): C max 14.0 over the SDK, touched functions `ov_refresh` 13, `ov_rows` 10, `ov_tick` 10, `ov_effective` 8, `diag.c` all <= 5, all
+  at 100 % line and branch coverage; Python `build_sdk_e070.adapt` 18.0, `main` 12.1, `rows_e070.tables` 12.0. The JavaScript checks have no CRAP tool;
+  their unit tests and broken images are listed above.
+- Mutation testing not run (owner's instruction for this task). Functions changed, for a scoped run: `diag.c` (all), `ov.c` `ov_rows`, `ov_effective`,
+  `ov_refresh`, `ov_tick`; `sa.S` (E070 block); `rows_e070.stub_source`; `build_sdk_e070.py` (all); `tools/make.py` `shown_version`, `gate_version`,
+  `check_version`, `check_pen`; `emulator/ep2/widgets.mjs`, `version.mjs`, `rows.mjs` `checkRows`, `marks.mjs` `frame`, `artvig-run.mjs` `image`.
+
+### 14.7 What the emulator cannot check (camera steps)
+
+Glyph positions against the real stock OSD (mode icon, battery icon place), colours and legibility on the LCD, the real battery A/D scale (RAW readings),
+the EVF / HDMI values, the meaning of the guard bytes, live-view frame rate with marks, real sensor edges for peaking / zebra, the clean-view INFO style
+value on the camera, saved rows over power-off, ART menu use of the rows.
+
 ## Builds: reproduce and rebuild
 
 | Build | Build spec | sha256 | Pinned | State |
 |---|---|---|---|---|
-| `e-p2-v27-sdk0` | `builds/e-p2-v27-sdk0.json` (from `sdk/specs/e-p2-sdk0.toml`, after section 4) | not built | no | spec ready |
-| `e-p2-v27-overlays` | `builds/e-p2-v27-overlays.json` (from `sdk/specs/e-p2-ov.toml` + `rows_e070.py`) | not built | no | after stages 0-2 |
+| `e-p2-v27-sdk0` | none | | | **dropped** (owner's plan A, 2026-12-25): its readings are BATTERY % RAW (14.3) |
+| `e-p2-v27-sdk` | `builds/e-p2-v27-sdk.json` (from `sdk/specs/e070-ov.toml` + marks body + rows, `build_sdk_e070.py`) | `6e4a049a8cd23997070aeadbdf0478b31430413f94d2e1174b30615f5420703a` | no | built; gate 154/154; emulator only until the combine |
+| `e-p2-v27` (final candidate) | `builds/e-p2-v27.json` from `--base=builds/e-p2-v27-classic.json --digit=7` | | no | after the patch half (14.5) |
 
-1. Firmware from the build spec: `python3 -I tools/fetch.py e-p2` then `python3 -I tools/make.py builds/<name>.json`.
-2. The build spec from its sources: `python3 -I sdk/build.py sdk/specs/<recipe>.toml <absolute scratch> --write-spec` (needs `build/toolchain`
-   GCC 16.2 / binutils 2.43.1 of `sdk/VERSIONS`, the unpacked E070 block 0, the per-body tables of section 4 and the base from #127's porter).
+1. Firmware from the build spec: `python3 -I tools/fetch.py e-p2`, `python3 -I tools/oe.py unpack firmware/OLY_E_070_1302_0000_0000.BIN`, then
+   `python3 -I tools/make.py builds/e-p2-v27-sdk.json` (runs the E070 gate: `check_e070.mjs`, `check_e070_live.mjs --version 2.6`).
+2. The build spec from its sources: `python3 -I "research_notes/E-P2 live view/build_sdk_e070.py" <absolute scratch> --write` (needs `build/toolchain` GCC 16.2 /
+   binutils 2.43.1 of `sdk/VERSIONS` and the E070 stock file). It compiles the recipe (all `sdk/build.py` checks), assembles `sa.S` (E070, HOLES), adds the rows
+   and proves the result with `make.apply` + `make.verify`; `test_build_sdk_e070.py` checks that `builds/e-p2-v27-sdk.json` is exactly what it makes.

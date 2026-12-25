@@ -90,34 +90,35 @@ The 13 are the 12 that overlays16 had plus `version`. Run 2026-12-25 through `he
 0 skipped, so every pinned build is still byte-identical. `version.mjs` was also run over every `e-p1-v26*` and `e-p1-v27*` spec: all 2.7 test builds
 show 2.6; only the three `e-p1-v26-cfg*` builds show another version (2.0).
 
+## E-P2 (2026-12-25, for #136)
+
+| What | E070 | Label |
+|---|---|---|
+| Screen routine | 0x6F395ADF (twin of 0x6F36D979 over 0x1C0 B; text output 0x6F3C88BD) | V (twin) |
+| Major digit op | 0x6F395BCC (block-0 0x2147AC) `f8b824` -> `2c3200`, layout op `body_major` | I (same shape as the E-P1, 12 B before the minor) |
+| Minor digit | 0x6F395BD8 (0x2147B8), immediate **0xAF395BD9** = `VERSION_DIGIT`; the site `e-p2-no-ibis-v14` changed to '4' (camera-tested 2026-12-04) | V |
+| Start-up stub | 0x6F1B1A00 (0x305E0), `movbu d0,(0xAF395BD9)` = `fc82d95b39af` | V |
+| Self-check table | in the E070 core 0x6F340400-0x6F3421FF (0x1BEFE0-0x1C0DE0) | V |
+
+- `tools/make.py`: `VERSION_SITES` per body (068, 070); `shown_version(main, code)`; `check_version` reads E070 (E085 still refused); `gate_version` tells the E070 gate
+  what to see: a final name its own digits, an `e-p2-v27*` test build with the major op 2.6, else nothing (#177 stubs).
+- Gate (`check_e070_live.mjs --version N.M`): `emulator/ep2/version.mjs` (stub, then the screen routine: 2.5 / build / `2.?` / another digit with a wrong weight) and the
+  digit at 0xAF395BD9 after the emulated start-up. Broken images refused: wrong weight, stub writing beside the digit, major 3, start-up call left stock.
+- The E-P2 final candidate `e-p2-v27` gets `digit = 7` from the builder (`--digit=7`); `make.py` refuses the name if the bytes would show anything but 2.7.
+- 3.0 on the E-P2: `body_major` must become `2c3300`, as on the E-P1.
+
 ## Builds: reproduce and rebuild
 
-| Build spec | sha256 of `DCOLYMP/E0689999.BIN` | State |
+| Build spec | sha256 of the card file | State |
 |---|---|---|
-| `builds/e-p1-v27.json` | `e551666f77e17f23034a88f779837bd18e373b76e0fb8c0a132a7afdae701a7b` | **not pinned: not camera-tested yet.** 2.7 final candidate, BODY 2.7 |
+| `builds/e-p1-v27.json` | `e551666f77e17f23034a88f779837bd18e373b76e0fb8c0a132a7afdae701a7b` | not pinned: not camera-tested yet. 2.7 final candidate, BODY 2.7 |
 | `builds/e-p1-v27-beta1.json` = `builds/e-p1-v27-overlays16.json` | `077f4fb76c294f6d5c7253949c814b5660d8842c16b425cb24a26d150c5da157` | pinned, camera-passed 2026-12-24, BODY 2.6 |
+| `builds/e-p2-v27-sdk.json` (E-P2 SDK half, test build) | `6e4a049a8cd23997070aeadbdf0478b31430413f94d2e1174b30615f5420703a` | not pinned; shows BODY 2.6 (gate) |
 
 ```sh
 python3 -I tools/fetch.py e-p1
 python3 -I tools/make.py builds/e-p1-v26.json          # the emulator's 2.6 reference image, once
 python3 -I tools/make.py builds/e-p1-v27.json          # firmware from the spec; runs the full gate while the spec is not pinned
 python3 -I "research_notes/E-P1 overlay toggles/build_rows.py" <ABSOLUTE scratch dir> --final --write     # the spec from its sources
-python3 -I "research_notes/E-P1 overlay toggles/build_rows.py" <ABSOLUTE scratch dir>                     # overlays16, unchanged
+python3 -I tools/make.py builds/e-p2-v27-sdk.json      # E-P2: the gate checks BODY 2.6; the final e-p2-v27 is built with --digit=7 (#136 14.5)
 ```
-
-The builder needs `build/toolchain` and the base spec `builds/e-p1-v27-fnar.json`. The gate needs the setup in `emulator/ep1-nostalgia-om.md`.
-**After the camera pass:** add `"sha256"` to `builds/e-p1-v27.json`, and let `build_rows.py --final` write it.
-
-## Tests
-
-2026-12-25: SDK pytest 307 passed; `run_all.py` all 42 simulator and host suites pass, four kinds of them again with digit 7 (`sdk07`, `ov7`,
-`lazy7`, `h_canary7`, whose failure scenarios must show `?`); builder tests 32 passed; emulator unit tests 52 passed; tools tests 164 passed, 43 skipped (40 need Pillow, 3 the EPM2Mod submodule; none concern this change).
-
-CRAP (threshold 30), all touched functions under it: `canary.c:sdk_canary` 7; `build.py:with_digit` 6, `build` 6; `make.py:build` 16, `shown_version` 8,
-`check_version` 5; `release_check.py:check` 6; `build_rows.py:main` 7. All have 100 % coverage except `build_rows.py:main` (93.9 %). No CRAP tool covers the
-JavaScript: `select.mjs`, `version.mjs`, `startup-fixture.mjs` and `startup-run.mjs` have 100 % line and branch coverage. `check_e068.mjs` is the gate itself
-and has no unit test.
-
-Mutation testing not run (owner decision). Changed functions, for a scoped run: `sdk/build.py` `with_digit`, `build`; `sdk/features/canary/canary.c`
-(the table); `tools/make.py` `shown_version`, `check_version`, `build`; `tools/release_check.py` `check`; `build_rows.py` `main`;
-`emulator/ep1/select.mjs`, `emulator/ep1/version.mjs`, `startup-fixture.mjs` `patchBootMarks`, `startup-run.mjs` `checkStrictStart`.

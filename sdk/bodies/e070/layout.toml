@@ -59,6 +59,20 @@ length = 7                 # GUI battery mark, `call 0x6F378DFE,[],4`
 kind = "hook"
 stock = "dd8a3afdff0004"
 
+# The stock battery icon is drawn by two paths that never ask the mark above (#176 section 4, the twins of the E-P1's
+# "As built: the stock icon itself", sdk/features/batt/mark.S). A build takes both or neither (#176 check B3).
+[region.battop]
+origin = 0x6F48F824
+length = 4                 # GUI op table 0x6F48F820, entry 1 (op 8/1, the battery element): pointer to its handler 0x6F38B3B1
+kind = "hook"
+stock = "b1b3386f"
+
+[region.batticn]
+origin = 0x6F3A825C
+length = 5                 # icon bits of the second plane, in 0x6F3A8248: `call 0x6F3A6721,[d2,d3],12` (cd form)
+kind = "hook"
+stock = "cdc5e4c00c"
+
 # Fixed edits a recipe asks for by name (`ops = [...]`) when its base does not have them. #127's area_base has both.
 [op.startcall]
 addr = 0x6F1BB2FB
@@ -71,3 +85,9 @@ addr = 0x6F395BD8
 stock = "f8b825"
 new = "2c3500"
 src = "FIRMWARE minor digit: `movbu (37,sp),d0` -> `mov 0x35,d0`; its middle byte is VERSION_DIGIT"
+
+[op.body_major]
+addr = 0x6F395BCC
+stock = "f8b824"
+new = "2c3200"
+src = "FIRMWARE major digit: `movbu (36,sp),d0` -> `mov 0x32,d0` ('2'), the instruction 12 bytes before the minor digit as on the E-P1 (0x6F36DA66 / 0x6F36DA72), in the body branch of the version text that e-p2-no-ibis-v14 changed (camera-tested); #127 area_base op 0 (I)"

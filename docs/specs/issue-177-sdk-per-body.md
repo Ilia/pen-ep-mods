@@ -104,20 +104,24 @@ heavy.sh build/node/bin/node "research_notes/SDK per body/stub_e085.mjs" build/e
 **Merging:** `tools/make.py` and `tools/test_tools.py` are byte for byte #176's union of the #174 / #175 tables. A recipe added on another branch needs
 `body = "e068"` and no `[hook]`; edits to `sdk/fw_api.toml` / `sdk/layout.toml` go to `sdk/bodies/e068/`.
 
+## 7. E070 additions (2026-12-25, for #136)
+
+| Added | E070 | Evidence |
+|---|---|---|
+| region `battop` | 0x6F48F824, 4 B, stock `b1b3386f` (op table 0x6F48F820 entry 1 -> 0x6F38B3B1) | #176 4 (V, run) |
+| region `batticn` | 0x6F3A825C, 5 B, stock `cdc5e4c00c` (`call 0x6F3A6721,[d2,d3],12`) | #176 4 (V) |
+| syms `BATT_MARK2` 0x6F3A6721, `BATT_OP` 0x6F38B3B1, `BATT_OP_DONE` 0x6F38A547, `BATT_ICON_BACK` 0x6F3A8261 | twins of E-P1 0x6F37E369, 0x6F3634D3, 0x6F362669, 0x6F37FEA9 | `lvmap twin` over the whole handler (0x13D B); callers listed in `fw_api.toml` (V) |
+| data `PLANE_GATE_BYTE` 0x6046F5BC, `OUTPUT_KIND` 0x60470A4D | read by BATTERY % RAW | #176 4, #136 2.3 |
+| op `body_major` | 0x6F395BCC `f8b824` -> `2c3200` (FIRMWARE major '2') | the instruction 12 B before the camera-tested minor site 0x6F395BD8, as on the E-P1 (I) |
+
+`mark.S` is unchanged: the same source hooks the E-P2 paths. `VERSIONS` `e070` = `2ab69e64…`; goldens of E070 regenerated (only these rows). Tests: `pytest sdk/test` 309 passed.
+
 ## Builds: reproduce and rebuild
 
 | Build | Recipe | sha256 | State |
 |---|---|---|---|
-| `e-p1-v26-s0` (reproduction gate) | `s0-repro.toml` | `ed100c41c38efd3d96bccc6136d2e7ccbb5c721135d5b03af452bcff3aa7601f` | pinned, unchanged |
-| `e-p1-v26-sdk0` | `sdk0.toml` | `6027e513a29815b30aa173598df7e4d74a3ad25baa7fe481322852d792d04653` | pinned, unchanged |
-| `e-p1-v26-ov` | `ov.toml` | `9827bd6d07ade9f2f11290343d9277dd6da626fcaef25cc92bb794956bd01c5e` | pinned, unchanged |
-| `e-p1-v26-batt-diag` | `battdiag.toml` | `809e3987b74030cd076369e339747f9e4070bd532456ca19d8e1ce6b8ce27653` | pinned, unchanged |
-| `e-p1-v27-overlays15` | `overlays.toml` + `build_rows.py` | `80d7ae7800ba1984040a28ee32ad7ff049825746d746cbe4c7bb3562548204d2` | pinned, unchanged |
-| `e-p2-v27-sdkstub` | `e070-stub.toml` | `711931975dee2dd073fbcbdf2491f951dec8cf01865f8b00855112c32a8f1df5` | pinned, emulator only, not for a camera |
-| `e-p2-v27-sdkstub-lv` | `e070-stub-lv.toml` | `e8fd5a56c178007b02501f61a6844ad48c610f439fd601f24a4df8591664ce26` | pinned, emulator only; `make.py` refuses it (section 3) |
-| `e-p3-v27-sdkstub` | `e085-stub.toml` | `1ad7e5f22450a2b179f46684678e64bfa1b53c2a5bee8bd6d07dc37ae9750d6e` | pinned, emulator only, not for a camera |
+| E-P1 pinned builds (five, section 3) | as listed there | unchanged | `identity.py`: `same` five times after the E070 changes below |
+| `e-p2-v27-sdkstub`, `-lv` | `e070-stub.toml`, `e070-stub-lv.toml` | unchanged | pinned, emulator only |
+| `e-p2-v27-sdk` (first E070 build with the battery icon hooks) | `e070-ov.toml` + `build_sdk_e070.py` | `6e4a049a8cd23997070aeadbdf0478b31430413f94d2e1174b30615f5420703a` | built, gate 154/154 (#136) |
 
-1. Firmware from the build spec: `python3 -I tools/fetch.py <body>`, then `heavy.sh python3 -I tools/make.py builds/<name>.json`.
-2. The build spec from its sources: `python3 -I sdk/build.py sdk/specs/<recipe>.toml <absolute scratch dir> --pin`; overlays15:
-   `python3 -I "research_notes/E-P1 overlay toggles/build_rows.py" <absolute scratch dir> --write`. Needs `build/toolchain` (GCC 16.2.0, binutils
-   2.43.1) and the body's stock file.
+1. Firmware: `python3 -I tools/make.py builds/<name>.json`. 2. Spec: `python3 -I sdk/build.py sdk/specs/<recipe>.toml <absolute scratch> --pin`, or the #136 builder.

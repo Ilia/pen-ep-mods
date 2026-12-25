@@ -139,3 +139,23 @@ camera-passed E-P1 builder and keeps its tests (`test_fdmf2.py`, simulator `run2
    through `.pen-heavy-tools/heavy.sh`). Output `build/e-p2-v27-fdmf/card/DCOLYMP/E0709999.BIN`.
 2. The build spec from its sources: `sh "research_notes/E-P2 port/make_parts.sh" builds fdmf classic` (through `calm.sh`), run and checked on
    2026-12-25: it regenerates both specs byte for byte. The builder is `research_notes/E-P2 face detect MF/build_fdmf2_e070.py` (assembles the E-P1 `fdmf2.S` at the E-P2 addresses with `build/toolchain`, checks every site, the condition word, the free range and that only item 364 lists condition 19, then `make.apply` + `make.verify`).
+
+### Final candidate `e-p2-v27` (2026-12-25, board/ep2-27)
+
+| Build | Build spec | sha256 | Pinned | State |
+|---|---|---|---|---|
+| `e-p2-v27` | `builds/e-p2-v27.json` (545 ops: `e-p2-v27-classic` + the SDK half) | `cf0c43936b4d35a9699f4be479059ecb5644c28e4f7960109026fa3258631606` | not pinned | built; E070 gate 168 / 168 and vignette run 23 / 23; BODY 2.7; not on a camera. Camera test: `docs/releases/e-p2-v2.7-candidate-test.md` |
+
+1. Firmware: `python3 -I tools/fetch.py e-p2` then `python3 -I tools/make.py builds/e-p2-v27.json` (through heavy.sh; the gate runs). Card file
+   `build/e-p2-v27/card/DCOLYMP/E0709999.BIN`.
+2. The spec: `python3 -I "research_notes/E-P2 live view/build_sdk_e070.py" <absolute scratch> --base=builds/e-p2-v27-classic.json --name=e-p2-v27 --digit=7 --write`
+   (needs `build/toolchain` and the classic spec; `make_parts.sh` rebuilds that).
+
+**The two halves meet at the grey rules, compatibly (V, 2026-12-25).** #135 changes only condition 19's word of the condition table
+0x6F411744 (listed by FACE DETECT 364 alone); #136's rows repoint the grey records of PEAKING 266, PEAKING LVL 401 and ZEBRA 30
+(0x6F412394, 0x6F4125B0, 0x6F412604) to copies of their lists without condition 10 (ART), lists that hold no 19. No byte is written by both.
+The first gate run failed two rows because each half's check required stock where the other half changes something: the face-detection
+check required the rule tables to equal stock, and the rows check R2 required the stock getter log for 364, where #135's getter reads the
+AF mode (prm 0xC021) first by design. Each check now accepts exactly that change (`fdmf.mjs` `rowsArtRecord`, `rows.mjs` `fdRead`); seven
+broken images are refused (`fdmf.test.mjs`: a rows list that drops another condition or lists 19, FACE DETECT's own record changed, another
+item repointed, another condition word, fdget2 treating S-AF as MF, the info site back to stock). CRAP: `checkRows` 12.0, `tablesAsStock` 11.0.

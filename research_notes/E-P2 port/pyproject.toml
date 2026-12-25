@@ -1,0 +1,8 @@
+# mutation testing only:  nice uv run --no-project --python cpython-3.12-macos-aarch64-none --with mutmut --with pytest mutmut run --max-children 2
+[tool.mutmut]
+# Workers: --max-children 2 on the command line, always. mutmut 3.10 reads no worker setting from this file and defaults to
+# one worker per core, which crashed the Mac mini (10 cores, 16 GB) on 2026-12-09.
+source_paths = ["area_fn.py", "port_ep2.py", "sdk_map.py"]
+also_copy = ["src", "menu_map.json", "sdk_map.json", "area_aspect.py", "area_base.py", "area_exif.py", "area_film.py", "area_filmhook.py", "area_is.py", "area_vig.py", "fn_facts.py", "menu_map.py", "refs.py", "test_area_fn.py", "test_port_ep2.py", "conftest.py"]       # conftest.py: the memory cap must run inside mutants/ too
+pytest_add_cli_args_test_selection = ["test_area_fn.py", "test_port_ep2.py"]
+timeout_constant = 30.0

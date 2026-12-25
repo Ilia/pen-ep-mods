@@ -335,3 +335,120 @@ class TestMains:
             p.reloc(0x6F1B4800, p.op1(140).new, 0x6F1B4800, {0x6F1B4800: p.Fix("nop", b"\xcb", "nop", "t")})
         with pytest.raises(p.Refused):           # a fix that is never reached
             p.reloc(0x6F1B4800, p.op1(140).new, 0x6F1B4800, {0x6F1B4801: p.Fix("nop", b"\xcb", "nop", "t")})
+
+
+# ---- added by the mutation run of 2026-12-25 (E-P2 2.7 candidate) ----
+
+def test_placement_is_the_table_of_127():
+    p.setup_placement()
+    assert [(r.lo1, r.hi1, r.lo2, r.owner) for r in p.PLACE] == [
+        (0x6F1B1A00, 0x6F1B4000, 0x6F1B1A00, "pocket A"), (0x6F1B4000, 0x6F1B4080, 0x6F33C300, "film: per-slot settings stub (D2)"),
+        (0x6F1B4100, 0x6F1B4210, 0x6F33C380, "film: per-slot table (D2)"), (0x6F1B4210, 0x6F1B6200, 0x6F1B4210, "pocket A"),
+        (0x6F32E3B0, 0x6F32FF70, 0x6F338500, "peaking/zebra: fdmf2 code + screen 5 state table"),
+        (0x6F3300A0, 0x6F3304D0, 0x6F33A0C0, "peaking/zebra: stage-B menu row data, predicate list"),
+        (0x6F33B800, 0x6F33BF90, 0x6F33A500, "peaking/zebra: screen-aids menu data"), (0x6F33A000, 0x6F33A0A0, 0x6F33DD00, "film name EXIF"),
+        (0x6F33A170, 0x6F33A290, 0x6F33DDA0, "aspect: LC strip element, LV rectangle record"),
+        (0x6F33B000, 0x6F33B090, 0x6F33DEC0, "aspect: value / icon lists")]
+
+
+class TestMainInFull:
+    @pytest.mark.parametrize("part, areas", [("is", "area_base,area_is"), ("fn", "area_base,area_film,area_filmhook,area_fn")])
+    def test_committed_part_is_the_command_of_make_parts(self, part, areas, tmp_path, capsys):
+        want = (p.ROOT / f"builds/e-p2-v27-{part}.json").read_text()
+        import json
+        made = p.build_spec(p.collect(areas.split(",")), "x", areas.split(","))["description"]
+        desc = json.loads(want)["description"]
+        assert desc.endswith(" " + made)
+        out = tmp_path / "x.json"
+        argv = ["--areas", areas, "--name", f"e-p2-v27-{part}", "--no-pin", "--out", str(out), "--desc", desc[:-len(made) - 1]]
+        assert p.main(argv) == 0
+        assert out.read_text() == want
+        lines = capsys.readouterr().out.splitlines()
+        ports = p.collect(areas.split(","))
+        for x, line in zip(ports, lines):
+            where = "dropped" if x.a2 is None else f"E-P2 {x.a2:#x}"
+            assert line == f"op {x.i:3d} -> {where:18s} {x.conf} {x.how[:90]}"
+        assert len(lines) == len(ports) + 2 and lines[-1] == f"wrote {out}"
+        assert (part == "fn") == any("-> dropped" in x for x in lines)
+
+    def test_defaults_check_and_no_out(self, tmp_path, monkeypatch, capsys):
+        names, real = [], p.build_spec
+        monkeypatch.setattr(p, "build_spec", lambda ports, name, areas: names.append(name) or real(ports, name, areas))
+        out = tmp_path / "x.json"
+        assert p.main(["--areas", "area_base,area_is"]) == 0 and names == ["e-p2-v27-port"]
+        assert p.main(["--areas", "area_base,area_is", "--out", str(out), "--check"]) == 0 and not out.exists()
+        assert "wrote" not in capsys.readouterr().out
+
+    def test_a_failure_is_listed_and_writes_nothing(self, tmp_path, monkeypatch, capsys):
+        monkeypatch.setattr(p, "check_free", lambda ports: ["one", "two"])
+        out = tmp_path / "x.json"
+        assert p.main(["--areas", "area_base,area_is", "--out", str(out)]) == 1 and not out.exists()
+        assert capsys.readouterr().out.endswith("\nFAILED:\n  one\n  two\n")
+
+    def test_without_areas_it_is_the_whole_build(self):
+        with pytest.raises(p.Refused):
+            p.main([])
+
+
+class TestSdkMapInFull:
+    def test_the_committed_table(self, tmp_path, monkeypatch, capsys):
+        """every method, vote and grade of every row: sdk_map.json and the printed table, from an empty call index (the index is
+        cached per process: a mutation run that forks after the first use would never see call_index change)"""
+        import hashlib, sdk_map as s
+        want = (s.HERE / "sdk_map.json").read_text()
+        monkeypatch.setattr(s, "_IDX", {})
+        monkeypatch.setattr(s, "HERE", tmp_path)
+        assert s.main([]) == 0
+        assert (tmp_path / "sdk_map.json").read_text() == want
+        assert hashlib.sha256(capsys.readouterr().out.encode()).hexdigest() == "566aa3f8e1b205eab6d97c0819c35ba86f386b5d6fcbfa66f22d01809b97392f"
+
+    @pytest.mark.parametrize("pair, hits, votes, twin, want", [
+        (7, [7], (7, 2, 2), True, (7, "V", ["pair", "run", "callers", "twin"])), (7, [], (None, 0, 0), True, (7, "V", ["pair", "twin"])),
+        (7, [7], (None, 0, 0), False, (7, "I", ["pair", "run"])), (7, [8], (None, 0, 0), True, (7, "U", ["pair", "twin"])),
+        (7, [7, 8], (7, 1, 2), False, (7, "I", ["pair"])), (7, [], (7, 2, 3), False, (7, "I", ["pair", "callers"])),
+        (7, [7], (8, 3, 3), True, (7, "V", ["pair", "run", "twin"])), (None, [], (7, 1, 2), True, (None, "U", []))])
+    def test_locate_grades(self, monkeypatch, pair, hits, votes, twin, want):
+        import sdk_map as s
+
+        def tw(a1, a2, n):
+            if not twin:
+                raise p.Refused("no twin")
+        monkeypatch.setattr(s, "probe_len", lambda a, w: 24)
+        monkeypatch.setattr(s, "by_callers", lambda a: votes)
+        monkeypatch.setattr(p, "PAIRS", type("P", (), {"code": staticmethod(lambda a: pair)}))
+        monkeypatch.setattr(p, "find2", lambda a, n: hits)
+        monkeypatch.setattr(p, "twin", tw)
+        r = s.locate(1)
+        assert (r["e_p2"], r["conf"], r["methods"]) == want and r.get("twin_refused") == (None if twin or want[0] is None else "no twin")
+
+    @pytest.mark.parametrize("got, want", [([5, 5], (5, "V", "2/2", {})), ([5], (5, "I", "1/1", {})), ([5, 5, 6, 6], (5, "I", "2/4", {"0x6": 2})),
+                                           ([5, 5, 5, 6, 6], (5, "V", "3/5", {"0x6": 2})), ([None, 5, 5], (5, "V", "2/2", {})), ([None], (None, "U", "0/1", None))])
+    def test_map_cell_votes(self, monkeypatch, got, want):
+        import sdk_map as s
+        monkeypatch.setattr(s, "refs_to", lambda b, v: list(range(len(got))))
+        monkeypatch.setattr(s, "probe_len", lambda a, w: w)
+        monkeypatch.setattr(p, "PAIRS", type("P", (), {"code": staticmethod(lambda a: a)}))
+        monkeypatch.setattr(s, "operand_pair", lambda a, n, a2, c: got[a] if n == 12 else None)
+        r = s.map_cell(1)
+        assert (r["e_p2"], r["conf"], r["votes"].split()[0], r.get("other")) == want
+
+    def test_map_cell_goes_on_after_an_unpaired_reference(self, monkeypatch):
+        import sdk_map as s
+        monkeypatch.setattr(s, "refs_to", lambda b, v: [0, 1, 2])
+        monkeypatch.setattr(s, "probe_len", lambda a, w: w)
+        monkeypatch.setattr(p, "PAIRS", type("P", (), {"code": staticmethod(lambda a: a or None)}))
+        monkeypatch.setattr(s, "operand_pair", lambda *a: 5)
+        assert s.map_cell(1)["votes"] == "2/2 twinned of 3 refs"
+
+    def test_curate_a_curated_row(self):
+        import sdk_map as s
+        with pytest.raises(p.Refused, match=r"^LV_BACK: curated 1867882493 contradicts V 0x1$"):
+            s.curate({"name": "LV_BACK", "conf": "V", "e_p2": 1})
+        r = s.curate({"name": "FACE_OWNER", "conf": "U", "e_p2": None})
+        assert r == {"name": "FACE_OWNER", "conf": "V", "e_p2": 0x6046D1C5, "methods": ["curated"], "evidence": s.CURATED["FACE_OWNER"][2]}
+
+    def test_operand_pair_needs_one_answer(self, monkeypatch):
+        import sdk_map as s
+        for pairs, want in (([(1, 5), (1, 5), (2, 6)], 5), ([(1, 5), (1, 6)], None), ([], None)):
+            monkeypatch.setattr(p, "twin", lambda *a: (0, pairs))
+            assert s.operand_pair(0, 0, 0, 1) == want

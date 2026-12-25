@@ -35,7 +35,7 @@ def test_e1_sources_give_the_shipped_bytes(tmp_path):
 def test_committed_spec_is_the_port(built):
     ports, spec = built
     want = json.loads((p.ROOT / "builds" / "e-p2-v27-fn.json").read_text())["ops"]
-    assert [(o["offset"], o.get("new")) for o in spec["ops"]] == [(o["offset"], o.get("new")) for o in want]
+    assert spec["ops"] == want                                       # offsets, expected and new bytes, and every note
     assert len([x for x in ports if x.a2 is None]) == 11            # 9 of area_fn, 2 of area_film
 
 
@@ -118,3 +118,169 @@ def test_check_calls_and_ids_refuse():
         F.check_calls(blob, 0x6F343900)
     with pytest.raises(p.Refused, match="E-P1 id"):
         F.check_ids(p.asm1("cmp 174,d0"), 0x6F343900)
+
+
+# ---- added by the mutation run of 2026-12-25 (E-P2 2.7 candidate) ----
+
+def test_left_out_ops_and_grades(built):
+    """what the spec's notes do not hold: which E-P1 ops area_fn leaves out with their reasons, and each port's grade"""
+    mine = F.ports()
+    assert {x.conf for x in mine if x.a2 is not None} == {"V", "I"}
+    assert len([x for x in mine if x.conf == "I"]) == 5                 # the five dormant element slots (camera step C-N1)
+    assert {x.i: x.how for x in mine if x.a2 is None} == {
+        141: "name list B with 174 only: E-P1 2.7 points list B at op 495's copy, so 141 is dead there too",
+        163: "list A with 596 only: superseded by op 490 on the E-P1",
+        143: "element 4645 count: the E-P2 list 4779 already holds 175", 144: "element 4648 count: the E-P2 list 4782 already holds 175",
+        153: "column table copy: the E-P2 table 0x6F48F6DA already maps 175 -> 4791",
+        157: "4645 list copy: not needed (stock 4779)", 158: "4648 list copy: not needed (stock 4782)",
+        159: "element 593 strip: the E-P2 uses stock 2770", 160: "element 4003 cell: the E-P2 uses stock 4791"}
+
+
+def test_every_tool_run_is_checked(tmp_path, monkeypatch):
+    """a failing as / ld / objcopy / nm must stop the build: the scratch folder may hold an older result"""
+    seen, real = [], F.subprocess.run
+
+    def rec(cmd, **kw):
+        seen.append((Path(str(cmd[0])).name, kw.get("check")))
+        return real(cmd, **kw)
+    monkeypatch.setattr(F.subprocess, "run", rec)
+    _, lc = F.one_row(p.P2, F.E2["SD"][0], F.E2["LC"], 175)
+    c = F.code(F.E2, lc, tmp_path)
+    one = [f"mn10300-elf-{t}" for t in ("as", "ld", "objcopy", "nm")]
+    assert seen == [(t, True) for t in one + one[:2] + one]
+    assert c["GATE"] == F.E2["GATE"] < c["BODY"] < F.E2["GATE"] + len(c["gate"])
+
+
+def test_assemble_returns_global_and_local_labels(tmp_path):
+    blob, syms = F.assemble("\t.globl\tone\none:\tnop\ntwo:\tnop\n", 0x6F343900, {}, tmp_path)
+    assert blob == b"\xcb\xcb" and syms == {"one": 0x6F343900, "two": 0x6F343901}
+
+
+def test_shape_stops_at_n():
+    blob = p.asm1("cmp 175,d0") + p.asm1("mov 151,d2") + b"\xcb\xcb"
+    n = len(p.asm1("cmp 175,d0"))
+    assert F.shape(blob, F.FN, n) == [("cmp", n)] and [m for m, _ in F.shape(blob, F.FN, len(blob))] == ["cmp", "mov", "nop", "nop"]
+
+
+def test_free_keeps_to_the_claim():
+    for a, n in ((F.END - 8, 8), (0x6F1B49F8, 8), (F.FN, 4)):
+        F.free(a, n)
+    for a, n in ((F.END - 4, 8), (0x6F1B49FC, 8), (0x6F1B49F9, 8)):
+        assert set(p.P2.at(a, n)) == {0xFF}                              # free bytes, but past the claim
+        with pytest.raises(p.Refused, match="not free E-P2 space inside the #133 claim"):
+            F.free(a, n)
+
+
+def test_only_calls_into_our_own_code_skip_the_form_check(monkeypatch):
+    monkeypatch.setattr(p, "form2", lambda t: set())
+    call = lambda to: b"\xdd" + struct.pack("<i", to - F.E2["GATE"]) + b"\x80\x08"      # noqa: E731
+    for to in (F.FN, F.END - 1, 0x6F1B4900, 0x6F1B49FF):
+        assert F.check_calls(call(to), F.E2["GATE"]) == []
+    for to in (F.END, 0x6F1B4A00, F.FN - 1, 0x6F1B48FF):
+        with pytest.raises(p.Refused, match="callers"):
+            F.check_calls(call(to), F.E2["GATE"])
+
+
+class Img:
+    """an image with some words replaced"""
+    def __init__(self, img, words):
+        self.img, self.words = img, words
+
+    def at(self, a, n):
+        b = bytearray(self.img.at(a, n))
+        for w, v in self.words.items():
+            for k, x in enumerate(struct.pack("<I", v)):
+                if a <= w + k < a + n:
+                    b[w + k - a] = x
+        return bytes(b)
+
+
+@pytest.mark.parametrize("what", ["count", "s0", "s2 left", "s2 right"])
+def test_one_row_refuses_each_other_shape(what):
+    sd = F.E2["SD"][0]
+    states = struct.unpack("<4I", p.P2.at(sd, 16))[2]
+    at = {"count": sd, "s0": states + 24, "s2 left": states + 104 + 16, "s2 right": states + 104 + 24}[what]
+    with pytest.raises(p.Refused, match="13-state"):
+        F.one_row(Img(p.P2, {at: 12}), sd, F.E2["LC"], 175)
+
+
+def test_one_row_pads_with_ff_and_names_its_parts():
+    blob, at = F.one_row(p.P2, F.E2["SD"][0], F.E2["LC"], 175)
+    assert list(at) == ["items", "flags", "group", "tmpl", "smap", "states", "p3"] and all(a % 4 == 0 for a in at.values())
+
+
+def test_check_e1_names_the_part_that_differs(tmp_path, monkeypatch):
+    real_row, real_code = F.one_row, F.code
+    monkeypatch.setattr(F, "one_row", lambda *a: (b"\1" + real_row(*a)[0][1:], real_row(*a)[1]))
+    with pytest.raises(p.Refused, match=r"^one-row recipe on E-P1 stock is not op 152's head$"):
+        F.check_e1(tmp_path)
+    monkeypatch.setattr(F, "one_row", real_row)
+    monkeypatch.setattr(F, "code", lambda *a: dict(real_code(*a), key=b""))
+    with pytest.raises(p.Refused, match=r"^E-P1 key: the sources do not give the E-P1 2.7 bytes at 0x6f333000$"):
+        F.check_e1(tmp_path)
+
+
+def test_source_refusals_say_what_they_saw():
+    with pytest.raises(p.Refused, match=r"^rc5b.s: GATE does not start with mov a0,a2$"):
+        F.depth_guard("x", 1)
+    with pytest.raises(p.Refused, match=r"without its value: '\\tclr\\td0'"):
+        F.two_descriptors("\tnop\n\tclr\td0\n\tmov\td0,(SD39)\n")
+
+
+@pytest.mark.parametrize("off, v, msg", [(24, 1, "not a one-record kind-3"), (0, 4, "not a one-record kind-3"),
+                                         (4, 999, "0x6f334100: no E-P2 picker record has the fields")])
+def test_picker_element_refuses_each_other_shape(monkeypatch, off, v, msg):
+    r = bytearray(p.PB1.at(0x6F334100, 48))
+    struct.pack_into("<H", r, off, v)
+    monkeypatch.setattr(F, "PB1", type("B", (), {"at": staticmethod(lambda a, n: bytes(r))}))
+    with pytest.raises(p.Refused, match=msg):
+        F.picker_element(0x6F334100, 1247)
+
+
+def _other(monkeypatch, a, data):
+    b = bytearray(p.P2.b0)
+    b[a - p.BASE2:a - p.BASE2 + len(data)] = data
+    monkeypatch.setattr(p.P2, "blocks", [bytes(b), *p.P2.blocks[1:]])
+
+
+def _u32(a):
+    return struct.unpack("<I", p.P2.at(a, 4))[0]
+
+
+STOCK_FACTS = {      # a stock word another E-P2 firmware could hold otherwise -> (address, bytes, refusal)
+    "release site": (lambda: 0x6F3E0CC5, b"\0", r"^op \('v27', 154\): E-P2 0x6f3e0cc5 holds 00aa00c832, not 82aa00c832$"),
+    "value list": (lambda: _u32(F.VREC71 + 4) + 18, b"\1\0", r"^value list of 71 \("),
+    "op-52 count": (lambda: F.OP52_71 + 8, b"\x11", r"^op-52 list of 71 has 17 records$"),
+    "strip 2 list": (lambda: F.rec_field(2770, 4, 20), b"\0", r"^PICTURE MODE lists: counts 7 8 8$"),
+    "strip 2 count": (lambda: F.rec_field(2770, 4, 14), b"\7", r"^PICTURE MODE lists: counts 7 8 8$"),
+    "strip 1 count": (lambda: F.rec_field(2770, 2, 14), b"\7", r"^PICTURE MODE lists: counts 7 7 8$"),
+    "strip codes": (lambda: _u32(F.rec_field(2770, 2, 20)), b"\0", r"^PICTURE MODE lists: not the stock shape$"),
+    "text codes": (lambda: _u32(F.rec_field(2983, 0, 20)), b"\0", r"^PICTURE MODE lists: not the stock shape$"),
+    "column codes": (lambda: _u32(F.rec_field(4791, 1, 20)), b"\1", r"^PICTURE MODE lists: not the stock shape$"),
+}
+
+
+@pytest.mark.parametrize("what", list(STOCK_FACTS))
+def test_ports_refuses_another_stock(what, monkeypatch):
+    where, data, msg = STOCK_FACTS[what]
+    _other(monkeypatch, where(), data)
+    with pytest.raises(p.Refused, match=msg):
+        F.ports()
+
+
+def test_ports_refuses_a_gate_the_step_cannot_be_spliced_into(monkeypatch):
+    real = F.code
+    monkeypatch.setattr(F, "code", lambda body, *a: dict(real(body, *a), **({"gate_rc5": b"\xcb" * 0x90} if body is F.E2 else {})))
+    with pytest.raises(p.Refused, match=r"^E-P2 GATE's first 0x82 bytes do not have the E-P1 layout fnar.S splices into$"):
+        F.ports()
+
+
+def test_ports_refuses_another_help_text(monkeypatch):
+    t = p.text_record(p.P2, 1, p.text(350))
+    b1 = bytearray(p.P2.blocks[1])
+    b1[t + 2] ^= 1
+    monkeypatch.setattr(p.P2, "blocks", [p.P2.blocks[0], bytes(b1), *p.P2.blocks[2:]])
+    monkeypatch.setattr(p, "text", lambda t1: {350: 360}[t1])
+    monkeypatch.setattr(p, "gui", lambda g: 0)
+    with pytest.raises(p.Refused, match=r"^text 360's record is not the E-P1 text 350's$"):
+        F.ports()

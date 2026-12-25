@@ -58,6 +58,7 @@ LAZY = dict(units=COMMON + [("asm", "hook/entry.S"), ("c", "hook/tick.c"), ("c",
 # #179: the suites that read the start-up digit, again with the 7 of the final 2.7 (every other suite is the default, 6)
 SUITES |= {f"{n}7": {**SUITES[n], "defines": {**SUITES[n].get("defines", {}), "SDK_DIGIT": 7}} for n in ("sdk0", "ov")}
 HOST["h_canary7"] = {**HOST["h_canary"], "defines": {"SDK_DIGIT": 7}}
+HOST |= {f"h_canary{d}": {**HOST["h_canary"], "defines": {"SDK_DIGIT": d}} for d in (0, 9)}   # the ends of the range: weight 5 (sum 10) and 4
 SUITES |= {f"{n}@e070": {**s, "code": "e070"} for n, s in list(SUITES.items()) if n != "rt"}
 SUITES |= {f"{n}@e085": {**SUITES[n], "code": "e085"} for n in ("abi", "tick", "tick0", "tickdef")} | {"lazy@e085": {**LAZY, "code": "e085"},
                                                                                                          "lazy7@e085": {**LAZY, "defines": {"SDK_DIGIT": 7}, "code": "e085"}}

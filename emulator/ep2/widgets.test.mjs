@@ -41,9 +41,8 @@ test('the film name model reads the candidate\'s own texts (stock: the ART filte
   assert.equal(w.hasWidgets(stock[0]), false);
 });
 
-test('stock: the version screen shows the image\'s own digits, the stub sets none', { skip: !stock }, () => {
-  const r = v.replayVersion(stock[0]);
-  assert.equal(r.idle, r.body);
+test('stock: no start-up stub to run, so no version check passes', { skip: !stock }, () => {
+  assert.throws(() => v.replayVersion(stock[0]), /stopped at 0x6f1b1a00/);   // no start-up stub in stock: its 0xFF faults
   assert.equal(v.computes(stock[0]), false);
   assert.throws(() => v.checkVersion(stock[0], '26'), { name: 'AssertionError' });
 });

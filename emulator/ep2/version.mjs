@@ -80,11 +80,11 @@ export function checkVersion(main, expected) {
   return { ...result, wrong };
 }
 
-// Broken images the check must refuse: a wrong first weight (another digit), the start-up stub not reached (the image's own 5), a major
-// digit of 3
+// Broken images the check must refuse: a wrong first weight (another digit), a stub that writes beside the digit (the image's own 5), a
+// major digit of 3. A stub the start-up never reaches is the lab row's to see (check_e070_live.mjs: the digit after the start-up)
 export const BROKEN = {
   'a wrong weight in the self-check': (b) => { b[weightsAt(b)] ^= 3; },
-  'the start-up call back to stock': (b, stock) => stock.copy(b, 0x6F1BB2FB - BASE, 0x6F1BB2FB - BASE, 0x6F1BB2FB - BASE + 7),
+  'the stub writes the byte beside the digit': (b) => { const at = b.indexOf(Buffer.from('fc82d95b39af', 'hex'), V.stub - BASE); assert.ok(at >= 0 && at < V.stub - BASE + 0x20); b[at + 2] = 0xd8; },
   'major digit 3': (b) => { b[V.majorAt - BASE] = 0x33; },
 };
 export function selfTest(main, stockMain, expected) {

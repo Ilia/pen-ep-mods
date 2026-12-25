@@ -337,9 +337,11 @@ def test_the_info_ids_are_the_ones_the_compositor_reads():
 
 @pytest.mark.skipif("mutants" in str(Path(__file__)), reason="two full builds, 40 s")
 def test_a_rebuild_gives_the_pinned_file(capsys):
+    kept = (ROOT / f"builds/{br.NAME}.json").stat().st_mtime_ns
     with tempfile.TemporaryDirectory() as d:
         _, spec = br.main(Path(d).resolve() / "new", False)
         assert spec == pinned()[0] == json.loads((Path(d).resolve() / f"new/{br.NAME}.json").read_text())
+    assert (ROOT / f"builds/{br.NAME}.json").stat().st_mtime_ns == kept, "without write, builds/ is not touched"
     patched, _ = br.make.apply(base()[1], spec["ops"])
     assert hashlib.sha256(patched).hexdigest() == spec["sha256"] and spec["sha256"] in capsys.readouterr().out
 
@@ -347,9 +349,11 @@ def test_a_rebuild_gives_the_pinned_file(capsys):
 @pytest.mark.skipif("mutants" in str(Path(__file__)), reason="two full builds, 40 s")
 def test_the_final_release_is_the_alpha_with_one_byte_changed_and_no_pin(capsys):
     """#179: the self-check's first weight, so FIRMWARE shows BODY 2.7"""
+    kept = (ROOT / f"builds/{br.FINAL}.json").stat().st_mtime_ns
     with tempfile.TemporaryDirectory() as d:
         _, spec = br.main(Path(d).resolve() / "new", False, True)
         assert spec == json.loads((ROOT / f"builds/{br.FINAL}.json").read_text()) == json.loads((Path(d).resolve() / f"new/{br.FINAL}.json").read_text())
+    assert (ROOT / f"builds/{br.FINAL}.json").stat().st_mtime_ns == kept, "without write, builds/ is not touched"
     assert (spec["name"], spec["description"], "sha256" in spec) == ("e-p1-v27", br.FINAL_DESCRIPTION, False)
     now, was = (br.build_menu.image(s["ops"], base()[1]) for s in (spec, pinned()[0]))
     diff = [(k, i + B if k == 0 else i, a, b) for k in range(len(was.c)) for i, (a, b) in enumerate(zip(was.c[k], now.c[k])) if a != b]

@@ -20,7 +20,7 @@ takes those rows from there and does not repeat them (section 7). Model: the E-P
   BATTERY % has a third value, **RAW** (section 14.3).
 - **Next:** the final combine with the patch half (`builds/e-p2-v27-classic.json`, the other agent) by
   `build_sdk_e070.py --base=builds/e-p2-v27-classic.json --name=e-p2-v27 --digit=7` (section 14.5). A rehearsal over #127's film build passes
-  the gate (166 of 166, vignette replay all passed). Camera steps: `docs/releases/e-p2-v2.7-candidate-sdk-test.md` (draft).
+  the gate (166 of 166, vignette replay all passed). Camera steps: `docs/releases/e-p2-v2.7-candidate-test.md` (draft).
 
 > **Corrections from the running emulator (#176, 2026-12-25; `issue-176-e-p2-emulator-full.md` section 4).** (1) Gate byte 0x6046F5BC: the gate allows drawing when it is
 > **not 0** (it reads 1 in live view), the opposite of 2.3. (2) LV_LAYOUT is **5** in plain live view; 8 = Live Control is confirmed. (3) The battery mark 0x6F3A5374 (2.6, E4)

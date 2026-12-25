@@ -177,7 +177,7 @@ block is checked by S1.
   60 refused): exit 0. The E-P1 run (`run.sh`) still exit 0.
 - **S2 = #176's marks check (M), now on a real body:** peaking 480 pixels at columns 160-161, zebra from 162, no change during a pass. A build with peaking in palette 2 is
   refused (lab run, `{"2":480}`). The check's planted edge moved 2 samples into a cell (on a cell boundary the cell rule sees nothing).
-- Camera-only: real edges and the sensitivity steps, frame rate with marks on, MF / AF switching, face frames' colours afterwards: `docs/releases/e-p2-v2.7-candidate-sdk-test.md`.
+- Camera-only: real edges and the sensitivity steps, frame rate with marks on, MF / AF switching, face frames' colours afterwards: `docs/releases/e-p2-v2.7-candidate-test.md`.
 
 ## Builds: reproduce and rebuild
 

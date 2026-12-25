@@ -109,7 +109,7 @@ camera prediction.
 damage bit while IS is 0 (gate row "stabiliser: start type and UI status, 16 cases"). Camera step S1 of the test sheet confirms it.
 
 **(b) Flashing away from the 2.7 candidate later** (to stock or to the next build). The updater that runs is the candidate's own block 0,
-which is stock code (no op of the candidate is in the updater window; audit in the classic build's section of the test sheet).
+which is stock code. Audit of `builds/e-p2-v27-classic.json` (413 ops, 2026-12-25): no op in the updater window 0x6F1ECA00-0x6F1EE200; in the start-up function before the decision only this stub's rel32 at 0x6F1BB119; the start-up hook 0x6F1BB2FB lies in the normal-path task after the decision; the other 69 kernel-range edits are look tables and getter sites (the E-P1 audit's KERN class: loaded on both paths, reached by the updater not shown, as on the E-P1). The SDK half adds its own ops; the final combine must repeat this audit.
 
 | IS setting when flashing away | Type the updater sees | Updater path | Evidence on this body |
 |---|---|---|---|

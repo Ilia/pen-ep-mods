@@ -519,5 +519,5 @@ def test_a_digit_that_is_not_one_character_is_refused(digit):
 
 
 def test_the_digit_is_not_set_by_a_define():
-    with pytest.raises(Refuse, match="use the recipe's top-level `digit`"):
+    with pytest.raises(Refuse, match=r"^SDK_DIGIT is not a \[define\]: use the recipe's top-level `digit`$"):
         build.with_digit({"define": {"SDK_DIGIT": 7}})

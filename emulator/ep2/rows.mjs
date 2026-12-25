@@ -8,9 +8,10 @@ import { BASE, call, core, load, services } from './machine.mjs';
 const { R, D0, A0 } = core.cpu, { mem } = core;
 const VALUE = 0x60700100;
 export const MODEL = 269, OWN = [7040, 8, 4928];              // our ids 7040-7047 = array 0x85D4, entries 4928..
-// [item, stored key, raw values in pop-up order]
-export const ROWS = [[7041, '85d4:4929', [0, 1]], [7042, '85d4:4930', [0, 1]], [7040, '85d4:4928', [0, 1]],
+// [item, stored key, raw values in pop-up order]: first the OFF / ON rows, then the rows with more values (BATTERY % OFF / ON / RAW, #136)
+export const ROWS = [[7041, '85d4:4929', [0, 1]], [7042, '85d4:4930', [0, 1]], [7040, '85d4:4928', [0, 1, 2]],
   [266, '9a21:0', [0, 1, 2, 3]], [401, '30c1:0', [1, 0, 2]], [30, '81f1:0', [0, 1, 2, 3]]];
+const TWO = ROWS.filter(([, , raws]) => raws.length === 2);
 export const FN = {
   link: [0x6f3c48bc, 0xb0, 12], find: [0x6f3c4f8c, 0, 0], kind: [0x6f3c4d65, 0, 4], shown: [0x6f3bcff0, 0xf0, 20], select: [0x6f3bd068, 0xe0, 16],
   next: [0x6f3c494e, 0xa0, 24], previous: [0x6f3c4913, 0xa0, 24], get: [0x6f373a3a, 0xc0, 12], set: [0x6f373a81, 0xe0, 16],
@@ -124,7 +125,7 @@ export function checkRows(main, stockMain, ref = reference(stockMain)) {
   m.saved.clear();
   // R4, R5: our OFF / ON rows against the stock one
   const sess = session(m, MODEL), pop = popup(m, MODEL);
-  for (const [item, key] of ROWS.slice(0, 3)) {
+  for (const [item, key] of TWO) {
     const keys = new Set(m.saved.keys());
     assert.deepEqual(session(m, item), sess, `R4: row ${item}`);
     assert.deepEqual([...m.saved.keys()].filter((k) => !keys.has(k)), [key], `R4: row ${item} writes only its entry`);
@@ -133,7 +134,11 @@ export function checkRows(main, stockMain, ref = reference(stockMain)) {
     assert.deepEqual(popup(m, item), pop, `R5: pop-up of ${item}`);
   }
   // R6: the rows with 3 and 4 values: the cursor walks every line and wraps, OK stores the line's raw value, shown gives the line back
-  for (const [item, key, raws] of ROWS.slice(3)) {
+  for (const [item, key, raws] of ROWS.filter((r) => !TWO.includes(r))) {
+    if (key.startsWith('85d4')) {                                  // our storage: a value outside the row's list reads OFF
+      for (const junk of [raws.length, 0xffffffff, 0x101]) { m.saved.set(key, junk); assert.equal(m.run('get', item).d0, 0, `R2: junk ${junk} of ${item} reads OFF`); }
+      for (const raw of raws) { m.saved.set(key, raw); assert.equal(m.run('get', item).d0, raw, `R2: ${item} reads its stored ${raw}`); }
+    }
     m.saved.set(key, raws[0]); m.run('open');
     const lines = [];
     for (let i = 0; i <= raws.length; i++) { lines.push(m.run('cursor', item).d0); m.run('down', item); }

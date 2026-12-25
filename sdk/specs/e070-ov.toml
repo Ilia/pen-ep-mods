@@ -1,0 +1,70 @@
+# e-p2-v27-ovbase (#129 #130 #136 #177): the E-P1 2.7 compositor (sdk/specs/overlays.toml) on the E-P2, with the stock battery icon's two
+# drawing paths and BATTERY % RAW (#136: the readings of the dropped probe). Not a build of its own: research_notes/E-P2 live view/
+# build_sdk_e070.py adds the marks body and the menu rows, and writes this recipe again with its own base (stock, or the patch half).
+name = "e-p2-v27-ovbase"
+body = "e070"
+description = "E-P2 1.3, compositor part of e-p2-v27-sdk (#17 #41 #42 #49 #51 on the E-P2, #136): no rows yet, so every widget stays off. Input of build_sdk_e070.py, not flashed."
+ops = ["startcall", "body_digit", "body_major"]
+
+[define]
+OV_DEFAULT = "0"
+OV_WIDGETS = "1"
+FONT_EXTRA = "1"
+OV_DIAG_ROW = "1"
+
+[link]
+registry = true
+owner = "ov_tick"
+text_budget = 0x1E00
+data_budget = 0x40
+
+[link.sym]
+PEAK_BODY = 0x6F354600
+
+[expect]
+refs = 11
+
+[[unit]]
+kind = "asm"
+file = "hook/entry.S"
+[[unit]]
+kind = "asm"
+file = "hook/none.S"            # SD_BODY: no SD loader over stock (the patch half brings one, #131)
+[[unit]]
+kind = "thunks"
+[[unit]]
+kind = "c"
+file = "hook/tick.c"
+[[unit]]
+kind = "c"
+file = "rt/rt.c"
+[[unit]]
+kind = "c"
+file = "rt/text.c"
+[[unit]]
+kind = "c"
+file = "rt/osd.c"
+[[unit]]
+kind = "c"
+file = "features/canary/canary.c"
+[[unit]]
+kind = "c"
+file = "features/ov/ov.c"
+[[unit]]
+kind = "c"
+file = "features/film/film.c"
+[[unit]]
+kind = "c"
+file = "features/meter/meter.c"
+[[unit]]
+kind = "c"
+file = "features/batt/pct.c"
+[[unit]]
+kind = "c"
+file = "features/batt/diag.c"
+[[unit]]
+kind = "asm"
+file = "features/batt/batt_cap.S"
+[[unit]]
+kind = "asm"
+file = "features/batt/mark.S"

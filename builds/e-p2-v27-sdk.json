@@ -1,0 +1,1108 @@
+{
+ "name": "e-p2-v27-sdk",
+ "description": "E-P2 1.3, the SDK half of E-P2 2.7 (#129 #130 #136 #177, owner's plan A 2026-12-25), over stock: the E-P1 2.7 overlays on the E-P2. Focus peaking with colour and PEAKING LVL, exposure zebra, the film name, the focus meter and the battery percentage, each with its own menu row, all OFF until turned on: PEAKING, PEAKING LVL, ZEBRA, FOCUS METER in Custom Menu A; FILM NAME, BATTERY % (OFF / ON / RAW) last in Custom Menu D; SLOW LIMIT moved to Custom Menu E as MIN SHUTTER. The battery percentage takes the place of the stock battery icon, whose two drawing paths are hooked (0x6F48F824, 0x6F3A825C) and which stays outside BATTERY % ON and in the warning band. BATTERY % RAW shows the readings of the dropped probe (battery A/D, outputs, guard bytes) instead. The picture-only INFO style hides all of it, Live Control the widgets. BODY 2.6. Not camera-tested. docs/specs/issue-136-e-p2-sdk-port.md, research_notes/E-P2 live view/build_sdk_e070.py.",
+ "stock": "OLY_E_070_1302_0000_0000.BIN",
+ "stock_sha256": "c2b0adb18a84a8e45d1c8b646d1b59b0a59479bd6202477a89ab7effc6c51df7",
+ "ops": [
+  {
+   "block": 0,
+   "offset": "0x39edb",
+   "expect": "dd0d2839000004",
+   "new": "dd0567ffff0004",
+   "note": "startcall: start-up task, after both segment copies: `call 0x6F54DB08,[],4` -> `call 0x6F1B1A00,[],4` (the stub re-issues it)"
+  },
+  {
+   "block": 0,
+   "offset": "0x2147b8",
+   "expect": "f8b825",
+   "new": "2c3500",
+   "note": "body_digit: FIRMWARE minor digit: `movbu (37,sp),d0` -> `mov 0x35,d0`; its middle byte is VERSION_DIGIT"
+  },
+  {
+   "block": 0,
+   "offset": "0x2147ac",
+   "expect": "f8b824",
+   "new": "2c3200",
+   "note": "body_major: FIRMWARE major digit: `movbu (36,sp),d0` -> `mov 0x32,d0` ('2'), the instruction 12 bytes before the minor digit as on the E-P1 (0x6F36DA66 / 0x6F36DA72), in the body branch of the version text that e-p2-no-ibis-v14 changed (camera-tested); #127 area_base op 0 (I)"
+  },
+  {
+   "block": 0,
+   "offset": "0x305e0",
+   "expect": "ffffffffffffffffffffffffffffffffffffffffffffff",
+   "new": "ddb9ea18000000fc82d95b39afddfbc039000004df0004",
+   "note": ".startup at 0x6f1b1a00 (23 B, from the ELF)"
+  },
+  {
+   "block": 0,
+   "offset": "0x3d8bd4",
+   "expect": "004208fca430094760",
+   "new": "dc0c64deffcbcbcbcb",
+   "note": ".lvhook at 0x6f559ff4 (9 B, from the ELF)"
+  },
+  {
+   "block": 0,
+   "offset": "0x60d00",
+   "expect": "8215a501c90a",
+   "new": "dc7cf51500cb",
+   "note": ".battcap at 0x6f1e2120 (6 B, from the ELF)"
+  },
+  {
+   "block": 0,
+   "offset": "0x223f54",
+   "expect": "dd8a3afdff0004",
+   "new": "dc51c3f9ffcbcb",
+   "note": ".battmark at 0x6f3a5374 (7 B, from the ELF)"
+  },
+  {
+   "block": 0,
+   "offset": "0x30e404",
+   "expect": "b1b3386f",
+   "new": "fb16346f",
+   "note": ".battop at 0x6f48f824 (4 B, from the ELF)"
+  },
+  {
+   "block": 0,
+   "offset": "0x226e3c",
+   "expect": "cdc5e4c00c",
+   "new": "dcc894f9ff",
+   "note": ".batticn at 0x6f3a825c (5 B, from the ELF)"
+  },
+  {
+   "block": 0,
+   "offset": "0x1befe0",
+   "expect": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+   "new": "dd35000000f014dd950000000000dde00700000000a000c910dde7410100f014dd7a0000000000004208fca430094760dccd9b2100dff014f8fefcf1e5049000dd8b902100f01cf8fe04f0fcf8fefcdda0de2000e010f8fe04f0fcf8fefcdda5f320008008f8fe04f0fcf8fefcdd5de521008010f8fe04f0fcf8fefc049000dda50ce8ffc00cf8fe04f0fcf8fefcddac350300c00cf8fe04f0fcf0fccf20f8fef4fcdee41a346ffcdae81a346fc609f002f0f052caf3df2010cf20f8fef0dd270400000000fcdee81a346ffcdaec1a346fc60df002420cf0f052580ccaefdf2014cff0f8fee85a348f07f24e4a048a065b34f24bf1ef2e4001f24946085c38f044f89603f8ba03aa00c905cc850004f1e4fc4c4617346fabc80b44a533c9f20cf89e035d08f16190008a07f2464a145b04f193c753f8b903a500c81af1d204f2f65934f2765914fcc17e17346ff1eaf166f046e5f1d6f15e4a0c965a0cf1aac820f1daf1160cf2fe5b34f27e8f05f10b86f2aef8e201fc5a0004dfae49cade41fad14001caab5c38414338f15ccc70ffdff028cf80f1e1f041f1e0f84501f84902f84103f8c00816f218f8c01015f8c108f1d216f219f214de8004cfa0f8fef4f1e654e0fcc0a472cbafddc9ffffff00008280dff158a05dc52bba60c82785e1f1595584e8ddaeffffff0000f1e28004e8dda2ffffff0000f198c809f84203a001c8049a00f1d8dfa014cff0fafe48ff42cc46d058dc54e0fcc0a472cbafdd75ffffff0000f1e0f044f84001f8c00815f21442305dd44728b5c0c7069fc04f28fcdf902c34af0c4e1c4e185ce45a18f168f048aa00c905cc1b015818a010c905cc12018958dcdd55ffffff0000a000c906aa25c806f1e2ca08fcdee318346f5a18564a243c2038f168f01800f8530204f077ba00c818f84201f8460214f8c4045555e440f85304f04240ca05f85704f853055ae0aa00c8113cfad0b8005824f160f81cc0cca100f1aac90b5a1c2a054a1ccc9400f84704462014f241463459e04610460c90ff5a345d10f196c75e580cf8c40199f161f84904580cf8e00154f2b288f8e2034a14f1e9455a0c484a0cf8ec04c8305810405a14e24a105810f114422c08f2fa5a20f278f2e24a145830a8c70ef1a8c704f1e85a14a9c6038921ffc9dc5810f1544210ca9ef1a4c70659e0f1e4581cf1103cfad0b8005a24f168f810c0e4421c5a18484a185ae0eb2306ccdcfe2c40015ad0f2485acce2fcc20004dfae4a340c5dd8f197c905cc0401fcdc902c34af9a005a18f1aac905cccc00f84005acc505ccbd00f1d8543d2138f161f00547203ffad3b800f163f803c04224f844044614045814a4c505cc9700f848028814a000c93cf068f89b2cf8bc2cf8c4015a20f1e9f161f84104f8be2cf8e20156f2b8f1e1f8e00ff1e3f8bc2c40f070f1dcf8c402f85003f1d4f8e0038a01e28814f1e35d14f125f1a1c704f1e188f114f85002f165472cf84003f8ec01c82e14a003c8069f05ca049f015824e45a2ca6c71b5a30a6c7165d28f1a1c710f1def1e1fc59f02c34af4440cae4592ccc67ff492006cc31fffcddf02c34af5c345828f15004f1a0c80cf049f058f0554541caf44c5c34fad040014334ccf9fe5ae0aa00c809885a18f248ca05581c405cccf150dff0c88001fc82012c34aff0fc8001fc82002c34aff0fcf1e080a5f050f040fac8a500c80500f0fc805af050f040a05ac9f580fff050f040f2301428fff8c41ff0fccfe0f8fef0fcaa0519346ff89a0ffcaa0619346ffcab0719346ffca8022c34aff230fc82022c34affca8022c34afa05ac807803fcc8700fccc5f2c34afdd98ffffff0000a000c8ecfccc902c34afdd87ffffff0000a000c8dbfcccbf2d34afdd76ffffff0000a000c8cafcdce81a346ffcd8ec1a346fc8bcfcdee41a346ffcdae81a346fc8aef000f0f0f002f0f0fca8012c34afa000c89cfca8002c34afa000c8928814e0f8b90fe4178503f247ec850a08f2faf274f2e18030e4dfe01ccfc0f8fef4fccc219a0000ddcbfaffff00008afffc8abc07476004fc86bd074760fc86be0747608f10fc8ec0074760fc8ec1074760fc8ec2074760fc8ac4074760fc86c5074760fc8ac6074760fc86c8074760fc86c9074760fc86ca07476083f8e3fcc92881f8e1feadc90afc86bd074760ca13fc8abd074760148501a003c8038df23144fc86be074760dfc014cfc0f8fef48386f8ec08c90bddc80400000000ca1adddc0400000000f218c80ffccc1e19346fdd960500000000f8ef10c90bddde0300000000ca1addde0300000000f218c80ffccc0a19346fddea0300000000f8ef04c90bddd50700000000ca1addb50700000000f218c80ffccc1419346fddc40700000000f8ef20c90bdd9f0b00000000ca14dd790b00000000f218c809dd940b00000000dfc014f8fef400fc82032c34af0484dd58ffffff0000fca8c6f54660a002c916fca8c5d14660a000c80c048004dd55f9ffff0000df000ccf80f8fef4fca8052c34af10a000c205ccd8008028dd75f9ffff000082a000c905ccc800dd46060000000082fca8243d4560a008c8702c801bdd51f9ffff0000a001c917aa00c814fcaa623c3f60f222f23248f8c61f56ca0308fca8e1853f60a001c9132c811bdd23f9ffff0000a001c905f8e6082c821bdd12f9ffff0000a001c910ddfc0100000000a000c805f8e6102c801bddf6f8ffff0000a002c908f8e620ca4708fccc219a0000ddcdf8ffff000028ff14a002c518fca8e1853f60a001c90efca8ea853f60a001c904f212fcccf1810000dda3f8ffff000028ff14a002c508f8e602ca030888df8010cfc0f8fef42c801bdd95f8ffff0000a002c909dda80900000000fca430094760fac83075c942fca8ea853f60a001c938fca8c5d14660a000c82edd42f8ffff000083a000c922ddcdfeffff000082fc82042c34aff8ec03c905cc9800fca8032c34afa000c80edd79feffff00008001cc2001fca8c6f54660a002c809dd39fdffff000088f8c404f8e00189f8c502f8e102f2148530f244fc82174e35aff8ee04c80afccc2819346fca08fccca019346ffc81184e35affca8c6f54660a002c90f0488dd81fdffff000000ccc500dda0f7ffff0000a000c916fca8c4f54660a001c80cfca8c5f54660a001c9038e8501cad283f8e33c8ec905cc6effdd72f7ffff0000a000c805cc60fffca8c4f54660a001c905cc53fffca8c5f54660a001c905cc46fffca9c6f54660fca8032c34afa502c909a000c905cc2fffa2c918fca8c6f54660a002c90e0488ddfafcffff0000cc1dfffca8c6f54660a002c809dd58fcffff000085012c011fdde1f6ffff0000850188ddd0fcffff00002d011f8002dddff6ffff0000fc8e032c34afcce1fedfc014f8fef4fccc11c00000ddf0f6ffff00001485fde1a503c520fccc81940000dddbf6ffff00001428f8a005c513f1e0fc40de1a346fca0a85bbe1a505c70300df000ccff0f1e7f1e0fc40931a346f5454f1e0fc249cf2ebaff045f84101f8c00815f21485ffe1a51ec556a00fc704800f519a00f049f84501f8c108f2f6891587f2e1f21da526c822fcdc9ffffffff164b019c5062ae0ca14fcdce0fffffff164b05ec7088a3fca048a2b9cf178f058492102f1a2c9bf9cf16004f054ca0300dff01000fc82062c34aff0fcf8fef4dd33ffffff0000fca9062c34aff22100f104f214f8c41fdf000ccff0f8feccf1e2dd12ffffff00008204f86e06f86202f1e3f062f1e0a7c72d84f15c2f4001f24cf16000fc500004dfaef86e028ce42f4001f24cf06ef1e0f16c00fc500104dfae44cac88002f1504220f86204fcdefefffffff162aa00c8133c8524f15188ddf5feffff0000a000c90afccc7d17346fca073c8024f150421c004218800942144e104b0cf1dd5820dd15f7ffff0000fc8a062c34afdff04400fc830a2c34affc82092c34affc82072c34af80fffc82082c34aff0fccff0fca5640e4760a502c705cca700fca8072c34af8a01e2fc8a072c34aff8ec01c805cc900029028a030cf2fef279f2e256f1e8fc0804c05c6ffcdd453d0400f169fcc245dd0900f8e001fcdc00fdfffff174f844fbf04cadc708f1e7f12fca06f1eff127fa4cfb0ef1eeadc70787f11bca04f107f15fec200cb1c9d8fad1001ef196c9c8f8c40afcad0a2c34af86f8c605f109a518c6048518a1c60381fc870a2c34af8a60f24808f2faf274fc82092c34affca8092c34affca9082c34aff22414f23040f8c41fdff010cff0f8fed8f1e2082f400189f86202f24cf1e1f06294f160f168fc540004dfae48aa1ac9e9f86602fccc7a17346f421c8008421880094214f8620628ff42104a0c44f062ddd9f5ffff000004f86206a4c76900f1e1f86a04901af160f192c758a061c52da500c811f86a06fcdcfffffffff168f1a4c9068a01ca12a061c8fafcab092c34af8a01a3c603084a20ca044720f86a02f1e7f16bf1de2f4001f24ef1ebf06af1e8201af17cf1605b20fc5c0004dfae40caa144ca9504a503c7069504ca04950e2c4001f244f1e000fcdf9fd5dfaef133fcce20d5dfaef1124a20fccedf5edfaef1524a24a501c9098affe2aa0bc7068a05ca0e86ca0ba002c728a502c7e8089ef122f05a5e20f162f05a5e24f122f05a92f162fc5a605edfae40f194c9daca1ba001c9138a05fcdefffffffff166ba0bc5cf82cacc8002caad44a50ec805cc78fffca8092c34affc82082c34afdff038cf80fac8e802c51bfac84802c719fac0b8fd8563f2442da10008f2faf27440ca088064ca048001df8004cfc0f8fef4fcac182c34affcaa162c34affca90e2c34afa6c905cc9e00811df1e5fca9162c34affc860e2c34af85fff155fac9fe03c705cc8100fcad122c34affc87102c34affcae142c34affc8b122c34affc83142c34affca80f2c34af8317af02c51640fc820f2c34af14f1e0a002c848f1d4b001c8181d881ca1c507f1e084f1d1f1a1c409f1d4f1a5c70384dd48ffffff0000fca9623c3f60a501c908a005c7048005fca90d2c34afa500c805a1c708fc820d2c34affca9643c3f60fca8653c3f60f8c00815f214fac80002c90afca80d2c34afca0300dfc014fca80d2c34affca90c2c34aff22414f23040f8c41ff0fc00fc820c2c34aff0fccfc0f8fed4f1e0fcaa0d2c34aff89a23f8b923a563c7098031f89227ca0b8020f89227a509c712800a8708f2faf273f2faf273f2e02830f89228800a08f2faf271f2e02830f892298025f8922a00f8922b3d2127471c8008421880094214f860064210f86004420cf86402f060dd36f3ffff0000f8ba23fc8a0c2c34afdfc034cff0f8fef8f1e05d248414a000c805f054410081403e2203f166f1d708f2fa8a0af27bf2e2f1eb2330f1def05ab509c70af1eda005c9de85049501f1713e2203f166f04af859ff29ff45a5ffc9f1f150f1e0dff018f8fef05c1c430c15dda3ffffff0000802ff0505820420c048001f150dd8fffffff00008020f0508001f150f1e0df0010cfa0f8feecf1e6a000c805cca000fcac182c34affcc8ffff0000c9118052f0529002f164802df85201ca15fcac182c34af420c8552f1d8dd44ffffff00008a20f058fca8172c34af420c854d8001f150dd2bffffff0000f058fca8162c34af420c85538001f150dd14ffffff0000f058fca8623c3f60420c854c8001f150ddfdfeffff0000f058fcaa643c3f60fca9653c3f60f8c10816f219460c85438001f150dddafeffff0000ccaa00a001c951dd50fdffff0000420c8550f1d8ddbffeffff00008a01f1528020f050dd33f0ffff0000fca93c2c34af461014420c854488ddf0feffff0000f1d0fca94d0a4760fcaa3b2c34af4a1015460c854fca4ffca8c4f54660fca93a2c34af461014420c8541f1d8ddbdfeffff0000f1d0fca9c5f54660fcaa392c34af4a1015460c8542dda1feffff0000f1d0fca9bcf54660fcaa382c34af4a1015460c8547dd85feffff00008019f158918520f194c707f05545caf92219b8c7039200f052dfa01ccfc0f8fef0fcad182c34affcab172c34af17f8c310fca8162c34aff8c018f2131df2178a1ff24bfca8623c3f60f2f2fca9643c3f60fca8653c3f60f8c008f1e18414f1d5f21184f8c008f2e115f214420cdd40fcffff000081f8c118580cf211edf249460cfcab4d0a4760fca83b2c34aff8c00881fca8bcf54660f8c010f2111784f21cfcab382c34aff8c318f21c590ce4f248f1e1fcabc4f54660fca93a2c34aff8c108fca8c5f54660f8c010f21117f21dfcab392c34aff8c318f21df155f249fca83c2c34afe4f8e401dfc018cf80f8fef4fcaabcf54660ddb6eeffff00008115f1e4fca93c2c34aff1a4c708fc823c2c34affca84d0a47608115f1e4fca93b2c34aff1a4c708fc823b2c34affca8c4f546608115f1e4fca93a2c34aff1a4c708fc823a2c34affca8c5f546608115f1e4fca9392c34aff1a4c708fc82392c34affca9382c34af8814a4c608fc8a382c34afdf8010f8fef4dda6feffff0000fca5342c34aff22404f101f214f8c41fdf000c00fc81342c34aff0fccfe0f8feecdd7efeffff0000fc81342c34af08fcde1a2c34af8f02fccd1a2c34af88ddf3fcffff00008955554b104e0cfac18c008008dd54eeffff000048aa03c9dbdfe02082fc83182c34af15fc86172c34affca8162c34af40fc82162c34afa501c907dc6b0aeaffdc6e0aeaffcd1b000004a001c9082cff00df0004dd2a7703000004dca03c0600fca8623c3f60a001c80f2c801bdd4d230300c00cdf000400df0004cfa0f8fefc8292dddeffffff0004a001c80e8898f8fe04cea0dc9d9c0400dd2e8e0400000000dfa00ccd0a00c00cdc386b060082ddb1ffffff0004a001c9082cff00dfc00c88dce04f060020252b2d2e2f303132333435363738393a4142434445464748494a4b4c4d4e4f505152535455565758595a263f2728292c215f0052454c0000000000000000181902040813030004041f0404000000001f00000000000000000c0c010102040810100e11131519110e040c040404040e0e11010204081f1f02040201110e02060a121f02021f101e0101110e0608101e11110e1f0102040808080e11110e11110e0e11110f01020c000c0c000c0c000e11111f1111111e11111e11111e0e11101010110e1c12111111121c1f10101e10101f1f10101e1010100e11101711110f1111111f1111110e04040404040e0702020202120c111214181412111010101010101f111b1515111111111119151311110e11111111110e1e11111e1010100e11111115120d1e11111e1412110f10100e01011e1f0404040404041111111111110e11111111110a041111111515150a11110a040a11111111110a0404041f01020408101f0c12140815120d0e110102040004040408000000000204080808040208040202020408000000000c0408040404040400040000000000001f0b90000117474d505d4d406d6d4d70d435d435d534d517d4d504d5d504d4d60407070101014000280006009a000c0010001801060024000c0004006400c0007c000e000800787878a0a0a0a0a0a0787878787878787878787878787878787878787878787878787878909098989898987878787878787878787878787878787878787878787878787878787878787878787898989898989090787878787878787878787878888888888888887878787878787878787878787878787878000000080808080808000000000000000000000000000000000000000000000000000000181820202020200000000000000000000000000000000000000000000000000000000000000000000020202020201818000000000000000000000000101010101010100000000000000000000000000000000000a000000000000000a000000000000000a000000000000000a000000000000000a0000000000000008c12020000000000a000000000000000144d3f0000000000a000000000000000a000000000000000a000000000000000144d2b1202000000a000000000000000a000000000000000323e300000000000300732073000000030023c02300000008c12020000000000a000000000000000144d3f0000000000323e300000000000300732073000000030023c0230000000144d2b12020000003b3e3d3f3c40464547484a49b008346fa608346f",
+   "note": ".text at 0x6f340400 (5868 B, from the ELF)"
+  },
+  {
+   "block": 0,
+   "offset": "0x1c17e0",
+   "expect": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+   "new": "0000a50000000000ff000000000000000000000000000000ffff000000000000000000000000000000000000000000000000000000000000ff00000000",
+   "note": ".data at 0xaf342c00 (61 B, from the ELF)"
+  },
+  {
+   "block": 0,
+   "offset": "0x1c1870",
+   "expect": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+   "new": "000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+   "note": ".data_b at 0xaf342c90 (288 B, from the ELF)"
+  },
+  {
+   "block": 0,
+   "offset": "0x1d31e0",
+   "expect": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+   "new": "fccc219a0000900004dd1bcbe6ffc00c14a004c40300fc82134e35affcccf1810000900004ddffcae6ffc00c14a004c40300fc82144e35af2cc130900004dde6cae6ffc00cfc82154e35affca8e1853f60a001c90cfca8ea853f60a001c80900fc82134e35affca9144e35af55fca8134e35afe4a000c811fca9104e35afa1c829fc82104e35affca8c6f54660a002c916fca8c5d14660a000c80c800404dd519c1f00e010dff014fca430094760fac83075c9d5dd16a320008010a000c9cafca8c5d14660a000c8defca8c6f54660a002c916fca8114e35af40fc82114e35aff8e001c9c2ca52dd1cb11f00800814a000c9b42cff00fc82bc074760fca9134e35af00a502c4052cff00fc82bd07476000a503c9052cff00fc82be0747602cff00fc82c407476000fc82c50747602cff00fc82c6074760fca8134e35afa000c90afcdf01feffffca26fca8154e35afa001c90afcdfc0ffffffca14a002c90afcdfe8ffffffca08fcdfd8fffffffca8144e35af9a00a001c9049a06a002c9049a15a003c9049a24f1d8fc82164e35affca4640e4760a003c405cc0cff2802a003c40428fd54fcdc04c05c6ff380fcdd0004dfae8078fc82124e35affca2184e35aff1daaaffc90afccdfc48356fca148578f101f166f046fcab174e35afed2978e9fc851c4e35affcad36084760a500c819a578c6152903f8c501a4c505ccc300e1a578c705ccbb00fca21c4e35aff04649fc881c4e35aff23144fca8164e35aff1e2dbf040f84c05f1038ef8ca1ff22bf10bfa48000ff10288f8c81ff222f102eef15ef8ca1ff232fae20404f040f1dbe3f8c70800f10cfae00606f212f079fa794001200c210244d9fca21c4e35aff04249fc881c4e35afa000c80de0f16181e0e4e0f160ca83fad08016fad14001fca8124e35af28fffc82124e35afa000c805cc1afffca8c6f54660a002c905ccf7fd80022d011fdd399a1f00e010dff014fca21c4e35aff04649fc881c4e35aff2314400dbf071fa714001210244d9fca21c4e35aff04249fc881c4e35afa000c807e0f161caccfad08007ca8da000",
+   "note": "#129 #130: sa_body for the E-P2 (sa.S, E070, HOLES): peaking 4, zebra 6, the widgets' cells and the crop edges left out"
+  },
+  {
+   "block": 0,
+   "offset": "0x39eb4",
+   "expect": "7cf74e6f",
+   "new": "00804f6f",
+   "note": "#136 rows: seg A copy end 0x6F4BE850 -> 0x6F4D0000 (imm32 of mov, task uS2_2; the DMA length follows)"
+  },
+  {
+   "block": 0,
+   "offset": "0x1d81e0",
+   "expect_sha256": "05c6d475280ffde07efde61bf9ada38b26c2511a6328860b30362939f5c335ef",
+   "parts": [
+    {
+     "copy": "0x319294",
+     "length": 788
+    },
+    {
+     "hex": "82"
+    },
+    {
+     "copy": "0x3195a9",
+     "length": 43
+    },
+    {
+     "hex": "88"
+    },
+    {
+     "copy": "0x3195d5",
+     "length": 1203
+    },
+    {
+     "hex": "8a"
+    },
+    {
+     "copy": "0x319a89",
+     "length": 43
+    },
+    {
+     "hex": "8c"
+    },
+    {
+     "copy": "0x319ab5",
+     "length": 475
+    },
+    {
+     "hex": "35"
+    },
+    {
+     "copy": "0x319c91",
+     "length": 43
+    },
+    {
+     "hex": "35"
+    },
+    {
+     "copy": "0x319cbd",
+     "length": 111
+    },
+    {
+     "hex": "36"
+    },
+    {
+     "copy": "0x319d2d",
+     "length": 43
+    },
+    {
+     "hex": "310000007dcf406f320000007dcf406f04"
+    },
+    {
+     "copy": "0x319d69",
+     "length": 35
+    },
+    {
+     "hex": "34"
+    },
+    {
+     "copy": "0x319d8d",
+     "length": 3951
+    }
+   ],
+   "note": "#136 rows: screen 5 state table: copy; row 130 (PEAKING) joins tab A; row 132 (PEAKING LVL) joins tab A; row 134 (ZEBRA) joins tab A; row 136 (FOCUS METER) joins tab A; row 138 (FILM NAME) joins tab D; row 140 (BATTERY %) joins tab D; state 49: next -> 53 (row 53 joins tab E); state 50: prev -> 53; state 52: next -> 54 (row 53 leaves tab F); state 53: prev -> 49; state 53: next -> 50; state 53: tab F -> E; state 54: prev -> 52"
+  },
+  {
+   "block": 0,
+   "offset": "0x1d9c48",
+   "expect_sha256": "a4564ed5148060186d107ec763ec916fcf7b7f011e34e909e556bf1a847e8919",
+   "new": "0f0000007dcf406f840000007dcf406f00000000c2a03b6f830000005fa23b6f830000005fa23b6fffff0000c2a03b6f6e000000830020001aa43b6f83002000eca33b6f82000000c2a53b6fffff000000000000820000005ea53b6f82000000c2a53b6f6e000000820000007dcf406f860000007dcf406f00000000c2a03b6f850000005fa23b6f850000005fa23b6fffff0000c2a03b6f6e000000850020001aa43b6f85002000eca33b6f84000000c2a53b6fffff000000000000840000005ea53b6f84000000c2a53b6f6e000000840000007dcf406f880000007dcf406f00000000c2a03b6f870000005fa23b6f870000005fa23b6fffff0000c2a03b6f6e000000870020001aa43b6f87002000eca33b6f86000000c2a53b6fffff000000000000860000005ea53b6f86000000c2a53b6f6e000000860000007dcf406f100000007dcf406f00000000c2a03b6f890000005fa23b6f890000005fa23b6fffff0000c2a03b6f6e000000890020001aa43b6f89002000eca33b6f88000000c2a53b6fffff000000000000880000005ea53b6f88000000c2a53b6f6e000000270000007dcf406f8c0000007dcf406f03000000c2a03b6f8b0000005fa23b6f8b0000005fa23b6fffff0000c2a03b6f6e0000008b0020001aa43b6f8b002000eca33b6f8a000000c2a53b6fffff0000000000008a0000005ea53b6f8a000000c2a53b6f6e0000008a0000007dcf406f280000007dcf406f03000000c2a03b6f8d0000005fa23b6f8d0000005fa23b6fffff0000c2a03b6f6e0000008d0020001aa43b6f8d002000eca33b6f8c000000c2a53b6fffff0000000000008c0000005ea53b6f8c000000c2a53b6f6e000000",
+   "note": "#136 rows: screen 5: 12 new states; row 130 (PEAKING) joins tab A; row 132 (PEAKING LVL) joins tab A; row 134 (ZEBRA) joins tab A; row 136 (FOCUS METER) joins tab A; row 138 (FILM NAME) joins tab D; row 140 (BATTERY %) joins tab D"
+  },
+  {
+   "block": 0,
+   "offset": "0x1da1a0",
+   "expect": "ffffffffffffffffffffffffff",
+   "new": "00010203010002ff03040b0d0e",
+   "note": "#136 rows: value lists 0 1 2 3 and 1 0 2; grey conditions 3 4 11 13 14"
+  },
+  {
+   "block": 0,
+   "offset": "0x209e96",
+   "expect": "78e6486f",
+   "new": "00504f6f",
+   "note": "#136 rows: op-52 table reference -> copy"
+  },
+  {
+   "block": 0,
+   "offset": "0x209eb1",
+   "expect": "7a",
+   "new": "7d",
+   "note": "#136 rows: op-52 entry count 122 -> 125"
+  },
+  {
+   "block": 0,
+   "offset": "0x20c7ce",
+   "expect": "eaee486f",
+   "new": "005a4f6f",
+   "note": "#136 rows: item table reference -> copy"
+  },
+  {
+   "block": 0,
+   "offset": "0x20c7fc",
+   "expect": "eaee486f",
+   "new": "005a4f6f",
+   "note": "#136 rows: item table reference -> copy"
+  },
+  {
+   "block": 0,
+   "offset": "0x28aa8a",
+   "expect": "c930",
+   "new": "c92b",
+   "note": "#136 rows: Custom Menu in ART: variant 0 (screen 5)"
+  },
+  {
+   "block": 0,
+   "offset": "0x290f74",
+   "expect": "de1a416f05",
+   "new": "c9b5356f04",
+   "note": "#136 rows: grey record of item 266: without condition 10 (ART)"
+  },
+  {
+   "block": 0,
+   "offset": "0x291190",
+   "expect": "b91b416f05",
+   "new": "c9b5356f04",
+   "note": "#136 rows: grey record of item 401: without condition 10 (ART)"
+  },
+  {
+   "block": 0,
+   "offset": "0x2911e4",
+   "expect": "da1b416f06",
+   "new": "c8b5356f05",
+   "note": "#136 rows: grey record of item 30: without condition 10 (ART)"
+  },
+  {
+   "block": 0,
+   "offset": "0x295854",
+   "expect": "f07f486f",
+   "new": "00004f6f",
+   "note": "#136 rows: element table cell -> relocated table"
+  },
+  {
+   "block": 0,
+   "offset": "0x295858",
+   "expect": "ee120000",
+   "new": "00140000",
+   "note": "#136 rows: element count -> 5120"
+  },
+  {
+   "block": 0,
+   "offset": "0x31add0",
+   "expect": "00040600",
+   "new": "000b0500",
+   "note": "#136 rows: state 53: tab E row 11"
+  },
+  {
+   "block": 0,
+   "offset": "0x31add4",
+   "expect": "00050600",
+   "new": "00040600",
+   "note": "#136 rows: state 54: row number -1 (tab F)"
+  },
+  {
+   "block": 0,
+   "offset": "0x31aec8",
+   "expect": "01040600",
+   "new": "010b0500",
+   "note": "#136 rows: list state 115: tab E row 11"
+  },
+  {
+   "block": 0,
+   "offset": "0x31aecc",
+   "expect": "01050600",
+   "new": "01040600",
+   "note": "#136 rows: state 116: row number -1 (tab F)"
+  },
+  {
+   "block": 0,
+   "offset": "0x31af24",
+   "expect": "24c3496f",
+   "new": "c4734f6f",
+   "note": "#136 rows: group record: items pointer"
+  },
+  {
+   "block": 0,
+   "offset": "0x31af28",
+   "expect": "07000000",
+   "new": "0b000000",
+   "note": "#136 rows: group 0x6F49C340: 8 rows; group 0x6F49C340: 9 rows; group 0x6F49C340: 10 rows; group 0x6F49C340: 11 rows"
+  },
+  {
+   "block": 0,
+   "offset": "0x31af2c",
+   "expect": "32c3496f",
+   "new": "da734f6f",
+   "note": "#136 rows: group record: flags pointer"
+  },
+  {
+   "block": 0,
+   "offset": "0x31afb4",
+   "expect": "a0c3496f",
+   "new": "58744f6f",
+   "note": "#136 rows: group record: items pointer"
+  },
+  {
+   "block": 0,
+   "offset": "0x31afb8",
+   "expect": "0c000000",
+   "new": "0e000000",
+   "note": "#136 rows: group 0x6F49C3D0: 13 rows; group 0x6F49C3D0: 14 rows"
+  },
+  {
+   "block": 0,
+   "offset": "0x31afbc",
+   "expect": "b8c3496f",
+   "new": "74744f6f",
+   "note": "#136 rows: group record: flags pointer"
+  },
+  {
+   "block": 0,
+   "offset": "0x31afec",
+   "expect": "e0c3496f",
+   "new": "986e4f6f",
+   "note": "#136 rows: group record: items pointer"
+  },
+  {
+   "block": 0,
+   "offset": "0x31aff0",
+   "expect": "0a000000",
+   "new": "0b000000",
+   "note": "#136 rows: group 0x6F49C408: 11 rows"
+  },
+  {
+   "block": 0,
+   "offset": "0x31aff4",
+   "expect": "f4c3496f",
+   "new": "ae6e4f6f",
+   "note": "#136 rows: group record: flags pointer"
+  },
+  {
+   "block": 0,
+   "offset": "0x31aff8",
+   "expect": "18001b00b2001301",
+   "new": "18001b00b200b100",
+   "note": "#136 rows: group 0x6F49C42C items [24, 27, 178, 177]"
+  },
+  {
+   "block": 0,
+   "offset": "0x31b014",
+   "expect": "05000000",
+   "new": "04000000",
+   "note": "#136 rows: group 0x6F49C42C: 4 rows"
+  },
+  {
+   "block": 0,
+   "offset": "0x31b0bc",
+   "expect": "1cc1496f",
+   "new": "c46e4f6f",
+   "note": "#136 rows: screen 5 state map -> copy"
+  },
+  {
+   "block": 0,
+   "offset": "0x324bb4",
+   "expect": "82000000",
+   "new": "8e000000",
+   "note": "#136 rows: screen 5: 130 -> 142 states"
+  },
+  {
+   "block": 0,
+   "offset": "0x324bbc",
+   "expect": "b4a6496f",
+   "new": "0096356f",
+   "note": "#136 rows: screen 5 state table -> copy"
+  },
+  {
+   "block": 0,
+   "offset": "0x324bc0",
+   "expect": "a8c5496f",
+   "new": "fc704f6f",
+   "note": "#136 rows: screen 5 row-state list -> copy"
+  },
+  {
+   "block": 0,
+   "offset": "0x324bc4",
+   "expect": "e4c4496f",
+   "new": "3c724f6f",
+   "note": "#136 rows: screen 5 pop-up-state list -> copy"
+  },
+  {
+   "block": 0,
+   "offset": "0x34d784",
+   "expect": "01000000",
+   "new": "00000000",
+   "note": "#136 rows: default of 401: 1 -> 0 (NORMAL)"
+  },
+  {
+   "block": 0,
+   "offset": "0x354370",
+   "expect": "26024d6f",
+   "new": "c0b5356f",
+   "note": "#136 rows: value record of 266: list 0 1 2 3"
+  },
+  {
+   "block": 0,
+   "offset": "0x354378",
+   "expect": "0200",
+   "new": "0400",
+   "note": "#136 rows: value record of 266: 4 values"
+  },
+  {
+   "block": 0,
+   "offset": "0x36ebe0",
+   "expect_sha256": "1f55ffcddc1fce4d4ab43d09da1f8e58730a19bf3aadd78331c3eaaa8b9b4410",
+   "parts": [
+    {
+     "copy": "0x306bd0",
+     "length": 19384
+    },
+    {
+     "hex": "d478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486f005e4f6f905e4f6ff05e4f6f58604f6f88604f6fb8604f6fe8604f6f18614f6fa8614f6f08624f6f28634f6f58634f6f88634f6fb8634f6f48644f6fa8644f6f10664f6f40664f6f70664f6fa0664f6fd0664f6f60674f6fc0674f6f98684f6fc8684f6ff8684f6f88694f6fe8694f6fc06a4f6ff06a4f6f206b4f6fb06b4f6f106c4f6f306d4f6f606d4f6f906d4f6fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486fd478486f"
+    }
+   ],
+   "note": "#136 rows: element pointer table: copy of the post-op table, new slots empty; element table slot 4918 -> 0x6F4F5E00; element table slot 4919 -> 0x6F4F5E90; element table slot 4920 -> 0x6F4F5EF0; element table slot 4921 -> 0x6F4F6058; element table slot 4922 -> 0x6F4F6088; element table slot 4923 -> 0x6F4F60B8; element table slot 4924 -> 0x6F4F60E8; element table slot 4925 -> 0x6F4F6118; element table slot 4926 -> 0x6F4F61A8; element table slot 4927 -> 0x6F4F6208; element table slot 4928 -> 0x6F4F6328; element table slot 4929 -> 0x6F4F6358; element table slot 4930 -> 0x6F4F6388; element table slot 4931 -> 0x6F4F63B8; element table slot 4932 -> 0x6F4F6448; element table slot 4933 -> 0x6F4F64A8; element table slot 4934 -> 0x6F4F6610; element table slot 4935 -> 0x6F4F6640; element table slot 4936 -> 0x6F4F6670; element table slot 4937 -> 0x6F4F66A0; element table slot 4938 -> 0x6F4F66D0; element table slot 4939 -> 0x6F4F6760; element table slot 4940 -> 0x6F4F67C0; element table slot 4941 -> 0x6F4F6898; element table slot 4942 -> 0x6F4F68C8; element table slot 4943 -> 0x6F4F68F8; element table slot 4944 -> 0x6F4F6988; element table slot 4945 -> 0x6F4F69E8; element table slot 4946 -> 0x6F4F6AC0; element table slot 4947 -> 0x6F4F6AF0; element table slot 4948 -> 0x6F4F6B20; element table slot 4949 -> 0x6F4F6BB0; element table slot 4950 -> 0x6F4F6C10; element table slot 4951 -> 0x6F4F6D30; element table slot 4952 -> 0x6F4F6D60; element table slot 4953 -> 0x6F4F6D90"
+  },
+  {
+   "block": 0,
+   "offset": "0x373be0",
+   "expect_sha256": "19813270963599ad8ba084792ca1c8fcae3bc421aee518e709642df647fba6fe",
+   "parts": [
+    {
+     "copy": "0x30d258",
+     "length": 1092
+    },
+    {
+     "hex": "c06d4f6f04"
+    },
+    {
+     "copy": "0x30d6a1",
+     "length": 539
+    },
+    {
+     "hex": "f06d4f6f03"
+    },
+    {
+     "copy": "0x30d8c1",
+     "length": 43
+    },
+    {
+     "hex": "146e4f6f04"
+    },
+    {
+     "copy": "0x30d8f1",
+     "length": 263
+    },
+    {
+     "hex": "811b0000446e4f6f02000000fcb1386f821b00005c6e4f6f02000000fcb1386f801b0000746e4f6f03000000fcb1386f"
+    }
+   ],
+   "note": "#136 rows: op-52 table: copy + new entries; op-52 entry of item 266: our values; op-52 entry of item 401: our values; op-52 entry of item 30: our values"
+  },
+  {
+   "block": 0,
+   "offset": "0x3745e0",
+   "expect_sha256": "9f56cda75fefeab90f6fa5d5ddc9601544b121732c5ecccab32e631060453a5d",
+   "parts": [
+    {
+     "copy": "0x30daca",
+     "length": 326
+    },
+    {
+     "hex": "3613"
+    },
+    {
+     "copy": "0x30dc12",
+     "length": 82
+    },
+    {
+     "hex": "3d13"
+    },
+    {
+     "copy": "0x30dc66",
+     "length": 18
+    },
+    {
+     "hex": "4313"
+    },
+    {
+     "copy": "0x30dc7a",
+     "length": 64
+    },
+    {
+     "hex": "811b4a13821b4f13801b5413d0070000"
+    }
+   ],
+   "note": "#136 rows: item -> element table: copy + new pairs; item pair (266, .) -> element 4918; item pair (401, .) -> element 4925; item pair (30, .) -> element 4931"
+  },
+  {
+   "block": 0,
+   "offset": "0x3749e0",
+   "expect_sha256": "d169f6754229c200ba4838a38e4894c03c47ce8939db4b7a11c224921b982521",
+   "new": "08002b00000000000a01010000ff000000000000e6c2416f08002d00060010006e0200ff0a010100ffffff067ec2416f0800310000000000371338130a010000000000000000000008002d0000010900cc0300ff0a012000ff01ff0c8cc2416f08002d0002000d00ed0200ff0a012000ffffffffa8c2416f000000000000000000000000000000000000000000000000",
+   "note": "#136 rows: element 4918: row of item 266 (PEAKING)"
+  },
+  {
+   "block": 0,
+   "offset": "0x374a70",
+   "expect_sha256": "ce65609cc564ce3d8cb72d46bc44cd5495afbad7bc61b5edfa0799baa5063191",
+   "new": "15003900000000000000000000000000000000000000000008002b00000000000a01010000ff000000000000f0c2416f08003400000000000a010000000001000000000000000000000000000000000000000000000000000000000000000000",
+   "note": "#136 rows: element 4919: help of item 266 (PEAKING)"
+  },
+  {
+   "block": 0,
+   "offset": "0x374ad0",
+   "expect_sha256": "107d83b356cec4dfa3f441e7906af332fd9a75704750b5ca2ab98c4a1b3aab44",
+   "new": "15003e00000000000000000000000000000000000000000003006e02d80011000000000022000000ffffff070000000015004000960026000000000000000000000000000000000015004000960046000000000000000000000000000000000015004000960066000000000000000000000000000000000015004000960086000000000000000000000000000000000008002b0096002600000002000000000000000000dcc2416f08002b0096004600010002000000000000000000dcc2416f08002b0096006600020002000000000000000000dcc2416f08002b0096008600030002000000000000000000dcc2416f08002d00d8003600a100000000000200ffffff06b6c2416f08002d00d8005600e502000001000200ffffff06b6c2416f08002d00d8007600e302000002000200ffffff06b6c2416f08002d00d80096007402000003000200ffffff06b6c2416f000000000000000000000000000000000000000000000000",
+   "note": "#136 rows: element 4920: pop-up of item 266 (PEAKING)"
+  },
+  {
+   "block": 0,
+   "offset": "0x374c38",
+   "expect_sha256": "80a76a18acf8cb64fec3a659ffc4bab4a87cd9a6fde4dab2161a8751d136c9d2",
+   "new": "08002d00dc001000a10000ff0a0101000000000070c2416f000000000000000000000000000000000000000000000000",
+   "note": "#136 rows: element 4921: value of item 266 (PEAKING)"
+  },
+  {
+   "block": 0,
+   "offset": "0x374c68",
+   "expect_sha256": "80a76a18acf8cb64fec3a659ffc4bab4a87cd9a6fde4dab2161a8751d136c9d2",
+   "new": "08002d00dc001000e50200ff0a0101000000000070c2416f000000000000000000000000000000000000000000000000",
+   "note": "#136 rows: element 4922: value of item 266 (PEAKING)"
+  },
+  {
+   "block": 0,
+   "offset": "0x374c98",
+   "expect_sha256": "80a76a18acf8cb64fec3a659ffc4bab4a87cd9a6fde4dab2161a8751d136c9d2",
+   "new": "08002d00dc001000e30200ff0a0101000000000070c2416f000000000000000000000000000000000000000000000000",
+   "note": "#136 rows: element 4923: value of item 266 (PEAKING)"
+  },
+  {
+   "block": 0,
+   "offset": "0x374cc8",
+   "expect_sha256": "80a76a18acf8cb64fec3a659ffc4bab4a87cd9a6fde4dab2161a8751d136c9d2",
+   "new": "08002d00dc001000740200ff0a0101000000000070c2416f000000000000000000000000000000000000000000000000",
+   "note": "#136 rows: element 4924: value of item 266 (PEAKING)"
+  },
+  {
+   "block": 0,
+   "offset": "0x374cf8",
+   "expect_sha256": "d169f6754229c200ba4838a38e4894c03c47ce8939db4b7a11c224921b982521",
+   "new": "08002b00000000009101010000ff000000000000e6c2416f08002d00060010006f0200ff91010100ffffff067ec2416f08003100000000003e133f1391010000000000000000000008002d0000010900cc0300ff91012000ff01ff0c8cc2416f08002d0002000d00ed0200ff91012000ffffffffa8c2416f000000000000000000000000000000000000000000000000",
+   "note": "#136 rows: element 4925: row of item 401 (PEAKING LVL)"
+  },
+  {
+   "block": 0,
+   "offset": "0x374d88",
+   "expect_sha256": "ce65609cc564ce3d8cb72d46bc44cd5495afbad7bc61b5edfa0799baa5063191",
+   "new": "15003900000000000000000000000000000000000000000008002b00000000009101010000ff000000000000f0c2416f080034000000000091010000000001000000000000000000000000000000000000000000000000000000000000000000",
+   "note": "#136 rows: element 4926: help of item 401 (PEAKING LVL)"
+  },
+  {
+   "block": 0,
+   "offset": "0x374de8",
+   "expect_sha256": "c49fd3b652e068233b78f7300696e2201ddf3932072b8b303de297e7d0354827",
+   "new": "15003e00000000000000000000000000000000000000000003006f02d80011000000000022000000ffffff070000000015004000960026000000000000000000000000000000000015004000960046000000000000000000000000000000000015004000960066000000000000000000000000000000000008002b0096002600000002000000000000000000dcc2416f08002b0096004600010002000000000000000000dcc2416f08002b0096006600020002000000000000000000dcc2416f08002d00d80036007f01000000000200ffffff06b6c2416f08002d00d8005600db00000001000200ffffff06b6c2416f08002d00d80076007e01000002000200ffffff06b6c2416f000000000000000000000000000000000000000000000000",
+   "note": "#136 rows: element 4927: pop-up of item 401 (PEAKING LVL)"
+  },
+  {
+   "block": 0,
+   "offset": "0x374f08",
+   "expect_sha256": "80a76a18acf8cb64fec3a659ffc4bab4a87cd9a6fde4dab2161a8751d136c9d2",
+   "new": "08002d00dc0010007f0100ff910101000000000070c2416f000000000000000000000000000000000000000000000000",
+   "note": "#136 rows: element 4928: value of item 401 (PEAKING LVL)"
+  },
+  {
+   "block": 0,
+   "offset": "0x374f38",
+   "expect_sha256": "80a76a18acf8cb64fec3a659ffc4bab4a87cd9a6fde4dab2161a8751d136c9d2",
+   "new": "08002d00dc001000db0000ff910101000000000070c2416f000000000000000000000000000000000000000000000000",
+   "note": "#136 rows: element 4929: value of item 401 (PEAKING LVL)"
+  },
+  {
+   "block": 0,
+   "offset": "0x374f68",
+   "expect_sha256": "80a76a18acf8cb64fec3a659ffc4bab4a87cd9a6fde4dab2161a8751d136c9d2",
+   "new": "08002d00dc0010007e0100ff910101000000000070c2416f000000000000000000000000000000000000000000000000",
+   "note": "#136 rows: element 4930: value of item 401 (PEAKING LVL)"
+  },
+  {
+   "block": 0,
+   "offset": "0x374f98",
+   "expect_sha256": "d169f6754229c200ba4838a38e4894c03c47ce8939db4b7a11c224921b982521",
+   "new": "08002b00000000001e00010000ff000000000000e6c2416f08002d0006001000700200ff1e000100ffffff067ec2416f0800310000000000441345131e000000000000000000000008002d0000010900cc0300ff1e002000ff01ff0c8cc2416f08002d0002000d00ed0200ff1e002000ffffffffa8c2416f000000000000000000000000000000000000000000000000",
+   "note": "#136 rows: element 4931: row of item 30 (ZEBRA)"
+  },
+  {
+   "block": 0,
+   "offset": "0x375028",
+   "expect_sha256": "ce65609cc564ce3d8cb72d46bc44cd5495afbad7bc61b5edfa0799baa5063191",
+   "new": "15003900000000000000000000000000000000000000000008002b00000000001e00010000ff000000000000f0c2416f08003400000000001e000000000001000000000000000000000000000000000000000000000000000000000000000000",
+   "note": "#136 rows: element 4932: help of item 30 (ZEBRA)"
+  },
+  {
+   "block": 0,
+   "offset": "0x375088",
+   "expect_sha256": "107d83b356cec4dfa3f441e7906af332fd9a75704750b5ca2ab98c4a1b3aab44",
+   "new": "15003e00000000000000000000000000000000000000000003007002d80011000000000022000000ffffff070000000015004000960026000000000000000000000000000000000015004000960046000000000000000000000000000000000015004000960066000000000000000000000000000000000015004000960086000000000000000000000000000000000008002b0096002600000002000000000000000000dcc2416f08002b0096004600010002000000000000000000dcc2416f08002b0096006600020002000000000000000000dcc2416f08002b0096008600030002000000000000000000dcc2416f08002d00d8003600a100000000000200ffffff06b6c2416f08002d00d80056007f01000001000200ffffff06b6c2416f08002d00d8007600db00000002000200ffffff06b6c2416f08002d00d80096007e01000003000200ffffff06b6c2416f000000000000000000000000000000000000000000000000",
+   "note": "#136 rows: element 4933: pop-up of item 30 (ZEBRA)"
+  },
+  {
+   "block": 0,
+   "offset": "0x3751f0",
+   "expect_sha256": "80a76a18acf8cb64fec3a659ffc4bab4a87cd9a6fde4dab2161a8751d136c9d2",
+   "new": "08002d00dc001000a10000ff1e0001000000000070c2416f000000000000000000000000000000000000000000000000",
+   "note": "#136 rows: element 4934: value of item 30 (ZEBRA)"
+  },
+  {
+   "block": 0,
+   "offset": "0x375220",
+   "expect_sha256": "80a76a18acf8cb64fec3a659ffc4bab4a87cd9a6fde4dab2161a8751d136c9d2",
+   "new": "08002d00dc0010007f0100ff1e0001000000000070c2416f000000000000000000000000000000000000000000000000",
+   "note": "#136 rows: element 4935: value of item 30 (ZEBRA)"
+  },
+  {
+   "block": 0,
+   "offset": "0x375250",
+   "expect_sha256": "80a76a18acf8cb64fec3a659ffc4bab4a87cd9a6fde4dab2161a8751d136c9d2",
+   "new": "08002d00dc001000db0000ff1e0001000000000070c2416f000000000000000000000000000000000000000000000000",
+   "note": "#136 rows: element 4936: value of item 30 (ZEBRA)"
+  },
+  {
+   "block": 0,
+   "offset": "0x375280",
+   "expect_sha256": "80a76a18acf8cb64fec3a659ffc4bab4a87cd9a6fde4dab2161a8751d136c9d2",
+   "new": "08002d00dc0010007e0100ff1e0001000000000070c2416f000000000000000000000000000000000000000000000000",
+   "note": "#136 rows: element 4937: value of item 30 (ZEBRA)"
+  },
+  {
+   "block": 0,
+   "offset": "0x3752b0",
+   "expect_sha256": "d169f6754229c200ba4838a38e4894c03c47ce8939db4b7a11c224921b982521",
+   "new": "08002b0000000000811b010000ff000000000000e6c2416f08002d0006001000710200ff811b0100ffffff067ec2416f08003100000000004b134c13811b0000000000000000000008002d0000010900cc0300ff811b2000ff01ff0c8cc2416f08002d0002000d00ed0200ff811b2000ffffffffa8c2416f000000000000000000000000000000000000000000000000",
+   "note": "#136 rows: element 4938: row of item 7041 (FOCUS METER)"
+  },
+  {
+   "block": 0,
+   "offset": "0x375340",
+   "expect_sha256": "ce65609cc564ce3d8cb72d46bc44cd5495afbad7bc61b5edfa0799baa5063191",
+   "new": "15003900000000000000000000000000000000000000000008002b0000000000811b010000ff000000000000f0c2416f0800340000000000811b0000000001000000000000000000000000000000000000000000000000000000000000000000",
+   "note": "#136 rows: element 4939: help of item 7041 (FOCUS METER)"
+  },
+  {
+   "block": 0,
+   "offset": "0x3753a0",
+   "expect_sha256": "a818847102ee5cade5ca790f6888e7eb065d867b31a39b9a9ebc2586d8e4d627",
+   "new": "15003e00000000000000000000000000000000000000000003007102d80011000000000022000000ffffff070000000015003f00960046000000000000000000000000000000000015003f00960066000000000000000000000000000000000008002b0096004600000002000000000000000000dcc2416f08002b0096006600010002000000000000000000dcc2416f08002d00d8005600a100000000000200ffffff06b6c2416f08002d00d80076009f00000001000200ffffff06b6c2416f000000000000000000000000000000000000000000000000",
+   "note": "#136 rows: element 4940: pop-up of item 7041 (FOCUS METER)"
+  },
+  {
+   "block": 0,
+   "offset": "0x375478",
+   "expect_sha256": "80a76a18acf8cb64fec3a659ffc4bab4a87cd9a6fde4dab2161a8751d136c9d2",
+   "new": "08002d00dc001000a10000ff811b01000000000070c2416f000000000000000000000000000000000000000000000000",
+   "note": "#136 rows: element 4941: value of item 7041 (FOCUS METER)"
+  },
+  {
+   "block": 0,
+   "offset": "0x3754a8",
+   "expect_sha256": "80a76a18acf8cb64fec3a659ffc4bab4a87cd9a6fde4dab2161a8751d136c9d2",
+   "new": "08002d00dc0010009f0000ff811b01000000000070c2416f000000000000000000000000000000000000000000000000",
+   "note": "#136 rows: element 4942: value of item 7041 (FOCUS METER)"
+  },
+  {
+   "block": 0,
+   "offset": "0x3754d8",
+   "expect_sha256": "d169f6754229c200ba4838a38e4894c03c47ce8939db4b7a11c224921b982521",
+   "new": "08002b0000000000821b010000ff000000000000e6c2416f08002d0006001000720200ff821b0100ffffff067ec2416f080031000000000050135113821b0000000000000000000008002d0000010900cc0300ff821b2000ff01ff0c8cc2416f08002d0002000d00ed0200ff821b2000ffffffffa8c2416f000000000000000000000000000000000000000000000000",
+   "note": "#136 rows: element 4943: row of item 7042 (FILM NAME)"
+  },
+  {
+   "block": 0,
+   "offset": "0x375568",
+   "expect_sha256": "ce65609cc564ce3d8cb72d46bc44cd5495afbad7bc61b5edfa0799baa5063191",
+   "new": "15003900000000000000000000000000000000000000000008002b0000000000821b010000ff000000000000f0c2416f0800340000000000821b0000000001000000000000000000000000000000000000000000000000000000000000000000",
+   "note": "#136 rows: element 4944: help of item 7042 (FILM NAME)"
+  },
+  {
+   "block": 0,
+   "offset": "0x3755c8",
+   "expect_sha256": "a818847102ee5cade5ca790f6888e7eb065d867b31a39b9a9ebc2586d8e4d627",
+   "new": "15003e00000000000000000000000000000000000000000003007202d80011000000000022000000ffffff070000000015003f00960046000000000000000000000000000000000015003f00960066000000000000000000000000000000000008002b0096004600000002000000000000000000dcc2416f08002b0096006600010002000000000000000000dcc2416f08002d00d8005600a100000000000200ffffff06b6c2416f08002d00d80076009f00000001000200ffffff06b6c2416f000000000000000000000000000000000000000000000000",
+   "note": "#136 rows: element 4945: pop-up of item 7042 (FILM NAME)"
+  },
+  {
+   "block": 0,
+   "offset": "0x3756a0",
+   "expect_sha256": "80a76a18acf8cb64fec3a659ffc4bab4a87cd9a6fde4dab2161a8751d136c9d2",
+   "new": "08002d00dc001000a10000ff821b01000000000070c2416f000000000000000000000000000000000000000000000000",
+   "note": "#136 rows: element 4946: value of item 7042 (FILM NAME)"
+  },
+  {
+   "block": 0,
+   "offset": "0x3756d0",
+   "expect_sha256": "80a76a18acf8cb64fec3a659ffc4bab4a87cd9a6fde4dab2161a8751d136c9d2",
+   "new": "08002d00dc0010009f0000ff821b01000000000070c2416f000000000000000000000000000000000000000000000000",
+   "note": "#136 rows: element 4947: value of item 7042 (FILM NAME)"
+  },
+  {
+   "block": 0,
+   "offset": "0x375700",
+   "expect_sha256": "d169f6754229c200ba4838a38e4894c03c47ce8939db4b7a11c224921b982521",
+   "new": "08002b0000000000801b010000ff000000000000e6c2416f08002d0006001000730200ff801b0100ffffff067ec2416f080031000000000055135613801b0000000000000000000008002d0000010900cc0300ff801b2000ff01ff0c8cc2416f08002d0002000d00ed0200ff801b2000ffffffffa8c2416f000000000000000000000000000000000000000000000000",
+   "note": "#136 rows: element 4948: row of item 7040 (BATTERY %)"
+  },
+  {
+   "block": 0,
+   "offset": "0x375790",
+   "expect_sha256": "ce65609cc564ce3d8cb72d46bc44cd5495afbad7bc61b5edfa0799baa5063191",
+   "new": "15003900000000000000000000000000000000000000000008002b0000000000801b010000ff000000000000f0c2416f0800340000000000801b0000000001000000000000000000000000000000000000000000000000000000000000000000",
+   "note": "#136 rows: element 4949: help of item 7040 (BATTERY %)"
+  },
+  {
+   "block": 0,
+   "offset": "0x3757f0",
+   "expect_sha256": "c49fd3b652e068233b78f7300696e2201ddf3932072b8b303de297e7d0354827",
+   "new": "15003e00000000000000000000000000000000000000000003007302d80011000000000022000000ffffff070000000015004000960026000000000000000000000000000000000015004000960046000000000000000000000000000000000015004000960066000000000000000000000000000000000008002b0096002600000002000000000000000000dcc2416f08002b0096004600010002000000000000000000dcc2416f08002b0096006600020002000000000000000000dcc2416f08002d00d8003600a100000000000200ffffff06b6c2416f08002d00d80056009f00000001000200ffffff06b6c2416f08002d00d80076002a02000002000200ffffff06b6c2416f000000000000000000000000000000000000000000000000",
+   "note": "#136 rows: element 4950: pop-up of item 7040 (BATTERY %)"
+  },
+  {
+   "block": 0,
+   "offset": "0x375910",
+   "expect_sha256": "80a76a18acf8cb64fec3a659ffc4bab4a87cd9a6fde4dab2161a8751d136c9d2",
+   "new": "08002d00dc001000a10000ff801b01000000000070c2416f000000000000000000000000000000000000000000000000",
+   "note": "#136 rows: element 4951: value of item 7040 (BATTERY %)"
+  },
+  {
+   "block": 0,
+   "offset": "0x375940",
+   "expect_sha256": "80a76a18acf8cb64fec3a659ffc4bab4a87cd9a6fde4dab2161a8751d136c9d2",
+   "new": "08002d00dc0010009f0000ff801b01000000000070c2416f000000000000000000000000000000000000000000000000",
+   "note": "#136 rows: element 4952: value of item 7040 (BATTERY %)"
+  },
+  {
+   "block": 0,
+   "offset": "0x375970",
+   "expect_sha256": "80a76a18acf8cb64fec3a659ffc4bab4a87cd9a6fde4dab2161a8751d136c9d2",
+   "new": "08002d00dc0010002a0200ff801b01000000000070c2416f000000000000000000000000000000000000000000000000",
+   "note": "#136 rows: element 4953: value of item 7040 (BATTERY %)"
+  },
+  {
+   "block": 0,
+   "offset": "0x3759a0",
+   "expect_sha256": "80a76a18acf8cb64fec3a659ffc4bab4a87cd9a6fde4dab2161a8751d136c9d2",
+   "new": "01000000000000003913000001000000010000003a13000001000000020000003b13000001000000030000003c130000",
+   "note": "#136 rows: op-52 value list of item 266"
+  },
+  {
+   "block": 0,
+   "offset": "0x3759d0",
+   "expect_sha256": "c38236f1e6d5ba2e8616b0c8a115bf8bf0814ddae740ac6cbea93d063417cd0e",
+   "new": "010000000100000040130000010000000000000041130000010000000200000042130000",
+   "note": "#136 rows: op-52 value list of item 401"
+  },
+  {
+   "block": 0,
+   "offset": "0x3759f4",
+   "expect_sha256": "80a76a18acf8cb64fec3a659ffc4bab4a87cd9a6fde4dab2161a8751d136c9d2",
+   "new": "010000000000000046130000010000000100000047130000010000000200000048130000010000000300000049130000",
+   "note": "#136 rows: op-52 value list of item 30"
+  },
+  {
+   "block": 0,
+   "offset": "0x375a24",
+   "expect": "ffffffffffffffffffffffffffffffffffffffffffffffff",
+   "new": "01000000000000004d13000001000000010000004e130000",
+   "note": "#136 rows: op-52 value list of item 7041"
+  },
+  {
+   "block": 0,
+   "offset": "0x375a3c",
+   "expect": "ffffffffffffffffffffffffffffffffffffffffffffffff",
+   "new": "010000000000000052130000010000000100000053130000",
+   "note": "#136 rows: op-52 value list of item 7042"
+  },
+  {
+   "block": 0,
+   "offset": "0x375a54",
+   "expect_sha256": "c38236f1e6d5ba2e8616b0c8a115bf8bf0814ddae740ac6cbea93d063417cd0e",
+   "new": "010000000000000057130000010000000100000058130000010000000200000059130000",
+   "note": "#136 rows: op-52 value list of item 7040"
+  },
+  {
+   "block": 0,
+   "offset": "0x375a78",
+   "expect": "ffffffffffffffffffffffffffffffffffffffffffff",
+   "new": "5b0002009f000900de00b0006a0112010701a7081301",
+   "note": "#136 rows: group 0x6F49C408 items [91, 2, 159, 9, 222, 176, 362, 274, 263, 2215, 275]"
+  },
+  {
+   "block": 0,
+   "offset": "0x375a8e",
+   "expect": "ffffffffffffffffffffffffffffffffffffffffffff",
+   "new": "01000100010001000100010001000100010001000100",
+   "note": "#136 rows: group 0x6F49C408 flags"
+  },
+  {
+   "block": 0,
+   "offset": "0x375aa4",
+   "expect_sha256": "f41eea6f5e33c071618c302bb2fa84c1455a402be5600a4dccbd394999d3131f",
+   "new": "00000100000002000000030000000400000005000000060000000700000008000000090000010100000201000003010000040100000501000006010000070100000102000002020000030200000402000005020000060200000702000008020000090200000a02000001030000020300000104000002040000030400000404000005040000060400000704000008040000090400000a0400000b0400000c0400000105000002050000030500000405000005050000060500000705000008050000090500000a0500000106000002060000030600000b050000040600000107000002070000030700000407000005070000060700000707000008070000010800000208000003080000040800000508000006080000010900000209000003090000040900010201000103010001040100010501000106010001070100010102000201020003010200040102000501020001020200020202000103020002030200030302000104020001080200010902000101030001020300010204000103040001040400010504000106040001070400010804000208040001090400010a0400010b040001010500010205000103050001040500010505000108050001090500010106000102060001030600010b0500010406000101070001020700010407000204070001050700010607000101080001020800010308000105080001060800010109000103090000080100010801000009010001090100000a0100010a0100000b0100010b0100000d0400010d0400000e0400010e0400",
+   "note": "#136 rows: screen 5 state map: copy + 12 new; row 130 (PEAKING) joins tab A; row 132 (PEAKING LVL) joins tab A; row 134 (ZEBRA) joins tab A; row 136 (FOCUS METER) joins tab A; row 138 (FILM NAME) joins tab D; row 140 (BATTERY %) joins tab D"
+  },
+  {
+   "block": 0,
+   "offset": "0x375cdc",
+   "expect_sha256": "1f34be94c0f6303063808553c7e906fedaf542afe7fc5d52040008ebfbe35038",
+   "new": "3b0800003c0801003d0802003e0803003f080400400805004108060042080700430808002400090002010a0003010b0077000c000d010d0037000e00a3010f00350010006e0111005d00120033081300470014004f0015003e001600b600170010011800fc00190075001a0076001b00bd081c00f5031d001c001e0030001f0078002000340021006c0122007e082300ad012400900125009e002600520027005b002800020029009f002a0009002b00de002c00b0002d006a012e0012012f0007013000a7083100180032001b003300b200340013013500b100360033003700e00038000c00390032083a0055003b0058003c005c013d0014013e00df003f00da00400020004100340842007900430017014400e407450093014600970147009c0848000a018200910184001e008600811b8800821b8a00801b8c00d0070000",
+   "note": "#136 rows: screen 5 row-state list: copy + 6 new"
+  },
+  {
+   "block": 0,
+   "offset": "0x375e1c",
+   "expect_sha256": "77cc87a375a23d5286b58d4a3dbf89efc94a5b2000a5ccf9f6fddca1acb8f4ac",
+   "new": "0201490003014a0077004b000d014c0037004d00a3014e0035004f006e0154005d00560033085900b6005a0010015b0075005c0076005d00f5035e001c005f003000600078006100340062006c0163007e086400ad016600900167009e0068005b00690002006a009f006b0009006c00de006d0012016e0007016f00180070001b007100b200720013017300b100740033007500e0007600320877005500790058007a00df007b00da007c0020007d0079007e0017017f00e4078000970181000a018300910185001e008700811b8900821b8b00801b8d00d0070000",
+   "note": "#136 rows: screen 5 pop-up-state list: copy + 6 new"
+  },
+  {
+   "block": 0,
+   "offset": "0x375ef8",
+   "expect": "ffffffffffffffffffffffffffffffff",
+   "new": "24000201030177000d013700a3010a01",
+   "note": "#136 rows: group 0x6F49C340 items [36, 258, 259, 119, 269, 55, 419, 266]"
+  },
+  {
+   "block": 0,
+   "offset": "0x375f08",
+   "expect": "ffffffffffffffffffffffffffffffff",
+   "new": "01000100010001000100010001000100",
+   "note": "#136 rows: group 0x6F49C340 flags"
+  },
+  {
+   "block": 0,
+   "offset": "0x375f18",
+   "expect": "ffffffffffffffffffffffffffffffffffffffff",
+   "new": "070001005000450041004b0049004e0047000000",
+   "note": "#136 rows: label 'PEAKING'"
+  },
+  {
+   "block": 0,
+   "offset": "0x375f2c",
+   "expect": "ffffffffffffffffffffffffffffffffffff",
+   "new": "24000201030177000d013700a3010a019101",
+   "note": "#136 rows: group 0x6F49C340 items [36, 258, 259, 119, 269, 55, 419, 266, 401]"
+  },
+  {
+   "block": 0,
+   "offset": "0x375f3e",
+   "expect": "ffffffffffffffffffffffffffffffffffff",
+   "new": "010001000100010001000100010001000100",
+   "note": "#136 rows: group 0x6F49C340 flags"
+  },
+  {
+   "block": 0,
+   "offset": "0x375f50",
+   "expect": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+   "new": "0b0001005000450041004b0049004e00470020004c0056004c000000",
+   "note": "#136 rows: label 'PEAKING LVL'"
+  },
+  {
+   "block": 0,
+   "offset": "0x375f6c",
+   "expect": "ffffffffffffffffffffffffffffffffffffffff",
+   "new": "24000201030177000d013700a3010a0191011e00",
+   "note": "#136 rows: group 0x6F49C340 items [36, 258, 259, 119, 269, 55, 419, 266, 401, 30]"
+  },
+  {
+   "block": 0,
+   "offset": "0x375f80",
+   "expect": "ffffffffffffffffffffffffffffffffffffffff",
+   "new": "0100010001000100010001000100010001000100",
+   "note": "#136 rows: group 0x6F49C340 flags"
+  },
+  {
+   "block": 0,
+   "offset": "0x375f94",
+   "expect": "ffffffffffffffffffffffffffffffff",
+   "new": "050001005a0045004200520041000000",
+   "note": "#136 rows: label 'ZEBRA'"
+  },
+  {
+   "block": 0,
+   "offset": "0x375fa4",
+   "expect": "ffffffffffffffffffffffffffffffffffffffffffff",
+   "new": "24000201030177000d013700a3010a0191011e00811b",
+   "note": "#136 rows: group 0x6F49C340 items [36, 258, 259, 119, 269, 55, 419, 266, 401, 30, 7041]"
+  },
+  {
+   "block": 0,
+   "offset": "0x375fba",
+   "expect": "ffffffffffffffffffffffffffffffffffffffffffff",
+   "new": "01000100010001000100010001000100010001000100",
+   "note": "#136 rows: group 0x6F49C340 flags"
+  },
+  {
+   "block": 0,
+   "offset": "0x375fd0",
+   "expect": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+   "new": "0b00010046004f0043005500530020004d0045005400450052000000",
+   "note": "#136 rows: label 'FOCUS METER'"
+  },
+  {
+   "block": 0,
+   "offset": "0x375fec",
+   "expect": "ffffffffffffffffffffffffffffffffffffffffffffffffffff",
+   "new": "bd08f5031c003000780034006c017e08ad0190019e005200821b",
+   "note": "#136 rows: group 0x6F49C3D0 items [2237, 1013, 28, 48, 120, 52, 364, 2174, 429, 400, 158, 82, 7042]"
+  },
+  {
+   "block": 0,
+   "offset": "0x376006",
+   "expect": "ffffffffffffffffffffffffffffffffffffffffffffffffffff",
+   "new": "0100010001000100010001000100020001000100010001000100",
+   "note": "#136 rows: group 0x6F49C3D0 flags"
+  },
+  {
+   "block": 0,
+   "offset": "0x376020",
+   "expect": "ffffffffffffffffffffffffffffffffffffffffffffffff",
+   "new": "09000100460049004c004d0020004e0041004d0045000000",
+   "note": "#136 rows: label 'FILM NAME'"
+  },
+  {
+   "block": 0,
+   "offset": "0x376038",
+   "expect": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+   "new": "bd08f5031c003000780034006c017e08ad0190019e005200821b801b",
+   "note": "#136 rows: group 0x6F49C3D0 items [2237, 1013, 28, 48, 120, 52, 364, 2174, 429, 400, 158, 82, 7042, 7040]"
+  },
+  {
+   "block": 0,
+   "offset": "0x376054",
+   "expect": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+   "new": "01000100010001000100010001000200010001000100010001000100",
+   "note": "#136 rows: group 0x6F49C3D0 flags"
+  },
+  {
+   "block": 0,
+   "offset": "0x376070",
+   "expect": "ffffffffffffffffffffffffffffffffffffffffffffffff",
+   "new": "090001004200410054005400450052005900200025000000",
+   "note": "#136 rows: label 'BATTERY %'"
+  },
+  {
+   "block": 0,
+   "offset": "0x376088",
+   "expect": "ffffffffffffffff",
+   "new": "0100010057000000",
+   "note": "#136 rows: label 'W'"
+  },
+  {
+   "block": 1,
+   "offset": "0x2c9e8e",
+   "expect": "0100460046040b000100200053004c004f00570020004c0049004d00",
+   "new": "0b0001004d0049004e00200053004800550054005400450052000000",
+   "note": "#136 rows: text 491 -> 'MIN SHUTTER' in place (28 of 34 B)"
+  },
+  {
+   "block": 1,
+   "offset": "0x2ccf7c",
+   "expect": "1aeaebaf",
+   "new": "38734faf",
+   "note": "#136 rows: English text 564 -> 'PEAKING'"
+  },
+  {
+   "block": 1,
+   "offset": "0x2ccf8c",
+   "expect": "24eaebaf",
+   "new": "70734faf",
+   "note": "#136 rows: English text 565 -> 'PEAKING LVL'"
+  },
+  {
+   "block": 1,
+   "offset": "0x2ccf9c",
+   "expect": "2eeaebaf",
+   "new": "b4734faf",
+   "note": "#136 rows: English text 566 -> 'ZEBRA'"
+  },
+  {
+   "block": 1,
+   "offset": "0x2ccfac",
+   "expect": "38eaebaf",
+   "new": "f0734faf",
+   "note": "#136 rows: English text 567 -> 'FOCUS METER'"
+  },
+  {
+   "block": 1,
+   "offset": "0x2ccfbc",
+   "expect": "42eaebaf",
+   "new": "40744faf",
+   "note": "#136 rows: English text 568 -> 'FILM NAME'"
+  },
+  {
+   "block": 1,
+   "offset": "0x2ccfcc",
+   "expect": "4ceaebaf",
+   "new": "90744faf",
+   "note": "#136 rows: English text 569 -> 'BATTERY %'"
+  },
+  {
+   "block": 1,
+   "offset": "0x2ccfdc",
+   "expect": "56eaebaf",
+   "new": "a8744faf",
+   "note": "#136 rows: English text 570 -> 'W'"
+  },
+  {
+   "block": 0,
+   "offset": "0x1f261a",
+   "expect": "831f2d7017",
+   "new": "dcc6edfcff",
+   "note": "#136 rows: .hget at 0x6f373a3a (5 B, from the ELF)"
+  },
+  {
+   "block": 0,
+   "offset": "0x1f2661",
+   "expect": "87821eaa09",
+   "new": "dcb7edfcff",
+   "note": "#136 rows: .hset at 0x6f373a81 (5 B, from the ELF)"
+  },
+  {
+   "block": 0,
+   "offset": "0x2434ea",
+   "expect": "fac92101c4cb",
+   "new": "dc5adff7ffcb",
+   "note": "#136 rows: .hlink at 0x6f3c490a (6 B, from the ELF)"
+  },
+  {
+   "block": 0,
+   "offset": "0x2428bc",
+   "expect": "081ca8c013",
+   "new": "dcbaebf7ff",
+   "note": "#136 rows: .hwga at 0x6f3c3cdc (5 B, from the ELF)"
+  },
+  {
+   "block": 0,
+   "offset": "0x242854",
+   "expect": "1ca000c013",
+   "new": "dc5aecf7ff",
+   "note": "#136 rows: .hwsa at 0x6f3c3c74 (5 B, from the ELF)"
+  },
+  {
+   "block": 0,
+   "offset": "0x24298d",
+   "expect": "081ca8c013",
+   "new": "dc05ebf7ff",
+   "note": "#136 rows: .hwgb at 0x6f3c3dad (5 B, from the ELF)"
+  },
+  {
+   "block": 0,
+   "offset": "0x242925",
+   "expect": "1ca000c013",
+   "new": "dca7ebf7ff",
+   "note": "#136 rows: .hwsb at 0x6f3c3d45 (5 B, from the ELF)"
+  },
+  {
+   "block": 0,
+   "offset": "0x2426d3",
+   "expect": "af14c0e5dfc00c",
+   "new": "dc17eef7ffcbcb",
+   "note": "#136 rows: .hfa at 0x6f3c3af3 (7 B, from the ELF)"
+  },
+  {
+   "block": 0,
+   "offset": "0x242751",
+   "expect": "af14c0e5dfc00c",
+   "new": "dcaaedf7ffcbcb",
+   "note": "#136 rows: .hfb at 0x6f3c3b71 (7 B, from the ELF)"
+  },
+  {
+   "block": 0,
+   "offset": "0x1c13e0",
+   "expect": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+   "new": "831f8dfac180e4a508c627fac14013fcccd48500009000dd0de9e7ffc00ca001c80da002c908facb801bc80300dfc00c2d7017dc0c12030087821e89fac180e4a508c61afac14013fcccd48500009000f1eddd1fe9e7ffe010dfe0108daa09dc27120300fac92101c607dc6f200800fcde002b34aff002b000c81af060f8e07f54f1e0fcd0b864456070f81204f0182208cae4deb00c1c82fac280e4aa08c60e56fcdc2c2b34aff308de800408dc341408001c82fac280e4aa08c60e56fcdc4c2b34aff308de800408dce91408001cf1e0fad080e4b008c610f170f170fcd02c2b34af64de0000dc921308001cf1e0fad080e4b008c610f170f170fcd04c2b34af64de0000dc45140800af14c00afcdc2c2b34afca18dcc4110800af14c00afcdc4c2b34afca07dc31120800f1d20c8cfac0801bdd06110300c00cf1e88d55f3444caf08c0ebdfc00c000000811b8000b029346f000000000200010000010000821b8000b029346f000000000200010000010000801b8000c0b5356f00000000030001000001000091018000c4b5356f0000000003000100000100001e008000c0b5356f00000000040001000001000000010000",
+   "note": "#136 rows: .text at 0x6f342800 (436 B, from the ELF)"
+  },
+  {
+   "block": 0,
+   "offset": "0x1c16e0",
+   "expect": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+   "new": "4c29346f000000006029346f000000007429346f000000008829346f000000009c29346f000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+   "note": "#136 rows: .data at 0xaf342b00 (108 B, from the ELF)"
+  }
+ ]
+}

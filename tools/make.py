@@ -99,22 +99,42 @@ def part(code: bytes, p: dict) -> bytes:
 
 
 FINAL = re.compile(r"e-p\d-v(\d)(\d)")          # a final release: no suffix (betas, candidates and test builds have one)
-DIGIT_WRITE = bytes.fromhex("fc8273da36af")      # movbu d0,(0xAF36DA73): the start-up stub writes the minor digit
+# Where each body's FIRMWARE screen gets its digits (#179), as block-0 offsets: the major-digit op (`mov imm8,d0` over stock's movbu), the
+# start-up stub that writes the minor digit, its `movbu d0,(VERSION_DIGIT)`, and the SDK's code region (the self-check's table is there).
+# E-P1: sdk/bodies/e068; E-P2: sdk/bodies/e070 (major 0x6F395BCC op body_major, minor 0x6F395BD8 = e-p2-no-ibis-v14's camera-tested site).
+VERSION_SITES = {
+    "068": dict(major=0x1DC646, stub=0x205E0, write=bytes.fromhex("fc8273da36af"), core=(0x1A2DE0, 0x1A4BE0)),
+    "070": dict(major=0x2147AC, stub=0x305E0, write=bytes.fromhex("fc82d95b39af"), core=(0x1BEFE0, 0x1C0DE0)),
+}
+DIGIT_WRITE = VERSION_SITES["068"]["write"]      # movbu d0,(0xAF36DA73): the E-P1 start-up stub writes the minor digit
 
 
-def shown_version(main: bytes) -> str:
-    """The two digits an E-P1 image shows on the FIRMWARE screen, read from its bytes (#179): the major is the immediate of op 0x1DC646,
-    the minor what the start-up stub writes: a constant (2.6 and older) or the SDK self-check's sum over its table."""
-    if main[0x1DC646:0x1DC649:2] != b"\x2c\x00":
-        raise SystemExit("refusing: the FIRMWARE major digit is not set by this build (op 0x1DC646)")
-    major, stub = chr(main[0x1DC647]), main[0x205E0:0x205F7]
-    if stub[0] == 0x80 and stub[2:8] == DIGIT_WRITE:                      # mov imm8,d0
+def shown_version(main: bytes, code: str = "068") -> str:
+    """The two digits an image shows on the FIRMWARE screen, read from its bytes (#179): the major is the immediate of the body's major-digit
+    op, the minor what the start-up stub writes: a constant (2.6 and older, #127 area_base) or the SDK self-check's sum over its table."""
+    s = VERSION_SITES[code]
+    if main[s["major"]:s["major"] + 3:2] != b"\x2c\x00":
+        raise SystemExit(f"refusing: the FIRMWARE major digit is not set by this build (op {s['major']:#x})")
+    major, stub, write = chr(main[s["major"] + 1]), main[s["stub"]:s["stub"] + 0x17], s["write"]
+    if stub[0] == 0x80 and stub[2:8] == write:                            # mov imm8,d0
         return major + chr(stub[1])
-    core = main[0x1A2DE0:0x1A4BE0]                                        # the SDK's code region, sdk/bodies/e068/layout.toml
+    core = main[slice(*s["core"])]                                        # the SDK's code region, sdk/bodies/<code>/layout.toml
     at = core.find(b"\x01\x01\x40")                                        # weights {w, 1, 1, 0x40} of features/canary/canary.c
-    if stub[0] != 0xDD or stub[7:13] != DIGIT_WRITE or at < 1 or core.count(b"\x01\x01\x40") != 1:
+    if stub[0] != 0xDD or stub[7:13] != write or at < 1 or core.count(b"\x01\x01\x40") != 1:
         raise SystemExit("refusing: cannot read the FIRMWARE minor digit from this image")
     return major + str((core[at - 1] + 2 + 3) % 10)
+
+
+def gate_version(name: str, code: str, patched: bytes) -> str | None:
+    """The version the E070 gate must see on the FIRMWARE screen (#179): a final release its own, a 2.7 test build 2.6 when it sets the major
+    digit at all (the #177 stubs do not), anything else none."""
+    m = FINAL.fullmatch(name)
+    if m and int(m[1] + m[2]) >= 27:
+        return f"{m[1]}.{m[2]}"
+    s = VERSION_SITES.get(code)
+    if s and name.startswith("e-p2-v27") and unpack(patched)[0][0].code[s["major"]:s["major"] + 3:2] == b"\x2c\x00":
+        return "2.6"
+    return None
 
 
 def check_version(name: str, code: str, patched: bytes) -> None:
@@ -123,9 +143,9 @@ def check_version(name: str, code: str, patched: bytes) -> None:
     m = FINAL.fullmatch(name)
     if not m or int(m[1] + m[2]) < 27:
         return
-    if code != "068":
+    if code not in VERSION_SITES:
         raise SystemExit(f"refusing: {name} is a final release and no rule reads the FIRMWARE digits of E{code} yet (#179)")
-    shown = shown_version(unpack(patched)[0][0].code)
+    shown = shown_version(unpack(patched)[0][0].code, code)
     if shown != m[1] + m[2]:
         raise SystemExit(f"refusing: {name} would show BODY {shown[0]}.{shown[1]} on the FIRMWARE screen, not {m[1]}.{m[2]}")
 
@@ -147,7 +167,7 @@ def check_ep1(name: str, digest: str, edits: dict, card: Path) -> None:
                          "see emulator/ep1-nostalgia-om.md") from exc
 
 
-def check_pen(code: str, patched: bytes, card: Path, spec_path: Path | None = None, spec: dict | None = None) -> None:
+def check_pen(code: str, patched: bytes, card: Path, spec_path: Path | None = None, spec: dict | None = None, version: str | None = None) -> None:
     """Run against the bytes we will stage, never a pre-existing extracted block or card."""
     card.unlink(missing_ok=True)
     nice = ["nice", "-n", "15"]
@@ -159,15 +179,16 @@ def check_pen(code: str, patched: bytes, card: Path, spec_path: Path | None = No
         # #175 start-up to live polling and the live-view services). Union of the #174 and #175 tables. E070 specs with the #131 vignette
         # module also run its loader-to-photo check on the spec itself (#176).
         node = ROOT / "build/node/bin/node"
-        body = {"070": [[node, ROOT / "emulator/check_e070.mjs"], [node, ROOT / "emulator/check_e070_live.mjs"]],
-                "085": [[sys.executable, "-I", ROOT / "emulator/check_e085.py"],
-                        [node, ROOT / "emulator/check_e085_lv.mjs"]]}.get(code, [])
+        live = ["--version", version] if version else []          # #179: the FIRMWARE screen of a 2.7 build
+        body = {"070": [([node, ROOT / "emulator/check_e070.mjs"], []), ([node, ROOT / "emulator/check_e070_live.mjs"], live)],
+                "085": [([sys.executable, "-I", ROOT / "emulator/check_e085.py"], []),
+                        ([node, ROOT / "emulator/check_e085_lv.mjs"], [])]}.get(code, [])
         if body:
             with tempfile.NamedTemporaryFile(dir=ROOT / "build", suffix=".BIN") as candidate:
                 candidate.write(patched)
                 candidate.flush()
-                for cmd in body:
-                    subprocess.run([*nice, *cmd, candidate.name], check=True)
+                for cmd, extra in body:
+                    subprocess.run([*nice, *cmd, candidate.name, *extra], check=True)
         if code == "070" and spec_path is not None and any("src/vig_ep2.S" in (o.get("note") or "") for o in (spec or {}).get("ops", [])):
             subprocess.run([*nice, node, ROOT / "emulator/ep2/artvig-run.mjs", spec_path], check=True)
     except (OSError, subprocess.CalledProcessError) as exc:
@@ -199,7 +220,7 @@ def build(spec_path: Path, check: bool = False) -> tuple[Path, str]:
     elif code == "068" and emulated:
         check_ep1(spec["name"], digest, edits, card)
     elif emulated:
-        check_pen(code, patched, card, spec_path=spec_path, spec=spec)
+        check_pen(code, patched, card, spec_path=spec_path, spec=spec, version=gate_version(spec["name"], code, patched))
     card.parent.mkdir(parents=True, exist_ok=True)
     card.write_bytes(patched)
     print(f"{spec['name']}: {len(edits)} bytes in {len({k for k, _ in edits})} block(s), "

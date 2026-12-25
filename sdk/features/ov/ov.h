@@ -15,7 +15,12 @@
 struct ov_rect { unsigned short x, y, w, h; unsigned char bit; };   /* plane pixels */
 
 #ifdef OV_WIDGETS                         /* 2.7: the film name (#17), the focus meter (#41) and the battery (#42), each switched by its own menu row (#50) */
+#ifdef OV_DIAG_ROW                       /* #136, E-P2: BATTERY % RAW shows the probe panel (features/batt/diag.c) */
+#define OV_DIAG  0x20
+#define OV_BUILT (OV_LABEL | OV_METER | OV_BATT | OV_DIAG)
+#else
 #define OV_BUILT (OV_LABEL | OV_METER | OV_BATT)
+#endif
 #define OV_INFO_BATT  7040u              /* info ids of the rows' own storage: 0 or never written = OFF, 1 = ON */
 #define OV_INFO_METER 7041u
 #define OV_INFO_FILM  7042u

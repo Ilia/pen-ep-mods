@@ -35,7 +35,7 @@ MODEL, MODEL_IDS, MODEL_LABEL = 269, (610, 612, 611, 613, 614), 540      # BULB 
 POPUP4 = 605                                         # the stock pop-up whose layout the E-P1 rows of 3 and 4 values use (E-P1 element 603)
 TEXT_GUI = 58                                        # GUI id = English text index + 58 (E-P1 56)
 OFF, ON, R, YE, NORMAL, LOW, HIGH, W = 161, 159, 741, 739, 219, 383, 382, 628     # value texts; W is a label of our own (text 570)
-RAW = 554                                            # stock English text 496 "RAW" (+ 58): BATTERY % RAW, the probe panel (sdk/features/batt/diag.c)
+RAW = 593                                            # stock English text 535 "RAW" (+ 58), one part (496 has a second one): BATTERY % RAW (sdk/features/batt/diag.c)
 STATES = (0x6F359600, 0x6F35B600)                    # the state table and the two small lists: no byte-level reference (map_lv.py)
 MARKS = 0x6F35B5C0                                   # value lists and grey-condition list, at the end of that run
 VALUES4, VALUES_LVL, GREY = MARKS, MARKS + 4, MARKS + 8                  # 0 1 2 3 | 1 0 2 | 3 4 11 13 14

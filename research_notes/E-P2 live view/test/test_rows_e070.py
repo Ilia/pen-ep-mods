@@ -134,7 +134,7 @@ def test_rows_labels_values_and_popups(built):
             val, = cam.element(v[3])
             assert cam.text(val[4]) == name and val[6] == item and val[2:4] == (220, 16)
         seen += [eid, row[2][4], row[2][5], *[v[3] for v in lst]]
-    assert seen == list(range(4918, 4918 + len(seen))) and len(seen) == 35
+    assert seen == list(range(4918, 4918 + len(seen))) and len(seen) == 36            # 4918-4953: BATTERY % has three values (RAW)
 
 
 def test_value_records_match_the_menu_lists(built):
@@ -224,7 +224,7 @@ def test_untouched_menu_data(built):
             assert cam.pair(item) == stock.pair(item) and cam.op52(item) == stock.op52(item)
         a += 4
     assert all(cam.u32(cam.u32(0x6F416C74) + 4 * e) == stock.u32(0x6F487FF0 + 4 * e) for e in range(4846))
-    assert cam.u32(cam.u32(0x6F416C74) + 4 * 4953) == cam.u32(cam.u32(0x6F416C74) + 4 * 5119) == 0x6F4878D4
+    assert cam.u32(cam.u32(0x6F416C74) + 4 * 4954) == cam.u32(cam.u32(0x6F416C74) + 4 * 5119) == 0x6F4878D4
     changed = [t for t in range(700) if cam.c1[0x2CAC3C + 16 * t:][:16] != stock.c1[0x2CAC3C + 16 * t:][:16]]
     assert changed == list(range(564, 571))
 

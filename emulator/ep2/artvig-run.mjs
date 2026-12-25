@@ -20,7 +20,9 @@ function image(ops) {
   const main = Buffer.from(stock);
   for (const o of ops) {
     if (o.block !== 0) continue;
-    const at = Number(o.offset), b = Buffer.from(o.new, 'hex');
+    // an op gives `new`, or `parts`: hex pieces and copies of the stock block (tools/make.py part(); the menu rows use them)
+    const at = Number(o.offset), b = o.new !== undefined ? Buffer.from(o.new, 'hex')
+      : Buffer.concat(o.parts.map((q) => (q.hex !== undefined ? Buffer.from(q.hex, 'hex') : stock.subarray(Number(q.copy), Number(q.copy) + q.length))));
     if (o.expect !== undefined) assert.equal(stock.subarray(at, at + b.length).toString('hex'), o.expect, `expect at ${o.offset}`);
     b.copy(main, at);
   }

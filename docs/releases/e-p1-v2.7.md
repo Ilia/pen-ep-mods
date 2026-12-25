@@ -132,7 +132,7 @@ black. Details: [images/e-p1-v2.7-beta1/](images/e-p1-v2.7-beta1/README.md).
 - **False peaking lines along crop borders** (#163, also in 2.6): with 21:9, XPAN (now XPN) and the other letterbox
   ratios, peaking could draw lines along the edges of the black bars. Peaking now leaves out the crop edges.
   Camera-tested 2026-12-23: no lines along the bars in 21:9 or the other ratios.
-- **Found in the 2.7 alpha camera tests and fixed before this beta** (not in any release):
+- **Found in the 2.7 alpha camera tests and fixed before beta 1** (not in any release):
   - **Stock battery icon at power-on:** with BATTERY % ON, the stock icon still showed over the number for about
     30 s after power-on, or covered it (overlays9, 12, 13 and 15). Two more parts of the camera that draw the icon are
     now held back as well. Camera-tested on these bytes 2026-12-24: no icon at any moment.

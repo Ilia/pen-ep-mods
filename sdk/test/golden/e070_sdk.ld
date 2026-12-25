@@ -13,6 +13,8 @@ MEMORY {
 	lvhook (rx) : ORIGIN = 0x6f559ff4, LENGTH = 0x9
 	battcap (rx) : ORIGIN = 0x6f1e2120, LENGTH = 0x6
 	battmark (rx) : ORIGIN = 0x6f3a5374, LENGTH = 0x7
+	battop (rx) : ORIGIN = 0x6f48f824, LENGTH = 0x4
+	batticn (rx) : ORIGIN = 0x6f3a825c, LENGTH = 0x5
 }
 
 SECTIONS {
@@ -20,6 +22,8 @@ SECTIONS {
 	.lvhook  : { KEEP(*(.lvhook)) } > lvhook
 	.battcap : { KEEP(*(.battcap)) } > battcap
 	.battmark : { KEEP(*(.battmark)) } > battmark
+	.battop  : { KEEP(*(.battop)) } > battop
+	.batticn : { KEEP(*(.batticn)) } > batticn
 	.text    : { KEEP(*(.text.entry)) *(.text .text.*) *(.rodata .rodata.* .rdata)
 		. = ALIGN(4);
 		_sdk_tick_start = .;
@@ -33,10 +37,12 @@ SECTIONS {
 	.data    : { *(.data .data.*) } > data_a
 	.data_b  : { *(.data_b .data_b.*) } > data_b
 	.bss     : { *(.bss .bss.* COMMON) } > data_a
-	/DISCARD/ : { *(.comment) *(.note*) *(.eh_frame*) *(.gnu*) *(.battop) *(.batticn) }
+	/DISCARD/ : { *(.comment) *(.note*) *(.eh_frame*) *(.gnu*) }
 	ASSERT(SIZEOF(.bss) == 0, ".bss must be empty: nothing zeroes it (use initialised .data)")
 	ASSERT(SIZEOF(.startup) <= 0x20, "start-up stub overruns 0x6F1B1A20")
 	ASSERT(SIZEOF(.lvhook) == 9, "the hook must replace exactly the 9 bytes of whole instructions at 0x6F559FF4")
 	ASSERT(SIZEOF(.battcap) == 6 || SIZEOF(.battcap) == 0, "the #42 hook must replace exactly the 6 bytes at 0x6F1E2120")
 	ASSERT(SIZEOF(.battmark) == 7 || SIZEOF(.battmark) == 0, "the #42 mark hook must replace exactly the 7 bytes at 0x6F3A5374")
+	ASSERT(SIZEOF(.battop) == 4 || SIZEOF(.battop) == 0, "the #42 battery element hook must replace exactly the 4 bytes at 0x6F48F824")
+	ASSERT(SIZEOF(.batticn) == 5 || SIZEOF(.batticn) == 0, "the #42 icon bits hook must replace exactly the 5 bytes at 0x6F3A825C")
 }

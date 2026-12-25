@@ -144,7 +144,7 @@ camera-passed E-P1 builder and keeps its tests (`test_fdmf2.py`, simulator `run2
 
 | Build | Build spec | sha256 | Pinned | State |
 |---|---|---|---|---|
-| `e-p2-v27` | `builds/e-p2-v27.json` (545 ops: `e-p2-v27-classic` + the SDK half) | `cf0c43936b4d35a9699f4be479059ecb5644c28e4f7960109026fa3258631606` | not pinned | built; E070 gate 168 / 168 and vignette run 23 / 23; BODY 2.7; not on a camera. Camera test: `docs/releases/e-p2-v2.7-candidate-test.md` |
+| `e-p2-v27` | `builds/e-p2-v27.json` (545 ops: `e-p2-v27-classic` + the SDK half) | `4ba1020ed84c611fc7f5dc81ec746b7ce97018c0393b985ce5d9427f7eb3598c` (rebuilt 2026-12-25 with #136's BATTERY % RAW redraw fix; first build `cf0c4393…1606` superseded) | not pinned | built; E070 gate 168 / 168 and vignette run 23 / 23; BODY 2.7; not on a camera. Camera test: `docs/releases/e-p2-v2.7-candidate-test.md` |
 
 1. Firmware: `python3 -I tools/fetch.py e-p2` then `python3 -I tools/make.py builds/e-p2-v27.json` (through heavy.sh; the gate runs). Card file
    `build/e-p2-v27/card/DCOLYMP/E0709999.BIN`.

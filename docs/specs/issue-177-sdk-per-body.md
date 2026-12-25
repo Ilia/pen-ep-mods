@@ -122,6 +122,6 @@ heavy.sh build/node/bin/node "research_notes/SDK per body/stub_e085.mjs" build/e
 |---|---|---|---|
 | E-P1 pinned builds (five, section 3) | as listed there | unchanged | `identity.py`: `same` five times after the E070 changes below |
 | `e-p2-v27-sdkstub`, `-lv` | `e070-stub.toml`, `e070-stub-lv.toml` | unchanged | pinned, emulator only |
-| `e-p2-v27-sdk` (first E070 build with the battery icon hooks) | `e070-ov.toml` + `build_sdk_e070.py` | `6e4a049a8cd23997070aeadbdf0478b31430413f94d2e1174b30615f5420703a` | built, gate 154/154 (#136) |
+| `e-p2-v27-sdk` (first E070 build with the battery icon hooks) | `e070-ov.toml` + `build_sdk_e070.py` | `da41628abba174f3cde249f84f95735fedbd48374582e46c476fcc6125d0972f` (rebuilt 2026-12-25, BATTERY % RAW redraw fix; before: `6e4a049a8cd23997070aeadbdf0478b31430413f94d2e1174b30615f5420703a` | built, gate 154/154 (#136) |
 
 1. Firmware: `python3 -I tools/make.py builds/<name>.json`. 2. Spec: `python3 -I sdk/build.py sdk/specs/<recipe>.toml <absolute scratch> --pin`, or the #136 builder.

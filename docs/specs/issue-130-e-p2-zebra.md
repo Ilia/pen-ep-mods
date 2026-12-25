@@ -79,7 +79,7 @@ levels and "zebra wins" in index 6; the E070 gate's marks check shows zebra only
 | Build | Build spec | sha256 | Pinned | State |
 |---|---|---|---|---|
 | `e-p2-v27-sa` / `e-p2-v27-sarows` | none | | | **not built**: the marks went straight into the SDK half with their rows (D1: rows from the first build) |
-| `e-p2-v27-sdk` (SDK half, #136) | `builds/e-p2-v27-sdk.json` | `6e4a049a8cd23997070aeadbdf0478b31430413f94d2e1174b30615f5420703a` | no | built; E070 gate 154/154 |
+| `e-p2-v27-sdk` (SDK half, #136) | `builds/e-p2-v27-sdk.json` | `da41628abba174f3cde249f84f95735fedbd48374582e46c476fcc6125d0972f` (rebuilt 2026-12-25, BATTERY % RAW redraw fix; before: `6e4a049a8cd23997070aeadbdf0478b31430413f94d2e1174b30615f5420703a` | no | built; E070 gate 154/154 |
 | `e-p2-v27` (final candidate) | `builds/e-p2-v27.json` | | no | after the patch half (#136 14.5) |
 
 1. Firmware from the build spec: `python3 -I tools/fetch.py e-p2`, `python3 -I tools/oe.py unpack firmware/OLY_E_070_1302_0000_0000.BIN`, `python3 -I tools/make.py builds/e-p2-v27-sdk.json`.

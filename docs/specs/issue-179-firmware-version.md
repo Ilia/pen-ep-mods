@@ -113,7 +113,7 @@ show 2.6; only the three `e-p1-v26-cfg*` builds show another version (2.0).
 |---|---|---|
 | `builds/e-p1-v27.json` | `e551666f77e17f23034a88f779837bd18e373b76e0fb8c0a132a7afdae701a7b` | not pinned: not camera-tested yet. 2.7 final candidate, BODY 2.7 |
 | `builds/e-p1-v27-beta1.json` = `builds/e-p1-v27-overlays16.json` | `077f4fb76c294f6d5c7253949c814b5660d8842c16b425cb24a26d150c5da157` | pinned, camera-passed 2026-12-24, BODY 2.6 |
-| `builds/e-p2-v27-sdk.json` (E-P2 SDK half, test build) | `6e4a049a8cd23997070aeadbdf0478b31430413f94d2e1174b30615f5420703a` | not pinned; shows BODY 2.6 (gate) |
+| `builds/e-p2-v27-sdk.json` (E-P2 SDK half, test build) | `da41628abba174f3cde249f84f95735fedbd48374582e46c476fcc6125d0972f` (rebuilt 2026-12-25, BATTERY % RAW redraw fix; before: `6e4a049a8cd23997070aeadbdf0478b31430413f94d2e1174b30615f5420703a` | not pinned; shows BODY 2.6 (gate) |
 
 ```sh
 python3 -I tools/fetch.py e-p1

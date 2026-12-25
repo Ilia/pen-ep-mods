@@ -2,7 +2,7 @@
 
 Card file: `build/e-p2-v27/card/DCOLYMP/E0709999.BIN` · **BODY 2.7**
 
-SHA-256 `cf0c43936b4d35a9699f4be479059ecb5644c28e4f7960109026fa3258631606` (spec `builds/e-p2-v27.json`, not pinned, not camera-tested)
+SHA-256 `4ba1020ed84c611fc7f5dc81ec746b7ce97018c0393b985ce5d9427f7eb3598c` (spec `builds/e-p2-v27.json`, not pinned, not camera-tested; rebuilt 2026-12-25 with the BATTERY % RAW redraw fix, replaces `cf0c4393…1606`)
 
 One flash over `e-p2-no-ibis-v14`, then every feature of E-P2 2.7. Plan about 60 minutes plus copying files. Part 1 is the safety check:
 if any step of it fails, stop and report. After that, if a step fails, write down its number and what you saw, and go on. If the camera

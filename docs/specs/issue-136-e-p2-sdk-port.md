@@ -14,6 +14,7 @@ takes those rows from there and does not repeat them (section 7). Model: the E-P
 
 ## State (2026-12-25, build)
 
+- **Final candidate:** `builds/e-p2-v27.json`, sha256 `4ba1020ed84c611fc7f5dc81ec746b7ce97018c0393b985ce5d9427f7eb3598c`, E070 gate 168 / 168, vignette run 23 / 23 (rebuilt 2026-12-25 with the BATTERY % RAW redraw fix; Builds section). The notes below are the state before the combine.
 - **Built, not camera-tested:** `builds/e-p2-v27-sdk.json`, the SDK half of the one E-P2 2.7 candidate (owner's plan A, 2026-12-25), over stock.
   E070 gate (`tools/make.py`): **154 of 154** checks pass. sha256 of the card file `6e4a049a8cd23997070aeadbdf0478b31430413f94d2e1174b30615f5420703a`, not pinned.
 - **Plan A replaces stage 0:** there is no `e-p2-v27-sdk0` probe flash. What it was to read is shown by the candidate itself, only on request:
@@ -471,7 +472,7 @@ the panel), and three lines of white 5 x 7 text at x 8, y 140 / 156 / 172:
 | `A0/1 B0/1 G1/0` | guard bytes 0x6046F5C4, 0x6046F5C5 now / most; gate byte 0x6046F5BC now / least | when the two guards become 1 (U), when the gate closes |
 
 Nothing is drawn while the picture is on the EVF or HDMI or while a guard is 1, so the "most" values are taken on every live-view pass from power-on and read
-on the LCD afterwards. Cost in normal use: no menu row, one more info read a frame. Not taken from the probe: MOV_TIMEOUT, TAKEFCS, FACE_OWNER, SHOWN_KIND,
+on the LCD afterwards. The panel is drawn again whenever any value on it changes (the redraw-key fix of 2026-12-25, Builds section). Cost in normal use: no menu row, one more info read a frame. Not taken from the probe: MOV_TIMEOUT, TAKEFCS, FACE_OWNER, SHOWN_KIND,
 LV_LAYOUT (read by #176's emulator: V), and the INFO-style values (the clean-view camera step tests the result directly).
 
 ### 14.4 Checks added to the E070 gate (`emulator/check_e070_live.mjs`)
@@ -523,7 +524,7 @@ value on the camera, saved rows over power-off, ART menu use of the rows.
 | Build | Build spec | sha256 | Pinned | State |
 |---|---|---|---|---|
 | `e-p2-v27-sdk0` | none | | | **dropped** (owner's plan A, 2026-12-25): its readings are BATTERY % RAW (14.3) |
-| `e-p2-v27-sdk` | `builds/e-p2-v27-sdk.json` (from `sdk/specs/e070-ov.toml` + marks body + rows, `build_sdk_e070.py`) | `6e4a049a8cd23997070aeadbdf0478b31430413f94d2e1174b30615f5420703a` | no | built; gate 154/154; emulator only until the combine |
+| `e-p2-v27-sdk` | `builds/e-p2-v27-sdk.json` (from `sdk/specs/e070-ov.toml` + marks body + rows, `build_sdk_e070.py`) | `da41628abba174f3cde249f84f95735fedbd48374582e46c476fcc6125d0972f` | no | rebuilt 2026-12-25 with the redraw-key fix (below); its gate is not run again: the final candidate carries the same SDK code and passes. Before the fix `6e4a049a8cd23997070aeadbdf0478b31430413f94d2e1174b30615f5420703a` (gate 154/154), spec at commit 4942522: superseded |
 | `e-p2-v27` (final candidate) | `builds/e-p2-v27.json` from `--base=builds/e-p2-v27-classic.json --digit=7` | | no | after the patch half (14.5) |
 
 1. Firmware from the build spec: `python3 -I tools/fetch.py e-p2`, `python3 -I tools/oe.py unpack firmware/OLY_E_070_1302_0000_0000.BIN`, then
@@ -536,12 +537,25 @@ value on the camera, saved rows over power-off, ART menu use of the rows.
 
 | Build | Build spec | sha256 | Pinned | State |
 |---|---|---|---|---|
-| `e-p2-v27` | `builds/e-p2-v27.json` (545 ops: `e-p2-v27-classic` + the SDK half) | `cf0c43936b4d35a9699f4be479059ecb5644c28e4f7960109026fa3258631606` | not pinned | built; E070 gate 168 / 168 and vignette run 23 / 23; BODY 2.7; not on a camera. Camera test: `docs/releases/e-p2-v2.7-candidate-test.md` |
+| `e-p2-v27` | `builds/e-p2-v27.json` (545 ops: `e-p2-v27-classic` + the SDK half) | `4ba1020ed84c611fc7f5dc81ec746b7ce97018c0393b985ce5d9427f7eb3598c` | not pinned | built 2026-12-25 with the redraw-key fix (below); E070 gate 168 / 168 and vignette run 23 / 23; BODY 2.7; not on a camera. Camera test: `docs/releases/e-p2-v2.7-candidate-test.md` |
+| `e-p2-v27` (first build) | the same spec at commit 4942522 | `cf0c43936b4d35a9699f4be479059ecb5644c28e4f7960109026fa3258631606` | not pinned | **superseded** before any flash: BATTERY % RAW redraw bug (below); gate 168 / 168, vignette 23 / 23 |
 
 1. Firmware: `python3 -I tools/fetch.py e-p2` then `python3 -I tools/make.py builds/e-p2-v27.json` (through heavy.sh; the gate runs). Card file
    `build/e-p2-v27/card/DCOLYMP/E0709999.BIN`.
 2. The spec: `python3 -I "research_notes/E-P2 live view/build_sdk_e070.py" <absolute scratch> --base=builds/e-p2-v27-classic.json --name=e-p2-v27 --digit=7 --write`
    (needs `build/toolchain` and the classic spec; `make_parts.sh` rebuilds that).
+
+**BATTERY % RAW redraw fix (2026-12-25, found by the mutation run before the flash).** `diag.c`'s redraw key was the mixed word with bit 0
+forced on (`k | 1`, so that 0 could mean "nothing drawn"). That threw away bit 0 of the last word mixed in, the display's highest value since
+power-on, so a change of that maximum alone from even to odd (4 -> 5, two panel sizes on output 4) left the panel showing the old value until
+another reading changed (host repro: `diag_lines` gave `D0/5`, `diag_stale()` 0). Now `return k ? k : 1;`: every single reading changes the key,
+and only a mix of exactly 0 or 1 share key 1. New suites `diagkey@e070` / `h_diagkey@e070` (`t_diagkey.c`, failed at check 5 on the old code)
+and two `t_diag.c` checks. Byte difference to `cf0c4393…1606`: `key()` is one byte longer (`bne` + `mov 1` for `or 1`), so the SDK code after
+it moves by 1 byte and its data by 2; the other changed bytes of the `.text` op (0x6F340400, 5860 bytes, size unchanged by alignment) are
+41 bytes of references to the moved code and data (calls to `diag_*`, `_weights`, the battery hook stubs' jumps, absolute data addresses, the registry
+words), and the four hook sites `.battcap` 0x6F1E2120, `.battmark` 0x6F3A5374, `.battop` 0x6F48F824, `.batticn` 0x6F3A825C, whose call or jump
+displacement into the moved stubs changes by one. Every object but `12_diag.o` is byte-identical (`14_mark.o` differs only in the unused
+in-place field of a RELA relocation). The first build rebuilt from commit 4942522 gives `cf0c4393…1606` again, so the difference is the fix alone.
 
 **The two halves meet at the grey rules, compatibly (V, 2026-12-25).** #135 changes only condition 19's word of the condition table
 0x6F411744 (listed by FACE DETECT 364 alone); #136's rows repoint the grey records of PEAKING 266, PEAKING LVL 401 and ZEBRA 30

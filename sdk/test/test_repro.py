@@ -53,10 +53,15 @@ def test_a_digit_changes_one_byte_of_the_image_and_6_none(built, tmp_path):
 
 @needs_toolchain
 def test_the_c_refuses_a_digit_of_two_characters(tmp_path):
+    import hostrun
+    gen = hostrun.generate(tmp_path, "e068")
+    cc = lambda d: build.sh(f"{build.TC}gcc", f"-DSDK_DIGIT={d}", "-E", SDK / "features/canary/canary.c", "-I", SDK / "include", "-I", gen,
+                            "-o", tmp_path / "x")
+    for d in (0, 9):
+        cc(d)
     for d in (-1, 10):
         with pytest.raises(build.Refuse, match="SDK_DIGIT is one character"):
-            build.sh(f"{build.TC}gcc", f"-DSDK_DIGIT={d}", "-E", SDK / "features/canary/canary.c", "-I", SDK / "include",
-                     "-I", SDK / "test/golden", "-o", tmp_path / "x")
+            cc(d)
 
 
 def recipe_with(tmp_path, source: str, extra: str = ""):

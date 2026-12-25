@@ -63,16 +63,17 @@ static void fk_script(unsigned row, unsigned arg, unsigned value)
 }
 #define FK_SCRIPT(n, arg, v) fk_script(FK_##n, arg, v)
 
-#ifdef HOST
-static unsigned call0(void *fn) { return ((unsigned (*)(void))fn)(); }
-static void regs_ok(int code) { (void)code; }
-#else
 /* the digit a passing self-check answers in this suite's build (canary.c, #179) */
 #ifdef SDK_DIGIT
 #define PASS_DIGIT ('0' + SDK_DIGIT)
 #else
 #define PASS_DIGIT '6'
 #endif
+
+#ifdef HOST
+static unsigned call0(void *fn) { return ((unsigned (*)(void))fn)(); }
+static void regs_ok(int code) { (void)code; }
+#else
 extern unsigned run_c(void) __asm__("_run_c");
 extern unsigned run_lv(void) __asm__("_run_lv");
 extern unsigned run_start(void) __asm__("_run_start");

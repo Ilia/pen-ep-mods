@@ -456,6 +456,35 @@ class Make(unittest.TestCase):
                     scripts = [Path(a).name for c in run.call_args_list for a in c.args[0] if str(a).endswith(".mjs")]
                     self.assertEqual(scripts, ["check_pen.mjs", "check_e070.mjs", "check_e070_live.mjs", "artvig-run.mjs"][:commands])
 
+    def test_build_gives_the_live_check_the_version_the_gate_must_see(self):
+        """#179: build asks gate_version about the spec's name, body and the patched bytes, and hands its answer to check_pen"""
+        stock = patchable()
+        candidate = mk.apply(stock, NO_IBIS)[0]
+        with tempfile.TemporaryDirectory() as tmp, patch.object(mk, "ROOT", Path(tmp)):
+            root, path = Path(tmp), Path(tmp) / "s.json"
+            (root / "firmware").mkdir()
+            (root / "firmware/OLY_E_070_1302_0000_0000.BIN").write_bytes(stock)
+            path.write_text(json.dumps(dict(name="e-p2-v27-x", stock="OLY_E_070_1302_0000_0000.BIN", stock_sha256=hashlib.sha256(stock).hexdigest(),
+                                            ops=NO_IBIS)))
+            with patch.object(mk, "check_pen") as pen, patch.object(mk, "gate_version", return_value="2.6") as gate, \
+                    contextlib.redirect_stdout(io.StringIO()):
+                mk.build(path)
+            gate.assert_called_once_with("e-p2-v27-x", "070", candidate)
+            self.assertEqual(pen.call_args.kwargs["version"], "2.6")
+
+    def test_check_pen_asks_the_live_check_for_the_version(self):
+        """#179: with a version the E070 live check gets `--version <v>` after the snapshot; without one nothing more"""
+        candidate = mk.apply(patchable(), NO_IBIS)[0]
+        with tempfile.TemporaryDirectory() as tmp, patch.object(mk, "ROOT", Path(tmp)):
+            root = Path(tmp)
+            (root / "build").mkdir()
+            for version, extra in (("2.7", ["--version", "2.7"]), (None, [])):
+                with self.subTest(version=version), patch.object(mk.subprocess, "run") as run:
+                    mk.check_pen("070", candidate, root / "card.bin", version=version)
+                    live = run.call_args_list[2].args[0]
+                    self.assertEqual(Path(live[4]).name, "check_e070_live.mjs")
+                    self.assertEqual(live[6:], extra)
+
     def test_pinned_build_without_an_emulator_gate_prints_no_skip_line(self):
         stock = patchable()
         digest = hashlib.sha256(mk.apply(stock, NO_IBIS)[0]).hexdigest()
@@ -486,11 +515,23 @@ class Make(unittest.TestCase):
         constant = bytes.fromhex("8036 fc8273da36af")                       # 2.6 and older: the stub writes a constant, no table needed
         self.assertEqual(mk.shown_version(self.ep1_main(stub=constant, table=b"")), "26")
 
+    def test_shown_version_reads_a_table_at_the_start_of_the_code_region(self):
+        """the first weight may be the region's first byte: the pattern then starts at offset 1"""
+        main = bytearray(self.ep1_main(table=b""))
+        main[0x1A2DE0:0x1A2DE4] = bytes((2, 1, 1, 0x40))
+        self.assertEqual(mk.shown_version(bytes(main)), "27")
+
+    def test_gate_version_of_final_names_needs_no_bytes(self):
+        """a final name from 2.7 on asks its own version, an older one none, without reading the image (#179)"""
+        self.assertEqual([mk.gate_version(n, "070", b"never read") for n in ("e-p2-v26", "e-p2-v30", "e-p2-v27", "e-p1-v29")],
+                         [None, "3.0", "2.7", "2.9"])
+        self.assertIsNone(mk.gate_version("e-p3-v27-sdkstub", "085", b"never read"))
+
     def test_shown_version_refuses_what_it_cannot_read(self):
         two = bytes((2, 1, 1, 0x40, 1, 1, 1, 0x40))
         for bad in (dict(table=b""), dict(table=two), dict(stub=b"\xdd" + bytes(12)), dict(stub=bytes.fromhex("8036")),
                     dict(stub=bytes.fromhex("cd00000000 0000 fc8273da36af"))):
-            with self.subTest(bad), self.assertRaisesRegex(SystemExit, "cannot read the FIRMWARE minor digit"):
+            with self.subTest(bad), self.assertRaisesRegex(SystemExit, "^refusing: cannot read the FIRMWARE minor digit from this image$"):
                 mk.shown_version(self.ep1_main(**bad))
         for major in (b"\xf8\xb8\x24", b"\x2c\x32\x01"):
             with self.assertRaisesRegex(SystemExit, "major digit is not set"):
@@ -644,6 +685,10 @@ class Make(unittest.TestCase):
                     want = ["nice", "-n", "15", root / "build/node/bin/node", root / "emulator/ep2/artvig-run.mjs", spec_path]
                     self.assertEqual(last == want, extra)
                     self.assertEqual(run.call_count, 1 + len(BODY_CHECKS(root).get(code, [])) + extra)
+                    self.assertEqual(run.call_args_list[-1].kwargs, {"check": True})
+            with patch.object(mk.subprocess, "run") as run:                  # a spec path without the spec: no vignette check
+                mk.check_pen("070", candidate, root / "card.bin", spec_path)
+                self.assertEqual(run.call_count, 1 + len(BODY_CHECKS(root)["070"]))
             error = mk.subprocess.CalledProcessError(1, "artvig")
             with patch.object(mk.subprocess, "run", side_effect=[None, None, None, error]):
                 with self.assertRaises(SystemExit):

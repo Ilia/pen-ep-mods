@@ -248,6 +248,7 @@ def _u32(a):
 
 
 STOCK_FACTS = {      # a stock word another E-P2 firmware could hold otherwise -> (address, bytes, refusal)
+    "claimed space": (lambda: F.PLACE["VALS"], b"\0", r"^0x6f343000\+24: not free E-P2 space"),
     "release site": (lambda: 0x6F3E0CC5, b"\0", r"^op \('v27', 154\): E-P2 0x6f3e0cc5 holds 00aa00c832, not 82aa00c832$"),
     "value list": (lambda: _u32(F.VREC71 + 4) + 18, b"\1\0", r"^value list of 71 \("),
     "op-52 count": (lambda: F.OP52_71 + 8, b"\x11", r"^op-52 list of 71 has 17 records$"),
@@ -284,3 +285,19 @@ def test_ports_refuses_another_help_text(monkeypatch):
     monkeypatch.setattr(p, "gui", lambda g: 0)
     with pytest.raises(p.Refused, match=r"^text 360's record is not the E-P1 text 350's$"):
         F.ports()
+
+
+def test_the_ops_without_an_e1_op_are_named_afresh(monkeypatch):
+    """ep2_only registers a name once per process: an empty registry shows what area_fn asks for"""
+    monkeypatch.setattr(p, "EP2_ONLY", {})
+    monkeypatch.setattr(p, "OPS1", list(p.OPS1))
+    F.ports()
+    got = {k: (int(p.OPS1[i]["offset"], 16) + p.BASE1, p.OPS1[i]["note"]) for k, i in p.EP2_ONLY.items()}
+    want = {}
+    for name, a1, note, n in (("col", 0x6F332600, "column cell 4791 list", 1), ("strip", 0x6F332604, "strip 2770 list", 2),
+                              ("text", 0x6F332608, "value texts 2983 list", 1)):
+        want[f"fn-{name}"] = (a1, f"[no op in overlays14] #133: film looks 8-13 appended to the stock PICTURE MODE {note}")
+        for k in range(n):
+            want[f"fn-{name}-ptr{k}"] = (a1 + 16 + k, f"[no op in overlays14] #133: {note} pointer")
+            want[f"fn-{name}-cnt{k}"] = (a1 + 32 + k, f"[no op in overlays14] #133: {note} count")
+    assert {k: (a, note) for k, (a, note) in got.items()} == want

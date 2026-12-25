@@ -1,5 +1,10 @@
 """pytest setup for this folder: the memory cap for test processes (and so for mutmut workers)."""
-import ctypes, os, resource, sys, threading, time
+import ctypes, os, resource, shutil, sys, tempfile, threading, time
+from pathlib import Path
+
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 # ---- memory cap ---------------------------------------------------------------------------------------------------------------
 # On 2026-12-09 mutmut mutants that loop forever while appending to a list took this Mac down six times: four workers of
@@ -33,3 +38,18 @@ def _mem_cap(cap: int = MEM_CAP):
 def pytest_sessionstart(session):
     # one watcher per pytest run: mutmut forks a child per mutant, and threads do not survive a fork
     threading.Thread(target=_mem_cap, name="mem-cap", daemon=True).start()
+
+
+# ---- a cache folder per test process ----------------------------------------------------------------------------------------------
+# port_ep2.asm1 and area_vig.link write fixed file names (a.s, vig.o) into build/ep2-port. Mutation workers run at the same time, so
+# one could assemble the other's text: a mutant killed for nothing (found 2026-12-26). The anchor pickle is copied, not rebuilt.
+@pytest.fixture(scope="session", autouse=True)
+def own_cache():
+    import port_ep2, area_vig
+    old = port_ep2.CACHE
+    with tempfile.TemporaryDirectory(prefix="ep2-port-") as d:
+        if (old / "anchors.pkl").exists():
+            shutil.copy(old / "anchors.pkl", d)
+        port_ep2.CACHE = area_vig.CACHE = Path(d)
+        yield
+        port_ep2.CACHE = area_vig.CACHE = old

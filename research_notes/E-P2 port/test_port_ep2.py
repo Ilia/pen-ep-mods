@@ -319,8 +319,9 @@ class TestMains:
         import json
         assert json.loads(out.read_text())["sha256"] == BUILDS["area_base,area_is"][1]
 
-    def test_sdk_map_main(self, capsys):
+    def test_sdk_map_main(self, capsys, tmp_path, monkeypatch):
         import sdk_map
+        monkeypatch.setattr(sdk_map, "HERE", tmp_path)        # never over the committed table
         assert sdk_map.main([]) == 0
         assert "| fw_get | 0x6F1C0401 | 0x6F1C1124 | V |" in capsys.readouterr().out
 
@@ -452,3 +453,47 @@ class TestSdkMapInFull:
         for pairs, want in (([(1, 5), (1, 5), (2, 6)], 5), ([(1, 5), (1, 6)], None), ([], None)):
             monkeypatch.setattr(p, "twin", lambda *a: (0, pairs))
             assert s.operand_pair(0, 0, 0, 1) == want
+
+    def test_scanners_on_a_small_image(self):
+        import sdk_map as s
+        call = lambda op, rel, regs, frame: bytes([op]) + struct.pack("<h" if op == 0xCD else "<i", rel) + bytes([regs, frame])   # noqa: E731
+        code = call(0xCD, -2, 0x80, 0x90) + call(0xDD, 0x20, 0xC0, 0xFC) + bytes(5) + call(0xDD, -19, 0, 4)
+        b = p.Body("small", [code], 0x6F000000)
+        assert s.call_index(b) == {0x6EFFFFFE: [0x6F000000], 0x6F000025: [0x6F000005], 0x6EFFFFFE: [0x6F000000, 0x6F000011]}
+        assert s.decode_call(b, 0x6F000000) == (0x6EFFFFFE, "[d2]", 0x90) and s.decode_call(b, 0x6F000005) == (0x6F000025, "[d2,d3]", 0xFC)
+        assert s.sig10(b, 0x6F000000) == code[:10].hex()
+
+    def test_refs_to_finds_each_operand_position(self):
+        import sdk_map as s
+        v = struct.pack("<I", 0x60123456)
+        code = (v + b"\xcb" * 4 + b"\xfc\xcc" + v + b"\xcb" * 3 + b"\xfc\xcd" + v + v + b"\xcb" * 8)
+        b = p.Body("small", [code], 0x6F000000)
+        assert s.refs_to(b, 0x60123456)[:2] == [0x6F000008, 0x6F000011]
+
+    def test_probe_len_stops_after_a_return(self, monkeypatch):
+        import sdk_map as s
+        ins = lambda *t: [(100 + 4 * i, b"1234", x) for i, x in enumerate(t)]        # noqa: E731
+        for t, n in ((("mov 1,d0",) * 9, 24), (("nop", "ret [],0", "nop"), 8), (("rets", "nop"), 4), (("retf [],0", "nop"), 4), (("rti", "nop"), 4),
+                     (("jmp 0x1", "nop"), 4), ((), 0)):
+            asked = []
+            monkeypatch.setattr(p, "P1", type("B", (), {"dis": staticmethod(lambda a, k, t=t: asked.append((a, k)) or ins(*t))}))
+            assert s.probe_len(100) == n and asked == [(100, 40)]
+
+    @pytest.mark.parametrize("targets, want", [([5, 6, 5, None], (5, 2, 3)), ([None], (None, 0, 0))])
+    def test_by_callers_votes(self, monkeypatch, targets, want):
+        import sdk_map as s
+        monkeypatch.setattr(s, "callers", lambda b, a: range(len(targets)))
+        monkeypatch.setattr(p, "PAIRS", type("P", (), {"code": staticmethod(lambda a: a)}))
+        monkeypatch.setattr(s, "decode_call", lambda b, c: None if targets[c] is None else (targets[c], "[]", 0))
+        assert s.by_callers(1) == want
+
+    def test_curate_keeps_a_v_answer_that_agrees_and_locate_reads_a_decode_error_as_no_hit(self, monkeypatch):
+        import sdk_map as s
+        r = {"name": "LV_BACK", "conf": "V", "e_p2": 0x6F559FFD}
+        assert s.curate(dict(r)) == r
+        monkeypatch.setattr(s, "probe_len", lambda a, w: w)
+        monkeypatch.setattr(s, "by_callers", lambda a: (None, 0, 0))
+        monkeypatch.setattr(p, "PAIRS", type("P", (), {"code": staticmethod(lambda a: None)}))
+        monkeypatch.setattr(p, "find2", lambda a, n: 1 // 0)
+        assert s.locate(1) == {"e_p1": 1, "probe": 24, "pair": None, "run": None, "run_hits": 0, "callers": None, "caller_votes": "0/0",
+                               "e_p2": None, "conf": "U", "methods": []}

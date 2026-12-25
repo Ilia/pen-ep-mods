@@ -1,0 +1,1170 @@
+{
+ "name": "e-p2-v27-fn",
+ "description": "#133: E-P2 2.7 part: Fn FUNCTION > PICTURE MODE opens a one-row PICTURE MODE Live Control (stock modes and the six film looks), Fn FUNCTION > IMAGE ASPECT steps the aspect (#66 / #134); film looks 8-13 also in the stock Live Control PICTURE MODE row; over the #131 film part. Part of the E-P2 2.7 candidate (docs/specs/issue-133-e-p2-fn-film-looks.md). E-P2 1.3 port of E-P1 2.7 (e-p1-v27-overlays14), areas area_base, area_film, area_filmhook, area_fn: 166 ops from 177 E-P1 ops by research_notes/E-P2 port/port_ep2.py; 11 E-P1 ops left out with their reason in the porter. Not camera-tested.",
+ "stock": "OLY_E_070_1302_0000_0000.BIN",
+ "stock_sha256": "c2b0adb18a84a8e45d1c8b646d1b59b0a59479bd6202477a89ab7effc6c51df7",
+ "ops": [
+  {
+   "block": 0,
+   "offset": "0x2147ac",
+   "expect": "f8b824",
+   "new": "2c3200",
+   "note": "[E-P1 op 0, E-P2 0x6f395bcc, V: BODY major digit movbu (36,sp),d0: the instruction before v14's minor-digit site 0x6F395BD8 (camera-passed in e-p2-no-ibis-v14); bytes f8b824 equal] 0x6F36DA66 in app_dataosd_program_version_indicator: movbu (36,sp),d0 (body MAJOR version digit) -> mov 0x32,d0 ('2'), the same edit as v15's minor digit one instruction later. With the start-up stub's '0': FIRMWARE shows BODY 2.0. Display only"
+  },
+  {
+   "block": 0,
+   "offset": "0x2147b8",
+   "expect": "f8b825",
+   "new": "2c3500",
+   "note": "[E-P1 op 1, E-P2 0x6f395bd8, V: BODY minor digit, the site of the camera-passed e-p2-no-ibis-v14 (f8b825)] 0x6F36DA72 in app_dataosd_program_version_indicator: movbu (37,sp),d0 (body minor version digit) -> mov 0x35,d0 ('5'), so FIRMWARE shows BODY 1.5. Display only"
+  },
+  {
+   "block": 0,
+   "offset": "0x39edb",
+   "expect": "dd0d2839000004",
+   "new": "dd0567ffff0004",
+   "note": "[E-P1 op 2, E-P2 0x6f1bb2fb, V: start-up call site after the two segment copies (#127 curated, fovea-port README); E-P2 dd0d2839000004 = E-P1 dd445636000004 with the target masked] 0x6F1BB0EA in task uS2_2 (entry 0x6F1BB092), after both segment copies: call 0x6F52072E,[],4 -> call 0x6F1B1A00,[],4. uS2_2 is created only on the no-update branch of 0x6F1BB018; the update branch creates the updater task 0x6F1EB9A7 instead"
+  },
+  {
+   "block": 0,
+   "offset": "0x187068",
+   "expect_sha256": "a6425323eccbacacb3f1f81698bc90e9f410dc9c2ea8bdcb7398202d31040856",
+   "new": "00002c0051006f008900a300bc00d400ec0003011a01300146015a016e0181019401a501b601c501d401e301f001fd010a02160222022e02390244024e02590263026d0276027f02880291029902a202aa02b202b902c102c802cf02d602dd02e302ea02f002f602fc02020308030d03130318031d03220327032b033003340339033d034103450349034d035103550359035c036003640367036b036e037103750378037b037e0381038403870389038c038e0391039303950398039a039c039e039f03a103a303a503a603a803a903ab03ac03ae03af03b003b203b303b403b603b703b803b903bb03bc03bd03be03bf03c003c203c303c403c503c603c703c803c903ca03cb03cc03cd03ce03cf03d003d103d203d303d403d503d603d703d803d903da03db03db03dc03dd03de03df03e003e103e103e203e303e403e403e503e603e703e703e803e903e903ea03eb03ec03ec03ed03ed03ee03ef03ef03f003f003f103f203f203f303f303f403f403f503f503f603f603f703f703f703f803f803f903f903f903fa03fa03fa03fb03fb03fb03fc03fc03fc03fd03fd03fd03fd03fd03fe03fe03fe03fe03fe03fe03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03",
+   "note": "[E-P1 op 27, E-P2 0x6f308488, V: table inside a 19487 B run identical on both bodies, delta 0xd514] ep1-film-mod everything_stage1_iso200_from_natural: Replaces LIGHT TONE Stage-1 curve (flag41=1) with stock Natural base RGB gamma curve"
+  },
+  {
+   "block": 0,
+   "offset": "0x186668",
+   "expect_sha256": "be89b8646414add06d2cca0d56319cc9cb6516944ad53b446797daa0be429ce7",
+   "new": "000015002a003c004c005c006b00780085009400a200b000be00cb00d700e300ef00fa00060111011c01270132013d01470152015c01660170017a0184018d0196019f01a801b001b801c001c801cf01d601dd01e401ea01f001f601fc01020208020e0214021a02200225022b02310236023c02410246024c02510256025c02610266026b02700275027a027e02830288028d02910296029a029f02a302a702ac02b002b402b802bc02c002c402c802cc02d002d402d702db02de02e202e502e902ec02f002f302f602fa02fd0200030303060309030d0310031303160319031c031f032203250328032b032d0330033303360339033c033f034103440347034a034c034f0352035403570359035c035f0361036403660369036b036d03700372037503770379037c037e03800382038503870389038b038d038f0391039403960398039a039c039e03a003a203a303a503a703a903ab03ad03af03b003b203b403b603b703b903bb03bd03be03c003c203c303c503c703c803ca03cb03cd03cf03d003d203d403d503d703d803da03dc03dd03df03e103e203e403e603e703e903eb03ec03ee03f003f203f303f503f703f803fa03fb03fd03fe03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03",
+   "note": "[E-P1 op 28, E-P2 0x6f307a88, V: table inside a 19487 B run identical on both bodies, delta 0xd514] ep1-film-mod everything_stage1_iso100_from_natural: Replaces LIGHT TONE Stage-1 curve (flag41=0) with stock Natural ISO 100 base RGB gamma curve"
+  },
+  {
+   "block": 0,
+   "offset": "0x18aa68",
+   "expect_sha256": "4e4efc6cac27561a92932e7e0ecc4cb66573eaae6c4897a9b01748964634e041",
+   "new": "1400160019001c001f002100250028002b002e003200350039003c004000440048004c005000540059005d00620067006c00720077007d00830089008e0094009a00a100a700ad00b300b900bf00c500cb00d100d700dd00e200e800ed00f300f800fe00040109010f0114011a011f0125012a01300135013b01400146014b01510156015c01610166016c01710176017c01810186018b01900195019a019f01a401a901ae01b301b701bc01c101c501ca01ce01d301d701dc01e001e401e901ed01f101f501fa01fe01020206020a020e02120216021b021f02230227022a022e02320236023a023e02420246024a024e025102550259025d026102640268026c027002740277027b027f02830286028a028e029102950299029c02a002a402a702ab02ae02b202b602b902bd02c002c402c702cb02ce02d202d502d802dc02df02e302e602e902ed02f002f302f602fa02fd0200030303060309030d0310031303160319031c031f032203250328032b032e0331033403370339033c033f034203450348034b034d0350035303560359035b035e0361036403660369036c036f0371037403770379037c037f0381038403860389038b038e0391039303960398039b039d03a003a203a503a703aa03ac03af03b103b403b703b903bc03bf03c103c403c703ca03cd03cf03d203d503d803db03de03e003e303e603e903ec03",
+   "note": "[E-P1 op 29, E-P2 0x6f30be88, V: table inside a 19487 B run identical on both bodies, delta 0xd514] ep1-film-mod everything_stage2_y_curve: EVERYTHING v2 (Panel 4) luminance curve: soft matte toe, luminous midtones, smooth highlight roll-off"
+  },
+  {
+   "block": 0,
+   "offset": "0x18ee84",
+   "expect_sha256": "58ebc8ccf1afa10693b9bdf01d6f57fa9f33cc8bb09a47988c5caf0426fc9648",
+   "new": "34003000acffb8ffb3fff8ff",
+   "note": "[E-P1 op 30, E-P2 0x6f3102a4, V: table inside a 1069 B run identical on both bodies, delta 0xd554] ep1-film-mod everything_6axis_saturation: EVERYTHING v1.7 6-axis saturation in hardware [R,Y,B,G,C,M] order: balanced Red/Yellow vibrancy, muted sage Greens & sky Blues"
+  },
+  {
+   "block": 0,
+   "offset": "0x18ee90",
+   "expect_sha256": "7d38d9e543a1e6c7fc2ce6cf2a8b150081116a0a193b0b0e1f5334bb45a27ecb",
+   "new": "fbff030006000e000600fcff",
+   "note": "[E-P1 op 31, E-P2 0x6f3102b0, V: table inside a 1069 B run identical on both bodies, delta 0xd554] ep1-film-mod everything_6axis_hue: EVERYTHING v1.7 6-axis hue in hardware [R,Y,B,G,C,M] order: warm skin/tan tones and olive-sage foliage"
+  },
+  {
+   "block": 0,
+   "offset": "0x18eabc",
+   "expect_sha256": "ec7fb45d33cac3df1c5be607aaaa35359fa0a384947ee887412f231006f42c20",
+   "new": "1401ee00",
+   "note": "[E-P1 op 32, E-P2 0x6f30fedc, V: table inside a 1069 B run identical on both bodies, delta 0xd554] ep1-film-mod orange_teal_wb_tint: ORANGE & TEAL WB multipliers (276, 238)/256: subtle warm amber tint replacing stock cool blue cast"
+  },
+  {
+   "block": 0,
+   "offset": "0x186e68",
+   "expect_sha256": "201551439b033538ff393227231aac332d2c0af76c6c6048f4eb2a1a4e4dda25",
+   "new": "00002c0051006f008900a300bc00d400ec0003011a01300146015a016e0181019401a501b601c501d401e301f001fd010a02160222022e02390244024e02590263026d0276027f02880291029902a202aa02b202b902c102c802cf02d602dd02e302ea02f002f602fc02020308030d03130318031d03220327032b033003340339033d034103450349034d035103550359035c036003640367036b036e037103750378037b037e0381038403870389038c038e0391039303950398039a039c039e039f03a103a303a503a603a803a903ab03ac03ae03af03b003b203b303b403b603b703b803b903bb03bc03bd03be03bf03c003c203c303c403c503c603c703c803c903ca03cb03cc03cd03ce03cf03d003d103d203d303d403d503d603d703d803d903da03db03db03dc03dd03de03df03e003e103e103e203e303e403e403e503e603e703e703e803e903e903ea03eb03ec03ec03ed03ed03ee03ef03ef03f003f003f103f203f203f303f303f403f403f503f503f603f603f703f703f703f803f803f903f903f903fa03fa03fa03fb03fb03fb03fc03fc03fc03fd03fd03fd03fd03fd03fe03fe03fe03fe03fe03fe03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03",
+   "note": "[E-P1 op 33, E-P2 0x6f308288, V: table inside a 19487 B run identical on both bodies, delta 0xd514] ep1-film-mod orange_teal_stage1_iso200_from_natural: Replaces PALE&LIGHT Stage-1 curve (flag41=1) with stock Natural base RGB gamma curve"
+  },
+  {
+   "block": 0,
+   "offset": "0x186468",
+   "expect_sha256": "41ce28b7cba09606b173a9ec1d730a9dbe8f319b78b06f11f555d314ed6864ab",
+   "new": "000015002a003c004c005c006b00780085009400a200b000be00cb00d700e300ef00fa00060111011c01270132013d01470152015c01660170017a0184018d0196019f01a801b001b801c001c801cf01d601dd01e401ea01f001f601fc01020208020e0214021a02200225022b02310236023c02410246024c02510256025c02610266026b02700275027a027e02830288028d02910296029a029f02a302a702ac02b002b402b802bc02c002c402c802cc02d002d402d702db02de02e202e502e902ec02f002f302f602fa02fd0200030303060309030d0310031303160319031c031f032203250328032b032d0330033303360339033c033f034103440347034a034c034f0352035403570359035c035f0361036403660369036b036d03700372037503770379037c037e03800382038503870389038b038d038f0391039403960398039a039c039e03a003a203a303a503a703a903ab03ad03af03b003b203b403b603b703b903bb03bd03be03c003c203c303c503c703c803ca03cb03cd03cf03d003d203d403d503d703d803da03dc03dd03df03e103e203e403e603e703e903eb03ec03ee03f003f203f303f503f703f803fa03fb03fd03fe03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03",
+   "note": "[E-P1 op 34, E-P2 0x6f307888, V: table inside a 19487 B run identical on both bodies, delta 0xd514] ep1-film-mod orange_teal_stage1_iso100_from_natural: Replaces PALE&LIGHT Stage-1 curve (flag41=0) with stock Natural ISO 100 base RGB gamma curve"
+  },
+  {
+   "block": 0,
+   "offset": "0x18a868",
+   "expect_sha256": "748b47a0046576885d7ba885e5cf0483dbcf00e3f2946b0a4617cfe600a9ce44",
+   "new": "0c000e00100012001400160018001a001c001f0021002400260029002b002e0031003300360039003c003f004200450048004b004e005200550059005c006000640068006c007000740078007c008000850089008d00920096009b009f00a400a800ad00b100b600ba00bf00c300c800cc00d000d500d900de00e200e700eb00f000f500f900fe00030107010c01110115011a011f01240128012d01320137013c01400145014a014f01540158015d01620167016c01700175017a017f01830188018d01910196019b01a001a401a901ae01b301b801bc01c101c601cb01d001d401d901de01e301e801ec01f101f601fb01ff01040209020d02120217021b022002250229022e02320237023b024002440248024d02510255025a025e02620267026b026f02730278027c028002840288028c029102950299029d02a102a502a902ad02b102b502b902bd02c102c502c902cd02d102d502d902dd02e102e402e802ec02f002f402f802fb02ff02030307030a030e031203160319031d032103240328032b032f03330336033a033d034103440348034b034f035203560359035d036003640367036b036e037103750378037b037f038203850388038c038f039203950399039c039f03a203a503a803ab03af03b203b503b803bb03be03c103c403c703ca03cd03d003d303d603d903dc03df03e203e503e703ea03ed03f003",
+   "note": "[E-P1 op 35, E-P2 0x6f30bc88, V: table inside a 19487 B run identical on both bodies, delta 0xd514] ep1-film-mod orange_teal_stage2_y_curve: ORANGE & TEAL architectural S-curve: deep blacks (replaces washed gray 46), metallic highlight roll-off"
+  },
+  {
+   "block": 0,
+   "offset": "0x18ee6c",
+   "expect_sha256": "48e4d5c3cdb029f5944bbf37bb09b89f7885017e9dcf3fc83562be7847b37044",
+   "new": "30002d002d00b8ff3000e3ff",
+   "note": "[E-P1 op 36, E-P2 0x6f31028c, V: table inside a 1069 B run identical on both bodies, delta 0xd554] ep1-film-mod orange_teal_6axis_saturation: ORANGE & TEAL v1.7 6-axis saturation in hardware [R,Y,B,G,C,M] order: rich Orange/Teal, muted foliage Greens"
+  },
+  {
+   "block": 0,
+   "offset": "0x18ee78",
+   "expect_sha256": "7d38d9e543a1e6c7fc2ce6cf2a8b150081116a0a193b0b0e1f5334bb45a27ecb",
+   "new": "f6ff0a001c000e0006000a00",
+   "note": "[E-P1 op 37, E-P2 0x6f310298, V: table inside a 1069 B run identical on both bodies, delta 0xd554] ep1-film-mod orange_teal_6axis_hue: ORANGE & TEAL v1.7 6-axis hue in hardware [R,Y,B,G,C,M] order: Blues rotated into petrol-teal, Reds/Yellows into copper-amber"
+  },
+  {
+   "block": 0,
+   "offset": "0x18ebea",
+   "expect_sha256": "95019c4223df3cc57a55c06860abfd577cf4c07bea2ce88fea9e4507ac039b18",
+   "new": "660080001a00660080001a00660080001a00",
+   "note": "[E-P1 op 38, E-P2 0x6f31000a, V: table inside a 1069 B run identical on both bodies, delta 0xd554] ep1-film-mod leica_m_monochrome_filter_matrix: LEICA M 3x3 monochrome yellow-orange filter matrix [102, 128, 26] per row (row sum = 256)"
+  },
+  {
+   "block": 0,
+   "offset": "0x18ee54",
+   "expect_sha256": "ff14ce5594f23dce5da714f41958c6d26f824be00d06b615ee3a5210514dc749",
+   "new": "80ff80ff80ff80ff80ff80ff",
+   "note": "[E-P1 op 39, E-P2 0x6f310274, V: table inside a 1069 B run identical on both bodies, delta 0xd554] ep1-film-mod leica_m_zero_chroma_saturation: LEICA M 6-axis saturation locked to -128 (0.00x chroma)"
+  },
+  {
+   "block": 0,
+   "offset": "0x18ee60",
+   "expect_sha256": "32b598235134c643c99dce7211c2a0f5ba98056020a562bff34b9443c12ef338",
+   "new": "000000000000000000000000",
+   "note": "[E-P1 op 40, E-P2 0x6f310280, V: table inside a 1069 B run identical on both bodies, delta 0xd554] ep1-film-mod leica_m_zero_hue_shift: LEICA M 6-axis hue zeroed"
+  },
+  {
+   "block": 0,
+   "offset": "0x18a668",
+   "expect_sha256": "90fe9fd9c5299f54d1223c80d69a8c5ef10cece1703ec23122a2f78174262086",
+   "new": "000002000400060008000a000c000f0011001400160019001b001e0021002300260029002c002f003200350039003c003f00430047004a004e00520056005a005e00620066006a006e00720076007b007f00830087008c009000940098009c00a100a500aa00ae00b200b700bb00c000c500c900ce00d200d700dc00e000e500ea00ef00f400f800fd00020107010c01110115011a011f01240129012e01330138013d01410146014b01500155015a015f01640169016e01730178017d01820187018c01910196019b01a101a601ab01b001b501ba01c001c501ca01cf01d401d901de01e301e801ee01f301f801fd01010206020b02100215021a021f02230228022d02310236023b023f02440248024d02520256025b025f02640268026d02710276027a027f02830288028c029002950299029d02a202a602aa02af02b302b702bb02bf02c402c802cc02d002d402d802dc02e002e402e802ec02f002f402f802fb02ff02030307030b030e03120316031a031d032103250328032c033003330337033a033e034103450348034c034f03530356035a035d036103640367036b036e037103750378037b037f038203850388038b038f039203950398039b039e03a103a403a703aa03ad03b003b303b603b903bc03bf03c203c503c803cb03ce03d103d403d703d903dc03df03e203e503e703ea03ed03f003f303f503f803",
+   "note": "[E-P1 op 41, E-P2 0x6f30ba88, V: table inside a 19487 B run identical on both bodies, delta 0xd514] ep1-film-mod leica_m_stage2_y_curve: LEICA M silver-gelatin luminance curve: deep D-max blacks, crisp midtone micro-contrast, smooth highlights"
+  },
+  {
+   "block": 1,
+   "offset": "0x2c71d0",
+   "expect_sha256": "036c46e80cdbd0f31114d2232e78a82d9fc6013233ddee74661ac39848d5dd06",
+   "new": "0d0001004f00520041004e00470045002000260020005400450041004c000000000000000000",
+   "note": "[E-P1 op 42, E-P2 block 1 0x2c71d0, V: English text 60 -> E-P2 text 61 (same string, id alignment), record block 1 0x2c71d0] ep1-film-mod osd_label_orange_and_teal: Renames English menu label 'PALE&LIGHT COLOR' (16 chars) -> 'ORANGE & TEAL' (13 chars, zero-padded to 38 B)"
+  },
+  {
+   "block": 1,
+   "offset": "0x2c71f6",
+   "expect_sha256": "ebad2e77bfac77e0391278653afdc0612ae3cd1834320a5e2da8b6b8696b97c6",
+   "new": "070001004c00450049004300410020004d000000",
+   "note": "[E-P1 op 43, E-P2 block 1 0x2c71f6, V: English text 61 -> E-P2 text 62 (same string, id alignment), record block 1 0x2c71f6] ep1-film-mod osd_label_leica_m: Renames English menu label 'POP ART' (7 chars) -> 'LEICA M' (7 chars, exact 20 B fit)"
+  },
+  {
+   "block": 1,
+   "offset": "0x2c720a",
+   "expect_sha256": "a49a62b346f26f67178c967499e84377c98ccf9b590da94f6ad406a7e1a98b93",
+   "new": "0a000100450056004500520059005400480049004e0047000000",
+   "note": "[E-P1 op 44, E-P2 block 1 0x2c720a, V: English text 62 -> E-P2 text 63 (same string, id alignment), record block 1 0x2c720a] ep1-film-mod osd_label_everything: Renames English menu label 'LIGHT TONE' (10 chars) -> 'EVERYTHING' (10 chars, exact 26 B fit)"
+  },
+  {
+   "block": 0,
+   "offset": "0x18a468",
+   "expect_sha256": "c4cb003528ba2ec85866e2b1ed8743cc6674ec42d7a57cbf411c40e6902fec84",
+   "new": "08000a000c000f0011001400160019001b001e0020002300260029002c002f003200350038003b003e004200450049004c005000540058005c006000640068006c007000740078007c008100850089008e00920096009b009f00a300a700ac00b000b400b900bd00c100c600ca00cf00d300d800dc00e100e500ea00ee00f300f800fc00010106010a010f01140118011d01220126012b013001350139013e01420147014c015001550159015e01630167016c017001740179017d01820186018b018f01930198019c01a001a501a901ad01b201b601ba01bf01c301c701cc01d001d401d901dd01e101e501ea01ee01f201f601fb01ff01030207020c021002140218021c022102250229022d02310236023a023e02420246024a024e02530257025b025f02630267026b026f02740278027c028002840288028c029002940298029c02a002a402a802ac02b002b402b802bc02c002c402c802cc02d002d402d802dc02e002e302e702eb02ef02f302f702fb02ff02030306030a030e03120316031a031d032103250329032d033003340338033c033f03430347034a034e035203550359035c036003640367036b036e037203750379037c038003830386038a038d039103940397039b039e03a103a503a803ab03ae03b203b503b803bb03be03c203c503c803cb03ce03d103d403d703da03dd03e003e303e603e903ec03",
+   "note": "[E-P1 op 45, E-P2 0x6f30b888, V: table inside a 19487 B run identical on both bodies, delta 0xd514] ep1-film-mod promist_stage2_y_curve: PRO-MIST (SOFT FOCUS slot) luminance curve: anchored blacks to prevent milky wash-out, gentle highlight bloom"
+  },
+  {
+   "block": 0,
+   "offset": "0x18ee3c",
+   "expect_sha256": "e01d5b3f589dd12e1d4175e40600989d208cdbc18b78cb44b1ecc0bffe2735e8",
+   "new": "12001600e4ffd0ffe8ffeeff",
+   "note": "[E-P1 op 46, E-P2 0x6f31025c, V: table inside a 1069 B run identical on both bodies, delta 0xd554] ep1-film-mod promist_6axis_saturation: PRO-MIST 6-axis saturation in hardware [R,Y,B,G,C,M] order: warm Portra skin tones, pastel sage greens & soft blues"
+  },
+  {
+   "block": 0,
+   "offset": "0x18ee48",
+   "expect_sha256": "8c72676a0e443e114635c1e69eca01b36b7525de594a75a989e8a39389aa8ff7",
+   "new": "fcff020004000a000400feff",
+   "note": "[E-P1 op 47, E-P2 0x6f310268, V: table inside a 1069 B run identical on both bodies, delta 0xd554] ep1-film-mod promist_6axis_hue: PRO-MIST 6-axis hue in hardware [R,Y,B,G,C,M] order: warm peach skin and sage foliage"
+  },
+  {
+   "block": 0,
+   "offset": "0x18ae68",
+   "expect_sha256": "58e21b8509995cb1bec3f6c229369eb74913cf4e925b8323efeade0414fb9229",
+   "new": "0400060008000a000c000e00100012001400160019001b001e0020002300250028002b002e003000330037003a003d004000440047004a004e005100550058005c006000630067006a006e007200750079007d008100850088008c009000940098009c00a000a400a800ad00b100b500b900bd00c200c600ca00cf00d300d800dc00e100e500ea00ef00f300f800fd00020107010c01110116011b01210126012b01300136013b01400145014b01500156015b01600166016b01700175017b01800185018b01900195019b01a001a501ab01b001b601bb01c001c601cb01d101d601dc01e101e701ec01f101f701fc01020207020c02120217021c02220227022c02310236023c02410246024b02500256025b02600265026a026f0274027a027f02840289028e02930298029d02a202a602ab02b002b502ba02be02c302c702cc02d102d502da02de02e202e702eb02f002f402f902fd02010305030a030e03120316031a031f03230327032b032f03330336033a033e034203450349034c035003530357035a035e036103640368036b036e037103740378037b037e038103840387038a038d0390039203950398039b039e03a003a303a603a803ab03ad03b003b303b503b803ba03bc03bf03c103c403c603c803cb03cd03cf03d203d403d603d803da03dc03df03e103e303e503e703e903eb03ed03ee03f003f203f403",
+   "note": "[E-P1 op 48, E-P2 0x6f30c288, V: table inside a 19487 B run identical on both bodies, delta 0xd514] ep1-film-mod trix400_still_pass2_curve: TRI-X 400 (GRAINY FILM slot) Still/RAW-Edit post-grain curve: opens Zone II-III shadows and smooths chalky highlights"
+  },
+  {
+   "block": 0,
+   "offset": "0x18b468",
+   "expect_sha256": "b6b040b6833cf4f0b9bdbbf6f4b5894cd84236363c2afaba83bd7a5a90866352",
+   "new": "0400060008000a000c000e00100012001400160019001b001e0020002300250028002b002e003000330037003a003d004000440047004a004e005100550058005c006000630067006a006e007200750079007d008100850088008c009000940098009c00a000a400a800ad00b100b500b900bd00c200c600ca00cf00d300d800dc00e100e500ea00ef00f300f800fd00020107010c01110116011b01210126012b01300136013b01400145014b01500156015b01600166016b01700175017b01800185018b01900195019b01a001a501ab01b001b601bb01c001c601cb01d101d601dc01e101e701ec01f101f701fc01020207020c02120217021c02220227022c02310236023c02410246024b02500256025b02600265026a026f0274027a027f02840289028e02930298029d02a202a602ab02b002b502ba02be02c302c702cc02d102d502da02de02e202e702eb02f002f402f902fd02010305030a030e03120316031a031f03230327032b032f03330336033a033e034203450349034c035003530357035a035e036103640368036b036e037103740378037b037e038103840387038a038d0390039203950398039b039e03a003a303a603a803ab03ad03b003b303b503b803ba03bc03bf03c103c403c603c803cb03cd03cf03d203d403d603d803da03dc03df03e103e303e503e703e903eb03ed03ee03f003f203f403",
+   "note": "[E-P1 op 49, E-P2 0x6f30c888, V: table inside a 8003 B run identical on both bodies, delta 0xd514] ep1-film-mod trix400_liveview_movie_curve: TRI-X 400 (GRAINY FILM slot) Live View & Movie curve matched to Still/RAW-Edit curve"
+  },
+  {
+   "block": 0,
+   "offset": "0x18eac0",
+   "expect_sha256": "626ece981c808ea2ec95ea044854ce56252a1325a62705e87f317c2439db606d",
+   "new": "e8001c01",
+   "note": "[E-P1 op 50, E-P2 0x6f30fee0, V: table inside a 1069 B run identical on both bodies, delta 0xd554] ep1-film-mod cine800_wb_tungsten_tint: CINE 800 (PIN HOLE slot) WB multipliers (232, 284)/256: CineStill 800T cool tungsten-teal atmosphere"
+  },
+  {
+   "block": 0,
+   "offset": "0x18ac68",
+   "expect_sha256": "c94a48cc083b826c4695cab55dc3c04b6b36477abf44aef48ff1dc7b9ae76418",
+   "new": "0c000e00100012001500170019001c001e0021002300260029002b002e003100340037003a003d004000430046004a004d005100550058005c006000640068006c007000750079007d00820086008a008f00930098009c00a100a500a900ae00b200b700bb00c000c400c800cd00d100d600da00de00e300e700ec00f100f500fa00fe00030107010c01110115011a011f01230128012d01310136013b013f01440149014e01520157015c01600165016a016e01730177017c01810185018a018e01930198019c01a101a601aa01af01b401b901bd01c201c701cb01d001d501d901de01e301e701ec01f101f501fa01fe01030207020c02110215021a021e02220227022b023002340238023d02410245024a024e02520256025b025f02630267026c027002740278027c028102850289028d029102950299029d02a102a502a902ad02b102b502b902bd02c102c502c902cd02d102d502d802dc02e002e402e802eb02ef02f302f602fa02fe020103050308030c031003130317031a031e032103250328032c032f033203360339033d034003440347034a034e035103540358035b035f036203650369036c036f037303760379037d038003830387038a038d039003940397039a039d03a103a403a703aa03ad03b003b403b703ba03bd03c003c303c603c903cc03cf03d203d503d803db03de03e103e303e603e903ec03",
+   "note": "[E-P1 op 51, E-P2 0x6f30c088, V: table inside a 19487 B run identical on both bodies, delta 0xd514] ep1-film-mod cine800_stage2_y_curve: CINE 800 (PIN HOLE slot) cinema print curve: subtle lifted black floor, smooth neon/streetlamp highlight roll-off"
+  },
+  {
+   "block": 0,
+   "offset": "0x18ee9c",
+   "expect_sha256": "0e3e12d49fe2c7227da49b7a1137f766341cf3fce3fdbe5734be41f3931e2e86",
+   "new": "440024001800d4ff2600f0ff",
+   "note": "[E-P1 op 52, E-P2 0x6f3102bc, V: table inside a 1069 B run identical on both bodies, delta 0xd554] ep1-film-mod cine800_6axis_saturation: CINE 800 6-axis saturation in hardware [R,Y,B,G,C,M] order: glowing halation reds/ambers & cyan-blues, muted greens"
+  },
+  {
+   "block": 0,
+   "offset": "0x18eea8",
+   "expect_sha256": "8c72676a0e443e114635c1e69eca01b36b7525de594a75a989e8a39389aa8ff7",
+   "new": "f4ff080010000a0004000600",
+   "note": "[E-P1 op 53, E-P2 0x6f3102c8, V: table inside a 1069 B run identical on both bodies, delta 0xd554] ep1-film-mod cine800_6axis_hue: CINE 800 6-axis hue in hardware [R,Y,B,G,C,M] order: fiery vermilion-orange highlights & petrol-teal shadows"
+  },
+  {
+   "block": 1,
+   "offset": "0x2c71a0",
+   "expect_sha256": "4d1fc9d0e714011a4531aad027078817e15b81c08352ac9f4d3d15cb66bb765e",
+   "new": "08000100500052004f002d004d00490053005400000000000000",
+   "note": "[E-P1 op 54, E-P2 block 1 0x2c71a0, V: English text 58 -> E-P2 text 59 (same string, id alignment), record block 1 0x2c71a0] ep1-film-mod osd_label_promist: Renames English menu label 'SOFT FOCUS' (10 chars) -> 'PRO-MIST' (8 chars, zero-padded to 26 B)"
+  },
+  {
+   "block": 1,
+   "offset": "0x2c71ba",
+   "expect_sha256": "e170a5b8187e5b2cc4eed7c2f31dccf3a1a3d2278f95ca29abe1f7db487c9ffe",
+   "new": "08000100430049004e00450020003800300030000000",
+   "note": "[E-P1 op 55, E-P2 block 1 0x2c71ba, V: English text 59 -> E-P2 text 60 (same string, id alignment), record block 1 0x2c71ba] ep1-film-mod osd_label_cine800: Renames English menu label 'PIN HOLE' (8 chars) -> 'CINE 800' (8 chars, exact 22 B fit)"
+  },
+  {
+   "block": 1,
+   "offset": "0x2c7224",
+   "expect_sha256": "435d9320a9d447d41402ce65ac2b8d0587f1b73840419df058190b0808d861bd",
+   "new": "090001005400520049002d0058002000340030003000000000000000",
+   "note": "[E-P1 op 56, E-P2 block 1 0x2c7224, V: English text 63 -> E-P2 text 64 (same string, id alignment), record block 1 0x2c7224] ep1-film-mod osd_label_trix400: Renames English menu label 'GRAINY FILM' (11 chars) -> 'TRI-X 400' (9 chars, zero-padded to 28 B)"
+  },
+  {
+   "block": 0,
+   "offset": "0x3de274",
+   "expect_sha256": "73e1afc1fd9896051479dbc8b24a7558d67afdde30d247b208505579faa49c85",
+   "new": "da00",
+   "note": "[E-P1 op 57, E-P2 0x6f55f694, V: immediate of `mov 150,d0` / `mov 106,d0`; the instructions around it match on both bodies (twin) and the masked run is unique] ep1-film-mod promist_liveview_sharp_weight: Sets PRO-MIST Live View / Movie sharp blend weight from 150 to 218 (218/256 = 85.2%)"
+  },
+  {
+   "block": 0,
+   "offset": "0x3de27a",
+   "expect_sha256": "189f40034be7a199f1fa9891668ee3ab6049f82d38c68be70f596eab2e1857b7",
+   "new": "26",
+   "note": "[E-P1 op 58, E-P2 0x6f55f69a, V: immediate of `mov 150,d0` / `mov 106,d0`; the instructions around it match on both bodies (twin) and the masked run is unique] ep1-film-mod promist_liveview_blur_weight: Sets PRO-MIST Live View / Movie diffusion blend weight from 106 to 38 (38/256 = 14.8%)"
+  },
+  {
+   "block": 0,
+   "offset": "0x41b76d",
+   "expect_sha256": "73e1afc1fd9896051479dbc8b24a7558d67afdde30d247b208505579faa49c85",
+   "new": "da00",
+   "note": "[E-P1 op 59, E-P2 0x6f59cb8d, V: immediate of `mov 150,d0` / `mov 106,d0`; the instructions around it match on both bodies (twin) and the masked run is unique] ep1-film-mod promist_still_sharp_weight: Sets PRO-MIST Still / RAW-Edit sharp blend weight from 150 to 218 (218/256 = 85.2%)"
+  },
+  {
+   "block": 0,
+   "offset": "0x41b773",
+   "expect_sha256": "189f40034be7a199f1fa9891668ee3ab6049f82d38c68be70f596eab2e1857b7",
+   "new": "26",
+   "note": "[E-P1 op 60, E-P2 0x6f59cb93, V: immediate of `mov 150,d0` / `mov 106,d0`; the instructions around it match on both bodies (twin) and the masked run is unique] ep1-film-mod promist_still_blur_weight: Sets PRO-MIST Still / RAW-Edit diffusion blend weight from 106 to 38 (38/256 = 14.8%)"
+  },
+  {
+   "block": 0,
+   "offset": "0x183c54",
+   "expect_sha256": "cf25fb3821d6c857b7dd0b9d90a18dd1265064a916407740dcc8822f4bc9399b",
+   "new": "0004000400040004fc03f603ed03e003d203c103af039c03870372035b0345032f031a030603f302e202d302c702bc02b402ae02ab02a902a802a802a702a702a702a702a602a602a602a602a602a602a602a502a502a502a502a502a502a502a502a502a502a502a502a502a402a402a402a402a402a402a402a402a402a402",
+   "note": "[E-P1 op 61, E-P2 0x6f305074, V: table inside a 4122 B run identical on both bodies, delta 0xd514] ep1-film-mod cine800_gentle_radial_vignette: Scales stock 64-step radial vignette depth to 34% (floor 676/1024 = ~0.6-stop cinema-prime falloff)"
+  },
+  {
+   "block": 0,
+   "offset": "0x44a990",
+   "expect": "f4",
+   "new": "b7",
+   "note": "[E-P1 op 62, E-P2 0x6f5cbdb0, V: entry of code 73: Pin Hole handler 0x6f55c1f4 -> POP ART handler 0x6f55c1b7] art live-view jump table 0x6F595A98 (one reference, 0x6F531DA5), entry for code 73 (PIN HOLE slot, ART 6 CINE 800): 0x6F531DEA -> 0x6F531DAD, the handler of POP ART / PALE&LIGHT / LIGHT TONE. The preview no longer gets the 180/230/470 ms frame cap (0x6F531E84) nor the per-frame CPU vignette (0x6F1ED781 via 0x6F534C59); the still path (0x6F56F8C2) is separate, so photos keep the vignette. research_notes/E-P1 art filter live view/pin-hole.md"
+  },
+  {
+   "block": 0,
+   "offset": "0x44a9b4",
+   "expect": "f4",
+   "new": "b7",
+   "note": "[E-P1 op 63, E-P2 0x6f5cbdd4, V: entry of code 82: Pin Hole handler 0x6f55c1f4 -> POP ART handler 0x6f55c1b7] art live-view jump table 0x6F595A98 (one reference, 0x6F531DA5), entry for code 82 (PIN HOLE slot, ART 6 CINE 800): 0x6F531DEA -> 0x6F531DAD, the handler of POP ART / PALE&LIGHT / LIGHT TONE. The preview no longer gets the 180/230/470 ms frame cap (0x6F531E84) nor the per-frame CPU vignette (0x6F1ED781 via 0x6F534C59); the still path (0x6F56F8C2) is separate, so photos keep the vignette. research_notes/E-P1 art filter live view/pin-hole.md"
+  },
+  {
+   "block": 0,
+   "offset": "0x323e0",
+   "expect": "ffffffffffffffffffffffffffffffff",
+   "new": "4c4f4f4b532020202020200000000000",
+   "note": "[E-P1 op 64, E-P2 0x6f1b3800, V: loader constants (pocket A, identical address)] SD loader: directory LOOKS"
+  },
+  {
+   "block": 0,
+   "offset": "0x323f0",
+   "expect_sha256": "ce65609cc564ce3d8cb72d46bc44cd5495afbad7bc61b5edfa0799baa5063191",
+   "new": "41525431202020204c5554000000000041525432202020204c5554000000000041525433202020204c5554000000000041525434202020204c5554000000000041525435202020204c5554000000000041525436202020204c55540000000000",
+   "note": "[E-P1 op 65, E-P2 0x6f1b3810, V: loader constants (pocket A, identical address)] SD loader: file names ART1.LUT .. ART6.LUT"
+  },
+  {
+   "block": 0,
+   "offset": "0x32510",
+   "expect_sha256": "cbff675e9513e3e961ce496b9d764a4526b3a44219628943fd49f00fcba9e67f",
+   "new": "00000000000000000000000000000000000000000000000000010000000000000001000000000000000100010001",
+   "note": "[E-P1 op 66, E-P2 0x6f1b3930, V: loader constants (pocket A, identical address)] SD loader: neutral wheel, identity matrix, WB 256/256"
+  },
+  {
+   "block": 0,
+   "offset": "0x32540",
+   "expect_sha256": "af9613760f72635fbdb44a5a0a63c39f12af30f950a6ee5c971be188e89c4051",
+   "new": "8080800080808000808080008080800080808000808080000000000080808000",
+   "note": "[E-P1 op 67, E-P2 0x6f1b3960, V: loader constants (pocket A, identical address)] per-slot overrides {sharpness, saturation, noise filter, 0}, 0x80 = keep the camera setting (ART1..ART6), then NSET at 0x6F1B397C"
+  },
+  {
+   "block": 0,
+   "offset": "0x32560",
+   "expect": "ffffffffffff",
+   "new": "010002030504",
+   "note": "[E-P1 op 68, E-P2 0x6f1b3980, V: loader constants (pocket A, identical address)] art code - 69 -> ART slot index (SOFT FOCUS ART2, POP ART ART1, PALE ART3, LIGHT TONE ART4, PIN HOLE ART6, GRAINY ART5)"
+  },
+  {
+   "block": 0,
+   "offset": "0x1baee0",
+   "expect_sha256": "a176d08beea1a39984d0dc83a0854067a45ecf59aab6899654eae610c331d486",
+   "new": "82dd234ee8ffc00c83fccc11c00000900004ddee5ee7ffc00c148129bba506c4098129b2a506c649fcdc80391b6ff41455fcca19810000c826fccac99c0000c81efcca89880000c814fccad99c0000c80cfcca19970000c91829012901fcdc60391baff404fac88000c80610dfc00c8cdfc00c",
+   "note": "[E-P1 op 69, E-P2 0x6f33c300, V: per-slot settings stub (D2: 0x6F33C300)] per-slot settings stub (release-2.3/setstub6.s): reads the shooting mode through the P/A/S/M art-mapping stub 0x6F1B2200, so look-file sharpness/saturation/noise apply to film looks picked in P/A/S/M too"
+  },
+  {
+   "block": 0,
+   "offset": "0x9dae4",
+   "expect": "dd2022faffc00c",
+   "new": "ddfcd31100c00c",
+   "note": "[E-P1 op 70, E-P2 0x6f21ef04, V: getter call reading prm 0x8119 (same prm in d0 on both bodies, masked bytes equal, #127 site) -> per-slot settings stub 0x6F33C300] getter call reading prm 0x8119 -> the per-slot settings stub 0x6F1B4000"
+  },
+  {
+   "block": 0,
+   "offset": "0x3fe07a",
+   "expect": "dd8a1cc4ffc00c",
+   "new": "dd66cedbffc00c",
+   "note": "[E-P1 op 71, E-P2 0x6f57f49a, V: getter call reading prm 0x8119 (same prm in d0 on both bodies, masked bytes equal, #127 site) -> per-slot settings stub 0x6F33C300] getter call reading prm 0x8119 -> the per-slot settings stub 0x6F1B4000"
+  },
+  {
+   "block": 0,
+   "offset": "0x3d9f9d",
+   "expect": "dd675dc6ffc00c",
+   "new": "dd430fdeffc00c",
+   "note": "[E-P1 op 72, E-P2 0x6f55b3bd, V: getter call reading prm 0x8119 (same prm in d0 on both bodies, masked bytes equal, #127 site) -> per-slot settings stub 0x6F33C300] getter call reading prm 0x8119 -> the per-slot settings stub 0x6F1B4000"
+  },
+  {
+   "block": 0,
+   "offset": "0x3d9ef8",
+   "expect": "dd0c5ec6ffc00c",
+   "new": "dde80fdeffc00c",
+   "note": "[E-P1 op 73, E-P2 0x6f55b318, V: getter call reading prm 0x9cc9 (same prm in d0 on both bodies, masked bytes equal, #127 site) -> per-slot settings stub 0x6F33C300] getter call reading prm 0x9cc9 -> the per-slot settings stub 0x6F1B4000"
+  },
+  {
+   "block": 0,
+   "offset": "0x9dc2c",
+   "expect": "ddd820faffc00c",
+   "new": "ddb4d21100c00c",
+   "note": "[E-P1 op 74, E-P2 0x6f21f04c, V: getter call reading prm 0x8889 (same prm in d0 on both bodies, masked bytes equal, #127 site) -> per-slot settings stub 0x6F33C300] getter call reading prm 0x8889 -> the per-slot settings stub 0x6F1B4000"
+  },
+  {
+   "block": 0,
+   "offset": "0x3fe12b",
+   "expect": "ddd91bc4ffc00c",
+   "new": "ddb5cddbffc00c",
+   "note": "[E-P1 op 75, E-P2 0x6f57f54b, V: getter call reading prm 0x8889 (same prm in d0 on both bodies, masked bytes equal, #127 site) -> per-slot settings stub 0x6F33C300] getter call reading prm 0x8889 -> the per-slot settings stub 0x6F1B4000"
+  },
+  {
+   "block": 0,
+   "offset": "0x3d9fdc",
+   "expect": "dd285dc6ffc00c",
+   "new": "dd040fdeffc00c",
+   "note": "[E-P1 op 76, E-P2 0x6f55b3fc, V: getter call reading prm 0x8889 (same prm in d0 on both bodies, masked bytes equal, #127 site) -> per-slot settings stub 0x6F33C300] getter call reading prm 0x8889 -> the per-slot settings stub 0x6F1B4000"
+  },
+  {
+   "block": 0,
+   "offset": "0x3d9f37",
+   "expect": "ddcd5dc6ffc00c",
+   "new": "dda90fdeffc00c",
+   "note": "[E-P1 op 77, E-P2 0x6f55b357, V: getter call reading prm 0x9cd9 (same prm in d0 on both bodies, masked bytes equal, #127 site) -> per-slot settings stub 0x6F33C300] getter call reading prm 0x9cd9 -> the per-slot settings stub 0x6F1B4000"
+  },
+  {
+   "block": 0,
+   "offset": "0x9dc00",
+   "expect": "dd0421faffc00c",
+   "new": "dde0d21100c00c",
+   "note": "[E-P1 op 78, E-P2 0x6f21f020, V: getter call reading prm 0x9719 (same prm in d0 on both bodies, masked bytes equal, #127 site) -> per-slot settings stub 0x6F33C300] getter call reading prm 0x9719 -> the per-slot settings stub 0x6F1B4000"
+  },
+  {
+   "block": 0,
+   "offset": "0x3fe0fd",
+   "expect": "dd071cc4ffc00c",
+   "new": "dde3cddbffc00c",
+   "note": "[E-P1 op 79, E-P2 0x6f57f51d, V: getter call reading prm 0x9719 (same prm in d0 on both bodies, masked bytes equal, #127 site) -> per-slot settings stub 0x6F33C300] getter call reading prm 0x9719 -> the per-slot settings stub 0x6F1B4000"
+  },
+  {
+   "block": 0,
+   "offset": "0x3d9df5",
+   "expect": "dd0f5fc6ffc00c",
+   "new": "ddeb10deffc00c",
+   "note": "[E-P1 op 80, E-P2 0x6f55b215, V: getter call reading prm 0x9719 (same prm in d0 on both bodies, masked bytes equal, #127 site) -> per-slot settings stub 0x6F33C300] getter call reading prm 0x9719 -> the per-slot settings stub 0x6F1B4000"
+  },
+  {
+   "block": 0,
+   "offset": "0x31be0",
+   "expect_sha256": "99c2cda0a69c1b6145b8c35c1c4b585b97a3585917f626e6ca9c39a5f9ce4cfb",
+   "new": "dd0c000000f014dc19effffffca820391bafa000c905dff014fcacf85c4160a000c905dff01400fc8220391baff8fec442344238fcdf80c3336f003c2004850c605029ffc9fc8001f8930880ff420cfccc00381b6f4210734214fccc00441baf42188002421c2c000442203c20048572fcac6cc81a6fdd589b0000f04c1ca000c805cc97035820fac81002c605cccb01fca400441baffcc84c555431c805ccba01fcdc10441baf2d000108f060fac8ff03c705cca501a8c605cc9f0182200229ffc9eafcac06441baff8e001c80d5820fac82802c605cc8201fcac06441baff8e002c80d5820fac83a02c605cc6c01fcac06441baff8e004c80d5820fac83e02c605cc5601fcac06441baff8e010c80d5820fac8c102c605cc4001fcac06441baff8e008c80d5820fac8be02c605cc2a01fcac06441baff8e020c80d5820fac8d202c605cc1401fcac06441baff8e001c820fcdc10461baf850cf06018fac08000fac8ff00c705ccf100200229ffc9ecfcac06441baff8e002c820fcdc28461baf8509f06018fac00004fac8ff07c705ccc800200229ffc9ecfcac06441baff8e004c81efcdc3a461baf8502f0601828c0fac8bf03c705cca100200229ffc9eefcac06441baff8e010c83bfca8be461baffac88000c809102804a008c57cfca8bf461baffac88000c809102805a009c569fca8c0461baffac88000c809102802a003c556fcac06441baff8e008c81bfcdc3e461baf8540f060182800fac80004c538200229ffc9f1fcac06441baff8e020c82afcdcc2461baf04f040a000c814a020c416a07ec512442001a50fc7edccc601a500c804ca05ccbd01fcdc10441baff8270496fcd2000000402d0001f060f071f07220022102220229ffc9f2f80308a000c825fcdc10441baff8270896fcd2000000402d0001f060f071f07220022102220229ffc9f2f8030ca000c835fcdc30391b6ffcac06441baff8e001c808fcdc10461baff8270c96fcd200000040850cf060f071f07220022102220229ffc9f2f80310a000c835fcdc48391b6ffcac06441baff8e002c808fcdc28461baff8271096fcd2000000408509f060f071f07220022102220229ffc9f2f80314a000c835fcdc5a391b6ffcac06441baff8e004c808fcdc3a461baff8271496fcd2000000408502f060f071f07220022102220229ffc9f2fcdc7c391b6ffcac06441baff8e010c808fcdcbe461baff8271896fcd2000000408503f040f051f05220012101220129ffc9f2f8231c91fcd10000004000fcad06441baff8e108c8048001f070f071a000c828f8031c2802fcdc3e461baff1e196fcd2000000408540f060f071f07220022102220229ffc9f2fcac06441baff8e020c836f8272471f80728a4c92cf82b20fcdcc2461baf04f040a000c80cf872042202200144caf200f87204f82b20f0768001f87202f0195834404234ca0680014238232cfcdb88c4336fc805cc17fcdd3e9504000004f8fe3cdff014",
+   "note": "[E-P1 op 81, E-P2 0x6f1b3000, V: SD loader (loader6.s): card-ready 0x60415CF8, RPC 0x6F1BCBCE with the E-P2 file queue cell, cache clear 0x6F1FC964; trampoline jmp 0x6F1B1F20 (area_sa)] SD loader for release 2.3 (research_notes/E-P1 SD loader/release-2.3/loader6.s): stage 5 without the version-digit write, and ending with call 0x6F1F74F7 (clear the pipeline parameter caches filled before the loader ran; fixes the stale black-and-white ART1 wheel, research_notes/E-P1 SD loader/buffered-path.md)"
+  },
+  {
+   "block": 0,
+   "offset": "0x1baf60",
+   "expect_sha256": "ef80b44e7003269816c72d6b2025b548499fd6b93c848906824a1a245b350c70",
+   "new": "10381b6f88ba306f000000007402316f0a00316f0000000060391b6f003a1b6f10421baf7cf6ebaf56b8ebaf20381b6f88b8306f000000005c02316f000000000000000064391b6fc03a1b6f38421baf4cf6ebaf00b8ebaf30381b6f88bc306f000000008c02316f00000000dcfe306f68391b6f803b1b6f60421baf6cf6ebaf30b8ebaf40381b6f88be306f00000000a402316f00000000000000006c391b6f403c1b6f88421baf8cf6ebaf6ab8ebaf50381b6f88c2306f88c8306f00000000000000000000000070391b6f003d1b6fb0421baf9cf6ebaf84b8ebaf60381b6f88c0306f00000000bc02316f00000000e0fe306f74391b6fc03d1b6fd8421baf5cf6ebaf1ab8ebaf",
+   "note": "[E-P1 op 82, E-P2 0x6f33c380, V: per-slot descriptor: curves / wheels / matrix / WB at the E-P2 table addresses, English text-table entries and stock record pointers of the E-P2 texts] SD loader: per-slot {file, curve, curve2, wheel, matrix, WB, settings row, vignette record, name buffer, English text-table entry in RAM (0xAFE8F234 + 16*text), its stock pointer}"
+  },
+  {
+   "block": 0,
+   "offset": "0x325e0",
+   "expect_sha256": "452f63993c530741f89ce8817326182b2bea040c5dd2ba2015b12d96d5a4bd73",
+   "new": "000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+   "note": "[E-P1 op 83, E-P2 0x6f1b3a00, V: vignette slot records, all off; the SD loader fills them, area_vig reads them] vignette slot records ART1..ART6 {u16 enable, u16 table[64]}, all off (the loader fills them)"
+  },
+  {
+   "block": 0,
+   "offset": "0x32a60",
+   "expect": "ffffffff",
+   "new": "7450306f",
+   "note": "[E-P1 op 84, E-P2 0x6f1b3e80, V: VPTR, the table the map builder reads; first value = the stock Pin Hole table 0x6F305074] vignette: VPTR, the table the map builder reads (set per shot by SEL)"
+  },
+  {
+   "block": 0,
+   "offset": "0x32a64",
+   "expect_sha256": "629a5c51b535fbed8cf66fe66ca7d893116c7b7a851db41f079e929680540f58",
+   "new": "c03a1b6f003a1b6f803b1b6f403c1b6fc03d1b6f003d1b6f000000000000000000000000c03a1b6f003a1b6f803b1b6f403c1b6fc03d1b6f003d1b6f",
+   "note": "[E-P1 op 85, E-P2 0x6f1b3e84, V: RECTAB, art code 69-83 -> slot record] vignette: RECTAB, art code 69..83 -> slot record"
+  },
+  {
+   "block": 0,
+   "offset": "0x1bb0e0",
+   "expect_sha256": "18cbd03d016c3e706e120559b5cbba2df58eb41820d292665c0ab277b354c921",
+   "new": "a045c837a04ac833a04ec82fa053c82ba056c827a058c82328bba00fc62254fcde843e1b6ff3a2ba00c815f062a000c80f2202fc88803e1b6f8001df200400df2004fcdc843e1b6ff160f000f060a000c907dcd3012600dcd2012600a54ac815a553c81184cdb3ff2004a000c807dcc0f9250000dca1f925004720f1ecfa64006fa4c80d84cd93ff2004dcec09260084cd88ff2004dcc50926004304f80c4cf824044720fcdd604a6063470c3d210c4708f1ecfa60006fcd61ff2004a000c8255c08dda51febff00002cc00ff89314f893182cd00bf893163e22143d2118dc0f0a2600dcd50a2600cdb2fff034dcc6052600cda8fff034dce00b2600fcadc03a1b6fa500c9e4dd9f032600f03cdca6052600fcad003d1b6fa500c9d8dd89032600f03cdcb40b2600a04ac806a053c911fcad003d1b6fa500c907dca70a2600dc960a2600",
+   "note": "[E-P1 op 86, E-P2 0x6f33c500, V: vignette module for the E-P2 (324 B, src/vig_ep2.S): VH, SEL, class, dispatcher, map key, VIG on Pin Hole's 52-byte frame, #113 gates, Grainy texture gate] vignette stub (210 B, research_notes/E-P1 SD loader/stage5/vig.s): VH/SEL predicate, TA dispatcher tail, P key test, VIG (Pin Hole post-pass frame for any slot), TS/TG"
+  },
+  {
+   "block": 0,
+   "offset": "0x41aaed",
+   "expect_sha256": "dc15526d0ade813c698988e14c9532085d054cf626249d9ef3ee106c8c2a2b41",
+   "new": "dc4f06daffcbcbcb",
+   "note": "[E-P1 op 87, E-P2 0x6f59bf0d, V: vignette (src/vig_ep2.S .ha): dispatcher: Pin Hole's tests -> slot test] vignette site A dispatcher (research_notes/E-P1 SD loader/vignette.md)"
+  },
+  {
+   "block": 0,
+   "offset": "0x463fb4",
+   "expect_sha256": "7ebcea4d9354d8f90627acf3926ee52bdc7353fdb1c02449361371312b01c443",
+   "new": "42c5336f42c5336f42c5336f42c5336f",
+   "note": "[E-P1 op 88, E-P2 0x6f5e53d4, V: vignette (src/vig_ep2.S .hc1): class of codes 70-73 -> slot decides 1 / 2] vignette site B main JPEG (research_notes/E-P1 SD loader/vignette.md)"
+  },
+  {
+   "block": 0,
+   "offset": "0x463fd8",
+   "expect_sha256": "7ebcea4d9354d8f90627acf3926ee52bdc7353fdb1c02449361371312b01c443",
+   "new": "42c5336f42c5336f42c5336f42c5336f",
+   "note": "[E-P1 op 89, E-P2 0x6f5e53f8, V: vignette (src/vig_ep2.S .hc2): class of codes 79-82 -> slot decides 1 / 2] vignette site C 2nd encode (research_notes/E-P1 SD loader/vignette.md)"
+  },
+  {
+   "block": 0,
+   "offset": "0x27aa7d",
+   "expect_sha256": "c52199602a12f51ce60a4518e150dfef7d6ba9c336ba4dcf74330ee8c996a9f9",
+   "new": "dd6306f4ff2004a000c917dc88000000cbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcb",
+   "note": "[E-P1 op 91, E-P2 0x6f3fbe9d, V: vignette (src/vig_ep2.S .hu1): UI, setting 37 -> VH] vignette site U1 UI (research_notes/E-P1 SD loader/vignette.md)"
+  },
+  {
+   "block": 0,
+   "offset": "0x2885d8",
+   "expect": "a045c80ea049c80aa04ac806a056c926",
+   "new": "dd082bf3ff2004a000c82bcbcbcbcbcb",
+   "note": "[E-P1 op 92, E-P2 0x6f4099f8, V: vignette (src/vig_ep2.S .hu2): UI, setting 37 -> VH] vignette site U2 UI (research_notes/E-P1 SD loader/vignette.md)"
+  },
+  {
+   "block": 0,
+   "offset": "0x41bb30",
+   "expect": "a0494720c806a052c91e",
+   "new": "dc29f6d9ffcbcbcbcbcb",
+   "note": "[E-P1 op 93, E-P2 0x6f59cf50, V: vignette (src/vig_ep2.S .hp): Pin Hole map key: `was 73 / 82` -> same code] vignette site P key test (research_notes/E-P1 SD loader/vignette.md)"
+  },
+  {
+   "block": 0,
+   "offset": "0x6d13e",
+   "expect": "fcdc7450306f",
+   "new": "fca0803e1b6f",
+   "note": "[E-P1 op 94, E-P2 0x6f1ee55e, V: vignette (src/vig_ep2.S .ht): vignette table getter -> VPTR] vignette site T table getter (research_notes/E-P1 SD loader/vignette.md)"
+  },
+  {
+   "block": 0,
+   "offset": "0x30de0",
+   "expect": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+   "new": "82dd23ef0000c00c14fcca81940000c90aa008c4378002ca33fcca11c00000c92b8328fda004c623fccc81940000900004ddf3ee0000c00c1428f8a006c60cfcdc60221b6ff400ca038cdfc00cffffffffffffffffffffffffffffffffffffff464547484a49",
+   "note": "[E-P1 op 95, E-P2 0x6f1b2200, V: route A getter stub (pocket A, identical address); film looks are raw 8-13 on the E-P2] route A getter stub (README.md Part 1): prm 0x9481 value >= 7 -> 2 (NATURAL); prm 0xC011 in modes 3-6 with Picture Mode 7-12 -> art code from the table at +0x60 (70,69,71,72,74,73); else the stored value. Entered by the caller's call ...,[d2,d3],12"
+  },
+  {
+   "block": 0,
+   "offset": "0x9dbe6",
+   "expect": "dd1e21faffc00c",
+   "new": "ddfa31f9ffc00c",
+   "note": "[E-P1 op 96, E-P2 0x6f21f006, V: getter call reading prm 0xc011 (same prm in d0 on both bodies, masked bytes equal, #127 site) -> route A stub 0x6F1B2200] route A: getter call reading prm 0xc011 -> the stub"
+  },
+  {
+   "block": 0,
+   "offset": "0x3fe0b6",
+   "expect": "dd4e1cc4ffc00c",
+   "new": "dd2a2dc3ffc00c",
+   "note": "[E-P1 op 97, E-P2 0x6f57f4d6, V: getter call reading prm 0xc011 (same prm in d0 on both bodies, masked bytes equal, #127 site) -> route A stub 0x6F1B2200] route A: getter call reading prm 0xc011 -> the stub"
+  },
+  {
+   "block": 0,
+   "offset": "0x3d9de0",
+   "expect": "dd245fc6ffc00c",
+   "new": "dd0070c5ffc00c",
+   "note": "[E-P1 op 98, E-P2 0x6f55b200, V: getter call reading prm 0xc011 (same prm in d0 on both bodies, masked bytes equal, #127 site) -> route A stub 0x6F1B2200] route A: getter call reading prm 0xc011 -> the stub"
+  },
+  {
+   "block": 0,
+   "offset": "0x3dacf4",
+   "expect": "dd1050c6ffc00c",
+   "new": "ddec60c5ffc00c",
+   "note": "[E-P1 op 99, E-P2 0x6f55c114, V: getter call reading prm 0xc011 (same prm in d0 on both bodies, masked bytes equal, #127 site) -> route A stub 0x6F1B2200] route A: getter call reading prm 0xc011 -> the stub"
+  },
+  {
+   "block": 0,
+   "offset": "0x3e85f0",
+   "expect": "dd1477c5ffc00c",
+   "new": "ddf087c4ffc00c",
+   "note": "[E-P1 op 100, E-P2 0x6f569a10, V: getter call reading prm 0xc011 (same prm in d0 on both bodies, masked bytes equal, #127 site) -> route A stub 0x6F1B2200] route A: getter call reading prm 0xc011 -> the stub"
+  },
+  {
+   "block": 0,
+   "offset": "0x89943",
+   "expect": "ddc163fbffc00c",
+   "new": "dd9d74faffc00c",
+   "note": "[E-P1 op 102, E-P2 0x6f20ad63, V: getter call reading prm 0xc011 (same prm in d0 on both bodies, masked bytes equal, #127 site) -> route A stub 0x6F1B2200] route A: getter call reading prm 0xc011 -> the stub"
+  },
+  {
+   "block": 0,
+   "offset": "0x89cb1",
+   "expect": "dd5360fbffc00c",
+   "new": "dd2f71faffc00c",
+   "note": "[E-P1 op 103, E-P2 0x6f20b0d1, V: getter call reading prm 0xc011 (same prm in d0 on both bodies, masked bytes equal, #127 site) -> route A stub 0x6F1B2200] route A: getter call reading prm 0xc011 -> the stub"
+  },
+  {
+   "block": 0,
+   "offset": "0x89f66",
+   "expect": "dd9e5dfbffc00c",
+   "new": "dd7a6efaffc00c",
+   "note": "[E-P1 op 104, E-P2 0x6f20b386, V: getter call reading prm 0xc011 (same prm in d0 on both bodies, masked bytes equal, #127 site) -> route A stub 0x6F1B2200] route A: getter call reading prm 0xc011 -> the stub"
+  },
+  {
+   "block": 0,
+   "offset": "0x9dd08",
+   "expect": "ddfc1ffaffc00c",
+   "new": "ddd830f9ffc00c",
+   "note": "[E-P1 op 105, E-P2 0x6f21f128, V: getter call reading prm 0x9481 (same prm in d0 on both bodies, masked bytes equal, #127 site) -> route A stub 0x6F1B2200] route A: getter call reading prm 0x9481 -> the stub"
+  },
+  {
+   "block": 0,
+   "offset": "0x3fe153",
+   "expect": "ddb11bc4ffc00c",
+   "new": "dd8d2cc3ffc00c",
+   "note": "[E-P1 op 106, E-P2 0x6f57f573, V: getter call reading prm 0x9481 (same prm in d0 on both bodies, masked bytes equal, #127 site) -> route A stub 0x6F1B2200] route A: getter call reading prm 0x9481 -> the stub"
+  },
+  {
+   "block": 0,
+   "offset": "0x3d9ea3",
+   "expect": "dd615ec6ffc00c",
+   "new": "dd3d6fc5ffc00c",
+   "note": "[E-P1 op 107, E-P2 0x6f55b2c3, V: getter call reading prm 0x9481 (same prm in d0 on both bodies, masked bytes equal, #127 site) -> route A stub 0x6F1B2200] route A: getter call reading prm 0x9481 -> the stub"
+  },
+  {
+   "block": 0,
+   "offset": "0x3d9ff1",
+   "expect": "dd135dc6ffc00c",
+   "new": "ddef6dc5ffc00c",
+   "note": "[E-P1 op 108, E-P2 0x6f55b411, V: getter call reading prm 0x9481 (same prm in d0 on both bodies, masked bytes equal, #127 site) -> route A stub 0x6F1B2200] route A: getter call reading prm 0x9481 -> the stub"
+  },
+  {
+   "block": 0,
+   "offset": "0x4141f6",
+   "expect": "dd0ebbc2ffc00c",
+   "new": "ddeacbc1ffc00c",
+   "note": "[E-P1 op 109, E-P2 0x6f595616, V: getter call reading prm 0x9481 (same prm in d0 on both bodies, masked bytes equal, #127 site) -> route A stub 0x6F1B2200] route A: getter call reading prm 0x9481 -> the stub"
+  },
+  {
+   "block": 0,
+   "offset": "0x1b9ce0",
+   "expect_sha256": "ce3fac548a302ee21dbec508a607ad987957c5a09eae9a756943cce617b319e0",
+   "new": "0700000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000020000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000300000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000004000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000050000000100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000600000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000008000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000090000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000a0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000b0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000c0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000d000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+   "note": "[E-P1 op 110, E-P2 0x6f33b100, V: route A menu data rebuilt from E-P2 tables (832 B; E-P1 768 B)] route A menu data: values (768 B) in free space"
+  },
+  {
+   "block": 0,
+   "offset": "0x1ba020",
+   "expect_sha256": "01028783afa8d55efe67c3967e5405a39640fede4405133b3f1f86a8edcd07dd",
+   "new": "0700000000000000010000000200000005000000030000000600000008000000090000000a0000000b0000000c0000000d000000",
+   "note": "[E-P1 op 111, E-P2 0x6f33b440, V: route A menu data rebuilt from E-P2 tables (52 B; E-P1 48 B)] route A menu data: codes (48 B) in free space"
+  },
+  {
+   "block": 0,
+   "offset": "0x1ba060",
+   "expect_sha256": "dc6c9c43af3a1e4a3102286e5784afbd26f393dabf9b59b4cf3b74e9b6dce2ee",
+   "new": "01000000070000006e01000001000000000000006f0100000100000001000000700100000100000002000000710100000100000003000000720100000100000005000000b70200000100000006000000b80200000100000008000000d60400000100000009000000d7040000010000000a000000d8040000010000000b000000d9040000010000000c0000001a020000010000000d0000001b02000016000000000000001a0e00001600000001000000190e000016000000020000001b0e000016000000030000001c0e0000",
+   "note": "[E-P1 op 112, E-P2 0x6f33b480, V: route A menu data rebuilt from E-P2 tables (204 B; E-P1 192 B)] route A menu data: op52 (192 B) in free space"
+  },
+  {
+   "block": 0,
+   "offset": "0x1ba130",
+   "expect_sha256": "710baa8a6ca5b64e17e58b95140486de08b5dcd1369ef96114c39a72a18647ee",
+   "new": "15003e0000000000000000000000000000000000000000000300b601d80011000000000022000000ffffff070000000008002b0096002600000002000500000000000000d2c2416f08002b0096004600010002000500000000000000d2c2416f08002b0096006600020002000500000000000000d2c2416f08002b0096008600030002000500000000000000d2c2416f08002b009600a600040002000500000000000000d2c2416f08002b0096002600050002000500000000000000d2c2416f08002b0096004600060002000500000000000000d2c2416f08002b0096006600070002000500000000000000d2c2416f08002b0096008600080002000500000000000000d2c2416f08002b009600a600090002000500000000000000d2c2416f08002b00960026000a0002000500000000000000d2c2416f08002b00960046000b0002000500000000000000d2c2416f08002b00960066000c0002000500000000000000d2c2416f08002b0096002600000002000500000000000000dcc2416f08002b00000000000000020005000000000000003431426f08002b0096004600010002000500000000000000dcc2416f08002d0018014f00cc03050001004000ff01ff0c9ac2416f08002b0096006600020002000500000000000000dcc2416f08002d0018016f00cc03050002004000ff01ff0c9ac2416f08002b0096008600030002000500000000000000dcc2416f08002d0018018f00cc03050003004000ff01ff0c9ac2416f08002b009600a600040002000500000000000000dcc2416f08002d001801af00cc03050004004000ff01ff0c9ac2416f08002b0096002600050002000500000000000000dcc2416f08002d0018012f00cc03050005004000ff01ff0c9ac2416f08002b0096004600060002000500000000000000dcc2416f08002d0018014f00cc03050006004000ff01ff0c9ac2416f08002b0096006600070002000500000000000000dcc2416f08002b0096008600080002000500000000000000dcc2416f08002b009600a600090002000500000000000000dcc2416f08002b00960026000a0002000500000000000000dcc2416f08002b00960046000b0002000500000000000000dcc2416f08002b00960066000c0002000500000000000000dcc2416f08002d00d8003600e201050000000200ffffff06b6c2416f08002d00d8005600c602050001000200ffffff06b6c2416f08002d00d8007600c702050002000200ffffff06b6c2416f08002d00d8009600dd01050003000200ffffff06b6c2416f08002d00d800b600c802050004000200ffffff06b6c2416f08002d00d8003600df01050005000200ffffff06b6c2416f08002d00d8005600f400050006000200ffffff06b6c2416f08002d00d80076007800050007000200ffffff06b6c2416f08002d00d80096007500050008000200ffffff06b6c2416f08002d00d800b6007700050009000200ffffff06b6c2416f08002d00d8003600790005000a000200ffffff06b6c2416f08002d00d80056007a0005000b000200ffffff06b6c2416f08002d00d8007600760005000c000200ffffff06b6c2416f150034000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+   "note": "[E-P1 op 113, E-P2 0x6f33b550, V: route A menu data rebuilt from E-P2 tables (1200 B; E-P1 1104 B)] route A menu data: popup (1104 B) in free space"
+  },
+  {
+   "block": 0,
+   "offset": "0x1ba5e0",
+   "expect_sha256": "80a76a18acf8cb64fec3a659ffc4bab4a87cd9a6fde4dab2161a8751d136c9d2",
+   "new": "08002d00dc001000780000ffaf0001000000000070c2416f000000000000000000000000000000000000000000000000",
+   "note": "[E-P1 op 114, E-P2 0x6f33ba00, V: route A menu data rebuilt from E-P2 tables (48 B; E-P1 48 B)] route A menu data: elem1241 (48 B) in free space"
+  },
+  {
+   "block": 0,
+   "offset": "0x1ba610",
+   "expect_sha256": "80a76a18acf8cb64fec3a659ffc4bab4a87cd9a6fde4dab2161a8751d136c9d2",
+   "new": "08002d00dc001000750000ffaf0001000000000070c2416f000000000000000000000000000000000000000000000000",
+   "note": "[E-P1 op 115, E-P2 0x6f33ba30, V: route A menu data rebuilt from E-P2 tables (48 B; E-P1 48 B)] route A menu data: elem1242 (48 B) in free space"
+  },
+  {
+   "block": 0,
+   "offset": "0x1ba640",
+   "expect_sha256": "80a76a18acf8cb64fec3a659ffc4bab4a87cd9a6fde4dab2161a8751d136c9d2",
+   "new": "08002d00dc001000770000ffaf0001000000000070c2416f000000000000000000000000000000000000000000000000",
+   "note": "[E-P1 op 116, E-P2 0x6f33ba60, V: route A menu data rebuilt from E-P2 tables (48 B; E-P1 48 B)] route A menu data: elem1243 (48 B) in free space"
+  },
+  {
+   "block": 0,
+   "offset": "0x1ba670",
+   "expect_sha256": "80a76a18acf8cb64fec3a659ffc4bab4a87cd9a6fde4dab2161a8751d136c9d2",
+   "new": "08002d00dc001000790000ffaf0001000000000070c2416f000000000000000000000000000000000000000000000000",
+   "note": "[E-P1 op 117, E-P2 0x6f33ba90, V: route A menu data rebuilt from E-P2 tables (48 B; E-P1 48 B)] route A menu data: elem1244 (48 B) in free space"
+  },
+  {
+   "block": 0,
+   "offset": "0x1ba6a0",
+   "expect_sha256": "80a76a18acf8cb64fec3a659ffc4bab4a87cd9a6fde4dab2161a8751d136c9d2",
+   "new": "08002d00dc0010007a0000ffaf0001000000000070c2416f000000000000000000000000000000000000000000000000",
+   "note": "[E-P1 op 118, E-P2 0x6f33bac0, V: route A menu data rebuilt from E-P2 tables (48 B; E-P1 48 B)] route A menu data: elem536 (48 B) in free space"
+  },
+  {
+   "block": 0,
+   "offset": "0x1ba6d0",
+   "expect_sha256": "80a76a18acf8cb64fec3a659ffc4bab4a87cd9a6fde4dab2161a8751d136c9d2",
+   "new": "08002d00dc001000760000ffaf0001000000000070c2416f000000000000000000000000000000000000000000000000",
+   "note": "[E-P1 op 119, E-P2 0x6f33baf0, V: route A menu data rebuilt from E-P2 tables (48 B; E-P1 48 B)] route A menu data: elem537 (48 B) in free space"
+  },
+  {
+   "block": 0,
+   "offset": "0x353538",
+   "expect": "2c2f4d6f",
+   "new": "00b1336f",
+   "note": "[E-P1 op 120, E-P2 0x6f4d4958, V: PICTURE MODE value list -> 13 values (stock 7 + 8..13)] PICTURE MODE value list -> 12 values (stock 6 + 7..12)"
+  },
+  {
+   "block": 0,
+   "offset": "0x35353c",
+   "expect": "e8444d6f",
+   "new": "40b4336f",
+   "note": "[E-P1 op 121, E-P2 0x6f4d495c, V: PICTURE MODE display codes -> 13] PICTURE MODE display codes -> 12"
+  },
+  {
+   "block": 0,
+   "offset": "0x353540",
+   "expect": "c001",
+   "new": "4003",
+   "note": "[E-P1 op 122, E-P2 0x6f4d4960, V: value list size 448 -> 832 B] PICTURE MODE value list size 384 -> 768 B"
+  },
+  {
+   "block": 0,
+   "offset": "0x30d43c",
+   "expect": "c4d6486f",
+   "new": "80b4336f",
+   "note": "[E-P1 op 123, E-P2 0x6f48e85c, V: op-52 current-value list of PICTURE MODE -> 17 records] op-52 current-value list of setting 174 -> 16 records"
+  },
+  {
+   "block": 0,
+   "offset": "0x30d440",
+   "expect": "0b000000",
+   "new": "11000000",
+   "note": "[E-P1 op 124, E-P2 0x6f48e860, V: op-52 count 11 -> 17] op-52 count 10 -> 16"
+  },
+  {
+   "block": 0,
+   "offset": "0x30717c",
+   "expect": "4031426f",
+   "new": "50b5336f",
+   "note": "[E-P1 op 125, E-P2 0x6f48859c, V: element 363 (PICTURE MODE pop-up) -> 13 entries, 5 per page] element 363 (PICTURE MODE pop-up) -> 12 entries, 5 per page"
+  },
+  {
+   "block": 0,
+   "offset": "0x307f28",
+   "expect": "d478486f",
+   "new": "00ba336f",
+   "note": "[E-P1 op 126, E-P2 0x6f489348, V: free element 1241 -> E-P2 1238: the row's value text of a film look] free element 1241 -> the row's value text of a film look"
+  },
+  {
+   "block": 0,
+   "offset": "0x307f2c",
+   "expect": "d478486f",
+   "new": "30ba336f",
+   "note": "[E-P1 op 127, E-P2 0x6f48934c, V: free element 1242 -> E-P2 1239: the row's value text of a film look] free element 1242 -> the row's value text of a film look"
+  },
+  {
+   "block": 0,
+   "offset": "0x307f30",
+   "expect": "d478486f",
+   "new": "60ba336f",
+   "note": "[E-P1 op 128, E-P2 0x6f489350, V: free element 1243 -> E-P2 1240: the row's value text of a film look] free element 1243 -> the row's value text of a film look"
+  },
+  {
+   "block": 0,
+   "offset": "0x307f34",
+   "expect": "d478486f",
+   "new": "90ba336f",
+   "note": "[E-P1 op 129, E-P2 0x6f489354, V: free element 1244 -> E-P2 1241: the row's value text of a film look] free element 1244 -> the row's value text of a film look"
+  },
+  {
+   "block": 0,
+   "offset": "0x307438",
+   "expect": "d478486f",
+   "new": "c0ba336f",
+   "note": "[E-P1 op 130, E-P2 0x6f488858, V: free element 536 -> E-P2 538: the row's value text of a film look] free element 536 -> the row's value text of a film look"
+  },
+  {
+   "block": 0,
+   "offset": "0x30743c",
+   "expect": "d478486f",
+   "new": "f0ba336f",
+   "note": "[E-P1 op 131, E-P2 0x6f48885c, V: free element 537 -> E-P2 539: the row's value text of a film look] free element 537 -> the row's value text of a film look"
+  },
+  {
+   "block": 0,
+   "offset": "0x1bcbe0",
+   "expect_sha256": "94066bf9c61e308e88584e61a1942a9b8ce5004dd3152e08a9db4acbeeb82bc4",
+   "new": "78ba4a6f0400000080c04a6f0800000098ba4a6f0400000080c04a6f08000000b8ba4a6f0400000080c04a6f08000000d8ba4a6f0400000080c04a6f08000000f8ba4a6f0400000080c04a6f0800000018bb4a6f0400000080c04a6f0800000038bb4a6f0400000080c04a6f0800000058bb4a6f0400000080c04a6f0800000078bb4a6f0400000080c04a6f0800000098bb4a6f0400000080c04a6f08000000b8bb4a6f0400000080c04a6f08000000d8bb4a6f0400000080c04a6f08000000f8bb4a6f0400000080c04a6f0800000018bc4a6f0400000080c04a6f0800000038bc4a6f0400000080c04a6f0800000058bc4a6f0400000080c04a6f0800000078bc4a6f0400000080c04a6f0800000098bc4a6f0400000080c04a6f08000000b8bc4a6f0400000080c04a6f08000000d8bc4a6f0400000080c04a6f08000000f8bc4a6f04000000a0c04a6f0800000018bd4a6f04000000a0c04a6f0800000038bd4a6f04000000a0c04a6f0800000058bd4a6f04000000c0c04a6f0800000078bd4a6f04000000c0c04a6f0800000098bd4a6f04000000c0c04a6f08000000b8bd4a6f04000000c0c04a6f08000000d8bd4a6f04000000c0c04a6f08000000f8bd4a6f04000000c0c04a6f0800000018be4a6f04000000c0c04a6f0800000038be4a6f04000000c0c04a6f0800000058be4a6f04000000c0c04a6f0800000078be4a6f04000000c0c04a6f0800000098be4a6f04000000c0c04a6f08000000b8be4a6f04000000c0c04a6f08000000d8be4a6f04000000c0c04a6f08000000f8be4a6f04000000c0c04a6f0800000018bf4a6f04000000c0c04a6f0800000038bf4a6f04000000c0c04a6f0800000058bf4a6f04000000c0c04a6f0800000078bf4a6f04000000c0c04a6f0800000098bf4a6f04000000c0c04a6f08000000b8bf4a6f04000000c0c04a6f08000000d8bf4a6f04000000e0c04a6f08000000f8bf4a6f04000000e0c04a6f0800000018c04a6f04000000e0c04a6f0800000038c04a6f0300000000c14a6f0800000050c04a6f0300000020c14a6f0800000040e4336f0400000080c04a6f0800000060e4336f04000000c0c04a6f0800000080e4336f0400000080c04a6f08000000a0e4336f04000000c0c04a6f08000000c0e4336f0400000080c04a6f08000000e0e4336f04000000c0c04a6f0800000000e5336f0400000080c04a6f0800000020e5336f04000000c0c04a6f0800000040e5336f0400000080c04a6f0800000060e5336f04000000c0c04a6f0800000080e5336f0400000080c04a6f08000000a0e5336f04000000c0c04a6f08000000c0e5336f0400000080c04a6f08000000e0e5336f04000000c0c04a6f0800000000e6336f0400000080c04a6f0800000020e6336f04000000c0c04a6f0800000040e6336f0400000080c04a6f0800000060e6336f04000000c0c04a6f0800000068c04a6f0200000040c14a6f0800000078c04a6f0100000080c04a6f08000000a90000000000000041000000000000000701000000000000af00080000000000a90000000000000041000000000000000701010000000000af00080000000000a90000000000000041000000000000000701000000000000af00090000000000a90000000000000041000000000000000701010000000000af00090000000000a90000000000000041000000000000000701000000000000af000a0000000000a90000000000000041000000000000000701010000000000af000a0000000000a90000000000000041000000000000000701000000000000af000b0000000000a90000000000000041000000000000000701010000000000af000b0000000000a90000000000000041000000000000000701000000000000af000c0000000000a90000000000000041000000000000000701010000000000af000c0000000000a90000000000000041000000000000000701000000000000af000d0000000000a90000000000000041000000000000000701010000000000af000d0000000000a900010000000000230046000000000007010000000000004100000000000000a900010000000000230046000000000007010100000000004100000000000000a900010000000000230047000000000007010000000000004100000000000000a900010000000000230047000000000007010100000000004100000000000000a900010000000000230048000000000007010000000000004100000000000000a900010000000000230048000000000007010100000000004100000000000000a900000060944a6f0b0000002300000076944a6f15000000f3070000a0944a6f0200000093000000a4944a6f01000000ab000000a4944a6f01000000f0000000a6944a6f0100000007010000a8944a6f0100000005000000aa944a6f0400000041000000b2944a6f090000009a010000c4944a6f060000002a000000d0944a6f010000006a010000d2944a6f01000000db000000d4944a6f020000005b000000d8944a6f01000000af010000da944a6f02000000f6030000de944a6f0400000070010000e6944a6f0100000071010000e6944a6f0100000072010000e6944a6f0100000073010000e6944a6f0100000074010000e6944a6f0100000075010000e6944a6f0100000076010000e6944a6f010000009d010000e8944a6f0d00000090010000e6944a6f01000000f303000002954a6f05000000fc0000000c954a6f040000000201000014954a6f05000000030100000c954a6f04000000a10100001e954a6f020000003200000022954a6f010000007901000024954a6f010000007c01000024954a6f010000007d01000024954a6f010000007e01000024954a6f01000000bb08000024954a6f01000000bf08000024954a6f010000002400000026954a6f010000001a01000028954a6f01000000500100002a954a6f03000000bc08000030954a6f01000000b908000032954a6f01000000ba08000032954a6f010000000000000034954a6f01000000a308000036954a6f010000002900000038954a6f010000006d01000038954a6f01000000af000000c0e8336f0100000005080000",
+   "note": "[E-P1 op 132, E-P2 0x6f33e000, V: burst block rebuilt from the E-P2 rules (68 rules, 2244 B; E-P1 2200 B)] burst block: drive rules (stock 0-45, 12 new P/A/S/M + Picture Mode 7-12 rules, 6 new ART 70/71/72 rules, stock 46-47), their conditions, and the dependency table + {174 -> 2053} (2200 B; research_notes/E-P1 art filters in PASM/burst-block.md, burst/burst_block.py)"
+  },
+  {
+   "block": 0,
+   "offset": "0x33d5dc",
+   "expect": "60c14a6f",
+   "new": "00e0336f",
+   "note": "[E-P1 op 133, E-P2 0x6f4be9fc, V: rule entry 2053: rules pointer] burst block: rule entry 2053: rules pointer"
+  },
+  {
+   "block": 0,
+   "offset": "0x33d5e0",
+   "expect": "3200",
+   "new": "4400",
+   "note": "[E-P1 op 134, E-P2 0x6f4bea00, V: rule count 50 -> 68] burst block: rule entry 2053: rule count"
+  },
+  {
+   "block": 0,
+   "offset": "0x23cda1",
+   "expect": "3c954a6f",
+   "new": "80e6336f",
+   "note": "[E-P1 op 135, E-P2 0x6f3be1c1, V: imm32 of mov 0x6F4A953C,a1 (dependency table)] burst block: imm32 of mov 0x6F47AA18,a1 (dependency table)"
+  },
+  {
+   "block": 0,
+   "offset": "0x23cdb5",
+   "expect": "2f",
+   "new": "30",
+   "note": "[E-P1 op 136, E-P2 0x6f3be1d5, V: cmp 47,d2 (loop bound) -> 48] burst block: cmp 46,d2 (loop bound) -> 47"
+  },
+  {
+   "block": 0,
+   "offset": "0x23cdb8",
+   "expect": "2f",
+   "new": "30",
+   "note": "[E-P1 op 137, E-P2 0x6f3be1d8, V: cmp 47,d2 (not-found test) -> 48] burst block: cmp 46,d2 (not-found test) -> 47"
+  },
+  {
+   "block": 0,
+   "offset": "0x1c1c00",
+   "expect_sha256": "dc6c9c43af3a1e4a3102286e5784afbd26f393dabf9b59b4cf3b74e9b6dce2ee",
+   "new": "01000000d00700004d01000001000000e50700004e01000001000000a3000000500100000100000082000000c7020000010000007a0000005301000001000000310800005401000001000000b30000005501000001000000000000004f01000001000000f700000051010000010000004b080000c60200000100000021000000c80200000100000023000000c90200000100000097000000ca020000010000006c0100005601000001000000900100005701000001000000a40100007903000001000000af00000070010000",
+   "note": "[E-P1 op 140, E-P2 0x6f343020, V: op-52 list of 71: E-P2 stock 16 records + {1, 0, 175, 368, 0} (element 366 -> 368, aligned)] 0x6F330F78: Fn assignment: op-52 current-value list of setting 71, 17 records (16 stock + {1,174,366})"
+  },
+  {
+   "block": 0,
+   "offset": "0x1c1d90",
+   "expect_sha256": "80a76a18acf8cb64fec3a659ffc4bab4a87cd9a6fde4dab2161a8751d136c9d2",
+   "new": "0300b601b20047000000000022000000ffffff0600000000000000000000000000000000000000000000000000000000",
+   "note": "[E-P1 op 142, E-P2 0x6f3431b0, V: Fn picker element 596 (E-P1 594), GUI 438] 0x6F331088: element 594 data: name of the new Fn value on the assignment screen = text GUI 424 PICTURE MODE at 178,71"
+  },
+  {
+   "block": 0,
+   "offset": "0x307520",
+   "expect": "a08a426f",
+   "new": "b031346f",
+   "note": "[E-P1 op 145, E-P2 0x6f488940, I: element table slot 596 (dormant value element of rows 267 / 268; camera step C-N1) -> the new picker element] 0x6F45B354: element 594 (second pop-up of dormant row 265) -> the Fn name element"
+  },
+  {
+   "block": 0,
+   "offset": "0x30d3bc",
+   "expect": "fcd1486f",
+   "new": "2030346f",
+   "note": "[E-P1 op 146, E-P2 0x6f48e7dc, V: op-52 entry of 71: list pointer -> the 17-record copy] 0x6F460FC4: op-52 entry 22 (setting 71): list pointer -> 17-record copy"
+  },
+  {
+   "block": 0,
+   "offset": "0x30d3c0",
+   "expect": "10000000",
+   "new": "11000000",
+   "note": "[E-P1 op 147, E-P2 0x6f48e7e0, V: op-52 entry of 71: count 16 -> 17] 0x6F460FC8: op-52 entry 22: count 16 -> 17"
+  },
+  {
+   "block": 0,
+   "offset": "0x353a24",
+   "expect": "eafd4c6f",
+   "new": "0030346f",
+   "note": "[E-P1 op 148, E-P2 0x6f4d4e44, V: value record 71: list pointer -> the 12-value list] 0x6F4A4804: value record 71: list pointer -> 11-entry copy"
+  },
+  {
+   "block": 0,
+   "offset": "0x334e0",
+   "expect_sha256": "b0883db6a4d742caa0d111a0b067c4e966d09eab650e889b1836de04b259988f",
+   "new": "82aa00c807dcc5c322002cff00fc82a04a1baf5c0cddebef1800f014a000c825805afc82a04a1baffccc0400000204dda63a18008008a000c20b2cff00fc82a04a1baf08dcb6c32200000000cfe0f8fef0fca9a04a1bafa55ac9222dff00fc86a04a1baf92dd9bef1800f01498a000c80cdd17f01800f028dfe01cdcd7ba2300fca434634a6fa002c905dfa010dc04e423000000",
+   "note": "[E-P1 op 151, E-P2 0x6f1b4900, V: R / H / SK: rc5a.s with E-P2 constants; the same source with E-P1 constants gives op 151] 0x6F1B4900: rc5 part A: R (Fn release, code 0, gates ok: flag 0x5A + post OK press 0x02000004), H (OK handler entry: clear flag, gates, BODY or stock), SK (skip class-5 pre-draw while Fn menu)"
+  },
+  {
+   "block": 0,
+   "offset": "0x1c1ee0",
+   "expect_sha256": "3d0b3dca249bd1df25779d65db277be994634971b1c8fdcc971fcf7c400fa8c0",
+   "new": "0000af0001000000510800000233346f010000000433346f0833346f0000000000000000000000000000000000000000000000000000000000000000010000004833346f000000000000010000010100ffff000000000000ffff000000000000ffff0000000000000100000001d3406fffff000000000000ffff00000000000046010000ffff000000000000ffff0000000000000100200061d4406f01002000ecd3406fffff0000b6d5406fffff0000000000004601000051080000af000100d0070000",
+   "note": "[E-P1 op 152, E-P2 0x6f343300, V: one-row PICTURE MODE Live Control from descriptor 41 by the option-C recipe (the same recipe on E-P1 descriptor 39 gives op 152's first bytes); its column cell / strip / lists are not needed: the E-P2 has stock ones] 0x6F332600: option C: Fn dedicated Live Control (one PICTURE MODE row: items/flags/group/template/state map/states/p3, swapped in by SUB only) + PICTURE MODE column cell, strip and lists, 1128 B"
+  },
+  {
+   "block": 0,
+   "offset": "0x25f8a5",
+   "expect": "82aa00c832",
+   "new": "dc3b3cddff",
+   "note": "[E-P1 op 154, E-P2 0x6f3e0cc5, V: Fn release return 0x6F3E0CC5 (mov d0,d2 / cmp 0,d2 / beq 0x6F3E0CFA) -> jmp R (R replays them)] 0x6F3B7A67: Fn release handler 0x6F3B7A3C, return point of call 0x6F361C5E: mov d0,d2 / cmp 0,d2 / beq 0x6F3B7A9C -> jmp R"
+  },
+  {
+   "block": 0,
+   "offset": "0x26044d",
+   "expect": "25150100",
+   "new": "1431ddff",
+   "note": "[E-P1 op 155, E-P2 0x6f3e186d, V: class-5 pre-draw call 0x6F3E186C (call 0x6F3F2D91,[d2,a2],16) -> SK] 0x6F3B8605: class-5 pre-draw call 0x6F3B8604 -> SK (rc4 experiment)"
+  },
+  {
+   "block": 0,
+   "offset": "0x26f02d",
+   "expect": "cfe0f8fef0",
+   "new": "dcff44dcff",
+   "note": "[E-P1 op 156, E-P2 0x6f3f044d, V: OK handler 0x6F3F044D (movm [d2,d3,a2],(sp) / add -16,sp) -> jmp H (H replays them)] 0x6F3C6DC7: stock OK handler 0x6F3C6DC7: movm [d2,d3,a2],(sp) / add -16,sp -> jmp H (replayed there)"
+  },
+  {
+   "block": 0,
+   "offset": "0x1c1df0",
+   "expect_sha256": "80a76a18acf8cb64fec3a659ffc4bab4a87cd9a6fde4dab2161a8751d136c9d2",
+   "new": "0300df043a0047000000000022000000ffffff0700000000000000000000000000000000000000000000000000000000",
+   "note": "[E-P1 op 161, E-P2 0x6f343210, V: Fn picker element 598 (E-P1 596), GUI 1247] element 596 (new Fn-picker element, was a dormant value element of setting 265): {3, GUI 1348 ART 1 icon, x58, y71} = the left icon of stock 1574, then the end record"
+  },
+  {
+   "block": 0,
+   "offset": "0x1c1dc0",
+   "expect_sha256": "80a76a18acf8cb64fec3a659ffc4bab4a87cd9a6fde4dab2161a8751d136c9d2",
+   "new": "0300a2012c006c000000000000000000ffffff0700000000000000000000000000000000000000000000000000000000",
+   "note": "[E-P1 op 162, E-P2 0x6f3431e0, V: Fn picker element 597 (E-P1 595), GUI 418] element 595 (new Fn-picker element, was a dormant value element of setting 265): {3, GUI 406 = text 350, x44, y108} = the help text of stock 1561, then the end record"
+  },
+  {
+   "block": 0,
+   "offset": "0x1c1d50",
+   "expect_sha256": "8667e718294e9e0df1d30600ba3eeb201f764aad2dad72748643e4a285e1d1f7",
+   "new": "7a00110631081206b3001306a300140600001006f7001b06d00715069001d4084b08160682001706210018062300190697001a066c011c06a401a40aaf005502",
+   "note": "[E-P1 op 164, E-P2 0x6f343170, V: picker list C: stock 15 + [(175, 597)]] Fn picker list C (help texts, element 1539): stock 15 entries + {174,595}"
+  },
+  {
+   "block": 0,
+   "offset": "0x2d33cc",
+   "expect": "0f00",
+   "new": "1000",
+   "note": "[E-P1 op 165, E-P2 0x6f4547ec, V: picker list C count] element 1539 list C: count 15 -> 16"
+  },
+  {
+   "block": 0,
+   "offset": "0x2d33d4",
+   "expect": "5c47456f",
+   "new": "7031346f",
+   "note": "[E-P1 op 166, E-P2 0x6f4547f4, V: picker list C pointer] element 1539 list C: pointer -> copy + {174,595}"
+  },
+  {
+   "block": 0,
+   "offset": "0x307524",
+   "expect": "008b426f",
+   "new": "e031346f",
+   "note": "[E-P1 op 167, E-P2 0x6f488944, I: element table slot 597 (dormant value element of rows 267 / 268; camera step C-N1) -> the new picker element] element table slot 595 (dormant row 265 value element, referenced only by the op-52 list of setting 265) -> new Fn-picker element"
+  },
+  {
+   "block": 0,
+   "offset": "0x307528",
+   "expect": "308b426f",
+   "new": "1032346f",
+   "note": "[E-P1 op 168, E-P2 0x6f488948, I: element table slot 598 (dormant value element of rows 267 / 268; camera step C-N1) -> the new picker element] element table slot 596 (dormant row 265 value element, referenced only by the op-52 list of setting 265) -> new Fn-picker element"
+  },
+  {
+   "block": 0,
+   "offset": "0x29df74",
+   "expect": "ed02",
+   "new": "df04",
+   "note": "[E-P1 op 169, E-P2 0x6f41f394, V: element 713 (key 35 icon): blank 749 -> ART 1 icon] element 711 ({8,45,x220,y16, GUI, 0xFF00, item 71, 1}, key 35 of the Fn op-52 list, stock blank): GUI 730 -> 1348 ART 1 icon, bound to item 71 like every stock value icon"
+  },
+  {
+   "block": 1,
+   "offset": "0x2c8dbe",
+   "expect_sha256": "bfa51a26677a8e3beba1a82cab36256d8366d74ef809f23b1513d81261c0bece",
+   "new": "1700010046006e0020006f00700065006e0073002000500049004300540055005200450020004d004f00440045003a000d00160001007000690063006b0020006d006f006400650020006f0072002000660069006c006d0020006c006f006f006b000000",
+   "note": "[E-P1 op 170, E-P2 block 1 0x2c8dbe, V: English text 360 (E-P1 350, same record bytes in stock), in place] English text 350 (GUI 406; a duplicate of 349 with no user): \"Fn opens PICTURE MODE:\" / \"pick mode or film look\", in place, 100 of 100 B (help text of the new Fn FUNCTION value)"
+  },
+  {
+   "block": 0,
+   "offset": "0x30b00",
+   "expect": "ffffffffffffffffffffffffffff",
+   "new": "004208fca430094760dcd4803a00",
+   "note": "[E-P1 op 173, E-P2 0x6f1b1f20, V: the loader trampoline's return (0x6F1B1F20): replay of the hook's 9 bytes, jmp 0x6F559FFD (film-only build; in 2.7 the peaking trampoline is here)] stage-C peaking stub 0x6F1B1F20-0x6F1B20AF (stubs/stage5_pea | screen aids: first instruction of the body -> jmp 0x6F1B5F00 (sa_body)"
+  },
+  {
+   "block": 0,
+   "offset": "0x1c24e0",
+   "expect": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+   "new": "fca4b4f53860a000c97a92fcdac47c4560c971f86606a501c06aa528c166f8c10399f16571fcc878224e6fc9578047dd0b010300c00c1ccc7d010000008041ddb1960700f0141ca000c9392ca900dda2960700f0141ca000c92a88cbcb8501900191dd5c180400f0181ca000c916dd73fc09000004fcd860234e6fc907cc4a01000000dff0140000920c2c8501ddad000300c00c1c42042c8901dda0000300c00c1c42082cb001dd93000300c00c1c420cfcac9686456042102c85012daf00dd5ea20700f0142c89012daf00dd51a20700f0142cb0012daf00dd44a20700f0148002fc8134634a6ffc814c634a6ffccc1833346ffc8138634a6ffc8150634a6ffccc5033346ffc813c634a6ffc8154634a6ffcccb833346ffc8140634a6ffc8158634a6f98fcff28ca0a0083800dfc8134634a6f800dfc814c634a6ffccc30574a6ffc8138634a6ffcccb45a4a6ffc8150634a6ffccc18544a6ffc813c634a6ffccc9c574a6ffc8154634a6ffccc64574a6ffc8140634a6ffccce85a4a6ffc8158634a6f2c85015904dd94a10700f0142c89015908dd88a10700f0142cb001590cdd7ca10700f0145810fc83968645608cdff028fac8af00c80bfac88e01c805ccc2fe82cc79fefacaaf00c9078001dff01488dde9930700f05ccca8fe",
+   "note": "[E-P1 op 482, E-P2 0x6f343900, V: GATE' / BODY: rc5b.s + fnar.S with E-P2 constants (ids and cells substituted, both descriptors 41 / 42 swapped and restored); the same sources with E-P1 constants give op 482 exactly] #66: Fn gate: Picture Mode or native aspect step"
+  },
+  {
+   "block": 0,
+   "offset": "0x1c26e0",
+   "expect": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+   "new": "cf80f8fefc8047dd33ff0200c00c1cfcceffff0000fac8af00c9048a23fac88e01c9052e970088df8008",
+   "note": "[E-P1 op 483, E-P2 0x6f343b00, V: Fn row-key function (fnar.S .key): 175 -> 35, 398 -> 151, else 65535] #66: Fn row keys: 35, 150 or default"
+  },
+  {
+   "block": 0,
+   "offset": "0x30d3c4",
+   "expect": "fcb1386f",
+   "new": "003b346f",
+   "note": "[E-P1 op 484, E-P2 0x6f48e7e4, V: op-52 entry of 71: key function -> ours] #66: Fn key function"
+  },
+  {
+   "block": 0,
+   "offset": "0x29dfa4",
+   "expect": "ed02",
+   "new": "0605",
+   "note": "[E-P1 op 485, E-P2 0x6f41f3c4, V: element 714 (key 151 icon): blank 749 -> 4:3 icon] #66: element 712: aspect icon"
+  },
+  {
+   "block": 0,
+   "offset": "0x1c1be0",
+   "expect": "ffffffffffffffffffffffffffffffffffffffffffffffff",
+   "new": "6c01a3007a004b08820021003108b300a401af008e01d007",
+   "note": "[E-P1 op 486, E-P2 0x6f343000, V: Fn assignment values: E-P2 stock nine + 175 PICTURE MODE, 398 IMAGE ASPECT, 2000] #66: Fn assignment: IMAGE ASPECT before OFF"
+  },
+  {
+   "block": 0,
+   "offset": "0x353a2c",
+   "expect": "1400",
+   "new": "1800",
+   "note": "[E-P1 op 487, E-P2 0x6f4d4e4c, V: value record 71: list size 20 -> 24] #66: Fn list size"
+  },
+  {
+   "block": 0,
+   "offset": "0x1c1e20",
+   "expect": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+   "new": "030006053a0047000000000022000000ffffff0700000000000000000000000000000000000000000000000000000000",
+   "note": "[E-P1 op 488, E-P2 0x6f343240, V: Fn picker element 602 (E-P1 600), GUI 1286] #66: Fn picker element 600"
+  },
+  {
+   "block": 0,
+   "offset": "0x307538",
+   "expect": "288d426f",
+   "new": "4032346f",
+   "note": "[E-P1 op 489, E-P2 0x6f488958, I: element table slot 602 (dormant value element of rows 267 / 268; camera step C-N1) -> the new picker element] #66: element slot 600"
+  },
+  {
+   "block": 0,
+   "offset": "0x1c1cd0",
+   "expect": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+   "new": "7a001d0631081e06b3001f06a3002006f70022064b0821069001d20897000e066c012306a401a20aaf0056028e015a02",
+   "note": "[E-P1 op 490, E-P2 0x6f3430f0, V: picker list A: stock 10 + [(175, 598), (398, 602)]] #66: Fn picker list with 600"
+  },
+  {
+   "block": 0,
+   "offset": "0x2d339c",
+   "expect": "0a00",
+   "new": "0c00",
+   "note": "[E-P1 op 491, E-P2 0x6f4547bc, V: picker list A count] #66: picker count for 600"
+  },
+  {
+   "block": 0,
+   "offset": "0x2d33a4",
+   "expect": "f846456f",
+   "new": "f030346f",
+   "note": "[E-P1 op 492, E-P2 0x6f4547c4, V: picker list A pointer] #66: picker pointer for 600"
+  },
+  {
+   "block": 0,
+   "offset": "0x1c1e50",
+   "expect": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+   "new": "0300d201b20047000000000022000000ffffff0600000000000000000000000000000000000000000000000000000000",
+   "note": "[E-P1 op 493, E-P2 0x6f343270, V: Fn picker element 603 (E-P1 601), GUI 466] #66: Fn picker element 601"
+  },
+  {
+   "block": 0,
+   "offset": "0x30753c",
+   "expect": "588d426f",
+   "new": "7032346f",
+   "note": "[E-P1 op 494, E-P2 0x6f48895c, I: element table slot 603 (dormant value element of rows 267 / 268; camera step C-N1) -> the new picker element] #66: element slot 601"
+  },
+  {
+   "block": 0,
+   "offset": "0x1c1d00",
+   "expect": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+   "new": "7a00040631080506b3000606a300070600000306f7000d06d00708069001d3084b08090682000a0621000b0623000c0697000e066c010f06a401a30aaf0054028e015b02",
+   "note": "[E-P1 op 495, E-P2 0x6f343120, V: picker list B: stock 15 + [(175, 596), (398, 603)]] #66: Fn picker list with 601"
+  },
+  {
+   "block": 0,
+   "offset": "0x2d33b4",
+   "expect": "0f00",
+   "new": "1100",
+   "note": "[E-P1 op 496, E-P2 0x6f4547d4, V: picker list B count] #66: picker count for 601"
+  },
+  {
+   "block": 0,
+   "offset": "0x2d33bc",
+   "expect": "2047456f",
+   "new": "2031346f",
+   "note": "[E-P1 op 497, E-P2 0x6f4547dc, V: picker list B pointer] #66: picker pointer for 601"
+  },
+  {
+   "block": 0,
+   "offset": "0x305e0",
+   "expect": "ffffffffffffffffffffffffffffffffffff",
+   "new": "8036fc82d95b39afdd00c139000004df0004",
+   "note": "[E-P1 op 572, E-P2 0x6f1b1a00, V: start-up stub: '6' into the minor digit, replay of the E-P2 start-up call] [xpn21 op 2, replaced in E-P1 2.7] start-up stub: mov 0x36,d0 (minor digit 6: FIRMWARE shows BODY 2.6)"
+  },
+  {
+   "block": 0,
+   "offset": "0x3d8bd4",
+   "expect": "004208fca430094760",
+   "new": "dc0c90c5ffcbcbcbcb",
+   "note": "[E-P1 op 573, E-P2 0x6f559ff4, V: live-view hook -> the loader trampoline 0x6F1B3000 (film-only build)] [xpn21 op 5, replaced in E-P1 2.7] mov task wait wrapper 0x6F52FB4E -> jmp 0x6F1B3000 (SD canary trampoline, which then jumps to the peaking trampoline 0x6F1B1F20)"
+  },
+  {
+   "block": 0,
+   "offset": "0x41b78e",
+   "expect": "cdf7fdf03c",
+   "new": "dc4efad9ff",
+   "note": "[E-P2 only, E-P2 0x6f59cbae, V: vignette (src/vig_ep2.S .hs): Soft Focus preview call -> #113 gate] [no op in overlays14] E-P1 2.7 overlays15 #113 site S"
+  },
+  {
+   "block": 0,
+   "offset": "0x41bdb2",
+   "expect": "cdd3f7f03c",
+   "new": "dc40f4d9ff",
+   "note": "[E-P2 only, E-P2 0x6f59d1d2, V: vignette (src/vig_ep2.S .hg): Grainy preview call -> #113 gate] [no op in overlays14] E-P1 2.7 overlays15 #113 site G"
+  },
+  {
+   "block": 0,
+   "offset": "0x41bcad",
+   "expect": "a04ac812a053c80e",
+   "new": "dc5bf5d9ffcbcbcb",
+   "note": "[E-P2 only, E-P2 0x6f59d0cd, V: vignette (src/vig_ep2.S .hk): Grainy texture reuse test -> gate] [no op in overlays14] E-P2 only: Grainy keeps its texture between stills"
+  },
+  {
+   "block": 0,
+   "offset": "0x26642b",
+   "expect": "a045c80ea049c80aa04ac806a056c926",
+   "new": "ddb54cf5ff2004a000c82bcbcbcbcbcb",
+   "note": "[E-P2 only, E-P2 0x6f3e784b, V: vignette (src/vig_ep2.S .hu3): UI, setting 412 -> VH] [no op in overlays14] E-P2 only: third busy-screen test"
+  },
+  {
+   "block": 0,
+   "offset": "0x1c1fe0",
+   "expect": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+   "new": "0700ae050000af050100b0050200b1050500b2050300ad050600ac050800df040900e0040a00e1040b00e2040c00e3040d00e404",
+   "note": "[E-P2 only, E-P2 0x6f343400, V: column cell 4791 list: stock + codes 8-13] [no op in overlays14] #133: film looks 8-13 appended to the stock PICTURE MODE column cell 4791 list"
+  },
+  {
+   "block": 0,
+   "offset": "0x3050d4",
+   "expect": "ac64486f",
+   "new": "0034346f",
+   "note": "[E-P2 only, E-P2 0x6f4864f4, V: column cell 4791 list pointer] [no op in overlays14] #133: column cell 4791 list pointer"
+  },
+  {
+   "block": 0,
+   "offset": "0x3050ce",
+   "expect": "0700",
+   "new": "0d00",
+   "note": "[E-P2 only, E-P2 0x6f4864ee, V: column cell 4791 list count +6] [no op in overlays14] #133: column cell 4791 list count"
+  },
+  {
+   "block": 0,
+   "offset": "0x1c2020",
+   "expect": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+   "new": "330016000700ae050000af050100b0050200b1050500b2050300ad050600ac050800df040900e0040a00e1040b00e2040c00e3040d00e404",
+   "note": "[E-P2 only, E-P2 0x6f343440, V: strip 2770 list: stock + codes 8-13] [no op in overlays14] #133: film looks 8-13 appended to the stock PICTURE MODE strip 2770 list"
+  },
+  {
+   "block": 0,
+   "offset": "0x2d6560",
+   "expect": "1c79456f",
+   "new": "4034346f",
+   "note": "[E-P2 only, E-P2 0x6f457980, V: strip 2770 list pointer] [no op in overlays14] #133: strip 2770 list pointer"
+  },
+  {
+   "block": 0,
+   "offset": "0x2d655a",
+   "expect": "0800",
+   "new": "0e00",
+   "note": "[E-P2 only, E-P2 0x6f45797a, V: strip 2770 list count +6] [no op in overlays14] #133: strip 2770 list count"
+  },
+  {
+   "block": 0,
+   "offset": "0x2d6590",
+   "expect": "1c79456f",
+   "new": "4034346f",
+   "note": "[E-P2 only, E-P2 0x6f4579b0, V: strip 2770 list pointer] [no op in overlays14] #133: strip 2770 list pointer"
+  },
+  {
+   "block": 0,
+   "offset": "0x2d658a",
+   "expect": "0800",
+   "new": "0e00",
+   "note": "[E-P2 only, E-P2 0x6f4579aa, V: strip 2770 list count +6] [no op in overlays14] #133: strip 2770 list count"
+  },
+  {
+   "block": 0,
+   "offset": "0x1c2060",
+   "expect": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+   "new": "330000000700e10100009302010094020200de01050097020300e0010600f40008007800090075000a0077000b0079000c007a000d007600",
+   "note": "[E-P2 only, E-P2 0x6f343480, V: value texts 2983 list: stock + codes 8-13] [no op in overlays14] #133: film looks 8-13 appended to the stock PICTURE MODE value texts 2983 list"
+  },
+  {
+   "block": 0,
+   "offset": "0x2f5024",
+   "expect": "1064476f",
+   "new": "8034346f",
+   "note": "[E-P2 only, E-P2 0x6f476444, V: value texts 2983 list pointer] [no op in overlays14] #133: value texts 2983 list pointer"
+  },
+  {
+   "block": 0,
+   "offset": "0x2f501e",
+   "expect": "0800",
+   "new": "0e00",
+   "note": "[E-P2 only, E-P2 0x6f47643e, V: value texts 2983 list count +6] [no op in overlays14] #133: value texts 2983 list count"
+  }
+ ]
+}

@@ -914,9 +914,7 @@ def setup_placement() -> None:
     region(0x6F33B800, 0x6F33BF90, 0x6F33A500, "peaking/zebra: screen-aids menu data")
     # route A menu data (E-P1 0x6F330600) and the burst block (0x6F333800) are rebuilt from E-P2 tables, larger than
     # the E-P1 blobs: area_film places them at 0x6F33B100 and 0x6F33E000 and registers their starts
-    region(0x6F330F60, 0x6F3310C0, 0x6F33C700, "fn: assignment lists")
-    region(0x6F332600, 0x6F332C70, 0x6F33C860, "fn: Live Control row, rc5 part B")
-    region(0x6F334100, 0x6F334200, 0x6F33CED0, "fn: picker elements, key function")
+    # Fn (#133): area_fn.py places its own blobs in 0x6F343000-0x6F343B3F and R / H / SK at 0x6F1B4900 (pocket A)
     region(0x6F33A000, 0x6F33A0A0, 0x6F33DD00, "film name EXIF")
     region(0x6F33A170, 0x6F33A290, 0x6F33DDA0, "aspect: LC strip element, LV rectangle record")
     region(0x6F33B000, 0x6F33B090, 0x6F33DEC0, "aspect: value / icon lists")

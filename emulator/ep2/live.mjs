@@ -333,17 +333,22 @@ export const KEY_EVENTS = { fn: 0x200000d, ok: 0x2000004, info: 0x2000083, menu:
 export function runKeys(lab) {
   const { e, cpu } = lab, ev = [], out = {};
   e.hook(0x6F1C2CA7, 'key-post', () => { ev.push(cpu.R[0] >>> 0); });
+  // #133: the state counts of Live Control descriptors 41 / 42 each time the stock OK handler's body runs (2 = the one-row PICTURE MODE
+  // screen a Fn build swaps in, 13 = stock). 0x6F3F0452 is after the handler's 5-byte entry, which a Fn build replays in its stub
+  const desc = [];
+  { const prev = e.hooks.get(0x6F3F0452)?.fn; e.hook(0x6F3F0452, 'ok-body', (l, p) => { desc.push(`${e.r32(0x6F4A6334)}/${e.r32(0x6F4A634C)}`); return prev?.(l, p); }); }
   const settle = (ms) => { const t = e.labMs(); try { e.run({ maxLabMs: ms, maxMs: 3600_000 }); } catch (x) { out.error = String(x.message); } return e.labMs() - t; };
   const press = (key, name) => {
-    ev.length = 0;
+    ev.length = 0; desc.length = 0;
     e.at(e.labMs() + 1, () => e.press(key)); e.at(e.labMs() + 60, () => e.release(key));
     settle(400);
-    out[name] = { events: [...ev], cells: readCells(e), aspect: callAt(lab, A.info, CALL.info, { 0: 398 }).d0, mode: callAt(lab, A.info, CALL.info, { 0: 175 }).d0, fn: callAt(lab, A.info, CALL.info, { 0: 71 }).d0 };
+    out[name] = { events: [...ev], cells: readCells(e), aspect: callAt(lab, A.info, CALL.info, { 0: 398 }).d0, mode: callAt(lab, A.info, CALL.info, { 0: 175 }).d0, fn: callAt(lab, A.info, CALL.info, { 0: 71 }).d0, desc: [...desc] };
   };
   settle(1100);
   press('fn', 'fnFace'); press('fn', 'fnFaceOff');
   callAt(lab, A.infoSet, CALL.set, { 0: 71, 1: 398 }); press('fn', 'fnAspect'); press('fn', 'fnAspect2');
   callAt(lab, A.infoSet, CALL.set, { 0: 71, 1: 175 }); press('fn', 'fnMode');
+  if (out.fnMode.cells.layout === 8) press('ok', 'fnModeLeave');          // a screen opened by Fn: OK picks and leaves it (#133 C-N2)
   callAt(lab, A.infoSet, CALL.set, { 0: 71, 1: 364 });
   press('info', 'info'); press('ok', 'ok'); press('ok', 'okBack'); press('k85', 'menu');
   return out;
@@ -362,9 +367,15 @@ export function keyChecks(k, control = null) {
     rows.push(['keys (stock): Fn = IMAGE ASPECT does nothing', !stepped && k.fnAspect2.aspect === k.fnFaceOff.aspect, `aspect ${k.fnFaceOff.aspect} -> ${k.fnAspect.aspect}`]);
     rows.push(['keys (stock): Fn = PICTURE MODE opens nothing', !hasEvent(k.fnMode, KEY_EVENTS.ok) && k.fnMode.cells.layout === k.fnAspect2.cells.layout, `events ${k.fnMode.events.map((x) => x.toString(16)).join(' ')}`]);
   } else {
-    const fnBuild = stepped || hasEvent(k.fnMode, KEY_EVENTS.ok);
+    const fnBuild = stepped || hasEvent(k.fnMode, KEY_EVENTS.ok) || (k.fnMode.desc ?? []).includes('2/2');
     rows.push([`keys: Fn = IMAGE ASPECT ${fnBuild ? 'steps the aspect' : 'as stock'}`, fnBuild ? stepped && k.fnAspect2.aspect !== k.fnAspect.aspect : !stepped, `aspect ${k.fnFaceOff.aspect} -> ${k.fnAspect.aspect} -> ${k.fnAspect2.aspect}`]);
-    rows.push([`keys: Fn = PICTURE MODE ${fnBuild ? 'opens the picture mode strip (posts OK)' : 'as stock'}`, fnBuild ? hasEvent(k.fnMode, KEY_EVENTS.ok) : !hasEvent(k.fnMode, KEY_EVENTS.ok), `events ${k.fnMode.events.map((x) => x.toString(16)).join(' ')}`]);
+    // a Fn build posts the OK press itself (not through the key decoder 0x6F1C2CA7): judged by what opens, the one-row screen (both
+    // descriptors at 2 states while the OK body runs), then Live Control (layout 8); the plain OK press must still open the stock 13 states
+    const oneRow = (r) => (r.desc ?? []).includes('2/2') && r.cells.layout === 8;
+    const stockOk = (k.ok.desc ?? []).length > 0 && k.ok.desc.every((d) => d === '13/13') && (!k.fnModeLeave || k.fnModeLeave.cells.layout !== 8);
+    const fnMode = (fnBuild || oneRow(k.fnMode)) ? (hasEvent(k.fnMode, KEY_EVENTS.ok) || oneRow(k.fnMode)) && stockOk : !hasEvent(k.fnMode, KEY_EVENTS.ok) && !oneRow(k.fnMode);
+    rows.push([`keys: Fn = PICTURE MODE ${fnBuild || oneRow(k.fnMode) ? 'opens the one-row PICTURE MODE screen, OK the stock Live Control' : 'as stock'}`, fnMode,
+      `events ${k.fnMode.events.map((x) => x.toString(16)).join(' ')}; descriptors ${(k.fnMode.desc ?? []).join(' ')}, layout ${k.fnMode.cells.layout}${k.fnModeLeave ? `, after OK ${k.fnModeLeave.cells.layout}` : ''}; OK ${(k.ok.desc ?? []).join(' ')}`]);
   }
   return rows;
 }

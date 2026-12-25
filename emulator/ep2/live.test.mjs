@@ -114,7 +114,7 @@ test('probe rows: control and candidate', () => {
 const key = (events, cells = {}, more = {}) => ({ events, cells: { faceOwner: 1, layout: 5, movTimeout: 30000, ...cells }, aspect: 1, ...more });
 const goodKeys = () => ({
   fnFace: key([L.KEY_EVENTS.fn], { faceOwner: 0 }), fnFaceOff: key([L.KEY_EVENTS.fn]), fnAspect: key([L.KEY_EVENTS.fn]), fnAspect2: key([L.KEY_EVENTS.fn]),
-  fnMode: key([L.KEY_EVENTS.fn]), info: key([L.KEY_EVENTS.info]), ok: key([L.KEY_EVENTS.ok], { layout: 8 }), okBack: key([L.KEY_EVENTS.ok]),
+  fnMode: key([L.KEY_EVENTS.fn]), info: key([L.KEY_EVENTS.info]), ok: key([L.KEY_EVENTS.ok], { layout: 8 }, { desc: ['13/13'] }), okBack: key([L.KEY_EVENTS.ok]),
   menu: key([L.KEY_EVENTS.menu], { movTimeout: 0xffffffff }),
 });
 test('key rows: stock, a build with the Fn hook, faults', () => {
@@ -129,6 +129,17 @@ test('key rows: stock, a build with the Fn hook, faults', () => {
     const g = goodKeys(); change(g[k]); assert.ok(!L.keyChecks(g).every(([, ok]) => ok), k);
   }
   assert.ok(!L.keyChecks({ ...goodKeys(), error: 'x' }).every(([, ok]) => ok));
+  // #133 as built: the OK press is posted in software (no key-decoder event); judged by the one-row screen and the stock OK screen
+  const one = goodKeys(); one.fnAspect.aspect = 2; one.fnAspect2.aspect = 3; one.fnMode.desc = ['2/2']; one.fnMode.cells.layout = 8;
+  assert.ok(L.keyChecks(one, {}).every(([, ok]) => ok), 'one-row screen on Fn');
+  one.fnModeLeave = key([], { layout: 8 }); assert.ok(!L.keyChecks(one, {}).every(([, ok]) => ok), 'OK must leave the Fn screen');
+  one.fnModeLeave = key([], { layout: 5 }); assert.ok(L.keyChecks(one, {}).every(([, ok]) => ok), 'OK left the Fn screen');
+  const thirteen = goodKeys(); thirteen.fnAspect.aspect = 2; thirteen.fnAspect2.aspect = 3; thirteen.fnMode.desc = ['13/13']; thirteen.fnMode.cells.layout = 8;
+  assert.ok(!L.keyChecks(thirteen, {}).every(([, ok]) => ok), 'the stock screen on Fn is not the feature');
+  const okBad = goodKeys(); okBad.fnAspect.aspect = 2; okBad.fnAspect2.aspect = 3; okBad.fnMode.desc = ['2/2']; okBad.fnMode.cells.layout = 8; okBad.ok.desc = ['2/2'];
+  assert.ok(!L.keyChecks(okBad, {}).every(([, ok]) => ok), 'OK must open the stock 13 states');
+  const leak = goodKeys(); leak.fnMode.desc = ['2/2']; leak.fnMode.cells.layout = 8;
+  assert.ok(!L.keyChecks(leak).every(([, ok]) => ok), 'stock never shows the one-row screen');
 });
 
 test('look files: curves, records, rows', () => {

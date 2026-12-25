@@ -233,7 +233,7 @@ def curate(r: dict) -> dict:
 
 
 def main(argv: list[str]) -> int:
-    api = tomllib.loads((p.ROOT / "sdk" / "fw_api.toml").read_text())
+    api = tomllib.loads((p.ROOT / "sdk" / "bodies" / "e068" / "fw_api.toml").read_text())
     out = {"func": [curate(map_func(f)) for f in api["func"]], "sym": [], "data": []}
     for s in api["sym"]:
         r = locate(s["addr"], 12)

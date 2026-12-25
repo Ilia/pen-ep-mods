@@ -5,6 +5,9 @@
 #include "../features/film/film.h"
 #include "../features/meter/meter.h"
 #include "../features/batt/pct.h"
+#ifdef OV_DIAG_ROW
+#include "../features/batt/diag.h"
+#endif
 
 extern volatile unsigned short batt_raw;            /* the capture stub's cells (pct.c) */
 extern volatile unsigned char batt_seq;
@@ -989,6 +992,66 @@ static void test_osd(void)
 	regs_ok(77);
 }
 
+#ifdef OV_DIAG_ROW
+/* ---- #136 BATTERY % RAW through the compositor: the row's third value shows the panel (diag.c) and nothing of the percentage or
+ * the marks; it is drawn again when a reading changes; its maxima are taken on every pass, also while nothing can be drawn ---- */
+static unsigned diag_lit(void)                     /* ink of the panel's three lines */
+{
+	unsigned x, y, n = 0;
+
+	for (y = DIAG_Y; y < DIAG_Y + 2 * DIAG_LINE + 14; y++)
+		for (x = DIAG_X; x < DIAG_X + 12 * DIAG_CHARS; x++)
+			n += PLANE[y * PLANE_PITCH + x] == 1;
+	return n;
+}
+
+static int has(const char *s, const char *t)
+{
+	unsigned i, j;
+
+	for (i = 0; s[i]; i++) {
+		for (j = 0; t[j] && s[i + j] == t[j]; j++)
+			;
+		if (!t[j])
+			return 1;
+	}
+	return 0;
+}
+
+static void raw_env(unsigned mf, unsigned pk, unsigned meter, unsigned film, unsigned shown)
+{
+	env(mf, pk, meter, film, 71, shown);
+	FK_SCRIPT(fw_info, 7040, OV_BATT_RAW);
+}
+
+static void test_diag(void)
+{
+	static char got[3][DIAG_BUF];
+
+	raw_env(0, 0, 0, 0, 0);
+	check(call0(ov_effective) == OV_DIAG, 151);               /* the panel alone: no percentage */
+	raw_env(1, 2, 1, 1, 0);                                   /* peaking wanted too: no marks, the rows stay */
+	check(call0(ov_effective) == (OV_DIAG | OV_METER | OV_LABEL), 152);
+	raw_env(0, 0, 0, 0, 0);
+	paint(0);
+	check(call0(ov_tick) == 1 && FK_COUNT(fw_plane_show) == 1 && diag_lit() > 100, 153);
+	raw_env(0, 0, 0, 0, 2);                                   /* steady: not drawn again */
+	paint(5);
+	call0(ov_tick);
+	check(diag_lit() == 0, 154);
+	RB(BATT_LEVEL) ^= 1;                                      /* a reading changes: the panel is drawn again, no clear */
+	call0(ov_tick);
+	check(FK_COUNT(fw_plane_clear) == 0 && diag_lit() > 100, 155);
+	RB(BATT_LEVEL) ^= 1;
+	FK_RETV(fw_display_lcd) = 7;                              /* off the LCD: nothing drawn, the maximum still taken */
+	paint(5);
+	check(call0(ov_tick) == 1 && diag_lit() == 0, 35);
+	FK_RETV(fw_display_lcd) = 0;
+	diag_lines(got);
+	check(has(got[1], " D0/7 "), 44);
+}
+#endif
+
 int main(void)
 {
 	fonts();
@@ -999,5 +1062,8 @@ int main(void)
 	test_holes();
 	test_batt();
 	test_compositor();
+#ifdef OV_DIAG_ROW
+	test_diag();
+#endif
 	return fails;
 }

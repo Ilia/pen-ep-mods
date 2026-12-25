@@ -113,3 +113,49 @@ GATE' test above covers the specific risk).
 |---|---|---|
 | D1 | One-row PICTURE MODE Live Control (E-P1 parity) or open the stock Live Control on its PICTURE MODE row (E-P2 only; no descriptor swap, BODY keeps only the 175 writes) | one-row, parity |
 | D2 | Film-look icons in the strip: ART icon alone (E-P2 lists hold {code, icon}) or icon + the ART background 994 as the E-P1 column cell draws | icon alone (no new element records); background is a follow-up |
+
+## 8. As built (2026-12-25, board/ep2-27-a)
+
+`research_notes/E-P2 port/area_fn.py`, part `e-p2-v27-fn` (over the film part) and `e-p2-v27-classic`. Differences from section 3 and 4:
+
+- **Code is assembled, not relocated.** The camera-tested sources `option-c-rc5/asm/rc5a.s`, `rc5b.s` and `E-P1 Fn aspect/fnar.S` are
+  assembled twice. With the E-P1 constants they give the E-P1 2.7 bytes of ops 151 (148 B), 482 (409 B) and 483 (42 B) exactly (V, checked
+  on every run by `check_e1`); with the E-P2 constants they give the E-P2 code. The text changes are counted substitutions (ids 174 -> 175,
+  396 -> 398, 150 -> 151, 168 -> 169, 387 / 391 / 430 -> 389 / 393 / 432; cells ctx 0x60457CC4, top table 0x6F4E2278, default table
+  0x6F4E2360, current item 0x60458696) and BODY's eight descriptor stores doubled for descriptor 42 (V, decoded test).
+- **GATE starts with the engine-depth guard** `mov (0x6038F5B4),d0 / cmp 0,d0 / bne no` (E-P1 0x6018DD3C): the shipped E-P1 GATE has it
+  (option-c-flash.md, Opus check) though rc5b.s does not; the E-P1 byte comparison proves the inserted text is the shipped code.
+- **The one-row screen opens in the lab (V, E070 emulator):** Fn = PICTURE MODE runs R, GATE (all tests pass: depth 0, top table, Fn 175,
+  settings 65 / 169 = 0, not greyed, default table) and posts OK through 0x6F3383D5; H runs BODY, and while the stock OK body runs both
+  descriptors 41 / 42 hold 2 states; layout 8; OK then leaves (layout 5); a plain OK opens the stock 13 states. The gate's key row now judges
+  this (the OK post does not pass the key decoder 0x6F1C2CA7, so the row's first form could not see it). Fn = IMAGE ASPECT steps 4:3 ->
+  code 3 -> code 2 (the 8-value list order). Probe: `research_notes/E-P2 emulator/fn_gate.mjs`.
+- **Which descriptor the OK handler opens stays unknown**; both are swapped, so either works.
+- The six film looks are appended to the stock Live Control PICTURE MODE lists (column cell 4791 7 -> 13, strip 2770 8 -> 14 in both
+  records, value texts 2983 8 -> 14), as ops with no E-P1 counterpart (`ep2_only`). Their texts are the records #131 relabels, so the
+  Fn part is built over the film part.
+- Dropped E-P1 ops (9): 141, 163 (dead on the E-P1 too), 143, 144, 153, 157-160 (the E-P2 has the stock objects).
+- Placement: section 3's sub-ranges, with the picker elements running to 0x6F34329F (README claim row of 2026-12-25); the flag byte
+  0xAF1B4AA0 is now claimed.
+- Tests: `test_area_fn.py` 8 pass; the gate's key-row unit cases in `emulator/ep2/live.test.mjs` pass. CRAP (threshold 30): highest
+  `ports` 25.4 (complexity 25, 91 % covered: split it before adding a branch), then `one_row` 8.0, `picker_element` 8.0; none over 30.
+  Mutation testing not run (owner decision); section 6's risk (a missed hand change in GATE') is covered by the E-P1 byte proof and the
+  decoded test that no E-P1 id is left.
+- Not checked by the emulator (camera steps): what the screen shows (icons, names, help text 360), the 12-entry Fn list layout, the
+  dormant element slots 596-598 / 602 / 603 (I), left / right in the one-row strip, half-press / MENU leaving it.
+
+## Builds: reproduce and rebuild
+
+| Build | Build spec | sha256 | Pinned | State |
+|---|---|---|---|---|
+| `e-p2-v27-fn` | `builds/e-p2-v27-fn.json` (166 ops) | `7afabbbbead478e4dea61ca63162753d488ea78946fdc6f91e6136661cbdcfb6` | not pinned | built; E070 gate 164 / 164, vignette run 26 / 26 (2026-12-25); not on a camera |
+| `e-p2-v27-classic` | `builds/e-p2-v27-classic.json` (413 ops) | `405080e2f09453887ccc57aa1125c542a02af9004edcad8ebc6e47886d84609c` | not pinned | built; E070 gate 164 / 164, vignette run 26 / 26, Japanese KNOWN line (2026-12-25); not on a camera |
+
+`e-p2-v27-classic` is this issue's part merged with the other five classic parts (#128 #131 #132 #133 #134 #135) by `tools/merge_specs.py`
+(0 conflicts); it is the input of the final E-P2 2.7 combine with the SDK half. Neither build is staged for a card.
+
+1. Firmware from the build spec: `python3 -I tools/fetch.py e-p2` then `python3 -I tools/make.py builds/e-p2-v27-fn.json` (unpinned, so
+   `make.py` runs the E070 gate: `check_pen.mjs`, `check_e070.mjs`, `check_e070_live.mjs`, and `artvig-run.mjs` for specs with the vignette;
+   through `.pen-heavy-tools/heavy.sh`). Output `build/e-p2-v27-fn/card/DCOLYMP/E0709999.BIN`.
+2. The build spec from its sources: `sh "research_notes/E-P2 port/make_parts.sh" builds fn classic` (through `calm.sh`), run and checked on
+   2026-12-25: it regenerates both specs byte for byte. The builder is `research_notes/E-P2 port/port_ep2.py` with the areas in `make_parts.sh` (needs the #127 s0 links: `firmware/*.BIN`, `build/toolchain`, `build/OLY_E_0{68,70}_*`, `build/xmap-e068-e070.i32`; checks every E-P2 site's stock bytes, new bytes only over 0xFF inside the allowed ranges, no stock reference into them, `make.apply` + `make.verify`).

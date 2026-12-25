@@ -111,11 +111,31 @@ No new code beyond #136's evidence tools (63 tests, coverage 97-99 %, CRAP max 1
 camera-passed E-P1 builder and keeps its tests (`test_fdmf2.py`, simulator `run2.sh`). **Mutation testing not run: owner decision
 (2026-12-23)**; the E-P1 `fdmf2.S` and builder results carry over; not needed for readiness.
 
+## 9. As built (2026-12-25, board/ep2-27-a)
+
+- Builder `research_notes/E-P2 face detect MF/build_fdmf2_e070.py` (part over stock, 7 ops; no start-up stub or marker), simulator run
+  `run_e070.sh` (the E-P1 harness2.S at the E-P2 addresses: pass; a broken source fails), tests `test_fdmf2_e070.py` 14 pass, coverage 99 %,
+  CRAP highest `check_stock` 9.0.
+- **Gate rows added** (`emulator/ep2/fdmf.mjs`, run by `check_e070_live.mjs` on every E070 candidate; F2-F4 of section 5 on the image):
+  the info getter (through its re-pointed own call), the four engine reads run from their `mov 0x9111,d0`, and grey condition 19 called by
+  `calls` through the candidate's own table word, over 16 cases (FACE DETECT 0 / 1, AF mode 0-3, setting 35 = 0 / 67): in MF 0, greyed,
+  the getter never asked for 0x9111; otherwise as stock. Second row: the condition table and both rule tables equal stock but for
+  condition 19's word, which only item 364 lists. The whole grey test 0x6F3851BE is not run on item 364: another of its conditions polls
+  the timer register 0x98E0001C, which the lab does not model. `fdmf.test.mjs` 4 pass (seven broken images refused); JS CRAP highest 6.0.
+- Not checked by the emulator: the menu row and Live Control drawn greyed, the face frames themselves (camera steps).
+
 ## Builds: reproduce and rebuild
 
 | Build | Build spec | sha256 | Pinned | State |
 |---|---|---|---|---|
-| `e-p2-v27-fdmf` | `builds/e-p2-v27-fdmf.json` | not built | no | spec ready |
+| `e-p2-v27-fdmf` | `builds/e-p2-v27-fdmf.json` (7 ops) | `cc0bcddbe3c40c8126c633fda9af8173be0951f5b32241f7885df50aeec2f4db` | not pinned | built; E070 gate 152 / 152 (2026-12-25); not on a camera |
+| `e-p2-v27-classic` | `builds/e-p2-v27-classic.json` (413 ops) | `405080e2f09453887ccc57aa1125c542a02af9004edcad8ebc6e47886d84609c` | not pinned | built; E070 gate 164 / 164, vignette run 26 / 26, Japanese KNOWN line (2026-12-25); not on a camera |
 
-1. Firmware from the build spec: `python3 -I tools/fetch.py e-p2` then `python3 -I tools/make.py builds/e-p2-v27-fdmf.json`.
-2. The build spec from its sources: the builder of section 4 (needs `build/toolchain` binutils of `sdk/VERSIONS` and the E070 stock file).
+`e-p2-v27-classic` is this issue's part merged with the other five classic parts (#128 #131 #132 #133 #134 #135) by `tools/merge_specs.py`
+(0 conflicts); it is the input of the final E-P2 2.7 combine with the SDK half. Neither build is staged for a card.
+
+1. Firmware from the build spec: `python3 -I tools/fetch.py e-p2` then `python3 -I tools/make.py builds/e-p2-v27-fdmf.json` (unpinned, so
+   `make.py` runs the E070 gate: `check_pen.mjs`, `check_e070.mjs`, `check_e070_live.mjs`, and `artvig-run.mjs` for specs with the vignette;
+   through `.pen-heavy-tools/heavy.sh`). Output `build/e-p2-v27-fdmf/card/DCOLYMP/E0709999.BIN`.
+2. The build spec from its sources: `sh "research_notes/E-P2 port/make_parts.sh" builds fdmf classic` (through `calm.sh`), run and checked on
+   2026-12-25: it regenerates both specs byte for byte. The builder is `research_notes/E-P2 face detect MF/build_fdmf2_e070.py` (assembles the E-P1 `fdmf2.S` at the E-P2 addresses with `build/toolchain`, checks every site, the condition word, the free range and that only item 364 lists condition 19, then `make.apply` + `make.verify`).

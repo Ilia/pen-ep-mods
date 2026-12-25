@@ -131,3 +131,19 @@ icon (as stock), which is not a failure.
 `research_notes/E-P2 port/test_port_ep2.py` (56 tests, all pass): the IS build pinned by image sha256, stub content (prm 0x3151 in both
 stubs), every site's stock check. Coverage (branch) of `area_base.py` 100 %, porter 86 %; CRAP: no function over 30 (see #127 s0.6).
 Mutation testing not run: owner decision (2026-12-23); not needed for this issue (8 ops, every byte pinned by the sha256 test).
+
+## Builds: reproduce and rebuild
+
+| Build | Build spec | sha256 | Pinned | State |
+|---|---|---|---|---|
+| `e-p2-v27-is` | `builds/e-p2-v27-is.json` (8 ops) | `fda7b6a4c82fbdb601065ded58241acb57661686f590170a547b7c8294fa6ca7` | not pinned | built; E070 gate 150 / 150 (2026-12-25); not on a camera |
+| `e-p2-v27-classic` | `builds/e-p2-v27-classic.json` (413 ops) | `405080e2f09453887ccc57aa1125c542a02af9004edcad8ebc6e47886d84609c` | not pinned | built; E070 gate 164 / 164, vignette run 26 / 26, Japanese KNOWN line (2026-12-25); not on a camera |
+
+`e-p2-v27-classic` is this issue's part merged with the other five classic parts (#128 #131 #132 #133 #134 #135) by `tools/merge_specs.py`
+(0 conflicts); it is the input of the final E-P2 2.7 combine with the SDK half. Neither build is staged for a card.
+
+1. Firmware from the build spec: `python3 -I tools/fetch.py e-p2` then `python3 -I tools/make.py builds/e-p2-v27-is.json` (unpinned, so
+   `make.py` runs the E070 gate: `check_pen.mjs`, `check_e070.mjs`, `check_e070_live.mjs`, and `artvig-run.mjs` for specs with the vignette;
+   through `.pen-heavy-tools/heavy.sh`). Output `build/e-p2-v27-is/card/DCOLYMP/E0709999.BIN`.
+2. The build spec from its sources: `sh "research_notes/E-P2 port/make_parts.sh" builds is classic` (through `calm.sh`), run and checked on
+   2026-12-25: it regenerates both specs byte for byte. The builder is `research_notes/E-P2 port/port_ep2.py` with the areas in `make_parts.sh` (needs the #127 s0 links: `firmware/*.BIN`, `build/toolchain`, `build/OLY_E_0{68,70}_*`, `build/xmap-e068-e070.i32`; checks every E-P2 site's stock bytes, new bytes only over 0xFF inside the allowed ranges, no stock reference into them, `make.apply` + `make.verify`).

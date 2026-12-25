@@ -58,3 +58,19 @@ whether the ORF path reads the same ctx (I: the E-P1 behaviour, same serializer 
 
 The EXIF build is pinned by sha256; `TestBaseIs.test_exif_stub_ctx_offset` checks 28416 and the absence of 28216. Coverage of
 `area_base.py` 100 %; CRAP under 30. Mutation testing not run: owner decision (2026-12-23); not needed (2 ops, byte-pinned, emulator-checked).
+
+## Builds: reproduce and rebuild
+
+| Build | Build spec | sha256 | Pinned | State |
+|---|---|---|---|---|
+| `e-p2-v27-exif` | `builds/e-p2-v27-exif.json` (121 ops) | `2e80fb490eb87e0370484631428e2b755e139a6a4b2228fb9b3bc88fce2f645d` | not pinned | built; E070 gate 162 / 162, Japanese pack printed as KNOWN (#178) (2026-12-25); not on a camera |
+| `e-p2-v27-classic` | `builds/e-p2-v27-classic.json` (413 ops) | `405080e2f09453887ccc57aa1125c542a02af9004edcad8ebc6e47886d84609c` | not pinned | built; E070 gate 164 / 164, vignette run 26 / 26, Japanese KNOWN line (2026-12-25); not on a camera |
+
+`e-p2-v27-classic` is this issue's part merged with the other five classic parts (#128 #131 #132 #133 #134 #135) by `tools/merge_specs.py`
+(0 conflicts); it is the input of the final E-P2 2.7 combine with the SDK half. Neither build is staged for a card.
+
+1. Firmware from the build spec: `python3 -I tools/fetch.py e-p2` then `python3 -I tools/make.py builds/e-p2-v27-exif.json` (unpinned, so
+   `make.py` runs the E070 gate: `check_pen.mjs`, `check_e070.mjs`, `check_e070_live.mjs`, and `artvig-run.mjs` for specs with the vignette;
+   through `.pen-heavy-tools/heavy.sh`). Output `build/e-p2-v27-exif/card/DCOLYMP/E0709999.BIN`.
+2. The build spec from its sources: `sh "research_notes/E-P2 port/make_parts.sh" builds exif classic` (through `calm.sh`), run and checked on
+   2026-12-25: it regenerates both specs byte for byte. The builder is `research_notes/E-P2 port/port_ep2.py` with the areas in `make_parts.sh` (needs the #127 s0 links: `firmware/*.BIN`, `build/toolchain`, `build/OLY_E_0{68,70}_*`, `build/xmap-e068-e070.i32`; checks every E-P2 site's stock bytes, new bytes only over 0xFF inside the allowed ranges, no stock reference into them, `make.apply` + `make.verify`).

@@ -99,13 +99,14 @@ bytes, so a build switches its own checks on.
 | **B1: battery check** | 0x6F1E2120, raw 900 / 700 / 560, mode 1 / 0 | 512 | same d0 |
 | **B2: mark and picker** | 0x6F3A5374, 0x6F3A6721, 72 cases each | the disassembled rule | the same with the row OFF |
 | **B3: icon paths** | 0x6F48F824, 0x6F3A825C | both stock; icon on both planes | both hooked, never one; row OFF: icon drawn; start with BATTERY % ON: 0 pixels on both planes |
-| **Keys** (#133 #134) | the OK switch and key ladder, decoded by the camera | Fn toggles face detection; Fn = 398 / 175 does nothing; INFO, OK (layout 8), MENU | with #133: Fn = 398 steps the aspect, 175 opens the strip |
+| **Keys** (#133 #134) | the OK switch and key ladder, decoded by the camera; the descriptor 41 / 42 state counts while the OK body 0x6F3F0452 runs | Fn toggles face detection; Fn = 398 / 175 does nothing; INFO, OK (layout 8, 13 states), MENU | with #133: Fn = 398 steps the aspect, 175 opens the one-row screen (2 states, layout 8; posted in software, so not judged by the key decoder), OK leaves it, plain OK opens 13 states |
 | **Look files** (#131) | a FAT16 card with `LOOKS/ARTn.LUT`, 0x6F1B300C, RECTAB 0x6F1B3E84 | card read, no file curve in the tables | every pass calls the loader; 4 valid files loaded, vignette records 1 / 2 / 6, falling curve refused, missing file keeps the look |
 | **Vignette, six slots** | `artvig-run.mjs` (#131 8.5) on the spec | | loader to photo, all slots |
 | **EXIF name** (#132) | 0x6F59364C, 16 art codes, **English** | description kept | the look names |
 | **Menu rows** (#136 9.1: R1-R6, R8, R9) | entry points there | stock row 269; rows greyed in ART | all six rows |
 | **Aspect** (#134 A-E1, A-E2) | 0x6F59C005, 0x6F59C34A, 0x6F59CFFA, 0x6F5829A8, codes 1-9 | stock heights | 6 / 8 / 9 = 2016 / 1728 / 1488 |
 | **Stabiliser** (#128) | 0x6F1BB118, 0x6F377CC2, 16 cases | setting ignored | follows the IS setting |
+| **Face detection in MF** (#135, added 2026-12-25) | info getter 0x6F373A3A, engine reads 0x6F2168A2 / 0x6F220728 / 0x6F23D74B / 0x6F25AF9C, grey condition 19 by its table word 0x6F411790, 16 cases | AF mode changes nothing | in MF: 0, greyed, no 0x9111 read; grey tables as stock but condition 19 |
 
 **Known failing case, not a gate (owner, 2026-12-24):** E-P2 2.7 stays identical to E-P1 2.7. With the Japanese pack the EXIF stub faults at 0x6F33DD23 (12 of 16 codes:
 it reads the English table 0xAFEBF29C). The command prints it as a `KNOWN` line; the fix for every body is #178 (2.8).
@@ -118,7 +119,7 @@ wrapper, mark and battery check, and leaves the hooked routine to the live check
 - #136's film name, focus meter and percentage **pixels** need the overlay build and its glyph expectations (E-P1 `widgets.mjs`); the plane, fonts, passes, capture entry and
   flicker rows are ready for it. Exact crop-border marks per aspect likewise (`ep1/crop.mjs` oracle, LV_Y above).
 - #136 R7 (labels as text) and R10 (walk through the tabs) are read back by `test_rows_e070.py`, not run on the screen; `keys.mjs` with `BIN=` shows the menus.
-- #134 A-E3 to A-E5 (live-view chains, rectangle table, icon 1118), #133's picker data, #135's grey rule.
+- #134 A-E3 to A-E5 (live-view chains, rectangle table, icon 1118), #133's picker data; #135's whole grey test (one condition polls a timer register the lab lacks: the check calls condition 19 alone).
 - INFO pressed in the multi-view style and then MENU stops the lab with a fault on stock (no image engine): a lab limit.
 - Sensor, picture, lens, save time, heat, real card speed: camera only.
 

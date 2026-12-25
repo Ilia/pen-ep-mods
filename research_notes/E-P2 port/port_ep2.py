@@ -3,6 +3,7 @@ into ops of the E-P2, one area (feature) at a time.
 
     python3 -I "research_notes/E-P2 port/port_ep2.py" --areas area_base,area_film --check
     python3 -I "research_notes/E-P2 port/port_ep2.py" --areas area_base --out <file.json> --name e-p2-v27-is
+        [--no-pin] [--desc "#128: ..."]      # leave the image sha256 out (the E070 gate runs); put the issue first in the description
 
 Op numbering: an int is an op of the parked 2.6 port's source, builds/e-p1-v26-xpn21.json (the area files written in
 2026-12 use those numbers); it resolves to the E-P1 2.7 op with the same block, offset and bytes. ("v27", j) is op j of
@@ -1034,7 +1035,10 @@ def main(argv: list[str]) -> int:
     sha = hashlib.sha256(patched).hexdigest()
     print(f"{len(spec['ops'])} ops, {len(edits)} bytes, sha256 {sha}")
     if arg("--out") and "--check" not in argv:
-        spec["sha256"] = sha
+        if arg("--desc"):                 # a build spec names its issue first (CLAUDE.md), then the porter's account
+            spec["description"] = arg("--desc") + " " + spec["description"]
+        if "--no-pin" not in argv:        # unpinned: tools/make.py then runs the E070 emulator gate on it
+            spec["sha256"] = sha
         Path(arg("--out")).write_text(json.dumps(spec, indent=1) + "\n")
         print("wrote", arg("--out"))
     return 0

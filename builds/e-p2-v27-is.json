@@ -1,0 +1,64 @@
+{
+ "name": "e-p2-v27-is",
+ "description": "#128: E-P2 2.7 part: the stabiliser follows the IS setting (IS OFF = not started, no blink), BODY 2.6 test marker. Part of the E-P2 2.7 candidate (docs/specs/issue-128-e-p2-stabiliser-is.md). E-P2 1.3 port of E-P1 2.7 (e-p1-v27-overlays14), areas area_base, area_is: 8 ops from 8 E-P1 ops by research_notes/E-P2 port/port_ep2.py; 0 E-P1 ops left out with their reason in the porter. Not camera-tested.",
+ "stock": "OLY_E_070_1302_0000_0000.BIN",
+ "stock_sha256": "c2b0adb18a84a8e45d1c8b646d1b59b0a59479bd6202477a89ab7effc6c51df7",
+ "ops": [
+  {
+   "block": 0,
+   "offset": "0x2147ac",
+   "expect": "f8b824",
+   "new": "2c3200",
+   "note": "[E-P1 op 0, E-P2 0x6f395bcc, V: BODY major digit movbu (36,sp),d0: the instruction before v14's minor-digit site 0x6F395BD8 (camera-passed in e-p2-no-ibis-v14); bytes f8b824 equal] 0x6F36DA66 in app_dataosd_program_version_indicator: movbu (36,sp),d0 (body MAJOR version digit) -> mov 0x32,d0 ('2'), the same edit as v15's minor digit one instruction later. With the start-up stub's '0': FIRMWARE shows BODY 2.0. Display only"
+  },
+  {
+   "block": 0,
+   "offset": "0x2147b8",
+   "expect": "f8b825",
+   "new": "2c3500",
+   "note": "[E-P1 op 1, E-P2 0x6f395bd8, V: BODY minor digit, the site of the camera-passed e-p2-no-ibis-v14 (f8b825)] 0x6F36DA72 in app_dataosd_program_version_indicator: movbu (37,sp),d0 (body minor version digit) -> mov 0x35,d0 ('5'), so FIRMWARE shows BODY 1.5. Display only"
+  },
+  {
+   "block": 0,
+   "offset": "0x39edb",
+   "expect": "dd0d2839000004",
+   "new": "dd0567ffff0004",
+   "note": "[E-P1 op 2, E-P2 0x6f1bb2fb, V: start-up call site after the two segment copies (#127 curated, fovea-port README); E-P2 dd0d2839000004 = E-P1 dd445636000004 with the target masked] 0x6F1BB0EA in task uS2_2 (entry 0x6F1BB092), after both segment copies: call 0x6F52072E,[],4 -> call 0x6F1B1A00,[],4. uS2_2 is created only on the no-update branch of 0x6F1BB018; the update branch creates the updater task 0x6F1EB9A7 instead"
+  },
+  {
+   "block": 0,
+   "offset": "0x39cf9",
+   "expect": "bbb80200",
+   "new": "e896ffff",
+   "note": "[E-P1 op 138, E-P2 0x6f1bb119, V: rel32 of the bc_init call 0x6F1BB118 -> the stub 0x6F1B4800 (placed at its E-P1 address)] IBIS follows IS (#3): rel32 of the bc_init call at 0x6F1BAF03 (call 0x6F1E5948,[],4) -> the stub at 0x6F1B4800 (research_notes/E-P1 IBIS follows IS/README.md, Opus-verified)"
+  },
+  {
+   "block": 0,
+   "offset": "0x333e0",
+   "expect": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+   "new": "2c5131900004dd1ec90000c00ca000c90900fc83c81e3960dcbb210300",
+   "note": "[E-P1 op 139, E-P2 0x6f1b4800, V: IBIS stub: getter (prm 0x3151, setting 429 -> 431 by tag), type cell, jmp bc_init] IBIS follows IS (#3) stub at 0x6F1B4800: read setting 429 (prm 0x3151, IMAGE STABILIZER) with the getter 0x6F1C0401; if OFF (0) store stabiliser type 0 at 0x60191E2C (not started, no blinking), else leave the stock type 1; then jmp bc_init 0x6F1E5948. Replaces the fixed no-IBIS byte 0x2B8FE used since 1.5"
+  },
+  {
+   "block": 0,
+   "offset": "0x1f68a2",
+   "expect": "dd67f4e6ff",
+   "new": "dc7ecbe3ff",
+   "note": "[E-P1 op 149, E-P2 0x6f377cc2, V: first 5 bytes of the wrapper's `call 0x6F1E7129,[d2],8` -> jmp stub] IS blink mask (#3): first 5 bytes of `call 0x6F1E60A8,[d2],8` in the UI status wrapper 0x6F350C34 -> jmp 0x6F1B4840 (research_notes/E-P1 IBIS follows IS/runtime-off.md, Opus-verified)"
+  },
+  {
+   "block": 0,
+   "offset": "0x33420",
+   "expect_sha256": "629a5c51b535fbed8cf66fe66ca7d893116c7b7a851db41f079e929680540f58",
+   "new": "dde92803008008822c5131900004ddd6c80000c00ca000c90afce2ff7fffffca17fcacc81e3960a000c90d88fae00040c906fae6008088dc52341c00",
+   "note": "[E-P1 op 150, E-P2 0x6f1b4840, V: IS blink mask stub: status, getter, type cell, jmp back 0x6F377CC9] 0x6F1B4840: IS blink mask stub (#3 + owner finding 2026-12-07): wrapper status; IS == 0 clears bit15; IS != 0 and stabiliser type 0x60191E2C == 0 (not started this boot) sets bit15 unless overheat"
+  },
+  {
+   "block": 0,
+   "offset": "0x305e0",
+   "expect": "ffffffffffffffffffffffffffffffffffff",
+   "new": "8036fc82d95b39afdd00c139000004df0004",
+   "note": "[E-P1 op 572, E-P2 0x6f1b1a00, V: start-up stub: '6' into the minor digit, replay of the E-P2 start-up call] [xpn21 op 2, replaced in E-P1 2.7] start-up stub: mov 0x36,d0 (minor digit 6: FIRMWARE shows BODY 2.6)"
+  }
+ ]
+}

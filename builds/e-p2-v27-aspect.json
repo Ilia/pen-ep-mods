@@ -1,0 +1,1674 @@
+{
+ "name": "e-p2-v27-aspect",
+ "description": "#134: E-P2 2.7 part: IMAGE ASPECT 5:4, 2:1, 21:9 and XPN as on E-P1 2.7 (live-view frame, crop, playback, strip, icons). Part of the E-P2 2.7 candidate (docs/specs/issue-134-e-p2-aspect.md). E-P2 1.3 port of E-P1 2.7 (e-p1-v27-overlays14), areas area_base, area_aspect: 238 ops from 250 E-P1 ops by research_notes/E-P2 port/port_ep2.py; 12 E-P1 ops left out with their reason in the porter. Not camera-tested.",
+ "stock": "OLY_E_070_1302_0000_0000.BIN",
+ "stock_sha256": "c2b0adb18a84a8e45d1c8b646d1b59b0a59479bd6202477a89ab7effc6c51df7",
+ "ops": [
+  {
+   "block": 0,
+   "offset": "0x2147ac",
+   "expect": "f8b824",
+   "new": "2c3200",
+   "note": "[E-P1 op 0, E-P2 0x6f395bcc, V: BODY major digit movbu (36,sp),d0: the instruction before v14's minor-digit site 0x6F395BD8 (camera-passed in e-p2-no-ibis-v14); bytes f8b824 equal] 0x6F36DA66 in app_dataosd_program_version_indicator: movbu (36,sp),d0 (body MAJOR version digit) -> mov 0x32,d0 ('2'), the same edit as v15's minor digit one instruction later. With the start-up stub's '0': FIRMWARE shows BODY 2.0. Display only"
+  },
+  {
+   "block": 0,
+   "offset": "0x2147b8",
+   "expect": "f8b825",
+   "new": "2c3500",
+   "note": "[E-P1 op 1, E-P2 0x6f395bd8, V: BODY minor digit, the site of the camera-passed e-p2-no-ibis-v14 (f8b825)] 0x6F36DA72 in app_dataosd_program_version_indicator: movbu (37,sp),d0 (body minor version digit) -> mov 0x35,d0 ('5'), so FIRMWARE shows BODY 1.5. Display only"
+  },
+  {
+   "block": 0,
+   "offset": "0x39edb",
+   "expect": "dd0d2839000004",
+   "new": "dd0567ffff0004",
+   "note": "[E-P1 op 2, E-P2 0x6f1bb2fb, V: start-up call site after the two segment copies (#127 curated, fovea-port README); E-P2 dd0d2839000004 = E-P1 dd445636000004 with the target masked] 0x6F1BB0EA in task uS2_2 (entry 0x6F1BB092), after both segment copies: call 0x6F52072E,[],4 -> call 0x6F1B1A00,[],4. uS2_2 is created only on the no-update branch of 0x6F1BB018; the update branch creates the updater task 0x6F1EB9A7 instead"
+  },
+  {
+   "block": 0,
+   "offset": "0x1bc98c",
+   "expect": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+   "new": "0800da0000000000d00700000000000000000000000000001500180400000000000000000000000000000000000000000800bd002800dc002700d0070700090000000000ccde336f0800be001500ce00270040040000000000000000000000000800bf002800dc002700d0070000090000000000ccde336f0800d9000300d5002801d500d0070000ff01ff07f4a5446f000000000000000000000000000000000000000000000000",
+   "note": "[E-P1 op 224, E-P2 0x6f33ddac, V: element 2773 -> E-P2 2773: E-P2 records with the E-P1 change] element 2773 (LC aspect strip): WB geometry, aspect list of 8 values at 0x6F33B00C (#57)"
+  },
+  {
+   "block": 0,
+   "offset": "0x35471c",
+   "expect": "ef024d6f",
+   "new": "c0de336f",
+   "note": "[E-P1 op 225, E-P2 0x6f4d5b3c, V: value record of IMAGE ASPECT (E-P2 setting 398): values -> the 8-value list] value list record 396: values -> the 8-value list (#57)"
+  },
+  {
+   "block": 0,
+   "offset": "0x354724",
+   "expect": "0400",
+   "new": "0800",
+   "note": "[E-P1 op 226, E-P2 0x6f4d5b44, I: #127 row I (pointer); E-P2 stock bytes equal the E-P1 stock (13 B identical around)] value list record 396: count 4 -> 8 (#57)"
+  },
+  {
+   "block": 0,
+   "offset": "0x2aab14",
+   "expect": "ed02",
+   "new": "6202",
+   "note": "[E-P1 op 227, E-P2 0x6f42bf34, V: element 774 -> E-P2 777, record 0 field 4: field 4: GUI 593 -> 610] element 774 (code 5) text blank -> 5:4"
+  },
+  {
+   "block": 0,
+   "offset": "0x2aaba4",
+   "expect": "ed02",
+   "new": "6002",
+   "note": "[E-P1 op 228, E-P2 0x6f42bfc4, V: element 777 -> E-P2 780, record 0 field 4: field 4: GUI 591 -> 608] element 777 (code 8) text blank -> 21:9"
+  },
+  {
+   "block": 0,
+   "offset": "0x2aabd4",
+   "expect": "ed02",
+   "new": "5f02",
+   "note": "[E-P1 op 229, E-P2 0x6f42bff4, V: element 778 -> E-P2 781, record 0 field 4: field 4: GUI 590 -> 607] element 778 (code 9) text blank -> 65:24"
+  },
+  {
+   "block": 0,
+   "offset": "0x2ed146",
+   "expect": "ed02",
+   "new": "6202",
+   "note": "[E-P1 op 230, E-P2 0x6f46e566, V: element 2557 -> E-P2 2554, record 0 field 1: field 1: GUI 593 -> 610] element 2557 (code 5) -> 5:4"
+  },
+  {
+   "block": 0,
+   "offset": "0x2ed1d6",
+   "expect": "ed02",
+   "new": "6002",
+   "note": "[E-P1 op 231, E-P2 0x6f46e5f6, V: element 2560 -> E-P2 2557, record 0 field 1: field 1: GUI 591 -> 608] element 2560 (code 8) -> 21:9"
+  },
+  {
+   "block": 0,
+   "offset": "0x2ed206",
+   "expect": "ed02",
+   "new": "5f02",
+   "note": "[E-P1 op 232, E-P2 0x6f46e626, V: element 2561 -> E-P2 2558, record 0 field 1: field 1: GUI 590 -> 607] element 2561 (code 9) -> 65:24"
+  },
+  {
+   "block": 0,
+   "offset": "0x303ef4",
+   "expect": "5c04",
+   "new": "5e04",
+   "note": "[E-P1 op 233, E-P2 0x6f485314, V: element 4586 -> E-P2 4718, record 0 field 6: field 6: GUI 1176 -> 1118] element 4586 (code 9) icon 1174 -> 1176, repainted XPN (#57)"
+  },
+  {
+   "block": 0,
+   "offset": "0x309724",
+   "expect": "a826476f",
+   "new": "acdd336f",
+   "note": "[E-P1 op 236, E-P2 0x6f48ab44, V: element-table slot 2773 -> the rebuilt strip] element table slot 2773 -> new strip"
+  },
+  {
+   "block": 0,
+   "offset": "0x2f6c0e",
+   "expect": "0500",
+   "new": "0900",
+   "note": "[E-P1 op 237, E-P2 0x6f47802e, V: element 3045 -> E-P2 3114, record 0 field 7: same value] element 3045 value text count 5 -> 9 (#57)"
+  },
+  {
+   "block": 0,
+   "offset": "0x2f6c14",
+   "expect": "0c80476f",
+   "new": "f0de336f",
+   "note": "[E-P1 op 238, E-P2 0x6f478034, V: element 3045 -> E-P2 3114, record 0 list pointer 0x6f33b030 -> 0x6f33def0] element 3045 value text list -> 0x6F33B030 (#57)"
+  },
+  {
+   "block": 0,
+   "offset": "0x30525a",
+   "expect": "0400",
+   "new": "0800",
+   "note": "[E-P1 op 239, E-P2 0x6f48667a, V: element 4667 -> E-P2 4803, record 1 field 7: same value] element 4667 (LC column cell) icon count 4 -> 8 (#57)"
+  },
+  {
+   "block": 0,
+   "offset": "0x305260",
+   "expect": "4466486f",
+   "new": "14df336f",
+   "note": "[E-P1 op 240, E-P2 0x6f486680, V: element 4667 -> E-P2 4803, record 1 list pointer 0x6f33b054 -> 0x6f33df14] element 4667 (LC column cell) icon list -> 0x6F33B054 (#57)"
+  },
+  {
+   "block": 0,
+   "offset": "0x2f11f2",
+   "expect": "0400",
+   "new": "0800",
+   "note": "[E-P1 op 241, E-P2 0x6f472612, V: element 2756 -> E-P2 2756, record 1 field 7: same value] element 2756 icon count 4 -> 8 (#57)"
+  },
+  {
+   "block": 0,
+   "offset": "0x2f11f8",
+   "expect": "dc25476f",
+   "new": "14df336f",
+   "note": "[E-P1 op 242, E-P2 0x6f472618, V: element 2756 -> E-P2 2756, record 1 list pointer 0x6f33b054 -> 0x6f33df14] element 2756 icon list -> 0x6F33B054 (#57)"
+  },
+  {
+   "block": 0,
+   "offset": "0x2b7df2",
+   "expect": "0400",
+   "new": "0800",
+   "note": "[E-P1 op 243, E-P2 0x6f439212, V: element 3312 -> E-P2 3385, record 0 field 7: same value] element 3312 icon count 4 -> 8 (#57)"
+  },
+  {
+   "block": 0,
+   "offset": "0x2b7df8",
+   "expect": "f491436f",
+   "new": "14df336f",
+   "note": "[E-P1 op 244, E-P2 0x6f439218, V: element 3312 -> E-P2 3385, record 0 list pointer 0x6f33b054 -> 0x6f33df14] element 3312 icon list -> 0x6F33B054 (#57)"
+  },
+  {
+   "block": 0,
+   "offset": "0x2b7e2e",
+   "expect": "0300",
+   "new": "0700",
+   "note": "[E-P1 op 245, E-P2 0x6f43924e, V: element 3313 -> E-P2 3386, record 0 field 7: same value] element 3313 icon count 3 -> 7 (#57)"
+  },
+  {
+   "block": 0,
+   "offset": "0x2b7e34",
+   "expect": "3492436f",
+   "new": "34df336f",
+   "note": "[E-P1 op 246, E-P2 0x6f439254, V: element 3313 -> E-P2 3386, record 0 list pointer 0x6f33b074 -> 0x6f33df34] element 3313 icon list -> 0x6F33B074 (#57)"
+  },
+  {
+   "block": 0,
+   "offset": "0x44a09a",
+   "expect": "07050304",
+   "new": "15094118",
+   "note": "[E-P1 op 247, E-P2 0x6f5cb4ba, V: #127 row V (anchor+fuzzy); E-P2 stock bytes equal the E-P1 stock (85 B identical around)] LV ratio table idx 8 (65:24): (21,9) -> (65,24); idx 7 stays (21,9) (ar6)"
+  },
+  {
+   "block": 0,
+   "offset": "0x44aa90",
+   "expect": "fae2556f",
+   "new": "44e2556f",
+   "note": "[E-P1 op 248, E-P2 0x6f5cbeb0, V: entry 8 of the jump table 0x6f5cbe90: handler 0x6f55e244] LV jump table (0x6F533BD1) index 8 -> height-cut handler"
+  },
+  {
+   "block": 0,
+   "offset": "0x44aa40",
+   "expect": "36d3556f",
+   "new": "1fd3556f",
+   "note": "[E-P1 op 249, E-P2 0x6f5cbe60, V: entry 8 of the jump table 0x6f5cbe40: handler 0x6f55d31f] LV jump table (0x6F532C5B) index 8 -> height-cut handler"
+  },
+  {
+   "block": 0,
+   "offset": "0x3db52c",
+   "expect": "18",
+   "new": "04",
+   "note": "[E-P1 op 250, E-P2 0x6f55c94c, V: #127 row V (pair+anchor+fuzzy); E-P2 stock bytes equal the E-P1 stock (98 B identical around)] LV chain 0x6F532484: index 8 beq -> height-cut (0x6F53248A)"
+  },
+  {
+   "block": 0,
+   "offset": "0x463bac",
+   "expect": "000040010600ea00",
+   "new": "000040013300bd00",
+   "note": "[E-P1 op 251, E-P2 0x6f5e4fcc, V: AF area rows: the E-P1 reader 0x6F56B791 `mov 0x6F5AD33C` twins to the E-P2 operand 0x6F5E4F8C (sdk_map.map_cell) and the 100 B of rows are equal at that delta] AF area row code 8: 21:9 = 320 x 138"
+  },
+  {
+   "block": 0,
+   "offset": "0x463bb4",
+   "expect": "4600fa000000f000",
+   "new": "000040013d00b300",
+   "note": "[E-P1 op 252, E-P2 0x6f5e4fd4, V: AF area rows: the E-P1 reader 0x6F56B791 `mov 0x6F5AD33C` twins to the E-P2 operand 0x6F5E4F8C (sdk_map.map_cell) and the 100 B of rows are equal at that delta] AF area row code 9: 65:24 = 320 x 118, y 61-179 (ar6)"
+  },
+  {
+   "block": 1,
+   "offset": "0x2ca2fa",
+   "expect": "0b0001003100300030006d006d00d7003100350030006d006d000000",
+   "new": "03000100580050004e00000000000000000000000000000000000000",
+   "note": "[E-P1 op 253, E-P2 block 1 0x2ca2fa, V: English text 534 -> E-P2 text 549 (same string), record block 1 0x2ca2fa] English text 534 (GUI 590) -> 'XPN' (3 chars like 2:1), in place (#57)"
+  },
+  {
+   "block": 1,
+   "offset": "0x2ca316",
+   "expect": "07000100310031002200d7003100370022000000",
+   "new": "04000100320031003a0039000000000000000000",
+   "note": "[E-P1 op 254, E-P2 block 1 0x2ca316, V: English text 535 -> E-P2 text 550 (same string), record block 1 0x2ca316] English text 535 (GUI 591) -> '21:9', in place (14 of 20 B)"
+  },
+  {
+   "block": 1,
+   "offset": "0x2ca33a",
+   "expect": "0600010038002200d7003100300022000000",
+   "new": "0300010035003a0034000000000000000000",
+   "note": "[E-P1 op 255, E-P2 block 1 0x2ca33a, V: English text 537 -> E-P2 text 552 (same string), record block 1 0x2ca33a] English text 537 (GUI 593) -> '5:4', in place (12 of 18 B)"
+  },
+  {
+   "block": 0,
+   "offset": "0x3db3fa",
+   "expect": "27",
+   "new": "04",
+   "note": "[E-P1 op 256, E-P2 0x6f55c81a, V: branch 0x6f55c819 -> 0x6f55c81d (E-P1 0x6f5323a7 -> 0x6f5323ab)] LV 0x6F5322A7 chain: index 8 (code 9) beq width-cut 0x6F5323D0 -> height-cut 0x6F5323AB"
+  },
+  {
+   "block": 0,
+   "offset": "0x2ba0aa",
+   "expect": "0600",
+   "new": "3300",
+   "note": "[E-P1 op 257, E-P2 0x6f43b4ca, V: element 3206 -> E-P2 3279, record 0 field 5: same value] element 3206 (code 8 LCD bars) top bar h 6 -> 51 (21:9: y 0-51)"
+  },
+  {
+   "block": 0,
+   "offset": "0x2ba0be",
+   "expect": "ea0040010600",
+   "new": "bd0040013300",
+   "note": "[E-P1 op 258, E-P2 0x6f43b4de, V: element 3206 -> E-P2 3279, record 1 field 3: same value] element 3206 bottom bar y 234 h 6 -> y 189 h 51"
+  },
+  {
+   "block": 0,
+   "offset": "0x2ba0f0",
+   "expect": "4600f000",
+   "new": "40013d00",
+   "note": "[E-P1 op 259, E-P2 0x6f43b510, V: element 3207 -> E-P2 3280, record 0 field 4: same value] element 3207 top bar h 51 -> 61 (65:24: y 0-61) (ar6)"
+  },
+  {
+   "block": 0,
+   "offset": "0x2ba104",
+   "expect": "fa0000004600f000",
+   "new": "0000b30040013d00",
+   "note": "[E-P1 op 260, E-P2 0x6f43b524, V: element 3207 -> E-P2 3280, record 1 field 2: same value] element 3207 bottom bar y 189 h 51 -> y 179 h 61 (ar6)"
+  },
+  {
+   "block": 0,
+   "offset": "0x4644d8",
+   "expect": "c00f0000a0007007c00fa002f003d004200600000000100a0000b00c000000000000c00f",
+   "new": "c00f0000a0008007c00f800200040005000600000000000a0000800c000000000000c00f",
+   "note": "[E-P1 op 263, E-P2 0x6f5e58f8, V: #127 row V (pair+anchor+fuzzy); E-P2 stock bytes equal the E-P1 stock (164 B identical around); address words translated] W table row code 8: 21:9 sizes (cols [0, 2, 3, 4, 5, 6, 7, 8, 11, 13, 17])"
+  },
+  {
+   "block": 0,
+   "offset": "0x46461c",
+   "expect": "400b000072005005400be001d0027003600400000000300700001009000000000000400b",
+   "new": "c006000044003803c0061001b8012802900200000000480400005805000000000000c006",
+   "note": "[E-P1 op 264, E-P2 0x6f5e5a3c, V: #127 row V (pair+anchor+fuzzy); E-P2 stock bytes equal the E-P1 stock (164 B identical around)] H table row code 8: 21:9 sizes (cols [0, 2, 3, 4, 5, 6, 7, 8, 11, 13, 17])"
+  },
+  {
+   "block": 0,
+   "offset": "0x4644fc",
+   "expect": "e00800005a005004e00880014002d002600300000000a00500002007000000000000e008",
+   "new": "c00f0000a0008007c00f800200040005000600000000000a0000800c000000000000c00f",
+   "note": "[E-P1 op 265, E-P2 0x6f5e591c, V: #127 row V (pair+anchor+fuzzy); E-P2 stock bytes equal the E-P1 stock (164 B identical around); address words translated] W table row code 9: 65:24 sizes (cols [0, 2, 3, 4, 5, 6, 7, 8, 11, 13, 17])"
+  },
+  {
+   "block": 0,
+   "offset": "0x464640",
+   "expect": "d00b00007800c005d00b00020003c003800400000000800700008009000000000000d00b",
+   "new": "d00500003c00c802d005f0007801d801380200000000b0030000a004000000000000d005",
+   "note": "[E-P1 op 266, E-P2 0x6f5e5a60, V: #127 row V (pair+anchor+fuzzy); E-P2 stock bytes equal the E-P1 stock (164 B identical around); address words translated] H table row code 9: 65:24 sizes (cols [0, 2, 3, 4, 5, 6, 7, 8, 11, 13, 17])"
+  },
+  {
+   "block": 0,
+   "offset": "0x297494",
+   "expect": "c00f400b",
+   "new": "c00fc006",
+   "note": "[E-P1 op 267, E-P2 0x6f4188b4, V: #127 row V (pair+anchor+fuzzy); E-P2 stock bytes equal the E-P1 stock (132 B identical around)] size list key 0 code 8: 4032x2880 -> 4032x1728"
+  },
+  {
+   "block": 0,
+   "offset": "0x2978fc",
+   "expect": "5001f000",
+   "new": "50019000",
+   "note": "[E-P1 op 268, E-P2 0x6f418d1c, V: #127 row V (pair+anchor+fuzzy); E-P2 stock bytes equal the E-P1 stock (132 B identical around)] size list key 4 code 8: 336x240 -> 336x144"
+  },
+  {
+   "block": 0,
+   "offset": "0x2978ac",
+   "expect": "a002e001",
+   "new": "80021001",
+   "note": "[E-P1 op 269, E-P2 0x6f418ccc, V: #127 row V (pair+anchor+fuzzy); E-P2 stock bytes equal the E-P1 stock (132 B identical around)] size list key 5 code 8: 672x480 -> 640x272"
+  },
+  {
+   "block": 0,
+   "offset": "0x29785c",
+   "expect": "f003d002",
+   "new": "0004b801",
+   "note": "[E-P1 op 270, E-P2 0x6f418c7c, V: #127 row V (pair+anchor+fuzzy); E-P2 stock bytes equal the E-P1 stock (132 B identical around)] size list key 6 code 8: 1008x720 -> 1024x440"
+  },
+  {
+   "block": 0,
+   "offset": "0x29780c",
+   "expect": "d0047003",
+   "new": "00052802",
+   "note": "[E-P1 op 271, E-P2 0x6f418c2c, V: #127 row V (pair+anchor+fuzzy); E-P2 stock bytes equal the E-P1 stock (132 B identical around)] size list key 7 code 8: 1232x880 -> 1280x552"
+  },
+  {
+   "block": 0,
+   "offset": "0x2977bc",
+   "expect": "20066004",
+   "new": "00069002",
+   "note": "[E-P1 op 272, E-P2 0x6f418bdc, V: #127 row V (pair+anchor+fuzzy); E-P2 stock bytes equal the E-P1 stock (132 B identical around)] size list key 8 code 8: 1568x1120 -> 1536x656"
+  },
+  {
+   "block": 0,
+   "offset": "0x2976cc",
+   "expect": "100a3007",
+   "new": "000a4804",
+   "note": "[E-P1 op 273, E-P2 0x6f418aec, V: #127 row V (pair+anchor+fuzzy); E-P2 stock bytes equal the E-P1 stock (132 B identical around)] size list key 11 code 8: 2576x1840 -> 2560x1096"
+  },
+  {
+   "block": 0,
+   "offset": "0x29762c",
+   "expect": "b00c1009",
+   "new": "800c5805",
+   "note": "[E-P1 op 274, E-P2 0x6f418a4c, V: #127 row V (pair+anchor+fuzzy); E-P2 stock bytes equal the E-P1 stock (132 B identical around)] size list key 13 code 8: 3248x2320 -> 3200x1368"
+  },
+  {
+   "block": 0,
+   "offset": "0x2974ec",
+   "expect": "c00f400b",
+   "new": "c00fc006",
+   "note": "[E-P1 op 275, E-P2 0x6f41890c, V: #127 row V (pair+anchor+fuzzy); E-P2 stock bytes equal the E-P1 stock (132 B identical around)] size list key 17 code 8: 4032x2880 -> 4032x1728"
+  },
+  {
+   "block": 0,
+   "offset": "0x29749c",
+   "expect": "e008d00b",
+   "new": "c00fd005",
+   "note": "[E-P1 op 276, E-P2 0x6f4188bc, V: #127 row V (pair+anchor+fuzzy); E-P2 stock bytes equal the E-P1 stock (132 B identical around)] size list key 0 code 9: 2272x3024 -> 4032x1488"
+  },
+  {
+   "block": 0,
+   "offset": "0x297904",
+   "expect": "c0000001",
+   "new": "30017000",
+   "note": "[E-P1 op 277, E-P2 0x6f418d24, V: #127 row V (pair+anchor+fuzzy); E-P2 stock bytes equal the E-P1 stock (132 B identical around)] size list key 4 code 9: 192x256 -> 304x112"
+  },
+  {
+   "block": 0,
+   "offset": "0x2978b4",
+   "expect": "80010002",
+   "new": "8002f000",
+   "note": "[E-P1 op 278, E-P2 0x6f418cd4, V: #127 row V (pair+anchor+fuzzy); E-P2 stock bytes equal the E-P1 stock (132 B identical around)] size list key 5 code 9: 384x512 -> 640x240"
+  },
+  {
+   "block": 0,
+   "offset": "0x297864",
+   "expect": "40020003",
+   "new": "00047801",
+   "note": "[E-P1 op 279, E-P2 0x6f418c84, V: #127 row V (pair+anchor+fuzzy); E-P2 stock bytes equal the E-P1 stock (132 B identical around)] size list key 6 code 9: 576x768 -> 1024x376"
+  },
+  {
+   "block": 0,
+   "offset": "0x297814",
+   "expect": "d002c003",
+   "new": "0005d801",
+   "note": "[E-P1 op 280, E-P2 0x6f418c34, V: #127 row V (pair+anchor+fuzzy); E-P2 stock bytes equal the E-P1 stock (132 B identical around)] size list key 7 code 9: 720x960 -> 1280x472"
+  },
+  {
+   "block": 0,
+   "offset": "0x2977c4",
+   "expect": "60038004",
+   "new": "00063802",
+   "note": "[E-P1 op 281, E-P2 0x6f418be4, V: #127 row V (pair+anchor+fuzzy); E-P2 stock bytes equal the E-P1 stock (132 B identical around)] size list key 8 code 9: 864x1152 -> 1536x568"
+  },
+  {
+   "block": 0,
+   "offset": "0x2976d4",
+   "expect": "a0058007",
+   "new": "000ab003",
+   "note": "[E-P1 op 282, E-P2 0x6f418af4, V: #127 row V (pair+anchor+fuzzy); E-P2 stock bytes equal the E-P1 stock (132 B identical around)] size list key 11 code 9: 1440x1920 -> 2560x944"
+  },
+  {
+   "block": 0,
+   "offset": "0x297634",
+   "expect": "20078009",
+   "new": "800ca004",
+   "note": "[E-P1 op 283, E-P2 0x6f418a54, V: #127 row V (pair+anchor+fuzzy); E-P2 stock bytes equal the E-P1 stock (132 B identical around)] size list key 13 code 9: 1824x2432 -> 3200x1184"
+  },
+  {
+   "block": 0,
+   "offset": "0x2974f4",
+   "expect": "e008d00b",
+   "new": "c00fd005",
+   "note": "[E-P1 op 284, E-P2 0x6f418914, V: #127 row V (pair+anchor+fuzzy); E-P2 stock bytes equal the E-P1 stock (132 B identical around)] size list key 17 code 9: 2272x3024 -> 4032x1488"
+  },
+  {
+   "block": 0,
+   "offset": "0x1ebd38",
+   "expect": "70075005",
+   "new": "80073803",
+   "note": "[E-P1 op 285, E-P2 0x6f36d158, V: #127 row V (anchor+fuzzy); E-P2 stock bytes equal the E-P1 stock (132 B identical around)] size set 1920 (ROM image 0x6f344930) code 8: 1920x824"
+  },
+  {
+   "block": 0,
+   "offset": "0x1ebd60",
+   "expect": "d0047003",
+   "new": "00052802",
+   "note": "[E-P1 op 286, E-P2 0x6f36d180, V: #127 row V (anchor+fuzzy); E-P2 stock bytes equal the E-P1 stock (132 B identical around)] size set 1280 (ROM image 0x6f344958) code 8: 1280x552"
+  },
+  {
+   "block": 0,
+   "offset": "0x1ebe2c",
+   "expect": "d0047003",
+   "new": "00052802",
+   "note": "[E-P1 op 287, E-P2 0x6f36d24c, V: #127 row V (anchor+fuzzy); E-P2 stock bytes equal the E-P1 stock (132 B identical around)] size set 1280 (ROM image 0x6f344a24) code 8: 1280x552"
+  },
+  {
+   "block": 0,
+   "offset": "0x1ebe00",
+   "expect": "a002e001",
+   "new": "80021001",
+   "note": "[E-P1 op 288, E-P2 0x6f36d220, V: #127 row V (anchor+fuzzy); E-P2 stock bytes equal the E-P1 stock (132 B identical around)] size set 640 (ROM image 0x6f3449f8) code 8: 640x272"
+  },
+  {
+   "block": 0,
+   "offset": "0x1ebe54",
+   "expect": "a002e001",
+   "new": "80021001",
+   "note": "[E-P1 op 289, E-P2 0x6f36d274, V: #127 row V (anchor+fuzzy); E-P2 stock bytes equal the E-P1 stock (132 B identical around)] size set 640 (ROM image 0x6f344a4c) code 8: 640x272"
+  },
+  {
+   "block": 0,
+   "offset": "0x1ebd88",
+   "expect": "5001f000",
+   "new": "50019000",
+   "note": "[E-P1 op 290, E-P2 0x6f36d1a8, V: #127 row V (anchor+fuzzy); E-P2 stock bytes equal the E-P1 stock (132 B identical around)] size set 320 (ROM image 0x6f344980) code 8: 336x144"
+  },
+  {
+   "block": 0,
+   "offset": "0x1ebe7c",
+   "expect": "5001f000",
+   "new": "50019000",
+   "note": "[E-P1 op 291, E-P2 0x6f36d29c, V: #127 row V (anchor+fuzzy); E-P2 stock bytes equal the E-P1 stock (132 B identical around)] size set 320 (ROM image 0x6f344a74) code 8: 336x144"
+  },
+  {
+   "block": 0,
+   "offset": "0x1ebdb0",
+   "expect": "a0007200",
+   "new": "a0004400",
+   "note": "[E-P1 op 292, E-P2 0x6f36d1d0, V: #127 row V (anchor+fuzzy); E-P2 stock bytes equal the E-P1 stock (132 B identical around)] size set 160 (ROM image 0x6f3449a8) code 8: 160x68"
+  },
+  {
+   "block": 0,
+   "offset": "0x1ebdd8",
+   "expect": "a0007200",
+   "new": "a0004400",
+   "note": "[E-P1 op 293, E-P2 0x6f36d1f8, V: #127 row V (anchor+fuzzy); E-P2 stock bytes equal the E-P1 stock (132 B identical around)] size set 160 (ROM image 0x6f3449d0) code 8: 160x68"
+  },
+  {
+   "block": 0,
+   "offset": "0x1ebea4",
+   "expect": "a0007200",
+   "new": "a0004400",
+   "note": "[E-P1 op 294, E-P2 0x6f36d2c4, V: #127 row V (anchor+fuzzy); E-P2 stock bytes equal the E-P1 stock (132 B identical around)] size set 160 (ROM image 0x6f344a9c) code 8: 160x68"
+  },
+  {
+   "block": 0,
+   "offset": "0x1ebd3c",
+   "expect": "5004c005",
+   "new": "8007c802",
+   "note": "[E-P1 op 295, E-P2 0x6f36d15c, V: #127 row V (anchor+fuzzy); E-P2 stock bytes equal the E-P1 stock (132 B identical around)] size set 1920 (ROM image 0x6f344930) code 9: 1920x712"
+  },
+  {
+   "block": 0,
+   "offset": "0x1ebd64",
+   "expect": "d002c003",
+   "new": "0005d801",
+   "note": "[E-P1 op 296, E-P2 0x6f36d184, V: #127 row V (anchor+fuzzy); E-P2 stock bytes equal the E-P1 stock (132 B identical around)] size set 1280 (ROM image 0x6f344958) code 9: 1280x472"
+  },
+  {
+   "block": 0,
+   "offset": "0x1ebe30",
+   "expect": "d002c003",
+   "new": "0005d801",
+   "note": "[E-P1 op 297, E-P2 0x6f36d250, V: #127 row V (anchor+fuzzy); E-P2 stock bytes equal the E-P1 stock (132 B identical around)] size set 1280 (ROM image 0x6f344a24) code 9: 1280x472"
+  },
+  {
+   "block": 0,
+   "offset": "0x1ebe04",
+   "expect": "80010002",
+   "new": "8002f000",
+   "note": "[E-P1 op 298, E-P2 0x6f36d224, V: #127 row V (anchor+fuzzy); E-P2 stock bytes equal the E-P1 stock (132 B identical around)] size set 640 (ROM image 0x6f3449f8) code 9: 640x240"
+  },
+  {
+   "block": 0,
+   "offset": "0x1ebe58",
+   "expect": "80010002",
+   "new": "8002f000",
+   "note": "[E-P1 op 299, E-P2 0x6f36d278, V: #127 row V (anchor+fuzzy); E-P2 stock bytes equal the E-P1 stock (132 B identical around)] size set 640 (ROM image 0x6f344a4c) code 9: 640x240"
+  },
+  {
+   "block": 0,
+   "offset": "0x1ebd8c",
+   "expect": "c0000001",
+   "new": "30017000",
+   "note": "[E-P1 op 300, E-P2 0x6f36d1ac, V: #127 row V (anchor+fuzzy); E-P2 stock bytes equal the E-P1 stock (132 B identical around)] size set 320 (ROM image 0x6f344980) code 9: 304x112"
+  },
+  {
+   "block": 0,
+   "offset": "0x1ebe80",
+   "expect": "c0000001",
+   "new": "30017000",
+   "note": "[E-P1 op 301, E-P2 0x6f36d2a0, V: #127 row V (anchor+fuzzy); E-P2 stock bytes equal the E-P1 stock (132 B identical around)] size set 320 (ROM image 0x6f344a74) code 9: 304x112"
+  },
+  {
+   "block": 0,
+   "offset": "0x1ebdb4",
+   "expect": "5a007800",
+   "new": "a0003c00",
+   "note": "[E-P1 op 302, E-P2 0x6f36d1d4, V: #127 row V (anchor+fuzzy); E-P2 stock bytes equal the E-P1 stock (132 B identical around)] size set 160 (ROM image 0x6f3449a8) code 9: 160x60"
+  },
+  {
+   "block": 0,
+   "offset": "0x1ebddc",
+   "expect": "5a007800",
+   "new": "a0003c00",
+   "note": "[E-P1 op 303, E-P2 0x6f36d1fc, V: #127 row V (anchor+fuzzy); E-P2 stock bytes equal the E-P1 stock (132 B identical around)] size set 160 (ROM image 0x6f3449d0) code 9: 160x60"
+  },
+  {
+   "block": 0,
+   "offset": "0x1ebea8",
+   "expect": "5a007800",
+   "new": "a0003c00",
+   "note": "[E-P1 op 304, E-P2 0x6f36d2c8, V: #127 row V (anchor+fuzzy); E-P2 stock bytes equal the E-P1 stock (132 B identical around)] size set 160 (ROM image 0x6f344a9c) code 9: 160x60"
+  },
+  {
+   "block": 0,
+   "offset": "0x4647a6",
+   "expect": "3000",
+   "new": "5000",
+   "note": "[E-P1 op 305, E-P2 0x6f5e5bc6, V: #127 row V (pair+anchor+fuzzy); E-P2 stock bytes equal the E-P1 stock (130 B identical around)] grid width table A code 9: 48 -> 80"
+  },
+  {
+   "block": 0,
+   "offset": "0x4647b6",
+   "expect": "3900",
+   "new": "2200",
+   "note": "[E-P1 op 306, E-P2 0x6f5e5bd6, V: #127 row V (pair+anchor+fuzzy); E-P2 stock bytes equal the E-P1 stock (130 B identical around)] grid height table B code 8: 57 -> 34"
+  },
+  {
+   "block": 0,
+   "offset": "0x4647b8",
+   "expect": "3c00",
+   "new": "1d00",
+   "note": "[E-P1 op 307, E-P2 0x6f5e5bd8, V: #127 row V (pair+anchor+fuzzy); E-P2 stock bytes equal the E-P1 stock (130 B identical around)] grid height table B code 9: 60 -> 29"
+  },
+  {
+   "block": 0,
+   "offset": "0x4647ca",
+   "expect": "b400",
+   "new": "4001",
+   "note": "[E-P1 op 308, E-P2 0x6f5e5bea, V: #127 row V (pair+anchor+fuzzy); E-P2 stock bytes equal the E-P1 stock (130 B identical around)] frame width table C (320 px) code 9: 180 -> 320"
+  },
+  {
+   "block": 0,
+   "offset": "0x4647da",
+   "expect": "e500",
+   "new": "8900",
+   "note": "[E-P1 op 309, E-P2 0x6f5e5bfa, V: #127 row V (pair+anchor+fuzzy); E-P2 stock bytes equal the E-P1 stock (130 B identical around)] frame height table D (320 px) code 8: 229 -> 137"
+  },
+  {
+   "block": 0,
+   "offset": "0x4647dc",
+   "expect": "f000",
+   "new": "7600",
+   "note": "[E-P1 op 310, E-P2 0x6f5e5bfc, V: #127 row V (pair+anchor+fuzzy); E-P2 stock bytes equal the E-P1 stock (130 B identical around)] frame height table D (320 px) code 9: 240 -> 118"
+  },
+  {
+   "block": 0,
+   "offset": "0x4647ee",
+   "expect": "e008",
+   "new": "c00f",
+   "note": "[E-P1 op 311, E-P2 0x6f5e5c0e, V: #127 row V (pair+anchor+fuzzy); E-P2 stock bytes equal the E-P1 stock (120 B identical around)] full-frame width table E code 9: 2272 -> 4032"
+  },
+  {
+   "block": 0,
+   "offset": "0x464810",
+   "expect": "400b",
+   "new": "c006",
+   "note": "[E-P1 op 312, E-P2 0x6f5e5c30, V: #127 row V (pair+fuzzy); E-P2 stock bytes equal the E-P1 stock (86 B identical around)] full-frame height table F code 8: 2880 -> 1728"
+  },
+  {
+   "block": 0,
+   "offset": "0x464812",
+   "expect": "d00b",
+   "new": "d005",
+   "note": "[E-P1 op 313, E-P2 0x6f5e5c32, V: #127 row V (pair); E-P2 stock bytes equal the E-P1 stock (84 B identical around)] full-frame height table F code 9: 3024 -> 1488"
+  },
+  {
+   "block": 0,
+   "offset": "0x4648d0",
+   "expect": "2300",
+   "new": "0000",
+   "note": "[E-P1 op 314, E-P2 0x6f5e5cf0, V: #127 row V (anchor+fuzzy); E-P2 stock bytes equal the E-P1 stock (130 B identical around)] thumbnail crop x offset G code 9: 35 -> 0"
+  },
+  {
+   "block": 0,
+   "offset": "0x4648e0",
+   "expect": "0300",
+   "new": "1a00",
+   "note": "[E-P1 op 315, E-P2 0x6f5e5d00, V: #127 row V (anchor+fuzzy); E-P2 stock bytes equal the E-P1 stock (130 B identical around)] thumbnail crop y offset H code 8: 3 -> 26"
+  },
+  {
+   "block": 0,
+   "offset": "0x4648e2",
+   "expect": "0000",
+   "new": "1e00",
+   "note": "[E-P1 op 316, E-P2 0x6f5e5d02, V: #127 row V (anchor+fuzzy); E-P2 stock bytes equal the E-P1 stock (130 B identical around)] thumbnail crop y offset H code 9: 0 -> 30"
+  },
+  {
+   "block": 0,
+   "offset": "0x463fa4",
+   "expect": "0e",
+   "new": "12",
+   "note": "[E-P1 op 317, E-P2 0x6f5e53c4, I: #127 row I (pointer); E-P2 stock bytes equal the E-P1 stock (21 B identical around)] crop box T1 (width) code 9: 14 -> 18"
+  },
+  {
+   "block": 0,
+   "offset": "0x463fac",
+   "expect": "12",
+   "new": "0e",
+   "note": "[E-P1 op 318, E-P2 0x6f5e53cc, V: crop box T1/T2 bytes: readers of 0x6F5AD8EC twin 2/2 to 0x6F5E53BC, the 24 B are equal at that delta] crop box T2 (height) code 8: 18 -> 14"
+  },
+  {
+   "block": 0,
+   "offset": "0x463fad",
+   "expect": "12",
+   "new": "0d",
+   "note": "[E-P1 op 319, E-P2 0x6f5e53cd, V: crop box T1/T2 bytes: readers of 0x6F5AD8EC twin 2/2 to 0x6F5E53BC, the 24 B are equal at that delta] crop box T2 (height) code 9: 18 -> 13"
+  },
+  {
+   "block": 0,
+   "offset": "0x459324",
+   "expect": "12001200",
+   "new": "12000e00",
+   "note": "[E-P1 op 320, E-P2 0x6f5da744, V: #127 row V (fuzzy+pointer); E-P2 stock bytes equal the E-P1 stock (36 B identical around)] crop box pair table code 8: (18,18) -> (18,14)"
+  },
+  {
+   "block": 0,
+   "offset": "0x459328",
+   "expect": "0e001200",
+   "new": "12000d00",
+   "note": "[E-P1 op 321, E-P2 0x6f5da748, V: #127 row V (fuzzy+pointer); E-P2 stock bytes equal the E-P1 stock (36 B identical around)] crop box pair table code 9: (14,18) -> (18,13)"
+  },
+  {
+   "block": 0,
+   "offset": "0x4646fb",
+   "expect": "5f38",
+   "new": "3931",
+   "note": "[E-P1 op 322, E-P2 0x6f5e5b1b, V: #127 row V (pair+anchor+fuzzy); E-P2 stock bytes equal the E-P1 stock (130 B identical around)] area % row 0: code 8 95 -> 57, code 9 56 -> 49"
+  },
+  {
+   "block": 0,
+   "offset": "0x464704",
+   "expect": "5f38",
+   "new": "3931",
+   "note": "[E-P1 op 323, E-P2 0x6f5e5b24, V: #127 row V (pair+anchor+fuzzy); E-P2 stock bytes equal the E-P1 stock (130 B identical around)] area % row 1: code 8 95 -> 57, code 9 56 -> 49"
+  },
+  {
+   "block": 0,
+   "offset": "0x46470d",
+   "expect": "5f38",
+   "new": "3931",
+   "note": "[E-P1 op 324, E-P2 0x6f5e5b2d, V: #127 row V (pair+anchor+fuzzy); E-P2 stock bytes equal the E-P1 stock (130 B identical around)] area % row 2: code 8 95 -> 57, code 9 56 -> 49"
+  },
+  {
+   "block": 0,
+   "offset": "0x464716",
+   "expect": "5d3a",
+   "new": "3833",
+   "note": "[E-P1 op 325, E-P2 0x6f5e5b36, V: #127 row V (pair+anchor+fuzzy); E-P2 stock bytes equal the E-P1 stock (130 B identical around)] area % row 3: code 8 93 -> 56, code 9 58 -> 51"
+  },
+  {
+   "block": 0,
+   "offset": "0x46471f",
+   "expect": "6940",
+   "new": "3f38",
+   "note": "[E-P1 op 326, E-P2 0x6f5e5b3f, V: #127 row V (pair+anchor+fuzzy); E-P2 stock bytes equal the E-P1 stock (130 B identical around)] area % row 4: code 8 105 -> 63, code 9 64 -> 56"
+  },
+  {
+   "block": 0,
+   "offset": "0x464728",
+   "expect": "6940",
+   "new": "3f38",
+   "note": "[E-P1 op 327, E-P2 0x6f5e5b48, V: #127 row V (pair+anchor+fuzzy); E-P2 stock bytes equal the E-P1 stock (130 B identical around)] area % row 5: code 8 105 -> 63, code 9 64 -> 56"
+  },
+  {
+   "block": 0,
+   "offset": "0x464731",
+   "expect": "5c38",
+   "new": "3731",
+   "note": "[E-P1 op 328, E-P2 0x6f5e5b51, V: #127 row V (pair+anchor+fuzzy); E-P2 stock bytes equal the E-P1 stock (130 B identical around)] area % row 6: code 8 92 -> 55, code 9 56 -> 49"
+  },
+  {
+   "block": 0,
+   "offset": "0x46473a",
+   "expect": "5b33",
+   "new": "372d",
+   "note": "[E-P1 op 329, E-P2 0x6f5e5b5a, V: #127 row V (pair+anchor+fuzzy); E-P2 stock bytes equal the E-P1 stock (130 B identical around)] area % row 7: code 8 91 -> 55, code 9 51 -> 45"
+  },
+  {
+   "block": 0,
+   "offset": "0x464743",
+   "expect": "5b33",
+   "new": "372d",
+   "note": "[E-P1 op 330, E-P2 0x6f5e5b63, V: #127 row V (pair+anchor+fuzzy); E-P2 stock bytes equal the E-P1 stock (130 B identical around)] area % row 8: code 8 91 -> 55, code 9 51 -> 45"
+  },
+  {
+   "block": 0,
+   "offset": "0x46474c",
+   "expect": "5f38",
+   "new": "3931",
+   "note": "[E-P1 op 331, E-P2 0x6f5e5b6c, V: #127 row V (pair+anchor+fuzzy); E-P2 stock bytes equal the E-P1 stock (130 B identical around)] area % row 9: code 8 95 -> 57, code 9 56 -> 49"
+  },
+  {
+   "block": 0,
+   "offset": "0x464755",
+   "expect": "5f38",
+   "new": "3931",
+   "note": "[E-P1 op 332, E-P2 0x6f5e5b75, V: #127 row V (pair+anchor+fuzzy); E-P2 stock bytes equal the E-P1 stock (130 B identical around)] area % row 10: code 8 95 -> 57, code 9 56 -> 49"
+  },
+  {
+   "block": 0,
+   "offset": "0x46475e",
+   "expect": "6238",
+   "new": "3b31",
+   "note": "[E-P1 op 333, E-P2 0x6f5e5b7e, V: #127 row V (pair+anchor+fuzzy); E-P2 stock bytes equal the E-P1 stock (130 B identical around)] area % row 11: code 8 98 -> 59, code 9 56 -> 49"
+  },
+  {
+   "block": 0,
+   "offset": "0x464767",
+   "expect": "5f38",
+   "new": "3931",
+   "note": "[E-P1 op 334, E-P2 0x6f5e5b87, V: #127 row V (pair+anchor+fuzzy); E-P2 stock bytes equal the E-P1 stock (130 B identical around)] area % row 12: code 8 95 -> 57, code 9 56 -> 49"
+  },
+  {
+   "block": 0,
+   "offset": "0x464770",
+   "expect": "6239",
+   "new": "3b32",
+   "note": "[E-P1 op 335, E-P2 0x6f5e5b90, V: #127 row V (pair+anchor+fuzzy); E-P2 stock bytes equal the E-P1 stock (130 B identical around)] area % row 13: code 8 98 -> 59, code 9 57 -> 50"
+  },
+  {
+   "block": 0,
+   "offset": "0x464779",
+   "expect": "5f38",
+   "new": "3931",
+   "note": "[E-P1 op 336, E-P2 0x6f5e5b99, V: #127 row V (pair+anchor+fuzzy); E-P2 stock bytes equal the E-P1 stock (130 B identical around)] area % row 14: code 8 95 -> 57, code 9 56 -> 49"
+  },
+  {
+   "block": 0,
+   "offset": "0x464782",
+   "expect": "5f38",
+   "new": "3931",
+   "note": "[E-P1 op 337, E-P2 0x6f5e5ba2, V: #127 row V (pair+anchor+fuzzy); E-P2 stock bytes equal the E-P1 stock (130 B identical around)] area % row 15: code 8 95 -> 57, code 9 56 -> 49"
+  },
+  {
+   "block": 0,
+   "offset": "0x46478b",
+   "expect": "5f38",
+   "new": "3931",
+   "note": "[E-P1 op 338, E-P2 0x6f5e5bab, V: #127 row V (pair+anchor+fuzzy); E-P2 stock bytes equal the E-P1 stock (130 B identical around)] area % row 16: code 8 95 -> 57, code 9 56 -> 49"
+  },
+  {
+   "block": 0,
+   "offset": "0x464794",
+   "expect": "5f38",
+   "new": "3931",
+   "note": "[E-P1 op 339, E-P2 0x6f5e5bb4, V: #127 row V (pair+anchor+fuzzy); E-P2 stock bytes equal the E-P1 stock (130 B identical around)] area % row 17: code 8 95 -> 57, code 9 56 -> 49"
+  },
+  {
+   "block": 0,
+   "offset": "0x401601",
+   "expect": "8515f90014",
+   "new": "8507f90004",
+   "note": "[E-P1 op 340, E-P2 0x6f582a21, V: #127 row V (pair+anchor+fuzzy); E-P2 stock bytes equal the E-P1 stock (92 B identical around)] still crop code 8: h*20/21 -> h*4/7 (21:9)"
+  },
+  {
+   "block": 0,
+   "offset": "0x336e0",
+   "expect": "ffffffffffffffffffffffff",
+   "new": "f0628541f90020dc1fdf3c00",
+   "note": "[E-P1 op 341, E-P2 0x6f1b4b00, V: aspect stub (pocket A, identical address), jumps back through the twinned tails] stub: still crop code 9: h*32/65 (65:24), joins the code 8 tail 0x6F55681E"
+  },
+  {
+   "block": 0,
+   "offset": "0x4015db",
+   "expect": "5f10f063f90009",
+   "new": "dc0521c3ffcbcb",
+   "note": "[E-P1 op 342, E-P2 0x6f5829fb, V: #127 row V (pair+anchor+fuzzy); E-P2 stock bytes equal the E-P1 stock (130 B identical around); relocated] still crop code 9 block -> stub (was w*9/16)"
+  },
+  {
+   "block": 0,
+   "offset": "0x41ac28",
+   "expect": "54",
+   "new": "e0",
+   "note": "[E-P1 op 343, E-P2 0x6f59c048, V: inside the block from 0x6f59c044 (same instructions as from E-P1 0x6f56ecc4)] crop chain 0x6F56EC85 code 8: 5w/7 -> 3w/7 (asl2 d0 -> add d0,d0 in `mov d1,d0; x; add d1,d0`)"
+  },
+  {
+   "block": 0,
+   "offset": "0x336ec",
+   "expect": "ffffffffffffffffffffffffff",
+   "new": "f8bd5e8041f90118dc27753e00",
+   "note": "[E-P1 op 344, E-P2 0x6f1b4b0c, V: aspect stub (pocket A, identical address), jumps back through the twinned tails] stub: crop chain 0x6F56EC85 code 9: w*24/65 into the height tail 0x6f56ecbb"
+  },
+  {
+   "block": 0,
+   "offset": "0x41ac5d",
+   "expect": "f8bd608454f104",
+   "new": "dc8f8ac1ffcbcb",
+   "note": "[E-P1 op 345, E-P2 0x6f59c07d, V: case block entry 0x6f59c07d (compare chain 0x6f56ec85 / 0x6f59c005 (the only E-P2 chain of this skeleton on the ctx aspect byte, 3 chains on each body): target of 0x6f56eca7)] crop chain 0x6F56EC85 code 9 block -> stub (was h*3/4 width cut)"
+  },
+  {
+   "block": 0,
+   "offset": "0x41af66",
+   "expect": "54",
+   "new": "e0",
+   "note": "[E-P1 op 346, E-P2 0x6f59c386, V: inside the block from 0x6f59c382 (same instructions as from E-P1 0x6f56f027)] crop chain 0x6F56EFEF code 8: 5w/7 -> 3w/7 (asl2 d0 -> add d0,d0 in `mov d1,d0; x; add d1,d0`)"
+  },
+  {
+   "block": 0,
+   "offset": "0x336fc",
+   "expect": "ffffffffffffffffffffffffff",
+   "new": "f8bc5e8541f90018dc66783e00",
+   "note": "[E-P1 op 347, E-P2 0x6f1b4b1c, V: aspect stub (pocket A, identical address), jumps back through the twinned tails] stub: crop chain 0x6F56EFEF code 9: w*24/65 into the height tail 0x6f56f02f"
+  },
+  {
+   "block": 0,
+   "offset": "0x41af94",
+   "expect": "f8bd608454f1048504",
+   "new": "dc6887c1ffcbcbcbcb",
+   "note": "[E-P1 op 348, E-P2 0x6f59c3b4, V: #127 row V (anchor+fuzzy); E-P2 stock bytes equal the E-P1 stock (77 B identical around); relocated] crop chain 0x6F56EFEF code 9 block -> stub (was h*3/4 width cut)"
+  },
+  {
+   "block": 0,
+   "offset": "0x41bc13",
+   "expect": "54",
+   "new": "e0",
+   "note": "[E-P1 op 349, E-P2 0x6f59d033, V: #127 row I (fuzzy); E-P2 stock bytes equal the E-P1 stock (30 B identical around)] crop chain 0x6F56F967 code 8: 5w/7 -> 3w/7 (asl2 d0 -> add d0,d0 in `mov d1,d0; x; add d1,d0`)"
+  },
+  {
+   "block": 0,
+   "offset": "0x3370c",
+   "expect": "ffffffffffffffffffffffff",
+   "new": "f0618541f90018dc04853e00",
+   "note": "[E-P1 op 350, E-P2 0x6f1b4b2c, V: aspect stub (pocket A, identical address), jumps back through the twinned tails] stub: crop chain 0x6F56F967 code 9: w*24/65 into the height tail 0x6f56f9a4"
+  },
+  {
+   "block": 0,
+   "offset": "0x41bc42",
+   "expect": "f0608155f101",
+   "new": "dcca7ac1ffcb",
+   "note": "[E-P1 op 351, E-P2 0x6f59d062, V: case block entry 0x6f59d062 (compare chain 0x6f56f967 / 0x6f59cffa (the only E-P2 chain of this skeleton on the ctx aspect byte, 3 chains on each body): target of 0x6f56f989)] crop chain 0x6F56F967 code 9 block -> stub (was h*3/4 width cut)"
+  },
+  {
+   "block": 0,
+   "offset": "0x423456",
+   "expect": "0f",
+   "new": "23",
+   "note": "[E-P1 op 352, E-P2 0x6f5a4876, V: branch 0x6f5a4875 -> 0x6f5a4898 (E-P1 0x6f5767e5 -> 0x6f576801)] class list 0x6F5767E3: code 9 -> the height-limited branch 0x6F576801 (was width-limited 0x6F5767F4)"
+  },
+  {
+   "block": 0,
+   "offset": "0x4642a4",
+   "expect": "bdfa596f",
+   "new": "94fa596f",
+   "note": "[E-P1 op 353, E-P2 0x6f5e56c4, V: entry 8 of the jump table 0x6f5e56a4: handler 0x6f59fa94] AspectFrame jump table 0x6F572357: code 9 -> height-cut handler"
+  },
+  {
+   "block": 0,
+   "offset": "0x3fae49",
+   "expect": "100a",
+   "new": "000a",
+   "note": "[E-P1 op 354, E-P2 0x6f57c269, V: #127 row V (pair+anchor+fuzzy); E-P2 stock bytes equal the E-P1 stock (130 B identical around)] playback cap code 8 compare 2576 -> 2560"
+  },
+  {
+   "block": 0,
+   "offset": "0x3fae4e",
+   "expect": "100a",
+   "new": "000a",
+   "note": "[E-P1 op 355, E-P2 0x6f57c26e, V: #127 row V (pair+anchor+fuzzy); E-P2 stock bytes equal the E-P1 stock (130 B identical around)] playback cap code 8 width 2576 -> 2560"
+  },
+  {
+   "block": 0,
+   "offset": "0x3fae53",
+   "expect": "3007",
+   "new": "4804",
+   "note": "[E-P1 op 356, E-P2 0x6f57c273, V: #127 row V (pair+anchor+fuzzy); E-P2 stock bytes equal the E-P1 stock (130 B identical around)] playback cap code 8 height 1840 -> 1096"
+  },
+  {
+   "block": 0,
+   "offset": "0x33718",
+   "expect": "ffffffffffffffffffffffffffffffffffffffffffffffffffff",
+   "new": "861efaca000ac107dc4f773c002c000af0702cb003dc3e773c00",
+   "note": "[E-P1 op 357, E-P2 0x6f1b4b38, V: aspect stub (pocket A, identical address), jumps back through the twinned tails] stub: playback cap code 9: w > 2560 -> 2560 x 944, else the rounding tail 0x6F54FF33"
+  },
+  {
+   "block": 0,
+   "offset": "0x3fae5b",
+   "expect": "841cfac8a005c30e2ca005",
+   "new": "dcbd88c3ffcbcbcbcbcbcb",
+   "note": "[E-P1 op 358, E-P2 0x6f57c27b, V: #127 row V (pair+anchor+fuzzy); E-P2 stock bytes equal the E-P1 stock (139 B identical around); relocated] playback cap code 9 block -> stub (was w > 1440 -> 1440 x 1920)"
+  },
+  {
+   "block": 0,
+   "offset": "0x2ae0ca",
+   "expect": "5c04",
+   "new": "5e04",
+   "note": "[E-P1 op 359, E-P2 0x6f42f4ea, V: icon list entry of code 9 -> E-P2 image 1118] op 161 aspect icon list: code 9 icon 1174 -> 1176, repainted XPN (#57)"
+  },
+  {
+   "block": 0,
+   "offset": "0x30630e",
+   "expect": "0400",
+   "new": "0800",
+   "note": "[E-P1 op 360, E-P2 0x6f48772e, V: element 4703 -> E-P2 4839, record 0 field 7: same value] element 4703 icon count 4 -> 8 (#57)"
+  },
+  {
+   "block": 0,
+   "offset": "0x306314",
+   "expect": "1077486f",
+   "new": "14df336f",
+   "note": "[E-P1 op 361, E-P2 0x6f487734, V: element 4703 -> E-P2 4839, record 0 list pointer 0x6f33b054 -> 0x6f33df14] element 4703 icon list -> 0x6F33B054 (#57)"
+  },
+  {
+   "block": 0,
+   "offset": "0x44a094",
+   "expect": "0504",
+   "new": "130f",
+   "note": "[E-P1 op 362, E-P2 0x6f5cb4b4, V: #127 row V (anchor+fuzzy); E-P2 stock bytes equal the E-P1 stock (77 B identical around)] LV ratio table idx 4: 5:4 -> 19:15 (76 of 80 cells, 16-aligned widths) (ar3)"
+  },
+  {
+   "block": 0,
+   "offset": "0x2b9fd0",
+   "expect": "0a00",
+   "new": "0800",
+   "note": "[E-P1 op 363, E-P2 0x6f43b3f0, V: element 3203 -> E-P2 3276, record 0 field 4: same value] element 3203 left pillar w 10 -> 8 (ar3)"
+  },
+  {
+   "block": 0,
+   "offset": "0x2b9fe4",
+   "expect": "360100000a00",
+   "new": "380100000800",
+   "note": "[E-P1 op 364, E-P2 0x6f43b404, V: element 3203 -> E-P2 3276, record 1 field 2: same value] element 3203 right pillar x 310 w 10 -> x 312 w 8 (ar3)"
+  },
+  {
+   "block": 0,
+   "offset": "0x463b94",
+   "expect": "0a003601",
+   "new": "08003801",
+   "note": "[E-P1 op 365, E-P2 0x6f5e4fb4, V: AF area rows: the E-P1 reader 0x6F56B791 `mov 0x6F5AD33C` twins to the E-P2 operand 0x6F5E4F8C (sdk_map.map_cell) and the 100 B of rows are equal at that delta] AF area row code 5: x 10-310 -> 8-312 (ar3)"
+  },
+  {
+   "block": 0,
+   "offset": "0x28e37c",
+   "expect": "3a7f376f",
+   "new": "327f376f",
+   "note": "[E-P1 op 367, E-P2 0x6f40f79c, V: entry 9 of the jump table 0x6f40f778: handler 0x6f377f32] AF/face box clamp margins (jump table 0x6F3E57E0) code 9 -> code 8's block (ar4-opus)"
+  },
+  {
+   "block": 0,
+   "offset": "0x36bbf5",
+   "expect": "dd23c43c",
+   "new": "c43cc43c",
+   "note": "[E-P1 op 368, E-P2 0x6f4ed015, V: #127 row V (anchor+fuzzy); E-P2 stock bytes equal the E-P1 stock (132 B identical around)] AF target limits table 0x6f4bc144 code 9 := code 8 (ar4-opus)"
+  },
+  {
+   "block": 0,
+   "offset": "0x36bc27",
+   "expect": "d828bf41",
+   "new": "bf41bf41",
+   "note": "[E-P1 op 369, E-P2 0x6f4ed047, V: #127 row V (anchor+fuzzy); E-P2 stock bytes equal the E-P1 stock (132 B identical around)] AF target limits table 0x6f4bc176 code 9 := code 8 (ar4-opus)"
+  },
+  {
+   "block": 0,
+   "offset": "0x36bc59",
+   "expect": "d32dba46",
+   "new": "ba46ba46",
+   "note": "[E-P1 op 370, E-P2 0x6f4ed079, V: #127 row V (anchor+fuzzy); E-P2 stock bytes equal the E-P1 stock (87 B identical around)] AF target limits table 0x6f4bc1a8 code 9 := code 8 (ar4-opus)"
+  },
+  {
+   "block": 0,
+   "offset": "0x1bca40",
+   "expect": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+   "new": "01004001f0000000000002004001d40000000e0003004001b40000001e000400f000f0002800000005003001f0000800000006004001a00000002800000400038002e001c003080040018a000000330009004001760068013d00",
+   "note": "[E-P1 op 371, E-P2 0x6f33de60, I: LCD rectangle table rebuilt over the E-P2 one: records 1-4 equal on both bodies, records 5/6/8/9 = the E-P1 values (same 320x240 LCD); the E-P2 stock differs from byte 50 (it holds an extra pair 1024x768 where the E-P1 has 640x436): the slot of LV index 7 keeps the E-P2 value (I; emulator check A-E4)] LV picture rectangle record 5 (2:1) = (6,320,160,0,40) (#57)"
+  },
+  {
+   "block": 0,
+   "offset": "0x3dbe00",
+   "expect": "c4b45c6f",
+   "new": "60de336f",
+   "note": "[E-P1 op 372, E-P2 0x6f55d220, V: imm32 of `mov 0x6F5CB4C4,aN` -> the rebuilt table] `mov 0x6f595288,aN` -> 0x6f33a230 (ar5p)"
+  },
+  {
+   "block": 0,
+   "offset": "0x3dbf51",
+   "expect": "c4b45c6f",
+   "new": "60de336f",
+   "note": "[E-P1 op 373, E-P2 0x6f55d371, V: imm32 of `mov 0x6F5CB4C4,aN` -> the rebuilt table] `mov 0x6f595288,aN` -> 0x6f33a230 (ar5p)"
+  },
+  {
+   "block": 0,
+   "offset": "0x1bcaa0",
+   "expect": "ffffffffffffffffff",
+   "new": "0103020405060809ff",
+   "note": "[E-P1 op 374, E-P2 0x6f33dec0, V: aspect data] IMAGE ASPECT value list: 4:3 16:9 3:2 6:6 5:4 2:1(code 6) 21:9 XPN (#57)"
+  },
+  {
+   "block": 0,
+   "offset": "0x1bcaac",
+   "expect": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+   "new": "330016000100060503005a0402005b0404005f0405005d04060061040800600409005e04",
+   "note": "[E-P1 op 375, E-P2 0x6f33decc, V: strip icon list, GUIs mapped] LC strip list (189/191): header {51,22} + 8 {code,icon} (#57)"
+  },
+  {
+   "block": 0,
+   "offset": "0x1bcad0",
+   "expect": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+   "new": "3300000001004a020300490202004b0204004c020500620206006c020800600209005f02",
+   "note": "[E-P1 op 376, E-P2 0x6f33def0, V: value text list, GUIs mapped] LC value text list (185): header {51,0} + 8 {code,text} (#57)"
+  },
+  {
+   "block": 0,
+   "offset": "0x1bcaf4",
+   "expect": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+   "new": "0100060503005a0402005b0404005f0405005d04060061040800600409005e04",
+   "note": "[E-P1 op 377, E-P2 0x6f33df14, V: icon list, GUIs mapped] icon list (194/207): 8 {code,icon} (#57)"
+  },
+  {
+   "block": 0,
+   "offset": "0x1bcb14",
+   "expect": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+   "new": "02005b0403005a0404005f0405005d04060061040800600409005e04",
+   "note": "[E-P1 op 378, E-P2 0x6f33df34, V: icon list, GUIs mapped] icon list of element 3313 (no 4:3): 7 pairs (#57)"
+  },
+  {
+   "block": 0,
+   "offset": "0x2aab44",
+   "expect": "ed02",
+   "new": "6c02",
+   "note": "[E-P1 op 379, E-P2 0x6f42bf64, V: element 775 -> E-P2 778, record 0 field 4: field 4: GUI 603 -> 620] element 775 (code 6) text blank -> 2:1"
+  },
+  {
+   "block": 0,
+   "offset": "0x2ed176",
+   "expect": "ed02",
+   "new": "6c02",
+   "note": "[E-P1 op 380, E-P2 0x6f46e596, V: element 2558 -> E-P2 2555, record 0 field 1: field 1: GUI 603 -> 620] element 2558 (code 6) -> 2:1"
+  },
+  {
+   "block": 0,
+   "offset": "0x44a096",
+   "expect": "0706",
+   "new": "0201",
+   "note": "[E-P1 op 382, E-P2 0x6f5cb4b6, V: the delta +0x3623c of the resolved site 0x6f595278 (2 B away); the 79 B around the site are equal on both bodies at that delta] LV ratio table idx 5 (code 6): (7,6) -> (2,1)"
+  },
+  {
+   "block": 0,
+   "offset": "0x44aa84",
+   "expect": "fae2556f",
+   "new": "44e2556f",
+   "note": "[E-P1 op 383, E-P2 0x6f5cbea4, V: entry 5 of the jump table 0x6f5cbe90: handler 0x6f55e244] LV jump table 0x6F533BD1 idx 5 -> height handler"
+  },
+  {
+   "block": 0,
+   "offset": "0x44aa34",
+   "expect": "36d3556f",
+   "new": "1fd3556f",
+   "note": "[E-P1 op 384, E-P2 0x6f5cbe54, V: entry 5 of the jump table 0x6f5cbe40: handler 0x6f55d31f] LV jump table 0x6F532C5B idx 5 -> height handler"
+  },
+  {
+   "block": 0,
+   "offset": "0x3db3f2",
+   "expect": "2f",
+   "new": "0c",
+   "note": "[E-P1 op 385, E-P2 0x6f55c812, V: branch 0x6f55c811 -> 0x6f55c81d (E-P1 0x6f53239f -> 0x6f5323ab)] LV chain: `cmp 5; beq` at 0x6f53239f -> height 0x6f5323ab"
+  },
+  {
+   "block": 0,
+   "offset": "0x3db524",
+   "expect": "20",
+   "new": "0c",
+   "note": "[E-P1 op 386, E-P2 0x6f55c944, V: branch 0x6f55c943 -> 0x6f55c94f (E-P1 0x6f53247e -> 0x6f53248a)] LV chain: `cmp 5; beq` at 0x6f53247e -> height 0x6f53248a"
+  },
+  {
+   "block": 0,
+   "offset": "0x33760",
+   "expect": "ffffffffffffffffffffffffffffffffffffffffffff",
+   "new": "aa02c80aaa05c806aa07c007dc188d3a00dc528d3a00",
+   "note": "[E-P1 op 387, E-P2 0x6f1b4b80, V: aspect stub (pocket A, identical address), jumps back through the twinned tails] stub: LV chain 0x6f5331e6: idx 2, 5 and >= 7 height class 0x6f5331f2, else width 0x6f533231"
+  },
+  {
+   "block": 0,
+   "offset": "0x3dc47c",
+   "expect": "aa02c806aa07c941",
+   "new": "dce472c5ffcbcbcb",
+   "note": "[E-P1 op 388, E-P2 0x6f55d89c, V: pair map; E-P2 stock bytes equal the E-P1 stock (80 B identical around); relocated] LV chain 0x6f5331e6: `cmp 2 / cmp 7` tail -> stub"
+  },
+  {
+   "block": 0,
+   "offset": "0x33778",
+   "expect": "ffffffffffffffffffffffffffffffffffffffffffff",
+   "new": "aa02c80aaa05c806aa07c007dc40923a00dc70923a00",
+   "note": "[E-P1 op 389, E-P2 0x6f1b4b98, V: aspect stub (pocket A, identical address), jumps back through the twinned tails] stub: LV chain 0x6f533726: idx 2, 5 and >= 7 height class 0x6f533732, else width 0x6f533767"
+  },
+  {
+   "block": 0,
+   "offset": "0x3dc9bc",
+   "expect": "aa02c806aa07c937",
+   "new": "dcbc6dc5ffcbcbcb",
+   "note": "[E-P1 op 390, E-P2 0x6f55dddc, V: pair map; E-P2 stock bytes equal the E-P1 stock (101 B identical around); relocated] LV chain 0x6f533726: `cmp 2 / cmp 7` tail -> stub"
+  },
+  {
+   "block": 0,
+   "offset": "0x463b9c",
+   "expect": "14002c010000f000",
+   "new": "000040012800c800",
+   "note": "[E-P1 op 391, E-P2 0x6f5e4fbc, V: AF area rows: the E-P1 reader 0x6F56B791 `mov 0x6F5AD33C` twins to the E-P2 operand 0x6F5E4F8C (sdk_map.map_cell) and the 100 B of rows are equal at that delta] AF area row code 6: 2:1 = 320 x 160, y 40-200"
+  },
+  {
+   "block": 0,
+   "offset": "0x28e370",
+   "expect": "2a7f376f",
+   "new": "327f376f",
+   "note": "[E-P1 op 393, E-P2 0x6f40f790, V: entry 6 of the jump table 0x6f40f778: handler 0x6f377f32] AF/face box margins jump table value 6 -> code 8's block"
+  },
+  {
+   "block": 0,
+   "offset": "0x2ba018",
+   "expect": "1400f000",
+   "new": "40012800",
+   "note": "[E-P1 op 394, E-P2 0x6f43b438, V: element 3204 -> E-P2 3277, record 0 field 4: same value] element 3204 first bar: pillar -> 320 x 40 (y 0)"
+  },
+  {
+   "block": 0,
+   "offset": "0x2ba02c",
+   "expect": "2c0100001400f000",
+   "new": "0000c80040012800",
+   "note": "[E-P1 op 395, E-P2 0x6f43b44c, V: element 3204 -> E-P2 3277, record 1 field 2: same value] element 3204 second bar -> x 0 y 200 w 320 h 40"
+  },
+  {
+   "block": 0,
+   "offset": "0x464490",
+   "expect": "d00d00008c009006d00d300280036004400500000000c0080000f00a000000000000d00d",
+   "new": "c00f0000a0008007c00f800200040005000600000000000a0000800c000000000000c00f",
+   "note": "[E-P1 op 396, E-P2 0x6f5e58b0, V: pair map; E-P2 stock bytes equal the E-P1 stock (164 B identical around); address words translated] W table row code 6: 2:1 sizes"
+  },
+  {
+   "block": 0,
+   "offset": "0x4645d4",
+   "expect": "d00b00007800a005d00be0010003c003800400000000800700006009000000000000d00b",
+   "new": "e00700005000c003e007400100028002000300000000000500004006000000000000e007",
+   "note": "[E-P1 op 397, E-P2 0x6f5e59f4, V: the delta +0x37b4c of the resolved site 0x6f5adef0 (72 B away); the 164 B around the site are equal on both bodies at that delta] H table row code 6: 2:1 sizes"
+  },
+  {
+   "block": 0,
+   "offset": "0x297484",
+   "expect": "d00dd00b",
+   "new": "c00fe007",
+   "note": "[E-P1 op 398, E-P2 0x6f4188a4, V: pair map; E-P2 stock bytes equal the E-P1 stock (132 B identical around)] size list key 0 code 6: 2:1 4032x2016"
+  },
+  {
+   "block": 0,
+   "offset": "0x2978ec",
+   "expect": "e000c000",
+   "new": "4001a000",
+   "note": "[E-P1 op 399, E-P2 0x6f418d0c, V: pair map; E-P2 stock bytes equal the E-P1 stock (132 B identical around)] size list key 4 code 6: 2:1 320x160"
+  },
+  {
+   "block": 0,
+   "offset": "0x29789c",
+   "expect": "3002e001",
+   "new": "80024001",
+   "note": "[E-P1 op 400, E-P2 0x6f418cbc, V: pair map; E-P2 stock bytes equal the E-P1 stock (132 B identical around)] size list key 5 code 6: 2:1 640x320"
+  },
+  {
+   "block": 0,
+   "offset": "0x29784c",
+   "expect": "80030003",
+   "new": "00040002",
+   "note": "[E-P1 op 401, E-P2 0x6f418c6c, V: pair map; E-P2 stock bytes equal the E-P1 stock (132 B identical around)] size list key 6 code 6: 2:1 1024x512"
+  },
+  {
+   "block": 0,
+   "offset": "0x2977fc",
+   "expect": "6004c003",
+   "new": "00058002",
+   "note": "[E-P1 op 402, E-P2 0x6f418c1c, V: pair map; E-P2 stock bytes equal the E-P1 stock (132 B identical around)] size list key 7 code 6: 2:1 1280x640"
+  },
+  {
+   "block": 0,
+   "offset": "0x2977ac",
+   "expect": "40058004",
+   "new": "00060003",
+   "note": "[E-P1 op 403, E-P2 0x6f418bcc, V: pair map; E-P2 stock bytes equal the E-P1 stock (132 B identical around)] size list key 8 code 6: 2:1 1536x768"
+  },
+  {
+   "block": 0,
+   "offset": "0x2976bc",
+   "expect": "c0088007",
+   "new": "000a0005",
+   "note": "[E-P1 op 404, E-P2 0x6f418adc, V: pair map; E-P2 stock bytes equal the E-P1 stock (132 B identical around)] size list key 11 code 6: 2:1 2560x1280"
+  },
+  {
+   "block": 0,
+   "offset": "0x29761c",
+   "expect": "f00a6009",
+   "new": "800c4006",
+   "note": "[E-P1 op 405, E-P2 0x6f418a3c, V: pair map; E-P2 stock bytes equal the E-P1 stock (132 B identical around)] size list key 13 code 6: 2:1 3200x1600"
+  },
+  {
+   "block": 0,
+   "offset": "0x2974dc",
+   "expect": "d00dd00b",
+   "new": "c00fe007",
+   "note": "[E-P1 op 406, E-P2 0x6f4188fc, V: pair map; E-P2 stock bytes equal the E-P1 stock (132 B identical around)] size list key 17 code 6: 2:1 4032x2016"
+  },
+  {
+   "block": 0,
+   "offset": "0x1ebd30",
+   "expect": "9006a005",
+   "new": "8007c003",
+   "note": "[E-P1 op 407, E-P2 0x6f36d150, V: the delta +0x28808 of the resolved site 0x6f344950 (8 B away); the 132 B around the site are equal on both bodies at that delta] size set 1920 (ROM image 0x6f344930) code 6: 1920x960"
+  },
+  {
+   "block": 0,
+   "offset": "0x1ebd58",
+   "expect": "6004c003",
+   "new": "00058002",
+   "note": "[E-P1 op 408, E-P2 0x6f36d178, V: the delta +0x28808 of the resolved site 0x6f344978 (8 B away); the 132 B around the site are equal on both bodies at that delta] size set 1280 (ROM image 0x6f344958) code 6: 1280x640"
+  },
+  {
+   "block": 0,
+   "offset": "0x1ebe24",
+   "expect": "6004c003",
+   "new": "00058002",
+   "note": "[E-P1 op 409, E-P2 0x6f36d244, V: the delta +0x28808 of the resolved site 0x6f344a44 (8 B away); the 132 B around the site are equal on both bodies at that delta] size set 1280 (ROM image 0x6f344a24) code 6: 1280x640"
+  },
+  {
+   "block": 0,
+   "offset": "0x1ebdf8",
+   "expect": "3002e001",
+   "new": "80024001",
+   "note": "[E-P1 op 410, E-P2 0x6f36d218, V: the delta +0x28808 of the resolved site 0x6f344a18 (8 B away); the 132 B around the site are equal on both bodies at that delta] size set 640 (ROM image 0x6f3449f8) code 6: 640x320"
+  },
+  {
+   "block": 0,
+   "offset": "0x1ebe4c",
+   "expect": "3002e001",
+   "new": "80024001",
+   "note": "[E-P1 op 411, E-P2 0x6f36d26c, V: the delta +0x28808 of the resolved site 0x6f344a6c (8 B away); the 132 B around the site are equal on both bodies at that delta] size set 640 (ROM image 0x6f344a4c) code 6: 640x320"
+  },
+  {
+   "block": 0,
+   "offset": "0x1ebd80",
+   "expect": "e000c000",
+   "new": "4001a000",
+   "note": "[E-P1 op 412, E-P2 0x6f36d1a0, V: the delta +0x28808 of the resolved site 0x6f3449a0 (8 B away); the 132 B around the site are equal on both bodies at that delta] size set 320 (ROM image 0x6f344980) code 6: 320x160"
+  },
+  {
+   "block": 0,
+   "offset": "0x1ebe74",
+   "expect": "e000c000",
+   "new": "4001a000",
+   "note": "[E-P1 op 413, E-P2 0x6f36d294, V: the delta +0x28808 of the resolved site 0x6f344a94 (8 B away); the 132 B around the site are equal on both bodies at that delta] size set 320 (ROM image 0x6f344a74) code 6: 320x160"
+  },
+  {
+   "block": 0,
+   "offset": "0x1ebda8",
+   "expect": "8c007800",
+   "new": "a0005000",
+   "note": "[E-P1 op 414, E-P2 0x6f36d1c8, V: the delta +0x28808 of the resolved site 0x6f3449c8 (8 B away); the 132 B around the site are equal on both bodies at that delta] size set 160 (ROM image 0x6f3449a8) code 6: 160x80"
+  },
+  {
+   "block": 0,
+   "offset": "0x1ebdd0",
+   "expect": "8c007800",
+   "new": "a0005000",
+   "note": "[E-P1 op 415, E-P2 0x6f36d1f0, V: the delta +0x28808 of the resolved site 0x6f3449f0 (8 B away); the 132 B around the site are equal on both bodies at that delta] size set 160 (ROM image 0x6f3449d0) code 6: 160x80"
+  },
+  {
+   "block": 0,
+   "offset": "0x1ebe9c",
+   "expect": "8c007800",
+   "new": "a0005000",
+   "note": "[E-P1 op 416, E-P2 0x6f36d2bc, V: the delta +0x28808 of the resolved site 0x6f344abc (8 B away); the 132 B around the site are equal on both bodies at that delta] size set 160 (ROM image 0x6f344a9c) code 6: 160x80"
+  },
+  {
+   "block": 0,
+   "offset": "0x4647a0",
+   "expect": "4800",
+   "new": "5000",
+   "note": "[E-P1 op 417, E-P2 0x6f5e5bc0, V: pair map; E-P2 stock bytes equal the E-P1 stock (130 B identical around)] grid width A code 6: 72 -> 80"
+  },
+  {
+   "block": 0,
+   "offset": "0x4647b2",
+   "expect": "3c00",
+   "new": "2800",
+   "note": "[E-P1 op 418, E-P2 0x6f5e5bd2, V: pair map; E-P2 stock bytes equal the E-P1 stock (130 B identical around)] grid height B code 6: 60 -> 40"
+  },
+  {
+   "block": 0,
+   "offset": "0x4647c4",
+   "expect": "1801",
+   "new": "4001",
+   "note": "[E-P1 op 419, E-P2 0x6f5e5be4, V: the delta +0x37b4c of the resolved site 0x6f5ae09e (6 B away); the 130 B around the site are equal on both bodies at that delta] frame width C code 6: 280 -> 320"
+  },
+  {
+   "block": 0,
+   "offset": "0x4647d6",
+   "expect": "f000",
+   "new": "a000",
+   "note": "[E-P1 op 420, E-P2 0x6f5e5bf6, V: pair map; E-P2 stock bytes equal the E-P1 stock (130 B identical around)] frame height D code 6: 240 -> 160"
+  },
+  {
+   "block": 0,
+   "offset": "0x4647e8",
+   "expect": "d00d",
+   "new": "c00f",
+   "note": "[E-P1 op 421, E-P2 0x6f5e5c08, V: pair map; E-P2 stock bytes equal the E-P1 stock (126 B identical around)] full-frame W E code 6: 3536 -> 4032"
+  },
+  {
+   "block": 0,
+   "offset": "0x46480c",
+   "expect": "d00b",
+   "new": "e007",
+   "note": "[E-P1 op 422, E-P2 0x6f5e5c2c, V: pair map; E-P2 stock bytes equal the E-P1 stock (90 B identical around)] full-frame H F code 6: 3024 -> 2016"
+  },
+  {
+   "block": 0,
+   "offset": "0x4648ca",
+   "expect": "0a00",
+   "new": "0000",
+   "note": "[E-P1 op 423, E-P2 0x6f5e5cea, V: the delta +0x37b94 of the resolved site 0x6f5ae15c (6 B away); the 130 B around the site are equal on both bodies at that delta] thumb x G code 6: 10 -> 0"
+  },
+  {
+   "block": 0,
+   "offset": "0x4648dc",
+   "expect": "0000",
+   "new": "1400",
+   "note": "[E-P1 op 424, E-P2 0x6f5e5cfc, V: the delta +0x37b94 of the resolved site 0x6f5ae16c (4 B away); the 130 B around the site are equal on both bodies at that delta] thumb y H code 6: 0 -> 20"
+  },
+  {
+   "block": 0,
+   "offset": "0x463faa",
+   "expect": "12",
+   "new": "0f",
+   "note": "[E-P1 op 425, E-P2 0x6f5e53ca, V: crop box T1/T2 bytes: readers of 0x6F5AD8EC twin 2/2 to 0x6F5E53BC, the 24 B are equal at that delta] crop box T2 (U: extrapolated) code 6: 18 -> 15"
+  },
+  {
+   "block": 0,
+   "offset": "0x45931c",
+   "expect": "12001200",
+   "new": "12000f00",
+   "note": "[E-P1 op 426, E-P2 0x6f5da73c, V: the delta +0x37220 of the resolved site 0x6f5a3524 (8 B away); the 36 B around the site are equal on both bodies at that delta] crop box pair table code 6 (U)"
+  },
+  {
+   "block": 0,
+   "offset": "0x4646f9",
+   "expect": "57",
+   "new": "42",
+   "note": "[E-P1 op 427, E-P2 0x6f5e5b19, V: pair map; E-P2 stock bytes equal the E-P1 stock (129 B identical around)] area % row 0 code 6: 87 -> 66"
+  },
+  {
+   "block": 0,
+   "offset": "0x464702",
+   "expect": "57",
+   "new": "42",
+   "note": "[E-P1 op 428, E-P2 0x6f5e5b22, V: the delta +0x37b4c of the resolved site 0x6f5adfd8 (2 B away); the 129 B around the site are equal on both bodies at that delta] area % row 1 code 6: 87 -> 66"
+  },
+  {
+   "block": 0,
+   "offset": "0x46470b",
+   "expect": "57",
+   "new": "42",
+   "note": "[E-P1 op 429, E-P2 0x6f5e5b2b, V: the delta +0x37b4c of the resolved site 0x6f5adfe1 (2 B away); the 129 B around the site are equal on both bodies at that delta] area % row 2 code 6: 87 -> 66"
+  },
+  {
+   "block": 0,
+   "offset": "0x464714",
+   "expect": "57",
+   "new": "41",
+   "note": "[E-P1 op 430, E-P2 0x6f5e5b34, V: pair map; E-P2 stock bytes equal the E-P1 stock (129 B identical around)] area % row 3 code 6: 87 -> 65"
+  },
+  {
+   "block": 0,
+   "offset": "0x46471d",
+   "expect": "38",
+   "new": "4a",
+   "note": "[E-P1 op 431, E-P2 0x6f5e5b3d, V: pair map; E-P2 stock bytes equal the E-P1 stock (129 B identical around)] area % row 4 code 6: 56 -> 74"
+  },
+  {
+   "block": 0,
+   "offset": "0x464726",
+   "expect": "57",
+   "new": "4a",
+   "note": "[E-P1 op 432, E-P2 0x6f5e5b46, V: pair map; E-P2 stock bytes equal the E-P1 stock (129 B identical around)] area % row 5 code 6: 87 -> 74"
+  },
+  {
+   "block": 0,
+   "offset": "0x46472f",
+   "expect": "57",
+   "new": "40",
+   "note": "[E-P1 op 433, E-P2 0x6f5e5b4f, V: the delta +0x37b4c of the resolved site 0x6f5ae005 (2 B away); the 129 B around the site are equal on both bodies at that delta] area % row 6 code 6: 87 -> 64"
+  },
+  {
+   "block": 0,
+   "offset": "0x464738",
+   "expect": "50",
+   "new": "40",
+   "note": "[E-P1 op 434, E-P2 0x6f5e5b58, V: pair map; E-P2 stock bytes equal the E-P1 stock (129 B identical around)] area % row 7 code 6: 80 -> 64"
+  },
+  {
+   "block": 0,
+   "offset": "0x464741",
+   "expect": "50",
+   "new": "40",
+   "note": "[E-P1 op 435, E-P2 0x6f5e5b61, V: pair map; E-P2 stock bytes equal the E-P1 stock (129 B identical around)] area % row 8 code 6: 80 -> 64"
+  },
+  {
+   "block": 0,
+   "offset": "0x46474a",
+   "expect": "57",
+   "new": "42",
+   "note": "[E-P1 op 436, E-P2 0x6f5e5b6a, V: the delta +0x37b4c of the resolved site 0x6f5ae020 (2 B away); the 129 B around the site are equal on both bodies at that delta] area % row 9 code 6: 87 -> 66"
+  },
+  {
+   "block": 0,
+   "offset": "0x464753",
+   "expect": "57",
+   "new": "42",
+   "note": "[E-P1 op 437, E-P2 0x6f5e5b73, V: the delta +0x37b4c of the resolved site 0x6f5ae029 (2 B away); the 129 B around the site are equal on both bodies at that delta] area % row 10 code 6: 87 -> 66"
+  },
+  {
+   "block": 0,
+   "offset": "0x46475c",
+   "expect": "57",
+   "new": "45",
+   "note": "[E-P1 op 438, E-P2 0x6f5e5b7c, V: the delta +0x37b4c of the resolved site 0x6f5ae032 (2 B away); the 129 B around the site are equal on both bodies at that delta] area % row 11 code 6: 87 -> 69"
+  },
+  {
+   "block": 0,
+   "offset": "0x464765",
+   "expect": "57",
+   "new": "42",
+   "note": "[E-P1 op 439, E-P2 0x6f5e5b85, V: the delta +0x37b4c of the resolved site 0x6f5ae03b (2 B away); the 129 B around the site are equal on both bodies at that delta] area % row 12 code 6: 87 -> 66"
+  },
+  {
+   "block": 0,
+   "offset": "0x46476e",
+   "expect": "57",
+   "new": "45",
+   "note": "[E-P1 op 440, E-P2 0x6f5e5b8e, V: pair map; E-P2 stock bytes equal the E-P1 stock (129 B identical around)] area % row 13 code 6: 87 -> 69"
+  },
+  {
+   "block": 0,
+   "offset": "0x464777",
+   "expect": "57",
+   "new": "42",
+   "note": "[E-P1 op 441, E-P2 0x6f5e5b97, V: the delta +0x37b4c of the resolved site 0x6f5ae04d (2 B away); the 129 B around the site are equal on both bodies at that delta] area % row 14 code 6: 87 -> 66"
+  },
+  {
+   "block": 0,
+   "offset": "0x464780",
+   "expect": "57",
+   "new": "42",
+   "note": "[E-P1 op 442, E-P2 0x6f5e5ba0, V: the delta +0x37b4c of the resolved site 0x6f5ae056 (2 B away); the 129 B around the site are equal on both bodies at that delta] area % row 15 code 6: 87 -> 66"
+  },
+  {
+   "block": 0,
+   "offset": "0x464789",
+   "expect": "57",
+   "new": "42",
+   "note": "[E-P1 op 443, E-P2 0x6f5e5ba9, V: the delta +0x37b4c of the resolved site 0x6f5ae05f (2 B away); the 129 B around the site are equal on both bodies at that delta] area % row 16 code 6: 87 -> 66"
+  },
+  {
+   "block": 0,
+   "offset": "0x464792",
+   "expect": "57",
+   "new": "42",
+   "note": "[E-P1 op 444, E-P2 0x6f5e5bb2, V: the delta +0x37b4c of the resolved site 0x6f5ae068 (2 B away); the 129 B around the site are equal on both bodies at that delta] area % row 17 code 6: 87 -> 66"
+  },
+  {
+   "block": 0,
+   "offset": "0x4015c5",
+   "expect": "5f108508f063f90007ca16",
+   "new": "f0628503f90002ca3acbcb",
+   "note": "[E-P1 op 445, E-P2 0x6f5829e5, V: pair map; E-P2 stock bytes equal the E-P1 stock (139 B identical around); relocated] still crop code 6: h*2/3 into the code 8 tail 0x6F55681E"
+  },
+  {
+   "block": 0,
+   "offset": "0x41ac44",
+   "expect": "f8bd60f90107ca0a",
+   "new": "f8bd5e8002cad2cb",
+   "note": "[E-P1 op 446, E-P2 0x6f59c064, V: case block entry 0x6f59c064 (compare chain 0x6f56ec85 / 0x6f59c005 (the only E-P2 chain of this skeleton on the ctx aspect byte, 3 chains on each body): target of 0x6f56ec9f)] crop chain 0x6F56EC85 code 6: w/2 into the height tail 0x6f56ecbb"
+  },
+  {
+   "block": 0,
+   "offset": "0x41af80",
+   "expect": "f8bc608506f90007ca15",
+   "new": "f8bc5e8502cae5cbcbcb",
+   "note": "[E-P1 op 447, E-P2 0x6f59c3a0, V: case block entry 0x6f59c3a0 (compare chain 0x6f56efef / 0x6f59c34a (the only E-P2 chain of this skeleton on the ctx aspect byte, 3 chains on each body): target of 0x6f56f009)] crop chain 0x6F56EFEF code 6: w/2 into the height tail 0x6f56f02f"
+  },
+  {
+   "block": 0,
+   "offset": "0x41bc2a",
+   "expect": "f0608506f90007ca09",
+   "new": "f0618502cae9cbcbcb",
+   "note": "[E-P1 op 448, E-P2 0x6f59d04a, V: case block entry 0x6f59d04a (compare chain 0x6f56f967 / 0x6f59cffa (the only E-P2 chain of this skeleton on the ctx aspect byte, 3 chains on each body): target of 0x6f56f981)] crop chain 0x6F56F967 code 6: w/2 into the height tail 0x6f56f9a4"
+  },
+  {
+   "block": 0,
+   "offset": "0x42344e",
+   "expect": "17",
+   "new": "2b",
+   "note": "[E-P1 op 449, E-P2 0x6f5a486e, V: branch 0x6f5a486d -> 0x6f5a4898 (E-P1 0x6f5767dd -> 0x6f576801)] class list code 6 -> height-limited 0x6F576801"
+  },
+  {
+   "block": 0,
+   "offset": "0x464298",
+   "expect": "bdfa596f",
+   "new": "94fa596f",
+   "note": "[E-P1 op 450, E-P2 0x6f5e56b8, V: entry 5 of the jump table 0x6f5e56a4: handler 0x6f59fa94] AspectFrame jump table code 6 -> height handler"
+  },
+  {
+   "block": 0,
+   "offset": "0x33790",
+   "expect": "ffffffffffffffffffffffffffffffffffffffffffffffffffff",
+   "new": "861efaca000ac107dcd7763c002c000af0702c0005dcc6763c00",
+   "note": "[E-P1 op 451, E-P2 0x6f1b4bb0, V: aspect stub (pocket A, identical address), jumps back through the twinned tails] stub: playback cap code 6: w > 2560 -> 2560 x 1280, else the rounding tail 0x6F54FF33"
+  },
+  {
+   "block": 0,
+   "offset": "0x3fae23",
+   "expect": "861efacac008c3072cc008ca38",
+   "new": "dc6d89c3ffcbcbcbcbcbcbcbcb",
+   "note": "[E-P1 op 452, E-P2 0x6f57c243, V: pair map; E-P2 stock bytes equal the E-P1 stock (141 B identical around); relocated] playback cap code 6 block -> stub (was w > 2240 -> 2240 x 1920)"
+  },
+  {
+   "block": 1,
+   "offset": "0x2ca3a6",
+   "expect": "020001004100390000000200",
+   "new": "0300010032003a0031000000",
+   "note": "[E-P1 op 453, E-P2 block 1 0x2ca3a6, V: text 547 -> E-P2 562 record] English text 547 (GUI 603) 'A9' -> '2:1' (#57)"
+  },
+  {
+   "block": 1,
+   "offset": "0x2ca3b2",
+   "expect": "0100420030000000",
+   "new": "0100010042000000",
+   "note": "[E-P1 op 454, E-P2 block 1 0x2ca3b2, V: text 548 -> E-P2 563 moved record] English text 548 (GUI 604) 'B0' -> 'B', 2 B later (#57)"
+  },
+  {
+   "block": 1,
+   "offset": "0x2ccf6c",
+   "expect": "10eaebaf",
+   "new": "12eaebaf",
+   "note": "[E-P1 op 455, E-P2 block 1 0x2ccf6c, V: text-table entry of E-P2 text 563 -> the moved record] text table entry 548 pointer -> the moved record (#57)"
+  },
+  {
+   "block": 1,
+   "offset": "0x242fc",
+   "expect": "acfbcdafd035d2af",
+   "new": "804034afa44134af",
+   "note": "[E-P1 op 456, E-P2 block 1 0x242fc, I: image table: E-P2 1118 (XPN) small + large] image table: GUI 1176 small -> record 0x41E50 (#57)"
+  },
+  {
+   "block": 1,
+   "offset": "0x2430c",
+   "expect": "a8fccdaf0438d2af",
+   "new": "284234af444334af",
+   "note": "[E-P1 op 458, E-P2 block 1 0x2430c, I: image table: E-P2 1120 (21:9)] image table: GUI 1178 small -> record 0x42030 (#57)"
+  },
+  {
+   "block": 1,
+   "offset": "0x24314",
+   "expect": "24fdcdaf2039d2af",
+   "new": "c04334afd84434af",
+   "note": "[E-P1 op 460, E-P2 block 1 0x24314, I: image table: E-P2 1121 (2:1)] image table: GUI 1179 large -> record 0x7D3F4 (the 268-B slot) (#57)"
+  },
+  {
+   "block": 0,
+   "offset": "0x1c2be0",
+   "expect": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+   "new": "13c001017077776750ffffff5cf4ffffef445d5e7cd5e5d5445d5e7cc6e5d5445e5c5d5e6c5d4de4c5d5e5c5d6d5446f5e5e7c5c4df4e6e5c5c7d5446f7ec6c7d5446f7ed5c5d7446f5edfc5d7446f5edfc5d7445e5c5ddfd5d6445e5c5ddfd5d6445d5e5cdfe5d5445d5e5cdfe5d544ffffff4ef5ffffcf05777777060000001d001400004034af00000000",
+   "note": "[E-P1 op 461, E-P2 0x6f344000, I: new bitmap of E-P1 image 1176 (S, 29x20, 128 B) + its record, in E-P2 pocket B] GUI 1176 small: 'XPN' (was 6:5), over its old data and record and the data of GUI 1242 (help picture 6:5) (#57)"
+  },
+  {
+   "block": 0,
+   "offset": "0x1c2d90",
+   "expect": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+   "new": "13c001017077776750ffffff5cf4ffffef446fcff56d4fe4476ecf474ed4c6c6f7c6d6445d5e7c5c5c5e4df45e5e5c5c5e4df45e5e5f5e4df46d5e6f6c4df45d5fcf574df46c5fdfc5d5446fcff5cfd5446edfc5c5e5d5446defc5c5c6d6447de6f57ce4447de6f56d4ff4ffffef54ffffff5c70777767001d001400b04134af00000000",
+   "note": "[E-P1 op 464, E-P2 0x6f3441b0, I: new bitmap of E-P1 image 1178 (S, 29x20, 120 B) + its record, in E-P2 pocket B] GUI 1178 small: '21:9' (was 7:5), over its old data and record and the data of GUI 1244 (help picture 7:5) (#57)"
+  },
+  {
+   "block": 0,
+   "offset": "0x1c2f30",
+   "expect": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+   "new": "13c001017077776750ffffff5cf4ffffef44eff6dff54cf47df46fcf44cfc6f67dcf44cfe5d5d5f74cf4dfd5f5f54cf4dff55fcf44ff6cfff54cf4cff5cff54cf46fff5ccf44eff6dff54cf46dcff5f54cf46cdff5f54cf47cf65fcf44cf67fff54cf4ffffef54ffffff5c70777767001d001400504334af00000000",
+   "note": "[E-P1 op 466, E-P2 0x6f344350, I: new bitmap of E-P1 image 1179 (S, 29x20, 112 B) + its record, in E-P2 pocket B] GUI 1179 small (29x20): '2:1' (was 7:6), its own slot and length; record 0x420AC stays (#57)"
+  },
+  {
+   "block": 0,
+   "offset": "0x1c2c6c",
+   "expect": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+   "new": "221003017277777777771277777777775701f6ffffffffdf06f6ffffffffff56ffffffffffdf55ffffffffffdf55dff6d6776e6fef55dff6d6776e6fef55efd6e677d4e7f65ef56e6d6e6e7d6eef55efd6e6e6d6e7f65ef57ff5e6d6476def55ff576f6e7dd4f65ef57ff5e6d6476def55ff576f6e7dd4f65ef5cff76c6e7dc5f65ef5cff76c6e7dc5f65ef5cff77c477dc5f65ef5cff77ce7c657ef55ff7ccf776e7cf55ef5cff76cffc657ef55ff576fffd647ef55ff576fffd647ef55ff576fffd647ef55ff576fffd647ef55efd6e6f66f7eef55efd6e6f66f7eef55efd6e6f66f7eef55dff6d6f66f6fef55dff6d6f66f6fef55ffffffffffdf65ffffffffff6f60ffffffffff6d1077777777775721777777777727320023008c4034af00000000",
+   "note": "[E-P1 op 467, E-P2 0x6f34408c, I: new bitmap of E-P1 image 1176 (L, 50x35, 280 B) + its record, in E-P2 pocket B] GUI 1176 large: 'XPN' (was 6:5), 280 B over its old data and record (#57)"
+  },
+  {
+   "block": 0,
+   "offset": "0x1c2fac",
+   "expect": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+   "new": "22100301527577777777277177777777771560ffffffffff6d60ffffffffff6ff5ffffffffff5df5ffffffffff5df5fff7ffdff6cf55ff7df7ff7eff5cf5cf77f5ff7cf4cf55ff7c7dff7ff5cf55fff7f7ef57ff5cf56fdff6f6c5f6cf55fff66d6f4f6dff5cf5ffcff6f66eff5cf5ffcff6ff6dff5cf5ff7fffdff6cf55fffff6ff6eff5cf5ff7effeff6cf55ffdff7ff6fff5cf5ff7cffff6cff5cf5ff6cffff6dff5cf5fff7ffdff6cf55ff7effff6eff5cf5dff7dff66eff5cf5cff7eff66eff5cf5cff6fff66eff5cf57fffffdff6cf55ff77f7ff6dff5cf57f77ffdff6cf55ff77f7ff6dff5cf5ffffffffff5df6ffffffffff06f6ffffffffdf06717777777777157277777777770232002300cc4334af00000000",
+   "note": "[E-P1 op 468, E-P2 0x6f3443cc, I: new bitmap of E-P1 image 1179 (L, 50x35, 268 B) + its record, in E-P2 pocket B] the large slot of GUI 1178 (268 B): '2:1' (was 7:5); its record 0x7D3F4 stays (#57)"
+  },
+  {
+   "block": 0,
+   "offset": "0x1c2e14",
+   "expect": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+   "new": "221003017277777777771277777777775701f6ffffffffdf06f6ffffffffff56ffffffffffdf55ffffffffffdf55eff7cff6eff75ff57cf77dff7cf75df577f547ff77f55cf5d7e757ffd7f75ce5f7d757eff7f7556edfd6c5d6d6f66d5fe5f66d4d6d6d6ddff655ff6fcfd6d6f66d5ff5fff66ceff66d5ff5eff76ceff66d5ff5eff66deff7f755ff7ddff67f7df455ff7ceff67f675ff57ffff6cf77f555fff6cff6df476c5ff57eff6cfffff655dff7dff6ff6f5ff57cff6e6dff6e5ff5f7ffd6d6f66d5ff5f6ff6c6d7d7f5fe5f7ff6cffd7f75ce577f76cff77f55ce577f76cff7cf75de577f76cff7eff55ffffffffffdf65ffffffffff6f60ffffffffff6d107777777777572177777777772732002300344234af00000000",
+   "note": "[E-P1 op 469, E-P2 0x6f344234, I: new bitmap of E-P1 image 1178 (L, 50x35, 272 B) + its record, in E-P2 pocket B] the large (50x35) slot of GUI 1179 (272 B): '21:9' (was 7:6); its record 0x7D510 stays (#57)"
+  },
+  {
+   "block": 0,
+   "offset": "0x305e0",
+   "expect": "ffffffffffffffffffffffffffffffffffff",
+   "new": "8036fc82d95b39afdd00c139000004df0004",
+   "note": "[E-P1 op 572, E-P2 0x6f1b1a00, V: start-up stub: '6' into the minor digit, replay of the E-P2 start-up call] [xpn21 op 2, replaced in E-P1 2.7] start-up stub: mov 0x36,d0 (minor digit 6: FIRMWARE shows BODY 2.6)"
+  }
+ ]
+}

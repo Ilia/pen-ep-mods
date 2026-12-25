@@ -69,11 +69,20 @@ with both edge and zebra = index 6; the row: #136 9.1 R6 (4 values), R8, R9; ZEB
 As #129 section 9. **Mutation testing not run: owner decision (2026-12-23)**; not needed for readiness (E-P1 `sa.S` results carry over;
 the E-P2 constants are checked by the simulator sweep).
 
+## 10. As built (2026-12-25)
+
+In the same marks body as #129 (`e-p2-v27-sdk`), ZEBRA row in Custom Menu A after PEAKING LVL, default OFF. Index 6, palette entry 6 = (255, 0, 255). S1 covers the zebra
+levels and "zebra wins" in index 6; the E070 gate's marks check shows zebra only in the bright half (from column 162). Camera-only: the clip levels on real highlights.
+
 ## Builds: reproduce and rebuild
 
 | Build | Build spec | sha256 | Pinned | State |
 |---|---|---|---|---|
-| `e-p2-v27-sa` (with ZEBRA_DEFAULT) | `builds/e-p2-v27-sa.json` | not built | no | spec ready (#129) |
-| `e-p2-v27-sarows` | `builds/e-p2-v27-sarows.json` | not built | no | row builder ready (#136 6.1) |
+| `e-p2-v27-sa` / `e-p2-v27-sarows` | none | | | **not built**: the marks went straight into the SDK half with their rows (D1: rows from the first build) |
+| `e-p2-v27-sdk` (SDK half, #136) | `builds/e-p2-v27-sdk.json` | `6e4a049a8cd23997070aeadbdf0478b31430413f94d2e1174b30615f5420703a` | no | built; E070 gate 154/154 |
+| `e-p2-v27` (final candidate) | `builds/e-p2-v27.json` | | no | after the patch half (#136 14.5) |
 
-Commands: #129 "Builds: reproduce and rebuild".
+1. Firmware from the build spec: `python3 -I tools/fetch.py e-p2`, `python3 -I tools/oe.py unpack firmware/OLY_E_070_1302_0000_0000.BIN`, `python3 -I tools/make.py builds/e-p2-v27-sdk.json`.
+2. The build spec from its sources: `python3 -I "research_notes/E-P2 live view/build_sdk_e070.py" <absolute scratch> --write` (toolchain of `sdk/VERSIONS`); the marks
+   body alone: `build/toolchain/bin/mn10300-elf-as --defsym E070=1 --defsym HOLES=1 "research_notes/E-P1 screen aids/src/sa.S"`, linked by `sa_e070.ld`.
+   S1: `sh "research_notes/E-P1 screen aids/test/run_e070.sh" <absolute scratch>` (exit 0).

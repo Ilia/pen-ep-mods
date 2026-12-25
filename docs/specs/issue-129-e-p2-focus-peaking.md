@@ -168,13 +168,26 @@ build-stage task with its simulator harness (S1). **Mutation testing not run: ow
 results (83 mutants, 82 killed, the survivor equivalent: screen aids README Part C) carry over to the unchanged loop; the E-P2 `.set`
 block is checked by S1.
 
+## 10. As built (2026-12-25)
+
+- **In `e-p2-v27-sdk`** (#136 14.1), with the rows (D1 taken: rows from the first marks build; no defaults build). `sa.S` assembled with `E070` and `HOLES`, 766 B at
+  0x6F354600 (budget 0x800), state 0xAF354E10-1F, called by the SDK chain as `PEAK_BODY`. Peaking index 4, zebra 6 (D2); PEAKING LVL default NORMAL.
+- **One source for both bodies:** the E-P1 bytes of all four `sa.S` variants are unchanged (compared after the edit; E-P1 identity `same`).
+- **S1** (`run_e070.sh`, the harness in E070 mode: E-P2 cells, palette 4 / 6, entries 2 / 3 checked untouched, a display fake that returns `[d2],16`, the E-P1 time-out
+  60 refused): exit 0. The E-P1 run (`run.sh`) still exit 0.
+- **S2 = #176's marks check (M), now on a real body:** peaking 480 pixels at columns 160-161, zebra from 162, no change during a pass. A build with peaking in palette 2 is
+  refused (lab run, `{"2":480}`). The check's planted edge moved 2 samples into a cell (on a cell boundary the cell rule sees nothing).
+- Camera-only: real edges and the sensitivity steps, frame rate with marks on, MF / AF switching, face frames' colours afterwards: `docs/releases/e-p2-v2.7-candidate-sdk-test.md`.
+
 ## Builds: reproduce and rebuild
 
 | Build | Build spec | sha256 | Pinned | State |
 |---|---|---|---|---|
-| `e-p2-v27-sa` | `builds/e-p2-v27-sa.json` (from `sdk/specs/e-p2-sa.toml`) | not built | no | spec ready (after #136 section 4 and stage 0) |
-| `e-p2-v27-sarows` | `builds/e-p2-v27-sarows.json` | not built | no | row builder ready (#136 6.1) |
+| `e-p2-v27-sa` / `e-p2-v27-sarows` | none | | | **not built**: the marks went straight into the SDK half with their rows (D1: rows from the first build) |
+| `e-p2-v27-sdk` (SDK half, #136) | `builds/e-p2-v27-sdk.json` | `6e4a049a8cd23997070aeadbdf0478b31430413f94d2e1174b30615f5420703a` | no | built; E070 gate 154/154 |
+| `e-p2-v27` (final candidate) | `builds/e-p2-v27.json` | | no | after the patch half (#136 14.5) |
 
-1. Firmware from the build spec: `python3 -I tools/fetch.py e-p2` then `python3 -I tools/make.py builds/<name>.json`.
-2. The build spec from its sources: `python3 -I sdk/build.py sdk/specs/e-p2-sa.toml <absolute scratch> --write-spec` (toolchain of
-   `sdk/VERSIONS`, unpacked E070 block 0, #127's base).
+1. Firmware from the build spec: `python3 -I tools/fetch.py e-p2`, `python3 -I tools/oe.py unpack firmware/OLY_E_070_1302_0000_0000.BIN`, `python3 -I tools/make.py builds/e-p2-v27-sdk.json`.
+2. The build spec from its sources: `python3 -I "research_notes/E-P2 live view/build_sdk_e070.py" <absolute scratch> --write` (toolchain of `sdk/VERSIONS`); the marks
+   body alone: `build/toolchain/bin/mn10300-elf-as --defsym E070=1 --defsym HOLES=1 "research_notes/E-P1 screen aids/src/sa.S"`, linked by `sa_e070.ld`.
+   S1: `sh "research_notes/E-P1 screen aids/test/run_e070.sh" <absolute scratch>` (exit 0).

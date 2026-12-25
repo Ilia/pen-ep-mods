@@ -14,6 +14,7 @@ import { runLooks, looksChecks } from './ep2/looks.mjs';
 import { runMarks, marksChecks, hasMarks } from './ep2/marks.mjs';
 import { checkStabiliser } from './ep2/stab.mjs';
 import { checkAspect } from './ep2/aspect.mjs';
+import { checkFdmf } from './ep2/fdmf.mjs';
 import { checkRows, checkStockRow, hasRows } from './ep2/rows.mjs';
 import { unpack } from './ep2/oe.mjs';
 
@@ -38,7 +39,8 @@ export function rows(run, control) {
   return r.map(([n, ok, d]) => [`${run.tag}: ${n}`, ok, d]);
 }
 
-// the checks that need no lab: menu rows (#136 9.1) and the aspect case blocks (#134), on the candidate's block 0 against stock's
+// the checks that need no lab: menu rows (#136 9.1), stabiliser (#128), the aspect case blocks (#134) and face detection in MF (#135),
+// on the candidate's block 0 against stock's
 export function hostRows(candMain, stockMain) {
   const r = [];
   const guard = (name, f) => { try { const out = f(); r.push([name, true, typeof out === 'object' ? JSON.stringify(out) : String(out ?? '')]); } catch (x) { r.push([name, false, String(x.message).split('\n')[0]]); } };
@@ -47,7 +49,7 @@ export function hostRows(candMain, stockMain) {
   else guard('menu rows (no rows in the candidate): stock answers', () => checkStockRow(candMain).join(' '));
   const icon = iconPaths(candMain);
   r.push([`battery icon: ${icon.op || icon.bits ? 'both drawing paths taken' : 'both drawing paths stock'}`, icon.op === icon.bits, `op table entry ${icon.op ? 'hooked' : 'stock'}, icon bits ${icon.bits ? 'hooked' : 'stock'}`]);
-  for (const row of [...checkStabiliser(candMain, stockMain), ...checkAspect(candMain, stockMain)]) r.push(row);
+  for (const row of [...checkStabiliser(candMain, stockMain), ...checkAspect(candMain, stockMain), ...checkFdmf(candMain, stockMain)]) r.push(row);
   return r.map(([n, ok, d]) => [`candidate: ${n}`, ok, d]);
 }
 

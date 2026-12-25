@@ -1,0 +1,57 @@
+{
+ "name": "e-p2-v27-fdmf",
+ "description": "#135: E-P2 2.7 part over E-P2 1.3 stock (no start-up stub, no version marker: FIRMWARE shows stock): while the AF mode is MF, FACE DETECT reads OFF everywhere (face engine, exposure packets, menu row, Live Control, info icon) and its row is greyed by the stock rule engine; the stored value is never written; S-AF, C-AF and S-AF+MF stay stock. The E-P1 #122 fdmf2 code unchanged at 0x6F363B00 (69 B), five call displacements, one table word. Part of the E-P2 2.7 candidate (docs/specs/issue-135-e-p2-face-detect-mf.md, research_notes/E-P2 face detect MF/). Not camera-tested, not pinned.",
+ "stock": "OLY_E_070_1302_0000_0000.BIN",
+ "stock_sha256": "c2b0adb18a84a8e45d1c8b646d1b59b0a59479bd6202477a89ab7effc6c51df7",
+ "ops": [
+  {
+   "block": 0,
+   "offset": "0x1E26E0",
+   "expect": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+   "new": "fcc811910000c91b87f1d28024dd2dff0000c00ca001c810fccc119100008df1e8dc03d6e5ff00dfc00cf8fefc8024dd0bff0000c00ca001c80afcdcd755386ff0f0df0004",
+   "note": "#135 fdmf2 code at 0x6F363B00: fdget2 (prm 0x9111 reads 0 while info(36) == 1, else the stock getter 0x6F1C1124) and cnd16 at 0x6F363B2A (grey condition: setting 36 == 1, else the stock condition 0x6F3855D7) (research_notes/E-P1 face detect MF/fdmf2.S, linked by research_notes/E-P2 face detect MF/build_fdmf2_e070.py)"
+  },
+  {
+   "block": 0,
+   "offset": "0x95482",
+   "expect": "dd82a8faffc00c",
+   "new": "dd5ed21400c00c",
+   "note": "#135 fdmf2: 0x6F2168A2 call 0x6F1C1124 -> call fdget2 0x6F363B00, same frame [d2,d3],12: face start / draw predicate (E-P1 0x6F2116DD)"
+  },
+  {
+   "block": 0,
+   "offset": "0x9F308",
+   "expect": "ddfc09faffc00c",
+   "new": "ddd8331400c00c",
+   "note": "#135 fdmf2: 0x6F220728 call 0x6F1C1124 -> call fdget2 0x6F363B00, same frame [d2,d3],12: exposure packet fill, field +83 = face detect for AE (E-P1 0x6F219B3F)"
+  },
+  {
+   "block": 0,
+   "offset": "0xBC32B",
+   "expect": "ddd939f8ffc00c",
+   "new": "ddb5631200c00c",
+   "note": "#135 fdmf2: 0x6F23D74B call 0x6F1C1124 -> call fdget2 0x6F363B00, same frame [d2,d3],12: exposure packet fill, field +83 (E-P1 0x6F235A55)"
+  },
+  {
+   "block": 0,
+   "offset": "0xD9B7C",
+   "expect": "dd8861f6ffc00c",
+   "new": "dd648b1000c00c",
+   "note": "#135 fdmf2: 0x6F25AF9C call 0x6F1C1124 -> call fdget2 0x6F363B00, same frame [d2,d3],12: packet fill, byte 14 (E-P1 0x6F2530CB)"
+  },
+  {
+   "block": 0,
+   "offset": "0x1F2AEA",
+   "expect": "dd1ad2e4ffc00c",
+   "new": "ddf6fbfeffc00c",
+   "note": "#135 fdmf2: 0x6F373F0A call 0x6F1C1124 -> call fdget2 0x6F363B00, same frame [d2,d3],12: the info getter's own getter call: menu row, Live Control, info icon, face frame code (E-P1 0x6F34CEEE)"
+  },
+  {
+   "block": 0,
+   "offset": "0x290370",
+   "expect": "d755386f",
+   "new": "2a3b366f",
+   "note": "#135 fdmf2: grey-rule function table 0x6F411744 condition 19 (stock 0x6F3855D7, setting 35 == 67; listed by item 364 FACE DETECT only) -> cnd16 0x6F363B2A"
+  }
+ ]
+}

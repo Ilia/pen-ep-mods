@@ -45,7 +45,7 @@ test('hostRows: every host row of stock and of the rows over the core base passe
   const { hostRows } = await import('../check_e070_live.mjs');
   for (const f of ['firmware/OLY_E_070_1302_0000_0000.BIN', 'build/ep2-specs/rows-core.BIN']) {
     const r = hostRows(main(f), stock);
-    assert.deepEqual(r.filter(([, ok]) => !ok), []); assert.equal(r.length, 8);
+    assert.deepEqual(r.filter(([, ok]) => !ok), []); assert.equal(r.length, 10);
   }
   const b = main('build/ep2-specs/rows-core.BIN'); stock.copy(b, 0x6f373a3a - BASE, 0x6f373a3a - BASE, 0x6f373a3a - BASE + 5);
   assert.ok(hostRows(b, stock).some(([n, ok]) => !ok && n.includes('menu rows')));

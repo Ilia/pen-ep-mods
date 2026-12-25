@@ -342,3 +342,17 @@ def test_a_rebuild_gives_the_pinned_file(capsys):
         assert spec == pinned()[0] == json.loads((Path(d).resolve() / f"new/{br.NAME}.json").read_text())
     patched, _ = br.make.apply(base()[1], spec["ops"])
     assert hashlib.sha256(patched).hexdigest() == spec["sha256"] and spec["sha256"] in capsys.readouterr().out
+
+
+@pytest.mark.skipif("mutants" in str(Path(__file__)), reason="two full builds, 40 s")
+def test_the_final_release_is_the_alpha_with_one_byte_changed_and_no_pin(capsys):
+    """#179: the self-check's first weight, so FIRMWARE shows BODY 2.7"""
+    with tempfile.TemporaryDirectory() as d:
+        _, spec = br.main(Path(d).resolve() / "new", False, True)
+        assert spec == json.loads((ROOT / f"builds/{br.FINAL}.json").read_text()) == json.loads((Path(d).resolve() / f"new/{br.FINAL}.json").read_text())
+    assert (spec["name"], spec["description"], "sha256" in spec) == ("e-p1-v27", br.FINAL_DESCRIPTION, False)
+    now, was = (br.build_menu.image(s["ops"], base()[1]) for s in (spec, pinned()[0]))
+    diff = [(k, i + B if k == 0 else i, a, b) for k in range(len(was.c)) for i, (a, b) in enumerate(zip(was.c[k], now.c[k])) if a != b]
+    assert diff == [(0, 0x6F33506C, 1, 2)] and [len(c) for c in was.c] == [len(c) for c in now.c]
+    patched, _ = br.make.apply(base()[1], spec["ops"])
+    assert hashlib.sha256(patched).hexdigest() in capsys.readouterr().out and br.make.shown_version(bytes(now.c[0])) == "27"

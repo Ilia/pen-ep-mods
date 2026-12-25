@@ -565,3 +565,129 @@ check required the rule tables to equal stock, and the rows check R2 required th
 AF mode (prm 0xC021) first by design. Each check now accepts exactly that change (`fdmf.mjs` `rowsArtRecord`, `rows.mjs` `fdRead`); seven
 broken images are refused (`fdmf.test.mjs`: a rows list that drops another condition or lists 19, FACE DETECT's own record changed, another
 item repointed, another condition word, fdget2 treating S-AF as MF, the info site back to stock). CRAP: `checkRows` 12.0, `tablesAsStock` 11.0.
+
+## Mutation testing, 2026-12-25 (E-P2 2.7 candidate)
+
+Owner-approved run before the first flash, branch `board/ep2-27-mut`. Every heavy job went through `heavy.sh`, one at a time; mutmut 3.10.0 (uv,
+CPython 3.12), C with `sdk/tools/cmut.py`. Scope: the code that changed for this candidate and for #179. Unchanged functions of the same files were
+covered by the E-P1 release-wide run of 2026-12-24 (`issue-164-release-2.7.md`) and were not repeated.
+
+**Result: one firmware bug found, the BATTERY % RAW redraw key ("BATTERY % RAW redraw fix" in the Builds section). It was fixed and the candidate
+rebuilt before any flash.** All numbers are for the fixed code. **equiv** = the mutant cannot change behaviour.
+
+| file or project | mutants | killed first run | killed now | left | timeouts | score | workers |
+|---|---|---|---|---|---|---|---|
+| `features/batt/diag.c` (all) | 156 (157 before the fix) | 97 / 157 | 146 | 10 equiv | - | 93.6 % | 2 |
+| `features/ov/ov.c` (from `ov_rows` to the end of the file) | 144 | 132 | 135 | 9 equiv | - | 93.8 % | 2 |
+| `features/canary/canary.c` (all) | 72 | 60 | 68 | 4 equiv | - | 94.4 % | 2 |
+| `sdk/build.py` `with_digit`, `build` | 245 | 241 | 243 | 2 equiv | 0 | 99.2 % | 2 |
+| `tools/make.py` `shown_version`, `gate_version`, `check_version`, `check_pen`, `build`, `main`; `release_check.check` | 486 | 437 | 478 | 8 equiv | 0 | 98.4 % | 2 |
+| E-P2 live view: `build_sdk_e070.py`, `rows_e070.stub_source` | 540 | 459 | 516 | 24 equiv | 0 | 95.6 % | 2, survivors again at 4 |
+| E-P2 face detect MF: `build_fdmf2_e070.py` | 526 | 462 | 507 | 19 equiv | 0 | 96.4 % | 4 |
+| E-P1 overlay toggles: `build_rows.main`, the lines #179 changed (by hand) | 11 | not run | 11 | 0 | - | 100 % | 1 |
+| E-P2 port: `area_fn.py`, `port_ep2.main`, `setup_placement`, `sdk_map.py` | 3122 | 2429 at 4 workers, not relied on (shared scratch files) | 3038 | 84 equiv | 2 (endless loops, counted as killed; run at 2 workers) | 97.3 % | 2 (clean rerun); 405 of `sdk_map` kept from the 4-worker run |
+
+The porter's 2 timeouts are `refs_to`'s search restarting at 0 (an endless loop). The 405 `sdk_map` kills kept from the 4-worker run were not repeated:
+the shared-file race touched only tests that assemble (`asm1`, `area_vig.link`), so a false kill there is unlikely but not ruled out.
+
+`cmut.py` counts a mutant as killed when a suite fails or hangs and does not separate the two. For ov.c the three late kills, and for canary.c the
+eight, were confirmed mutant by mutant against the new or named test, not by a second whole run. `build_rows.main` cannot run inside mutmut (two full
+builds a test): the 11 hand mutants are the lines #179 changed.
+
+**E070 and E068.** ov.c and canary.c ran against the suites of both bodies, diag.c against the E070 ones (the row exists only there).
+
+### Survivors
+
+| mutant | change | triage |
+|---|---|---|
+| diag.c 28, 41 | `>` / `<` -> `>=` / `<=` in the maxima and the minimum | equiv: equal values give the same result |
+| diag.c 56 (x2) | `bpct_now() << 24` -> `>> 24` / `<< 25` | equiv: the percentage changes only with a new sample or the class, and both are in the key; 100 < 128, so no bit is lost at 25 |
+| diag.c 76, 84 (x2) | `d[5]` -> 6; `n < 5` -> `<= 5` / `< 6` | equiv: every value is 16 bits, at most 5 digits |
+| diag.c 101 | padding one character further | equiv: the terminator overwrites it |
+| diag.c 138 (x2) | `out[3]` of a parameter | equiv: a parameter's first dimension has no effect |
+| ov.c 158, 162 (x4) | outline loops start at 1 or end one early | equiv: probe outlines only; both loops draw each corner |
+| ov.c 194, 229 (x2), 276 (x2) | `ov_refresh` arguments 1 -> 2, 0 -> 1 | equiv: `all` is a truth value; bit 1 is OV_PEAK, no widget; with no widget `all` is not read |
+| canary.c 18 (x2) | size and value of the unused fourth weight | equiv for the self-check: the loop reads three. (`shown_version` reads the 0x40: the gate and `make.py` would refuse 0x41) |
+| canary.c 23, 28 | `init_ran` / `tick_ran` = 2 | equiv: truth values |
+| `build.build` 45, 169; `release_check.check` 7 | `FIRMWARE`, `BUILDS` | equiv: case-insensitive file system |
+| `make.check_pen` 36, 38 | default of the body table `None` | equiv: only tested for truth |
+| `make.check_pen` 84 | default note `"XXXX"` | equiv: it does not hold `src/vig_ep2.S` either |
+| `make.gate_version` 27, `shown_version` 8 | slice `+ 3` -> `+ 4` with step 2 | equiv: bytes 0 and 2 either way |
+| `make.shown_version` 26 | stub slice one byte longer | equiv: only the first 13 bytes are read |
+| `make.shown_version` 44 | `find` -> `rfind` | equiv: more than one match is refused |
+| live view `adapt` 126, 137, 145, 151, 158, 161 | replace count removed or 2 | equiv: the recipe has each line once |
+| live view `adapt` 95, `marks_body` 75 | `// 2` -> `/ 2` | equiv: whole bytes of hex |
+| live view `build` 16, 17, 36, 41; `main` 77; `marks_body` 4, 5, 23, 24, 29, 39, 44, 47, 58 | file names: scratch name, upper or lower case | equiv: used consistently, or the file system ignores case |
+| live view `marks_body` 36 | `ld -T` -> `-t` | equiv here: `ld` reads the script as an input file and gives the same bytes |
+| `rows_e070.stub_source` 12 | `cmp` / `d1` in capitals | equiv: the assembler gives the same bytes |
+| fdmf `assembled` 9-16, `main` 18 | scratch names, `FIRMWARE` | equiv: used consistently; case |
+| fdmf `code` 28, 49, 91, `ops` 61, 69, `u16` 8, `u32` 8 | signed instead of unsigned | equiv: the values are below the sign bit |
+| fdmf `code` 94 | `and` -> `or` in the length assertion | equiv: both sides are true for the fixed code, whose bytes a test pins |
+| fdmf `words_into` 48, 54 | `\x6F` for `\x6f`; no `re.S` | equiv: the same byte; the pattern has no unescaped `.` |
+| port `area_fn.assemble`, `code` (25) | scratch and source file names in other case or with `XX`; `t in "XXtTXX"`; `ld -t` | equiv: used consistently; case-insensitive file system; the same characters plus X; `ld` reads the script either way |
+| port `area_fn.one_row` 7, 20; `pairs` 6; `picker_element` 20, 35; `ports` (signed packs) | signed instead of unsigned | equiv: the values are below the sign bit |
+| port `area_fn.one_row` (range 4) | reads a fourth state | equiv: read, never used |
+| port `area_fn.one_row` (padding `None` / 256) | the pad byte | equiv: every part is already word-aligned, the pad never runs (`None` would raise) |
+| port `area_fn.ports` (`E2["SD"][1]` for the one-row recipe) | descriptor 42 instead of 41 | equiv on E-P2 1.3: the recipe copies its template and states by value, and the two descriptors' are equal (the whole part spec is unchanged) |
+| port `area_fn.ports` (`P2.at(.., 5)`), `0x82` -> 131 | the stock bytes a patch checks against; one more byte of the gate's layout | equiv: the check reads the bytes it compares with; the extra byte has the same layout on both bodies |
+| port `area_fn.picker_element` 43, 69; `check_calls` (message) | the stock record set from lists 1, 3, 3 or with `or`; `form2(None)` in a refusal text | equiv for E-P2 1.3 (inferred from survival): every needed shape is in lists 1 and 3; message text |
+| port `area_fn.ports` (mkdtemp prefix / folder) | scratch folder name | equiv |
+| port `port_ep2.main` 42 | `FIRMWARE` | equiv: case-insensitive file system |
+| port `sdk_map.locate` 89, 92, 93 | the `I` / `U` grade text when no method agrees | equiv: `methods` always holds the method that gave the winning answer |
+| port `sdk_map.call_index` (scan end +-) | the last bytes of block 0 | equiv for these images (the table test pins every row) |
+| port `sdk_map.refs_to` (back order, `+ 5`, `i + 2`) | where the instruction before a word is searched; overlapping matches | equiv for the E-P1 table: the same instruction starts are found (pinned by the table test) |
+| port `sdk_map.main` (json `default`, separator) | `default=None`; `"XX; XX"` | equiv: no value needs `default`; no row has two E-P2 call forms |
+| port `sdk_map.map_cell` 1 | (docstring line) | equiv |
+
+### Tests added
+
+- `t_diagkey.c` (`diagkey@e070`, `h_diagkey@e070`): the redraw key from power-on. Failed at check 5 on the old code.
+- `t_diag.c`: the display value as shown, no fourth line. `t_widgets.c` `test_diag`: RAW through the compositor.
+- Host canary suites at digits 0 and 9; `with_digit`'s refusal in full.
+- `test_tools.py`: the version given to the live check, final names, table at the region's start, the vignette run's `check=True`.
+- `test_build_sdk_e070.py`: among others, `builds/e-p2-v27.json` must be exactly what the builder makes over the classic half.
+- `test_rows.py`: `write=False` leaves `builds/` alone. `test_fdmf2_e070.py`, `test_area_fn.py`, `test_port_ep2.py`: whole part specs with notes, refusals on
+  another stock, tool failures, messages.
+
+### Faults of the test set-up
+
+- **Shared scratch files.** `port_ep2.asm1` and `area_vig.link` write fixed names into `build/ep2-port`. Parallel workers could read each other's files, so
+  the porter's first run (4 workers) could hold false kills. Its `conftest.py` now gives each process its own folder.
+- **A test that overwrote its own reference.** `test_sdk_map_main` wrote `sdk_map.json`, which a new test then compared with. It writes to a temporary folder
+  now. The committed table was also out of date: four battery symbols were missing; no other row changed and no build reads it.
+- **Skipped tests hide gaps.** `test_the_e070_digits_are_read_at_its_own_sites` skips when `tools/firmware` is missing in mutmut's copy: 25 of the first 49
+  survivors in tools/ came from that. Link `firmware` and `builds` into `tools/` for a run.
+- **Caches filled before mutmut forks** hid mutants again (`sdk_map._IDX`, `EP2_ONLY`); the new tests start from empty ones.
+
+### CRAP (threshold 30)
+
+No function is over 30.
+
+| code | highest | tests |
+|---|---|---|
+| SDK C | `osd_text` 14.0, `ov_refresh` 13.0, `ov_rows` 10.0 | 52 / 52 simulator and host suites |
+| sdk/build.py | `check_hook` 10.0 (`with_digit` 6.0) | 85 passed |
+| make.py, release_check.py | `verify` 20.0, `build` 16.0, `check_pen` 11.0 | 80 passed, 3 skipped |
+| E-P2 live view | `adapt` 18.0 | 46 passed |
+| E-P2 port | `area_fn.ports` 25.0 | 123 passed |
+| E-P2 face detect MF | `check_stock` 9.0 | 19 passed |
+| overlay toggles | `grow_screen` 9.0 | 32 passed, both rebuilds included |
+
+### Closing checks
+
+| check | result |
+|---|---|
+| `make.py builds/e-p2-v27.json` (unpinned, the gate runs) | `4ba1020e…598c`, 168 / 168 |
+| `artvig-run.mjs builds/e-p2-v27.json` | 23 / 23 |
+| `make.py builds/e-p1-v27.json` | `e551666f…1a7b`, 13 / 13 (needs the built `build/e-p1-v26`) |
+| `release_check.py` | 73 pinned builds, 0 failed, 0 skipped, `e-p1-v27-beta1` included |
+
+Only tests, test configuration, documents and `sdk_map.json` changed after the rebuild.
+
+### Not mutated
+
+- **Assembly:** the E070 block of `sa.S`, `mark.S`, `batt_cap.S`, `entry.S`, the Fn and face-detection sources. `cmut.py` mutates C only.
+- **JavaScript:** no StrykerJS in this repository, and it was not set up. A run would cover the checks the gate relies on: `emulator/ep2/` widgets, version, fdmf,
+  `rows.checkRows`, the marks frame, `live.runKeys` / `keyChecks`, the artvig-run image, and `emulator/ep1/` select and version. Their only proof today is the
+  broken images each check refuses.
+- **The rest of `build_rows.main`:** covered by the rebuild tests, which compare the whole spec.

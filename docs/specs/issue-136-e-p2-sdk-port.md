@@ -12,6 +12,10 @@ Sibling specs: #129 peaking (`issue-129-e-p2-focus-peaking.md`), #130 zebra (`is
 the per-op porter) are the E-P2 core agent's: `docs/specs/issue-127-e-p2-address-table.md` section 0 on branch board/127. This spec
 takes those rows from there and does not repeat them (section 7). Model: the E-P3 plan `issue-147-e-p3-sdk-port.md` (board/140).
 
+> **Corrections from the running emulator (#176, 2026-12-25; `issue-176-e-p2-emulator-full.md` section 4).** (1) Gate byte 0x6046F5BC: the gate allows drawing when it is
+> **not 0** (it reads 1 in live view), the opposite of 2.3. (2) LV_LAYOUT is **5** in plain live view; 8 = Live Control is confirmed. (3) The battery mark 0x6F3A5374 (2.6, E4)
+> does not control the live-view icon: hook the two drawing paths **0x6F48F824** and **0x6F3A825C**. (4) The wait at the hook site is an event flag, once per frame.
+
 ## 1. E-P1 reference
 
 E-P1 2.7 = **`e-p1-v27-overlays14`** (board/49, sha256 `f46cb690…d220`, 572 ops): `e-p1-v27-fnar` (2.6 + 2:1 #57 + crop-aware peaking #163

@@ -122,7 +122,7 @@ on, and you leave one unused by keeping its stock setting.
 | 9.3 | Back to S-AF, then C-AF, then S-AF+MF | FACE DETECT is ON again (your value kept); frames return |
 | 9.4 | In MF, look through every Custom Menu page | No other row greyed than in stock (PEAKING, PEAKING LVL and ZEBRA are usable in ART, 3.3) |
 
-## 10. BATTERY % RAW: readings for calibration (if RAW is kept)
+## 10. BATTERY % RAW: readings for calibration (RAW kept: owner, 2026-12-25)
 
 The owner has not yet decided whether BATTERY % keeps the RAW value. If it does, these photos are the data for the battery curve.
 

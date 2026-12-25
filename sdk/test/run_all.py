@@ -77,6 +77,10 @@ SUITES["widgets_diag@e070"] = {**SUITES["widgets@e070"], "units": SUITES["widget
                                "defines": {**SUITES["widgets@e070"]["defines"], "OV_DIAG_ROW": "1"}}
 HOST["h_widgets_diag@e070"] = {**HOST["h_widgets@e070"], "units": ["features/batt/diag.c", *HOST["h_widgets@e070"]["units"]],
                                "defines": {**HOST["h_widgets@e070"]["defines"], "OV_DIAG_ROW": "1"}}
+# the redraw key from the power-on state (t_diagkey.c: the maxima start at 0, the gate's minimum at 0xFF)
+SUITES["diagkey@e070"] = {**SUITES["diag@e070"], "units": SUITES["diag@e070"]["units"][:-1] + [T("t_diagkey")]}
+HOST["h_diagkey@e070"] = dict(units=["features/batt/diag.c", "features/batt/pct.c", "rt/text.c", "rt/osd.c", H("host_hw"), H("t_diagkey"), "gen/fake_host.c"],
+                              scen=[0], defines=DIAG, code="e070")
 HOST["h_diag@e070"] = dict(units=["features/batt/diag.c", "features/batt/pct.c", "rt/text.c", "rt/osd.c", H("host_hw"), H("t_diag"), "gen/fake_host.c"],
                            scen=[0], defines=DIAG, code="e070")
 

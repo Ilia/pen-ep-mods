@@ -47,7 +47,8 @@ static unsigned cls(void)
 	return RB(BATT_CLASS) | RB(BATT_CLASS + 1) << 8;
 }
 
-/* everything the panel shows, mixed into one word (never 0: bit 0 is set) */
+/* everything the panel shows, mixed into one word, never 0 (0 = nothing drawn): a mix of 0 is 1. Not `| 1`, which lost bit 0
+ * of the last word, so the display's maximum going from even to odd (4 -> 5) left the panel stale (mutation run, 2026-12-25) */
 static unsigned key(void)
 {
 	unsigned k = batt_raw | (unsigned)batt_mode << 16 | (unsigned)batt_seq << 24;
@@ -56,7 +57,7 @@ static unsigned key(void)
 	k = k * 31 + (RB(OUTPUT_KIND) | o_max << 8 | RB(PLANE_GATE_BYTE) << 16 | (unsigned)g_min << 24);
 	k = k * 31 + (RB(PLANE_GUARD_A) | a_max << 8 | RB(PLANE_GUARD_B) << 16 | (unsigned)b_max << 24);
 	k = k * 31 + d_max;
-	return k | 1;
+	return k ? k : 1;
 }
 
 int diag_stale(void)

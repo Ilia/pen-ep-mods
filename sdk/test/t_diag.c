@@ -40,14 +40,14 @@ static void cells(unsigned level, unsigned cls, unsigned out, unsigned ga, unsig
 	RB(PLANE_GATE_BYTE) = gate;
 }
 
-/* the panel on the plane: only 0 / 1 in its three lines of 300 x 14, the gap rows between them untouched (9) */
+/* the panel on the plane: only 0 / 1 in its three lines of 300 x 14, the gap rows between them and a fourth line's rows untouched (9) */
 static int panel_ok(void)
 {
 	unsigned x, y, ink = 0;
 
-	for (y = DIAG_Y; y < DIAG_Y + 2 * DIAG_LINE + 14; y++)
+	for (y = DIAG_Y; y < DIAG_Y + 3 * DIAG_LINE + 14; y++)           /* and no fourth line below them */
 		for (x = DIAG_X; x < DIAG_X + 12 * DIAG_CHARS; x++) {
-			unsigned v = PLANE[y * PLANE_PITCH + x], gap = (y - DIAG_Y) % DIAG_LINE >= 14;
+			unsigned v = PLANE[y * PLANE_PITCH + x], gap = y >= DIAG_Y + 2 * DIAG_LINE + 14 || (y - DIAG_Y) % DIAG_LINE >= 14;
 
 			if (gap ? v != 9 : v > 1)
 				return 0;
@@ -92,6 +92,10 @@ int main(void)
 	diag_sample();
 	diag_lines(got);
 	check(same(got[1], "P79 D0/3 O1/4 ") && same(got[2], "A0/1 B0/1 G1/0 "), 7);
+	FK_RETV(fw_display_lcd) = 3;                             /* the value now, as the lines give it (the low byte) */
+	diag_lines(got);
+	check(starts(got[1], "P79 D3/3 "), 18);
+	FK_RETV(fw_display_lcd) = 0;
 
 	batt_raw = 65535; batt_mode = 255; batt_seq = 255;       /* the widest line fits: no sample marker for 0xFFFF */
 	RB(BATT_LEVEL) = 255; RB(BATT_CLASS) = 0xFF; RB(BATT_CLASS + 1) = 0xFF;

@@ -55,6 +55,10 @@ These results describe the emulator, not camera approval.
   Separate stock and 1.L runs selected sequential and single Drive in all ten
   ART slots and Natural. The displayed buffer changed every one, four or six
   ticks depending on the effect. Neither run measured burst capture.
+  Packed BODY 1.C also passed the six replays, boot, updater and live checks,
+  with 156 WB, 768 matrix and 512 blend cases and the native CMIO shot record.
+  The still dispatcher accepted mode 101 or an explicit Soft Focus request;
+  the modified blend applies only to mode 101 on that path.
   These checks do not measure colour fidelity, encode pixels or exercise ORF output.
   PLAY distinguishes no images from an unreadable image. A host-supplied JPEG scan
   reached the playback metadata screens, with grey video. The guest opened a

@@ -10,7 +10,7 @@ import { buildFat16, listFat } from '../../third_party/om-emu/emu/src/boot/e101c
 import { STOCK } from '../check_e085_lv.mjs';
 import { attachFrames } from './frames.mjs';
 import { BASE, callAt, openLab, runStart, shootingDisplay, startupChecks } from './lv.mjs';
-import { aspects, boot, capture, checkGeometry, checkNative, display, keyEvent, plane, press } from './session.mjs';
+import { aspects, boot, capture, checkGeometry, checkNative, display, keyEvent, KEYS, plane, press } from './session.mjs';
 
 test('stock order includes portrait 3:4, not XPN; added codes must be distinct', () => {
   const native = [[1, 4032, 3024], [3, 4032, 2272], [2, 4032, 2688], [4, 3024, 3024], [9, 2272, 3024]];
@@ -48,6 +48,44 @@ test('UI_IN samples retain the caller stack and both edges until the deferred ca
     }
   }
   assert.throws(() => keyEvent(e, 'constructor', false), /Unknown key/);
+});
+
+test('shutter closes half first and opens it last without changing other switches', () => {
+  const cpu = { R: [0] }, changes = [], scheduled = [];
+  let time, dropRelease = false;
+  const e = {
+    ports: 0x1f, pins: new Map([[0xa0, 1]]), denied: [], errLog: [],
+    labMs: () => time, at: (ms, action) => scheduled.push([ms, action]),
+    setPorts(value) { this.ports = value; changes.push([time, value]); },
+    post(pc, arg) { changes.push([time, this.ports, this.pins.get(0xa0), pc, arg]); },
+    hook(pc, _, observe) { this.observe = observe; },
+    unhook() { delete this.observe; },
+    run({ maxLabMs }) {
+      const end = time + maxLabMs;
+      for (const [ms, action] of scheduled.splice(0)) {
+        assert.ok(ms < end);
+        time = ms;
+        action();
+      }
+      const events = changes.length === 2 ? [0x02000100, 0x02010100] : [0x02000100, 0x02000101, 0x02010101, 0x02010100];
+      if (dropRelease) events.splice(2, 1);
+      for (cpu.R[0] of events) this.observe();
+      time = end;
+      return { why: 'labtime' };
+    },
+  };
+  assert.equal(KEYS.SHUTTER, 0x101);
+  time = 11;
+  press({ e, cpu }, 'HALF');
+  assert.deepEqual(changes.splice(0), [[11, 29], [91, 31]]);
+  assert.equal(time, 511);
+  press({ e, cpu }, 'SHUTTER');
+  assert.deepEqual(changes.splice(0), [[511, 29], [911, 29, 0, 0x6e711d1b, 0x6e910378],
+    [1211, 29, 1, 0x6e711d1b, 0x6e910384], [1361, 31]]);
+  assert.equal(time, 1861);
+  dropRelease = true;
+  assert.throws(() => press({ e, cpu }, 'SHUTTER'), /wrong key events/);
+  assert.equal(e.observe, undefined);
 });
 
 test('missing or wrong key edges, stopped emulation and denied reads fail even if the screen changes', () => {
@@ -101,6 +139,36 @@ test('the high bit selects distinct colours, including the transparent clear ind
   const { rgb, stats } = display({ store }, Uint8Array.of(0, 128, 127, 255));
   assert.equal(stats.p8, 3);
   assert.deepEqual([...rgb.slice(0, 12)], [254, 254, 254, 0, 0, 254, 60, 60, 60, 40, 40, 40]);
+});
+
+test('deferred AF interrupts can arrive together before the stop acknowledgement', () => {
+  const cpu = { R: new Uint32Array(32), SP: 8 };
+  const hooks = new Map(), pending = [], posts = [];
+  const ram = Buffer.alloc(1024);
+  const e = {
+    hooks, hook: (at, name, fn) => hooks.set(at, { fn }),
+    m: { devices: { intc: { drive() {} } } }, block() {}, wr() {},
+    r32: a => ram.readUInt32LE(a), r16: a => ram.readUInt16LE(a),
+    at: (t, fn) => pending.push([t, fn]), labMs: () => 100,
+    post: (...args) => posts.push(args), ret: () => {},
+  };
+  e.hook(0x6e818246, 'cam', () => assert.fail('AF command reached the default mechanism'));
+  e.hook(0x6e85ccc6, 'queue', () => {});
+  attachFrames(e, cpu);
+  cpu.R[4] = 256;
+  ram.writeUInt16LE(7, 256);
+  ram.writeUInt32LE(0x6e7d4c58, 296);
+  ram.writeUInt32LE(0x6e7d4840, 300);
+  ram.writeUInt32LE(0xc00, 304);
+  hooks.get(0x6e818246).fn();
+  for (const [, fn] of pending.sort(([a], [b]) => a - b)) fn();
+  assert.deepEqual(posts.splice(0), [[0x11920, 256], [0x11930, 256]]);
+  // The guest preserved the original packet on its stack, not in a0.
+  cpu.R[4] = 512;
+  cpu.R[8] = 100;
+  ram.writeUInt32LE(256, 112);
+  hooks.get(0x6e7d4abe).fn();
+  assert.deepEqual(posts, [[0x6e7d4c58, 256]]);
 });
 
 test('the live-view reply must match the pending queue event and succeed exactly once', () => {
@@ -211,6 +279,72 @@ if (aspectOps) test('nine E085 aspects: reset copy, JPEG classes, LCD, AF and bo
   }
 });
 
+test('stock E085: half-press exits MENU and both shutter switches reach the application', integration, async () => {
+  const lab = await boot(STOCK);
+  const { e, cpu, frames } = lab;
+  assert.equal(e.r8(0x60551a08), 0x1e);
+  assert.equal(e.r8(0x605519c4), 1);
+  assert.equal(e.r8(0x605519c8) & 4, 4);
+  assert.equal(e.r16(0x60554fa6), 1);
+  press(lab, 'MENU');
+  assert.equal(capture(lab).guiSuper, 3);
+  press(lab, 'HALF');
+  const live = capture(lab);
+  assert.deepEqual([live.guiSuper, live.guiState, frames.requests, frames.replies], [2, 3, 2, 2]);
+
+  const events = [], status = [], replies = [], start = e.takeLog.length;
+  const observer = e.hooks.get(0x6e85cd82), observeLive = observer.fn;
+  observer.fn = () => {
+    observeLive();
+    const record = cpu.R[7] >>> 0;
+    replies.push([e.r32(record + 4) >>> 0, e.r16(record)]);
+  };
+  e.hook(0x6e85bed5, 'application events', () => {
+    const event = cpu.R[0] >>> 0;
+    if (event >>> 24 === 2) events.push(event);
+  });
+  e.hook(0x6e720e33, 'lens trouble status', () => { status.push(cpu.R[0]); });
+  press(lab, 'SHUTTER');
+  assert.deepEqual(events, [0x02000100, 0x02000101, 0x02010101, 0x02010100]);
+  assert.ok(status.length && status.every(value => value === 0));
+  assert.equal(e.r8(0x60551a08), 0x1e);
+  assert.equal(e.r8(0x605519c4), 1);
+  assert.equal(e.r8(0x60551932), 0);
+  const commands = e.takeLog.slice(start).filter(line => line.includes('queue 109 '));
+  assert.match(commands[0], /cmd 0 event/);
+  assert.match(commands[1], /cmd b event/);
+  assert.match(commands.at(-1), /cmd 7 event/);
+  assert.ok(commands.every(line => !line.includes('FAKED')));
+  const pause = e.takeLog.slice(start).find(line => line.includes('queue 113 cmd 1b event'));
+  assert.ok(pause && !pause.includes('FAKED'), 'native through-image pause');
+  const id = parseInt(pause.match(/event ([\da-f]+)/)[1], 16);
+  assert.deepEqual(replies.filter(([event]) => event === id), [[id, 0]]);
+});
+
+test('stock E085: an uncharged raised flash blocks capture before through-image pause', integration, async () => {
+  const lab = await openLab(STOCK);
+  const { e } = lab;
+  e.pins.set(0x05000011, 0);
+  assert.deepEqual(startupChecks(runStart(lab)).filter(([, ok]) => !ok), []);
+  assert.equal(e.r8(0x605519c8) & 4, 0);
+  const start = e.takeLog.length;
+  e.hook(0x6eca5e24, 'CHARGE_STATE_NG', () => {});
+  press(lab, 'SHUTTER');
+  assert.ok(e.hooks.get(0x6eca5e24).count > 0);
+  const commands = e.takeLog.slice(start).join('\n');
+  assert.match(commands, /queue 109 cmd 0 event/);
+  assert.doesNotMatch(commands, /queue 109 cmd b event|queue 113 cmd 1b event/);
+});
+
+test('stock E085: removing the card leaves the lens and shutter switches released', integration, async () => {
+  const { e } = await boot(STOCK, { card: null });
+  assert.equal(e.r32(0x6059c92c), 0);
+  assert.equal(e.r8(0x60551a08), 0x1a);
+  assert.equal(e.r8(0x605519c4), 1);
+  assert.equal(e.pins.get(0xbe), 1);
+  assert.equal(e.r16(0x60554fa6), 1);
+});
+
 test('stock E085: MENU, DOWN, OK and return on a writable card', integration, async () => {
   const { img } = buildFat16({ entries: [{ name: 'CHECK.TXT', data: Buffer.from('keep me') }, { name: 'DCIM', dir: { entries: [] } }] });
   const lab = await boot(STOCK, { card: img });
@@ -247,7 +381,7 @@ test('stock E085: MENU, DOWN, OK and return on a writable card', integration, as
     }
     assert.equal(createHash('sha256').update(display(e, snap.pixels).rgb).digest('hex'), rgb, key);
   }
-  const live = '9dd8947b506cbf9ef99e5ec9185ff3f1070f1d28913efe7ad99ba874e9ff703b';
+  const live = 'a49d975bf60139bc56b23ad4d62487f4b0c01e3247d922d81f6e82aec61e46a7';
   screen('', 2, 3, live);
   checkFramePlane(lab);
   screen('', 2, 3, live);
@@ -262,8 +396,13 @@ test('stock E085: MENU, DOWN, OK and return on a writable card', integration, as
   assert.equal(frames.replies, 2);
   assert.ok(frames.frames >= stopped + 20);
   screen('', 2, 3, live);
-  screen('CUSTOM', 2, 3, '55e8d64ad61bc700c5f46e4fcd161f1a7f3d5178258c0a9d458c104033f3b441');
-  screen('INFO', 2, 4, 'a905c8cbb3642842f195514c08bde70dff245cda4d02e36033bb1ec7220865e6');
+  // With the lens interlock released CUSTOM opens Live Guide. The first
+  // frame is the guide panel; INFO shows its six icons and first selection.
+  screen('CUSTOM', 4, 9, '38836f8611dd9008ca0a12d94943323f5c3008f682975d91ba9c68a42ff15bcb');
+  screen('INFO', 4, 6, '7588d12f4144a15f0c432e2e560dae30b6870fa55a03cd3fb1dec79c28d12823');
+  screen('HALF', 2, 3, 'fbe8296043752dbe71b4558ef771f1b104ed7be3a2e4ad4e4c1d3df417d857dd');
+  screen('INFO', 2, 4, '36605040ce8e2addf77aa7c8d90f7970ff865badf1f9fac62f8ad1b46057eae7');
+  screen('OK', 4, 9, '835cb9ed2d0f7569dc7d9c818929518ee6134247c074bf4d2f016a9aa1a52be7');
   assert.ok(e.errLog.every(line => line.includes('0x2a001001')), e.errLog.join('\n'));
 });
 

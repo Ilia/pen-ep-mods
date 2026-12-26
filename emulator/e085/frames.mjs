@@ -44,9 +44,6 @@ function autofocus(e, packet) {
   // callback. 0x800 wakes the statistics task. Finish only on stop (state 1).
   e.at(e.labMs() + 16, () => e.post(0x11920, packet));
   e.at(e.labMs() + 16.45, () => e.post(0x11930, packet));
-  e.at(e.labMs() + 16.65, () => {
-    if (e.r8(0x605a8bf4) === 1) e.post(e.r32(packet + 40), packet);
-  });
 }
 
 export function attachFrames(e, cpu) {
@@ -55,6 +52,13 @@ export function attachFrames(e, cpu) {
   event(e, 0x11910, 0x6e78bab9, 0x8000);
   event(e, 0x11920, 0x6e7d4840, 0x400);
   event(e, 0x11930, 0x6e7d4840, 0x800);
+  // The idle loop can deliver both IRQs in one time step. Wait for the
+  // guest's 0x800 handler to see state 1 (stop acknowledged by 0x400)
+  // before posting completion. A third timer can run before either ISR.
+  e.hook(0x6e7d4abe, 'AF stopped', () => {
+    const packet = e.r32(cpu.R[cpu.SP] + 12);
+    e.post(e.r32(packet + 40), packet);
+  });
   const stats = { starts: 0, frames: 0, commands: 0, af: 0, requests: 0, replies: 0 };
   const cam = e.hooks.get(0x6e818246), submit = cam.fn;
   let stream = 0;

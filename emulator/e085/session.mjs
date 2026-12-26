@@ -8,11 +8,23 @@ export { display } from './screen.mjs';
 // to the scanner task: the RTOS forbids posting GUI events from the IRQ itself.
 const LADDER = ['INFO', 'MENU', 'PLAY', 'ERASE', 'ZOOM', 'CUSTOM', 'RIGHT', 'LEFT', 'UP', 'DOWN'];
 export const KEYS = { INFO: 0x1205, MENU: 0x89, PLAY: 0x84, ERASE: 0x87, ZOOM: 10, CUSTOM: 11,
-  RIGHT: 8, LEFT: 7, UP: 5, DOWN: 6, OK: 4 };
+  RIGHT: 8, LEFT: 7, UP: 5, DOWN: 6, OK: 4, HALF: 0x100, SHUTTER: 0x101 };
 const SAMPLE = 0x6e710ba8, PAD = 0x11800;
 
 export function keyEvent(e, name, released) {
   assert.ok(Object.hasOwn(KEYS, name), `Unknown key: ${name}`);
+  if (name === 'HALF') {
+    // IRQ 120: the system controller reports the changed port to UI_IN.
+    e.setPorts(released ? e.ports | 2 : e.ports & ~2);
+    return;
+  }
+  if (name === 'SHUTTER') {
+    // Supply just the GIO edge and its registered callback argument. The
+    // guest reads the pin again and runs the release debounce timer.
+    e.pins.set(0xa0, released ? 1 : 0);
+    e.post(0x6e711d1b, released ? 0x6e910384 : 0x6e910378);
+    return;
+  }
   const ok = name === 'OK', group = ok ? 7 : 6, bit = ok ? 0 : LADDER.indexOf(name);
   const at = PAD + (released ? 64 : 0), data = at + 32;
   // Save the deferred caller's return slot before the nested call. Without
@@ -44,13 +56,19 @@ export function press({ e, cpu, frames }, name) {
   const start = e.labMs();
   const starts = frames?.starts;
   const errors = e.errLog.length;
-  keyEvent(e, name, false);
+  const full = name === 'SHUTTER';
+  const first = full ? 'HALF' : name;
+  keyEvent(e, first, false);
   const seen = [];
   const emitter = 0x6e7108f9;
   e.hook(emitter, 'UI_IN key', () => { seen.push(cpu.R[0] >>> 0); });
   try {
-    e.at(start + 80, () => keyEvent(e, name, true));
-    const stop = e.run({ maxLabMs: 500, maxMs: 60000 });
+    if (full) {
+      e.at(start + 400, () => keyEvent(e, name, false));
+      e.at(start + 700, () => keyEvent(e, name, true));
+    }
+    e.at(start + (full ? 850 : 80), () => keyEvent(e, first, true));
+    const stop = e.run({ maxLabMs: full ? 1350 : 500, maxMs: 60000 });
     assert.equal(stop.why, 'labtime', `${name}: ${stop.why}`);
     // On the small virtual card, 1.6 briefly shows an AVCHD warning after
     // MENU. Let the guest dismiss it and restart AF before reading the display.
@@ -61,7 +79,9 @@ export function press({ e, cpu, frames }, name) {
     }
     assert.equal(e.denied.length, 0, `${name}: refused device access`);
     assert.deepEqual(e.errLog.slice(errors), [], `${name}: firmware error`);
-    assert.deepEqual(seen, [0x02000000 | KEYS[name], 0x02010000 | KEYS[name]], `${name}: wrong key events: ${seen.map(x => x.toString(16))}`);
+    const expected = full ? [0x02000100, 0x02000101, 0x02010101, 0x02010100]
+      : [0x02000000 | KEYS[name], 0x02010000 | KEYS[name]];
+    assert.deepEqual(seen, expected, `${name}: wrong key events: ${seen.map(x => x.toString(16))}`);
   } finally { e.unhook(emitter); }
 }
 

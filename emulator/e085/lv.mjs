@@ -134,10 +134,22 @@ export async function openLab(binFile, { ms = 5000, trampoline = false, card, fl
     if (Buffer.from(fw.rom.subarray(o, o + 9)).toString('hex') !== LV_ENTRY) throw new Error('trampoline: the site is not stock');
     fw.rom.set([...jmpBytes(A.lvWait, TRAMP), 0xcb, 0xcb, 0xcb, 0xcb], o);
   }
-  const e = createE085({ rom: fw.rom, blocks: fw.blocks, takeFake: [], card, cardDetect: card ? 0 : 1, flashState });
-  // The inherited E101 card model pulls system port 2 low. On E085 this
-  // prevents SD initialisation. Leave it high and use the card's GIO level.
+  const e = createE085({ rom: fw.rom, blocks: fw.blocks, takeFake: [], card, flashState });
+  // E101 attachCard pulls GIO 0xbe low. E085 reads it in the lens
+  // driver (6e7308fb), so restore it high after attaching. UI_IN key 0x121c
+  // on port 4 must also be high for the stock no-lens check at 6e720d8d.
+  e.pins.set(0xbe, 1);
+  e.ports |= 16;
+  // SD checks UI_IN key 0x1506 (port 2) at 6e7be0f8.
   if (card) e.ports |= 4;
+  else e.ports &= ~4;
+  // E085 uses system port 1 and GIO 0xa0 for the two active-low shutter
+  // contacts. Both must be released when UI_IN takes its initial samples.
+  e.ports |= 2;
+  e.pins.set(0xa0, 1);
+  // Group 10 bit 2 (key 0x1215): internal flash folded down. A raised,
+  // uncharged flash blocks the shutter at 6eca5e24.
+  e.pins.set(0x05000011, 1);
   for (const b of [0x99100000, 0x98A00000, 0x9A800000, 0x9AC00000]) e.block(b, '? (boot-e085.mjs E085_BLOCKS)');
   for (const p of [0x2, 0x3]) e.pins.set(p, 1);
   if (trampoline) e.wr(TRAMP, [...Buffer.from(LV_ENTRY, 'hex'), ...jmpBytes(TRAMP + 9, A.lvBack)]);

@@ -179,14 +179,14 @@ The [interactive replay](issue-180-e-p3-interactive-emulator.md#what-runs) estab
 control. On 1.6, Live Control remembers its last row. The two cursor parameters `0x3162` and `0x92B2`
 (settings 426 and 383) both read 11 for White Balance and 169 for Picture Mode. With fresh settings
 press OK and wait for GUI `4/2`, then UP. Advancing from Natural (2) gives 3, 4, 5, 6, 100–109, 7, 1
-and 2 again. A separate CLI boot with saved settings reopened on Flat (3) after selecting it.
+and 2 again. A separate CLI boot with saved settings reopened on Muted (3) after selecting it.
 `CUSTOM` on stock opens Live Guide, not the Picture Mode strip. A key event reaching the application
 is insufficient: require the right cursor, the selected picture and the strip pixels.
 
 The [constructor probe](issue-180-e-p3-interactive-emulator.md#constructor-and-card-probes) installed
 the callback in slot `0x605FD608` on boot. CUSTOM through the key scanner produced OK press and release
 at `0x6E85BEEB`. Both cursors read 169, the Natural strip matched the stock RGB reference and RIGHT
-selected Flat. CUSTOM in the menu passed through unchanged. The probe does not use the Fn assignment
+selected Muted. CUSTOM in the menu passed through unchanged. The probe does not use the Fn assignment
 (id 72 / parameter `0x8612`). A candidate must also check assignment, mode restrictions and a separate
 aspect cycle in order `1, 3, 2, 4, 9, 5, 6, 8, 7` that leaves Picture Mode untouched.
 

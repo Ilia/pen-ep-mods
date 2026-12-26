@@ -64,7 +64,7 @@ function checkPreview({ e, cpu, frames }, mode) {
 const image = process.env.E085_EXIF_IMAGE;
 if (image || process.env.E085_LV_INTEGRATION === '1') test('E085: sequential and single drive in all ten ART slots', async () => {
   const lab = await boot(image || STOCK);
-  if (image) assert.equal(filmBody(lab.e), 'L');
+  if (image) assert.notEqual(filmBody(lab.e), 'E');
   selectEnglish(lab);
   press(lab, 'OK');
   press(lab, 'UP');

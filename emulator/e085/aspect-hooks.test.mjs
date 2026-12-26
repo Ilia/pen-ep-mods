@@ -3,12 +3,15 @@ import test from 'node:test';
 import { checkAspectHooks, checkExtendedBody } from './aspect-hooks.mjs';
 
 test('E085: the extended BODY label and installed serializer must agree', () => {
-  for (const [label, entry] of [['W', '430c2c4949'], ['L', 'dca32bfaff']]) {
+  for (const [label, entry] of [['W', '430c2c4949'], ['L', 'dca32bfaff'], ['C', 'dca32bfaff'], ['V', 'dca32bfaff']]) {
     const bytes = Buffer.from(entry, 'hex');
+    const blend = Buffer.from('CV'.includes(label) ? 'dd88d61d000000' : 'ddb9adeaff0000', 'hex');
+    const site = Buffer.from(label === 'V' ? 'dc15b62e00cb' : 'f1e8fa50eb3c', 'hex');
     const marker = Buffer.from(`%X.${label}\0`, 'utf16le');
     const e = {
       r32: a => a === 0x6f058326 ? 0x6ea7f000 : 0,
-      rd: (a, n) => new Map([[0x6ea7f000, marker], [0x6e8d7b5d, bytes]]).get(a).subarray(0, n),
+      rd: (a, n) => new Map([[0x6ea7f000, marker], [0x6e8d7b5d, bytes],
+        [0x6e8a1d78, blend], [0x6e79402b, site]]).get(a).subarray(0, n),
     };
     checkExtendedBody(e);
     for (const field of [bytes, marker]) {

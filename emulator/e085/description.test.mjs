@@ -49,7 +49,7 @@ if (image) test('E085: seven film names and two stock descriptions on the virtua
   const lab = await boot(image);
   const { e } = lab;
   assert.equal(Buffer.from(e.rd(0x6e8d7b5d, 5)).toString('hex'), 'dca32bfaff');
-  const looks = filmBody(e) === 'L';
+  const looks = filmBody(e) !== 'E';
   if (looks) {
     checkFilmText(lab.fw.blocks[1].data);
     checkFilmPages(lab);

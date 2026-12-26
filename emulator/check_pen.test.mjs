@@ -70,10 +70,10 @@ test('E085: film contents distinguish misplaced 1.10 curves from corrected slots
   assert.match(check('085', main, false, strict).stderr, /RGB 85.*RGB 87/s);
 });
 
-function filmBlocks() {
+function filmBlocks(build = 'films') {
   const blocks = [0, 1].map(i => readFileSync(new URL(`../build/OLY_E_085_1600_0000_0000/b${i}.bin`, import.meta.url)));
   const candidate = blocks.map(b => Buffer.from(b));
-  const spec = JSON.parse(readFileSync(new URL('../builds/e-p3-v27-films.json', import.meta.url)));
+  const spec = JSON.parse(readFileSync(new URL(`../builds/e-p3-v27-${build}.json`, import.meta.url)));
   for (const { block, offset, new: hex, parts } of spec.ops) {
     const data = hex ? Buffer.from(hex, 'hex') : Buffer.concat(parts.map(p => p.hex ? Buffer.from(p.hex, 'hex')
       : blocks[block].subarray(Number(p.copy), Number(p.copy) + p.length)));
@@ -83,18 +83,31 @@ function filmBlocks() {
 }
 
 test('E085: the film replay cannot skip English by damaging the BODY pointer', () => {
-  for (const [address, version] of [[0x6ea7f000, 'L'], [0x6ef001c0, 'E']]) {
+  for (const [address, version] of [[0x6ea7f000, 'V'], [0x6ea7f000, 'C'], [0x6ea7f000, 'L'], [0x6ef001c0, 'E']]) {
     const bytes = Buffer.from(`%X.${version}\0`, 'utf16le');
+    const blend = Buffer.from('CV'.includes(version) ? 'dd88d61d000000' : 'ddb9adeaff0000', 'hex');
+    const site = Buffer.from(version === 'V' ? 'dc15b62e00cb' : 'f1e8fa50eb3c', 'hex');
+    const fields = new Map([[address, bytes], [0x6e8a1d78, blend], [0x6e79402b, site]]);
     const e = {
       r32: a => a === 0x6f058326 ? address : 0,
-      rd: (at, n) => at === address ? bytes.subarray(0, n) : Buffer.alloc(n),
+      rd: (at, n) => fields.get(at)?.subarray(0, n) ?? Buffer.alloc(n),
     };
     assert.equal(filmBody(e), version);
-    const other = version === 'L' ? 0x6ef001c0 : 0x6ea7f000;
+    for (let i = 0; i < site.length; i++) {
+      site[i] ^= 1;
+      assert.throws(() => filmBody(e), /vignette hook/);
+      site[i] ^= 1;
+    }
+    const other = version === 'E' ? 0x6ea7f000 : 0x6ef001c0;
     assert.throws(() => filmBody({ ...e, r32: () => other }), /film BODY marker/);
     for (const target of [0x6f188808, 0]) {
       // Even a copy of the right marker at a foreign address must fail.
       assert.throws(() => filmBody({ r32: () => target, rd: () => bytes }), /film BODY pointer/);
+    }
+    for (let i = 0; i < blend.length; i++) {
+      blend[i] ^= 1;
+      assert.throws(() => filmBody(e), /live blend call/);
+      blend[i] ^= 1;
     }
     for (let i = 0; i < bytes.length; i++) {
       bytes[i] ^= 1;
@@ -141,6 +154,41 @@ test('E085: BODY 1.L forces film content checks without the optional strict flag
     const broken = Buffer.from(main);
     broken[address - 0x6e601420] ^= 1;
     assert.match(check('085', broken, false).stderr, reason, address.toString(16));
+  }
+});
+
+test('E085: BODY 1.C scopes colour and blur to the intended slots in both paths', () => {
+  const [main] = filmBlocks('colour');
+  const result = check('085', main, true);
+  assert.match(result.stdout, /156 WB, 768 matrix and 512 blend cases, CMIO shot record, 768 Soft Focus dispatches/);
+  assert.match(result.stdout, /28 full TIFF comparisons/);
+  assert.match(result.stdout, /375 stock Y selections/);
+  const changes = [
+    [0x6ea7f006, /live blend call/], [0x6e8a1d79, /live blend call/], [0x6e8dea18, /still blend call/],
+    [0x6ea7f407, /blend live/], [0x6ea7f40b, /blend live/], [0x6ea7f40f, /blend live/],
+    [0x6ea7f415, /blend live|blend still/], [0x6ea7f427, /blend still/], [0x6ea7f42a, /blend still/],
+    [0x6e8e118a, /Soft Focus dispatch/], [0x6e8e1192, /Soft Focus dispatch/], [0x6e8de8ea, /Soft Focus job/],
+    [0x6e76407e, /matrix pointer/], [0x6e764089, /matrix pointer/],
+    [0x6e75766d, /CMIO Pop Art/], [0x6e757684, /CMIO duplicate/], [0x6e756e39, /CMIO WB/],
+    [0x6ea7f200, /Y 74/],
+  ];
+  for (let i = 0; i < 20; i += 2) changes.push([0x6e95056c + i, /WB /]);
+  for (let i = 0; i < 36; i += 2) changes.push([0x6e9506fa + i, /matrix /]);
+  for (const [at, reason] of changes) {
+    const broken = Buffer.from(main);
+    broken[at - 0x6e601420] ^= 1;
+    assert.match(check('085', broken, false).stderr, reason, at.toString(16));
+  }
+});
+
+test('E085: BODY 1.V requires both vignette calls, shot hooks, tables and stock fallback', () => {
+  const [main] = filmBlocks('vignette');
+  assert.match(check('085', main, true).stdout, /still and preview vignette maps, six overrides and ART bracketing/);
+  for (const at of [0x6ea7f006, 0x6e79402c, 0x6eb5badb, 0x6e8e2dbf, 0x6e8e61e5, 0x6e8ded24, 0x6e8dee44,
+    0x6ea7f600, 0x6ea7f728, 0x6ea7fa3f, 0x6e93bba4]) {
+    const broken = Buffer.from(main);
+    broken[at - 0x6e601420] ^= 1;
+    assert.match(check('085', broken, false).stderr, /vignette/, at.toString(16));
   }
 });
 

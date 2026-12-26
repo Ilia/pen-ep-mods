@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
+import { checkVignette } from './e085/vignette.mjs';
 import { R, S, PC, SP, MDR, A0, D0 } from '../third_party/om-emu/emu/src/core/cpu.mjs';
 import { resetInterp, run, setBreakpoints, RUN_BP } from '../third_party/om-emu/emu/src/core/interp.mjs';
 import { initMemory, addRegion, DRAM_OFF, K_RAM, dbgWrite, dbgRead, st8, st16, st32, ld8, ld16, ld32 } from '../third_party/om-emu/emu/src/core/mem.mjs';
@@ -301,8 +302,134 @@ function lookDigests(films, portra, looks) {
   return { curves, tones };
 }
 
+function checkWhiteBalance(colour) {
+  for (const variant of [0, 1, 2, 3]) {
+    const pale = variant === 2 ? [266, 221] : colour ? [276, 238] : [192, 276];
+    const pin = variant === 2 ? [235, 282] : variant === 3 ? [311, 254] : colour ? [232, 284] : [250, 231];
+    for (const [art, picture, [r, b]] of [
+      [71, 2, pale], [80, 2, pale], [0, 102, pale], [73, 2, pin], [82, 2, pin], [0, 105, pin],
+      [145, 2, [266, 221]], [146, 2, [266, 221]], [0, 110, [266, 221]],
+      [69, 101, [256, 256]], [70, 100, [256, 256]], [74, 104, [256, 256]], [0, 2, [256, 256]],
+    ]) {
+      for (const [red, blue] of [[256, 256], [347, 516], [1023, 1023]]) {
+        enter(0x6e76f869, 20);
+        R[A0] = ctx;
+        st32(ctx, out);
+        st16(ctx + 8, art);
+        st16(ctx + 10, picture);
+        st8(ctx + 16, variant);
+        const gains = [red, 263, 319, blue, 689];
+        gains.forEach((value, i) => st16(out + 2 * i, value));
+        until(done);
+        assert.equal(R[SP], stack);
+        gains[0] = Math.min(1023, red * r >> 8);
+        gains[3] = Math.min(1023, blue * b >> 8);
+        assert.deepEqual(gains.map((_, i) => ld16(out + 2 * i)), gains, `WB ${art}/${picture}:${variant}`);
+      }
+    }
+  }
+}
+
+const stockMatrix = [273, -14, -3, -7, 266, -3, -7, -14, 277];
+const monoMatrix = [102, 128, 26, 102, 128, 26, 102, 128, 26];
+function readMatrix(address) {
+  return Array.from({ length: 9 }, (_, i) => ld16(address + 2 * i) << 16 >> 16);
+}
+
+function checkMatrix(mode, flags, colour) {
+  const identity = [256, 0, 0, 0, 256, 0, 0, 0, 256];
+  const pop = mode === 70 || mode === 79;
+  const other = mode === 102 || mode === 103;
+  const pointer = flags ? 0 : pop ? 0x6e9506fa : other ? 0x6e95070c : 0;
+  enter(0x6e76404d, 128);
+  R[A0 + 3] = ctx;
+  R[A0 + 2] = ctx + 24;
+  R[D0 + 2] = out;
+  st32(ctx + 20, flags);
+  st8(ctx + 79, mode);
+  identity.forEach((value, i) => st16(ctx + 24 + 2 * i, value));
+  until(0x6e764123, 0x6e76411a);
+  assert.equal(R[PC], pointer ? 0x6e76411a : 0x6e764123, `matrix dispatch ${mode}`);
+  if (pointer) {
+    assert.equal(R[A0 + 1], pointer, `matrix pointer ${mode}`);
+    until(0x6e764123);
+  }
+  const expected = !pointer ? identity : pop && colour ? monoMatrix : stockMatrix;
+  assert.deepEqual(readMatrix(R[A0 + 2]), expected, `matrix ${mode}`);
+}
+
+function checkShotRecord(colour) {
+  enter(0x6e7538cd, 8);
+  R[A0] = out;
+  until(done);
+  assert.equal(R[SP], stack);
+  assert.equal(ld32(out), 0x4f494d43, 'CMIO header');
+  assert.deepEqual([44, 46, 48, 50].map(i => ld16(out + i)),
+    colour ? [276, 238, 232, 284] : [192, 276, 250, 231], 'CMIO WB');
+  assert.deepEqual(readMatrix(out + 898), colour ? monoMatrix : stockMatrix, 'CMIO Pop Art');
+  assert.deepEqual(readMatrix(out + 916), stockMatrix, 'CMIO duplicate');
+}
+
+// The still dispatcher also admits other modes with Add Soft Focus.
+// Stop before the blur routine requests its processing buffers.
+function checkSoftDispatch(mode, effect) {
+  enter(0x6e8e1181, 4);
+  R[A0] = ctx;
+  st32(ctx + 76, ctx + 256);
+  st8(ctx + 256 + 14947, mode);
+  st8(ctx + 256 + 15591, effect);
+  until(done, 0x6e8de8ef);
+  const active = mode === 101 || effect === 1;
+  assert.equal(R[PC], active ? 0x6e8de8ef : done, `Soft Focus dispatch ${mode}/${effect}`);
+  if (active) {
+    assert.deepEqual([R[D0 + 3], R[A0], R[SP]], [ctx, ctx + 76, stack - 136], 'Soft Focus job');
+  } else {
+    assert.deepEqual([R[D0], R[SP]], [0, stack], 'Soft Focus bypass');
+  }
+}
+
+function checkBlend(live, mode, colour) {
+  // Both still and live jobs have callers outside Soft Focus. Supply
+  // a conflicting mode to the other path so reading it cannot pass.
+  enter(live ? 0x6e8a1d78 : 0x6e8dea17, live ? 84 : 132);
+  R[A0 + 2] = out;
+  R[D0 + 3] = ctx;
+  st32(ctx + 76, ctx + 256);
+  st8(ctx + 256 + 14947, live ? 101 : mode);
+  st8(ctx + 256 + 15591, 1);
+  st8(0x606062a8, live ? mode : 69);
+  st32(0x606101fc, ctx + 64);
+  st16(ctx + 64, 640);
+  st16(ctx + 66, 480);
+  until(live ? 0x6e8a1dd9 : 0x6e8dea74);
+  const job = live ? out : R[SP] + 76;
+  const soft = live ? mode === 69 || mode === 78 : mode === 101;
+  const sharp = colour && soft ? 218 : 150;
+  assert.deepEqual([R[A0], ld16(job + 32), ld16(job + 34), ld8(job + 36), ld8(job + 37)],
+    [job, sharp, 256 - sharp, 16, 0], `blend ${live ? 'live' : 'still'} ${mode}`);
+}
+
+function checkProcessing(colour) {
+  addRegion({ base: 0x60610000, size: 0x10000, kind: K_RAM, off: DRAM_OFF + 0x1320000, name: 'shot' });
+  checkWhiteBalance(colour);
+  for (let mode = 0; mode < 256; mode++) {
+    for (const flags of [0, 0x10000, 0x20000]) checkMatrix(mode, flags, colour);
+    for (const effect of [0, 1, 2]) checkSoftDispatch(mode, effect);
+    checkBlend(true, mode, colour);
+    checkBlend(false, mode, colour);
+  }
+  checkShotRecord(colour);
+  console.log('PASS E085: 156 WB, 768 matrix and 512 blend cases, CMIO shot record, 768 Soft Focus dispatches');
+}
+
 function checkE085Art(verifyLooks) {
-  const looks = main.toString('utf16le', 0x47dbe0, 0x47dbea) === '%X.L\0';
+  const marker = main.toString('utf16le', 0x47dbe0, 0x47dbea);
+  const vignette = marker === '%X.V\0';
+  checkVignette({ enter, until, ctx, out, stack }, vignette);
+  const colour = vignette || marker === '%X.C\0';
+  const looks = colour || marker === '%X.L\0';
+  assert.equal(main.toString('hex', 0x2a0958, 0x2a095f), colour ? 'dd88d61d000000' : 'ddb9adeaff0000', 'live blend call');
+  assert.equal(main.toString('hex', 0x2dd5f7, 0x2dd5fe), colour ? 'dd090a1a000000' : 'dd1ae1e6ff0000', 'still blend call');
   const cases = [
     [69, 78, 0, 0x6e948a64], [70, 79, 0, 0x6e948c64],
     [71, 80, 4, 0x6e948e64], [72, 81, 6, 0x6e949064],
@@ -335,6 +462,8 @@ function checkE085Art(verifyLooks) {
   if (strict) {
     assert.deepEqual(mismatches, [], 'E085 film table mismatches');
     checkOtherCurves(cases);
+    checkProcessing(colour);
+    if (vignette) console.log('PASS E085: still and preview vignette maps, six overrides and ART bracketing');
   }
   if (mismatches.length) console.error(`E085 film table mismatches: ${mismatches.join(', ')}`);
   return strict;

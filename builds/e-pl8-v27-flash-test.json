@@ -1,0 +1,23 @@
+{
+  "name": "e-pl8-v27-flash-test",
+  "description": "#208: E-PL8 1.1 card update probe. Mark Image Aspect in English and Japanese. No executable or version change.",
+  "stock": "OLY_E_126_1100_0000_0000.BIN",
+  "stock_sha256": "923aab3d8e761c3b4a3108bcc6059b10ff6a9055a0630e0aea8a4707c59daeeb",
+  "sha256": "bde9642bc317f2fc5cfe4949ef1ba312684cbe9220b46437931afe8ea98b5891",
+  "ops": [
+    {
+      "block": 1,
+      "offset": "0x54113e",
+      "expect_sha256": "223d877c9107b8bbd74b2889e0c6f51b29e9ba5c01d793c303748755711abe8d",
+      "new": "410073007000650063007400200054004500530054002100",
+      "note": "Image Aspect → Aspect TEST! (12 UTF-16LE units)"
+    },
+    {
+      "block": 1,
+      "offset": "0x668888",
+      "expect_sha256": "2ba3a08a0a2b6ba4c37013ed03c723427715f61660b6d35af881f5ae4de98935",
+      "new": "d46b8773200054004500530054002100",
+      "note": "アスペクト比設定 → 比率 TEST! (8 UTF-16LE units)"
+    }
+  ]
+}

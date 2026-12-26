@@ -1,15 +1,29 @@
 // Run in a dedicated process: om-emu chooses its board at import time.
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { parseArgs } from 'node:util';
 import { createInterface } from 'node:readline';
 import { MODELS } from '../../third_party/om-emu/emu/src/fw/models.mjs';
 import { FACTS, PORTS } from '../../third_party/om-emu/emu/src/fw/ports.mjs';
 
 const keys={MENU:0x89,OK:4,UP:5,DOWN:6,LEFT:7,RIGHT:8,INFO:0x1205};
-const [output,...args]=process.argv.slice(2);
-const interactive=args[0]==='--interactive';
-if(interactive) args.shift();
+const {values:options,positionals:[output,...args]}=parseArgs({allowPositionals:true,options:{
+  interactive:{type:'boolean'},card:{type:'string'},'save-card':{type:'string'},
+  settings:{type:'string'},'save-settings':{type:'string'},
+}});
+const {interactive,card}=options;
 assert.match(output??'',/\.png$/i,'Usage: node emulator/epl8/boot.mjs screen.png [--interactive] [MENU DOWN OK ...]');
+assert.ok(!options['save-card'] || card,'--save-card requires --card');
+const saves=[options['save-card'],options['save-settings']].filter(Boolean);
+const paths=[output,...saves,card,options.settings].filter(Boolean).map(path=>resolve(path));
+assert.equal(new Set(paths).size,paths.length,'Choose separate input and output files');
+for(const file of saves) assert.ok(!existsSync(file),`Already exists: ${file}`);
+// Descriptors at 0x60a1cb0c and +4 point to contiguous 64 and 128 KiB banks.
+const bankStart=0x609eaac0, bankSize=0x30000;
+const settings=options.settings && readFileSync(options.settings);
+if(settings) assert.equal(settings.length,bankSize,'Expected E126 settings banks');
 for(const name of args) assert.ok(Object.hasOwn(keys,name),`Unknown key: ${name}`);
 
 const base = 0x7d971020;
@@ -39,6 +53,29 @@ const e = new BootLab({rom:fw.rom, blocks:fw.blocks, cores:{second:1,vectorPage:
     {base:0x28a00000,size:0x100000,name:'cache purge'}]});
 // Port 4 low boots the USB media path. High selects shooting startup.
 e.ports = 0x1c;
+if(card){
+  const {attachCard,buildFat16}=await import(new URL('src/boot/e101card.mjs',om));
+  const img=card==='blank'?buildFat16({entries:[]},{label:'E126EMU'}).img:readFileSync(card);
+  assert.equal(img.length,64<<20,'Expected a 64 MiB SD image');
+  // E126 keeps the type at +14 and callback at +8, but moves the
+  // command, data and status fields four bytes later (MAIN +0x526ca7).
+  const sd=Object.create(e);
+  sd.pins=new Map();
+  sd.r16=a=>e.r16(a-4); // attachCard only reads the type as a halfword.
+  e.card=attachCard(sd,img);
+  e.ports&=~4;
+  function exchange(c){
+    const status=sd.sdCmd(c+4);
+    e.w16(c+92,status);
+    return status;
+  }
+  e.hook(0x7de97cc7,'SD exchange',()=>e.ret(exchange(R[A0+1]>>>0)));
+  e.hook(0x7de9719c,'SD submit',()=>{
+    const c=R[A0]>>>0,status=exchange(c),callback=e.r32(c+8);
+    if(callback) post(callback,c,status);
+    e.ret(0);
+  });
+}
 // E126 moved the timer and deferred-call registers to 0x9b80. The
 // deferred post at +0x60955 selects IRQ 31 before writing +0xf8.
 function route(factory, delta){
@@ -66,7 +103,8 @@ e.block(0x98900000,'counter',{write(){},read(a){
 e.takeOver(0x98100000,'cache',{write(){},read(a){
   if((a&0x3ff)===0) return (e.store.get(a)??0)&~16;
 }});
-e.takeOver(0x98e00000,'system', devices.systemController(e));
+// Set the clock for card sessions so the guest can timestamp new files.
+e.takeOver(0x98e00000,'system', devices.systemController(e,{rtc:card?1767225600:null}));
 e.block(0x98a00000,'panel registers');
 e.block(0x98f00000,'startup registers');
 const osd = route(devices.osdEngine,-2);
@@ -112,6 +150,11 @@ e.hook(base+0x1850f,'image completion',()=>{
 e.hook(base+0x2997e0,'sensor start',()=>{
   const slot=R[SP]+24, request=e.r32(slot);
   if(R[D0]!==108 || ![0,0x19].includes(e.r32(request+8))) return;
+  // Supply a nominal rate for the recording-time calculation at +0x4de28a.
+  if(card) e.w8(0xa0ac6d14,30);
+  // The guest resets defaults more than once. Restore after the last reset
+  // and before the first shooting screen, never when returning from menus.
+  if(settings && replies===1 && e.r32(request+8)===0x19) e.wr(bankStart,settings);
   const reply=0x12000+16*(replies++&63);
   e.w32(reply,0);
   e.w32(reply+4,e.r32(request+4));
@@ -248,7 +291,7 @@ e.hook(base+0x1616b,'idle',()=>{
 });
 e.hook(base+0x4895b,'halt',e.hooks.get(base+0x1616b).fn);
 function advance(maxLabMs){
-  const stop = e.run({maxInsns:30000000,maxMs:45000,maxLabMs});
+  const stop = e.run({maxInsns:60000000,maxMs:45000,maxLabMs});
   assert.equal(stop.why,'labtime',JSON.stringify({stop,fault:S.fault,denied:e.denied,regs:e.regs()}));
 }
 
@@ -298,6 +341,7 @@ function snapshot(key){
   const image=frame();
   writePng(output,image);
   console.log(JSON.stringify({key,keyEvents:keyEvents.splice(0),ms:Math.floor(e.labMs()),commands:e.draw.cmds,
+    sd:e.card && {reads:e.card.reads,writes:e.card.writes,unknown:[...e.card.unknown]},
     paletteBank,sha256:createHash('sha256').update(image.rgb).digest('hex'),
     diagnostics:[...new Set(serial.split(/[\r\n]+/).filter(line=>/error|damage|timeout|^res /i.test(line)))]}));
   serial='';
@@ -328,3 +372,5 @@ if(interactive){
     snapshot(key);
   }
 }
+if(options['save-card']) writeFileSync(options['save-card'],e.card.img,{flag:'wx'});
+if(options['save-settings']) writeFileSync(options['save-settings'],e.rd(bankStart,bankSize),{flag:'wx'});

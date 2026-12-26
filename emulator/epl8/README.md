@@ -35,6 +35,36 @@ selects Shooting Menu 2, `OK` selects the first row and `MENU` returns to
 shooting. The test checks the pixels at all five steps, including startup.
 It skips the stock session if the container is missing.
 
+### Save a virtual SD card and settings
+
+```sh
+node emulator/epl8/boot.mjs screen.png --card blank --interactive \
+  --save-card build/epl8.img --save-settings build/epl8.banks
+node emulator/epl8/boot.mjs screen.png --card build/epl8.img \
+  --settings build/epl8.banks --interactive
+```
+
+The first command creates a 64 MiB FAT16 card in memory. Type `QUIT` to
+write both files. The second starts a fresh guest with those files. Inputs
+stay unchanged: use new output names to keep changes from another session.
+Card and settings saves are independent. Without `--card` the guest sees
+an empty slot.
+
+With the blank card, `MENU RIGHT DOWN DOWN DOWN DOWN RIGHT DOWN OK MENU`
+changes 4:3 to 16:9. After restarting, `MENU` shows the saved aspect
+ratio. The regression test checks the guest-created `/ALBM/ALB67ZZ5.BIN`,
+sector counts on both boots and the restored menu pixels. Each frame's
+`sd` field reports cumulative sector reads, writes and unknown commands.
+
+E126 uses the E101 card model with the command payload shifted by four
+bytes. The lab handles synchronous requests at `0x7de97cc7` and queued
+requests at `0x7de9719c`, delivering callbacks via IRQ 32. Card sessions
+use a clock starting at 2026-01-01 UTC and a nominal 30 fps value for the
+guest's remaining-time calculation. Settings are a 192 KiB RAM snapshot
+starting at `0x609eaac0`, restored at the first live-view start after
+defaults load. This bypasses flash persistence and the power-off sequence.
+Only the aspect change has been checked across a restart.
+
 ### What runs in the guest
 
 `boot.mjs` starts CPU 0 at `0x7d971020` with the reset prefix loaded.
@@ -58,9 +88,9 @@ This path takes stock firmware only. It simulates charged power, flash
 access, timing and peripheral completions, including serial, I²C and the
 body controller. It replies to queue 108 commands `0` and `0x19` in place
 of sensor startup and acknowledges the menu background engine's wait.
-The grey background substitutes for video. There is no lens, capture,
-card or persistent settings model. The card warning and guest diagnostics
-(`Start_Count_ERROR`, `1301`, `1900` and `res 1F000004`) remain visible.
+The grey background substitutes for video. Lens operation and image capture
+are not implemented. The guest reports `Start_Count_ERROR`, `1301` without
+a card, `e00` with a card, and `1900` and `res 1F000004` in menus.
 The frame hashes check repeatability, not agreement with a physical LCD.
 
 ## Routine replay and candidate checks

@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { listFat } from '../../third_party/om-emu/emu/src/boot/e101card.mjs';
 
 const boot = fileURLToPath(new URL('./boot.mjs', import.meta.url));
 const stock = new URL('../../firmware/OLY_E_126_1100_0000_0000.BIN', import.meta.url);
@@ -14,7 +15,7 @@ function run(t, args, input = '') {
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   const png = join(dir, 'screen.png');
   const result = spawnSync(process.execPath, [boot, png, ...args], {
-    input, encoding: 'utf8', timeout: 90000,
+    input, encoding: 'utf8', timeout: 180000,
   });
   assert.ifError(result.error);
   return { ...result, png };
@@ -25,6 +26,45 @@ test('E126 rejects unknown keys before creating a frame', t => {
   assert.notEqual(result.status, 0);
   assert.match(result.stderr, /Unknown key: UNKNOWN/);
   assert.equal(existsSync(result.png), false);
+});
+
+test('E126 rejects missing, truncated and conflicting session files', t => {
+  for (const [args, message] of [
+    [['--save-card', 'unused.img'], /requires --card/],
+    [['--settings', boot], /Expected E126 settings banks/],
+    [['--card', boot], /Expected a 64 MiB SD image/],
+    [['--save-settings', boot], /Already exists/],
+    [['--settings', boot, '--save-settings', boot], /separate input and output/],
+  ]) {
+    const result = run(t, args);
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, message);
+    assert.equal(existsSync(result.png), false);
+  }
+});
+
+test('E126 remounts its album and restores the selected aspect ratio', { skip: !existsSync(stock) }, t => {
+  const dir = mkdtempSync(join(tmpdir(), 'e126-state-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const card = join(dir, 'sd.img'), settings = join(dir, 'settings.bin');
+  const first = run(t, ['--card', 'blank', '--save-card', card, '--save-settings', settings,
+    'MENU', 'RIGHT', 'DOWN', 'DOWN', 'DOWN', 'DOWN', 'RIGHT', 'DOWN', 'OK', 'MENU']);
+  assert.equal(first.status, 0, first.stderr);
+  const start = JSON.parse(first.stdout.split('\n')[0]);
+  assert.deepEqual(start.sd, { reads: 90, writes: 685, unknown: [] });
+  const files = listFat(readFileSync(card));
+  assert.deepEqual(files.map(f => [f.path, f.size]), [['/ALBM/ALB67ZZ5.BIN', 279248]]);
+  const banks = readFileSync(settings);
+  assert.equal(banks.length, 0x30000);
+  assert.equal(banks[0x1001b], 3);
+  assert.equal(banks[0x2075c], 3);
+
+  const second = run(t, ['--card', card, '--settings', settings, 'MENU']);
+  assert.equal(second.status, 0, second.stderr);
+  const [remount, menu] = second.stdout.trim().split('\n').map(line => JSON.parse(line));
+  assert.deepEqual(remount.sd, { reads: 631, writes: 547, unknown: [] });
+  // Shooting Menu 1 with Card Setup available and aspect ratio 16:9.
+  assert.equal(menu.sha256, '97eb527843d970584582a02b43c63f6a54654b5eebb2f7053799ac4c435c0817');
 });
 
 test('E126 shooting display, menu tabs, selection and return', { skip: !existsSync(stock) }, t => {

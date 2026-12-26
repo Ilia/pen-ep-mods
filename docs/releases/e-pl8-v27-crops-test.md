@@ -18,16 +18,22 @@ Setting 270 now points to an extended byte list at MAIN +0x37cd40.
 The summary and picker have separate counts and label records. Their
 extended tables at +0xd20100 copy the stock entries and add ASCII labels,
 full RAW dimensions and eight size strings. The guest uses these strings
-in Shooting Menu 1. A watch on +0xcf9d2e saw no read in this menu; the
-other five-entry table and the editing settings 511/512 are unchanged.
+in Shooting Menu 1. Editing settings 511/512 are unchanged.
+
+Live Control uses a separate size lookup at +0xa16d02. The first trials
+at `6ef5a9d` left its outputs unset for the new IDs. XPN displayed
+19712×24595. Do not use those images. The revised lookup reads eight
+extended rows at +0x37cd50 after the ID list. The sidebar and bottom
+strip share the extended label tables. `OK DOWN DOWN LEFT` now shows
+XPN and 4608×1704 on the combined trial.
 
 5:4 uses the original slot 5. The wide trials change slots 6, 8 and 7.
 At +0x4e10c4 the code reads the aspect ID from a2 and selects the native
 height path for stock wide IDs 2, 3, 8 and the added wide slots. The size
 tables use the 4:3 widths and nearest eight lines (two for the thumbnail).
 Unused sizes, including column 21, remain zero. The movie row stays stock.
-The firmware's live aspect icon was absent for the new choices. Live
-Control, playback, actual masks and file writers need separate checks.
+The shooting HUD outside Live Control, playback, actual masks and file
+writers still need separate checks.
 
 ## Reproduce in the emulator
 

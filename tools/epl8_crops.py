@@ -70,6 +70,41 @@ def geometry(slots):
     return code.ljust(44, b'\xff') + bytes.fromhex('9006f17c')
 
 
+def live_control(main, slots, put):
+    # Two icon states, each shared by the sidebar and scrolling strip.
+    count = 5 + len(slots)
+    put(0xcc4832, bytes([count]))
+    put(0xcbd4a0, bytes([count]))
+    for i, addr in enumerate((0xd20070, 0xd20728)):
+        records = bytearray()
+        text = bytearray()
+        for slot in slots:
+            records.extend(pack('<III', slot, 5, BASE + addr + 12*count + len(text)))
+            value = 'XPN' if slot == 7 else label(main, slot, None)
+            text.extend(value.encode() + b'\0')
+        put(addr, records + text, 0xcc39f0 + 60*i)
+        for pointer in (0xcc4834, 0xcbd498):
+            put(pointer + 4*i, pack('<I', BASE + addr))
+
+    # Live Control reads eight rows of [size ID, widths..., heights...].
+    # Preserve the five original columns exactly, including portrait.
+    addr = 0x37cd50
+    data = bytearray(pack('<5H', 1, 3, 2, 4, 9))
+    data.extend(pack(f'<{len(slots)}H', *slots))
+    for offset in range(0xcf9d2e, 0xcf9dde, 22):
+        col, *values = unpack_from('<11H', main, offset)
+        data.extend(pack('<H', col))
+        for axis in (0, 1):
+            row = values[5*axis:5*axis+5] + [dimensions(main, s)[col][axis] for s in slots]
+            data.extend(pack(f'<{count}H', *row))
+    put(addr, data)
+    put(0xa16cfb, pack('<I', BASE + addr))
+    put(0xa16cec, pack('<I', BASE + addr + 2*count))
+    put(0xa16d0c, bytes([2 + 2*count]))
+    put(0xa16d1b, bytes([count]))
+    put(0xa16d21, bytes([2 + 4*count]))
+
+
 def menu(main, slots, put):
     # The selector and string records live in separate loaded segments.
     put(0x37cd40, bytes([1, 3, 2, 4, 9, *slots]))
@@ -94,7 +129,7 @@ def menu(main, slots, put):
         put(pointer, pack('<I', BASE + cursor))
         put(cursor, records + text, src)
         cursor = (cursor + 60 + len(records) + len(text) + 3) & ~3
-    if cursor > 0xd207e0:
+    if cursor > 0xd20728:
         raise ValueError('menu exceeds loaded padding')
 
 
@@ -125,6 +160,7 @@ def candidate(stock, slots):
         ops.append(op)
 
     menu(main, slots, put)
+    live_control(main, slots, put)
     for slot in slots:
         if slot != 5:
             wide(main, slot, put)

@@ -45,6 +45,19 @@ test('E126 rejects missing, truncated and conflicting session files', t => {
 });
 
 const cropCard = new URL('../../build/e-pl8-v27-crops/card/DCOLYMP/E1269999.BIN', import.meta.url);
+test('Live Control renders each added crop and its Large dimensions', { skip: !existsSync(cropCard) }, t => {
+  const result = run(t, ['--candidate', 'e-pl8-v27-crops', '--card', 'blank',
+    'OK', 'DOWN', 'DOWN', 'LEFT', 'LEFT', 'LEFT', 'LEFT', 'LEFT']);
+  assert.equal(result.status, 0, result.stderr);
+  const frames = result.stdout.trim().split('\n').map(line => JSON.parse(line));
+  assert.deepEqual(frames.slice(-5).map(frame => frame.sha256), [
+    '440e5f39aab7dea7e5f62095a65b4598812146f350a24c11c1c41861ef390c90',
+    'bbe320db6663664568f543d9d70e2a7f2405b3e84c26234f562875f28b586643',
+    'fd2378a755c93ecc4bd16bbd798f28ff399a51704c1fb2d3545fe4bc7ee8a8c5',
+    'e020927f5af10275d79e4ad998043b26c771192810b5cc31df977d2e4eeb34c7',
+    'e8fb9c9dfb7598edd8489bf0f2371f051ba703aa394c1e1e733fd3fc56931cee',
+  ]);
+});
 test('E126 candidate displays the four additional crops and retains portrait', { skip: !existsSync(cropCard) }, t => {
   const result = run(t, ['--candidate', 'e-pl8-v27-crops', '--card', 'blank',
     'MENU', 'RIGHT', 'DOWN', 'DOWN', 'DOWN', 'DOWN', 'RIGHT', 'UP', 'UP', 'UP', 'UP', 'UP']);

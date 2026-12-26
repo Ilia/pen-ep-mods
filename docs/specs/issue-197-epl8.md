@@ -34,4 +34,38 @@ Run `python3 -I tools/fetch.py e-pl8` and `python3 -I tools/oe.py unpack firmwar
 
 **Candidate:** replay all 24 PASM/film pairs, ART equivalents, cancellation, exit, recall, Custom and unsupported variants. Assert matching descriptor IDs and no writes to exposure, RAW dimensions or stock setting ranges. Exercise H/L before and after selection, held shutter and pending save. Reject a second scheduled shot, stale descriptor, altered ordinary mode or unbounded service loop.
 
-**Camera:** record matched-WB/exposure chart preview and saved JPEG for each pair against ART. Verify P shift, A aperture, S time and both M controls and actual EXIF. Shoot RAW+JPEG and test RAW-only behaviour against stock. Decode the entire ORF mosaic, compare dimensions and uncropped area to stock including a non-native aspect, not just its embedded JPEG. Record any forced quality change. Check other picture modes, additional ART variants, playback and restored sequential capture. Stop on mismatch, partial file, stuck drive or busy state. No E126 build, pin or camera result yet.
+**Camera:** record matched-WB/exposure chart preview and saved JPEG for each pair against ART. Verify P shift, A aperture, S time and both M controls and actual EXIF. Shoot RAW+JPEG and test RAW-only behaviour against stock. Decode the entire ORF mosaic, compare dimensions and uncropped area to stock including a non-native aspect, not just its embedded JPEG. Record any forced quality change. Check other picture modes, additional ART variants, playback and restored sequential capture. Stop on mismatch, partial file, stuck drive or busy state.
+
+## Builds: reproduce and rebuild
+
+| Spec | SHA-256 | State |
+|---|---|---|
+| `builds/e-pl8-v27-film.json` | `d353fa6d2b50d5ca10f30889b9fbe8a86674ed941d2f86d2cee4880fb0fc7294` | Built, emulator only |
+| `builds/e-pl8-v27-integration-1.json` | `e08696648d4d71d48733386871b84058e68ba80099fbcfa24b7cae6cc5b4a0eb` | Built, [partial integration and exact jq command](issue-207-epl8.md) |
+
+```sh
+python3 -I tools/fetch.py e-pl8
+python3 -I tools/epl8_film.py
+python3 -I tools/make.py builds/e-pl8-v27-film.json
+python3 -I tools/make.py builds/e-pl8-v27-integration-1.json
+node --test emulator/epl8/boot.test.mjs
+```
+
+Skip the generator to use the committed spec. It needs Git history at
+`3a094e03a33f792db6f49fc38936274cda3867f1:builds/e-p1-v27-beta1.json`,
+checks stock 1.1, free space and selector keys, and emits expected hashes.
+Make checks the output pin and runs the MN10300 guest with om-emu.
+
+The packed keys `01010064` through `01010069` enter the Y dispatch at
+MAIN +`476f55`. Private return blocks in the `e5a30` bank avoid changing
+shared stock curves. Guest replay compared all six curves and five pairs
+of saturation/hue tables with E-P1, checked both Grainy Film second-pass
+pointers and checked the LEICA M matrix against Pop Art II and identity
+controls. These are synthetic requests, not proof of the capture path.
+
+In M, English Live Control displayed LEICA M, PRO-MIST, ORANGE & TEAL,
+EVERYTHING, TRI-X 400 and CINE 800 in order. Fn in the integrated trial
+produced the same six frames. The CINE slot survived restart; the lab
+returned to Japanese stock names. Only English labels are patched.
+P/A/S, stage-one curves, WB adjustments, drive restrictions, alternate
+variants, rendered photos and camera behaviour remain unverified.

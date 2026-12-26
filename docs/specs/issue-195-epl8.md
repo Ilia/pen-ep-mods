@@ -29,4 +29,38 @@ E-P1 also copies Natural stage-one curves for 3/4 at two ISOs. Compare final app
 
 **Ran on stock** with the `126` memory map and `enter`/`until` helpers of `emulator/check_pen.mjs` (the normal CLI checks peaking only). Add base to both PCs. For each byte 100…106, enter `493660`, synthetic frame 48, set `[sp+28]=ctx`, a2=out, set ctx+18187 to the byte and bytes +18879…18881 to 1. Stop at `49367d`: out[0…4] = `[byte,1,0,1,1]` in all seven zeroed fixtures. This copies data; 106 must **not** select a film. Next break at `47424f` for the four d3 cases above; assert the two expected pointers. On a candidate check guard bytes, untouched requests, all six descriptors, variant negatives, repeated slot switches and no second encode on held shutter. Fail on any unexpected write, fault or timeout.
 
-**Camera required:** first record stock variant IDs, drive availability and timings. Shoot a grey ramp, colour chart, specular edge and textured shadows with matched framing, fixed WB, exposure and ISO on E-P1 beta 1 and E-PL8. Save preview captures separately from decoded JPEGs; compare patch means relative to each body's Natural control, highlight roll-off, LEICA M neutrality, glow, warm/cool separation, matte blacks, TRI-X grain and CINE tint. Record owner judgement on differences; no calibrated cross-sensor tolerance yet. Check six names, no default vignette, unaffected Diorama through Partial Color and unselected variants, held shutter in each slot and restored H/L afterwards. Stop on wrong slot, stuck drive, freeze, incomplete ORF/JPEG or playback failure. No E126 build, pin or camera result yet.
+**Camera required:** first record stock variant IDs, drive availability and timings. Shoot a grey ramp, colour chart, specular edge and textured shadows with matched framing, fixed WB, exposure and ISO on E-P1 beta 1 and E-PL8. Save preview captures separately from decoded JPEGs; compare patch means relative to each body's Natural control, highlight roll-off, LEICA M neutrality, glow, warm/cool separation, matte blacks, TRI-X grain and CINE tint. Record owner judgement on differences; no calibrated cross-sensor tolerance yet. Check six names, no default vignette, unaffected Diorama through Partial Color and unselected variants, held shutter in each slot and restored H/L afterwards. Stop on wrong slot, stuck drive, freeze, incomplete ORF/JPEG or playback failure.
+
+## Builds: reproduce and rebuild
+
+| Spec | SHA-256 | State |
+|---|---|---|
+| `builds/e-pl8-v27-film.json` | `d353fa6d2b50d5ca10f30889b9fbe8a86674ed941d2f86d2cee4880fb0fc7294` | Built, emulator only |
+| `builds/e-pl8-v27-integration-1.json` | `e08696648d4d71d48733386871b84058e68ba80099fbcfa24b7cae6cc5b4a0eb` | Built, [partial integration and exact jq command](issue-207-epl8.md) |
+
+```sh
+python3 -I tools/fetch.py e-pl8
+python3 -I tools/epl8_film.py
+python3 -I tools/make.py builds/e-pl8-v27-film.json
+python3 -I tools/make.py builds/e-pl8-v27-integration-1.json
+node --test emulator/epl8/boot.test.mjs
+```
+
+Skip the generator to use the committed spec. It needs Git history at
+`3a094e03a33f792db6f49fc38936274cda3867f1:builds/e-p1-v27-beta1.json`,
+checks stock 1.1, free space and selector keys, and emits expected hashes.
+Make checks the output pin and runs the MN10300 guest with om-emu.
+
+The packed keys `01010064` through `01010069` enter the Y dispatch at
+MAIN +`476f55`. Private return blocks in the `e5a30` bank avoid changing
+shared stock curves. Guest replay compared all six curves and five pairs
+of saturation/hue tables with E-P1, checked both Grainy Film second-pass
+pointers and checked the LEICA M matrix against Pop Art II and identity
+controls. These are synthetic requests, not proof of the capture path.
+
+In M, English Live Control displayed LEICA M, PRO-MIST, ORANGE & TEAL,
+EVERYTHING, TRI-X 400 and CINE 800 in order. Fn in the integrated trial
+produced the same six frames. The CINE slot survived restart; the lab
+returned to Japanese stock names. Only English labels are patched.
+P/A/S, stage-one curves, WB adjustments, drive restrictions, alternate
+variants, rendered photos and camera behaviour remain unverified.

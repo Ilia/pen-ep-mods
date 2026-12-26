@@ -47,6 +47,36 @@ test('E126 rejects missing, truncated and conflicting session files', t => {
 const fnCard = new URL('../../build/e-pl8-v27-fn/card/DCOLYMP/E1269999.BIN', import.meta.url);
 const fnMenu = ['MENU','DOWN','DOWN','DOWN','RIGHT','DOWN','RIGHT','RIGHT','RIGHT'];
 const fnArgs = ['--candidate','e-pl8-v27-fn','--card','blank'];
+const integration = 'e-pl8-v27-integration-1';
+const integrationCard = new URL(`../../build/${integration}/card/DCOLYMP/E1269999.BIN`,import.meta.url);
+test('Integrated Fn cycles all nine aspects in both banks', {skip: !existsSync(integrationCard)}, t => {
+  const result = run(t,['--candidate',integration,'--card','blank',...fnMenu,...Array(9).fill('DOWN'),
+    'OK','MENU','MENU','MENU',...Array(10).fill('FN')]);
+  assert.equal(result.status,0,result.stderr);
+  const frames = result.stdout.trim().split('\n').map(line=>JSON.parse(line));
+  assert.deepEqual(frames.slice(-11).map(f=>f.aspectBanks),
+    [1,3,2,4,9,5,6,8,7,1,3].map(id=>[id,id]));
+});
+
+for (const candidate of ['e-pl8-v27-film',integration]) {
+  const card = new URL(`../../build/${candidate}/card/DCOLYMP/E1269999.BIN`,import.meta.url);
+  test(`${candidate}: six English Live Control labels in M`, {skip: !existsSync(card)}, t => {
+    const select = candidate === integration
+      ? [...fnMenu,...Array(10).fill('DOWN'),'OK','MENU','MENU','MENU','FN'] : ['OK','UP'];
+    const result = run(t,['--candidate',candidate,'--card','blank',
+      'MENU','UP','RIGHT','DOWN','RIGHT','DOWN','OK','MENU',...select,...Array(12).fill('RIGHT')]);
+    assert.equal(result.status,0,result.stderr);
+    const frames = result.stdout.trim().split('\n').map(line=>JSON.parse(line));
+    assert.deepEqual(frames.slice(-6).map(f=>f.sha256),[
+      'd337edb0fc8033a042bd7610ba67bd465693d7d9e7f923f9eb44b9bcc6949c3c',
+      '48e1ca9d699395387f8d57f5c03029c26af8a5c0714e1ce216358db3488bf845',
+      '0b8e90cf295c4daa1163b8065fea4dad1ba2e2e3247fc5e8250dde63687b10c4',
+      '47266d3ece887ffb365850f1c4e97462e10ba260b0ce31b825938ee30a036ae1',
+      '69485a4815067bb10bffa4a6dfd0c5b346cd7319ec5242391de2c1e9d0bd91dc',
+      '9dc8303e2e1900a32658a108cf8c4b24e95dd0b2bcb6a98c7fca5995286c32bc',
+    ]);
+  });
+}
 for (const [name, steps] of [['Image Aspect',9], ['Picture Mode',10]]) {
   test(`Fn: assign ${name} in Custom B and reboot`, {skip: !existsSync(fnCard)}, t => {
     const dir = mkdtempSync(join(tmpdir(), 'e126-fn-'));

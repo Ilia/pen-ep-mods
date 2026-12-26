@@ -446,6 +446,7 @@ function snapshot(key){
   const image=frame();
   writePng(output,image);
   console.log(JSON.stringify({key,keyEvents:keyEvents.splice(0),ms:Math.floor(e.labMs()),commands:e.draw.cmds,
+    aspectBanks:[e.r8(bankStart+0x1001b),e.r8(bankStart+0x2075c)],
     live:native?live:undefined,
     sd:e.card && {reads:e.card.reads,writes:e.card.writes,unknown:[...e.card.unknown]},
     paletteBank,sha256:createHash('sha256').update(image.rgb).digest('hex'),

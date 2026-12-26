@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { R, S, PC, SP, MDR, A0, D0, resetCpu } from '../../third_party/om-emu/emu/src/core/cpu.mjs';
 import { resetInterp } from '../../third_party/om-emu/emu/src/core/interp.mjs';
-import { initMemory, addRegion, K_RAM, DRAM_OFF, dbgWrite, dbgRead, ld16, st8, st16 } from '../../third_party/om-emu/emu/src/core/mem.mjs';
+import { initMemory, addRegion, K_RAM, DRAM_OFF, dbgWrite, dbgRead, ld16, st8, st16, st32 } from '../../third_party/om-emu/emu/src/core/mem.mjs';
 
 // The loader has already supplied the reset head. Model the controller's
 // early reads from MAIN only, not adjustment data, storage or flash writes.
@@ -170,10 +170,70 @@ function exif({enter, until, base, ctx, out, done, stack}, type) {
   return {type, count, description:fields[0]};
 }
 
+// Start at the native packed-effect dispatch, with synthetic request fields.
+// These checks stop at parameter selection, before the imaging hardware.
+function filmTables({enter, until, base, ctx, done, stack, main}) {
+  const bank = 0xe5a30;
+  const film = main.readUInt32LE(0x5d43b8) === base+bank+0xd00;
+  const hashes = [];
+  for (let slot=0; slot<6; slot++) {
+    enter(base+0x476f55,24);
+    R[D0+1] = 0x01010064 + slot;
+    R[A0] = ctx;
+    st16(ctx+14,0x100);
+    until(done);
+    assert.equal(R[SP],stack);
+    const curve = R[A0]-base;
+    const stock = [0x5b600e,0x5b5e0e,0x5b620e,0x5b640e,0x5b920e,0x5b660e];
+    assert.equal(curve,film ? bank+512*slot : stock[slot]);
+    const hash = createHash('sha256').update(dbgRead(base+curve,512));
+    if (slot !== 4) {
+      enter(base+0x4751c6,0);
+      R[D0+1] = 0x01010064 + slot;
+      until(base+0x475487);
+      const pair = R[A0+1];
+      assert.equal(R[D0],pair+12);
+      hash.update(dbgRead(pair,24));
+    }
+    hashes.push(hash.digest('hex'));
+  }
+  // Second pass: only variant I should use the TRI-X curve.
+  for (const variant of [1,2]) {
+    enter(base+0x477291,4);
+    R[A0] = ctx;
+    st32(ctx+4,ctx+128);
+    st32(ctx+48,0x01000068+(variant<<16));
+    st16(ctx+128+12,0x101);
+    until(done);
+    assert.equal(R[A0]-base,variant===2 ? 0x5b780e : film ? bank+2048 : 0x5b680e);
+  }
+  for (const id of [0x01010064,0x01020064,0x0200008f]) {
+    enter(base+0x4741ef,0);
+    R[D0+3] = id;
+    until(base+0x47424f);
+    const offset = R[A0+1]-base;
+    if (film && id===0x01010064) {
+      assert.equal(Buffer.from(dbgRead(base+offset,18)).toString('hex'),'660080001a00660080001a00660080001a00');
+    } else {
+      assert.equal(offset,id===0x0200008f ? 0x5c11a6 : 0x5c1182);
+    }
+  }
+  if (film) assert.deepEqual(hashes, [
+    'ac9b7944331b3903547f1ed49f86848d6647a53586f95405eb7845118887119f',
+    '08ac156cc4869d1b2ecb61c5d70f0f0c60e2d75bfc15c478408fd19bf73e9043',
+    '8a06bbf4092da8d0a0a7f623f6886cd068804f4786fc073824008487594abe64',
+    '5fb279d29baa6236369edbacbe6d2c555749768300f8075116f8ac47aa02afe5',
+    'ebaef70b61490c66117cdfc2117ac4bbc80f55637c4c813d26d399a4b080d158',
+    '7cbfd58b6eff60d5ceebbf9a6533fd3b7cccad18dbc6f54b749d332e5515379b',
+  ]);
+  return {film,hashes};
+}
+
 export function replay(machine) {
   const hash = createHash('sha256').update(machine.main).digest('hex');
   const report = {
     hash,
+    filmTables: filmTables(machine),
     defaults: defaults(machine),
     releases: releases(machine),
     tones: [0,1].map(flag => tones(machine, flag)),
@@ -194,6 +254,7 @@ export function replay(machine) {
     'bd68f21b44b2bde6bcb9f87c8d736b3ef64ab01f856a42e5d424e292dd5e88b1': '452606336653c02398added2c3cd360ee1140c9a0a0079bf5676ea198bb1c2d1',
     '8c87beb402d580d5162dac5530d604e6adf7feb083feb78aa51d4929eb589389': '26808b116f22a10191723182a4f1691a6dd19ac42a30309824d40720d319cb50',
     '1f288f6543a4422882d9c9aa7daa301544160f366e66620b1f5076e04edfad4c': '0165f41db33003480f1b482d12bb6bef6515f9098ec52caf16d4c21b29d73d43',
+    '1a0acf140a0b38a6d5dda72a943371e0c79436f1d0d369fdf167c03b3cafb924': '0165f41db33003480f1b482d12bb6bef6515f9098ec52caf16d4c21b29d73d43',
   };
   assert.equal(createHash('sha256').update(JSON.stringify(report.crops)).digest('hex'),
     cropTrials[report.hash] ?? '08b400289b8c9b9c386e0b9eca6a6838ea6a000b25334dfc5cfe1d39258455ab', 'E126 crop regression');

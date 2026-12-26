@@ -2735,3 +2735,47 @@ two descriptor fields the stock builder already zeroes at `6F1D8764–67`,
 and an empty-list index that reads the equally zero checksum byte.
 Independent rebuild matched the pin (26,233 changed stock bytes,
 26,241 updater bytes).
+
+### 39.1 What probe 25 can measure (2026-12-26)
+
+**Camera results pending.** The earlier empty list in §17.1 was from
+the presumed 45mm. The two screens showed the same class ID. Label the
+new photos by lens. I rechecked the hashes in §22 and §25.4 and traced
+the following paths in the published images. Addresses are payload
+offsets. [Camera procedure](../../docs/releases/e-p1-v2.7-ringprobe25-test.md).
+
+**45mm f/1.8 v1.2.** `7134` starts with R0 zero. `C1` goes to `71B2`;
+neither `02` nor `00` matches a case. The default `71E7 → 7229` sets
+the payload length to one and the declared length to two. `4822–482D`
+supplies zero data and a zero sum. The predicted `C1 02` reply is thus
+indistinguishable from a valid empty list. `ST 6`, `AK LN C3 2` means
+probe 25 stops after the inquiry. It cannot observe subsequent turns.
+
+The ordinary poll can return a history, but its source is focus position.
+`A998–AA37` uses motor timing and direction or `39F4` to fill the words
+at `3334`. `7712–7742` copies them in reverse order. The ring callback
+instead stores `4` at `3CEE` and sets `33B6.0` for either sign before
+checking whether to drive (`D9C5–D9DE`). At idle, four zero readings
+decrement that counter and the next clears the bit (`DBD3–DBF0`).
+The duration does not encode direction. `DC38–DC4C` and `DC9B–DC9D`
+preserve magnitudes 1 and 2 but scale 3 to 15. Away from travel limits,
+even one count can change the target (`D9DE–DA75`). A threshold in
+the body cannot prevent that first move. These are target units, not
+measurements of optical movement.
+
+**25mm f/1.8 v1.1.** For `C1 00 00 06`, `3D00–3D92` computes a payload
+of `12 + 2 + 16 + 4 = 34` bytes. `3D92` saves the six-byte buffer
+offset separately. `4012–4049` copies `1F20–1F23` to payload bytes
+30–33. `404F` returns the precomputed length; `3CAC–3CBC` adds one
+for the checksum. `0617–065B` ends transmission at that count.
+Changing the status word alone cannot append the signed bytes at
+34–35. The predicted `AK LN C7 23` is too short for the `25` minimum
+(hex). If bit 0 were set in this short reply, probe 25 would show
+`ST 5`, not a signed zero.
+
+An isolated walk of the decoded length calculation matched
+`12 + 2 × clamp(L,1,10) + 2×bit0(H) + 16×bit1(H) + 4×bit3(H) + 4×(page == 0)`
+for all 8,192 combinations of pages `00/80`, L `00–FF` and H `0–F`.
+This checks the published length logic, not a physical lens or every
+instruction in the status builder. Compare the final `NA` count across
+separate rest and turn windows: `SW` only holds the last status word.

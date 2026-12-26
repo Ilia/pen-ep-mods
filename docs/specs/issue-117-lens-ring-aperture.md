@@ -50,14 +50,14 @@ remains open.
 ## 2026-12-22 — ringprobe25: read-only status on the 45mm and 25mm
 
 [Camera test](../releases/e-p1-v2.7-ringprobe25-test.md) ·
-[research §38–39](../../research_notes/E-P1%20lens%20ring/README.md#38-45mm-and-25mm-no-stationary-direction-signal-found-2026-12-22).
-No identity whitelist and no `60 01` enable. The only requests are
-`C1 02 00 00` and, for a nonempty function list, `C1 00 00 06`.
-It answers the remaining unknown on the 25mm: its private status word
-is zero throughout the published update image, so only the camera can
-show whether other lens code fills it. A nonzero status or signed
-samples would reopen the body-only route. An empty list (45mm) or a
-zero status with absent samples ends it. No aperture or focus change.
+[research §39.1](../../research_notes/E-P1%20lens%20ring/README.md#391-what-probe-25-can-measure-2026-12-26).
+No lens whitelist or `60 01` enable. The probe asks `C1 02 00 00`.
+Only a single nonzero function word qualifies for `C1 00 00 06`.
+The 45mm v1.2 code predicts an empty reply list (`ST 6`, `LN 2`).
+The 25mm v1.1 code predicts `LN 23` including checksum, too short for
+the signed field even if the status word changes. Check those predictions
+on the mounted lenses. A negative result covers these requests only.
+Probe 25 adds no aperture or focus commands.
 
 ## 2026-12-22 — ringprobe24: continuous renewal and wake in A
 

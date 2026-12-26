@@ -83,18 +83,28 @@ function filmBlocks(build = 'films') {
 }
 
 test('E085: the film replay cannot skip English by damaging the BODY pointer', () => {
-  for (const version of 'SVCLE') {
+  for (const version of 'TSVCLE') {
     const address = version === 'E' ? 0x6ef001c0 : 0x6ea7f000;
     const bytes = Buffer.from(`%X.${version}\0`, 'utf16le');
-    const blend = Buffer.from('CVS'.includes(version) ? 'dd88d61d000000' : 'ddb9adeaff0000', 'hex');
-    const site = Buffer.from('VS'.includes(version) ? 'dc15b62e00cb' : 'f1e8fa50eb3c', 'hex');
-    const wait = Buffer.from(version === 'S' ? 'dc99c01d00cbcbcbcb' : '004208fca4705e6060', 'hex');
-    const fields = new Map([[address, bytes], [0x6e8a1d78, blend], [0x6e79402b, site], [0x6e89af67, wait]]);
+    const blend = Buffer.from('CVST'.includes(version) ? 'dd88d61d000000' : 'ddb9adeaff0000', 'hex');
+    const site = Buffer.from('VST'.includes(version) ? 'dc15b62e00cb' : 'f1e8fa50eb3c', 'hex');
+    const wait = Buffer.from('ST'.includes(version) ? 'dc99c01d00cbcbcbcb' : '004208fca4705e6060', 'hex');
+    const shot = Buffer.from(version === 'T' ? 'dc2c3b2e00cbcbcbcb' : '900026633af16af052', 'hex');
+    const live = Buffer.from(version === 'T' ? 'dc5cb01d00cbcb' : 'f852509053f178', 'hex');
+    const fields = new Map([[address, bytes], [0x6e8a1d78, blend], [0x6e79402b, site], [0x6e89af67, wait],
+      [0x6e793cd4, shot], [0x6e89c7f0, live]]);
     const e = {
       r32: a => a === 0x6f058326 ? address : 0,
       rd: (at, n) => fields.get(at)?.subarray(0, n) ?? Buffer.alloc(n),
     };
     assert.equal(filmBody(e), version);
+    for (const field of [shot, live]) {
+      for (let i = 0; i < field.length; i++) {
+        field[i] ^= 1;
+        assert.throws(() => filmBody(e), /parameter store/);
+        field[i] ^= 1;
+      }
+    }
     for (let i = 0; i < wait.length; i++) {
       wait[i] ^= 1;
       assert.throws(() => filmBody(e), /loader entry/);
@@ -208,6 +218,16 @@ test('E085: BODY 1.S requires the installed loader, empty state and all previous
     const broken = Buffer.from(main);
     broken[at] ^= 1;
     assert.match(check('085', broken, false).stderr, /E085 loader/);
+  }
+});
+
+test('E085: BODY 1.T requires both parameter stores and per-slot defaults', () => {
+  const [main] = filmBlocks('params');
+  assert.match(check('085', main, true).stdout, /596 live and still parameter stores/);
+  for (const at of [0x1928b4, 0x29b3d0, 0x4763e0, 0x47647b, 0x4775f0, 0x477607]) {
+    const broken = Buffer.from(main);
+    broken[at] ^= 1;
+    assert.match(check('085', broken, false).stderr, /parameter (site|hooks|defaults)/);
   }
 });
 

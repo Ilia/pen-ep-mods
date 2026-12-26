@@ -3,17 +3,20 @@ import test from 'node:test';
 import { checkAspectHooks, checkExtendedBody } from './aspect-hooks.mjs';
 
 test('E085: the extended BODY label and installed serializer must agree', () => {
-  for (const label of 'WLCVS') {
+  for (const label of 'WLCVST') {
     const entry = label === 'W' ? '430c2c4949' : 'dca32bfaff';
     const bytes = Buffer.from(entry, 'hex');
-    const blend = Buffer.from('CVS'.includes(label) ? 'dd88d61d000000' : 'ddb9adeaff0000', 'hex');
-    const site = Buffer.from('VS'.includes(label) ? 'dc15b62e00cb' : 'f1e8fa50eb3c', 'hex');
-    const wait = Buffer.from(label === 'S' ? 'dc99c01d00cbcbcbcb' : '004208fca4705e6060', 'hex');
+    const blend = Buffer.from('CVST'.includes(label) ? 'dd88d61d000000' : 'ddb9adeaff0000', 'hex');
+    const site = Buffer.from('VST'.includes(label) ? 'dc15b62e00cb' : 'f1e8fa50eb3c', 'hex');
+    const wait = Buffer.from('ST'.includes(label) ? 'dc99c01d00cbcbcbcb' : '004208fca4705e6060', 'hex');
+    const shot = Buffer.from(label === 'T' ? 'dc2c3b2e00cbcbcbcb' : '900026633af16af052', 'hex');
+    const live = Buffer.from(label === 'T' ? 'dc5cb01d00cbcb' : 'f852509053f178', 'hex');
     const marker = Buffer.from(`%X.${label}\0`, 'utf16le');
     const e = {
       r32: a => a === 0x6f058326 ? 0x6ea7f000 : 0,
       rd: (a, n) => new Map([[0x6ea7f000, marker], [0x6e8d7b5d, bytes],
-        [0x6e8a1d78, blend], [0x6e79402b, site], [0x6e89af67, wait]]).get(a).subarray(0, n),
+        [0x6e8a1d78, blend], [0x6e79402b, site], [0x6e89af67, wait],
+        [0x6e793cd4, shot], [0x6e89c7f0, live]]).get(a).subarray(0, n),
     };
     checkExtendedBody(e);
     for (const field of [bytes, marker]) {

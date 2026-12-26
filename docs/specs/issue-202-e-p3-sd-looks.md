@@ -62,6 +62,13 @@ adds six captures, compares the label and icon pixels and checks a
 fresh boot with one valid file, one missing file and four malformed
 files. The emulator supplies JPEG register storage, not encoded pixels.
 
+The first staging pass used continuous-scroll references after closing
+and reopening the panel. The first selection matched. In the next five
+frames the labels matched exactly, but the icon strip shifted one cell
+left (changed pixels confined to rows 425–467). Inspection confirmed
+the highlighted ART number matched the label each time. The replay now
+uses the corresponding reopened frame for each of those five checks.
+
 ## Builds: reproduce and rebuild
 
 | Build | Spec | Firmware SHA-256 | State |

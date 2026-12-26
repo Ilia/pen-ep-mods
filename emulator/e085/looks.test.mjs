@@ -13,14 +13,15 @@ const curves = [0x6e948c64, 0x6e948a64, 0x6e948e64, 0x6e949064, 0x6ea7f200, 0x6e
 const open = 0x6e7b7518, read = 0x6e7b75d8, close = 0x6e7b7540;
 const directory = 0xaff8a974;
 // Inspected Live Control labels CUSTOM 1–6 and matching highlighted ART icons.
-// Exclude the remaining-shot count, which changes between captures.
+// From ART 2 onward the panel reopens before RIGHT. That puts the selected
+// icon one cell left of its continuous-scroll position. Exclude the shot count.
 const strips = [
   '63ee0230356c3b539482527dd48cbb57ce50d90229a1cdaff85474c710ade5f7',
-  '24b3ff7f3947f6927cf4538c0ed43a97535b4a0cbb58b1b30ba0e50c8fa5af3f',
-  '3a9839faa97ca727fe63a2f9cfe6b236c0d3a65a49dae0c8f45d15bf0f2e2973',
-  '737e5568fd94d4ad9ac4cf70af7e1050211e4f1916146ea94e71d6a4ae766126',
-  'c823ba5e86eaa98777a445cf01ee137d2ae311311a64352aa052b741d661c9df',
-  'e852eb5eb0ea294f9ef63aae0e7c45597845ed17273b4a9b8dcb1272cfa8874c',
+  'f59cbb790ea3ebd81ab3091606f7d9bffa6ed8cf86821b73351b6e14e72b33dd',
+  '93580f3c2a22ed2982089c1ef969d419accbb67241e8520f452a3404948651d7',
+  '26665e7c38c33301f7e7a3e98c1d6ca907cc265a182aed4623320d8d771a842d',
+  '4f19ed557f23e24a7900fd5cb79d2f10a7c3b0e6e6ce068005426255d18060a3',
+  '89ee9cafce6e55cece4d6e188659d0e1cd7bf1f52e90dee51c4bd68ede050d48',
 ];
 
 function filesForCard() {

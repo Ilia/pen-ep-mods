@@ -1,8 +1,8 @@
 // #180: drive E085's own UI_IN scanner. The host supplies switch samples.
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { compose } from '../../third_party/om-emu/emu/src/boot/e101screen.mjs';
 import { A, BASE, CALL, callAt, callBytes, openLab, readCells, runStart, startupChecks, stopAtIdle } from './lv.mjs';
+export { display } from './screen.mjs';
 
 // UI_IN's group descriptors at 0x6e910690 point at 8-byte records. Feed samples
 // to the scanner task: the RTOS forbids posting GUI events from the IRQ itself.
@@ -159,7 +159,7 @@ export function state(lab) {
   return { guiSuper, guiState, aspect, picture: invoke(lab, A.info, CALL.info, 169), draws: e.osd.runs };
 }
 
-// Keep palette indices available even when the display hardware's alpha is unknown.
+// Keep the uncomposited 8-bit overlay available for pixel comparisons.
 export function plane(e) {
   const address = e.store.get(0x9a90004c);
   assert.ok(address, 'no 8-bit display plane');
@@ -172,27 +172,4 @@ export function plane(e) {
 export function capture(lab) {
   const status = state(lab), pixels = plane(lab.e);
   return { ...status, screen: createHash('sha256').update(pixels).digest('hex'), pixels };
-}
-
-// E085 loads one 256-entry palette, not the E101's alternating 128-entry
-// banks. In particular 0xff clears the overlay, whereas 0x7f can be opaque.
-export function display(e, pixels) {
-  const frame = compose(e, { order: ['p4a', 'p4b'] });
-  const palette = Array.from({ length: 256 }, (_, i) => {
-    const colour = e.store.get(0x9a900400 + i * 4) ?? 0;
-    const y = colour & 255, cb = ((colour >>> 8) & 255) - 128, cr = ((colour >>> 16) & 255) - 128;
-    const rgb = [y + 1.402 * cr, y - 0.344 * cb - 0.714 * cr, y + 1.772 * cb];
-    return { alpha: ((colour >>> 24) & 15) / 15, rgb: rgb.map(v => Math.min(255, Math.max(0, Math.trunc(v)))) };
-  });
-  frame.stats.p8 = 0;
-  for (const [i, index] of pixels.entries()) {
-    const { alpha, rgb } = palette[index];
-    if (!alpha) continue;
-    frame.stats.p8++;
-    for (let c = 0; c < 3; c++) {
-      const j = 3 * i + c;
-      frame.rgb[j] = frame.rgb[j] * (1 - alpha) + rgb[c] * alpha;
-    }
-  }
-  return frame;
 }

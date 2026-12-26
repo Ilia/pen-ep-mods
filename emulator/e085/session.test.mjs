@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { buildFat16, listFat } from '../../third_party/om-emu/emu/src/boot/e101card.mjs';
 import { STOCK } from '../check_e085_lv.mjs';
 import { attachFrames } from './frames.mjs';
-import { BASE, openLab, runStart, shootingDisplay, startupChecks } from './lv.mjs';
+import { BASE, callAt, openLab, runStart, shootingDisplay, startupChecks } from './lv.mjs';
 import { aspects, boot, capture, checkGeometry, checkNative, display, keyEvent, plane, press } from './session.mjs';
 
 test('stock order includes portrait 3:4, not XPN; added codes must be distinct', () => {
@@ -97,6 +97,7 @@ test('plane drops stride padding and reads the last visible pixel', () => {
 
 test('the high bit selects distinct colours, including the transparent clear index', () => {
   const store = new Map([[0x9a900400, 0x0f8080fe], [0x9a900600, 0x0f6bff1d], [0x9a9005fc, 0x05808064], [0x9a9007fc, 0x008080ff]]);
+  store.set(0x9a900030, 1);
   const { rgb, stats } = display({ store }, Uint8Array.of(0, 128, 127, 255));
   assert.equal(stats.p8, 3);
   assert.deepEqual([...rgb.slice(0, 12)], [254, 254, 254, 0, 0, 254, 60, 60, 60, 40, 40, 40]);
@@ -248,6 +249,8 @@ test('stock E085: MENU, DOWN, OK and return on a writable card', integration, as
   }
   const live = '9dd8947b506cbf9ef99e5ec9185ff3f1070f1d28913efe7ad99ba874e9ff703b';
   screen('', 2, 3, live);
+  checkFramePlane(lab);
+  screen('', 2, 3, live);
   screen('MENU', 3, 2, 'f84383a73414b17ceb74eb509c8b0217dbe5e3cb835ab345c9a2e94442bcbf35');
   const stopped = frames.frames;
   screen('DOWN', 3, 2, '2bb9d694e436f19d767f862df9da38eace4eb5e54258d8d95d83e703240132de');
@@ -263,6 +266,36 @@ test('stock E085: MENU, DOWN, OK and return on a writable card', integration, as
   screen('INFO', 2, 4, 'a905c8cbb3642842f195514c08bde70dff245cda4d02e36033bb1ec7220865e6');
   assert.ok(e.errLog.every(line => line.includes('0x2a001001')), e.errLog.join('\n'));
 });
+
+// Run the firmware's rectangle rasteriser on the displayed AF plane.
+// The host supplies a target, not the pixels. The native clear uses its ID.
+function checkFramePlane(lab) {
+  const { e } = lab;
+  const img = e.r32(0x6034cb18) >>> 0;
+  assert.equal(e.store.get(0x9a900040) >>> 0, img);
+  assert.equal(e.r16(0x6067c59a), 360);
+  const id = [e.r16(0x606051f8), e.r16(0x606051fa)].find(id => {
+    const result = callAt(lab, 0x6e76cb82, [0xf0, 44], { 0: id });
+    return result.ok && (result.d0 >>> 0) === img;
+  });
+  assert.ok(id);
+  const box = 0x30200;
+  for (const [i, v] of [100, 80, 32, 24].entries()) e.w16(box + i * 2, v);
+  e.w32(0x3f004, 1);
+  e.w32(0x3f008, 0);
+  const draw = callAt(lab, 0x6efbdb76, [0xf0, 72], { 0: 1, 1: 2, 4: img, 5: box });
+  assert.ok(draw.ok && draw.d0 === 0);
+  const { rgb, stats } = display(e, plane(e));
+  // Two source pixels per side in a 32 x 24 frame, doubled in both axes.
+  assert.equal(stats.img3, (32 * 24 - 28 * 20) * 4);
+  let green = 0;
+  for (let j = 0; j < rgb.length; j += 3) {
+    if (rgb[j] < 4 && rgb[j + 1] > 250 && rgb[j + 2] < 4) green++;
+  }
+  assert.equal(green, stats.img3);
+  assert.ok(callAt(lab, 0x6efbdb5a, [0, 4], { 0: id }).ok);
+  assert.ok(e.rd(img, 448 * 240).every(v => v === 0));
+}
 
 test('separate CLI boots: save Image Aspect via the menu and reload from settings banks', integration, t => {
   const dir = mkdtempSync(join(tmpdir(), 'ep3-replay-'));

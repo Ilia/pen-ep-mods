@@ -58,11 +58,20 @@ om-emu's power-off substitute. With fresh settings the sequence above selects 16
 - All 256 palette registers at `0x9A900400` match the guest's table at `0x606056F8`. Masking indices
   to seven bits as on the E-PM2 loses the E-P3's colours. Screen checks hash the RGB result independently
   of the raw plane hash.
+- `screen.mjs` reads the enable bits written by `0x6E890565` to `0x9A900030`. A disabled layer can retain
+  a stale address. From bottom to top the model shows the AF/face plane (img3), two 4-bit overlays and
+  the 8-bit overlay. The guest loads the eight img3 colours at `0x9A900380` via `0x6E8906F6`. The model
+  treats index 0 as transparent and doubles 360×240 visible samples to 720×480, skipping the padding in
+  each 448-byte row. Exact blending and placement on the physical display have not been checked.
+- Stock 1.6 keeps img3 enabled even when all 107,520 bytes are zero. A nonzero shadow alone does not
+  prove that an AF box is visible. At idle the test calls the guest rasteriser `0x6EFBDB76` with one
+  32×24 target, checks 208 source samples (832 green display pixels), calls the native clear routine
+  `0x6EFBDB5A` with the displayed buffer ID and verifies the original shooting screen hash.
 
 ## Tests
 
 ```sh
-build/node/bin/node --test emulator/e085/session.test.mjs
+build/node/bin/node --test emulator/e085/screen.test.mjs emulator/e085/session.test.mjs
 E085_LV_INTEGRATION=1 ../.pen-heavy-tools/heavy.sh build/node/bin/node --test --test-concurrency=1 emulator/e085/session.test.mjs emulator/check_e085_lv.test.mjs
 ../.pen-heavy-tools/heavy.sh build/node/bin/node --test --test-name-pattern=E085 emulator/check_pen.test.mjs
 ```

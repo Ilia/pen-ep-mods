@@ -1,0 +1,75 @@
+/* LUT1 input is little-endian, like the E126 CPU. Each file has a
+   separate aligned staging area in the loaded MAIN padding. */
+typedef unsigned char byte;
+typedef unsigned short word;
+extern unsigned read_lut(const char *, byte *);
+extern byte files[6][1028], curves[6][512], wheels[6][24], matrix[18];
+extern volatile byte started, accepted;
+static char path[] = "C:\\LOOKS\\ART1.LUT";
+
+static unsigned get(const byte *p) {
+    return p[0] | (p[1] << 8);
+}
+
+static int range(const byte *p, unsigned count, int low, int high) {
+    for (; count; --count, p += 2) {
+        int v = (short)get(p);
+        if (v < low || v > high) return 0;
+    }
+    return 1;
+}
+
+static int setting(signed char v, int low, int high) {
+    return v == -128 || (low <= v && v <= high);
+}
+
+static int name_ok(const byte *p) {
+    for (unsigned i = 0; i < 16; ++i) {
+        if (!p[i]) return i != 0;
+        if (p[i] < 32 || p[i] > 126) return 0;
+    }
+    return 0;
+}
+
+static int valid(const byte *p, unsigned n) {
+    static const word ends[] = {552,570,574,702,705,722};
+    if (n < 528 || n > 1024) return 0;
+    if (get(p) != 0x554c || get(p+2) != 0x3154) return 0;
+    unsigned flags = p[6];
+    for (unsigned i = 0; i < 6; ++i)
+        if ((flags & (1u << i)) && n < ends[i]) return 0;
+    unsigned last = 0;
+    for (unsigned i = 16; i < 528; i += 2) {
+        unsigned y = get(p+i);
+        if (y < last || y > 1023) return 0;
+        last = y;
+    }
+    if ((flags & 1) && !range(p+528,12,-128,127)) return 0;
+    if ((flags & 2) && !range(p+552,9,-1024,1023)) return 0;
+    if ((flags & 4) && !range(p+570,2,64,1023)) return 0;
+    if ((flags & 8) && !range(p+574,64,0,1024)) return 0;
+    if ((flags & 16) && !(setting(p[702],-4,4) && setting(p[703],-5,4)
+                          && setting(p[704],-2,1))) return 0;
+    return !(flags & 32) || name_ok(p+706);
+}
+
+static void publish(unsigned slot, const byte *p) {
+    for (unsigned i = 0; i < 512; ++i) curves[slot][i] = p[16+i];
+    if (slot != 4)
+        for (unsigned i = 0; i < 24; ++i)
+            wheels[slot][i] = (p[6] & 1) ? p[528+i] : 0;
+    if (!slot)
+        for (unsigned i = 0; i < 18; ++i)
+            matrix[i] = (p[6] & 2) ? p[552+i] : (i == 1 || i == 9 || i == 17);
+    accepted |= 1u << slot;
+}
+
+void load(void) {
+    if (started) return;
+    started = 1;
+    for (unsigned i = 0; i < 6; ++i) {
+        path[12] = '1' + i;
+        unsigned n = read_lut(path,files[i]);
+        if (valid(files[i],n)) publish(i,files[i]);
+    }
+}

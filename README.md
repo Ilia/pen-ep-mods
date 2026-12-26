@@ -49,9 +49,21 @@ Custom firmware for Olympus PEN cameras. Build it locally from the official firm
 | 1.8 | [`e-p3-no-ibis-portra-v18`](builds/e-p3-no-ibis-portra-v18.json) | • Portra 400 replaces Cross Process | ✓ |
 | 1.7 | [`e-p3-no-ibis-v17`](builds/e-p3-no-ibis-v17.json) | • Stabiliser disabled at start-up | ✓ |
 
-## E-P5 and E-PL8
+## E-P5 (stock firmware 1.8)
 
-No firmware releases yet. Follow the 2.7 milestones for [E-P5](https://github.com/Ilia/pen-ep-mods/milestone/13) and [E-PL8](https://github.com/Ilia/pen-ep-mods/milestone/14).
+<img src="docs/images/e-p5.jpg" alt="Olympus PEN E-P5" width="280">
+
+| Version | Build | Features | Tested |
+|---|---|---|:---:|
+| [2.7](https://github.com/Ilia/pen-ep-mods/milestone/13) (planned) | — | — | — |
+
+## E-PL8 (stock firmware 1.1)
+
+<img src="docs/images/e-pl8.jpg" alt="Olympus PEN E-PL8" width="280">
+
+| Version | Build | Features | Tested |
+|---|---|---|:---:|
+| [2.7](https://github.com/Ilia/pen-ep-mods/milestone/14) (planned) | — | — | — |
 
 ## Roadmap
 
@@ -102,7 +114,12 @@ responsible for it.
   plugins from the SD card. It is the model for running new code on these bodies; its "focus meter" (a contrast bar) is
   a focus aid that needs no edge detection.
 - **GNU binutils** (`mn10300-elf` objdump), and mutmut, coverage and radon for the test checks.
-- **Camera photos** in this README, from Wikimedia Commons: E-P1 by Julien Min GONG ([CC BY 2.0](https://commons.wikimedia.org/wiki/File:Bfishadow_Olympus_E-P1.jpg)), E-P2 by Martin Taylor ([CC BY 2.0](https://commons.wikimedia.org/wiki/File:Olympus_E-P2.jpg)), E-P3 by Frode Inge Helland ([CC BY-SA 3.0](https://commons.wikimedia.org/wiki/File:Olympus_E-P3_001.JPG)); resized to 500 px wide.
+- **Camera photos** from Wikimedia Commons, resized to 500 px wide:
+  [E-P1](https://commons.wikimedia.org/wiki/File:Bfishadow_Olympus_E-P1.jpg) by Julien Min GONG (CC BY 2.0),
+  [E-P2](https://commons.wikimedia.org/wiki/File:Olympus_E-P2.jpg) by Martin Taylor (CC BY 2.0),
+  [E-P3](https://commons.wikimedia.org/wiki/File:Olympus_E-P3_001.JPG) by Frode Inge Helland (CC BY-SA 3.0),
+  [E-P5](https://commons.wikimedia.org/wiki/File:Olympus_PEN_E-P5_Front_1.jpg) by Sacher Khoudari (public domain) and
+  [E-PL8](https://commons.wikimedia.org/wiki/File:Olympus_E-PL8_with_Lumix_14mm_F2.5_lens.jpg) by 之乎 ([CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)).
 - **[ep1-film-mod](https://github.com/MrJoshMurray/ep1-film-mod)** by MrJoshMurray: the six E-P1 film looks and its E-P1 colour-pipeline map.
 - **OM Digital Solutions / Olympus**, for still serving the official firmware for cameras from 2009–2011.
 
@@ -140,4 +157,4 @@ If your work is used here and is missing or wrongly credited, please open an iss
 
 MIT ([LICENSE](LICENSE)), except the material listed in [NOTICE.md](NOTICE.md): Olympus firmware facts, the film
 look data (CC BY-SA 4.0, from spektrafilm via EPM2Mod; MIT, from ep1-film-mod), the om-emu-derived emulator files and
-the camera photos (CC BY / CC BY-SA).
+the camera photos (CC BY / CC BY-SA / public domain).

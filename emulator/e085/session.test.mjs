@@ -658,6 +658,52 @@ test('stock E085: Live Control aspect strip renders five native choices and wrap
   checkShootingIcon(lab, 1);
 });
 
+const extension = 0x6ea6c974, copyEnd = 0x6ea80000;
+
+function checkResetCopy(rom, copied, running) {
+  const expected = Buffer.from(rom.subarray(extension - BASE, copyEnd - BASE));
+  assert.ok(copied?.equals(expected), 'segment-1 reset copy');
+  // The aspect replay starts with an empty card. The loader tries all
+  // six paths once, leaving only the final digit and started byte changed.
+  const marker = expected.toString('utf16le', 0x6ea7f000 - extension, 0x6ea7f00a - extension);
+  if (['%X.S\0', '%X.T\0', '%X.O\0'].includes(marker)) {
+    const path = (marker === '%X.S\0' ? 0x6ea775b0 : 0x6ea775e8) - extension;
+    assert.equal(expected.toString('latin1', path, path + 18), 'C:\\LOOKS\\ART1.LUT\0', 'initial look path');
+    assert.equal(expected[0x6ea78810 - extension], 0, 'initial loader state');
+    expected[path + 12] = 0x36;
+    expected[0x6ea78810 - extension] = 1;
+  }
+  assert.ok(running.equals(expected), 'unexpected writes after segment-1 reset copy');
+}
+
+test('reset copy precedes the six empty-card look attempts', () => {
+  for (const [version, digit] of [['V', null], ['S', 0x6ea775bc], ['T', 0x6ea775f4], ['O', 0x6ea775f4]]) {
+    const rom = Buffer.alloc(copyEnd - BASE);
+    rom.write(`%X.${version}\0`, 0x6ea7f000 - BASE, 'utf16le');
+    if (digit) rom.write('C:\\LOOKS\\ART1.LUT\0', digit - BASE - 12);
+    const copied = Buffer.from(rom.subarray(extension - BASE)), running = Buffer.from(copied);
+    if (digit) {
+      running[digit - extension] = 0x36;
+      running[0x6ea78810 - extension] = 1;
+      assert.throws(() => checkResetCopy(rom, running, running), { message: 'segment-1 reset copy' });
+      assert.throws(() => checkResetCopy(rom, copied, copied), /unexpected writes/);
+      for (const [at, reason] of [[digit, /initial look path/], [0x6ea78810, /initial loader state/]]) {
+        rom[at - BASE] ^= 128;
+        copied[at - extension] ^= 128;
+        assert.throws(() => checkResetCopy(rom, copied, running), reason);
+        copied[at - extension] ^= 128;
+        rom[at - BASE] ^= 128;
+      }
+    }
+    checkResetCopy(rom, copied, running);
+    for (const at of [0, 0x6ea78811 - extension, running.length - 1]) {
+      running[at] ^= 1;
+      assert.throws(() => checkResetCopy(rom, copied, running), /unexpected writes/);
+      running[at] ^= 1;
+    }
+  }
+});
+
 async function bootAspects(aspectOps, aspectImage) {
   assert.ok(!(aspectOps && aspectImage), 'choose a complete image or research operations');
   const lab = await openLab(aspectImage || STOCK);
@@ -665,11 +711,16 @@ async function bootAspects(aspectOps, aspectImage) {
   if (aspectOps) installAspects(lab, aspectOps);
   else assert.ok(!fw.stock, 'expected the nine-aspect candidate');
   checkAspectText(fw.blocks[1].data);
-  assert.equal(e.r32(0x6e60190c), 0x6ea80000);
+  assert.equal(e.r32(0x6e60190c), copyEnd);
   assert.equal(e.r32(0x6ea7e000), 0);
+  let copied;
+  // The instruction after the segment-1 flash read, before MOV can run.
+  e.hook(0x6e60191b, 'observe segment-1', () => {
+    copied = Buffer.from(e.rd(extension, copyEnd - extension));
+  });
   assert.deepEqual(startupChecks(runStart(lab)).filter(([, ok]) => !ok), []);
-  const from = 0x6ea6c974, end = 0x6ea80000;
-  assert.ok(Buffer.from(e.rd(from, end - from)).equals(fw.rom.subarray(from - BASE, end - BASE)), 'segment-1 reset copy');
+  e.unhook(0x6e60191b);
+  checkResetCopy(fw.rom, copied, Buffer.from(e.rd(extension, copyEnd - extension)));
   const extended = checkAspectHooks(e);
   if (aspectImage && extended) checkExtendedBody(e);
   else if (aspectImage) {

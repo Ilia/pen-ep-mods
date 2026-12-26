@@ -41,6 +41,7 @@ unsigned fw_stepper(unsigned item);
 #define LV_BUF_IDX 0x6025d664u   /* 4 B: live-view buffer index */
 #define LENS_PRESENT 0x601e754eu   /* 1 B: lens present (#67, #69, #70) */
 #define BATT_LEVEL 0x601f349eu   /* 1 B: battery level (#42) */
+#define BATT_CLASS 0x601f34a0u   /* 2 B: battery class u16, 256 or 512, getter 0x6F1E1C71 (#42) */
 #define FOCAL_NOW 0x601f3324u   /* 4 B: focal length now (#47) */
 #define LENS_REC 0x601e7ea0u   /* 4 B: lens record (#47) */
 #define KEY_HELD 0x601e5ce0u   /* 1 B: held-key state (#34) */

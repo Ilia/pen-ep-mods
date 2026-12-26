@@ -13,7 +13,7 @@
 5 accepted  stock installed + the patched file: found, checked and unpacked as the stock file is, up to the stabiliser step
 6 refused   patched installed + the patched file with one byte flipped: checksum error, no firmware block written
 """
-import re, subprocess, sys, tempfile
+import os, re, subprocess, sys, tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -64,10 +64,103 @@ def same_but(out: str, diffs: dict[int, int]) -> bool:
         re.search(rf"OE {k:#06x} at 0x[0-9a-f]+: {d} bytes differ", out) for k, d in diffs.items() if d)
 
 
+def stabiliser_mode(stock: bytes, main: bytes) -> str:
+    # A partial port must not silently fall back to the stock checks.
+    hooks = [(0x108085, bytes.fromhex("dddb1117000004")),
+             (0x266163, bytes.fromhex("dc1d310100cbcb")), (0x137BAE, bytes.fromhex("dc02171400cb"))]
+    original = (main[0x10ADEE] == stock[0x10ADEE] and main[0x137BB9:0x137BBB] == stock[0x137BB9:0x137BBB])
+    if any(main[o:o+len(data)] != stock[o:o+len(data)] for o, data in hooks):
+        if not (original and all(main[o:o+len(data)] == data for o, data in hooks)
+                and main[0x2790F8:0x2790FD] == b"\xcb" * 5):
+            raise SystemExit("incomplete or conflicting E085 stabiliser edits")
+        return "setting"
+    if original:
+        return "stock"
+    if main[0x10ADEE] == 0 and main[0x137BB9:0x137BBB] == b"\xcb\xcb":
+        return "fixed"
+    raise SystemExit("unknown E085 stabiliser bypass")
+
+
+def run_replays(image: Path, variable: str, tests: dict[str, str]) -> None:
+    """Node counts a file with no matching tests as a pass. Require the named TAP results."""
+    env = dict(os.environ, **{variable: str(image.resolve())})
+    env.pop("E085_ASPECT_OPS", None)
+    pattern = "|".join(re.escape(name) for name in tests.values())
+    result = subprocess.run(
+        [NODE, "--test", "--test-concurrency=1", "--test-reporter=tap", f"--test-name-pattern=^({pattern})$",
+         *(ROOT / "emulator/e085" / file for file in tests)],
+        env=env, stdout=subprocess.PIPE, text=True)
+    print(result.stdout, end="")
+    result.check_returncode()
+    passed = re.findall(r"^ok [0-9]+ - (.+)$", result.stdout, re.MULTILINE)
+    if sorted(passed) != sorted(tests.values()) or f"# pass {len(tests)}" not in result.stdout.splitlines():
+        raise SystemExit(f"missing or skipped E085 replay: {variable}")
+
+
+def development_body(main: bytes, versions: str) -> bool:
+    # A build can lose a whole group of edits, including every hook we
+    # normally detect. The version string independently promises features.
+    for v in versions:
+        at = 0x8FEDA0 if v in "IE" else 0x47DBE0
+        if main[at:at+10] == f"%X.{v}\0".encode("utf-16le"):
+            return True
+    return False
+
+
+def check_aspects(stock: bytes, main: bytes, image: Path) -> None:
+    # Check the mode-controller record, both menu limits, Live Control and
+    # the shooting layouts independently. Even a lone jump needs a replay.
+    sites = [(0x415C80, 16), (0xAF0692, 1), (0xAF06AA, 1),
+             (0xAB5F37, 5), (0xAB21AF, 6), (0xABFA9A, 6), (0x9FA7C9, 6), (0xA45480, 6), (0x47CFC2, 5)]
+    if not development_body(main, "AFWL") and all(main[a:a+n] == stock[a:a+n] for a, n in sites):
+        return
+    run_replays(image, "E085_ASPECT_IMAGE", {
+        "aspect.test.mjs": "E085: full-frame MakerNotes for all nine aspect choices",
+        "session.test.mjs": "nine E085 aspects: reset copy, JPEG classes, LCD, AF and both menu wraps",
+    })
+
+
+def check_buttons(stock: bytes, main: bytes, image: Path) -> None:
+    # Either picker, its mode-controller record or the constructor is
+    # enough to require a replay, even if another part has gone missing.
+    sites = [(0xBE7E64, 4), (0x414DE4, 16), (0x414E0C, 16), (0x46B5E0, 351),
+             (0x6F0CCEC8 - 0x6E601420, 4), (0x6F0CD3DA - 0x6E601420, 4)]
+    if development_body(main, "FWL") or any(main[a:a+n] != stock[a:a+n] for a, n in sites):
+        run_replays(image, "E085_ACTIONS_IMAGE", {
+            "actions.test.mjs": "E085: Fn1 and Fn2 picker wraps, shooting actions and committed assignments",
+        })
+
+
+def check_descriptions(stock: bytes, main: bytes, image: Path) -> None:
+    # Refuse partial installations, including a build with the table but
+    # no jump, or a BODY 1.E marker with the entire name hook removed.
+    sites = [(0x2D673D, 5), (0x2792E0, 99), (0x279360, 160)]
+    if development_body(main, "EL") or any(
+            main[a:a+n] != stock[a:a+n] for a, n in sites):
+        tests = {
+            "description.test.mjs": "E085: seven film names and two stock descriptions on the virtual card",
+        }
+        if development_body(main, "L"):
+            tests["drive.test.mjs"] = "E085: sequential and single drive in all ten ART slots"
+        run_replays(image, "E085_EXIF_IMAGE", tests)
+
+
 def main() -> int:
     patched = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "build/e-p3-no-ibis-v17/card/DCOLYMP/E0859999.BIN"
     sbl, pbl = unpack(STOCK.read_bytes())[0], unpack(patched.read_bytes())[0]
-    no_stab = pbl[0].code[0x10ADEE] != sbl[0].code[0x10ADEE]
+    mode = stabiliser_mode(sbl[0].code, pbl[0].code)
+    if development_body(pbl[0].code, "IEAFWL") and mode != "setting":
+        raise SystemExit("development build missing setting-controlled stabiliser")
+    check_buttons(sbl[0].code, pbl[0].code, patched)
+    check_descriptions(sbl[0].code, pbl[0].code, patched)
+    check_aspects(sbl[0].code, pbl[0].code, patched)
+    # Empty banks read OFF at controller init. Also exercise committed
+    # settings: an unconditional bypass would pass the empty-bank boot.
+    no_stab = mode != "stock"
+    if mode == "setting":
+        run_replays(patched, "E085_IS_IMAGE", {
+            "ibis.test.mjs": "E085: committed IS controls startup, current IS controls the icon, boot type controls request 30",
+        })
     diffs = {s.kind: sum(x != y for x, y in zip(s.code, p.code)) for s, p in zip(sbl, pbl)}
     where = ", ".join(f"{d} in block {k:#06x}" for k, d in diffs.items() if d)
     results = boot_checks(run("report", STOCK), run("report", patched), no_stab)

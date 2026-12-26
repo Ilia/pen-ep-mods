@@ -1,0 +1,48 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { checkAspectHooks, checkExtendedBody } from './aspect-hooks.mjs';
+
+test('E085: the extended BODY label and installed serializer must agree', () => {
+  for (const [label, entry] of [['W', '430c2c4949'], ['L', 'dca32bfaff']]) {
+    const bytes = Buffer.from(entry, 'hex');
+    const marker = Buffer.from(`%X.${label}\0`, 'utf16le');
+    const e = {
+      r32: a => a === 0x6f058326 ? 0x6ea7f000 : 0,
+      rd: (a, n) => new Map([[0x6ea7f000, marker], [0x6e8d7b5d, bytes]]).get(a).subarray(0, n),
+    };
+    checkExtendedBody(e);
+    for (const field of [bytes, marker]) {
+      for (let i = 0; i < field.length; i++) {
+        field[i] ^= 1;
+        assert.throws(() => checkExtendedBody(e), { code: 'ERR_ASSERTION' });
+        field[i] ^= 1;
+      }
+    }
+    assert.throws(() => checkExtendedBody({ ...e, r32: () => 0x6ef001c0 }), { code: 'ERR_ASSERTION' });
+  }
+});
+
+test('E085: an incomplete aspect window cannot fall back to the five-cell replay', () => {
+  const sites = [
+    [0x6f0b7357, 'f1e2001da1', 'dca9759cff'],
+    [0x6f0b35cf, '5f142309f043', 'dca1b39cffcb'],
+    [0x6f0c0eba, '5f102309f043', 'dcd6da9bffcb'],
+    [0x6effbbe9, '5804a001c815', 'dcc72ea8ffcb'],
+    [0x6f0468a0, 'a002c822a004', 'dc4082a3ffcb'],
+    [0x6ea7e3e2, '5c0cfcd8a7', 'dc5e060000'],
+  ];
+  const memory = new Map();
+  const e = { rd: (pc, n) => memory.get(pc).subarray(0, n) };
+  for (const version of [1, 2]) {
+    for (const row of sites) memory.set(row[0], Buffer.from(row[version], 'hex'));
+    assert.equal(checkAspectHooks(e), version === 2);
+    for (const [pc] of sites) {
+      const bytes = memory.get(pc);
+      for (let i = 0; i < bytes.length; i++) {
+        bytes[i] ^= 1;
+        assert.throws(() => checkAspectHooks(e), /aspect hook/);
+        bytes[i] ^= 1;
+      }
+    }
+  }
+});

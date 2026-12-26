@@ -1,8 +1,9 @@
 // Bounded MN10300 routine checks. stdin is the verified candidate's decoded MAIN.
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import { R, S, PC, SP, MDR, A0, D0 } from '../third_party/om-emu/emu/src/core/cpu.mjs';
-import { run, setBreakpoints, RUN_BP } from '../third_party/om-emu/emu/src/core/interp.mjs';
+import { resetInterp, run, setBreakpoints, RUN_BP } from '../third_party/om-emu/emu/src/core/interp.mjs';
 import { initMemory, addRegion, DRAM_OFF, K_RAM, dbgWrite, dbgRead, st8, st16, st32, ld8, ld16, ld32 } from '../third_party/om-emu/emu/src/core/mem.mjs';
 
 const profiles = {
@@ -36,16 +37,31 @@ function until(pc, ...services) {
   if (!services.includes(R[PC])) assert.equal(R[PC], pc);
 }
 
-function checkExif(p) {
+function serialize(p, marker, mode, core) {
   enter(p.exif, 36);
   R[A0] = ctx;
   R[A0 + 1] = out;
-  const marker = Buffer.from('PEN serializer fixture'.padEnd(31) + '\0');
   dbgWrite(ctx + p.description, marker);
   st32(ctx + 48, 20000);
+  if (mode !== undefined) {
+    // The E085 name hook asks for the current Picture Mode on CPU 0.
+    // Model the getter only. The guest must index the table and pad the name.
+    st32(0x8050, core);
+    until(done, 0x6e630d6b);
+    assert.equal(R[PC], core === 0 ? 0x6e630d6b : done, 'EXIF core guard');
+    if (core === 0) {
+      assert.deepEqual([R[D0], R[D0 + 1], R[A0]], [0x9481, 0, 0], 'EXIF Picture Mode getter');
+      R[D0] = mode;
+      R[SP] += 12;
+      R[PC] = R[MDR];
+    }
+  }
   until(done);
   assert.equal(R[SP], stack);
-  const tiff = Buffer.from(dbgRead(out, 0x20000));
+  return Buffer.from(dbgRead(out, 0x20000));
+}
+
+function descriptionOffset(tiff) {
   assert.equal(tiff.readUInt32LE(0), 0x002a4949);
   const ifd = tiff.readUInt32LE(4);
   const count = tiff.readUInt16LE(ifd);
@@ -56,9 +72,68 @@ function checkExif(p) {
     assert.equal(tiff.readUInt16LE(pos + 2), 2);
     assert.equal(tiff.readUInt32LE(pos + 4), 32);
     const offset = tiff.readUInt32LE(pos + 8);
-    descriptions.push(tiff.subarray(offset, offset + 32));
+    assert.ok(offset + 32 <= tiff.length);
+    descriptions.push(offset);
   }
-  assert.deepEqual(descriptions, [marker]);
+  assert.equal(descriptions.length, 1);
+  return descriptions[0];
+}
+
+function checkExif(p) {
+  const marker = Buffer.from('PEN serializer fixture'.padEnd(31) + '\0');
+  const tiff = serialize(p, marker);
+  const offset = descriptionOffset(tiff);
+  assert.deepEqual(tiff.subarray(offset, offset + 32), marker);
+}
+
+function checkE085Exif(p, example) {
+  const entry = Buffer.from(dbgRead(p.exif, 5));
+  const stockEntry = Buffer.from('430c2c4949', 'hex');
+  const jump = Buffer.from('dca32bfaff', 'hex');
+  const installed = !entry.equals(stockEntry);
+  if (installed) {
+    assert.deepEqual(entry, jump, 'EXIF hook destination');
+    assert.equal(example, -1, 'cannot overlay a fixture on an installed EXIF hook');
+    // Run the original prologue once for the baseline. The comparison
+    // below executes the candidate's own jump, code and name table.
+    dbgWrite(p.exif, stockEntry);
+  }
+  checkExif(p);
+  if (!installed && example === -1) return;
+  if (!installed) {
+    const stub = fs.readFileSync(process.argv[example + 1]);
+    assert.equal(stub.length, 0x120);
+    dbgWrite(0x6e87a700, stub);
+  }
+  const names = installed
+    ? new Map([[100, 'LEICA M'], [101, 'PRO-MIST'], [102, 'ORANGE & TEAL'], [103, 'EVERYTHING'],
+      [104, 'TRI-X 400'], [105, 'CINE 800'], [107, 'Portra 400']])
+    : new Map([[102, 'Velvia'], [103, 'Tri-X'], [107, 'Portra 400']]);
+  compareDescriptions(p, installed ? entry : jump, names);
+  console.log(`PASS E085: 28 full TIFF comparisons with the ${installed ? 'installed' : 'example'} name hook`);
+}
+
+function compareDescriptions(p, entry, names) {
+  const original = Buffer.from('OLYMPUS DIGITAL CAMERA'.padEnd(31) + '\0');
+  const stock = serialize(p, original);
+  // A change elsewhere in the candidate serializer would otherwise
+  // affect both sides of every comparison. Pin the stock 1.6 output.
+  assert.equal(createHash('sha256').update(stock).digest('hex'),
+    '22fed91319b0d59d1f9eb4aae5f3e2dd1273d1b78471a7a8188f1ead322cc2aa', 'stock TIFF baseline');
+  const offset = descriptionOffset(stock);
+  assert.deepEqual(stock.subarray(offset, offset + 32), original);
+  // Keep the core ID page distinct from the serializer scratch region.
+  addRegion({ base: 0, size: 0x10000, kind: K_RAM, off: DRAM_OFF + 0x1400000, name: 'core ID' });
+  dbgWrite(p.exif, entry);
+  for (const core of [0, 1]) {
+    for (const mode of [2, 7, 99, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110]) {
+      const expected = Buffer.from(stock);
+      if (!core && names.has(mode)) expected.write(names.get(mode).padEnd(31) + '\0', offset, 'ascii');
+      const actual = serialize(p, original, mode, core);
+      assert.equal(ld32(ctx + 0x8050), 0, 'core ID overlaps the fixture');
+      assert.ok(actual.equals(expected), `TIFF differs for core ${core}, mode ${mode}`);
+    }
+  }
 }
 
 function checkSettings(p) {
@@ -68,6 +143,201 @@ function checkSettings(p) {
     until(p.stop); // after tag lookup, before use of the live parameter service
     assert.equal(R[p.tag], tag, `setting ${id}`);
   }
+}
+
+// E085: run the selectors, not just the tables. The built-in film ports may
+// replace a curve in place, but each mode still has to select the right slot.
+function checkE085Tone(mode, column, slot, tones) {
+  enter(0x6e763291, 20);
+  R[A0] = out;
+  R[A0 + 1] = out + 4;
+  R[D0 + 1] = column % 2;
+  st8(stack + 8, [0, 0x80, 7, 4][column >> 1]);
+  st8(stack + 12, mode);
+  st32(stack + 16, out + 8);
+  until(done);
+  assert.equal(R[SP], stack);
+  // Independent E085 stock layout: four banks of 18 curves, 512 bytes
+  // each. The last look uses interleaved RGB triples in both variants.
+  const bank = 0x6e93c730 + (column >> 1) * 0x2400;
+  for (let channel = 0; channel < 3; channel++) {
+    const pointer = ld32(out + 4 * channel);
+    const index = slot + (slot === 8 ? 3 * (column % 2) + channel : column % 2);
+    assert.equal(pointer, bank + index * 512, `tone ${mode}:${column}:${channel}`);
+    tones.update(dbgRead(pointer, 512));
+  }
+}
+
+// Stock 1.6 and the three film builds have different colour settings. Use
+// the BODY label to choose the contract, never the tables being probed.
+function checkE085Colour(mode, slot, films, portra, looks) {
+  const gains = looks ? [256, 0, 256, 256, 256, 282, 245]
+    : [281, 384, films ? 295 : 256, films ? 0 : 281, 281, 282, portra ? 245 : 281];
+  // Run the saturation lookup and its separate Cb/Cr scaling operations.
+  enter(0x6e764ede, 20);
+  R[A0] = out;
+  R[A0 + 1] = out + 2;
+  R[D0] = 1;
+  R[D0 + 1] = mode;
+  until(done);
+  assert.equal(R[SP], stack);
+  assert.deepEqual([ld16(out), ld16(out + 2)], [144, 182].map(scale => gains[slot] * scale >> 8), `saturation ${mode}`);
+
+  // Enter after the cache check. Verify the actual dispatch, stopping
+  // before the Cross Process path needs a live image or a settings cache.
+  const neutral = 0x6e764c4b;
+  const target = [0x6e764aa4, 0x6e764ab3, films ? neutral : 0x6e764ac2,
+    films ? neutral : 0x6e764ad1, 0x6e764ae0, neutral, 0x6e764afe][slot];
+  enter(0x6e76486d, 108);
+  st8(R[SP] + 17, mode);
+  until(0x6e7648b0, neutral);
+  assert.equal(R[PC] === neutral ? neutral : R[A0], target, `six-axis ${mode}`);
+  if (looks && slot < 5) checkWheel(mode, slot, gains[slot]);
+}
+
+function checkWheel(mode, slot, gain) {
+  // Compare the signed output of the guest's twelve stores with the
+  // six-axis coefficients in the original E-P1 recipes, in ISP order.
+  const wheels = [
+    [18, 22, -28, -48, -24, -18, -4, 2, 4, 10, 4, -2],
+    [-128, -128, -128, -128, -128, -128, 0, 0, 0, 0, 0, 0],
+    [48, 45, 45, -72, 48, -29, -10, 10, 28, 14, 6, 10],
+    [52, 48, -84, -72, -77, -8, -5, 3, 6, 14, 6, -4],
+    [68, 36, 24, -44, 38, -16, -12, 8, 16, 10, 4, 6],
+  ];
+  assert.equal(ld32(0x6e950d30 + 4 * slot), gain * 65537, `gain pair ${mode}`);
+  st32(stack + 4, out);
+  dbgWrite(out, Buffer.alloc(24, 0x55));
+  until(done);
+  assert.deepEqual([R[SP], R[D0]], [stack, 1]);
+  const values = Buffer.from(dbgRead(out, 24));
+  assert.deepEqual(wheels[slot].map((_, i) => values.readInt16LE(i * 2)), wheels[slot], `wheel ${mode}`);
+}
+
+function luminance(mode, flag = 0, variant = 0) {
+  enter(0x6e76564c, 12);
+  R[D0 + 1] = variant;
+  st8(stack + 4, flag);
+  st8(stack + 8, mode);
+  until(done);
+  assert.equal(R[SP], stack);
+  return R[A0];
+}
+
+function checkGrainy() {
+  // Two of the three original tables are shared with other modes.
+  for (const mode of [74, 83]) {
+    for (const [flag, variant] of [[0, 1], [3, 0]]) {
+      assert.equal(luminance(mode, flag, variant), 0x6ea7f200, `Grainy ${mode}:${flag}`);
+    }
+  }
+  const shared = createHash('sha256');
+  for (const address of [0x6e945e64, 0x6e946064, 0x6e94a864]) shared.update(dbgRead(address, 512));
+  assert.equal(shared.digest('hex'), '55df59081114548bff7fb9a508b14d5773dad48ed44fba2e3b948a0dbbbeee0b',
+    'shared luminance curves');
+}
+
+// Stock 1.6: every remaining switch entry, including both variants of
+// Dramatic Tone. Compare both the selected addresses and all 256 samples.
+function checkOtherCurves(cases) {
+  const changed = new Set(cases.flatMap(([still, live]) => [still, live]));
+  const other = createHash('sha256');
+  for (let mode = 8; mode <= 146; mode++) {
+    if (changed.has(mode)) continue;
+    for (const [flag, variant] of [[0, 0], [0, 1], [3, 0]]) {
+      const ptr = luminance(mode, flag, variant);
+      assert.ok(ptr >= 0x6e940000 && ptr < 0x6e960000, `Y pointer ${mode}`);
+      other.update(ptr.toString(16)).update(dbgRead(ptr, 512));
+    }
+  }
+  assert.equal(other.digest('hex'), '81b09c39551ad98a5868f14b61ae2ef173545741b47faa267e4e0a4d06366fcf',
+    'stock luminance outside the film slots');
+}
+
+// BODY 1.L uses only the stock processing stages. Guard the rule and
+// dependency lookups, Drive (2073), all 42 rules including the separate
+// last condition, Picture Mode dependencies and composite drive values.
+// This checks the settings data, not whether a burst finishes writing.
+function checkStockDrive() {
+  const drive = createHash('sha256');
+  for (const [at, length] of [
+    [0x6e8fa4e8, 28], [0x6ea0bf04, 20], [0x6e9fd3a0, 8], [0x6e9ffc08, 2176],
+    [0x6ea0c48c, 12], [0x6ea0c3a0, 26], [0x6ea159d0, 20], [0x6ea0e2c8, 32],
+    [0x6ea0e9d8, 512], [0x6ea17938, 34],
+  ]) drive.update(dbgRead(at, length));
+  assert.equal(drive.digest('hex'), 'aec7c316d21308ad11a55b6a483833bd618d2fb395cead16a08d9023413b121b',
+    'stock Drive rules and Picture Mode dependencies');
+}
+
+// Fingerprints of 256-entry Y curves and eight columns of RGB triples,
+// in selector order. Compare with the intended slots, not patch offsets.
+function lookDigests(films, portra, looks) {
+  const film = '76f69fe0a6600ea815a48595f8f970a08ea06a1933cc63870c0ed2e4b7d8a8e7';
+  const curves = [
+    '092d98fe9c61882ebe461c5bff00317e7ba4fc2012abfcd471912b3aee84c99a',
+    '593c956071ec3e30e372e4b4d859e3eafd26849d54cc6bd4b9a4e72eceb2dd2f',
+    films ? film : '67486543fccf326dde0059e969b9f689c7539c2ef00d64df05c9077ed06d9032',
+    films ? film : '0d2b9360efbdeb446348528aca8b99142edb1c28005034cd78f2263e7b15eeb9',
+    '50aeece2b6b96717c4535162eaf4d51817325436575902b039d11a89033dc153',
+    '8ef45d7de8746b48e7b04fe690d045885cde1c1e62d03fefd3304f50281a538a',
+    portra ? film : '6c5af2c1f7ff357a28c12b6d983f4111cad0616dfa1be0cda8a1bdceed104f78',
+  ];
+  const tones = {
+    0: '1628cbc85bc39435a5e72d6f9a57558f1337339f680683adde62b4e33508d3c6',
+    4: films ? '8eca3ed3bfdde8492febdc32224a5667bf8bb453ac9c4a383913e1bfefabd6cb' : 'd75b4054bc8315695a1df74b4b8a9e55fe2e959c41d75e653792e1b7e439523c',
+    6: films ? '1e65bd441734b8b1f94797f68631d66ee604df8e58e2d09e294a98e9fa62d30f' : 'd56a7459a611851e56ee15a033514c4038611b40c374498b4e4c6dc21bf00aaa',
+    8: portra ? 'd5eb54221316fc5285d22fac5d967b4e7163715b32127ca7a1d151f77c8336ce' : 'd781a111bc2fbe33ac325629c9190918b8a352a0eebfcb35f67d9c10976b1edd',
+  };
+  if (looks) {
+    curves.splice(0, 6,
+      '2a6bdbc3045f7122766a1a1647f247c9c74b33c988a050a7668bba35164c0a2c',
+      'fdf32b217d9b6b64dfcd6a96cc5407a70a6f4dc659556f087bb26d763204ddd7',
+      'a76a8c23458c2337420f1c3186ee4d4f9b6b33c036ca0dfe9333d7190f072bcf',
+      '3a8dae59076f80d58b1e47f4e55dbc19fa4439777fd07a4b8b44e6c1f701d697',
+      '0c745f84b1051bc0f0165ee201805b27e302d4cf8c663c428fb5db97caeca9c5',
+      'ebaef70b61490c66117cdfc2117ac4bbc80f55637c4c813d26d399a4b080d158');
+    tones[4] = tones[6] = tones[0];
+  }
+  return { curves, tones };
+}
+
+function checkE085Art(verifyLooks) {
+  const looks = main.toString('utf16le', 0x47dbe0, 0x47dbea) === '%X.L\0';
+  const cases = [
+    [69, 78, 0, 0x6e948a64], [70, 79, 0, 0x6e948c64],
+    [71, 80, 4, 0x6e948e64], [72, 81, 6, 0x6e949064],
+    [73, 82, 0, 0x6e949264], [74, 83, 0, looks ? 0x6ea7f200 : 0x6e945e64],
+    [85, 87, 8, 0x6e949864],
+  ];
+  const label = main.toString('utf16le', 0x8feda0, 0x8fedac).split('\0')[0];
+  const films = label === '%X.10', portra = looks || films || label === '%X.8' || label === '%X.9';
+  const expected = lookDigests(films, portra, looks), mismatches = [];
+  if (looks) {
+    checkGrainy();
+    checkStockDrive();
+  }
+  assert.deepEqual([...dbgRead(0x6ea15360, 10)], [70, 69, 71, 72, 74, 73, 86, 85, 91, 96], 'ART mode order');
+  for (const [i, [still, live, slot, curve]] of cases.entries()) {
+    for (const mode of [still, live]) {
+      const selected = luminance(mode);
+      assert.equal(selected, curve, `look curve ${mode}`);
+      const y = createHash('sha256').update(dbgRead(selected, 512)).digest('hex');
+      if (y !== expected.curves[i]) mismatches.push(`Y ${mode}`);
+      const tones = createHash('sha256');
+      for (let column = 0; column < 8; column++) checkE085Tone(mode, column, slot, tones);
+      if (tones.digest('hex') !== expected.tones[slot]) mismatches.push(`RGB ${mode}`);
+      checkE085Colour(mode, i, films, portra, looks);
+    }
+  }
+  // Rebuilding an archived image still runs the selector gate. Report any
+  // content discrepancy separately; the film regression requires an exact match.
+  const strict = looks || verifyLooks;
+  if (strict) {
+    assert.deepEqual(mismatches, [], 'E085 film table mismatches');
+    checkOtherCurves(cases);
+  }
+  if (mismatches.length) console.error(`E085 film table mismatches: ${mismatches.join(', ')}`);
+  return strict;
 }
 
 // The page builder reads three empty GUI payloads, then default settings. Stop
@@ -189,6 +459,7 @@ async function loadMain() {
 const main = await loadMain();
 assert.equal(main.length, p.length);
 initMemory(32 << 20);
+resetInterp(); // Install the decode-cache invalidator before patching an already-run routine.
 addRegion({ base: p.base, size: main.length, kind: K_RAM, off: DRAM_OFF, name: 'MAIN' });
 addRegion({ base: ctx, size: scratch.length, kind: K_RAM, off: DRAM_OFF + 0x1200000, name: 'fixture' });
 addRegion({ base: 0x605f0000, size: 0x20000, kind: K_RAM, off: DRAM_OFF + 0x1300000, name: 'setting cache' });
@@ -205,6 +476,11 @@ if (code === '126') {
   console.log('PASS E108: 19 ART pages, 2 chroma selections, 2 peaking dispatches');
 } else {
   checkSettings(p);
-  checkExif(p);
+  if (code === '085') {
+    const strict = checkE085Art(process.argv.includes('--verify-looks'));
+    checkE085Exif(p, process.argv.indexOf('--exif-example'));
+    console.log('PASS E085: 14 ART curve selections, 112 RGB tone selections, 14 saturation pairs and 14 six-axis dispatches');
+    if (strict) console.log('PASS E085: selected Y and RGB table contents, 375 stock Y selections outside the film slots');
+  } else checkExif(p);
   console.log(`PASS E${code}: 3 menu setting lookups, EXIF ImageDescription`);
 }

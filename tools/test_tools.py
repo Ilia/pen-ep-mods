@@ -406,8 +406,11 @@ class Make(unittest.TestCase):
                                                root / "emulator/check_pen.mjs", code])
                         self.assertEqual(input, oe.unpack(candidate)[0][0].code)
                     else:
-                        self.assertEqual(cmd[:-1], ["nice", "-n", "15", sys.executable, "-I",
-                                                    root / "emulator/check_e085.py"])
+                        self.assertEqual(cmd[:-1], ["nice", "-n", "15", sys.executable, "-I", root / "emulator/check_e085.py"]
+                                         if len(calls) == 1 else
+                                         ["nice", "-n", "15", root / "build/node/bin/node", root / "emulator/check_e085_lv.mjs"])
+                        if len(calls) == 2:
+                            self.assertEqual(cmd[-1], calls[1][-1])      # the same snapshot as check_e085.py
                         snapshot = Path(cmd[-1])
                         self.assertEqual(snapshot.parent, root / "build")
                         self.assertEqual(snapshot.suffix, ".BIN")
@@ -416,7 +419,7 @@ class Make(unittest.TestCase):
 
                 with patch.object(mk.subprocess, "run", side_effect=check):
                     mk.build(path)
-                self.assertEqual(len(calls), 2 if code == "085" else 1)
+                self.assertEqual(len(calls), 3 if code == "085" else 1)
                 self.assertEqual(card.read_bytes(), candidate)
                 if code == "085":
                     self.assertFalse(Path(calls[1][-1]).exists())

@@ -422,9 +422,23 @@ function checkProcessing(colour) {
   console.log('PASS E085: 156 WB, 768 matrix and 512 blend cases, CMIO shot record, 768 Soft Focus dispatches');
 }
 
+function checkLoader(installed) {
+  const call = main.toString('hex', 0x299b47, 0x299b50);
+  assert.equal(call, installed ? 'dc99c01d00cbcbcbcb' : '004208fca4705e6060', 'E085 loader entry');
+  if (!installed) return;
+  const code = main.subarray(0x475be0, 0x475be0 + 1474);
+  assert.equal(createHash('sha256').update(code).digest('hex'),
+    '1fd7b2c33367cebec42bbaf084f1b57a47423ea022e76fd61041e0135da0e8fe', 'E085 loader code');
+  for (const [offset, n] of [[0x476fe0, 1028], [0x4773f0, 3], [0x4774e0, 264]]) {
+    assert.ok(main.subarray(offset, offset + n).equals(Buffer.alloc(n)), 'E085 loader initial data');
+  }
+}
+
 function checkE085Art(verifyLooks) {
   const marker = main.toString('utf16le', 0x47dbe0, 0x47dbea);
-  const vignette = marker === '%X.V\0';
+  const loader = marker === '%X.S\0';
+  checkLoader(loader);
+  const vignette = loader || marker === '%X.V\0';
   checkVignette({ enter, until, ctx, out, stack }, vignette);
   const colour = vignette || marker === '%X.C\0';
   const looks = colour || marker === '%X.L\0';

@@ -12,7 +12,11 @@ export function filmBody(e) {
   const vignette = site === 'dc15b62e00cb';
   if (vignette) assert.ok(colour, 'vignette requires colour');
   else assert.equal(site, 'f1e8fa50eb3c', 'unexpected vignette hook');
-  const version = vignette ? 'V' : colour ? 'C' : at === 0x6ef001c0 ? 'E' : 'L';
+  const wait = Buffer.from(e.rd(0x6e89af67, 9)).toString('hex');
+  const loader = wait === 'dc99c01d00cbcbcbcb';
+  if (loader) assert.ok(vignette, 'loader requires vignette');
+  else assert.equal(wait, '004208fca4705e6060', 'unexpected loader entry');
+  const version = loader ? 'S' : vignette ? 'V' : colour ? 'C' : at === 0x6ef001c0 ? 'E' : 'L';
   if (colour) assert.equal(at, 0x6ea7f000, 'film BODY marker');
   assert.equal(Buffer.from(e.rd(at, 10)).toString('utf16le'), `%X.${version}\0`, 'film BODY marker');
   return version;

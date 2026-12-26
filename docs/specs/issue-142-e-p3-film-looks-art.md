@@ -270,7 +270,14 @@ re-does the 102/103 test (-> 0x6E76330E), maps 69/78, 70/79, 73/82, 74/83 to the
 else `jmp 0x6E763316`. About 60 B of code (route A or B), 4 records x 8 table pointers and 32 tables x 512 B (16 KiB,
 route B). BODY 1.L retains the shared RGB tables for those four slots.
 
-### 3.3 SD-card loader (E-P1 2.3)
+### 3.3 SD-card loader (E-P1 2.3 format)
+
+The [six-slot implementation](issue-202-e-p3-sd-looks.md) supersedes
+the proposal below. BODY 1.S uses the live wait wrapper, not the Fn
+constructor. It supports the primary WB pairs and the first matrix,
+and validates but does not apply the three optional settings.
+
+#### Original proposal
 
 Port of the E-P1 2.3 loader behaviour with the E-P1 file format `LUT1` (so one card works on both bodies), on the
 E-P3's file RPC and start point:

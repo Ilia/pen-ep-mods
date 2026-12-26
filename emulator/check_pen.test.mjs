@@ -83,16 +83,23 @@ function filmBlocks(build = 'films') {
 }
 
 test('E085: the film replay cannot skip English by damaging the BODY pointer', () => {
-  for (const [address, version] of [[0x6ea7f000, 'V'], [0x6ea7f000, 'C'], [0x6ea7f000, 'L'], [0x6ef001c0, 'E']]) {
+  for (const version of 'SVCLE') {
+    const address = version === 'E' ? 0x6ef001c0 : 0x6ea7f000;
     const bytes = Buffer.from(`%X.${version}\0`, 'utf16le');
-    const blend = Buffer.from('CV'.includes(version) ? 'dd88d61d000000' : 'ddb9adeaff0000', 'hex');
-    const site = Buffer.from(version === 'V' ? 'dc15b62e00cb' : 'f1e8fa50eb3c', 'hex');
-    const fields = new Map([[address, bytes], [0x6e8a1d78, blend], [0x6e79402b, site]]);
+    const blend = Buffer.from('CVS'.includes(version) ? 'dd88d61d000000' : 'ddb9adeaff0000', 'hex');
+    const site = Buffer.from('VS'.includes(version) ? 'dc15b62e00cb' : 'f1e8fa50eb3c', 'hex');
+    const wait = Buffer.from(version === 'S' ? 'dc99c01d00cbcbcbcb' : '004208fca4705e6060', 'hex');
+    const fields = new Map([[address, bytes], [0x6e8a1d78, blend], [0x6e79402b, site], [0x6e89af67, wait]]);
     const e = {
       r32: a => a === 0x6f058326 ? address : 0,
       rd: (at, n) => fields.get(at)?.subarray(0, n) ?? Buffer.alloc(n),
     };
     assert.equal(filmBody(e), version);
+    for (let i = 0; i < wait.length; i++) {
+      wait[i] ^= 1;
+      assert.throws(() => filmBody(e), /loader entry/);
+      wait[i] ^= 1;
+    }
     for (let i = 0; i < site.length; i++) {
       site[i] ^= 1;
       assert.throws(() => filmBody(e), /vignette hook/);
@@ -189,6 +196,18 @@ test('E085: BODY 1.V requires both vignette calls, shot hooks, tables and stock 
     const broken = Buffer.from(main);
     broken[at - 0x6e601420] ^= 1;
     assert.match(check('085', broken, false).stderr, /vignette/, at.toString(16));
+  }
+});
+
+test('E085: BODY 1.S requires the installed loader, empty state and all previous film edits', () => {
+  const [main] = filmBlocks('sd');
+  const { stdout } = check('085', main, true);
+  assert.match(stdout, /still and preview vignette maps/);
+  assert.match(stdout, /768 Soft Focus dispatches/);
+  for (const at of [0x47dbe6, 0x299b48, 0x475be0, 0x475be0 + 1473, 0x476fe0, 0x4773f0, 0x4773f2, 0x4775e7]) {
+    const broken = Buffer.from(main);
+    broken[at] ^= 1;
+    assert.match(check('085', broken, false).stderr, /E085 loader/);
   }
 });
 

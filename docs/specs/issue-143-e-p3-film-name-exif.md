@@ -121,11 +121,17 @@ stub, table or 1.E marker independently. The test uses Live Control, the shutter
 the real settings service and each guest-written JPEG's primary TIFF directory. Image
 pixels and ORF output are outside this check.
 
+BODY 1.E passed all nine captures in one boot. Modes 100–105 and 107 wrote the seven
+names, including `ORANGE & TEAL`. Diorama (106) and Natural (2) wrote the stock text.
+All nine files reported 4032×3024. Changing the expected name failed on every file.
+The committed IS replay, 10/10 boot and updater checks and 77/77 live checks passed.
+The local image and staged card file had the same SHA-256.
+
 ## Builds: reproduce and rebuild
 
 | Build | Build spec | sha256 | Pinned | State |
 |---|---|---|---|---|
-| `e-p3-v27-exif`, BODY 1.E | `builds/e-p3-v27-exif.json` | `4af4a69745a3f3af64d63967a91bba674905bb353004ebb638db1d42200df59c` | no | built, virtual card checks in progress |
+| `e-p3-v27-exif`, BODY 1.E | `builds/e-p3-v27-exif.json` | `4af4a69745a3f3af64d63967a91bba674905bb353004ebb638db1d42200df59c` | no | built, emulator passed; metadata only |
 
 From the repository root with the om-emu submodule and `build/node/bin/node`:
 

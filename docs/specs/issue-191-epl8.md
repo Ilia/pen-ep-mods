@@ -1,5 +1,20 @@
 # E-PL8 2.7 · Medium-format 5:4 (#191)
 
+## Shooting Menu 1 selector experiment
+
+On E126 1.1, run `emulator/epl8/boot.mjs` with `--card blank MENU RIGHT DOWN DOWN DOWN DOWN RIGHT UP`.
+For each fresh process, change one byte of `fw.rom` after the stock check
+and before creating `BootLab`. This tests the decoded image in memory only.
+
+| Change | Result after UP from 4:3 | RGB SHA-256 |
+|---|---|---|
+| MAIN `0x339f36`, 9 → 5 (record 270) | Stayed at 4:3, Large 4608×3456 | `9a5d38171532b92b30b0de60907d4953162d1707d1a6589c9cc26efec967253c` |
+| MAIN `0x33a348`, 9 → 5 (records 511/512) | Wrapped to 3:4, Large 2592×3456 | `cb70c1a604afeb479227c0331c8feb3be58116a7ef118727b8fd36830bdaec42` |
+
+Record 270 affects the shooting picker. The replacement alone did not
+display 5:4. Trace the separate validation and label lookup before adding
+a sixth entry. Keep 3:4 in the shipped list.
+
 ## Is 5:4 already implemented?
 
 ### Takeaway

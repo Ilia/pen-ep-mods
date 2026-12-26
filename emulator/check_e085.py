@@ -137,9 +137,12 @@ def check_descriptions(stock: bytes, main: bytes, image: Path) -> None:
     sites = [(0x2D673D, 5), (0x2792E0, 99), (0x279360, 160)]
     if development_body(main, "EL") or any(
             main[a:a+n] != stock[a:a+n] for a, n in sites):
-        run_replays(image, "E085_EXIF_IMAGE", {
+        tests = {
             "description.test.mjs": "E085: seven film names and two stock descriptions on the virtual card",
-        })
+        }
+        if development_body(main, "L"):
+            tests["drive.test.mjs"] = "E085: sequential and single drive in all ten ART slots"
+        run_replays(image, "E085_EXIF_IMAGE", tests)
 
 
 def main() -> int:

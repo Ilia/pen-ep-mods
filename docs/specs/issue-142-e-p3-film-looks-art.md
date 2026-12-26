@@ -85,11 +85,38 @@ at `0x6EA0E9D8` differ only in this setting, 0 for single and 1 for sequential.
 `check_pen.mjs` checks these records, the Drive value lists, conditions and maps
 against the stock 1.6 digest. This does not establish burst throughput or file integrity.
 
+On stock and packed 1.L, in M, the Live Control replay selected all ten ART
+slots and returned to Natural. For each mode it moved from Picture Mode
+(169) to Drive (2073), selected sequential, closed and reopened the panel
+and returned to single. Both cursor tags, setting 50 and its saved value
+agreed. The replay does not press the shutter in sequential mode.
+
 ### 2.5 Smooth preview (#9)
 
-The E-P1 moved its film slots off the 180-470 ms frame-capped LV handler. On the E-P3 the LV art handler per code is
-U (the LV handler 0x6E75A7B0 is mapped, its art table is not). The ISP-only slots run as stock filters; Soft Focus,
-Grainy and Pin Hole keep their stock LV rate. Camera C4 records the preview rate per slot; a change is a follow-up.
+The E-P1 moved its film slots off the 180–470 ms frame-capped handler.
+E-P3 1.L keeps the stock cadence. Sample the img1 shadow (`0x6034CB10`)
+and display register (`0x9A900038`) together when MOV wakes for a frame
+(`0x6E89AD81`, d0 bit 0). Require img1 enabled and its address in the
+three distinct live buffer descriptors at `0x606065B0`, stride 16.
+The first sample establishes the buffer, then
+count a change only when the address changes. A mid-frame read at the start
+of the test can already see the next buffer. It cannot date that refresh.
+
+In one second per mode, stock and packed 1.L submitted 171–172 command 7
+requests, had 59–60 frame wakes, and agreed on both addresses at every
+sample. The longest gaps in the diagnostic runs were:
+
+| Picture Modes | Display ticks per change | Stock | 1.L |
+|---|---:|---:|---:|
+| Natural, ART 1, 3, 4 | 1 | 17.15 ms | 17.15 ms |
+| ART 5, 6, 8, 9 | 4 | 67.02 ms | 67.02 ms |
+| ART 2, 7, 10 | 6 | 100.54 ms | 100.54 ms |
+
+`emulator/e085/drive.test.mjs` checks the gap against that number of
+16.683 ms ticks plus 2 ms for scheduling, including both ends of the sample.
+This checks guest buffer updates over substitute video. It does not show
+that new pixels were processed or that real preview is smooth. C4 measures
+the display on the camera.
 
 ### 2.6 The still vignette (2026-12-24, all V unless marked; read from the bytes)
 
@@ -132,6 +159,41 @@ would change the other path too. Redirecting only the calls in memory gave
 218/38 for the still job and live codes 69 and 78, and 150/106 for the other
 254 live byte values. This checks job construction, not which modes submit
 the job in a full session or what the image processor draws.
+
+### 2.8 White balance and matrix (guest experiment, not installed in 1.L)
+
+The E085 tint routine `0x6E76F869` takes a record in `a0`. It reads the
+ART code at +8, Picture Mode at +10 and variant at +16. The caller at
+`0x6E77592C` uses tags `0xC011`, `0x9481` and `0x44C1`; the one at
+`0x6E8E978B` uses shot offsets 14928, 14947 and 15596. The routine
+multiplies red and blue (offsets 0 and 6 in the pointed-to gain array)
+by the selected pair, shifts right eight and caps each result at 1023.
+
+| ART code or Picture Mode | Variant | E085 address | Stock R/B | RAM test R/B |
+|---|---|---|---|---|
+| 71/80 or 102 | except 2 | `0x6E95056C` | 192/276 | 276/238 |
+| 73/82 or 105 | except 2 and 3 | `0x6E950570` | 250/231 | 232/284 |
+| 71/80 or 102, or 145/146 or 110 | 2 for 71/80 or 102; any for 145/146 or 110 | `0x6E950574` | 266/221 | stock |
+| 73/82 or 105 | 2 | `0x6E950578` | 235/282 | stock |
+| 73/82 or 105 | 3 | `0x6E95057C` | 311/254 | stock |
+
+The first two stock pairs differ from E-P1. The variant 2 pair for
+ORANGE & TEAL is shared. On both stock and 1.L, before and after the
+two RAM edits, 156 cases passed: 13 selector combinations, variants
+0–3 and three gain inputs (including clipping). The other gains stayed
+intact.
+
+The E-P1 stock Pop Art matrix occurs twice in E085. Starting the selector
+at `0x6E76404D`, with an identity input at `a3+24`, verified that 70/79
+use `0x6E9506FA`, but 102/103 use `0x6E95070C`. At `0x6E76411A` check
+the pointer in `a1`, then run the guest multiply and read all nine signed
+coefficients through `a2` at `0x6E764123`. Only 70/79 gave three rows
+of `[102, 128, 26]` after changing the first copy in RAM. Both `0x10000`
+and `0x20000` in the flags at +20 bypass this selection. All 256 mode
+bytes passed with each of the three flag values on stock and 1.L, before
+and after the RAM change. A second routine also copies both matrices
+at `0x6E75766B` and `0x6E757682`. Check its consumers before installing
+the edit. These tests do not measure the resulting colour.
 
 ## 3. Patch design
 
@@ -301,7 +363,8 @@ and disjoint edit ranges. It applies the changes and verifies the repacked image
 Phase 1: every site V (selectors, stubs, records, names); the derivation of the E-P3 tables from the E-P1 looks is a
 builder step with tests, and the look fidelity is a camera judgement (C2), as for v18. The vignette in every slot (s3.4)
 is specified to the byte: every site V, the stubs assembled and run on the host for every filter and flag state; it needs
-probe P1, like phase 2. Open: the blur weights are left stock (U, not needed for phase 1); the six-axis unit mapping (I, C2). Phase 2 and the
+probe P1, like phase 2. The blur weights are left stock in 1.L (s2.7).
+Open: the six-axis unit mapping (I, C2). Phase 2 and the
 loader depend on probe P1 (#138 s12.1), a camera step. No U blocks the phase-1 build.
 
 ## Builds: reproduce and rebuild
@@ -323,6 +386,11 @@ The first packed replay passed both Fn assignments, the ten English ART
 frames, nine virtual-card descriptions and the MakerNote test. Image Aspect
 then failed to reopen after capture: GUI `2/3` instead of `3/4`. Staging
 stopped before committed IS, updater and live regression checks.
+
+The separate Drive and preview replay passed on stock and the packed 1.L
+image (sections 2.4–2.5). It rejected 39 damaged inputs, including a
+disabled layer, aliased descriptors and an address outside the display
+buffer list. The staging check now requires this replay for BODY 1.L.
 
 From the repository root with stock E085, the om-emu submodule and `build/node/bin/node`:
 

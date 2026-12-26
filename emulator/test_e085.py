@@ -139,6 +139,11 @@ class Reports(unittest.TestCase):
                 gate.check_aspects(stock, main, image)
                 gate.check_descriptions(stock, main, image)
                 self.assertEqual([call.args[1] for call in run.call_args_list], expected, version)
+                if version == "L":
+                    self.assertEqual(run.call_args.args[2], {
+                        "description.test.mjs": "E085: seven film names and two stock descriptions on the virtual card",
+                        "drive.test.mjs": "E085: sequential and single drive in all ten ART slots",
+                    })
 
     def test_combined_build_requires_stabiliser_even_if_the_entire_patch_was_removed(self):
         for version in "IEAFWL":

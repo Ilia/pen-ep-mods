@@ -1,0 +1,94 @@
+// Exercise both Drive directions through Live Control. The GUI setter
+// alone accepts values even when the menu would skip them.
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { STOCK } from '../check_e085_lv.mjs';
+import { A, CALL, CELLS, callAt } from './lv.mjs';
+import { boot, capture, press, selectEnglish } from './session.mjs';
+import { filmBody } from './film-text.mjs';
+
+function checkDrive(lab, mode, sequential, row) {
+  const s = capture(lab);
+  const panel = row !== undefined;
+  assert.deepEqual([s.guiSuper, s.guiState, s.picture], [panel ? 4 : 2, panel ? 2 : 3, mode]);
+  const info = callAt(lab, A.info, CALL.info, { 0: 50 });
+  assert.deepEqual([info.ok, info.d0], [true, sequential], `Drive in Picture Mode ${mode}`);
+  const tags = [[0x8391, sequential], [0x9481, mode]];
+  if (panel) tags.push([0x3162, row], [0x92b2, row]);
+  for (const [tag, value] of tags) {
+    const saved = callAt(lab, A.getter, CALL.getter, { 0: tag, 1: 0, 4: 0 });
+    assert.deepEqual([saved.ok, saved.d0], [true, value], `parameter ${tag.toString(16)} in Picture Mode ${mode}`);
+  }
+}
+
+// On stock, MOV wakes every display tick but some effects republish
+// img1 only every fourth or sixth tick. A wake alone is not a refresh.
+function checkPreview({ e, cpu, frames }, mode) {
+  const ticks = { 101: 6, 104: 4, 105: 4, 106: 6, 107: 4, 108: 4, 109: 6 }[mode] ?? 1;
+  const hook = e.hooks.get(A.lvWaitRet), original = hook.fn;
+  const commands = frames.commands, errors = e.errLog.length;
+  const buffers = [0, 1, 2].map(i => e.r32(0x606065b0 + i * 16));
+  assert.ok(buffers.every(Boolean) && new Set(buffers).size === 3, `frame buffers in Picture Mode ${mode}`);
+  const start = e.labMs();
+  // Sample at a consistent phase. Before the first wake, the display
+  // may already have latched the buffer for that wake.
+  let previous, last = start, wakes = 0, longest = 0;
+  hook.fn = (...args) => {
+    if (cpu.R[0] & 1) {
+      wakes++;
+      const image = e.r32(CELLS.img1[0]);
+      assert.ok((e.store.get(0x9a900030) & 0x20) && buffers.includes(image) && image === e.store.get(0x9a900038),
+        `img1 in Picture Mode ${mode}`);
+      if (image !== previous) {
+        const now = e.labMs();
+        longest = Math.max(longest, now - last);
+        last = now;
+        previous = image;
+      }
+    }
+    return original(...args);
+  };
+  try {
+    assert.equal(e.run({ maxLabMs: 1000, maxMs: 60000 }).why, 'labtime');
+  } finally {
+    hook.fn = original;
+  }
+  longest = Math.max(longest, e.labMs() - last);
+  assert.deepEqual(e.errLog.slice(errors), []);
+  assert.deepEqual(e.denied, []);
+  assert.ok(e.labMs() - start >= 1000 && wakes >= 59 && frames.commands - commands >= 170,
+    `Picture Mode ${mode}: ${wakes} wakes, ${frames.commands - commands} command 7 submissions`);
+  assert.ok(longest <= ticks * 16.683 + 2, `Picture Mode ${mode}: ${longest} ms between img1 updates`);
+}
+
+const image = process.env.E085_EXIF_IMAGE;
+if (image || process.env.E085_LV_INTEGRATION === '1') test('E085: sequential and single drive in all ten ART slots', async () => {
+  const lab = await boot(image || STOCK);
+  if (image) assert.equal(filmBody(lab.e), 'L');
+  selectEnglish(lab);
+  press(lab, 'OK');
+  press(lab, 'UP');
+  checkDrive(lab, 2, 0, 169);
+  for (const mode of [100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 2]) {
+    const steps = mode === 100 ? 5 : mode === 2 ? 3 : 1;
+    for (let i = 0; i < steps; i++) press(lab, 'RIGHT');
+    checkDrive(lab, mode, 0, 169);
+    press(lab, 'DOWN');
+    press(lab, 'DOWN');
+    checkDrive(lab, mode, 0, 2073);
+    press(lab, 'RIGHT');
+    checkDrive(lab, mode, 1, 2073);
+    press(lab, 'OK');
+    checkDrive(lab, mode, 1);
+    checkPreview(lab, mode);
+    press(lab, 'OK');
+    checkDrive(lab, mode, 1, 2073);
+    press(lab, 'LEFT');
+    checkDrive(lab, mode, 0, 2073);
+    press(lab, 'UP');
+    press(lab, 'UP');
+    checkDrive(lab, mode, 0, 169);
+  }
+  press(lab, 'OK');
+  checkDrive(lab, 2, 0);
+});

@@ -49,6 +49,9 @@ These results describe the emulator, not camera approval.
   for still and live film tables. All 375 other luminance selections matched stock.
   Its packed replay matched ten inspected English ART screens and nine virtual-card
   descriptions, then stopped on the return to Image Aspect.
+  Separate stock and 1.L runs selected sequential and single Drive in all ten
+  ART slots and Natural. The displayed buffer changed every one, four or six
+  ticks depending on the effect. Neither run measured burst capture.
   These checks do not measure colour fidelity, encode pixels or exercise ORF output.
   PLAY distinguishes no images from an unreadable image. A host-supplied JPEG scan
   reached the playback metadata screens, with grey video. The guest opened a

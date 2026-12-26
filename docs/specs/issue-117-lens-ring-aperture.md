@@ -58,6 +58,11 @@ aperture stepping. Use the latest published beta for camera trials;
 the earlier stage-0 probes are historical builds. Probe 26 remains
 paused because it moves focus.
 
+First [25mm camera observation](../releases/e-p1-v2.7-ringprobe27-test.md#camera-observation--25mm-f18-first-run-2026-12-26):
+installed firmware 1.0, 140 replies per turn, no changes from rest.
+The AF window was also flat. Repeat with visible near-to-far AF before
+drawing conclusions about the standard status path.
+
 ## 2026-12-26 — compatibility beyond the original 17mm
 
 [Research §40](../../research_notes/E-P1%20lens%20ring/README.md#40-ring-reporting-beyond-the-original-17mm-2026-12-26)
@@ -706,7 +711,7 @@ files and the toolchain were already in place). The firmware files stay on that 
 | `e-p1-v27-ringprobe23` | `builds/e-p1-v27-ringprobe23.json` | `36dc6bd5ef9cfc25af3224de928697961ddccbac57dcc8c028157f0b654d826e` | yes | [passed: automatic recovery after half-press and two shots in A](../releases/e-p1-v2.7-ringprobe23-test.md#camera-observation--2026-12-22) |
 | `e-p1-v27-ringprobe24` | `builds/e-p1-v27-ringprobe24.json` | `151f89e5e1e48f6fa9e351383ee8577acde367832b52da80ba8ac48ac0b03414` | yes | built, [camera test pending](../releases/e-p1-v2.7-ringprobe24-test.md) |
 | `e-p1-v27-ringprobe25` | `builds/e-p1-v27-ringprobe25.json` | `1180433693e528b8b585c95c861713ec20e9c9856f5d3a5cdb78840e59b3fefb` | yes | built, [read-only 45/25mm camera test pending](../releases/e-p1-v2.7-ringprobe25-test.md) |
-| `e-p1-v27-ringprobe27` | `builds/e-p1-v27-ringprobe27.json` | `7a589d64d06eaf7c9e3a73a080ac84077f3c93b436312df080bdab076c89f597` | yes | built, [25mm beta 1 camera test pending](../releases/e-p1-v2.7-ringprobe27-test.md) |
+| `e-p1-v27-ringprobe27` | `builds/e-p1-v27-ringprobe27.json` | `7a589d64d06eaf7c9e3a73a080ac84077f3c93b436312df080bdab076c89f597` | yes | on camera, [25mm turn windows flat; repeat AF control](../releases/e-p1-v2.7-ringprobe27-test.md) |
 
 Ringprobe27 (checked 2026-12-26): MN10300 in `build/toolchain/bin`,
 `builds/e-p1-v27-beta1.json` from tag `e-p1-v2.7-beta1`, `ring27.c`,

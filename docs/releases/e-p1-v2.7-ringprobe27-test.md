@@ -72,3 +72,20 @@ during each turn. `CAP GT` and `C6 DR` are live lens flags / ring gate
 and focus position / direction setting. A changed byte is a lead, not
 proof of a signed encoder. A zero mask covers only the stock replies
 sampled here.
+
+## Camera observation — 25mm f/1.8, first run (2026-12-26)
+
+The owner's LCD photo shows A, f/1.8, `MM FW 00190019 00001000`
+(25mm, lens firmware 1.0), `DONE A`, `LN 1F` and zero errors. All
+four windows received replies. Both turn windows show `8C` (140)
+replies, with zero changed-byte masks. `ON REV` and `CW CC` are both
+`0 0`. No sampled byte distinguished either turn from rest.
+
+**AF control still needed.** The AF change mask and `AF MOV` were also
+zero. The photo alone cannot establish when the shutter was pressed
+or whether focus visibly moved. Repeat on this build: focus on print
+about 40 cm away in P, release, then run the turns in A. At `AF NOW`
+immediately aim at a high-contrast subject several metres away and
+half-press until focus locks. Release before `DONE`. Report whether the
+image visibly refocused and photograph `DONE` before switching modes.
+The published 25mm firmware analysed offline was 1.1, not the installed 1.0.

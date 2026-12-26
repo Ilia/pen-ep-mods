@@ -14,8 +14,8 @@ its layout and check names.
 | Live-view hook replay (`ep1/widgets.mjs`) | **Skeleton implemented on stock**: the hook site 0x6E89AF67 run through a replay trampoline (`jmp` out, the 9 replayed bytes, back to 0x6E89AF70) on every pass of the live mov loop, stack and callee-saved registers checked at each return; direct calls of the settings getter, the info getter, the GUI battery state (40 cases), the battery check, the wait wrapper; live-view context cells read with live view running. **Candidate part specified** (5.2): compositor, `sa_e085` peaking / zebra, film name, meter, battery capture stub, battery mark hook, flicker | same |
 | Crop borders (`ep1/crop.mjs`) | specified (5.3) | |
 | Menu rows (`ep1/rows.mjs`) | Stock navigation and Image Aspect readback implemented. New 2.7 rows still need the row route and individual checks (5.4). | `emulator/e085/session.mjs` |
-| Fn picture mode / aspect (`ep1/fnar.mjs`) | specified (5.5); the stock Fn path is U on this generation (#144 probe F1) | |
-| EXIF, film looks, SD look loader | Settings, EXIF serializer, stock ART selectors and mounted FAT16 exercised. The actual 2.7 EXIF names and card look loader remain specified (5.6). | `emulator/check_pen.mjs`, `emulator/e085/session.test.mjs` |
+| Fn picture mode / aspect (`ep1/fnar.mjs`) | The constructor probe opens Picture Mode from shooting. Physical mapping, assignment and the aspect cycle remain unverified (5.5). | `emulator/e085/probes.test.mjs` |
+| EXIF, film looks, SD look loader | The guest wrote three example film names to FAT16. Its file service also read a 722-byte LUT from the virtual card. The six 2.7 names and complete card loader remain specified (5.6). | `emulator/check_pen.mjs`, `emulator/e085/session.test.mjs`, `emulator/e085/probes.test.mjs` |
 | Boot, updater, way back | #166 gate runs (`check_e085.py`, 10 checks) | |
 | Staging | `tools/make.py` runs `check_pen.mjs`, `check_e085.py` and now `check_e085_lv.mjs` on a private snapshot of every E085 candidate; any failure refuses staging | `tools/make.py` |
 
@@ -173,19 +173,32 @@ ZEBRA, FILM NAME, FOCUS METER, BATTERY %, MIN SHUTTER) selects, wraps, saves int
 (#138 s14) and reads back with the getter (d0 0x85D4, d1 index) as the stock row does; the row-state array (0x6F0DF21A, 73 rows)
 and the group sizes (RAM 0x60353688) consistent. Expected values come from the stock control run.
 
-### 5.5 Fn: picture mode and aspect (specified)
+### 5.5 Fn: picture mode and aspect (stock control tested)
 
-Stock Fn path: the Fn setting is id 72 / prm 0x8612 (#144); the dispatcher is not table-shaped on this generation (U, #144
-probe F1). Check once #144's hook exists: inject the APPEVENT press / release `0x0200000B` / `0x0201000B` through the event hook
-`appevent_call_hook1` 0x6E85BED5 (slot 0x605FD608) in the running lab; expected as the E-P1 `fnar.mjs`: the picture mode strip
-opens, ◀ ▶ step the order the build declares (E-P3 aspects: 1, 3, 2, 4, 9, 5, 6, 8, 7), blocked in
-the gated modes, Picture Mode untouched; the stock control: Fn in its stock assignment changes nothing the check reads.
+The [interactive replay](issue-180-e-p3-interactive-emulator.md#what-runs) establishes the stock
+control. On 1.6, Live Control remembers its last row. The two cursor parameters `0x3162` and `0x92B2`
+(settings 426 and 383) both read 11 for White Balance and 169 for Picture Mode. With fresh settings
+press OK and wait for GUI `4/2`, then UP. Advancing from Natural (2) gives 3, 4, 5, 6, 100–109, 7, 1
+and 2 again. A separate CLI boot with saved settings reopened on Flat (3) after selecting it.
+`CUSTOM` on stock opens Live Guide, not the Picture Mode strip. A key event reaching the application
+is insufficient: require the right cursor, the selected picture and the strip pixels.
+
+The [constructor probe](issue-180-e-p3-interactive-emulator.md#constructor-and-card-probes) installed
+the callback in slot `0x605FD608` on boot. CUSTOM through the key scanner produced OK press and release
+at `0x6E85BEEB`. Both cursors read 169, the Natural strip matched the stock RGB reference and RIGHT
+selected Flat. CUSTOM in the menu passed through unchanged. The probe does not use the Fn assignment
+(id 72 / parameter `0x8612`). A candidate must also check assignment, mode restrictions and a separate
+aspect cycle in order `1, 3, 2, 4, 9, 5, 6, 8, 7` that leaves Picture Mode untouched.
 
 ### 5.6 EXIF, film looks, SD look loader
 
 See the [interactive lab checks](issue-180-e-p3-interactive-emulator.md#film-tables) for the 1.6–1.10
-selectors, the known 1.10 Y curve mismatch and the example EXIF hook. The final 2.7 names, tables and
-loader need their own candidate checks.
+selectors, the known 1.10 Y curve mismatch and the example EXIF hook. With that hook, Picture Modes
+102, 103 and 107 selected through Live Control produced Velvia, Tri-X and Portra 400 in each new file's
+IFD0 description. The guest writes the file and metadata; the emulator supplies no encoded image.
+The [card probe](issue-180-e-p3-interactive-emulator.md#constructor-and-card-probes) also checks the
+firmware's mounted file service and both ART2 selectors with valid and malformed curve-only files.
+The final 2.7 names, tables and loader need their own candidate checks.
 
 - EXIF: #166 runs the serializer 0x6E8D7B5D on every candidate (ImageDescription at +1448). #143's film name: the template
   fill 0x6E8D84AF with the name pointer at 0x6E8D8519; expected the slot's name for prm 0x9481 = 100 .. 105.

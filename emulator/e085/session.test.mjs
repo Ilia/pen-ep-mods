@@ -1,15 +1,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { spawnSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildFat16, listFat } from '../../third_party/om-emu/emu/src/boot/e101card.mjs';
 import { STOCK } from '../check_e085_lv.mjs';
-import { attachFrames } from './frames.mjs';
-import { BASE, callAt, openLab, runStart, shootingDisplay, startupChecks } from './lv.mjs';
+import { attachFrames, jmpBytes } from './frames.mjs';
+import { A, BASE, CALL, callAt, openLab, runStart, shootingDisplay, startupChecks } from './lv.mjs';
+import { checkPhoto } from './photo.mjs';
 import { aspects, boot, capture, checkGeometry, checkNative, display, keyEvent, KEYS, plane, press } from './session.mjs';
 
 test('stock order includes portrait 3:4, not XPN; added codes must be distinct', () => {
@@ -30,10 +31,13 @@ test('stock order includes portrait 3:4, not XPN; added codes must be distinct',
 
 test('UI_IN samples retain the caller stack and both edges until the deferred calls run', () => {
   const memory = Buffer.alloc(0x12000), frames = [];
-  const e = { wr: (at, code) => memory.set(code, at), w16: (at, v) => memory.writeUInt16LE(v, at),
+  const e = { wr: (at, code) => memory.set(code, at), w16: (at, v) => memory.writeUInt16LE(v & 0xffff, at),
     r8: (at) => { assert.equal(at, 0x60551a00); return 0x16; },
     post: (at, data, length) => frames.push({ at, data, length }) };
-  for (const [key, group, mask, size] of [['INFO', 6, 1, 2], ['MENU', 6, 2, 2], ['DOWN', 6, 512, 2], ['OK', 7, 1, 1]]) {
+  assert.equal(KEYS.PLAY, 0x87);
+  assert.equal(KEYS.ERASE, 0x84);
+  for (const [key, group, mask, size] of [['INFO', 6, 1, 2], ['MENU', 6, 2, 2], ['ERASE', 6, 4, 2],
+    ['PLAY', 6, 8, 2], ['DOWN', 6, 512, 2], ['OK', 7, 1, 1]]) {
     keyEvent(e, key, false);
     keyEvent(e, key, true);
     for (const value of group === 7 ? [22, 23] : [mask, 0]) {
@@ -88,6 +92,31 @@ test('shutter closes half first and opens it last without changing other switche
   assert.equal(e.observe, undefined);
 });
 
+test('a shutter restart must complete review and reject late firmware errors', () => {
+  const cpu = { R: [0] };
+  function shoot(fault) {
+    const steps = [], frames = { starts: 1, requests: 1, replies: 1 };
+    const e = {
+      labMs: () => 0, at() {}, ports: 0x1e, setPorts() {}, denied: [], errLog: [],
+      hook(pc, name, fn) { this.observe = fn; }, unhook() {},
+      run({ maxLabMs }) {
+        steps.push(maxLabMs);
+        if (steps.length === 1) {
+          frames.starts++;
+          for (cpu.R[0] of [0x02000100, 0x02000101, 0x02010101, 0x02010100]) this.observe();
+        } else if (fault === 'error') this.errLog.push('failed to resume');
+        else if (fault === 'timeout') return { why: 'maxMs' };
+        return { why: 'labtime' };
+      },
+    };
+    press({ e, cpu, frames }, 'SHUTTER');
+    return steps;
+  }
+  assert.deepEqual(shoot(), [1350, 6500]);
+  assert.throws(() => shoot('error'), /firmware error/);
+  assert.throws(() => shoot('timeout'), /maxMs/);
+});
+
 test('missing or wrong key edges, stopped emulation and denied reads fail even if the screen changes', () => {
   const cpu = { R: [0] }, events = [], samples = [];
   const e = { labMs: () => 17, post() {}, wr() {}, r8: () => 31, w16: (_, value) => samples.push(value),
@@ -113,6 +142,55 @@ test('missing or wrong key edges, stopped emulation and denied reads fail even i
   const run = e.run;
   e.run = options => { e.errLog.push('late failure'); return run(options); };
   assert.throws(() => press({ e, cpu }, 'INFO'), /firmware error/);
+});
+
+test('OK waits for Live Control to open and repaint on exit even without a stream restart', () => {
+  const cpu = { R: [0] }, frames = { starts: 1, requests: 1, replies: 1 };
+  function replay(before, after, key = 'OK', warning = 0, painted = 0, transition = [1, 5]) {
+    const steps = [];
+    const e = {
+      labMs: () => 0, post() {}, wr() {}, w16() {}, at() {}, denied: [], errLog: [],
+      store: new Map([[0x9a90004c, 0x60200000], [0x9a900030, 2], [0x9a900048, 0x60300000], [0x9a900344, 0x0f808000]]),
+      rd(address, length) {
+        const data = Buffer.alloc(length);
+        if (address === 0x60300000 && steps.length <= painted) {
+          for (let y = 0; y < 480; y++) data.fill(0x11, 448 * y, 448 * y + 320);
+        }
+        return data;
+      },
+      r8(addr) {
+        const [group, state] = !steps.length ? before : steps.length <= warning ? transition : after;
+        return addr === 0x607147a8 ? group : addr === 0x607147a9 ? state : 1;
+      },
+      hook(pc, name, fn) { this.observe = fn; }, unhook() {},
+      run({ maxLabMs }) {
+        if (!steps.length) {
+          for (cpu.R[0] of [0x02000000 | KEYS[key], 0x02010000 | KEYS[key]]) this.observe();
+        }
+        steps.push(maxLabMs);
+        return { why: 'labtime' };
+      },
+    };
+    press({ e, cpu, frames }, key);
+    return steps;
+  }
+  assert.deepEqual(replay([2, 3], [4, 9]), [500, 3500]);
+  assert.deepEqual(replay([4, 2], [2, 3]), [500, 3500]);
+  assert.deepEqual(replay([4, 2], [2, 3], 'OK', 3), [500, 3500, 500, 500]);
+  assert.deepEqual(replay([4, 2], [2, 3], 'OK', 2, 3), [500, 3500, 500, 500]);
+  assert.throws(() => replay([4, 2], [1, 5]), /warning did not clear/);
+  assert.deepEqual(replay([3, 2], [3, 3]), [500]);
+  assert.deepEqual(replay([4, 6], [2, 3]), [500]);
+  assert.deepEqual(replay([4, 2], [4, 2], 'RIGHT'), [500]);
+  assert.deepEqual(replay([2, 3], [4, 9], 'CUSTOM'), [500]);
+  assert.deepEqual(replay([2, 3], [6, 5], 'PLAY', 4, 0, [1, 4]), Array(5).fill(500));
+  assert.deepEqual(replay([2, 3], [6, 5], 'PLAY'), [500]);
+  assert.deepEqual(replay([2, 3], [1, 5], 'PLAY'), [500]);
+  assert.deepEqual(replay([2, 3], [3, 4], 'PLAY'), [500]);
+  assert.deepEqual(replay([2, 3], [1, 4], 'MENU'), [500]);
+  assert.throws(() => replay([2, 3], [1, 4], 'PLAY'), /switching services timed out/);
+  frames.requests++;
+  assert.throws(() => replay([4, 2], [2, 3]), /incomplete live-view restart/);
 });
 
 test('plane drops stride padding and reads the last visible pixel', () => {
@@ -171,6 +249,126 @@ test('deferred AF interrupts can arrive together before the stop acknowledgement
   assert.deepEqual(posts, [[0x6e7d4c58, 256]]);
 });
 
+test('reused SD records drop stale block status but retain fresh responses and errors', () => {
+  const hooks = new Map([[0x6e818246, {}], [0x6e85ccc6, {}]]);
+  const ram = Buffer.alloc(256, 0xab), record = 32;
+  const e = {
+    hooks, hook() {}, block() {}, wr() {}, m: { devices: { intc: { drive() {} } } },
+    r32: a => ram.readUInt32LE(a), w32: (a, value) => ram.writeUInt32LE(value, a),
+    sdCmd(c, host) {
+      assert.deepEqual([c, host], [record, 123]);
+      const block = e.r32(c + 8) === 0x6e7bf223;
+      assert.deepEqual([44, 48, 52].map(i => e.r32(c + i)), [0xabababab, block ? 0 : 0xabababab, 0xabababab]);
+      e.w32(c + 48, 0x40000000);
+      return 0x1404;
+    },
+  };
+  attachFrames(e, {});
+  for (const callback of [0x6e7bf405, 0x6e7bf223]) {
+    e.w32(record + 8, callback);
+    e.w32(record + 48, 0xabababab);
+    assert.equal(e.sdCmd(record, 123), 0x1404);
+    assert.equal(e.r32(record + 48), 0x40000000);
+  }
+});
+
+test('still preparation follows the matching pause and take interrupts run only once', () => {
+  const cpu = { R: new Uint32Array(32), SP: 8, UNDEF: 16, C: 4 };
+  const ram = Buffer.alloc(0x12000), hooks = new Map(), timers = [], posts = [], blocks = [];
+  let defaults = 0;
+  const e = {
+    hooks, hook: (at, name, fn) => hooks.set(at, { fn }),
+    m: { devices: { intc: { drive() {} } } }, block: a => blocks.push(a),
+    wr: (a, data) => ram.set(data, a), r32: a => ram.readUInt32LE(a), r16: a => ram.readUInt16LE(a),
+    at: (t, fn) => timers.push([t, fn]), labMs: () => 100, ret: code => assert.equal(code, 0),
+    post: (...args) => posts.push(args),
+  };
+  e.hook(0x6e818246, 'cam', () => { defaults++; });
+  e.hook(0x6e85ccc6, 'queue', () => {});
+  attachFrames(e, cpu);
+  assert.ok(blocks.includes(0x99400000));
+  for (const pc of [0x6e8f54b9, 0x6e8f54c1]) {
+    assert.ok(hooks.has(pc), `missing exponent hook at ${pc.toString(16)}`);
+    cpu.R[16] = 15;
+    hooks.get(pc).fn();
+    assert.equal(cpu.R[16], 11);
+  }
+  const packet = 256;
+  function submit(command, primary, secondary, mask) {
+    cpu.R[4] = packet;
+    ram.writeUInt16LE(command, packet);
+    ram.writeUInt32LE(primary, packet + 40);
+    ram.writeUInt32LE(secondary, packet + 44);
+    ram.writeUInt32LE(mask, packet + 48);
+    hooks.get(0x6e818246).fn();
+  }
+  function interrupts(target, bits) {
+    assert.deepEqual(timers.map(([t]) => t), bits.map((_, i) => 101 + i * 2));
+    for (const [, fire] of timers.splice(0)) fire();
+    assert.equal(posts.length, bits.length);
+    for (const [i, [pad, arg]] of posts.splice(0).entries()) {
+      assert.equal(arg, packet);
+      assert.equal(e.r16(pad), 0xcdfc);
+      assert.equal(e.r32(pad + 2), bits[i]);
+      assert.equal(ram[pad + 6], 0xdc);
+      assert.equal(pad + 6 + ram.readInt32LE(pad + 7), target);
+    }
+  }
+  const ready = [7, 0x6e792dd7, 0x6e792db4, 0x440000];
+  const take = [7, 0x6e792f12, 0x6e792f2e, 0x2144c080];
+  for (const args of [ready, take]) {
+    for (const i of [0, 1, 2, 3]) {
+      const altered = args.slice();
+      altered[i] = i === 0 ? 8 : altered[i] + 1;
+      submit(...altered);
+    }
+  }
+  assert.equal(timers.length, 0);
+  assert.equal(defaults, 8);
+  const send = (queue, cmd, id) => {
+    cpu.R[0] = queue;
+    ram.writeUInt32LE(100, 24);
+    ram.writeUInt32LE(id, 104);
+    ram.writeUInt32LE(cmd, 108);
+    hooks.get(0x6e85ccc6).fn();
+  };
+  const reply = (id, status) => {
+    cpu.R[7] = 200;
+    ram.writeUInt32LE(id, 204);
+    ram.writeUInt16LE(status, 200);
+    hooks.get(0x6e85cd82).fn();
+  };
+  send(113, 0x1b, 41);
+  submit(...ready);
+  assert.throws(() => submit(...ready), /overlapping still/);
+  interrupts(0x6e792db4, [0x400000, 0x40000]);
+  reply(41, 0);
+  send(113, 0x1b, 42);
+  send(109, 0x1b, 43);
+  send(113, 0x1c, 44);
+  reply(43, 0);
+  reply(44, 0);
+  reply(42, 1);
+  assert.equal(timers.length, 0);
+  reply(42, 0);
+  reply(42, 0);
+  assert.deepEqual(timers.map(([t]) => Math.round(t * 1000)), [116683]);
+  timers.shift()[1]();
+  assert.deepEqual(posts.splice(0), [[0x6e792dd7, packet]]);
+  submit(...take);
+  interrupts(0x6e792f2e, [0x20000000, 0x80, 0x400000, 0x40000, 0x4000, 0x1000000, 0x8000]);
+  submit(7, 0x6e7930da, 0x6e792f2e, 0x2144c080);
+  assert.equal(timers.length, 0);
+  assert.equal(defaults, 10);
+  submit(0x86, 0x6e8787ed, 0, 0);
+  submit(0x86, 0x6e8787ee, 0, 0);
+  submit(7, 0x6e8787ed, 0, 0);
+  assert.deepEqual(posts.splice(0), [[0x6e8787ed, packet]]);
+  assert.equal(defaults, 12);
+  submit(...ready);
+  interrupts(0x6e792db4, [0x400000, 0x40000]);
+});
+
 test('the live-view reply must match the pending queue event and succeed exactly once', () => {
   const cpu = { R: new Uint32Array(32), SP: 8 };
   const ram = Buffer.alloc(1024), hooks = new Map(), sent = [];
@@ -221,6 +419,25 @@ test('saved INFO views still require a shooting screen and an image buffer', () 
   }
 });
 
+// The playback service reduces a full-size still to its preview dimensions.
+// At or below the width cap, round to 16x8 with ties upwards.
+function checkPlaybackSizes(lab, list) {
+  const { e } = lab, size = 0x30500;
+  const caps = { 1: [2560, 1920], 2: [2544, 1696], 3: [2560, 1440], 4: [1920, 1920],
+    5: [2400, 1920], 6: [2560, 1280], 7: [2560, 944], 8: [2560, 1096], 9: [1440, 1920] };
+  for (const [id, width, height] of list) {
+    const [limit] = caps[id];
+    for (const [w, h, expected] of [[width, height, caps[id]], [limit + 1, 480, caps[id]],
+      [limit, 480, [limit, 480]], [647, 483, [640, 480]], [648, 484, [656, 488]]]) {
+      e.w16(size, w);
+      e.w16(size + 2, h);
+      const result = callAt(lab, 0x6eb55b54, [0xf0, 24], { 0: id, 4: size, 5: size + 2 });
+      assert.ok(result.ok, result.why);
+      assert.deepEqual([e.r16(size), e.r16(size + 2)], expected, `playback cap ${id} at ${w}x${h}`);
+    }
+  }
+}
+
 // Replay the research operations in the virtual flash. Only the reset head
 // is resident at power-on. The camera must load the extra pages itself.
 const aspectOps = process.env.E085_ASPECT_OPS;
@@ -245,6 +462,14 @@ if (aspectOps) test('nine E085 aspects: reset copy, JPEG classes, LCD, AF and bo
   const list = aspects(lab);
   assert.equal(list.length, 9);
   checkGeometry(lab, list);
+  checkPlaybackSizes(lab, list);
+  const cap = e.r16(0x6eb55c12);
+  try {
+    // Damage only the 21:9 height immediate in the replacement branch.
+    assert.equal(cap, 1096);
+    e.w16(0x6eb55c12, 1104);
+    assert.throws(() => checkPlaybackSizes(lab, list), /playback cap 8/);
+  } finally { e.w16(0x6eb55c12, cap); }
   for (const [address, error] of [[0x6e9f2800 + 56, /AF 640 crop 7/], [0x6e9e1e78 + 74, /LCD 8/],
     [0x6e9e29ac + 8, /live ratio 5/], [0x6e9fb338 + 36 * 5 + 14, /JPEG height 6:7/]]) {
     const value = e.r16(address);
@@ -266,7 +491,7 @@ if (aspectOps) test('nine E085 aspects: reset copy, JPEG classes, LCD, AF and bo
   }
   assert.equal(new Set(pages).size, 9);
   assert.equal(page(), pages[0]);
-  for (const i of [8, 7, 6, 5]) {
+  for (const i of [8, 7, 6, 5, 4, 3, 2, 1, 0]) {
     press(lab, 'UP');
     assert.equal(page(), pages[i]);
     press(lab, 'OK');
@@ -274,13 +499,126 @@ if (aspectOps) test('nine E085 aspects: reset copy, JPEG classes, LCD, AF and bo
     press(lab, 'MENU');
     const live = capture(lab);
     assert.deepEqual([live.guiSuper, live.guiState, live.aspect], [2, 3, list[i][0]]);
+    if (i >= 5) {
+      // The stock strip aliases these to 4:3 or 16:9. Just opening it
+      // and leaving without changing a setting must keep the real code.
+      press(lab, 'OK');
+      const strip = capture(lab);
+      assert.deepEqual([strip.guiSuper, strip.guiState, strip.aspect], [4, 2, list[i][0]]);
+      press(lab, 'OK');
+      const exit = capture(lab);
+      assert.deepEqual([exit.guiSuper, exit.guiState, exit.aspect], [2, 3, list[i][0]]);
+    }
+    press(lab, 'SHUTTER');
+    for (const p of [0x60601804, 0x6060199c]) assert.equal(e.r8(p + 406), 0, 'mechanism slot released');
+    const photos = listFat(e.card.img).filter(f => f.path.startsWith('/DCIM/'));
+    assert.equal(photos.length, 9 - i, `shot for aspect ${list[i][0]}`);
+    const file = photos.find(f => f.path === `/DCIM/100OLYMP/P101000${9 - i}.JPG`);
+    assert.ok(file);
+    checkPhoto(file, list[i][1], list[i][2]);
     for (const key of ['MENU', 'RIGHT', 'UP', 'RIGHT']) press(lab, key);
     assert.equal(page(), pages[i]);
   }
 });
 
-test('stock E085: half-press exits MENU and both shutter switches reach the application', integration, async () => {
+function checkDamagedPhoto(file) {
+  const bytes = Buffer.from(file.data());
+  const tiff = bytes.subarray(12);
+  const root = tiff.readUInt32LE(4);
+  const n = tiff.readUInt16LE(root);
+  const entries = Array.from({ length: n }, (_, i) => root + 2 + i * 12);
+  const desc = entries.find(i => tiff.readUInt16LE(i) === 0x10e);
+  const text = tiff.readUInt32LE(desc + 8);
+  const broken = { size: file.size, data: () => bytes };
+  function reject(offset, value, reason) {
+    const old = tiff.readUInt32LE(offset);
+    tiff.writeUInt32LE(value, offset);
+    assert.throws(() => checkPhoto(broken, 4032, 3024), reason);
+    tiff.writeUInt32LE(old, offset);
+  }
+  reject(4, 0xffffffff, /directory outside APP1/);
+  reject(root, 0xffff, /truncated TIFF directory/);
+  reject(entries.find(i => i !== desc), 0x2010e, /tag 10e/);
+  reject(desc + 8, bytes.length - 64, /description outside APP1/);
+  reject(text + 28, 0x41414141, /unterminated ImageDescription/);
+  // Leave an intact decoy in the image payload.
+  tiff.copy(bytes, bytes.length - 64, text, text + 32);
+  reject(text, 0x41414141, /AAAA/);
+}
+
+const replayImage = process.env.E085_REPLAY_IMAGE || STOCK;
+
+if (process.env.E085_EXIF_STUB) test('E085: Live Control to on-card EXIF through the example hook', integration, async () => {
   const lab = await boot(STOCK);
+  const { e } = lab;
+  const code = readFileSync(process.env.E085_EXIF_STUB);
+  assert.equal(code.length, 0x120);
+  assert.equal(capture(lab).picture, 2);
+  assert.equal(Buffer.from(e.rd(0x6e8d7b5d, 5)).toString('hex'), '430c2c4949');
+  e.wr(0x6e87a700, code);
+  e.wr(0x6e8d7b5d, jmpBytes(0x6e8d7b5d, 0x6e87a700));
+  let count = 0;
+  for (const [steps, picture, name] of [[7, 102, 'Velvia'], [1, 103, 'Tri-X'], [4, 107, 'Portra 400']]) {
+    press(lab, 'OK');
+    if (!count) press(lab, 'UP');
+    for (let i = 0; i < steps; i++) press(lab, 'RIGHT');
+    assert.equal(capture(lab).picture, picture);
+    press(lab, 'OK');
+    press(lab, 'SHUTTER');
+    const files = listFat(e.card.img).filter(f => f.path.startsWith('/DCIM/'));
+    assert.equal(files.length, ++count);
+    const file = files.find(f => f.path === `/DCIM/100OLYMP/P101000${count}.JPG`);
+    assert.ok(file);
+    checkPhoto(file, 4032, 3024, name);
+  }
+});
+
+test('E085: Live Control switches Picture Mode and reopens on the saved row', integration, async () => {
+  const lab = await boot(replayImage);
+  function panel(key, cursor, picture, hash) {
+    press(lab, key);
+    const snap = capture(lab);
+    assert.deepEqual([snap.guiSuper, snap.guiState, snap.picture, snap.aspect], [4, 2, picture, 1]);
+    const settings = [0x3162, 0x92b2, 0x9481].map(tag => {
+      const result = callAt(lab, A.getter, CALL.getter, { 0: tag, 1: 0, 4: 0 });
+      assert.ok(result.ok);
+      return result.d0;
+    });
+    assert.deepEqual(settings, [cursor, cursor, picture]);
+    assert.equal(createHash('sha256').update(display(lab.e, snap.pixels).rgb).digest('hex'), hash);
+  }
+  // BODY 1.10 greys the stabiliser icon. Only that archived MAIN gets
+  // the alternate RGB references; an arbitrary candidate must match stock.
+  const archived = lab.fw.sha256 === '018b78a87520976e677945108e909979b9b06955cdfe3eee88cc9a38671ab964';
+  const [wb, natural, flat] = archived ? [
+    'c97c02368f88625f620ad9b72a01b8bfcc4fd24a154f12d9506ed81c8d7af21c',
+    '221c6117155cb727f3404825bf8e017849f47e9967732747db85a17b55dc0df9',
+    '5ed663eea03591f9932464678b50f1da47fa76aad5f01f65a432e9616d8739ee',
+  ] : [
+    '37651748a1e96e200e4b1266482310f778e46083f83557dde9931a9e104f9560',
+    'a250a4da536a66d52b03096ae1e22bde7d5ec5ce59bf482e230b236b01c68a98',
+    '58821b690e675b38fd7aa1c746ef89a25a83b91ddd47c83939d24b58fe1b737d',
+  ];
+  panel('OK', 11, 2, wb);
+  panel('UP', 169, 2, natural);
+  panel('RIGHT', 169, 3, flat);
+  press(lab, 'OK');
+  const live = capture(lab);
+  assert.deepEqual([live.guiSuper, live.guiState, live.picture], [2, 3, 3]);
+  panel('OK', 169, 3, flat);
+  panel('LEFT', 169, 2, natural);
+  panel('RIGHT', 169, 3, flat);
+  press(lab, 'OK');
+  const exit = capture(lab);
+  assert.deepEqual([exit.guiSuper, exit.guiState, exit.picture], [2, 3, 3]);
+  // The GUI can already be back at 2/3 while the AVCHD warning still
+  // covers the shooting screen on the 4-bit plane.
+  assert.equal(display(lab.e, exit.pixels).stats.p4b, 7345);
+  assert.equal(exit.screen, live.screen);
+});
+
+test('E085: half-press exits MENU and both shutter switches reach the application', integration, async () => {
+  const lab = await boot(replayImage);
   const { e, cpu, frames } = lab;
   assert.equal(e.r8(0x60551a08), 0x1e);
   assert.equal(e.r8(0x605519c4), 1);
@@ -304,6 +642,8 @@ test('stock E085: half-press exits MENU and both shutter switches reach the appl
     if (event >>> 24 === 2) events.push(event);
   });
   e.hook(0x6e720e33, 'lens trouble status', () => { status.push(cpu.R[0]); });
+  const states = [], writes = e.card.writes;
+  e.hook(0x6e7772df, 'TAKE_MAIN state', () => { states.push(e.r16(0x60575774)); });
   press(lab, 'SHUTTER');
   assert.deepEqual(events, [0x02000100, 0x02000101, 0x02010101, 0x02010100]);
   assert.ok(status.length && status.every(value => value === 0));
@@ -315,10 +655,107 @@ test('stock E085: half-press exits MENU and both shutter switches reach the appl
   assert.match(commands[1], /cmd b event/);
   assert.match(commands.at(-1), /cmd 7 event/);
   assert.ok(commands.every(line => !line.includes('FAKED')));
-  const pause = e.takeLog.slice(start).find(line => line.includes('queue 113 cmd 1b event'));
-  assert.ok(pause && !pause.includes('FAKED'), 'native through-image pause');
-  const id = parseInt(pause.match(/event ([\da-f]+)/)[1], 16);
-  assert.deepEqual(replies.filter(([event]) => event === id), [[id, 0]]);
+  assert.deepEqual(states.filter(id => id >= 12), [12, 13, 14, 15, 16, 17]);
+  assert.equal(states.at(-1), 0);
+  assert.equal(e.r32(0x605774ac), 0);
+  for (const request of ['109 cmd b', '113 cmd 1b', '88 cmd 10', '113 cmd 1c', '109 cmd 7']) {
+    const log = e.takeLog.slice(start).filter(line => line.includes(`queue ${request} event`));
+    assert.ok(log.length > 0, request);
+    for (const line of log) {
+      assert.doesNotMatch(line, /FAKED/);
+      const id = parseInt(line.match(/event ([\da-f]+)/)[1], 16);
+      assert.deepEqual(replies.filter(([event]) => event === id), [[id, 0]], request);
+    }
+  }
+  assert.ok(e.card.writes > writes);
+  assert.equal(e.card.unknown.size, 0);
+  assert.equal(e.store.get(0x99400000), 0x1038);
+  const photos = listFat(e.card.img).filter(f => f.path.startsWith('/DCIM/'));
+  assert.deepEqual(photos.map(f => f.path), ['/DCIM/100OLYMP/P1010001.JPG']);
+  checkPhoto(photos[0], 4032, 3024);
+  checkDamagedPhoto(photos[0]);
+  for (const slot of [0x60601804, 0x6060199c]) assert.equal(e.r8(slot + 406), 0, 'mechanism slot released');
+  assert.throws(() => checkPhoto(photos[0], 4032, 2272), /EXIF height/);
+  assert.throws(() => checkPhoto(photos[0], 2272, 3024), /EXIF width/);
+  assert.throws(() => checkPhoto(photos[0], 4032, 3024, 'Velvia'), /OLYMPUS DIGITAL CAMERA/);
+  const after = capture(lab);
+  assert.deepEqual([after.guiSuper, after.guiState, e.r32(0x60605e70)], [2, 3, 1000]);
+  assert.ok(e.r32(0x6034cb10));
+});
+
+function playbackScreen(lab, group, state, hash) {
+  const snap = capture(lab);
+  assert.deepEqual([snap.guiSuper, snap.guiState], [group, state]);
+  assert.equal(createHash('sha256').update(display(lab.e, snap.pixels).rgb).digest('hex'), hash);
+}
+
+// The firmware wrote the metadata and allocated the file, but the lab has
+// no JPEG encoder. Supply a scan from the host solely to exercise PLAY/INFO.
+if (process.env.E085_CJPEG) test('stock E085: PLAY and INFO render the guest metadata with a supplied JPEG scan', integration, async () => {
+  const { img, info } = buildFat16({ entries: [{ name: 'DCIM', dir: { entries: [] } }] }, { label: 'E085EMU' });
+  const lab = await boot(STOCK, { card: img });
+  press(lab, 'SHUTTER');
+  const file = listFat(img).find(f => f.path === '/DCIM/100OLYMP/P1010001.JPG');
+  checkPhoto(file, 4032, 3024);
+  const original = Buffer.from(file.data());
+  const end = 4 + original.readUInt16BE(4);
+  const row = Buffer.alloc(4032 * 3);
+  for (let x = 0; x < 4032; x++) row[x * 3 + Math.floor(x / 1344)] = 240;
+  const input = Buffer.concat([Buffer.from('P6\n4032 3024\n255\n'), ...Array(3024).fill(row)]);
+  const jpeg = execFileSync(process.env.E085_CJPEG, ['-quality', '90'], { input });
+  assert.equal(jpeg.readUInt16BE(0), 0xffd8);
+  assert.equal(jpeg.readUInt16BE(jpeg.length - 2), 0xffd9);
+  const supplied = Buffer.concat([original.subarray(0, end), jpeg.subarray(2)]);
+  assert.ok(supplied.length <= file.size);
+  const offset = (info.dataStart + (file.cluster - 2) * info.spc) * 512;
+  // Require a contiguous extent for this fixture and leave the FAT unchanged.
+  assert.ok(original.equals(img.subarray(offset, offset + file.size)));
+  img.set(supplied, offset);
+  assert.ok(supplied.equals(file.data().subarray(0, supplied.length)));
+  const reads = lab.e.card.reads;
+  press(lab, 'PLAY');
+  playbackScreen(lab, 6, 8, '888d9c1bf0a7e89b3e405f41ff796869e717ed23348ee72e42b680637a8d9b2f');
+  assert.ok((lab.e.card.reads - reads) * 512 >= file.size);
+  press(lab, 'INFO');
+  playbackScreen(lab, 6, 11, '3c8d7f4dafe13ee91fb05e869e5e0e94481767eb958d2063cb1c04156b45e713');
+});
+
+test('stock E085: PLAY distinguishes an empty card from an unreadable JPEG; MENU cancels ERASE', integration, async () => {
+  const { img, info } = buildFat16({ entries: [{ name: 'DCIM', dir: { entries: [] } }] }, { label: 'E085EMU' });
+  const lab = await boot(STOCK, { card: img });
+  const { e } = lab;
+  const check = (group, state, hash) => playbackScreen(lab, group, state, hash);
+  press(lab, 'PLAY');
+  check(6, 5, 'e1e95f6df37008d22604802b0deab67f825df4feafbf225197fd88d3cf771a50');
+  press(lab, 'HALF');
+  assert.equal(capture(lab).guiSuper, 2);
+  press(lab, 'SHUTTER');
+  const file = () => listFat(e.card.img).find(f => f.path === '/DCIM/100OLYMP/P1010001.JPG');
+  const first = file();
+  checkPhoto(first, 4032, 3024);
+  const before = Buffer.from(first.data());
+  const reads = e.card.reads, writes = e.card.writes;
+  e.card.log.length = 0;
+  press(lab, 'PLAY');
+  assert.ok(e.card.reads > reads);
+  const offset = (info.dataStart + (first.cluster - 2) * info.spc) * 512;
+  assert.ok(e.card.log.some(line => line.includes(`CMD18 arg ${offset.toString(16)} data 130 x 512 read`)));
+  const unreadable = '5a16e96a86c48d1336265631ba5dbaa7ff67b0e9173f800dd064be06c92549d7';
+  check(6, 5, unreadable);
+  press(lab, 'INFO');
+  check(6, 5, unreadable);
+  press(lab, 'ERASE');
+  check(3, 4, 'be185790fcc06193760714dc31dc13bc238a59e66500d3f9016ccffac263ceb6');
+  press(lab, 'MENU');
+  check(6, 5, unreadable);
+  assert.equal(e.card.writes, writes);
+  assert.ok(before.equals(file().data()));
+  press(lab, 'HALF');
+  const live = capture(lab);
+  assert.deepEqual([live.guiSuper, live.guiState], [2, 3]);
+  assert.equal(display(e, live.pixels).stats.p4b, 7345);
+  assert.equal(e.card.unknown.size, 0);
+  assert.ok(e.errLog.every(line => line.includes('0x2a001001')), e.errLog.join('\n'));
 });
 
 test('stock E085: an uncharged raised flash blocks capture before through-image pause', integration, async () => {
@@ -334,6 +771,7 @@ test('stock E085: an uncharged raised flash blocks capture before through-image 
   const commands = e.takeLog.slice(start).join('\n');
   assert.match(commands, /queue 109 cmd 0 event/);
   assert.doesNotMatch(commands, /queue 109 cmd b event|queue 113 cmd 1b event/);
+  assert.ok(!listFat(e.card.img).some(f => f.path.startsWith('/DCIM/')));
 });
 
 test('stock E085: removing the card leaves the lens and shutter switches released', integration, async () => {
@@ -362,6 +800,7 @@ test('stock E085: MENU, DOWN, OK and return on a writable card', integration, as
   const list = aspects(lab);
   checkGeometry(lab, list);
   assert.equal(list.length, 5);
+  checkPlaybackSizes(lab, list);
   for (const [address, error] of [[0x60353938 + 4 * 18, /size labels 9/], [0x6e9c8468 + 8, /crop 1/],
     [0x6e9f2800 + 16, /AF 640 crop 2/], [0x6e9e9030 + 16, /live ratio 9/], [0x6e9e1fa0 + 24, /LCD 3/],
     [0x6f0f1a41, /inconsistent Image Aspect/], [0x6f0f1aca, /Image Aspect wrap/],
@@ -402,7 +841,7 @@ test('stock E085: MENU, DOWN, OK and return on a writable card', integration, as
   screen('INFO', 4, 6, '7588d12f4144a15f0c432e2e560dae30b6870fa55a03cd3fb1dec79c28d12823');
   screen('HALF', 2, 3, 'fbe8296043752dbe71b4558ef771f1b104ed7be3a2e4ad4e4c1d3df417d857dd');
   screen('INFO', 2, 4, '36605040ce8e2addf77aa7c8d90f7970ff865badf1f9fac62f8ad1b46057eae7');
-  screen('OK', 4, 9, '835cb9ed2d0f7569dc7d9c818929518ee6134247c074bf4d2f016a9aa1a52be7');
+  screen('OK', 4, 2, '37651748a1e96e200e4b1266482310f778e46083f83557dde9931a9e104f9560');
   assert.ok(e.errLog.every(line => line.includes('0x2a001001')), e.errLog.join('\n'));
 });
 
@@ -440,7 +879,7 @@ function checkFramePlane(lab, withBox) {
 // Exercise the same MN10300 probe against the planes selected by a running
 // camera. Keep it off the display: only the guest commits layer changes.
 if (process.env.E085_MARKS) test('E085 marks yield to a native AF frame on the booted guest', integration, async () => {
-  const lab = await boot(process.env.E085_MARKS_IMAGE || STOCK);
+  const lab = await boot(replayImage);
   const { e } = lab;
   const before = capture(lab);
   const frame = e.r32(0x6034cb10) >>> 0, af = e.r32(0x6034cb18) >>> 0;
@@ -508,9 +947,17 @@ test('separate CLI boots: save Image Aspect via the menu and reload from setting
   ];
   assert.deepEqual(shots.slice(4, 11).map(s => s.screen), [...pages, pages[0], pages[4]]);
   assert.deepEqual([shots.at(-1).guiSuper, shots.at(-1).guiState], [2, 3]);
-  const [restored] = run();
+  const [restored, opened, natural, flat, closed] = run('OK', 'UP', 'RIGHT', 'OK');
   assert.equal(restored.aspect, 9);
   assert.equal(restored.picture, 2);
+  assert.deepEqual([opened, natural, flat, closed].map(s => [s.guiSuper, s.guiState, s.picture]),
+    [[4, 2, 2], [4, 2, 2], [4, 2, 3], [2, 3, 3]]);
+  const [saved, reopened, back] = run('OK', 'LEFT');
+  assert.deepEqual([saved, reopened, back].map(s => [s.guiSuper, s.guiState, s.picture, s.aspect]),
+    [[2, 3, 3, 9], [4, 2, 3, 9], [4, 2, 2, 9]]);
+  assert.notEqual(natural.screen, flat.screen);
+  assert.equal(reopened.screen, flat.screen);
+  assert.equal(back.screen, natural.screen);
   assert.deepEqual(readdirSync(card), ['KEEP.TXT']);
   assert.equal(readFileSync(join(card, 'KEEP.TXT'), 'utf8'), 'original');
 });

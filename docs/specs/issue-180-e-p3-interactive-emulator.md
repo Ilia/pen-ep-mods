@@ -12,6 +12,8 @@ python3 -I tools/fetch.py e-p3
 build/node/bin/node emulator/ep3.mjs --help
 build/node/bin/node emulator/ep3.mjs MENU DOWN OK MENU
 build/node/bin/node emulator/ep3.mjs MENU HALF CUSTOM INFO HALF INFO OK
+build/node/bin/node emulator/ep3.mjs OK UP RIGHT OK OK LEFT
+build/node/bin/node emulator/ep3.mjs SHUTTER
 build/node/bin/node emulator/ep3.mjs --state build/ep3-settings.json MENU OK UP OK DOWN OK MENU
 build/node/bin/node emulator/ep3.mjs --state build/ep3-settings.json
 build/node/bin/node emulator/ep3.mjs -i
@@ -33,6 +35,28 @@ new on each boot. `--state FILE` separately preserves the flash writes and MODE/
 om-emu's power-off substitute. With fresh settings the sequence above selects 16:9 (code 3) instead of
 4:3 (code 1). The second process checks the result via the firmware's getters.
 
+The RAM restore happens at the first bank save (`0x6E63112A`). In two stock boots this came
+at 12.24 and 12.01 ms, **after** stabiliser initialisation (`0x6E738C37` at 7.91 and 10.20 ms).
+Reading a setting back on the shooting screen cannot prove it was available to the boot-time
+stabiliser hook. To test that path, let the guest save the restored banks once, then boot again
+with only the resulting flash pages. The menu route for the Image Stabilizer row is
+`MENU DOWN RIGHT DOWN RIGHT`. Omitting the second DOWN opens the drive and self-timer row.
+
+`probes.test.mjs` redirects the call at `0x6E7094A5` through a parameter read in scratch RAM,
+then jumps to the original controller initialiser without changing its type. These were the
+five pairs of values at that call and on the shooting screen (setting 425, tag `0x3151`):
+
+| Boot | Controller init | Shooting screen |
+|---|---:|---:|
+| Empty settings | 0 | 1 |
+| After selecting OFF, with RAM restore | 1 | 0 |
+| Saved flash only | 0 | 0 |
+| After selecting I.S. 1, with RAM restore | 0 | 1 |
+| Saved flash only | 1 | 1 |
+
+The early getter can read a committed setting. The empty-bank default and the effect of a
+physical power-off still need camera evidence.
+
 ## What runs
 
 - `frames.mjs` supplies the missing mechanism notifications. Command 7 registers a secondary callback at
@@ -51,6 +75,19 @@ om-emu's power-off substitute. With fresh settings the sequence above selects 16
   With the lens interlock released, `CUSTOM` (event `0x0B`) opens the stock Live Guide panel. INFO shows its
   six icons, HALF returns to shooting and OK opens the Live Control panel. The physical Fn1/Fn2 mapping
   remains unverified.
+- `PLAY` is group 6 bit 3 (`0x87`), `ERASE` bit 2 (`0x84`). The table at `0x6EE40440` maps
+  the former to events `0x43/0x44`, and `0x6EE40460` maps the latter to `0x4B/0x4C`. The name table
+  starting at `0x6EE461D8` for event `0x43` identifies them as PLAY and DEL respectively. Earlier
+  replays had the two keys reversed.
+- While Live Control opens, `4/9` shows the icons but ignores UP. Let it settle to `4/2` before the
+  next key. From fresh settings, `OK UP RIGHT` selects Flat (3) instead of Natural (2). Both cursor
+  parameters `0x3162` and `0x92B2` go from 11 (white balance) to 169 (Picture Mode). `OK OK` closes
+  and reopens on Flat. LEFT restores Natural. Check the two cursor values, Picture Mode through both
+  getters and the rendered RGB screens. On exit the 4-bit layer can still show a full-screen AVCHD
+  warning when the GUI state is already `2/3`. Allow the firmware to repaint before recording the result.
+  With the bounded wait, the two exits in `OK UP RIGHT OK OK LEFT RIGHT OK` gave byte-identical
+  PGM and PNG files within each of stock and BODY 1.10. Between images only the IS icon differed:
+  408 pixels in the strip (x 578–612, y 65–83), 716 on exit (x 577–614, y 64–85).
 - At idle, read Image Aspect through setting 392 and compare it with parameter `0x3081`. Read Picture Mode through 169.
 - Read the option list via the pointer and count in the mode-controller record at `0x6EA170A0`. For each code,
   run E085's width and height routines (`0x6E8E97A2`, `0x6E8E97B6`, class 0). The five stock choices must keep
@@ -97,11 +134,63 @@ When the AF driver stops, the `0x400` callback changes state 3 to 1. The `0x800`
 branch at `0x6E7D4ABE`. Post the main completion there: a timer can expire before the guest services
 the two interrupts, leaving the stop wait at `0x6E7D44A4` to time out after two seconds.
 
-`SHUTTER` is a switch replay. Stock sends commands 0 and `0xB` to TAKE_MAIN (queue 109), pauses
-the through image using TAKE_FUNC `0x1B` (queue 113) and sends command 7 on release. The test checks
-the status and event ID of the pause reply. With the flash raised and uncharged, the same replay must
-reach the charge guard without submitting `0xB` or `0x1B`. A successful pause does not mean the camera
-saved a photo.
+Stock sends commands 0 and `0xB` to TAKE_MAIN (queue 109), pauses live view using TAKE_FUNC `0x1B`
+(queue 113) and sends command 7 on release. With the flash raised and uncharged, the same replay must
+reach the charge guard without submitting `0xB` or `0x1B` or creating any files in `DCIM`.
+
+### Still capture and card writes
+
+The lab supplies mechanism events for command 7. These timings and the order of secondary interrupts
+are assumptions. The packet, callbacks and mask come from the firmware:
+
+| Stage | Primary / secondary | Mask | Replay |
+|---|---|---|---|
+| StlRdy2 | `6E792DD7` / `6E792DB4` | `00440000` | Bits 22 and 18. Complete one frame after the matching successful pause reply. |
+| StlTake | `6E792F12` / `6E792F2E` | `2144C080` | Bits 29, 7, 22, 18, 14, 24 and 15. S-CAM completes after one frame. |
+| StlEnd2 | `6E7930DA` / `6E792F2E` | `2144C080` | Only the primary runs. The packet is reused; repeating the exposure interrupts caused `0x25000E06`. |
+
+The secondary events start at 1 ms and are spaced 2 ms apart. The two `rol d3` instructions at
+`0x6E8F54B9` and `0x6E8F54C1` use the same carry handling as `0x6E8F54CC`: the following 24-bit
+right shift discards the incoming bit. `0x99400000` stores the guest's JPEG register writes.
+
+S-CAM normally completes commands 3–127. The E-P3 also submits command 134 at `0x6E877882`.
+The allocator at `0x6E87861F` has two slots at `0x60601804` and `0x6060199C`. Without the completion
+both stay busy and the third shutter press raises `0x0E000003`, even on unmodified stock. Post the
+packet's callback `0x6E8787ED`; the firmware then clears byte 406 of its own slot at `0x6E87880E`.
+
+The fourth exposure failed even on stock: the directory write returned success but the guest
+retried it four times, returned `0x1418` and logged `0x1E001002`. The SD callback at `0x6E7BF223`
+checks both response words at +44 and +48. The inherited card model only supplies the first.
+On reuse, +48 held `0x6E7A44C4`, which the driver interpreted as error bits. The lab now zeroes
+that second word before issuing a block transfer. The card can still write a fresh error there or
+return a failure status. Six consecutive stock shots then returned to shooting with six files.
+
+The test follows TAKE_MAIN through states 12–17 and back to idle with zero pending flags, matches
+the capture, pause, recording (queue 88 command `0x10`), resume and release replies by event ID and
+checks the return to shooting after review. It reads the FAT chain of `/DCIM/100OLYMP/P1010001.JPG`
+and follows the APP1 TIFF pointers to ImageDescription and PixelXDimension/PixelYDimension.
+**Only the container and metadata are verified.** The virtual card receives real guest writes, but
+there is no sensor or JPEG engine. The stock 4:3 file had a 4032×3024 EXIF record and no encoded scan.
+
+### Playback controls
+
+On an empty card PLAY showed “No images recorded”. After a capture the guest entered the same GUI
+state (`6/5`) but requested 130 sectors from the start of the new file and displayed “This image
+cannot be played back”. The two screens have different RGB hashes. ERASE opened the single-image
+confirmation with Cancel selected. MENU cancelled it and HALF returned to shooting. This exercises
+file lookup and the error display, not successful decoding.
+
+For a positive control, install `cjpeg` (libjpeg) and run:
+
+```sh
+E085_LV_INTEGRATION=1 E085_CJPEG=cjpeg ../.pen-heavy-tools/heavy.sh build/node/bin/node --test --test-name-pattern='stock E085: PLAY' emulator/e085/session.test.mjs
+```
+
+The test keeps the guest's APP1 segment and supplies a 4032×3024 JPEG scan of three coloured bars
+in the space the guest allocated. PLAY then showed `4:3`, `LN` and `100-0001` (`6/8`). INFO showed
+the shooting data including `Natural`, `ISO 200` and `4032x3024` (`6/11`). The display model still
+shows grey instead of the bars. The diagnostic did not return to shooting on HALF from this INFO
+screen. Only the two metadata overlays are verified in this case.
 
 ## Screen-aid probe
 
@@ -120,7 +209,7 @@ nine centred LCD rectangles. Each cell covers 2×2 samples on img3 and 4×4 pixe
 An empty AF layer permits drawing. A mark in its last visible pixel prevents any output until
 cleared. The probe must leave the AF bytes and the output padding intact.
 
-The second test boots stock 1.6 or `E085_MARKS_IMAGE` (also checked with BODY 1.10). At idle it puts an
+The second test boots stock 1.6 or `E085_REPLAY_IMAGE` (also checked with BODY 1.10). At idle it puts an
 edge and a highlight in the displayed img1 buffer and checks both sets of four output bytes. Use
 the displayed shadow and register, not the flip index: on stock the index was 1 while slot 0 was
 on screen. The guest draws a green AF frame on its own img3. The probe must leave both planes alone
@@ -143,6 +232,12 @@ The second also boots 1.6, checks that SD writes create `PRIVATE/AVCHD/BDMV/INDE
 a fixture, cycles all five stock choices in both wrap directions and reloads portrait 3:4 in a fresh process.
 It also tests `-i` across three fresh processes: basic → histogram → image only → basic.
 The third requires decoded stock MAIN at `build/OLY_E_085_1600_0000_0000/b0.bin`.
+
+For a local image with the stock Picture Mode strip and capture defaults, repeat the two replays:
+
+```sh
+E085_REPLAY_IMAGE=/path/to/OLY_E_085_1600_0000_0000.BIN E085_LV_INTEGRATION=1 ../.pen-heavy-tools/heavy.sh build/node/bin/node --test --test-name-pattern='Live Control switches|half-press exits' emulator/e085/session.test.mjs
+```
 
 ## Film tables
 
@@ -173,6 +268,7 @@ decoded stock blocks and `build/toolchain` installed. They do not create firmwar
 ```sh
 research=../firmware-138/research_notes
 python3 -I "$research/E-P3 site map/aspect_ops.py" build/aspect-ops.json
+E085_ASPECT_OPS=build/aspect-ops.json ../.pen-heavy-tools/heavy.sh build/node/bin/node --test emulator/e085/aspect.test.mjs
 E085_ASPECT_OPS=build/aspect-ops.json ../.pen-heavy-tools/heavy.sh build/node/bin/node --test --test-name-pattern='nine E085' emulator/e085/session.test.mjs
 
 prefix=build/toolchain/bin/mn10300-elf
@@ -180,14 +276,62 @@ prefix=build/toolchain/bin/mn10300-elf
 "$prefix-ld" -T "$research/E-P3 film name EXIF/desc.ld" build/desc.o -o build/desc.elf
 "$prefix-objcopy" -O binary build/desc.elf build/desc.bin
 E085_EXIF_STUB=build/desc.bin ../.pen-heavy-tools/heavy.sh build/node/bin/node --test --test-name-pattern='E085: EXIF' emulator/check_pen.test.mjs
+E085_EXIF_STUB=build/desc.bin E085_LV_INTEGRATION=1 ../.pen-heavy-tools/heavy.sh build/node/bin/node --test --test-name-pattern='on-card EXIF' emulator/e085/session.test.mjs
 ```
+
+`aspect.test.mjs` runs two guest code ranges (`0x6E8E4C72` to `0x6E8E4DA0` and `0x6E8E9CA9` to
+`0x6E8E9D42`) with synthetic full-frame jobs. It checks both aspect bytes, the four inclusive crop
+coordinates and neighbouring guard bytes. Both writers passed all three flag combinations on stock
+(5 choices) and the extended fixture (9 choices). Changing the stock 16:9 height or restoring the
+wrong 2:1 crop branch failed the check. This tests RAW crop metadata calculations, not an ORF file.
 
 The nine-choice replay applies the 333 operations to virtual flash. It extends the reset copy at
 `0x6E60190C` to `0x6EA80000`, verifies all 79,500 additional bytes in RAM, wraps in both directions,
-selects each new code, returns to shooting and reopens the menu on that choice. The hardware loader,
-encoded photos and playback are unverified.
+selects each code, returns to shooting and reopens the menu on that choice. It checks both mechanism
+slots after each shot and compares the new file's EXIF dimensions with the large JPEG size.
+One boot completed all nine shots in order `7, 8, 6, 5, 9, 4, 2, 3, 1`, with both slots free
+after each exposure. For each of the four extra codes the test opened and closed Live Control
+before shooting. The real setting stayed intact. This does not make those codes selectable
+in the stock strip: the research fixture still displays a stock alias.
+The preview size check calls `0x6EB55B54` with full-size inputs, at the width cap, one pixel
+above it and on either side of the rounding boundary. Below the cap the guest rounds to 16×8,
+rounding ties up. This tests the size calculation independently of the decoder.
 
 The EXIF example runs the guest serializer with a supplied Picture Mode getter result and core ID.
 It compares the full output buffer with stock for 14 modes on each core ID. Only the 32-byte description
 may change, and only for CPU 0 modes 102, 103 and 107. The names are the research example's Velvia,
-Tri-X and Portra 400. This does not exercise the camera's capture path.
+Tri-X and Portra 400. The separate on-card check installs that same example in the booted guest
+and uses Live Control and the shutter switches to exercise the real getter and recording path.
+All three files had the selected name in the primary TIFF directory and dimensions of 4032×3024.
+
+### Constructor and card probes
+
+```sh
+build/toolchain/bin/mn10300-elf-gcc -nostdlib -Wl,-Ttext=0x6ea6d400,-e,init,--defsym=SET_HOOK=0x6e85bef9,--defsym=ENABLE=0x6e85beee,--defsym=STOCK_INIT=0x6f060562,--defsym=PRM_SET=0x6e630db8,--oformat=binary emulator/e085/fn.S -o build/ep3-cursor.bin
+build/toolchain/bin/mn10300-elf-gcc -nostdlib -Wl,-Ttext=0x6ea6d800,-e,probe,--defsym=LV_BACK=0x6e89af70,--defsym=OPEN_FILE=0x6e7b7518,--defsym=READ_FILE=0x6e7b75d8,--defsym=CLOSE_FILE=0x6e7b7540,--oformat=binary emulator/e085/curve.S -o build/ep3-curve.bin
+E085_FN=build/ep3-cursor.bin E085_CURVE=build/ep3-curve.bin ../.pen-heavy-tools/heavy.sh build/node/bin/node --test --test-concurrency=1 emulator/e085/probe-abi.test.mjs emulator/e085/probes.test.mjs
+E085_LV_INTEGRATION=1 ../.pen-heavy-tools/heavy.sh build/node/bin/node --test --test-name-pattern='IS at controller init' emulator/e085/probes.test.mjs
+```
+
+`fn.S` replaces the constructor pointer at `0x6F1E9284` in virtual flash. After installing the
+callback it restores the caller's return address in MDR before jumping to the original constructor.
+Without this step `retf` jumps back into the probe. The callback sets both Live Control cursors to
+Picture Mode and pairs a CUSTOM press from shooting with its release, even if the GUI has changed
+by then. This checks an event path. The probe does not implement the assignable Fn menu or qualify
+the physical Fn buttons.
+
+`probe-abi.test.mjs` runs the two stubs with service breakpoints. It checks the return
+address at the correct stack offset for each caller, the two cursor writes, releases arriving
+in another GUI state and unrelated keys. For the card probe it checks absent media and files,
+repeated calls, read lengths, close failure, magic, flags, range and monotonicity. Equal adjacent
+samples are valid. A falling last sample must leave the entire original curve intact.
+
+`curve.S` uses MOV_TASK's first wait after the card mounts to open `C:\LOOKS\ART2.LUT` in mode `r`
+and call the firmware's read and close functions. The read requests one byte more than the fixture
+to distinguish an exact-length read from a longer file. In a separate file-service trace the guest
+read all 722 bytes of `PLAIN-ART6.LUT` and returned zero from close. The curve probe deliberately
+accepts only a 528-byte test record with `LUT1`, flags zero and 256 non-decreasing 10-bit samples.
+Both booted runs reached open, read and close exactly once. The good record replaced all 256
+samples. A decreasing last sample left the original table intact. Both neighbouring tables stayed
+unchanged, and the native selectors for modes 69 and 78 returned `0x6E948A64` in both runs.
+The probe uses emulator scratch RAM. It does not implement the PENluts card format or a six-slot loader.

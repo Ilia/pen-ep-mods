@@ -15,7 +15,68 @@ export function jmpBytes(at, target) {
 // The deferred-call ring carries a packet in a0 and status in d0. Mechanism
 // callbacks also need the 32-bit event bit in d1. Give each event its own pad.
 function event(e, at, callback, bit) {
-  e.wr(at, [0xfc, 0xcd, bit & 255, bit >>> 8 & 255, bit >>> 16, 0, ...jmpBytes(at + 6, callback)]);
+  e.wr(at, [0xfc, 0xcd, bit & 255, bit >>> 8 & 255, bit >>> 16 & 255, bit >>> 24, ...jmpBytes(at + 6, callback)]);
+}
+
+// The asynchronous block callback checks two response words (6e7bf26e
+// and 6e7bf278). The card model supplies R1 at +44 only. Initialise the
+// second response before issuing the command: otherwise a recycled record
+// can report an old error. Leave the card's actual reply and status intact.
+function blockTransfers(e) {
+  const issue = e.sdCmd;
+  if (!issue) return;
+  e.sdCmd = (record, ...args) => {
+    if (e.r32(record + 8) === 0x6e7bf223) e.w32(record + 48, 0);
+    return issue(record, ...args);
+  };
+}
+
+// Single exposure, no lens. The sequencer's interrupt order and spacing
+// are model inputs. The firmware owns the state transitions and card IO.
+function stillCamera(e, cpu) {
+  // Register storage only: the guest loads JPEG tables but the lab has no
+  // encoder. Files can contain valid metadata without compressed pixels.
+  e.block(0x99400000, 'JPEG registers');
+  // As at S-ROLC (6e8f54cc), the exponent extraction shifts away the
+  // incoming carry immediately after rol. Do not relax any other flags.
+  for (const pc of [0x6e8f54b9, 0x6e8f54c1]) {
+    e.hook(pc, 'multiply exponent', () => { cpu.R[cpu.UNDEF] &= ~cpu.C; });
+  }
+  let ready, pause;
+  function notify(packet, callback, bits, base) {
+    for (const [i, bit] of bits.entries()) {
+      const pad = base + 16 * i;
+      event(e, pad, callback, bit);
+      e.at(e.labMs() + 1 + 2 * i, () => e.post(pad, packet));
+    }
+  }
+  return {
+    submit(packet, cb, mask) {
+      const primary = e.r32(packet + 40);
+      if (primary === 0x6e792dd7 && cb === 0x6e792db4 && mask === 0x440000) {
+        assert.equal(ready, undefined, 'overlapping still preparations');
+        ready = packet;
+        notify(packet, cb, [0x400000, 0x40000], 0x11c00);
+        return true;
+      }
+      // StlEnd2 reuses the take packet and mask with primary 6e7930da.
+      // Repeating secondary interrupts there causes 0x25000e06.
+      if (primary === 0x6e792f12 && cb === 0x6e792f2e && mask === 0x2144c080) {
+        notify(packet, cb, [0x20000000, 0x80, 0x400000, 0x40000, 0x4000, 0x1000000, 0x8000], 0x11c20);
+      }
+      return false; // S-CAM supplies the ordinary one-frame completion.
+    },
+    request(message) {
+      if (ready !== undefined && e.r32(message + 8) === 0x1b) pause = e.r32(message + 4);
+    },
+    reply(id, status) {
+      if (pause !== id || status !== 0) return;
+      const packet = ready;
+      ready = pause = undefined;
+      // Wait for the actual pause, which takes longer on the first shot.
+      e.at(e.labMs() + 16.683, () => e.post(0x6e792dd7, packet));
+    },
+  };
 }
 
 function faceDetector(e) {
@@ -48,6 +109,8 @@ function autofocus(e, packet) {
 
 export function attachFrames(e, cpu) {
   faceDetector(e);
+  blockTransfers(e);
+  const still = stillCamera(e, cpu);
   event(e, 0x11900, 0x6e78bab9, 0x2000);
   event(e, 0x11910, 0x6e78bab9, 0x8000);
   event(e, 0x11920, 0x6e7d4840, 0x400);
@@ -65,6 +128,13 @@ export function attachFrames(e, cpu) {
   cam.fn = (...args) => {
     const packet = cpu.R[4] >>> 0, cmd = e.r16(packet);
     if (cmd === 7) stats.commands++;
+    // S-CAM only completes commands up to 0x7f. E085 allocates one of
+    // two 408-byte records for 0x86 at 6e877817. Its own callback clears
+    // byte 406; without it the third exposure fails with 0x0e000003.
+    if (cmd === 0x86 && e.r32(packet + 40) === 0x6e8787ed) {
+      e.post(0x6e8787ed, packet);
+      return e.ret(0);
+    }
     // The synchronous AF query passes two uninitialised output buffers on
     // the caller's stack. Report a stationary, absent lens. Otherwise the
     // next start reads an old pointer as its mode at 6e7d3aed (0x0f002004).
@@ -78,6 +148,7 @@ export function attachFrames(e, cpu) {
     }
     if (cmd === 7 || cmd === 8) {
       const cb = e.r32(packet + 44), mask = e.r32(packet + 48);
+      if (cmd === 7 && still.submit(packet, cb, mask)) return e.ret(0);
       if (cb === 0x6e7d4840 && mask === 0xc00) {
         stats.af++;
         autofocus(e, packet);
@@ -109,7 +180,9 @@ export function attachFrames(e, cpu) {
   let pending;
   api.fn = (...args) => {
     const message = e.r32(cpu.R[cpu.SP] + 24);
-    if ((cpu.R[0] & 0xffff) === 113 && e.r32(message + 8) === 0x19) {
+    const queue = cpu.R[0] & 0xffff;
+    if (queue === 113) still.request(message);
+    if (queue === 113 && e.r32(message + 8) === 0x19) {
       assert.equal(pending, undefined, 'overlapping live requests');
       pending = e.r32(message + 4);
       stats.requests++;
@@ -118,7 +191,9 @@ export function attachFrames(e, cpu) {
   };
   e.hook(0x6e85cd82, 'API reply record', () => {
     const record = cpu.R[7] >>> 0;
-    if (pending === e.r32(record + 4) && e.r16(record) === 0) {
+    const id = e.r32(record + 4), status = e.r16(record);
+    still.reply(id, status);
+    if (pending === id && status === 0) {
       stats.replies++;
       pending = undefined;
     }

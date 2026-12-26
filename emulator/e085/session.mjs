@@ -1,13 +1,16 @@
 // #180: drive E085's own UI_IN scanner. The host supplies switch samples.
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { A, BASE, CALL, callAt, callBytes, openLab, readCells, runStart, startupChecks, stopAtIdle } from './lv.mjs';
-export { display } from './screen.mjs';
+import { A, BASE, CALL, CELLS, callAt, callBytes, openLab, readCells, runStart, startupChecks, stopAtIdle } from './lv.mjs';
+import { display } from './screen.mjs';
+export { display };
 
 // UI_IN's group descriptors at 0x6e910690 point at 8-byte records. Feed samples
 // to the scanner task: the RTOS forbids posting GUI events from the IRQ itself.
-const LADDER = ['INFO', 'MENU', 'PLAY', 'ERASE', 'ZOOM', 'CUSTOM', 'RIGHT', 'LEFT', 'UP', 'DOWN'];
-export const KEYS = { INFO: 0x1205, MENU: 0x89, PLAY: 0x84, ERASE: 0x87, ZOOM: 10, CUSTOM: 11,
+// At 0x6ee40440 the firmware maps 0x87 to EV_PRESS_PLAY_KEY. The
+// preceding ladder contact (0x84) maps to EV_PRESS_DEL_KEY at 0x6ee40460.
+const LADDER = ['INFO', 'MENU', 'ERASE', 'PLAY', 'ZOOM', 'CUSTOM', 'RIGHT', 'LEFT', 'UP', 'DOWN'];
+export const KEYS = { INFO: 0x1205, MENU: 0x89, PLAY: 0x87, ERASE: 0x84, ZOOM: 10, CUSTOM: 11,
   RIGHT: 8, LEFT: 7, UP: 5, DOWN: 6, OK: 4, HALF: 0x100, SHUTTER: 0x101 };
 const SAMPLE = 0x6e710ba8, PAD = 0x11800;
 
@@ -52,11 +55,34 @@ export async function boot(file, { card, flashState } = {}) {
   return lab;
 }
 
+// When the card warning closes the state changes before the final repaint.
+// Keep a bounded wait: a stuck warning must fail rather than swallow a key.
+function warningVisible(e) {
+  const group = e.r8(CELLS.guiSuper[0]);
+  if (group === 1) return e.r8(CELLS.guiState[0]) === 5;
+  return group === 2 && display(e, plane(e)).stats.p4b === 640 * 480;
+}
+
+function advance(e, name, maxLabMs) {
+  const { why } = e.run({ maxLabMs, maxMs: 60000 });
+  assert.equal(why, 'labtime', `${name}: ${why}`);
+}
+
+function waitForPlayback(e) {
+  // With a file on the card, PLAY can still be switching services at
+  // 500 ms. An empty card goes directly to the playback screen.
+  for (let i = 0; e.r8(CELLS.guiSuper[0]) === 1 && e.r8(CELLS.guiState[0]) === 4; i++) {
+    assert.ok(i < 4, 'PLAY: switching services timed out');
+    advance(e, 'PLAY', 500);
+  }
+}
+
 export function press({ e, cpu, frames }, name) {
   const start = e.labMs();
   const starts = frames?.starts;
   const errors = e.errLog.length;
   const full = name === 'SHUTTER';
+  const closingPanel = name === 'OK' && e.r8(CELLS.guiSuper[0]) === 4 && e.r8(CELLS.guiState[0]) === 2;
   const first = full ? 'HALF' : name;
   keyEvent(e, first, false);
   const seen = [];
@@ -68,13 +94,20 @@ export function press({ e, cpu, frames }, name) {
       e.at(start + 700, () => keyEvent(e, name, true));
     }
     e.at(start + (full ? 850 : 80), () => keyEvent(e, first, true));
-    const stop = e.run({ maxLabMs: full ? 1350 : 500, maxMs: 60000 });
-    assert.equal(stop.why, 'labtime', `${name}: ${stop.why}`);
-    // On the small virtual card, 1.6 briefly shows an AVCHD warning after
-    // MENU. Let the guest dismiss it and restart AF before reading the display.
-    if (frames?.starts !== starts) {
-      const settled = e.run({ maxLabMs: 3500, maxMs: 60000 });
-      assert.equal(settled.why, 'labtime', `${name}: ${settled.why}`);
+    advance(e, name, full ? 1350 : 500);
+    if (name === 'PLAY') waitForPlayback(e);
+    // Live Control ignores the next direction while the panel is sliding
+    // in or out. The small card can also trigger an AVCHD warning on exit.
+    const panel = name === 'OK' && e.r8(CELLS.guiSuper[0]) === 4 && e.r8(CELLS.guiState[0]) === 9;
+    if (frames?.starts !== starts || panel || closingPanel) {
+      // After an exposure the guest shows the review for five seconds.
+      advance(e, name, full ? 6500 : 3500);
+      if (closingPanel) {
+        for (let i = 0; warningVisible(e); i++) {
+          assert.ok(i < 8, 'Live Control exit: card warning did not clear');
+          advance(e, name, 500);
+        }
+      }
       assert.equal(frames.replies, frames.requests, 'incomplete live-view restart');
     }
     assert.equal(e.denied.length, 0, `${name}: refused device access`);

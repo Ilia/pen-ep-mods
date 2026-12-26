@@ -13,7 +13,7 @@
 5 accepted  stock installed + the patched file: found, checked and unpacked as the stock file is, up to the stabiliser step
 6 refused   patched installed + the patched file with one byte flipped: checksum error, no firmware block written
 """
-import re, subprocess, sys, tempfile
+import os, re, subprocess, sys, tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -64,10 +64,33 @@ def same_but(out: str, diffs: dict[int, int]) -> bool:
         re.search(rf"OE {k:#06x} at 0x[0-9a-f]+: {d} bytes differ", out) for k, d in diffs.items() if d)
 
 
+def stabiliser_mode(stock: bytes, main: bytes) -> str:
+    # A partial port must not silently fall back to the stock checks.
+    hooks = [(0x108085, bytes.fromhex("dddb1117000004")),
+             (0x266163, bytes.fromhex("dc1d310100cbcb")), (0x137BAE, bytes.fromhex("dc02171400cb"))]
+    original = (main[0x10ADEE] == stock[0x10ADEE] and main[0x137BB9:0x137BBB] == stock[0x137BB9:0x137BBB])
+    if any(main[o:o+len(data)] != stock[o:o+len(data)] for o, data in hooks):
+        if not (original and all(main[o:o+len(data)] == data for o, data in hooks)
+                and main[0x2790F8:0x2790FD] == b"\xcb" * 5):
+            raise SystemExit("incomplete or conflicting E085 stabiliser edits")
+        return "setting"
+    if original:
+        return "stock"
+    if main[0x10ADEE] == 0 and main[0x137BB9:0x137BBB] == b"\xcb\xcb":
+        return "fixed"
+    raise SystemExit("unknown E085 stabiliser bypass")
+
+
 def main() -> int:
     patched = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "build/e-p3-no-ibis-v17/card/DCOLYMP/E0859999.BIN"
     sbl, pbl = unpack(STOCK.read_bytes())[0], unpack(patched.read_bytes())[0]
-    no_stab = pbl[0].code[0x10ADEE] != sbl[0].code[0x10ADEE]
+    mode = stabiliser_mode(sbl[0].code, pbl[0].code)
+    # Empty banks read OFF at controller init. Also exercise committed
+    # settings: an unconditional bypass would pass the empty-bank boot.
+    no_stab = mode != "stock"
+    if mode == "setting":
+        subprocess.run([NODE, "--test", "--test-concurrency=1", ROOT / "emulator/e085/ibis.test.mjs"],
+                       env={**os.environ, "E085_IS_IMAGE": str(patched.resolve())}, check=True)
     diffs = {s.kind: sum(x != y for x, y in zip(s.code, p.code)) for s, p in zip(sbl, pbl)}
     where = ", ".join(f"{d} in block {k:#06x}" for k, d in diffs.items() if d)
     results = boot_checks(run("report", STOCK), run("report", patched), no_stab)

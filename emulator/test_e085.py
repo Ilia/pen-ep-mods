@@ -11,6 +11,36 @@ class Reports(unittest.TestCase):
     stock = "STAGE 2: PASS\nI2C | BC transactions 11\ndamage info]:Damage OFF : 823c\nready"
     patched = "STAGE 2: PASS\nI2C | BC transactions 0\nready"
 
+    def test_stabiliser_hooks_cannot_be_mixed_with_a_fixed_bypass(self):
+        stock = bytearray(0x280000)
+        stock[0x10ADEE] = 1
+        main = stock.copy()
+        self.assertEqual(gate.stabiliser_mode(stock, main), "stock")
+        main[0x10ADEE] = 0
+        with self.assertRaisesRegex(SystemExit, "unknown"):
+            gate.stabiliser_mode(stock, main)
+        main[0x137BB9:0x137BBB] = b"\xcb\xcb"
+        self.assertEqual(gate.stabiliser_mode(stock, main), "fixed")
+        main[0x10ADEE] = 2
+        with self.assertRaisesRegex(SystemExit, "unknown"):
+            gate.stabiliser_mode(stock, main)
+        main[0x10ADEE] = 1
+        with self.assertRaisesRegex(SystemExit, "unknown"):
+            gate.stabiliser_mode(stock, main)
+        main = stock.copy()
+        main[0x108085:0x10808C] = bytes.fromhex("dddb1117000004")
+        with self.assertRaisesRegex(SystemExit, "incomplete"):
+            gate.stabiliser_mode(stock, main)
+        main[0x266163:0x26616A] = bytes.fromhex("dc1d310100cbcb")
+        main[0x137BAE:0x137BB4] = bytes.fromhex("dc02171400cb")
+        main[0x2790F8:0x2790FD] = b"\xcb" * 5
+        self.assertEqual(gate.stabiliser_mode(stock, main), "setting")
+        for offset in (0x108085, 0x266169, 0x137BAE, 0x2790FC, 0x10ADEE, 0x137BB9):
+            bad = main.copy()
+            bad[offset] ^= 1
+            with self.assertRaisesRegex(SystemExit, "incomplete"):
+                gate.stabiliser_mode(stock, bad)
+
     def test_boot(self):
         for no_stab, report in ((True, self.patched), (False, self.stock)):
             def ok(text):
@@ -37,14 +67,34 @@ class Reports(unittest.TestCase):
             run.assert_called_once_with([gate.NODE, gate.DRIVER, "report", str(gate.STOCK)],
                                         stdout=subprocess.PIPE, text=True, timeout=1800, check=True)
 
+    def test_setting_replay_failure_stops_the_candidate(self):
+        with tempfile.TemporaryDirectory() as d:
+            candidate = Path(d) / "snapshot.BIN"
+            candidate.write_bytes(b"")
+            failed = subprocess.CalledProcessError(1, "node")
+            with patch.object(gate, "STOCK", candidate), patch.object(sys, "argv", ["check", str(candidate)]), \
+                    patch.object(gate, "unpack", return_value=([unittest.mock.Mock(code=b"")], b"")), \
+                    patch.object(gate, "stabiliser_mode", return_value="setting"), \
+                    patch.object(subprocess, "run", side_effect=failed) as run:
+                with self.assertRaises(subprocess.CalledProcessError):
+                    gate.main()
+            run.assert_called_once()
+            self.assertEqual(run.call_args.args[0], [gate.NODE, "--test", "--test-concurrency=1",
+                                                    gate.ROOT / "emulator/e085/ibis.test.mjs"])
+            self.assertEqual(run.call_args.kwargs["env"]["E085_IS_IMAGE"], str(candidate.resolve()))
+            self.assertTrue(run.call_args.kwargs["check"])
+
     def test_updater_card_inputs_and_cleanup(self):
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)
             (root / "build").mkdir()
             stock, patched = root / "stock.bin", root / "patched.bin"
-            stock.write_bytes(bytes(0x110000))
+            original = bytearray(0x140000)
+            original[0x10adee] = 1
+            stock.write_bytes(original)
             data = bytearray(stock.read_bytes())
-            data[0x10adee] = 1
+            data[0x10adee] = 0
+            data[0x137bb9:0x137bbb] = b"\xcb\xcb"
             patched.write_bytes(data)
             bad = data.copy()
             bad[0x100000] ^= 1
@@ -56,9 +106,9 @@ class Reports(unittest.TestCase):
 
             def replay(corrupt_result, keep_stab=False):
                 stopped = "[firmup] TYPE_FIRMUP_WRITE_BURE\n"
-                diff = "FLASH: MISMATCH OE 0x0100 at 0x402c0000: 1 bytes differ"
+                diff = f"FLASH: MISMATCH OE 0x0100 at 0x402c0000: {1 if keep_stab else 3} bytes differ"
                 if keep_stab:
-                    data[0x10adee] = 0
+                    data[:] = original
                     data[0x10adef] = 1
                     patched.write_bytes(data)
                     bad[:] = data

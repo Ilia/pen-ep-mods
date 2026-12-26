@@ -440,12 +440,9 @@ function checkPlaybackSizes(lab, list) {
 
 // Replay the research operations in the virtual flash. Only the reset head
 // is resident at power-on. The camera must load the extra pages itself.
-const aspectOps = process.env.E085_ASPECT_OPS;
-if (aspectOps) test('nine E085 aspects: reset copy, JPEG classes, LCD, AF and both menu wraps', async () => {
-  const lab = await openLab(STOCK);
-  const { e, fw } = lab;
+function installAspects({ e, fw }, path) {
   assert.ok(fw.stock);
-  const ops = JSON.parse(readFileSync(aspectOps));
+  const ops = JSON.parse(readFileSync(path));
   assert.equal(ops.length, 333);
   for (const op of ops) {
     const block = fw.blocks[op.block], offset = Number(op.offset), data = Buffer.from(op.new, 'hex');
@@ -454,11 +451,136 @@ if (aspectOps) test('nine E085 aspects: reset copy, JPEG classes, LCD, AF and bo
     e.flash.write(block.block.load + 32 + offset, data);
   }
   assert.equal(e.r32(0x6e60190c), 0x6ea6c974);
-  assert.equal(e.r32(0x6ea7e000), 0);
   e.w32(0x6e60190c, 0x6ea80000);
+}
+
+// Distinct pages and correct text IDs do not detect a mistranslated label.
+// Follow the English text directory in the candidate's resource block.
+function checkAspectText(data) {
+  const block = Buffer.from(data.buffer, data.byteOffset, data.byteLength);
+  for (const [id, label] of [[291, '16:9'], [292, '4:3'], [293, '3:2'], [294, '6:6'], [295, '3:4'],
+    [1052, '5:4'], [1053, '2:1'], [1054, '21:9'], [1055, '65:24']]) {
+    const at = block.readUInt32LE(0x59cd54 + 4 * id) - 0xaff7d000 + 0x58f3e0;
+    assert.ok(at >= 0 && at % 2 === 0 && at < block.length, `text pointer ${id}`);
+    assert.equal(block.toString('utf16le', at, at + 2 * (label.length + 1)), label + '\0', `aspect text ${id}`);
+  }
+}
+
+// Blank E085 settings start in Japanese. Select English through Setup so
+// the guest must load the same resources we checked in the image.
+function selectEnglish(lab) {
+  for (const key of ['MENU', 'DOWN', 'DOWN', 'DOWN', 'RIGHT', 'DOWN', 'RIGHT', 'DOWN', 'OK', 'MENU']) {
+    press(lab, key);
+  }
+  const snap = capture(lab);
+  const language = callAt(lab, A.info, CALL.info, { 0: 1012 });
+  assert.deepEqual([snap.guiSuper, snap.guiState, language.ok, language.d0], [2, 3, true, 1]);
+}
+
+// Inspected on the English Image Aspect page, including all four sizes.
+const englishPages = [
+  'f556fd546a6bcd22ac68400f60f34b39fb80db38132c1786dda0ccd3a767fe54',
+  '56d4f939665484202aa8ab7f532ebc3583ed14793e0ca7280341f5790d5a7c94',
+  '689a816eca3ba96c1af4420ee087972bc380ef3634d111a21b8a2db5c311b103',
+  '8e0be509d7ad8634fcc81b086ce3d54a664c45cc7756489b889e1d2511aaa3fb',
+  '03d83c1f0ebd4ebcf95f6a9997067dccb0b3a9f1cf8a49cd9773b09f77d28a71',
+  '1bb8c00d1c555aa15cc8e2662432ac27b466cf4098d98d6992b4a1439b688980',
+  '204b1c99b0902e3e12753c10ddf0495ed54e1fc13907b6d33bae248893ebda36',
+  'da3e8c3e49b8620f27c3026ef4c18754666dcaf12b53d3ca76830be1c604d622',
+  'ca87df9c1c97a7f56e519bf36f7b586ce895ce361f265d1ffadc1396b5b86cd2',
+];
+
+// The GUI getter distinguishes its callers by return address. Run each
+// original call at its actual PC, returning to the harness after that one
+// instruction. Do not replace the getter or its virtual dispatch.
+function checkAspectReaders(lab, code) {
+  const { e, cpu } = lab;
+  // Enter before the movie-mode checks, not at the inner still branch
+  // (6e89f67b). The prologue initialises d2 for the default 4:3 case.
+  const index = callAt(lab, 0x6e89f620, [0x80, 8]);
+  assert.ok(index.ok, index.why);
+  assert.equal(index.d0, code - 1, `live-view aspect index ${code}`);
+  const out = 0x30510, done = 0x30520;
+  e.wr(done, [0xdf, 0, 4]); // ret [],4 to callAt
+  const alias = { 5: 1, 6: 3, 7: 3, 8: 3 }[code] ?? code;
+  for (const [pc, expected] of [[0x6f0f19a0, code], [0x6f0e185e, code], [0x6f0c969d, alias]]) {
+    const back = pc + 7;
+    assert.ok(!e.hooks.has(back));
+    e.w32(out, 0xffffffff);
+    e.hook(back, 'after aspect getter', () => { cpu.R[cpu.PC] = done; });
+    try {
+      const r = callAt(lab, pc, [0, 4], { 0: 392, 4: out });
+      assert.ok(r.ok, r.why);
+      assert.equal(e.r32(out), expected, `aspect ${code} at ${pc.toString(16)}`);
+    } finally { e.unhook(back); }
+  }
+}
+
+function checkAspectSetter(lab) {
+  // Check immediate readback through the parameter service. Persistence
+  // across mode changes needs the GUI setter and a separate replay.
+  for (const code of [5, 6, 7, 8, 1]) {
+    const write = callAt(lab, 0x6e85e22a, [0xe0, 20], { 0: 392, 1: code });
+    assert.ok(write.ok, write.why);
+    const read = callAt(lab, A.getter, CALL.getter, { 0: 0x3081, 1: 0, 4: 0 });
+    assert.ok(read.ok, read.why);
+    assert.equal(read.d0, code, `info setter for aspect ${code}`);
+  }
+}
+
+// Full RGB captures of the five stock strip positions, including the
+// highlighted column cell and the size text above the strip.
+const aspectStrip = {
+  1: 'ae90e4d0839956ec56779c1c939659a616adbca6523d7a326fc6e623f56cab2f',
+  3: 'e400aa98c37c5d151fffee783285a8a047b5c804fc7447aa9b58c68d99ac114a',
+  2: '294113e04992eae3178c412196090a1bbc69399a7af3ec029bc88598fdaf7020',
+  4: 'aa1373be0d76a6020f56d691fe36afbe1dfcd7e0444be5fde719c6b117513e63',
+  9: 'a7791951b723e3cabc23c2b9871caaff569cab076587bd1feb891ad8fce8cbbf',
+};
+
+function checkAspectStrip(lab, code) {
+  const snap = capture(lab);
+  assert.deepEqual([snap.guiSuper, snap.guiState, snap.aspect], [4, 2, code]);
+  for (const tag of [0x3162, 0x92b2]) {
+    const row = callAt(lab, A.getter, CALL.getter, { 0: tag, 1: 0, 4: 0 });
+    assert.deepEqual([row.ok, row.d0], [true, 392]);
+  }
+  const alias = { 5: 1, 6: 3, 7: 3, 8: 3 }[code] ?? code;
+  const rgb = display(lab.e, snap.pixels).rgb;
+  assert.equal(createHash('sha256').update(rgb).digest('hex'), aspectStrip[alias], `strip ${code}`);
+}
+
+test('stock E085: Live Control aspect strip renders five native choices and wraps both ways', integration, async () => {
+  const lab = await boot(STOCK);
+  for (const key of ['OK', 'DOWN', 'DOWN']) press(lab, key);
+  checkAspectStrip(lab, 1);
+  for (const id of [3, 2, 4, 9, 1]) {
+    press(lab, 'RIGHT');
+    checkAspectStrip(lab, id);
+  }
+  press(lab, 'LEFT');
+  checkAspectStrip(lab, 9);
+  press(lab, 'OK');
+  assert.equal(capture(lab).aspect, 9);
+});
+
+const { E085_ASPECT_OPS: aspectOps, E085_ASPECT_IMAGE: aspectImage } = process.env;
+if (aspectOps || aspectImage) test('nine E085 aspects: reset copy, JPEG classes, LCD, AF and both menu wraps', async () => {
+  assert.ok(!(aspectOps && aspectImage), 'choose a complete image or research operations');
+  const lab = await openLab(aspectImage || STOCK);
+  const { e, fw } = lab;
+  if (aspectOps) installAspects(lab, aspectOps);
+  else assert.ok(!fw.stock, 'expected the nine-aspect candidate');
+  checkAspectText(fw.blocks[1].data);
+  assert.equal(e.r32(0x6e60190c), 0x6ea80000);
+  assert.equal(e.r32(0x6ea7e000), 0);
   assert.deepEqual(startupChecks(runStart(lab)).filter(([, ok]) => !ok), []);
   const from = 0x6ea6c974, end = 0x6ea80000;
   assert.ok(Buffer.from(e.rd(from, end - from)).equals(fw.rom.subarray(from - BASE, end - BASE)), 'segment-1 reset copy');
+  if (aspectImage) {
+    assert.equal(e.r32(0x6f058326), 0x6ea7f000);
+    assert.equal(Buffer.from(e.rd(0x6ea7f000, 10)).toString('utf16le'), '%X.A\0');
+  }
   const list = aspects(lab);
   assert.equal(list.length, 9);
   checkGeometry(lab, list);
@@ -478,38 +600,42 @@ if (aspectOps) test('nine E085 aspects: reset copy, JPEG classes, LCD, AF and bo
       assert.throws(() => checkGeometry(lab, list), error);
     } finally { e.w16(address, value); }
   }
+  selectEnglish(lab);
   for (const key of ['MENU', 'RIGHT', 'UP', 'RIGHT']) press(lab, key);
   function page() {
     const snap = capture(lab);
     assert.deepEqual([snap.guiSuper, snap.guiState], [3, 4]);
-    return snap.screen;
+    return createHash('sha256').update(display(e, snap.pixels).rgb).digest('hex');
   }
-  const pages = [];
   for (let i = 0; i < 9; i++) {
-    pages.push(page());
+    assert.equal(page(), englishPages[i], `English aspect page ${list[i][0]}`);
     press(lab, 'DOWN');
   }
-  assert.equal(new Set(pages).size, 9);
-  assert.equal(page(), pages[0]);
+  assert.equal(page(), englishPages[0]);
   for (const i of [8, 7, 6, 5, 4, 3, 2, 1, 0]) {
     press(lab, 'UP');
-    assert.equal(page(), pages[i]);
+    assert.equal(page(), englishPages[i]);
     press(lab, 'OK');
     assert.equal(capture(lab).aspect, list[i][0]);
     press(lab, 'MENU');
     const live = capture(lab);
     assert.deepEqual([live.guiSuper, live.guiState, live.aspect], [2, 3, list[i][0]]);
+    checkAspectReaders(lab, live.aspect);
     if (i >= 5) {
       // The stock strip aliases these to 4:3 or 16:9. Just opening it
       // and leaving without changing a setting must keep the real code.
       press(lab, 'OK');
-      const strip = capture(lab);
-      assert.deepEqual([strip.guiSuper, strip.guiState, strip.aspect], [4, 2, list[i][0]]);
+      // The first open starts on white balance. Subsequent opens must
+      // remember Image Aspect; testing on the default row misses writes.
+      if (i === 8) for (const key of ['DOWN', 'DOWN']) press(lab, key);
+      checkAspectStrip(lab, list[i][0]);
       press(lab, 'OK');
       const exit = capture(lab);
       assert.deepEqual([exit.guiSuper, exit.guiState, exit.aspect], [2, 3, list[i][0]]);
     }
     press(lab, 'SHUTTER');
+    const after = capture(lab);
+    assert.deepEqual([after.guiSuper, after.guiState, after.aspect], [2, 3, list[i][0]], `review ${list[i][0]}`);
     for (const p of [0x60601804, 0x6060199c]) assert.equal(e.r8(p + 406), 0, 'mechanism slot released');
     const photos = listFat(e.card.img).filter(f => f.path.startsWith('/DCIM/'));
     assert.equal(photos.length, 9 - i, `shot for aspect ${list[i][0]}`);
@@ -517,8 +643,9 @@ if (aspectOps) test('nine E085 aspects: reset copy, JPEG classes, LCD, AF and bo
     assert.ok(file);
     checkPhoto(file, list[i][1], list[i][2]);
     for (const key of ['MENU', 'RIGHT', 'UP', 'RIGHT']) press(lab, key);
-    assert.equal(page(), pages[i]);
+    assert.equal(page(), englishPages[i]);
   }
+  checkAspectSetter(lab);
 });
 
 function checkDamagedPhoto(file) {

@@ -560,6 +560,10 @@ class Make(unittest.TestCase):
         main = oe.unpack(six)[0][0].code
         self.assertEqual(mk.shown_version(main, "070"), "26")
         mk.check_version("e-p2-v27-sdk", "070", six)
+        self.assertEqual(mk.gate_version("e-p2-v27-beta1", "070", six), "2.7")
+        self.assertEqual(mk.gate_version("e-p2-v27-beta10", "070", six), "2.6")
+        with self.assertRaisesRegex(SystemExit, "e-p2-v27-beta1 would show BODY 2.6 on the FIRMWARE screen, not 2.7"):
+            mk.check_version("e-p2-v27-beta1", "070", six)
         with self.assertRaisesRegex(SystemExit, "e-p2-v27 would show BODY 2.6 on the FIRMWARE screen, not 2.7"):
             mk.check_version("e-p2-v27", "070", six)
         at = 0x1BEFE0 + main[0x1BEFE0:0x1C0DE0].find(b"\x01\x01\x40") - 1            # the self-check's first weight: 1 -> 2 shows 2.7

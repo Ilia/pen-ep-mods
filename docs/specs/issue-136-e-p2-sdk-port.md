@@ -12,7 +12,12 @@ Sibling specs: #129 peaking (`issue-129-e-p2-focus-peaking.md`), #130 zebra (`is
 the per-op porter) are the E-P2 core agent's: `docs/specs/issue-127-e-p2-address-table.md` section 0 on branch board/127. This spec
 takes those rows from there and does not repeat them (section 7). Model: the E-P3 plan `issue-147-e-p3-sdk-port.md` (board/140).
 
-## State (2026-12-25, build)
+## State (2026-12-26)
+
+The [beta 1 build](#builds-reproduce-and-rebuild) replaces the first camera candidate. It removes the RAW diagnostic option
+and corrects the two Live Control strips. The research and earlier test results below describe the original implementation.
+
+### First candidate (2026-12-25)
 
 - **Final candidate:** `builds/e-p2-v27.json`, sha256 `4ba1020ed84c611fc7f5dc81ec746b7ce97018c0393b985ce5d9427f7eb3598c`, E070 gate 168 / 168, vignette run 23 / 23 (rebuilt 2026-12-25 with the BATTERY % RAW redraw fix; Builds section). The notes below are the state before the combine.
 - **Built, not camera-tested:** `builds/e-p2-v27-sdk.json`, the SDK half of the one E-P2 2.7 candidate (owner's plan A, 2026-12-25), over stock.
@@ -521,11 +526,46 @@ value on the camera, saved rows over power-off, ART menu use of the rows.
 
 ## Builds: reproduce and rebuild
 
+### E-P2 2.7 beta 1 (2026-12-26, `board/ep2-27`)
+
+| Build spec | sha256 | State |
+|---|---|---|
+| `builds/e-p2-v27-beta1.json` | `fcd77e99284e0c104fa0afaa04e72f102f27771c28c8dac0c31c56ea89558212` | on camera, partial retest; not pinned |
+| `builds/e-p2-v27.json` | `fcd77e99284e0c104fa0afaa04e72f102f27771c28c8dac0c31c56ea89558212` | same 542 ops, not pinned |
+| `builds/e-p2-v27-sdk.json` | `75c065704863fb702bba8dcd6d4fa17670016ceea1d7bd5c89b2ae31b38cfb0c` | SDK half only, built, not pinned; development marker 2.6 |
+
+1. Firmware from the spec: `python3 -I tools/fetch.py e-p2`, then `python3 -I tools/make.py builds/e-p2-v27-beta1.json`.
+   The card file is `build/e-p2-v27-beta1/card/DCOLYMP/E0709999.BIN`. Use the same commands with the other spec paths to check those builds.
+2. Rebuild the specs with the toolchain and checks below. The classic half includes the corrected Live Control strips (#133, #134).
+   Both full names require BODY 2.7 from the bytes and the running firmware; the beta has no separate version patch.
+
+```sh
+python3 -I "research_notes/E-P2 live view/build_sdk_e070.py" "$PWD/build/e-p2-v27-scratch" --write
+python3 -I "research_notes/E-P2 live view/build_sdk_e070.py" "$PWD/build/e-p2-v27-scratch" --base=builds/e-p2-v27-classic.json --name=e-p2-v27 --digit=7 --write
+python3 -I "research_notes/E-P2 live view/build_sdk_e070.py" "$PWD/build/e-p2-v27-scratch" --base=builds/e-p2-v27-classic.json --name=e-p2-v27-beta1 --digit=7 --write
+```
+
+**Beta 1, 2026-12-26:** E070 checks 173/173, vignette checks 23/23. On camera the stray squares disappeared
+when changing to the new aspect ratios. ART photos with vignettes saved and played back correctly.
+The LCD still went black without a progress indicator during processing. Battery OFF/ON and the scrolling
+Picture Mode strip are separate retest items.
+
+On `4ba1020e…598c` the owner confirmed BODY 2.7, IS staying off, peaking and its level, zebra, focus meter, battery percentage,
+film name, Fn, clean view, film looks in ART and P, single shots with a look, and face detection off in MF. The six ART JPEGs had
+the expected look names, the three test looks had dark corners, and all four added JPEG crops had the expected dimensions.
+`liveControlChecks` failed on the extra boxes in P and iAUTO and on the Picture Mode frame in P. The heavy-vignette save
+screen is still a camera check: forcing the progress display in the lab does not simulate the capture and save events.
+
+At the owner's request BATTERY % now has only OFF and ON. `OV_DIAG_ROW` and `diag.c` are out of the recipe. The E-P1
+getter treats a saved 2 as OFF. The menu and widget checks both reject the previous candidate. The percentage remains an
+estimate: the endpoints are inferred, not measured on this E-P2. Retest: `docs/releases/e-p2-v2.7-candidate-test.md`.
+
+### Earlier SDK builds (superseded; specs at `f1facbc`)
+
 | Build | Build spec | sha256 | Pinned | State |
 |---|---|---|---|---|
 | `e-p2-v27-sdk0` | none | | | **dropped** (owner's plan A, 2026-12-25): its readings are BATTERY % RAW (14.3) |
 | `e-p2-v27-sdk` | `builds/e-p2-v27-sdk.json` (from `sdk/specs/e070-ov.toml` + marks body + rows, `build_sdk_e070.py`) | `da41628abba174f3cde249f84f95735fedbd48374582e46c476fcc6125d0972f` | no | rebuilt 2026-12-25 with the redraw-key fix (below); its gate is not run again: the final candidate carries the same SDK code and passes. Before the fix `6e4a049a8cd23997070aeadbdf0478b31430413f94d2e1174b30615f5420703a` (gate 154/154), spec at commit 4942522: superseded |
-| `e-p2-v27` (final candidate) | `builds/e-p2-v27.json` from `--base=builds/e-p2-v27-classic.json --digit=7` | | no | after the patch half (14.5) |
 
 1. Firmware from the build spec: `python3 -I tools/fetch.py e-p2`, `python3 -I tools/oe.py unpack firmware/OLY_E_070_1302_0000_0000.BIN`, then
    `python3 -I tools/make.py builds/e-p2-v27-sdk.json` (runs the E070 gate: `check_e070.mjs`, `check_e070_live.mjs --version 2.6`).
@@ -537,7 +577,7 @@ value on the camera, saved rows over power-off, ART menu use of the rows.
 
 | Build | Build spec | sha256 | Pinned | State |
 |---|---|---|---|---|
-| `e-p2-v27` | `builds/e-p2-v27.json` (545 ops: `e-p2-v27-classic` + the SDK half) | `4ba1020ed84c611fc7f5dc81ec746b7ce97018c0393b985ce5d9427f7eb3598c` | not pinned | built 2026-12-25 with the redraw-key fix (below); E070 gate 168 / 168 and vignette run 23 / 23; BODY 2.7; not on a camera. Camera test: `docs/releases/e-p2-v2.7-candidate-test.md` |
+| `e-p2-v27` | `builds/e-p2-v27.json` at `f1facbc` (545 ops) | `4ba1020ed84c611fc7f5dc81ec746b7ce97018c0393b985ce5d9427f7eb3598c` | not pinned | on camera 2026-12-26; superseded by beta 1 after the Live Control finding; E070 gate 168 / 168 and vignette run 23 / 23 before the new checks |
 | `e-p2-v27` (first build) | the same spec at commit 4942522 | `cf0c43936b4d35a9699f4be479059ecb5644c28e4f7960109026fa3258631606` | not pinned | **superseded** before any flash: BATTERY % RAW redraw bug (below); gate 168 / 168, vignette 23 / 23 |
 
 1. Firmware: `python3 -I tools/fetch.py e-p2` then `python3 -I tools/make.py builds/e-p2-v27.json` (through heavy.sh; the gate runs). Card file

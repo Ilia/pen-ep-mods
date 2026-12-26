@@ -96,7 +96,7 @@ BUILDS = {  # areas -> (ops, sha256 of the patched E-P2 image); the per-issue bu
     "area_base,area_is": (8, "fda7b6a4c82fbdb601065ded58241acb57661686f590170a547b7c8294fa6ca7"),
     "area_base,area_film,area_filmhook": (119, "1a6bc2f55c3c494946d23e143fe3842cac2fc01e73f0c92831c879245b6e5fd2"),
     "area_base,area_film,area_filmhook,area_exif": (121, "2e80fb490eb87e0370484631428e2b755e139a6a4b2228fb9b3bc88fce2f645d"),
-    "area_base,area_aspect": (238, "3d7d95becd19daa69667526ebdf448b978f765d591799f946a0c634434910c90"),
+    "area_base,area_aspect": (238, "04444a5fd8798b8c7afdc1981b2aededd998255bc5dbd20909befb70ae689f12"),
 }
 
 

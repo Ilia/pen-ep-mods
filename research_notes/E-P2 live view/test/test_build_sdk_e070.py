@@ -147,3 +147,11 @@ def test_the_final_candidate_is_what_the_builder_makes_over_the_classic_half(tmp
     """builds/e-p2-v27.json (the E-P2 2.7 candidate) = build_sdk_e070.py --base=builds/e-p2-v27-classic.json --name=e-p2-v27 --digit=7"""
     r = bs.build(tmp_path / "f", (bs.ROOT / "builds/e-p2-v27-classic.json").resolve(), "e-p2-v27", 7)
     assert r["spec"] == json.loads((bs.ROOT / "builds/e-p2-v27.json").read_text()), "builds/e-p2-v27.json is not what the builder makes"
+
+
+def test_beta_uses_the_final_candidate_without_the_diagnostic_panel():
+    beta, final = (json.loads((bs.ROOT / f"builds/{name}.json").read_text()) for name in ("e-p2-v27-beta1", "e-p2-v27"))
+    assert beta["name"] == "e-p2-v27-beta1"
+    for key in ("stock", "stock_sha256", "ops"):
+        assert beta[key] == final[key]
+    assert "OV_DIAG_ROW" not in TEXT and "features/batt/diag.c" not in TEXT

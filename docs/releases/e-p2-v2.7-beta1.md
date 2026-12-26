@@ -1,9 +1,9 @@
-<!-- DRAFT: fill in every TODO from the build report and the owner's camera test, then publish. -->
+<!-- Draft: finish the short camera retest, pin the verified build and check the release tag before publishing. -->
 
 # E-P2 firmware 2.7 beta 1 (BODY 2.7)
 
 > [!WARNING]
-> **Experimental. It can brick your camera.** Tested on one E-P2, whose stabiliser is broken.
+> **Experimental. It can brick your camera.** The first candidate and beta 1 were tested on one E-P2, whose stabiliser is broken.
 >
 > - **Not tested with a working stabiliser.** The test camera was only used with Image Stabilizer OFF. If yours works,
 >   I.S. 1/2/3 should behave as in stock firmware, but nobody has checked that on a camera.
@@ -16,12 +16,14 @@ This brings the E-P2 to the same features as the E-P1's 2.7. The last E-P2 relea
 
 Build spec: `builds/e-p2-v27-beta1.json`, built from the official E-P2 1.3 firmware. No firmware file is published: build
 it yourself with Python (see [docs/flashing-e-p2.md](../flashing-e-p2.md)).
-Result sha256: `TODO`
+Result sha256: `fcd77e99284e0c104fa0afaa04e72f102f27771c28c8dac0c31c56ea89558212`
 Tag: `e-p2-v2.7-beta1` (pre-release).
 
 Camera-tested on one E-P2, in English:
-- An earlier candidate passed on 2026-12-26 for the features listed below, except where Known limits says otherwise.
-- This build: TODO (owner's check after the flash).
+- On 2026-12-26 the owner confirmed the overlays, clean view, Fn, IS OFF, film looks in ART and P, one shot per press with a look
+  and face detection off in MF on the first candidate. We checked the JPEG crops, film names and vignettes on the computer.
+- On beta 1 the owner confirmed that the stray squares were gone when changing to the new aspect ratios.
+  ART photos with vignettes saved and played back correctly, but the LCD went black with no progress indicator during processing.
 
 Test plan: `docs/releases/e-p2-v2.7-candidate-test.md`.
 
@@ -58,23 +60,27 @@ Test plan: `docs/releases/e-p2-v2.7-candidate-test.md`.
 - **MIN SHUTTER** (stock SLOW LIMIT) moves to Custom Menu E, next to the ISO rows.
 - **FIRMWARE shows BODY 2.7** when the start-up self-check passed, 2.? when it failed.
 
-The new rows FILM NAME, BATTERY %, FOCUS METER, PEAKING and ZEBRA start OFF.
+FILM NAME, BATTERY %, FOCUS METER, PEAKING and ZEBRA default to OFF. An update can retain earlier choices.
 
 ## Fixed
 
-Found in the camera test of the candidate and fixed before this beta (not in any release):
-- **Four stray boxes** across live view while choosing Image Aspect in Live Control.
-- TODO: black screen while a photo with a strong vignette saves (fixed, or move to Known limits).
+Changes since the first camera test:
+- Live Control uses the correct frame for Image Aspect to remove the **four stray boxes** across live view.
+- The Picture Mode strip now uses the frame and arrows for a scrolling list.
+- BATTERY % has just OFF and ON. A saved RAW diagnostic setting reads as OFF.
 
 ## Known limits
 
 - **Stabiliser, going back to stock, camera language:** see the warning at the top. In other languages, the new menu rows
   also show unrelated stock words.
-- **Battery %** is an estimate. Its full and empty readings are carried over from the E-P1, not measured on an E-P2.
+- **Battery %** is an estimate. The endpoints are inferred, not measured on an E-P2.
+- **While saving an ART photo with a vignette, the LCD may go black** instead of showing a progress bar.
+  This happened on beta 1. The photos saved and played back correctly. Wait for the camera to finish writing.
 - **Look files:** ART 5 is always black and white. A vignette shows in photos only, never in live view, and such a photo
   takes longer to save. A missing or invalid file keeps the slot's built-in look. Names show in the English menus only.
 - **Zebra in ART mode** shows clipping in the finished look, not on the sensor.
-- **Not reported from a camera yet:** TODO (from the build report).
+- **Not yet confirmed on camera:** ORF metadata and framing, in-camera RAW editing, repeated vignette saves,
+  low-battery behaviour, EVF and HDMI output, and all shooting modes with the new settings.
 
 ## Installing
 
@@ -87,7 +93,7 @@ python3 -I tools/fetch.py e-p2
 python3 -I tools/make.py builds/e-p2-v27-beta1.json
 ```
 
-The sha256 must be `TODO`, and the line must end in `(pinned)`.
+The sha256 must match the one above, and the line must end in `(pinned)`.
 
 **Before flashing other firmware later:** Image Stabilizer OFF, Picture Mode Natural, Image Aspect 4:3, Fn FUNCTION on a
 stock value.

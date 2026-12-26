@@ -54,7 +54,7 @@ export function hostRows(candMain, stockMain, candBlock1 = null, version = null)
   const icon = iconPaths(candMain);
   r.push([`battery icon: ${icon.op || icon.bits ? 'both drawing paths taken' : 'both drawing paths stock'}`, icon.op === icon.bits, `op table entry ${icon.op ? 'hooked' : 'stock'}, icon bits ${icon.bits ? 'hooked' : 'stock'}`]);
   for (const row of [...checkStabiliser(candMain, stockMain), ...checkAspect(candMain, stockMain), ...checkFdmf(candMain, stockMain)]) r.push(row);
-  if (candBlock1 && hasWidgets(candMain)) guard('widgets (#136): film name, focus meter, battery %, BATTERY % RAW, clean view, the three icon paths', () => checkWidgets(candMain, candBlock1, stockMain));
+  if (candBlock1 && hasWidgets(candMain)) guard('widgets (#136): film name, focus meter, battery %, saved RAW reads OFF, clean view, the three icon paths', () => checkWidgets(candMain, candBlock1, stockMain));
   if (version) guard(`FIRMWARE screen shows BODY ${version} (#179)`, () => { const v = checkVersion(candMain, version.replace('.', '')); return `${v.idle} / ${v.body} / ${v.again}${v.wrong ? ` / wrong table ${v.wrong}` : ''}`; });
   return r.map(([n, ok, d]) => [`candidate: ${n}`, ok, d]);
 }

@@ -146,6 +146,16 @@ GATE' test above covers the specific risk).
 
 ## Builds: reproduce and rebuild
 
+**2026-12-26:** The Picture Mode strip now uses the frame and arrows for a scrolling list (`8f60252`).
+The Fn part (164 operations) has SHA-256 `946ff21c0d98225ee791cf5b45daf9eba541652ae7c12376b68acc66ba1b4d6f`;
+the classic half (411 operations) has SHA-256 `b849793d07e462bab7a8d53d61e6e25466c9e11a80e4b6d0aad77e79d4568247`.
+Both were rebuilt and verified against stock, not pinned or flashed separately. Regenerate both strip
+corrections together with `sh "research_notes/E-P2 port/make_parts.sh" builds aspect fn classic`.
+The [combined beta](issue-136-e-p2-sdk-port.md#builds-reproduce-and-rebuild) passed the Picture Mode strip
+check in P in the emulator. The camera report about the stray squares concerns Image Aspect only.
+
+The builds and results below predate the correction. Their specs are at `f1facbc`.
+
 | Build | Build spec | sha256 | Pinned | State |
 |---|---|---|---|---|
 | `e-p2-v27-fn` | `builds/e-p2-v27-fn.json` (166 ops) | `7afabbbbead478e4dea61ca63162753d488ea78946fdc6f91e6136661cbdcfb6` | not pinned | built; E070 gate 164 / 164, vignette run 26 / 26 (2026-12-25); not on a camera |

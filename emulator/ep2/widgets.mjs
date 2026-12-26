@@ -1,4 +1,4 @@
-// #136 (#17 film name, #41 focus meter, #42 battery percentage, #49 compositor, #51 clean view, BATTERY % RAW) on the E-P2, and the three
+// #136 (#17 film name, #41 focus meter, #42 battery percentage, #49 compositor, #51 clean view) on the E-P2, and the three
 // paths of the stock battery icon (#177): the candidate's whole live-view hook (compositor, its real marks body, the replay) on
 // synthetic frames, with the candidate's own English text table and the camera's own fonts. Port of emulator/ep1/widgets.mjs.
 // Modelled: the stock services the chain calls (settings getter, plane clear / show / gate, display output; the battery element's
@@ -157,7 +157,7 @@ function callStub(entry, frame, regs, svc) {
 
 export function replayWidgets(main, block1, { steady = true } = {}) {
   machine(main, block1);
-  const settings = new Map(), count = { clear: 0, show: 0, battOp: 0 }, out = { disp: 0 }, cap = { raw: 0xFFFF, mode: 0, seq: 0, model: pctModel() };
+  const settings = new Map(), count = { clear: 0, show: 0, battOp: 0 }, out = { disp: 0 };
   const key = () => `${(R[D0] & 0xffff).toString(16)}:${R[1] & 0xffff}`;
   const svc = services([
     [...SVC.get, () => { const k = key(); assert.ok(settings.has(k), `setting ${k}`); return settings.get(k); }],
@@ -197,7 +197,7 @@ export function replayWidgets(main, block1, { steady = true } = {}) {
     return mem.dbgRead(W.plane, 76800);
   };
   const state = (mf, peaking, mode, look = 1) => { mem.st8(W.mf, mf); set(PROMPT, peaking); set(MODE, mode); set(PICTURE, look); };
-  const draw = camera(block1), text5 = font5x7(), cost = {};
+  const draw = camera(block1), cost = {};
   const measure = (k, f) => { most = 0; const r = f(); cost[k] = most; return r; };
   const show = (a, w) => Array.from({ length: a.length / w }, (_, y) => [...a.subarray(y * w, y * w + w)].map((v) => '.#?????'[v] ?? v).join('')).join('\n');
   if (process.env.WIDGETS_DEBUG) globalThis.dumpName = (marks, text) => console.error(show(box(marks, label), label.w) + '\n--\n' + show(draw(text.replaceAll('&', '+'), 9, 0, label.w - 2, label.h), label.w - 2));
@@ -282,15 +282,12 @@ export function replayWidgets(main, block1, { steady = true } = {}) {
   }
   // ---- #42: the percentage, the stock icon's three paths (the mark, the battery element, the icon bits)
   Object.assign(cost, replayBattery());
-  // ---- BATTERY % RAW (#136): the readings of the dropped probe, on the LCD, never with the percentage
-  Object.assign(cost, replayRaw());
   const pal = mem.dbgRead(W.palette, 16);
   assert.deepEqual([...pal], stockPal, 'palette entries 0-3 (white, face green / orange) untouched');
   return { names: Object.values(names), looks, bars: { flat, soft, sharp }, instructions: cost };
 
   // a stock battery sample through the build's capture stub (d0 raw, d1 mode); stops where the check goes on
   function sample(raw, mode = 1) {
-    Object.assign(cap, { raw, mode, seq: (cap.seq + 1) & 255 }); cap.model.take(raw, mem.ld16(W.battLevel) & 0xff);
     const d0 = enter(W.battCheck, { [D0]: raw, 1: mode }, new Map(), [W.battEq1, W.battNe1], 10_000);
     assert.deepEqual([R[PC] >>> 0, R[2] & 0xffff, R[cpu.SP]], [mode === 1 ? W.battEq1 : W.battNe1, raw, SPV], 'the replayed battery check');
     return d0;
@@ -323,6 +320,8 @@ export function replayWidgets(main, block1, { steady = true } = {}) {
     assert.ok(boxIs(pass(4), batt, battBox(String(p3))), 'never up'); assert.deepEqual([count.clear, count.show], [0, 0], 'no clear or show for a steady number');
     rowsTo(0, 0, 0); pass(2); assert.equal(mem.ld8(W.shown), 4, 'BATTERY % OFF');
     assert.deepEqual(icon(), { ...STOCK_ICON(100, 512, 1), op: 'drawn' }, 'BATTERY % OFF: the stock icon on every path');
+    rowsTo(0, 0, 2); pass(3);
+    assert.equal(mem.ld8(W.shown), 4, 'saved BATTERY % RAW: no panel or percentage');
     rowsTo(0, 0, 1); mem.st16(W.battClass, 256); pass(2); assert.equal(mem.ld8(W.shown), 4, 'not on battery power');
     mem.st16(W.battClass, 512); assert.ok(boxIs(pass(3), batt, battBox(String(p3))), 'back on battery power');
     mem.st16(W.layout, 8); pass(2); assert.equal(mem.ld8(W.shown), 4, 'Live Control'); mem.st16(W.layout, 5);
@@ -352,31 +351,6 @@ export function replayWidgets(main, block1, { steady = true } = {}) {
     }
     mem.st16(W.battLevel, 100); mem.st16(W.battClass, 512); mem.st32(W.battFlag, 0);
     return n;
-  }
-  function replayRaw() {
-    const res = {}, readings = () => ({ raw: cap.raw, mode: cap.mode, seq: cap.seq, level: mem.ld16(W.battLevel) & 0xff,
-      cls: mem.ld16(W.battClass), pct: [256, 512].includes(mem.ld16(W.battClass)) ? cap.model.pct : 0, d: out.disp, o: mem.ld8(W.output), a: mem.ld8(W.guardA), b: mem.ld8(W.guardB), g: mem.ld8(W.gate) });
-    const panelIs = (marks, v) => panelLines(v).every((s, k) => boxIs(marks, { x: panel.x, y: panel.y + panel.line * k, w: 6 * panel.scale * panel.chars, h: 7 * panel.scale }, text5(s, panel.scale)));
-    const rect = { x: panel.x, y: panel.y, w: 6 * panel.scale * panel.chars, h: panel.line * 2 + 7 * panel.scale };
-    picture(60); state(1, 2, 70); rowsTo(0, 0, 2); live();
-    const m0 = pass(3);
-    assert.equal(mem.ld8(W.shown), 2, 'RAW: the panel is shown');
-    assert.ok(only(m0, rect), 'RAW: the panel alone: no percentage, no marks');
-    const maxima = { dMax: 0, oMax: 1, aMax: 0, bMax: 0, gMin: 1 };
-    assert.ok(panelIs(m0, { ...readings(), ...maxima }), `RAW: the panel reads ${JSON.stringify(panelLines({ ...readings(), ...maxima }))}`);
-    assert.deepEqual(icon(), { ...STOCK_ICON(100, 512, mem.ld32(W.battFlag)), op: 'drawn' }, 'RAW: the stock icon stays on every path');
-    sample(705); const m1 = pass(2);
-    assert.ok(panelIs(m1, { ...readings(), ...maxima }), 'RAW: a new sample is drawn');
-    // what the EVF, HDMI and the guard bytes do is not drawn while it happens: the panel keeps the most and the least it saw
-    out.disp = 3; mem.st8(W.output, 4); pass(2); assert.notEqual(mem.ld8(W.shown), 2, 'RAW: nothing off the LCD');
-    live(); mem.st8(W.guardA, 1); pass(1); mem.st8(W.guardA, 0); mem.st8(W.guardB, 1); pass(1); live(); mem.st8(W.gate, 0); pass(1); live();
-    const m2 = pass(3);
-    assert.ok(panelIs(m2, { ...readings(), dMax: 3, oMax: 4, aMax: 1, bMax: 1, gMin: 0 }), 'RAW: the maxima of the EVF, the output byte and the guards, the gate\'s minimum');
-    rowsTo(0, 0, 1); const m3 = pass(3);
-    assert.ok(box(m3, rect).every((v) => v === 0 || v === 4), 'BATTERY % ON after RAW: the panel is gone');
-    res.raw = most;
-    rowsTo(0, 0, 0); state(0, 0, 3); pass(2);
-    return res;
   }
 }
 
@@ -411,7 +385,6 @@ export const BROKEN = {
   'the meter one row lower': (b) => { b[find(b, '6400c0007c000e0008', W.core, W.core + 0x1e00) + 2] = 0xc1; },
   'the battery capture hook back to stock': (b, stock) => stockBytes(b, stock, W.battCheck, 6),
   'the icon bits path back to stock': (b, stock) => stockBytes(b, stock, W.icn, 5),
-  'BATTERY % RAW read as OFF (the getter asks for 7041)': (b) => { b[find(b, 'facb801b', 0x6F342800, 0x6F342B00) + 2] = 0x81; },
   'peaking in palette 2, the face frames\' green': (b) => { const at = find(b, 'fae20404', 0x6F354600, 0x6F354E00); b[at + 2] = b[at + 3] = 2; },
 };
 export function selfTest(main, block1, stockMain) {

@@ -9,7 +9,7 @@ peaking / zebra marks body and the menu rows, every new feature behind its own r
      start-up stub (0x6F1B1A00) and, if it has one, its film-only live-view hook (area_filmhook: 0x6F559FF4 and its return 0x6F1B1F20) are
      replaced, as the E-P1 recipe replaces fnar's; with the look loader in the base (0x6F1B300C) the chain calls it as SD_BODY (#127 0.7).
 2. The marks body: research_notes/E-P1 screen aids/src/sa.S with E070 and HOLES, at 0x6F354600 (#129 section 5).
-3. The menu rows: rows_e070.py (#136 6.1), with BATTERY % OFF / ON / RAW (diag.c).
+3. The menu rows: rows_e070.py (#136 6.1), with BATTERY % OFF / ON.
 Checks: everything sdk/build.py checks, the body op's place, and make.apply + make.verify over the whole result (rows_e070.build).
 Writes <scratch>/<NAME>.json; --write also writes builds/<NAME>.json, never with a sha256 (a pin means camera-tested).
 """
@@ -31,9 +31,9 @@ NAME = "e-p2-v27-sdk"
 DESCRIPTION = ("E-P2 1.3, the SDK half of E-P2 2.7 (#129 #130 #136 #177, owner's plan A 2026-12-25), over {base}: the E-P1 2.7 overlays on the "
                "E-P2. Focus peaking with colour and PEAKING LVL, exposure zebra, the film name, the focus meter and the battery percentage, each "
                "with its own menu row, all OFF until turned on: PEAKING, PEAKING LVL, ZEBRA, FOCUS METER in Custom Menu A; FILM NAME, BATTERY % "
-               "(OFF / ON / RAW) last in Custom Menu D; SLOW LIMIT moved to Custom Menu E as MIN SHUTTER. The battery percentage takes the place of "
+               "(OFF / ON) last in Custom Menu D; SLOW LIMIT moved to Custom Menu E as MIN SHUTTER. The battery percentage takes the place of "
                "the stock battery icon, whose two drawing paths are hooked (0x6F48F824, 0x6F3A825C) and which stays outside BATTERY % ON and in the "
-               "warning band. BATTERY % RAW shows the readings of the dropped probe (battery A/D, outputs, guard bytes) instead. The picture-only "
+               "warning band. The picture-only "
                "INFO style hides all of it, Live Control the widgets. BODY 2.{digit}. Not camera-tested. "
                "docs/specs/issue-136-e-p2-sdk-port.md, research_notes/E-P2 live view/build_sdk_e070.py.")
 

@@ -8,8 +8,8 @@ import { BASE, call, core, load, services } from './machine.mjs';
 const { R, D0, A0 } = core.cpu, { mem } = core;
 const VALUE = 0x60700100;
 export const MODEL = 269, OWN = [7040, 8, 4928];              // our ids 7040-7047 = array 0x85D4, entries 4928..
-// [item, stored key, raw values in pop-up order]: first the OFF / ON rows, then the rows with more values (BATTERY % OFF / ON / RAW, #136)
-export const ROWS = [[7041, '85d4:4929', [0, 1]], [7042, '85d4:4930', [0, 1]], [7040, '85d4:4928', [0, 1, 2]],
+// [item, stored key, raw values in pop-up order]. R2 checks the old BATTERY % RAW value (2) reads OFF.
+export const ROWS = [[7041, '85d4:4929', [0, 1]], [7042, '85d4:4930', [0, 1]], [7040, '85d4:4928', [0, 1]],
   [266, '9a21:0', [0, 1, 2, 3]], [401, '30c1:0', [1, 0, 2]], [30, '81f1:0', [0, 1, 2, 3]]];
 const TWO = ROWS.filter(([, , raws]) => raws.length === 2);
 export const FN = {
@@ -146,10 +146,6 @@ export function checkRows(main, stockMain, ref = reference(stockMain)) {
   }
   // R6: the rows with 3 and 4 values: the cursor walks every line and wraps, OK stores the line's raw value, shown gives the line back
   for (const [item, key, raws] of ROWS.filter((r) => !TWO.includes(r))) {
-    if (key.startsWith('85d4')) {                                  // our storage: a value outside the row's list reads OFF
-      for (const junk of [raws.length, 0xffffffff, 0x101]) { m.saved.set(key, junk); assert.equal(m.run('get', item).d0, 0, `R2: junk ${junk} of ${item} reads OFF`); }
-      for (const raw of raws) { m.saved.set(key, raw); assert.equal(m.run('get', item).d0, raw, `R2: ${item} reads its stored ${raw}`); }
-    }
     m.saved.set(key, raws[0]); m.run('open');
     const lines = [];
     for (let i = 0; i <= raws.length; i++) { lines.push(m.run('cursor', item).d0); m.run('down', item); }

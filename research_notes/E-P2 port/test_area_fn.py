@@ -256,6 +256,9 @@ STOCK_FACTS = {      # a stock word another E-P2 firmware could hold otherwise -
     "strip 2 count": (lambda: F.rec_field(2770, 4, 14), b"\7", r"^PICTURE MODE lists: counts 7 8 8$"),
     "strip 1 count": (lambda: F.rec_field(2770, 2, 14), b"\7", r"^PICTURE MODE lists: counts 7 7 8$"),
     "strip codes": (lambda: _u32(F.rec_field(2770, 2, 20)), b"\0", r"^PICTURE MODE lists: not the stock shape$"),
+    "strip terminator": (lambda: p.ETAB2[2770] + 5 * 24, b"\1", "not the stock records"),
+    "strip step": (lambda: F.rec_field(2770, 2, 8), b"\0", "other places, step or frame"),
+    "strip arrows": (lambda: F.rec_field(2784, 5, 2), b"\0", "not the stock records"),
     "text codes": (lambda: _u32(F.rec_field(2983, 0, 20)), b"\0", r"^PICTURE MODE lists: not the stock shape$"),
     "column codes": (lambda: _u32(F.rec_field(4791, 1, 20)), b"\1", r"^PICTURE MODE lists: not the stock shape$"),
 }
@@ -293,11 +296,29 @@ def test_the_ops_without_an_e1_op_are_named_afresh(monkeypatch):
     monkeypatch.setattr(p, "OPS1", list(p.OPS1))
     F.ports()
     got = {k: (int(p.OPS1[i]["offset"], 16) + p.BASE1, p.OPS1[i]["note"]) for k, i in p.EP2_ONLY.items()}
-    want = {}
-    for name, a1, note, n in (("col", 0x6F332600, "column cell 4791 list", 1), ("strip", 0x6F332604, "strip 2770 list", 2),
+    want = {
+        "fn-stripel": (0x6F33260C, "[no op in overlays14] #133: Live Control PICTURE MODE strip 2770 for more than 7 entries"),
+        "fn-stripel-slot": (0x6F332660, "[no op in overlays14] #133: element table slot 2770"),
+    }
+    for name, a1, note, n in (("col", 0x6F332600, "column cell 4791 list", 1), ("strip", 0x6F332604, "strip 2770 list", 0),
                               ("text", 0x6F332608, "value texts 2983 list", 1)):
         want[f"fn-{name}"] = (a1, f"[no op in overlays14] #133: film looks 8-13 appended to the stock PICTURE MODE {note}")
         for k in range(n):
             want[f"fn-{name}-ptr{k}"] = (a1 + 16 + k, f"[no op in overlays14] #133: {note} pointer")
             want[f"fn-{name}-cnt{k}"] = (a1 + 32 + k, f"[no op in overlays14] #133: {note} count")
     assert {k: (a, note) for k, (a, note) in got.items()} == want
+
+
+def test_long_picture_mode_strip():
+    strip = F.long_strip(0x6F343440, 14)  # the stock prefix (51, 22) and 13 selectable values
+    assert len(strip) == 7 * 24
+    assert struct.unpack_from("<HH", strip, 24) == (21, 1087)
+    for k in (2, 4):
+        assert struct.unpack_from("<H4xI", strip, k * 24 + 14) == (14, 0x6F343440)
+    assert strip[120:] == p.P2.at(p.ETAB2[2784] + 120, 48)
+
+
+def test_drawing_is_not_an_image():
+    assert p.drawing(1090) == 1087
+    with pytest.raises(p.Unmapped):
+        p.drawing(0xffff)

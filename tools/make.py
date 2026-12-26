@@ -99,6 +99,8 @@ def part(code: bytes, p: dict) -> bytes:
 
 
 FINAL = re.compile(r"e-p\d-v(\d)(\d)")          # a final release: no suffix (betas, candidates and test builds have one)
+# The E-P2 beta is the final candidate under a second name. Check the same digits even after pinning.
+VERSION_ALIASES = {"e-p2-v27-beta1": "e-p2-v27"}
 # Where each body's FIRMWARE screen gets its digits (#179), as block-0 offsets: the major-digit op (`mov imm8,d0` over stock's movbu), the
 # start-up stub that writes the minor digit, its `movbu d0,(VERSION_DIGIT)`, and the SDK's code region (the self-check's table is there).
 # E-P1: sdk/bodies/e068; E-P2: sdk/bodies/e070 (major 0x6F395BCC op body_major, minor 0x6F395BD8 = e-p2-no-ibis-v14's camera-tested site).
@@ -128,7 +130,7 @@ def shown_version(main: bytes, code: str = "068") -> str:
 def gate_version(name: str, code: str, patched: bytes) -> str | None:
     """The version the E070 gate must see on the FIRMWARE screen (#179): a final release its own, a 2.7 test build 2.6 when it sets the major
     digit at all (the #177 stubs do not), anything else none."""
-    m = FINAL.fullmatch(name)
+    m = FINAL.fullmatch(VERSION_ALIASES.get(name, name))
     if m and int(m[1] + m[2]) >= 27:
         return f"{m[1]}.{m[2]}"
     s = VERSION_SITES.get(code)
@@ -140,7 +142,7 @@ def gate_version(name: str, code: str, patched: bytes) -> str | None:
 def check_version(name: str, code: str, patched: bytes) -> None:
     """A final release from 2.7 on shows its own version on the FIRMWARE screen (owner, 2026-12-25). The gate's emulator run proves the
     digit after start-up; this reads it from the bytes, so a pinned build and release_check.py are held to it too."""
-    m = FINAL.fullmatch(name)
+    m = FINAL.fullmatch(VERSION_ALIASES.get(name, name))
     if not m or int(m[1] + m[2]) < 27:
         return
     if code not in VERSION_SITES:

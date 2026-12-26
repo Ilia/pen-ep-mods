@@ -71,7 +71,7 @@ the live-view agent's parked ranges.
 python3 -I "research_notes/E-P2 port/port_ep2.py" --areas area_base,area_aspect --name e-p2-v27-aspect --out builds/e-p2-v27-aspect.json
 python3 -I tools/make.py builds/e-p2-v27-aspect.json
 ```
-Pinned (test_port_ep2.py): **238 ops, 2,228 bytes, image sha256 `3d7d95becd19daa69667526ebdf448b978f765d591799f946a0c634434910c90`**.
+Before the strip correction (`f1facbc`): **238 ops, 2,228 bytes, image sha256 `3d7d95becd19daa69667526ebdf448b978f765d591799f946a0c634434910c90`**.
 Aspect on Fn: add `area_fn` (#133) to the areas. The porter refuses any site whose E-P2 bytes are not the stated counterpart.
 
 ## 5. Emulator checks (#174) and camera test
@@ -111,6 +111,21 @@ stock mismatch), but the rule functions are new code (the owner may want it befo
 | D3 | Icons from block-0 RAM (2.2) vs the in-place fallback | block-0 first; fallback only if A-E5 / C-A5 fail |
 
 ## Builds: reproduce and rebuild
+
+**Beta 1 camera retest, 2026-12-26.** The owner confirmed that the stray squares disappeared when changing to
+the new aspect ratios. The Live Control frame uses drawing 1087 instead of image 1048 (`8f60252`).
+The camera ran `builds/e-p2-v27-beta1.json` (SHA-256 `fcd77e99284e0c104fa0afaa04e72f102f27771c28c8dac0c31c56ea89558212`,
+not pinned). See the [combined build and commands](issue-136-e-p2-sdk-port.md#builds-reproduce-and-rebuild)
+and [camera test](../releases/e-p2-v2.7-candidate-test.md). The emulator checked both P and iAUTO;
+the owner did not specify the dial mode.
+
+The corrected aspect part (238 operations, 2,228 changed bytes) has SHA-256
+`04444a5fd8798b8c7afdc1981b2aededd998255bc5dbd20909befb70ae689f12`. The corrected classic half
+(411 operations) has SHA-256 `b849793d07e462bab7a8d53d61e6e25466c9e11a80e4b6d0aad77e79d4568247`.
+Both were rebuilt and verified against stock, not pinned or flashed separately. Regenerate both strip
+corrections together with `sh "research_notes/E-P2 port/make_parts.sh" builds aspect fn classic`.
+
+The builds and results below predate the correction. Their specs are at `f1facbc`.
 
 | Build | Build spec | sha256 | Pinned | State |
 |---|---|---|---|---|

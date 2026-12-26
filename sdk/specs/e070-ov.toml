@@ -1,5 +1,5 @@
 # e-p2-v27-ovbase (#129 #130 #136 #177): the E-P1 2.7 compositor (sdk/specs/overlays.toml) on the E-P2, with the stock battery icon's two
-# drawing paths and BATTERY % RAW (#136: the readings of the dropped probe). Not a build of its own: research_notes/E-P2 live view/
+# drawing paths. Not a build of its own: research_notes/E-P2 live view/
 # build_sdk_e070.py adds the marks body and the menu rows, and writes this recipe again with its own base (stock, or the patch half).
 name = "e-p2-v27-ovbase"
 body = "e070"
@@ -10,7 +10,6 @@ ops = ["startcall", "body_digit", "body_major"]
 OV_DEFAULT = "0"
 OV_WIDGETS = "1"
 FONT_EXTRA = "1"
-OV_DIAG_ROW = "1"
 
 [link]
 registry = true
@@ -59,9 +58,6 @@ file = "features/meter/meter.c"
 [[unit]]
 kind = "c"
 file = "features/batt/pct.c"
-[[unit]]
-kind = "c"
-file = "features/batt/diag.c"
 [[unit]]
 kind = "asm"
 file = "features/batt/batt_cap.S"

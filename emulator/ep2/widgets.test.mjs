@@ -6,9 +6,12 @@ import { existsSync, readFileSync } from 'node:fs';
 import { unpack } from './oe.mjs';
 import * as w from './widgets.mjs';
 import * as v from './version.mjs';
+import { checkRows, menu } from './rows.mjs';
+import { hostRows } from '../check_e070_live.mjs';
 
 const STOCK = new URL('../../firmware/OLY_E_070_1302_0000_0000.BIN', import.meta.url), BIN = process.env.E070_SDK_BIN;
 const stock = existsSync(STOCK) ? unpack(readFileSync(STOCK)).blocks.map((b) => Buffer.from(b)) : null;
+const beta = new URL('../../build/e-p2-v27-beta1/card/DCOLYMP/E0709999.BIN', import.meta.url);
 
 test('the percentage model: first sample, the second waits, the median of three, never up, 5 % in the warning step', () => {
   const m = w.pctModel();
@@ -45,6 +48,22 @@ test('stock: no start-up stub to run, so no version check passes', { skip: !stoc
   assert.throws(() => v.replayVersion(stock[0]), /stopped at 0x6f1b1a00/);   // no start-up stub in stock: its 0xFF faults
   assert.equal(v.computes(stock[0]), false);
   assert.throws(() => v.checkVersion(stock[0], '26'), { name: 'AssertionError' });
+});
+
+test('E-P2 beta: saved RAW opens on OFF and toggles directly between OFF and ON', { skip: !stock || !existsSync(beta) }, () => {
+  const [main, pack] = unpack(readFileSync(beta)).blocks.map((b) => Buffer.from(b));
+  const rows = hostRows(main, stock[0], pack, '2.7');
+  assert.ok(rows.some(([name, ok]) => name.includes('widgets (#136)') && ok));
+  assert.deepEqual(rows.filter(([, ok]) => !ok), []);
+  assert.equal(checkRows(main, stock[0]).rows, 6);
+  const m = menu(main);
+  m.link();
+  m.saved.set('85d4:4928', 2);
+  m.run('open');
+  for (const expected of [0, 1, 0]) {
+    assert.equal(m.run('cursor', 7040).d0, expected);
+    m.run('down', 7040);
+  }
 });
 
 test('a 2.7 SDK image: the widgets, the version, and every broken image refused', { skip: !(stock && BIN) }, () => {

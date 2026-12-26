@@ -1,17 +1,30 @@
-# E-P2 2.7 candidate: camera test (one flash)
+# E-P2 2.7 beta 1: camera test (one flash)
 
-Card file: `build/e-p2-v27/card/DCOLYMP/E0709999.BIN` · **BODY 2.7**
+Card file: `build/e-p2-v27-beta1/card/DCOLYMP/E0709999.BIN` · **BODY 2.7**
 
-SHA-256 `4ba1020ed84c611fc7f5dc81ec746b7ce97018c0393b985ce5d9427f7eb3598c` (spec `builds/e-p2-v27.json`, not pinned, not camera-tested; rebuilt 2026-12-25 with the BATTERY % RAW redraw fix, replaces `cf0c4393…1606`)
+SHA-256 `fcd77e99284e0c104fa0afaa04e72f102f27771c28c8dac0c31c56ea89558212` (spec `builds/e-p2-v27-beta1.json`, not pinned).
 
-One flash over `e-p2-no-ibis-v14`, then every feature of E-P2 2.7. Plan about 60 minutes plus copying files. Part 1 is the safety check:
-if any step of it fails, stop and report. After that, if a step fails, write down its number and what you saw, and go on. If the camera
-freezes: battery out, battery in, next step.
+**Camera results, 2026-12-26:** The stray squares disappeared when switching to the new aspect ratios.
+The LCD still went black without a progress indicator during ART saves with vignettes. The photos saved and
+played back correctly. The owner did not specify the individual modes or slots tested.
+
+**Short retest over the first candidate (`4ba1020e…598c`), about ten minutes.** Both files show BODY 2.7.
+Follow “Before you start” and section 1. Stop and report if a safety check fails. Then:
+
+1. Custom Menu D → BATTERY %: only OFF and ON. If RAW was saved, expect OFF. Check the percentage appears on ON.
+2. In P and iAUTO, open Live Control with OK and cycle Image Aspect through all eight ratios. Check the yellow selection stays
+   on the bottom strip and no boxes appear across the picture. Return to 4:3.
+3. In P, walk the Picture Mode strip to the last look and back. Check the frame and arrows, including when opened with Fn.
+4. Take an ART 2 photo with VIG PRO-MIST. Note whether a progress bar appears or the LCD goes black during processing.
+   Wait for the write to finish and check playback for dark corners. A black screen during the save is still under investigation.
+
+The full sheet below is for a first test. Report any freeze or unexpected result with its step number.
 
 **Image Stabilizer stays OFF for the whole test.** This camera's stabiliser is broken. Steps marked *working stabilisers only* are
 skipped; if you try one, the red IS icon blinking is what stock does on this body, not a failure.
 
-Every new menu row starts **OFF**: turn each on where a step says so. Where the new rows are: Custom Menu A ends with PEAKING, PEAKING LVL,
+On a fresh setup the overlay switches start **OFF** and PEAKING LVL starts **NORMAL**. An update can retain earlier choices.
+Where the new rows are: Custom Menu A ends with PEAKING, PEAKING LVL,
 ZEBRA, FOCUS METER; Custom Menu D ends with FILM NAME, BATTERY %; Custom Menu E ends with MIN SHUTTER (the stock SLOW LIMIT, moved from
 Custom Menu F). The film looks, Fn, aspects, face detection in MF and the stabiliser have no row, as on the E-P1 2.7: they are always
 on, and you leave one unused by keeping its stock setting.
@@ -19,14 +32,14 @@ on, and you leave one unused by keeping its stock setting.
 ## Before you start
 
 1. **Camera language: English** (MENU > Setup). Other languages can crash with film looks (#178), as on the E-P1.
-2. The camera runs `e-p2-no-ibis-v14` (FIRMWARE shows BODY 1.4). Set Picture Mode Natural, Image Aspect 4:3, Fn FUNCTION on a stock
+2. Set Picture Mode Natural, Image Aspect 4:3, Fn FUNCTION on a stock
    value, **IS OFF**. Fully charged battery. A lens with a manual focus ring.
 3. Copy your photos off the card if you want them. Do not format the card.
 4. On the computer, copy to the card:
    - `E0709999.BIN` into the folder `DCOLYMP` (the only file there);
    - the three test looks `ART2.LUT`, `ART5.LUT`, `ART6.LUT` from `research_notes/E-P1 art vignette/looks/vig/` into a folder `LOOKS`.
-5. Flash: camera off, hold OK, switch on, release OK. Wait until the card lamp blinks. Switch off, then on. Write down how long the lamp
-   stayed on (this is the first E-P2 update with the stabiliser type at 0: v14's own updater skips the stabiliser step).
+5. Flash: camera off, hold OK, switch on, release OK. **Do not interrupt power or remove the card or battery.**
+   Wait until the card lamp blinks. Switch off, then on. Write down how long the lamp stayed on.
 6. Set RAW+JPEG, size L, 4:3, single frame. Keep IS OFF.
 
 ## 1. Safety first (5 minutes)
@@ -49,7 +62,7 @@ on, and you leave one unused by keeping its stock setting.
 
 | # | Do this | Pass if |
 |---|---|---|
-| 3.1 | MENU > Custom Menu A, D, E, F: look at each new row and open its pop-up | Labels in English, no stray text: PEAKING OFF / R / Ye / W; PEAKING LVL LOW / NORMAL / HIGH (starts NORMAL); ZEBRA OFF / LOW / NORMAL / HIGH; FOCUS METER, FILM NAME OFF / ON; BATTERY % OFF / ON / RAW; MIN SHUTTER in E and not in F |
+| 3.1 | MENU > Custom Menu A, D, E, F: look at each new row and open its pop-up | Labels in English, no stray text: PEAKING OFF / R / Ye / W; PEAKING LVL LOW / NORMAL / HIGH (starts NORMAL); ZEBRA OFF / LOW / NORMAL / HIGH; FOCUS METER, FILM NAME and BATTERY % OFF / ON; MIN SHUTTER in E and not in F |
 | 3.2 | Set every new row to a value other than OFF, power off and on, look again | Every value kept |
 | 3.3 | Mode dial on ART: Custom Menu A, set PEAKING and ZEBRA | The rows are there and not greyed |
 | 3.4 | With the up and down keys, walk from the first row of Custom Menu A to the last tab and back | Every row once, no freeze |
@@ -88,7 +101,7 @@ on, and you leave one unused by keeping its stock setting.
 
 | # | Do this | Pass if |
 |---|---|---|
-| 6.1 | `exiftool -ImageDescription` (or `tools/photo_check.py`) on the photos of 5.1 and 5.2, JPEG and ORF | The look's name on look photos; "OLYMPUS DIGITAL CAMERA" on stock Picture Mode photos. `tools/photo_check.py` on all photos of this test: 0 errors |
+| 6.1 | `exiftool -ImageDescription` on the photos of 5.1 and 5.2, JPEG and ORF | The look's name on look photos; "OLYMPUS DIGITAL CAMERA" on stock Picture Mode photos. |
 
 ## 7. Fn opens the film looks, Fn steps the aspect (#133) (5 minutes)
 
@@ -122,30 +135,12 @@ on, and you leave one unused by keeping its stock setting.
 | 9.3 | Back to S-AF, then C-AF, then S-AF+MF | FACE DETECT is ON again (your value kept); frames return |
 | 9.4 | In MF, look through every Custom Menu page | No other row greyed than in stock (PEAKING, PEAKING LVL and ZEBRA are usable in ART, 3.3) |
 
-## 10. BATTERY % RAW: readings for calibration (RAW kept: owner, 2026-12-25)
-
-The owner has not yet decided whether BATTERY % keeps the RAW value. If it does, these photos are the data for the battery curve.
-
-Custom Menu D > BATTERY % > **RAW**. Three lines of small white text appear at the left of the picture; the stock battery icon stays and
-peaking / zebra are off while RAW is chosen. Photograph the screen with another camera or a phone, sharp enough to read every digit.
-
-| # | Do this | Photograph and write down |
-|---|---|---|
-| 10.1 | Just after a full charge, in live view; wait until the S number changes once (about 2.5 minutes) | All three lines |
-| 10.2 | Leave live view on; every 15 minutes until the stock battery icon starts to blink (look with BATTERY % OFF for a moment, then RAW again) | Line 1 (R, L) each time, and the time |
-| 10.3 | If a VF-2 viewfinder is at hand: look through it for 10 seconds, then back to the LCD. If an HDMI cable and TV are at hand: the same over HDMI | Lines 2 and 3 after each (the numbers after "/" keep what happened on the EVF / HDMI) |
-| 10.4 | Set BATTERY % back to OFF or ON | The panel is gone |
-
-What the numbers are: R = raw battery reading, M = mode, S = readings so far, L = stock level (100 / 75 / 50 / 1), C = class; P = the
-percentage the estimate gives; D and O = the output (0 / 1 = LCD), A and B = two bytes that stop all drawing when 1, G = a byte that allows
-drawing when not 0. "now/most" (G: "now/least").
-
-## 11. Regression
+## 10. Regression
 
 | # | Do this | Pass if |
 |---|---|---|
-| 11.1 | P / A / S / M / iAUTO / SCN / movie: a photo or clip each; playback; power off and on | As before |
-| 11.2 | All new rows OFF, Picture Mode Natural, 4:3, Fn stock, a photo | Looks like a stock photo |
+| 10.1 | P / A / S / M / iAUTO / SCN / movie: a photo or clip each; playback; power off and on | As before |
+| 10.2 | All new rows OFF, Picture Mode Natural, 4:3, Fn stock, a photo | Looks like a stock photo |
 
 ## Flashing away later (to stock or the next build)
 
@@ -158,15 +153,19 @@ drawing when not 0. "now/most" (G: "now/least").
 
 ## Checked on the computer, not on a camera
 
-The emulator gate (`tools/make.py`, 168 checks, then the vignette run, 23 checks, on `e-p2-v27`) runs the candidate's own code from power-on
+The emulator gate (`tools/make.py`, including the vignette run) runs the candidate's own code from power-on
 to live view and replays its live-view hook every frame. It checks: the bytes it changes and that the camera's loaders load them; the
-FIRMWARE screen and the digit 7 after start-up; the menu rows' storage, values, pop-ups, wrap-around, use in ART and BATTERY % RAW; the
+FIRMWARE screen and the digit 7 after start-up; the menu rows' storage, values, pop-ups, wrap-around, use in ART and saved BATTERY % RAW reading as OFF; the
 plane, palette (face-frame colours untouched) and fonts; peaking only at edges and zebra only in bright areas, steady during a frame; the
 film name, meter and percentage drawing, clean view, Live Control, EVF / HDMI guards; the three stock battery icon paths; the stabiliser
 start and blink rule over 16 cases (with IS OFF nothing is sent to the unit, as v14); look files read on every frame and their vignette
 in all six slots down to the photo maths; the EXIF name for 16 art codes; Fn = PICTURE MODE opening the one-row screen and Fn = IMAGE
 ASPECT stepping; the crop heights of the new aspects; face detection off and greyed in MF over 16 cases.
 
-It cannot check, so these stay on the camera: what the screens look like on the real LCD (icons, names, layout, colours), real sensor
-edges and highlights, the real battery scale (10), what the EVF and HDMI set, live-view speed and save time (5.5), the real pictures and
+`liveControlChecks` compares the drawn strips against stock pixels. It caught the stray boxes in P and iAUTO and a Picture Mode frame
+error on the first candidate. Calling the busy screen directly gives the same pixels on stock and the first candidate. The lab cannot
+reproduce the timing of a real photo save, so it cannot tell whether the LCD will stay black.
+
+Also check on camera: the LCD (icons, names, layout, colours), real sensor
+edges and highlights, the real battery scale, what the EVF and HDMI set, live-view speed and save time (5.5), the real pictures and
 their vignette (5.1), values kept over power-off, the stabiliser unit itself, and the updater path (Before you start step 5, Flashing away).

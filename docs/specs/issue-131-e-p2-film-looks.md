@@ -266,6 +266,21 @@ matter.
 
 ## Builds: reproduce and rebuild
 
+**Beta 1 camera retest, 2026-12-26.** On `builds/e-p2-v27-beta1.json` (SHA-256
+`fcd77e99284e0c104fa0afaa04e72f102f27771c28c8dac0c31c56ea89558212`, on camera, not pinned),
+the owner still saw a black LCD and no progress indicator while saving ART photos with vignettes.
+The photos saved and played back correctly. The affected slots and the length of the blackout were not reported.
+To reproduce this in the emulator, trace whether a shutter press reaches the review progress calls and shows
+screen 81 during processing. Drawing that screen directly skips the decision to show it.
+See the [combined build and commands](issue-136-e-p2-sdk-port.md#builds-reproduce-and-rebuild).
+
+**Camera finding, 2026-12-26.** On `4ba1020e…598c`, the owner saw a black LCD during a heavy-vignette save instead of the
+E-P1 progress bar. All six ART JPEGs saved with the expected names; ART 2, 5 and 6 showed the test vignettes. Calling
+the E-P2 review progress routine at 30 and 100 and drawing screen 81 gave byte-identical planes on stock and that candidate.
+This only tests drawing. The lab does not model the real capture and card-write events that trigger the display.
+The cause is open; the beta does not change the save path. See the [combined build](issue-136-e-p2-sdk-port.md#builds-reproduce-and-rebuild)
+and [short camera retest](../releases/e-p2-v2.7-candidate-test.md). The classic half below predates the strip changes (spec at `f1facbc`).
+
 | Build | Build spec | sha256 | Pinned | State |
 |---|---|---|---|---|
 | `e-p2-v27-film` | `builds/e-p2-v27-film.json` (119 ops) | `1a6bc2f55c3c494946d23e143fe3842cac2fc01e73f0c92831c879245b6e5fd2` | not pinned | built; E070 gate 162 / 162, vignette run 26 / 26 (2026-12-25); not on a camera |

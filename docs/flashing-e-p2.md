@@ -4,14 +4,14 @@
 > Solutions. Tested on one E-P2, whose stabiliser is broken. You flash it at your own risk.
 
 No firmware file is published: you build it on your own computer from the official E-P2 1.3 file and the build spec of the
-release. The build refuses to produce anything but the exact file that was tested on a camera.
+release. For a pinned release the build refuses to produce anything but the file with the published hash.
 
 ## 1. What you need
 
 - An Olympus PEN **E-P2**. MENU → Setup → FIRMWARE shows its version.
 - A **fully charged** battery. A flash that stops half-way can brick the camera.
 - An SD card and a card reader. Copy your photos off the card first.
-- A Mac or Linux computer with **Python 3.9 or newer**.
+- A Mac or Linux computer with **Python 3.10 or newer**.
 
 ## 2. Build the firmware file
 
@@ -33,7 +33,8 @@ your camera before any custom code is involved. Copy `firmware/OLY_E_070_1302_00
 
 ## 4. Before you flash
 
-1. If the camera already runs a build of this project: **Image Stabilizer OFF**, Picture Mode Natural, Image Aspect 4:3, Fn
+1. Set the camera language to **English** before installing 2.7. Other languages can cause a crash with film looks.
+   If the camera already runs a build of this project: **Image Stabilizer OFF**, Picture Mode Natural, Image Aspect 4:3, Fn
    FUNCTION on a stock value.
 2. Put the file in a folder `DCOLYMP` at the top of the card, named `E0709999.BIN`. **It must be the only file in that
    folder.** On a Mac, copy with `cp -X`, or delete any `._E0709999.BIN` afterwards.

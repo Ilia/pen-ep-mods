@@ -2902,3 +2902,44 @@ For previously studied images see §§22.1, 25.1 and 25.4.
 | `OL103211.zip` | `d5d0910f8a6e0f7d7e9bbaba307ce5fffb62c536bc98fefc9418ee76558beb22` |
 | `MZDE12SBV11.zip` | `7262320dc918ef2dd9bb652af9f1ac7dc2ea91766808c803e1d6687612001e37` |
 | `MZDE75V12.zip` | `00071685de087bb79365a39eeaec058e2002a360e7c5cab09bcdd8dac18b1dc1` |
+
+## 41. Lumix 14mm, 20mm and 30mm (2026-12-26)
+
+**No signed shooting-mode sample established yet.** The available
+20mm is a Lumix, not the OM System 20mm f/1.4 in §40.3. Confirm the
+barrel codes and installed versions before matching the lenses to these
+[Panasonic downloads](https://av.jpn.support.panasonic.com/support/global/cs/dsc/download/index5.html).
+The [Mark II codes](https://av.jpn.support.panasonic.com/support/info/lens_repair_service2)
+are `H-H014A` and `H-H020A`; the original models' images do not establish
+what those versions support.
+
+| Published model | Extracted file | SHA-256 of whole file |
+|---|---|---|
+| [H-H014 1.1](https://av.jpn.support.panasonic.com/support/global/cs/dsc/download/fts/dl/h014.html) | `ES101011.lin` | `b1ac83811e704bfb24795a1fac58255b652176f0b3b263635eeee042c930f6ba` |
+| [H-H020 1.1](https://av.jpn.support.panasonic.com/support/global/cs/dsc/download/fts/dl/h020.html) | `ES100511.bin` | `38bd7839d3f59fc3511e61d20f3ba7262c691bb306f0b2a55d21f190a2795e12` |
+| [H-HS030 1.3](https://av.jpn.support.panasonic.com/support/global/cs/dsc/download/fts/dl/hs030.html) | `ES102413.lin` | `52075855ba63bd2e18b8302b954d63cc708e499a1c02f045431e70f42a1a357e` |
+
+Two downloads of each extracted file matched. Each `PL` record has
+a 32-byte header, payload length at `+0C` (little endian) and 32-byte
+trailer. The 14mm file contains **two** records at `0` and `3E040`,
+each with `3E000` payload bytes. The 20mm has one `3E000` payload and
+the 30mm one `6E000`. Offsets below are relative to each payload.
+
+* Both 14mm records and the 30mm contain `ChkMFRng`, `ChkSet`,
+  `PulseNum`, `PulseThr`, `Result` and `CntPulse` in the same order,
+  starting at `12EC`, `1500` and `1214C` respectively. These look like
+  ring test labels. They do not establish sign, live availability or
+  independence from focus drive. The 20mm has `LUMIX G 20` at `1E2E`
+  and `RX850V4` near `9A5D`; no matching `ChkMFRng` string was found.
+* E-P5 1.8 (§16.1): format 6 at `7E1E7746–775D` takes one halfword
+  and jumps past the Olympus ring accumulator. `7E1E71CB–7202` stores
+  it at `60528A7A`. With both prerequisite bits set, it tests bit 0
+  and updates a single flag (`60528110` mask 4). `7E1E46BD–46E3`
+  compares that flag with its previous value. This path cannot tell
+  clockwise from anticlockwise. The remaining bits and other lens
+  replies still need investigation. These are not E-P5 1.7 addresses.
+
+Probe 25 asks for Olympus pages, not the Panasonic private status
+identified in §16.1. A negative result there would not settle Lumix
+compatibility. Next trace the 30mm's ordinary status sources and compare
+them with the ring test data before considering a camera trial.

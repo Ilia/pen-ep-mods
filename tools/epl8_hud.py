@@ -12,20 +12,27 @@ from epl8_sd import BASE, DIGEST, STOCK, LABELS, PREFIX
 from make import apply
 from oe import unpack
 
-ENTRY = 0x3a400 - 0x33000
+ENTRY = 0x7400
+SAMPLE = ENTRY + 0xff4
+SWITCHES = ENTRY + 0xff8
 PENDING = ENTRY + 0xffc
 MODE = 0x9c7c7e
 PLANE = 0x2c4ac1
 
 
-def link():
+def link(diag=False):
     with TemporaryDirectory() as tmp:
         src = Path(__file__)
         glue, obj, elf, raw = [Path(tmp)/s for s in ('glue.o','hud.o','hud.elf','hud.bin')]
-        run([PREFIX+'as','-o',glue,src.with_suffix('.S')],check=True)
-        run([PREFIX+'gcc','-Os','-ffreestanding','-fno-builtin','-Isdk/rt','-c',
+        aflags = ['--defsym',f'sample={BASE+SAMPLE}'] if diag else []
+        cflags = ['-DBATTERY_DIAG'] if diag else []
+        run([PREFIX+'as',*aflags,'-o',glue,src.with_suffix('.S')],check=True)
+        run([PREFIX+'gcc','-Os','-ffreestanding','-fno-builtin','-Isdk/rt',*cflags,'-c',
              src.with_suffix('.c'),'-o',obj],check=True)
         syms = dict(resume_mode=MODE+5,resume_plane=PLANE+6,_labels=LABELS,_pending=PENDING)
+        if diag:
+            syms.update(resume_start=0x5650d,resume_tick=0x56a13,get_source=0x576b3,
+                        _sample=SAMPLE,_switches=SWITCHES)
         run([PREFIX+'ld','-Ttext='+hex(BASE+ENTRY),'-e','entry',
              *(f'--defsym={k}={BASE+v:#x}' for k,v in syms.items()),
              glue,obj,'-o',elf],check=True)
@@ -34,7 +41,7 @@ def link():
 
 
 def operations(main, code):
-    if not code or ENTRY+len(code)>PENDING or main[ENTRY:PENDING+4]!=b'\xff'*4096:
+    if not code or ENTRY+len(code)>SAMPLE or main[ENTRY:PENDING+4]!=b'\xff'*4096:
         raise ValueError('HUD padding not available')
     ops = []
     for site, old, dest in [(MODE,'58149d4204',ENTRY),(PLANE,'fc814c00009c',ENTRY+64)]:

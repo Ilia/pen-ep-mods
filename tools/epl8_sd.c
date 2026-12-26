@@ -7,10 +7,21 @@ extern unsigned read_lut(const char *, byte *);
 extern byte files[6][1028], curves[6][512], wheels[6][24], matrix[18];
 extern volatile byte started, accepted;
 static char path[] = "C:\\LOOKS\\ART1.LUT";
-
 static unsigned get(const byte *p) {
     return p[0] | (p[1] << 8);
 }
+
+#ifdef HUD_CONFIG
+extern volatile byte switches;
+extern byte config[1028];
+
+static void read_switches(void) {
+    if (read_lut("C:\\LOOKS\\HUD.CFG",config)!=7) return;
+    if (get(config)!=0x5548 || get(config+2)!=0x3144 || config[4]!=':') return;
+    unsigned name = config[5]-'0', adc = config[6]-'0';
+    if (name<=1 && adc<=1) switches = name | (adc<<1);
+}
+#endif
 
 static int range(const byte *p, unsigned count, int low, int high) {
     for (; count; --count, p += 2) {
@@ -71,6 +82,9 @@ static void publish(unsigned slot, const byte *p) {
 void load(void) {
     if (started) return;
     started = 1;
+#ifdef HUD_CONFIG
+    read_switches();
+#endif
     for (unsigned i = 0; i < 6; ++i) {
         path[12] = '1' + i;
         unsigned n = read_lut(path,files[i]);

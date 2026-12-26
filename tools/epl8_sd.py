@@ -19,17 +19,21 @@ LABELS = ENTRY + 0x3000
 PREFIX = 'build/toolchain/bin/mn10300-elf-'
 
 
-def link():
+def link(switches=None):
     symbols = dict(fw_open=0x510c65, fw_read=0x510df7, fw_close=0x510c6e,
                    _started=STATE, _accepted=STATE+1, _files=FILES, _labels=LABELS,
                    _curves=BANK, _wheels=BANK+0xc00, _matrix=BANK+0xe20)
+    flags = []
+    if switches is not None:
+        symbols.update(_switches=switches,_config=FILES+6*1028)
+        flags.append('-DHUD_CONFIG')
     with TemporaryDirectory() as tmp:
         src = Path(__file__)
         glue, obj, elf, raw, ld = [Path(tmp)/s for s in ('glue.o','sd.o','sd.elf','sd.bin','sd.ld')]
         ld.write_text('SECTIONS { . = ' + hex(BASE+ENTRY) +
                       '; .loader : { *(.text*) *(.rodata*) *(.data*) } }')
         run([PREFIX+'as','-o',glue,src.with_suffix('.S')],check=True)
-        run([PREFIX+'gcc','-Os','-ffreestanding','-fno-builtin','-c',
+        run([PREFIX+'gcc','-Os','-ffreestanding','-fno-builtin',*flags,'-c',
              src.with_suffix('.c'),'-o',obj],check=True)
         run([PREFIX+'ld','-T',ld,'-e','entry',
              *(f'--defsym={k}={BASE+v:#x}' for k,v in symbols.items()),

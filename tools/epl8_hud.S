@@ -28,3 +28,16 @@ entry:
 	add 32,sp
 	mov d0,(0x9c00004c)
 	jmp resume_plane
+
+	.ifdef sample
+	.org 0x80,0xff
+	mov d0,(sample)
+	mov d0,a3
+	movbu (12,sp),d0
+	jmp resume_start
+	.org 0xa0,0xff
+	mov d0,(sample)
+	mov d0,d3
+	call get_source,[],0
+	jmp resume_tick
+	.endif

@@ -10,7 +10,7 @@ export { display };
 // At 0x6ee40440 the firmware maps 0x87 to EV_PRESS_PLAY_KEY. The
 // preceding ladder contact (0x84) maps to EV_PRESS_DEL_KEY at 0x6ee40460.
 const LADDER = ['INFO', 'MENU', 'ERASE', 'PLAY', 'ZOOM', 'CUSTOM', 'RIGHT', 'LEFT', 'UP', 'DOWN'];
-export const KEYS = { INFO: 0x1205, MENU: 0x89, PLAY: 0x87, ERASE: 0x84, ZOOM: 10, CUSTOM: 11,
+export const KEYS = { INFO: 0x1205, MENU: 0x89, PLAY: 0x87, ERASE: 0x84, ZOOM: 10, CUSTOM: 11, CUSTOM2: 0x120a,
   RIGHT: 8, LEFT: 7, UP: 5, DOWN: 6, OK: 4, HALF: 0x100, SHUTTER: 0x101 };
 const SAMPLE = 0x6e710ba8, PAD = 0x11800;
 
@@ -28,18 +28,37 @@ export function keyEvent(e, name, released) {
     e.post(0x6e711d1b, released ? 0x6e910384 : 0x6e910378);
     return;
   }
+  if (name === 'CUSTOM2') {
+    // Group 10 uses its own interrupt handler. It checks the pin against
+    // the edge record before submitting the new switch byte to UI_IN.
+    e.pins.set(0x0500000b, released ? 1 : 0);
+    e.post(0x6e712043, released ? 0x6e9103cc : 0x6e9103c0);
+    return;
+  }
   const ok = name === 'OK', group = ok ? 7 : 6, bit = ok ? 0 : LADDER.indexOf(name);
-  const at = PAD + (released ? 64 : 0), data = at + 32;
+  // OK is active low. The other four switches share this sample.
+  const idle = ok ? e.r8(0x60551a00) | 1 : 0;
+  sample(e, PAD + (released ? 64 : 0), group, released ? idle : idle ^ (1 << bit), ok ? 1 : 2);
+}
+
+// Group 5 is a latched one-hot selector. A turn produces one change event,
+// not a key press followed by a release. The firmware owns the mode change.
+export function dialSample(e, mode) {
+  const positions = { P: 0, MOVIE: 1, ART: 2, SCN: 3, IAUTO: 4, M: 5, S: 6, A: 7 };
+  assert.ok(Object.hasOwn(positions, mode), `Unknown dial position: ${mode}`);
+  sample(e, PAD + 128, 5, 1 << positions[mode], 1);
+}
+
+function sample(e, at, group, value, size) {
+  const data = at + 32;
   // Save the deferred caller's return slot before the nested call. Without
   // the private word, rets jumps back into the pad instead of returning.
   e.wr(at, [0xf8, 0xfe, 0xfc, 0x85, group, ...callBytes(at + 5, SAMPLE, 0, 4),
     // Wake the key task as the ADC interrupt does at 0x6e71175c.
     0xfc, 0xac, 0x1a, 0x7c, 0x69, 0x6e, 0x85, 1, ...callBytes(at + 20, 0x6e62105f, 0xc0, 12),
     0xf8, 0xfe, 4, 0xf0, 0xfc]);
-  // OK is active low. The other four switches share this sample.
-  const idle = ok ? e.r8(0x60551a00) | 1 : 0;
-  e.w16(data, released ? idle : idle ^ (1 << bit));
-  e.post(at, data, ok ? 1 : 2);
+  e.w16(data, value);
+  e.post(at, data, size);
 }
 
 export async function boot(file, { card, flashState } = {}) {

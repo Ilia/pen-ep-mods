@@ -11,7 +11,7 @@ import { STOCK } from '../check_e085_lv.mjs';
 import { attachFrames, jmpBytes } from './frames.mjs';
 import { A, BASE, CALL, callAt, openLab, runStart, shootingDisplay, startupChecks } from './lv.mjs';
 import { checkPhoto } from './photo.mjs';
-import { aspects, boot, capture, checkGeometry, checkNative, display, keyEvent, KEYS, plane, press } from './session.mjs';
+import { aspects, boot, capture, checkGeometry, checkNative, dialSample, display, keyEvent, KEYS, plane, press } from './session.mjs';
 
 test('stock order includes portrait 3:4, not XPN; added codes must be distinct', () => {
   const native = [[1, 4032, 3024], [3, 4032, 2272], [2, 4032, 2688], [4, 3024, 3024], [9, 2272, 3024]];
@@ -37,7 +37,7 @@ test('UI_IN samples retain the caller stack and both edges until the deferred ca
   assert.equal(KEYS.PLAY, 0x87);
   assert.equal(KEYS.ERASE, 0x84);
   for (const [key, group, mask, size] of [['INFO', 6, 1, 2], ['MENU', 6, 2, 2], ['ERASE', 6, 4, 2],
-    ['PLAY', 6, 8, 2], ['DOWN', 6, 512, 2], ['OK', 7, 1, 1]]) {
+    ['PLAY', 6, 8, 2], ['CUSTOM', 6, 32, 2], ['DOWN', 6, 512, 2], ['OK', 7, 1, 1]]) {
     keyEvent(e, key, false);
     keyEvent(e, key, true);
     for (const value of group === 7 ? [22, 23] : [mask, 0]) {
@@ -52,6 +52,25 @@ test('UI_IN samples retain the caller stack and both edges until the deferred ca
     }
   }
   assert.throws(() => keyEvent(e, 'constructor', false), /Unknown key/);
+  for (const [mode, mask] of [['P', 1], ['A', 128], ['S', 64], ['M', 32],
+    ['IAUTO', 16], ['SCN', 8], ['ART', 4], ['MOVIE', 2]]) {
+    dialSample(e, mode);
+    const { at, data, length } = frames.shift();
+    assert.deepEqual([at, memory[at + 4], memory.readUInt16LE(data), length], [0x11880, 5, mask, 1]);
+  }
+  assert.deepEqual(frames, []);
+  assert.throws(() => dialSample(e, 'constructor'), /Unknown dial/);
+});
+
+test('CUSTOM2 follows both GIO edges independently of the flash and shutter', () => {
+  const pins = new Map([[0x05000011, 1], [0xa0, 1], [0x0500000b, 1]]);
+  const edges = [];
+  const e = { pins, post(pc, record) { edges.push([pc, record, ...pins.values()]); } };
+  assert.equal(KEYS.CUSTOM, 11);
+  assert.equal(KEYS.CUSTOM2, 0x120a);
+  keyEvent(e, 'CUSTOM2', false);
+  keyEvent(e, 'CUSTOM2', true);
+  assert.deepEqual(edges, [[0x6e712043, 0x6e9103c0, 1, 1, 0], [0x6e712043, 0x6e9103cc, 1, 1, 1]]);
 });
 
 test('shutter closes half first and opens it last without changing other switches', () => {
@@ -406,6 +425,68 @@ test('the live-view reply must match the pending queue event and succeed exactly
 
 const integration = { skip: process.env.E085_LV_INTEGRATION !== '1' };
 
+test('stock E085: dial positions reach the native mode service and exposure setting', integration, async () => {
+  const lab = await boot(STOCK);
+  const { e, cpu } = lab;
+  const events = [], errors = e.errLog.length;
+  e.hook(0x6e7108f9, 'dial input', () => { events.push(cpu.R[0]); });
+  try {
+    for (const [mode, dial, exposure] of [['M', 4, 6], ['S', 3, 5], ['A', 2, 4], ['P', 1, 3],
+      ['IAUTO', 10, 76], ['ART', 51, 70], ['SCN', 42, 9]]) {
+      dialSample(e, mode);
+      assert.equal(e.run({ maxLabMs: 1900, maxMs: 60000 }).why, 'labtime');
+      assert.deepEqual(events.splice(0), [0x02021901]);
+      const position = callAt(lab, 0x6e70fc08, [0xe0, 16]);
+      const shooting = callAt(lab, A.info, CALL.info, { 0: 36 });
+      assert.deepEqual([position.ok, position.d0, shooting.ok, shooting.d0], [true, dial, true, exposure], mode);
+      const page = capture(lab);
+      assert.deepEqual([page.guiSuper, page.guiState], [2, 29]);
+      assert.deepEqual(e.errLog.slice(errors), []);
+      assert.equal(e.denied.length, 0);
+    }
+  } finally { e.unhook(0x6e7108f9); }
+});
+
+test('stock E085: group 10 starts with both keys released and the flash down', integration, async () => {
+  const { e } = await openLab(STOCK);
+  for (const pin of [0x05000005, 0x0500000b, 0x05000011]) assert.equal(e.pins.get(pin), 1);
+});
+
+test('stock E085: CUSTOM and CUSTOM2 use independent button assignments', integration, async () => {
+  const lab = await boot(STOCK);
+  const { e, cpu } = lab;
+  assert.equal(e.r8(0x605519c8) & 7, 7);
+  const events = [], lookup = [];
+  e.hook(0x6e85beeb, 'application key', () => {
+    if (cpu.R[0] >>> 24 === 2) events.push(cpu.R[0]);
+  });
+  e.hook(0x6efbf7df, 'GUI setting', () => {
+    if ([72, 73, 74].includes(cpu.R[0])) lookup.push(cpu.R[0]);
+  });
+  function key(name, code, id, assignment, state) {
+    const result = callAt(lab, A.info, CALL.info, { 0: id });
+    assert.deepEqual([result.ok, result.d0], [true, assignment]);
+    events.length = lookup.length = 0;
+    press(lab, name);
+    assert.deepEqual(events, [0x02000000 | code, 0x02010000 | code]);
+    assert.deepEqual([...new Set(lookup)], [id]);
+    assert.equal(e.r8(0x605519c8) & 7, 7);
+    const snap = capture(lab);
+    assert.deepEqual([snap.guiSuper, snap.guiState], state);
+  }
+  key('CUSTOM2', 0x120a, 74, 2252, [2, 31]); // exposure compensation
+  press(lab, 'HALF');
+  key('CUSTOM', 11, 72, 15135, [4, 9]); // Live Guide
+  press(lab, 'INFO');
+  press(lab, 'HALF');
+  // Reassign just CUSTOM2 through the guest. Replaying the same switch
+  // should now open Live Guide instead of exposure compensation.
+  const write = callAt(lab, 0x6e85e22a, [0xe0, 20], { 0: 74, 1: 15135 });
+  assert.ok(write.ok, write.why);
+  key('CUSTOM2', 0x120a, 74, 15135, [4, 9]);
+  assert.equal(callAt(lab, A.info, CALL.info, { 0: 72 }).d0, 15135);
+});
+
 test('saved INFO views still require a shooting screen and an image buffer', () => {
   for (const restored of [false, true]) {
     for (const state of [3, 4, 9]) {
@@ -579,7 +660,8 @@ if (aspectOps || aspectImage) test('nine E085 aspects: reset copy, JPEG classes,
   assert.ok(Buffer.from(e.rd(from, end - from)).equals(fw.rom.subarray(from - BASE, end - BASE)), 'segment-1 reset copy');
   if (aspectImage) {
     assert.equal(e.r32(0x6f058326), 0x6ea7f000);
-    assert.equal(Buffer.from(e.rd(0x6ea7f000, 10)).toString('utf16le'), '%X.A\0');
+    const marker = e.r32(0x6f1e9284) === 0x6ea6ca00 ? '%X.F\0' : '%X.A\0';
+    assert.equal(Buffer.from(e.rd(0x6ea7f000, 10)).toString('utf16le'), marker);
   }
   const list = aspects(lab);
   assert.equal(list.length, 9);

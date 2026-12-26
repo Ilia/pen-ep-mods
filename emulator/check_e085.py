@@ -110,10 +110,22 @@ def check_aspects(stock: bytes, main: bytes, image: Path) -> None:
     })
 
 
+def check_buttons(stock: bytes, main: bytes, image: Path) -> None:
+    # Either picker, its mode-controller record or the constructor is
+    # enough to require a replay, even if another part has gone missing.
+    sites = [(0xBE7E64, 4), (0x414DE4, 16), (0x414E0C, 16), (0x46B5E0, 333),
+             (0x6F0CCEC8 - 0x6E601420, 4), (0x6F0CD3DA - 0x6E601420, 4)]
+    if any(main[a:a+n] != stock[a:a+n] for a, n in sites):
+        run_replays(image, "E085_ACTIONS_IMAGE", {
+            "actions.test.mjs": "E085: Fn1 and Fn2 picker wraps, shooting actions and committed assignments",
+        })
+
+
 def main() -> int:
     patched = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "build/e-p3-no-ibis-v17/card/DCOLYMP/E0859999.BIN"
     sbl, pbl = unpack(STOCK.read_bytes())[0], unpack(patched.read_bytes())[0]
     mode = stabiliser_mode(sbl[0].code, pbl[0].code)
+    check_buttons(sbl[0].code, pbl[0].code, patched)
     check_aspects(sbl[0].code, pbl[0].code, patched)
     # Empty banks read OFF at controller init. Also exercise committed
     # settings: an unconditional bypass would pass the empty-bank boot.

@@ -125,6 +125,36 @@ class Reports(unittest.TestCase):
             with self.assertRaises(subprocess.CalledProcessError):
                 gate.check_aspects(stock, main, image)
 
+    def test_partial_button_patch_requires_the_named_candidate_replay(self):
+        stock = bytes(0xBE7E68)
+        image = Path("candidate.BIN")
+        with patch.object(gate, "run_replays") as run:
+            gate.check_buttons(stock, stock, image)
+            run.assert_not_called()
+            for offset, length in [(0xBE7E64, 4), (0x414DE4, 16), (0x414E0C, 16), (0x46B5E0, 333),
+                                   (0xACBAA8, 4), (0xACBFBA, 4)]:
+                for site in (offset, offset + length - 1):
+                    main = bytearray(stock)
+                    main[site] = 1
+                    gate.check_buttons(stock, main, image)
+                    run.assert_called_once_with(image, "E085_ACTIONS_IMAGE", {
+                        "actions.test.mjs": "E085: Fn1 and Fn2 picker wraps, shooting actions and committed assignments",
+                    })
+                    run.reset_mock()
+
+    def test_button_failure_stops_before_updater(self):
+        with patch.object(sys, "argv", ["check", str(Path(__file__))]), \
+                patch.object(gate, "STOCK", Path(__file__)), \
+                patch.object(gate, "unpack", side_effect=[([unittest.mock.Mock(code=b"old")], b""),
+                                                         ([unittest.mock.Mock(code=b"new")], b"")]), \
+                patch.object(gate, "stabiliser_mode", return_value="stock"), \
+                patch.object(gate, "check_buttons", side_effect=SystemExit("Fn failed")) as buttons, \
+                patch.object(gate, "run") as run:
+            with self.assertRaisesRegex(SystemExit, "Fn failed"):
+                gate.main()
+            buttons.assert_called_once_with(b"old", b"new", Path(__file__))
+            run.assert_not_called()
+
     def test_updater_card_inputs_and_cleanup(self):
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)

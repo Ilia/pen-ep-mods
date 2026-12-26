@@ -11,6 +11,7 @@ const profiles = {
   '085': { base: 0x6e601420, length: 0xd7ffc0, exif: 0x6e8d7b5d, description: 1448,
     lookup: 0x6e85e302, stop: 0x6e85e325, tag: D0 + 2, settings: [[169, 0x9481], [392, 0x3081], [425, 0x3151]] },
   '108': { base: 0x7e101020, length: 0xefffc0 },
+  '126': { base: 0x7d971020, length: 0x11fffc0 },
 };
 const ctx = 0x60200000, out = 0x60220000, stack = 0x6025f000, done = 0x6025ff00;
 const scratch = Buffer.alloc(0x60000);
@@ -31,7 +32,7 @@ function enter(pc, frame) {
 function until(pc, ...services) {
   setBreakpoints([pc, ...services]);
   const rc = run(S.limit);
-  assert.equal(rc, RUN_BP, `stopped at ${R[PC].toString(16)}: ${S.fault}`);
+  assert.equal(rc, RUN_BP, `stopped at ${R[PC].toString(16)}: ${JSON.stringify(S.fault)}`);
   if (!services.includes(R[PC])) assert.equal(R[PC], pc);
 }
 
@@ -147,17 +148,58 @@ function checkPeaking() {
   }
 }
 
+// E126 setPeakingInfo calls the controller directly. Exercise both writes
+// and stop at the real return, without simulating the display.
+function checkE126Peaking() {
+  const updates = [];
+  for (const [op, colour, mask] of [[1, 1, 0x12], [2, 0, 2]]) {
+    enter(0x7e10afa3, 32);
+    R[A0] = ctx;
+    R[D0] = 0x10;
+    R[D0 + 1] = op;
+    st32(ctx + 632, out);
+    st32(out + 388, 1);
+    st32(out + 392, 2);
+    until(done);
+    assert.equal(R[SP], stack);
+    assert.equal(R[D0], 1);
+    assert.equal(ld32(out + 388), colour);
+    assert.equal(ld32(out + 392), mask);
+    updates.push({op, colour:ld32(out + 388), mask:ld32(out + 392)});
+  }
+  return updates;
+}
+
 const code = process.argv[2];
 const p = profiles[code];
 assert.ok(p, `unsupported PEN body E${code}`);
-const main = fs.readFileSync(0);
+async function loadMain() {
+  if (code !== '126' || !process.argv.includes('--stock')) return fs.readFileSync(0);
+  const { MODELS } = await import('../third_party/om-emu/emu/src/fw/models.mjs');
+  const { readBin } = await import('../third_party/om-emu/emu/host/boot.mjs');
+  MODELS.E126 = {
+    rom_len: p.length,
+    rom_sha256: '14c68eba790445f4b33692a80eafd10b1265eb6633c1e180b6089c8c225fedbd',
+  };
+  const file = new URL('../firmware/OLY_E_126_1100_0000_0000.BIN', import.meta.url);
+  const fw = readBin(file, 'E126');
+  assert.ok(fw.stock, 'E126 MAIN differs from stock firmware 1.1');
+  return Buffer.from(fw.rom);
+}
+const main = await loadMain();
 assert.equal(main.length, p.length);
 initMemory(32 << 20);
 addRegion({ base: p.base, size: main.length, kind: K_RAM, off: DRAM_OFF, name: 'MAIN' });
-addRegion({ base: ctx, size: scratch.length, kind: K_RAM, off: DRAM_OFF + 0x1000000, name: 'fixture' });
-addRegion({ base: 0x605f0000, size: 0x20000, kind: K_RAM, off: DRAM_OFF + 0x1100000, name: 'setting cache' });
+addRegion({ base: ctx, size: scratch.length, kind: K_RAM, off: DRAM_OFF + 0x1200000, name: 'fixture' });
+addRegion({ base: 0x605f0000, size: 0x20000, kind: K_RAM, off: DRAM_OFF + 0x1300000, name: 'setting cache' });
 dbgWrite(p.base, main);
-if (code === '108') {
+if (code === '126') {
+  const { replay } = await import('./epl8/replay.mjs');
+  const peaking = checkE126Peaking();
+  const report = {peaking, ...replay({ main, base: p.base, enter, until, ctx, out, done, stack })};
+  if (process.argv.includes('--json')) console.log(JSON.stringify(report, null, 2));
+  else console.log('PASS E126: reset prefix, 2 peaking updates, crop, release, tone and EXIF replay');
+} else if (code === '108') {
   checkArt();
   checkPeaking();
   console.log('PASS E108: 19 ART pages, 2 chroma selections, 2 peaking dispatches');

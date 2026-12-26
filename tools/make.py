@@ -12,7 +12,7 @@ the build then refuses to produce anything else.
 
 Each build writes its BIN and card/DCOLYMP/E<code>9999.BIN under build/<name>/.
 E-P1 v26/v27 also write local emulator traces before staging the card file.
-E070, E085 and E108 run candidate MAIN routines; E085 also runs boot and updater tests.
+E070, E085, E108 and E126 run candidate MAIN routines; E085 also runs boot and updater tests.
 """
 import hashlib, json, subprocess, sys, tempfile
 from pathlib import Path
@@ -147,7 +147,7 @@ def build(spec_path: Path) -> tuple[Path, str]:
     (out / spec["stock"]).write_bytes(patched)
     if code == "068" and spec["name"].startswith(("e-p1-v26", "e-p1-v27")):
         check_ep1(spec["name"], digest, edits, card)
-    elif code in ("070", "085", "108"):
+    elif code in ("070", "085", "108", "126"):
         check_pen(code, patched, card)
     card.parent.mkdir(parents=True, exist_ok=True)
     card.write_bytes(patched)

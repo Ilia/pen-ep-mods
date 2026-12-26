@@ -387,7 +387,7 @@ class Make(unittest.TestCase):
     def test_pen_checks_candidate_before_staging_by_body_even_if_renamed(self):
         stock = patchable()
         candidate, _ = mk.apply(stock, NO_IBIS)
-        for code in ("070", "085", "108"):
+        for code in ("070", "085", "108", "126"):
             with self.subTest(code=code), tempfile.TemporaryDirectory() as tmp, patch.object(mk, "ROOT", Path(tmp)):
                 root = Path(tmp)
                 path = self.write_spec(root)

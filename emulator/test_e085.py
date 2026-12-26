@@ -1,0 +1,99 @@
+"""Fast host tests for the E085 gate. No camera files or emulator required."""
+import contextlib, io, subprocess, sys, tempfile, unittest
+from pathlib import Path
+from unittest.mock import patch
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import check_e085 as gate
+
+
+class Reports(unittest.TestCase):
+    stock = "STAGE 2: PASS\nI2C | BC transactions 11\ndamage info]:Damage OFF : 823c\nready"
+    patched = "STAGE 2: PASS\nI2C | BC transactions 0\nready"
+
+    def test_boot(self):
+        for no_stab, report in ((True, self.patched), (False, self.stock)):
+            def ok(text):
+                return [passed for _, passed in gate.boot_checks(self.stock, text, no_stab)]
+
+            self.assertEqual(ok(report), [True] * 4)
+            self.assertFalse(ok(report + "\nready")[2])
+            self.assertFalse(ok(report.replace("PASS", "FAIL"))[1])
+            self.assertFalse(ok(report.replace("transactions ", "transactions 2"))[3])
+        self.assertFalse(gate.boot_checks(self.patched, self.patched, True)[3][1])
+
+    def test_flash_count_and_kind(self):
+        diffs = {0x100: 2, 0x200: 0}
+        line = "OE 0x0100 at 0x402c0000: 2 bytes differ\nIDENTICAL"
+        self.assertTrue(gate.same_but(line, diffs))
+        for wrong in (line + " IDENTICAL", line.replace("2 bytes", "3 bytes"),
+                      line.replace("0100", "0200"), line.replace("IDENTICAL", "")):
+            self.assertFalse(gate.same_but(wrong, diffs))
+
+    def test_driver_failure_is_fatal_even_with_output(self):
+        with patch.object(subprocess, "run", side_effect=subprocess.CalledProcessError(1, "node")) as run:
+            with self.assertRaises(subprocess.CalledProcessError):
+                gate.run("report", gate.STOCK)
+            run.assert_called_once_with([gate.NODE, gate.DRIVER, "report", str(gate.STOCK)],
+                                        stdout=subprocess.PIPE, text=True, timeout=1800, check=True)
+
+    def test_updater_card_inputs_and_cleanup(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            (root / "build").mkdir()
+            stock, patched = root / "stock.bin", root / "patched.bin"
+            stock.write_bytes(bytes(0x110000))
+            data = bytearray(stock.read_bytes())
+            data[0x10adee] = 1
+            patched.write_bytes(data)
+            bad = data.copy()
+            bad[0x100000] ^= 1
+            flash = "FLASH: every block of the expected file is in flash"
+
+            def unpack(raw):
+                from types import SimpleNamespace
+                return [SimpleNamespace(kind=0x100, code=raw)], b""
+
+            def replay(corrupt_result, keep_stab=False):
+                stopped = "[firmup] TYPE_FIRMUP_WRITE_BURE\n"
+                diff = "FLASH: MISMATCH OE 0x0100 at 0x402c0000: 1 bytes differ"
+                if keep_stab:
+                    data[0x10adee] = 0
+                    data[0x10adef] = 1
+                    patched.write_bytes(data)
+                    bad[:] = data
+                    bad[0x100000] ^= 1
+                expected = iter([
+                    (patched, stopped + diff if keep_stab else flash + " BURE_FUZAI TYPE_FIRMUP_WRITE_OK", stock.read_bytes(), stock),
+                    (stock, stopped + flash, stock.read_bytes(), stock) if keep_stab else (patched, diff, stock.read_bytes(), patched),
+                    (stock, "Binary file Hakken USR Gets BURE Gets TYPE_FIRMUP_WRITE_BURE", data, None),
+                    (patched, corrupt_result, bad, patched),
+                ])
+
+                def driver(cmd, image, *args):
+                    if cmd == "report":
+                        return self.stock if image == stock or keep_stab else self.patched
+                    self.assertEqual(cmd, "update")
+                    installed, result, card, compare = next(expected)
+                    self.assertEqual(image, installed)
+                    self.assertEqual(args[0], "--card")
+                    self.assertEqual((args[1] / "DCOLYMP/E0859999.BIN").read_bytes(), card)
+                    self.assertEqual(args[2:], ("--ms", 6000, "--expect", compare) if compare else ("--ms", 3000))
+                    return result
+
+                with patch.object(gate, "run", driver), contextlib.redirect_stdout(io.StringIO()) as output:
+                    status = gate.main()
+                self.assertEqual(list((root / "build").iterdir()), [])
+                self.assertIsNone(next(expected, None))
+                return status, output.getvalue().splitlines()[-1]
+
+            with patch.multiple(gate, ROOT=root, STOCK=stock, unpack=unpack), patch.object(sys, "argv", ["check", str(patched)]):
+                refused = "checksum_error Shippai " + flash
+                self.assertEqual(replay(refused), (0, "10/10 passed"))
+                self.assertEqual(replay(refused + " TYPE_FIRMUP_WRITE_USR"), (1, "9/10 passed"))
+                self.assertEqual(replay("checksum_error Shippai"), (1, "9/10 passed"))
+                self.assertEqual(replay(refused, keep_stab=True), (0, "10/10 passed"))
+
+
+if __name__ == "__main__":
+    unittest.main()

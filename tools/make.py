@@ -10,10 +10,11 @@ is the sha256 of the len(new) stock bytes there. Instead of "new", an op may giv
 so a spec can move or extend Olympus tables without quoting them. "sha256", once a build is tested, pins the result:
 the build then refuses to produce anything else.
 
-Every build writes only into build/<name>/: the BIN, and card/DCOLYMP/E<code>9999.BIN (the folder to copy to the
-card; DCOLYMP must hold that one file). Builds never share an output.
+Each build writes its BIN and card/DCOLYMP/E<code>9999.BIN under build/<name>/.
+E-P1 v26/v27 also write local emulator traces before staging the card file.
+E070, E085, E108 and E126 run candidate MAIN routines; E085 also runs boot and updater tests.
 """
-import hashlib, json, sys
+import hashlib, json, subprocess, sys, tempfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
@@ -93,6 +94,40 @@ def part(code: bytes, p: dict) -> bytes:
     return code[src:src + p["length"]]
 
 
+def check_ep1(name: str, digest: str, edits: dict, card: Path) -> None:
+    """Check the exact candidate before staging it, even for an unpinned development spec."""
+    # A failed rerun must not leave an earlier image in the generated card folder.
+    card.unlink(missing_ok=True)
+    cmd = ["nice", "-n", "15", "node", str(ROOT / "emulator/check_e068.mjs"),
+           "--build", name, "--expect", digest]
+    # Pre-FL-08 probes lack both the serializer hook and the film-name stub.
+    # Never retry a failing full check with fewer tests.
+    if (0, 0x3D5D31) not in edits and (0, 0x1A8BE0) not in edits:
+        cmd.append("--menu-only")
+    try:
+        subprocess.run(cmd, check=True)
+    except (OSError, subprocess.CalledProcessError) as exc:
+        raise SystemExit(f"refusing to stage {name}: E-P1 emulator check failed; "
+                         "see emulator/ep1-nostalgia-om.md") from exc
+
+
+def check_pen(code: str, patched: bytes, card: Path) -> None:
+    """Run against the bytes we will stage, never a pre-existing extracted block or card."""
+    card.unlink(missing_ok=True)
+    nice = ["nice", "-n", "15"]
+    try:
+        subprocess.run([*nice, ROOT / "build/node/bin/node", ROOT / "emulator/check_pen.mjs", code],
+                       input=unpack(patched)[0][0].code, check=True)
+        if code == "085":
+            with tempfile.NamedTemporaryFile(dir=ROOT / "build", suffix=".BIN") as candidate:
+                candidate.write(patched)
+                candidate.flush()
+                subprocess.run([*nice, sys.executable, "-I", ROOT / "emulator/check_e085.py", candidate.name],
+                               check=True)
+    except (OSError, subprocess.CalledProcessError) as exc:
+        raise SystemExit(f"refusing to stage E{code}: emulator check failed: {exc}") from exc
+
+
 def build(spec_path: Path) -> tuple[Path, str]:
     spec = json.loads(spec_path.read_text())
     stock = (ROOT / "firmware" / spec["stock"]).read_bytes()
@@ -108,8 +143,13 @@ def build(spec_path: Path) -> tuple[Path, str]:
     out = ROOT / "build" / spec["name"]
     code = spec["stock"].split("_")[2]
     card = out / "card" / "DCOLYMP" / f"E{code}9999.BIN"
-    card.parent.mkdir(parents=True, exist_ok=True)
+    out.mkdir(parents=True, exist_ok=True)
     (out / spec["stock"]).write_bytes(patched)
+    if code == "068" and spec["name"].startswith(("e-p1-v26", "e-p1-v27")):
+        check_ep1(spec["name"], digest, edits, card)
+    elif code in ("070", "085", "108", "126"):
+        check_pen(code, patched, card)
+    card.parent.mkdir(parents=True, exist_ok=True)
     card.write_bytes(patched)
     print(f"{spec['name']}: {len(edits)} bytes in {len({k for k, _ in edits})} block(s), "
           f"{sum(a != b for a, b in zip(stock, patched))} file bytes changed, model {patched[2:4].hex()}")

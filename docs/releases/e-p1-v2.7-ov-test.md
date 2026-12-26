@@ -54,3 +54,7 @@ Then flash 2.6 again the same way, from `build/e-p1-v26/card/`. The changes live
 ## Host evidence (before the flash)
 
 Simulator suite `ov` (every state of the enable bits, context refusals, hide rules, marks-wanted hand-over to the stock peaking body, the stamp after it, palette, chain registers and stack) and the host (gcov) suite pass. This build has not been on a camera.
+
+## Result
+
+2026-12-10, owner: **passed** ("confirmed"). No photos were sent: the diagnostic questions (outline colour, blink under ZEBRA, stock items under an outline) are answered only as "nothing looked wrong", so stage 1 (restamp) stands and no two-plane stage 2 is needed.

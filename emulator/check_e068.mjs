@@ -1,0 +1,148 @@
+// Local integration tests, Node 24+. See ep1-nostalgia-om.md for setup.
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { test } from 'node:test';
+import { parseArgs } from 'node:util';
+import { pathToFileURL } from 'node:url';
+import cases from './ep1/cases.json' with {type:'json'};
+import { checkResult, checkWrite, proofFor } from './ep1/replay.mjs';
+import { replayRing, ringCases } from './ep1/ring.mjs';
+import { replayCrop } from './ep1/crop.mjs';
+import { replayFnAspect } from './ep1/fnar.mjs';
+import { withFnFixture } from './ep1/fnar-run.mjs';
+import { replayClean } from './ep1/clean.mjs';
+import { withStartupDivPolicy, checkStrictStart } from './ep1/startup-run.mjs';
+
+const {values} = parseArgs({options:{
+  root:{type:'string', default:resolve(import.meta.dirname, '..')},
+  base:{type:'string'},
+  build:{type:'string', default:'e-p1-v26'},
+  expect:{type:'string'},
+  'menu-only':{type:'boolean', default:false},
+}});
+const name = values.build;
+const fnAspect = name === 'e-p1-v27-fnar';
+const cleanProbe = name === 'e-p1-v27-cleanp';
+assert.match(name, /^e-p1-v2[67][a-z0-9-]*$/);
+const root = resolve(values.root);
+const menuOnly = values['menu-only'];
+const deps = resolve(import.meta.dirname, '../build/ep1-lab');
+const lab = join(deps, 'lab');
+process.env.OM3_EMU = join(deps, 'core/emu');
+process.env.OM3_REPO = lab;
+const git = (...args) => execFileSync('git', ['-C',lab,...args], {encoding:'utf8'}).trim();
+assert.equal(git('rev-parse','HEAD'), '8ca4f8fd5d1c4d9b8bf6ff8217676509b5bc8083');
+assert.equal(git('status','--porcelain'), '', 'Use a clean Nostalgia-OM checkout');
+const load = path => import(pathToFileURL(join(lab, path)));
+const fw = await load('tools/emulator/dual/firmware.mjs');
+fw.checkPin();
+const {applyOps} = await load('firmware/ep1_patch.mjs');
+const {runJob} = await load('tools/emulator/dual/lab.mjs');
+
+const file = 'OLY_E_068_1402_0000_0000.BIN';
+const stock = join(root,'firmware',file);
+const base = values.base ? resolve(values.base) : join(root,'build/e-p1-v26',file);
+const image = join(root,'build',name,file);
+const spec = JSON.parse(readFileSync(join(root,'builds',name+'.json')));
+assert.equal(spec.name, name);
+assert.equal(spec.stock, file);
+const proof = proofFor({...fw,applyOps}, fw.readFirmware(stock), fw.readFirmware(base),
+  spec, base, menuOnly, values.expect);
+// The worker repeats the proof on the exact bytes it executes.
+assert.equal(fw.sha256(readFileSync(image)), proof.outputHash);
+
+const out = mkdtempSync(join(deps, name+'-'));
+console.log('E068 host model only:', name, proof.outputHash, out);
+console.log('No physical LCD, sensor, timing, card writes or lens validation.');
+if (menuOnly) console.log('Candidate EXIF and virtual card not exercised.');
+writeFileSync(join(out,'inputs.json'), JSON.stringify({
+  name, hash:proof.outputHash, stock:fw.STOCK, base:fw.V26, core:fw.PIN,
+  lab:git('rev-parse','HEAD'), menuOnly, pinned:Boolean(spec.sha256)
+}, null, 2));
+
+// Sequential top-level tests: only one emulated CPU is live at a time.
+async function replay(id, mode, extra = {}, hash = id === 'stock' ? fw.STOCK : proof.outputHash) {
+  const job = {id, mode, model:'E068', language:'en', image, proof, ...extra};
+  const record = await runJob(job, out);
+  checkResult(record, hash, cases[id]);
+  return record.steps[0];
+}
+
+await test('host model: stock serializer 37/37 (26 mod-only cases excluded)', async () => {
+  await replay('stock','exif',{image:stock,proof:undefined});
+});
+await test('host model: stock and candidate strict startup pass DIV and reach live polling', async () => {
+  await withStartupDivPolicy(true,async () => {
+    const before = checkStrictStart(await replay('start','app',{id:'stock-start',scenario:'start',language:undefined,image:stock,proof:undefined},fw.STOCK));
+    const candidate = checkStrictStart(await replay('start','app',{scenario:'start',language:undefined}));
+    writeFileSync(join(out,'startup.json'), JSON.stringify({name,hash:proof.outputHash,stock:before,candidate}, null, 2));
+  });
+});
+await test('host model: assisted Fn → Right → OK writes Flat once and closes', async () => {
+  await withFnFixture(fnAspect,async () => {
+    checkWrite(await replay('confirm','app',{scenario:'confirm'}));
+  });
+});
+
+if (fnAspect) {
+  await test('host model: Fn release steps all eight aspects, respects gates and preserves Picture Mode', async () => {
+    const {blocks, hash} = await fw.readBuiltFirmware(image, proof);
+    const result = replayFnAspect(await fw.loadCore(),blocks[0]);
+    assert.deepEqual(result,{order:[1,3,2,4,5,6,8,9],blocked:15,keys:12,rejected:3});
+    writeFileSync(join(out,'fnar.json'), JSON.stringify({name, hash, ...result}, null, 2));
+  });
+}
+
+if (cleanProbe) {
+  await test('host model: INFO/key probe passes events, samples state and redraws only on change', async () => {
+    const {blocks, hash} = await fw.readBuiltFirmware(image, proof);
+    const result = replayClean(await fw.loadCore(),blocks[0]);
+    assert.deepEqual(result,{keys:3,rows:10,redraws:5,infoCalls:28});
+    writeFileSync(join(out,'clean.json'), JSON.stringify({name, hash, ...result}, null, 2));
+  });
+}
+
+if (name === 'e-p1-v27-crop' || fnAspect) {
+  await test('host model: reproduce crop borders on 2.6 and verify all eight candidate ratios', async () => {
+    const {blocks, hash} = await fw.readBuiltFirmware(image, proof);
+    const core = await fw.loadCore();
+    const control = replayCrop(core,fw.readFirmware(base).blocks[0],true);
+    const candidate = replayCrop(core,blocks[0]);
+    writeFileSync(join(out,'crop.json'), JSON.stringify({name, hash, control, candidate}, null, 2));
+  });
+}
+
+const ring = ringCases.get(name);
+if (ring) {
+  const {blocks, hash} = await fw.readBuiltFirmware(image, proof);
+  const core = await fw.loadCore();
+  for (const id of Object.keys(ring.cases)) {
+    await test(`host model: ${name} lens ring — ${id}`, () => {
+      const result = replayRing(core, root, blocks[0], ring, id);
+      writeFileSync(join(out,`ring-${id}.json`), JSON.stringify({name, hash, id, ...result}, null, 2));
+      console.log(`ring ${id}: ${result.operations} operations`, result.calls);
+    });
+  }
+}
+
+if (!menuOnly) {
+  await test('host model: candidate serializer and film names 63/63', async () => {
+    await replay('exif','exif');
+  });
+  for (const id of ['card','fallback']) {
+    await test(`host model: ${id} → Fn picker → JPEG and ORF`, async () => {
+      const looksDir = join(out,id+'-looks');
+      mkdirSync(looksDir);
+      const lut = Buffer.alloc(722);
+      lut.write('LUT1');
+      lut.writeUInt16LE(32,6);
+      for (let i=0; i<256; i++) lut.writeUInt16LE(4*i,16+2*i);
+      lut.write('LOCAL PROFILE',706);
+      if (id === 'fallback') lut.writeUInt16LE(1000,16); // non-monotone
+      writeFileSync(join(looksDir,'ART2.LUT'),lut);
+      await replay(id,'ui',{looksDir});
+    });
+  }
+}

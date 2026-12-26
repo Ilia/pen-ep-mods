@@ -1,0 +1,120 @@
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { listFat } from '../../third_party/om-emu/emu/src/boot/e101card.mjs';
+
+const boot = fileURLToPath(new URL('./boot.mjs', import.meta.url));
+const stock = new URL('../../firmware/OLY_E_126_1100_0000_0000.BIN', import.meta.url);
+
+function run(t, args, input = '') {
+  const dir = mkdtempSync(join(tmpdir(), 'e126-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const png = join(dir, 'screen.png');
+  const result = spawnSync(process.execPath, [boot, png, ...args], {
+    input, encoding: 'utf8', timeout: 180000,
+  });
+  assert.ifError(result.error);
+  return { ...result, png };
+}
+
+test('E126 rejects unknown keys before creating a frame', t => {
+  const result = run(t, ['UNKNOWN']);
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /Unknown key: UNKNOWN/);
+  assert.equal(existsSync(result.png), false);
+});
+
+test('E126 rejects missing, truncated and conflicting session files', t => {
+  for (const [args, message] of [
+    [['--save-card', 'unused.img'], /requires --card/],
+    [['--settings', boot], /Expected E126 settings banks/],
+    [['--card', boot], /Expected a 64 MiB SD image/],
+    [['--save-settings', boot], /Already exists/],
+    [['--settings', boot, '--save-settings', boot], /separate input and output/],
+  ]) {
+    const result = run(t, args);
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, message);
+    assert.equal(existsSync(result.png), false);
+  }
+});
+
+test('E126 remounts its album and restores the selected aspect ratio', { skip: !existsSync(stock) }, t => {
+  const dir = mkdtempSync(join(tmpdir(), 'e126-state-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const card = join(dir, 'sd.img'), settings = join(dir, 'settings.bin');
+  const first = run(t, ['--card', 'blank', '--save-card', card, '--save-settings', settings,
+    'MENU', 'RIGHT', 'DOWN', 'DOWN', 'DOWN', 'DOWN', 'RIGHT', 'DOWN', 'OK', 'MENU']);
+  assert.equal(first.status, 0, first.stderr);
+  const start = JSON.parse(first.stdout.split('\n')[0]);
+  assert.deepEqual(start.sd, { reads: 90, writes: 685, unknown: [] });
+  const files = listFat(readFileSync(card));
+  assert.deepEqual(files.map(f => [f.path, f.size]), [['/ALBM/ALB67ZZ5.BIN', 279248]]);
+  const banks = readFileSync(settings);
+  assert.equal(banks.length, 0x30000);
+  assert.equal(banks[0x1001b], 3);
+  assert.equal(banks[0x2075c], 3);
+
+  const second = run(t, ['--card', card, '--settings', settings, 'MENU']);
+  assert.equal(second.status, 0, second.stderr);
+  const [remount, menu] = second.stdout.trim().split('\n').map(line => JSON.parse(line));
+  assert.deepEqual(remount.sd, { reads: 631, writes: 547, unknown: [] });
+  // Shooting Menu 1 with Card Setup available and aspect ratio 16:9.
+  assert.equal(menu.sha256, '97eb527843d970584582a02b43c63f6a54654b5eebb2f7053799ac4c435c0817');
+});
+
+test('E126 native TAKE replies, frame events, shutter contacts and stream restart', { skip: !existsSync(stock) }, t => {
+  const result = run(t, ['--native', '--card', 'blank', 'FULL', 'MENU', 'MENU', 'HALF']);
+  assert.equal(result.status, 0, result.stderr);
+  const [start, full, menu, restart, half] = result.stdout.trim().split('\n').map(line => JSON.parse(line));
+  assert.deepEqual(start.live.requests, [0, 25]);
+  assert.deepEqual(start.live.completed, [0, 25]);
+  assert.equal(start.live.ticks, 40);
+  assert.equal(start.live.images, 60);
+  assert.ok(start.live.faces > 15);
+  assert.equal(start.sha256, '68f3e27aed388a63c3c54705ed993ee3e3ee34880897cf3958217a427ce283b5');
+  assert.deepEqual(full.keyEvents, [0x02000100, 0x02000101, 0x02010101, 0x02010100]);
+  assert.deepEqual(half.keyEvents, [0x02000100, 0x02010100]);
+  assert.equal(menu.paletteBank, 0x800);
+  assert.equal(menu.live.ticks, full.live.ticks);
+  assert.deepEqual(restart.live.completed, [0, 25, 25]);
+  assert.ok(restart.live.ticks > menu.live.ticks);
+  assert.ok(half.live.images > restart.live.images);
+  for (const frame of [start, full, menu, restart, half]) {
+    assert.equal(frame.live.processed, frame.live.ticks);
+    assert.deepEqual(frame.sd.unknown, []);
+    assert.ok(!frame.diagnostics.some(line => /^face |^take /.test(line)));
+  }
+});
+
+test('E126 shooting display, menu tabs, selection and return', { skip: !existsSync(stock) }, t => {
+  const result = run(t, ['--interactive', 'MENU'], 'bad\ndown\nOK\nMENU\nQUIT\nUP\n');
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stderr, /Unknown key: BAD/);
+  const frames = result.stdout.trim().split('\n').map(line => JSON.parse(line));
+  assert.deepEqual(frames.map(f => f.key), ['START', 'MENU', 'DOWN', 'OK', 'MENU']);
+  // A missing release can leave the same pixels as a complete press.
+  assert.deepEqual(frames.slice(1).map(f => f.keyEvents), [
+    [0x02000089, 0x02010089],
+    [0x02000006, 0x02010006],
+    [0x02000004, 0x02010004],
+    [0x02000089, 0x02010089],
+  ]);
+  // Raw RGB of visually checked frames: shooting, Shooting Menu 1, Shooting
+  // Menu 2, first row selected, shooting with the exposure indicator updated.
+  assert.deepEqual(frames.map(f => f.sha256), [
+    'e9b7bd548e3aa32bbab8965a29a19dd94a1d2bc7f98619361cb7d62d1177010b',
+    '7f5927618d5e93f09824e8eb51a332194c23a3dec562289c44d6d36a03da610c',
+    '2506c96dc61ea1c867ac725efa1b2db65e595b06a0c74bf2e58abc6195a12150',
+    '43e395a0e4a45f88b9aefad1e63e4de13211c5a58db310f4250dc775b0b240ba',
+    '9d275a5fe13883d8d363a066b69edc36bdab35a37ae4dc26ff582dba540c9b1d',
+  ]);
+  assert.deepEqual(frames.map(f => f.paletteBank), [0xa00, 0x800, 0x800, 0x800, 0xa00]);
+  const png = readFileSync(result.png);
+  assert.equal(png.subarray(1, 4).toString(), 'PNG');
+  assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [720, 480]);
+});

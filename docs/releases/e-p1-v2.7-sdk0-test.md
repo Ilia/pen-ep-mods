@@ -45,3 +45,7 @@ Then flash 2.6 again the same way, from `build/e-p1-v26/card/`.
 ## Host evidence (before the flash)
 
 Reproduction gate: the layer rebuilds stage 0 byte for byte (sha256 `ed100c41c38efd3d96bccc6136d2e7ccbb5c721135d5b03af452bcff3aa7601f`, 195 ops). Simulator suites abi, rt, tick, tick0, tickdef, sdk0 and the host suites pass; every stock thunk keeps the registers and the stack the way the stock callers expect. Risk the simulator cannot show: the two new RAM windows (0xAF339E5F, 0xAF339E90, 0xAF339FBF) have never been written on a camera, which is step 1.
+
+## Result
+
+2026-12-10, owner: **passed**, all steps working ("confirmed all working"). No photos or file listing were sent.

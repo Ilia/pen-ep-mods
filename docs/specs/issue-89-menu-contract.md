@@ -259,9 +259,9 @@ files and the toolchain were already in place). The firmware files stay on that 
 
 | Build | Build spec | sha256 of `DCOLYMP/E0689999.BIN` | Pinned | State |
 |---|---|---|---|---|
-| `e-p1-v26-menu0` | `builds/e-p1-v26-menu0.json` | `33bb5df0d24840ecdcb45ea44feb2adb127595e782c5a204267e477d397e8831` | yes | built, not yet on a camera; plan `docs/releases/e-p1-v2.7-menu0-test.md` |
-| `e-p1-v26-menu1` | `builds/e-p1-v26-menu1.json` | `94b2bcd57666f965d2f93e10788c9b6f28bccd6a5d666bb0b214537bc98c127d` | yes | built, not yet on a camera; plan `docs/releases/e-p1-v2.7-menu1-test.md` |
-| `e-p1-v26-menu` | `builds/e-p1-v26-menu.json` | `468490aed4afe7e75eb8e7091074f375085361bab17fc39b93dbd3cc2b76384d` | yes | built, not yet on a camera; plan `docs/releases/e-p1-v2.7-menu-test.md` |
+| `e-p1-v26-menu0` | `builds/e-p1-v26-menu0.json` | `33bb5df0d24840ecdcb45ea44feb2adb127595e782c5a204267e477d397e8831` | yes | not flashed alone: covered by the camera pass of `e-p1-v26-menu` (2026-12-10), which contains it; plan `docs/releases/e-p1-v2.7-menu0-test.md` |
+| `e-p1-v26-menu1` | `builds/e-p1-v26-menu1.json` | `94b2bcd57666f965d2f93e10788c9b6f28bccd6a5d666bb0b214537bc98c127d` | yes | not flashed alone: covered by the camera pass of `e-p1-v26-menu` (2026-12-10), which contains it; plan `docs/releases/e-p1-v2.7-menu1-test.md` |
+| `e-p1-v26-menu` | `builds/e-p1-v26-menu.json` | `468490aed4afe7e75eb8e7091074f375085361bab17fc39b93dbd3cc2b76384d` | yes | **passed on a camera 2026-12-10** (owner: "confirmed"; the steps of all three stages in one flash; 6 JPEGs of the test decode, no photos of the screen); plan `docs/releases/e-p1-v2.7-menu-test.md` |
 | `e-p1-v27-probe1` | `builds/e-p1-v27-probe1.json` | `5159187d9e8c6fc80e1b7f3b047f392225d2ceda50f65ba78c23a4121712e426` | no | on a camera 2026-12-09: memory part **passed** (seg A tail loaded); `docs/releases/e-p1-v2.7-probe1-test.md` |
 | `e-p1-v27-memprobe` | `builds/e-p1-v27-memprobe.json` | `50d5e852e6a94b72f5a941f1d45aae1f83c54cc60d9601f70d425f4acf0ff10e` | no | never flashed alone; it went to the camera as part of `e-p1-v27-probe1` |
 

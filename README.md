@@ -89,6 +89,16 @@ Choose your camera and follow its guide: [E-P1](https://github.com/Ilia/pen-ep-m
   sha256, and `tools/make.py` refuses to produce anything else. Combining features is its own new spec, made only
   once each part has been tested alone.
 
+### Emulator checks before card staging
+
+For E-P1 `v26` and `v27`, use Node 24+ and complete the
+[one-time setup](emulator/ep1-nostalgia-om.md#one-time-setup). Build `e-p1-v26`
+first because later candidates use it as their reference.
+
+For E-P2, E-P3 and E-P5, see the [model-specific checks](docs/specs/issue-166-pen-emulator-gates.md).
+For E-PL8, see the [firmware emulator and candidate checks](emulator/epl8/README.md).
+Use the staged card file only after `tools/make.py` succeeds.
+
 ## Acknowledgements
 
 Thank you to everyone whose work made this possible. None of these projects or people are connected with this one or

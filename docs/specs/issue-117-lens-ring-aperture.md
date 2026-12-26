@@ -47,6 +47,17 @@ operations that sample the encoder and then stop measurement. These
 are not established live-view controls. The non-clutch requirement
 remains open.
 
+## 2026-12-26 — ringprobe27: common status on E-P1 2.7 beta 1
+
+[Camera test](../releases/e-p1-v2.7-ringprobe27-test.md) ·
+[research §42](../../research_notes/E-P1%20lens%20ring/README.md#42-ringprobe27-on-e-p1-27-beta-1-2026-12-26).
+Start with the mounted Olympus 25mm f/1.8. Use the same passive test
+for other lenses. Compare separate rest, clockwise, anticlockwise and
+AF-only windows in plain S-AF. No new lens requests, MF activation or
+aperture stepping. Use the latest published beta for camera trials;
+the earlier stage-0 probes are historical builds. Probe 26 remains
+paused because it moves focus.
+
 ## 2026-12-26 — compatibility beyond the original 17mm
 
 [Research §40](../../research_notes/E-P1%20lens%20ring/README.md#40-ring-reporting-beyond-the-original-17mm-2026-12-26)
@@ -57,7 +68,7 @@ the camera checks above. The 25mm f/1.8's only advertised bit selects
 optical performance data on the E-M1. The 25mm and 45mm **f/1.2 PRO**
 findings do not apply to the f/1.8 pair.
 
-Keep probe 25 for the original f/1.8 pair. It rejects two-word replies
+Probe 25 was for the original f/1.8 pair. It rejects two-word replies
 from the 20mm f/1.4 and 12–200mm before polling. For those layouts,
 account for both status words before reading any signed sample. Keep
 identity checks separate: two different lenses can return identical
@@ -695,6 +706,20 @@ files and the toolchain were already in place). The firmware files stay on that 
 | `e-p1-v27-ringprobe23` | `builds/e-p1-v27-ringprobe23.json` | `36dc6bd5ef9cfc25af3224de928697961ddccbac57dcc8c028157f0b654d826e` | yes | [passed: automatic recovery after half-press and two shots in A](../releases/e-p1-v2.7-ringprobe23-test.md#camera-observation--2026-12-22) |
 | `e-p1-v27-ringprobe24` | `builds/e-p1-v27-ringprobe24.json` | `151f89e5e1e48f6fa9e351383ee8577acde367832b52da80ba8ac48ac0b03414` | yes | built, [camera test pending](../releases/e-p1-v2.7-ringprobe24-test.md) |
 | `e-p1-v27-ringprobe25` | `builds/e-p1-v27-ringprobe25.json` | `1180433693e528b8b585c95c861713ec20e9c9856f5d3a5cdb78840e59b3fefb` | yes | built, [read-only 45/25mm camera test pending](../releases/e-p1-v2.7-ringprobe25-test.md) |
+| `e-p1-v27-ringprobe27` | `builds/e-p1-v27-ringprobe27.json` | `7a589d64d06eaf7c9e3a73a080ac84077f3c93b436312df080bdab076c89f597` | yes | built, [25mm beta 1 camera test pending](../releases/e-p1-v2.7-ringprobe27-test.md) |
+
+Ringprobe27 (checked 2026-12-26): MN10300 in `build/toolchain/bin`,
+`builds/e-p1-v27-beta1.json` from tag `e-p1-v2.7-beta1`, `ring27.c`,
+`private.h`, `observe.S`, `ring27.ld` and the stage-0 font and declarations.
+The builder verifies the stock and rebuilt beta hashes, call site, hook
+bytes, placement, references and decoded edits. From the repository root:
+
+```sh
+python3 -I tools/fetch.py e-p1
+python3 -I tools/make.py builds/e-p1-v27-ringprobe27.json
+python3 -I "research_notes/E-P1 lens ring/build_ring.py" build/lens27-rebuild/repro build/lens27-rebuild/rebuilt.json ringprobe27
+cmp build/lens27-rebuild/rebuilt.json builds/e-p1-v27-ringprobe27.json
+```
 
 Ringprobe25: MN10300 in `build/toolchain/bin`, `builds/e-p1-v26-s0.json`,
 `ring25.c`, `private.h` (`ANY_LENS`), `capability.S`, `s0mf.c`, `ring7.ld`.

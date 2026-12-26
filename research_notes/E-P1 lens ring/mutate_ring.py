@@ -39,6 +39,7 @@ TARGETS["ring22"] = ("ring22.c", 22, None)
 TARGETS["ring23"] = ("ring23.c", 23, None)
 TARGETS["ring24"] = ("ring24.c", 24, None)
 TARGETS["ring25"] = ("ring25.c", 25, None)
+TARGETS["ring27"] = ("ring27.c", 27, None)
 
 import os
 MAX_JOBS = 2  # mutation workers at most: wider runs crashed the Mac mini (2026-12-09)
@@ -104,6 +105,9 @@ def main(scratch: Path, jobs: int = 4, target: str = "ring") -> int:
         import scenarios7
         scenarios7.stock(scratch)
         script = __import__(f"scenarios{v2}").build()
+    elif v2 == 27:
+        import scenarios27
+        script = scenarios27.build(scratch)
     elif v2 == 6:
         import scenarios6
         script = scenarios6.build()

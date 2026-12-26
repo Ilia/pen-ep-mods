@@ -4,7 +4,8 @@ stock ring-on / ring-off lens command in A / S with S-AF, and draws the readout 
 
     python3 -I build_ring.py <scratch-dir> [out-spec] [variant from VARIANTS]      (default: ringprobe -> builds/<name>.json)
 
-The spec is the op list of builds/e-p1-v26-s0.json (e-p1-v25 plus stage 0, camera-passed; not modified) with its one text op
+Probe 27 wraps the pinned E-P1 2.7 beta 1 compositor (see beta_ops).
+Earlier probes use the op list of builds/e-p1-v26-s0.json (e-p1-v25 plus stage 0, camera-passed; not modified) with its one text op
 (stage 0's C code, 843 B at 0x6F334200) and the start-up stub (one call displacement) replaced by the relink of the same s0.c / fw.S with this folder's entry.S, plus two new
 ops: the probe's code (src/ring.c, 0x6F33D000...) and its zeroed state (0xAF33D7C0). Stage 0's live-view hook
 and data ops and the FIRMWARE digit op, and the start-up stub but for the moved call displacement, are checked to stay byte for byte the same, so FIRMWARE shows BODY 2.6 as in s0.
@@ -48,12 +49,13 @@ VARIANTS = {
     "ringprobe8": dict(name=NAME + "8", ring="ring8.c", ld="ring7.ld", s0c=HOME / "src/s0mf.c", asm=("capability",), pin=True, extra=(".caphook",)),
     "ringprobe7": dict(name=NAME + "7", ring="ring7.c", ld="ring7.ld", s0c=HOME / "src/s0mf.c", asm=("capability",), pin=True, extra=(".caphook",)),
     "ringprobe6": dict(name=NAME + "6", ring="ring6.c", ld="ring6.ld", s0c=HOME / "src/s0mf.c", asm=("observe",), pin=True, extra=(".infohook", ".pollhook")),
+    "ringprobe27": dict(name=NAME + "27", ring="ring27.c", ld="ring27.ld", asm=("observe",), pin=True, extra=(".infohook", ".pollhook")),
     "ringprobe": dict(name=NAME, ring="ring.c", ld="ring.ld", s0c=S0 / "src/s0.c", asm=(), pin=False),
     "ringprobe2": dict(name=NAME + "2", ring="ring2.c", ld="ring2.ld", s0c=HOME / "src/s0mf.c", asm=("ringcmd",), pin=True),
     "ringprobe3": dict(name=NAME + "3", ring="ring3.c", ld="ring3.ld", s0c=HOME / "src/s0mf.c", asm=("ringcmd",), pin=True),
     "ringprobe5": dict(name=NAME + "5b", ring="ring5.c", ld="ring5.ld", s0c=HOME / "src/s0mf.c", asm=("askcmd",), pin=True, extra=(".askhook",)),
 }
-FAMILY = {NAME, NAME + "2", NAME + "3", NAME + "5b", "e-p1-v27-probe1", *(NAME + str(n) for n in range(5, 26))}
+FAMILY = {NAME, NAME + "2", NAME + "3", NAME + "5b", "e-p1-v27-probe1", *(NAME + str(n) for n in range(5, 26)), NAME + "27"}
 OBSERVE = {".infohook": (0x6F1D8AED, "72f1ecf86414"), ".pollhook": (0x6F1D8B66, "72f1ecf844109000ca0e"),
            ".caphook": (0x6F1D8985, "8001f0732cc200"), ".timerhook": (0x6F1D895F, "2cc100ca1c"),
            ".avhook": (0x6F4B3BE4, "63003c6f"), ".rxhook": (0x6F34AA96, "cd3f008008")}
@@ -64,6 +66,8 @@ KEPT = (".lvhook", ".data")                # ops that must equal stage 0's byte 
 NEW = (".ring", ".ringdata")               # ops that are new
 HOOK = (0x6F1D8B91, 0x6F1D8BA9)            # ringprobe5: 24 bytes of stock code, the lens task's reply dispatcher stubs for modes 0x50 / 0x51 (dead in stock: README 14.2)
 S0_SPEC = "builds/e-p1-v26-s0.json"
+BETA_SPEC = "builds/e-p1-v27-beta1.json"
+BETA_SHA = "077f4fb76c294f6d5c7253949c814b5660d8842c16b425cb24a26d150c5da157"
 DIGIT_OFFSET = "0x1dc646"                  # FIRMWARE major digit op (v15 / v25); the minor digit comes from the start-up stub
 CFLAGS = build_s0.CFLAGS
 
@@ -77,13 +81,16 @@ def link(scratch: Path, variant: str = "ringprobe") -> Path:
     scratch.mkdir(parents=True, exist_ok=True)
     b = ROOT / "build/toolchain/bin/mn10300-elf-"
     sh(f"{b}gcc", *CFLAGS, f"-I{S0 / 'src'}", "-c", HOME / "src" / v["ring"], "-o", scratch / "ring.o")      # the probe includes stage 0's fw.h
-    sh(f"{b}gcc", *CFLAGS, f"-I{S0 / 'src'}", "-c", v["s0c"], "-o", scratch / "s0.o")
-    sh(f"{b}as", S0 / "src/fw.S", "-o", scratch / "fw.o")
-    sh(f"{b}as", HOME / "src/entry.S", "-o", scratch / "entry.o")
+    core = ()
+    if "s0c" in v:
+        sh(f"{b}gcc", *CFLAGS, f"-I{S0 / 'src'}", "-c", v["s0c"], "-o", scratch / "s0.o")
+        sh(f"{b}as", S0 / "src/fw.S", "-o", scratch / "fw.o")
+        sh(f"{b}as", HOME / "src/entry.S", "-o", scratch / "entry.o")
+        core = ("entry", "fw", "s0")
     for n in v["asm"]:
         sh(f"{b}as", HOME / f"src/{n}.S", "-o", scratch / f"{n}.o")
     sh(f"{b}ld", "-T", HOME / "src" / v["ld"], "--gc-sections", f"-Map={scratch / 'ring.map'}", "-o", scratch / "ring.elf",
-       *(scratch / f"{n}.o" for n in ("entry", "fw", "s0", "ring", *v["asm"])))
+       *(scratch / f"{n}.o" for n in (*core, "ring", *v["asm"])))
     return scratch / "ring.elf"
 
 
@@ -123,6 +130,17 @@ def merge_ops(s0: dict, new: list[dict], shift: int = ENTRY_GROWTH, extra: tuple
     swap = {id(ours[".text"]): by[".text"], id(ours[".startup"]): by[".startup"]}
     ops = [swap.get(id(o), o) for o in s0["ops"]]
     return ops + [by[k] for k in NEW + tuple(extra)]
+
+
+def beta_ops(beta: dict, new: list[dict]) -> list[dict]:
+    """Redirect only the compositor call displacement. Keep its frame and return site."""
+    assert sorted(map(kind, new)) == [".infohook", ".pollhook", ".ring", ".ringdata"]
+    text, = (o for o in beta["ops"] if kind(o) == ".text")
+    assert span(text)[0] == 0x6F334200
+    code = bytearray.fromhex(text["new"])
+    assert code[14:21] == bytes.fromhex("dde40600000000")
+    code[15:19] = (CLAIM[0] - 0x6F33420E).to_bytes(4, "little")
+    return [o | {"new": code.hex()} if o is text else o for o in beta["ops"]] + new
 
 
 def check_places(ops: list[dict], others: dict[str, list[dict]]) -> None:
@@ -180,6 +198,7 @@ DESCRIPTIONS = {
     "ringprobe8": "E-P1 #117 ringprobe8 on v26-s0. A plain S-AF: verify 17mm private capability then sample up to 64 C1 00 00 06 replies per boot. No retry or ring-on. BODY 2.6. sha256 {sha}",
     "ringprobe7": "E-P1 #117 ringprobe7 on v26-s0. A plain S-AF: one tagged primary-link C1 02 00 00 private capability inquiry per boot. No retry, private poll or ring-on. BODY 2.6. sha256 {sha}",
     "ringprobe6": "E-P1 #117 read-only ringprobe6 on v26-s0. Observe stock 40/45 replies, no additional requests. BODY 2.6. sha256 {sha}",
+    "ringprobe27": "E-P1 #117 ringprobe27 on E-P1 2.7 beta 1. BATTERY % alone: compare stock replies at rest, CW, CCW and AF. No lens commands added. English. BODY 2.6. sha256 {sha}",
     "ringprobe": ("E-P1 1.4, 2.7 stage P of issue #117: the lens-ring probe on v25 + stage 0 (e-p1-v26-s0). Reads only, writes nothing "
                   "to the camera. Live view shows 12 lines of hex on the overlay plane: mode / focus mode, TakeFcs bytes, the lens "
                   "count 0x601E75C6 and its neighbours, the ring gate, the AF / release cells, and counters of changes. FIRMWARE shows "
@@ -215,22 +234,27 @@ def spec_text(s0: dict, ops: list[dict], sha: str, variant: str = "ringprobe") -
 
 def main(scratch: Path, out: Path, variant: str = "ringprobe") -> str:
     v = VARIANTS[variant]
-    s0 = json.loads((ROOT / S0_SPEC).read_text())
-    v25 = json.loads((ROOT / "builds/e-p1-v25.json").read_text())
-    stock = (ROOT / "firmware" / s0["stock"]).read_bytes()
-    assert hashlib.sha256(stock).hexdigest() == s0["stock_sha256"]
+    beta = variant == "ringprobe27"
+    base = json.loads((ROOT / (BETA_SPEC if beta else S0_SPEC)).read_text())
+    stock = (ROOT / "firmware" / base["stock"]).read_bytes()
+    assert hashlib.sha256(stock).hexdigest() == base["stock_sha256"]
     sc = unpack(stock)[0][0].code
-    ops = merge_ops(s0, elf_ops.to_ops(link(scratch, variant).read_bytes(), sc), extra=v.get("extra", ()))
+    new = elf_ops.to_ops(link(scratch, variant).read_bytes(), sc)
+    ops = beta_ops(base, new) if beta else merge_ops(base, new, extra=v.get("extra", ()))
     others = {p.name: json.loads(p.read_text())["ops"] for p in sorted((ROOT / "builds").glob("*.json")) if p.stem != v["name"]}
     check_places(ops, others)
-    check_digit(ops, s0)
-    v25c = unpack(make.apply(stock, v25["ops"])[0])[0][0].code
-    check_unreferenced(v25c)
+    check_digit(ops, base)
+    reference = base if beta else json.loads((ROOT / "builds/e-p1-v25.json").read_text())
+    original = make.apply(stock, reference["ops"])[0]
+    if beta:
+        assert hashlib.sha256(original).hexdigest() == BETA_SHA
+    check_unreferenced(unpack(original)[0][0].code)
     patched, edits = make.apply(stock, ops)
     assert make.verify(stock, patched, edits) == []
     sha = hashlib.sha256(patched).hexdigest()
-    out.write_text(json.dumps(spec_text(s0, ops, sha, variant), indent=1) + "\n")
-    print(f"ops: {len(s0['ops'])} (stage 0) - 0 + {len(ops) - len(s0['ops'])} new = {len(ops)}; {len(edits)} stock bytes changed; sha256 {sha}")
+    out.write_text(json.dumps(spec_text(base, ops, sha, variant), indent=1) + "\n")
+    label = "(2.7 beta 1)" if beta else "(stage 0) - 0"
+    print(f"ops: {len(base['ops'])} {label} + {len(ops) - len(base['ops'])} new = {len(ops)}; {len(edits)} stock bytes changed; sha256 {sha}")
     return sha
 
 

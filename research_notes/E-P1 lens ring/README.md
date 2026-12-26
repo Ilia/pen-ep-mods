@@ -2943,3 +2943,82 @@ Probe 25 asks for Olympus pages, not the Panasonic private status
 identified in §16.1. A negative result there would not settle Lumix
 compatibility. Next trace the 30mm's ordinary status sources and compare
 them with the ring test data before considering a camera trial.
+
+## 42. Ringprobe27 on E-P1 2.7 beta 1 (2026-12-26)
+
+[Camera procedure](../../docs/releases/e-p1-v2.7-ringprobe27-test.md) ·
+[rebuild](../../docs/specs/issue-117-lens-ring-aperture.md#builds-reproduce-and-rebuild)
+
+**Question:** does the mounted 25mm f/1.8 report a direction-dependent
+change in ordinary shooting status with the MF drive off? Compare the
+same four windows on each lens. This test neither enables the private
+17mm reader nor assumes another maker uses the same private protocol.
+Probe 26 was an unbuilt moving-focus experiment, excluded here.
+
+### Beta integration
+
+The base is tag `e-p1-v2.7-beta1` (`3a094e0`), spec blob
+`7bb22e7ac5ee3af127514a868c972572c06b8b17`. The builder applies its
+577 operations and requires the published SHA-256
+`077f4fb76c294f6d5c7253949c814b5660d8842c16b425cb24a26d150c5da157`
+before writing the new spec. BODY 2.6 is the beta's original display.
+Of the four decoded blocks, only block 0 differs from the beta:
+
+| Runtime address | Change |
+|---|---|
+| `6F33420E` | Redirect `call 6F3348F2,[],0` to `6F33D000` (two bytes of the displacement differ) |
+| `6F1D8AED`, `6F1D8B66` | Probe 6's passive argument detours, 6 and 10 bytes. Resume at `6F1D8AF3` and `6F1D8B7C` |
+| `6F33D000–6F33D89C` | 2,205 bytes of code and constants; 2,178 differ from stock |
+| `AF33D900–AF33D9E7` | 232 bytes of initialised state. The 322-byte LCD shadow starts at `AF33DA00` and needs no image bytes |
+
+`ring_tick` calls the original `ov_tick` first and returns its result
+so peaking and zebra keep their branch. `AF339E03` is the compositor's
+owned-widget mask (`6F3347DA`, `6F334A2D`). Only `04`, BATTERY % alone,
+permits the diagnostic. The last diagnostic pixel is x=279, the first
+battery pixel x=280. Prompts start at y=50 below the stock mode icon.
+The beta owns startup, plane clears, palette, show and hide. Its getter
+thunk at `6F334276` reads the mode and two AF settings.
+
+### What a result means
+
+P requests a fresh trial. The dispatcher resets the measurements and
+acknowledges P before the switch to A. Every phase waits for at least
+one stock poll and counts visible passes, 60 for settling or a gap and
+150 for a recording. Losing the overlay during rest or a turn, including
+the intervening stops, invalidates the run. The AF control can continue
+through a temporary hide. After `DONE` the four windows stay fixed until
+P; live lens fields and the latest wire length can still change.
+
+Accept exactly 30 payload bytes plus the checksum in the `45/0601`
+reply. Discard the checksum. Treat focus `8000`, wrong lengths, no rest
+baseline and renewed lens information during the comparison as errors.
+Each window stores a separate OR of the differences from the same first
+rest reply, per bit. Record focus departures at bytes 28–29 even between
+turns. Count replies away from baseline rather than interpreting a
+latched difference as a count of turns. Report a candidate byte if it
+has a bit unique to one turn and absent at rest and during AF. Opposite
+values can change the same bits, and lighting or exposure changes can
+produce different bits. Require repeatable traces and a separate signed
+decoder before assigning a control. Sampled focus equality alone cannot
+exclude movement between polls.
+
+### Bench checks
+
+The independent spec rebuild and updater matched SHA-256
+`7a589d64d06eaf7c9e3a73a080ac84077f3c93b436312df080bdab076c89f597`.
+All 12 E068 host checks passed on this updater using the tagged beta's
+overlays16 checks in scratch, selecting them for the new name and
+checking the diagnostic beside the battery instead of an empty plane.
+The MN10300 bench runs beta 1's compositor decision and hide bytes,
+with synthetic widget inputs and stock services. The full script has
+747 operations, the bounds-checked mutation script 770 (shortened
+waits). The probe bytes match apart from the two fake return targets.
+
+All 190 sampled instruction sites (labels, transfers and branch
+fall-throughs) were reached. Maximum firmware CRAP 13 (`poll_reply`),
+Python 24.78 (`check_places`), threshold 30. Detected 18/18 targeted
+builder changes and 238/240 valid C mutations (99.2%, two invalid).
+Both survivors are equivalent: `prompts[][7]` becomes `[6]` or `[8]`.
+The renderer reads exactly six characters, never the terminator or
+padding. Hardware timing, the installed lens version and any response
+to the physical ring still require the camera trial.

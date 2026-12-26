@@ -117,7 +117,7 @@ def test_check_places_lets_only_the_family_share_the_claim(built):
         with pytest.raises(AssertionError, match="writes in the #117 claim"):
             B.check_places(ops, {name: other})
     assert B.FAMILY == {"e-p1-v27-ringprobe", "e-p1-v27-ringprobe2", "e-p1-v27-ringprobe3",
-                        "e-p1-v27-ringprobe5b", "e-p1-v27-probe1",
+                        "e-p1-v27-ringprobe5b", "e-p1-v27-probe1", "e-p1-v27-ringprobe27",
                         *(f"e-p1-v27-ringprobe{n}" for n in range(5, 26))}
 
 
@@ -131,7 +131,7 @@ def test_merge_ops_shift(built):
 
 
 def test_variants_table():
-    assert set(B.VARIANTS) == {"ringprobe", "ringprobe2", "ringprobe3", *(f"ringprobe{n}" for n in range(5, 26))}
+    assert set(B.VARIANTS) == {"ringprobe", "ringprobe2", "ringprobe3", "ringprobe27", *(f"ringprobe{n}" for n in range(5, 26))}
     v1, v2 = B.VARIANTS["ringprobe"], B.VARIANTS["ringprobe2"]
     assert (v1["name"], v1["pin"], v1["asm"], v1["ring"], v1["ld"]) == ("e-p1-v27-ringprobe", False, (), "ring.c", "ring.ld")
     assert (v2["name"], v2["pin"], v2["asm"], v2["ring"], v2["ld"]) == ("e-p1-v27-ringprobe2", True, ("ringcmd",), "ring2.c", "ring2.ld")

@@ -10,12 +10,12 @@ its layout and check names.
 
 | Check (E-P1 2.7, board/49) | E085 state | Where |
 |---|---|---|
-| Strict start-up to live polling (`check_e068.mjs` + `ep1/startup-*.mjs`, external lab) | **Implemented, runs on stock and fails on broken images.** The image's own code from its reset vector on both cores, to the prompt, then **live view's start run natively** (TAKE_FUNC 0x19 not faked), the mov task's through start, 12 wait-wrapper passes and 815 per-frame mechanism commands in 5 s of lab time, the GUI still polling | `emulator/check_e085_lv.mjs`, `emulator/e085/lv.mjs` |
+| Strict start-up to live polling (`check_e068.mjs` + `ep1/startup-*.mjs`, external lab) | **Implemented.** Both cores run from reset. The [interactive lab](issue-180-e-p3-interactive-emulator.md) now requires the successful native TAKE_FUNC 0x19 reply, an image buffer, the shooting display and MOV_TASK frame wakes. | `emulator/check_e085_lv.mjs`, `emulator/e085/lv.mjs`, `emulator/e085/frames.mjs` |
 | Live-view hook replay (`ep1/widgets.mjs`) | **Skeleton implemented on stock**: the hook site 0x6E89AF67 run through a replay trampoline (`jmp` out, the 9 replayed bytes, back to 0x6E89AF70) on every pass of the live mov loop, stack and callee-saved registers checked at each return; direct calls of the settings getter, the info getter, the GUI battery state (40 cases), the battery check, the wait wrapper; live-view context cells read with live view running. **Candidate part specified** (5.2): compositor, `sa_e085` peaking / zebra, film name, meter, battery capture stub, battery mark hook, flicker | same |
 | Crop borders (`ep1/crop.mjs`) | specified (5.3) | |
-| Menu rows (`ep1/rows.mjs`) | specified (5.4); needs the key model (e101keys) ported and #138's row route chosen (R1 / R2) | |
+| Menu rows (`ep1/rows.mjs`) | Stock navigation and Image Aspect readback implemented. New 2.7 rows still need the row route and individual checks (5.4). | `emulator/e085/session.mjs` |
 | Fn picture mode / aspect (`ep1/fnar.mjs`) | specified (5.5); the stock Fn path is U on this generation (#144 probe F1) | |
-| EXIF, film looks, SD look loader | #166 gate runs (EXIF serializer, settings lookups); looks and loader specified (5.6) | `emulator/check_pen.mjs` |
+| EXIF, film looks, SD look loader | Settings, EXIF serializer, stock ART selectors and mounted FAT16 exercised. The actual 2.7 EXIF names and card look loader remain specified (5.6). | `emulator/check_pen.mjs`, `emulator/e085/session.test.mjs` |
 | Boot, updater, way back | #166 gate runs (`check_e085.py`, 10 checks) | |
 | Staging | `tools/make.py` runs `check_pen.mjs`, `check_e085.py` and now `check_e085_lv.mjs` on a private snapshot of every E085 candidate; any failure refuses staging | `tools/make.py` |
 
@@ -37,8 +37,10 @@ same GUI library); the E-P1 lab cannot run E085 (other kernel, other base). The 
 for the E-P1 kernel and mov wrapper (V: `twin.py find 0x6F52FB4E 20`, 0 hits; the E-P1 kernel stubs `81 80 34 cd` have no E085
 occurrence), so every E085 address below comes from E085's own code, the E-PM2 (`twin.py --src 101`) or #147 / #138.
 
-How far it runs (V, `research_notes/E-P3 emulator parity/explore.mjs` and `check_e085_lv.mjs`, stock, 5000 ms of lab time,
-about 3.3 s of wall time):
+Initial measurements, 24 December (`research_notes/E-P3 emulator parity/explore.mjs` and the original `check_e085_lv.mjs`,
+stock, 5000 ms of lab time). These predate the interactive lab. **The original run issued the request but did not
+finish starting live view.** The 815 count included other S-CAM commands, and time-outs could wake the loop.
+Use the current T2 and T7 checks below for completion and frame delivery.
 
 | Stage | Lab time | Evidence |
 |---|---|---|
@@ -56,7 +58,9 @@ about 3.3 s of wall time):
 With S-TAKEAPI's default (0x19 faked), the start is the same but the mov task never leaves its first wait (time-out -1): the
 #166 boot report and the stand-in choice of om-emu. `check_e085_lv.mjs` therefore runs with `takeFake: []`.
 
-**What is missing (and what that rules out):**
+**Gaps at the time of that run:** the [interactive lab](issue-180-e-p3-interactive-emulator.md) now models
+frame notifications, populates the image shadows, composes overlays and drives the key scanner. The sensor,
+touch panel and processing of real pictures are still missing.
 
 | Gap | Effect | Label / what would settle it |
 |---|---|---|
@@ -89,7 +93,7 @@ Independently found here and in #147 (board/140, section 2): every row below agr
 | GUI accessors | | level -> state 0x6EE153A5 -> 0x6EE154CE; power 0x6EE153CA (vtable words 0x6EEFE9A4 / 0x6EEFE97C) | V |
 | Battery check (#42 capture site) | 0x6F1E0FA5 | **0x6E73440E** `[d2],8` (S-BATT in the lab) | V (#147 2.6; lab call) |
 | Mechanism requests (frame cadence) | | 0x6E818246 (S-CAM) | V (gen_e085) |
-| Context cells (#147 2.3-2.5) | | disp_dev 0x60604754, gate 0x60604755, gui_sm 0x607147A8, camtop 0x605AED0D, flip index 0x6060650C, img shadows 0x6034CB10/14/18, take_focus ptr 0x60575E04 (+5) | V addresses (#147); **lab values in live view: 1, 2, 2/1, 0, 2, 0/0/0, MF 0** (V lab, stock) |
+| Context cells (#147 2.3-2.5) | | disp_dev 0x60604754, gate 0x60604755, gui_sm 0x607147A8, camtop 0x605AED0D, flip index 0x6060650C, img shadows 0x6034CB10/14/18, take_focus ptr 0x60575E04 (+5) | V addresses (#147); **lab values in live view: 1, 2, 2/3, 0, 1, nonzero/0/nonzero, MF 0** (stock, 64 MiB card) |
 
 ## 5. Checks: entry points, modelled services, expected results, judging
 
@@ -104,16 +108,16 @@ replay trampoline at the hook site; the candidate's direct-call results must equ
 | # | Checkpoint | Stock result (control) |
 |---|---|---|
 | T1 | stop `labtime`, CPU 1 not parked, `Usr1_3`, `:-)`, no `[usr]firmup` | pass |
-| T2 | TAKE_FUNC 0x19 issued, not faked | 267.9 ms |
-| T3 | through start: 0x6E89B14D reached and 0x60605E70 = 1000 at the end | 271 ms, 1000 |
-| T4 | wait-wrapper entries after T3 >= 5 | 12 |
-| T5 | every return at 0x6E89AD81 has sp, d2, d3, a2, a3 as at the call 0x6E89AD7C; >= 4 returns | 12 / 12 |
-| T6 | entries at 0x6E89AF67 = arrivals at 0x6E89AF70 (> 0) | 13 = 13 |
-| T7 | S-CAM requests >= 100 (per-frame command 7) | 815 |
-| T8 | GUI events after T3 >= 10 | 75 |
-| T9 | GUI battery model calls >= 1 | 4 |
-| T10 | settings getter > 1000 and info getter > 1000 calls | 71,295 / 5,675 |
-| T11 | OSD engine runs > 0 and bitmaps > 0 | 24 / 1 |
+| T2 | TAKE_FUNC 0x19 issued and acknowledged with matching event ID, not faked; img1 nonzero, GUI 2/3 | 1 request, 1 reply, shooting display |
+| T3 | through start: 0x6E89B14D reached and 0x60605E70 = 1000 at the end | 269 ms, 1000 |
+| T4 | wait-wrapper entries after T3 >= 5 | 295 |
+| T5 | every return at 0x6E89AD81 has sp, d2, d3, a2, a3 as at the call 0x6E89AD7C; >= 4 returns | 296 / 296 |
+| T6 | entries at 0x6E89AF67 = arrivals at 0x6E89AF70 (> 0) | 297 = 297 |
+| T7 | mechanism command 7 >= 100 **and** MOV wait returns with frame bit set >= 100 | 813 requests, 283 frame wakes |
+| T8 | GUI events after T3 >= 10 | 108 |
+| T9 | GUI battery model calls >= 1 | 5 |
+| T10 | settings getter > 1000 and info getter > 1000 calls | 86,721 / 6,744 |
+| T11 | OSD engine runs > 0 and bitmaps > 0 | 42 / 164 |
 | T12 | no refused MMIO; error log only `0x2a001001` | 0; 3 x 2a001001 |
 
 A candidate is judged by the same rows (thresholds, not equality: a code build changes instruction counts). E-P1 checkpoints
@@ -128,13 +132,13 @@ Implemented on every image:
 
 | # | Entry | Expected (stock, V) | Judging a candidate |
 |---|---|---|---|
-| L1 | hook site 0x6E89AF67 through the replay trampoline (control only: `jmp` 0x00030100, replay `004208fca4705e6060`, `jmp 0x6E89AF70`) | taken at every pass (13), T5 balanced | a candidate brings its own `jmp`: T5 / T6 must hold with its chain in place; #147 E2 adds the chain's marker byte (below) |
+| L1 | hook site 0x6E89AF67 through the replay trampoline (control only: `jmp` 0x00030100, replay `004208fca4705e6060`, `jmp 0x6E89AF70`) | taken at every pass (297), T5 balanced | a candidate brings its own `jmp`: T5 / T6 must hold with its chain in place; #147 E2 adds the chain's marker byte (below) |
 | L2 | getter 0x6E630D6B, tags 0x9481, 0x3081, 0x3151, 0x30D1, 0x9A21, 0xC011, 0x8321, 0x81F1, 0x30C1 | 2, 1, 1, 0, 0, 6, 1, 0, 1 | equal to the control |
 | L3 | info getter 0x6E85E1D8, ids 169 / 392 / 425 | = getter of 0x9481 / 0x3081 / 0x3151 (2 / 1 / 1) | same consistency |
 | L4 | GUI battery state 0x6EBC88C3, power 0x100 / 0x200 / 0x400 / 0x300 / 0 x level 100 / 76 / 75 / 51 / 50 / 2 / 1 / 0 (cells written, restored) | the table of section 4 (40 cases) | stock table, or the build's hook rule (E4) |
 | L5 | wait wrapper 0x6E89AF67 called directly with 0x60605E70 = 0 (poll) | returns 0, stack kept | same |
 | L6 | battery check 0x6E73440E (S-BATT off), raw 700, mode 1 and 0 | 512 and 512 | equal to the control (#147 E3: d0 unchanged by the capture stub) |
-| L7 | context cells in live view | disp_dev 1, gate 2, gui super 2 / state 1, camtop 0, time-out 1000, MF 0 | equal to the control (the img shadows are recorded, not compared) |
+| L7 | context cells in live view | disp_dev 1, gate 2, gui super 2 / state 3, camtop 0, time-out 1000, MF 0 | equal to the control (the img shadows are recorded, not compared) |
 
 Specified, per build of #140 / #141 / #146 / #147 (entry points from their specs; run in the same lab after `stopAtIdle`):
 
@@ -157,12 +161,11 @@ Entry: the hook chain with peaking on, aspect through the getter tag 0x3081 = co
 the AF / face area tables 0x6E9B9552 / 0x6E9C8468 hold the E-P1 rows in 320 x 240, row = code). Control: the stock tables
 read from the image (each row `{x0, x1, y0, y1}`). Expected: on the 360 x 240 plane, scaled from 320 x 240 (factor 9/8 in x,
 I until P0 fixes the picture rectangle), no peaking mark outside the row's window and the border lines on its edges, for all
-nine codes; codes the aspect build re-points (6, 8, 9) use the build's rows.
+nine codes; codes the aspect build re-points (6, 7, 8) use the build's rows. Code 9 stays portrait 3:4.
 
 ### 5.4 Menu rows (specified)
 
-Needs: `gen_e085.py` extended to `e101keys.mjs` (MENU, INFO, arrows, OK, PLAY, ERASE, CUSTOM1/2; translations already in
-`xlate.json`) and the E-P3 key codes (#144: Fn 0x000B, OK 0x0004, UP..RIGHT 0x0005-0x0008, MENU 0x0089, I on the E-P3).
+Use `emulator/e085/session.mjs` to feed the E-P3 key scanner. The physical Fn1/Fn2 mapping remains unverified.
 Control: a stock OFF / ON row of the Custom Menu (item table 0x6F1DAAAC, 16-byte rows; e.g. tab A row "Face Priority",
 texts 131 / 132; the menu state machine SS_MENU_MAIN 0x6F1BB054, #138 s14.2), driven by keys from live view: select, change,
 leave, and read back with the info getter. Candidate (#138 route R1 or R2, decision D-M1): each new row (PEAKING, PEAKING LVL,
@@ -175,10 +178,14 @@ and the group sizes (RAM 0x60353688) consistent. Expected values come from the s
 Stock Fn path: the Fn setting is id 72 / prm 0x8612 (#144); the dispatcher is not table-shaped on this generation (U, #144
 probe F1). Check once #144's hook exists: inject the APPEVENT press / release `0x0200000B` / `0x0201000B` through the event hook
 `appevent_call_hook1` 0x6E85BED5 (slot 0x605FD608) in the running lab; expected as the E-P1 `fnar.mjs`: the picture mode strip
-opens, ◀ ▶ step the order the build declares (for aspects: 1, 3, 2, 4, 5, 6, 8, 9 as on the E-P1 if #145 keeps it), blocked in
+opens, ◀ ▶ step the order the build declares (E-P3 aspects: 1, 3, 2, 4, 9, 5, 6, 8, 7), blocked in
 the gated modes, Picture Mode untouched; the stock control: Fn in its stock assignment changes nothing the check reads.
 
-### 5.6 EXIF, film looks, SD look loader (specified)
+### 5.6 EXIF, film looks, SD look loader
+
+See the [interactive lab checks](issue-180-e-p3-interactive-emulator.md#film-tables) for the 1.6–1.10
+selectors, the known 1.10 Y curve mismatch and the example EXIF hook. The final 2.7 names, tables and
+loader need their own candidate checks.
 
 - EXIF: #166 runs the serializer 0x6E8D7B5D on every candidate (ImageDescription at +1448). #143's film name: the template
   fill 0x6E8D84AF with the name pointer at 0x6E8D8519; expected the slot's name for prm 0x9481 = 100 .. 105.
@@ -245,11 +252,10 @@ python3 -I emulator/test_e085_lv.py; python3 -I "research_notes/E-P3 emulator pa
 - None of the implemented checks needs the camera. The camera-only questions belong to the builds: #147 P0 (plane path A/B,
   frame byte order and picture rectangle, gui states, font legibility, whether battery state 0 hides the icon), #144 F1 (Fn path),
   #138 P1 (segment-1 copy).
-- Lab-only U: the E-P3 plane palette / alpha format for screenshots (not needed by any check); the key model port (5.4/5.5);
-  whether the native live-view start stays deterministic under candidate code that changes timing (the T thresholds allow it).
+- The palette matches all 256 entries in RAM. Physical display blending and the Fn1/Fn2 mapping still need confirmation.
+  Test native live-view timing again on each candidate (the T thresholds allow for timing changes).
 - For other agents: the lab **does** run live view's start natively (TAKE_FUNC 0x19 with `takeFake: []`), so #147's RAM-model
-  cells can be read live (L7 values); #147 E2-E5 and #140 S1-S3 / #141 Z1-Z3 run in this lab with `callAt` and the observers of
-  `lv.mjs`. make.py: #174 and #175 both change `check_pen`'s body table; the merge is the union of the two tables.
+  cells can be read live (L7 values). The proposed overlay, peaking and zebra checks still need candidate code.
 
 ## 9. Builds: reproduce and rebuild
 

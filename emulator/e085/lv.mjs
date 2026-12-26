@@ -7,6 +7,9 @@
 // Pure parts (address table, expected results, judging) are exported for emulator/check_e085_lv.test.mjs; the lab parts
 // need third_party/om-emu and are only run through .pen-heavy-tools/heavy.sh.
 
+import { attachFrames, callBytes, jmpBytes } from './frames.mjs';
+export { callBytes, jmpBytes };
+
 export const BASE = 0x6E601420, ROM_LEN = 0xD7FFC0;
 export const STOCK_SHA = 'cbb40cf70deebd5371cc11e52a011efe4738ab245f18634e4cface57070343de';
 
@@ -60,17 +63,6 @@ export function stockBattState(cls, level) {
 export const BATT_CASES = [];
 for (const cls of [0x100, 0x200, 0x400, 0x300, 0]) for (const level of [100, 76, 75, 51, 50, 2, 1, 0]) BATT_CASES.push([cls, level]);
 
-// a `call d32,[regs],frame` at `at` to `target`: 7 bytes
-export function callBytes(at, target, regs, frame) {
-  const rel = (target - at) | 0;
-  return [0xdd, rel & 255, (rel >>> 8) & 255, (rel >>> 16) & 255, (rel >>> 24) & 255, regs, frame];
-}
-// a `jmp d32` at `at` to `target`: 5 bytes
-export function jmpBytes(at, target) {
-  const rel = (target - at) | 0;
-  return [0xdc, rel & 255, (rel >>> 8) & 255, (rel >>> 16) & 255, (rel >>> 24) & 255];
-}
-
 // --- judging (pure): obs is what a run observed (the lab parts below fill it)
 // Start-up to live polling: each [name, ok, detail]
 export function startupChecks(obs) {
@@ -79,12 +71,13 @@ export function startupChecks(obs) {
   const balanced = obs.waitReturns.length > 0 && obs.waitReturns.every((r) => r.ok);
   return [
     ['start: kernels, Usr1_3, prompt, no fault', obs.stop === 'labtime' && !obs.cpu1Parked && obs.usr13 && obs.prompt && !obs.firmup, `stop ${obs.stop}`],
-    ['live view started natively (TAKE_FUNC 0x19, not faked)', obs.liveStart && !obs.liveFaked, obs.liveStart ? 'issued' : 'not issued'],
+    ['live view started natively (TAKE_FUNC 0x19, not faked)', obs.liveStart && !obs.liveFaked && obs.completed && obs.shooting,
+      `completed: ${obs.completed}, shooting display: ${obs.shooting}`],
     ['through start: wait time-out 1000', Number.isFinite(t0) && obs.timeoutAfter === 1000, `at ${t0} ms, cell ${obs.timeoutAfter}`],
     ['MOV_TASK passes the wait wrapper in live view', after(obs.waitEntries, t0) >= 5, `${after(obs.waitEntries, t0)} passes after through start`],
     ['every wait returns to the loop with sp and d2/d3/a2/a3 kept', balanced && obs.waitReturns.length >= 4, `${obs.waitReturns.length} returns`],
     ['hook site reached and replay returns (lvWait -> lvBack)', obs.waitEntries.length > 0 && obs.backHits === obs.waitEntries.length, `${obs.waitEntries.length} entries, ${obs.backHits} at lvBack`],
-    ['live-view frames: mechanism command 7 each frame', obs.frameCmds >= 100, `${obs.frameCmds}`],
+    ['live-view requests and MOV frame wakes', obs.frameCmds >= 100 && obs.frameWakes >= 100, `${obs.frameCmds} requests, ${obs.frameWakes} frame wakes`],
     ['GUI keeps polling in live view (events after through start)', after(obs.eventTimes, t0) >= 10, `${after(obs.eventTimes, t0)} events`],
     ['GUI battery model computed', obs.battModel >= 1, `${obs.battModel}`],
     ['settings and info getters in use', obs.getterCalls > 1000 && obs.infoCalls > 1000, `${obs.getterCalls} / ${obs.infoCalls}`],
@@ -95,12 +88,18 @@ export function startupChecks(obs) {
 // Direct calls at the idle stop, against the stock control's values
 export function probeChecks(p, control) {
   const out = [];
-  for (const [tag, v] of Object.entries(p.tags)) out.push([`getter tag 0x${Number(tag).toString(16)} = ${v}`, control ? control.tags[tag] === v : true, control ? `stock ${control.tags[tag]}` : 'control']);
+  for (const tag of TAGS) {
+    const v = p.tags[tag];
+    out.push([`getter tag 0x${tag.toString(16)} = ${v}`, Number.isInteger(v) && (!control || control.tags[tag] === v), control ? `stock ${control.tags[tag]}` : 'control']);
+  }
   for (const [id, tag] of IDS) out.push([`info id ${id} = getter tag 0x${tag.toString(16)}`, p.ids[id] === p.tags[tag], `${p.ids[id]} vs ${p.tags[tag]}`]);
-  const bad = p.batt.filter(([cls, level, got]) => got !== stockBattState(cls, level));
+  const bad = p.batt.filter(([cls, level, got], i) => cls !== BATT_CASES[i]?.[0] || level !== BATT_CASES[i]?.[1] || got !== stockBattState(cls, level));
   out.push([`GUI battery state, ${p.batt.length} cases`, p.batt.length === BATT_CASES.length && bad.length === 0, bad.length ? `first wrong ${JSON.stringify(bad[0])}` : 'all as stock']);
   out.push(['wait wrapper called directly (time-out 0): returns 0, stack kept', p.wait.ok && p.wait.d0 === 0, JSON.stringify(p.wait)]);
-  for (const [mode, r] of Object.entries(p.check)) out.push([`battery check (raw 700, mode ${mode}) returns ${r.d0}`, r.ok && (!control || control.check[mode].d0 === r.d0), control ? `stock ${control.check[mode].d0}` : 'control']);
+  for (const mode of [0, 1]) {
+    const r = p.check[mode];
+    out.push([`battery check (raw 700, mode ${mode}) returns ${r?.d0}`, r?.ok && r.d0 === (control ? control.check[mode]?.d0 : 512), control ? `stock ${control.check[mode]?.d0}` : 'control']);
+  }
   for (const k of CELL_COMPARED) out.push([`context ${k} = ${p.cells[k]}`, p.cells[k] !== undefined && (!control || control.cells[k] === p.cells[k]), control ? `stock ${control.cells[k]}` : 'control']);
   out.push([`take_focus +5 (MF) = ${p.cells.mf}`, p.cells.mf !== undefined && (!control || control.cells.mf === p.cells.mf), control ? `stock ${control.cells.mf}` : 'control']);
   out.push(['cells restored after the calls', p.restored, '']);
@@ -114,13 +113,17 @@ export function verdict(rows) {
 const OM = new URL('../../third_party/om-emu/emu/', import.meta.url);
 const STUB = 0x00030000, STACK = 0x0003F000, TRAMP = 0x00030100;
 
-export async function openLab(binFile, { ms = 5000, trampoline = false } = {}) {
+export async function openLab(binFile, { ms = 5000, trampoline = false, card, flashState = null } = {}) {
   const { MODELS } = await import(new URL('src/fw/models.mjs', OM).href);
   const { FACTS, PORTS } = await import(new URL('src/fw/ports.mjs', OM).href);
   MODELS.E085 = { ...MODELS.E101, name: 'E-P3', bin: 'OLY_E_085_1600_0000_0000.BIN', image_base: BASE, rom_len: ROM_LEN, rom_sha256: STOCK_SHA };
   FACTS.E085 = structuredClone(FACTS.E101); FACTS.E085.board.vector_page = 0x6E610000; PORTS.E085 = {};
   process.env.OM_EMU_MODEL = 'E085';
   const host = await import(new URL('host/boot.mjs', OM).href);
+  if (card === undefined) {
+    const { buildFat16 } = await import(new URL('src/boot/e101card.mjs', OM).href);
+    card = buildFat16({ entries: [{ name: 'DCIM', dir: { entries: [] } }] }, { label: 'E085EMU' }).img;
+  }
   const { createE085 } = await import('./e085.mjs');
   const cpu = await import(new URL('src/core/cpu.mjs', OM).href);
   const fw = host.readBin(binFile, 'E085');
@@ -131,18 +134,27 @@ export async function openLab(binFile, { ms = 5000, trampoline = false } = {}) {
     if (Buffer.from(fw.rom.subarray(o, o + 9)).toString('hex') !== LV_ENTRY) throw new Error('trampoline: the site is not stock');
     fw.rom.set([...jmpBytes(A.lvWait, TRAMP), 0xcb, 0xcb, 0xcb, 0xcb], o);
   }
-  const e = createE085({ rom: fw.rom, blocks: fw.blocks, takeFake: [] });
+  const e = createE085({ rom: fw.rom, blocks: fw.blocks, takeFake: [], card, cardDetect: card ? 0 : 1, flashState });
+  // The inherited E101 card model pulls system port 2 low. On E085 this
+  // prevents SD initialisation. Leave it high and use the card's GIO level.
+  if (card) e.ports |= 4;
   for (const b of [0x99100000, 0x98A00000, 0x9A800000, 0x9AC00000]) e.block(b, '? (boot-e085.mjs E085_BLOCKS)');
   for (const p of [0x2, 0x3]) e.pins.set(p, 1);
   if (trampoline) e.wr(TRAMP, [...Buffer.from(LV_ENTRY, 'hex'), ...jmpBytes(TRAMP + 9, A.lvBack)]);
-  return { e, fw, cpu, ms, trampoline };
+  return { e, fw, cpu, ms, trampoline, frames: attachFrames(e, cpu), restored: Boolean(flashState) };
+}
+
+// A clean boot must show the basic display. The settings banks can also
+// restore the stock INFO cycle's histogram or image-only display.
+export function shootingDisplay(group, state, image, restored) {
+  return group === 2 && image !== 0 && (state === 3 || (restored && (state === 4 || state === 9)));
 }
 
 // run the start, observing the checkpoints. Lab time bounds the run; the wall-clock limit is only a safety net and is
 // generous because heavy.sh suspends a job while the machine is loaded (a suspension counts as wall time)
-export function runStart({ e, cpu, ms, trampoline }) {
+export function runStart({ e, cpu, ms, trampoline, frames, restored }) {
   const { R, SP } = cpu, ms0 = () => Number(e.labMs().toFixed(1));
-  const obs = { waitEntries: [], waitReturns: [], eventTimes: [], backHits: 0, battModel: 0, getterCalls: 0, infoCalls: 0, trampHits: 0 };
+  const obs = { waitEntries: [], waitReturns: [], eventTimes: [], backHits: 0, battModel: 0, getterCalls: 0, infoCalls: 0, trampHits: 0, frameWakes: 0 };
   let pending = null, live = true;
   const on = (f) => () => { if (live) f(); };
   e.hook(A.lvWaitCall, 'lv-call', on(() => { if (!e.onCpu1) pending = [R[SP], R[2], R[3], R[6], R[7]]; }));
@@ -150,6 +162,7 @@ export function runStart({ e, cpu, ms, trampoline }) {
   if (trampoline) e.hook(TRAMP, 'lv-tramp', on(() => { obs.trampHits++; }));
   e.hook(A.lvBack, 'lv-back', on(() => { obs.backHits++; }));
   e.hook(A.lvWaitRet, 'lv-ret', on(() => {
+    if (R[0] & 1) obs.frameWakes++;
     const now = [R[SP], R[2], R[3], R[6], R[7]];
     obs.waitReturns.push({ ms: ms0(), ok: pending !== null && now.every((v, i) => v === pending[i]) });
     pending = null;
@@ -166,7 +179,9 @@ export function runStart({ e, cpu, ms, trampoline }) {
     stop: r.why, cpu1Parked: Boolean(c1.parked), usr13: /Usr1_3/.test(e.console), prompt: e.console.includes(':-)'),
     firmup: e.console.includes('[usr]firmup'), liveStart: e.takeLog.some((l) => /queue 113 cmd 19 /.test(l + ' ')),
     liveFaked: e.takeLog.some((l) => /queue 113 cmd 19 .*FAKED/.test(l)), timeoutAfter: e.r32(A.movTimeout) | 0,
-    frameCmds: e.hooks.get(A.scam)?.count ?? 0, eventTimes: e.evLog.map((x) => x[0]), osdRuns: e.osd.runs, osdBitmaps: e.osd.bitmaps,
+    completed: frames.requests > 0 && frames.requests === frames.replies, frames: { ...frames },
+    shooting: shootingDisplay(e.r8(CELLS.guiSuper[0]), e.r8(CELLS.guiState[0]), e.r32(CELLS.img1[0]), restored),
+    frameCmds: frames.commands, eventTimes: e.evLog.map((x) => x[0]), osdRuns: e.osd.runs, osdBitmaps: e.osd.bitmaps,
     denied: e.denied.length, errors: e.errLog.map((l) => parseInt(l.split(' ').find((w) => w.startsWith('0x')), 16)),
   });
   return obs;

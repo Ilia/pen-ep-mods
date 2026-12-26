@@ -38,7 +38,7 @@ test('call and jmp encodings', () => {
 });
 
 const good = () => ({
-  stop: 'labtime', cpu1Parked: false, usr13: true, prompt: true, firmup: false, liveStart: true, liveFaked: false,
+  stop: 'labtime', cpu1Parked: false, usr13: true, prompt: true, firmup: false, liveStart: true, liveFaked: false, completed: true, shooting: true, frameWakes: 100,
   throughStartMs: 271, timeoutAfter: 1000, waitEntries: [20.7, 300, 1300, 2300, 3300, 4300], backHits: 6,
   waitReturns: [1, 2, 3, 4].map((ms) => ({ ms, ok: true })), frameCmds: 815, eventTimes: Array.from({ length: 20 }, (_, i) => 300 + i),
   battModel: 4, getterCalls: 5000, infoCalls: 2000, osdRuns: 24, osdBitmaps: 1, denied: 0, errors: [0x2a001001], trampHits: 6,
@@ -47,6 +47,7 @@ const good = () => ({
 test('start-up: a good run passes every row, each fault fails its own row', () => {
   assert.ok(startupChecks(good()).every(([, ok]) => ok));
   const breaks = [
+    [{ completed: false }, 1], [{ shooting: false }, 1], [{ frameWakes: 99 }, 6],
     [{ stop: 'fault' }, 0], [{ cpu1Parked: true }, 0], [{ usr13: false }, 0], [{ prompt: false }, 0], [{ firmup: true }, 0],
     [{ liveStart: false }, 1], [{ liveFaked: true }, 1], [{ throughStartMs: undefined }, [2, 3, 7]], [{ timeoutAfter: 999 }, 2],
     [{ waitEntries: [20.7, 300, 1300, 2300, 3300], backHits: 5 }, 3], [{ waitReturns: [1, 2, 3].map((ms) => ({ ms, ok: true })) }, 4],
@@ -81,6 +82,9 @@ test('direct calls: equal to the control passes; any difference fails its row', 
   const i = probe(); i.ids[392] = 7; assert.deepEqual(fails(i), ['info id 392 = getter tag 0x3081']);
   const b = probe(); b.batt[10][2] = 1; assert.equal(fails(b).length, 1);
   const short = probe(); short.batt.pop(); assert.equal(fails(short).length, 1);
+  const duplicate = probe(); duplicate.batt[1] = duplicate.batt[0]; assert.equal(fails(duplicate).length, 1);
+  const missing = probe(); delete missing.check[0]; delete missing.tags[0x30d1]; assert.equal(fails(missing).length, 2);
+  const fault = probe(); fault.tags[0x30d1] = 'fault'; assert.equal(fails(fault, null).length, 1);
   const w = probe(); w.wait = { ok: false, d0: 0 }; assert.equal(fails(w).length, 1);
   const w2 = probe(); w2.wait = { ok: true, d0: 4 }; assert.equal(fails(w2).length, 1);
   const r = probe(); r.restored = false; assert.deepEqual(fails(r), ['cells restored after the calls']);

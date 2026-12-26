@@ -11,6 +11,8 @@ import { STOCK } from '../check_e085_lv.mjs';
 import { attachFrames, jmpBytes } from './frames.mjs';
 import { A, BASE, CALL, callAt, openLab, runStart, shootingDisplay, startupChecks } from './lv.mjs';
 import { checkPhoto } from './photo.mjs';
+import { checkAspectHooks } from './aspect-hooks.mjs';
+import { checkAspectStrip, checkShootingIcon, checkWindow } from './strip.mjs';
 import { aspects, boot, capture, checkGeometry, checkNative, dialSample, display, keyEvent, KEYS, plane, press } from './session.mjs';
 
 test('stock order includes portrait 3:4, not XPN; added codes must be distinct', () => {
@@ -609,28 +611,6 @@ function checkAspectSetter(lab) {
   }
 }
 
-// Full RGB captures of the five stock strip positions, including the
-// highlighted column cell and the size text above the strip.
-const aspectStrip = {
-  1: 'ae90e4d0839956ec56779c1c939659a616adbca6523d7a326fc6e623f56cab2f',
-  3: 'e400aa98c37c5d151fffee783285a8a047b5c804fc7447aa9b58c68d99ac114a',
-  2: '294113e04992eae3178c412196090a1bbc69399a7af3ec029bc88598fdaf7020',
-  4: 'aa1373be0d76a6020f56d691fe36afbe1dfcd7e0444be5fde719c6b117513e63',
-  9: 'a7791951b723e3cabc23c2b9871caaff569cab076587bd1feb891ad8fce8cbbf',
-};
-
-function checkAspectStrip(lab, code) {
-  const snap = capture(lab);
-  assert.deepEqual([snap.guiSuper, snap.guiState, snap.aspect], [4, 2, code]);
-  for (const tag of [0x3162, 0x92b2]) {
-    const row = callAt(lab, A.getter, CALL.getter, { 0: tag, 1: 0, 4: 0 });
-    assert.deepEqual([row.ok, row.d0], [true, 392]);
-  }
-  const alias = { 5: 1, 6: 3, 7: 3, 8: 3 }[code] ?? code;
-  const rgb = display(lab.e, snap.pixels).rgb;
-  assert.equal(createHash('sha256').update(rgb).digest('hex'), aspectStrip[alias], `strip ${code}`);
-}
-
 test('stock E085: Live Control aspect strip renders five native choices and wraps both ways', integration, async () => {
   const lab = await boot(STOCK);
   for (const key of ['OK', 'DOWN', 'DOWN']) press(lab, key);
@@ -642,7 +622,12 @@ test('stock E085: Live Control aspect strip renders five native choices and wrap
   press(lab, 'LEFT');
   checkAspectStrip(lab, 9);
   press(lab, 'OK');
-  assert.equal(capture(lab).aspect, 9);
+  checkShootingIcon(lab, 9);
+  // Take the same two routes to 4:3 as the extended replay.
+  for (const key of ['MENU', 'RIGHT', 'UP', 'RIGHT', 'DOWN', 'OK', 'MENU']) press(lab, key);
+  checkShootingIcon(lab, 1, true);
+  for (const key of ['OK', 'OK']) press(lab, key);
+  checkShootingIcon(lab, 1);
 });
 
 const { E085_ASPECT_OPS: aspectOps, E085_ASPECT_IMAGE: aspectImage } = process.env;
@@ -658,9 +643,10 @@ if (aspectOps || aspectImage) test('nine E085 aspects: reset copy, JPEG classes,
   assert.deepEqual(startupChecks(runStart(lab)).filter(([, ok]) => !ok), []);
   const from = 0x6ea6c974, end = 0x6ea80000;
   assert.ok(Buffer.from(e.rd(from, end - from)).equals(fw.rom.subarray(from - BASE, end - BASE)), 'segment-1 reset copy');
+  const extended = checkAspectHooks(e);
   if (aspectImage) {
     assert.equal(e.r32(0x6f058326), 0x6ea7f000);
-    const marker = e.r32(0x6f1e9284) === 0x6ea6ca00 ? '%X.F\0' : '%X.A\0';
+    const marker = extended ? '%X.W\0' : e.r32(0x6f1e9284) === 0x6ea6ca00 ? '%X.F\0' : '%X.A\0';
     assert.equal(Buffer.from(e.rd(0x6ea7f000, 10)).toString('utf16le'), marker);
   }
   const list = aspects(lab);
@@ -683,6 +669,7 @@ if (aspectOps || aspectImage) test('nine E085 aspects: reset copy, JPEG classes,
     } finally { e.w16(address, value); }
   }
   selectEnglish(lab);
+  if (extended) checkWindow(lab);
   for (const key of ['MENU', 'RIGHT', 'UP', 'RIGHT']) press(lab, key);
   function page() {
     const snap = capture(lab);
@@ -703,14 +690,15 @@ if (aspectOps || aspectImage) test('nine E085 aspects: reset copy, JPEG classes,
     const live = capture(lab);
     assert.deepEqual([live.guiSuper, live.guiState, live.aspect], [2, 3, list[i][0]]);
     checkAspectReaders(lab, live.aspect);
+    if (extended) checkShootingIcon(lab, live.aspect, true);
     if (i >= 5) {
-      // The stock strip aliases these to 4:3 or 16:9. Just opening it
-      // and leaving without changing a setting must keep the real code.
+      // Visiting the row without changing a setting must keep the real
+      // code, even on the early builds that show a stock alias.
       press(lab, 'OK');
       // The first open starts on white balance. Subsequent opens must
       // remember Image Aspect; testing on the default row misses writes.
-      if (i === 8) for (const key of ['DOWN', 'DOWN']) press(lab, key);
-      checkAspectStrip(lab, list[i][0]);
+      if (i === 8 && !extended) for (const key of ['DOWN', 'DOWN']) press(lab, key);
+      checkAspectStrip(lab, list[i][0], extended);
       press(lab, 'OK');
       const exit = capture(lab);
       assert.deepEqual([exit.guiSuper, exit.guiState, exit.aspect], [2, 3, list[i][0]]);

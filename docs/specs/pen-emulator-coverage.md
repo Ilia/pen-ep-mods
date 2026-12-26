@@ -32,12 +32,17 @@ These results describe the emulator, not camera approval.
   unmodelled.
 - **E-P3** — [interactive session](issue-180-e-p3-interactive-emulator.md) and
   [parity checks](issue-175-e-p3-emulator-parity.md) on 1.6. The real menu and
-  shooting overlays run over substitute video. The scanner receives switch samples;
-  assigning each physical Fn button is still unverified. The peaking test uses a
+  shooting overlays run over substitute video. The scanner receives switch samples.
+  [BODY 1.W](issue-145-e-p3-aspect-ratios.md#body-1w) refreshed the icon after
+  Fn changes and kept both button assignments, Muted and 5:4 through a
+  flash-only reboot. Physical positions are unverified. The peaking test uses a
   guest probe with synthetic edges. Both MakerNote writers ran with five stock and
   nine research choices. The extended replay saved all nine sets of EXIF dimensions
   in one boot, preserving the four extra codes across Live Control entry and exit.
-  The strip still displays aliases. Stock completed six consecutive exposures; the EXIF
+  The nine-choice strip matched the selected RGB pages in both directions
+  and after reopening in virtual flash. BODY 1.W's first full replay failed
+  to reopen Image Aspect after the third capture.
+  Stock completed six consecutive exposures; the EXIF
   example put three selected names into separate files on the virtual card.
   PLAY distinguishes no images from an unreadable image. A host-supplied JPEG scan
   reached the playback metadata screens, with grey video. The guest opened a

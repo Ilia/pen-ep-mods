@@ -7,13 +7,13 @@ import { R, S, SP, PC, MDR } from '../../third_party/om-emu/emu/src/core/cpu.mjs
 import { resetInterp, run, setBreakpoints, RUN_BP } from '../../third_party/om-emu/emu/src/core/interp.mjs';
 import { initMemory, addRegion, DRAM_OFF, K_RAM, dbgWrite, st8, st16, st32, ld32, ld8 } from '../../third_party/om-emu/emu/src/core/mem.mjs';
 
-const start = 0x6ea6ca00, fn = start + 0x23, flag = start + 0x14b;
+const start = 0x6ea6ca00, fn = start + 0x23, refresh = 0x6f000af7;
 const setter = 0x6e630db8, hook = 0x6e85bef9, enable = 0x6e85beee, stock = 0x6f060562;
 const info = 0x6e85e1d8, set = 0x6f0fdbc4, dial = 0x6e70fc08;
 const stack = 0x3f000, ret = 0x31000, table = 0x6ea78000;
-const stops = [setter, hook, enable, stock, ret, info, set, dial];
+const stops = [setter, hook, enable, stock, ret, info, set, dial, refresh];
 
-function drive(entry, key, assigned, current, [group, state, busy = 0, shutter = 0, position = 4]) {
+function drive(flag, entry, key, assigned, current, [group, state, busy = 0, shutter = 0, position = 4]) {
   R.fill(0);
   R[PC] = entry; R[SP] = stack; R[MDR] = ret; R[0] = key;
   R[2] = 22; R[3] = 33; R[6] = 66; R[7] = 77;
@@ -39,6 +39,9 @@ function drive(entry, key, assigned, current, [group, state, busy = 0, shutter =
     } else if (pc === set) {
       calls.push([pc, R[0], R[1]]);
       R[SP] += 32;
+    } else if (pc === refresh) {
+      calls.push([pc, R[0]]);
+      R[SP] += 12;
     } else if (pc === dial) {
       R[0] = position;
       R[SP] += 16;
@@ -53,6 +56,8 @@ function drive(entry, key, assigned, current, [group, state, busy = 0, shutter =
 }
 
 function check(bytes) {
+  const update = bytes.length === 351;
+  const flag = start + (update ? 0x15d : 0x14b);
   assert.equal(bytes.length, flag + 2 - start);
   initMemory(8 << 20);
   resetInterp();
@@ -61,10 +66,10 @@ function check(bytes) {
     addRegion({ base, size: 0x100000, kind: K_RAM, off: DRAM_OFF + i * 0x100000, name: 'Fn' });
   }
   dbgWrite(start, bytes);
-  assert.deepEqual(drive(start, 0, 0, 0, [0, 0]).slice(1), [[[hook, fn], [enable]], 0, 0]);
+  assert.deepEqual(drive(flag, start, 0, 0, 0, [0, 0]).slice(1), [[[hook, fn], [enable]], 0, 0]);
   for (const [code, id, other] of [[11, 72, 0x120a], [0x120a, 74, 11]]) {
     const down = 0x02000000 | code, up = 0x02010000 | code, read = [info, id];
-    const send = (k, assignment = 169, aspect = 1, ctx = [2, 3]) => drive(fn, k, assignment, aspect, ctx);
+    const send = (k, assignment = 169, aspect = 1, ctx = [2, 3]) => drive(flag, fn, k, assignment, aspect, ctx);
     for (const k of [up, 0x02000089, 0x02010004, 0x02020000 | code, 0x02030000 | code]) {
       assert.deepEqual(send(k), [k, [], 0, 0]);
     }
@@ -89,8 +94,12 @@ function check(bytes) {
       for (const [i, current] of codes.entries()) {
         const flags = id === 72 ? [2, 0] : [0, 2];
         const next = codes[(i + 1) % codes.length];
-        assert.deepEqual(send(down, 392, current), [0, [read, [info, 392], [set, 392, next]], ...flags]);
-        assert.deepEqual(send(up), [0, [], 0, 0]);
+        for (const state of [3, 4, 9]) {
+          const calls = [read, [info, 392], [set, 392, next]];
+          if (state === 3 && update) calls.push([refresh, 0]);
+          assert.deepEqual(send(down, 392, current, [2, state]), [0, calls, ...flags]);
+          assert.deepEqual(send(up), [0, [], 0, 0]);
+        }
       }
       assert.deepEqual(send(down, 392, 99), [down, [read, [info, 392]], 0, 0]);
     }

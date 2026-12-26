@@ -122,6 +122,16 @@ next:
 	/* Use the same setter as Live Control. A raw INFO_SET write
 	   disappears on the next mode-controller update. */
 	call GUI_SET,[d2,d3,a2],32
+#ifdef REFRESH_ASPECT
+	/* Only the normal shooting display has the aspect column.
+	   Use the stock item-44 update, keeping the other 31 bytes. */
+	movbu (0x607147a9),d0
+	cmp 3,d0
+	bne hidden
+	clr d0
+	call REFRESH,[d2,a2],12
+hidden:
+#endif
 	mov 2,d1
 	clr d0
 pair:	mov (8,sp),a0

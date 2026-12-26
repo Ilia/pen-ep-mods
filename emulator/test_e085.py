@@ -104,7 +104,8 @@ class Reports(unittest.TestCase):
             gate.check_aspects(stock, stock, image)
             run.assert_not_called()
             for at in (0x415C84, 0x415C8C, 0xAF0692, 0xAF06AA, 0xAB5F37, 0xAB5F3B,
-                       0xAB21AF, 0xAB21B4, 0xABFA9A, 0xABFA9F, 0x9FA7C9, 0x9FA7CE, 0xA45480, 0xA45485):
+                       0xAB21AF, 0xAB21B4, 0xABFA9A, 0xABFA9F, 0x9FA7C9, 0x9FA7CE, 0xA45480, 0xA45485,
+                       0x47CFC2, 0x47CFC6):
                 main = bytearray(stock)
                 main[at] = 1
                 run.reset_mock()
@@ -125,13 +126,25 @@ class Reports(unittest.TestCase):
             with self.assertRaises(subprocess.CalledProcessError):
                 gate.check_aspects(stock, main, image)
 
+    def test_development_marker_requires_replays_even_if_all_hooks_are_missing(self):
+        stock = bytes(0xBE7E68)
+        main = bytearray(stock)
+        image = Path("candidate.BIN")
+        both = ["E085_ACTIONS_IMAGE", "E085_ASPECT_IMAGE"]
+        for version, expected in [("I", []), ("A", ["E085_ASPECT_IMAGE"]), ("F", both), ("W", both)]:
+            main[0x47DBE0:0x47DBEA] = f"%X.{version}\0".encode("utf-16le")
+            with patch.object(gate, "run_replays") as run:
+                gate.check_buttons(stock, main, image)
+                gate.check_aspects(stock, main, image)
+                self.assertEqual([call.args[1] for call in run.call_args_list], expected, version)
+
     def test_partial_button_patch_requires_the_named_candidate_replay(self):
         stock = bytes(0xBE7E68)
         image = Path("candidate.BIN")
         with patch.object(gate, "run_replays") as run:
             gate.check_buttons(stock, stock, image)
             run.assert_not_called()
-            for offset, length in [(0xBE7E64, 4), (0x414DE4, 16), (0x414E0C, 16), (0x46B5E0, 333),
+            for offset, length in [(0xBE7E64, 4), (0x414DE4, 16), (0x414E0C, 16), (0x46B5E0, 351),
                                    (0xACBAA8, 4), (0xACBFBA, 4)]:
                 for site in (offset, offset + length - 1):
                     main = bytearray(stock)

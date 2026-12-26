@@ -15,11 +15,12 @@ from fetch import BODIES
 from make import apply, verify
 
 
-def assemble():
+def assemble(*, refresh=False):
     with tempfile.TemporaryDirectory(dir=ROOT / "build") as tmp:
         out = Path(tmp) / "actions.bin"
         subprocess.run([ROOT / "build/toolchain/bin/mn10300-elf-gcc", "-nostdlib",
-                        "-Wl,-T,actions.ld,--oformat=binary", "actions.S", "-o", out], cwd=HERE, check=True)
+                         "-Wl,-T,actions.ld,--oformat=binary", *(["-DREFRESH_ASPECT"] if refresh else []),
+                         "actions.S", "-o", out], cwd=HERE, check=True)
         return out.read_bytes()
 
 

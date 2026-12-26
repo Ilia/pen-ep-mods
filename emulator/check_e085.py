@@ -97,12 +97,18 @@ def run_replays(image: Path, variable: str, tests: dict[str, str]) -> None:
         raise SystemExit(f"missing or skipped E085 replay: {variable}")
 
 
+def development_body(main: bytes, versions: str) -> bool:
+    # A build can lose a whole group of edits, including every hook we
+    # normally detect. The version string independently promises features.
+    return any(main[0x47DBE0:0x47DBEA] == f"%X.{v}\0".encode("utf-16le") for v in versions)
+
+
 def check_aspects(stock: bytes, main: bytes, image: Path) -> None:
     # Check the mode-controller record, both menu limits, Live Control and
     # the shooting layouts independently. Even a lone jump needs a replay.
     sites = [(0x415C80, 16), (0xAF0692, 1), (0xAF06AA, 1),
-             (0xAB5F37, 5), (0xAB21AF, 6), (0xABFA9A, 6), (0x9FA7C9, 6), (0xA45480, 6)]
-    if all(main[a:a+n] == stock[a:a+n] for a, n in sites):
+             (0xAB5F37, 5), (0xAB21AF, 6), (0xABFA9A, 6), (0x9FA7C9, 6), (0xA45480, 6), (0x47CFC2, 5)]
+    if not development_body(main, "AFW") and all(main[a:a+n] == stock[a:a+n] for a, n in sites):
         return
     run_replays(image, "E085_ASPECT_IMAGE", {
         "aspect.test.mjs": "E085: full-frame MakerNotes for all nine aspect choices",
@@ -113,9 +119,9 @@ def check_aspects(stock: bytes, main: bytes, image: Path) -> None:
 def check_buttons(stock: bytes, main: bytes, image: Path) -> None:
     # Either picker, its mode-controller record or the constructor is
     # enough to require a replay, even if another part has gone missing.
-    sites = [(0xBE7E64, 4), (0x414DE4, 16), (0x414E0C, 16), (0x46B5E0, 333),
+    sites = [(0xBE7E64, 4), (0x414DE4, 16), (0x414E0C, 16), (0x46B5E0, 351),
              (0x6F0CCEC8 - 0x6E601420, 4), (0x6F0CD3DA - 0x6E601420, 4)]
-    if any(main[a:a+n] != stock[a:a+n] for a, n in sites):
+    if development_body(main, "FW") or any(main[a:a+n] != stock[a:a+n] for a, n in sites):
         run_replays(image, "E085_ACTIONS_IMAGE", {
             "actions.test.mjs": "E085: Fn1 and Fn2 picker wraps, shooting actions and committed assignments",
         })

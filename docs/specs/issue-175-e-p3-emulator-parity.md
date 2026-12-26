@@ -14,7 +14,7 @@ its layout and check names.
 | Live-view hook replay (`ep1/widgets.mjs`) | **Skeleton implemented on stock**: the hook site 0x6E89AF67 run through a replay trampoline (`jmp` out, the 9 replayed bytes, back to 0x6E89AF70) on every pass of the live mov loop, stack and callee-saved registers checked at each return; direct calls of the settings getter, the info getter, the GUI battery state (40 cases), the battery check, the wait wrapper; live-view context cells read with live view running. **Candidate part specified** (5.2): compositor, `sa_e085` peaking / zebra, film name, meter, battery capture stub, battery mark hook, flicker | same |
 | Crop borders (`ep1/crop.mjs`) | specified (5.3) | |
 | Menu rows (`ep1/rows.mjs`) | Staging checks the native Image Aspect pages, both wraps, portrait selection and the resulting photo metadata. New 2.7 rows still need the row route and individual checks (5.4). | `emulator/e085/replay.mjs`, `emulator/e085/session.mjs` |
-| Fn picture mode / aspect (`ep1/fnar.mjs`) | The constructor probe opens Picture Mode from shooting. Physical mapping, assignment and the aspect cycle remain unverified (5.5). | `emulator/e085/probes.test.mjs` |
+| Fn picture mode / aspect (`ep1/fnar.mjs`) | BODY 1.W cycles nine aspects, refreshes the shooting icon and keeps both assignments after reboot. Physical mapping still needs a camera check (5.5). | `emulator/e085/actions.test.mjs` |
 | EXIF, film looks, SD look loader | The guest wrote three example film names to FAT16. Its file service also read a 722-byte LUT from the virtual card. The six 2.7 names and complete card loader remain specified (5.6). | `emulator/check_pen.mjs`, `emulator/e085/session.test.mjs`, `emulator/e085/probes.test.mjs` |
 | Boot, updater, way back | #166 gate runs (`check_e085.py`, 10 checks) | |
 | Staging | `tools/make.py` runs `check_pen.mjs`, `check_e085.py` and now `check_e085_lv.mjs` on a private snapshot of every E085 candidate; any failure refuses staging | `tools/make.py` |
@@ -189,6 +189,14 @@ at `0x6E85BEEB`. Both cursors read 169, the Natural strip matched the stock RGB 
 selected Muted. CUSTOM in the menu passed through unchanged. The probe does not use the Fn assignment
 (id 72 / parameter `0x8612`). A candidate must also check assignment, mode restrictions and a separate
 aspect cycle in order `1, 3, 2, 4, 9, 5, 6, 8, 7` that leaves Picture Mode untouched.
+
+The [BODY 1.W replay](issue-145-e-p3-aspect-ratios.md#body-1w) uses
+both assignment orders in the guest's Button Function menu. Fn2 cycled
+the list without changing Natural, and Fn1 opened Picture Mode. In the
+other order, Fn1 selected 5:4 after Fn2 changed Natural to Muted. Both
+assignments, Muted and 5:4 survived the flash-only boot. The photo then
+had the expected 3776×3024 EXIF dimensions. Separate checks cover the
+immediate RGB icon, both hidden INFO layouts and the P/A/S/M dial.
 
 ### 5.6 EXIF, film looks, SD look loader
 

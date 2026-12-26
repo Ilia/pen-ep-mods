@@ -3,14 +3,19 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import test from 'node:test';
+import { listFat } from '../../third_party/om-emu/emu/src/boot/e101card.mjs';
 import { A, CALL, callAt } from './lv.mjs';
 import { boot, capture, dialSample, display, keyEvent, press } from './session.mjs';
+import { checkAspectHooks } from './aspect-hooks.mjs';
+import { checkShootingIcon } from './strip.mjs';
+import { checkPhoto } from './photo.mjs';
 
 const image = process.env.E085_ACTIONS_IMAGE;
 
 function checkInstallation({ e }) {
   assert.equal(e.r32(0x6f1e9284), 0x6ea6ca00);
-  assert.equal(Buffer.from(e.rd(0x6ea7f000, 10)).toString('utf16le'), '%X.F\0');
+  const extended = checkAspectHooks(e);
+  assert.equal(Buffer.from(e.rd(0x6ea7f000, 10)).toString('utf16le'), extended ? '%X.W\0' : '%X.F\0');
   assert.deepEqual([e.r32(0x605fd608), e.r16(0x605fd60c)], [0x6ea6ca23, 1]);
   // A working picker can hide a truncated list in the mode controller.
   // Check all old rows as well as both new assignments on each button.
@@ -28,6 +33,7 @@ function checkInstallation({ e }) {
         [code, code, label, label]);
     }
   }
+  return extended;
 }
 
 function assignments(lab, first, second) {
@@ -62,10 +68,14 @@ function dial(lab, mode) {
   assert.deepEqual([snap.guiSuper, snap.guiState], [2, 3], mode);
 }
 
-function pick(lab) {
+function openButtons(lab) {
   // English, Custom Menu on, then B > Button Function.
   keys(lab, 'MENU DOWN DOWN DOWN RIGHT DOWN RIGHT DOWN OK DOWN DOWN DOWN RIGHT RIGHT DOWN OK MENU');
   keys(lab, 'LEFT UP RIGHT DOWN RIGHT DOWN DOWN RIGHT', '17f50c1143bc001b4dfc8bc0a4293f20fe653127718c1d1eb0d7e35762a06fdc');
+}
+
+function pick(lab) {
+  openButtons(lab);
   const picture = '6761bad3ac8f9dd30fa540617274572a48aa8b6026fe6aac98af83f3cd1238c4';
   const aspect = '8d54293e40327952364bd1ff60464f7910708a8e4b8c263baed926f8855c36c1';
   keys(lab, 'RIGHT DOWN DOWN DOWN', picture);
@@ -88,7 +98,7 @@ function pick(lab) {
   press(lab, 'HALF');
 }
 
-function exercise(lab) {
+function exercise(lab, extended) {
   const { e, cpu } = lab, events = [];
   e.hook(0x6e85beeb, 'translated key', () => {
     const event = cpu.R[0];
@@ -102,7 +112,8 @@ function exercise(lab) {
   for (const code of [3, 2, 4, 9, 5, 6, 8, 7, 1]) {
     key('CUSTOM2', [0, 0]);
     const s = capture(lab);
-    assert.deepEqual([s.guiSuper, s.guiState, s.aspect], [2, 3, code]);
+    assert.deepEqual([s.guiSuper, s.guiState, s.aspect, s.picture], [2, 3, code, 2]);
+    if (extended) checkShootingIcon(lab, code, true);
   }
   key('CUSTOM', [0x02000004, 0x02010004]);
   advance(lab, 2700);
@@ -130,24 +141,67 @@ function exercise(lab) {
   e.unhook(0x6e85beeb);
 }
 
-if (image) test('E085: Fn1 and Fn2 picker wraps, shooting actions and committed assignments', async () => {
-  const lab = await boot(image);
-  checkInstallation(lab);
-  dial(lab, 'M');
-  assignments(lab, 15135, 2252);
-  pick(lab);
-  exercise(lab);
+async function reboot(lab, first, second) {
   // The intermediate boot lets the guest commit the restored banks. The
   // last boot gets only the flash pages, with no RAM snapshot.
   const saved = await boot(image, { flashState: lab.e.flashStateDoc() });
-  assignments(saved, 169, 392);
+  assignments(saved, first, second);
   const { flash } = saved.e.flashStateDoc();
   const restored = await boot(image, { flashState: { flash } });
-  assignments(restored, 169, 392);
+  assignments(restored, first, second);
+  return restored;
+}
+
+async function reversed() {
+  const lab = await boot(image);
+  dial(lab, 'M');
+  openButtons(lab);
+  keys(lab, 'RIGHT DOWN DOWN DOWN DOWN OK', '18bb514069f70c2361bf245c8f60e668dd16df28e8af2fcf247ed711f063ef81');
+  assignments(lab, 392, 2252);
+  keys(lab, 'DOWN RIGHT UP OK', '3f16901706c7ad9109f3cb7d09cca4e63ce92ca0b73c049134bdacca0acaf2e3');
+  assignments(lab, 392, 169);
+  keys(lab, 'HALF CUSTOM');
+  checkShootingIcon(lab, 3);
+  press(lab, 'CUSTOM2');
+  advance(lab, 2700);
+  const selected = keys(lab, 'RIGHT', '8179a755b8b20f8003c27bdf85bfa7c68aa4f613c49cac1af5fcb5eee8be3ffe');
+  assert.deepEqual([selected.picture, selected.aspect], [3, 3]);
+  press(lab, 'OK');
+  assignments(lab, 392, 169);
+  checkShootingIcon(lab, 3);
+  // Save a non-stock choice through Fn1. A reboot that falls back to
+  // its stock alias must fail even if both assignments survived.
+  keys(lab, 'CUSTOM CUSTOM CUSTOM CUSTOM');
+  checkShootingIcon(lab, 5);
+  const restored = await reboot(lab, 392, 169);
+  assert.equal(capture(restored).picture, 3);
+  checkShootingIcon(restored, 5);
+  press(restored, 'SHUTTER');
+  const photos = listFat(restored.e.card.img).filter(f => f.path.startsWith('/DCIM/'));
+  assert.equal(photos.length, 1);
+  checkPhoto(photos[0], 3776, 3024);
+}
+
+if (image) test('E085: Fn1 and Fn2 picker wraps, shooting actions and committed assignments', async () => {
+  const lab = await boot(image);
+  const extended = checkInstallation(lab);
+  dial(lab, 'M');
+  assignments(lab, 15135, 2252);
+  pick(lab);
+  exercise(lab, extended);
+  const restored = await reboot(lab, 169, 392);
   for (const [mode, code] of [['P', 3], ['A', 2], ['S', 4], ['M', 9]]) {
     dial(restored, mode);
     assignments(restored, 169, 392);
     press(restored, 'CUSTOM2');
     assert.equal(capture(restored).aspect, code, mode);
+    if (extended) checkShootingIcon(restored, code);
+  }
+  if (extended) {
+    for (const [state, code] of [[4, 5], [9, 6], [3, 8]]) {
+      keys(restored, 'INFO CUSTOM2');
+      checkShootingIcon(restored, code, false, state);
+    }
+    await reversed();
   }
 });

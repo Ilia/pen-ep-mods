@@ -18,6 +18,40 @@ The Mac mini holds separate read-only copies of the spec and card file in
 the same card filename. Only the [label probe](issue-208-epl8-flash-test.md)
 is ready for the first camera update test.
 
+### LCD development stages
+
+| Spec | SHA-256 | State |
+|---|---|---|
+| `builds/e-pl8-v27-hud-1.json` | `bb8a5b8ddd5e6918767389d3c2df3432f85d0f3b8e2f50246d4cfd0db5b1cd88` | Built, emulator only |
+| `builds/e-pl8-v27-integration-4.json` | `f5670e14bdf8887e9a399a4a9bbfb75802f5cd6b40ff6f647a079f6ed562ad8f` | Built, emulator only |
+| `builds/e-pl8-v27-adc-1.json` | `dd22f677dc83742a7636d608fe6dbf6740abb8ef87e177cfbbbb68b5a9e22575` | Built, emulator only |
+| `builds/e-pl8-v27-integration-5.json` | `abfc27db2ef03d1c1e0df82346a3668849cb98c92710a14aa8c98f5b4a8cb685` | Built, emulator only |
+
+Run at the repo root with the pinned EXIF stage, crops and Fn specs, jq,
+Node, om-emu and `build/toolchain/bin/mn10300-elf-{gcc,as,ld,objcopy}`.
+The generators check stock and base digests, padding and displaced instructions.
+Make verifies original ranges, overlap, the pin and guest replay. Skip the
+HUD/ADC generators and jq to build directly from the committed specs.
+
+```sh
+python3 -I tools/fetch.py e-pl8
+python3 -I tools/epl8_hud.py
+python3 -I tools/make.py builds/e-pl8-v27-hud-1.json
+jq -s '.[0] + {name:"e-pl8-v27-integration-4",description:"#207: partial integration with shooting HUD name for #188 and #189",ops:map(.ops) | add,sha256:"f5670e14bdf8887e9a399a4a9bbfb75802f5cd6b40ff6f647a079f6ed562ad8f"}' builds/e-pl8-v27-{crops,fn,hud-1}.json > builds/e-pl8-v27-integration-4.json
+python3 -I tools/make.py builds/e-pl8-v27-integration-4.json
+python3 -I tools/epl8_adc.py
+python3 -I tools/make.py builds/e-pl8-v27-adc-1.json
+jq -s '.[0] + {name:"e-pl8-v27-integration-5",description:"#207: partial integration with channel 4 calibration and HUD.CFG for #186 and #189",ops:map(.ops) | add,sha256:"abfc27db2ef03d1c1e0df82346a3668849cb98c92710a14aa8c98f5b4a8cb685"}' builds/e-pl8-v27-{crops,fn,adc-1}.json > builds/e-pl8-v27-integration-5.json
+python3 -I tools/make.py builds/e-pl8-v27-integration-5.json
+node --test --test-name-pattern='integration-[45]' emulator/epl8/sd.test.mjs
+```
+
+[Display tests and limitations](../releases/e-pl8-v27-hud-test.md): the
+M shooting screen showed the film name, cleared on picture-only INFO and
+restored the name. The calibration trial showed raw ADC 0512 in the lab.
+All four card switch combinations produced distinct frames. No calibrated
+percentage, in-camera switches, native peaking gate or physical test yet.
+
 ### Stage 3
 
 The EXIF spec includes SD stage 2 and film processing. With jq, Node,

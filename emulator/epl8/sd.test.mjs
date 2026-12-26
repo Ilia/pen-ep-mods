@@ -18,19 +18,18 @@ function lut(i) {
   return data;
 }
 
-function card(files) {
+function card(files,config) {
   const entries = files.flatMap((data,i)=>data ? [{name:`ART${i+1}.LUT`,data}] : []);
+  if (config) entries.push({name:'HUD.CFG',data:Buffer.from(config)});
   return buildFat16({entries:[{name:'LOOKS',dir:{entries}}]}).img;
 }
 
 const boot = fileURLToPath(new URL('./boot.mjs',import.meta.url));
-for (const trial of ['e-pl8-v27-integration-2','e-pl8-v27-integration-3']) {
-const built = existsSync(new URL(`../../build/${trial}/card/DCOLYMP/E1269999.BIN`,import.meta.url));
-function session(t,files,keys=[]) {
+function session(t,trial,files,keys=[],config) {
   const dir = mkdtempSync(join(tmpdir(),'e126-sd-'));
   t.after(()=>rmSync(dir,{recursive:true,force:true}));
   const img = join(dir,'card.img');
-  writeFileSync(img,card(files));
+  writeFileSync(img,card(files,config));
   const result = spawnSync(process.execPath,[boot,join(dir,'screen.png'),'--candidate',trial,
     '--card',img,...keys],{encoding:'utf8',timeout:180000});
   assert.ifError(result.error);
@@ -40,8 +39,28 @@ function session(t,files,keys=[]) {
   return frames;
 }
 
+for (const stage of [2,3,4,5]) {
+const trial = `e-pl8-v27-integration-${stage}`;
+const built = existsSync(new URL(`../../build/${trial}/card/DCOLYMP/E1269999.BIN`,import.meta.url));
+if (stage>=4) {
+  const checks = {
+    '00':'ee4774423802d129b0e79f979d0ddf6ae626787321b1c9a8ea484262cc51203e',
+    '10':'1e99b67d7f0210aa4149413765d9db5c95c173cebd42ca2914922e711ac26d3a',
+    '01':'953b7a6b172b4997b327a1836c5f555b163bb42928d555fc4b112cc0ef080136',
+    '11':'62973059bbacea83c20c7f0141d339455db99fc575b6489507fd949cbc7c0032',
+  };
+  for (const cfg of stage===4 ? ['10'] : Object.keys(checks)) {
+    test(`${trial}: HUD ${cfg} and clean INFO`,{skip:!built},t=>{
+      const frames=session(t,trial,[],['OK','UP',...Array(7).fill('RIGHT'),'OK',
+        'INFO','INFO','INFO','INFO','MENU','MENU'],stage===5 ? `HUD1:${cfg}` : undefined);
+      assert.equal(frames.at(-7).sha256,checks[cfg]);
+      assert.equal(frames.at(-5).sha256,'233db384f1359872bea315ec4e53faaa3b532265efa65042d95def260e4e8789');
+      assert.equal(frames.at(-1).sha256,checks[cfg]);
+    });
+  }
+}
 test(`${trial}: six LUT1 names via Fn in M`, {skip:!built}, t=>{
-  const frames = session(t,Array.from({length:6},(_,i)=>lut(i)),[
+  const frames = session(t,trial,Array.from({length:6},(_,i)=>lut(i)),[
     'MENU','UP','RIGHT','DOWN','RIGHT','DOWN','OK','MENU',
     'MENU','DOWN','DOWN','DOWN','RIGHT','DOWN','RIGHT','RIGHT','RIGHT',...Array(10).fill('DOWN'),
     'OK','MENU','MENU','MENU','FN',...Array(12).fill('RIGHT')]);
@@ -59,7 +78,7 @@ test(`${trial}: six LUT1 names via Fn in M`, {skip:!built}, t=>{
 test(`${trial}: missing, short, oversized and bad names fall back independently`, {skip:!built}, t=>{
   const files = [lut(0),null,lut(2).subarray(0,721),Buffer.concat([lut(3),Buffer.alloc(303)]),
     lut(4).fill(65,706),lut(5)];
-  assert.deepEqual(session(t,files)[0].looks,{mask:33,first:[21,8,12,20,4,26]});
-  assert.deepEqual(session(t,[])[0].looks,{mask:0,first:[0,8,12,20,4,12]});
+  assert.deepEqual(session(t,trial,files)[0].looks,{mask:33,first:[21,8,12,20,4,26]});
+  assert.deepEqual(session(t,trial,[])[0].looks,{mask:0,first:[0,8,12,20,4,12]});
 });
 }

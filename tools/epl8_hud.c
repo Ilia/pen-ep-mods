@@ -4,6 +4,10 @@ typedef unsigned char byte;
 extern volatile unsigned pending;
 extern const unsigned short labels[6][22];
 enum { STRIDE=896, LEFT=168, TOP=14, HEIGHT=16 };
+#ifndef LCD_FIRST
+#define LCD_FIRST 0xbd63da00
+#define LCD_SECOND 0xbd6c0e00
+#endif
 
 static const byte *glyph(unsigned c) {
     static const byte amp[] = {12,18,20,8,21,18,13};
@@ -60,14 +64,14 @@ void present(byte *plane) {
     unsigned slot = pending-8;
     pending = 0;
 #ifdef BATTERY_DIAG
-    if ((unsigned long)plane!=0xbd63da00 && (unsigned long)plane!=0xbd6c0e00) return;
+    if ((unsigned long)plane!=LCD_FIRST && (unsigned long)plane!=LCD_SECOND) return;
     if (slot+8==0 || slot+8>255) return;
     if (switches & 2) diagnostic(plane);
     if (!(switches & 1)) return;
 #endif
     if (slot>=6) return;
 #ifndef BATTERY_DIAG
-    if ((unsigned long)plane!=0xbd63da00 && (unsigned long)plane!=0xbd6c0e00) return;
+    if ((unsigned long)plane!=LCD_FIRST && (unsigned long)plane!=LCD_SECOND) return;
 #endif
     /* Reject stale HUD requests on transitions. The visible white ART
        glyph must already be present in the pending LCD plane. */

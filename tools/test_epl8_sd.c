@@ -1,11 +1,15 @@
 /* Host-side boundary tests. The FAT16 and ABI tests run on the guest. */
 #include <assert.h>
 #include <string.h>
+#define HUD_CONFIG
 #include "epl8_sd.c"
 
 byte files[6][1028], curves[6][512], wheels[6][24], matrix[18];
 word labels[6][22];
 volatile byte started, accepted;
+volatile byte switches;
+byte config[1028];
+static const char *settings = "HUD1:01";
 static unsigned reads;
 
 static void put(byte *p, int v) {
@@ -14,6 +18,11 @@ static void put(byte *p, int v) {
 }
 
 unsigned read_lut(const char *name, byte *p) {
+    if (!strcmp(name,"C:\\LOOKS\\HUD.CFG")) {
+        assert(p==config);
+        strcpy((char *)p,settings);
+        return strlen(settings);
+    }
     assert(reads < 6 && p == files[reads]);
     assert(!strncmp(name,"C:\\LOOKS\\ART",12) && name[12] == '1'+reads);
     assert(!strcmp(name+13,".LUT"));
@@ -31,6 +40,16 @@ int main(void) {
     memset(curves,99,sizeof curves);
     load();
     load();
+    assert(switches==2);
+    settings="HUD1:10"; read_switches(); assert(switches==1);
+    settings="HUD1:00"; read_switches(); assert(switches==0);
+    settings="HUD1:11"; read_switches(); assert(switches==3);
+    const char *bad[]={"HUD1:10\n","XUD1:00","HUD2:00","HUD1=00","HUD1:20","HUD1:02"};
+    for (unsigned i=0;i<6;i++) {
+        settings=bad[i];
+        read_switches();
+        assert(switches==3);
+    }
     assert(reads == 6 && accepted == 59);
     assert(!memcmp(curves[5],files[5]+16,512) && curves[2][0] == 99);
     assert(wheels[0][0] == 123 && wheels[4][0] == 99 && wheels[1][0] == 0);

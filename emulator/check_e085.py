@@ -100,7 +100,11 @@ def run_replays(image: Path, variable: str, tests: dict[str, str]) -> None:
 def development_body(main: bytes, versions: str) -> bool:
     # A build can lose a whole group of edits, including every hook we
     # normally detect. The version string independently promises features.
-    return any(main[0x47DBE0:0x47DBEA] == f"%X.{v}\0".encode("utf-16le") for v in versions)
+    for v in versions:
+        at = 0x8FEDA0 if v in "IE" else 0x47DBE0
+        if main[at:at+10] == f"%X.{v}\0".encode("utf-16le"):
+            return True
+    return False
 
 
 def check_aspects(stock: bytes, main: bytes, image: Path) -> None:
@@ -108,7 +112,7 @@ def check_aspects(stock: bytes, main: bytes, image: Path) -> None:
     # the shooting layouts independently. Even a lone jump needs a replay.
     sites = [(0x415C80, 16), (0xAF0692, 1), (0xAF06AA, 1),
              (0xAB5F37, 5), (0xAB21AF, 6), (0xABFA9A, 6), (0x9FA7C9, 6), (0xA45480, 6), (0x47CFC2, 5)]
-    if not development_body(main, "AFW") and all(main[a:a+n] == stock[a:a+n] for a, n in sites):
+    if not development_body(main, "AFWL") and all(main[a:a+n] == stock[a:a+n] for a, n in sites):
         return
     run_replays(image, "E085_ASPECT_IMAGE", {
         "aspect.test.mjs": "E085: full-frame MakerNotes for all nine aspect choices",
@@ -121,7 +125,7 @@ def check_buttons(stock: bytes, main: bytes, image: Path) -> None:
     # enough to require a replay, even if another part has gone missing.
     sites = [(0xBE7E64, 4), (0x414DE4, 16), (0x414E0C, 16), (0x46B5E0, 351),
              (0x6F0CCEC8 - 0x6E601420, 4), (0x6F0CD3DA - 0x6E601420, 4)]
-    if development_body(main, "FW") or any(main[a:a+n] != stock[a:a+n] for a, n in sites):
+    if development_body(main, "FWL") or any(main[a:a+n] != stock[a:a+n] for a, n in sites):
         run_replays(image, "E085_ACTIONS_IMAGE", {
             "actions.test.mjs": "E085: Fn1 and Fn2 picker wraps, shooting actions and committed assignments",
         })
@@ -131,7 +135,7 @@ def check_descriptions(stock: bytes, main: bytes, image: Path) -> None:
     # Refuse partial installations, including a build with the table but
     # no jump, or a BODY 1.E marker with the entire name hook removed.
     sites = [(0x2D673D, 5), (0x2792E0, 99), (0x279360, 160)]
-    if main[0x8FEDA0:0x8FEDAA] == "%X.E\0".encode("utf-16le") or any(
+    if development_body(main, "EL") or any(
             main[a:a+n] != stock[a:a+n] for a, n in sites):
         run_replays(image, "E085_EXIF_IMAGE", {
             "description.test.mjs": "E085: seven film names and two stock descriptions on the virtual card",
@@ -142,6 +146,8 @@ def main() -> int:
     patched = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "build/e-p3-no-ibis-v17/card/DCOLYMP/E0859999.BIN"
     sbl, pbl = unpack(STOCK.read_bytes())[0], unpack(patched.read_bytes())[0]
     mode = stabiliser_mode(sbl[0].code, pbl[0].code)
+    if development_body(pbl[0].code, "IEAFWL") and mode != "setting":
+        raise SystemExit("development build missing setting-controlled stabiliser")
     check_buttons(sbl[0].code, pbl[0].code, patched)
     check_descriptions(sbl[0].code, pbl[0].code, patched)
     check_aspects(sbl[0].code, pbl[0].code, patched)

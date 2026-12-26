@@ -131,12 +131,25 @@ class Reports(unittest.TestCase):
         main = bytearray(stock)
         image = Path("candidate.BIN")
         both = ["E085_ACTIONS_IMAGE", "E085_ASPECT_IMAGE"]
-        for version, expected in [("I", []), ("A", ["E085_ASPECT_IMAGE"]), ("F", both), ("W", both)]:
+        for version, expected in [("I", []), ("A", ["E085_ASPECT_IMAGE"]), ("F", both), ("W", both),
+                                  ("L", [*both, "E085_EXIF_IMAGE"])]:
             main[0x47DBE0:0x47DBEA] = f"%X.{version}\0".encode("utf-16le")
             with patch.object(gate, "run_replays") as run:
                 gate.check_buttons(stock, main, image)
                 gate.check_aspects(stock, main, image)
+                gate.check_descriptions(stock, main, image)
                 self.assertEqual([call.args[1] for call in run.call_args_list], expected, version)
+
+    def test_combined_build_requires_stabiliser_even_if_the_entire_patch_was_removed(self):
+        for version in "IEAFWL":
+            stock = bytes(0x8FEDAA if version in "IE" else 0x47DBEA)
+            candidate = stock[:-10] + f"%X.{version}\0".encode("utf-16le")
+            with patch.object(sys, "argv", ["check", __file__]), patch.object(gate, "STOCK", Path(__file__)), \
+                    patch.object(gate, "unpack", side_effect=[([unittest.mock.Mock(code=b)], b"")
+                                                              for b in (stock, candidate)]), \
+                    patch.object(gate, "run_replays", side_effect=AssertionError("replay started")):
+                with self.assertRaisesRegex(SystemExit, "setting-controlled stabiliser"):
+                    gate.main()
 
     def test_partial_button_patch_requires_the_named_candidate_replay(self):
         stock = bytes(0xBE7E68)
@@ -185,6 +198,19 @@ class Reports(unittest.TestCase):
                 gate.main()
             buttons.assert_called_once_with(b"old", b"new", Path(__file__))
             run.assert_not_called()
+
+    def test_metadata_failure_stops_before_updater(self):
+        stock = bytes(0x8FEDAA)
+        candidate = stock[:-10] + "%X.E\0".encode("utf-16le")
+        with patch.object(sys, "argv", ["check", __file__]), patch.object(gate, "STOCK", Path(__file__)), \
+                patch.object(gate, "stabiliser_mode", return_value="setting"), \
+                patch.object(gate, "unpack", side_effect=[([unittest.mock.Mock(code=b)], b"")
+                                                          for b in (stock, candidate)]), \
+                patch.object(gate, "run_replays", side_effect=SystemExit("EXIF failed")) as replays, \
+                patch.object(gate, "run", side_effect=AssertionError("updater started")):
+            with self.assertRaisesRegex(SystemExit, "EXIF failed"):
+                gate.main()
+            self.assertEqual(replays.call_args.args[:2], (Path(__file__), "E085_EXIF_IMAGE"))
 
     def test_updater_card_inputs_and_cleanup(self):
         with tempfile.TemporaryDirectory() as d:

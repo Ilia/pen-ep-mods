@@ -2,8 +2,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { listFat } from '../../third_party/om-emu/emu/src/boot/e101card.mjs';
-import { boot, capture, press } from './session.mjs';
+import { boot, capture, press, selectEnglish } from './session.mjs';
 import { checkPhoto } from './photo.mjs';
+import { checkFilmText } from './film-text.mjs';
 
 const image = process.env.E085_EXIF_IMAGE;
 const sequence = [
@@ -16,6 +17,10 @@ if (image) test('E085: seven film names and two stock descriptions on the virtua
   const lab = await boot(image);
   const { e } = lab;
   assert.equal(Buffer.from(e.rd(0x6e8d7b5d, 5)).toString('hex'), 'dca32bfaff');
+  if (e.r32(0x6f058326) === 0x6ea7f000) {
+    checkFilmText(lab.fw.blocks[1].data);
+    selectEnglish(lab);
+  }
   assert.equal(capture(lab).picture, 2);
   for (const [i, [steps, mode, name]] of sequence.entries()) {
     press(lab, 'OK');

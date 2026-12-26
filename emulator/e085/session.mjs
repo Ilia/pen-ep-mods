@@ -245,3 +245,14 @@ export function capture(lab) {
   const status = state(lab), pixels = plane(lab.e);
   return { ...status, screen: createHash('sha256').update(pixels).digest('hex'), pixels };
 }
+
+// Blank settings start in Japanese. Change the language through Setup
+// and verify the guest loaded English before comparing menu pixels.
+export function selectEnglish(lab) {
+  for (const key of ['MENU', 'DOWN', 'DOWN', 'DOWN', 'RIGHT', 'DOWN', 'RIGHT', 'DOWN', 'OK', 'MENU']) {
+    press(lab, key);
+  }
+  const snap = capture(lab);
+  const language = callAt(lab, A.info, CALL.info, { 0: 1012 });
+  assert.deepEqual([snap.guiSuper, snap.guiState, language.ok, language.d0], [2, 3, true, 1]);
+}

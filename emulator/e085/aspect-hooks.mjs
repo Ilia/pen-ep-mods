@@ -21,3 +21,11 @@ export function checkAspectHooks(e) {
   }
   return true;
 }
+
+export function checkExtendedBody(e) {
+  const serializer = Buffer.from(e.rd(0x6e8d7b5d, 5)).toString('hex');
+  const names = serializer === 'dca32bfaff';
+  if (!names) assert.equal(serializer, '430c2c4949', 'unexpected serializer entry');
+  assert.equal(e.r32(0x6f058326), 0x6ea7f000);
+  assert.equal(Buffer.from(e.rd(0x6ea7f000, 10)).toString('utf16le'), names ? '%X.L\0' : '%X.W\0');
+}

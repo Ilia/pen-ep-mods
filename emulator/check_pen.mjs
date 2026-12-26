@@ -170,8 +170,9 @@ function checkE085Tone(mode, column, slot, tones) {
 
 // Stock 1.6 and the three film builds have different colour settings. Use
 // the BODY label to choose the contract, never the tables being probed.
-function checkE085Colour(mode, slot, films, portra) {
-  const gains = [281, 384, films ? 295 : 256, films ? 0 : 281, 281, 282, portra ? 245 : 281];
+function checkE085Colour(mode, slot, films, portra, looks) {
+  const gains = looks ? [256, 0, 256, 256, 256, 282, 245]
+    : [281, 384, films ? 295 : 256, films ? 0 : 281, 281, 282, portra ? 245 : 281];
   // Run the saturation lookup and its separate Cb/Cr scaling operations.
   enter(0x6e764ede, 20);
   R[A0] = out;
@@ -191,11 +192,86 @@ function checkE085Colour(mode, slot, films, portra) {
   st8(R[SP] + 17, mode);
   until(0x6e7648b0, neutral);
   assert.equal(R[PC] === neutral ? neutral : R[A0], target, `six-axis ${mode}`);
+  if (looks && slot < 5) checkWheel(mode, slot, gains[slot]);
+}
+
+function checkWheel(mode, slot, gain) {
+  // Compare the signed output of the guest's twelve stores with the
+  // six-axis coefficients in the original E-P1 recipes, in ISP order.
+  const wheels = [
+    [18, 22, -28, -48, -24, -18, -4, 2, 4, 10, 4, -2],
+    [-128, -128, -128, -128, -128, -128, 0, 0, 0, 0, 0, 0],
+    [48, 45, 45, -72, 48, -29, -10, 10, 28, 14, 6, 10],
+    [52, 48, -84, -72, -77, -8, -5, 3, 6, 14, 6, -4],
+    [68, 36, 24, -44, 38, -16, -12, 8, 16, 10, 4, 6],
+  ];
+  assert.equal(ld32(0x6e950d30 + 4 * slot), gain * 65537, `gain pair ${mode}`);
+  st32(stack + 4, out);
+  dbgWrite(out, Buffer.alloc(24, 0x55));
+  until(done);
+  assert.deepEqual([R[SP], R[D0]], [stack, 1]);
+  const values = Buffer.from(dbgRead(out, 24));
+  assert.deepEqual(wheels[slot].map((_, i) => values.readInt16LE(i * 2)), wheels[slot], `wheel ${mode}`);
+}
+
+function luminance(mode, flag = 0, variant = 0) {
+  enter(0x6e76564c, 12);
+  R[D0 + 1] = variant;
+  st8(stack + 4, flag);
+  st8(stack + 8, mode);
+  until(done);
+  assert.equal(R[SP], stack);
+  return R[A0];
+}
+
+function checkGrainy() {
+  // Two of the three original tables are shared with other modes.
+  for (const mode of [74, 83]) {
+    for (const [flag, variant] of [[0, 1], [3, 0]]) {
+      assert.equal(luminance(mode, flag, variant), 0x6ea7f200, `Grainy ${mode}:${flag}`);
+    }
+  }
+  const shared = createHash('sha256');
+  for (const address of [0x6e945e64, 0x6e946064, 0x6e94a864]) shared.update(dbgRead(address, 512));
+  assert.equal(shared.digest('hex'), '55df59081114548bff7fb9a508b14d5773dad48ed44fba2e3b948a0dbbbeee0b',
+    'shared luminance curves');
+}
+
+// Stock 1.6: every remaining switch entry, including both variants of
+// Dramatic Tone. Compare both the selected addresses and all 256 samples.
+function checkOtherCurves(cases) {
+  const changed = new Set(cases.flatMap(([still, live]) => [still, live]));
+  const other = createHash('sha256');
+  for (let mode = 8; mode <= 146; mode++) {
+    if (changed.has(mode)) continue;
+    for (const [flag, variant] of [[0, 0], [0, 1], [3, 0]]) {
+      const ptr = luminance(mode, flag, variant);
+      assert.ok(ptr >= 0x6e940000 && ptr < 0x6e960000, `Y pointer ${mode}`);
+      other.update(ptr.toString(16)).update(dbgRead(ptr, 512));
+    }
+  }
+  assert.equal(other.digest('hex'), '81b09c39551ad98a5868f14b61ae2ef173545741b47faa267e4e0a4d06366fcf',
+    'stock luminance outside the film slots');
+}
+
+// BODY 1.L uses only the stock processing stages. Guard the rule and
+// dependency lookups, Drive (2073), all 42 rules including the separate
+// last condition, Picture Mode dependencies and composite drive values.
+// This checks the settings data, not whether a burst finishes writing.
+function checkStockDrive() {
+  const drive = createHash('sha256');
+  for (const [at, length] of [
+    [0x6e8fa4e8, 28], [0x6ea0bf04, 20], [0x6e9fd3a0, 8], [0x6e9ffc08, 2176],
+    [0x6ea0c48c, 12], [0x6ea0c3a0, 26], [0x6ea159d0, 20], [0x6ea0e2c8, 32],
+    [0x6ea0e9d8, 512], [0x6ea17938, 34],
+  ]) drive.update(dbgRead(at, length));
+  assert.equal(drive.digest('hex'), 'aec7c316d21308ad11a55b6a483833bd618d2fb395cead16a08d9023413b121b',
+    'stock Drive rules and Picture Mode dependencies');
 }
 
 // Fingerprints of 256-entry Y curves and eight columns of RGB triples,
 // in selector order. Compare with the intended slots, not patch offsets.
-function lookDigests(films, portra) {
+function lookDigests(films, portra, looks) {
   const film = '76f69fe0a6600ea815a48595f8f970a08ea06a1933cc63870c0ed2e4b7d8a8e7';
   const curves = [
     '092d98fe9c61882ebe461c5bff00317e7ba4fc2012abfcd471912b3aee84c99a',
@@ -212,39 +288,56 @@ function lookDigests(films, portra) {
     6: films ? '1e65bd441734b8b1f94797f68631d66ee604df8e58e2d09e294a98e9fa62d30f' : 'd56a7459a611851e56ee15a033514c4038611b40c374498b4e4c6dc21bf00aaa',
     8: portra ? 'd5eb54221316fc5285d22fac5d967b4e7163715b32127ca7a1d151f77c8336ce' : 'd781a111bc2fbe33ac325629c9190918b8a352a0eebfcb35f67d9c10976b1edd',
   };
+  if (looks) {
+    curves.splice(0, 6,
+      '2a6bdbc3045f7122766a1a1647f247c9c74b33c988a050a7668bba35164c0a2c',
+      'fdf32b217d9b6b64dfcd6a96cc5407a70a6f4dc659556f087bb26d763204ddd7',
+      'a76a8c23458c2337420f1c3186ee4d4f9b6b33c036ca0dfe9333d7190f072bcf',
+      '3a8dae59076f80d58b1e47f4e55dbc19fa4439777fd07a4b8b44e6c1f701d697',
+      '0c745f84b1051bc0f0165ee201805b27e302d4cf8c663c428fb5db97caeca9c5',
+      'ebaef70b61490c66117cdfc2117ac4bbc80f55637c4c813d26d399a4b080d158');
+    tones[4] = tones[6] = tones[0];
+  }
   return { curves, tones };
 }
 
 function checkE085Art(verifyLooks) {
+  const looks = main.toString('utf16le', 0x47dbe0, 0x47dbea) === '%X.L\0';
   const cases = [
     [69, 78, 0, 0x6e948a64], [70, 79, 0, 0x6e948c64],
     [71, 80, 4, 0x6e948e64], [72, 81, 6, 0x6e949064],
-    [73, 82, 0, 0x6e949264], [74, 83, 0, 0x6e945e64],
+    [73, 82, 0, 0x6e949264], [74, 83, 0, looks ? 0x6ea7f200 : 0x6e945e64],
     [85, 87, 8, 0x6e949864],
   ];
   const label = main.toString('utf16le', 0x8feda0, 0x8fedac).split('\0')[0];
-  const films = label === '%X.10', portra = films || label === '%X.8' || label === '%X.9';
-  const expected = lookDigests(films, portra), mismatches = [];
+  const films = label === '%X.10', portra = looks || films || label === '%X.8' || label === '%X.9';
+  const expected = lookDigests(films, portra, looks), mismatches = [];
+  if (looks) {
+    checkGrainy();
+    checkStockDrive();
+  }
   assert.deepEqual([...dbgRead(0x6ea15360, 10)], [70, 69, 71, 72, 74, 73, 86, 85, 91, 96], 'ART mode order');
   for (const [i, [still, live, slot, curve]] of cases.entries()) {
     for (const mode of [still, live]) {
-      enter(0x6e76564c, 12);
-      st8(stack + 8, mode);
-      until(done);
-      assert.equal(R[SP], stack);
-      assert.equal(R[A0], curve, `look curve ${mode}`);
-      const y = createHash('sha256').update(dbgRead(R[A0], 512)).digest('hex');
+      const selected = luminance(mode);
+      assert.equal(selected, curve, `look curve ${mode}`);
+      const y = createHash('sha256').update(dbgRead(selected, 512)).digest('hex');
       if (y !== expected.curves[i]) mismatches.push(`Y ${mode}`);
       const tones = createHash('sha256');
       for (let column = 0; column < 8; column++) checkE085Tone(mode, column, slot, tones);
       if (tones.digest('hex') !== expected.tones[slot]) mismatches.push(`RGB ${mode}`);
-      checkE085Colour(mode, i, films, portra);
+      checkE085Colour(mode, i, films, portra, looks);
     }
   }
   // Rebuilding an archived image still runs the selector gate. Report any
   // content discrepancy separately; the film regression requires an exact match.
-  if (verifyLooks) assert.deepEqual(mismatches, [], 'E085 film table mismatches');
+  const strict = looks || verifyLooks;
+  if (strict) {
+    assert.deepEqual(mismatches, [], 'E085 film table mismatches');
+    checkOtherCurves(cases);
+  }
   if (mismatches.length) console.error(`E085 film table mismatches: ${mismatches.join(', ')}`);
+  return strict;
 }
 
 // The page builder reads three empty GUI payloads, then default settings. Stop
@@ -384,11 +477,10 @@ if (code === '126') {
 } else {
   checkSettings(p);
   if (code === '085') {
-    const verifyLooks = process.argv.includes('--verify-looks');
-    checkE085Art(verifyLooks);
+    const strict = checkE085Art(process.argv.includes('--verify-looks'));
     checkE085Exif(p, process.argv.indexOf('--exif-example'));
     console.log('PASS E085: 14 ART curve selections, 112 RGB tone selections, 14 saturation pairs and 14 six-axis dispatches');
-    if (verifyLooks) console.log('PASS E085: selected Y and RGB table contents');
+    if (strict) console.log('PASS E085: selected Y and RGB table contents, 375 stock Y selections outside the film slots');
   } else checkExif(p);
   console.log(`PASS E${code}: 3 menu setting lookups, EXIF ImageDescription`);
 }

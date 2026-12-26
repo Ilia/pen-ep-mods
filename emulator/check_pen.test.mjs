@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
+import { checkFilmText } from './e085/film-text.mjs';
 
 const driver = fileURLToPath(new URL('./check_pen.mjs', import.meta.url));
 function check(code, input, pass, args = []) {
@@ -67,6 +68,58 @@ test('E085: film contents distinguish misplaced 1.10 curves from corrected slots
   check('085', main, true, strict);
   main[0x6e944d30 - 0x6e601420 + 511] ^= 1;
   assert.match(check('085', main, false, strict).stderr, /RGB 85.*RGB 87/s);
+});
+
+function filmBlocks() {
+  const blocks = [0, 1].map(i => readFileSync(new URL(`../build/OLY_E_085_1600_0000_0000/b${i}.bin`, import.meta.url)));
+  const candidate = blocks.map(b => Buffer.from(b));
+  const spec = JSON.parse(readFileSync(new URL('../builds/e-p3-v27-films.json', import.meta.url)));
+  for (const { block, offset, new: hex, parts } of spec.ops) {
+    const data = hex ? Buffer.from(hex, 'hex') : Buffer.concat(parts.map(p => p.hex ? Buffer.from(p.hex, 'hex')
+      : blocks[block].subarray(Number(p.copy), Number(p.copy) + p.length)));
+    data.copy(candidate[block], Number(offset));
+  }
+  return candidate;
+}
+
+test('E085: all ten English ART names and their icon variants must come from the directory', () => {
+  const [, text] = filmBlocks();
+  checkFilmText(text);
+  for (const id of [60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 582, 583, 597, 598, 599, 600, 601, 602, 603, 650]) {
+    const pointer = 0x59cd54 + id * 4;
+    const start = text.readUInt32LE(pointer) - 0xaff7d000 + 0x58f3e0;
+    for (const at of [start, pointer, pointer + 1, pointer + 2, pointer + 3]) {
+      text[at] ^= 1;
+      assert.throws(() => checkFilmText(text), new RegExp(`English (pointer|text) ${id}\\b`));
+      text[at] ^= 1;
+    }
+  }
+});
+
+test('E085: BODY 1.L forces film content checks without the optional strict flag', () => {
+  const [main] = filmBlocks();
+  const { stdout } = check('085', main, true);
+  assert.match(stdout, /28 full TIFF comparisons with the installed name hook/);
+  assert.match(stdout, /375 stock Y selections/);
+  const changes = [
+    ...[0x6e8fa4ea, 0x6ea0bf0c, 0x6e9fd3a0, 0x6e9ffc0a, 0x6ea0010e, 0x6ea00487,
+      0x6ea0c490, 0x6ea0c3b8, 0x6ea159d4, 0x6ea0e2cc, 0x6ea0ea18, 0x6ea1793a].map(at => [at, /stock Drive/]),
+    [0x6e765724, /Grainy 74:3/], [0x6e765732, /Grainy 74:0/], [0x6e76573d, /look curve 74/],
+    [0x6e945e64, /shared luminance/], [0x6e946064, /shared luminance/], [0x6e94a864, /shared luminance/],
+    [0x6e7656e6, /stock luminance/], [0x6e946264, /stock luminance/], [0x6e7656e9, /Y pointer 8/],
+    [0x6e93cf30, /RGB 71.*RGB 80/s], [0x6e93d330, /RGB 72.*RGB 81/s],
+    [0x6e949864, /Y 85.*Y 87/s], [0x6ea7f200, /Y 74.*Y 83/s],
+  ];
+  for (let i = 0; i < 5; i++) {
+    changes.push([0x6e948a64 + i * 512, new RegExp(`Y ${69+i}.*Y ${78+i}`, 's')],
+      [0x6e950bc2 + 24*i, /wheel/], [0x6e950bce + 24*i, /wheel/],
+      [0x6e950d30 + 4*i, /gain pair/], [0x6e950d32 + 4*i, /gain pair/]);
+  }
+  for (const [address, reason] of changes) {
+    const broken = Buffer.from(main);
+    broken[address - 0x6e601420] ^= 1;
+    assert.match(check('085', broken, false).stderr, reason, address.toString(16));
+  }
 });
 
 const exifStub = process.env.E085_EXIF_STUB;

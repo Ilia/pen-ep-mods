@@ -11,9 +11,10 @@ import { STOCK } from '../check_e085_lv.mjs';
 import { attachFrames, jmpBytes } from './frames.mjs';
 import { A, BASE, CALL, callAt, openLab, runStart, shootingDisplay, startupChecks } from './lv.mjs';
 import { checkPhoto } from './photo.mjs';
-import { checkAspectHooks } from './aspect-hooks.mjs';
+import { checkAspectHooks, checkExtendedBody } from './aspect-hooks.mjs';
 import { checkAspectStrip, checkShootingIcon, checkWindow } from './strip.mjs';
-import { aspects, boot, capture, checkGeometry, checkNative, dialSample, display, keyEvent, KEYS, plane, press } from './session.mjs';
+import { aspects, boot, capture, checkGeometry, checkNative, dialSample, display, keyEvent, KEYS, plane, press,
+  selectEnglish } from './session.mjs';
 
 test('stock order includes portrait 3:4, not XPN; added codes must be distinct', () => {
   const native = [[1, 4032, 3024], [3, 4032, 2272], [2, 4032, 2688], [4, 3024, 3024], [9, 2272, 3024]];
@@ -549,17 +550,6 @@ function checkAspectText(data) {
   }
 }
 
-// Blank E085 settings start in Japanese. Select English through Setup so
-// the guest must load the same resources we checked in the image.
-function selectEnglish(lab) {
-  for (const key of ['MENU', 'DOWN', 'DOWN', 'DOWN', 'RIGHT', 'DOWN', 'RIGHT', 'DOWN', 'OK', 'MENU']) {
-    press(lab, key);
-  }
-  const snap = capture(lab);
-  const language = callAt(lab, A.info, CALL.info, { 0: 1012 });
-  assert.deepEqual([snap.guiSuper, snap.guiState, language.ok, language.d0], [2, 3, true, 1]);
-}
-
 // Inspected on the English Image Aspect page, including all four sizes.
 const englishPages = [
   'f556fd546a6bcd22ac68400f60f34b39fb80db38132c1786dda0ccd3a767fe54',
@@ -644,9 +634,10 @@ if (aspectOps || aspectImage) test('nine E085 aspects: reset copy, JPEG classes,
   const from = 0x6ea6c974, end = 0x6ea80000;
   assert.ok(Buffer.from(e.rd(from, end - from)).equals(fw.rom.subarray(from - BASE, end - BASE)), 'segment-1 reset copy');
   const extended = checkAspectHooks(e);
-  if (aspectImage) {
+  if (aspectImage && extended) checkExtendedBody(e);
+  else if (aspectImage) {
     assert.equal(e.r32(0x6f058326), 0x6ea7f000);
-    const marker = extended ? '%X.W\0' : e.r32(0x6f1e9284) === 0x6ea6ca00 ? '%X.F\0' : '%X.A\0';
+    const marker = e.r32(0x6f1e9284) === 0x6ea6ca00 ? '%X.F\0' : '%X.A\0';
     assert.equal(Buffer.from(e.rd(0x6ea7f000, 10)).toString('utf16le'), marker);
   }
   const list = aspects(lab);

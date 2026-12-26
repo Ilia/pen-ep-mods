@@ -6,7 +6,7 @@ import test from 'node:test';
 import { listFat } from '../../third_party/om-emu/emu/src/boot/e101card.mjs';
 import { A, CALL, callAt } from './lv.mjs';
 import { boot, capture, dialSample, display, keyEvent, press } from './session.mjs';
-import { checkAspectHooks } from './aspect-hooks.mjs';
+import { checkAspectHooks, checkExtendedBody } from './aspect-hooks.mjs';
 import { checkShootingIcon } from './strip.mjs';
 import { checkPhoto } from './photo.mjs';
 
@@ -15,7 +15,8 @@ const image = process.env.E085_ACTIONS_IMAGE;
 function checkInstallation({ e }) {
   assert.equal(e.r32(0x6f1e9284), 0x6ea6ca00);
   const extended = checkAspectHooks(e);
-  assert.equal(Buffer.from(e.rd(0x6ea7f000, 10)).toString('utf16le'), extended ? '%X.W\0' : '%X.F\0');
+  if (extended) checkExtendedBody(e);
+  else assert.equal(Buffer.from(e.rd(0x6ea7f000, 10)).toString('utf16le'), '%X.F\0');
   assert.deepEqual([e.r32(0x605fd608), e.r16(0x605fd60c)], [0x6ea6ca23, 1]);
   // A working picker can hide a truncated list in the mode controller.
   // Check all old rows as well as both new assignments on each button.

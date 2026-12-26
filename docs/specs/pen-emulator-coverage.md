@@ -42,8 +42,12 @@ These results describe the emulator, not camera approval.
   The nine-choice strip matched the selected RGB pages in both directions
   and after reopening in virtual flash. BODY 1.W's first full replay failed
   to reopen Image Aspect after the third capture.
-  Stock completed six consecutive exposures; the EXIF
-  example put three selected names into separate files on the virtual card.
+  Stock completed six consecutive exposures. [BODY 1.E](issue-143-e-p3-film-name-exif.md)
+  wrote seven film names and two stock descriptions to nine virtual-card JPEGs.
+  The installed hook passed 28 whole-TIFF comparisons across two core IDs.
+  [BODY 1.L](issue-142-e-p3-film-looks-art.md) passed the decoded MAIN checks
+  for still and live film tables. All 375 other luminance selections matched stock.
+  These checks do not measure colour fidelity, encode pixels or exercise ORF output.
   PLAY distinguishes no images from an unreadable image. A host-supplied JPEG scan
   reached the playback metadata screens, with grey video. The guest opened a
   curve-only ART2 file, accepted a valid curve and rejected a falling last sample.

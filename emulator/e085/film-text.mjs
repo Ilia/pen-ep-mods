@@ -5,7 +5,11 @@ import assert from 'node:assert/strict';
 export function filmBody(e) {
   const at = e.r32(0x6f058326);
   assert.ok(at === 0x6ef001c0 || at === 0x6ea7f000, 'film BODY pointer');
-  const version = at === 0x6ef001c0 ? 'E' : 'L';
+  const blend = Buffer.from(e.rd(0x6e8a1d78, 7)).toString('hex');
+  const colour = blend === 'dd88d61d000000';
+  if (!colour) assert.equal(blend, 'ddb9adeaff0000', 'unexpected live blend call');
+  const version = colour ? 'C' : at === 0x6ef001c0 ? 'E' : 'L';
+  if (colour) assert.equal(at, 0x6ea7f000, 'film BODY marker');
   assert.equal(Buffer.from(e.rd(at, 10)).toString('utf16le'), `%X.${version}\0`, 'film BODY marker');
   return version;
 }

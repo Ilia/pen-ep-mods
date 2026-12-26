@@ -50,7 +50,8 @@ These results describe the emulator, not camera approval.
   [BODY 1.L](issue-142-e-p3-film-looks-art.md) passed the decoded MAIN checks
   for still and live film tables. All 375 other luminance selections matched stock.
   Its packed replay matched ten inspected English ART screens and nine virtual-card
-  descriptions, then stopped on the return to Image Aspect.
+  descriptions. With the corrected frame model it also passed all nine
+  captures, committed IS, 10/10 boot and updater and 77/77 live checks.
   Separate stock and 1.L runs selected sequential and single Drive in all ten
   ART slots and Natural. The displayed buffer changed every one, four or six
   ticks depending on the effect. Neither run measured burst capture.

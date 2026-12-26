@@ -103,7 +103,8 @@ class Reports(unittest.TestCase):
                 contextlib.redirect_stdout(io.StringIO()):
             gate.check_aspects(stock, stock, image)
             run.assert_not_called()
-            for at in (0x415C84, 0x415C8C, 0xAF0692, 0xAF06AA):
+            for at in (0x415C84, 0x415C8C, 0xAF0692, 0xAF06AA, 0xAB5F37, 0xAB5F3B,
+                       0xAB21AF, 0xAB21B4, 0xABFA9A, 0xABFA9F, 0x9FA7C9, 0x9FA7CE, 0xA45480, 0xA45485):
                 main = bytearray(stock)
                 main[at] = 1
                 run.reset_mock()

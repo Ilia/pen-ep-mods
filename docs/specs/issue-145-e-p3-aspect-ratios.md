@@ -263,8 +263,53 @@ text. At each extra aspect the replay now visits this row and checks both
 cursor tags for 392. It checks that the displayed **alias** matches the
 corresponding stock frame while both setting services and the next file
 retain the real crop. The earlier test only opened and closed the panel.
-This is a check of the development build's limitation. A complete 2.7
-strip needs distinct entries for all nine choices.
+This is a check of the BODY 1.A limitation.
+
+#### Nine choices in Live Control
+
+`research_notes/E-P3 site map/strip.S` retains the native five-cell renderer.
+The two key handlers at `0x6F0B35CF` and `0x6F0C0EBA` receive a local
+position, already wrapped modulo five. The hook finds the absolute choice,
+moves the five-row window to keep it near the centre, and returns the new
+local position. The guest writes the setting and draws the size text. On
+entry the lookup at `0x6F0B7357` rebuilds the window from the actual code.
+The working table starts at `0x6EA7E800`, the source rows at `0x6EA7E850`
+and the linked code at `0x6EA7E900`.
+
+The first version displayed 65:24 in the bottom row and 4032×1488 above
+it but showed 16:9 at the right when reopening. Only pixels in the region
+`[566,626) × [256,295)` differed. A trace showed that the highlighted
+column used another getter return address, `0x6F0AC558`. The corrected
+version passed the true code to this caller too. Each of the nine RGB
+frames then matched the same choice after closing and reopening.
+
+Shooting has a separate item encoder at `0x6EFFBBE9` and display index
+at `0x6F0468A0`. Codes 5–8 become items 7–10 and icon indices 5–8.
+The three layouts share nine rows at `0x6EA7EB20`. The new bitmap
+descriptors and runs occupy `[0x6EA7C800,0x6EA7D990)`, after the Fn
+labels and before the aspect tables. To add directory entries 2194–2201,
+the builder moves the 139 data bytes and alignment byte of bitmap 709
+to block 1 offset `0x531880`, after the last descriptor (`0x531848`)
+and before the next resource (`0x5319E0`). The tests compare every one
+of the 2,193 original bitmap descriptors and payloads, allowing only
+that one data pointer to move. They decode all eight new bitmaps.
+
+After unpacking stock, run:
+
+```sh
+python3 -I "research_notes/E-P3 site map/test_strip.py"
+build/toolchain/bin/mn10300-elf-gcc -nostdlib '-Wl,-T,research_notes/E-P3 site map/strip.ld,--oformat=binary' 'research_notes/E-P3 site map/strip.S' -o build/check-strip.bin
+E085_STRIP=build/check-strip.bin build/node/bin/node --test emulator/e085/strip-abi.test.mjs
+```
+
+The isolated test exercised both handlers in both directions from each
+position. It covered 138 instructions and 58 branch outcomes, and
+detected 88/88 targeted mutations. The highest CRAP was 12 for the
+assembly and 9 for the test. The booted replay exercises the primary
+handler. The three resource and hook tests passed, with 100% statement
+and branch coverage for `strip.py` and `strip_icons.py`. They detected
+32/32 operation and 24/24 bitmap mutations. The highest CRAP was 14.
+Touch input remains unverified.
 
 ### 4.5 Camera plan (after P1)
 
@@ -273,16 +318,16 @@ new aspect moves, is centred and has the right shape in every INFO mode; note wh
 the 16:9 bars looks like. C3: 5:4 shows no dotted lines. C4: JPEG L at each new aspect has the size of 4.1, the framing
 matches live view, record view ends. C5: the M and S sizes in use; RAW+JPEG: the ORF is 4032 x 3024 with the frame of 2.4.
 C6: playback, zoom, index, RAW edit and resize of each new file. C7: Live Control opens at each new aspect; leaving it
-**without** touching the aspect must keep the aspect (if it writes the shown stock value back, report it: D-A1 then
-needs the strip handlers). C8: power cycle keeps the value. C9: AF point movement, touch AF and face frames stay on the
+**without** touching the aspect must keep the aspect. Verify the selected cell, highlighted column, size and shooting
+icon after both wraps. C8: power cycle keeps the value. C9: AF point movement, touch AF and face frames stay on the
 subject at each new aspect. C10: movie and the five stock aspects as before.
 
 ## 5. Aspect on Fn (#66), on top of #144
 
-Does not hold the rest. After probe F1 (`e-p3-v27-fnprobe`) shows which hook gets the key, the same hook gains one Fn value,
-"Image Aspect": read prm 0x3081 with the prm getter (not the GUI getter, which aliases), find it in the list at the raw
-pointer of record 0x6EA170A0, write the next entry with the info setter 0x6E85E22A(392, code), wrap after the last. The
-value's name can use the stock text of the Image Aspect row (70). The Fn list growth is #144's (value list 0x6EA16204).
+The [Fn experiment](issue-144-e-p3-fn-film-looks.md) reads the actual
+setting and follows the list at `0x6EA170A0`. Writing the next entry
+with the info setter passed immediate readback but lost the selection on
+a dial change. The GUI setter `0x6F0FDBC4` kept it across P, A, S and M.
 
 ## 6. Builds: reproduce and rebuild
 

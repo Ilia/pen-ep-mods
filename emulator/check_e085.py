@@ -98,9 +98,10 @@ def run_replays(image: Path, variable: str, tests: dict[str, str]) -> None:
 
 
 def check_aspects(stock: bytes, main: bytes, image: Path) -> None:
-    # Check the mode-controller record and both menu limits independently.
-    # A damaged count alone must not downgrade the candidate to five choices.
-    sites = [(0x415C80, 16), (0xAF0692, 1), (0xAF06AA, 1)]
+    # Check the mode-controller record, both menu limits, Live Control and
+    # the shooting layouts independently. Even a lone jump needs a replay.
+    sites = [(0x415C80, 16), (0xAF0692, 1), (0xAF06AA, 1),
+             (0xAB5F37, 5), (0xAB21AF, 6), (0xABFA9A, 6), (0x9FA7C9, 6), (0xA45480, 6)]
     if all(main[a:a+n] == stock[a:a+n] for a, n in sites):
         return
     run_replays(image, "E085_ASPECT_IMAGE", {

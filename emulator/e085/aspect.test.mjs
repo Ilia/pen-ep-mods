@@ -8,7 +8,7 @@ import { readFileSync } from 'node:fs';
 import { R, S, PC, SP, A0 } from '../../third_party/om-emu/emu/src/core/cpu.mjs';
 import { resetInterp, run, setBreakpoints, RUN_BP } from '../../third_party/om-emu/emu/src/core/interp.mjs';
 import { initMemory, addRegion, DRAM_OFF, K_RAM, dbgWrite, dbgRead, st8, st16, st32 } from '../../third_party/om-emu/emu/src/core/mem.mjs';
-import { BASE, STOCK_SHA } from './lv.mjs';
+import { BASE, STOCK_SHA, openLab } from './lv.mjs';
 
 const record = 0x60200000, job = record + 0x5000, stack = record + 0xf000;
 const stock = new URL('../../build/OLY_E_085_1600_0000_0000/b0.bin', import.meta.url);
@@ -25,6 +25,10 @@ function load(ops = []) {
     assert.equal(main.toString('hex', offset, offset + bytes.length), op.expect);
     main.set(bytes, offset);
   }
+  mapMain(main);
+}
+
+function mapMain(main) {
   initMemory(32 << 20);
   resetInterp();
   addRegion({ base: BASE, size: main.length, kind: K_RAM, off: DRAM_OFF, name: 'MAIN' });
@@ -75,8 +79,14 @@ test('stock E085: both full-frame MakerNote paths preserve the five native crops
   assert.throws(() => compare([native[1]]), /AspectFrame 3/);
 });
 
-if (process.env.E085_ASPECT_OPS) test('E085: full-frame MakerNotes for all nine aspect choices', () => {
-  load(JSON.parse(readFileSync(process.env.E085_ASPECT_OPS)));
+const { E085_ASPECT_OPS: ops, E085_ASPECT_IMAGE: image } = process.env;
+if (ops || image) test('E085: full-frame MakerNotes for all nine aspect choices', async () => {
+  assert.ok(!(image && ops), 'choose a complete image or research operations');
+  if (image) {
+    const { fw } = await openLab(image, { card: null });
+    assert.ok(!fw.stock);
+    mapMain(fw.rom);
+  } else load(JSON.parse(readFileSync(ops)));
   compare([...native, ...extra]);
   // Restore the stock full-height branch for 2:1. It must no longer pass.
   st32(0x6e9fb0a4, 0x6e8e4cf1);

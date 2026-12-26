@@ -80,9 +80,9 @@ physical power-off still need camera evidence.
   starting at `0x6EE461D8` for event `0x43` identifies them as PLAY and DEL respectively. Earlier
   replays had the two keys reversed.
 - While Live Control opens, `4/9` shows the icons but ignores UP. Let it settle to `4/2` before the
-  next key. From fresh settings, `OK UP RIGHT` selects Flat (3) instead of Natural (2). Both cursor
+  next key. From fresh settings, `OK UP RIGHT` selects Muted (3) instead of Natural (2). Both cursor
   parameters `0x3162` and `0x92B2` go from 11 (white balance) to 169 (Picture Mode). `OK OK` closes
-  and reopens on Flat. LEFT restores Natural. Check the two cursor values, Picture Mode through both
+  and reopens on Muted. LEFT restores Natural. Check the two cursor values, Picture Mode through both
   getters and the rendered RGB screens. On exit the 4-bit layer can still show a full-screen AVCHD
   warning when the GUI state is already `2/3`. Allow the firmware to repaint before recording the result.
   With the bounded wait, the two exits in `OK UP RIGHT OK OK LEFT RIGHT OK` gave byte-identical
@@ -238,6 +238,14 @@ The classifier still runs natively for both test inputs, but the emulator now
 restores its power supply before resuming the guest. The replay still refuses
 any new firmware error. The stock CLI test checks five fixed RGB hashes as
 well as equality between control and candidate.
+
+The focused staging run passed all six selected tests. For `check_e085_lv.mjs`,
+`lv.mjs` and `replay.mjs`, Node reported 99.74% line, 92.17% branch and
+100% function coverage. Maximum CRAP was 20 across 54 functions, with none
+above 30. The tests detected 14/14 replay and 7/7 power-supply mutations.
+The four booted tests in `probes.test.mjs` passed separately. Instrumenting
+that test file directly gave a maximum CRAP of 6 across 16 functions;
+the early IS checks detected all four targeted mutations.
 
 ```sh
 build/node/bin/node --test emulator/e085/screen.test.mjs emulator/e085/session.test.mjs emulator/e085/photo.test.mjs

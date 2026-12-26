@@ -79,10 +79,50 @@ class Reports(unittest.TestCase):
                 with self.assertRaises(subprocess.CalledProcessError):
                     gate.main()
             run.assert_called_once()
-            self.assertEqual(run.call_args.args[0], [gate.NODE, "--test", "--test-concurrency=1",
-                                                    gate.ROOT / "emulator/e085/ibis.test.mjs"])
+            self.assertEqual(run.call_args.args[0][-1], gate.ROOT / "emulator/e085/ibis.test.mjs")
             self.assertEqual(run.call_args.kwargs["env"]["E085_IS_IMAGE"], str(candidate.resolve()))
-            self.assertTrue(run.call_args.kwargs["check"])
+
+    def test_empty_test_files_are_not_passing_replays(self):
+        # Node 26 emits these successful file results if no test matches.
+        tests = {"ibis.test.mjs": "expected test"}
+        with patch.object(subprocess, "run") as run, contextlib.redirect_stdout(io.StringIO()):
+            for name in ("emulator/e085/ibis.test.mjs", "expected test # SKIP", "expected test # TODO", "other"):
+                run.return_value = subprocess.CompletedProcess([], 0, f"ok 1 - {name}\n# pass 1\n")
+                with self.assertRaisesRegex(SystemExit, "E085_IS_IMAGE"):
+                    gate.run_replays(Path("candidate.BIN"), "E085_IS_IMAGE", tests)
+            run.return_value = subprocess.CompletedProcess([], 0, "ok 1 - expected test\n# pass 1\n")
+            gate.run_replays(Path("candidate.BIN"), "E085_IS_IMAGE", tests)
+
+    def test_aspect_replay_uses_the_candidate_and_requires_both_tests(self):
+        stock = bytes(0xAF0700)
+        image = Path("candidate.BIN")
+        writer = "E085: full-frame MakerNotes for all nine aspect choices"
+        session = "nine E085 aspects: reset copy, JPEG classes, LCD, AF and both menu wraps"
+        passed = f"TAP version 13\nok 1 - {writer}\nok 2 - {session}\n"
+        with patch.dict(gate.os.environ, E085_ASPECT_OPS="fixture.json"), patch.object(subprocess, "run") as run, \
+                contextlib.redirect_stdout(io.StringIO()):
+            gate.check_aspects(stock, stock, image)
+            run.assert_not_called()
+            for at in (0x415C84, 0x415C8C, 0xAF0692, 0xAF06AA):
+                main = bytearray(stock)
+                main[at] = 1
+                run.reset_mock()
+                run.return_value = subprocess.CompletedProcess([], 0, passed + "# pass 2\n")
+                gate.check_aspects(stock, main, image)
+                run.assert_called_once()
+                env = run.call_args.kwargs["env"]
+                self.assertNotIn("E085_ASPECT_OPS", env)
+                self.assertEqual(env["E085_ASPECT_IMAGE"], str(image.resolve()))
+                self.assertEqual(run.call_args.args[0][-2:], [gate.ROOT / "emulator/e085/aspect.test.mjs",
+                                                          gate.ROOT / "emulator/e085/session.test.mjs"])
+            for output in (passed + "# pass 20\n", passed + "# pass 1\n", passed.replace(writer, session) + "# pass 2\n",
+                           "1..0\nok 1 - emulator/e085/aspect.test.mjs\n1..0\nok 2 - emulator/e085/session.test.mjs\n# pass 2\n"):
+                run.return_value = subprocess.CompletedProcess([], 0, output)
+                with self.assertRaisesRegex(SystemExit, "E085_ASPECT_IMAGE"):
+                    gate.check_aspects(stock, main, image)
+            run.return_value = subprocess.CompletedProcess([], 1, passed + "# pass 2\n")
+            with self.assertRaises(subprocess.CalledProcessError):
+                gate.check_aspects(stock, main, image)
 
     def test_updater_card_inputs_and_cleanup(self):
         with tempfile.TemporaryDirectory() as d:

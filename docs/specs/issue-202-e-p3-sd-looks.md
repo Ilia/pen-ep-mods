@@ -1,0 +1,103 @@
+# E-P3: load six film looks from the card at startup
+
+[Load six custom looks](https://github.com/Ilia/pen-ep-mods/issues/202)
+uses the E-P1 2.7 `LUT1` format. The filename selects the slot:
+`LOOKS/ART1.LUT` to `LOOKS/ART6.LUT` in the card root. Turn the camera
+off before changing the card. A missing or invalid file leaves that
+slot's built-in look. There is no live reload.
+
+## E085 1.6 implementation
+
+BODY 1.S adds the loader to [BODY 1.V](issue-203-e-p3-vignette.md).
+It does not use the constructor already occupied by the Fn assignments.
+MOV calls the wait wrapper at `0x6E89AF67` with `[],12`. When the mount
+word at `0x6059C92C` first reads 1, the hook sets the run-once byte and
+tries all six paths. It replays the three displaced instructions with
+the original stack pointer and resumes at `0x6E89AF70`.
+
+| Address | Use |
+|---|---|
+| `0x6E7B7518`, `0x6E7B75D8`, `0x6E7B7540` | Native open, read and close. The read requests 1,025 bytes to detect oversized files. |
+| `0x6EA77000` | 1,474 bytes of linked code, constants and path |
+| `0xAEA78400` | Uncached alias of the 1,028-byte file buffer |
+| `0x6EA78810` | Started byte and two masks: accepted slots, slots with names |
+| `0x6EA78900` | Six 44-byte English labels, each with a six-character icon prefix |
+| `0xAFF8A974` | Active English pointer directory. Both original pointers must match before redirecting either label. |
+| `0x6E87A780` | EXIF name rows, 16 bytes each, cleared through the end after the first NUL |
+
+The loader checks the entire file before copying any section. The
+length must be 528–1,024 bytes, the magic `LUT1`, and only flag bits
+0–5 are accepted. The 256 little-endian tone samples must be
+non-decreasing and at most 1,023. Each flagged section needs its full
+length and valid values, even in a slot without that processing stage.
+
+| Offset | Section | E-P3 destinations |
+|---|---|---|
+| 16 | Luminance | All six, including the private TRI-X table. Stored modes 100–105 select ISP codes 70, 69, 71, 72, 74, 73. |
+| 528 | Six saturation and six hue values, −128…127 | ART 1–4 and 6. Missing wheel is neutral. Set both chroma gains to 256 for those slots. |
+| 552 | Nine matrix coefficients, −1,024…1,023 | ART 1, otherwise no private matrix. Default identity. |
+| 570 | Red and blue gains, 64…1,023 | ART 3 and 6, primary WB pairs only. Default 256. |
+| 574 | 64 centre-first vignette gains, 0…1,024 | Six private tables. Without this section, ART 6 uses a flat table and ART 1–5 leave the extra stage off. |
+| 702 | Sharpness −4…4, saturation −5…4, noise filter −2…1, or −128 to keep | Validated only. The camera still uses its own settings. Applying these overrides remains open. |
+| 706 | 1–15 printable ASCII characters followed by NUL | English plain and icon labels, EXIF ImageDescription. Missing name keeps the built-in name. |
+
+## Emulator checks
+
+The isolated guest checks supply only the three file services. They
+exercise delayed mounting, a failed close, a missing file, short and
+oversized files, bad section values, equal tone samples, neutral
+defaults, translated pointers and the original wait-wrapper ABI.
+
+```sh
+python3 -I "research_notes/E-P3 SD looks/link_loader.py" build/sd.bin
+E085_SD=build/sd.bin build/node/bin/node --test --test-reporter=tap emulator/e085/looks-abi.test.mjs
+python3 -I "research_notes/E-P3 SD looks/test_sd.py"
+```
+
+The initial live probe used the hook on BODY 1.C. The firmware made
+six open/read/close sequences. The six English Live Control frames
+showed CUSTOM 1 through CUSTOM 6 with the corresponding ART icons.
+The first guest-written JPEG contained CUSTOM 1. The packed replay
+adds six captures, compares the label and icon pixels and checks a
+fresh boot with one valid file, one missing file and four malformed
+files. The emulator supplies JPEG register storage, not encoded pixels.
+
+The first staging pass used continuous-scroll references after closing
+and reopening the panel. The first selection matched. In the next five
+frames the labels matched exactly, but the icon strip shifted one cell
+left (changed pixels confined to rows 425–467). Inspection confirmed
+the highlighted ART number matched the label each time. The replay now
+uses the corresponding reopened frame for each of those five checks.
+
+## Builds: reproduce and rebuild
+
+| Build | Spec | Firmware SHA-256 | State |
+|---|---|---|---|
+| BODY 1.S | `builds/e-p3-v27-sd.json` | `33ef38af92dc0bb202e8b2088febfce31378fa335d6fa6a7959312f26430e32d` | built, not pinned; staging stopped at the reopened ART 2 strip |
+
+From the repository root with om-emu and `build/node/bin/node`:
+
+```sh
+python3 -I tools/fetch.py e-p3
+python3 -I tools/make.py builds/e-p3-v27-sd.json
+```
+
+Regenerate with MN10300 GCC and binutils in `build/toolchain`. The
+builder checks the stock E085 digest, the BODY 1.V spec digest, linked
+loader, original wait entry, blank space, operation overlaps and
+repacked image. The 512-operation spec has SHA-256
+`b7d854598569feb877bb0be62eb4a3c0b792a5aaf94eae5946b2e14c0e0104f6`.
+
+```sh
+python3 -I "research_notes/E-P3 SD looks/build_sd.py" build/rebuild-sd.json
+cmp build/rebuild-sd.json builds/e-p3-v27-sd.json
+```
+
+## Camera evidence needed
+
+After the extended reset copy is verified, check startup on slow and
+fast cards, boot with no card, and restart with a different set of
+files. In English, confirm each name in Live Control and Picture Mode,
+review the six saved photographs and inspect their EXIF. Compare
+vignettes on a flat field, including ART 2 and 5. Check the original
+files on the card and confirm that removing them restores the defaults.

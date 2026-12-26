@@ -1,0 +1,2796 @@
+{
+  "name": "e-p3-v27-fn1",
+  "stock": "OLY_E_085_1600_0000_0000.BIN",
+  "stock_sha256": "1fb43cbd58ba5d16672bcf304546c4787c279a29f6eb5c5e7626351a5a2a1e13",
+  "description": "#144 E-P3 2.7 development build, BODY 1.F. Assign Picture Mode and Image Aspect to Fn1 or Fn2 over #145 BODY 1.A. Emulator only: extended reset unverified on camera.",
+  "ops": [
+    {
+      "block": 0,
+      "offset": "0x2790f8",
+      "expect": "cdc5000004",
+      "new": "cbcbcbcbcb",
+      "note": "Disable the exp still info printer dispatch"
+    },
+    {
+      "block": 0,
+      "offset": "0x108086",
+      "expect": "92f70200",
+      "new": "db111700",
+      "note": "Call S1 before controller initialisation"
+    },
+    {
+      "block": 0,
+      "offset": "0x266163",
+      "expect": "dd061eedff0004",
+      "new": "dc1d310100cbcb",
+      "note": "Jump to S2 for the GUI status"
+    },
+    {
+      "block": 0,
+      "offset": "0x137bae",
+      "expect": "fca805f55560",
+      "new": "dc02171400cb",
+      "note": "Jump to S3 for request 30"
+    },
+    {
+      "block": 0,
+      "offset": "0x279260",
+      "expect_sha256": "7a4318c7788422953b1907e032446ceb6ef79a9e74b1739fd78497096252a8b0",
+      "new": "2c5131900004dde566dbffc00ca000c90900fc8368235460dc9fe5ebff",
+      "note": "S1: read IS at boot"
+    },
+    {
+      "block": 0,
+      "offset": "0x279280",
+      "expect_sha256": "fb2df0cbe4dabc2cfd5ce4b88cefdbe7bc3728012a0a461ebb9eca2a367bd060",
+      "new": "dde9ecebff0004822c5131900004ddbd66dbffc00ca000c908fce2ff7fffff88dccacefeff",
+      "note": "S2: hide damage when IS is off"
+    },
+    {
+      "block": 0,
+      "offset": "0x2792b0",
+      "expect_sha256": "3bc852bd916181817d15863fe341d16453dd7f86f4071100a49cf23bb626d71a",
+      "new": "dd481be9ff0000a000c9098002dcf7e8ebfffca805f55560dcece8ebff",
+      "note": "S3: gate on boot type"
+    },
+    {
+      "block": 0,
+      "offset": "0x4ea",
+      "expect": "fccd74c9a66e",
+      "new": "fccd0000a86e",
+      "note": "Extend the segment 1 reset copy to 0x6EA80000"
+    },
+    {
+      "block": 0,
+      "offset": "0x47dbe0",
+      "expect": "ffffffffffffffffffff",
+      "new": "250058002e0046000000",
+      "note": "BODY 1.F in the extended reset copy"
+    },
+    {
+      "block": 0,
+      "offset": "0xa56f06",
+      "expect": "0888186f",
+      "new": "00f0a76e",
+      "note": "Read the BODY format at 0x6EA7F000"
+    },
+    {
+      "block": 0,
+      "offset": "0x3e0a44",
+      "expect": "0504070606050705",
+      "new": "130f020141181509",
+      "note": "ratio bytes, codes 5-8"
+    },
+    {
+      "block": 0,
+      "offset": "0x3e146c",
+      "expect": "0504070606050705",
+      "new": "130f020141181509",
+      "note": "ratio bytes, codes 5-8"
+    },
+    {
+      "block": 0,
+      "offset": "0x3e1594",
+      "expect": "0504070606050705",
+      "new": "130f020141181509",
+      "note": "ratio bytes, codes 5-8"
+    },
+    {
+      "block": 0,
+      "offset": "0x3e2354",
+      "expect": "0504070606050705",
+      "new": "130f020141181509",
+      "note": "ratio bytes, codes 5-8"
+    },
+    {
+      "block": 0,
+      "offset": "0x3e7c18",
+      "expect": "0504070606050705",
+      "new": "130f020141181509",
+      "note": "ratio bytes, codes 5-8"
+    },
+    {
+      "block": 0,
+      "offset": "0x3e0a80",
+      "expect": "05005802e00114000000",
+      "new": "05006002e00110000000",
+      "note": "LCD rect, code 5"
+    },
+    {
+      "block": 0,
+      "offset": "0x3e0a8a",
+      "expect": "06003002e00128000000",
+      "new": "06008002400100005000",
+      "note": "LCD rect, code 6"
+    },
+    {
+      "block": 0,
+      "offset": "0x3e0a94",
+      "expect": "07004002e00120000000",
+      "new": "07008002ec0000007a00",
+      "note": "LCD rect, code 7"
+    },
+    {
+      "block": 0,
+      "offset": "0x3e0a9e",
+      "expect": "08008002c80100000c00",
+      "new": "08008002120100006700",
+      "note": "LCD rect, code 8"
+    },
+    {
+      "block": 0,
+      "offset": "0x3e0ba8",
+      "expect": "05005802e00114000000",
+      "new": "05006002e00110000000",
+      "note": "LCD rect, code 5"
+    },
+    {
+      "block": 0,
+      "offset": "0x3e0bb2",
+      "expect": "06003002e00128000000",
+      "new": "06008002400100005000",
+      "note": "LCD rect, code 6"
+    },
+    {
+      "block": 0,
+      "offset": "0x3e0bbc",
+      "expect": "07004002e00120000000",
+      "new": "07008002ec0000007a00",
+      "note": "LCD rect, code 7"
+    },
+    {
+      "block": 0,
+      "offset": "0x3e0bc6",
+      "expect": "08008002c80100000c00",
+      "new": "08008002120100006700",
+      "note": "LCD rect, code 8"
+    },
+    {
+      "block": 0,
+      "offset": "0x29d081",
+      "expect": "c828",
+      "new": "c80c",
+      "note": "beq of index 5 / 6 -> height class"
+    },
+    {
+      "block": 0,
+      "offset": "0x29d085",
+      "expect": "c824",
+      "new": "c808",
+      "note": "beq of index 5 / 6 -> height class"
+    },
+    {
+      "block": 0,
+      "offset": "0x29d934",
+      "expect": "c843",
+      "new": "c80d",
+      "note": "beq of index 5 / 6 -> height class"
+    },
+    {
+      "block": 0,
+      "offset": "0x29d938",
+      "expect": "c83f",
+      "new": "c809",
+      "note": "beq of index 5 / 6 -> height class"
+    },
+    {
+      "block": 0,
+      "offset": "0x29f90c",
+      "expect": "c82f",
+      "new": "c80c",
+      "note": "beq of index 5 / 6 -> height class"
+    },
+    {
+      "block": 0,
+      "offset": "0x29f910",
+      "expect": "c82b",
+      "new": "c808",
+      "note": "beq of index 5 / 6 -> height class"
+    },
+    {
+      "block": 0,
+      "offset": "0x29fa98",
+      "expect": "c821",
+      "new": "c80c",
+      "note": "beq of index 5 / 6 -> height class"
+    },
+    {
+      "block": 0,
+      "offset": "0x29fa9c",
+      "expect": "c81d",
+      "new": "c808",
+      "note": "beq of index 5 / 6 -> height class"
+    },
+    {
+      "block": 0,
+      "offset": "0x29fb50",
+      "expect": "c81a",
+      "new": "c80c",
+      "note": "beq of index 5 / 6 -> height class"
+    },
+    {
+      "block": 0,
+      "offset": "0x29fb54",
+      "expect": "c816",
+      "new": "c808",
+      "note": "beq of index 5 / 6 -> height class"
+    },
+    {
+      "block": 0,
+      "offset": "0x3e157c",
+      "expect": "2d118a6e2d118a6e",
+      "new": "15118a6e15118a6e",
+      "note": "jump words of index 5, 6 -> height class"
+    },
+    {
+      "block": 0,
+      "offset": "0x3e233c",
+      "expect": "78228a6e78228a6e",
+      "new": "61228a6e61228a6e",
+      "note": "jump words of index 5, 6 -> height class"
+    },
+    {
+      "block": 0,
+      "offset": "0x3e276c",
+      "expect": "a9348a6ea9348a6e",
+      "new": "8f348a6e8f348a6e",
+      "note": "jump words of index 5, 6 -> height class"
+    },
+    {
+      "block": 0,
+      "offset": "0x3e7c90",
+      "expect": "bfcd8a6ebfcd8a6e",
+      "new": "bbcd8a6ebbcd8a6e",
+      "note": "jump words of index 5, 6 -> height class"
+    },
+    {
+      "block": 0,
+      "offset": "0x3b815a",
+      "new": "080038010000f000000040012800c800000040013d00b300000040013300bd00",
+      "note": "AF window, codes 5-8",
+      "expect_sha256": "2fe845efc38bc873a61bb1a4c6c01e64f0c6c6578d58ae2097fe766f80505839"
+    },
+    {
+      "block": 0,
+      "offset": "0x3c7070",
+      "new": "080038010000f000000040012800c800000040013d00b300000040013300bd00",
+      "note": "AF window, codes 5-8",
+      "expect_sha256": "2fe845efc38bc873a61bb1a4c6c01e64f0c6c6578d58ae2097fe766f80505839"
+    },
+    {
+      "block": 0,
+      "offset": "0x3f1408",
+      "new": "100070020000e0010000800250009001000080027c0064010000800268007801",
+      "note": "AF window 640 x 480, codes 5-8",
+      "expect_sha256": "a739459b6f44b1e132c88a61cf9bac305a2f85e91b25b94421f4c53ecd140742"
+    },
+    {
+      "block": 0,
+      "offset": "0x3f9e88",
+      "new": "c00f0000a00080070001800200040005000600000000000a0000800c000000000000c00f",
+      "note": "W per size class, code 6",
+      "expect_sha256": "95c4f0d0536788e434d5f1846a08a4cccfdf967e079d6b4131d5f15be281f3f2"
+    },
+    {
+      "block": 0,
+      "offset": "0x3f9fcc",
+      "new": "e00700005000c0038000400100028002000300000000000500004006000000000000e007",
+      "note": "H per size class, code 6",
+      "expect_sha256": "7b49d7b820a855ff90fad3e48d3aa46bda14130e4b41e837f0627942be2d9027"
+    },
+    {
+      "block": 0,
+      "offset": "0x3fa198",
+      "expect": "4800",
+      "new": "5400",
+      "note": "grid width A, code 6"
+    },
+    {
+      "block": 0,
+      "offset": "0x3fa1aa",
+      "expect": "3e00",
+      "new": "2800",
+      "note": "grid height B, code 6"
+    },
+    {
+      "block": 0,
+      "offset": "0x3fa1bc",
+      "expect": "3002",
+      "new": "8002",
+      "note": "frame width C, code 6"
+    },
+    {
+      "block": 0,
+      "offset": "0x3fa1ce",
+      "expect": "e001",
+      "new": "4001",
+      "note": "frame height D, code 6"
+    },
+    {
+      "block": 0,
+      "offset": "0x3fa1e0",
+      "expect": "d00d",
+      "new": "c00f",
+      "note": "full-frame W, code 6"
+    },
+    {
+      "block": 0,
+      "offset": "0x3fa204",
+      "expect": "d00b",
+      "new": "e007",
+      "note": "full-frame H, code 6"
+    },
+    {
+      "block": 0,
+      "offset": "0x3fa228",
+      "expect": "4800",
+      "new": "5400",
+      "note": "grid 2 width, code 6"
+    },
+    {
+      "block": 0,
+      "offset": "0x3fa24c",
+      "expect": "3e00",
+      "new": "2a00",
+      "note": "grid 2 height, code 6"
+    },
+    {
+      "block": 0,
+      "offset": "0x3fa23a",
+      "expect": "4800",
+      "new": "5400",
+      "note": "grid 2 width, code 6"
+    },
+    {
+      "block": 0,
+      "offset": "0x3fa25e",
+      "expect": "3e00",
+      "new": "2a00",
+      "note": "grid 2 height, code 6"
+    },
+    {
+      "block": 0,
+      "offset": "0x3fa0f1",
+      "expect": "57",
+      "new": "42",
+      "note": "area % class 0, code 6"
+    },
+    {
+      "block": 0,
+      "offset": "0x3fa0fa",
+      "expect": "57",
+      "new": "42",
+      "note": "area % class 1, code 6"
+    },
+    {
+      "block": 0,
+      "offset": "0x3fa103",
+      "expect": "57",
+      "new": "42",
+      "note": "area % class 2, code 6"
+    },
+    {
+      "block": 0,
+      "offset": "0x3fa10c",
+      "expect": "57",
+      "new": "42",
+      "note": "area % class 3, code 6"
+    },
+    {
+      "block": 0,
+      "offset": "0x3fa115",
+      "expect": "38",
+      "new": "2a",
+      "note": "area % class 4, code 6"
+    },
+    {
+      "block": 0,
+      "offset": "0x3fa11e",
+      "expect": "57",
+      "new": "42",
+      "note": "area % class 5, code 6"
+    },
+    {
+      "block": 0,
+      "offset": "0x3fa127",
+      "expect": "57",
+      "new": "42",
+      "note": "area % class 6, code 6"
+    },
+    {
+      "block": 0,
+      "offset": "0x3fa130",
+      "expect": "50",
+      "new": "42",
+      "note": "area % class 7, code 6"
+    },
+    {
+      "block": 0,
+      "offset": "0x3fa139",
+      "expect": "50",
+      "new": "3d",
+      "note": "area % class 8, code 6"
+    },
+    {
+      "block": 0,
+      "offset": "0x3fa142",
+      "expect": "57",
+      "new": "42",
+      "note": "area % class 9, code 6"
+    },
+    {
+      "block": 0,
+      "offset": "0x3fa14b",
+      "expect": "57",
+      "new": "42",
+      "note": "area % class 10, code 6"
+    },
+    {
+      "block": 0,
+      "offset": "0x3fa154",
+      "expect": "57",
+      "new": "42",
+      "note": "area % class 11, code 6"
+    },
+    {
+      "block": 0,
+      "offset": "0x3fa15d",
+      "expect": "57",
+      "new": "42",
+      "note": "area % class 12, code 6"
+    },
+    {
+      "block": 0,
+      "offset": "0x3fa166",
+      "expect": "57",
+      "new": "42",
+      "note": "area % class 13, code 6"
+    },
+    {
+      "block": 0,
+      "offset": "0x3fa16f",
+      "expect": "57",
+      "new": "42",
+      "note": "area % class 14, code 6"
+    },
+    {
+      "block": 0,
+      "offset": "0x3fa178",
+      "expect": "57",
+      "new": "42",
+      "note": "area % class 15, code 6"
+    },
+    {
+      "block": 0,
+      "offset": "0x3fa181",
+      "expect": "57",
+      "new": "42",
+      "note": "area % class 16, code 6"
+    },
+    {
+      "block": 0,
+      "offset": "0x3fa18a",
+      "expect": "57",
+      "new": "42",
+      "note": "area % class 17, code 6"
+    },
+    {
+      "block": 0,
+      "offset": "0x3f9c84",
+      "expect": "f14c8e6e",
+      "new": "c84c8e6e",
+      "note": "AspectFrame jump word, code 6"
+    },
+    {
+      "block": 0,
+      "offset": "0x338e28",
+      "expect": "70006000",
+      "new": "80004000",
+      "note": "128 x 96 size, code 6"
+    },
+    {
+      "block": 0,
+      "offset": "0x4effc8",
+      "expect": "0706",
+      "new": "0201",
+      "note": "capture ratio pair, code 6"
+    },
+    {
+      "block": 0,
+      "offset": "0x3f9eac",
+      "new": "c00f0000a00080070001800200040005000600000000000a0000800c000000000000c00f",
+      "note": "W per size class, code 7",
+      "expect_sha256": "52725015734c6ad3274ce181c64f0f932667e3c413bf6142846d725cbbbd5483"
+    },
+    {
+      "block": 0,
+      "offset": "0x3f9ff0",
+      "new": "d00500003c00c8026000f0007801d801380200000000b0030000a004000000000000d005",
+      "note": "H per size class, code 7",
+      "expect_sha256": "d1b84a4c5a5eb8d5beb3c76c9a1810c570bb2c6a0607b11db9dc6ee456182a97"
+    },
+    {
+      "block": 0,
+      "offset": "0x3fa19a",
+      "expect": "4800",
+      "new": "5400",
+      "note": "grid width A, code 7"
+    },
+    {
+      "block": 0,
+      "offset": "0x3fa1ac",
+      "expect": "3e00",
+      "new": "1d00",
+      "note": "grid height B, code 7"
+    },
+    {
+      "block": 0,
+      "offset": "0x3fa1be",
+      "expect": "4002",
+      "new": "8002",
+      "note": "frame width C, code 7"
+    },
+    {
+      "block": 0,
+      "offset": "0x3fa1d0",
+      "expect": "e001",
+      "new": "ec00",
+      "note": "frame height D, code 7"
+    },
+    {
+      "block": 0,
+      "offset": "0x3fa1e2",
+      "expect": "300e",
+      "new": "c00f",
+      "note": "full-frame W, code 7"
+    },
+    {
+      "block": 0,
+      "offset": "0x3fa206",
+      "expect": "d00b",
+      "new": "d005",
+      "note": "full-frame H, code 7"
+    },
+    {
+      "block": 0,
+      "offset": "0x3fa22a",
+      "expect": "4a00",
+      "new": "5400",
+      "note": "grid 2 width, code 7"
+    },
+    {
+      "block": 0,
+      "offset": "0x3fa24e",
+      "expect": "3e00",
+      "new": "1f00",
+      "note": "grid 2 height, code 7"
+    },
+    {
+      "block": 0,
+      "offset": "0x3fa23c",
+      "expect": "4a00",
+      "new": "5400",
+      "note": "grid 2 width, code 7"
+    },
+    {
+      "block": 0,
+      "offset": "0x3fa260",
+      "expect": "3e00",
+      "new": "1f00",
+      "note": "grid 2 height, code 7"
+    },
+    {
+      "block": 0,
+      "offset": "0x3fa0f2",
+      "expect": "5a",
+      "new": "31",
+      "note": "area % class 0, code 7"
+    },
+    {
+      "block": 0,
+      "offset": "0x3fa0fb",
+      "expect": "5a",
+      "new": "31",
+      "note": "area % class 1, code 7"
+    },
+    {
+      "block": 0,
+      "offset": "0x3fa104",
+      "expect": "5a",
+      "new": "32",
+      "note": "area % class 2, code 7"
+    },
+    {
+      "block": 0,
+      "offset": "0x3fa10d",
+      "expect": "5a",
+      "new": "31",
+      "note": "area % class 3, code 7"
+    },
+    {
+      "block": 0,
+      "offset": "0x3fa116",
+      "expect": "5a",
+      "new": "20",
+      "note": "area % class 4, code 7"
+    },
+    {
+      "block": 0,
+      "offset": "0x3fa11f",
+      "expect": "5a",
+      "new": "32",
+      "note": "area % class 5, code 7"
+    },
+    {
+      "block": 0,
+      "offset": "0x3fa128",
+      "expect": "58",
+      "new": "30",
+      "note": "area % class 6, code 7"
+    },
+    {
+      "block": 0,
+      "offset": "0x3fa131",
+      "expect": "5a",
+      "new": "31",
+      "note": "area % class 7, code 7"
+    },
+    {
+      "block": 0,
+      "offset": "0x3fa13a",
+      "expect": "5a",
+      "new": "2d",
+      "note": "area % class 8, code 7"
+    },
+    {
+      "block": 0,
+      "offset": "0x3fa143",
+      "expect": "5a",
+      "new": "31",
+      "note": "area % class 9, code 7"
+    },
+    {
+      "block": 0,
+      "offset": "0x3fa14c",
+      "expect": "5a",
+      "new": "31",
+      "note": "area % class 10, code 7"
+    },
+    {
+      "block": 0,
+      "offset": "0x3fa155",
+      "expect": "5a",
+      "new": "31",
+      "note": "area % class 11, code 7"
+    },
+    {
+      "block": 0,
+      "offset": "0x3fa15e",
+      "expect": "5a",
+      "new": "31",
+      "note": "area % class 12, code 7"
+    },
+    {
+      "block": 0,
+      "offset": "0x3fa167",
+      "expect": "5a",
+      "new": "31",
+      "note": "area % class 13, code 7"
+    },
+    {
+      "block": 0,
+      "offset": "0x3fa170",
+      "expect": "5a",
+      "new": "31",
+      "note": "area % class 14, code 7"
+    },
+    {
+      "block": 0,
+      "offset": "0x3fa179",
+      "expect": "5a",
+      "new": "31",
+      "note": "area % class 15, code 7"
+    },
+    {
+      "block": 0,
+      "offset": "0x3fa182",
+      "expect": "5a",
+      "new": "31",
+      "note": "area % class 16, code 7"
+    },
+    {
+      "block": 0,
+      "offset": "0x3fa18b",
+      "expect": "5a",
+      "new": "31",
+      "note": "area % class 17, code 7"
+    },
+    {
+      "block": 0,
+      "offset": "0x3f9c88",
+      "expect": "f14c8e6e",
+      "new": "c84c8e6e",
+      "note": "AspectFrame jump word, code 7"
+    },
+    {
+      "block": 0,
+      "offset": "0x338e2c",
+      "expect": "74006000",
+      "new": "80003000",
+      "note": "128 x 96 size, code 7"
+    },
+    {
+      "block": 0,
+      "offset": "0x4effca",
+      "expect": "0605",
+      "new": "4118",
+      "note": "capture ratio pair, code 7"
+    },
+    {
+      "block": 0,
+      "offset": "0x3f9ed0",
+      "new": "c00f0000a00080070001800200040005000600000000000a0000800c000000000000c00f",
+      "note": "W per size class, code 8",
+      "expect_sha256": "c813ea27eb007e992c666e997f9a001001792797320215bac7bac0a2b14be957"
+    },
+    {
+      "block": 0,
+      "offset": "0x3fa014",
+      "new": "c00600004400380370001001b8012802900200000000480400005805000000000000c006",
+      "note": "H per size class, code 8",
+      "expect_sha256": "a6425ac17bef8752b5213c6cde1006943c2a90800762ba565bc09c5ccf1eb3c2"
+    },
+    {
+      "block": 0,
+      "offset": "0x3fa1ae",
+      "expect": "3900",
+      "new": "2200",
+      "note": "grid height B, code 8"
+    },
+    {
+      "block": 0,
+      "offset": "0x3fa1d2",
+      "expect": "ca01",
+      "new": "1201",
+      "note": "frame height D, code 8"
+    },
+    {
+      "block": 0,
+      "offset": "0x3fa208",
+      "expect": "400b",
+      "new": "c006",
+      "note": "full-frame H, code 8"
+    },
+    {
+      "block": 0,
+      "offset": "0x3fa250",
+      "expect": "3c00",
+      "new": "2400",
+      "note": "grid 2 height, code 8"
+    },
+    {
+      "block": 0,
+      "offset": "0x3fa262",
+      "expect": "3c00",
+      "new": "2400",
+      "note": "grid 2 height, code 8"
+    },
+    {
+      "block": 0,
+      "offset": "0x3fa0f3",
+      "expect": "5f",
+      "new": "39",
+      "note": "area % class 0, code 8"
+    },
+    {
+      "block": 0,
+      "offset": "0x3fa0fc",
+      "expect": "5f",
+      "new": "39",
+      "note": "area % class 1, code 8"
+    },
+    {
+      "block": 0,
+      "offset": "0x3fa105",
+      "expect": "5f",
+      "new": "38",
+      "note": "area % class 2, code 8"
+    },
+    {
+      "block": 0,
+      "offset": "0x3fa10e",
+      "expect": "5d",
+      "new": "39",
+      "note": "area % class 3, code 8"
+    },
+    {
+      "block": 0,
+      "offset": "0x3fa117",
+      "expect": "69",
+      "new": "25",
+      "note": "area % class 4, code 8"
+    },
+    {
+      "block": 0,
+      "offset": "0x3fa120",
+      "expect": "69",
+      "new": "38",
+      "note": "area % class 5, code 8"
+    },
+    {
+      "block": 0,
+      "offset": "0x3fa129",
+      "expect": "5c",
+      "new": "39",
+      "note": "area % class 6, code 8"
+    },
+    {
+      "block": 0,
+      "offset": "0x3fa132",
+      "expect": "5b",
+      "new": "39",
+      "note": "area % class 7, code 8"
+    },
+    {
+      "block": 0,
+      "offset": "0x3fa13b",
+      "expect": "5b",
+      "new": "34",
+      "note": "area % class 8, code 8"
+    },
+    {
+      "block": 0,
+      "offset": "0x3fa144",
+      "expect": "5f",
+      "new": "39",
+      "note": "area % class 9, code 8"
+    },
+    {
+      "block": 0,
+      "offset": "0x3fa14d",
+      "expect": "5f",
+      "new": "39",
+      "note": "area % class 10, code 8"
+    },
+    {
+      "block": 0,
+      "offset": "0x3fa156",
+      "expect": "62",
+      "new": "39",
+      "note": "area % class 11, code 8"
+    },
+    {
+      "block": 0,
+      "offset": "0x3fa15f",
+      "expect": "5f",
+      "new": "39",
+      "note": "area % class 12, code 8"
+    },
+    {
+      "block": 0,
+      "offset": "0x3fa168",
+      "expect": "62",
+      "new": "39",
+      "note": "area % class 13, code 8"
+    },
+    {
+      "block": 0,
+      "offset": "0x3fa171",
+      "expect": "5f",
+      "new": "39",
+      "note": "area % class 14, code 8"
+    },
+    {
+      "block": 0,
+      "offset": "0x3fa17a",
+      "expect": "5f",
+      "new": "39",
+      "note": "area % class 15, code 8"
+    },
+    {
+      "block": 0,
+      "offset": "0x3fa183",
+      "expect": "5f",
+      "new": "39",
+      "note": "area % class 16, code 8"
+    },
+    {
+      "block": 0,
+      "offset": "0x3fa18c",
+      "expect": "5f",
+      "new": "39",
+      "note": "area % class 17, code 8"
+    },
+    {
+      "block": 0,
+      "offset": "0x338e30",
+      "expect": "80005c00",
+      "new": "80003600",
+      "note": "128 x 96 size, code 8"
+    },
+    {
+      "block": 0,
+      "offset": "0x4effcc",
+      "expect": "0705",
+      "new": "1509",
+      "note": "capture ratio pair, code 8"
+    },
+    {
+      "block": 0,
+      "offset": "0x4fbed4",
+      "expect": "9006a005",
+      "new": "8007c003",
+      "note": "size set 1920, code 6"
+    },
+    {
+      "block": 0,
+      "offset": "0x4fbed8",
+      "expect": "c006a005",
+      "new": "8007c802",
+      "note": "size set 1920, code 7"
+    },
+    {
+      "block": 0,
+      "offset": "0x4fbedc",
+      "expect": "70075005",
+      "new": "80073803",
+      "note": "size set 1920, code 8"
+    },
+    {
+      "block": 0,
+      "offset": "0x4fbefc",
+      "expect": "6004c003",
+      "new": "00058002",
+      "note": "size set 1280, code 6"
+    },
+    {
+      "block": 0,
+      "offset": "0x4fbf00",
+      "expect": "8004c003",
+      "new": "0005d801",
+      "note": "size set 1280, code 7"
+    },
+    {
+      "block": 0,
+      "offset": "0x4fbf04",
+      "expect": "d0047003",
+      "new": "00052802",
+      "note": "size set 1280, code 8"
+    },
+    {
+      "block": 0,
+      "offset": "0x4fbf24",
+      "expect": "e000c000",
+      "new": "00018000",
+      "note": "size set 320, code 6"
+    },
+    {
+      "block": 0,
+      "offset": "0x4fbf28",
+      "expect": "2001f000",
+      "new": "00016000",
+      "note": "size set 320, code 7"
+    },
+    {
+      "block": 0,
+      "offset": "0x4fbf2c",
+      "expect": "5001f000",
+      "new": "00017000",
+      "note": "size set 320, code 8"
+    },
+    {
+      "block": 0,
+      "offset": "0x4fbf4c",
+      "expect": "8c007800",
+      "new": "a0005000",
+      "note": "size set 160, code 6"
+    },
+    {
+      "block": 0,
+      "offset": "0x4fbf50",
+      "expect": "90007800",
+      "new": "a0003c00",
+      "note": "size set 160, code 7"
+    },
+    {
+      "block": 0,
+      "offset": "0x4fbf54",
+      "expect": "a0007200",
+      "new": "a0004400",
+      "note": "size set 160, code 8"
+    },
+    {
+      "block": 0,
+      "offset": "0x4fbf74",
+      "expect": "8c007800",
+      "new": "a0005000",
+      "note": "size set 160, code 6"
+    },
+    {
+      "block": 0,
+      "offset": "0x4fbf78",
+      "expect": "90007800",
+      "new": "a0003c00",
+      "note": "size set 160, code 7"
+    },
+    {
+      "block": 0,
+      "offset": "0x4fbf7c",
+      "expect": "a0007200",
+      "new": "a0004400",
+      "note": "size set 160, code 8"
+    },
+    {
+      "block": 0,
+      "offset": "0x4fbf9c",
+      "expect": "3002e001",
+      "new": "80024001",
+      "note": "size set 640, code 6"
+    },
+    {
+      "block": 0,
+      "offset": "0x4fbfa0",
+      "expect": "4002e001",
+      "new": "8002f000",
+      "note": "size set 640, code 7"
+    },
+    {
+      "block": 0,
+      "offset": "0x4fbfa4",
+      "expect": "a002e001",
+      "new": "80021001",
+      "note": "size set 640, code 8"
+    },
+    {
+      "block": 0,
+      "offset": "0x4fbfc4",
+      "expect": "9006a005",
+      "new": "8007c003",
+      "note": "size set 1920, code 6"
+    },
+    {
+      "block": 0,
+      "offset": "0x4fbfc8",
+      "expect": "c006a005",
+      "new": "8007c802",
+      "note": "size set 1920, code 7"
+    },
+    {
+      "block": 0,
+      "offset": "0x4fbfcc",
+      "expect": "70075005",
+      "new": "80073803",
+      "note": "size set 1920, code 8"
+    },
+    {
+      "block": 0,
+      "offset": "0x4fbfec",
+      "expect": "6004c003",
+      "new": "00058002",
+      "note": "size set 1280, code 6"
+    },
+    {
+      "block": 0,
+      "offset": "0x4fbff0",
+      "expect": "8004c003",
+      "new": "0005d801",
+      "note": "size set 1280, code 7"
+    },
+    {
+      "block": 0,
+      "offset": "0x4fbff4",
+      "expect": "d0047003",
+      "new": "00052802",
+      "note": "size set 1280, code 8"
+    },
+    {
+      "block": 0,
+      "offset": "0x4fc014",
+      "expect": "3002e001",
+      "new": "80024001",
+      "note": "size set 640, code 6"
+    },
+    {
+      "block": 0,
+      "offset": "0x4fc018",
+      "expect": "4002e001",
+      "new": "8002f000",
+      "note": "size set 640, code 7"
+    },
+    {
+      "block": 0,
+      "offset": "0x4fc01c",
+      "expect": "a002e001",
+      "new": "80021001",
+      "note": "size set 640, code 8"
+    },
+    {
+      "block": 0,
+      "offset": "0x4fc03c",
+      "expect": "8c007800",
+      "new": "a0005000",
+      "note": "size set 160, code 6"
+    },
+    {
+      "block": 0,
+      "offset": "0x4fc040",
+      "expect": "90007800",
+      "new": "a0003c00",
+      "note": "size set 160, code 7"
+    },
+    {
+      "block": 0,
+      "offset": "0x4fc044",
+      "expect": "a0007200",
+      "new": "a0004400",
+      "note": "size set 160, code 8"
+    },
+    {
+      "block": 0,
+      "offset": "0x4fc074",
+      "expect": "9006a005",
+      "new": "8007c003",
+      "note": "size set 1920, code 6"
+    },
+    {
+      "block": 0,
+      "offset": "0x4fc078",
+      "expect": "c006a005",
+      "new": "8007c802",
+      "note": "size set 1920, code 7"
+    },
+    {
+      "block": 0,
+      "offset": "0x4fc07c",
+      "expect": "80075a05",
+      "new": "80073803",
+      "note": "size set 1920, code 8"
+    },
+    {
+      "block": 0,
+      "offset": "0x4fc09c",
+      "expect": "3002e001",
+      "new": "80024001",
+      "note": "size set 640, code 6"
+    },
+    {
+      "block": 0,
+      "offset": "0x4fc0a0",
+      "expect": "4002e001",
+      "new": "8002f000",
+      "note": "size set 640, code 7"
+    },
+    {
+      "block": 0,
+      "offset": "0x4fc0a4",
+      "expect": "8002c801",
+      "new": "80021001",
+      "note": "size set 640, code 8"
+    },
+    {
+      "block": 0,
+      "offset": "0x4fc0c4",
+      "expect": "6004c003",
+      "new": "00058002",
+      "note": "size set 1280, code 6"
+    },
+    {
+      "block": 0,
+      "offset": "0x4fc0c8",
+      "expect": "8004c003",
+      "new": "0005d801",
+      "note": "size set 1280, code 7"
+    },
+    {
+      "block": 0,
+      "offset": "0x4fc0cc",
+      "expect": "d0047003",
+      "new": "00052802",
+      "note": "size set 1280, code 8"
+    },
+    {
+      "block": 0,
+      "offset": "0x4fc0ec",
+      "expect": "3002e001",
+      "new": "80024001",
+      "note": "size set 640, code 6"
+    },
+    {
+      "block": 0,
+      "offset": "0x4fc0f0",
+      "expect": "4002e001",
+      "new": "8002f000",
+      "note": "size set 640, code 7"
+    },
+    {
+      "block": 0,
+      "offset": "0x4fc0f4",
+      "expect": "a002e001",
+      "new": "80021001",
+      "note": "size set 640, code 8"
+    },
+    {
+      "block": 0,
+      "offset": "0x4fc114",
+      "expect": "e000c000",
+      "new": "00018000",
+      "note": "size set 320, code 6"
+    },
+    {
+      "block": 0,
+      "offset": "0x4fc118",
+      "expect": "2001f000",
+      "new": "00016000",
+      "note": "size set 320, code 7"
+    },
+    {
+      "block": 0,
+      "offset": "0x4fc11c",
+      "expect": "5001f000",
+      "new": "00017000",
+      "note": "size set 320, code 8"
+    },
+    {
+      "block": 0,
+      "offset": "0x4fc13c",
+      "expect": "8c007800",
+      "new": "a0005000",
+      "note": "size set 160, code 6"
+    },
+    {
+      "block": 0,
+      "offset": "0x4fc140",
+      "expect": "90007800",
+      "new": "a0003c00",
+      "note": "size set 160, code 7"
+    },
+    {
+      "block": 0,
+      "offset": "0x4fc144",
+      "expect": "a0007200",
+      "new": "a0004400",
+      "note": "size set 160, code 8"
+    },
+    {
+      "block": 0,
+      "offset": "0x8f8a8c",
+      "expect": "d00d0000d00b0000",
+      "new": "c00f0000e0070000",
+      "note": "size list class 0, code 6"
+    },
+    {
+      "block": 0,
+      "offset": "0x8f8a98",
+      "expect": "300e0000d00b0000",
+      "new": "c00f0000d0050000",
+      "note": "size list class 0, code 7"
+    },
+    {
+      "block": 0,
+      "offset": "0x8f8aa4",
+      "expect": "c00f0000400b0000",
+      "new": "c00f0000c0060000",
+      "note": "size list class 0, code 8"
+    },
+    {
+      "block": 0,
+      "offset": "0x8f85dc",
+      "expect": "d00d0000d00b0000",
+      "new": "c00f0000e0070000",
+      "note": "size list class 17, code 6"
+    },
+    {
+      "block": 0,
+      "offset": "0x8f85e8",
+      "expect": "300e0000d00b0000",
+      "new": "c00f0000d0050000",
+      "note": "size list class 17, code 7"
+    },
+    {
+      "block": 0,
+      "offset": "0x8f85f4",
+      "expect": "c00f0000400b0000",
+      "new": "c00f0000c0060000",
+      "note": "size list class 17, code 8"
+    },
+    {
+      "block": 0,
+      "offset": "0x8f8924",
+      "expect": "f00a000060090000",
+      "new": "800c000040060000",
+      "note": "size list class 13, code 6"
+    },
+    {
+      "block": 0,
+      "offset": "0x8f8930",
+      "expect": "400b000060090000",
+      "new": "800c0000a0040000",
+      "note": "size list class 13, code 7"
+    },
+    {
+      "block": 0,
+      "offset": "0x8f893c",
+      "expect": "b00c000010090000",
+      "new": "800c000058050000",
+      "note": "size list class 13, code 8"
+    },
+    {
+      "block": 0,
+      "offset": "0x8f8834",
+      "expect": "c008000080070000",
+      "new": "000a000000050000",
+      "note": "size list class 11, code 6"
+    },
+    {
+      "block": 0,
+      "offset": "0x8f8840",
+      "expect": "0009000080070000",
+      "new": "000a0000b0030000",
+      "note": "size list class 11, code 7"
+    },
+    {
+      "block": 0,
+      "offset": "0x8f884c",
+      "expect": "100a000030070000",
+      "new": "000a000048040000",
+      "note": "size list class 11, code 8"
+    },
+    {
+      "block": 0,
+      "offset": "0x8f86cc",
+      "expect": "4005000080040000",
+      "new": "0006000000030000",
+      "note": "size list class 8, code 6"
+    },
+    {
+      "block": 0,
+      "offset": "0x8f86d8",
+      "expect": "a0050000b0040000",
+      "new": "0006000038020000",
+      "note": "size list class 8, code 7"
+    },
+    {
+      "block": 0,
+      "offset": "0x8f86e4",
+      "expect": "2006000060040000",
+      "new": "0006000090020000",
+      "note": "size list class 8, code 8"
+    },
+    {
+      "block": 0,
+      "offset": "0x8f8654",
+      "expect": "60040000c0030000",
+      "new": "0005000080020000",
+      "note": "size list class 7, code 6"
+    },
+    {
+      "block": 0,
+      "offset": "0x8f8660",
+      "expect": "80040000c0030000",
+      "new": "00050000d8010000",
+      "note": "size list class 7, code 7"
+    },
+    {
+      "block": 0,
+      "offset": "0x8f866c",
+      "expect": "d004000070030000",
+      "new": "0005000028020000",
+      "note": "size list class 7, code 8"
+    },
+    {
+      "block": 0,
+      "offset": "0x8f8d74",
+      "expect": "8003000000030000",
+      "new": "0004000000020000",
+      "note": "size list class 6, code 6"
+    },
+    {
+      "block": 0,
+      "offset": "0x8f8d80",
+      "expect": "90030000f8020000",
+      "new": "0004000078010000",
+      "note": "size list class 6, code 7"
+    },
+    {
+      "block": 0,
+      "offset": "0x8f8d8c",
+      "expect": "f0030000d0020000",
+      "new": "00040000b8010000",
+      "note": "size list class 6, code 8"
+    },
+    {
+      "block": 0,
+      "offset": "0x8f8cfc",
+      "expect": "30020000e0010000",
+      "new": "8002000040010000",
+      "note": "size list class 5, code 6"
+    },
+    {
+      "block": 0,
+      "offset": "0x8f8d08",
+      "expect": "40020000e0010000",
+      "new": "80020000f0000000",
+      "note": "size list class 5, code 7"
+    },
+    {
+      "block": 0,
+      "offset": "0x8f8d14",
+      "expect": "a0020000e0010000",
+      "new": "8002000010010000",
+      "note": "size list class 5, code 8"
+    },
+    {
+      "block": 0,
+      "offset": "0x8f8bf4",
+      "expect": "e0000000c0000000",
+      "new": "0001000080000000",
+      "note": "size list class 4, code 6"
+    },
+    {
+      "block": 0,
+      "offset": "0x8f8c00",
+      "expect": "20010000f0000000",
+      "new": "0001000060000000",
+      "note": "size list class 4, code 7"
+    },
+    {
+      "block": 0,
+      "offset": "0x8f8c0c",
+      "expect": "50010000f0000000",
+      "new": "0001000070000000",
+      "note": "size list class 4, code 8"
+    },
+    {
+      "block": 0,
+      "offset": "0x8f8b7c",
+      "expect": "90060000a0050000",
+      "new": "80070000c0030000",
+      "note": "size list class 3, code 6"
+    },
+    {
+      "block": 0,
+      "offset": "0x8f8b88",
+      "expect": "c0060000a0050000",
+      "new": "80070000c8020000",
+      "note": "size list class 3, code 7"
+    },
+    {
+      "block": 0,
+      "offset": "0x8f8b94",
+      "expect": "7007000050050000",
+      "new": "8007000038030000",
+      "note": "size list class 3, code 8"
+    },
+    {
+      "block": 0,
+      "offset": "0x89ecb0",
+      "expect": "d00dd00b",
+      "new": "c00fe007",
+      "note": "size list class 0, code 6"
+    },
+    {
+      "block": 0,
+      "offset": "0x89ecb8",
+      "expect": "300ed00b",
+      "new": "c00fd005",
+      "note": "size list class 0, code 7"
+    },
+    {
+      "block": 0,
+      "offset": "0x89ecc0",
+      "expect": "c00f400b",
+      "new": "c00fc006",
+      "note": "size list class 0, code 8"
+    },
+    {
+      "block": 0,
+      "offset": "0x89e990",
+      "expect": "d00dd00b",
+      "new": "c00fe007",
+      "note": "size list class 17, code 6"
+    },
+    {
+      "block": 0,
+      "offset": "0x89e998",
+      "expect": "300ed00b",
+      "new": "c00fd005",
+      "note": "size list class 17, code 7"
+    },
+    {
+      "block": 0,
+      "offset": "0x89e9a0",
+      "expect": "c00f400b",
+      "new": "c00fc006",
+      "note": "size list class 17, code 8"
+    },
+    {
+      "block": 0,
+      "offset": "0x89ebc0",
+      "expect": "f00a6009",
+      "new": "800c4006",
+      "note": "size list class 13, code 6"
+    },
+    {
+      "block": 0,
+      "offset": "0x89ebc8",
+      "expect": "400b6009",
+      "new": "800ca004",
+      "note": "size list class 13, code 7"
+    },
+    {
+      "block": 0,
+      "offset": "0x89ebd0",
+      "expect": "b00c1009",
+      "new": "800c5805",
+      "note": "size list class 13, code 8"
+    },
+    {
+      "block": 0,
+      "offset": "0x89eb20",
+      "expect": "c0088007",
+      "new": "000a0005",
+      "note": "size list class 11, code 6"
+    },
+    {
+      "block": 0,
+      "offset": "0x89eb28",
+      "expect": "00098007",
+      "new": "000ab003",
+      "note": "size list class 11, code 7"
+    },
+    {
+      "block": 0,
+      "offset": "0x89eb30",
+      "expect": "100a3007",
+      "new": "000a4804",
+      "note": "size list class 11, code 8"
+    },
+    {
+      "block": 0,
+      "offset": "0x89ea80",
+      "expect": "9006a005",
+      "new": "8007c003",
+      "note": "size list class 3, code 6"
+    },
+    {
+      "block": 0,
+      "offset": "0x89ea88",
+      "expect": "c006a005",
+      "new": "8007c802",
+      "note": "size list class 3, code 7"
+    },
+    {
+      "block": 0,
+      "offset": "0x89ea90",
+      "expect": "70075005",
+      "new": "80073803",
+      "note": "size list class 3, code 8"
+    },
+    {
+      "block": 0,
+      "offset": "0x89ea30",
+      "expect": "40058004",
+      "new": "00060003",
+      "note": "size list class 8, code 6"
+    },
+    {
+      "block": 0,
+      "offset": "0x89ea38",
+      "expect": "a005b004",
+      "new": "00063802",
+      "note": "size list class 8, code 7"
+    },
+    {
+      "block": 0,
+      "offset": "0x89ea40",
+      "expect": "20066004",
+      "new": "00069002",
+      "note": "size list class 8, code 8"
+    },
+    {
+      "block": 0,
+      "offset": "0x89e9e0",
+      "expect": "6004c003",
+      "new": "00058002",
+      "note": "size list class 7, code 6"
+    },
+    {
+      "block": 0,
+      "offset": "0x89e9e8",
+      "expect": "8004c003",
+      "new": "0005d801",
+      "note": "size list class 7, code 7"
+    },
+    {
+      "block": 0,
+      "offset": "0x89e9f0",
+      "expect": "d0047003",
+      "new": "00052802",
+      "note": "size list class 7, code 8"
+    },
+    {
+      "block": 0,
+      "offset": "0x89ee78",
+      "expect": "80030003",
+      "new": "00040002",
+      "note": "size list class 6, code 6"
+    },
+    {
+      "block": 0,
+      "offset": "0x89ee80",
+      "expect": "9003f802",
+      "new": "00047801",
+      "note": "size list class 6, code 7"
+    },
+    {
+      "block": 0,
+      "offset": "0x89ee88",
+      "expect": "f003d002",
+      "new": "0004b801",
+      "note": "size list class 6, code 8"
+    },
+    {
+      "block": 0,
+      "offset": "0x89ee28",
+      "expect": "3002e001",
+      "new": "80024001",
+      "note": "size list class 5, code 6"
+    },
+    {
+      "block": 0,
+      "offset": "0x89ee30",
+      "expect": "4002e001",
+      "new": "8002f000",
+      "note": "size list class 5, code 7"
+    },
+    {
+      "block": 0,
+      "offset": "0x89ee38",
+      "expect": "a002e001",
+      "new": "80021001",
+      "note": "size list class 5, code 8"
+    },
+    {
+      "block": 0,
+      "offset": "0x89ed50",
+      "expect": "e000c000",
+      "new": "00018000",
+      "note": "size list class 4, code 6"
+    },
+    {
+      "block": 0,
+      "offset": "0x89ed58",
+      "expect": "2001f000",
+      "new": "00016000",
+      "note": "size list class 4, code 7"
+    },
+    {
+      "block": 0,
+      "offset": "0x89ed60",
+      "expect": "5001f000",
+      "new": "00017000",
+      "note": "size list class 4, code 8"
+    },
+    {
+      "block": 0,
+      "offset": "0x5547ce",
+      "new": "af06c036af08c132891dfac9000ac32a2c000af0722c0005af06c8322cb003af07c82b2c4804ca26cbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcb",
+      "note": "playback cap, codes 6-8",
+      "expect_sha256": "f53289a4a54404ccfcdbb6d7b550b3f09d59c98a1807fb0370c9ad856bf265c9"
+    },
+    {
+      "block": 0,
+      "offset": "0x47cbe0",
+      "expect": "ffffffffffffffffffffffffff",
+      "new": "2c8002422c2c4001dcfadc1900",
+      "note": "window switch 0x6ee8f8ac, code 6"
+    },
+    {
+      "block": 0,
+      "offset": "0x88e4a4",
+      "expect": "e1bcc16e",
+      "new": "00e0a76e",
+      "note": "window switch 0x6ee8f8ac jump word, code 6"
+    },
+    {
+      "block": 0,
+      "offset": "0x47cbf0",
+      "expect": "ffffffffffffffffffffffffff",
+      "new": "2c8002422c2cf000dceadc1900",
+      "note": "window switch 0x6ee8f8ac, code 7"
+    },
+    {
+      "block": 0,
+      "offset": "0x88e4a8",
+      "expect": "e6bcc16e",
+      "new": "10e0a76e",
+      "note": "window switch 0x6ee8f8ac jump word, code 7"
+    },
+    {
+      "block": 0,
+      "offset": "0x47cc00",
+      "expect": "ffffffffffffffffffffffffff",
+      "new": "2c8002422c2c1001dcdadc1900",
+      "note": "window switch 0x6ee8f8ac, code 8"
+    },
+    {
+      "block": 0,
+      "offset": "0x88e4ac",
+      "expect": "ebbcc16e",
+      "new": "20e0a76e",
+      "note": "window switch 0x6ee8f8ac jump word, code 8"
+    },
+    {
+      "block": 0,
+      "offset": "0x47cc10",
+      "expect": "ffffffffffffffffffffffffff",
+      "new": "2c800242302c4001dcd3de1900",
+      "note": "window switch 0x6ee8f8d4, code 6"
+    },
+    {
+      "block": 0,
+      "offset": "0x88e4cc",
+      "expect": "eabec16e",
+      "new": "30e0a76e",
+      "note": "window switch 0x6ee8f8d4 jump word, code 6"
+    },
+    {
+      "block": 0,
+      "offset": "0x47cc20",
+      "expect": "ffffffffffffffffffffffffff",
+      "new": "2c800242302cf000dcc3de1900",
+      "note": "window switch 0x6ee8f8d4, code 7"
+    },
+    {
+      "block": 0,
+      "offset": "0x88e4d0",
+      "expect": "efbec16e",
+      "new": "40e0a76e",
+      "note": "window switch 0x6ee8f8d4 jump word, code 7"
+    },
+    {
+      "block": 0,
+      "offset": "0x47cc30",
+      "expect": "ffffffffffffffffffffffffff",
+      "new": "2c800242302c1001dcb3de1900",
+      "note": "window switch 0x6ee8f8d4, code 8"
+    },
+    {
+      "block": 0,
+      "offset": "0x88e4d4",
+      "expect": "f4bec16e",
+      "new": "50e0a76e",
+      "note": "window switch 0x6ee8f8d4 jump word, code 8"
+    },
+    {
+      "block": 0,
+      "offset": "0x47cc40",
+      "expect": "ffffffffffffffffffffffffff",
+      "new": "2c8002422c2c4001dc45e21900",
+      "note": "window switch 0x6ee8f8fc, code 6"
+    },
+    {
+      "block": 0,
+      "offset": "0x88e4f4",
+      "expect": "8cc2c16e",
+      "new": "60e0a76e",
+      "note": "window switch 0x6ee8f8fc jump word, code 6"
+    },
+    {
+      "block": 0,
+      "offset": "0x47cc50",
+      "expect": "ffffffffffffffffffffffffff",
+      "new": "2c8002422c2cf000dc35e21900",
+      "note": "window switch 0x6ee8f8fc, code 7"
+    },
+    {
+      "block": 0,
+      "offset": "0x88e4f8",
+      "expect": "91c2c16e",
+      "new": "70e0a76e",
+      "note": "window switch 0x6ee8f8fc jump word, code 7"
+    },
+    {
+      "block": 0,
+      "offset": "0x47cc60",
+      "expect": "ffffffffffffffffffffffffff",
+      "new": "2c8002422c2c1001dc25e21900",
+      "note": "window switch 0x6ee8f8fc, code 8"
+    },
+    {
+      "block": 0,
+      "offset": "0x88e4fc",
+      "expect": "96c2c16e",
+      "new": "80e0a76e",
+      "note": "window switch 0x6ee8f8fc jump word, code 8"
+    },
+    {
+      "block": 0,
+      "offset": "0x47cc70",
+      "expect": "ffffffffffffffffffffff",
+      "new": "2d80022c4001dc8e251e00",
+      "note": "window switch 0x6eea4984, code 6"
+    },
+    {
+      "block": 0,
+      "offset": "0x8a357c",
+      "expect": "0706c66e",
+      "new": "90e0a76e",
+      "note": "window switch 0x6eea4984 jump word, code 6"
+    },
+    {
+      "block": 0,
+      "offset": "0x47cc7c",
+      "expect": "ffffffffffffffffffffff",
+      "new": "2d80022cf000dc82251e00",
+      "note": "window switch 0x6eea4984, code 7"
+    },
+    {
+      "block": 0,
+      "offset": "0x8a3580",
+      "expect": "0c06c66e",
+      "new": "9ce0a76e",
+      "note": "window switch 0x6eea4984 jump word, code 7"
+    },
+    {
+      "block": 0,
+      "offset": "0x47cc88",
+      "expect": "ffffffffffffffffffffff",
+      "new": "2d80022c1001dc76251e00",
+      "note": "window switch 0x6eea4984, code 8"
+    },
+    {
+      "block": 0,
+      "offset": "0x8a3584",
+      "expect": "1106c66e",
+      "new": "a8e0a76e",
+      "note": "window switch 0x6eea4984 jump word, code 8"
+    },
+    {
+      "block": 0,
+      "offset": "0x47cc94",
+      "expect": "ffffffffffffffffffffff",
+      "new": "2d80022c4001dcaa711e00",
+      "note": "window switch 0x6eea6934, code 6"
+    },
+    {
+      "block": 0,
+      "offset": "0x8a552c",
+      "expect": "4752c66e",
+      "new": "b4e0a76e",
+      "note": "window switch 0x6eea6934 jump word, code 6"
+    },
+    {
+      "block": 0,
+      "offset": "0x47cca0",
+      "expect": "ffffffffffffffffffffff",
+      "new": "2d80022cf000dc9e711e00",
+      "note": "window switch 0x6eea6934, code 7"
+    },
+    {
+      "block": 0,
+      "offset": "0x8a5530",
+      "expect": "4c52c66e",
+      "new": "c0e0a76e",
+      "note": "window switch 0x6eea6934 jump word, code 7"
+    },
+    {
+      "block": 0,
+      "offset": "0x47ccac",
+      "expect": "ffffffffffffffffffffff",
+      "new": "2d80022c1001dc92711e00",
+      "note": "window switch 0x6eea6934, code 8"
+    },
+    {
+      "block": 0,
+      "offset": "0x8a5534",
+      "expect": "5152c66e",
+      "new": "cce0a76e",
+      "note": "window switch 0x6eea6934 jump word, code 8"
+    },
+    {
+      "block": 0,
+      "offset": "0x47ccb8",
+      "expect": "ffffffffffffffffffffff",
+      "new": "2e80022f4001dc3e721e00",
+      "note": "window switch 0x6eea695c, code 6"
+    },
+    {
+      "block": 0,
+      "offset": "0x8a5554",
+      "expect": "ff52c66e",
+      "new": "d8e0a76e",
+      "note": "window switch 0x6eea695c jump word, code 6"
+    },
+    {
+      "block": 0,
+      "offset": "0x47ccc4",
+      "expect": "ffffffffffffffffffffff",
+      "new": "2e80022ff000dc32721e00",
+      "note": "window switch 0x6eea695c, code 7"
+    },
+    {
+      "block": 0,
+      "offset": "0x8a5558",
+      "expect": "0453c66e",
+      "new": "e4e0a76e",
+      "note": "window switch 0x6eea695c jump word, code 7"
+    },
+    {
+      "block": 0,
+      "offset": "0x47ccd0",
+      "expect": "ffffffffffffffffffffff",
+      "new": "2e80022f1001dc26721e00",
+      "note": "window switch 0x6eea695c, code 8"
+    },
+    {
+      "block": 0,
+      "offset": "0x8a555c",
+      "expect": "0953c66e",
+      "new": "f0e0a76e",
+      "note": "window switch 0x6eea695c jump word, code 8"
+    },
+    {
+      "block": 0,
+      "offset": "0x47ccdc",
+      "expect": "ffffffffffffffffffffff",
+      "new": "2f80022e4001dcf9721e00",
+      "note": "window switch 0x6eea6984, code 6"
+    },
+    {
+      "block": 0,
+      "offset": "0x8a557c",
+      "expect": "de53c66e",
+      "new": "fce0a76e",
+      "note": "window switch 0x6eea6984 jump word, code 6"
+    },
+    {
+      "block": 0,
+      "offset": "0x47cce8",
+      "expect": "ffffffffffffffffffffff",
+      "new": "2f80022ef000dced721e00",
+      "note": "window switch 0x6eea6984, code 7"
+    },
+    {
+      "block": 0,
+      "offset": "0x8a5580",
+      "expect": "e353c66e",
+      "new": "08e1a76e",
+      "note": "window switch 0x6eea6984 jump word, code 7"
+    },
+    {
+      "block": 0,
+      "offset": "0x47ccf4",
+      "expect": "ffffffffffffffffffffff",
+      "new": "2f80022e1001dce1721e00",
+      "note": "window switch 0x6eea6984, code 8"
+    },
+    {
+      "block": 0,
+      "offset": "0x8a5584",
+      "expect": "e853c66e",
+      "new": "14e1a76e",
+      "note": "window switch 0x6eea6984 jump word, code 8"
+    },
+    {
+      "block": 0,
+      "offset": "0x47cd00",
+      "expect": "ffffffffffffffffffffff",
+      "new": "2d80022c4001dc5b272000",
+      "note": "window switch 0x6eeac5ec, code 6"
+    },
+    {
+      "block": 0,
+      "offset": "0x8ab1e4",
+      "expect": "6408c86e",
+      "new": "20e1a76e",
+      "note": "window switch 0x6eeac5ec jump word, code 6"
+    },
+    {
+      "block": 0,
+      "offset": "0x47cd0c",
+      "expect": "ffffffffffffffffffffff",
+      "new": "2d80022cf000dc4f272000",
+      "note": "window switch 0x6eeac5ec, code 7"
+    },
+    {
+      "block": 0,
+      "offset": "0x8ab1e8",
+      "expect": "6908c86e",
+      "new": "2ce1a76e",
+      "note": "window switch 0x6eeac5ec jump word, code 7"
+    },
+    {
+      "block": 0,
+      "offset": "0x47cd18",
+      "expect": "ffffffffffffffffffffff",
+      "new": "2d80022c1001dc43272000",
+      "note": "window switch 0x6eeac5ec, code 8"
+    },
+    {
+      "block": 0,
+      "offset": "0x8ab1ec",
+      "expect": "6e08c86e",
+      "new": "38e1a76e",
+      "note": "window switch 0x6eeac5ec jump word, code 8"
+    },
+    {
+      "block": 0,
+      "offset": "0x47cd24",
+      "expect": "ffffffffffffffffffffff",
+      "new": "00f893108028dcc098deff",
+      "note": "window switch 0x6e9bcf68, code 6"
+    },
+    {
+      "block": 0,
+      "offset": "0x3bbb60",
+      "expect": "ee79866e",
+      "new": "44e1a76e",
+      "note": "window switch 0x6e9bcf68 jump word, code 6"
+    },
+    {
+      "block": 0,
+      "offset": "0x47cd30",
+      "expect": "ffffffffffffffffffffff",
+      "new": "00f89310803ddcb498deff",
+      "note": "window switch 0x6e9bcf68, code 7"
+    },
+    {
+      "block": 0,
+      "offset": "0x3bbb64",
+      "expect": "f279866e",
+      "new": "50e1a76e",
+      "note": "window switch 0x6e9bcf68 jump word, code 7"
+    },
+    {
+      "block": 0,
+      "offset": "0x47cd3c",
+      "expect": "ffffffffffffffffffffff",
+      "new": "00f893108033dca898deff",
+      "note": "window switch 0x6e9bcf68, code 8"
+    },
+    {
+      "block": 0,
+      "offset": "0x3bbb68",
+      "expect": "f679866e",
+      "new": "5ce1a76e",
+      "note": "window switch 0x6e9bcf68 jump word, code 8"
+    },
+    {
+      "block": 0,
+      "offset": "0x2665ca",
+      "expect": "800a",
+      "new": "8008",
+      "note": "320 x 240 cut of 5:4: x 10 -> 8"
+    },
+    {
+      "block": 0,
+      "offset": "0x47cd48",
+      "expect": "ffffffffffffffffff",
+      "new": "010302040905060807",
+      "note": "value list of setting 392"
+    },
+    {
+      "block": 0,
+      "offset": "0x415c84",
+      "expect": "8b57a16e",
+      "new": "68e1a76e",
+      "note": "mode-controller record 392: value pointer"
+    },
+    {
+      "block": 0,
+      "offset": "0x415c8c",
+      "expect": "0500",
+      "new": "0900",
+      "note": "mode-controller record 392: count 5 -> 9"
+    },
+    {
+      "block": 0,
+      "offset": "0x47cd54",
+      "new": "010000000300000002000000040000000900000005000000060000000800000007000000",
+      "note": "Image Aspect page: codes",
+      "expect_sha256": "c38236f1e6d5ba2e8616b0c8a115bf8bf0814ddae740ac6cbea93d063417cd0e"
+    },
+    {
+      "block": 0,
+      "offset": "0xaf05cf",
+      "expect": "fcdc7c3c1e6f",
+      "new": "fcdc74e1a76e",
+      "note": "page: code list address"
+    },
+    {
+      "block": 0,
+      "offset": "0xaf061f",
+      "expect": "fcdc7c3c1e6f",
+      "new": "fcdc74e1a76e",
+      "note": "page: code list address"
+    },
+    {
+      "block": 0,
+      "offset": "0xaf06be",
+      "expect": "fcdc7c3c1e6f",
+      "new": "fcdc74e1a76e",
+      "note": "page: code list address"
+    },
+    {
+      "block": 0,
+      "offset": "0x47cd78",
+      "new": "2401c00fd00bc00fd00b000a80070005c0032301c00fd00bc00fe008000aa0050005d0022501c00fd00bc00f800af009a006100560032601c00fd00bd00bd00b80078007c003c0032701c00fd00be008d00ba0058007d002c0031c04c00fd00bc00ed00b60098007b004c0031d04c00fd00bc00fe007000a0005000580021e04c00fd00bc00fc006000a4804000528021f04c00fd00bc00fd005000ab0030005d801",
+      "note": "Image Aspect page: rows {text, sizes}",
+      "expect_sha256": "303b28789d8aab5ab18d6130c06fe5d331311047644b4d1026855f72f5a65087"
+    },
+    {
+      "block": 0,
+      "offset": "0xaf05c4",
+      "expect": "fcdc38393560",
+      "new": "fcdc98e1a76e",
+      "note": "page: row table address"
+    },
+    {
+      "block": 0,
+      "offset": "0xaf06b3",
+      "expect": "fcdc38393560",
+      "new": "fcdc98e1a76e",
+      "note": "page: row table address"
+    },
+    {
+      "block": 0,
+      "offset": "0xaf0589",
+      "new": "fad2ac00fcdc74e1a76e0478a8c8095044a509c9f80484cbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcb",
+      "note": "page: code -> index by list search",
+      "expect_sha256": "193800e61b2a599092ea40c48e730f596ee424480bfa05167c7179fe1961e85d"
+    },
+    {
+      "block": 0,
+      "offset": "0xaf0691",
+      "expect": "a004",
+      "new": "a008",
+      "note": "page: last index"
+    },
+    {
+      "block": 0,
+      "offset": "0xaf06a9",
+      "expect": "8004",
+      "new": "8008",
+      "note": "page: wrap to the last index"
+    },
+    {
+      "block": 0,
+      "offset": "0x47ce1c",
+      "new": "01000000240100000300000023010000020000002501000004000000260100000900000027010000050000001c040000060000001d040000080000001e040000070000001f040000f1ffffff00000000",
+      "note": "value -> text list",
+      "expect_sha256": "6d92a8ea911d0d96dad7f2d76f2647e8b612e645140157668298db20a9412d4b"
+    },
+    {
+      "block": 0,
+      "offset": "0x4f8b2c",
+      "expect": "f0621e6f",
+      "new": "3ce2a76e",
+      "note": "text directory word 5"
+    },
+    {
+      "block": 0,
+      "offset": "0x47ce6c",
+      "new": "0100030002000400090005000600080007000000c00fc00fc00fd00be008c00ec00fc00fc00fd00be008800ad00bd00bd00be007c006d0050d00800c800c900c60092007e00b800c800c800c60090807600860098009800940065805a0040b00000a000af0098007a0056009000a000a000a8007a005a00680078007800700054804b0030800400600063006c0046003a005000600060006b00460032004c004800480040003900238020700000500051005c003d002b004000500050005c003d0026003c003c003c00380022802d801060000040004f00300034002c00300040004000400034002a0020003000300030002b80178010500800280027002e00180018002800280028002e0016801a001e0010002000240011001f0000300800780078007a00550043007800780078007a00538040005a005c005c005c0033803c802",
+      "note": "pixel-size table, 9 codes",
+      "expect_sha256": "75708099a2b900b950059c3074651b0695e81daa09ad71cad4cb2456fa0d34cf"
+    },
+    {
+      "block": 0,
+      "offset": "0xac033d",
+      "expect": "fcace8071d6f",
+      "new": "fcaca0e2a76e",
+      "note": "pixel sizes: movhu address"
+    },
+    {
+      "block": 0,
+      "offset": "0xac0347",
+      "expect": "fcacf2071d6f",
+      "new": "fcacb2e2a76e",
+      "note": "pixel sizes: movhu address"
+    },
+    {
+      "block": 0,
+      "offset": "0xac036c",
+      "expect": "fcdde6071d6f",
+      "new": "fcdd9ee2a76e",
+      "note": "pixel sizes: mov address"
+    },
+    {
+      "block": 0,
+      "offset": "0xac037f",
+      "expect": "fcdedc071d6f",
+      "new": "fcde8ce2a76e",
+      "note": "pixel sizes: mov address"
+    },
+    {
+      "block": 0,
+      "offset": "0xac0392",
+      "expect": "210c",
+      "new": "2114",
+      "note": "pixel sizes: add\t12,a1"
+    },
+    {
+      "block": 0,
+      "offset": "0xac03a1",
+      "expect": "aa05",
+      "new": "aa09",
+      "note": "pixel sizes: cmp\t5,d2"
+    },
+    {
+      "block": 0,
+      "offset": "0xac03a7",
+      "expect": "2116",
+      "new": "2126",
+      "note": "pixel sizes: add\t22,a1"
+    },
+    {
+      "block": 0,
+      "offset": "0xac03c3",
+      "expect": "fcdde6071d6f",
+      "new": "fcdd9ee2a76e",
+      "note": "pixel sizes: mov address"
+    },
+    {
+      "block": 0,
+      "offset": "0xac03d6",
+      "expect": "fcdedc071d6f",
+      "new": "fcde8ce2a76e",
+      "note": "pixel sizes: mov address"
+    },
+    {
+      "block": 0,
+      "offset": "0xac03e9",
+      "expect": "210c",
+      "new": "2114",
+      "note": "pixel sizes: add\t12,a1"
+    },
+    {
+      "block": 0,
+      "offset": "0xac03f8",
+      "expect": "aa05",
+      "new": "aa09",
+      "note": "pixel sizes: cmp\t5,d2"
+    },
+    {
+      "block": 0,
+      "offset": "0xac03fe",
+      "expect": "2116",
+      "new": "2126",
+      "note": "pixel sizes: add\t22,a1"
+    },
+    {
+      "block": 0,
+      "offset": "0xac0417",
+      "expect": "fcdde6071d6f",
+      "new": "fcdd9ee2a76e",
+      "note": "pixel sizes: mov address"
+    },
+    {
+      "block": 0,
+      "offset": "0xac042a",
+      "expect": "fcdcdc071d6f",
+      "new": "fcdc8ce2a76e",
+      "note": "pixel sizes: mov address"
+    },
+    {
+      "block": 0,
+      "offset": "0xac043c",
+      "expect": "210c",
+      "new": "2114",
+      "note": "pixel sizes: add\t12,a1"
+    },
+    {
+      "block": 0,
+      "offset": "0xac044b",
+      "expect": "aa05",
+      "new": "aa09",
+      "note": "pixel sizes: cmp\t5,d2"
+    },
+    {
+      "block": 0,
+      "offset": "0xac0451",
+      "expect": "2116",
+      "new": "2126",
+      "note": "pixel sizes: add\t22,a1"
+    },
+    {
+      "block": 0,
+      "offset": "0xac0463",
+      "expect": "fcace8071d6f",
+      "new": "fcaca0e2a76e",
+      "note": "pixel sizes: movhu address"
+    },
+    {
+      "block": 0,
+      "offset": "0xac046b",
+      "expect": "fcacf2071d6f",
+      "new": "fcacb2e2a76e",
+      "note": "pixel sizes: movhu address"
+    },
+    {
+      "block": 0,
+      "offset": "0xac0489",
+      "expect": "fcdde6071d6f",
+      "new": "fcdd9ee2a76e",
+      "note": "pixel sizes: mov address"
+    },
+    {
+      "block": 0,
+      "offset": "0xac0498",
+      "expect": "fcdcdc071d6f",
+      "new": "fcdc8ce2a76e",
+      "note": "pixel sizes: mov address"
+    },
+    {
+      "block": 0,
+      "offset": "0xac04aa",
+      "expect": "210c",
+      "new": "2114",
+      "note": "pixel sizes: add\t12,a1"
+    },
+    {
+      "block": 0,
+      "offset": "0xac04b9",
+      "expect": "aa05",
+      "new": "aa09",
+      "note": "pixel sizes: cmp\t5,d2"
+    },
+    {
+      "block": 0,
+      "offset": "0xac04bf",
+      "expect": "2116",
+      "new": "2126",
+      "note": "pixel sizes: add\t22,a1"
+    },
+    {
+      "block": 0,
+      "offset": "0x47cfb0",
+      "new": "f8fef84704f0f25d04f8fe08faca8801c9265c0cfcd8a7190f6fc81cfcd865180e6fc81475a505c40fa508c50ba5058503c904850165dfa00c",
+      "note": "getter stub: alias of 392",
+      "expect_sha256": "6eaa0abf8d7eda3e157692f5191a59bc08196ac193f6ac3bdde2af54214f2240"
+    },
+    {
+      "block": 0,
+      "offset": "0xafc79f",
+      "expect": "f0f2dfa00c",
+      "new": "dc110898ff",
+      "note": "getter 0x6F0FDBAE tail -> stub"
+    },
+    {
+      "block": 1,
+      "offset": "0x5998f4",
+      "new": "35003a003400000000000000000000000000000000000000000000000000",
+      "note": "English text 1052 -> 5:4",
+      "expect_sha256": "e5d01aaefdc54ca451250c3a564f4e5e2e99d90b0b2755c3f567a58e4422da7f"
+    },
+    {
+      "block": 1,
+      "offset": "0x599914",
+      "new": "32003a0031000000000000000000000000000000000000000000000000000000",
+      "note": "English text 1053 -> 2:1",
+      "expect_sha256": "079d000763e37289a692615e4259570816b560b15ce8d40af1d0686c8f443d59"
+    },
+    {
+      "block": 1,
+      "offset": "0x599936",
+      "new": "320031003a003900000000000000000000000000000000000000000000000000",
+      "note": "English text 1054 -> 21:9",
+      "expect_sha256": "d5f8f5df5ba4095a1c71572b05f2939920eacf88368e4062acd33c6483c5b704"
+    },
+    {
+      "block": 1,
+      "offset": "0x599958",
+      "new": "360035003a003200340000000000000000000000000000000000000000000000",
+      "note": "English text 1055 -> 65:24",
+      "expect_sha256": "5eb2e6ecd5104543244ac1c35f79d11ec18c0947b35e3a1c2eb62a33ce5de0ed"
+    },
+    {
+      "block": 0,
+      "offset": "0x476be0",
+      "note": "Button Function 72 picker",
+      "expect_sha256": "a818847102ee5cade5ca790f6888e7eb065d867b31a39b9a9ebc2586d8e4d627",
+      "parts": [
+        {
+          "copy": "0xbd605c",
+          "length": 192
+        },
+        {
+          "hex": "a9000000cb000000cb000000880100004600000046000000"
+        }
+      ]
+    },
+    {
+      "block": 0,
+      "offset": "0xacbaa8",
+      "note": "Button Function 72 picker pointer",
+      "expect": "7c741d6f",
+      "new": "0080a76e"
+    },
+    {
+      "block": 0,
+      "offset": "0xacbb1a",
+      "note": "Button Function 72 picker pointer",
+      "expect": "7c741d6f",
+      "new": "0080a76e"
+    },
+    {
+      "block": 0,
+      "offset": "0xacbc0e",
+      "note": "Button Function 72 picker pointer",
+      "expect": "7c741d6f",
+      "new": "0080a76e"
+    },
+    {
+      "block": 0,
+      "offset": "0xacbc6b",
+      "note": "Button Function 72 picker pointer",
+      "expect": "7c741d6f",
+      "new": "0080a76e"
+    },
+    {
+      "block": 0,
+      "offset": "0xacbccc",
+      "note": "Button Function 72 picker pointer",
+      "expect": "7c741d6f",
+      "new": "0080a76e"
+    },
+    {
+      "block": 0,
+      "offset": "0xacbd6a",
+      "note": "Button Function 72 picker pointer",
+      "expect": "7c741d6f",
+      "new": "0080a76e"
+    },
+    {
+      "block": 0,
+      "offset": "0xacbe37",
+      "note": "Button Function 72 picker pointer",
+      "expect": "7c741d6f",
+      "new": "0080a76e"
+    },
+    {
+      "block": 0,
+      "offset": "0xacbef3",
+      "note": "Button Function 72 picker pointer",
+      "expect": "7c741d6f",
+      "new": "0080a76e"
+    },
+    {
+      "block": 0,
+      "offset": "0xacbabd",
+      "note": "Button Function 72 search limit",
+      "expect": "10",
+      "new": "12"
+    },
+    {
+      "block": 0,
+      "offset": "0xacbaec",
+      "note": "Button Function 72 search limit",
+      "expect": "10",
+      "new": "12"
+    },
+    {
+      "block": 0,
+      "offset": "0xacbe0b",
+      "note": "Button Function 72 search limit",
+      "expect": "10",
+      "new": "12"
+    },
+    {
+      "block": 0,
+      "offset": "0xacbed2",
+      "note": "Button Function 72 search limit",
+      "expect": "10",
+      "new": "12"
+    },
+    {
+      "block": 0,
+      "offset": "0xacbf14",
+      "note": "Button Function 72 search limit",
+      "expect": "10",
+      "new": "12"
+    },
+    {
+      "block": 0,
+      "offset": "0xacbcfb",
+      "note": "Button Function 72 last index",
+      "expect": "0f",
+      "new": "11"
+    },
+    {
+      "block": 0,
+      "offset": "0xacbd27",
+      "note": "Button Function 72 last index",
+      "expect": "0f",
+      "new": "11"
+    },
+    {
+      "block": 0,
+      "offset": "0x476ce0",
+      "note": "Button Function 72 values",
+      "expect_sha256": "c38236f1e6d5ba2e8616b0c8a115bf8bf0814ddae740ac6cbea93d063417cd0e",
+      "parts": [
+        {
+          "copy": "0x413d9e",
+          "length": 32
+        },
+        {
+          "hex": "a9008801"
+        }
+      ]
+    },
+    {
+      "block": 0,
+      "offset": "0x414de8",
+      "note": "Button Function 72 values pointer",
+      "expect": "be51a16e",
+      "new": "0081a76e"
+    },
+    {
+      "block": 0,
+      "offset": "0x414df0",
+      "note": "Button Function 72 value bytes",
+      "expect": "2000",
+      "new": "2400"
+    },
+    {
+      "block": 0,
+      "offset": "0x476de0",
+      "note": "Button Function 74 picker",
+      "expect_sha256": "6f50d0f89132d69cb99f926cddf858120dcc4f1189a03452a79a6f1a6fef330a",
+      "parts": [
+        {
+          "copy": "0xbd6198",
+          "length": 132
+        },
+        {
+          "hex": "a9000000cb000000cb000000880100004600000046000000"
+        }
+      ]
+    },
+    {
+      "block": 0,
+      "offset": "0xacbfba",
+      "note": "Button Function 74 picker pointer",
+      "expect": "b8751d6f",
+      "new": "0082a76e"
+    },
+    {
+      "block": 0,
+      "offset": "0xacbff9",
+      "note": "Button Function 74 picker pointer",
+      "expect": "b8751d6f",
+      "new": "0082a76e"
+    },
+    {
+      "block": 0,
+      "offset": "0xacc0eb",
+      "note": "Button Function 74 picker pointer",
+      "expect": "b8751d6f",
+      "new": "0082a76e"
+    },
+    {
+      "block": 0,
+      "offset": "0xacc13c",
+      "note": "Button Function 74 picker pointer",
+      "expect": "b8751d6f",
+      "new": "0082a76e"
+    },
+    {
+      "block": 0,
+      "offset": "0xacc193",
+      "note": "Button Function 74 picker pointer",
+      "expect": "b8751d6f",
+      "new": "0082a76e"
+    },
+    {
+      "block": 0,
+      "offset": "0xacc1c4",
+      "note": "Button Function 74 picker pointer",
+      "expect": "b8751d6f",
+      "new": "0082a76e"
+    },
+    {
+      "block": 0,
+      "offset": "0xacc2c0",
+      "note": "Button Function 74 picker pointer",
+      "expect": "b8751d6f",
+      "new": "0082a76e"
+    },
+    {
+      "block": 0,
+      "offset": "0xacc41d",
+      "note": "Button Function 74 picker pointer",
+      "expect": "b8751d6f",
+      "new": "0082a76e"
+    },
+    {
+      "block": 0,
+      "offset": "0xacc46d",
+      "note": "Button Function 74 picker pointer",
+      "expect": "b8751d6f",
+      "new": "0082a76e"
+    },
+    {
+      "block": 0,
+      "offset": "0xacc53a",
+      "note": "Button Function 74 picker pointer",
+      "expect": "b8751d6f",
+      "new": "0082a76e"
+    },
+    {
+      "block": 0,
+      "offset": "0xacbfd0",
+      "note": "Button Function 74 search limit",
+      "expect": "0b",
+      "new": "0d"
+    },
+    {
+      "block": 0,
+      "offset": "0xacbfe7",
+      "note": "Button Function 74 search limit",
+      "expect": "0b",
+      "new": "0d"
+    },
+    {
+      "block": 0,
+      "offset": "0xacc2a8",
+      "note": "Button Function 74 search limit",
+      "expect": "0b",
+      "new": "0d"
+    },
+    {
+      "block": 0,
+      "offset": "0xacc39e",
+      "note": "Button Function 74 search limit",
+      "expect": "0b",
+      "new": "0d"
+    },
+    {
+      "block": 0,
+      "offset": "0xacc43e",
+      "note": "Button Function 74 search limit",
+      "expect": "0b",
+      "new": "0d"
+    },
+    {
+      "block": 0,
+      "offset": "0xacc50e",
+      "note": "Button Function 74 search limit",
+      "expect": "0b",
+      "new": "0d"
+    },
+    {
+      "block": 0,
+      "offset": "0xacc5d5",
+      "note": "Button Function 74 search limit",
+      "expect": "0b",
+      "new": "0d"
+    },
+    {
+      "block": 0,
+      "offset": "0xacc3ce",
+      "note": "Button Function 74 last index",
+      "expect": "0a",
+      "new": "0c"
+    },
+    {
+      "block": 0,
+      "offset": "0xacc3fa",
+      "note": "Button Function 74 last index",
+      "expect": "0a",
+      "new": "0c"
+    },
+    {
+      "block": 0,
+      "offset": "0x476ee0",
+      "note": "Button Function 74 values",
+      "expect_sha256": "727508dd22596a69bb696b67fd93b8eddd4fd39a1f1425598694ea5f38b3bed8",
+      "parts": [
+        {
+          "copy": "0x413dde",
+          "length": 22
+        },
+        {
+          "hex": "a9008801"
+        }
+      ]
+    },
+    {
+      "block": 0,
+      "offset": "0x414e10",
+      "note": "Button Function 74 values pointer",
+      "expect": "fe51a16e",
+      "new": "0083a76e"
+    },
+    {
+      "block": 0,
+      "offset": "0x414e18",
+      "note": "Button Function 74 value bytes",
+      "expect": "1600",
+      "new": "1a00"
+    },
+    {
+      "block": 0,
+      "offset": "0x477be0",
+      "note": "Button Function row: names of new assignments",
+      "expect_sha256": "3339a0c6e6189430215549622057d64f42a9a39eadcce9945f4cc3d26dc32762",
+      "parts": [
+        {
+          "copy": "0xbd0aa8",
+          "length": 14144
+        },
+        {
+          "hex": "48000000a900000002000000cb0000000000000000000000000000000000000048000000880100000200000046000000000000000000000000000000000000004a000000a900000002000000cb000000000000000000000000000000000000004a00000088010000020000004600000000000000000000000000000000000000"
+        },
+        {
+          "copy": "0xbd41e8",
+          "length": 32
+        }
+      ]
+    },
+    {
+      "block": 0,
+      "offset": "0xac2dcf",
+      "note": "Button Function row directory",
+      "expect": "c81e1d6f",
+      "new": "0090a76e"
+    },
+    {
+      "block": 0,
+      "offset": "0xac2eb8",
+      "note": "Button Function row directory",
+      "expect": "c81e1d6f",
+      "new": "0090a76e"
+    },
+    {
+      "block": 0,
+      "offset": "0xac2f06",
+      "note": "Button Function row directory",
+      "expect": "c81e1d6f",
+      "new": "0090a76e"
+    },
+    {
+      "block": 0,
+      "offset": "0xac3065",
+      "note": "Button Function row directory",
+      "expect": "c81e1d6f",
+      "new": "0090a76e"
+    },
+    {
+      "block": 0,
+      "offset": "0x46b5e0",
+      "note": "Fn constructor and paired actions",
+      "expect_sha256": "9d43c24e6ecbea918edb1b35e511a183df2214b807efc7fe09ddb7a44a7e3ff3",
+      "new": "f8fefcfcdc23caa66eddf0f4deff0000dddef4deff0000f8fe045800f2f2dc443b5f00fcdc4bcba66efcc80b000102c8268548fcc80b000002c831fcdc4ccba66efcc80a120102c80e854afcc80a120002c819f0fcf044a500c8fa00f050a501c9f3fccc04000102f0fcf8fef042044308460cfca8a8477160a002c94dfca8a9477160a003c80aa004c806a009c93bfca80ded5a60a000c931fca832195560a000c927dd6531caffe010a001c01ca004c118580cdd2417dfffc0101cfac8a900c80ffac88801c8345804f8fe10f0fc2c623104900095a9dde142bcffe010fcccb292000004900095a9ddcf42bcffe0108501fccc04000002ca4a2c8801dddb16dfffc010fca0a470a16efcadac70a16ea509c5b6a500c8b2f1e5f0442001a1c80a21ffb500c9f5caa1b501c908fca0a470a16ef0442c8801dd8c106900e0208502005c08f054f8fe10f0fc0000"
+    },
+    {
+      "block": 0,
+      "offset": "0xbe7e64",
+      "note": "Install Fn callback before the stock constructor",
+      "expect": "6205066f",
+      "new": "00caa66e"
+    }
+  ]
+}

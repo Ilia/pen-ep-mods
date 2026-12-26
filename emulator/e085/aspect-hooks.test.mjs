@@ -1,0 +1,53 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { checkAspectHooks, checkExtendedBody } from './aspect-hooks.mjs';
+
+test('E085: the extended BODY label and installed serializer must agree', () => {
+  for (const label of 'WLCVS') {
+    const entry = label === 'W' ? '430c2c4949' : 'dca32bfaff';
+    const bytes = Buffer.from(entry, 'hex');
+    const blend = Buffer.from('CVS'.includes(label) ? 'dd88d61d000000' : 'ddb9adeaff0000', 'hex');
+    const site = Buffer.from('VS'.includes(label) ? 'dc15b62e00cb' : 'f1e8fa50eb3c', 'hex');
+    const wait = Buffer.from(label === 'S' ? 'dc99c01d00cbcbcbcb' : '004208fca4705e6060', 'hex');
+    const marker = Buffer.from(`%X.${label}\0`, 'utf16le');
+    const e = {
+      r32: a => a === 0x6f058326 ? 0x6ea7f000 : 0,
+      rd: (a, n) => new Map([[0x6ea7f000, marker], [0x6e8d7b5d, bytes],
+        [0x6e8a1d78, blend], [0x6e79402b, site], [0x6e89af67, wait]]).get(a).subarray(0, n),
+    };
+    checkExtendedBody(e);
+    for (const field of [bytes, marker]) {
+      for (let i = 0; i < field.length; i++) {
+        field[i] ^= 1;
+        assert.throws(() => checkExtendedBody(e), { code: 'ERR_ASSERTION' });
+        field[i] ^= 1;
+      }
+    }
+    assert.throws(() => checkExtendedBody({ ...e, r32: () => 0x6ef001c0 }), { code: 'ERR_ASSERTION' });
+  }
+});
+
+test('E085: an incomplete aspect window cannot fall back to the five-cell replay', () => {
+  const sites = [
+    [0x6f0b7357, 'f1e2001da1', 'dca9759cff'],
+    [0x6f0b35cf, '5f142309f043', 'dca1b39cffcb'],
+    [0x6f0c0eba, '5f102309f043', 'dcd6da9bffcb'],
+    [0x6effbbe9, '5804a001c815', 'dcc72ea8ffcb'],
+    [0x6f0468a0, 'a002c822a004', 'dc4082a3ffcb'],
+    [0x6ea7e3e2, '5c0cfcd8a7', 'dc5e060000'],
+  ];
+  const memory = new Map();
+  const e = { rd: (pc, n) => memory.get(pc).subarray(0, n) };
+  for (const version of [1, 2]) {
+    for (const row of sites) memory.set(row[0], Buffer.from(row[version], 'hex'));
+    assert.equal(checkAspectHooks(e), version === 2);
+    for (const [pc] of sites) {
+      const bytes = memory.get(pc);
+      for (let i = 0; i < bytes.length; i++) {
+        bytes[i] ^= 1;
+        assert.throws(() => checkAspectHooks(e), /aspect hook/);
+        bytes[i] ^= 1;
+      }
+    }
+  }
+});

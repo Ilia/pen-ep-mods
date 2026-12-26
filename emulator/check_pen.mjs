@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
+import { checkVignette } from './e085/vignette.mjs';
 import { R, S, PC, SP, MDR, A0, D0 } from '../third_party/om-emu/emu/src/core/cpu.mjs';
 import { resetInterp, run, setBreakpoints, RUN_BP } from '../third_party/om-emu/emu/src/core/interp.mjs';
 import { initMemory, addRegion, DRAM_OFF, K_RAM, dbgWrite, dbgRead, st8, st16, st32, ld8, ld16, ld32 } from '../third_party/om-emu/emu/src/core/mem.mjs';
@@ -423,7 +424,9 @@ function checkProcessing(colour) {
 
 function checkE085Art(verifyLooks) {
   const marker = main.toString('utf16le', 0x47dbe0, 0x47dbea);
-  const colour = marker === '%X.C\0';
+  const vignette = marker === '%X.V\0';
+  checkVignette({ enter, until, ctx, out, stack }, vignette);
+  const colour = vignette || marker === '%X.C\0';
   const looks = colour || marker === '%X.L\0';
   assert.equal(main.toString('hex', 0x2a0958, 0x2a095f), colour ? 'dd88d61d000000' : 'ddb9adeaff0000', 'live blend call');
   assert.equal(main.toString('hex', 0x2dd5f7, 0x2dd5fe), colour ? 'dd090a1a000000' : 'dd1ae1e6ff0000', 'still blend call');
@@ -460,6 +463,7 @@ function checkE085Art(verifyLooks) {
     assert.deepEqual(mismatches, [], 'E085 film table mismatches');
     checkOtherCurves(cases);
     checkProcessing(colour);
+    if (vignette) console.log('PASS E085: still and preview vignette maps, six overrides and ART bracketing');
   }
   if (mismatches.length) console.error(`E085 film table mismatches: ${mismatches.join(', ')}`);
   return strict;

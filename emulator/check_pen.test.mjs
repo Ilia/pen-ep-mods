@@ -83,14 +83,21 @@ function filmBlocks(build = 'films') {
 }
 
 test('E085: the film replay cannot skip English by damaging the BODY pointer', () => {
-  for (const [address, version] of [[0x6ea7f000, 'C'], [0x6ea7f000, 'L'], [0x6ef001c0, 'E']]) {
+  for (const [address, version] of [[0x6ea7f000, 'V'], [0x6ea7f000, 'C'], [0x6ea7f000, 'L'], [0x6ef001c0, 'E']]) {
     const bytes = Buffer.from(`%X.${version}\0`, 'utf16le');
-    const blend = Buffer.from(version === 'C' ? 'dd88d61d000000' : 'ddb9adeaff0000', 'hex');
+    const blend = Buffer.from('CV'.includes(version) ? 'dd88d61d000000' : 'ddb9adeaff0000', 'hex');
+    const site = Buffer.from(version === 'V' ? 'dc15b62e00cb' : 'f1e8fa50eb3c', 'hex');
+    const fields = new Map([[address, bytes], [0x6e8a1d78, blend], [0x6e79402b, site]]);
     const e = {
       r32: a => a === 0x6f058326 ? address : 0,
-      rd: (at, n) => at === 0x6e8a1d78 ? blend.subarray(0, n) : at === address ? bytes.subarray(0, n) : Buffer.alloc(n),
+      rd: (at, n) => fields.get(at)?.subarray(0, n) ?? Buffer.alloc(n),
     };
     assert.equal(filmBody(e), version);
+    for (let i = 0; i < site.length; i++) {
+      site[i] ^= 1;
+      assert.throws(() => filmBody(e), /vignette hook/);
+      site[i] ^= 1;
+    }
     const other = version === 'E' ? 0x6ea7f000 : 0x6ef001c0;
     assert.throws(() => filmBody({ ...e, r32: () => other }), /film BODY marker/);
     for (const target of [0x6f188808, 0]) {
@@ -171,6 +178,17 @@ test('E085: BODY 1.C scopes colour and blur to the intended slots in both paths'
     const broken = Buffer.from(main);
     broken[at - 0x6e601420] ^= 1;
     assert.match(check('085', broken, false).stderr, reason, at.toString(16));
+  }
+});
+
+test('E085: BODY 1.V requires both vignette calls, shot hooks, tables and stock fallback', () => {
+  const [main] = filmBlocks('vignette');
+  assert.match(check('085', main, true).stdout, /still and preview vignette maps, six overrides and ART bracketing/);
+  for (const at of [0x6ea7f006, 0x6e79402c, 0x6eb5badb, 0x6e8e2dbf, 0x6e8e61e5, 0x6e8ded24, 0x6e8dee44,
+    0x6ea7f600, 0x6ea7f728, 0x6ea7fa3f, 0x6e93bba4]) {
+    const broken = Buffer.from(main);
+    broken[at - 0x6e601420] ^= 1;
+    assert.match(check('085', broken, false).stderr, /vignette/, at.toString(16));
   }
 });
 

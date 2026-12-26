@@ -8,6 +8,28 @@ import { boot, capture, dialSample, display, keyEvent, press } from './session.m
 
 const image = process.env.E085_ACTIONS_IMAGE;
 
+function checkInstallation({ e }) {
+  assert.equal(e.r32(0x6f1e9284), 0x6ea6ca00);
+  assert.equal(Buffer.from(e.rd(0x6ea7f000, 10)).toString('utf16le'), '%X.F\0');
+  assert.deepEqual([e.r32(0x605fd608), e.r16(0x605fd60c)], [0x6ea6ca23, 1]);
+  // A working picker can hide a truncated list in the mode controller.
+  // Check all old rows as well as both new assignments on each button.
+  for (const [record, original, rows, pointer, count] of [
+    [0x6ea16204, 0x6ea151be, 0x6f1d747c, 0x6f0ccec8, 16],
+    [0x6ea1622c, 0x6ea151fe, 0x6f1d75b8, 0x6f0cd3da, 11],
+  ]) {
+    const values = e.r32(record + 4), picker = e.r32(pointer);
+    assert.equal(e.r16(record + 12), 2 * (count + 2));
+    assert.deepEqual(e.rd(values, count * 2), e.rd(original, count * 2));
+    assert.deepEqual(e.rd(picker, count * 12), e.rd(rows, count * 12));
+    for (const [index, code, label] of [[count, 169, 203], [count + 1, 392, 70]]) {
+      const row = picker + index * 12;
+      assert.deepEqual([e.r16(values + index * 2), e.r32(row), e.r32(row + 4), e.r32(row + 8)],
+        [code, code, label, label]);
+    }
+  }
+}
+
 function assignments(lab, first, second) {
   for (const [id, tag, value] of [[72, 0x8612, first], [74, 0x8632, second], [73, 0x8622, 66]]) {
     const info = callAt(lab, A.info, CALL.info, { 0: id });
@@ -110,7 +132,7 @@ function exercise(lab) {
 
 if (image) test('E085: Fn1 and Fn2 picker wraps, shooting actions and committed assignments', async () => {
   const lab = await boot(image);
-  assert.deepEqual([lab.e.r32(0x605fd608), lab.e.r16(0x605fd60c)], [0x6ea6ca23, 1]);
+  checkInstallation(lab);
   dial(lab, 'M');
   assignments(lab, 15135, 2252);
   pick(lab);

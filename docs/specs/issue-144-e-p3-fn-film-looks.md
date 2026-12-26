@@ -189,5 +189,60 @@ holds the hook after the segment-3 constructors; posting `0x0200000B` with gui_s
 
 The [constructor probe](issue-180-e-p3-interactive-emulator.md#constructor-and-card-probes)
 uses an extended reset copy in virtual flash. It is not the fixed-address
-camera build proposed in section 6. The production hook, persistence and
-physical button assignments still need tests on the completed port.
+camera build proposed in section 6. Physical button assignments, the
+extended reset copy and persistence on a camera remain unverified.
+
+## 8. Builds: reproduce and rebuild
+
+| Build | Spec | SHA-256 pin | State |
+|---|---|---|---|
+| `e-p3-v27-fn1`, BODY 1.F | `builds/e-p3-v27-fn1.json` | not pinned | built, emulator only |
+
+The firmware and card copy both hashed to
+`adad1fda20d930dae587ed1d7dec552eedf93d68821daa0d1ddd68afa5fc5495`.
+The 392 operations changed 17,146 MAIN bytes and 63 resource bytes
+(17,217 file bytes). The named Fn, MakerNote, nine-capture and committed
+IS replays passed, as did 10/10 boot and updater checks and 77/77 live
+checks. The updater restored stock and rejected a damaged image.
+
+Build from the spec with the om-emu submodule and `build/node/bin/node`:
+
+```sh
+python3 -I tools/fetch.py e-p3
+python3 -I tools/make.py builds/e-p3-v27-fn1.json
+```
+
+Regenerate from `builds/e-p3-v27-ar1.json` using the MN10300 compiler in
+`build/toolchain/bin`. The builder checks stock, the reviewed base spec,
+the 333-byte linked hook and all operation ranges, then repacks the image
+and verifies every changed byte. The picker tables copy their stock rows
+from the original image. No decoded files are needed for this build.
+
+```sh
+python3 -I "research_notes/E-P3 button functions/build_fn.py" build/rebuild-fn1.json
+cmp build/rebuild-fn1.json builds/e-p3-v27-fn1.json
+python3 -I "research_notes/E-P3 button functions/test_fn.py"
+python3 -I emulator/test_e085.py
+```
+
+The three builder tests and ten host gate tests passed. The tests detected
+26/26 targeted builder mutations and 17/17 button gate mutations. Maximum
+CRAP was 7 in the builder and 3 in `check_buttons`. Any changed constructor,
+callback, picker pointer or Fn mode-controller record requires the named
+replay in `emulator/e085/actions.test.mjs`. Regeneration matched the
+checked-in spec byte for byte. On the built image the replay rejected
+30/30 changes to installation, marker, old picker rows and new choices.
+The isolated test on the loaded callback rejected the raw setter and
+four damaged release paths. Maximum CRAP was 3 for the ten functions
+in the booted test.
+
+BODY 1.F still has the five-icon strip of BODY 1.A. Reversing the two
+assignments in Button Function also worked. With Fn1 set to Image Aspect,
+the code changed from 1 to 3 but the RGB screen did not change. Fn2 then
+opened Picture Mode and the right column showed 16:9. The next build needs
+an immediate shooting display update, checked separately from the saved
+code. The camera test should use the combined build after the
+extended reset check: exercise both assignments in both orders, retain
+Movie REC, change Picture Mode and exposure mode, reboot, and check
+the shooting icon, crop and saved file for each aspect. Restore both
+stock assignments and verify that their original actions still work.

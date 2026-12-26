@@ -660,7 +660,8 @@ if (aspectOps || aspectImage) test('nine E085 aspects: reset copy, JPEG classes,
   assert.ok(Buffer.from(e.rd(from, end - from)).equals(fw.rom.subarray(from - BASE, end - BASE)), 'segment-1 reset copy');
   if (aspectImage) {
     assert.equal(e.r32(0x6f058326), 0x6ea7f000);
-    assert.equal(Buffer.from(e.rd(0x6ea7f000, 10)).toString('utf16le'), '%X.A\0');
+    const marker = e.r32(0x6f1e9284) === 0x6ea6ca00 ? '%X.F\0' : '%X.A\0';
+    assert.equal(Buffer.from(e.rd(0x6ea7f000, 10)).toString('utf16le'), marker);
   }
   const list = aspects(lab);
   assert.equal(list.length, 9);

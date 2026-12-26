@@ -86,6 +86,22 @@ if (exifStub) test('E085: EXIF example changes only the selected CPU 0 descripti
   }
 });
 
+test('E085: the installed EXIF hook must use the seven intended slots and leave other modes alone', () => {
+  const main = readFileSync(new URL('../build/OLY_E_085_1600_0000_0000/b0.bin', import.meta.url));
+  const spec = JSON.parse(readFileSync(new URL('../builds/e-p3-v27-exif.json', import.meta.url)));
+  for (const op of spec.ops) Buffer.from(op.new, 'hex').copy(main, Number(op.offset));
+  assert.match(check('085', main, true).stdout, /28 full TIFF comparisons with the installed name hook/);
+  assert.match(check('085', main, false, ['--exif-example', 'missing']).stderr, /cannot overlay/);
+  for (const [at, reason] of [[0x6e9f7918 - 0x6e601420, /stock TIFF baseline/],
+    [0x2d673e, /hook destination/], [0x2792e8, /core guard/],
+    [0x2792ed, /Picture Mode getter/], [0x27932b, /core 0, mode 100/],
+    ...Array.from({ length: 10 }, (_, i) => [0x279360 + 16 * i, new RegExp(`core 0, mode ${100 + i}`)])]) {
+    const broken = Buffer.from(main);
+    broken[at] ^= 1;
+    assert.match(check('085', broken, false).stderr, reason);
+  }
+});
+
 test('unknown profiles and incomplete images are refused', () => {
   check('999', Buffer.alloc(16), false);
   check('085', Buffer.alloc(16), false);

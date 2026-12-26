@@ -155,6 +155,24 @@ class Reports(unittest.TestCase):
                     })
                     run.reset_mock()
 
+    def test_partial_description_patch_requires_a_card_replay(self):
+        stock = bytes(0x8FEDAA)
+        image = Path("candidate.BIN")
+        with patch.object(gate, "run_replays") as run:
+            gate.check_descriptions(stock, stock, image)
+            run.assert_not_called()
+            for at in [0x2D673D, 0x2D6741, 0x2792E0, 0x279342, 0x279360, 0x2793FF, 0x8FEDA0]:
+                main = bytearray(stock)
+                if at == 0x8FEDA0:
+                    main[at:] = "%X.E\0".encode("utf-16le")
+                else:
+                    main[at] = 1
+                gate.check_descriptions(stock, main, image)
+                run.assert_called_once_with(image, "E085_EXIF_IMAGE", {
+                    "description.test.mjs": "E085: seven film names and two stock descriptions on the virtual card",
+                })
+                run.reset_mock()
+
     def test_button_failure_stops_before_updater(self):
         with patch.object(sys, "argv", ["check", str(Path(__file__))]), \
                 patch.object(gate, "STOCK", Path(__file__)), \

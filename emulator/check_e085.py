@@ -127,11 +127,23 @@ def check_buttons(stock: bytes, main: bytes, image: Path) -> None:
         })
 
 
+def check_descriptions(stock: bytes, main: bytes, image: Path) -> None:
+    # Refuse partial installations, including a build with the table but
+    # no jump, or a BODY 1.E marker with the entire name hook removed.
+    sites = [(0x2D673D, 5), (0x2792E0, 99), (0x279360, 160)]
+    if main[0x8FEDA0:0x8FEDAA] == "%X.E\0".encode("utf-16le") or any(
+            main[a:a+n] != stock[a:a+n] for a, n in sites):
+        run_replays(image, "E085_EXIF_IMAGE", {
+            "description.test.mjs": "E085: seven film names and two stock descriptions on the virtual card",
+        })
+
+
 def main() -> int:
     patched = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "build/e-p3-no-ibis-v17/card/DCOLYMP/E0859999.BIN"
     sbl, pbl = unpack(STOCK.read_bytes())[0], unpack(patched.read_bytes())[0]
     mode = stabiliser_mode(sbl[0].code, pbl[0].code)
     check_buttons(sbl[0].code, pbl[0].code, patched)
+    check_descriptions(sbl[0].code, pbl[0].code, patched)
     check_aspects(sbl[0].code, pbl[0].code, patched)
     # Empty banks read OFF at controller init. Also exercise committed
     # settings: an unconditional bypass would pass the empty-bank boot.

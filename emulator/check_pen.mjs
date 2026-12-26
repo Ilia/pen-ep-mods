@@ -86,24 +86,51 @@ function checkExif(p) {
   assert.deepEqual(tiff.subarray(offset, offset + 32), marker);
 }
 
-// Exercise the example name hook from the E085 EXIF research against a
-// stock serialisation. These are raw guest bytes, never a staged image.
-function checkExifExample(p, stub) {
-  assert.equal(stub.length, 0x120);
-  assert.deepEqual(Buffer.from(dbgRead(p.exif, 5)), Buffer.from('430c2c4949', 'hex'));
+function checkE085Exif(p, example) {
+  const entry = Buffer.from(dbgRead(p.exif, 5));
+  const stockEntry = Buffer.from('430c2c4949', 'hex');
+  const jump = Buffer.from('dca32bfaff', 'hex');
+  const installed = !entry.equals(stockEntry);
+  if (installed) {
+    assert.deepEqual(entry, jump, 'EXIF hook destination');
+    assert.equal(example, -1, 'cannot overlay a fixture on an installed EXIF hook');
+    // Run the original prologue once for the baseline. The comparison
+    // below executes the candidate's own jump, code and name table.
+    dbgWrite(p.exif, stockEntry);
+  }
+  checkExif(p);
+  if (!installed && example === -1) return;
+  if (!installed) {
+    const stub = fs.readFileSync(process.argv[example + 1]);
+    assert.equal(stub.length, 0x120);
+    dbgWrite(0x6e87a700, stub);
+  }
+  const names = installed
+    ? new Map([[100, 'LEICA M'], [101, 'PRO-MIST'], [102, 'ORANGE & TEAL'], [103, 'EVERYTHING'],
+      [104, 'TRI-X 400'], [105, 'CINE 800'], [107, 'Portra 400']])
+    : new Map([[102, 'Velvia'], [103, 'Tri-X'], [107, 'Portra 400']]);
+  compareDescriptions(p, installed ? entry : jump, names);
+  console.log(`PASS E085: 28 full TIFF comparisons with the ${installed ? 'installed' : 'example'} name hook`);
+}
+
+function compareDescriptions(p, entry, names) {
   const original = Buffer.from('OLYMPUS DIGITAL CAMERA'.padEnd(31) + '\0');
   const stock = serialize(p, original);
+  // A change elsewhere in the candidate serializer would otherwise
+  // affect both sides of every comparison. Pin the stock 1.6 output.
+  assert.equal(createHash('sha256').update(stock).digest('hex'),
+    '22fed91319b0d59d1f9eb4aae5f3e2dd1273d1b78471a7a8188f1ead322cc2aa', 'stock TIFF baseline');
   const offset = descriptionOffset(stock);
   assert.deepEqual(stock.subarray(offset, offset + 32), original);
-  addRegion({ base: 0, size: 0x10000, kind: K_RAM, off: DRAM_OFF + 0x1200000, name: 'core ID' });
-  dbgWrite(0x6e87a700, stub);
-  dbgWrite(p.exif, Buffer.from('dca32bfaff', 'hex'));
-  const names = new Map([[102, 'Velvia'], [103, 'Tri-X'], [107, 'Portra 400']]);
+  // Keep the core ID page distinct from the serializer scratch region.
+  addRegion({ base: 0, size: 0x10000, kind: K_RAM, off: DRAM_OFF + 0x1400000, name: 'core ID' });
+  dbgWrite(p.exif, entry);
   for (const core of [0, 1]) {
     for (const mode of [2, 7, 99, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110]) {
       const expected = Buffer.from(stock);
       if (!core && names.has(mode)) expected.write(names.get(mode).padEnd(31) + '\0', offset, 'ascii');
       const actual = serialize(p, original, mode, core);
+      assert.equal(ld32(ctx + 0x8050), 0, 'core ID overlaps the fixture');
       assert.ok(actual.equals(expected), `TIFF differs for core ${core}, mode ${mode}`);
     }
   }
@@ -356,17 +383,12 @@ if (code === '126') {
   console.log('PASS E108: 19 ART pages, 2 chroma selections, 2 peaking dispatches');
 } else {
   checkSettings(p);
-  checkExif(p);
   if (code === '085') {
     const verifyLooks = process.argv.includes('--verify-looks');
     checkE085Art(verifyLooks);
-    const example = process.argv.indexOf('--exif-example');
-    if (example !== -1) {
-      checkExifExample(p, fs.readFileSync(process.argv[example + 1]));
-      console.log('PASS E085: 28 full TIFF comparisons with the example name hook');
-    }
+    checkE085Exif(p, process.argv.indexOf('--exif-example'));
     console.log('PASS E085: 14 ART curve selections, 112 RGB tone selections, 14 saturation pairs and 14 six-axis dispatches');
     if (verifyLooks) console.log('PASS E085: selected Y and RGB table contents');
-  }
+  } else checkExif(p);
   console.log(`PASS E${code}: 3 menu setting lookups, EXIF ImageDescription`);
 }

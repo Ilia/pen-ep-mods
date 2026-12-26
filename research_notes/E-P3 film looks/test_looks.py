@@ -8,6 +8,7 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import port_ep1_looks as port
+import build_colour as colour
 
 
 class Looks(unittest.TestCase):
@@ -80,6 +81,42 @@ class Looks(unittest.TestCase):
             source = unpack_from("<I", self.main, 0x6E967794 - port.E085 + index % 8 * 4)[0]
             self.assertEqual(port.E085 + int(op["offset"], 16), target)
             self.assertEqual(op["parts"], [{"copy": hex(source - port.E085), "length": 512}])
+
+    def test_colour_sources(self):
+        with self.assertRaisesRegex(ValueError, "PRO-MIST getter"):
+            colour.combine(self.main, b"")
+        with patch.object(Path, "read_bytes", return_value=b""):
+            with self.assertRaisesRegex(ValueError, "stock E085"):
+                colour.build()
+        with patch.object(colour, "verify", return_value=["damaged"]), patch.object(colour, "apply", return_value=(b"", {})):
+            with self.assertRaisesRegex(ValueError, "damaged"):
+                colour.build()
+        load = colour.source
+        def overlap(name, digest):
+            ops = load(name, digest)
+            if name == "e-p3-v27-films":
+                ops.append(dict(block=0, offset="0x47e00e", new="ff"))
+            return ops
+        with patch.object(colour, "source", side_effect=overlap):
+            with self.assertRaisesRegex(ValueError, "overlap"):
+                colour.combine(self.main, colour.assemble())
+
+    def test_colour_rebuild(self):
+        spec = colour.build()
+        self.assertEqual(spec, json.loads((port.ROOT / "builds/e-p3-v27-colour.json").read_bytes()))
+        self.assertNotIn("sha256", spec)
+        base = json.loads((port.ROOT / "builds/e-p3-v27-films.json").read_bytes())["ops"]
+        ops = spec["ops"]
+        self.assertEqual(ops[:8] + ops[9:494], base[:8] + base[9:])
+        self.assertEqual(bytes.fromhex(ops[8]["new"]).decode("utf-16le"), "%X.C\0")
+        new = {int(o["offset"], 16) + port.E085: o["new"] for o in ops[494:]}
+        self.assertEqual(set(new), {0x6E95056C, 0x6E950570, 0x6E9506FA, 0x6EA7F400, 0x6E8A1D78, 0x6E8DEA17})
+        reference = json.loads((port.ROOT / "builds/e-p1-v27-overlays14.json").read_bytes())
+        ep1 = {int(o["offset"], 16): o["new"] for o in reference["ops"] if not o["block"] and "new" in o}
+        for addr, offset in [(0x6E95056C, 0x171568), (0x6E950570, 0x17156C), (0x6E9506FA, 0x171696)]:
+            self.assertEqual(new[addr], ep1[offset])
+        for at, target in [(0x6E8A1D78, 0x6EA7F400), (0x6E8DEA17, 0x6EA7F420)]:
+            self.assertEqual(bytes.fromhex(new[at]), b"\xdd" + pack("<i", target - at) + b"\0\0")
 
 
 if __name__ == "__main__":

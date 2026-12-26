@@ -1,6 +1,46 @@
 # E-PL8 2.7 — six startup LUT files (#196)
 
-**Research only.** Use stock file services after successful shooting-media mount. Publish complete per-slot replacements over the six built-ins (#195) once per boot. [Scope](https://github.com/Ilia/pen-ep-mods/issues/196): `LOOKS/ART1.LUT` through `ART6.LUT`, no PENluts or live reload.
+**Development trial.** [Scope](https://github.com/Ilia/pen-ep-mods/issues/196): `LOOKS/ART1.LUT` through `ART6.LUT`, no PENluts or live reload.
+
+## Builds: reproduce and rebuild
+
+| Spec | SHA-256 | State |
+|---|---|---|
+| `builds/e-pl8-v27-sd-1.json` | `919d1b929309191553595194af6c39a6948b9f937971b4daa4417f8772de8a77` | Built, retained processing-only control, generator `32c73bd` |
+| `builds/e-pl8-v27-sd-2.json` | `b1f5ba5040aa198ed8ce729aeb39d1c111a63382c43cb4323e18028416b38865` | Built with English labels, generator `aee1d53` |
+| `builds/e-pl8-v27-integration-2.json` | `36b2e8933bed915b11a64a02a3715de0d17adf96e3cdd5cc28bb216e4006df89` | Built, [combined trial and jq command](issue-207-epl8.md) |
+
+From the root with `build/toolchain/bin/mn10300-elf-{gcc,as,ld,objcopy}`,
+the pinned film spec, Node and om-emu. Skip the generator for pinned builds.
+To regenerate stage 1 use the three `tools/epl8_sd.*` sources from `32c73bd`
+instead of stage 2. The generator checks stock, the film image digest, free
+space and both album calls. Stage 2 also verifies the English pointers.
+
+```sh
+python3 -I tools/fetch.py e-pl8
+python3 -I tools/epl8_sd.py
+python3 -I tools/make.py builds/e-pl8-v27-sd-1.json
+python3 -I tools/make.py builds/e-pl8-v27-sd-2.json
+python3 -I tools/make.py builds/e-pl8-v27-integration-2.json
+node --test emulator/epl8/sd.test.mjs
+```
+
+### Trial results
+
+The album task opens `C:\ALBM\ALB67ZZ5.BIN` for reading at MAIN +`e0bdc8`
+on an existing card and for writing at +`e0d658` on both tested cards.
+The wrapper runs once before that first open, then restores the arguments.
+The guest reads at most 1025 bytes per slot through +`510df7` and closes
+each opened handle. The six buffers start at +`3b400`. A mixed FAT16 image
+gave mask `0x31`: slots 1, 5 and 6 loaded, while bad WB, short and oversized
+files kept defaults. The combined regression checks a different mix, a
+fresh empty card, six valid files and a 15-character English label via Fn.
+Stage 2 redirects plain and icon-prefixed English records to +`3d400`.
+
+The loader applies Y curves, five wheels and the slot 1 matrix. It validates
+but does not apply WB, radial gains or camera adjustments. Publication timing
+on hardware, short I/O versus EOF, card removal, write-protected media,
+late insertion, cache behaviour and rendered photos remain open. No camera pass.
 
 ## E126 1.1 evidence
 
@@ -34,4 +74,4 @@ The reference checks known flags, not reserved bytes or unknown bits in that val
 
 **Candidate emulator:** intercept open/read/close and mount predicates; record paths, counts, guards, ownership and publication count. Replay six distinct files, missing 2, bad 4, valid 6; corrupt each range, descending curve, magic, minimum−1 per bit, empty/control/unterminated names, exact bounds, 1025 bytes, read failure after header, duplicate mount and second cold boot. Assert no partial replacement, leaked handles, retry loop or writes outside bank; bad neighbours never suppress 6. 
 
-**Camera:** baseline no card then empty card; boot with distinct names/curves, mixed failures and 15-character label. Check English ART and PASM names, preview and saved output per slot, no hang or card writes by loader. Replace files while powered down, verify next boot; removing files and restarting restores defaults. Check wake and remount do not reload. Record boot times, first-shot consistency and playback. No build, pin or E126 camera pass yet.
+**Camera:** baseline no card then empty card; boot with distinct names/curves, mixed failures and 15-character label. Check English ART and PASM names, preview and saved output per slot, no hang or card writes by loader. Replace files while powered down, verify next boot; removing files and restarting restores defaults. Check wake and remount do not reload. Record boot times, first-shot consistency and playback.

@@ -447,6 +447,9 @@ function snapshot(key){
   writePng(output,image);
   console.log(JSON.stringify({key,keyEvents:keyEvents.splice(0),ms:Math.floor(e.labMs()),commands:e.draw.cmds,
     aspectBanks:[e.r8(bankStart+0x1001b),e.r8(bankStart+0x2075c)],
+    looks:key==='START' && e.r8(base+0x3b3fc)===1 ? {
+      mask:e.r8(base+0x3b3fd),first:Array.from({length:6},(_,i)=>e.r16(base+0xe5a30+i*512))
+    } : undefined,
     live:native?live:undefined,
     sd:e.card && {reads:e.card.reads,writes:e.card.writes,unknown:[...e.card.unknown]},
     paletteBank,sha256:createHash('sha256').update(image.rgb).digest('hex'),

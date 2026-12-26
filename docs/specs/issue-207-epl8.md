@@ -10,6 +10,29 @@ update test.
 | Spec | SHA-256 | State |
 |---|---|---|
 | `builds/e-pl8-v27-integration-1.json` | `e08696648d4d71d48733386871b84058e68ba80099fbcfa24b7cae6cc5b4a0eb` | Built, emulator only |
+| `builds/e-pl8-v27-integration-2.json` | `36b2e8933bed915b11a64a02a3715de0d17adf96e3cdd5cc28bb216e4006df89` | Built, adds [SD trial 2](issue-196-epl8.md), emulator only |
+
+The Mac mini holds separate read-only copies of the spec and card file in
+`build/epl8-stages/<name>/<first 12 SHA-256 digits>/`. Each stage uses
+the same card filename. Only the [label probe](issue-208-epl8-flash-test.md)
+is ready for the first camera update test.
+
+Stage 2 uses the SD spec **instead of** the film spec because it already
+contains the film operations. The same stock, tool and make checks apply:
+
+```sh
+python3 -I tools/fetch.py e-pl8
+jq -s '.[0] + {name:"e-pl8-v27-integration-2",description:"#207: partial integration with SD look names and processing for #196",ops:map(.ops) | add,sha256:"36b2e8933bed915b11a64a02a3715de0d17adf96e3cdd5cc28bb216e4006df89"}' builds/e-pl8-v27-{crops,fn,sd-2}.json > builds/e-pl8-v27-integration-2.json
+python3 -I tools/make.py builds/e-pl8-v27-integration-2.json
+node --test emulator/epl8/sd.test.mjs
+```
+
+The guest accepted six LUT1 files, displayed all six English names through
+Fn, and retained built-ins independently for missing, short, oversized and
+unterminated inputs. Native boot processed 98 frame ends across menu restart.
+No new photo writes occurred. See the SD trial for unapplied fields.
+
+### Stage 1
 
 From the repo root with the three pinned source specs, jq, Python, Node
 and the pinned om-emu checkout:

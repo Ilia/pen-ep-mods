@@ -408,7 +408,7 @@ test('stock E085: MENU, DOWN, OK and return on a writable card', integration, as
 
 // Run the firmware's rectangle rasteriser on the displayed AF plane.
 // The host supplies a target, not the pixels. The native clear uses its ID.
-function checkFramePlane(lab) {
+function checkFramePlane(lab, withBox) {
   const { e } = lab;
   const img = e.r32(0x6034cb18) >>> 0;
   assert.equal(e.store.get(0x9a900040) >>> 0, img);
@@ -432,9 +432,57 @@ function checkFramePlane(lab) {
     if (rgb[j] < 4 && rgb[j + 1] > 250 && rgb[j + 2] < 4) green++;
   }
   assert.equal(green, stats.img3);
+  withBox?.();
   assert.ok(callAt(lab, 0x6efbdb5a, [0, 4], { 0: id }).ok);
   assert.ok(e.rd(img, 448 * 240).every(v => v === 0));
 }
+
+// Exercise the same MN10300 probe against the planes selected by a running
+// camera. Keep it off the display: only the guest commits layer changes.
+if (process.env.E085_MARKS) test('E085 marks yield to a native AF frame on the booted guest', integration, async () => {
+  const lab = await boot(process.env.E085_MARKS_IMAGE || STOCK);
+  const { e } = lab;
+  const before = capture(lab);
+  const frame = e.r32(0x6034cb10) >>> 0, af = e.r32(0x6034cb18) >>> 0;
+  assert.equal(e.store.get(0x9a900030) & 0x28, 0x28);
+  assert.equal(e.store.get(0x9a900038) >>> 0, frame);
+  // flipIdx can point to the NEXT frame. Match the displayed address instead.
+  const buffers = [0, 1, 2].map(i => e.r32(0x606065b0 + 16 * i) >>> 0);
+  assert.equal(buffers.filter(a => a === frame).length, 1);
+  const code = 0x6ea6d000, args = 0x30400, out = 0xaea80000, size = 448 * 240;
+  const probe = readFileSync(process.env.E085_MARKS);
+  const video = Buffer.alloc(1600 * 480, 20);
+  video[240 * 1600 + 802] = 60;
+  video[320 * 1600 + 960] = 235;
+  const saved = [[frame, video.length], [code, probe.length], [args, 36], [out, size]]
+    .map(([a, n]) => [a, Buffer.from(e.rd(a, n))]);
+  function run(busy) {
+    const original = Buffer.from(e.rd(af, size));
+    e.wr(out, Buffer.alloc(size, 0xa5));
+    const result = callAt(lab, code, [0, 0], { 0: args });
+    assert.ok(result.ok, result.why);
+    assert.equal(result.d0, busy ? 0 : 1);
+    assert.ok(original.equals(e.rd(af, size)));
+    assert.equal(e.store.get(0x9a900040) >>> 0, af);
+    const data = e.rd(out, size);
+    if (busy) return assert.ok(data.every(x => x === 0xa5));
+    assert.equal(data[120 * 448 + 200], 5);
+    assert.equal(data[160 * 448 + 240], 6);
+    assert.equal(data.filter(x => x === 5 || x === 6).length, 8);
+  }
+  try {
+    e.wr(code, probe);
+    e.wr(frame, video);
+    [frame, out, af, 40, 0, 680, 480, 40, 235].forEach((v, i) => e.w32(args + i * 4, v));
+    run(false);
+    checkFramePlane(lab, () => run(true));
+    run(false);
+  } finally {
+    for (const [a, bytes] of saved) e.wr(a, bytes);
+  }
+  assert.equal(capture(lab).screen, before.screen);
+  assert.equal(e.denied.length, 0);
+});
 
 test('separate CLI boots: save Image Aspect via the menu and reload from settings banks', integration, t => {
   const dir = mkdtempSync(join(tmpdir(), 'ep3-replay-'));

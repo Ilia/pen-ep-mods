@@ -11,6 +11,7 @@ From the repository root, with Node as `build/node/bin/node` and the `third_part
 python3 -I tools/fetch.py e-p3
 build/node/bin/node emulator/ep3.mjs --help
 build/node/bin/node emulator/ep3.mjs MENU DOWN OK MENU
+build/node/bin/node emulator/ep3.mjs MENU HALF CUSTOM INFO HALF INFO OK
 build/node/bin/node emulator/ep3.mjs --state build/ep3-settings.json MENU OK UP OK DOWN OK MENU
 build/node/bin/node emulator/ep3.mjs --state build/ep3-settings.json
 build/node/bin/node emulator/ep3.mjs -i
@@ -45,9 +46,11 @@ om-emu's power-off substitute. With fresh settings the sequence above selects 16
   firmware's mount flag at `0x6059C92C`. With restored settings, the stock INFO cycle can also start on the
   histogram (`2/4`) or image-only (`2/9`) display. GUI `1/5` is a warning, not proof of live view. On return from
   MENU the small card can trigger an AVCHD warning. Allow the firmware time to clear it and restart AF.
-- The host posts switch samples to `0x6E710BA8`, wakes the key task and observes both edges at `0x6E7108F9`.
-  OK shares group 7 with other switches: change bit 0 only, active low. Other keys use group 6.
-  `CUSTOM` denotes event `0x0B`, not a verified Fn1/Fn2 mapping.
+- For group 6 (the key ladder) and OK the host posts switch samples to `0x6E710BA8`, wakes the key task
+  and observes both edges at `0x6E7108F9`. OK shares group 7 with other switches: change bit 0 only, active low.
+  With the lens interlock released, `CUSTOM` (event `0x0B`) opens the stock Live Guide panel. INFO shows its
+  six icons, HALF returns to shooting and OK opens the Live Control panel. The physical Fn1/Fn2 mapping
+  remains unverified.
 - At idle, read Image Aspect through setting 392 and compare it with parameter `0x3081`. Read Picture Mode through 169.
 - Read the option list via the pointer and count in the mode-controller record at `0x6EA170A0`. For each code,
   run E085's width and height routines (`0x6E8E97A2`, `0x6E8E97B6`, class 0). The five stock choices must keep
@@ -67,6 +70,65 @@ om-emu's power-off substitute. With fresh settings the sequence above selects 16
   prove that an AF box is visible. At idle the test calls the guest rasteriser `0x6EFBDB76` with one
   32×24 target, checks 208 source samples (832 green display pixels), calls the native clear routine
   `0x6EFBDB5A` with the displayed buffer ID and verifies the original shooting screen hash.
+
+## Shutter and camera switches
+
+E085 does not use the E-PM2's two shutter pins. UI_IN reads the following inputs at boot:
+
+| Input | Firmware path | Lab level |
+|---|---|---|
+| Half-press | System port 1, group 1 key `0x100`, IRQ 120 → `0x6E7126B2` | High until pressed |
+| Full press | GIO `0xA0`, group 2 key `0x101`, callback `0x6E711D1B` | High until pressed |
+| Card | System port 2, key `0x1506`, checked at `0x6E7BE0F8` | High with a card, low without |
+| Lens | System port 4, key `0x121C`, and GIO `0xBE` | Both high for a body with no lens |
+| Internal flash | GIO `0x05000011`, group 10 key `0x1215` | High (folded down) |
+
+The inherited `attachCard` pulls GIO `0xBE` low. On E085 the lens driver reads this pin at `0x6E7308FB`.
+Leaving port 4 low produces lens trouble `0x21` at `0x6E720E33` even with free card space. Leaving the
+flash raised without charging it takes the `CHARGE_STATE_NG` branch at `0x6ECA5E24`. The lab sets switch levels
+before boot and lets the firmware check these conditions.
+
+`HALF` holds the first contact for 80 ms. `SHUTTER` holds it for 850 ms and closes the second from 400 to
+700 ms. The host posts the GIO callback with the corresponding edge descriptor (`0x6E910378` or
+`0x6E910384`). The guest samples the pin and debounces release. Both the key scanner and the application
+event hook at `0x6E85BED5` must see `02000100 → 02000101 → 02010101 → 02010100`.
+
+When the AF driver stops, the `0x400` callback changes state 3 to 1. The `0x800` callback then takes the
+branch at `0x6E7D4ABE`. Post the main completion there: a timer can expire before the guest services
+the two interrupts, leaving the stop wait at `0x6E7D44A4` to time out after two seconds.
+
+`SHUTTER` is a switch replay. Stock sends commands 0 and `0xB` to TAKE_MAIN (queue 109), pauses
+the through image using TAKE_FUNC `0x1B` (queue 113) and sends command 7 on release. The test checks
+the status and event ID of the pause reply. With the flash raised and uncharged, the same replay must
+reach the charge guard without submitting `0xB` or `0x1B`. A successful pause does not mean the camera
+saved a photo.
+
+## Screen-aid probe
+
+Run with the repository's MN10300 toolchain:
+
+```sh
+build/toolchain/bin/mn10300-elf-gcc -Os -ffreestanding -mno-mult-bug -nostdlib -Wall -Wextra -Werror -Wl,-Ttext=0x6ea6d000,-e,_marks,--oformat=binary emulator/e085/marks.c -o build/marks-raw.bin
+E085_MARKS=build/marks-raw.bin ../.pen-heavy-tools/heavy.sh build/node/bin/node --test emulator/e085/marks.test.mjs
+E085_MARKS=build/marks-raw.bin E085_LV_INTEGRATION=1 ../.pen-heavy-tools/heavy.sh build/node/bin/node --test --test-name-pattern='E085 marks yield' emulator/e085/session.test.mjs
+```
+
+The first test runs the probe in isolation. It uses the proposed 1600-byte YUYV pitch, the 448-byte
+img3 pitch measured on stock and a private output plane. It checks a two-direction edge against
+thresholds 24, 40 and 64, zebra at 220, 235 and 250, zebra priority and a two-cell guard on all
+nine centred LCD rectangles. Each cell covers 2×2 samples on img3 and 4×4 pixels on the TFT.
+An empty AF layer permits drawing. A mark in its last visible pixel prevents any output until
+cleared. The probe must leave the AF bytes and the output padding intact.
+
+The second test boots stock 1.6 or `E085_MARKS_IMAGE` (also checked with BODY 1.10). At idle it puts an
+edge and a highlight in the displayed img1 buffer and checks both sets of four output bytes. Use
+the displayed shadow and register, not the flip index: on stock the index was 1 while slot 0 was
+on screen. The guest draws a green AF frame on its own img3. The probe must leave both planes alone
+until the guest clears that frame. The test restores the video and scratch memory after the calls.
+
+This is partial coverage. The video and test palette are synthetic. The probe does not
+change the live guest's display registers or select settings. The real video layout, buffer handoff
+under concurrent AF updates, menu controls and integration into a 2.7 candidate still need verification.
 
 ## Tests
 

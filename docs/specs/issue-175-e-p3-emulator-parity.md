@@ -225,7 +225,7 @@ The final 2.7 names, tables and loader need their own candidate checks.
 | `emulator/check_e085_lv.mjs` | the command: control (stock, trampoline) and candidate, each in its own process (`--run` mode, JSON), PASS / FAIL lines, exit 0 only when all pass; `--json OUT` |
 | `emulator/e085/replay.mjs`, `photo.mjs` | [Interactive staging check](issue-180-e-p3-interactive-emulator.md#tests). A failed or missing replay fails the command. The JSON carries each page's code and RGB hash or the replay error. |
 | `emulator/check_e085_lv.test.mjs` | unit tests of the pure parts; with `E085_LV_INTEGRATION=1` the emulator controls: stock passes, each broken image fails the row it targets, the command on stock, a failing child refused |
-| `emulator/e085/broken.py` + `emulator/test_e085_lv.py` | the four deliberately broken images (repacked stock, one change each) and their tests |
+| `emulator/e085/broken.py` + `emulator/test_e085_lv.py` | five deliberately broken images (repacked stock, one change each) and their tests |
 | `tools/make.py`, `tools/test_tools.py` | E085 staging runs `check_e085.py` then `check_e085_lv.mjs` on the same snapshot (per-body command table in #174's form) |
 | `research_notes/E-P3 emulator parity/` | `twin.py` (masked E068 / E101 -> E085 search), `explore.mjs` (the start's report, any stand-in choice), `crap_js.py` (CRAP from node lcov), `test_tools175.py` |
 
@@ -238,7 +238,23 @@ E085_LV_INTEGRATION=1 .pen-heavy-tools/heavy.sh build/node/bin/node --test --tes
 python3 -I emulator/test_e085_lv.py; python3 -I "research_notes/E-P3 emulator parity/test_tools175.py"; python3 -I tools/test_tools.py Make
 ```
 
-## 7. Results (2026-12-24)
+## 7. Results
+
+### Interactive staging review (27 December)
+
+Stock 1.6 and archived BODY 1.10 passed **77/77** after the direct battery
+classifier check restored the lab supply. Both runs had 813 command 7
+submissions, 283 frame wakes, both menu wraps and a guest-written portrait
+file with 2272×3024 EXIF. This check does not compare the film tables:
+BODY 1.10 still fails the separate strict Y-content check in section 5.6.
+
+The 54-test integration run had no failures or skips. The fifth broken
+image, `portrait-wrap`, changes the reverse limit at `0x6F0F1ACA` from
+4 to 3. Only the interactive row failed, with `Image Aspect wrap`. The
+targeted replay and power-supply mutations caught 14/14 and 7/7 changes
+respectively; the Python negative-control tests caught 6/6.
+
+### Original startup and direct-call results (24 December)
 
 - Stock as candidate: **75/75 passed** (control 3.7 s, candidate 3.5 s of wall time); values in 5.1 and 5.2.
 - Negative controls (`emulator/e085/broken.py`, each a valid repacked file with one change): `battery-75` (`cmp 75` -> `cmp 76`

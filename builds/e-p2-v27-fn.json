@@ -1,6 +1,6 @@
 {
  "name": "e-p2-v27-fn",
- "description": "#133: E-P2 2.7 part: Fn FUNCTION > PICTURE MODE opens a one-row PICTURE MODE Live Control (stock modes and the six film looks), Fn FUNCTION > IMAGE ASPECT steps the aspect (#66 / #134); film looks 8-13 also in the stock Live Control PICTURE MODE row; over the #131 film part. Part of the E-P2 2.7 candidate (docs/specs/issue-133-e-p2-fn-film-looks.md). E-P2 1.3 port of E-P1 2.7 (e-p1-v27-overlays14), areas area_base, area_film, area_filmhook, area_fn: 166 ops from 177 E-P1 ops by research_notes/E-P2 port/port_ep2.py; 11 E-P1 ops left out with their reason in the porter. Not camera-tested.",
+ "description": "#133: E-P2 2.7 part: Fn FUNCTION > PICTURE MODE opens a one-row PICTURE MODE Live Control (stock modes and the six film looks), Fn FUNCTION > IMAGE ASPECT steps the aspect (#66 / #134); film looks 8-13 also in the stock Live Control PICTURE MODE row; over the #131 film part. Part of the E-P2 2.7 candidate (docs/specs/issue-133-e-p2-fn-film-looks.md). E-P2 1.3 port of E-P1 2.7 (e-p1-v27-overlays14), areas area_base, area_film, area_filmhook, area_fn: 164 ops from 175 E-P1 ops by research_notes/E-P2 port/port_ep2.py; 11 E-P1 ops left out with their reason in the porter. Not camera-tested.",
  "stock": "OLY_E_070_1302_0000_0000.BIN",
  "stock_sha256": "c2b0adb18a84a8e45d1c8b646d1b59b0a59479bd6202477a89ab7effc6c51df7",
  "ops": [
@@ -1119,34 +1119,6 @@
   },
   {
    "block": 0,
-   "offset": "0x2d6560",
-   "expect": "1c79456f",
-   "new": "4034346f",
-   "note": "[E-P2 only, E-P2 0x6f457980, V: strip 2770 list pointer] [no op in overlays14] #133: strip 2770 list pointer"
-  },
-  {
-   "block": 0,
-   "offset": "0x2d655a",
-   "expect": "0800",
-   "new": "0e00",
-   "note": "[E-P2 only, E-P2 0x6f45797a, V: strip 2770 list count +6] [no op in overlays14] #133: strip 2770 list count"
-  },
-  {
-   "block": 0,
-   "offset": "0x2d6590",
-   "expect": "1c79456f",
-   "new": "4034346f",
-   "note": "[E-P2 only, E-P2 0x6f4579b0, V: strip 2770 list pointer] [no op in overlays14] #133: strip 2770 list pointer"
-  },
-  {
-   "block": 0,
-   "offset": "0x2d658a",
-   "expect": "0800",
-   "new": "0e00",
-   "note": "[E-P2 only, E-P2 0x6f4579aa, V: strip 2770 list count +6] [no op in overlays14] #133: strip 2770 list count"
-  },
-  {
-   "block": 0,
    "offset": "0x1c2060",
    "expect": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
    "new": "330000000700e10100009302010094020200de01050097020300e0010600f40008007800090075000a0077000b0079000c007a000d007600",
@@ -1165,6 +1137,20 @@
    "expect": "0800",
    "new": "0e00",
    "note": "[E-P2 only, E-P2 0x6f47643e, V: value texts 2983 list count +6] [no op in overlays14] #133: value texts 2983 list count"
+  },
+  {
+   "block": 0,
+   "offset": "0x1c20a0",
+   "expect": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+   "new": "0800da0000000000d007000000000000000000000000000015003f0400000000000000000000000000000000000000000800bd002800dc002700d00707000e00000000004034346f0800be001500ce00270040040000000000000000000000000800bf002800dc002700d00700000e00000000004034346f0800d9000300d5002801d500d0070000ff01ff07f4a5446f000000000000000000000000000000000000000000000000",
+   "note": "[E-P2 only, E-P2 0x6f3434c0, V: strip 2770: stock records, frame and arrows of stock strip 2784 (White Balance), 13 entries] [no op in overlays14] #133: Live Control PICTURE MODE strip 2770 for more than 7 entries"
+  },
+  {
+   "block": 0,
+   "offset": "0x309718",
+   "expect": "3c79456f",
+   "new": "c034346f",
+   "note": "[E-P2 only, E-P2 0x6f48ab38, V: element table slot 2770 -> the long strip] [no op in overlays14] #133: element table slot 2770"
   }
  ]
 }

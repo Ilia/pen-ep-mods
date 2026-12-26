@@ -384,6 +384,28 @@ def gui_any(g1: int) -> int:
     raise Unmapped(f"GUI {g1}: class not handled")
 
 
+def drawing(d1: int) -> int:
+    """E-P1 drawing number (field 1 of a kind-21 element record, {21, drawing}: a composed frame, not a picture) -> E-P2 number: the one
+    every aligned element pair with that drawing in the same record shows. Drawings have their own numbering, so gui_any() must never
+    see one: it took E-P1 drawing 1090 for image 1090, whose bitmap twin is E-P2 image 1048 (camera finding 2026-12-26, #134)."""
+    element(1)
+    votes: dict[int, int] = {}
+    for e1, e2 in _ELEM_ALIGN.items():
+        a1, a2 = ETAB1[e1], ETAB2[e2]
+        if a1 >> 24 != 0x6F or a2 >> 24 != 0x6F:
+            continue
+        for k in range(24):
+            r1, r2 = P1.at(a1 + 24 * k, 24), P2.at(a2 + 24 * k, 24)
+            if r1 == bytes(24) or r2 == bytes(24):
+                break
+            if r1[:4] == struct.pack("<HH", 21, d1) and r2[:2] == r1[:2]:
+                v = struct.unpack_from("<H", r2, 2)[0]
+                votes[v] = votes.get(v, 0) + 1
+    if len(votes) != 1:
+        raise Unmapped(f"drawing {d1}: E-P2 answers {votes}")
+    return next(iter(votes))
+
+
 def texts(body: Body, k: int, n: int) -> list[str | None]:
     """English text records of block 1 (text id -> string, None when the entry holds no record pointer)."""
     b1, out = body.blocks[1], []

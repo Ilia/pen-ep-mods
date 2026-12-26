@@ -19,7 +19,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 from port_ep2 import (ALIAS, P1, P2, PAIRS, ROOT, Port, Refused, Unmapped, addr, code, code_site, data, drop,  # noqa
                       TEXT_C, TEXT_TABLE, IMG_BASE, IMG_TABLE, IMG_FIRST, region,
-                      element, elem_ptr, gui_any, image, is_addr, located, op1, same, site, text, text_record, twin, xwords,
+                      drawing, element, elem_ptr, gui_any, image, is_addr, located, op1, same, site, text, text_record, twin, xwords,
                       disasm, ETAB1, ETAB2, ELEM_TABLE, T, placed, _BRANCH)
 
 V, I = "V", "I"
@@ -72,7 +72,7 @@ def elem_of(a1: int) -> tuple[int, int] | None:
     return None
 
 
-GUI_FIELDS = {3: (1,), 21: (1,)}           # record kind -> u16 fields that hold a GUI id ({3, GUI, x, y}, {21, GUI})
+GUI_FIELDS = {3: (1,)}           # record kind -> u16 fields that hold a GUI id ({3, GUI, x, y}); {21, n} is a drawing number, not a GUI id
 
 
 def element_port(i: int) -> Port:
@@ -416,7 +416,7 @@ def inblock_port(i: int) -> Port | None:
 
 def transplant(stock1: bytes, new1: bytes, stock2: bytes, words: dict[int, str] | None = None) -> bytes:
     """The E-P1 change applied to the E-P2 copy of the same table: u16 fields the E-P1 build left alone take the E-P2
-    stock value, changed ones take the E-P1 new value, translated per `words` {byte offset: 'ptr' | 'gui'}."""
+    stock value, changed ones take the E-P1 new value, translated per `words` {byte offset: 'ptr' | 'gui' | 'drawing'}."""
     if len(stock1) != len(new1) or len(stock2) != len(new1):
         raise Refused("transplant: lengths differ")
     out = bytearray(stock2)
@@ -436,7 +436,7 @@ def transplant(stock1: bytes, new1: bytes, stock2: bytes, words: dict[int, str] 
             continue
         if new1[k:k + 2] != stock1[k:k + 2]:
             v = struct.unpack_from("<H", new1, k)[0]
-            out[k:k + 2] = struct.pack("<H", gui_any(v) if kind == "gui" else v)
+            out[k:k + 2] = struct.pack("<H", {"gui": gui_any, "drawing": drawing}.get(kind, int)(v))
         k += 2
     return bytes(out)
 
@@ -457,7 +457,7 @@ def rect_port() -> Port:
 
 def strip_port() -> Port:
     """op 182: element 2773 (Live Control aspect strip), 168 B = the E-P1 build's records; rebuilt over the E-P2 stock
-    element 2773 (aligned, same id) with the E-P1 change transplanted (GUI fields mapped, the list pointer -> 0x6F33B00C
+    element 2773 (aligned, same id) with the E-P1 change transplanted (GUI fields and the frame's drawing number mapped, the list pointer -> 0x6F33B00C
     placed)."""
     o = op1(182)
     e2 = element(2773)
@@ -468,7 +468,7 @@ def strip_port() -> Port:
         kind = struct.unpack_from("<H", o.new, k)[0]
         words[k + 20] = "ptr"
         if kind in (3, 21):
-            words[k + 2] = "gui"
+            words[k + 2] = "gui" if kind == 3 else "drawing"
     st2 = P2.at(r2, o.n)
     new2 = transplant(P1.at(r1, o.n), o.new, st2, words)
     return Port(182, 0, placed(o.a1), new2, V, f"element 2773 -> E-P2 {e2}: E-P2 records with the E-P1 change", [])

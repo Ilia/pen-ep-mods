@@ -18,6 +18,7 @@ import { checkAspect } from './ep2/aspect.mjs';
 import { checkFdmf } from './ep2/fdmf.mjs';
 import { checkRows, checkStockRow, hasRows } from './ep2/rows.mjs';
 import { checkWidgets, hasWidgets } from './ep2/widgets.mjs';
+import { runLiveControl, liveControlChecks } from './ep2/lcscreen.mjs';
 import { checkVersion, V } from './ep2/version.mjs';
 import { unpack } from './ep2/oe.mjs';
 
@@ -69,6 +70,7 @@ const main = Boolean(process.argv[1]) && path.resolve(process.argv[1]) === fileU
 if (main && args[0] === '--run') process.stdout.write(JSON.stringify(await one(args[1], args.includes('--trampoline'))));
 else if (main && args[0] === '--looks') { const r = await runLooks(args[1]); delete r.obs.cells; process.stdout.write(JSON.stringify({ rows: looksChecks(r) })); }
 else if (main && args[0]?.startsWith('--marks-')) process.stdout.write(JSON.stringify(await runMarks(args[1], args[0].slice(8))));
+else if (main && args[0]?.startsWith('--lc-')) process.stdout.write(JSON.stringify(await runLiveControl(args[1], args[0].slice(5))));
 else if (main && args[0] === '--battery') process.stdout.write(JSON.stringify({ rows: batteryOnChecks(await runBatteryOn(args[1])) }));
 else if (main && args[0] === '--japanese') process.stdout.write(JSON.stringify({ note: japaneseNote(await runJapanese(args[1])) }));
 else if (main) {
@@ -83,7 +85,9 @@ else if (main) {
   const extra = (mode) => child(path.resolve(cand), false, spawnSync, mode);
   const battery = iconPaths(candMain).op ? extra('--battery').rows.map(([n, ok, d]) => [`candidate: ${n}`, ok, d]) : [];
   const marks = ['off', 'peak', 'zebra'].flatMap((m) => marksChecks(extra(`--marks-${m}`), hasMarks(candMain))).map(([n, ok, d]) => [`candidate: ${n}`, ok, d]);
-  const all = [...rows(control, null), ...rows(candidate, control), ...looks, ...marks, ...battery, ...host], v = verdict(all);
+  // Live Control as drawn, in P and iAUTO, against stock's screens (camera finding 2026-12-26: stray boxes on IMAGE ASPECT)
+  const live = ['P', 'iAUTO'].flatMap((m) => liveControlChecks(extra(`--lc-${m}`), child(STOCK, false, spawnSync, `--lc-${m}`))).map(([n, ok, d]) => [`candidate: ${n}`, ok, d]);
+  const all = [...rows(control, null), ...rows(candidate, control), ...looks, ...marks, ...battery, ...live, ...host], v = verdict(all);
   for (const l of v.lines) console.log(l);
   if (candidate.probes && namesFilms(candidate.probes)) console.log(extra('--japanese').note);
   console.log(`${all.filter(([, ok]) => ok).length}/${all.length} passed (stock ${control.wallMs} ms, candidate ${candidate.wallMs} ms wall)`);

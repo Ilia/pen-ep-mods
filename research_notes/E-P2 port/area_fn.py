@@ -11,7 +11,7 @@ code), and once with the E-P2 constants (fn_facts.py), with two deliberate chang
 The data (Fn value list, op-52 list, picker lists and elements, the one-row Live Control) is rebuilt from E-P2 stock tables with the
 E-P1 recipe (option-c-rc5/build.py, build_fnar.py); the one-row recipe applied to the E-P1 stock gives op 152's first bytes exactly.
 New on the E-P2: the six film looks (codes 8-13) appended to the stock PICTURE MODE lists of the Live Control (column cell 4791, strip
-2770, value texts 2983). Placement: 0x6F343000-0x6F343B3F (#127 0.5 claim, "Fn, to build"); R / H / SK at 0x6F1B4900 (pocket A, as the
+2770, value texts 2983); the strip gets the frame and arrows of stock's strips with more than 7 entries (2026-12-26). Placement: 0x6F343000-0x6F343B3F (#127 0.5 claim, "Fn, to build"); R / H / SK at 0x6F1B4900 (pocket A, as the
 E-P1); the request flag byte 0xAF1B4AA0 (RAM, as the E-P1).
 """
 from __future__ import annotations
@@ -55,7 +55,7 @@ OLD_IDS = (174, 396, 387, 391, 430, 168, 150)
 VREC71, OP52_71, E1536 = 0x6F4D4E40, 0x6F48E7D8, 1536
 FN = 0x6F343000
 PLACE = dict(VALS=FN, OP52=FN + 0x20, LISTA=FN + 0xF0, LISTB=FN + 0x120, LISTC=FN + 0x170, E596=FN + 0x1B0, E597=FN + 0x1E0,
-             E598=FN + 0x210, E602=FN + 0x240, E603=FN + 0x270, COL=FN + 0x400, STRIP=FN + 0x440, TEXT=FN + 0x480)
+             E598=FN + 0x210, E602=FN + 0x240, E603=FN + 0x270, COL=FN + 0x400, STRIP=FN + 0x440, TEXT=FN + 0x480, STRIPEL=FN + 0x4C0)
 END = FN + 0xB40
 
 
@@ -214,6 +214,22 @@ def picker_element(src1: int, gui2: int) -> bytes:
     return bytes(r)
 
 
+def long_strip(lst: int, count: int) -> bytes:
+    """Element 2770 (Live Control PICTURE MODE strip) for a list longer than the 7 places: its stock records with the frame drawing and
+    the arrows record of stock's White Balance strip 2784, which has the same places and step, and the new list and count."""
+    old = [bytearray(P2.at(p.ETAB2[2770] + 24 * k, 24)) for k in range(6)]
+    wb = [P2.at(p.ETAB2[2784] + 24 * k, 24) for k in range(7)]
+    kinds = [struct.unpack_from("<HH", r) for r in wb]
+    if old[5] != bytes(24) or wb[6] != bytes(24) or kinds[0] != (8, 218) or kinds[1][0] != 21 or kinds[2:6] != [(8, 189), (8, 190), (8, 191), (8, 217)]:
+        raise Refused("strips 2770 / 2784: not the stock records")
+    if [r[:14] for r in old[2:5]] != [r[:14] for r in wb[2:5]] or wb[1][2:4] != H(p.drawing(1090)):
+        raise Refused("strips 2770 / 2784: other places, step or frame")
+    old[1][2:4] = wb[1][2:4]
+    for k in (2, 4):
+        old[k][14:16], old[k][20:24] = H(count), I(lst)
+    return b"".join(old[:5]) + wb[5] + bytes(24)
+
+
 def free(a: int, n: int) -> None:
     if set(P2.at(a, n)) != {0xFF} or not (FN <= a and a + n <= END or 0x6F1B4900 <= a and a + n <= 0x6F1B4A00):
         raise Refused(f"{a:#x}+{n}: not free E-P2 space inside the #133 claim")
@@ -350,7 +366,7 @@ def ports() -> list[Port]:
         raise Refused("PICTURE MODE lists: not the stock shape")
     for name, a1, note, data, ptr_at, cnt_at, n_old in (
             ("col", 0x6F332600, "column cell 4791 list", P2.at(col_p, 28) + flat(art), [col_r + 20], [col_r + 14], col_n),
-            ("strip", 0x6F332604, "strip 2770 list", P2.at(st_p, 32) + flat(art), [strip_r[0] + 20, strip_r[1] + 20], [strip_r[0] + 14, strip_r[1] + 14], st_n),
+            ("strip", 0x6F332604, "strip 2770 list", P2.at(st_p, 32) + flat(art), [], [], st_n),
             ("text", 0x6F332608, "value texts 2983 list", P2.at(tx_p, 32) + flat(txt), [text_r + 20], [text_r + 14], tx_n)):
         a2 = PLACE[name.upper()]
         new(ep2_only(f"fn-{name}", a1, f"#133: film looks 8-13 appended to the stock PICTURE MODE {note}"), a2, data, "V",
@@ -358,6 +374,12 @@ def ports() -> list[Port]:
         for k, (pa, ca) in enumerate(zip(ptr_at, cnt_at)):
             patch(ep2_only(f"fn-{name}-ptr{k}", a1 + 16 + k, f"#133: {note} pointer"), pa, I(a2), P2.at(pa, 4), "V", f"{note} pointer")
             patch(ep2_only(f"fn-{name}-cnt{k}", a1 + 32 + k, f"#133: {note} count"), ca, H(n_old + 6), H(n_old), "V", f"{note} count +6")
+    # the strip has more than 7 entries now: the frame and the arrows record of stock's long strips, as the E-P1 2.7 strip 593 has
+    new(ep2_only("fn-stripel", 0x6F33260C, "#133: Live Control PICTURE MODE strip 2770 for more than 7 entries"), PLACE["STRIPEL"],
+        long_strip(PLACE["STRIP"], st_n + 6), "V", "strip 2770: stock records, frame and arrows of stock strip 2784 (White Balance), 13 entries")
+    slot = p.ELEM_TABLE[1] + 4 * 2770
+    patch(ep2_only("fn-stripel-slot", 0x6F332660, "#133: element table slot 2770"), slot, I(PLACE["STRIPEL"]), I(p.ETAB2[2770]), "V",
+          "element table slot 2770 -> the long strip")
     # -- E-P1 ops with no E-P2 op
     for i, why in ((("v27", 141), "name list B with 174 only: E-P1 2.7 points list B at op 495's copy, so 141 is dead there too"),
                    (("v27", 163), "list A with 596 only: superseded by op 490 on the E-P1"),

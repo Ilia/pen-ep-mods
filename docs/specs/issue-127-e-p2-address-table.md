@@ -167,16 +167,19 @@ What the E-P2 port of `menu.py` / `build_rows.py` / `rows.S` changes (a per-body
 Element ids taken by this stack on the E-P2: 595-598, 602, 603 (Fn), 1238-1241, 538, 539 (film value texts), and the #89 range from 4846.
 Fn values taken: 175 (PICTURE MODE), 398 (IMAGE ASPECT).
 
-### 0.6 Per-issue builds, porter checks and tests (2026-12-24)
+### 0.6 Per-issue builds, porter checks and tests
+
+The [combined beta and rebuild commands](issue-136-e-p2-sdk-port.md#builds-reproduce-and-rebuild) cover the
+released 542 operations. The aspect and Fn hashes below include the 26 December Live Control corrections.
 
 | Build (areas) | Ops | Image sha256 | Spec |
 |---|---|---|---|
 | area_base,area_is | 8 | fda7b6a4...4fa6ca7 | #128 |
 | area_base,area_film,area_filmhook | 119 | 1a6bc2f5...5b6e5fd2 | #131 (film looks **with** the vignette) |
 | area_base,area_film,area_filmhook,area_exif | 121 | 2e80fb49...ce2f645d | #132 |
-| area_base,area_aspect | 238 | 3d7d95be...4910c90 | #134 |
+| area_base,area_aspect | 238 | 04444a5f...e689f12 | #134 |
 | area_base,area_is,area_film,area_exif,area_aspect | 357 | 34b7bb4f...82d46cb5 | combined core (no SDK, no Fn) |
-| area_fn | to write | | #133 (recipe in its spec) |
+| area_base,area_film,area_filmhook,area_fn | 164 | 946ff21c...a1b4d6f | #133 |
 | area_sa, SDK image, #89 / #50 rows | | | live-view agent (#129 #130 #135 #136) |
 
 **`area_film` calls `area_vig`:** never name `area_vig` in `--areas` (the porter refuses the ops as ported twice).

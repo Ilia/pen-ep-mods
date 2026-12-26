@@ -267,7 +267,7 @@ matter.
 ## Builds: reproduce and rebuild
 
 **Beta 1 camera retest, 2026-12-26.** On `builds/e-p2-v27-beta1.json` (SHA-256
-`fcd77e99284e0c104fa0afaa04e72f102f27771c28c8dac0c31c56ea89558212`, on camera, not pinned),
+`fcd77e99284e0c104fa0afaa04e72f102f27771c28c8dac0c31c56ea89558212`, on camera, pinned as `e-p2-v2.7-beta1`),
 the owner still saw a black LCD and no progress indicator while saving ART photos with vignettes.
 The photos saved and played back correctly. The affected slots and the length of the blackout were not reported.
 To reproduce this in the emulator, trace whether a shutter press reaches the review progress calls and shows

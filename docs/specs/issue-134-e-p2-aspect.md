@@ -115,7 +115,7 @@ stock mismatch), but the rule functions are new code (the owner may want it befo
 **Beta 1 camera retest, 2026-12-26.** The owner confirmed that the stray squares disappeared when changing to
 the new aspect ratios. The Live Control frame uses drawing 1087 instead of image 1048 (`8f60252`).
 The camera ran `builds/e-p2-v27-beta1.json` (SHA-256 `fcd77e99284e0c104fa0afaa04e72f102f27771c28c8dac0c31c56ea89558212`,
-not pinned). See the [combined build and commands](issue-136-e-p2-sdk-port.md#builds-reproduce-and-rebuild)
+pinned as `e-p2-v2.7-beta1`). See the [combined build and commands](issue-136-e-p2-sdk-port.md#builds-reproduce-and-rebuild)
 and [camera test](../releases/e-p2-v2.7-candidate-test.md). The emulator checked both P and iAUTO;
 the owner did not specify the dial mode.
 

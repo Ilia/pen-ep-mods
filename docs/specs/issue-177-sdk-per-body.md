@@ -118,6 +118,9 @@ heavy.sh build/node/bin/node "research_notes/SDK per body/stub_e085.mjs" build/e
 
 ## Builds: reproduce and rebuild
 
+For the E070 SDK in the release, see the [pinned 2.7 beta and commands](issue-136-e-p2-sdk-port.md#builds-reproduce-and-rebuild).
+The SDK-only results below predate the BATTERY % menu change (`f1facbc`).
+
 | Build | Recipe | sha256 | State |
 |---|---|---|---|
 | E-P1 pinned builds (five, section 3) | as listed there | unchanged | `identity.py`: `same` five times after the E070 changes below |

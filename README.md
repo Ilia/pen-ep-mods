@@ -1,5 +1,8 @@
 # pen-ep-mods
 
+[![pen-ep-mods status on Camera Firmware Hacks: source only](https://camerafirmwarehacks.com/badge/pen-ep-mods.svg)](https://camerafirmwarehacks.com/projects/pen-ep-mods)
+[![Ilia on Camera Firmware Hacks: 1 project](https://camerafirmwarehacks.com/badge/hackers/ilia/rank.svg)](https://camerafirmwarehacks.com/projects/pen-ep-mods)
+
 Custom firmware for the **Olympus PEN E-P1, E-P2 and E-P3**: stabiliser off for bodies with a broken IBIS, film looks,
 and focus peaking. You build each file yourself from the official firmware; no firmware is published here.
 
@@ -28,6 +31,9 @@ and focus peaking. You build each file yourself from the official firmware; no f
 
 - **Zebra in ART (2.6):** zebra marks the finished look, not the sensor. SD-card looks whose curve ends below white
   (often ART 2–5) show few or no marks; check exposure in P/A/S/M. See the [2.6 notes](docs/releases/e-p1-v2.6.md).
+- **Camera language (2.6): keep it on English while using film looks.** In other languages the film look name in
+  EXIF reads the wrong memory and crashed the emulator; not yet tried on a real camera. 2.6 was camera-tested in English.
+  2.7 has the same limitation; fix planned for 2.8 ([#178](https://github.com/Ilia/pen-ep-mods/issues/178)).
 - **Before flashing other firmware (2.6):** set Image Aspect to 4:3; 5:4, 21:9 and XPAN are unknown to older firmware.
 
 - **Stabiliser (2.5):** with IS OFF the stabiliser is not started at all. Switching IS on after starting with it off
@@ -52,7 +58,12 @@ and focus peaking. You build each file yourself from the official firmware; no f
 
 | Version | Build | Features / fixes | Tested |
 |---|---|---|---|
+| [**2.7 beta 1**](https://github.com/Ilia/pen-ep-mods/releases/tag/e-p2-v2.7-beta1) | `e-p2-v27-beta1` | **BODY 2.7**. Film looks, Fn shortcuts, peaking, zebra, focus meter, battery percentage, clean view and four new aspect ratios. [Release notes](docs/releases/e-p2-v2.7-beta1.md) · [Flashing guide](docs/flashing-e-p2.md) | One E-P2, English, IS OFF |
 | **1.4** | `e-p2-no-ibis-v14` | Stabiliser off at start-up: no blinking IS icon, sharp photos | Yes |
+
+**E-P2 2.7 beta: keep the camera language on English.** Film looks can crash the camera in other languages.
+The LCD can go black while saving an ART photo with a vignette. Wait for writing to finish. The test photos
+saved and played back correctly. A working stabiliser and returning to stock have not been tested on this body.
 
 ## E-P3 (stock firmware 1.6)
 
@@ -67,7 +78,7 @@ and focus peaking. You build each file yourself from the official firmware; no f
 
 ## Roadmap
 
-*Updated 12 December 2026.*
+*Updated 26 December 2026.*
 
 The aim is to bring modern photography features to older Olympus PEN cameras, starting with the E-P1 and bringing compatible features to the E-P2, E-P3 and E-P5.
 
@@ -76,6 +87,7 @@ The following releases are planned targets, not download announcements or guaran
 | Release | Camera | Planned highlights |
 |---|---|---|
 | [2.7 — Live view and shooting aids](https://github.com/Ilia/pen-ep-mods/milestone/2) | E-P1 | Configurable overlays and clean view, battery percentage, focus contrast meter, film look name, low-light focus peaking, 2:1 panorama and aspect ratio on Fn. |
+| [2.7 — Film looks and shooting aids](https://github.com/Ilia/pen-ep-mods/milestone/10) | E-P2 | [Beta 1](docs/releases/e-p2-v2.7-beta1.md) brings film looks, exposure and focus aids, Fn shortcuts and extra aspect ratios to the E-P2. |
 | [2.8 — Film looks and Snap Focus](https://github.com/Ilia/pen-ep-mods/milestone/3) | E-P1 | PENluts card integration, reload without restarting, expanded colour matrix and white-balance tint support, fewer ART-slot restrictions, and [Snap Focus](https://github.com/Ilia/pen-ep-mods/issues/75) for compatible electronic lenses (subject to camera validation). |
 | 2.8 — Cross-camera feature parity | [E-P2](https://github.com/Ilia/pen-ep-mods/milestone/4), [E-P3](https://github.com/Ilia/pen-ep-mods/milestone/5), [E-P5](https://github.com/Ilia/pen-ep-mods/milestone/6) | Bring the E-P1 2.8 feature set to each body where supported: film looks, PENluts cards, peaking, zebra, additional aspect ratios and other shooting aids. Snap Focus parity is an intended follow-up; body-specific issues and validation are not yet scheduled. |
 | [2.9 — Exposure, shooting controls and expanded film looks](https://github.com/Ilia/pen-ep-mods/milestone/7) | E-P1 | Minimum shutter speed and more options for Auto ISO, spot metering at the active AF point, interval shooting, additional assignable buttons, configurable zebra and highlight/shadow warnings, live-view screenshots, performance, stock restoration validation, and [more than six selectable film looks](https://github.com/Ilia/pen-ep-mods/issues/27) (subject to feasibility). |
@@ -92,7 +104,7 @@ The following releases are planned targets, not download announcements or guaran
 
 ## Quick start
 
-Python 3.9+, macOS or Linux. That is all a released (pinned) build needs. Unpinned E-P1 `v26` and `v27`
+Python 3.10+, macOS or Linux. That is all a released (pinned) build needs. Unpinned E-P1 `v26` and `v27`
 development builds, and `make.py --check`, also need Node 24+ and the
 [one-time emulator setup](emulator/ep1-nostalgia-om.md#one-time-setup).
 

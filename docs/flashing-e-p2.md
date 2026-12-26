@@ -17,12 +17,12 @@ release. For a pinned release the build refuses to produce anything but the file
 
 ```sh
 git clone https://github.com/Ilia/pen-ep-mods && cd pen-ep-mods
-git checkout <release tag>                  # in the release notes
+git checkout e-p2-v2.7-beta1
 python3 -I tools/fetch.py e-p2              # the official E-P2 1.3 file from OM's update server, sha256 checked
-python3 -I tools/make.py builds/<spec>.json # the build spec named in the release notes
+python3 -I tools/make.py builds/e-p2-v27-beta1.json
 ```
 
-`make.py` prints the path of the card file and its sha256. **Check that the sha256 equals the one in the release notes** and
+`make.py` prints the path of the card file and its sha256. **Check that the sha256 equals the one in the [beta 1 release notes](releases/e-p2-v2.7-beta1.md)** and
 that the line ends in `(pinned)`.
 
 ## 3. Flash the official 1.3 file first
@@ -34,8 +34,8 @@ your camera before any custom code is involved. Copy `firmware/OLY_E_070_1302_00
 ## 4. Before you flash
 
 1. Set the camera language to **English** before installing 2.7. Other languages can cause a crash with film looks.
-   If the camera already runs a build of this project: **Image Stabilizer OFF**, Picture Mode Natural, Image Aspect 4:3, Fn
-   FUNCTION on a stock value.
+   If the stabiliser is broken, set **Image Stabilizer OFF** before installing 2.7. Before leaving 2.7, set **Image Stabilizer OFF**,
+   Picture Mode Natural, Image Aspect 4:3 and Fn FUNCTION to a stock value.
 2. Put the file in a folder `DCOLYMP` at the top of the card, named `E0709999.BIN`. **It must be the only file in that
    folder.** On a Mac, copy with `cp -X`, or delete any `._E0709999.BIN` afterwards.
 3. Your own film looks go into a folder `LOOKS` on the same card ([look-files.md](look-files.md)).
@@ -67,7 +67,7 @@ worked on an E-P1 with the same steps. If you try it, please report the result.
 | The lamp never blinks | Do not switch off. Leave it at least 30 minutes. If it still does not blink, open an issue before you do anything: no recovery from a stopped flash has been tested. |
 | The camera freezes in normal use | Take the battery out and put it back. Never during a flash. |
 | `make.py` says `refusing: firmware/... is not the stock file` | Delete that file and run `fetch.py e-p2` again. |
-| `make.py` says `refusing: result ... is not the pinned ...` | The checkout does not match the release. `git checkout <release tag>` again, with no local changes. |
+| `make.py` says `refusing: result ... is not the pinned ...` | The checkout does not match the release. Check out `e-p2-v2.7-beta1` again, with no local changes. |
 | `fetch.py` says the catalog no longer offers the file | OM's server has changed. Open an issue. The right file has sha256 `c2b0adb18a84a8e45d1c8b646d1b59b0a59479bd6202477a89ab7effc6c51df7`. |
 
 There is no signature on these files, so the camera would also accept a damaged or wrong one. Only use a file that `make.py`

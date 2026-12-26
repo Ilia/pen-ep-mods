@@ -126,6 +126,10 @@ camera-passed E-P1 builder and keeps its tests (`test_fdmf2.py`, simulator `run2
 
 ## Builds: reproduce and rebuild
 
+**2.7 beta 1:** The owner confirmed that face detection switched off in MF on the first combined candidate.
+See the [pinned build and commands](issue-136-e-p2-sdk-port.md#builds-reproduce-and-rebuild).
+The results below predate the strip corrections and BATTERY % menu change (`f1facbc`).
+
 | Build | Build spec | sha256 | Pinned | State |
 |---|---|---|---|---|
 | `e-p2-v27-fdmf` | `builds/e-p2-v27-fdmf.json` (7 ops) | `cc0bcddbe3c40c8126c633fda9af8173be0951f5b32241f7885df50aeec2f4db` | not pinned | built; E070 gate 152 / 152 (2026-12-25); not on a camera |

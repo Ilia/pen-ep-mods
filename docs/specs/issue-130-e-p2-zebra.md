@@ -76,6 +76,10 @@ levels and "zebra wins" in index 6; the E070 gate's marks check shows zebra only
 
 ## Builds: reproduce and rebuild
 
+**2.7 beta 1:** The owner confirmed zebra on the first combined candidate.
+See the [pinned build and commands](issue-136-e-p2-sdk-port.md#builds-reproduce-and-rebuild).
+The component results below are from before the BATTERY % menu change (`f1facbc`).
+
 | Build | Build spec | sha256 | Pinned | State |
 |---|---|---|---|---|
 | `e-p2-v27-sa` / `e-p2-v27-sarows` | none | | | **not built**: the marks went straight into the SDK half with their rows (D1: rows from the first build) |

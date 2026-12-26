@@ -1,8 +1,9 @@
 {
  "name": "e-p2-v27-beta1",
- "description": "E-P2 1.3, the SDK half of E-P2 2.7 (#129 #130 #136 #177, owner's plan A 2026-12-25), over e-p2-v27-classic.json: the E-P1 2.7 overlays on the E-P2. Focus peaking with colour and PEAKING LVL, exposure zebra, the film name, the focus meter and the battery percentage, each with its own menu row, all OFF until turned on: PEAKING, PEAKING LVL, ZEBRA, FOCUS METER in Custom Menu A; FILM NAME, BATTERY % (OFF / ON) last in Custom Menu D; SLOW LIMIT moved to Custom Menu E as MIN SHUTTER. The battery percentage takes the place of the stock battery icon, whose two drawing paths are hooked (0x6F48F824, 0x6F3A825C) and which stays outside BATTERY % ON and in the warning band. The picture-only INFO style hides all of it, Live Control the widgets. BODY 2.7. Not camera-tested. docs/specs/issue-136-e-p2-sdk-port.md, research_notes/E-P2 live view/build_sdk_e070.py.",
+ "description": "E-P2 firmware 2.7 beta 1 (BODY 2.7), from Olympus E-P2 1.3. Combined classic and SDK build (#136): film looks, Fn, aspect ratios, stabiliser control, focus and exposure aids, clean view and battery percentage. Tested on one E-P2 in English with IS OFF. See docs/releases/e-p2-v2.7-beta1.md for test scope and known limitations.",
  "stock": "OLY_E_070_1302_0000_0000.BIN",
  "stock_sha256": "c2b0adb18a84a8e45d1c8b646d1b59b0a59479bd6202477a89ab7effc6c51df7",
+ "sha256": "fcd77e99284e0c104fa0afaa04e72f102f27771c28c8dac0c31c56ea89558212",
  "ops": [
   {
    "block": 0,

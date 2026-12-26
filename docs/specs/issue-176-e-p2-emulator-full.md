@@ -171,3 +171,6 @@ build the specs with `port_ep2.py` / `rows_e070.py`, then `image.py`.
 ## Builds: reproduce and rebuild
 
 This issue has no firmware build. The images in section 7 come from the #127 porter, `rows_e070.py`, #177's stub spec and the v14 spec, through `image.py`.
+
+The [pinned E-P2 2.7 beta](issue-136-e-p2-sdk-port.md#builds-reproduce-and-rebuild) passed 173/173 live checks
+and 23/23 vignette checks. These do not model the timing of the progress display during an actual save.

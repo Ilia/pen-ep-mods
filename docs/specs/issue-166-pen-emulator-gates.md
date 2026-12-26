@@ -11,10 +11,11 @@ the executable works). Use the pinned submodule, not the E-P1 lab's fork.
 ```sh
 git submodule update --init -- third_party/om-emu
 python3 -I tools/fetch.py e-p2 e-p3 e-p5
-nice -n 10 python3 -I tools/make.py builds/e-p2-no-ibis-v14.json builds/e-p3-no-ibis-v17.json builds/e-p5-v28-noop.json
+nice -n 10 python3 -I tools/make.py --check builds/e-p2-no-ibis-v14.json builds/e-p3-no-ibis-v17.json builds/e-p5-v28-noop.json
 ```
 
-`make.py` dispatches on the stock file's code, including unpinned or renamed specs.
+`make.py` now skips emulation for a matching pinned image unless you pass `--check`.
+For unpinned builds and explicit checks it dispatches on the stock file's code, including renamed specs.
 After the byte and pin checks, it removes the previous generated card file, pipes
 the candidate's decoded MAIN directly to `emulator/check_pen.mjs`, and for E085
 runs `emulator/check_e085.py` on a private snapshot of the complete candidate.

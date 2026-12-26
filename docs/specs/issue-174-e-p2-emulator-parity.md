@@ -6,6 +6,9 @@ of the instructions, or an emulator run), **I** inferred (one method; reason giv
 
 ## 1. Summary
 
+This table records the initial stage. The [full E070 replay](issue-176-e-p2-emulator-full.md) now runs through
+live polling. See the [2.7 beta results and reproduction commands](issue-136-e-p2-sdk-port.md#builds-reproduce-and-rebuild).
+
 | Check (E-P1, board/49) | E070 state | Where |
 |---|---|---|
 | Strict start-up to live polling (`check_e068.mjs` + `ep1/startup-*.mjs`, the external lab) | **Stage 1 implemented**: reset, the loader's 7 flash reads, flash-init-return, the E070-only handler register, the kernel's KCB and CPU-local cells, then a deterministic stop in the kernel's interrupt-control poll. **Stage 2 (to live polling) specified, not runnable yet**: needs the E101-family kernel model (section 3) | `emulator/ep2/startup*.mjs`, `e070-boot.mjs` |

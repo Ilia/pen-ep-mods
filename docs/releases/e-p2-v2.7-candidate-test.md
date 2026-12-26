@@ -2,7 +2,7 @@
 
 Card file: `build/e-p2-v27-beta1/card/DCOLYMP/E0709999.BIN` · **BODY 2.7**
 
-SHA-256 `fcd77e99284e0c104fa0afaa04e72f102f27771c28c8dac0c31c56ea89558212` (spec `builds/e-p2-v27-beta1.json`, not pinned).
+SHA-256 `fcd77e99284e0c104fa0afaa04e72f102f27771c28c8dac0c31c56ea89558212` (pinned in `builds/e-p2-v27-beta1.json`, tag `e-p2-v2.7-beta1`).
 
 **Camera results, 2026-12-26:** The stray squares disappeared when switching to the new aspect ratios.
 The LCD still went black without a progress indicator during ART saves with vignettes. The photos saved and

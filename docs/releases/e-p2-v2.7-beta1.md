@@ -1,5 +1,3 @@
-<!-- Draft: finish the short camera retest, pin the verified build and check the release tag before publishing. -->
-
 # E-P2 firmware 2.7 beta 1 (BODY 2.7)
 
 > [!WARNING]
@@ -12,12 +10,13 @@
 >   a photo with a film look, or live view with FILM NAME ON and a look active, can crash the camera. This was seen in the
 >   emulator in Japanese, not on a real camera. The fix is planned for 2.8.
 
-This brings the E-P2 to the same features as the E-P1's 2.7. The last E-P2 release, 1.4, only turned the stabiliser off.
+This beta brings the E-P1 2.7 shooting aids and film looks to the E-P2. The last E-P2 release, 1.4, only turned the stabiliser off.
 
 Build spec: `builds/e-p2-v27-beta1.json`, built from the official E-P2 1.3 firmware. No firmware file is published: build
 it yourself with Python (see [docs/flashing-e-p2.md](../flashing-e-p2.md)).
-Result sha256: `fcd77e99284e0c104fa0afaa04e72f102f27771c28c8dac0c31c56ea89558212`
-Tag: `e-p2-v2.7-beta1` (pre-release).
+
+- Result SHA-256: `fcd77e99284e0c104fa0afaa04e72f102f27771c28c8dac0c31c56ea89558212`
+- Tag: `e-p2-v2.7-beta1` (pre-release). MENU → Setup → FIRMWARE shows **BODY 2.7**.
 
 Camera-tested on one E-P2, in English:
 - On 2026-12-26 the owner confirmed the overlays, clean view, Fn, IS OFF, film looks in ART and P, one shot per press with a look
@@ -25,7 +24,8 @@ Camera-tested on one E-P2, in English:
 - On beta 1 the owner confirmed that the stray squares were gone when changing to the new aspect ratios.
   ART photos with vignettes saved and played back correctly, but the LCD went black with no progress indicator during processing.
 
-Test plan: `docs/releases/e-p2-v2.7-candidate-test.md`.
+The beta passed 173 live-view checks and 23 vignette checks in the emulator. The revised BATTERY % menu and
+scrolling Picture Mode strip passed there and still need confirmation on camera. [Camera test sheet](e-p2-v2.7-candidate-test.md).
 
 ## New
 
@@ -52,7 +52,7 @@ Test plan: `docs/releases/e-p2-v2.7-candidate-test.md`.
 
 **Aspect ratios**
 - **5:4, 2:1, 21:9 and XPN** (XPan, 65:24), with their own live-view frame and a cropped JPEG. At L: 3776×3024, 4032×2016,
-  4032×1728, 4032×1488. The ORF stays full 4:3.
+  4032×1728, 4032×1488. The ORF should stay full 4:3; this still needs a camera check.
 - **Image Aspect on Fn:** Custom Menu B > Fn FUNCTION > IMAGE ASPECT. Each press moves to the next ratio.
 
 **Other**

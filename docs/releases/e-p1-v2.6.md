@@ -1,5 +1,18 @@
 # E-P1 firmware 2.6 (BODY 2.6)
 
+> [!WARNING]
+> **Keep the camera language on English while using 2.6 film looks** (found 2026-12-24,
+> [#178](https://github.com/Ilia/pen-ep-mods/issues/178)).
+>
+> - **Tested on a real camera:** 2.6 was camera-tested on one E-P1 with the camera language set to **English**, where
+>   the film look name in EXIF works.
+> - **Found in the emulator:** with any other camera language, the code that writes the film look name into the photo
+>   reads the wrong memory. In the emulator, a shot with a film look (ART 1–6, or Picture Mode 7–12) crashes the camera
+>   in Japanese and in Chinese. This has not yet been tried on a real camera in another language.
+> - **What to do:** set MENU → Setup → language to **English**. Or go back to stock 1.4 (going back and forward again
+>   was tested on a real E-P1 on 2026-12-24; same steps as flashing, with the official file), or use 2.5, which does not
+>   have this code. 2.7 has the same limitation (and its on-screen film name too); the fix is planned for 2.8.
+
 Build spec: `builds/e-p1-v26.json`, built from the official E-P1 1.4 firmware. No firmware file is published: build
 it yourself (see the README).
 Result sha256: `772f95cddabbc1875fbc87313cdcab21aec2bb925c0035cdca3d0bbe8a7e1f1d`

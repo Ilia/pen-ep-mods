@@ -526,29 +526,44 @@ value on the camera, saved rows over power-off, ART menu use of the rows.
 
 ## Builds: reproduce and rebuild
 
-### E-P2 2.7 beta 1 (2026-12-26, `board/ep2-27`)
+### E-P2 2.7 beta 1 (2026-12-26, tag `e-p2-v2.7-beta1`)
 
 | Build spec | sha256 | State |
 |---|---|---|
-| `builds/e-p2-v27-beta1.json` | `fcd77e99284e0c104fa0afaa04e72f102f27771c28c8dac0c31c56ea89558212` | on camera, partial retest; not pinned |
+| `builds/e-p2-v27-beta1.json` | `fcd77e99284e0c104fa0afaa04e72f102f27771c28c8dac0c31c56ea89558212` | pinned beta, BODY 2.7; on camera, partial retest |
 | `builds/e-p2-v27.json` | `fcd77e99284e0c104fa0afaa04e72f102f27771c28c8dac0c31c56ea89558212` | same 542 ops, not pinned |
 | `builds/e-p2-v27-sdk.json` | `75c065704863fb702bba8dcd6d4fa17670016ceea1d7bd5c89b2ae31b38cfb0c` | SDK half only, built, not pinned; development marker 2.6 |
 
 1. Firmware from the spec: `python3 -I tools/fetch.py e-p2`, then `python3 -I tools/make.py builds/e-p2-v27-beta1.json`.
-   The card file is `build/e-p2-v27-beta1/card/DCOLYMP/E0709999.BIN`. Use the same commands with the other spec paths to check those builds.
+   The card file is `build/e-p2-v27-beta1/card/DCOLYMP/E0709999.BIN`. With the emulator installed, use `python3 -I tools/make.py --check builds/e-p2-v27-beta1.json` to rerun the gate on the pinned beta.
 2. Rebuild the specs with the toolchain and checks below. The classic half includes the corrected Live Control strips (#133, #134).
    Both full names require BODY 2.7 from the bytes and the running firmware; the beta has no separate version patch.
 
 ```sh
 python3 -I "research_notes/E-P2 live view/build_sdk_e070.py" "$PWD/build/e-p2-v27-scratch" --write
 python3 -I "research_notes/E-P2 live view/build_sdk_e070.py" "$PWD/build/e-p2-v27-scratch" --base=builds/e-p2-v27-classic.json --name=e-p2-v27 --digit=7 --write
-python3 -I "research_notes/E-P2 live view/build_sdk_e070.py" "$PWD/build/e-p2-v27-scratch" --base=builds/e-p2-v27-classic.json --name=e-p2-v27-beta1 --digit=7 --write
+python3 -I "research_notes/E-P2 live view/build_sdk_e070.py" "$PWD/build/e-p2-v27-scratch" --base=builds/e-p2-v27-classic.json --name=e-p2-v27-beta1 --digit=7
+```
+
+The last command leaves the development spec in the scratch directory. It must report 542 operations and
+the published hash. The tagged beta adds a release description and pin; verify the full spec with:
+
+```sh
+python3 -I - <<'PY'
+import json
+from pathlib import Path
+name = "e-p2-v27-beta1.json"
+generated = json.loads((Path("build/e-p2-v27-scratch") / name).read_text())
+release = json.loads((Path("builds") / name).read_text())
+generated.update(description=release["description"], sha256=release["sha256"])
+assert generated == release
+PY
 ```
 
 **Beta 1, 2026-12-26:** E070 checks 173/173, vignette checks 23/23. On camera the stray squares disappeared
 when changing to the new aspect ratios. ART photos with vignettes saved and played back correctly.
-The LCD still went black without a progress indicator during processing. Battery OFF/ON and the scrolling
-Picture Mode strip are separate retest items.
+The LCD still went black without a progress indicator during processing. The revised BATTERY % OFF/ON menu and the
+scrolling Picture Mode strip passed in the emulator; neither has a separate camera confirmation on beta 1.
 
 On `4ba1020e…598c` the owner confirmed BODY 2.7, IS staying off, peaking and its level, zebra, focus meter, battery percentage,
 film name, Fn, clean view, film looks in ART and P, single shots with a look, and face detection off in MF. The six ART JPEGs had

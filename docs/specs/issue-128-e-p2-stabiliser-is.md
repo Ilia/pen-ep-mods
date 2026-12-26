@@ -134,6 +134,10 @@ Mutation testing not run: owner decision (2026-12-23); not needed for this issue
 
 ## Builds: reproduce and rebuild
 
+**2.7 beta 1:** The owner confirmed IS stayed off on the first combined candidate. The beta was tested on
+the same E-P2 with IS OFF. A working stabiliser remains untested. See the [pinned build and commands](issue-136-e-p2-sdk-port.md#builds-reproduce-and-rebuild).
+The component results below predate the strip corrections; see `f1facbc` for those builds.
+
 | Build | Build spec | sha256 | Pinned | State |
 |---|---|---|---|---|
 | `e-p2-v27-is` | `builds/e-p2-v27-is.json` (8 ops) | `fda7b6a4c82fbdb601065ded58241acb57661686f590170a547b7c8294fa6ca7` | not pinned | built; E070 gate 150 / 150 (2026-12-25); not on a camera |

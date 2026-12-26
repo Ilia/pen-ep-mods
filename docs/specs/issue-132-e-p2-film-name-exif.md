@@ -61,6 +61,10 @@ The EXIF build is pinned by sha256; `TestBaseIs.test_exif_stub_ctx_offset` check
 
 ## Builds: reproduce and rebuild
 
+**2.7 beta 1:** All six ART JPEGs from the first combined candidate had the expected English names.
+See the [pinned build and commands](issue-136-e-p2-sdk-port.md#builds-reproduce-and-rebuild).
+The component results below predate the strip corrections (`f1facbc`).
+
 | Build | Build spec | sha256 | Pinned | State |
 |---|---|---|---|---|
 | `e-p2-v27-exif` | `builds/e-p2-v27-exif.json` (121 ops) | `2e80fb490eb87e0370484631428e2b755e139a6a4b2228fb9b3bc88fce2f645d` | not pinned | built; E070 gate 162 / 162, Japanese pack printed as KNOWN (#178) (2026-12-25); not on a camera |

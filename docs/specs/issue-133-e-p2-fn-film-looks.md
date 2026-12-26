@@ -151,7 +151,7 @@ The Fn part (164 operations) has SHA-256 `946ff21c0d98225ee791cf5b45daf9eba54165
 the classic half (411 operations) has SHA-256 `b849793d07e462bab7a8d53d61e6e25466c9e11a80e4b6d0aad77e79d4568247`.
 Both were rebuilt and verified against stock, not pinned or flashed separately. Regenerate both strip
 corrections together with `sh "research_notes/E-P2 port/make_parts.sh" builds aspect fn classic`.
-The [combined beta](issue-136-e-p2-sdk-port.md#builds-reproduce-and-rebuild) passed the Picture Mode strip
+The owner confirmed Fn on the first candidate. The [pinned beta](issue-136-e-p2-sdk-port.md#builds-reproduce-and-rebuild) passed the Picture Mode strip
 check in P in the emulator. The camera report about the stray squares concerns Image Aspect only.
 
 The builds and results below predate the correction. Their specs are at `f1facbc`.

@@ -11,7 +11,7 @@ import { STOCK } from '../check_e085_lv.mjs';
 import { attachFrames, jmpBytes } from './frames.mjs';
 import { A, BASE, CALL, callAt, openLab, runStart, shootingDisplay, startupChecks } from './lv.mjs';
 import { checkPhoto } from './photo.mjs';
-import { aspects, boot, capture, checkGeometry, checkNative, display, keyEvent, KEYS, plane, press } from './session.mjs';
+import { aspects, boot, capture, checkGeometry, checkNative, dialSample, display, keyEvent, KEYS, plane, press } from './session.mjs';
 
 test('stock order includes portrait 3:4, not XPN; added codes must be distinct', () => {
   const native = [[1, 4032, 3024], [3, 4032, 2272], [2, 4032, 2688], [4, 3024, 3024], [9, 2272, 3024]];
@@ -52,6 +52,14 @@ test('UI_IN samples retain the caller stack and both edges until the deferred ca
     }
   }
   assert.throws(() => keyEvent(e, 'constructor', false), /Unknown key/);
+  for (const [mode, mask] of [['P', 1], ['A', 128], ['S', 64], ['M', 32],
+    ['IAUTO', 16], ['SCN', 8], ['ART', 4], ['MOVIE', 2]]) {
+    dialSample(e, mode);
+    const { at, data, length } = frames.shift();
+    assert.deepEqual([at, memory[at + 4], memory.readUInt16LE(data), length], [0x11880, 5, mask, 1]);
+  }
+  assert.deepEqual(frames, []);
+  assert.throws(() => dialSample(e, 'constructor'), /Unknown dial/);
 });
 
 test('CUSTOM2 follows both GIO edges independently of the flash and shutter', () => {
@@ -416,6 +424,28 @@ test('the live-view reply must match the pending queue event and succeed exactly
 });
 
 const integration = { skip: process.env.E085_LV_INTEGRATION !== '1' };
+
+test('stock E085: dial positions reach the native mode service and exposure setting', integration, async () => {
+  const lab = await boot(STOCK);
+  const { e, cpu } = lab;
+  const events = [], errors = e.errLog.length;
+  e.hook(0x6e7108f9, 'dial input', () => { events.push(cpu.R[0]); });
+  try {
+    for (const [mode, dial, exposure] of [['M', 4, 6], ['S', 3, 5], ['A', 2, 4], ['P', 1, 3],
+      ['IAUTO', 10, 76], ['ART', 51, 70], ['SCN', 42, 9]]) {
+      dialSample(e, mode);
+      assert.equal(e.run({ maxLabMs: 1900, maxMs: 60000 }).why, 'labtime');
+      assert.deepEqual(events.splice(0), [0x02021901]);
+      const position = callAt(lab, 0x6e70fc08, [0xe0, 16]);
+      const shooting = callAt(lab, A.info, CALL.info, { 0: 36 });
+      assert.deepEqual([position.ok, position.d0, shooting.ok, shooting.d0], [true, dial, true, exposure], mode);
+      const page = capture(lab);
+      assert.deepEqual([page.guiSuper, page.guiState], [2, 29]);
+      assert.deepEqual(e.errLog.slice(errors), []);
+      assert.equal(e.denied.length, 0);
+    }
+  } finally { e.unhook(0x6e7108f9); }
+});
 
 test('stock E085: group 10 starts with both keys released and the flash down', integration, async () => {
   const { e } = await openLab(STOCK);

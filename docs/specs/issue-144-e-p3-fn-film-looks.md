@@ -113,10 +113,46 @@ and 15 for `keyEvent`. Five booted regressions passed, including both
 assignments, the original constructor probe, MENU and both shutter cases.
 
 **Failure in the picker-only experiment:** after assigning 169 and 392
-through the info setter, the first Picture Mode change from Natural to Flat
+through the info setter, the first Picture Mode change from Natural to Muted
 restored 15135 and 2252. Checking the picker and its immediate readback
 alone misses this reset. The action test must read both assignments after
-a Picture Mode change and on a second boot.
+a Picture Mode change and on a second boot. The same Picture Mode change
+kept both assignments when they were set from the English Button Function
+page. The direct write does not exercise the entire settings path.
+
+### 4.4 Dial, actions and persistence
+
+`dialSample` posts one latched group-5 sample. The native service at
+`0x6E70FC08` reported P, A, S and M as 1, 2, 3 and 4. Setting 36 was
+3, 4, 5 and 6 respectively. The callback at `0x6EA6CA23` requires one
+of these dial positions, shooting GUI 2/3, 2/4 or 2/9, an idle camera and
+released shutter. Before the first sample the service returns zero, even
+when the display shows M. The two pairing bytes at `0x6EA6CB4B` and
+`0x6EA6CB4C` match releases across GUI changes.
+
+The constructor at `0x6EA6CA00` chains the original `0x6F060562`.
+Picture Mode sets both Live Control cursor tags and translates the two
+button edges to OK. Image Aspect steps the mode-controller list, including
+portrait 3:4. Using the raw info setter made the aspect revert to 4:3
+when turning the dial. With the GUI setter at `0x6F0FDBC4` the same
+P → A → S → M replay advanced through 16:9, 3:2, 6:6 and 3:4.
+
+The virtual-flash replay on BODY 1.A went through both pickers, changed
+Natural to Muted, and checked both assignments and Movie through their
+parameter tags and info IDs. The guest committed the restored banks on
+an intermediate boot. The last boot used only the flash pages. Both
+assignments survived. MENU and half-press passed the original edges through.
+
+```sh
+build/toolchain/bin/mn10300-elf-gcc -nostdlib '-Wl,-T,research_notes/E-P3 button functions/actions.ld,--oformat=binary' 'research_notes/E-P3 button functions/actions.S' -o build/gui.bin
+E085_ACTIONS=build/gui.bin build/node/bin/node --test emulator/e085/actions-abi.test.mjs
+```
+
+The action test detected 67/67 targeted mutations, including a dial call
+one byte off target. All 107 instructions and 42 branch outcomes ran.
+Maximum CRAP was 22 for the guest, 14 for the isolated test and 3 for
+the booted test. Dial and key samples detected 19/19 mutations; CRAP
+was 1 for each sample helper and 15 for `keyEvent`.
 
 ## 5. Earlier fixed-switch proposal (superseded by section 4.3)
 

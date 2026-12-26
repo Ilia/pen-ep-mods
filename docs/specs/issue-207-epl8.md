@@ -11,11 +11,31 @@ update test.
 |---|---|---|
 | `builds/e-pl8-v27-integration-1.json` | `e08696648d4d71d48733386871b84058e68ba80099fbcfa24b7cae6cc5b4a0eb` | Built, emulator only |
 | `builds/e-pl8-v27-integration-2.json` | `36b2e8933bed915b11a64a02a3715de0d17adf96e3cdd5cc28bb216e4006df89` | Built, adds [SD trial 2](issue-196-epl8.md), emulator only |
+| `builds/e-pl8-v27-integration-3.json` | `03670e36ada50a1a420a3234345f4aa561aeadf940959a02243ab03f028ecb1c` | Built, adds [EXIF trial 1](issue-199-epl8.md), emulator only |
 
 The Mac mini holds separate read-only copies of the spec and card file in
 `build/epl8-stages/<name>/<first 12 SHA-256 digits>/`. Each stage uses
 the same card filename. Only the [label probe](issue-208-epl8-flash-test.md)
 is ready for the first camera update test.
+
+### Stage 3
+
+The EXIF spec includes SD stage 2 and film processing. With jq, Node,
+om-emu and the three pinned specs, rebuild with:
+
+```sh
+python3 -I tools/fetch.py e-pl8
+jq -s '.[0] + {name:"e-pl8-v27-integration-3",description:"#207: partial integration with shot-local film description for #199",ops:map(.ops) | add,sha256:"03670e36ada50a1a420a3234345f4aa561aeadf940959a02243ab03f028ecb1c"}' builds/e-pl8-v27-{crops,fn,exif-1}.json > builds/e-pl8-v27-integration-3.json
+python3 -I tools/make.py builds/e-pl8-v27-integration-3.json
+node --test --test-name-pattern=integration-3 emulator/epl8/sd.test.mjs
+```
+
+Skip jq for a pinned build. Make checks stock ranges, overlaps and pin.
+All 144 metadata fixtures and both FAT16 regressions passed. Native boot
+processed 98 frame ends but captured no photo. See the EXIF trial for
+camera checks and the limits of the serialiser fixtures.
+
+### Stage 2
 
 Stage 2 uses the SD spec **instead of** the film spec because it already
 contains the film operations. The same stock, tool and make checks apply:

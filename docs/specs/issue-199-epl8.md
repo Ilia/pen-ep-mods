@@ -2,7 +2,44 @@
 
 ### Takeaway
 
-E126 has a 32-byte ASCII ImageDescription at **context +1448** and a three-way TIFF/ORF serialiser. Prove the context belongs to the current shot before changing it. The common default filler is not yet a safe patch site. [Acceptance](https://github.com/Ilia/pen-ep-mods/issues/199) · [E-P1 study](../../research_notes/E-P1%20film%20name%20EXIF/README.md). Static research only; no candidate, serialiser run or camera result.
+E126 has a 32-byte ASCII ImageDescription at **context +1448** and a three-way TIFF/ORF serialiser. The trial edits the output copy only. [Acceptance](https://github.com/Ilia/pen-ep-mods/issues/199) · [E-P1 study](../../research_notes/E-P1%20film%20name%20EXIF/README.md).
+
+## Builds: reproduce and rebuild
+
+| Spec | SHA-256 | State |
+|---|---|---|
+| `builds/e-pl8-v27-exif-1.json` | `56fc29863fe68ca3179416379a20b9d1afaa900773aff5cab4be542f93114d81` | Built, guest serialiser only |
+| `builds/e-pl8-v27-integration-3.json` | `03670e36ada50a1a420a3234345f4aa561aeadf940959a02243ab03f028ecb1c` | Built, [integration and jq command](issue-207-epl8.md) |
+
+```sh
+python3 -I tools/fetch.py e-pl8
+python3 -I tools/epl8_exif.py
+python3 -I tools/make.py builds/e-pl8-v27-exif-1.json
+python3 -I tools/make.py builds/e-pl8-v27-integration-3.json
+node --test --test-name-pattern=integration-3 emulator/epl8/sd.test.mjs
+```
+
+Skip the generator for pinned builds. It uses `build/toolchain/bin/mn10300-elf-{gcc,as,ld,objcopy}`,
+checks the stock and SD stage 2 digests, the eight displaced bytes and
+padding at MAIN +`3d600`. Make verifies the result and runs guest replay.
+
+At MAIN +`4a620e` the metadata writer reads colour byte +18187. For
+100…105 with variant +18889 = 1 the guest wrote IDs 2,1,3,4,6,5 at both
++3554 and +3754. The hook at +`4c4922` runs after the stock copy into
+`a3 + [sp+20]`. It requires matching IDs, first variant, type 0–2 and
+the exact padded stock description. Labels come from the private boot
+bank at +`3d400`, independent of the language pack (see the
+[E-P1 language fault](https://github.com/Ilia/pen-ep-mods/issues/178)).
+
+Replay exercised 144 serialisations: six slots × three types × eight
+inputs. Built-in and 15-character card fixtures differed only in the
+description. Mismatched IDs, alternate variants, unrelated tones and
+user descriptions retained their input. Each run checked the original
+context description and walked the IFD. The card label is injected in
+routine replay; the separate FAT16 test boots the real loader. No physical
+capture or playback edit has established which callers supply these fields.
+Confirm the original ART variant and metadata for JPEG, ORF and paired
+shots before review. The trial has no separate on-camera result.
 
 ### Cited findings
 

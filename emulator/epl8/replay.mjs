@@ -143,15 +143,22 @@ function tones({enter, until, base}, flag) {
   });
 }
 
-function exif({enter, until, base, ctx, out, done, stack}, type) {
+function exif({enter, until, base, ctx, out, done, stack}, type, shot) {
   enter(base + 0x4c42da, 40);
   R[A0] = ctx;
   R[A0+1] = out;
   st16(ctx + 18084, type);
-  const marker = Buffer.from(`E126 type ${type}`.padEnd(31) + '\0');
+  const marker = Buffer.from((shot?.input ?? `E126 type ${type}`).padEnd(31) + '\0');
   dbgWrite(ctx + 1448, marker);
+  if (shot) {
+    st8(ctx+18187,shot.id);
+    st8(ctx+18889,shot.variant);
+    st16(ctx+3554,shot.art);
+    st16(ctx+3754,shot.effect);
+  }
   until(done);
   assert.equal(R[SP], stack);
+  assert.deepEqual(Buffer.from(dbgRead(ctx+1448,32)),marker);
   const bytes = Buffer.from(dbgRead(out, 0x20000));
   assert.equal(bytes.readUInt32LE(0), type === 2 ? 0x4f524949 : 0x002a4949);
   const ifd = bytes.readUInt32LE(4);
@@ -163,11 +170,50 @@ function exif({enter, until, base, ctx, out, done, stack}, type) {
     assert.equal(bytes.readUInt16LE(p+2), 2);
     assert.equal(bytes.readUInt32LE(p+4), 32);
     const pos = bytes.readUInt32LE(p+8);
-    assert.deepEqual(bytes.subarray(pos, pos+32), marker);
+    const expected = shot ? Buffer.from(shot.expected.padEnd(31)+'\0') : marker;
+    assert.deepEqual(bytes.subarray(pos, pos+32), expected);
     fields.push(pos);
   }
   assert.equal(fields.length, 1);
+  if (shot) return bytes.fill(0,fields[0],fields[0]+32);
   return {type, count, description:fields[0]};
+}
+
+// Use the E126 MakerNote writer's own two filter identifiers.
+function shotFields({enter,until,base,stack,ctx},id) {
+  enter(base+0x4a620e,40);
+  st32(stack-32,ctx);
+  R[A0+3]=ctx+3554;
+  R[A0+2]=ctx+3754;
+  R[D0+2]=ctx+3632;
+  st8(ctx+18187,id);
+  st8(ctx+18889,1);
+  until(base+0x4a662f);
+  return {id,variant:1,art:ld16(ctx+3554),effect:ld16(ctx+3754)};
+}
+
+function filmDescriptions(machine) {
+  const {main,base} = machine;
+  if (main[0x4c4922]!==0xdc) return false;
+  const names = ['LEICA M','PRO-MIST','ORANGE & TEAL','EVERYTHING','TRI-X 400','CINE 800'];
+  const input = 'OLYMPUS DIGITAL CAMERA';
+  for (let slot=0;slot<6;slot++) {
+    const shot = {...shotFields(machine,100+slot),input};
+    const ptr = base+0x3d400+44*slot+12;
+    const saved = Buffer.from(dbgRead(ptr,32));
+    for (const type of [0,1,2]) {
+      const built = exif(machine,type,{...shot,expected:names[slot]});
+      const custom = `CARD ${slot+1} 12345678`;
+      dbgWrite(ptr,Buffer.from(custom+'\0','utf16le'));
+      const card = exif(machine,type,{...shot,expected:custom});
+      assert.ok(built.equals(card),'card label changed other metadata');
+      dbgWrite(ptr,saved);
+      for (const change of [{variant:2},{art:0},{effect:0},{id:106},{id:0}])
+        exif(machine,type,{...shot,...change,expected:input});
+      exif(machine,type,{...shot,input:'User text',expected:'User text'});
+    }
+  }
+  return true;
 }
 
 // Start at the native packed-effect dispatch, with synthetic request fields.
@@ -234,6 +280,7 @@ export function replay(machine) {
   const report = {
     hash,
     filmTables: filmTables(machine),
+    filmDescriptions: filmDescriptions(machine),
     defaults: defaults(machine),
     releases: releases(machine),
     tones: [0,1].map(flag => tones(machine, flag)),
@@ -256,6 +303,7 @@ export function replay(machine) {
     '1f288f6543a4422882d9c9aa7daa301544160f366e66620b1f5076e04edfad4c': '0165f41db33003480f1b482d12bb6bef6515f9098ec52caf16d4c21b29d73d43',
     '1a0acf140a0b38a6d5dda72a943371e0c79436f1d0d369fdf167c03b3cafb924': '0165f41db33003480f1b482d12bb6bef6515f9098ec52caf16d4c21b29d73d43',
     'b861cb1461f628b3a2dc27aab13ce32d5a0421f73e217f601fae2755ce254275': '0165f41db33003480f1b482d12bb6bef6515f9098ec52caf16d4c21b29d73d43',
+    'baeb9ceffb9f1f0dd339dba02ec84b4451198b99cabc1f4987ee61773b729f6d': '0165f41db33003480f1b482d12bb6bef6515f9098ec52caf16d4c21b29d73d43',
   };
   assert.equal(createHash('sha256').update(JSON.stringify(report.crops)).digest('hex'),
     cropTrials[report.hash] ?? '08b400289b8c9b9c386e0b9eca6a6838ea6a000b25334dfc5cfe1d39258455ab', 'E126 crop regression');

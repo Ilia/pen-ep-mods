@@ -24,7 +24,7 @@ function card(files) {
 }
 
 const boot = fileURLToPath(new URL('./boot.mjs',import.meta.url));
-const trial = 'e-pl8-v27-integration-2';
+for (const trial of ['e-pl8-v27-integration-2','e-pl8-v27-integration-3']) {
 const built = existsSync(new URL(`../../build/${trial}/card/DCOLYMP/E1269999.BIN`,import.meta.url));
 function session(t,files,keys=[]) {
   const dir = mkdtempSync(join(tmpdir(),'e126-sd-'));
@@ -40,7 +40,7 @@ function session(t,files,keys=[]) {
   return frames;
 }
 
-test('E126 startup: six LUT1 names via Fn in M', {skip:!built}, t=>{
+test(`${trial}: six LUT1 names via Fn in M`, {skip:!built}, t=>{
   const frames = session(t,Array.from({length:6},(_,i)=>lut(i)),[
     'MENU','UP','RIGHT','DOWN','RIGHT','DOWN','OK','MENU',
     'MENU','DOWN','DOWN','DOWN','RIGHT','DOWN','RIGHT','RIGHT','RIGHT',...Array(10).fill('DOWN'),
@@ -56,9 +56,10 @@ test('E126 startup: six LUT1 names via Fn in M', {skip:!built}, t=>{
   ]);
 });
 
-test('E126 startup: missing, short, oversized and bad names fall back independently', {skip:!built}, t=>{
+test(`${trial}: missing, short, oversized and bad names fall back independently`, {skip:!built}, t=>{
   const files = [lut(0),null,lut(2).subarray(0,721),Buffer.concat([lut(3),Buffer.alloc(303)]),
     lut(4).fill(65,706),lut(5)];
   assert.deepEqual(session(t,files)[0].looks,{mask:33,first:[21,8,12,20,4,26]});
   assert.deepEqual(session(t,[])[0].looks,{mask:0,first:[0,8,12,20,4,12]});
 });
+}

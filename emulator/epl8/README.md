@@ -17,7 +17,9 @@ node emulator/epl8/boot.mjs screen.png --interactive
 ```
 
 Open `screen.png` in a viewer that reloads changed files. At the terminal,
-enter one key per line: `MENU`, `UP`, `DOWN`, `LEFT`, `RIGHT`, `OK` or `INFO`.
+enter one key per line: `MENU`, `UP`, `DOWN`, `LEFT`, `RIGHT`, `OK`, `FN` or `INFO`.
+`FN` delivers key 11 through UI_IN. The lab models the other custom-key
+contacts as released so the guest can arbitrate the key normally.
 `QUIT` ends the session. The firmware pauses between keys. Each key advances
 the same guest by about 330 simulated milliseconds and overwrites the PNG.
 The terminal prints one JSON record per frame with the RGB SHA-256, guest

@@ -44,6 +44,44 @@ test('E126 rejects missing, truncated and conflicting session files', t => {
   }
 });
 
+const fnCard = new URL('../../build/e-pl8-v27-fn/card/DCOLYMP/E1269999.BIN', import.meta.url);
+const fnMenu = ['MENU','DOWN','DOWN','DOWN','RIGHT','DOWN','RIGHT','RIGHT','RIGHT'];
+const fnArgs = ['--candidate','e-pl8-v27-fn','--card','blank'];
+for (const [name, steps] of [['Image Aspect',9], ['Picture Mode',10]]) {
+  test(`Fn: assign ${name} in Custom B and reboot`, {skip: !existsSync(fnCard)}, t => {
+    const dir = mkdtempSync(join(tmpdir(), 'e126-fn-'));
+    t.after(() => rmSync(dir, {recursive:true, force:true}));
+    const banks = join(dir,'settings');
+    const aspect = steps === 9;
+    const actions = aspect ? Array(6).fill('FN') : ['FN','RIGHT','OK'];
+    const result = run(t,[...fnArgs,'--save-settings',banks,...fnMenu,...Array(steps).fill('DOWN'),
+      'OK','MENU','MENU','MENU',...actions]);
+    assert.equal(result.status,0,result.stderr);
+    const frames = result.stdout.trim().split('\n').map(line=>JSON.parse(line));
+    const presses = frames.filter(f=>f.key==='FN');
+    const events = [0x0200000b,0x0201000b];
+    if (aspect) {
+      for (const press of presses) assert.deepEqual(press.keyEvents,events);
+      assert.equal(new Set(presses.map(f=>f.sha256)).size,5);
+      assert.equal(presses[0].sha256,presses[5].sha256);
+      assert.equal(presses[4].sha256,frames.at(-7).sha256);
+      const saved = readFileSync(banks);
+      assert.deepEqual([saved[0x1001b],saved[0x2075c]],[3,3]);
+    } else {
+      events.push(0x02000004,0x02010004);
+      assert.deepEqual(presses[0].keyEvents,events);
+      assert.equal(frames.at(-2).sha256,'738d5d76a02b86150f82a2a4ee6208036bb726b48c488d2db29ea40732ced611');
+    }
+    const restored = run(t,[...fnArgs,'--settings',banks,'FN',aspect?'MENU':'RIGHT']);
+    assert.equal(restored.status,0,restored.stderr);
+    const after = restored.stdout.trim().split('\n').map(line=>JSON.parse(line));
+    assert.deepEqual(after[1].keyEvents,events);
+    assert.equal(after[2].sha256,aspect
+      ? 'bc1d9713c1e70a4a58290fe7396b2000f1bdda98ae7b81fff2711b896a0994bd'
+      : '68cc238f4ea8538935faea9a0f3b7a68a6084dc9d519d4b83182a6b56bcd57fb');
+  });
+}
+
 const cropCard = new URL('../../build/e-pl8-v27-crops/card/DCOLYMP/E1269999.BIN', import.meta.url);
 test('Live Control renders each added crop and its Large dimensions', { skip: !existsSync(cropCard) }, t => {
   const result = run(t, ['--candidate', 'e-pl8-v27-crops', '--card', 'blank',

@@ -8,7 +8,7 @@ import { createInterface } from 'node:readline';
 import { MODELS } from '../../third_party/om-emu/emu/src/fw/models.mjs';
 import { FACTS, PORTS } from '../../third_party/om-emu/emu/src/fw/ports.mjs';
 
-const keys={MENU:0x89,OK:4,UP:5,DOWN:6,LEFT:7,RIGHT:8,INFO:0x1205};
+const keys={MENU:0x89,OK:4,UP:5,DOWN:6,LEFT:7,RIGHT:8,INFO:0x1205,FN:11};
 const {values:options,positionals:[output,...args]}=parseArgs({allowPositionals:true,options:{
   interactive:{type:'boolean'},native:{type:'boolean'},card:{type:'string'},'save-card':{type:'string'},
   settings:{type:'string'},'save-settings':{type:'string'},candidate:{type:'string'},
@@ -275,11 +275,15 @@ e.hook(base+0x14e4,'flash read',()=>{
 const cores = e.m.cores;
 e.hook(base+0x65c1,'secondary fill',e.hooks.get(base+0x401).fn);
 const ic = e.m.devices.intc;
-const shutter=new Set();
+const pressed=new Set();
+// The guest arbitrates Fn with the movie and zoom buttons. Floating
+// contacts report a held movie button and suppress both Fn transitions.
+const contacts=new Set([keys.FN,0x120a,0x120b,0x2202]);
+if(native) contacts.add(keys.HALF).add(keys.FULL);
+e.hook(base+0x14a73d,'active-low button contacts',()=>{
+  if(contacts.has(R[D0])) e.ret(pressed.has(R[D0])?0:1);
+});
 if(native){
-  e.hook(base+0x14a73d,'active-low shutter contacts',()=>{
-    if(R[D0]===keys.HALF || R[D0]===keys.FULL) e.ret(shutter.has(R[D0])?0:1);
-  });
   e.block(0x99600000,'face detector');
   e.wHooks.set(0x99600004,v=>{if(v) ic.setLine(107,true);});
   e.wHooks.set(0x99600008,()=>ic.setLine(107,false));
@@ -419,8 +423,9 @@ function press(name){
   // a private return slot, call UI_IN, restore SP and jump back to idle.
   const sequence=name==='FULL' ? [['HALF',0],['FULL',0],['FULL',1],['HALF',1]] : [[name,0],[name,1]];
   for(const [key,release] of sequence){
-    if(release) shutter.delete(keys[key]);
-    else shutter.add(keys[key]);
+    assert.equal(pressed.has(keys[key]),Boolean(release),`Unmatched ${key} contact`);
+    if(release) pressed.delete(keys[key]);
+    else pressed.add(keys[key]);
     const pad=0x11800+release*32;
     const event=0x02000000|(release<<16)|keys[key];
     const delta=0x7dabc4eb-(pad+11);

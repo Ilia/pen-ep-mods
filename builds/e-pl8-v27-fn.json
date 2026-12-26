@@ -1,0 +1,157 @@
+{
+  "name": "e-pl8-v27-fn",
+  "description": "#184, #200: E126 Fn assignment trial",
+  "stock": "OLY_E_126_1100_0000_0000.BIN",
+  "stock_sha256": "923aab3d8e761c3b4a3108bcc6059b10ff6a9055a0630e0aea8a4707c59daeeb",
+  "ops": [
+    {
+      "block": 0,
+      "offset": "0x8c348d",
+      "expect_sha256": "74e2d10c5b99e41b260b37025aefdc65b16c119009a61afb0d3c6cac64f26b9a",
+      "new": "dc339aabff"
+    },
+    {
+      "block": 0,
+      "offset": "0x6b55f9",
+      "expect_sha256": "44b79c58e46e5a89435964bd7a055fc4d6425a19eb1b700b154be0263577c13f",
+      "new": "8879ccff"
+    },
+    {
+      "block": 0,
+      "offset": "0x37cec0",
+      "expect_sha256": "a818847102ee5cade5ca790f6888e7eb065d867b31a39b9a9ebc2586d8e4d627",
+      "new": "82aa00c807dcd0655400fccb2f000001c805cc8600802fdd5b1befff0004a06fc840fac80e01c9722c0e01dd471befff0004fca014d1ca7dfcae1cd1ca7d92f044412affa4c808aa00c9f6ca4daa00c90398f0442c0e01dd94ed5300a014ca3a2c2601856fdd86ed5300a0142c0601856fdd7aed5300a014fccc04000002049000dd7441caffc00cfccc04000102049000dd6441caffc00cdff030ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffa02fc911fac90e01c806a56fc9078001df8008dc8b143600"
+    },
+    {
+      "block": 0,
+      "offset": "0x37cfa0",
+      "expect_sha256": "1d15acfeb2edbd16f21951af2d9db31a9dd540a6f27b5cddef7c69e5ec1ee00c",
+      "parts": [
+        {
+          "copy": "0x3397b8",
+          "length": 50
+        },
+        {
+          "hex": "0e016f00"
+        }
+      ]
+    },
+    {
+      "block": 0,
+      "offset": "0x33b118",
+      "expect_sha256": "2720fffdd929e8924abf9e5db6a6e168bc65c359c690edcd87d251997ed2a1cf",
+      "new": "c0dfce7d"
+    },
+    {
+      "block": 0,
+      "offset": "0x33b120",
+      "expect_sha256": "d4735e3a265e16eee03f59718b9b5d03019c07d8b6c51f90da3a666eec13ab35",
+      "new": "36"
+    },
+    {
+      "block": 0,
+      "offset": "0x623480",
+      "expect_sha256": "3a5f5a85b43c21c0dd5f297d130c73ac996d9aefc6d7d31f4324a07dccc2edf9",
+      "parts": [
+        {
+          "copy": "0xcde6bc",
+          "length": 372
+        },
+        {
+          "hex": "0e010000050000002c46f97d6f000000050000003946f97d496d616765204173706563740050696374757265204d6f646500"
+        }
+      ]
+    },
+    {
+      "block": 0,
+      "offset": "0xce0350",
+      "expect_sha256": "9bdc81a9f7f152c3af0322d0eb8576d7892d41b9ab02bce0a9373b9f053d64b1",
+      "new": "a044f97d"
+    },
+    {
+      "block": 0,
+      "offset": "0xce0354",
+      "expect_sha256": "6c54b558756aa9f6402748c0b8f1f3d7b83aa502e00c50c3d8ff587ab86f89d0",
+      "new": "2100"
+    },
+    {
+      "block": 0,
+      "offset": "0x623630",
+      "expect_sha256": "ec7c3a4160f2ce57677a272c0e0fc4be4e7fa65eeeab49204a423c8cc56bab97",
+      "parts": [
+        {
+          "copy": "0xce6444",
+          "length": 348
+        },
+        {
+          "hex": "0e01000005000000c447f97d6f00000005000000d147f97d496d616765204173706563740050696374757265204d6f646500"
+        }
+      ]
+    },
+    {
+      "block": 0,
+      "offset": "0xce8d84",
+      "expect_sha256": "d928b7354c86cb631cfdf2377b5360b0065e68834edc545ffd5dc53331f57bc2",
+      "new": "5046f97d"
+    },
+    {
+      "block": 0,
+      "offset": "0xce8d7a",
+      "expect_sha256": "8cc323c2ed85f50d997d4fbe79a637419c1597fcf9b85df170b5b4b033c6af00",
+      "new": "1f00"
+    },
+    {
+      "block": 0,
+      "offset": "0xe9cc70",
+      "expect_sha256": "d21f3a803733109d1129ddc692632f94c7266d79a23ce06b43c2a781d108ee9f",
+      "parts": [
+        {
+          "copy": "0xce65a0",
+          "length": 192
+        },
+        {
+          "hex": "0e0100000500000068dd807e6f0000000500000069dd807e0000"
+        }
+      ]
+    },
+    {
+      "block": 0,
+      "offset": "0xce8d88",
+      "expect_sha256": "3e739ee0a087153c7e5c5f8a5bb54c3002d28ae6368da533e99b35d3778a6c8c",
+      "new": "90dc807e"
+    },
+    {
+      "block": 0,
+      "offset": "0xce8d7c",
+      "expect_sha256": "707bf0b938f307b5c222e670598b865d5e1f8a8003df82c7abbf7c9f8fa4d720",
+      "new": "1200"
+    },
+    {
+      "block": 0,
+      "offset": "0xe9cd50",
+      "expect_sha256": "718e93442bfb9d4c5616a19a1ebd6b2f4eeb9bc20f7fe03a252a56eef617a389",
+      "parts": [
+        {
+          "copy": "0xce6660",
+          "length": 348
+        },
+        {
+          "hex": "0e01000005000000e4de807e6f00000005000000f7de807e4379636c6520696d61676520617370656374004f70656e2050696374757265204d6f646500"
+        }
+      ]
+    },
+    {
+      "block": 0,
+      "offset": "0xce8d8c",
+      "expect_sha256": "e50a05a5a85fa896beb8d8630d4e64b8d3dcabd1865731adf3d966d77beb63fd",
+      "new": "70dd807e"
+    },
+    {
+      "block": 0,
+      "offset": "0xce8d7e",
+      "expect_sha256": "8cc323c2ed85f50d997d4fbe79a637419c1597fcf9b85df170b5b4b033c6af00",
+      "new": "1f00"
+    }
+  ],
+  "sha256": "c562ac2b94b49ecb101f09f4ad343557a69304158202409c7bc716d35a4a6b8d"
+}

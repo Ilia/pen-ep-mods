@@ -36,4 +36,19 @@ For **each** P/A/S/M, start with a known look and non-Picture Mode Live Control 
 
 ## Builds: reproduce and rebuild
 
-No build, pin or camera result. Record builder, expected bytes, spec, hash, guest fixtures and per-mode evidence here before review.
+| Spec | SHA-256 | State |
+|---|---|---|
+| `builds/e-pl8-v27-fn.json` | `c562ac2b94b49ecb101f09f4ad343557a69304158202409c7bc716d35a4a6b8d` | Built, emulator trial only |
+| `builds/e-pl8-v27-fn.json` | `53c58a847a85e897f595730084b3b24b04c449bd98a0af140271b2221f09246a` | Superseded local experiment, see [aspect notes](issue-184-epl8.md) |
+
+```sh
+python3 -I tools/fetch.py e-pl8
+python3 -I tools/epl8_fn.py
+python3 -I tools/make.py builds/e-pl8-v27-fn.json
+node --test --test-name-pattern=Fn: emulator/epl8/boot.test.mjs
+```
+
+Skip the generator to use the pinned spec. It assembles `tools/epl8_fn.S`
+with `build/toolchain/bin/mn10300-elf-{as,ld,objcopy}` against verified
+stock 1.1 and checks padding and code length. Make verifies expected ranges
+and replays the guest. [Shared test and limitations](../releases/e-pl8-v27-fn-test.md).

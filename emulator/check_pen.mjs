@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import { checkVignette } from './e085/vignette.mjs';
+import { checkLookParams } from './e085/look-params.mjs';
 import { R, S, PC, SP, MDR, A0, D0 } from '../third_party/om-emu/emu/src/core/cpu.mjs';
 import { resetInterp, run, setBreakpoints, RUN_BP } from '../third_party/om-emu/emu/src/core/interp.mjs';
 import { initMemory, addRegion, DRAM_OFF, K_RAM, dbgWrite, dbgRead, st8, st16, st32, ld8, ld16, ld32 } from '../third_party/om-emu/emu/src/core/mem.mjs';
@@ -422,13 +423,14 @@ function checkProcessing(colour) {
   console.log('PASS E085: 156 WB, 768 matrix and 512 blend cases, CMIO shot record, 768 Soft Focus dispatches');
 }
 
-function checkLoader(installed) {
+function checkLoader(installed, settings) {
   const call = main.toString('hex', 0x299b47, 0x299b50);
   assert.equal(call, installed ? 'dc99c01d00cbcbcbcb' : '004208fca4705e6060', 'E085 loader entry');
   if (!installed) return;
-  const code = main.subarray(0x475be0, 0x475be0 + 1474);
-  assert.equal(createHash('sha256').update(code).digest('hex'),
-    '1fd7b2c33367cebec42bbaf084f1b57a47423ea022e76fd61041e0135da0e8fe', 'E085 loader code');
+  const code = main.subarray(0x475be0, 0x475be0 + (settings ? 1530 : 1474));
+  const expected = settings ? '81786af45be225afbe180a3e3ad601da3cb408e37a65c9cf70d36d1b53f29767'
+    : '1fd7b2c33367cebec42bbaf084f1b57a47423ea022e76fd61041e0135da0e8fe';
+  assert.equal(createHash('sha256').update(code).digest('hex'), expected, 'E085 loader code');
   for (const [offset, n] of [[0x476fe0, 1028], [0x4773f0, 3], [0x4774e0, 264]]) {
     assert.ok(main.subarray(offset, offset + n).equals(Buffer.alloc(n)), 'E085 loader initial data');
   }
@@ -436,8 +438,10 @@ function checkLoader(installed) {
 
 function checkE085Art(verifyLooks) {
   const marker = main.toString('utf16le', 0x47dbe0, 0x47dbea);
-  const loader = marker === '%X.S\0';
-  checkLoader(loader);
+  const settings = marker === '%X.T\0';
+  const loader = settings || marker === '%X.S\0';
+  checkLoader(loader, settings);
+  checkLookParams({ enter, until, ctx, stack }, settings);
   const vignette = loader || marker === '%X.V\0';
   checkVignette({ enter, until, ctx, out, stack }, vignette);
   const colour = vignette || marker === '%X.C\0';

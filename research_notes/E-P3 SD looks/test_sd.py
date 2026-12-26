@@ -56,14 +56,45 @@ class StartupLoader(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "bad pack"):
                 sd.build()
 
+    def test_settings_rebuild(self):
+        spec = sd.build(True)
+        self.assertEqual(spec, json.loads((sd.ROOT / "builds/e-p3-v27-params.json").read_bytes()))
+        self.assertNotIn("sha256", spec)
+        ops = spec["ops"]
+        base = json.loads((sd.ROOT / "builds/e-p3-v27-sd.json").read_bytes())["ops"]
+        self.assertEqual(len(ops), 516)
+        self.assertEqual(ops[:8] + ops[9:508], base[:8] + base[9:508])
+        self.assertEqual(bytes.fromhex(ops[8]["new"]).decode("utf-16le"), "%X.T\0")
+        self.assertEqual(ops[511:514], base[509:512])
+        edits = {sd.E085 + int(o["offset"], 16): bytes.fromhex(o["new"]) for o in ops[508:]}
+        self.assertEqual(edits[0x6E793CD4], bytes.fromhex("dc2c3b2e00cbcbcbcb"))
+        self.assertEqual(edits[0x6E89C7F0], bytes.fromhex("dc5cb01d00cbcb"))
+        self.assertEqual(edits[0x6EA78A10], b"\x80" * 24)
+        self.assertEqual(edits[0x6EA77800], sd.link_params())
+        self.assertNotEqual(edits[0x6EA77000], self.code)
+
+    def test_settings_guards(self):
+        params = sd.link_params()
+        code = sd.link(True)
+        with self.assertRaisesRegex(ValueError, "parameter hooks"):
+            sd.combine(self.main, code, params[:-1])
+        with self.assertRaisesRegex(ValueError, "unexpected E085 loader"):
+            sd.combine(self.main, self.code, params)
+        for site in (0x6E793CD4, 0x6E793CDC, 0x6E89C7F0, 0x6E89C7F6, 0x6EA78A27, 0x6EA77800):
+            damaged = bytearray(self.main)
+            damaged[site - sd.E085] ^= 1
+            with self.assertRaisesRegex(ValueError, "parameter store" if site < 0x6EA00000 else "occupied"):
+                sd.combine(damaged, code, params)
+
     def test_link_limit(self):
         with patch.object(link_loader, "run"):
-            for n in (0, 4097):
-                with patch.object(Path, "read_bytes", return_value=bytes(n)):
-                    with self.assertRaisesRegex(ValueError, "reserved space"):
-                        link_loader.link()
-            with patch.object(Path, "read_bytes", return_value=bytes(4096)):
-                self.assertEqual(len(link_loader.link()), 4096)
+            for settings, limit in [(False, 4096), (True, 2048)]:
+                for n in (0, limit + 1):
+                    with patch.object(Path, "read_bytes", return_value=bytes(n)):
+                        with self.assertRaisesRegex(ValueError, "reserved space"):
+                            link_loader.link(settings)
+                with patch.object(Path, "read_bytes", return_value=bytes(limit)):
+                    self.assertEqual(len(link_loader.link(settings)), limit)
 
 
 if __name__ == "__main__":

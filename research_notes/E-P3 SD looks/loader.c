@@ -126,6 +126,13 @@ static void publish(unsigned slot, const byte *p) {
     colour(slot, code, p, flags);
     vignette(slot, p, flags);
     if (flags & 32) name(slot, p + 706);
+#ifdef WITH_SETTINGS
+    if (flags & 16)
+        for (unsigned i = 0; i < 3; i++) {
+            ((volatile byte *)0x6ea78a10)[slot * 4 + i] = p[702 + i];
+            ((volatile byte *)0xaea78a10)[slot * 4 + i] = p[702 + i];
+        }
+#endif
     accepted |= 1u << slot;
 }
 

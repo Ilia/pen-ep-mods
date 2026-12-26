@@ -11,18 +11,24 @@ const open = 0x6e7b7518, read = 0x6e7b75d8, close = 0x6e7b7540, dir = 0xaff8a974
 const plain = [67, 68, 66, 65, 64, 69];
 const curves = [0x6e948c64, 0x6e948a64, 0x6e948e64, 0x6e949064, 0x6ea7f200, 0x6e949264];
 const code = process.env.E085_SD;
+const table = 0x6ea78a10;
 const bytes = (a, n) => Buffer.from(dbgRead(a, n));
 
-function reset() {
+function reset(separateSettings = false) {
   initMemory(12 << 20);
   resetInterp();
   const pages = [0, 0x60500000, 0x60600000, 0x6e800000, 0x6e900000, 0x6ea00000, 0xaff00000];
   for (const [i, base] of pages.entries()) {
     const page = { base, size: 0x100000, kind: K_RAM, off: DRAM_OFF + i * 0x100000, name: 'loader' };
     addRegion(page);
-    if (i >= 3 && i <= 5) addRegion({ ...page, base: base + 0x40000000 });
+    if (i >= 3 && i <= 5) {
+      const off = separateSettings && i === 5 ? DRAM_OFF + 0x700000 : page.off;
+      addRegion({ ...page, base: base + 0x40000000, off });
+    }
   }
   dbgWrite(entry, readFileSync(code));
+  dbgWrite(table, Buffer.alloc(24, 128));
+  if (separateSettings) dbgWrite(table + 0x40000000, Buffer.alloc(24, 128));
   st32(state, 0);
   for (const a of curves) dbgWrite(a, Buffer.alloc(512, 0xa5));
   for (let i = 0; i < 6; i++) st32(0x6ea7f728 + 4 * i, i === 5 ? 0x6ea7f9c0 : 0);
@@ -162,7 +168,7 @@ if (code) test('E085 LUT1: missing, damaged and failed-close slots retain all bu
   for (const bad of damaged()) {
     reset();
     english();
-    const ranges = [[0x6e87a780, 48], [0x6e9506fa, 36], [0x6e950bc2, 72], [0x6e950d30, 12],
+    const ranges = [[table, 12], [table + 16, 4], [0x6e87a780, 48], [0x6e9506fa, 36], [0x6e950bc2, 72], [0x6e950d30, 12],
       [0x6e95056c, 4], [0x6ea7f728, 12], [0x6ea7f740, 384], [dir + 67 * 4, 8], [dir + 597 * 4, 12]];
     const before = ranges.map(([a, n]) => bytes(a, n));
     invoke([bad, null, look(2), look(3), bad, look(5)], 1, 2);
@@ -207,4 +213,21 @@ if (code) test('E085 LUT1: minimum, maximum, neutral defaults and translated poi
   assert.deepEqual([...bytes(state, 3)], [1, 63, 32]);
   assert.equal(ld32(0x6ea7f734), 0x6ea7f8c0);
   assert.equal(ld32(0x6ea7f738), 0);
+});
+
+if (code && process.env.E085_SETTINGS === '1') test('E085 LUT1: only valid flagged slots change the three settings', () => {
+  // Map the two aliases to separate storage to detect a missing write.
+  reset(true);
+  const files = curves.map((_, i) => look(i, i === 1 ? 32 : 16));
+  const rows = [[-4, -5, -2], [1, 1, 1], [4, 4, 1], [2, 128, -1], [-3, 2, 0], [128, -3, 128]];
+  for (const [i, f] of files.entries()) f.set([...rows[i], 77], 702);
+  files[0] = files[0].subarray(0, 705);
+  files[2] = files[2].subarray(0, 704);
+  invoke(files, 1, 4);
+  assert.deepEqual([...bytes(state, 3)], [1, 43, 2]);
+  assert.deepEqual(bytes(table, 24), Buffer.from([
+    252, 251, 254, 128, 128, 128, 128, 128, 128, 128, 128, 128,
+    2, 128, 255, 128, 128, 128, 128, 128, 128, 253, 128, 128,
+  ]));
+  assert.deepEqual(bytes(table + 0x40000000, 24), bytes(table, 24));
 });

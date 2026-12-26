@@ -18,7 +18,9 @@ the original stack pointer and resumes at `0x6E89AF70`.
 | Address | Use |
 |---|---|
 | `0x6E7B7518`, `0x6E7B75D8`, `0x6E7B7540` | Native open, read and close. The read requests 1,025 bytes to detect oversized files. |
-| `0x6EA77000` | 1,474 bytes of linked code, constants and path |
+| `0x6EA77000` | Linked code, constants and path: 1,474 bytes in 1.S, 1,530 in 1.T |
+| `0x6EA77800` | BODY 1.T only: two per-image settings hooks, 156 bytes |
+| `0x6EA78A10` | BODY 1.T only: six four-byte rows, initially all `0x80` |
 | `0xAEA78400` | Uncached alias of the 1,028-byte file buffer |
 | `0x6EA78810` | Started byte and two masks: accepted slots, slots with names |
 | `0x6EA78900` | Six 44-byte English labels, each with a six-character icon prefix |
@@ -38,8 +40,28 @@ length and valid values, even in a slot without that processing stage.
 | 552 | Nine matrix coefficients, −1,024…1,023 | ART 1, otherwise no private matrix. Default identity. |
 | 570 | Red and blue gains, 64…1,023 | ART 3 and 6, primary WB pairs only. Default 256. |
 | 574 | 64 centre-first vignette gains, 0…1,024 | Six private tables. Without this section, ART 6 uses a flat table and ART 1–5 leave the extra stage off. |
-| 702 | Sharpness −4…4, saturation −5…4, noise filter −2…1, or −128 to keep | Validated only. The camera still uses its own settings. Applying these overrides remains open. |
+| 702 | Sharpness −4…4, saturation −5…4, noise filter −2…1, or −128 to keep | 1.S validates only. 1.T copies the three signed bytes when flag `0x10` is set. |
 | 706 | 1–15 printable ASCII characters followed by NUL | English plain and icon labels, EXIF ImageDescription. Missing name keeps the built-in name. |
+
+## BODY 1.T: per-image settings
+
+The hooks edit the current parameter block. They never call a settings
+setter. For each field `0x80` leaves the value already read by the guest.
+The fourth row byte is padding, not file data. Only Picture Mode 100–105
+indexes these rows.
+
+- Still: `0x6E793CD4` replays the Picture Mode store, then writes sharpness
+  and saturation as signed halfwords at shot offsets 14918 and 14944, and
+  noise filter as one byte at 14936. Return at `0x6E793CDD`.
+- Live: `0x6E89C7F0` replays the saturation store, reads Picture Mode
+  (`0x9481`) before MOV substitutes Natural and uses byte offsets 76, 80
+  and 81. Return at `0x6E89C7F7`.
+
+The isolated probe checked both paths for all 256 modes and the seven
+additional keep masks for each of six slots: 596 cases. The packed
+replay also checks what the firmware wrote after selecting each slot.
+RAW redevelopment, ART bracketing of these settings and the effect on
+encoded image pixels have not been verified.
 
 ## Emulator checks
 
@@ -74,12 +96,14 @@ uses the corresponding reopened frame for each of those five checks.
 | Build | Spec | Firmware SHA-256 | State |
 |---|---|---|---|
 | BODY 1.S | `builds/e-p3-v27-sd.json` | `33ef38af92dc0bb202e8b2088febfce31378fa335d6fa6a7959312f26430e32d` | built, not pinned; staging stopped at the reopened ART 2 strip |
+| BODY 1.T | `builds/e-p3-v27-params.json` | not pinned | spec generated, emulator only |
 
 From the repository root with om-emu and `build/node/bin/node`:
 
 ```sh
 python3 -I tools/fetch.py e-p3
 python3 -I tools/make.py builds/e-p3-v27-sd.json
+python3 -I tools/make.py builds/e-p3-v27-params.json
 ```
 
 Regenerate with MN10300 GCC and binutils in `build/toolchain`. The
@@ -87,10 +111,15 @@ builder checks the stock E085 digest, the BODY 1.V spec digest, linked
 loader, original wait entry, blank space, operation overlaps and
 repacked image. The 512-operation spec has SHA-256
 `b7d854598569feb877bb0be62eb4a3c0b792a5aaf94eae5946b2e14c0e0104f6`.
+With `--settings` it also checks both original parameter stores, linked
+hooks and space for the rows. The 516-operation spec has SHA-256
+`792963e738c52ea80b729c3b20dbeec86806348e449989b518dc98f1447dfd8e`.
 
 ```sh
 python3 -I "research_notes/E-P3 SD looks/build_sd.py" build/rebuild-sd.json
 cmp build/rebuild-sd.json builds/e-p3-v27-sd.json
+python3 -I "research_notes/E-P3 SD looks/build_sd.py" --settings build/rebuild-params.json
+cmp build/rebuild-params.json builds/e-p3-v27-params.json
 ```
 
 ## Camera evidence needed

@@ -12,6 +12,7 @@ const image = process.env.E085_EXIF_IMAGE;
 const curves = [0x6e948c64, 0x6e948a64, 0x6e948e64, 0x6e949064, 0x6ea7f200, 0x6e949264];
 const open = 0x6e7b7518, read = 0x6e7b75d8, close = 0x6e7b7540;
 const directory = 0xaff8a974;
+const settings = [[-4, -5, -2], [4, 4, 1], [0, -2, 0], [1, 2, -1], [-3, 3, 1], [2, -3, -1]];
 // Inspected Live Control labels CUSTOM 1–6 and matching highlighted ART icons.
 // From ART 2 onward the panel reopens before RIGHT. That puts the selected
 // icon one cell left of its continuous-scroll position. Exclude the shot count.
@@ -28,7 +29,8 @@ function filesForCard() {
   return curves.map((_, i) => {
     const data = Buffer.alloc(722);
     data.write('LUT1');
-    data[6] = i === 5 ? 33 : 41;
+    data[6] = i === 5 ? 49 : 57;
+    data.set(settings[i], 702);
     for (let j = 0; j < 256; j++) data.writeUInt16LE(j * 3 + i, 16 + 2 * j);
     for (let j = 0; j < 64; j++) data.writeUInt16LE(1024 - j * (i + 1), 574 + 2 * j);
     data.write(`CUSTOM ${i + 1}`, 706);
@@ -36,11 +38,16 @@ function filesForCard() {
   });
 }
 
-function checkSlots({ e, fw }, files, mask) {
+function checkSlots({ e, fw }, files, mask, version) {
   assert.deepEqual([...e.rd(0x6ea78810, 3)], [1, mask, mask]);
   const builtin = (a, n) => Buffer.from(fw.rom.subarray(a - BASE, a - BASE + n));
   for (const [i, at] of curves.entries()) {
     const loaded = mask & (1 << i);
+    if (version === 'T') {
+      const row = Buffer.alloc(4, 128);
+      if (loaded) row.set(settings[i]);
+      assert.deepEqual(Buffer.from(e.rd(0x6ea78a10 + 4 * i, 4)), row, `ART ${i + 1} settings`);
+    }
     const name = 0x6e87a780 + 16 * i;
     const text = Buffer.alloc(16);
     text.write(`CUSTOM ${i + 1}`);
@@ -78,12 +85,29 @@ async function start(files, mask) {
   }
   const obs = runStart(lab);
   assert.deepEqual(startupChecks(obs).filter(([, ok]) => !ok), [], obs.message);
-  assert.equal(filmBody(e), 'S');
+  const version = filmBody(e);
+  assert.ok(['S', 'T'].includes(version));
   const expected = files.flatMap(file => file ? [open, read, close] : [open]);
   assert.deepEqual(calls, expected);
-  checkSlots(lab, files, mask);
+  checkSlots(lab, files, mask, version);
   checkFiles(e, files);
-  return { lab, calls, expected };
+  return { lab, calls, expected, version };
+}
+
+// Observe the records after the installed stores, before MOV replaces
+// Picture Mode with Natural. A previous selection cannot satisfy the test.
+function watchParameters({ e, cpu }) {
+  const live = [], shots = [];
+  e.hook(0x6e89c7f7, 'live settings', () => {
+    const a = cpu.R[6] >>> 0;
+    live.push([76, 80, 81].map(i => e.r8(a + i) << 24 >> 24));
+  });
+  e.hook(0x6e793cdd, 'shot settings', () => {
+    const a = cpu.R[2] >>> 0;
+    shots.push([e.r8(a + 14947), e.r16(a + 14918) << 16 >> 16,
+      e.r16(a + 14944) << 16 >> 16, e.r8(a + 14936) << 24 >> 24]);
+  });
+  return { live, shots };
 }
 
 function checkName(e, i) {
@@ -98,9 +122,10 @@ function checkName(e, i) {
 
 if (image) test('E085: six LUT1 slots, named captures and fallback on restart', async () => {
   const files = filesForCard();
-  const { lab, calls, expected } = await start(files, 63);
+  const { lab, calls, expected, version } = await start(files, 63);
   const { e } = lab;
   selectEnglish(lab);
+  const records = version === 'T' ? watchParameters(lab) : null;
   for (let i = 0; i < 6; i++) {
     checkName(e, i);
     press(lab, 'OK');
@@ -111,7 +136,15 @@ if (image) test('E085: six LUT1 slots, named captures and fallback on restart', 
     const strip = display(e, panel.pixels).rgb.subarray(360 * 720 * 3, 475 * 720 * 3);
     assert.equal(createHash('sha256').update(strip).digest('hex'), strips[i], `ART ${i + 1} custom strip`);
     press(lab, 'OK');
+    if (records) {
+      assert.deepEqual(records.live.at(-1), settings[i], `ART ${i + 1} live`);
+      records.shots.length = 0;
+    }
     press(lab, 'SHUTTER');
+    if (records) {
+      assert.deepEqual(records.shots.at(-1), [100 + i, ...settings[i]], `ART ${i + 1} shot`);
+      records.live.length = 0;
+    }
     const after = capture(lab);
     assert.deepEqual([after.guiSuper, after.guiState, after.picture], [2, 3, 100 + i]);
     const photos = listFat(e.card.img).filter(f => f.path.startsWith('/DCIM/'));
@@ -122,7 +155,7 @@ if (image) test('E085: six LUT1 slots, named captures and fallback on restart', 
   }
   assert.deepEqual(calls, expected, 'loader ran again');
   checkFiles(e, files);
-  checkSlots(lab, files, 63);
+  checkSlots(lab, files, 63, version);
   // Power cycle with a different card: no previous names or curves survive.
   files[0].data[0] = 0;
   files[1] = null;

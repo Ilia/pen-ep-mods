@@ -63,6 +63,14 @@ physical power-off still need camera evidence.
   packet +44. Each display tick posts bits `0x2000` and `0x8000` separately; `0x6E78BA9F` stops them before
   the packet is released. The firmware wakes MOV_TASK and replies to TAKE_FUNC `0x19` itself. `takeFake: []`
   stays in force. The observer matches the queue 113 request to a successful reply with the same event ID.
+- For each stream frame, the lab supplies a valid sample by clearing bit 15
+  of the 16-bit response at `*(packet + 28) + 258` before posting either
+  callback. The guest sets this bit at `0x6E78A739` when `0x60576C78`
+  is 1 (internal pause, `0x6E786B71`). Resetting the pause flag alone
+  does not clear the previous sample. `0x6E78A74F` copies the word to
+  frame offset +20; `0x6E8A8229` stores it in the MOV record. With
+  bit 15 set, `0x6E89ADAA` skips the pending live-view start. The lab
+  preserves all other bits and leaves the firmware's pause check in place.
 - The lab supplies empty-scene completions on face IRQ 110, no-lens sync completion, stationary lens readings
   for the AF command 8 query and AF statistics events `0x400` / `0x800`. These are timing and input models;
   the lab cannot judge actual focus or face detection accuracy.

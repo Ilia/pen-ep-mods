@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { buildFat16, listFat } from '../../third_party/om-emu/emu/src/boot/e101card.mjs';
 import { STOCK } from '../check_e085_lv.mjs';
 import { attachFrames, jmpBytes } from './frames.mjs';
-import { A, BASE, CALL, callAt, openLab, runStart, shootingDisplay, startupChecks } from './lv.mjs';
+import { A, BASE, CALL, CELLS, callAt, openLab, runStart, shootingDisplay, startupChecks } from './lv.mjs';
 import { checkPhoto } from './photo.mjs';
 import { checkAspectHooks, checkExtendedBody } from './aspect-hooks.mjs';
 import { checkAspectStrip, checkShootingIcon, checkWindow } from './strip.mjs';
@@ -391,6 +391,44 @@ test('still preparation follows the matching pause and take interrupts run only 
   interrupts(0x6e792db4, [0x400000, 0x40000]);
 });
 
+test('a reused live packet gets a fresh validity bit before each frame callback', () => {
+  const hooks = new Map(), ram = Buffer.alloc(0x12000), events = [];
+  const cpu = { R: new Uint32Array(32) };
+  const packet = 256;
+  const e = {
+    hooks, hook: (at, name, fn) => hooks.set(at, { fn }),
+    m: { devices: { intc: { drive() {} } } }, block() {},
+    wr: (a, data) => ram.set(data, a), r32: a => ram.readUInt32LE(a),
+    r16: a => ram.readUInt16LE(a), w16: (a, v) => ram.writeUInt16LE(v, a),
+    post(pad, arg) {
+      const response = e.r32(arg + 28);
+      events.push([e.r32(pad + 2), arg, ram.subarray(response + 256, response + 262).toString('hex')]);
+    },
+  };
+  e.hook(0x6e818246, 'cam', () => {});
+  e.hook(0x6e85ccc6, 'queue', () => {});
+  attachFrames(e, cpu);
+  cpu.R[4] = packet;
+  e.w16(packet, 7);
+  ram.writeUInt32LE(0x6e78bab9, packet + 44);
+  ram.writeUInt32LE(0x9a0c0, packet + 48);
+  for (const response of [1024, 2048]) {
+    ram.writeUInt32LE(response, packet + 28);
+    hooks.get(0x6e818246).fn();
+    for (const [status, expected] of [[0x8000, '3c000000a55a'], [0xffff, '3c00ff7fa55a'], [0x1234, '3c003412a55a']]) {
+      ram.write('3c000000a55a', response + 256, 'hex');
+      e.w16(response + 258, status);
+      e.onFrame();
+      assert.deepEqual(events.splice(0), [[0x2000, packet, expected], [0x8000, packet, expected]]);
+    }
+    hooks.get(0x6e78ba9f).fn();
+    e.w16(response + 258, 0x8000);
+    e.onFrame();
+    assert.equal(e.r16(response + 258), 0x8000);
+    assert.deepEqual(events, []);
+  }
+});
+
 test('the live-view reply must match the pending queue event and succeed exactly once', () => {
   const cpu = { R: new Uint32Array(32), SP: 8 };
   const ram = Buffer.alloc(1024), hooks = new Map(), sent = [];
@@ -620,8 +658,7 @@ test('stock E085: Live Control aspect strip renders five native choices and wrap
   checkShootingIcon(lab, 1);
 });
 
-const { E085_ASPECT_OPS: aspectOps, E085_ASPECT_IMAGE: aspectImage } = process.env;
-if (aspectOps || aspectImage) test('nine E085 aspects: reset copy, JPEG classes, LCD, AF and both menu wraps', async () => {
+async function bootAspects(aspectOps, aspectImage) {
   assert.ok(!(aspectOps && aspectImage), 'choose a complete image or research operations');
   const lab = await openLab(aspectImage || STOCK);
   const { e, fw } = lab;
@@ -640,6 +677,119 @@ if (aspectOps || aspectImage) test('nine E085 aspects: reset copy, JPEG classes,
     const marker = e.r32(0x6f1e9284) === 0x6ea6ca00 ? '%X.F\0' : '%X.A\0';
     assert.equal(Buffer.from(e.rd(0x6ea7f000, 10)).toString('utf16le'), marker);
   }
+  return { lab, extended };
+}
+
+// GUI 2/3 can also mean that the restart before review never completed.
+// Observe the existing queue hooks: another breakpoint changes IRQ timing.
+function reviewTrace({ e, cpu }) {
+  const requests = [], replies = [];
+  const api = e.hooks.get(0x6e85ccc6), send = api.fn;
+  const result = e.hooks.get(0x6e85cd82), reply = result.fn;
+  api.fn = (...args) => {
+    const message = e.r32(cpu.R[cpu.SP] + 24);
+    if ((cpu.R[0] & 0xffff) === 113) {
+      const command = e.r32(message + 8);
+      if (command === 0x1b || command === 0x1c) requests.push([command, e.r32(message + 4)]);
+    }
+    return send(...args);
+  };
+  result.fn = (...args) => {
+    const record = cpu.R[7] >>> 0;
+    replies.push([e.r32(record + 4), e.r16(record)]);
+    return reply(...args);
+  };
+  return {
+    requests, replies,
+    stop() { api.fn = send; result.fn = reply; },
+  };
+}
+
+function checkReview(e, { requests, replies }) {
+  const ids = new Set(requests.map(([, id]) => id));
+  assert.equal(ids.size, requests.length, 'reused review event');
+  for (const [cmd, id] of requests) {
+    assert.deepEqual(replies.filter(([event]) => event === id), [[id, 0]],
+      `TAKE_FUNC ${cmd.toString(16)} event ${id.toString(16)}`);
+  }
+  assert.deepEqual(requests.map(([cmd]) => cmd), [0x1b, 0x1c, 0x1b, 0x1c], 'exposure and review');
+  assert.deepEqual(replies.map(([id]) => id).filter(id => ids.has(id)), [...ids], 'review reply order');
+  // 6efcfcd3 saves the controller; 6efbedfa sets its active object.
+  const shooting = e.r32(e.r32(0x6067cb98) + 60);
+  assert.equal(e.r32(shooting), 0x6f110918, 'shooting object');
+  assert.equal(e.r32(shooting + 76), 0x5100, 'shooting dispatcher not ready for MENU');
+}
+
+test('review requires both native restarts and a MENU-ready shooting object', () => {
+  const words = new Map([[0x6067cb98, 1000], [1060, 2000], [2000, 0x6f110918], [2076, 0x5100]]);
+  const e = { r32: a => words.get(a) };
+  const requests = [[27, 1], [28, 2], [27, 3], [28, 4]];
+  const replies = [[1, 0], [5, 0], [2, 0], [3, 0], [4, 0]];
+  checkReview(e, { requests, replies });
+  assert.throws(() => checkReview(e, { requests: requests.with(3, [28, 2]), replies }), /reused review event/);
+  assert.throws(() => checkReview(e, { requests, replies: replies.toReversed() }), /review reply order/);
+  assert.throws(() => checkReview(e, { requests: requests.slice(0, 2), replies }), /exposure and review/);
+  for (const bad of [[], [[2, 1]], [[2, 0], [2, 0]]]) {
+    assert.throws(() => checkReview(e, { requests, replies: replies.toSpliced(2, 1, ...bad) }), /TAKE_FUNC 1c event 2/);
+  }
+  words.set(2076, 0x5101);
+  assert.throws(() => checkReview(e, { requests, replies }), /not ready for MENU/);
+  words.set(2000, 0);
+  assert.throws(() => checkReview(e, { requests, replies }), /shooting object/);
+});
+
+// Follow the same bank and descriptor as the guest getter (6e6304da)
+// without stopping at idle or running guest code between key samples.
+function savedAspect(e) {
+  const offset = (0x3081 >> 4) * 8 + 4;
+  const override = e.r16(0x603ed17c) && e.r32(0x603f5180 + offset);
+  const address = override || e.r32(0x603ed180 + offset);
+  assert.ok(address, 'missing Image Aspect parameter');
+  return e.r8(address);
+}
+
+test('passive Image Aspect read follows the active parameter bank', () => {
+  const words = new Map([[0x603ee9c4, 0x60431001], [0x603f69c4, 0x60431002]]);
+  const e = { r16: a => words.get(a), r32: a => words.get(a), r8: a => a === 0x60431001 ? 6 : 8 };
+  assert.equal(savedAspect(e), 6);
+  words.set(0x603ed17c, 1);
+  assert.equal(savedAspect(e), 8);
+  words.delete(0x603f69c4);
+  assert.equal(savedAspect(e), 6);
+  words.delete(0x603ee9c4);
+  assert.throws(() => savedAspect(e), /missing Image Aspect/);
+});
+
+function checkAspectPhoto(lab, [code, width, height], shot, extended) {
+  const { e } = lab;
+  const trace = reviewTrace(lab);
+  try {
+    press(lab, 'SHUTTER');
+  } finally { trace.stop(); }
+  checkReview(e, trace);
+  const after = capture(lab);
+  assert.deepEqual([after.guiSuper, after.guiState, after.aspect], [2, 3, code], `review ${code}`);
+  for (const p of [0x60601804, 0x6060199c]) assert.equal(e.r8(p + 406), 0, 'mechanism slot released');
+  const photos = listFat(e.card.img).filter(f => f.path.startsWith('/DCIM/'));
+  assert.equal(photos.length, shot, `shot for aspect ${code}`);
+  const file = photos.find(f => f.path === `/DCIM/100OLYMP/P101000${shot}.JPG`);
+  assert.ok(file);
+  checkPhoto(file, width, height);
+  assert.equal(savedAspect(e), after.aspect);
+  if (extended) checkShootingIcon(lab, code, true, 3, after);
+  // Check each transition so a lost MENU press fails before any directions
+  // can change a shooting setting. Never retry a missed key.
+  for (const [key, state] of [['MENU', 2], ['RIGHT', 3], ['UP', 3], ['RIGHT', 4]]) {
+    press(lab, key);
+    assert.deepEqual([e.r8(CELLS.guiSuper[0]), e.r8(CELLS.guiState[0]), savedAspect(e)],
+      [3, state, code], `${key} after shot ${shot}`);
+  }
+}
+
+const { E085_ASPECT_OPS: aspectOps, E085_ASPECT_IMAGE: aspectImage } = process.env;
+if (aspectOps || aspectImage) test('nine E085 aspects: reset copy, JPEG classes, LCD, AF and both menu wraps', async () => {
+  const { lab, extended } = await bootAspects(aspectOps, aspectImage);
+  const { e } = lab;
   const list = aspects(lab);
   assert.equal(list.length, 9);
   checkGeometry(lab, list);
@@ -694,16 +844,7 @@ if (aspectOps || aspectImage) test('nine E085 aspects: reset copy, JPEG classes,
       const exit = capture(lab);
       assert.deepEqual([exit.guiSuper, exit.guiState, exit.aspect], [2, 3, list[i][0]]);
     }
-    press(lab, 'SHUTTER');
-    const after = capture(lab);
-    assert.deepEqual([after.guiSuper, after.guiState, after.aspect], [2, 3, list[i][0]], `review ${list[i][0]}`);
-    for (const p of [0x60601804, 0x6060199c]) assert.equal(e.r8(p + 406), 0, 'mechanism slot released');
-    const photos = listFat(e.card.img).filter(f => f.path.startsWith('/DCIM/'));
-    assert.equal(photos.length, 9 - i, `shot for aspect ${list[i][0]}`);
-    const file = photos.find(f => f.path === `/DCIM/100OLYMP/P101000${9 - i}.JPG`);
-    assert.ok(file);
-    checkPhoto(file, list[i][1], list[i][2]);
-    for (const key of ['MENU', 'RIGHT', 'UP', 'RIGHT']) press(lab, key);
+    checkAspectPhoto(lab, list[i], 9 - i, extended);
     assert.equal(page(), englishPages[i]);
   }
   checkAspectSetter(lab);

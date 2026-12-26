@@ -33,8 +33,7 @@ const icons = {
   7: '5d3c5b3e1f05e9d2e59d90dff4190c3da751a56f7c323284df2090acf256efd3',
 };
 
-export function checkShootingIcon(lab, code, compact = false, state = 3) {
-  const snap = capture(lab);
+export function checkShootingIcon(lab, code, compact = false, state = 3, snap = capture(lab)) {
   assert.deepEqual([snap.guiSuper, snap.guiState, snap.aspect], [2, state, code]);
   // Histogram and image-only hide the column. The compact shooting
   // layout omits 4:3, but Live Control restores the full layout.

@@ -54,3 +54,14 @@ mutation scripts (`sdk/tools/cmut.py`, `research_notes/E-P1 lens ring/mutate_rin
 
 The board and the milestones are the plan. `README.md` "Roadmap" names the releases and `TODO.md` points at the board; when
 a release ships, update the README version tables and the roadmap row, nothing else.
+
+## Camera findings go into the emulator
+
+The owner wants as few camera flashes as possible. Every build passes the emulator checks (`tools/make.py` gate) before it goes to
+the camera, and the test sheet lists only what the emulator cannot check.
+
+- **When the camera shows a fault the emulator checks missed, add it to the emulator before fixing it:** a check in `emulator/ep1/`
+  (or the build's unit tests) that fails on the build the camera ran. Then fix it and show the same check passing on the new build.
+- Name the finding and the new check in the issue comment, the test sheet and the spec's "Builds" section.
+- If it cannot be modelled (how the LCD looks, timing, sensor, lens, power-off persistence), say why in the test sheet's
+  "Checked on the computer, not on a camera" section, so that camera step stays.

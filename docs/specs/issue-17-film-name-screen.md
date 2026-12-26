@@ -175,3 +175,58 @@ Rollback: hold OK at power-on with the stock (or any earlier pinned) file alone 
 ## 8. Effort
 
 M: C and tests are small (about 150 lines new, builder copied); the unknown part is layout and INFO behaviour (camera measurement C1, C4). Any later toggle, MF-peaking coexistence and zebra coexistence belong to SA-12.
+
+## Built 2026-12-23 (supersedes sections 3-5 where they differ)
+
+`sdk/features/film/film.c` on the #49 compositor, not a copy of stage 0. The active look is worked out with the stock settings
+getter by the rule of the stub 0x6F1B2200 (ART code, else Picture Mode 7-12), so no new thunk is needed. D1: scale 2 at
+(8,170), 180 x 14. The stock screen's bottom row (shutter at 94,213, aperture at 147,213) and its right column (from x 279), seen
+in the emulator's draw commands, are clear of it; INFO styles are a camera check. D4: the name is stamped over peaking and
+zebra. D7: & ? ' ( ) , ! _ added, lower case folded, anything else is '?'. D2: a menu row (#50) in the next build.
+
+## Builds: reproduce and rebuild
+
+| Spec | SHA-256 | State |
+|---|---|---|
+| `builds/e-p1-v27-overlays11.json` | `5807c8d66020f19b9fd7ad789b4dfdf39499d018cccedeae958b9ff272fbe57f` | the name's outline at x 42, 5 pixels after the mode icon (M ends at x 36; it touched in overlays10), box x 40..193, y 6..17 with two clear columns; plan `docs/releases/e-p1-v2.7-overlays11-test.md` |
+| `builds/e-p1-v27-overlays10.json` | `60444195d7fd64283e613ebfeceedf9cccda8c4df49e9d640317f4dd6120cb47` | the name moves top left, right of the mode icon, in font 9 with ink spacing (owner, 2026-12-23: "VELVI A" had a gap after the I in font 7 at a fixed 10); small letters as capitals; row FILM NAME in Custom D since overlays9; plan `docs/releases/e-p1-v2.7-overlays10-test.md` |
+| `builds/e-p1-v27-overlays8.json` | `d74c5a3d61587d81549fc7c8dee8adb0b8b908c99691b31927e17c2e06e7664d | `overlays7` plus clean view (#51) and no name or meter in Live Control; 10/10 host checks, **passed on a camera 2026-12-23** (owner: "pass"); plan `docs/releases/e-p1-v2.7-overlays8-test.md` |
+| `builds/e-p1-v27-overlays7.json` | `dae74bd1cfb485c2b1e72c4be5de21ee3ec2fc390935dc43e18d6d110be9130f | no flicker with peaking (#49), clean crop edges (#163), PEAKING LVL back under PEAKING; 10/10 host checks; sources in commit 98817c4; **passed on a camera 2026-12-23** (owner: every changed step passes); plan `docs/releases/e-p1-v2.7-overlays7-test.md` |
+| `builds/e-p1-v27-overlays6.json` | `b335918a06469e50fa9bc121c27e6c4846393da6fcec93ec944d129b86f1bd70 | superseded by overlays7 before any flash; sources in commit ccb72de |
+| `builds/e-p1-v27-overlays5.json` | `bac62345850126d3c4b7f101d68ed64eaae9b01588d149554a35bc6885373324 | **passed on a camera 2026-12-23** (owner: ok; rows switch and are saved, marks gone in AF; live view shudders a little when moving, accepted); superseded by overlays6 (name position); sources in commit 070d2ef |
+| `builds/e-p1-v27-overlays4.json` | `b7dfea9b18b5efce501f3b2e03a34b72715c6f6c2c9a749d29681dc46b0953f2 | superseded by overlays5 (corner marks for the meter) before any flash; sources in commit 3c82d2d |
+| `builds/e-p1-v27-overlays8.json` | `fc79de94decf9cb2b879df1d6dfb733806bd7f60f08f81ae7b1882c3671f1541 | camera 2026-12-23: both rows switch, name and meter show; superseded by overlays4 (the owner wanted the camera's own font); sources in commit 5b46a19 |
+| `builds/e-p1-v27-overlays2.json` | `6c5cce61580f38edc355a422c727e978b1d03ce59d14207326897345f872354f | superseded: on the camera (2026-12-23) the pop-up did not move off OFF (no working copy for ids outside stock's ranges); sources in commit f2926e8 |
+| `builds/e-p1-v27-overlays.json` | `313918901afb21151db76b02ca9a63f6cead936701984a10dcc6e4ee66ad4da9 | superseded: on the camera (2026-12-23) the rows did not move off OFF, so neither overlay showed (value records in the raised section A tail, not yet loaded when the camera builds its lookup at start-up). Sources changed in place in the next commit; commit 53d7b6c holds them |
+| `builds/e-p1-v27-widgets2.json` | `00844779783f9b954bec46207ad37f3008785f1e40f4810deabe87d110dd4f70` | Trial with the film name and focus meter always on, over `e-p1-v27-fnar`; 9/9 host checks, camera pending |
+| `builds/e-p1-v27-widgets.json` | `5ffebb5347298d7d7373764fbc61e1265d40be0d0d485a68be4f3d11dc73354b` | Superseded before any camera result: the meter redrew a steady full bar and both widgets blanked their rect before drawing (possible flicker). Its sources were changed in place, so only the spec rebuilds it |
+
+```sh
+python3 -I tools/fetch.py e-p1
+python3 -I tools/make.py builds/e-p1-v27-widgets2.json                                  # firmware from the spec
+git checkout 070d2ef^ -- sdk && python3 -I sdk/build.py sdk/specs/widgets.toml <ABSOLUTE scratch dir>  # recipe removed since                    # the spec from its sources: same sha256
+python3 -I sdk/test/run_all.py <ABSOLUTE scratch dir>                                    # simulator and host suites
+```
+
+Needs the C toolchain of `sdk/VERSIONS`; the base is `builds/e-p1-v27-fnar.json`. The builder checks the toolchain, the stock
+bytes, the free regions and the hook. Camera steps: `docs/releases/e-p1-v2.7-widgets-test.md`.
+
+Checks, 2026-12-23: as #41. Mutation: `film.c` 104 of 110 killed; the six left are two array sizes, a buffer one byte longer, two
+bounds that agree when equal, and a shift that only moves characters the font does not have.
+
+**Camera font (2026-12-23, `e-p1-v27-overlays4`).** Owner: the 5 x 7 plane font looks blocky; use the camera's own, the name under MF.
+`sdk/rt/osd.c` reads the camera's fixed live-view fonts where the camera itself draws from them (table 0xAFC9AD5C in the common bank,
+11 x {LCD, large} descriptors: u16 crop width, u16 height, 96 glyph addresses for 0x20..0x7F; glyphs are 2-bit run coded, value 1 outline,
+3 fill). No Olympus bitmap is in the sources. The name uses font 7 (12 x 20, one glyph every 10 pixels, the font of most live-view text),
+box {11, 168, 180, 20}: its fill starts at x 12, MF's left edge as measured on the camera photo (the emulator never draws MF: no lens).
+REL uses font 9 (12 x 12, 8 apart). The fonts have no '&': the name shows '+'. Every pixel of a box is written once (a row buffer
+in `data_b`). Cost with peaking and both widgets: about 870k instructions per redraw (overlays3: 779k; the camera-passed crop build 617k).
+Research scripts: `build/font-research/` (not in git). Mutation: `osd.c` 142 of 154 (survivors: the font-table address the tests replace,
+initial values always overwritten, a space already blank, an edge that clamps the same, a deleted statement whose uninitialised value
+the compiler fills the same way, a hand-made version of which check 74 kills, and widths of glyphs that do not exist), `film.c` 91 of 97,
+`meter.c` 94 of 106 (survivors as before, plus two bounds the rect never reaches). CRAP at most 10. `sdk/specs/widgets.toml` gained
+`rt/osd.c`, so it no longer rebuilds the pinned `e-p1-v27-widgets2`; commit 5b46a19 holds the sources that do.
+
+**Place (2026-12-23, `e-p1-v27-overlays6`).** The first estimate of MF's left edge (x 12) was 2 pixels short. Measured on the owner's photo of
+`overlays5` through the four corner marks (known plane positions): MF's white starts at x 14, the name's at x 12. Box now {13, 168, 180, 20}. The
+emulator never draws MF (no lens), so `emulator/ep1/widgets.mjs` holds the measured value and checks that LEICA M's L starts there.

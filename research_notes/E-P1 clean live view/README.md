@@ -1,6 +1,7 @@
 # E-P1 clean-view INFO/key diagnostic probe · evidence
 
-2026-12-22 · **host checks only; no camera observations yet**
+2026-12-22, camera 2026-12-23 · **the probe answered the question:** info 40 is 0 in the picture-only INFO style; table in
+`docs/specs/issue-51-clean-live-view.md`
 
 ## Purpose and candidate
 

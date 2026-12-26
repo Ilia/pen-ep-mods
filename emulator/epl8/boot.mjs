@@ -10,10 +10,11 @@ import { FACTS, PORTS } from '../../third_party/om-emu/emu/src/fw/ports.mjs';
 
 const keys={MENU:0x89,OK:4,UP:5,DOWN:6,LEFT:7,RIGHT:8,INFO:0x1205};
 const {values:options,positionals:[output,...args]}=parseArgs({allowPositionals:true,options:{
-  interactive:{type:'boolean'},card:{type:'string'},'save-card':{type:'string'},
+  interactive:{type:'boolean'},native:{type:'boolean'},card:{type:'string'},'save-card':{type:'string'},
   settings:{type:'string'},'save-settings':{type:'string'},
 }});
-const {interactive,card}=options;
+const {interactive,card,native}=options;
+if(native) Object.assign(keys,{HALF:0x100,FULL:0x101});
 assert.match(output??'',/\.png$/i,'Usage: node emulator/epl8/boot.mjs screen.png [--interactive] [MENU DOWN OK ...]');
 assert.ok(!options['save-card'] || card,'--save-card requires --card');
 const saves=[options['save-card'],options['save-settings']].filter(Boolean);
@@ -140,10 +141,14 @@ e.hook(base+0x210f3,'UI queue write',()=>{
 // Like E101 S-TAKEAPI: reply on the guest API_EVENT queue in place
 // of starting the missing sensor pipeline. Never edit the request.
 let replies=0;
+const live={requests:[],completed:[],ticks:0,processed:0,faces:0,images:0};
+const pending=new Map();
 // Menu background: acknowledge the image engine's completion flag.
 // The video plane remains empty; the firmware renders the OSD separately.
 e.hook(base+0x1850f,'image completion',()=>{
-  if(R[MDR]!==base+0x44b3e2 || R[D0]!==204 || R[1]>>>0!==0x80000000) return;
+  if(R[MDR]!==base+0x44b3e2 || R[1]>>>0!==0x80000000) return;
+  if(native && R[D0]===0x200a) live.images++;
+  else if(R[D0]!==204) return;
   e.w32(R[A0],R[1]);
   e.ret(0);
 });
@@ -154,7 +159,13 @@ e.hook(base+0x2997e0,'sensor start',()=>{
   if(card) e.w8(0xa0ac6d14,30);
   // The guest resets defaults more than once. Restore after the last reset
   // and before the first shooting screen, never when returning from menus.
-  if(settings && replies===1 && e.r32(request+8)===0x19) e.wr(bankStart,settings);
+  if(settings && (native?live.requests.length:replies)===1 && e.r32(request+8)===0x19) e.wr(bankStart,settings);
+  if(native){
+    const command=e.r32(request+8);
+    live.requests.push(command);
+    pending.set(e.r32(request+4),command);
+    return;
+  }
   const reply=0x12000+16*(replies++&63);
   e.w32(reply,0);
   e.w32(reply+4,e.r32(request+4));
@@ -195,6 +206,7 @@ e.hook(base+0x67210,'IO expander',()=>{
 });
 e.hook(0x7dab65c1,'body controller',()=>{
   post(e.r32(R[A0]),R[A0]);
+  if(native && e.r32(R[A0]+8)===0x7dab9d29) post(0x7dab9d29,R[A0]);
   e.ret(0);
 });
 e.hook(0x7d9e0897,'serial transmit',()=>{
@@ -211,6 +223,10 @@ e.hook(base+0x6dc28,'panel bus',()=>{
 });
 for(const pc of [0x7d9d7432,0x7d9d7472]){
   e.hook(pc,'I2C',()=>{
+    if(native && R[D0]===7 && R[MDR]===base+0x6ab7d){
+      post(0x7d9dbc3e,0);
+      return e.ret(0);
+    }
     if(R[MDR]===base+0x59fcb || R[MDR]===base+0x5a0ca){
       post(base+0x5a0cd,0);
       e.ret(0);
@@ -243,6 +259,71 @@ e.hook(base+0x14e4,'flash read',()=>{
 const cores = e.m.cores;
 e.hook(base+0x65c1,'secondary fill',e.hooks.get(base+0x401).fn);
 const ic = e.m.devices.intc;
+const shutter=new Set();
+if(native){
+  e.hook(base+0x14a73d,'active-low shutter contacts',()=>{
+    if(R[D0]===keys.HALF || R[D0]===keys.FULL) e.ret(shutter.has(R[D0])?0:1);
+  });
+  e.block(0x99600000,'face detector');
+  e.wHooks.set(0x99600004,v=>{if(v) ic.setLine(107,true);});
+  e.wHooks.set(0x99600008,()=>ic.setLine(107,false));
+  e.hook(base+0x4ba478,'face interrupt',()=>{live.faces++;});
+  e.hook(base+0x71e5b,'mechanism serial transfer',()=>{
+    assert.equal(R[A0],0x607248de);
+    post(0x7dbf7688,0);
+    e.ret(0);
+  });
+  // With no sensor statistics the guest multiplies -FLT_MAX by 369.
+  // Substitute a neutral sample at this call site only.
+  e.hook(base+0x1032ba,'empty sensor sample',()=>{
+    if(R[MDR]===0x7db54377 && R[D0]>>>0===0xff7fffff) R[D0]=0;
+  });
+  e.hook(base+0x299899,'guest API reply',()=>{
+    const id=e.r32(R[A0]+4);
+    if(!pending.has(id)) return;
+    live.completed.push(pending.get(id));
+    pending.delete(id);
+  });
+  const events=[];
+  function later(fn){
+    events.push({at:e.m.devices.clock.t+16683000,fn});
+  }
+  e.m.devices.clock.add({next:()=>events[0]?.at??Infinity,fire:()=>events.shift().fn()});
+  // IRQ 32 supplies a0 and d0. Load the event bit in d1 before jumping
+  // to the guest stream callback. Each event needs its own return pad.
+  let active;
+  function stream(packet){
+    assert.ok(!active,'overlapping CAM streams');
+    const session={packet,callback:e.r32(packet+56)};
+    active=session;
+    assert.equal(e.r32(packet+68),0x7db7cd7a);
+    for(const bit of [1,2]){
+      const pad=0x13800+16*(bit-1),delta=0x7db7cd7a-pad-6;
+      e.wr(pad,[0xfc,0xcd,bit,0,0,0,0xdc,delta,delta>>>8,delta>>>16,delta>>>24]);
+    }
+    function tick(){
+      if(active!==session) return;
+      live.ticks++;
+      post(0x13800,packet);
+      post(0x13810,packet);
+      later(tick);
+    }
+    later(tick);
+  }
+  e.hook(0x7db05608,'CAM submit',()=>{
+    const p=R[A0],cmd=e.r16(p),cb=e.r32(p+56);
+    if(cmd===5 && active){
+      post(active.callback,active.packet);
+      active=undefined;
+    }
+    if(!cb) return;
+    if(cmd!==7) post(cb,p);
+    else if(e.r32(p+68)) stream(p);
+    else later(()=>post(cb,p));
+    e.ret(0);
+  });
+  e.hook(base+0x20bea0,'guest frame end',()=>{live.processed++;});
+}
 const {Cores} = await import(new URL('src/core/cores.mjs',om));
 // Reuse the engine's context allocator. Both workers share core 0's bus.
 const irq0 = ic.setIrq;
@@ -320,9 +401,12 @@ function frame(){
 function press(name){
   // Queue writes fail in interrupt context. At the next idle stop, reserve
   // a private return slot, call UI_IN, restore SP and jump back to idle.
-  for(const release of [0,1]){
+  const sequence=name==='FULL' ? [['HALF',0],['FULL',0],['FULL',1],['HALF',1]] : [[name,0],[name,1]];
+  for(const [key,release] of sequence){
+    if(release) shutter.delete(keys[key]);
+    else shutter.add(keys[key]);
     const pad=0x11800+release*32;
-    const event=0x02000000|(release<<16)|keys[name];
+    const event=0x02000000|(release<<16)|keys[key];
     const delta=0x7dabc4eb-(pad+11);
     e.wr(pad,[0xf8,0xfe,0xfc,0xfc,0xcc,event,event>>>8,event>>>16,2,0x85,0,
       0xdd,delta,delta>>>8,delta>>>16,delta>>>24,0xf0,24,0xf8,0xfe,4,0xfc,0xdc,0x7b,0x99,0x9b,0x7d,0xf0,0xf4]);
@@ -341,9 +425,10 @@ function snapshot(key){
   const image=frame();
   writePng(output,image);
   console.log(JSON.stringify({key,keyEvents:keyEvents.splice(0),ms:Math.floor(e.labMs()),commands:e.draw.cmds,
+    live:native?live:undefined,
     sd:e.card && {reads:e.card.reads,writes:e.card.writes,unknown:[...e.card.unknown]},
     paletteBank,sha256:createHash('sha256').update(image.rgb).digest('hex'),
-    diagnostics:[...new Set(serial.split(/[\r\n]+/).filter(line=>/error|damage|timeout|^res /i.test(line)))]}));
+    diagnostics:[...new Set(serial.split(/[\r\n]+/).filter(line=>/error|damage|timeout|^res |^take |^face /i.test(line)))]}));
   serial='';
 }
 
@@ -351,7 +436,7 @@ function snapshot(key){
 advance(400);
 advance(500);
 assert.ok([1,2].every(i=>cores.ctx[i].started) && serial.includes('Pr5') &&
-  marks.includes('MIE') && replies===2 && e.vsc.inten && paletteBank && e.draw.cmds>100,
+  marks.includes('MIE') && (native?live.completed.length===2:replies===2) && e.vsc.inten && paletteBank && e.draw.cmds>100,
   `Shooting display not ready: ${serial.slice(-300)}`);
 snapshot('START');
 for(const name of args){

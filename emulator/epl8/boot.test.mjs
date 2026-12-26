@@ -67,6 +67,30 @@ test('E126 remounts its album and restores the selected aspect ratio', { skip: !
   assert.equal(menu.sha256, '97eb527843d970584582a02b43c63f6a54654b5eebb2f7053799ac4c435c0817');
 });
 
+test('E126 native TAKE replies, frame events, shutter contacts and stream restart', { skip: !existsSync(stock) }, t => {
+  const result = run(t, ['--native', '--card', 'blank', 'FULL', 'MENU', 'MENU', 'HALF']);
+  assert.equal(result.status, 0, result.stderr);
+  const [start, full, menu, restart, half] = result.stdout.trim().split('\n').map(line => JSON.parse(line));
+  assert.deepEqual(start.live.requests, [0, 25]);
+  assert.deepEqual(start.live.completed, [0, 25]);
+  assert.equal(start.live.ticks, 40);
+  assert.equal(start.live.images, 60);
+  assert.ok(start.live.faces > 15);
+  assert.equal(start.sha256, '68f3e27aed388a63c3c54705ed993ee3e3ee34880897cf3958217a427ce283b5');
+  assert.deepEqual(full.keyEvents, [0x02000100, 0x02000101, 0x02010101, 0x02010100]);
+  assert.deepEqual(half.keyEvents, [0x02000100, 0x02010100]);
+  assert.equal(menu.paletteBank, 0x800);
+  assert.equal(menu.live.ticks, full.live.ticks);
+  assert.deepEqual(restart.live.completed, [0, 25, 25]);
+  assert.ok(restart.live.ticks > menu.live.ticks);
+  assert.ok(half.live.images > restart.live.images);
+  for (const frame of [start, full, menu, restart, half]) {
+    assert.equal(frame.live.processed, frame.live.ticks);
+    assert.deepEqual(frame.sd.unknown, []);
+    assert.ok(!frame.diagnostics.some(line => /^face |^take /.test(line)));
+  }
+});
+
 test('E126 shooting display, menu tabs, selection and return', { skip: !existsSync(stock) }, t => {
   const result = run(t, ['--interactive', 'MENU'], 'bad\ndown\nOK\nMENU\nQUIT\nUP\n');
   assert.equal(result.status, 0, result.stderr);

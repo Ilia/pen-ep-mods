@@ -65,6 +65,35 @@ starting at `0x609eaac0`, restored at the first live-view start after
 defaults load. This bypasses flash persistence and the power-off sequence.
 Only the aspect change has been checked across a restart.
 
+### Run the firmware's live-view tasks
+
+```sh
+node emulator/epl8/boot.mjs screen.png --native --card blank FULL MENU MENU HALF
+```
+
+`--native` lets the firmware handle queue 108. The default mode supplies
+the two replies directly for repeatable menu tests. In native mode, `HALF`
+presses and releases the first shutter contact. `FULL` closes both in
+order and releases them in reverse. The guest queues all four events.
+**This does not take a photograph.** The card still contains only the
+album database, and the grey area behind the overlays has no sensor pixels.
+
+The JSON `live` field separates guest activity from simulated hardware:
+
+- `requests` records startup commands. `completed` matches guest replies
+  by event ID at `0x7dc0a8b9`. Both start with `[0,25]`.
+- `ticks` counts simulated frame pairs 16.683 ms apart. `processed` counts
+  entries to the firmware's frame-end handler at MAIN `+0x20bea0`.
+- `faces` counts guest IRQ 107 handlers, not detected faces. `images`
+  counts simulated image-engine completions on CPU 2, not photographs.
+
+The lab supplies mechanism and serial callbacks, an empty face detector,
+and a neutral sample where missing statistics cause floating-point overflow.
+CAM command 7 registers the stream. Command 5 ends it. In a blank-card
+run the firmware issued command 5 after 59 frames even without key input.
+Leaving the menu started another stream. The test checks that restart
+and matches frame-end calls to ticks. Continuous video remains unverified.
+
 ### What runs in the guest
 
 `boot.mjs` starts CPU 0 at `0x7d971020` with the reset prefix loaded.
@@ -78,7 +107,7 @@ palette bank written at `+0x800` or `+0xa00` is active.
 The lab injects press and release at the firmware's UI event routine
 `0x7dabc4eb` in idle-task context. This tests application handling, not
 physical switches or ADC thresholds. Startup requires both workers, the
-`Pr5` and `MIE` markers, two simulated sensor replies, display interrupts,
+`Pr5` and `MIE` markers, two sensor replies, display interrupts,
 a loaded palette and guest drawing activity. Faults, timeouts, missing
 planes and unsupported drawing commands stop the session.
 
@@ -86,8 +115,7 @@ planes and unsupported drawing commands stop the session.
 
 This path takes stock firmware only. It simulates charged power, flash
 access, timing and peripheral completions, including serial, I²C and the
-body controller. It replies to queue 108 commands `0` and `0x19` in place
-of sensor startup and acknowledges the menu background engine's wait.
+body controller. It acknowledges the menu background engine's wait.
 The grey background substitutes for video. Lens operation and image capture
 are not implemented. The guest reports `Start_Count_ERROR`, `1301` without
 a card, `e00` with a card, and `1900` and `res 1F000004` in menus.

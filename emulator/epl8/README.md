@@ -113,7 +113,12 @@ planes and unsupported drawing commands stop the session.
 
 ### Limits
 
-This path takes stock firmware only. It simulates charged power, flash
+The default path takes stock firmware. To boot a pinned local build, pass
+`--candidate e-pl8-v27-crops` after the PNG path. The runner reads the
+staged card file, checks its SHA-256 against the named E-PL8 build spec and
+verifies the OE checksums before boot. It does not run the card updater.
+
+The lab simulates charged power, flash
 access, timing and peripheral completions, including serial, I²C and the
 body controller. It acknowledges the menu background engine's wait.
 The grey background substitutes for video. Lens operation and image capture

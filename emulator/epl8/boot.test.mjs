@@ -35,12 +35,29 @@ test('E126 rejects missing, truncated and conflicting session files', t => {
     [['--card', boot], /Expected a 64 MiB SD image/],
     [['--save-settings', boot], /Already exists/],
     [['--settings', boot, '--save-settings', boot], /separate input and output/],
+    [['--candidate', '../other'], /e-pl8-/],
   ]) {
     const result = run(t, args);
     assert.notEqual(result.status, 0);
     assert.match(result.stderr, message);
     assert.equal(existsSync(result.png), false);
   }
+});
+
+const cropCard = new URL('../../build/e-pl8-v27-crops/card/DCOLYMP/E1269999.BIN', import.meta.url);
+test('E126 candidate displays the four additional crops and retains portrait', { skip: !existsSync(cropCard) }, t => {
+  const result = run(t, ['--candidate', 'e-pl8-v27-crops', '--card', 'blank',
+    'MENU', 'RIGHT', 'DOWN', 'DOWN', 'DOWN', 'DOWN', 'RIGHT', 'UP', 'UP', 'UP', 'UP', 'UP']);
+  assert.equal(result.status, 0, result.stderr);
+  const frames = result.stdout.trim().split('\n').map(line => JSON.parse(line));
+  // Wrap from 4:3 through XPN, 21:9, 2:1 and 5:4 to stock portrait 3:4.
+  assert.deepEqual(frames.slice(-5).map(frame => frame.sha256), [
+    'ce0058ca25b3330189e1d5b1a4a71820d714c22fa4bba396ed8190853c486b1c',
+    '72347edb178de242c0e957531585fa06ed133d12999fa15ae1e128a818c4fb52',
+    '48cedd13f3cc7500aa8f1bac533387b3d0fd6c8f35c0a40fd84b674a01b5b38b',
+    '950e55f74f3f712046d91747e3e6eabc87c8a13785a055c657cc564524008139',
+    'cb70c1a604afeb479227c0331c8feb3be58116a7ef118727b8fd36830bdaec42',
+  ]);
 });
 
 test('E126 remounts its album and restores the selected aspect ratio', { skip: !existsSync(stock) }, t => {

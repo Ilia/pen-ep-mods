@@ -11,7 +11,7 @@ import { FACTS, PORTS } from '../../third_party/om-emu/emu/src/fw/ports.mjs';
 const keys={MENU:0x89,OK:4,UP:5,DOWN:6,LEFT:7,RIGHT:8,INFO:0x1205};
 const {values:options,positionals:[output,...args]}=parseArgs({allowPositionals:true,options:{
   interactive:{type:'boolean'},native:{type:'boolean'},card:{type:'string'},'save-card':{type:'string'},
-  settings:{type:'string'},'save-settings':{type:'string'},
+  settings:{type:'string'},'save-settings':{type:'string'},candidate:{type:'string'},
 }});
 const {interactive,card,native}=options;
 if(native) Object.assign(keys,{HALF:0x100,FULL:0x101});
@@ -47,8 +47,24 @@ const { BootLab } = await import(new URL('src/boot/bootlab.mjs', om));
 const { R,S,PC,SP,D0,A0,MDR } = await import(new URL('src/core/cpu.mjs', om));
 const { BLOCKS } = await import(new URL('src/boot/e101.mjs', om));
 const devices = await import(new URL('src/boot/e101dev.mjs', om));
-const fw = readBin(new URL(`../../firmware/${MODELS.E126.bin}`, import.meta.url),'E126');
-assert.ok(fw.stock);
+function loadFirmware(){
+  if(options.candidate===undefined){
+    const stock=readBin(new URL(`../../firmware/${MODELS.E126.bin}`,import.meta.url),'E126');
+    assert.ok(stock.stock);
+    return stock;
+  }
+  const name=options.candidate;
+  assert.match(name,/^e-pl8-[a-z0-9-]+$/);
+  const spec=JSON.parse(readFileSync(new URL(`../../builds/${name}.json`,import.meta.url)));
+  assert.equal(spec.stock,MODELS.E126.bin);
+  const file=new URL(`../../build/${name}/card/DCOLYMP/E1269999.BIN`,import.meta.url);
+  const bin=readFileSync(file);
+  assert.equal(createHash('sha256').update(bin).digest('hex'),spec.sha256,'candidate pin mismatch');
+  const fw=readBin(file,'E126');
+  assert.ok(bin.equals(readFileSync(file)),'candidate changed during load');
+  return fw;
+}
+const fw=loadFirmware();
 const e = new BootLab({rom:fw.rom, blocks:fw.blocks, cores:{second:1,vectorPage:0x7d9b0000},
   ram:[{base:0x47000000,size:0x10000,name:'SRAM'},
     {base:0x28a00000,size:0x100000,name:'cache purge'}]});

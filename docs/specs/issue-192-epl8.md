@@ -1,5 +1,23 @@
 # E-PL8 2.7 · Cinematic 21:9 (#192)
 
+## Builds: reproduce and rebuild
+
+| Spec | SHA-256 | State |
+|---|---|---|
+| `builds/e-pl8-v27-219.json` | `ffe84b6899528c2f0e87b2ff1dc874732132265fdc5dddd46215729f70e00017` | Built, emulator checked |
+| `builds/e-pl8-v27-crops.json` | `ceb56d016936f335a2aa5098366b08219def4741001507e6f14ed3d6c840fe52` | Built, emulator checked |
+
+```sh
+python3 -I tools/fetch.py e-pl8
+python3 -I tools/epl8_crops.py
+python3 -I tools/make.py builds/e-pl8-v27-219.json builds/e-pl8-v27-crops.json
+```
+
+Omit the middle step to use the checked-in specs. The Python generator
+checks stock 1.1, size mirrors and padding and writes all five specs.
+No base spec or compiler. Building requires om-emu and `build/node/bin/node`.
+[Evidence and camera test](../releases/e-pl8-v27-crops-test.md). No camera pass.
+
 ## Can E126 reuse the 7:5 slot?
 
 ### Takeaway

@@ -1,5 +1,23 @@
 # E-PL8 2.7 · Medium-format 5:4 (#191)
 
+## Builds: reproduce and rebuild
+
+| Spec | SHA-256 | State |
+|---|---|---|
+| `builds/e-pl8-v27-54.json` | `5b6c0a74cf7a664f10d6f26d56dae63bedd81ad4d511ad29bc91a03295f30a79` | Built, emulator checked |
+| `builds/e-pl8-v27-crops.json` | `ceb56d016936f335a2aa5098366b08219def4741001507e6f14ed3d6c840fe52` | Built, emulator checked |
+
+```sh
+python3 -I tools/fetch.py e-pl8
+python3 -I tools/epl8_crops.py
+python3 -I tools/make.py builds/e-pl8-v27-54.json builds/e-pl8-v27-crops.json
+```
+
+Omit the middle step to use the checked-in specs. The Python generator
+checks stock 1.1, size mirrors and padding and writes all five specs.
+No base spec or compiler. Building requires om-emu and `build/node/bin/node`.
+[Evidence and camera test](../releases/e-pl8-v27-crops-test.md). No camera pass.
+
 ## Shooting Menu 1 selector experiment
 
 On E126 1.1, run `emulator/epl8/boot.mjs` with `--card blank MENU RIGHT DOWN DOWN DOWN DOWN RIGHT UP`.

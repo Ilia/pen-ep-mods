@@ -186,9 +186,17 @@ export function replay(machine) {
     [0,0,1762,1763,613,1764,618,594,1781,1786,1782,1783,1785,1784,1787,1788,1808,1809,1836,2093,1250,1251,114,1260,1466,0],
     [0,0,562,563,564,565,566,561,568,573,569,570,572,571,574,575,576,577,2376,688,596,597,2941,2940,1915,0],
   ]);
-  // Pin all 198 size pairs and nine windows, including the unused columns.
+  // Only these exact MAIN images may deviate from the stock crop digest.
+  // Expected sizes use the 4:3 widths and nearest 8 lines (2 for thumbnails).
+  // Height on the synthetic canvas is floor(384 * denominator / numerator).
+  const cropTrials = {
+    '25602356cb880c281c4cee018515be96ac2ab5638d7aa2277a436583b053f171': '02db9b7b855b332b9c6e377c4f07fd74f96c394e500833f53c067378ba9fc022',
+    'a934f4244da78cf6afdbb87a6d7e28732a6a7bb41280db7b5b184e59d2aa9139': '452606336653c02398added2c3cd360ee1140c9a0a0079bf5676ea198bb1c2d1',
+    '8f1fca17ce5a2fb2c27ca103ca55c2e1fbd7230b1c35a4f9560c285436a79e65': '26808b116f22a10191723182a4f1691a6dd19ac42a30309824d40720d319cb50',
+    'd73df0b45da557b27fdbc29988eecc88ba54adaadd0f4d556a320a76605b0266': '0165f41db33003480f1b482d12bb6bef6515f9098ec52caf16d4c21b29d73d43',
+  };
   assert.equal(createHash('sha256').update(JSON.stringify(report.crops)).digest('hex'),
-    '08b400289b8c9b9c386e0b9eca6a6838ea6a000b25334dfc5cfe1d39258455ab', 'E126 crop regression');
+    cropTrials[report.hash] ?? '08b400289b8c9b9c386e0b9eca6a6838ea6a000b25334dfc5cfe1d39258455ab', 'E126 crop regression');
   assert.deepEqual(report.exif.map(x => [x.count, x.description]), [[15,2424],[24,2364],[24,2376]]);
   return report;
 }

@@ -357,7 +357,7 @@ mutations detected and maximum CRAP 23 (18 for the test).
 | Build | Spec | sha256 | State |
 |---|---|---|---|
 | `e-p3-v27-ar1` | `builds/e-p3-v27-ar1.json` | not pinned | built, emulator only |
-| `e-p3-v27-ar2`, BODY 1.W | `builds/e-p3-v27-ar2.json` | not pinned | built, staging refused after the third capture |
+| `e-p3-v27-ar2`, BODY 1.W | `builds/e-p3-v27-ar2.json` | not pinned | built, emulator staging passed |
 
 ### BODY 1.A
 
@@ -430,6 +430,55 @@ The local firmware SHA-256 is
 The first staging run passed Fn and both MakerNote writers, then stopped
 on the third return to Image Aspect. All three files had the expected
 dimensions, but the screen was `2/3` instead of `3/4`.
+
+The passive replay localised the failure to the first key after shot three:
+MENU left `[GUI group, state, saved aspect]` at `[2, 3, 6]` rather than
+`[3, 2, 6]`. It reads the active parameter bank directly after each key
+and reuses the post-shot image for the icon comparison. Extra readbacks
+run the guest and changed the result, so a pass with them is insufficient.
+
+Both switch edges reached `0x6EB94356` as `0x02000089` and `0x02010089`.
+The GUI translated the press from `0x3F` to `0x1B` through `0x6F110DE0`.
+At `0x6EFCD610` the shooting object has its own state at +76. After shots
+one and two it was `0x5100`: the 48 entries at `0x6F109EB8` include
+`0x1B → 0x6EFC981F`. After shot three it was `0x5101`. The 42 entries
+at `0x6F10A1B8` omit MENU. Event `0x7A` (`CBK_START_SHOOTING_PICTURE`)
+enters that state; `0x7B` (`CBK_END_SHOOTING_PICTURE`) goes to
+`0x6EFCAC4D`. The screen bytes alone do not prove the camera accepts
+keys. The selected 2:1 aspect and its EXIF dimensions were correct.
+
+The failure occurred before MENU was pressed. On shot three,
+TAKE_MAIN reached idle and replied to command 7, but TAKE_FUNC never
+replied to command `0x1C` (resume, event `0xF0450000`) or to the following
+`0x1B` (pause for review). Display ticks and both mechanism callbacks
+continued. The shooting dispatcher stayed locked through the end of
+the 7.85-second shutter replay and three extra seconds of observation.
+
+The trace followed `0x1C` through `0x6E786ADB` (queue 114, command
+`0x38`) and `0x6E789B66` (MOV_TASK, command 1). On both shots two
+and three MOV received command 1 and woke for the next frame.
+On shot two `0x6E8A8190` returned zero and MOV ran the start handler
+at `0x6E89B2F4`. On shot three the same getter returned `0x8000`.
+The branch at `0x6E89ADAE` skipped the handler. The response word at
+`0x6057635E` still held the previous frame's invalid bit although
+`0x60576C78` was zero. The [frame model](issue-180-e-p3-interactive-emulator.md#what-runs)
+now supplies a fresh validity bit before the guest receives each frame.
+
+The capture check now observes the existing request and reply hooks.
+Before sending MENU it requires two pause/resume pairs, each with a
+distinct event ID and one successful reply, in order. It follows the
+controller at `0x6067CB98` to the shooting object at +60, checks the
+vtable and requires `0x5100`. Heap addresses vary between boots.
+
+With the corrected frame model, the packed image passed all nine
+captures, including both restarts per capture, the shooting icons and
+reopening Image Aspect on the first MENU press. Both menu wraps, the
+Live Control strip, the MakerNote writers, the Fn replay, committed IS,
+10/10 boot and updater checks and 77/77 live checks passed. The staged
+card copy matched the local firmware SHA-256 above. The replay used
+the original shutter timing without extra guest reads or key retries.
+The 75 targeted frame, review, parameter, icon and transition mutations
+all failed their tests. Maximum CRAP was 16.73 for the affected functions.
 
 The separate Fn replay checked the item number and pixels for every
 choice, including hidden icons in both INFO modes. Reversing the two

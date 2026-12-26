@@ -164,6 +164,11 @@ export function attachFrames(e, cpu) {
   };
   e.onFrame = () => {
     if (!stream) return;
+    // Each simulated sensor frame starts valid. The guest can still mark
+    // it invalid at 6e78a739 while stopping. Without a fresh response the
+    // recycled packet keeps that bit and MOV skips the restart at 6e89adaa.
+    const status = e.r32(stream + 28) + 258;
+    e.w16(status, e.r16(status) & 0x7fff);
     e.post(0x11900, stream);
     e.post(0x11910, stream);
     stats.frames++;

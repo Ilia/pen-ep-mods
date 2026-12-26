@@ -40,8 +40,10 @@ These results describe the emulator, not camera approval.
   nine research choices. The extended replay saved all nine sets of EXIF dimensions
   in one boot, preserving the four extra codes across Live Control entry and exit.
   The nine-choice strip matched the selected RGB pages in both directions
-  and after reopening in virtual flash. BODY 1.W's first full replay failed
-  to reopen Image Aspect after the third capture.
+  and after reopening in virtual flash. A stale invalid-frame flag blocked
+  the third restart in the first BODY 1.W replay. With a fresh response
+  per frame, the packed image passed all nine captures and reopened
+  Image Aspect on the first MENU press after each one.
   Stock completed six consecutive exposures; the EXIF
   example put three selected names into separate files on the virtual card.
   PLAY distinguishes no images from an unreadable image. A host-supplied JPEG scan

@@ -47,6 +47,8 @@ These results describe the emulator, not camera approval.
   The installed hook passed 28 whole-TIFF comparisons across two core IDs.
   [BODY 1.L](issue-142-e-p3-film-looks-art.md) passed the decoded MAIN checks
   for still and live film tables. All 375 other luminance selections matched stock.
+  Its packed replay matched ten inspected English ART screens and nine virtual-card
+  descriptions, then stopped on the return to Image Aspect.
   These checks do not measure colour fidelity, encode pixels or exercise ORF output.
   PLAY distinguishes no images from an unreadable image. A host-supplied JPEG scan
   reached the playback metadata screens, with grey video. The guest opened a

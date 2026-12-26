@@ -1,5 +1,15 @@
 import assert from 'node:assert/strict';
 
+// The EXIF-only build has stock labels. A damaged pointer on the
+// combined build must not silently select that shorter replay.
+export function filmBody(e) {
+  const at = e.r32(0x6f058326);
+  assert.ok(at === 0x6ef001c0 || at === 0x6ea7f000, 'film BODY pointer');
+  const version = at === 0x6ef001c0 ? 'E' : 'L';
+  assert.equal(Buffer.from(e.rd(at, 10)).toString('utf16le'), `%X.${version}\0`, 'film BODY marker');
+  return version;
+}
+
 // Follow the candidate's English text directory, including both the
 // plain label and the separate resource with an ART icon prefix.
 const labels = [

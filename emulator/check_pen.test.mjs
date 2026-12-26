@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
-import { checkFilmText } from './e085/film-text.mjs';
+import { checkFilmText, filmBody } from './e085/film-text.mjs';
 
 const driver = fileURLToPath(new URL('./check_pen.mjs', import.meta.url));
 function check(code, input, pass, args = []) {
@@ -81,6 +81,28 @@ function filmBlocks() {
   }
   return candidate;
 }
+
+test('E085: the film replay cannot skip English by damaging the BODY pointer', () => {
+  for (const [address, version] of [[0x6ea7f000, 'L'], [0x6ef001c0, 'E']]) {
+    const bytes = Buffer.from(`%X.${version}\0`, 'utf16le');
+    const e = {
+      r32: a => a === 0x6f058326 ? address : 0,
+      rd: (at, n) => at === address ? bytes.subarray(0, n) : Buffer.alloc(n),
+    };
+    assert.equal(filmBody(e), version);
+    const other = version === 'L' ? 0x6ef001c0 : 0x6ea7f000;
+    assert.throws(() => filmBody({ ...e, r32: () => other }), /film BODY marker/);
+    for (const target of [0x6f188808, 0]) {
+      // Even a copy of the right marker at a foreign address must fail.
+      assert.throws(() => filmBody({ r32: () => target, rd: () => bytes }), /film BODY pointer/);
+    }
+    for (let i = 0; i < bytes.length; i++) {
+      bytes[i] ^= 1;
+      assert.throws(() => filmBody(e), /film BODY marker/);
+      bytes[i] ^= 1;
+    }
+  }
+});
 
 test('E085: all ten English ART names and their icon variants must come from the directory', () => {
   const [, text] = filmBlocks();

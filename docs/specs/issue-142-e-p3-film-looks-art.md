@@ -48,7 +48,7 @@ codes). The entry names per value: I from the E-PM2 (same 100-109), camera C1.
 | Saturation (32-slot hash 0x6E967DEC, key code - 68) | own stub 0x6E764F26 | own 0x6E764F2F | own 0x6E764F38 (pair 0x6E950D38) | own 0x6E764F41 (0x6E950D3C) | own 0x6E764F4A | default (none for key 6) |
 | Six-axis (64-slot hash 0x6E967BEC, key code - 8) | own stub 0x6E764AA4 | own 0x6E764AB3 | own 0x6E764AC2 | own 0x6E764AD1 | own 0x6E764AE0 | default 0x6E764C4B |
 | 12-region (16-slot hash 0x6E967EEC) | default | default | default | default | default | default |
-| Effect module data | blur weights: U | - | - | - | vignette table **0x6E93BBA4** (V, s2.6) | grain (block 2, stock) |
+| Effect module data | sharp/blur 150/106 (s2.7) | - | - | - | vignette table **0x6E93BBA4** (V, s2.6) | grain (block 2, stock) |
 
 Modes 69–73 have individual Y, saturation and six-axis records. Grainy Film has no separate
 saturation or six-axis record. The tone of 69, 70, 73 and 74 is the shared default record (Natural's and the other
@@ -58,9 +58,13 @@ left them out.
 
 ### 2.3 Picture Mode in P/A/S/M (V)
 
-The Picture Mode setting's mcon list already holds the ten ART entries (GUI 8-17 -> stored 100-109, 0x6EA15C50), so
-on the E-P3 a film in an ART entry is a Picture Mode in P/A/S/M without E-P1's route A (I that the stock Live Control
-and the Picture Mode menu show them in P/A/S/M: the E-PL3/E-P3 generation offers ART in Picture Mode; camera C3).
+The Picture Mode setting's mcon list holds the ten ART entries (GUI 8–17 → stored
+100–109, `0x6EA15C50`). In M, BODY 1.L showed all ten in Live Control. Starting
+from Natural, the right key selected 3, 4, 5, 6, 100–109, 7, 1 and 2. Each English
+name and the ART number on both the strip and side column were inspected in the
+720×480 RGB frames. `emulator/e085/description.test.mjs` checks the entire frame
+against those references. This does not check the separate Picture Mode menu or
+the ART dial. Camera check C3 covers those routes.
 
 ### 2.4 Bursts (verified settings data; camera test C5 pending)
 
@@ -109,6 +113,26 @@ needs no new post-pass, unlike the E-P1 (#113). Source names in the image: `img_
 The E-P1's hazards: the map under glow / grain scratch (**absent**: own memory); a stale map after a slot change (**absent**:
 the filter is in the key, and the tables are fixed after start-up).
 
+### 2.7 PRO-MIST blend (guest experiment, not installed in 1.L)
+
+The E-P1 changes sharp/blur from 150/106 to 218/38 for both live view and
+stills. The E-P3 getter `0x6E74CB31` returns 150. Its two callers store
+the result and 256 minus that result at job offsets 32 and 34:
+
+| Path | Start at call | Fixture | Stop before submission |
+|---|---|---|---|
+| Live | `0x6E8A1D78` | `a2` points at the output job | `0x6E8A1DD9` |
+| Still | `0x6E8DEA17` | `d3` points at a buffer descriptor, `0x606101FC` points at width and height, job starts at `sp+76` | `0x6E8DEA74` |
+
+Stock and 1.L produced 150/106 and bytes 16/0 at +36/+37 in both jobs.
+The still dispatcher tests for filter 101 at `0x6E8DD4A9` and `0x6E8DD5AB`.
+The live handler also runs for other modes: `0x6E8A1B60` reads the code at
+`0x606062A8`, then compares it with 69 and 78. Changing the getter globally
+would change the other path too. Redirecting only the calls in memory gave
+218/38 for the still job and live codes 69 and 78, and 150/106 for the other
+254 live byte values. This checks job construction, not which modes submit
+the job in a full session or what the image processor draws.
+
 ## 3. Patch design
 
 ### 3.1 Looks and slots (decision D1)
@@ -134,20 +158,32 @@ and Dramatic Tone stay stock. v110's Tri-X and Velvia (in 103 and 102) are repla
    entries with three argument combinations per entry.
 3. **Colour.** Both Cb/Cr gains for 69–73 are 256 except LEICA M (zero). The builder
    copies the corresponding six signed saturation and six hue coefficients in E-P1
-   hardware order. The guest checks all twelve outputs. The physical axis order, units
-   and visual match still need C2. TRI-X 400 keeps the native Grainy Film path.
+   hardware order. The guest checks all twelve outputs. The stock selector at
+   `0x6E764DB9` packs adjacent pairs without reordering them. As a cross-check,
+   compare the five stock wheels at E-P1 offset `0x1718E8` and E-P3 `0x6E950BC2`
+   as five rows of twelve signed 16-bit values. Of the 720 ways to reorder the six
+   axes identically for saturation and hue, keeping the order gives the smallest
+   sum of squared differences (2,998; next 3,328). Dropping Pop Art changes the
+   winner. This is a clue, not proof: the physical axis order, units and visual
+   match still need C2. TRI-X 400 keeps the native Grainy Film path.
 4. **Names.** The EXIF table supplies the seven English names. Both plain and icon-prefixed
    labels fit in place, including the full `ORANGE & TEAL`. The test independently
    follows the twenty English pointers, including the three unchanged names.
 5. **Limits.** No custom white balance, matrix, blur weights, vignette or SD loader.
    Stock effect processing and drive rules remain in effect. Burst behaviour is unverified.
 
-Phase 2 (after probe P1 of #138 s12.1; route B): a selector stub on the tone chain so 69, 70, 73 and 74 get their
+Of the 29 E-P1 `ep1-film-mod` MAIN edits in `e-p1-v27-overlays14`, 1.L ports
+the seven luminance edits (both TRI-X curves are identical), ten colour wheel
+edits and four Natural tone copies. The eight outstanding edits are two white
+balance pairs, one monochrome matrix, four PRO-MIST blend weights and one
+CINE 800 vignette. The E-P1 recipes do not replace the RGB tables for 69, 70,
+73 or 74. Private RGB tables for those slots would be an extension.
+
+Phase 2 (optional, after probe P1 of #138 s12.1; route B): a selector stub on the tone chain so 69, 70, 73 and 74 get their
 own records: hook 0x6E7632BF (10 B: `cmp 102,d1; beq; cmp 103,d1; beq; bra 0x6E763316`) -> `jmp TS` + 5 nops; TS
 re-does the 102/103 test (-> 0x6E76330E), maps 69/78, 70/79, 73/82, 74/83 to their new records (a0), `jmp 0x6E763327`,
 else `jmp 0x6E763316`. About 60 B of code (route A or B), 4 records x 8 table pointers and 32 tables x 512 B (16 KiB,
-route B). Until phase 2 these four looks have the slot's own look curve, saturation and six-axis over the default
-tone: their contrast and colour, not their per-channel tone (stated in the release notes).
+route B). BODY 1.L retains the shared RGB tables for those four slots.
 
 ### 3.3 SD-card loader (E-P1 2.3)
 
@@ -272,7 +308,21 @@ loader depend on probe P1 (#138 s12.1), a camera step. No U blocks the phase-1 b
 
 | Build | Build spec | sha256 | Pinned | State |
 |---|---|---|---|---|
-| `e-p3-v27-films`, BODY 1.L | `builds/e-p3-v27-films.json` | pending | no | emulator checks in progress |
+| `e-p3-v27-films`, BODY 1.L | `builds/e-p3-v27-films.json` | `630dfb74e88eab0fa520c38906e47e48d61acf122ff9840422c2e0cb61a263b1` | no | built, staging refused on Image Aspect return |
+
+The 494 operations regenerated byte for byte (spec SHA-256
+`2bae1c70e6bf508c1dcb9c5e9ca7a577b7f96fa7b371fef0b410c08ca0ccf037`).
+The decoded MAIN passed the 28 TIFF comparisons, 14 Y selections, 112 RGB
+selections, 14 saturation and six-axis checks and 375 stock Y controls.
+The checks rejected all 50 changes to the film tables, selectors and
+Drive data. The English directory checks rejected
+100 altered strings or pointer bytes. The RGB replay rejected 40 altered
+frames or references and ten changes to the button and page checks.
+
+The first packed replay passed both Fn assignments, the ten English ART
+frames, nine virtual-card descriptions and the MakerNote test. Image Aspect
+then failed to reopen after capture: GUI `2/3` instead of `3/4`. Staging
+stopped before committed IS, updater and live regression checks.
 
 From the repository root with stock E085, the om-emu submodule and `build/node/bin/node`:
 

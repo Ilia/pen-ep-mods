@@ -147,7 +147,10 @@ export async function openLab(binFile, { ms = 5000, trampoline = false, card, fl
   // contacts. Both must be released when UI_IN takes its initial samples.
   e.ports |= 2;
   e.pins.set(0xa0, 1);
-  // Group 10 bit 2 (key 0x1215): internal flash folded down. A raised,
+  // Group 10: the record and CUSTOM2 switches are released at reset.
+  e.pins.set(0x05000005, 1);
+  e.pins.set(0x0500000b, 1);
+  // Bit 2 (key 0x1215): internal flash folded down. A raised,
   // uncharged flash blocks the shutter at 6eca5e24.
   e.pins.set(0x05000011, 1);
   for (const b of [0x99100000, 0x98A00000, 0x9A800000, 0x9AC00000]) e.block(b, '? (boot-e085.mjs E085_BLOCKS)');

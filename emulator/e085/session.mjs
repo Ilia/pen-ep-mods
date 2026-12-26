@@ -10,7 +10,7 @@ export { display };
 // At 0x6ee40440 the firmware maps 0x87 to EV_PRESS_PLAY_KEY. The
 // preceding ladder contact (0x84) maps to EV_PRESS_DEL_KEY at 0x6ee40460.
 const LADDER = ['INFO', 'MENU', 'ERASE', 'PLAY', 'ZOOM', 'CUSTOM', 'RIGHT', 'LEFT', 'UP', 'DOWN'];
-export const KEYS = { INFO: 0x1205, MENU: 0x89, PLAY: 0x87, ERASE: 0x84, ZOOM: 10, CUSTOM: 11,
+export const KEYS = { INFO: 0x1205, MENU: 0x89, PLAY: 0x87, ERASE: 0x84, ZOOM: 10, CUSTOM: 11, CUSTOM2: 0x120a,
   RIGHT: 8, LEFT: 7, UP: 5, DOWN: 6, OK: 4, HALF: 0x100, SHUTTER: 0x101 };
 const SAMPLE = 0x6e710ba8, PAD = 0x11800;
 
@@ -26,6 +26,13 @@ export function keyEvent(e, name, released) {
     // guest reads the pin again and runs the release debounce timer.
     e.pins.set(0xa0, released ? 1 : 0);
     e.post(0x6e711d1b, released ? 0x6e910384 : 0x6e910378);
+    return;
+  }
+  if (name === 'CUSTOM2') {
+    // Group 10 uses its own interrupt handler. It checks the pin against
+    // the edge record before submitting the new switch byte to UI_IN.
+    e.pins.set(0x0500000b, released ? 1 : 0);
+    e.post(0x6e712043, released ? 0x6e9103cc : 0x6e9103c0);
     return;
   }
   const ok = name === 'OK', group = ok ? 7 : 6, bit = ok ? 0 : LADDER.indexOf(name);

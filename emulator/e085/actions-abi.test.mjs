@@ -1,0 +1,115 @@
+// Run the linked Fn constructor and callback. The service breakpoints stand
+// in for the OS, not the assignment checks, button pairing or crop order.
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import test from 'node:test';
+import { R, S, SP, PC, MDR } from '../../third_party/om-emu/emu/src/core/cpu.mjs';
+import { resetInterp, run, setBreakpoints, RUN_BP } from '../../third_party/om-emu/emu/src/core/interp.mjs';
+import { initMemory, addRegion, DRAM_OFF, K_RAM, dbgWrite, st8, st16, st32, ld32, ld8 } from '../../third_party/om-emu/emu/src/core/mem.mjs';
+
+const start = 0x6ea6ca00, fn = start + 0x23, refresh = 0x6f000af7;
+const setter = 0x6e630db8, hook = 0x6e85bef9, enable = 0x6e85beee, stock = 0x6f060562;
+const info = 0x6e85e1d8, set = 0x6f0fdbc4, dial = 0x6e70fc08;
+const stack = 0x3f000, ret = 0x31000, table = 0x6ea78000;
+const stops = [setter, hook, enable, stock, ret, info, set, dial, refresh];
+
+function drive(flag, entry, key, assigned, current, [group, state, busy = 0, shutter = 0, position = 4]) {
+  R.fill(0);
+  R[PC] = entry; R[SP] = stack; R[MDR] = ret; R[0] = key;
+  R[2] = 22; R[3] = 33; R[6] = 66; R[7] = 77;
+  st32(stack, ret);
+  st8(0x607147a8, group); st8(0x607147a9, state);
+  st8(0x605aed0d, busy); st8(0x60551932, shutter);
+  S.insns = 0; S.limit = 2000; S.fault = null;
+  // A call one byte early can otherwise execute a zero byte then hit the mock.
+  setBreakpoints(stops.flatMap(p => [p - 1, p, p + 1]));
+  const calls = [];
+  for (let i = 0; i < 8; i++) {
+    assert.equal(run(S.limit), RUN_BP);
+    const pc = R[PC];
+    assert.ok(stops.includes(pc));
+    if (pc === stock || pc === ret) break;
+    if (pc === setter) {
+      calls.push([pc, R[0], R[1], R[4], R[5]]);
+      R[SP] += 16;
+    } else if (pc === info) {
+      calls.push([pc, R[0]]);
+      R[0] = R[0] === 392 ? current : assigned;
+      R[SP] += 16;
+    } else if (pc === set) {
+      calls.push([pc, R[0], R[1]]);
+      R[SP] += 32;
+    } else if (pc === refresh) {
+      calls.push([pc, R[0]]);
+      R[SP] += 12;
+    } else if (pc === dial) {
+      R[0] = position;
+      R[SP] += 16;
+    } else if (pc === hook) calls.push([pc, R[4]]);
+    else calls.push([pc]);
+    R[PC] = R[MDR];
+  }
+  assert.deepEqual([R[SP], ld32(stack), R[2], R[3], R[6], R[7]], [stack, ret, 22, 33, 66, 77]);
+  assert.equal(R[PC], entry === start ? stock : ret);
+  if (entry === start) assert.equal(R[MDR], ret);
+  return [R[0], calls, ld8(flag), ld8(flag + 1)];
+}
+
+function check(bytes) {
+  const update = bytes.length === 351;
+  const flag = start + (update ? 0x15d : 0x14b);
+  assert.equal(bytes.length, flag + 2 - start);
+  initMemory(8 << 20);
+  resetInterp();
+  const pages = [0, 0x6ea00000, 0x6e600000, 0x6e800000, 0x6f000000, 0x60700000, 0x60500000, 0x6e700000];
+  for (const [i, base] of pages.entries()) {
+    addRegion({ base, size: 0x100000, kind: K_RAM, off: DRAM_OFF + i * 0x100000, name: 'Fn' });
+  }
+  dbgWrite(start, bytes);
+  assert.deepEqual(drive(flag, start, 0, 0, 0, [0, 0]).slice(1), [[[hook, fn], [enable]], 0, 0]);
+  for (const [code, id, other] of [[11, 72, 0x120a], [0x120a, 74, 11]]) {
+    const down = 0x02000000 | code, up = 0x02010000 | code, read = [info, id];
+    const send = (k, assignment = 169, aspect = 1, ctx = [2, 3]) => drive(flag, fn, k, assignment, aspect, ctx);
+    for (const k of [up, 0x02000089, 0x02010004, 0x02020000 | code, 0x02030000 | code]) {
+      assert.deepEqual(send(k), [k, [], 0, 0]);
+    }
+    const excluded = [[1, 3], [3, 3], [4, 2], [6, 8], [2, 1], [2, 31], [2, 3, 8], [2, 3, 0, 1]];
+    for (const pos of [0, 5, 10, 42, 49, 51, 255]) excluded.push([2, 3, 0, 0, pos]);
+    for (const ctx of excluded) {
+      for (const value of [169, 392]) assert.deepEqual(send(down, value, 1, ctx), [down, [], 0, 0]);
+    }
+    for (const value of [15135, 2252, 66, 2000]) assert.deepEqual(send(down, value), [down, [read], 0, 0]);
+    for (const [state, pos] of [[3, 1], [4, 2], [9, 3], [3, 4]]) {
+      const flags = id === 72 ? [1, 0] : [0, 1];
+      assert.deepEqual(send(down, 0x550000 | 169, 1, [2, state, 0, 0, pos]),
+        [0x02000004, [read, [setter, 0x3162, 0, 0, 169], [setter, 0x92b2, 0, 0, 169]], ...flags]);
+      assert.deepEqual(send(0x02010000 | other), [0x02010000 | other, [], ...flags]);
+      assert.deepEqual(send(up, 0, 0, [4, 2]), [0x02010004, [], 0, 0]);
+      assert.deepEqual(send(up), [up, [], 0, 0]);
+    }
+    for (const codes of [[1, 3, 2, 4, 9], [1, 3, 2, 4, 9, 5, 6, 8, 7]]) {
+      st32(0x6ea170a4, table);
+      st16(0x6ea170ac, codes.length);
+      dbgWrite(table, Uint8Array.from(codes));
+      for (const [i, current] of codes.entries()) {
+        const flags = id === 72 ? [2, 0] : [0, 2];
+        const next = codes[(i + 1) % codes.length];
+        for (const state of [3, 4, 9]) {
+          const calls = [read, [info, 392], [set, 392, next]];
+          if (state === 3 && update) calls.push([refresh, 0]);
+          assert.deepEqual(send(down, 392, current, [2, state]), [0, calls, ...flags]);
+          assert.deepEqual(send(up), [0, [], 0, 0]);
+        }
+      }
+      assert.deepEqual(send(down, 392, 99), [down, [read, [info, 392]], 0, 0]);
+    }
+    for (const count of [0, 10]) {
+      st16(0x6ea170ac, count);
+      assert.deepEqual(send(down, 392), [down, [read, [info, 392]], 0, 0]);
+    }
+  }
+}
+
+if (process.env.E085_ACTIONS) test('E085: Fn actions, exclusions and paired releases on both buttons', () => {
+  check(readFileSync(process.env.E085_ACTIONS));
+});

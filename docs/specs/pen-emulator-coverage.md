@@ -1,0 +1,66 @@
+# PEN emulator checks: evidence by body
+
+Green means the named check ran and passed. Yellow means the firmware ran through a
+verified part of the check; the limits are below. Red means missing, untested or failed.
+These results describe the emulator, not camera approval.
+
+| Check | E-P1 | E-P2 | E-P3 | E-P5 | E-PL8 |
+|---|---|---|---|---|---|
+| Reset to application | Green | Green | Green | Red | Yellow |
+| Live-view polling and display updates | Green | Green | Green | Red | Yellow |
+| Menu navigation | Yellow | Yellow | Green | Yellow | Green |
+| Rendered menu pixels | Yellow | Yellow | Green | Red | Green |
+| Button replay | Yellow | Yellow | Yellow | Red | Yellow |
+| Focus peaking | Yellow | Yellow | Yellow | Yellow | Yellow |
+| Aspect ratios | Yellow | Yellow | Yellow | Red | Yellow |
+| Film looks | Yellow | Yellow | Yellow | Yellow | Yellow |
+| EXIF | Yellow | Yellow | Yellow | Red | Yellow |
+| Combined 2.7 regression | Green | Yellow | Red | Red | Red |
+
+## What the checks cover
+
+- **E-P1** — `board/49`, `emulator/check_e068.mjs`, 13 checks on the 2.7 candidate.
+  The strict start reaches live polling. The menu run starts separately with an assisted
+  Fn selection. Tests run the overlay code on supplied frames, step eight aspect choices,
+  check the crop mask and exercise the serializer and valid and invalid virtual look
+  files. This does not verify a continuous session from power-on to a saved photo.
+- **E-P2** — `board/ep2-27`, `emulator/check_e070_live.mjs`, 173 checks on 2.7 beta 1,
+  plus 23 vignette checks. Live Control uses the guest's key and drawing paths. Its
+  pixel comparison infers whether extra choices exist from the output itself. This can
+  accept an entirely stock strip even when extra entries are required. The English
+  EXIF check exercises the serializer. The blackout during a vignette save remains
+  unmodelled.
+- **E-P3** — [interactive session](issue-180-e-p3-interactive-emulator.md) and
+  [parity checks](issue-175-e-p3-emulator-parity.md) on 1.6. The real menu and
+  shooting overlays run over substitute video. The scanner receives switch samples.
+  [BODY 1.W](issue-145-e-p3-aspect-ratios.md#body-1w) refreshed the icon after
+  Fn changes and kept both button assignments, Muted and 5:4 through a
+  flash-only reboot. Physical positions are unverified. The peaking test uses a
+  guest probe with synthetic edges. Both MakerNote writers ran with five stock and
+  nine research choices. The extended replay saved all nine sets of EXIF dimensions
+  in one boot, preserving the four extra codes across Live Control entry and exit.
+  The nine-choice strip matched the selected RGB pages in both directions
+  and after reopening in virtual flash. BODY 1.W's first full replay failed
+  to reopen Image Aspect after the third capture.
+  Stock completed six consecutive exposures; the EXIF
+  example put three selected names into separate files on the virtual card.
+  PLAY distinguishes no images from an unreadable image. A host-supplied JPEG scan
+  reached the playback metadata screens, with grey video. The guest opened a
+  curve-only ART2 file, accepted a valid curve and rejected a falling last sample.
+  Both still and live selectors returned that slot. The constructor, card, extended
+  aspect and EXIF fixtures are research patches.
+  There is no combined 2.7 image. **Separate failure:** archived
+  BODY 1.10 fails the strict Y curve check for modes 71, 80, 73 and 82.
+- **E-P5** — [routine tests](issue-166-pen-emulator-gates.md) on 1.8.
+  The firmware builds 19 ART page selections, chooses two chroma tables and
+  dispatches two peaking operations. The page check stops before rendering, and
+  selections come from a fixture rather than key presses.
+- **E-PL8** — local `emulator/epl8/boot.test.mjs` and E126 cases in
+  `emulator/check_pen.test.mjs` on 1.1. The three processors start, but the lab
+  supplies two sensor replies and grey video. Five frames cover MENU, DOWN, OK and
+  return. Events enter at the UI routine. Separate fixtures check peaking dispatch,
+  nine crop IDs, tone lookup and EXIF serialization. They do not establish a saved
+  photo or changes surviving a reboot. These tests are in the local main checkout.
+
+The combined regression row requires an actual 2.7 candidate. Passing an older
+image or individual feature probes cannot clear that row.

@@ -2,6 +2,7 @@
    separate aligned staging area in the loaded MAIN padding. */
 typedef unsigned char byte;
 typedef unsigned short word;
+extern word labels[6][22];
 extern unsigned read_lut(const char *, byte *);
 extern byte files[6][1028], curves[6][512], wheels[6][24], matrix[18];
 extern volatile byte started, accepted;
@@ -61,6 +62,9 @@ static void publish(unsigned slot, const byte *p) {
     if (!slot)
         for (unsigned i = 0; i < 18; ++i)
             matrix[i] = (p[6] & 2) ? p[552+i] : (i == 1 || i == 9 || i == 17);
+    if (p[6] & 32)
+        for (unsigned i = 0; i < 16; ++i)
+            if (!(labels[slot][6+i] = p[706+i])) break;
     accepted |= 1u << slot;
 }
 

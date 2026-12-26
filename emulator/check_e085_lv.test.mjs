@@ -8,7 +8,7 @@ import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import test from 'node:test';
-import { A, BASE, LV_ENTRY, CALL, CELL_COMPARED, TAGS, IDS, BATT_CASES, stockBattState, callBytes, jmpBytes, startupChecks, probeChecks, verdict } from './e085/lv.mjs';
+import { A, BASE, LV_ENTRY, CALL, CELL_COMPARED, TAGS, IDS, BATT_CASES, stockBattState, callBytes, jmpBytes, startupChecks, probes, probeChecks, verdict } from './e085/lv.mjs';
 import { rows } from './check_e085_lv.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -23,6 +23,34 @@ test('stock battery state follows the disassembled thresholds', () => {
   assert.equal(stockBattState(0x200, 2), 3);
   assert.equal(stockBattState(0x200, 0x164), 1);        // only the low byte (extbu d0)
   assert.equal(stockBattState(0x800, 1), 0);
+});
+
+test('direct battery probes use the guest, then restore the supply before the next poll', () => {
+  const cpu = { R: new Int32Array(32), SP: 8, PC: 9, PSW: 10 };
+  const cells = new Map([[A.battClass, 0x100], [A.battLevel, 75], [A.movTimeout, 1000]]);
+  const hooks = new Map(), reads = [];
+  let target;
+  const e = {
+    hooks, hook: (pc, name, fn) => hooks.set(pc, { name, fn }), unhook: pc => hooks.delete(pc),
+    r8: () => 0, r16: a => cells.get(a), r32: a => cells.get(a) ?? 0,
+    w16: (a, v) => cells.set(a, v), w32: (a, v) => cells.set(a, v),
+    wr(at, bytes) { target = at + Buffer.from(bytes).readInt32LE(1); },
+    run() {
+      if (target === A.battCheck) {
+        reads.push([cpu.R[0], cpu.R[1], hooks.has(target)]);
+        cells.set(A.battClass, 0x200);
+        cells.set(A.battLevel, 1);
+        cpu.R[0] = 512;
+      }
+      return { why: 'hook:probe-done' };
+    },
+  };
+  e.hook(A.battCheck, 'power supply', () => 0x100);
+  const p = probes({ e, cpu });
+  assert.deepEqual(reads, [[700, 1, false], [700, 0, false]]);
+  assert.ok(p.restored);
+  assert.deepEqual([e.r16(A.battClass), e.r16(A.battLevel), e.r32(A.movTimeout)], [0x100, 75, 1000]);
+  assert.equal(hooks.get(A.battCheck)?.fn?.(), 0x100);
 });
 
 test('call and jmp encodings', () => {
@@ -99,15 +127,29 @@ test('direct calls: equal to the control passes; any difference fails its row', 
 test('verdict and rows', () => {
   assert.deepEqual(verdict([['a', true, ''], ['b', false, 'x']]), { lines: ['PASS  a', 'FAIL  b  (x)'], ok: false });
   assert.equal(verdict([]).ok, false);
-  const run = { tag: 'stock', trampoline: true, idle: true, obs: good(), probes: probe() };
+  const pages = [[1, 'a'], [3, 'b'], [2, 'c'], [4, 'd'], [9, 'e']];
+  const run = { tag: 'stock', trampoline: true, idle: true, obs: good(), probes: probe(), pages };
   const rs = rows(run, null);
   assert.ok(rs.every(([, ok]) => ok));
-  assert.equal(rs.length, 12 + 1 + 1 + TAGS.length + IDS.length + 3 + 2 + CELL_COMPARED.length + 1);
+  assert.equal(rs.length, 12 + 1 + 1 + TAGS.length + IDS.length + 3 + 2 + CELL_COMPARED.length + 2);
   assert.equal(rows({ ...run, obs: { ...good(), trampHits: 5 } }, null).filter(([, ok]) => !ok).length, 1);
   assert.equal(rows({ ...run, obs: { ...good(), trampHits: 0, waitEntries: [], backHits: 0 } }, null).filter(([, ok]) => !ok).length, 3);
-  const cand = rows({ ...run, tag: 'candidate', trampoline: false, idle: false, probes: null }, run);
-  assert.equal(cand.length, 12 + 1);
-  assert.deepEqual(cand.filter(([, ok]) => !ok).map(([n]) => n), ['candidate: idle stop for direct calls']);
+  const candidate = { ...run, tag: 'candidate', trampoline: false };
+  const cand = rows({ ...candidate, idle: false, probes: null, pages: undefined }, run);
+  assert.equal(cand.length, 12 + 2);
+  assert.deepEqual(cand.filter(([, ok]) => !ok).map(([n]) => n), ['candidate: idle stop for direct calls',
+    'candidate: Image Aspect pages, both wraps and portrait EXIF']);
+  const extended = [...pages, [5, 'f'], [6, 'g'], [8, 'h'], [7, 'i']];
+  const valid = (pages, control = run) => verdict(rows({ ...candidate, pages }, control)).ok;
+  assert.ok(valid(pages));
+  assert.ok(valid(extended));
+  assert.ok(!valid(extended, null));
+  assert.ok(!valid(pages.slice(0, 4)));
+  assert.ok(!valid(pages.with(4, [9, 'changed'])));
+  assert.ok(!valid(extended.with(8, [7, 'a'])));
+  assert.ok(!valid(extended.with(8, [9, 'i'])));
+  const failed = rows({ ...candidate, pages: undefined, replayError: 'EXIF width' }, run);
+  assert.deepEqual(failed.at(-1).slice(1), [false, 'EXIF width']);
 });
 
 // ---- the emulator: stock passes, each broken image fails the row it targets (emulator/e085/broken.py)
@@ -119,17 +161,22 @@ const runLab = (bin, trampoline) => {
 };
 test('negative controls in the emulator', { skip: process.env.E085_LV_INTEGRATION !== '1' }, () => {
   const control = { ...runLab(path.join(ROOT, 'firmware/OLY_E_085_1600_0000_0000.BIN'), true), tag: 'stock' };
-  assert.ok(rows(control, null).every(([, ok]) => ok), 'stock control');
+  assert.deepEqual(rows(control, null).filter(([, ok]) => !ok), [], 'stock control');
   const dir = mkdtempSync(path.join(ROOT, 'build', 'e085-broken-'));
   try {
     const made = spawnSync('python3', ['-I', path.join(ROOT, 'emulator/e085/broken.py'), dir], { encoding: 'utf8' });
     assert.equal(made.status, 0, made.stderr);
-    const want = { 'battery-75': /GUI battery state/, 'id-425-tag': /info id 425/, 'wait-frame': /returns to the loop|start:|idle stop/, 'through-1000': /through start/ };
+    const want = { 'battery-75': /GUI battery state/, 'id-425-tag': /info id 425/, 'wait-frame': /returns to the loop|start:|idle stop/,
+      'through-1000': /through start/, 'portrait-wrap': /Image Aspect pages/ };
     for (const [name, re] of Object.entries(want)) {
       const cand = { ...runLab(path.join(dir, `${name}.BIN`), false), tag: 'candidate' };
       const failed = rows(cand, control).filter(([, ok]) => !ok).map(([n]) => n);
       console.log(name, 'fails:', failed.join(' | '));
       assert.ok(failed.some((n) => re.test(n)), `${name}: ${failed.join(' | ') || 'nothing failed'}`);
+      if (name === 'portrait-wrap') {
+        assert.equal(failed.length, 1);
+        assert.match(cand.replayError, /Image Aspect wrap/);
+      }
     }
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
@@ -150,6 +197,16 @@ test('the command on the stock file: every check of control and candidate passes
     assert.doesNotMatch(r.stdout, /^FAIL/m);
     const j = JSON.parse(readFileSync(out, 'utf8'));
     assert.deepEqual([j.control.trampoline, j.candidate.trampoline, j.control.stock], [true, false, true]);
+    // A broken renderer can affect both runs in the same way. These are
+    // the full 720×480 RGB frames from stock, not just the 8-bit plane.
+    assert.deepEqual(j.control.pages, [
+      [1, 'c3d46995de74cecf47f9b97aba839655082722ef4a89a3a285d561305d7c7296'],
+      [3, 'c93735432c910d8a1e0f48e5ebef1941a2f22aff8d32ebc381d079540e297c23'],
+      [2, 'a0ccb40446480f3ba0788283930935f90af83780e09d0e469dca3cd57a708a3e'],
+      [4, '7a36df4e45b7b1b8a9d27ffe797ee8639668419e07681e35d71cb6218017646b'],
+      [9, '707e97d1abc0ac4a3be03ab4c8fc1b2f3cac868ed43f741d9ed1b446dceec605'],
+    ]);
+    assert.deepEqual(j.candidate.pages, j.control.pages);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 test('a failing child run is refused with its status', { skip: process.env.E085_LV_INTEGRATION !== '1' }, () => {

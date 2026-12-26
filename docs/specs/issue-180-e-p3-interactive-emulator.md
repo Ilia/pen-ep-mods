@@ -221,8 +221,26 @@ under concurrent AF updates, menu controls and integration into a 2.7 candidate 
 
 ## Tests
 
+`tools/make.py` invokes `check_e085_lv.mjs` on its private snapshot before staging.
+The interactive part runs on the stock control and on the candidate. It checks
+geometry, navigates to Image Aspect, compares the native pages in RGB, wraps
+both ways and selects portrait 3:4. The guest must return to shooting, write
+`P1010001.JPG` with 2272×3024 in the EXIF directory and return from review
+without changing the setting. This requires no external JPEG encoder.
+`photo.mjs` checks the APP1 boundary, directory lengths, unique tags, types and
+counts before reading the dimensions and primary description. A damaged control
+changes the reverse wrap limit at `0x6F0F1ACA` to skip portrait.
+
+The first combined run exposed a side effect in the older direct-call check.
+It removed S-BATT and never restored it. Stock and BODY 1.10 both logged
+`0x1d001009 from 6e733ed9` on the first MENU press at about 5089 ms.
+The classifier still runs natively for both test inputs, but the emulator now
+restores its power supply before resuming the guest. The replay still refuses
+any new firmware error. The stock CLI test checks five fixed RGB hashes as
+well as equality between control and candidate.
+
 ```sh
-build/node/bin/node --test emulator/e085/screen.test.mjs emulator/e085/session.test.mjs
+build/node/bin/node --test emulator/e085/screen.test.mjs emulator/e085/session.test.mjs emulator/e085/photo.test.mjs
 E085_LV_INTEGRATION=1 ../.pen-heavy-tools/heavy.sh build/node/bin/node --test --test-concurrency=1 emulator/e085/session.test.mjs emulator/check_e085_lv.test.mjs
 ../.pen-heavy-tools/heavy.sh build/node/bin/node --test --test-name-pattern=E085 emulator/check_pen.test.mjs
 ```

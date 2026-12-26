@@ -37,7 +37,7 @@ class Broken(unittest.TestCase):
         self.assertIn("is not the stock a04b", str(e.exception))
 
     def test_every_entry_is_one_change_of_equal_length(self):
-        self.assertEqual(len(bk.BROKEN), 4)
+        self.assertEqual(len(bk.BROKEN), 5)
         for name, (addr, old, new, check) in bk.BROKEN.items():
             self.assertEqual(len(old), len(new), name)
             self.assertNotEqual(old, new, name)

@@ -245,9 +245,16 @@ export function probes(lab) {
   e.w32(A.movTimeout, 0);                          // TMO_POL: the wait returns at once
   p.wait = callAt(lab, A.lvWait, CALL.lvWait);
   e.w32(A.movTimeout, keep[2]);
-  e.unhook(A.battCheck);                           // S-BATT off: the stock check runs (no adjustment data: thresholds 0xff)
-  for (const mode of [1, 0]) p.check[mode] = callAt(lab, A.battCheck, CALL.battCheck, { 0: 700, 1: mode });
-  e.w16(A.battLevel, keep[0]); e.w16(A.battClass, keep[1]);
+  // Exercise the guest classifier directly, then restore the lab power
+  // supply. Without calibration data the next poll reports a flat battery.
+  const supply = e.hooks.get(A.battCheck);
+  e.unhook(A.battCheck);
+  try {
+    for (const mode of [1, 0]) p.check[mode] = callAt(lab, A.battCheck, CALL.battCheck, { 0: 700, 1: mode });
+  } finally {
+    e.hook(A.battCheck, supply.name, supply.fn);
+    e.w16(A.battLevel, keep[0]); e.w16(A.battClass, keep[1]);
+  }
   p.restored = e.r16(A.battLevel) === keep[0] && e.r16(A.battClass) === keep[1] && e.r32(A.movTimeout) === keep[2];
   return p;
 }

@@ -20,6 +20,7 @@ BROKEN = {
     "id-425-tag": (0x6E9B2B60 + 425 * 4, "5131", "8194", "info id 425"),                # setting 425 reads tag 0x9481, not 0x3151
     "wait-frame": (0x6E89AF90, "df000c", "df0008", "returns to the loop"),             # ret [],12 -> ret [],8
     "through-1000": (0x6E89B14A, "2ce803", "2ce703", "through start"),                  # mov 1000,d0 -> mov 999,d0
+    "portrait-wrap": (0x6F0F1ACA, "04", "03", "Image Aspect wrap"),                      # UP from 4:3 skips portrait
 }
 
 

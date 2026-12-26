@@ -13,7 +13,7 @@ its layout and check names.
 | Strict start-up to live polling (`check_e068.mjs` + `ep1/startup-*.mjs`, external lab) | **Implemented.** Both cores run from reset. The [interactive lab](issue-180-e-p3-interactive-emulator.md) now requires the successful native TAKE_FUNC 0x19 reply, an image buffer, the shooting display and MOV_TASK frame wakes. | `emulator/check_e085_lv.mjs`, `emulator/e085/lv.mjs`, `emulator/e085/frames.mjs` |
 | Live-view hook replay (`ep1/widgets.mjs`) | **Skeleton implemented on stock**: the hook site 0x6E89AF67 run through a replay trampoline (`jmp` out, the 9 replayed bytes, back to 0x6E89AF70) on every pass of the live mov loop, stack and callee-saved registers checked at each return; direct calls of the settings getter, the info getter, the GUI battery state (40 cases), the battery check, the wait wrapper; live-view context cells read with live view running. **Candidate part specified** (5.2): compositor, `sa_e085` peaking / zebra, film name, meter, battery capture stub, battery mark hook, flicker | same |
 | Crop borders (`ep1/crop.mjs`) | specified (5.3) | |
-| Menu rows (`ep1/rows.mjs`) | Stock navigation and Image Aspect readback implemented. New 2.7 rows still need the row route and individual checks (5.4). | `emulator/e085/session.mjs` |
+| Menu rows (`ep1/rows.mjs`) | Staging checks the native Image Aspect pages, both wraps, portrait selection and the resulting photo metadata. New 2.7 rows still need the row route and individual checks (5.4). | `emulator/e085/replay.mjs`, `emulator/e085/session.mjs` |
 | Fn picture mode / aspect (`ep1/fnar.mjs`) | The constructor probe opens Picture Mode from shooting. Physical mapping, assignment and the aspect cycle remain unverified (5.5). | `emulator/e085/probes.test.mjs` |
 | EXIF, film looks, SD look loader | The guest wrote three example film names to FAT16. Its file service also read a 722-byte LUT from the virtual card. The six 2.7 names and complete card loader remain specified (5.6). | `emulator/check_pen.mjs`, `emulator/e085/session.test.mjs`, `emulator/e085/probes.test.mjs` |
 | Boot, updater, way back | #166 gate runs (`check_e085.py`, 10 checks) | |
@@ -70,7 +70,7 @@ touch panel and processing of real pictures are still missing.
 | Four stand-ins translated to the no-hook pc 0xFFFFFFF0 (S-DMA reserve / start / finish, S-DIV0) | off; the boot needs none of them (V: no fault) | V |
 | Four MMIO blocks beyond the E-PM2's (0x99100000, 0x98A00000, 0x9A800000, 0x9AC00000) | plain storage (#166 `boot-e085.mjs`) | V |
 | The RAM hole 0x6EA6C974.. is not loaded at reset unless op R (#138 s12, #147 2.1) | a code build's region is present only if the build's load-range edit runs in the lab too (H-FAITHFULLOAD) | V for the lab model; #147 E1 checks it |
-| Battery thresholds (adjustment data absent, 0xff) | the stock battery check classifies with 0xff thresholds; S-BATT stands in during the start | V |
+| Battery thresholds (adjustment data absent, 0xff) | S-BATT supplies power during boot and key replay. The two direct calls temporarily remove it, run the firmware classifier, then restore the supply and both battery cells. | V |
 
 ## 4. Addresses (E085 1.6)
 
@@ -223,6 +223,7 @@ The final 2.7 names, tables and loader need their own candidate checks.
 |---|---|
 | `emulator/e085/lv.mjs` | address table `A`, `LV_ENTRY`, call frames, tags / ids, `stockBattState`, the 40 battery cases, call / jmp encodings; pure judging `startupChecks`, `probeChecks`, `verdict`; lab parts `openLab` (model registration as `boot-e085.mjs`, optional replay trampoline), `runStart`, `stopAtIdle`, `callAt`, `probes`, `readCells` |
 | `emulator/check_e085_lv.mjs` | the command: control (stock, trampoline) and candidate, each in its own process (`--run` mode, JSON), PASS / FAIL lines, exit 0 only when all pass; `--json OUT` |
+| `emulator/e085/replay.mjs`, `photo.mjs` | [Interactive staging check](issue-180-e-p3-interactive-emulator.md#tests). A failed or missing replay fails the command. The JSON carries each page's code and RGB hash or the replay error. |
 | `emulator/check_e085_lv.test.mjs` | unit tests of the pure parts; with `E085_LV_INTEGRATION=1` the emulator controls: stock passes, each broken image fails the row it targets, the command on stock, a failing child refused |
 | `emulator/e085/broken.py` + `emulator/test_e085_lv.py` | the four deliberately broken images (repacked stock, one change each) and their tests |
 | `tools/make.py`, `tools/test_tools.py` | E085 staging runs `check_e085.py` then `check_e085_lv.mjs` on the same snapshot (per-body command table in #174's form) |

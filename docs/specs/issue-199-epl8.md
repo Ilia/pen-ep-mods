@@ -1,0 +1,42 @@
+# E-PL8 2.7 · Active film name in EXIF (#199)
+
+### Takeaway
+
+E126 has a 32-byte ASCII ImageDescription at **context +1448** and a three-way TIFF/ORF serialiser. Prove the context belongs to the current shot before changing it. The common default filler is not yet a safe patch site. [Acceptance](https://github.com/Ilia/pen-ep-mods/issues/199) · [E-P1 study](../../research_notes/E-P1%20film%20name%20EXIF/README.md). Static research only; no candidate, serialiser run or camera result.
+
+### Cited findings
+
+Reproduce with [fetch](../../tools/fetch.py), [unpack](../../tools/oe.py) and [MAIN profile](../../emulator/check_pen.mjs):
+
+```sh
+python3 -I tools/fetch.py e-pl8
+python3 -I tools/oe.py unpack firmware/OLY_E_126_1100_0000_0000.BIN
+cd build/OLY_E_126_1100_0000_0000
+shasum -a 256 b0.bin b1.bin
+xxd -s 0x5e6acc -l 36 b0.bin
+../toolchain/bin/mn10300-elf-objdump -D -b binary -m am33-2 --adjust-vma=0x7d971020 --start-address=0x7de352fa --stop-address=0x7de35340 b0.bin
+```
+
+[MAIN](../../build/OLY_E_126_1100_0000_0000/b0.bin) SHA256 `14c68eba790445f4b33692a80eafd10b1265eb6633c1e180b6089c8c225fedbd`. High confidence from bytes; subtract `0x7d971020` from PCs. Repeat disassembly at the ranges below.
+
+| Location | Stock evidence |
+|---|---|
+| File `0x5e6acc` | `0e010200 20000000 a8050000` little-endian tag `010e`, type 2, count 32, offset `05a8` (1448). Next entries Make +1480 (24), Model +1504 (17). Absolute pointer to this descriptor at file `5e8110`, `5e814c`, `5e8858`, `5e88b8`, `5e8e70`. |
+| `0x7de363e7–0x7de36419` | a0=d3+1448, d0=32, a1 points to file `0x5e986e` (`OLYMPUS DIGITAL CAMERA`, operand `0x4c53d0`), d1=1; calls `0x7de38847`, followed by Make and Model at matching offsets. Other copies at `0xc7798` and `0x5a0349` make a literal search alone unsafe. |
+| `0x7de38847–0x7de3887e` | Fills spaces, copies up to count or NUL, forces final NUL when d1 nonzero. The same helper also fills unrelated strings. Do not patch it globally. |
+| `0x7de352fa` (file `0x4c42da`, `43 0c 2c 49 49`) | Saves a0 at sp+12, writes `II` through a1, reads u16 at a0+18084. 0/1 write 42 and branch to `0x7de3533f/0x7de35596`; 2 writes 20306 (`0x4f52`, bytes `RO`) and branches to `0x7de35700`. Unknown values bypass normal dispatch. The three branches reference descriptor lists above (operands `7de353db/7de353a9`, `7de35628/7de355f7`, `7de35761`). |
+| `0x7dd2e171`, `0x7de1f635`, `0x7de24682` | Three direct long calls to the entry, all ending `f0 28`: save d2,d3,a2,a3, frame **40**, not E-P1's 36. Trace each caller; not proof all are original still captures. |
+
+[b1](../../build/OLY_E_126_1100_0000_0000/b1.bin) SHA256 `a15bd6e4284dc90f8157c42237792f9eb533322f45fe8428c20bf18977044566`: UTF-16LE `Pop Art` at `0x541106` and `0x51dd60`, `English` at `0x540e6a`, `OlympusLanguage` at `0x47aa82` and `0x47aad0`. [E-P1 language fault](https://github.com/Ilia/pen-ep-mods/issues/178) reports 10/12 Japanese EXIF faults and 12/12 Simplified Chinese faults from a fixed English pointer. A language-table read in a capture path is unnecessary.
+
+### Inferences · development and tests
+
+1. First establish the data path. Type 2 strongly suggests ORF; distinguish 0 and 1 with real files and caller traces. Trace default template creation, copies and output lifetime. Break at the three calls and log shot handle, context, type and destination for JPEG, ORF, paired, burst, playback edit and movie. Determine which context fields survive reuse. Do not infer that the default filler runs per exposure.
+2. Trace the [applied look resolver](https://github.com/Ilia/pen-ep-mods/issues/188) at exposure, not serialisation. MAIN `0x7e986028/38` diagnostics read ART u8 +83 and picture mode u16 +84 in a different object; `0x7e98728b` reads +182. They are leads, **not** offsets to add to a0 here. Snapshot validated name bytes and recipe generation by shot, retaining through both outputs and retries. Prevent stale handle reuse on cancel, error or burst. Never read the current menu, card, overlay switch or language RAM at write time.
+3. Prefer a proven per-shot copy after defaults and before serialisation. If shared, identify an isolated final output field and validate its bounds before writing. Preserve any non-default user description. For verified custom looks only, use 1–31 printable ASCII bytes, pad with spaces and NUL at 31. Keep original bytes on unsupported encoding, overlength, missing or ambiguous snapshot, stock mode, unknown type or non-capture. No changes to counts, offsets, MakerNotes, preview, copyright or card data. Prove instruction boundaries, incoming branches, stack and live registers before considering an entry trampoline.
+4. Emulator: adapt [checkExif](../../emulator/check_pen.mjs#L39-L62) with entry `0x7de352fa`, frame 40, a0=ctx, a1=out and guarded buffers. Set u16 +18084 to 0, 1 and 2 separately. Place a distinct 31-byte marker plus NUL at +1448. Verify return/SP and independently walk the IFD at output + `u32le(out+4)` after checking `II 2a 00` or `II 52 4f`. Require one `010e`, ASCII/32, in-bounds marker at its encoded offset. Derive other required lengths from caller traces; do not assume the other body's +48 fixture. Compare stock and candidate outputs for identical inputs, allowing only the field; compare context writes against stock too. Exercise unknown types at the gate, lengths 0/1/15/31/32, bad pointers, pack changes, alternating slots and reversed paired-output order. An off-by-one into Make must fail. Existing E126 runner tests peaking only.
+5. Camera: take matched stock and candidate JPEG-only, ORF-only and JPEG+ORF, built-in/card looks across ART and PASM, stock modes, long and malformed names, burst then change look while saving, card absent at startup, low space on a test card and restart. Repeat English → Japanese → Simplified/Traditional Chinese → English, including display disabled. Check `exiftool -a -G1 -s -ImageDescription -Make -Model -Software -ArtFilter -PictureMode -Artist -Copyright -Warning -Error *.JPG *.ORF`, inspect raw IFD count/padding, decode JPEG, open ORF with a RAW decoder and verify camera playback. Require both outputs to name the captured recipe or preserve the matching stock description. Reject cross-shot leakage, unexpected metadata differences, corrupt previews, hangs or write errors. Retain hashes, metadata dumps and shot order.
+
+### Gaps
+
+Per-shot ownership, exact caller roles, variant-specific output layouts and capture-time look identity need dynamic confirmation. Until then the serialiser is a **test entry**, not an approved hook.

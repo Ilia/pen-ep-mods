@@ -1,0 +1,35 @@
+# E-PL8 2.7 · Panoramic 2:1 (#190)
+
+## What does E126 1.1 support?
+
+### Takeaway
+Use code 6 as a trial only. Stock code 6 cuts the sides. Changing just its ratio made a guest routine return a window wider than its canvas and a wrapped left margin. [Issue and acceptance](https://github.com/Ilia/pen-ep-mods/issues/190) · [E-P1 reference](../../research_notes/E-P1%20aspect%20ratios/build_ar7.py)
+
+### Cited Findings
+- The [manual pp. 56, 125, 138](https://download.omsystem.com/pages/inst/epl8/manual_epl8_ENU.pdf#page=56) lists 4:3, 16:9, 3:2, square and 3:4, with cropped JPEG, uncropped RAW, aspect information and a RAW playback frame. Image Aspect defaults to 4:3. The [E-P1 builder](../../research_notes/E-P1%20aspect%20ratios/build_ar7.py#L29) puts 2:1 before 21:9 but repurposes code 9 elsewhere; E126 needs 9 for 3:4.
+- **Verified bytes.** Follow [fetch and unpack](epl8-draft-research.md#reproduce-the-baseline) for E-PL8 only. All addresses below are file offsets in [decoded b0](../../build/OLY_E_126_1100_0000_0000/b0.bin), add `0x7d971020` for guest PCs. SHA-256 `14c68eba790445f4b33692a80eafd10b1265eb6633c1e180b6089c8c225fedbd`. [b1](../../build/OLY_E_126_1100_0000_0000/b1.bin) UTF-16LE `0x54113e` = Image Aspect, `0x5425e0` begins 16:9, 4:3, 3:2, 6:6, 3:4. No literal UTF-16LE `2:1` found.
+- [b0](../../build/OLY_E_126_1100_0000_0000/b0.bin) `0x33c0f0` (ID 270) points at `0x339f32`; `0x33cde8/0x33cdfc` (511/512) point at `0x33a344`. Each has pointer +4, count 5 at +12 and width 1 at +14, values `01 03 02 04 09`. These match the manual; which controls shooting is unproved.
+- [b0 code 6](../../build/OLY_E_126_1100_0000_0000/b0.bin): 7:6 at `0x19fa1a` (bytes), `0x5ec3b4` (LE halfwords), `0x5a9274` (`<HHBB`: 4032,3456,7,6). Duplicate ID/size records `0xab95f0` (`<IHH`) and `0xb1cc08` (`<III`). Width/height rows `0x5e172c/0x5e18b8` are 22 LE halfwords each. [Guest reads](../../emulator/check_pen.mjs) confirmed 4032×3456 at columns 0 and 19, zero at 21. Native 16:9 returns 768×432 at 21.
+
+### Inferences
+- Reserve 5 for 5:4, 6 for 2:1, 8 for 21:9 and 7 for XPN pending a shared usage audit. Keep the first five choices intact. Relocate proven shooting lists with their counts, cursor bounds, labels, icons and Live Control strip; do not append into adjacent values. Trace write, readback, persistence and invalid-value fallback before exposing the choice.
+- For a centred 4608×2304 crop retain two thirds of 3456, removing 576 lines at each edge. For scaled images use width/2. These are output coordinates, not sensor register values. [E-P1 pipeline inventory](../../research_notes/E-P1%20aspect%20ratios/README.md#where-each-ratio-lives-v-unless-marked) suggests tracing still input, scaler, display, AF/face limits, thumbnail, playback caps, size estimate and metadata separately.
+
+### Gaps
+- No proof that 6 is unused in other modes or external files. Trace readers of the five-pair records at `0xcf9d2e` (11 LE halfwords including size key) and column 21 before enabling a sixth choice. Determine whether zero means unsupported. No verified sensor, RAW writer or GUI dispatch site yet.
+
+## How do we develop and verify it?
+
+### Takeaway
+Prove the height path first, then the size and crop consumers. A correct size lookup alone cannot establish framing. [E-P1 trial](../releases/e-p1-v2.7-crop-test.md)
+
+### Cited Findings
+- **Executed, synthetic inputs.** Use [check_pen.mjs](../../emulator/check_pen.mjs) profile 126, its memory setup and `enter`/`until`; the existing CLI checks peaking only. In a fresh fixture enter base + `0x4e107c`, frame 32, cleared registers, A2=ctx, A3=out, byte ctx+605=6; stop before base + `0x4e1186`. Read six LE u16 at out (w,h,n,d,x,y). Stock `[392,288,7,6,28,0]`; setting only `0x5ec3b4` to halfwords 2,1 in guest RAM produced `[672,288,2,1,65424,0]`. [b0](../../build/OLY_E_126_1100_0000_0000/b0.bin) `0x4e10c4–0x4e10f2` recognises 3:2, 16:9 and 7:5 for the height path at `0x4e10f4`; other non-4:3 pairs fall to `0x4e1133`.
+
+### Inferences
+1. Route 2:1 through the height calculation, preserving native cases and the separate mode path before `0x4e107c`. Require `[448,192,2,1,0,48]` in this coordinate system. Trace the other ratio reference at `0x4e1dea`. Do not assume 448×288 is the LCD raster.
+2. Run [guest](../../emulator/check_pen.mjs) width `0x4b1ef4` and height `0x4b1f08` separately, base-relative, frame 0, D0=6, D1=column, stop at `done`, read D0. For columns `0,13,11,3,8,7,6,5` require `4608×2304, 3200×1600, 2560×1280, 1920×960, 1600×800, 1280×640, 1024×512, 640×320`. Check all 22 columns against stock for IDs 1,3,2,4,9; audit auxiliary sizes and nulls. Reject invalid indices upstream, guard output bounds and fail on faults or timeout.
+3. On camera use a fixed grid, 4:3 control, then select 2:1 from both surfaces. Check wrap, cancel, reboot, AF near bars, magnification and return. Capture JPEG and RAW+JPEG at every [pixel count](https://download.omsystem.com/pages/inst/epl8/manual_epl8_ENU.pdf#page=125), plus RAW alone. Repeat with a film look and Natural. Compare decoded dimensions, circles, edge marks, playback, zoom and thumbnails. Verify the uncropped RAW shows detail above and below; inspect numeric crop tags and the playback frame against the JPEG. Reject stretched content, baked bars, old 7:6 metadata, stale look, card errors or native regressions. Restore 4:3 and retain originals.
+
+### Gaps
+- The bounded checks bypass callers. Camera acceptance, film integration and build pinning are outstanding; record the exact build hash and sample pairs before sign-off.

@@ -1,0 +1,35 @@
+# E-PL8 2.7 · Medium-format 5:4 (#191)
+
+## Is 5:4 already implemented?
+
+### Takeaway
+Start with stock code 5. E126 computes the expected side crop and eight output sizes in emulation. A zero auxiliary size makes a menu-only release premature. [Issue](https://github.com/Ilia/pen-ep-mods/issues/191) · [E-P1 research](../../research_notes/E-P1%20aspect%20ratios/README.md#1-what-the-bytes-say)
+
+### Cited Findings
+- [Olympus pp. 56, 85, 125, 138](https://download.omsystem.com/pages/inst/epl8/manual_epl8_ENU.pdf#page=56) documents Image Aspect and Live Control, cropped JPEG, uncropped RAW with aspect information and a playback frame. Shooting offers 4:3, 16:9, 3:2, 1:1 and 3:4. Playback editing has its own restrictions. [E-P1](../../research_notes/E-P1%20aspect%20ratios/README.md#1-what-the-bytes-say) also has hidden 5:4 but a different native list and resolution.
+- Follow the E-PL8 [unpack steps](epl8-draft-research.md#reproduce-the-baseline). **High confidence:** offsets below are in [decoded b0](../../build/OLY_E_126_1100_0000_0000/b0.bin), SHA-256 `14c68eba790445f4b33692a80eafd10b1265eb6633c1e180b6089c8c225fedbd`, guest base `0x7d971020`. [b1](../../build/OLY_E_126_1100_0000_0000/b1.bin) UTF-16LE `0x54113e` reads Image Aspect, `0x5425e0` starts 16:9, 4:3, 3:2, 6:6, 3:4. No literal UTF-16LE `5:4` found.
+- [b0](../../build/OLY_E_126_1100_0000_0000/b0.bin) has `01 03 02 04 09` at `0x339f32` and `0x33a344`. Descriptor `0x33c0f0` (270) points to the first; `0x33cde8` (511) and `0x33cdfc` (512) share the second. Pointer +4, count 5 at +12, width 1 at +14. Matches stock order, but no proof all three are shooting settings.
+- [b0](../../build/OLY_E_126_1100_0000_0000/b0.bin) 5:4 is at `0x19fa18` (bytes), `0x5ec3b0` (LE halfwords), `0x5a926e` (`<HHBB` 4320,3456,5,4); ID 5 with 4320×3456 recurs at `0xab95e8` (`<IHH`) and `0xb1cbfc` (`<III`). Size rows `0x5e1700/0x5e188c` contain 22 LE halfwords each. The distinct table at `0xcf9d2e` has eight records of a key and five size pairs matching native order, e.g. key 0 ends in 2592×3456.
+
+### Inferences
+- Preserve height, retain 15/16 of width, removing 144 pixels each side in 4608×3456 output coordinates. Use 5 as a control for the shared selector before attempting new wide ratios. Trace ID readers through menu, Live Control, confirmation and saved state. Allocate labels and icons for each surface, relocate only proven lists and adjust bounds; isolate playback editing and keep code 9.
+
+### Gaps
+- Unknown whether the five-pair table is display-only. Identify its reader and limits, the purpose of column 21, the actual still crop, AF bounds and RAW writer. Do not synthesise sizes or expose the option until missing consumers have a safe path.
+
+## How can we prove native behaviour?
+
+### Takeaway
+Keep stock arithmetic as the test oracle. Compare unmodified and selected paths before considering changes to the image pipeline. [Acceptance](https://github.com/Ilia/pen-ep-mods/issues/191)
+
+### Cited Findings
+- **Executed in [om-emu via the check_pen fixture](../../emulator/check_pen.mjs).** Use profile 126 with decoded MAIN; add base to PCs. Reset with `enter` for each call, frame 0, D0=5, D1=column. Run width `0x4b1ef4` and height `0x4b1f08` to `done`, read D0. Columns `0,13,11,3,8,7,6,5` returned `4320×3456, 3040×2432, 2400×1920, 1840×1472, 1440×1152, 1200×960, 960×768, 640×512` respectively. Column 19 repeats L; 21 returns 0×0 for 5 versus 800×600 for 1. These are lookup results, not measured files. [Size keys](../../build/OLY_E_126_1100_0000_0000/b0.bin) · [stock pixel counts](https://download.omsystem.com/pages/inst/epl8/manual_epl8_ENU.pdf#page=125)
+- **Geometry executed.** [b0](../../build/OLY_E_126_1100_0000_0000/b0.bin) `0x4e107c` to breakpoint `0x4e1186`, frame 32, zeroed registers except fixture setup, A2=ctx, A3=out, byte ctx+605=5. Six LE halfwords at out give `[420,288,5,4,14,0]` (w,h,n,d,x,y); 1 gives `[448,288,4,3,0,0]`, 9 gives `[252,288,3,4,98,0]`. Stock CLI alone exercises peaking only.
+
+### Inferences
+1. Replay both checks for the candidate. Require identical native outputs over all 22 columns and the above geometry. Guard output buffers, reject invalid IDs at the caller and fail on faults, timeout, zero sizes reaching a scaler, or a fifth-pair overrun. Trace the second ratio reader at `0x4e1dea`. Confirm actual UI selection reaches these paths; the synthetic check bypasses selection.
+2. On a tripod shoot a marked grid and circles at each native ratio then 5:4 via both selectors. Check labels, cursor wrap, cancel, sleep, restart, portrait orientation, face/AF near side boundaries and magnify. Expect the same vertical field as 4:3. Reject a rotated 4:5 image, horizontal squeeze, bars in the JPEG or a shifted centre.
+3. Shoot each listed size in JPEG and RAW+JPEG plus RAW alone. Compare JPEG dimensions and edge landmarks with preview, thumbnail, playback and zoom. Decode RAW ignoring crop; prove both side strips remain against 4:3. Inspect numerical crop rectangle and aspect tags and check RAW playback outlines the JPEG. Repeat all five native settings including 3:4 after switching back, and verify stock 4:3 playback editing. Keep originals and restore 4:3.
+
+### Gaps
+- No camera files, build pin or verified label mapping yet. The 448×288 coordinate system has not been tied to a physical display.

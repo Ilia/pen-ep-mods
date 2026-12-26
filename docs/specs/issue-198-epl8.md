@@ -1,0 +1,31 @@
+# E-PL8 2.7 — saved-photo vignette in all six looks (#198)
+
+**Research only.** Stock E126 exposes a Pin Hole switch, not yet a proven programmable radial table. One stock path prioritises soft focus over toy photo. Setting both bits is therefore insufficient evidence for PRO-MIST. Start with a still-only radial gain probe, then test stacked effects. [Scope and acceptance](https://github.com/Ilia/pen-ep-mods/issues/198).
+
+## Reference contract
+
+Use `git show e-p1-v2.7-beta1:builds/e-p1-v27-beta1.json`. The tagged E068 operations at `3de47a` and `3de6f5` redirect Soft Focus and Grainy preview calls through enable gates; off takes stock, on calls TS/TG. This supersedes the old `docs/look-files.md` claim that slots 2 and 5 ignore vignette. `docs/specs/issue-113-art-2-5-vignette.md` §§1–2 describes the post-pass, scratch reuse and truncated burst RAW history. Port the behaviour, not the E-P1 frame size, buffer address or stack layout.
+
+`research_notes/E-P1 SD loader/release-2.3/loader6.s` checks `LUT1` flags u16 LE +6 bit 3, minimum 702 bytes, 64 u16 LE at +574 in 0…1024. Centre first, Q10 unity 1024, nominal corner near entry 24 (`docs/look-files.md`). Do not assume the last sample is the corner. No file, invalid file or omitted bit means no custom vignette. Preserve slot 2 glow and slot 5 grain/monochrome. No live preview requirement.
+
+## Reproduce E126 evidence
+
+`python3 -I tools/fetch.py e-pl8` then `python3 -I tools/oe.py unpack firmware/OLY_E_126_1100_0000_0000.BIN`. Hex file offsets below in `build/OLY_E_126_1100_0000_0000/b0.bin`, SHA-256 `14c68eba790445f4b33692a80eafd10b1265eb6633c1e180b6089c8c225fedbd`, runtime base `7d971020`. Inspect `build/toolchain/bin/mn10300-elf-objdump -D -b binary -m mn10300 --start-address=0x3bcfca --stop-address=0x3bd068 build/OLY_E_126_1100_0000_0000/b0.bin` and vary bounds.
+
+* **High confidence fields:** `1008c57`, `1008cad–1008cea` use `1017870` and `10178c3…1017913` labels for bytes +18187 colour, +18889 type, +18879 on/off, +18880 `fantasic_focus`, +18881 `toy_photo` (decimal). `3bdbf7–3bdc29` calls `55bf8` with keys `6201`, `61c1`, `61d1` hex for enable, focus and toy respectively. `493660–49367c` copies colour, enable, focus, toy into compact offsets 0,1,3,4. Conversely `3bcfca–3bcff9` writes colour and tests enabled then focus **before** toy, branching past toy on focus. This is one transfer path, not proof of ISP exclusivity.
+* **Packed representation:** `100b070` logs `IMGPRO_MDL_ART_EFFECT` (`101a058`). `100b08e` extracts SoftFocus bit 7; `100b0b2` extracts PinHole bit 10; `100b0c4` extracts separate BandShading bits 11–12; `100b0fa` begins FilmNoise at 15. Do not confuse lens correction or band shading with a custom radius map. `4a6639–4a669c` tests enable and appends separate halfword groups at +3754, beginning `8040,1100` for focus and `8020,1100` for toy. These could describe metadata, not pixels.
+* b1 UTF-16LE `Grainy Film`, `Soft Focus`, `Pin Hole` at `5410b6,541116,54112c`. b2 starts with LE directory `42900400/007ffc00`, `43100000/00100000`; no case-folded UTF-16LE `Pin Hole` or `Vignette` there. The E068 stock 128 bytes at b0 `166740` do not occur verbatim in E126 MAIN. Neither test rules out another representation.
+
+## Implementation gates
+
+1. Require built-in look identity and incompatible-burst guard (#195), validated per-slot data (#196), and the same still snapshot for PASM (#197). Freeze enable and gains for each request; avoid shared mutable pointers across saves. Keep preview, RAW mosaic and non-look requests stock.
+2. Trace Pin Hole off/on from the compact fields to the **writer** of bit 10 and the still processing request. Compare buffers and parameter addresses against unchanged lens shading. Determine if hardware accepts coefficients, radius convention, gain precision and composition order. Probe unity, then a single broad step at sample 12 to measure effective radius. Check that slot 6 does not apply native falloff twice. A binary toggle alone cannot implement this issue.
+3. If fixed-function only, locate a completed, writable developed surface after glow/grain and before JPEG and thumbnail fan-out. Prove format, black level, stride, crop origin, orientation, cache/DMA ownership, scratch lifetime and time budget on E126 before attempting a software pass. Apply once to the active crop, guard padding, preserve error propagation and completion callbacks. Bypass on disabled or failed development. If neither path is verified, keep this blocked rather than ship a preset.
+
+## Checks
+
+**Ran stock guest slices** with `emulator/check_pen.mjs` profile 126, adding base to PCs. `enter(3bcfca,48)`, a3=ctx, `[ctx]=out`, a2=ctx+16; input bytes 0=101, 1=1, 3/4=(focus,toy), remaining memory zero. Stop at `3bcffa` or `3bd068`. Inputs 00/10/01/11 gave out+18880/+18881 **00/10/01/10**; colour stayed 101. Independently enter `100b0b2` frame 8, a2=ctx, write word 0,1,128,1024,8192 at ctx; stop `100b0bf`, d0 = 0,0,0,1,0. These runs check selection, not rendering; CLI alone checks peaking.
+
+**Candidate:** replay all slots with off, unity, strong, 1025-invalid and truncated tables. Check selected table, one pass per successful still, none on failed/off requests, no stale slot after 2→5→1, unchanged preview and RAW, crop symmetry, bounds, guard rows and one completion on injected errors. Fail on timeout, buffer reuse before completion or duplicate application.
+
+**Camera:** tripod, uniform flat field, fixed lens, exposure, ISO, WB and lens correction. For each slot use otherwise identical files with bit clear, all 1024, then 1024 at centre tapering to 512 by entry 24 and constant thereafter. Record mean JPEG Y of centre and four equal corner patches, no clipping. Divide strong corner/centre by off corner/centre. Require visible falloff and compare 2/5 against 1 or 6 within 0.05 as in E-P1 acceptance; investigate tone-curve differences using matching linear files. Unity vs off within two levels on averaged patches. Repeat a crop and PASM; verify glow and grain on textured targets. Alternate 20 single RAW+JPEG captures, check timings, thumbnails, playback zoom, full file decodes and drive restoration. Stop for hangs, missing completion, truncation or unexpected preview/RAW change. No E126 build, pin or camera pass yet.

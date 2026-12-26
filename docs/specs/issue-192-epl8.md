@@ -1,0 +1,36 @@
+# E-PL8 2.7 · Cinematic 21:9 (#192)
+
+## Can E126 reuse the 7:5 slot?
+
+### Takeaway
+Code 8 is the best trial because stock 7:5 already crops height. One E126 routine recognises the literal pair 7,5, so changing the table alone loses the height path. [Issue](https://github.com/Ilia/pen-ep-mods/issues/192) · [E-P1 comparison](../../research_notes/E-P1%20aspect%20ratios/build_ar2.py)
+
+### Cited Findings
+- [Olympus pp. 56, 125, 138](https://download.omsystem.com/pages/inst/epl8/manual_epl8_ENU.pdf#page=56) documents Image Aspect and Live Control: 4:3, 16:9, 3:2, square and 3:4. JPEG is cropped; RAW retains the full field and aspect information with a playback outline. [E-P1](../../research_notes/E-P1%20aspect%20ratios/build_ar2.py#L10) replaces 7:5 with 21:9, scaling height by 4/7. Its XPan allocation conflicts with native E126 3:4.
+- **Verified offsets.** Use [E-PL8 fetch and unpack](epl8-draft-research.md#reproduce-the-baseline). [b0](../../build/OLY_E_126_1100_0000_0000/b0.bin) SHA-256 `14c68eba790445f4b33692a80eafd10b1265eb6633c1e180b6089c8c225fedbd`; add `0x7d971020` to file offsets for guest PCs. [b1](../../build/OLY_E_126_1100_0000_0000/b1.bin) UTF-16LE `0x54113e` Image Aspect, `0x5425e0` begins 16:9, 4:3, 3:2, 6:6, 3:4. No UTF-16LE `21:9` found.
+- [b0](../../build/OLY_E_126_1100_0000_0000/b0.bin) descriptors `0x33c0f0` (270) → `0x339f32`, `0x33cde8/0x33cdfc` (511/512) → `0x33a344` each have pointer +4, count 5 at +12, width 1 at +14, sequence `01 03 02 04 09`. This matches manual order, not proof of which setting drives each UI.
+- [b0 code 8](../../build/OLY_E_126_1100_0000_0000/b0.bin) is 7:5 at `0x19fa1e` (bytes), `0x5ec3bc` (LE halfwords), `0x5a9280` (`<HHBB` 4608,3288,7,5). ID/size repeats at `0xab9600` (`<IHH`) and `0xb1cc20` (`<III`). Width and height rows `0x5e1784/0x5e1910` are 22 LE halfwords. [Guest getters](../../emulator/check_pen.mjs) returned 4608×3288 at 0 and 19, 2576×1840 at 11, zero at 21 versus 768×432 for 16:9.
+
+### Inferences
+- Trace setting reads and writes, list sharing, persistence and off-menu uses of 8. Keep IDs 1,3,2,4,9 and coordinate with 5:4 (5), 2:1 (6) and XPN (proposed 7). Extend only verified shooting lists, bounds, icons and text in both selectors. Check the five native pairs per size at `0xcf9d2e` (11 LE halfwords per record) for independent limits.
+- Route 21,9 to the height path. Audit the second ratio reference `0x4e1dea`, sensor crop, scaled jobs, AF/face bounds, preview, playback caps, thumbnail and metadata for 7:5 constants. Use 3/7 of scaled width; ideal L height 1974.86, centred. [E-P1 rounding precedent](../../research_notes/E-P1%20aspect%20ratios/build_ar2.py#L51) suggests 1976 lines (740 off each side vertically) if the E126 encoder accepts an eight-line grid.
+
+### Gaps
+- Column 21, duplicate tables, RAW metadata encoding and physical LCD mask composition need consumer traces. No evidence yet that all output paths support the proposed rounding.
+
+## How should the letterbox and peaking be tested?
+
+### Takeaway
+The stock arithmetic failure is reproducible. Test the bars independently of intentional peaking on real detail. [E-P1 border investigation](issue-163-crop-border-peaking.md)
+
+### Cited Findings
+- **Executed with [check_pen.mjs](../../emulator/check_pen.mjs) helpers**, profile 126. Enter base + `0x4e107c`, frame 32, cleared registers, A2=ctx, A3=out, byte ctx+605=8; stop at base + `0x4e1186`. Six LE halfwords at out (w,h,n,d,x,y) were `[448,274,7,5,0,7]`. Replacing only the halfwords at `0x5ec3bc` in guest memory with 21,9 yielded `[784,288,21,9,65368,0]`. [b0](../../build/OLY_E_126_1100_0000_0000/b0.bin) `0x4e10c4–0x4e10f2` tests 3:2, 16:9 and 7:5 before `0x4e10f4`; unmatched non-4:3 pairs use width at `0x4e1133`.
+- `node emulator/check_pen.mjs 126 < build/OLY_E_126_1100_0000_0000/b0.bin` passed two stock peaking controller updates. [This check](../../emulator/check_pen.mjs) does not render pixels. [E-P1 synthetic evidence](issue-163-crop-border-peaking.md#why-two-ratios) implicates sampling across a bar, not a confirmed E126 fault.
+
+### Inferences
+1. Expect `[448,164,21,9,0,62]` with integer truncation in this coordinate system. Reject overflow, stale 7:5, faults, timeout and guard writes. Compare native outputs before/after. For sizes enter base + `0x4b1ef4` (W) or `0x4b1f08` (H), frame 0, D0=8, D1=column, run to `done`, inspect D0. For `0,13,11,3,8,7,6,5`, trial targets are `4608×1976, 3200×1368, 2560×1096, 1920×824, 1600×688, 1280×552, 1024×440, 640×272`. Verify alignment before pinning; audit all 22 columns including zero sentinels.
+2. If a pixel sampler is located, feed constant luma with dark bars, both edge parities and a real step just inside. Require no paint from the bars and retained interior response. On camera lock MF on a defocused wall. Photograph LCD OFF/ON for every available peaking sensitivity and colour, then focus text just inside both edges. Repeat switching 16:9 → 21:9 → XPN if available → 4:3, magnify and return. Reject bright seams, flicker, lost real edges or marks in files. [Comparison procedure](../releases/e-p1-v2.7-crop-test.md)
+3. Test both selectors, wrap/cancel/reboot and all native choices. Shoot a fixed grid at each size, JPEG, RAW+JPEG and RAW alone. Check top/bottom symmetry, circles, AF, playback/zoom, thumbnails and actual JPEG dimensions. Verify detail outside the frame in uncropped RAW and match numeric crop tags and playback outline to the JPEG. Reject 7:5 tags, baked bars or an XPN-sized crop. Restore 4:3 and keep originals.
+
+### Gaps
+- No E126 camera result or build pin yet. The synthetic geometry branch bypasses the caller and is not proof of the physical display rectangle.

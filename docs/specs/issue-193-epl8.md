@@ -1,0 +1,36 @@
+# E-PL8 2.7 · XPN 65:24 (#193)
+
+## Which slot can carry XPN without losing 3:4?
+
+### Takeaway
+Keep code 9. Try code 7 only after checking all callers. This changes a side crop into the widest letterbox; E-P1's slot assignment would remove an advertised E-PL8 feature. [Issue](https://github.com/Ilia/pen-ep-mods/issues/193) · [E-P1 mapping](../../research_notes/E-P1%20aspect%20ratios/build_ar2.py#L10)
+
+### Cited Findings
+- [Olympus pp. 56, 85, 125, 138](https://download.omsystem.com/pages/inst/epl8/manual_epl8_ENU.pdf#page=56) documents shooting at 4:3, 16:9, 3:2, square and 3:4, with cropped JPEG, uncropped RAW, saved aspect information and a playback outline. 3:4 also appears in editing. [E-P1's later builder](../../research_notes/E-P1%20aspect%20ratios/build_ar7.py#L29) uses the short label XPN after 21:9.
+- **Verified bytes:** follow [E-PL8 unpack](epl8-draft-research.md#reproduce-the-baseline). [Decoded b0](../../build/OLY_E_126_1100_0000_0000/b0.bin) SHA-256 `14c68eba790445f4b33692a80eafd10b1265eb6633c1e180b6089c8c225fedbd`; add `0x7d971020` to file offsets for guest addresses. [b1](../../build/OLY_E_126_1100_0000_0000/b1.bin) UTF-16LE `0x54113e` Image Aspect, `0x5425e0` starts 16:9, 4:3, 3:2, 6:6, 3:4. No UTF-16LE `65:24` found.
+- [b0](../../build/OLY_E_126_1100_0000_0000/b0.bin) `0x33c0f0` (270) → `0x339f32`; `0x33cde8/0x33cdfc` (511/512) → `0x33a344`. Pointer +4, count 5 at +12, width 1 at +14. Both byte lists `01 03 02 04 09` match manual order. Code 9 at `0x5a9286` is 2592×3456, 3:4; code 7 at `0x5a927a` is 4144×3456, 6:5 (`<HHBB`). The normal lookup branch at `0x4498ea` rejects zero and IDs ≥10.
+- [b0 code 7](../../build/OLY_E_126_1100_0000_0000/b0.bin) ratio 6:5 at `0x19fa1c` (bytes) and `0x5ec3b8` (LE halfwords); ID/size at `0xab95f8` (`<IHH`) and `0xb1cc14` (`<III`). Width/height rows `0x5e1758/0x5e18e4` contain 22 LE halfwords each. [Guest getters](../../emulator/check_pen.mjs) returned 4144×3456 at 0 and 19, 2304×1920 at 11 and zero at 21; code 9 returns 576×768 at 21.
+
+### Inferences
+- Coordinate a single selector extension with 5:4 (5), 2:1 (6), 21:9 (8), XPN (7). Preserve native order and map the cursor by value rather than numeric order. Trace list permissions, write/readback, persistence, icons and Live Control bounds. Relocate only confirmed shooting lists. Check the five native pairs per key at `0xcf9d2e` (11 LE halfwords per record) for another fixed limit.
+- Change all proven width classifications to height for XPN, including scaled crops, AF/face limits and playback caps. Trace the second ratio reader `0x4e1dea`, auxiliary sizes, thumbnails, remaining-count estimate and metadata separately. [E-P1 arithmetic](../../research_notes/E-P1%20aspect%20ratios/build_ar2.py#L10) keeps 32/65 of 4:3 height, or 24/65 of scaled width. At 4608 wide ideal height is 1701.42; trial 1704 leaves 876 lines each side vertically versus 740 for trial 21:9. Use wide intermediates: 4608×24 exceeds unsigned 16 bits.
+
+### Gaps
+- No proof code 7 is free in other modes, stored presets or imported images. Stop if reassignment breaks 6:5 playback or the firmware cannot describe the actual RAW crop. GUI ownership, column 21, sensor path and encoder alignment are unresolved.
+
+## How do we prove this is XPN rather than 21:9?
+
+### Takeaway
+Compare the two ratios on the same marked subject and preserve the 3:4 control. A label or plausible thumbnail cannot establish the field of view. [Acceptance](https://github.com/Ilia/pen-ep-mods/issues/193)
+
+### Cited Findings
+- **Executed in [check_pen.mjs's fixture](../../emulator/check_pen.mjs)** with profile 126, frame 32, zeroed registers, A2=ctx, A3=out, ctx+605 byte=7. Enter base + `0x4e107c`, stop before base + `0x4e1186`. Six LE halfwords at out (w,h,n,d,x,y) were `[403,288,6,5,22,0]`. Changing only `0x5ec3b8` in guest RAM to 65,24 returned `[910,288,65,24,65305,0]`. [b0](../../build/OLY_E_126_1100_0000_0000/b0.bin) `0x4e10c4–0x4e10f2` admits only 3:2, 16:9 and 7:5 to height logic `0x4e10f4`; the other non-4:3 pairs take width logic `0x4e1133`. The existing CLI tests peaking only.
+
+### Inferences
+1. Require `[448,141,65,24,0,73]` for the height branch with integer truncation, allowing a one-unit opposite-margin difference. Compare 21:9 `[448,164,21,9,0,62]` and stock 3:4 `[252,288,3,4,98,0]`. Guard buffers and fail on wrapped margins, timeouts or faults. This coordinate space is not a measured LCD raster.
+2. Enter base + `0x4b1ef4` (width), `0x4b1f08` (height) separately, frame 0, D0=7, D1=column; run to `done`, read D0. For `0,13,11,3,8,7,6,5` trial nearest-eight heights give `4608×1704, 3200×1184, 2560×944, 1920×712, 1600×592, 1280×472, 1024×376, 640×240`. Confirm legal rounding before pinning. Compare all 22 columns for native IDs and trace every reachable null.
+3. On camera select XPN via Image Aspect and Live Control. Test wrap, cancellation and reboot. Shoot a fixed grid with marks between the proposed 21:9 and XPN edges. XPN must exclude them, retain full width and preserve circles. Compare 4:3, 3:4, 16:9 and 21:9 if available. Check AF, magnify, both bar edges with peaking off/on, playback, zoom and thumbnail. [E-P1 edge test](../releases/e-p1-v2.7-crop-test.md)
+4. Capture every size as JPEG and RAW+JPEG, plus RAW alone; repeat with a film look and Natural. Verify dimensions and absence of baked bars. Decode full RAW against 4:3, inspect numeric crop tags and compare the RAW frame to JPEG landmarks. Reject stale 6:5 or 21:9 tags, cropped RAW, shifted framing, look loss or native regressions. Retain originals and return to 4:3.
+
+### Gaps
+- Synthetic runs bypass selection and hardware. Camera evidence, film integration and a pinned build are outstanding.

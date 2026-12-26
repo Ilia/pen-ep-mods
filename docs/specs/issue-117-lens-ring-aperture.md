@@ -47,6 +47,22 @@ operations that sample the encoder and then stop measurement. These
 are not established live-view controls. The non-clutch requirement
 remains open.
 
+## 2026-12-26 — compatibility beyond the original 17mm
+
+[Research §40](../../research_notes/E-P1%20lens%20ring/README.md#40-ring-reporting-beyond-the-original-17mm-2026-12-26)
+traces the 60mm f/2.8 Macro's separate signed reader to the MF encoder.
+It is the strongest new non-clutch candidate. Five more models advertise
+the dial bit and conditionally append a signed value. None has passed
+the camera checks above. The 25mm f/1.8's only advertised bit selects
+optical performance data on the E-M1. The 25mm and 45mm **f/1.2 PRO**
+findings do not apply to the f/1.8 pair.
+
+Keep probe 25 for the original f/1.8 pair. It rejects two-word replies
+from the 20mm f/1.4 and 12–200mm before polling. For those layouts,
+account for both status words before reading any signed sample. Keep
+identity checks separate: two different lenses can return identical
+capability pages.
+
 ## 2026-12-22 — ringprobe25: read-only status on the 45mm and 25mm
 
 [Camera test](../releases/e-p1-v2.7-ringprobe25-test.md) ·

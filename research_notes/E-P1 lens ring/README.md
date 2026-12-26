@@ -2688,7 +2688,7 @@ owner's lens; the owner's 25mm version is not known.
 **25mm**
 
 * It does answer `C1 02 00 00` (`3C77 → 4FFC`): one word, `01000000`.
-  Bit 24, meaning unknown. The dial bit 0 is clear.
+  The E-M1 uses bit 24 for MTF data (§40.1). The dial bit 0 is clear.
 * Its private status word (`1F20–1F23`, copied at `401E`) is only
   ever written as zero in the decoded code.
 * `9AB4` handles the ring like the 45mm: count to `1C1E`, sign picks
@@ -2779,3 +2779,126 @@ for all 8,192 combinations of pages `00/80`, L `00–FF` and H `0–F`.
 This checks the published length logic, not a physical lens or every
 instruction in the status builder. Compare the final `NA` count across
 separate rest and turn windows: `SW` only holds the last status word.
+
+## 40. Ring reporting beyond the original 17mm (2026-12-26)
+
+**The 60mm f/2.8 Macro is the strongest new candidate.** It has a
+[free-turning focus ring and a separate range switch](https://neocamera.com/article/mzuiko-premium-roundup/mzuiko_60f28macro).
+Its firmware can report the same encoder that drives MF through a second
+channel with no drive callback. The [17mm II also lacks a clutch](https://digitalcameraworld.com/cameras/lenses/om-system-m-zuiko-17mm-f-1-8-ii-review)
+and has the same separation (§25.1). Neither has passed a camera test.
+Only the original 17mm f/1.8 v1.1 has demonstrated aperture control
+with stationary focus. No lens commands were sent in this comparison.
+
+### 40.1 What the 25mm f/1.8 advertises
+
+E-M1 4.6, block 0 offsets and hashes as in §21.1. `1230C7 → 123073`
+tests W1 mask `01000000`. The direct caller at `114DFE` takes the true
+branch to `114E0B → 114E93`, which queues mode `50`, parameter `1801`
+(`114EB7–114EC1`). The console string at `43F12C` calls this “get mtf
+data”. MTF describes optical contrast transfer. `125418–125591` checks
+selectors `01 18` and parses dimensions and tables at record `+1346C`.
+The ring test at `1230A1` uses mask `00000001` instead.
+
+The original 25mm f/1.8 v1.1 image (§25.4) agrees: `501A–505C` returns
+one word `01000000`. `505F–5066` selects `01 18`, then `5084–5212`
+writes dimensions `05 01 04 06` and reads constant tables including
+`180CA`, `180A8` and `18DFC` (payload offsets). This explains the one
+advertised bit without inferring anything about rotation. It leaves the
+short status reply in §39.1 and the 45mm f/1.8 default reply unchanged.
+
+### 40.2 The 60mm f/2.8 Macro v1.2
+
+R32C, payload base `FFFC0000`. As in §22, some indexed and indirect
+instructions are only partially decoded. Cross-checked 15 direct calls
+against their raw displacements, six table pointers and both pages.
+
+* `FC44` dispatches `C1 02` via `FD6A → 72D0`. `72F1–730F` reads
+  `24D14–24D1C`: one word `00000001`, then page 1 `0B30 / 0174`.
+  This differs from the 17mm II despite identical W1.
+* `60 01` goes through `FCB8 → 6A80`. Masked clear and set at
+  `6AB2/6AC1` change the indexed settings at `2AB8`. `6AE0–6AF4`
+  tests a change in word 1 bit 0 and calls `12860`. Set registers
+  channel 7 (`1286C–12875`, flags `02000000`, null callback);
+  clear removes it (`1287B–12885`). Both clear the sample-present bit.
+* MF registers channel 2 with callback `BAB4` (`B9A4–B9B0`).
+  `BAB4 → 11618` supplies `BAC8`, which calls `BAF0`; `BB49–BBB8`
+  bounds and changes a target at `25F0` and can request drive work.
+  Channel 7 does not register this callback. The two channels share
+  start/stop `160F4/1612C` at `264D8 + 8*i` and reader `16238` at
+  `26518 + 4*i`. `1623F → 15C74` reads `01A0`. The first start
+  installs `16148` via `15C34`; `15C84` reads and clears `01A0`.
+  `16148–16180` checks masks `3082/3084` before distributing counts.
+  `16184` accumulates at `2F68 + 23*i + 19` (hex); `16080` skips
+  callback dispatch for a null pointer.
+* `C1 00 00 06` reaches `7084` via `FD4F`. `7189–722E` accounts for
+  12 + 16 + 2 bytes before private status. `7235 → 127D8` reads
+  channel 7 via `15DE8` when `2E0C.0` is set. Zero clears `2E08.0`.
+  Otherwise it sets that bit, negates the count and limits it to
+  ±`0174` (372). `12829–1285D` contributes four status bytes and,
+  only with bit 0 set, two signed bytes. Predicted `LN` including sum:
+  `23` quiet, `25` with a sample. Physical direction still needs a test.
+
+### 40.3 Five more candidates and two controls
+
+Thumb disassembly (Capstone 5.0.9), hex offsets from byte `20` of each
+BIN. Followed `C1 02` and `C1 00` separately. Cross-checked both pages
+from the immediate byte stores and the signed limits from the compare
+and negative literal in each status builder. The table gives little-endian
+word values, not wire order. **The f/1.2 PRO models are different lenses
+from the owner's f/1.8 pair.**
+
+| Lens | Inquiry handler | W1 / W2 | Page 1 | Status length decision → signed stores | Limit |
+|---|---|---|---|---|---|
+| 8mm f/1.8 Fisheye PRO 1.2 | `11850` | `01000001` | `01900C2C` | `10F44–10F82 → 111E8–111F2` | ±400 |
+| 25mm f/1.2 PRO 1.2 | `1491E` | `21000001` | `01B80DBF` | `13F9C–13FDA → 1423A–14244` | ±440 |
+| 45mm f/1.2 PRO 1.1 | `14DCA` | `21000001` | `01B80DBF` | `14380–143BE → 1461E–14628` | ±440 |
+| 20mm f/1.4 PRO 1.1 | `16E3A` | `01000001 / 00000009` | `01680C27` | `164AC–164EA → 16848–16852` | ±360 |
+| 12–200mm f/3.5–6.3 1.1 | `181B8` | `89000001 / 00000009` | `01B80D8C` | `177E4–17822 → 17B8C–17B96` | ±440 |
+
+On the 8mm, `10A6E–10B36` handles masked bit 0 separately from the
+second reader. `7C24–7C5E` subtracts `7FFF` from a counter and adds
+the signed result to the reporting accumulator if `4934` is true.
+Passing the same reading to `3FA8` additionally requires `4472` at
+`7C60`. `10F44–10F82` accounts for the current count and saved offsets,
+adding two bytes only for a nonzero difference. `48DC` writes bit 0
+of the status byte returned by `42EE`. This is stronger evidence than
+the capability list alone. The other four still need their input and
+drive paths traced. The two f/1.2 builders negate the difference before
+clamping (`1421A`, `145FE`); do not assume a physical direction from
+the sign alone.
+
+Two controls: the 12mm f/2 Silver/Black v1.1 has `71B6 → 79B8` and
+returns count 1 at `23C9C`, W1 `20000000` at `23C84` (clutch only).
+The 75mm f/1.8 v1.2 dispatch at `3004 → 3086–30C5` has no `02` or
+`00` case; `3111–311D` defaults to a one-byte payload. Neither shows
+the dial capability here. This does not rule out other protocols.
+
+**Implications for testing.** Probe 25 is still appropriate for the
+45mm then 25mm f/1.8. It never enables reporting. On a two-word lens
+the predicted inquiry length is `0A` including checksum, so
+`ring25.c:capability` would return `ST 5` before polling. That is a
+parser limit. The 20mm and 12–200mm also write **eight** private status
+bytes (`167CC–16820`, `17B10–17B64`), so bytes 34–35 would be part of
+W2, not rotation. A future reader must validate the count and layout
+before locating a sample. The two f/1.2 models share both pages:
+capabilities alone cannot identify a lens. Keep the 17mm identity
+guard. For the 60mm, verify identity and both pages first, then test
+opposite turns, rest, AF-only motion and cleanup before mapping aperture.
+
+### 40.4 Image provenance
+
+[OM System catalogue](https://support.jp.omsystem.com/en/support/imsg/digicamera/download/software/fourthirds_olylens.html).
+SHA-256 of extracted BINs, including their headers and trailers.
+For previously studied images see §§22.1, 25.1 and 25.4.
+
+| Archive | SHA-256 |
+|---|---|
+| `MZDE60MV12.zip` | `0b799700a19a8326b7d0c0db3976ec549e3deea059bec6ab218850ff6127b430` |
+| `MZDE8FPV12.zip` | `684e274aa2456a016f8d8a6a189c4ff2c53f6ab9b94a8bd36cf5a7be2fea8c9d` |
+| `OL102812.zip` | `ce2541df4464a4ca80f81bd89aa33a5477db3d9d882a01fdf56cef30166d9bcd` |
+| `MZDE45PV11.zip` | `26f6c4fb42a44b26c8f85804097375637f26a6c25e06be50bb87cbd49248127a` |
+| `OL103811.zip` | `17ef8ae95adc03cbe16c00ac0fd28affd102dfa95e391e6eb086cd2cf7fb4290` |
+| `OL103211.zip` | `d5d0910f8a6e0f7d7e9bbaba307ce5fffb62c536bc98fefc9418ee76558beb22` |
+| `MZDE12SBV11.zip` | `7262320dc918ef2dd9bb652af9f1ac7dc2ea91766808c803e1d6687612001e37` |
+| `MZDE75V12.zip` | `00071685de087bb79365a39eeaec058e2002a360e7c5cab09bcdd8dac18b1dc1` |

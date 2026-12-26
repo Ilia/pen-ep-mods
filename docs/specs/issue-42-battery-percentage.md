@@ -1,6 +1,6 @@
 # Spec: issue #42 (SA-05) battery percentage on the E-P1 live view
 
-Status: research done 2026-12-08, static only, **nothing built, nothing flashed**. Issue: https://github.com/Ilia/pen-ep-mods/issues/42.
+Status: research done 2026-12-08; stage A `e-p1-v26-batt-diag` built 2026-12-10 on the #49 compositor (see "As built" at the end), **not yet flashed**. Issue: https://github.com/Ilia/pen-ep-mods/issues/42.
 Labels: **V** read from the stock bytes (address given), **I** inferred, **U** needs a camera measurement or an owner decision.
 Stock: `firmware/OLY_E_068_1402_0000_0000.BIN`, block 0 at 0x6F191420 (block-0 offset = address - 0x6F191420).
 Disassembly helper: `build/toolchain/bin/mn10300-elf-objdump -D -b binary -m am33-2 --adjust-vma=0x6F191420 build/OLY_E_068_1402_0000_0000/b0.bin` (after `tools/oe.py unpack`).
@@ -79,7 +79,7 @@ exists there too and must be harmless. Initial image values: BATT_RAW 0xFFFF, BA
 ### 4.2 Stage A: diagnostic (`e-p1-v26-batt-diag`)
 
 Draw, in the stage-0 plane, one line, scale 2, left edge as stage 0:
-`RRRR M S LL C` = raw hex or decimal (u16), mode (0/1), sample counter, stock level (u8 0x601F349E), class (u16 0x601F34A0
+`RRRR M S LL C` = raw hex or decimal (u16), mode (0/1), sample counter, stock level (u16 0x601F349E, low byte read), class (u16 0x601F34A0
 as 1 or 2). Digits only (the font has 0-9, A-Z, space, `%+-./:`). Redraw only when SEQ, level or class changes.
 Purpose: the owner logs raw at full / 75 / 50 / 25 / warning / shutdown, with and without live-view / AF / flash, in the cold.
 No percentage is claimed. This is the safe first flash.
@@ -208,3 +208,100 @@ Going back: flash `e-p1-v25` or the stock BIN the same way. Set Picture Mode to 
 - Meaning of mode 0 vs 1 (U) and of class 256 (I: external power).
 - Millivolts per count and the discharge curve: need the stage-A log.
 - Whether the plane is visible and ordered correctly outside MF: stage-0 camera check, still open.
+
+## As built: stage A (2026-12-10)
+
+`e-p1-v26-batt-diag` was built on the camera-passed overlay compositor (`e-p1-v26-ov`, #49) through the shared C layer (#84), not on
+`e-p1-v26-s0` as sections 4.2, 4.4 and 5 planned (no `research_notes/E-P1 battery/` copy of the stage-0 builder). What differs from the plan:
+
+| Item | Plan | As built |
+|---|---|---|
+| Base | `e-p1-v26-s0` (195 ops) | `sdk/specs/battdiag.toml` = `ov.toml` (v25 + merge of `e-p1-v26-sa-both2`, same live-view hook) with `OV_DEFAULT = OV_LABEL\|OV_BATT` (PROBE outlines off, "2.6" kept) and `OV_WITH_BATT`; 236 ops (ov's 235 + the hook) |
+| Hook | 0x6F1E0FA5, `expect 82 15 a5 01 c9 0a`, `dc rel32 cb` | as planned, V by disassembly: `sdk/layout.toml` region `battcap` (kind hook, 6 B), section `.battcap` in `sdk/features/batt/batt_cap.S`; exits are `[[sym]]` rows `BATT_CHK_EQ1` 0x6F1E0FAB and `BATT_CHK_NE1` 0x6F1E0FB3 of `sdk/fw_api.toml` |
+| Stub | listing of 4.1 | the same 11 instructions (`batt_cap`, in the shared `.text`); also V: d0 is dead at both exits (0x6F1E09B9 starts `mov 11,d0`, 0x6F1E1CB0 `movhu (0x601F34A8),d0`), d1 must stay `extbu` (0x6F1E0FD8 returns it), flags are dead at both exits |
+| State bytes | 0xAF339E10-13 fixed | linker-placed in `data_a` (README note "fixed bytes become linker symbols"): `batt_seq` 0xAF339E1C, `batt_mode` 0xAF339E1D, `batt_raw` 0xAF339E1E-1F (u16, image value 0xFFFF); widget state `line` 0xAF339E06-17, `drawn` 0xAF339E18-1B. `.data` 32 B of the window's 95 |
+| Line | `RRRR M S LL C`, scale 2, left edge | `RRRRR M SSS LLL C`, 17 characters, fixed fields (raw u16 decimal in 5, mode in 1 with `-` over 9, counter in 3, level u8 in 3, class `1` = 256, `2` = 512, `-` other), scale 2, in the compositor's BATT rect top right. 17 x 12 px = 204 px does not fit ov's 56 px BATT rect, so with `OV_WITH_BATT` the rect is x 108, y 8, w 204, h 14 (`ov.h`) |
+| Redraw | when SEQ, level or class change | widgets path: `ov_show_widgets` also redraws when `batt_stale()` (key = seq, level byte, class u16); marks path (ZEBRA / PEAKING in MF): `ov_post` restamps every pass as for the label |
+| ov changes | none | only under `#ifdef OV_WITH_BATT` (`OV_BUILT` gains BATT, `ov_draw` calls `batt_draw`, the stale test); without it `ov.c` compiles to the same bytes: `e-p1-v26-ov` and `e-p1-v26-sdk0` rebuild to their pinned sha256 |
+| Stack | | one frame deeper than ov: `ov_draw` 56 + `batt_draw` 32 + `sdk_text` 44 B (U: live-view task headroom; the canary build reported no trouble at ov's depth) |
+
+Tests: `sdk/test/t_batt.c` + `t_battrun.S` (simulator suite `batt`: the real hook site and stub against a copy of the stock entry bytes;
+the line, rect, redraw rule and stamp), host suite `h_batt`, `sdk/test/test_batt.py` (hook op, stub listing, state placement, no other build
+or README row on the hook site), `test_repro.py` pins the build. Camera test plan: `docs/releases/e-p1-v2.7-batt-diag-test.md`.
+
+## As built: stage B in the 2.7 alpha (2026-12-23)
+
+The owner asked for the percentage after two photos of the stage-A line, about 20 minutes apart with live view on: `740 1 53 100 2`
+then `716 1 61 100 2` (24 counts, 8 samples: one stock sample about every 2.5 minutes; level 100, class 2 = battery). "The rest you can
+make a guestimate." No discharge log exists, so section 4.3 is built as an estimate and differs from it where noted:
+
+* **Curve:** a straight line, `bpct_of(raw)` = 100 from `BATT_FULL` 745 up, 1 at `BATT_LOW` 552 and below (138 x 4, the lowest
+  threshold byte of the flash table 0x6F2F3F6C, where stock drops to level 1), linear between. The two photos read 97 % and 85 %,
+  about two hours of live view a charge. The 6-point table of 4.3 waits for a log (photos when the stock icon changes level).
+* **Filter:** the first sample shows at once (no `--%`: nothing is shown until there is a number); the second waits; from the third
+  on, the median of the last three (4.3 said five: with one sample every 2.5 minutes five would lag 10 minutes).
+* **Monotone, cap, class:** as 4.3. At most 5 % while the stock level is 1; nothing unless class is 512.
+* **Text:** `NN%` in the camera's 12 x 12 live-view font 9 (owner's choice over the 5 x 7 font, the 12 x 20 font 7 and font 10),
+  digits 8 apart, right-aligned by spaces in the rect {256, 6, 36, 12}, level with the stock battery icon (overlays9: {277, 8, ...}, under the icon at power-on; overlays10: {256, 8, 35, 12}, low); no font has '%', so `rt/osd.c` adds one (10 x 12, two dots
+  and a 2-pixel slash, the strokes of the font) for any font that lacks it.
+* **In place of the stock icon** (owner, 2026-12-23, overlays12): the GUI battery mark 0x6F37CFD2 (section 3) is read only by the
+  GUI status routine, which stores it in 0x60244873 and redraws on a change; stock answers 255 = no icon on mains power and for a
+  full pack once `(0x6023F378)`, the power-on display flag, is 0. A 7-byte hook at its entry (`call 0x6F351CD4,[],4`, region
+  `battmark`, `sdk/features/batt/mark.S`) answers 255 while the BATTERY % row (info 7040, through the stock info getter) is ON
+  and the stock level is not 1, in every screen; otherwise it replays stock. overlays13 also required live view (0x601F79AD), and
+  the camera still showed the icon at power-on: the GUI builds its status line before live view sets the flag (I). With the row ON
+  there is no stock icon in playback and the menus at levels 75 and 50 either. The GUI asks on its own events only (at
+  power-on once, then not for about 30 s), so the answer cannot wait for our first drawing: overlays12 did, and the camera showed
+  the stock icon over the number for 30 s. In the warning band (level 1) the compositor
+  hides the number and the stock blinking icon shows: the warning is untouched. The number moves into the icon's place, rect
+  {280, 6, 36, 12}. Stack: ink spacing made `osd_text`'s frame 200 B (was 132) on the live-view task (about 390 of 2,368 B used
+  before, #17).
+* **Row:** BATTERY % (item 7040, saved slot 4928), last in Custom Menu D (DISP / sound / PC) after FILM NAME, OFF until set. The
+  compositor shows it when the row is ON and there is a number; the picture-only INFO style and Live Control hide it as the other
+  widgets (#51). With peaking on, the marks body leaves out x 256..291, y 6..17 (the whole box) (a second row table, `ov_holes.row_b`).
+* **Sources:** `sdk/features/batt/pct.c`, `pct.h` and the stage-A capture stub `batt_cap.S` in `sdk/specs/overlays.toml` (no
+  `batt.c`: the stub's cells are defined in `pct.c`); built by `research_notes/E-P1 overlay toggles/build_rows.py` as
+  `e-p1-v27-overlays9` (spec `docs/specs/issue-50-overlay-toggles.md`).
+
+## Builds: reproduce and rebuild
+
+Checked 2026-12-10 on the Mac mini: the `make.py` and builder commands below were run and gave the sha256 in the table. The firmware file stays
+on that machine in `build/<name>/` (git-ignored, never published); the build spec is all that is needed to make one again.
+
+| Build | Build spec | sha256 of `DCOLYMP/E0689999.BIN` | Pinned | State |
+|---|---|---|---|---|
+| `e-p1-v27-overlays14` (2.7 alpha 6) | `builds/e-p1-v27-overlays14.json` | `f46cb6905cc728e86d21c67668fb7345570eca0afe70fb5ec4d4f033ca02d220` | yes | built, not yet on the card; no live-view condition in the hook; plan `docs/releases/e-p1-v2.7-overlays14-test.md` |
+| `e-p1-v27-overlays13` (2.7 alpha 5) | `builds/e-p1-v27-overlays13.json` | `caad61c037d2193c85e0cb8c8e4710b14cdb7fe4846e45284ef0afdbac078fde` | yes | camera 2026-12-23: the icon still showed at power-on; superseded by overlays14; the hook answers from the BATTERY % row; plan `docs/releases/e-p1-v2.7-overlays13-test.md` |
+| `e-p1-v27-overlays12` (2.7 alpha 4) | `builds/e-p1-v27-overlays12.json` | `f6296f27373ae9764a1c77fb0f91b32204743c027ce5b7ea3930384097442dad` | yes | camera 2026-12-23: the stock icon over the number for the first 30 s after power-on; superseded by overlays13; replaces the stock icon; plan `docs/releases/e-p1-v2.7-overlays12-test.md` |
+| `e-p1-v27-overlays11` (2.7 alpha 3) | `builds/e-p1-v27-overlays11.json` | `5807c8d66020f19b9fd7ad789b4dfdf39499d018cccedeae958b9ff272fbe57f` | yes | superseded by overlays12 before a camera report; the number at x 256..291, y 6..17, level with the stock icon; plan `docs/releases/e-p1-v2.7-overlays11-test.md` |
+| `e-p1-v27-overlays10` (2.7 alpha 2) | `builds/e-p1-v27-overlays10.json` | `60444195d7fd64283e613ebfeceedf9cccda8c4df49e9d640317f4dd6120cb47` | yes | camera 2026-12-23: beside the stock icon, but 2 to 3 rows low; superseded by overlays11; the number at x 256..290, left of the stock battery icon; plan `docs/releases/e-p1-v2.7-overlays10-test.md` |
+| `e-p1-v27-overlays9` (2.7 alpha, stage B) | `builds/e-p1-v27-overlays9.json` | `1cc719f92573624a953723fa2d539d73607b697f2b02b447e590c016826e29af` | yes | camera 2026-12-23: works; at power-on the stock battery icon (about x 295..318, y 2..20) covered the number; superseded by overlays10 (sources in commit 1c804c2); plan `docs/releases/e-p1-v2.7-overlays9-test.md`; firmware and spec as in `docs/specs/issue-50-overlay-toggles.md` "Builds" |
+| `e-p1-v26-batt-diag` | `builds/e-p1-v26-batt-diag.json` (236 ops) | `809e3987b74030cd076369e339747f9e4070bd532456ca19d8e1ce6b8ce27653` | yes | on the camera 2026-12-23: the owner's two photos above (stage A done); plan `docs/releases/e-p1-v2.7-batt-diag-test.md` |
+
+### 1. Firmware from the build spec
+
+Python 3.9+, macOS or Linux; no compiler.
+
+```sh
+python3 -I tools/fetch.py e-p1            # the stock file OLY_E_068_1402_0000_0000.BIN into firmware/, sha256 checked
+python3 -I tools/make.py builds/e-p1-v26-batt-diag.json
+```
+
+`tools/make.py` checks the stock file's sha256 and every `expect` byte (the hook's `82 15 a5 01 c9 0a` among them), writes
+`build/e-p1-v26-batt-diag/card/DCOLYMP/E0689999.BIN` and prints its sha256, which must equal the table. For a pinned spec it refuses to write anything else.
+
+### 2. The build spec from its sources
+
+Needs the C toolchain in `build/toolchain` (git-ignored; see `docs/specs/issue-49-overlay-compositor.md` "Builds" for how to build it);
+`sdk/VERSIONS` pins the versions, the flags and the `fw_api.toml` hash.
+
+```sh
+python3 -I sdk/build.py sdk/specs/battdiag.toml <ABSOLUTE scratch dir>                      # build and prove; writes only in the scratch dir
+python3 -I sdk/build.py sdk/specs/battdiag.toml <ABSOLUTE scratch dir> --write-spec --pin   # the same, and writes builds/e-p1-v26-batt-diag.json
+```
+
+Sources: the recipe `sdk/specs/battdiag.toml` (`sdk/features/batt/`, `sdk/features/ov/` with `OV_WITH_BATT`, the shared `sdk/hook`, `sdk/rt`, canary)
+over the base `builds/e-p1-v25.json`, merged with `builds/e-p1-v26-sa-both2.json`. The builder checks the toolchain, flags and stock table
+against `sdk/VERSIONS`, that every new byte is in a declared region over 0xFF in stock (hooks: the whole region), the hook sites' stock bytes,
+the merge has no conflict, and that `make.apply` + `make.verify` accept the result; it prints the sha256, which must equal the table.
+`sdk/test/test_repro.py` rebuilds it and compares with the pinned spec.

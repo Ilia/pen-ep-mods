@@ -1,13 +1,16 @@
 // Local positive and negative controls. Requires stock blocks from tools/oe.py unpack.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
+import { checkFilmText, filmBody } from './e085/film-text.mjs';
 
 const driver = fileURLToPath(new URL('./check_pen.mjs', import.meta.url));
-function check(code, input, pass) {
-  const result = spawnSync(process.execPath, [driver, code], { input, timeout: 20000, encoding: 'utf8' });
+function check(code, input, pass, args = []) {
+  const result = spawnSync(process.execPath, [driver, code, ...args], { input, timeout: 20000, encoding: 'utf8' });
   assert.ifError(result.error);
   if (pass) {
     assert.equal(result.status, 0, result.stderr);
@@ -17,12 +20,15 @@ function check(code, input, pass) {
     assert.match(result.stderr, /AssertionError/);
     assert.doesNotMatch(result.stdout, /PASS/);
   }
+  return result;
 }
 
 // Change one real guest input at a time, in memory only.
 for (const [code, version, base, changes] of [
   ['070', '1302', 0x6f181420, [0x6f40e774 + 175 * 4, 0x6f40e774 + 401 * 4, 0x6f40e774 + 431 * 4, 0x6f5dee78]],
-  ['085', '1600', 0x6e601420, [0x6e9b2b60 + 169 * 4, 0x6e9b2b60 + 392 * 4, 0x6e9b2b60 + 425 * 4, 0x6e9f7900]],
+  ['085', '1600', 0x6e601420, [0x6e9b2b60 + 169 * 4, 0x6e9b2b60 + 392 * 4, 0x6e9b2b60 + 425 * 4, 0x6e9f7900,
+    0x6e7656ff + 2, 0x6e7632a7 + 1, 0x6e7632ab + 1, 0x6e7632fd + 2, 0x6e967854 + 31,
+    0x6e950d39, 0x6e950d4b, 0x6e967bf0, 0x6e967c30, 0x6e967e54, 0x6ea15362]],
   ['108', '1800', 0x7e101020, [0x7edf7bdc + 6, 0x7e22a023, 0x7e22a067, 0x7e796d64, 0x7e796d72]],
   ['126', '1100', 0x7d971020, [0x7e10aff3, 0x7e0919f2, 0x7e0919f1, 0x7e10b02e,
     ...[0x42, 0x89, 0x1b7, 0x327bcc + 270 * 4, 0x5e1650 + 44 * 4, 0x19fa10 + 10, 0x5ec39c + 6*4,
@@ -31,6 +37,12 @@ for (const [code, version, base, changes] of [
   test(`E${code}: stock passes; altered guest data or dispatch fails`, () => {
     const main = readFileSync(new URL(`../build/OLY_E_${code}_${version}_0000_0000/b0.bin`, import.meta.url));
     check(code, main, true);
+    if (code === '085') {
+      const redirected = Buffer.from(main);
+      const tone = 0x6e9677d4 - base;
+      redirected.writeUInt32LE(main.readUInt32LE(tone + 4), tone);
+      check(code, redirected, false);
+    }
     for (const address of changes) {
       const damaged = Buffer.from(main);
       damaged[address - base] ^= 1;
@@ -38,6 +50,132 @@ for (const [code, version, base, changes] of [
     }
   });
 }
+
+test('E085: film contents distinguish misplaced 1.10 curves from corrected slots', () => {
+  const stock = readFileSync(new URL('../build/OLY_E_085_1600_0000_0000/b0.bin', import.meta.url));
+  const strict = ['--verify-looks'];
+  assert.match(check('085', stock, true, strict).stdout, /table contents/);
+  const main = Buffer.from(stock);
+  const spec = JSON.parse(readFileSync(new URL('../builds/e-p3-no-ibis-films-v110.json', import.meta.url)));
+  for (const op of spec.ops) if (op.block === 0) Buffer.from(op.new, 'hex').copy(main, Number(op.offset));
+  const mismatch = /Y 71.*Y 80.*Y 73.*Y 82/s;
+  assert.match(check('085', main, true).stderr, mismatch);
+  assert.match(check('085', main, false, strict).stderr, mismatch);
+  // Move the misplaced Pin Hole edit to Pale & Light in RAM only.
+  const pale = 0x6e948e64 - 0x6e601420, pin = pale + 1024;
+  main.copy(main, pale, pin, pin + 512);
+  stock.copy(main, pin, pin, pin + 512);
+  check('085', main, true, strict);
+  main[0x6e944d30 - 0x6e601420 + 511] ^= 1;
+  assert.match(check('085', main, false, strict).stderr, /RGB 85.*RGB 87/s);
+});
+
+function filmBlocks() {
+  const blocks = [0, 1].map(i => readFileSync(new URL(`../build/OLY_E_085_1600_0000_0000/b${i}.bin`, import.meta.url)));
+  const candidate = blocks.map(b => Buffer.from(b));
+  const spec = JSON.parse(readFileSync(new URL('../builds/e-p3-v27-films.json', import.meta.url)));
+  for (const { block, offset, new: hex, parts } of spec.ops) {
+    const data = hex ? Buffer.from(hex, 'hex') : Buffer.concat(parts.map(p => p.hex ? Buffer.from(p.hex, 'hex')
+      : blocks[block].subarray(Number(p.copy), Number(p.copy) + p.length)));
+    data.copy(candidate[block], Number(offset));
+  }
+  return candidate;
+}
+
+test('E085: the film replay cannot skip English by damaging the BODY pointer', () => {
+  for (const [address, version] of [[0x6ea7f000, 'L'], [0x6ef001c0, 'E']]) {
+    const bytes = Buffer.from(`%X.${version}\0`, 'utf16le');
+    const e = {
+      r32: a => a === 0x6f058326 ? address : 0,
+      rd: (at, n) => at === address ? bytes.subarray(0, n) : Buffer.alloc(n),
+    };
+    assert.equal(filmBody(e), version);
+    const other = version === 'L' ? 0x6ef001c0 : 0x6ea7f000;
+    assert.throws(() => filmBody({ ...e, r32: () => other }), /film BODY marker/);
+    for (const target of [0x6f188808, 0]) {
+      // Even a copy of the right marker at a foreign address must fail.
+      assert.throws(() => filmBody({ r32: () => target, rd: () => bytes }), /film BODY pointer/);
+    }
+    for (let i = 0; i < bytes.length; i++) {
+      bytes[i] ^= 1;
+      assert.throws(() => filmBody(e), /film BODY marker/);
+      bytes[i] ^= 1;
+    }
+  }
+});
+
+test('E085: all ten English ART names and their icon variants must come from the directory', () => {
+  const [, text] = filmBlocks();
+  checkFilmText(text);
+  for (const id of [60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 582, 583, 597, 598, 599, 600, 601, 602, 603, 650]) {
+    const pointer = 0x59cd54 + id * 4;
+    const start = text.readUInt32LE(pointer) - 0xaff7d000 + 0x58f3e0;
+    for (const at of [start, pointer, pointer + 1, pointer + 2, pointer + 3]) {
+      text[at] ^= 1;
+      assert.throws(() => checkFilmText(text), new RegExp(`English (pointer|text) ${id}\\b`));
+      text[at] ^= 1;
+    }
+  }
+});
+
+test('E085: BODY 1.L forces film content checks without the optional strict flag', () => {
+  const [main] = filmBlocks();
+  const { stdout } = check('085', main, true);
+  assert.match(stdout, /28 full TIFF comparisons with the installed name hook/);
+  assert.match(stdout, /375 stock Y selections/);
+  const changes = [
+    ...[0x6e8fa4ea, 0x6ea0bf0c, 0x6e9fd3a0, 0x6e9ffc0a, 0x6ea0010e, 0x6ea00487,
+      0x6ea0c490, 0x6ea0c3b8, 0x6ea159d4, 0x6ea0e2cc, 0x6ea0ea18, 0x6ea1793a].map(at => [at, /stock Drive/]),
+    [0x6e765724, /Grainy 74:3/], [0x6e765732, /Grainy 74:0/], [0x6e76573d, /look curve 74/],
+    [0x6e945e64, /shared luminance/], [0x6e946064, /shared luminance/], [0x6e94a864, /shared luminance/],
+    [0x6e7656e6, /stock luminance/], [0x6e946264, /stock luminance/], [0x6e7656e9, /Y pointer 8/],
+    [0x6e93cf30, /RGB 71.*RGB 80/s], [0x6e93d330, /RGB 72.*RGB 81/s],
+    [0x6e949864, /Y 85.*Y 87/s], [0x6ea7f200, /Y 74.*Y 83/s],
+  ];
+  for (let i = 0; i < 5; i++) {
+    changes.push([0x6e948a64 + i * 512, new RegExp(`Y ${69+i}.*Y ${78+i}`, 's')],
+      [0x6e950bc2 + 24*i, /wheel/], [0x6e950bce + 24*i, /wheel/],
+      [0x6e950d30 + 4*i, /gain pair/], [0x6e950d32 + 4*i, /gain pair/]);
+  }
+  for (const [address, reason] of changes) {
+    const broken = Buffer.from(main);
+    broken[address - 0x6e601420] ^= 1;
+    assert.match(check('085', broken, false).stderr, reason, address.toString(16));
+  }
+});
+
+const exifStub = process.env.E085_EXIF_STUB;
+if (exifStub) test('E085: EXIF example changes only the selected CPU 0 descriptions', t => {
+  const stock = readFileSync(new URL('../build/OLY_E_085_1600_0000_0000/b0.bin', import.meta.url));
+  assert.match(check('085', stock, true, ['--exif-example', exifStub]).stdout, /28 full TIFF comparisons/);
+  const dir = mkdtempSync(join(tmpdir(), 'ep3-exif-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const file = join(dir, 'stub.bin');
+  for (const [offset, error] of [[0x08, /core guard/], [0x0d, /Picture Mode getter/],
+    [0x4b, /core 0, mode 102/], [0x80, /core 0, mode 100/], [0xa0, /core 0, mode 102/],
+    [0xf0, /core 0, mode 107/], [0x110, /core 0, mode 109/]]) {
+    const stub = readFileSync(exifStub);
+    stub[offset] ^= 1;
+    writeFileSync(file, stub);
+    assert.match(check('085', stock, false, ['--exif-example', file]).stderr, error);
+  }
+});
+
+test('E085: the installed EXIF hook must use the seven intended slots and leave other modes alone', () => {
+  const main = readFileSync(new URL('../build/OLY_E_085_1600_0000_0000/b0.bin', import.meta.url));
+  const spec = JSON.parse(readFileSync(new URL('../builds/e-p3-v27-exif.json', import.meta.url)));
+  for (const op of spec.ops) Buffer.from(op.new, 'hex').copy(main, Number(op.offset));
+  assert.match(check('085', main, true).stdout, /28 full TIFF comparisons with the installed name hook/);
+  assert.match(check('085', main, false, ['--exif-example', 'missing']).stderr, /cannot overlay/);
+  for (const [at, reason] of [[0x6e9f7918 - 0x6e601420, /stock TIFF baseline/],
+    [0x2d673e, /hook destination/], [0x2792e8, /core guard/],
+    [0x2792ed, /Picture Mode getter/], [0x27932b, /core 0, mode 100/],
+    ...Array.from({ length: 10 }, (_, i) => [0x279360 + 16 * i, new RegExp(`core 0, mode ${100 + i}`)])]) {
+    const broken = Buffer.from(main);
+    broken[at] ^= 1;
+    assert.match(check('085', broken, false).stderr, reason);
+  }
+});
 
 test('unknown profiles and incomplete images are refused', () => {
   check('999', Buffer.alloc(16), false);

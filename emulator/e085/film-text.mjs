@@ -1,0 +1,33 @@
+import assert from 'node:assert/strict';
+
+// The EXIF-only build has stock labels. A damaged pointer on the
+// combined build must not silently select that shorter replay.
+export function filmBody(e) {
+  const at = e.r32(0x6f058326);
+  assert.ok(at === 0x6ef001c0 || at === 0x6ea7f000, 'film BODY pointer');
+  const version = at === 0x6ef001c0 ? 'E' : 'L';
+  assert.equal(Buffer.from(e.rd(at, 10)).toString('utf16le'), `%X.${version}\0`, 'film BODY marker');
+  return version;
+}
+
+// Follow the candidate's English text directory, including both the
+// plain label and the separate resource with an ART icon prefix.
+const labels = [
+  [67, 597, '03F', 'LEICA M'], [68, 598, '041', 'PRO-MIST'],
+  [66, 599, '042', 'ORANGE & TEAL'], [65, 600, '043', 'EVERYTHING'],
+  [64, 601, '044', 'TRI-X 400'], [69, 602, '045', 'CINE 800'],
+  [61, 603, '046', 'Diorama'], [60, 582, '047', 'Portra 400'],
+  [63, 650, '048', 'Gentle Sepia'], [62, 583, '040', 'Dramatic Tone'],
+];
+
+export function checkFilmText(data) {
+  const block = Buffer.from(data.buffer, data.byteOffset, data.byteLength);
+  for (const [plain, icon, code, name] of labels) {
+    for (const [id, label] of [[plain, name], [icon, `@A${code}@${name}`]]) {
+      const at = block.readUInt32LE(0x59cd54 + 4 * id) - 0xaff7d000 + 0x58f3e0;
+      const end = at + (label.length + 1) * 2;
+      assert.ok(at >= 0x58f3e0 && at % 2 === 0 && end <= 0x59cd54, `English pointer ${id}`);
+      assert.equal(block.toString('utf16le', at, end), label + '\0', `English text ${id}`);
+    }
+  }
+}

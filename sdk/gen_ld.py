@@ -77,6 +77,7 @@ def render(lay: dict, link: dict, harness: bool = False) -> str:
     if harness:
         sec.append("\t.h : { t_*.o(.text .text.* .rodata .rodata.* .data .data.*) } > harness")
     sec += ["\t.startup : { KEEP(*(.startup)) } > startup", "\t.lvhook  : { KEEP(*(.lvhook)) } > lvhook",
+            "\t.battcap : { KEEP(*(.battcap)) } > battcap", "\t.battmark : { KEEP(*(.battmark)) } > battmark",
             text_section(link.get("registry")),
             "\t.data    : { *(.data .data.*) } > data_a", "\t.data_b  : { *(.data_b .data_b.*) } > data_b"]
     if harness:
@@ -89,7 +90,9 @@ def render(lay: dict, link: dict, harness: bool = False) -> str:
 def asserts(link: dict, harness: bool = False) -> list[str]:
     out = ['\tASSERT(SIZEOF(.bss) == 0, ".bss must be empty: nothing zeroes it (use initialised .data)")',
            '\tASSERT(SIZEOF(.startup) <= 0x20, "start-up stub overruns 0x6F1B1A20")',
-           f'\tASSERT(SIZEOF(.lvhook) == 9{" || SIZEOF(.lvhook) == 0" if harness else ""}, "the hook must replace exactly the 9 bytes of whole instructions at 0x6F52FB4E")']
+           f'\tASSERT(SIZEOF(.lvhook) == 9{" || SIZEOF(.lvhook) == 0" if harness else ""}, "the hook must replace exactly the 9 bytes of whole instructions at 0x6F52FB4E")',
+           '\tASSERT(SIZEOF(.battcap) == 6 || SIZEOF(.battcap) == 0, "the #42 hook must replace exactly the 6 bytes at 0x6F1E0FA5")',
+           '\tASSERT(SIZEOF(.battmark) == 7 || SIZEOF(.battmark) == 0, "the #42 mark hook must replace exactly the 7 bytes at 0x6F37CFD2")']
     if "text_budget" in link:
         out.append(f'\tASSERT(SIZEOF(.text) <= {link["text_budget"]:#x}, ".text is over this build\'s budget")')
     if "data_budget" in link:

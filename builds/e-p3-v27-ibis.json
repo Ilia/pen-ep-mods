@@ -1,0 +1,71 @@
+{
+  "name": "e-p3-v27-ibis",
+  "description": "#139 E-P3 BODY 1.I: IS OFF at boot skips stabiliser startup. I.S. 1/2/3 keep stock startup. The IS menu remains available.",
+  "stock": "OLY_E_085_1600_0000_0000.BIN",
+  "stock_sha256": "1fb43cbd58ba5d16672bcf304546c4787c279a29f6eb5c5e7626351a5a2a1e13",
+  "ops": [
+    {
+      "block": 0,
+      "offset": "0x8feda0",
+      "expect": "2449643a206e746f732e",
+      "new": "250058002e0049000000",
+      "note": "BODY format %X.I"
+    },
+    {
+      "block": 0,
+      "offset": "0xa56f06",
+      "expect": "0888186f",
+      "new": "c001f06e",
+      "note": "BODY line only: use the private format"
+    },
+    {
+      "block": 0,
+      "offset": "0x2790f8",
+      "expect": "cdc5000004",
+      "new": "cbcbcbcbcb",
+      "note": "Disable the exp still info printer dispatch"
+    },
+    {
+      "block": 0,
+      "offset": "0x108086",
+      "expect": "92f70200",
+      "new": "db111700",
+      "note": "Call S1 before controller initialisation"
+    },
+    {
+      "block": 0,
+      "offset": "0x266163",
+      "expect": "dd061eedff0004",
+      "new": "dc1d310100cbcb",
+      "note": "Jump to S2 for the GUI status"
+    },
+    {
+      "block": 0,
+      "offset": "0x137bae",
+      "expect": "fca805f55560",
+      "new": "dc02171400cb",
+      "note": "Jump to S3 for request 30"
+    },
+    {
+      "block": 0,
+      "offset": "0x279260",
+      "expect_sha256": "7a4318c7788422953b1907e032446ceb6ef79a9e74b1739fd78497096252a8b0",
+      "new": "2c5131900004dde566dbffc00ca000c90900fc8368235460dc9fe5ebff",
+      "note": "S1: read IS at boot"
+    },
+    {
+      "block": 0,
+      "offset": "0x279280",
+      "expect_sha256": "fb2df0cbe4dabc2cfd5ce4b88cefdbe7bc3728012a0a461ebb9eca2a367bd060",
+      "new": "dde9ecebff0004822c5131900004ddbd66dbffc00ca000c908fce2ff7fffff88dccacefeff",
+      "note": "S2: hide damage when IS is off"
+    },
+    {
+      "block": 0,
+      "offset": "0x2792b0",
+      "expect_sha256": "3bc852bd916181817d15863fe341d16453dd7f86f4071100a49cf23bb626d71a",
+      "new": "dd481be9ff0000a000c9098002dcf7e8ebfffca805f55560dcece8ebff",
+      "note": "S3: gate on boot type"
+    }
+  ]
+}

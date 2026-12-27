@@ -1,6 +1,6 @@
 # E-PL8 2.7 · Fn Picture Mode selector (#200)
 
-[Acceptance](https://github.com/Ilia/pen-ep-mods/issues/200) · E126 1.1. **Direct selector withdrawn.** The camera accepted the Picture Mode assignment but switched off when the owner pressed Fn afterwards. The emulator opened the choices. MENU retained the highlighted change during guest testing.
+[Acceptance](https://github.com/Ilia/pen-ep-mods/issues/200) · E126 1.1. **Direct selector withdrawn.** The owner reports a blank screen and apparent shutdown on Fn regardless of assignment. The emulator opened the choices. MENU retained the highlighted change during guest testing.
 
 ## Reproduce
 
@@ -76,6 +76,28 @@ listed ranges. This does not verify execution on the body. The direct
 path bypasses the usual SCP creation and teardown; its calls and input
 parameters differ from the working build. Film edits also changed, so
 the camera reports alone cannot isolate the cause.
+
+Comparing the two decoded images across all 18 original Fn edits found
+54 changed bytes, all at `+37cf20..+37cf57` in the Picture Mode arm.
+The classifier, aspect code, shared return, availability and picker data
+match the previous image. This comparison excludes the new GUI jump,
+its target and the film edits. In a separate ART6/XPN guest run, restoring
+only the previous Fn arm and removing the new GUI jump and target in RAM
+retained the six looks and reached the same selector after one extra OK.
+Neither path reproduced the reported blank screen.
+
+On the withdrawn combined image, `--native --card blank` with `MENU MENU
+HALF FN WAIT WAIT FN WAIT` reached 207 processed frames both with Image
+Aspect assigned (XPN → 4:3 → 16:9 in both banks) and with default settings.
+Both runs hit `+37cec0` and `+37cf58` twice. Neither entered `+37cf20`,
+`+9da5e5` or `+e9cf00`. The direct transition alone therefore does not
+explain the wider report under the guest's execution model.
+
+For rollback, stock 1.1 and crop display Trial 4 each booted with both
+saved guest fixtures (Picture Mode or Image Aspect assigned). All four
+`--native --card blank` runs reached 120 processed frames after `MENU
+MENU HALF WAIT` without using Fn. This checks guest startup with saved
+settings, not how the physical updater migrates them.
 
 Trial 4 plus Fn: `python3 -I tools/fetch.py e-pl8`, then
 `python3 -I tools/make.py builds/e-pl8-v27-crops-fn.json`.

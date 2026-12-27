@@ -2,13 +2,14 @@
 
 ## Direct Picture Mode and six built-in looks — withdrawn
 
-**Do not flash either direct-selector build.** The combined build booted
-and accepted the assignment. The owner reports that pressing Fn afterwards
-switched the camera off. The cause and restart behaviour are unconfirmed.
-The isolated build shares the shortcut and has not been camera-tested.
-The last working crop + Fn build is `e-pl8-v27-crops-fn` below. If the
-camera starts, avoid Fn and change its assignment in Custom B. For a body
-that cannot start, use the previously tested stock 1.1 hold-OK recovery.
+**Do not flash either direct-selector build.** The combined build booted.
+The owner reports a blank screen and apparent shutdown on Fn regardless
+of the assignment. Avoid Fn and its assignment menu. Changing assignments
+is not a workaround. Restart behaviour, power state and cause remain
+unconfirmed. The isolated build shares the shortcut and has not been
+camera-tested. The last camera-tested build without Fn changes is
+`e-pl8-v27-crops-display-4`. For a body that cannot start, use the
+previously tested stock 1.1 hold-OK recovery.
 
 The owner confirmed that the original crop + Fn build booted and Image
 Aspect worked. In A with XPN and Large Fine + RAW, Picture Mode opened

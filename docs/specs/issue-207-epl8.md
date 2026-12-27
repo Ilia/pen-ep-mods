@@ -1,8 +1,8 @@
 # E-PL8 2.7 integration
 
-**Do not flash the direct Fn trials.** The combined build booted and
-accepted Picture Mode, then switched off when the owner pressed Fn.
-This is a separate symptom from the earlier startup failures.
+**Do not flash the direct Fn trials.** The combined build booted, but
+the owner saw a blank screen and apparent shutdown on Fn regardless of
+assignment. This is a separate symptom from the earlier startup failures.
 
 **Do not flash Integration 5 or 6.** Stage 6 caused a continuous boot loop
 without either battery hook. The owner confirmed another successful stock

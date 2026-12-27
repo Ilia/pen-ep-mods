@@ -45,6 +45,11 @@ In each P/A/S/M start on every stock choice, tap through a full cycle plus one, 
 
 ## Builds: reproduce and rebuild
 
+The Image Aspect pass applies to the original crop + Fn trial only.
+The later [combined direct-selector build](../releases/e-pl8-v27-fn-test.md)
+is withdrawn: the owner reports a blank screen and apparent shutdown
+on Fn regardless of assignment. Do not retry on that build.
+
 | Spec | SHA-256 | State |
 |---|---|---|
 | `builds/e-pl8-v27-crops-fn.json` | `059aaf0e782eee5c1c161d8ec0c456efefa7105019a0f2bf55252216339de8ca` | On camera: owner confirms Image Aspect works. Full PASM and restricted-state checks outstanding. |

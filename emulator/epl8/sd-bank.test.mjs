@@ -30,7 +30,7 @@ function setup(){
   initMemory(32<<20);
   resetInterp();
   for(const [address,size,offset] of [[base,0x1200000,0],[0x605c0000,65536,0x1200000],
-    [0xa0ab0000,65536,0x1210000],[0xa0360000,65536,0x1220000],[0x60200000,0x60000,0x1230000],
+    [0xa0ab0000,65536,0x1210000],[0xa0000000,0x490000,0x1300000],[0x60200000,0x60000,0x1230000],
     [0x60490000,0x20000,0x1290000],[0xbfd00000,0x40000,0x12b0000]]){
     addRegion({base:address,size,off:DRAM_OFF+offset,kind:K_RAM,name:'SD bank fixture'});
   }
@@ -250,6 +250,43 @@ test('E126 guest SD bank', {skip:!existsSync(mainFile)}, async t=>{
     f.write('LUT1'); f[6]=32; f.write(`LOOK ${i+1}`,706);
     for(let j=0;j<256;j++) f.writeUInt16LE(j*3+21+i,16+j*2);
     return f;
+  });
+  await t.test('the stock pool checker accepts both outcomes and catches a damaged bank guard',()=>{
+    function inspect(bad=false){
+      begin(base+0x14016a,40);
+      S.limit=1000000;
+      const failure=base+0x1401d4;
+      if(bad) stop(failure,done);
+      else stop(done,failure);
+    }
+    // The native lab starts with zeros. Seed the six pools as the
+    // firmware's separate checker expects, using the stock descriptors.
+    fresh(4);
+    for(let i=0;i<6;i++){
+      const d=base+0x5960+16*i;
+      const pool=(ld32(d)&0x1fffffff)+0xa0000000;
+      const size=ld32(d+4),count=ld32(d+8);
+      for(let slot=0;slot<count;slot++){
+        const guard=pool+slot*(size+64)+size;
+        for(let k=0;k<64;k+=4) st32(guard+k,ld32(d+12)|slot);
+      }
+    }
+    inspect();
+    load(files);
+    seal();
+    checkDispatch(bank);
+    inspect();
+    for(const offset of [0,60]){
+      const address=bank+0x4000+offset;
+      st32(address,0);
+      inspect(true);
+      assert.equal(R[A0]>>>0,address);
+      st32(address,0xdeb4002a);
+    }
+    st32(tail,4);
+    load(files,{lastSlot:0,during:seal});
+    assert.equal(ld32(tail),0x04000004);
+    inspect();
   });
   await t.test('only the twelve English menu entries follow the selected bank',()=>{
     fresh();

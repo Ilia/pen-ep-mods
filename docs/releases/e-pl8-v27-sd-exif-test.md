@@ -486,6 +486,14 @@ CPU stores to the guard through both aliases and entry to the stock
 failure routine at `+1401d4`. The bounded test separately checks a
 non-zero sentinel. Neither test measures physical interrupt stack use.
 
+In bounded replay the lab also seeds all 4,626 guards from the six
+pool descriptors at `+5960`. The stock checker at `+14016a` returns
+normally before loading, after selection and after late release. Zeroing
+either the first or last word of the slot 42 guard leads to `+1401d4`
+with the exact damaged address in `a0`. Replay stops there, before the
+fault handler requests a reset. This is a positive control for the
+checker, not evidence of a guard fault on the camera.
+
 ## Archived test procedure (cancelled)
 
 1. Start with only the test `LOOKS/ART5.LUT` in the card's LOOKS folder.

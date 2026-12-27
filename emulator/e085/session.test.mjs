@@ -11,6 +11,7 @@ import { STOCK } from '../check_e085_lv.mjs';
 import { attachFrames, jmpBytes } from './frames.mjs';
 import { A, BASE, CALL, CELLS, callAt, openLab, replayFor, runStart, shootingDisplay, startupChecks, stopAtIdle } from './lv.mjs';
 import { checkBurstFiles, checkPhoto } from './photo.mjs';
+import { checkRelease, observeReview } from './recview.mjs';
 import { checkAspectHooks, checkExtendedBody } from './aspect-hooks.mjs';
 import { checkAspectStrip, checkShootingIcon, checkWindow } from './strip.mjs';
 import { aspects, boot, capture, checkGeometry, checkNative, dialSample, display, keyEvent, KEYS, plane, press,
@@ -109,6 +110,11 @@ test('shutter closes half first and opens it last without changing other switche
   assert.deepEqual(changes.splice(0), [[511, 29], [911, 29, 0, 0x6e711d1b, 0x6e910378],
     [1211, 29, 1, 0x6e711d1b, 0x6e910384], [1361, 31]]);
   assert.equal(time, 1861);
+  for (const ms of [770, 1050]) {
+    const start = time;
+    press({ e, cpu }, 'SHUTTER', ms);
+    assert.deepEqual(changes.splice(0).map(([t]) => t - start), [0, 400, 700, ms]);
+  }
   dropRelease = true;
   assert.throws(() => press({ e, cpu }, 'SHUTTER'), /wrong key events/);
   assert.equal(e.observe, undefined);
@@ -1039,7 +1045,7 @@ test('a burst advances once per additional exposure and releases once', () => {
   }
 });
 
-function burst(lab, previous, name, pairs) {
+function burst(lab, previous, name, expected, halfUpMs) {
   const { e, cpu } = lab;
   const trace = reviewTrace(lab);
   const cam = e.hooks.get(0x6e818246), submit = cam.fn;
@@ -1052,27 +1058,31 @@ function burst(lab, previous, name, pairs) {
     }
     return submit(...args);
   };
+  let events;
   try {
-    press(lab, 'SHUTTER');
+    events = observeReview(e, () => press(lab, 'SHUTTER', halfUpMs));
   } finally {
     cam.fn = submit;
     trace.stop();
   }
   const exposures = checkSequence(packets);
+  const pairs = checkRelease(events, expected);
   checkReview(e, trace, pairs);
   assert.deepEqual([e.r8(0x607147a8), e.r8(0x607147a9), e.r16(0x60575774)], [2, 3, 0], 'shooting and TAKE_MAIN idle');
   const files = listFat(e.card.img).filter(f => f.path.startsWith('/DCIM/'));
-  return checkBurstFiles(files, previous, exposures, name);
+  return { hashes: checkBurstFiles(files, previous, exposures, name), pairs };
 }
 
 const burstImage = process.env.E085_EXIF_IMAGE || process.env.E085_BURST_IMAGE;
 if (burstImage || !integration.skip) test('E085: sequential capture saves each exposure in the six film slots', async () => {
-  // Stock 1.6 pause/resume counts for these three pairs of key sequences
-  // with a 300 ms full press. These are not properties of the film alone.
-  const controls = [['LEICA M', 1], ['PRO-MIST', 2], ['ORANGE & TEAL', 1],
-    ['EVERYTHING', 2], ['TRI-X 400', 2], ['CINE 800', 2]];
-  // Leave space on each 64 MiB card. Keep Drive set between bursts.
-  for (const start of [0, 2, 4]) {
+  // Hold FULL for 300 ms. On ART 6 the original 850 ms HALF release
+  // straddles the end of capture. Require both stock paths separately,
+  // then replay the boundary too. Repeat the same ART 5 lead-in each time.
+  const names = ['LEICA M', 'PRO-MIST', 'ORANGE & TEAL', 'EVERYTHING', 'TRI-X 400', 'CINE 800'];
+  for (const [start, lastUp, firstPairs, lastPairs] of [
+    [0, 850, 1, 2], [2, 850, 1, 2], [4, 1050, 2, 2],
+    [4, 770, 2, 1], [4, 850, 2, burstImage ? 'boundary' : 2],
+  ]) {
     const lab = await boot(burstImage || STOCK);
     selectEnglish(lab);
     let previous = [];
@@ -1090,10 +1100,11 @@ if (burstImage || !integration.skip) test('E085: sequential capture saves each e
       assert.deepEqual([s.guiSuper, s.guiState, s.picture], [2, 3, 100 + i]);
       const drive = callAt(lab, A.info, CALL.info, { 0: 50 });
       assert.deepEqual([drive.ok, drive.d0], [true, 1]);
-      const [name, pairs] = controls[i];
-      const next = burst(lab, previous, burstImage ? name : 'OLYMPUS DIGITAL CAMERA', pairs);
-      console.log(`ART ${i + 1}: ${next.length - previous.length} exposures and matching files, ${pairs} pause/resume pair(s)`);
-      previous = next;
+      const up = i === start ? 850 : lastUp;
+      const { hashes, pairs } = burst(lab, previous, burstImage ? names[i] : 'OLYMPUS DIGITAL CAMERA',
+        i === start ? firstPairs : lastPairs, up);
+      console.log(`ART ${i + 1}: ${hashes.length - previous.length} exposures and matching files, HALF up ${up} ms, ${pairs} pause/resume pair(s)`);
+      previous = hashes;
     }
   }
 });

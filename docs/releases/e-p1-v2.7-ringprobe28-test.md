@@ -6,8 +6,8 @@ The owner reported that the 25mm live-view and near-to-far S-AF check
 worked on unmodified E-P1 2.7 beta 1. The next check is probe 28 with
 the ring untouched, including during `CW` and `CCW`.
 
-The 16 GB card prepared on 27 December contains **unmodified 2.7 beta 1**,
-not probe 28. Do not use probe 27 again. With the 25mm mounted, a full
+The first check used **unmodified 2.7 beta 1**. The card was then
+prepared for probe 28. Do not use probe 27 again. With the 25mm mounted, a full
 battery and the camera off, hold **OK** while switching on, then release
 OK. Leave power, doors and lens alone while the screen is black. Wait
 for the card lamp to blink about twice a second. Switch off, then on
@@ -62,3 +62,18 @@ at rest, during AF or in the opposite direction. A difference warrants
 decoding; it does not establish direction. Flat turns with a working AF
 control would narrow the search to signals outside these ordinary replies.
 Turn off the diagnostic by reinstalling the unmodified beta.
+
+## 25mm f/1.8 — first probe 28 LCD photo, 27 December 2026
+
+The photo shows A, `00190019 00001000` (25mm, firmware 1.0) and length
+`1F`. It appears to show `AF NOW` (`09`), not a confirmed `DONE` (`0A`).
+The movement mask appears to be `1E`: the reported focus position
+differed from the first rest sample during both labelled turn windows,
+a pause and AF. This does not say when the optics moved or why. Even
+a single earlier change can persist through later windows. The labels
+do not establish that the owner turned the ring.
+
+Do not use this run for direction. If still at `AF NOW`, complete the
+half-press and photograph the result before resetting. A clean control
+requires the shutter fully released from before switching to A until
+`AF NOW` and the ring untouched throughout.

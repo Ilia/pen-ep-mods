@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { R, S, PC, SP, MDR, A0, D0, resetCpu } from '../../third_party/om-emu/emu/src/core/cpu.mjs';
 import { resetInterp } from '../../third_party/om-emu/emu/src/core/interp.mjs';
-import { initMemory, addRegion, K_RAM, DRAM_OFF, dbgWrite, dbgRead, ld16, ld32, st8, st16, st32 } from '../../third_party/om-emu/emu/src/core/mem.mjs';
+import { initMemory, addRegion, K_RAM, DRAM_OFF, dbgWrite, dbgRead, ld8, ld16, ld32, st8, st16, st32 } from '../../third_party/om-emu/emu/src/core/mem.mjs';
 
 // The loader has already supplied the reset head. Model the controller's
 // early reads from MAIN only, not adjustment data, storage or flash writes.
@@ -212,7 +212,9 @@ function exif({enter, until, base, ctx, out, done, stack}, type, shot) {
     st8(ctx+18187,shot.id);
     st8(ctx+18889,shot.variant);
     st16(ctx+3554,shot.art);
+    st16(ctx+3556,shot.artDetail ?? 0);
     st16(ctx+3754,shot.effect);
+    st16(ctx+3756,shot.effectDetail ?? 0);
   }
   until(done);
   assert.equal(R[SP], stack);
@@ -250,12 +252,45 @@ function shotFields({enter,until,base,stack,ctx},id) {
   return {id,variant:1,art:ld16(ctx+3554),effect:ld16(ctx+3754)};
 }
 
-function filmDescriptions(machine) {
+const orfTrial='40b1e137add6820469f0d77cf103cf80579c4e5d34a49d115ea680e1f97cc222';
+
+function rawDescription(machine,slot,expected) {
+  const {base,ctx,stack,out,until,done}=machine;
+  const input='OLYMPUS DIGITAL CAMERA';
+  const shot=shotFields(machine,100+slot);
+  // Run the stock ORF transition. Skip two unrelated copies and the
+  // diagnostic call; use the real ART reset and output-type dispatch.
+  R[PC]=base+0x4a6e70;
+  R[SP]=stack-32;
+  st32(stack-20,out);
+  st32(out+124,ctx);
+  R[A0+3]=ctx;
+  st16(ctx+18164,3);
+  until(base+0x4a6e8d);
+  R[PC]=base+0x4a6eb4;
+  until(base+0x4a7fd4);
+  R[PC]=R[MDR];
+  R[SP]+=172;
+  until(done);
+  const detail=[1280,4352,1280,1280,1280,4352][slot];
+  assert.deepEqual([R[SP],ld16(ctx+18084),ld16(ctx+3554),ld16(ctx+3556),ld16(ctx+3754),ld16(ctx+3756)],
+    [stack,2,0,0,shot.effect,detail]);
+  assert.deepEqual([ld8(ctx+18187),ld8(ctx+18889)],[shot.id,1]);
+  const raw={...shot,input,art:0,effectDetail:detail};
+  exif(machine,2,{...raw,expected});
+  for (const type of [0,1]) exif(machine,type,{...raw,expected:input});
+  for (const change of [{art:99},{artDetail:1},{effect:0},{effectDetail:detail+1},{variant:2},{id:106}])
+    exif(machine,2,{...raw,...change,expected:input});
+  exif(machine,2,{...raw,input:'User text',expected:'User text'});
+}
+
+function filmDescriptions(machine,hash) {
   const {main,base} = machine;
   if (main[0x4c4922]!==0xdc) return false;
   const names = ['LEICA M','PRO-MIST','ORANGE & TEAL','EVERYTHING','TRI-X 400','CINE 800'];
   const input = 'OLYMPUS DIGITAL CAMERA';
   for (let slot=0;slot<6;slot++) {
+    rawDescription(machine,slot,hash===orfTrial ? names[slot] : input);
     const shot = {...shotFields(machine,100+slot),input};
     const ptr = base+0x3d400+44*slot+12;
     const saved = Buffer.from(dbgRead(ptr,32));
@@ -339,7 +374,7 @@ export function replay(machine) {
   const report = {
     hash,
     filmTables: filmTables(machine),
-    filmDescriptions: filmDescriptions(machine),
+    filmDescriptions: filmDescriptions(machine,hash),
     defaults: defaults(machine),
     releases: releases(machine),
     tones: [0,1].map(flag => tones(machine, flag)),
@@ -380,6 +415,7 @@ export function replay(machine) {
     'e9cda4436884a5f91e12904a096dd9b89d99c6c9f0053d6aac551f76b1cc9de8': '0165f41db33003480f1b482d12bb6bef6515f9098ec52caf16d4c21b29d73d43',
     '2607bf80e09ce18470c06c7aa4f6b353f6f7178050de7ae8e9388edd252c0b77': '0165f41db33003480f1b482d12bb6bef6515f9098ec52caf16d4c21b29d73d43',
     '94df73f034c0991d5c14b04b0355aade0297508b4549547ffb639e529715e69f': '0165f41db33003480f1b482d12bb6bef6515f9098ec52caf16d4c21b29d73d43',
+    [orfTrial]: '0165f41db33003480f1b482d12bb6bef6515f9098ec52caf16d4c21b29d73d43',
   };
   assert.equal(createHash('sha256').update(JSON.stringify(report.crops)).digest('hex'),
     cropTrials[report.hash] ?? '08b400289b8c9b9c386e0b9eca6a6838ea6a000b25334dfc5cfe1d39258455ab', 'E126 crop regression');

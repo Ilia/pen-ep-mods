@@ -11,7 +11,18 @@ void describe(const byte *shot, byte *out) {
     static const char original[32] = "OLYMPUS DIGITAL CAMERA         ";
     unsigned slot = (unsigned)shot[18187] - 100;
     if (slot >= 6 || shot[18889] != 1 || get(shot+18084) > 2) return;
+#ifdef ORF_EFFECT
+    /* The type 2 path at +4a75ba clears the ART pair, not the effect.
+       Only accept that exact state and the first variant's full effect. */
+    if (get(shot+3754) != art[slot]) return;
+    if (get(shot+3554) != art[slot]) {
+        static const unsigned short variant[] = {1280,4352,1280,1280,1280,4352};
+        if (get(shot+18084) != 2 || get(shot+3554) || get(shot+3556) ||
+            get(shot+3756) != variant[slot]) return;
+    }
+#else
     if (get(shot+3554) != art[slot] || get(shot+3754) != art[slot]) return;
+#endif
     for (unsigned i=0; i<32; ++i)
         if (out[i] != original[i]) return;
     const unsigned short *name = labels[slot]+6;

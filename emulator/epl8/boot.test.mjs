@@ -141,7 +141,8 @@ test('Integrated Fn cycles all nine aspects in both banks', {skip: !existsSync(i
 });
 
 const builtInExif = 'e-pl8-v27-crops-exif';
-for (const candidate of ['e-pl8-v27-film','e-pl8-v27-crops-film',builtInExif,'e-pl8-v27-crops-sd-exif',integration]) {
+const rawExif = 'e-pl8-v27-crops-exif-2';
+for (const candidate of ['e-pl8-v27-film','e-pl8-v27-crops-film',builtInExif,rawExif,'e-pl8-v27-crops-sd-exif',integration]) {
   const card = new URL(`../../build/${candidate}/card/DCOLYMP/E1269999.BIN`,import.meta.url);
   test(`${candidate}: six English Live Control labels in M`, {skip: !existsSync(card)}, t => {
     const select = candidate === integration
@@ -252,7 +253,7 @@ test('Crop panel shows each saved addition on and off the aspect tile', {skip:!e
 });
 
 const badgeTrial = 'e-pl8-v27-crops-film-2';
-for (const [name,id,height] of [['stock',3,326],[badgeTrial,7,214],[builtInExif,7,214],['e-pl8-v27-crops-sd-exif',7,214]]) {
+for (const [name,id,height] of [['stock',3,326],[badgeTrial,7,214],[builtInExif,7,214],[rawExif,7,214],['e-pl8-v27-crops-sd-exif',7,214]]) {
   const args = name==='stock' ? [] : ['--candidate',name];
   test(`First native crop: ${name} restores the saved ratio before the first frame comparison`,
     {skip:!existsSync(name==='stock' ? stock : updater(name))}, t=>{

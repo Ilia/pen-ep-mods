@@ -15,11 +15,27 @@ import epl8_crop_badge as badge
 import epl8_crop_fn as crop_fn
 import epl8_fn_direct as direct
 import epl8_sd_probe as probe
+import epl8_exif as exif
 from make import apply, verify
 from oe import unpack
 
 
 class CropTrials(unittest.TestCase):
+    @unittest.skipUnless((Path('firmware') / STOCK).exists(), 'requires E126 stock')
+    def test_orf_description(self):
+        stock = (Path('firmware') / STOCK).read_bytes()
+        parent = Path('builds/e-pl8-v27-crops-exif.json').read_bytes()
+        for body, source in [(b'', parent), (stock, parent + b' ')]:
+            with self.assertRaisesRegex(ValueError, 'built-in EXIF'):
+                exif.orf_candidate(body, source)
+        with patch.object(exif, 'link', return_value=b'\0'):
+            with self.assertRaisesRegex(ValueError, 'did not reproduce'):
+                exif.orf_candidate(stock, parent)
+        trial = exif.orf_candidate(stock, parent)
+        self.assertEqual(trial, json.loads(Path('builds/e-pl8-v27-crops-exif-2.json').read_bytes()))
+        self.assertEqual(trial['ops'][:-1], json.loads(parent)['ops'][:-1])
+        self.assertEqual(trial['ops'][-1]['offset'], '0x3d600')
+
     @unittest.skipUnless((Path('firmware') / STOCK).exists(), 'requires E126 stock')
     def test_sd_probe(self):
         stock = (Path('firmware') / STOCK).read_bytes()

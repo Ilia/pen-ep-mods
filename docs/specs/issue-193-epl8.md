@@ -4,6 +4,7 @@
 
 | Spec | SHA-256 | State |
 |---|---|---|
+| `builds/e-pl8-v27-crops-exif.json` | `c30735abbe80b573add83479fcd22bd6e9e6998a6e145ccaaf997dfad0f5fd5d` | On camera, [XPN files with TRI-X 400, LEICA M and Natural passed](../releases/e-pl8-v27-crops-exif-test.md#first-camera-result). Startup remains open. |
 | `builds/e-pl8-v27-crops-film-2.json` | `f671ed6963680e9ded0307a44f93a15c82b70e0dc3a35bf2cab6347af38af5ae` | On camera, badge passed. [XPN live view briefly looks squashed at power-on](../releases/e-pl8-v27-crops-test.md#brief-distortion-on-power-up), then corrects itself. |
 | `builds/e-pl8-v27-crops-display-4.json` | `51e32839524e3fe57ff212896e3cbc8867734b8b0ef36025a14b725dc257c887` | On camera, immediate review passed; film look pending |
 | `builds/e-pl8-v27-crops-display-3.json` | `1fd71f53815f9edc6c85fe3ab2b18e49412e0c8f3a2bea1a2bb0a3e7a52dd30f` | Superseded `a9f3096`: live preview, overlay, XPN files and playback passed; immediate review failed |
@@ -19,6 +20,10 @@ python3 -I tools/fetch.py e-pl8
 python3 -I tools/epl8_crops.py
 python3 -I tools/make.py builds/e-pl8-v27-xpn.json builds/e-pl8-v27-crops.json
 ```
+
+Built-in EXIF: `python3 -I tools/fetch.py e-pl8`, optionally [regenerate
+with jq from the pinned badge and EXIF specs](issue-207-epl8.md#isolated-startup-controls),
+then `python3 -I tools/make.py builds/e-pl8-v27-crops-exif.json`.
 
 Badge: `python3 -I tools/fetch.py e-pl8`, optionally `python3 -I tools/epl8_crop_badge.py`
 from the pinned stock-Fn film spec, then `python3 -I tools/make.py builds/e-pl8-v27-crops-film-2.json`.

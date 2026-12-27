@@ -8,12 +8,21 @@ E126 has a 32-byte ASCII ImageDescription at **context +1448** and a three-way T
 
 | Spec | SHA-256 | State |
 |---|---|---|
-| `builds/e-pl8-v27-crops-exif.json` | `c30735abbe80b573add83479fcd22bd6e9e6998a6e145ccaaf997dfad0f5fd5d` | Built, [built-in names only, camera check pending](../releases/e-pl8-v27-crops-exif-test.md) |
+| `builds/e-pl8-v27-crops-exif-2.json` | `c560da58907b56ec20bd0fd3046343fa972dc324294c9863ed130f1426596326` | Built, [ORF camera check pending](../releases/e-pl8-v27-crops-exif-test.md#orf-revision) |
+| `builds/e-pl8-v27-crops-exif.json` | `c30735abbe80b573add83479fcd22bd6e9e6998a6e145ccaaf997dfad0f5fd5d` | On camera, [JPEG names passed, ORFs kept stock](../releases/e-pl8-v27-crops-exif-test.md#first-camera-result) |
 | `builds/e-pl8-v27-crops-sd-exif.json` | `f302eb94ba621fb56d5240fd05e51639f666481e4f60a08c0103b8a925c5d12f` | Withdrawn: [camera boot loop](../releases/e-pl8-v27-sd-exif-test.md). Local replay only. |
 | `builds/e-pl8-v27-exif-1.json` | `56fc29863fe68ca3179416379a20b9d1afaa900773aff5cab4be542f93114d81` | Built, guest serialiser only |
 | `builds/e-pl8-v27-integration-3.json` | `03670e36ada50a1a420a3234345f4aa561aeadf940959a02243ab03f028ecb1c` | Built, [integration and jq command](issue-207-epl8.md) |
 
-Built-in names: `python3 -I tools/fetch.py e-pl8`, optionally [regenerate
+ORF revision: `python3 -I tools/fetch.py e-pl8`, optionally
+`python3 -I tools/epl8_exif.py --orf`, then
+`python3 -I tools/make.py builds/e-pl8-v27-crops-exif-2.json`.
+The generator needs the pinned first built-in EXIF spec, `tools/epl8_exif.{S,c}`
+and the MN10300 toolchain below. It checks stock, the parent spec digest,
+the original hook and padding, then relinks with `ORF_EFFECT`.
+[Regression commands](issue-207-epl8.md#orf-description-revision).
+
+First built-in names: `python3 -I tools/fetch.py e-pl8`, optionally [regenerate
 with jq from the badge and EXIF specs](issue-207-epl8.md#isolated-startup-controls),
 then `python3 -I tools/make.py builds/e-pl8-v27-crops-exif.json`.
 

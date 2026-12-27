@@ -54,11 +54,32 @@ update test.
 
 ## Builds: reproduce and rebuild
 
+### ORF description revision
+
+| Spec | SHA-256 | State |
+|---|---|---|
+| `builds/e-pl8-v27-crops-exif-2.json` | `c560da58907b56ec20bd0fd3046343fa972dc324294c9863ed130f1426596326` | Built, [camera test pending](../releases/e-pl8-v27-crops-exif-test.md#orf-revision) |
+
+Skip the generator for the pinned spec. Regeneration uses the first
+built-in EXIF spec and `build/toolchain/bin/mn10300-elf-{as,gcc,ld,objcopy}`.
+It checks stock and parent digests, reproduces the original hook from
+`tools/epl8_exif.{S,c}` and verifies the new code fits the padding.
+Make checks the pin and replays the ORF transition and serialiser.
+
+```sh
+python3 -I tools/fetch.py e-pl8
+python3 -I tools/epl8_exif.py --orf
+python3 -I tools/make.py builds/e-pl8-v27-crops-exif-2.json
+python3 -I tools/test_epl8_crops.py CropTrials.test_orf_description
+node --test emulator/epl8/exif.test.mjs
+nice node --test --test-concurrency=1 --test-name-pattern=crops-exif-2 emulator/epl8/boot.test.mjs
+```
+
 ### Isolated startup controls
 
 | Spec | SHA-256 | State |
 |---|---|---|
-| `builds/e-pl8-v27-crops-exif.json` | `c30735abbe80b573add83479fcd22bd6e9e6998a6e145ccaaf997dfad0f5fd5d` | Built, [camera check pending](../releases/e-pl8-v27-crops-exif-test.md) |
+| `builds/e-pl8-v27-crops-exif.json` | `c30735abbe80b573add83479fcd22bd6e9e6998a6e145ccaaf997dfad0f5fd5d` | On camera, [JPEG names passed, ORFs kept stock](../releases/e-pl8-v27-crops-exif-test.md#first-camera-result) |
 | `builds/e-pl8-v27-crops-sd-probe.json` | `530380c4e413e91e8e0079db21e52df69b5242d18e30202df8d8974a8ebd84ba` | Built, [emulator only](../releases/e-pl8-v27-sd-exif-test.md#read-and-discard-control) |
 
 Each starts independently from the badge build. Skip `jq` and the probe

@@ -304,6 +304,31 @@ suspending and resuming the job. The builder printed its final staging
 record and all three files (independent pack, canonical image and local
 card copy) matched the SHA-256 below. No firmware bytes changed.
 
+### Separate slow-card experiment after the E-PL8 startup failure
+
+The E-P3 loader runs in MOV_TASK, unlike the E-PL8 album-open hook.
+I used the packed combined candidate with a new FAT16 card containing
+only `DCIM` and `LOOKS/ART5.LUT`. The 722-byte file from the E-PL8 trial
+had SHA-256 `de665479a08a8c16001300c50daedcbd6a4c3d02cf3c29c399a15952529bff63`.
+From the loader's first open until its return to `0x6E89AF70`, I
+delayed the 14 queued read callbacks at `0x6E7BF223` without changing
+the transferred data or status. I sampled GUI state every 100 ms.
+
+| Delay per callback | Loader returned | MOV wakes by 5 s | GUI at 5 s | First shooting sample |
+|---|---:|---:|---|---:|
+| 0 ms | 277 ms | 283 | 2/3 | 3.5 s |
+| 100 ms | 1,675 ms | 200 | 2/3 | 4.9 s |
+| 150 ms | 2,375 ms | 158 | 1/5 | 5.6 s |
+| 250 ms | 3,774 ms | 74 | 1/5 | 6.9 s |
+
+All four accepted only slot 5, installed the exact curve and `SD TRI-X`
+label, left the file intact and had a MOV wake 13 ms before the deadline.
+The last two **failed** the normal five-second gate. Both left warning
+state 1/5 without intervention and stayed in shooting through 8.1 s.
+This demonstrates delayed startup, not a reproduced reset loop. The
+experiment did not delay mounting or model physical watchdog expiry.
+The extended reset copy still requires the separate BODY 1.P camera test.
+
 ## Builds: reproduce and rebuild
 
 | Build spec | Firmware SHA-256 | Pinned | State |

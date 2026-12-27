@@ -535,6 +535,16 @@ instructions and detected all 44 single-instruction deletions (CRAP 11).
 The three historical loaders still link byte for byte without `lut_phase`.
 This does not simulate physical removal or a blocked card controller.
 
+Native retest (`9e959e2`): the same six sizes took 18 queued reads
+including directory lookups, down from 22. Only 528, 722 and 1024 bytes
+were accepted (mask `0x0e`, samples 0, 22, 23, 24, 4, 12). Selection
+held through `MENU MENU HALF`. The guest reached the periodic watchdog
+call without a MAIN or guard store trap.
+
+```sh
+node --test --test-name-pattern='E126 native SD bank: accept only complete' emulator/epl8/sd.test.mjs
+```
+
 ## Archived test procedure (cancelled)
 
 1. Start with only the test `LOOKS/ART5.LUT` in the card's LOOKS folder.

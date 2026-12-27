@@ -4,7 +4,7 @@
 
 | Spec | SHA-256 | State |
 |---|---|---|
-| `builds/e-pl8-v27-crops-display-4.json` | `51e32839524e3fe57ff212896e3cbc8867734b8b0ef36025a14b725dc257c887` | Built, immediate review camera test pending |
+| `builds/e-pl8-v27-crops-display-4.json` | `51e32839524e3fe57ff212896e3cbc8867734b8b0ef36025a14b725dc257c887` | On camera, shared immediate review check passed; 2:1 size series and film look pending |
 | `builds/e-pl8-v27-crops-display-3.json` | `1fd71f53815f9edc6c85fe3ab2b18e49412e0c8f3a2bea1a2bb0a3e7a52dd30f` | Superseded `a9f3096`: live preview and overlay passed, immediate review failed on XPN |
 | `builds/e-pl8-v27-crops-display-2.json` | `bfb6a771109c30d02d567f1d5d390a00f702302f6ba31a0ee47177cc8f0077d4` | Superseded `aba9b27`: boot and boxes passed, grid and wide preview failed |
 | `builds/e-pl8-v27-crops-display.json` | `264eb1e49aa8ec44ed634ccb0c18f7530699a3ea853019d5a3bc098337219566` | Superseded `5f81924`, missing restart icon |
@@ -22,7 +22,7 @@ python3 -I tools/make.py builds/e-pl8-v27-21.json builds/e-pl8-v27-crops.json
 Omit the middle step to use the checked-in specs. The Python generator
 checks stock 1.1, size mirrors and padding and writes all five specs.
 No base spec or compiler. Building requires om-emu and `build/node/bin/node`.
-[Evidence and camera test](../releases/e-pl8-v27-crops-test.md). No camera pass.
+[Evidence and camera test](../releases/e-pl8-v27-crops-test.md).
 
 Trial 4: `python3 -I tools/fetch.py e-pl8`, then
 `python3 -I tools/make.py builds/e-pl8-v27-crops-display-4.json`.
@@ -74,4 +74,4 @@ Prove the height path first, then the size and crop consumers. A correct size lo
 3. On camera use a fixed grid, 4:3 control, then select 2:1 from both surfaces. Check wrap, cancel, reboot, AF near bars, magnification and return. Capture JPEG and RAW+JPEG at every [pixel count](https://download.omsystem.com/pages/inst/epl8/manual_epl8_ENU.pdf#page=125), plus RAW alone. Repeat with a film look and Natural. Compare decoded dimensions, circles, edge marks, playback, zoom and thumbnails. Verify the uncropped RAW shows detail above and below; inspect numeric crop tags and the playback frame against the JPEG. Reject stretched content, baked bars, old 7:6 metadata, stale look, card errors or native regressions. Restore 4:3 and retain originals.
 
 ### Gaps
-- The bounded checks bypass callers. Camera acceptance, film integration and build pinning are outstanding; record the exact build hash and sample pairs before sign-off.
+- The bounded checks bypass callers. The Large pair passed. Check the other JPEG sizes, playback and a film look on camera.

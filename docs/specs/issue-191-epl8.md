@@ -4,7 +4,7 @@
 
 | Spec | SHA-256 | State |
 |---|---|---|
-| `builds/e-pl8-v27-crops-display-4.json` | `51e32839524e3fe57ff212896e3cbc8867734b8b0ef36025a14b725dc257c887` | Built, immediate review camera test pending |
+| `builds/e-pl8-v27-crops-display-4.json` | `51e32839524e3fe57ff212896e3cbc8867734b8b0ef36025a14b725dc257c887` | On camera, shared immediate review check passed; confirm 5:4 framing and playback |
 | `builds/e-pl8-v27-crops-display-3.json` | `1fd71f53815f9edc6c85fe3ab2b18e49412e0c8f3a2bea1a2bb0a3e7a52dd30f` | Superseded `a9f3096`: live preview and overlay passed, immediate review failed on XPN |
 | `builds/e-pl8-v27-crops-display-2.json` | `bfb6a771109c30d02d567f1d5d390a00f702302f6ba31a0ee47177cc8f0077d4` | Superseded `aba9b27`: boot and boxes passed, grid and wide preview failed |
 | `builds/e-pl8-v27-crops-display.json` | `264eb1e49aa8ec44ed634ccb0c18f7530699a3ea853019d5a3bc098337219566` | Superseded `5f81924`, missing restart icon |
@@ -94,4 +94,4 @@ Keep stock arithmetic as the test oracle. Compare unmodified and selected paths 
 3. Shoot each listed size in JPEG and RAW+JPEG plus RAW alone. Compare JPEG dimensions and edge landmarks with preview, thumbnail, playback and zoom. Decode RAW ignoring crop; prove both side strips remain against 4:3. Inspect numerical crop rectangle and aspect tags and check RAW playback outlines the JPEG. Repeat all five native settings including 3:4 after switching back, and verify stock 4:3 playback editing. Keep originals and restore 4:3.
 
 ### Gaps
-- No camera files, build pin or verified label mapping yet. The 448×288 coordinate system has not been tied to a physical display.
+- The Large pairs passed. Compare the 5:4 frame and playback with the saved JPEG on camera.

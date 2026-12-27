@@ -4,7 +4,7 @@
 
 | Spec | SHA-256 | State |
 |---|---|---|
-| `builds/e-pl8-v27-crops-display-4.json` | `51e32839524e3fe57ff212896e3cbc8867734b8b0ef36025a14b725dc257c887` | Built, immediate review camera test pending |
+| `builds/e-pl8-v27-crops-display-4.json` | `51e32839524e3fe57ff212896e3cbc8867734b8b0ef36025a14b725dc257c887` | On camera, immediate review passed; film look pending |
 | `builds/e-pl8-v27-crops-display-3.json` | `1fd71f53815f9edc6c85fe3ab2b18e49412e0c8f3a2bea1a2bb0a3e7a52dd30f` | Superseded `a9f3096`: live preview, overlay, XPN files and playback passed; immediate review failed |
 | `builds/e-pl8-v27-crops-display-2.json` | `bfb6a771109c30d02d567f1d5d390a00f702302f6ba31a0ee47177cc8f0077d4` | Superseded `aba9b27`: boot and boxes passed, grid and wide preview failed |
 | `builds/e-pl8-v27-crops-display.json` | `264eb1e49aa8ec44ed634ccb0c18f7530699a3ea853019d5a3bc098337219566` | Superseded `5f81924`, missing restart icon |
@@ -40,7 +40,7 @@ blocks with the lab edits. Requires Node and om-emu, no compiler.
 For the earlier builds, omit the middle step to use the checked-in specs. The Python generator
 checks stock 1.1, size mirrors and padding and writes all five specs.
 No base spec or compiler. Building requires om-emu and `build/node/bin/node`.
-[Evidence and camera test](../releases/e-pl8-v27-crops-test.md). No camera pass.
+[Evidence and camera test](../releases/e-pl8-v27-crops-test.md).
 
 ## Which slot can carry XPN without losing 3:4?
 
@@ -75,4 +75,4 @@ Compare the two ratios on the same marked subject and preserve the 3:4 control. 
 4. Capture every size as JPEG and RAW+JPEG, plus RAW alone; repeat with a film look and Natural. Verify dimensions and absence of baked bars. Decode full RAW against 4:3, inspect numeric crop tags and compare the RAW frame to JPEG landmarks. Reject stale 6:5 or 21:9 tags, cropped RAW, shifted framing, look loss or native regressions. Retain originals and return to 4:3.
 
 ### Gaps
-- Synthetic runs bypass selection and hardware. Camera evidence, film integration and a pinned build are outstanding.
+- The owner confirmed the immediate review correction. Check XPN with a film look when the combined build is available.

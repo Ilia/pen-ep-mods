@@ -1,8 +1,8 @@
 # E-PL8 2.7 crop trials
 
-**Trial 3 passed live framing and the overlay menu on camera.** The owner
-reported that the brief review after capture looked squashed, but playback
-looked correct. Trial 4 changes only the two immediate review lookups.
+**Trial 4 passed the immediate review check on camera.** Use this image
+as the crop baseline for the Fn trial. Trial 3 had already passed live
+framing, the overlay menu and playback.
 
 ## Display trial 4: immediate photo review
 
@@ -39,7 +39,16 @@ The five original ratios, fallback IDs 0, 10 and 255 and setting 10's
 value-4 override kept their previous results. These are guest calculations
 before drawing. The emulator does not complete a physical exposure.
 
-### Camera check
+### Camera result, 27 December 2026
+
+After installing the verified trial 4 updater, the owner confirmed that
+the immediate preview now works. The previous report and sample files
+were for XPN. The confirmation did not list every ratio tested. Check
+the other ratios during the Fn trial, including 5:4 preview and playback.
+The 2:1 size series, film-look checks and 21:9 peaking edges still need
+separate evidence.
+
+### Repeat the camera check
 
 Set Rec View to five seconds. In the same mode and Large JPEG + RAW
 setting, photograph a circle or grid in 4:3, 16:9, XPN, 21:9, 2:1 and

@@ -4,7 +4,7 @@
 
 | Spec | SHA-256 | State |
 |---|---|---|
-| `builds/e-pl8-v27-crops-display-4.json` | `51e32839524e3fe57ff212896e3cbc8867734b8b0ef36025a14b725dc257c887` | Built, immediate review camera test pending |
+| `builds/e-pl8-v27-crops-display-4.json` | `51e32839524e3fe57ff212896e3cbc8867734b8b0ef36025a14b725dc257c887` | On camera, shared immediate review check passed; 21:9 peaking edges pending |
 | `builds/e-pl8-v27-crops-display-3.json` | `1fd71f53815f9edc6c85fe3ab2b18e49412e0c8f3a2bea1a2bb0a3e7a52dd30f` | Superseded `a9f3096`: live preview and overlay passed, immediate review failed on XPN |
 | `builds/e-pl8-v27-crops-display-2.json` | `bfb6a771109c30d02d567f1d5d390a00f702302f6ba31a0ee47177cc8f0077d4` | Superseded `aba9b27`: boot and boxes passed, grid and wide preview failed |
 | `builds/e-pl8-v27-crops-display.json` | `264eb1e49aa8ec44ed634ccb0c18f7530699a3ea853019d5a3bc098337219566` | Superseded `5f81924`, missing restart icon |
@@ -40,7 +40,7 @@ blocks with the lab edits. Requires Node and om-emu, no compiler.
 For the earlier builds, omit the middle step to use the checked-in specs. The Python generator
 checks stock 1.1, size mirrors and padding and writes all five specs.
 No base spec or compiler. Building requires om-emu and `build/node/bin/node`.
-[Evidence and camera test](../releases/e-pl8-v27-crops-test.md). No camera pass.
+[Evidence and camera test](../releases/e-pl8-v27-crops-test.md).
 
 ## Can E126 reuse the 7:5 slot?
 
@@ -75,4 +75,4 @@ The stock arithmetic failure is reproducible. Test the bars independently of int
 3. Test both selectors, wrap/cancel/reboot and all native choices. Shoot a fixed grid at each size, JPEG, RAW+JPEG and RAW alone. Check top/bottom symmetry, circles, AF, playback/zoom, thumbnails and actual JPEG dimensions. Verify detail outside the frame in uncropped RAW and match numeric crop tags and playback outline to the JPEG. Reject 7:5 tags, baked bars or an XPN-sized crop. Restore 4:3 and keep originals.
 
 ### Gaps
-- No E126 camera result or build pin yet. The synthetic geometry branch bypasses the caller and is not proof of the physical display rectangle.
+- The Large pair passed. Check playback and false peaking along both 21:9 mask edges on camera.

@@ -36,7 +36,7 @@ test('E108: stock fast and ordinary starts deliver native replies, MOV and DISPL
     const store = new Map(lab.e.store);
     for (const flags of [1, 32]) {
       store.set(0x9a900030, flags);
-      assert.throws(() => checkLive({ ...lab, e: { store, r32: lab.e.r32.bind(lab.e),
+      assert.throws(() => checkLive({ ...lab, e: { store, r8: lab.e.r8.bind(lab.e), r32: lab.e.r32.bind(lab.e),
         labMs: lab.e.labMs.bind(lab.e) } }, fast), /video or OSD disabled/);
     }
     reject({ paints: trace.paints - 1 }, /IMG completions/);

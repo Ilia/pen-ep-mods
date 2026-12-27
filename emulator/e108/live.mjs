@@ -93,7 +93,23 @@ export function checkWindow({ trace }, expected) {
   for (const origin of trace.origins) assert.deepEqual(origin, expected, 'startup crop');
 }
 
-export function checkLive({ e, frames, trace }, fast) {
+// Stock Grainy Film updates once per four VSyncs. Ordinary startup
+// can end 61 ms after the last change, with one buffer in the last
+// 100 ms. Check the transitions themselves, not repeated OSD commits.
+function checkStockGrain({ e, frames, trace }, fast) {
+  const changes = trace.video.flatMap((addr, i) => addr !== trace.video[i - 1] ? [i] : []);
+  assert.deepEqual([frames.frames, trace.paints, trace.displays.length, changes.length],
+    fast ? [201, 102, 112, 44] : [192, 96, 102, 46], 'stock Grainy Film cadence');
+  const last = changes.slice(-4);
+  assert.equal(new Set(last.map(i => trace.video[i])).size, 3, 'stock Grainy Film rotation');
+  const times = last.map(i => trace.displays[i]);
+  for (let i = 1; i < times.length; i++) {
+    assert.ok(Math.abs(times[i] - times[i - 1] - 4 * 16.683) < 3, 'stock Grainy Film interval');
+  }
+  assert.ok(e.labMs() - times.at(-1) < 4 * 16.683 + 3, 'stale stock Grainy Film');
+}
+
+export function checkLive({ e, frames, trace, fw }, fast) {
   assert.deepEqual(trace.ready, [1, 0x80, 2, 4, 8]);
   assert.equal(e.r32(0x60545a30), 0, 'pending camera peripherals');
   checkReplies(trace, fast);
@@ -103,12 +119,17 @@ export function checkLive({ e, frames, trace }, fast) {
   assert.ok(e.labMs() - trace.wakes.at(-1) < 100, 'stale MOV');
   assert.equal(trace.wakes.length, frames.frames, 'MOV delivery');
   assert.equal(trace.paints, frames.image.finished, 'IMG completions');
-  assert.ok(trace.paints >= 2 * (frames.frames - 1), 'missing image jobs');
   assert.ok(trace.displays.length >= 30, 'DISPLAY commits');
   assert.ok(e.labMs() - trace.displays.at(-1) < 100, 'stale DISPLAY');
   assert.equal(trace.video.length, trace.displays.length, 'live buffers per commit');
-  const recent = trace.video.filter((_, i) => e.labMs() - trace.displays[i] < 100);
-  assert.ok(new Set(recent).size >= 2 && trace.video.every(Boolean), 'live buffers');
+  assert.ok(trace.video.every(Boolean), 'live buffers');
+  if (fw.stock && e.r8(0x605ea1e3) === 104 && e.r8(0x605ea1e5) === 1) {
+    checkStockGrain({ e, frames, trace }, fast);
+  } else {
+    assert.ok(trace.paints >= 2 * (frames.frames - 1), 'missing image jobs');
+    const recent = trace.video.filter((_, i) => e.labMs() - trace.displays[i] < 100);
+    assert.ok(new Set(recent).size >= 2, 'live buffers');
+  }
   assert.equal(e.store.get(0x9a900030) & 0x21, 0x21, 'video or OSD disabled');
   assert.ok(e.store.get(0x9a90004c), 'missing shooting OSD');
   assert.deepEqual(e.errLog.filter(s => !s.includes('0x2a001001 from 7e23f485')), []);

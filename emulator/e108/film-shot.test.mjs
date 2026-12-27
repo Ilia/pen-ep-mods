@@ -177,11 +177,14 @@ function capture(file, sharp, fast = false, select) {
   assert.equal(e.card.unknown.size, 0);
   const files = listFat(e.card.img);
   assert.deepEqual(files.map(f => [f.path, f.size]), [['/DCIM/100OLYMP/PB140001.JPG', 4023296]]);
-  checkArt(checkPhoto(files[0], 4608, 3456));
+  const description = file === process.env.E108_DESCRIPTION_IMAGE ? 'PRO-MIST' : 'OLYMPUS DIGITAL CAMERA';
+  checkArt(checkPhoto(files[0], 4608, 3456, description));
 }
 
 test('E108: stock ART 2 preview, still blend and recording', () => capture(stock, 150));
-if (image) test('E108: PRO-MIST live and still blend, saved JPEG and recovery', () => capture(image, 218));
+// The standalone blend probe retains stock cadence. When the same
+// image supplies both changes, the fast test checks both sets of weights.
+if (image && image !== smooth) test('E108: PRO-MIST live and still blend, saved JPEG and recovery', () => capture(image, 218));
 if (smooth) test('E108: fast PRO-MIST before and after a native exposure', () => capture(smooth, 218, true));
 if (restricted) {
   for (const [name, select] of [

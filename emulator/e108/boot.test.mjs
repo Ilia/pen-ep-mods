@@ -6,6 +6,7 @@ import { checkInitialisation, checkRun, checkStartup, openLab, stock } from './b
 import { attachFrames } from './frames.mjs';
 import { checkPreload } from './preload.mjs';
 import { setProbes } from '../../third_party/om-emu/emu/src/core/interp.mjs';
+import { readBin } from '../../third_party/om-emu/emu/host/boot.mjs';
 
 function run(e, maxLabMs = 2000) {
   return e.run({ maxLabMs, maxInsns: 2e9, maxMs: 120000, clock() {
@@ -153,38 +154,53 @@ test('E108: native battery warning and a stream without a lens reply both fail s
   }
 });
 
-test('E108: held OK checks every block before writing and restores all four from the card', () => {
-  for (const damaged of [true, false]) {
-    const update = readFileSync(stock);
-    if (damaged) update[update.length - 5] ^= 1;
-    const { e, fw, copies } = openLab({ recovery: true, update });
-    // Give each installed block a different last byte so an updater that
-    // skips a write cannot pass by comparing stock with itself.
-    const before = fw.blocks.map(({ block, head, data }) => {
-      const bytes = Buffer.concat([head, data]);
+function updateFromCard(file, target, damaged) {
+  const update = readFileSync(target);
+  if (damaged) update[update.length - 5] ^= 1;
+  const { e, fw, copies } = openLab({ file, recovery: true, update });
+  const next = readBin(target, 'E108');
+  assert.equal(next.stock, target === stock);
+  const before = fw.blocks.map(({ block, head, data }) => {
+    const bytes = Buffer.concat([head, data]);
+    // For the stock-to-stock control, force a visible change in each
+    // block. Leave the installed firmware intact for real transitions.
+    if (file === target) {
       bytes[bytes.length - 1] ^= 1;
       e.flash.write(block.load + bytes.length - 1, bytes.subarray(-1));
-      return bytes;
-    });
-    checkRun(e, run(e, 6000));
-    assert.equal(copies.length, 4);
-    assert.match(e.console, /\[usr\]firmup[\s\S]*mount_ok[\s\S]*read file_size = 02AC0000[\s\S]*Owariyade/);
-    assert.equal(e.card.unknown.size, 0);
-    if (damaged) {
-      assert.match(e.console, /FIRMUP_CARD_USR_ERROR 00003211/);
-      assert.doesNotMatch(e.console, /TYPE_FIRMUP_WRITE/);
-      assert.ok(e.flashWrites.every(([a, bytes]) => a + bytes.length <= 0x402c0000));
-    } else {
-      assert.doesNotMatch(e.console, /checksum_error|Shippai/);
-      assert.deepEqual(Array.from(e.console.matchAll(/TYPE_FIRMUP_WRITE_(\w+)/g), m => m[1]),
-        ['FRAME', 'ARTFIL', 'OSD', 'USR', 'OK']);
     }
-    assert.equal(before.length, 4);
-    for (const [i, { block, head, data }] of fw.blocks.entries()) {
-      const expected = damaged ? before[i] : Buffer.concat([head, data]);
-      assert.ok(Buffer.from(e.flash.read(block.load, expected.length)).equals(expected), `flash block ${i}`);
-    }
+    return bytes;
+  });
+  checkRun(e, run(e, 6000));
+  assert.equal(copies.length, 4);
+  assert.match(e.console, /\[usr\]firmup[\s\S]*mount_ok[\s\S]*read file_size = 02AC0000[\s\S]*Owariyade/);
+  assert.equal(e.card.unknown.size, 0);
+  if (damaged) {
+    assert.match(e.console, /FIRMUP_CARD_USR_ERROR 00003211/);
+    assert.doesNotMatch(e.console, /TYPE_FIRMUP_WRITE/);
+    assert.ok(e.flashWrites.every(([a, bytes]) => a + bytes.length <= 0x402c0000));
+  } else {
+    assert.doesNotMatch(e.console, /checksum_error|Shippai/);
+    assert.deepEqual(Array.from(e.console.matchAll(/TYPE_FIRMUP_WRITE_(\w+)/g), m => m[1]),
+      ['FRAME', 'ARTFIL', 'OSD', 'USR', 'OK']);
   }
+  assert.equal(before.length, 4);
+  assert.equal(next.blocks.length, 4);
+  for (const [i, { block, head, data }] of next.blocks.entries()) {
+    assert.equal(block.load, fw.blocks[i].block.load);
+    const expected = damaged ? before[i] : Buffer.concat([head, data]);
+    assert.ok(Buffer.from(e.flash.read(block.load, expected.length)).equals(expected), `flash block ${i}`);
+  }
+}
+
+test('E108: held OK checks every block before writing and restores all four from the card', () => {
+  for (const damaged of [true, false]) updateFromCard(stock, stock, damaged);
+});
+
+const candidate = process.env.E108_STILLS_IMAGE;
+if (candidate) test('E108: stock installs the candidate, rollback restores stock and damage prevents writes', () => {
+  updateFromCard(stock, candidate, true);
+  updateFromCard(stock, candidate, false);
+  updateFromCard(candidate, stock, false);
 });
 
 test('E108: reject preloaded RAM and damage to the last byte of a reset transfer', () => {

@@ -167,16 +167,20 @@ These results describe the emulator, not camera approval.
   full-frame writers now centre 2:1 and 65:24, which failed in BODY 1.B.
   The first live origin after a flash-only restart was `(0,122)` for
   65:24 before video on both startup paths. This checks the crop
-  calculation, not sensor pixels. ORF, playback and SCP remain unverified.
+  calculation, not sensor pixels. Playback and SCP remain unverified.
   The [1.K film build](issue-153-e-p5-film-looks.md) passed 17 checks
   including six English labels, all six tone curves, preview buffer
   rotation and both Drive speeds. Three key sequences on that build
   also committed single drive, saved one PRO-MIST shot each and resumed
   moving video. The [1.E description build](issue-154-e-p5-film-name-exif.md)
   and stock saved nine JPEGs each. Only the six intended slots on 1.E
-  received film names. The guest cleared the first ART pair in the
-  separate RAW preparation replay. The combined 2.7 row needs the
-  complete feature set in a single image.
+  received film names. Both also saved one Natural ORF and eight
+  ORF/JPEG pairs. The ORFs cleared the first ART pair but preserved
+  the full effect. The [1.L stills integration](issue-181-e-p5-emulator-parity.md#stills-integration-body-1l)
+  restored 65:24 and ART 5 on both startup paths. The first ORF and
+  JPEG had matching film names and different, correct crop frames.
+  The lab models RAW strip lengths, not compression. The combined 2.7
+  row needs the complete feature set in a single image.
 - **E-PL8** — local `emulator/epl8/boot.test.mjs` and E126 cases in
   `emulator/check_pen.test.mjs` on 1.1. The three processors start, but the lab
   supplies two sensor replies and grey video. Five frames cover MENU, DOWN, OK and

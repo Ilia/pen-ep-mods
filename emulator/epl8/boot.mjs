@@ -14,7 +14,7 @@ const {values:options,positionals:[output,...args]}=parseArgs({allowPositionals:
   interactive:{type:'boolean'},native:{type:'boolean'},card:{type:'string'},'save-card':{type:'string'},
   settings:{type:'string'},'save-settings':{type:'string'},candidate:{type:'string'},
   'assume-patched-head':{type:'boolean'},'trial-crop-icons':{type:'boolean'},
-  'trial-buffered-lut':{type:'boolean'},
+  'trial-buffered-lut':{type:'boolean'},'trial-sd-bank':{type:'string'},
 }});
 const {interactive,card,native}=options;
 if(native) Object.assign(keys,{HALF:0x100,FULL:0x101});
@@ -75,6 +75,12 @@ function loadFirmware(){
   return {...fw, candidateDigest:spec.sha256};
 }
 const fw=loadFirmware();
+let bankTrial;
+if(options['trial-sd-bank']!==undefined){
+  assert.ok(native,'SD bank replay requires --native');
+  const {bankReplay}=await import('./sd-bank.mjs');
+  bankTrial=bankReplay(fw.rom,options['trial-sd-bank']);
+}
 if(options['trial-buffered-lut']){
   trialBufferedLut(fw);
   console.error('Lab only: buffered LUT reads in the decoded SD/EXIF trial');
@@ -111,7 +117,10 @@ if(card){
   e.hook(0x7de97cc7,'SD exchange',()=>e.ret(exchange(R[A0+1]>>>0)));
   e.hook(0x7de9719c,'SD submit',()=>{
     const c=R[A0]>>>0,status=exchange(c),callback=e.r32(c+8);
-    if(callback) post(callback,c,status);
+    if(callback) {
+      if(bankTrial) bankTrial.submit(callback,c,status);
+      else post(callback,c,status);
+    }
     e.ret(0);
   });
 }
@@ -135,6 +144,7 @@ e.block(0x9b800000,'GIO',{
   write:(a,v)=>gio.write(a-0x1700000,v)
 });
 const mem = await import(new URL('src/core/mem.mjs', om));
+bankTrial?.attach(e,mem,post);
 e.block(0x98900000,'counter',{write(){},read(a){
   if(a===0x98900074) return 0x3fffffff-(S.insns&0x3fffffff);
 }});
@@ -486,6 +496,7 @@ function snapshot(key){
   const image=frame();
   writePng(output,image);
   console.log(JSON.stringify({key,keyEvents:keyEvents.splice(0),ms:Math.floor(e.labMs()),commands:e.draw.cmds,
+    sdBank:bankTrial?.snapshot(),
     trialCropIcons:options['trial-crop-icons'],
     aspectBanks:[e.r8(bankStart+0x1001b),e.r8(bankStart+0x2075c)],
     looks:key==='START' && e.r8(base+0x3b3fc)===1 ? {

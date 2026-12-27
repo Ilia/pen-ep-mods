@@ -48,7 +48,13 @@ reservation are experimental. There is no updater for this experiment.
 
 ```sh
 node --test emulator/epl8/sd-bank.test.mjs
+node --test --test-name-pattern='E126 native SD bank' emulator/epl8/sd.test.mjs
 ```
+
+The [native reservation check](../releases/e-pl8-v27-sd-exif-test.md#native-reservation-check)
+found slot 34 in use before the album open. The original experiment
+skipped every file. The revised test checks that the guest actually
+submits reads, including on the archived ART5 input and slow cards.
 
 The [direct and buffered read comparison](../releases/e-pl8-v27-sd-exif-test.md#direct-and-buffered-reads)
 found card transfers directly into MAIN with `rd`. The `r` control uses

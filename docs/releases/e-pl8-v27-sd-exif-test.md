@@ -27,6 +27,17 @@ in Integration 6. Integration 5 has 23 of them and a longer loader at the
 same address. This narrows the common changes but does not establish
 that all three camera failures had the same cause.
 
+The closer control is the first `e-pl8-v27-crops-exif` updater, which
+booted and took photographs on the camera. Comparing the three decoded
+blocks of that updater and the failed stock-Fn trial gives **872 different
+bytes**. MAIN accounts for 824: the two album call targets, loader and
+two state bytes. The EXIF code and the six label records are identical.
+The remaining 48 bytes are twelve pointers in block 1 (`+55db48` and
+`+55e39c`, six each). The failed trial changes those English pointers
+from `0xbfd0…` resource addresses to `0x7d9a…` MAIN addresses. The
+private bank replay keeps the camera-tested resource pointers. This
+removes a variable but does not establish which difference caused the reset.
+
 On a native guest boot with no card, neither the loader nor the EXIF
 hook ran. With a virtual FAT16 card and `ART5.LUT`, the first album
 open called the loader before live view. The guest read 722 bytes,
@@ -288,6 +299,30 @@ parent. All seven additional guest instructions ran, and all seven
 instruction deletions were detected (CRAP 2). This is metadata replay,
 not a saved photograph. Live SD timing, physical cache visibility,
 English menu routing and the camera reset are still open.
+
+#### Native reservation check
+
+The first native attempt with six files and 1 ms read delays reached
+`claim` at 105.65 ms with the second allocation word **already `0x4`**.
+That is slot 34, not the intended slot 42. The zero-word condition
+skipped the loader. `Start_Through` selected built-ins at 221.72 ms.
+The test failed on zero queued reads even though 40 frames ran. This
+was a defect in the replacement experiment, which did not exist in
+the failed updater.
+
+The revised guest accepts unsigned words 0–7, preserving the three
+low bits with OR. It requires slots 35–42 free and leaves at least
+seven of them available at that instant. Bounded replay covers words
+1, 4 and 7 and refuses 8 and an occupied slot 42. When the stream
+starts mid-read, release leaves both the original slot 34 and a new
+slot 32 intact. The reset code at `+48`–`+54` requests a clear of
+`0x60a31a40` to `0xa0af8384`, including the allocation bitmap after
+alias conversion at `+401`. The lab supplies that clear. This still
+does not prove exclusive use of the high byte.
+
+The [native replay](../../emulator/epl8/README.md#replay-sd-bank-selection-during-native-startup)
+and bounded test now share one linker and all redirects. Only the
+bounded test substitutes the OS lock and file service returns.
 
 ## Archived test procedure (cancelled)
 

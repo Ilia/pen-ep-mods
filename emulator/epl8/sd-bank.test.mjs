@@ -1,10 +1,9 @@
 // Exercise the guest's ownership and publication decisions separately from
 // the physical cache, filesystem and scheduling behaviour.
 import assert from 'node:assert/strict';
-import {execFileSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
-import {existsSync,mkdtempSync,readFileSync,rmSync,writeFileSync} from 'node:fs';
-import {tmpdir} from 'node:os';
+import {existsSync} from 'node:fs';
+import {installBank,bankReplay,base,builtins,bank,tail,start,open,read,close,sites} from './sd-bank.mjs';
 import test from 'node:test';
 import {exif} from './replay.mjs';
 import {readBin} from '../../third_party/om-emu/emu/host/boot.mjs';
@@ -15,56 +14,17 @@ import {initMemory,addRegion,DRAM_OFF,K_RAM,dbgWrite,dbgRead,ld32,ld8,st16,st32,
   from '../../third_party/om-emu/emu/src/core/mem.mjs';
 
 const mainFile='build/e-pl8-v27-crops-exif-2/card/DCOLYMP/E1269999.BIN';
-const base=0x7d971020, builtins=base+0xe5a30, bank=0xa0362fc0, tail=0xa0ab04ac;
-const stack=0x605c15a4, done=stack+256, start=base+0x2ae82e;
-const open=base+0x510c65, read=base+0x510df7, close=base+0x510c6e;
-const sites=[base+0xe0bdc8,base+0xe0d658], album=0x60960c7c, mode=0x7e7f4f76;
+const stack=0x605c15a4, done=stack+256, album=0x60960c7c, mode=0x7e7f4f76;
 const bytes=(a,n)=>Buffer.from(dbgRead(a,n));
 
-function link(dir){
-  const tool=(name,...args)=>execFileSync('build/toolchain/bin/mn10300-elf-'+name,args,{encoding:'utf8'});
-  const elf=dir+'/bank';
-  tool('as','-o',elf+'.o','emulator/epl8/sd-bank.S');
-  tool('as','-o',dir+'/open.o','tools/epl8_sd.S');
-  tool('gcc','-Os','-ffreestanding','-fno-builtin','-Dload=stage','-c','tools/epl8_sd.c','-o',dir+'/stage.o');
-  const symbols={fw_open:open,fw_read:read,fw_close:close,locked:base+0x22c7,
-    release_slot:base+0x266d,resume:start+6,wheel_resume:base+0x475487,
-    matrix_resume:base+0x47424d,exif_resume:base+0x3d6fc,builtins,builtin_matrix:builtins+0xe20,
-    builtin_labels:base+0x3d400,_curves:bank,_wheels:bank+0xc00,_matrix:bank+0xe20,
-    _labels:bank+0x1000,_started:bank+0x1ff0,_accepted:bank+0x1ff1,_files:bank+0x2100};
-  // Keep the initial path in ROM and give the mutable slot digit a RAM address.
-  writeFileSync(elf+'.ld',`SECTIONS {
-    .text ${base+0x3a400} : { *(.text*) *(.rodata*) . = ALIGN(4); }
-    path_rom = .;
-    .data ${bank+0x2000} : AT(path_rom) { path_ram = .; *(.data*) . = ALIGN(4); }
-  }`);
-  tool('ld','-T',elf+'.ld','-e','entry',...Object.entries(symbols).map(([k,v])=>`--defsym=${k}=${v}`),
-    elf+'.o',dir+'/open.o',dir+'/stage.o','-o',elf);
-  tool('objcopy','-O','binary',elf,elf+'.bin');
-  const code=readFileSync(elf+'.bin');
-  const sym=Object.fromEntries(tool('nm',elf).trim().split('\n').map(line=>{
-    const [address,,name]=line.split(/\s+/);
-    return [name,parseInt(address,16)];
-  }));
-  const pos=sym.mode-sym.claim;
-  assert.equal(code.subarray(pos,pos+3).toString(),'rd\0');
-  code[pos+1]=0;
-  assert.equal(code.subarray(sym.path_rom-sym.claim,-2).toString(),'C:\\LOOKS\\ART1.LUT\0');
-  return {code,sym};
-}
-
-function redirect(site,target,original){
-  assert.equal(bytes(site+2,4).readUInt32LE(),original);
-  const jump=Buffer.alloc(5,0xdc);
-  jump.writeInt32LE(target-site,1);
-  dbgWrite(site,jump);
-}
-
-function setup({code,sym}){
+function baseline(){
   MODELS.E126={rom_len:0x11fffc0,rom_sha256:'14c68eba790445f4b33692a80eafd10b1265eb6633c1e180b6089c8c225fedbd'};
-  const main=readBin(mainFile,'E126').rom;
-  assert.equal(createHash('sha256').update(main).digest('hex'),
-    '40b1e137add6820469f0d77cf103cf80579c4e5d34a49d115ea680e1f97cc222');
+  return readBin(mainFile,'E126').rom;
+}
+
+function setup(){
+  const main=baseline();
+  const sym=installBank(main);
   initMemory(32<<20);
   resetInterp();
   for(const [address,size,offset] of [[base,0x1200000,0],[0x605c0000,65536,0x1200000],
@@ -72,24 +32,6 @@ function setup({code,sym}){
     addRegion({base:address,size,off:DRAM_OFF+offset,kind:K_RAM,name:'SD bank fixture'});
   }
   dbgWrite(base,main);
-  assert.deepEqual(bytes(sym.claim,code.length),Buffer.alloc(code.length,255));
-  dbgWrite(sym.claim,code);
-  for(const site of sites){
-    assert.equal(bytes(site,7).readInt32LE(1)+site,open);
-    const offset=Buffer.alloc(4);
-    offset.writeInt32LE(sym.entry-site);
-    dbgWrite(site+1,offset);
-  }
-  redirect(start,sym.through,0x7dcd108b);
-  for(const i of [0,1,2,3,5]){
-    const stub=builtins+0xd00+32*i;
-    redirect(stub,sym[`curve${i}0`],builtins+512*i);
-    redirect(stub+10,sym[`wheel${i}`],builtins+0xc00+24*i);
-  }
-  redirect(base+0x47706a,sym.curve40,builtins+2048);
-  redirect(base+0x4772e1,sym.curve41,builtins+2048);
-  redirect(builtins+0xe0e,sym.matrix,builtins+0xe20);
-  redirect(base+0x3d6f6,sym.exif_labels,base+0x3d400);
   // Keep +22c7 and both stock bitmap routines. Supply just the OS lock
   // operations and the three file service replies in this bounded test.
   for(const [offset,mask,size] of [[0x66e48,128,8],[0x51305,240,32],[0x513f8,128,8]]){
@@ -101,7 +43,56 @@ function setup({code,sym}){
     dbgWrite(pc+1,Buffer.from([0xdf,mask,size]));
   }
   setWatchpoints([{lo:base,hi:base+main.length,kind:2}],{log:()=>assert.fail('guest wrote MAIN')});
+  return sym;
 }
+
+test('native bank instrumentation delays only queued reads during loading', {skip:!existsSync(mainFile)},()=>{
+  const main=baseline();
+  assert.throws(()=>bankReplay(main,'-1'),assert.AssertionError);
+  assert.throws(()=>installBank(main.subarray(1)),assert.AssertionError);
+  for(const delay of [0,5]){
+    const replay=bankReplay(Buffer.from(main),String(delay));
+    let timer,watch,phase=0,command=17,type=3;
+    const hooks={},posted=[];
+    const clock={t:123,add:dev=>{ timer=dev; }};
+    const e={m:{devices:{clock}},labMs:()=>12.3456,
+      hook:(pc,name,fn)=>{ hooks[pc]=hooks[name]=fn; },
+      r8:a=>a===tail+3?phase:a===bank+0x1ff1?16:undefined,
+      r16:a=>a===114?type:a-(phase===3?bank:builtins),
+      r32:a=>a===140?command:a===tail?0x400:undefined};
+    replay.attach(e,{setWatchpoints:(ranges,hooks)=>{
+      assert.deepEqual(ranges,[0x7d971020,0xbd971020].map(lo=>({lo,hi:lo+0x11fffc0,kind:2})));
+      watch=hooks.log;
+    }},(...args)=>posted.push(args));
+    assert.throws(()=>watch({addr:base,pc:42}),/MAIN store/);
+    for(const offset of [0x5ccc1,0x66fc1,0x50f1f,0x278c]) assert.throws(hooks[base+offset],/fault path/);
+    hooks[base+0x725f9]();
+    replay.submit(1,100,0);
+    hooks.claim();
+    type=17; replay.submit(2,100,0);
+    type=3; command=24; replay.submit(3,100,1);
+    command=0x51; replay.submit(4,100,2);
+    command=18; replay.submit(5,100,3);
+    if(delay){
+      assert.equal(posted.length,3);
+      assert.equal(timer.next(),5000123);
+      timer.fire(); timer.fire();
+    }
+    assert.equal(timer.next(),Infinity);
+    assert.equal(replay.snapshot().reading,true);
+    hooks.complete(); hooks.done();
+    replay.submit(6,100,4);
+    assert.deepEqual(posted,[[1,100,0],[2,100,0],[3,100,1],[4,100,2],[5,100,3],[6,100,4]]);
+    for(phase of [2,3,4]){
+      hooks.seal(); hooks.sealed();
+      const b=replay.snapshot();
+      assert.deepEqual(b.watchdog,[12.35]);
+      assert.deepEqual(b.events.at(-1),{name:'sealed',ms:12.35,word:1024,reads:2});
+      assert.deepEqual([b.reads,b.reading,b.phase,b.word,b.mask],[2,false,phase,1024,phase===3?16:0]);
+      assert.deepEqual(b.first,[0,512,1024,1536,2048,2560]);
+    }
+  }
+});
 
 function begin(pc,frame=0,sp=stack){
   R.fill(0);
@@ -224,10 +215,7 @@ function descriptions(i,expected=names[i],changes={}){
 }
 
 test('E126 guest SD bank', {skip:!existsSync(mainFile)}, async t=>{
-  const dir=mkdtempSync(tmpdir()+'/e126-bank-');
-  t.after(()=>rmSync(dir,{recursive:true,force:true}));
-  const image=link(dir), {sym}=image;
-  setup(image);
+  const sym=setup();
   const files=Array.from({length:6},(_,i)=>{
     const f=Buffer.alloc(722);
     f.write('LUT1'); f[6]=32; f.write(`LOOK ${i+1}`,706);
@@ -249,7 +237,8 @@ test('E126 guest SD bank', {skip:!existsSync(mainFile)}, async t=>{
     assert.deepEqual(bytes(sym._matrix,18),bytes(builtins+0xe20,18));
     const expected=bytes(base+0x3d400,264);
     expected.write('SD TRI-X\0',4*44+12,'utf16le');
-    assert.deepEqual(bytes(sym._labels,264),expected);
+    assert.deepEqual(bytes(bank+0x1000,264),expected);
+    assert.deepEqual(bytes(bank+0x1108,16),Buffer.alloc(16,0xa5));
     descriptions(4,'SD TRI-X');
     descriptions(0);
   });
@@ -294,8 +283,17 @@ test('E126 guest SD bank', {skip:!existsSync(mainFile)}, async t=>{
     for(let i=0;i<6;i++) assert.equal(bytes(sym._labels+i*44+12,14).toString('utf16le'),`LOOK ${i+1}\0`);
     assert.deepEqual(bytes(bank+0x4000,64),Buffer.alloc(64,0xa5));
   });
+  await t.test('preserve earlier allocations including slot 34 on native startup',()=>{
+    for(const word of [1,4,7]){
+      fresh(word);
+      load(files,{during:()=>assert.equal(ld32(tail),0x01000400|word)});
+      seal();
+      assert.equal(ld32(tail),0x03000400|word);
+      checkDispatch(bank);
+    }
+  });
   await t.test('late completion releases only our slot and cannot publish on restart',()=>{
-    fresh();
+    fresh(4);
     load(files,{during:i=>{
       if(i!==2) return;
       st32(0xa0ab02ac,31);
@@ -303,7 +301,7 @@ test('E126 guest SD bank', {skip:!existsSync(mainFile)}, async t=>{
       seal();
       checkDispatch(builtins);
     }});
-    assert.equal(ld32(tail),0x04000001);
+    assert.equal(ld32(tail),0x04000005);
     seal();
     bypass(sites[1]);
     checkDispatch(builtins);
@@ -331,7 +329,7 @@ test('E126 guest SD bank', {skip:!existsSync(mainFile)}, async t=>{
     assert.equal(ld32(tail),0x04000000);
     seal();
     checkDispatch(builtins);
-    for(const word of [0,1,0x400,0x7ff]){
+    for(const word of [0,8,0x400,0x7ff]){
       fresh(word);
       if(word) bypass(sites[0]);
       seal();

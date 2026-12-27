@@ -10,10 +10,11 @@
 
 claim:
 	mov (tail),d0
-	cmp 0,d0
-	bne unavailable
-	/* Only proceed if the last eleven slots are all free. */
-	mov 0x01000400,d0
+	/* Native album startup already holds slot 34. Preserve slots 32..34
+	   and require 35..42 free, leaving at least seven after the claim. */
+	cmp 7,d0
+	bhi unavailable
+	or 0x01000400,d0
 	mov d0,(tail)
 	mov bank,a0
 	ret [],0

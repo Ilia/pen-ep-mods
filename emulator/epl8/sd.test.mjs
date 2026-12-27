@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {spawnSync} from 'node:child_process';
-import {existsSync,mkdtempSync,rmSync,writeFileSync} from 'node:fs';
+import {createHash} from 'node:crypto';
+import {existsSync,mkdtempSync,readFileSync,rmSync,writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {test} from 'node:test';
@@ -29,19 +30,89 @@ const boot = fileURLToPath(new URL('./boot.mjs',import.meta.url));
 function session(t,trial,files,keys=[],config) {
   const dir = mkdtempSync(join(tmpdir(),'e126-sd-'));
   t.after(()=>rmSync(dir,{recursive:true,force:true}));
-  const img = join(dir,'card.img');
-  writeFileSync(img,card(files,config));
+  const img = Array.isArray(files)?join(dir,'card.img'):files;
+  if(Array.isArray(files)) writeFileSync(img,card(files,config));
   const result = spawnSync(process.execPath,[boot,join(dir,'screen.png'),'--candidate',trial,
     ...(/integration-[45]$/.test(trial) ? ['--assume-patched-head'] : []),
-    '--card',img,...keys],{encoding:'utf8',timeout:180000});
+    ...(img?['--card',img]:[]),...keys],{encoding:'utf8',timeout:180000});
   assert.ifError(result.error);
   assert.equal(result.status,0,result.stderr);
   const frames = result.stdout.trim().split('\n').map(line=>JSON.parse(line));
-  assert.deepEqual(frames[0].sd.unknown,[]);
+  if(img) assert.deepEqual(frames[0].sd.unknown,[]);
   return frames;
 }
 
 const stockFn = 'e-pl8-v27-crops-sd-exif';
+const baseline='e-pl8-v27-crops-exif-2';
+const nativeBank={skip:!existsSync(`build/${baseline}/card/DCOLYMP/E1269999.BIN`)};
+const defaults=[0,8,12,20,4,12];
+test('SD bank replay rejects menu sessions and invalid delays',nativeBank,t=>{
+  const dir=mkdtempSync(join(tmpdir(),'e126-reject-'));
+  t.after(()=>rmSync(dir,{recursive:true,force:true}));
+  for(const [args,reason] of [[['1'],/requires --native/],[['8','--native'],/Expected SD delay/]]){
+    const result=spawnSync(process.execPath,[boot,join(dir,'screen.png'),'--candidate',baseline,
+      '--trial-sd-bank',...args],{encoding:'utf8'});
+    assert.notEqual(result.status,0);
+    assert.match(result.stderr,reason);
+  }
+});
+function checkBoot(frames,mask,first){
+  const last=frames.at(-1);
+  assert.ok(last.live.processed>59);
+  assert.ok(last.sdBank.watchdog.length>=2);
+  assert.ok(last.sdBank.events.filter(e=>e.name==='sealed').length>=2);
+  assert.equal(last.sdBank.reading,false);
+  for(const {sdBank:b,sd} of frames){
+    assert.equal(sd?.mainTransfers,undefined);
+    assert.equal(b.phase,mask?3:4);
+    assert.equal(b.mask,mask);
+    assert.deepEqual(b.first,first);
+  }
+  return last.sdBank;
+}
+test('E126 native SD bank: original ART5 card at creation and remount',nativeBank,t=>{
+  const spec=JSON.parse(readFileSync(`builds/${baseline}.json`));
+  const curve=spec.ops.find(op=>op.block===0 && Number(op.offset)===0xe6230);
+  const fixture=Buffer.alloc(722);
+  fixture.write('LUT1'); fixture[6]=32; fixture.write('SD TRI-X',706);
+  fixture.write(curve.new,16,512,'hex');
+  assert.equal(createHash('sha256').update(fixture).digest('hex'),
+    'de665479a08a8c16001300c50daedcbd6a4c3d02cf3c29c399a15952529bff63');
+  const dir=mkdtempSync(join(tmpdir(),'e126-remount-'));
+  t.after(()=>rmSync(dir,{recursive:true,force:true}));
+  const keys=['--native','--trial-sd-bank','1',...Array(6).fill('WAIT'),'MENU','MENU','HALF'];
+  const img=join(dir,'album.img');
+  const frames=session(t,baseline,[null,null,null,null,fixture],['--save-card',img,...keys]);
+  for(const run of [frames,session(t,baseline,img,keys)]){
+    const b=checkBoot(run,16,defaults);
+    assert.ok(b.reads>0);
+    assert.equal(b.word&1024,1024);
+  }
+});
+test('E126 native SD bank: empty slot, blank card and malformed files',nativeBank,t=>{
+  const keys=['--native','--trial-sd-bank','0',...Array(6).fill('WAIT'),'MENU','MENU','HALF'];
+  const empty=checkBoot(session(t,baseline,null,keys),0,defaults);
+  assert.equal(empty.events.some(e=>e.name==='claim'),false);
+  const blank=checkBoot(session(t,baseline,'blank',keys),0,defaults);
+  assert.ok(blank.events.some(e=>e.name==='complete'));
+  assert.equal(blank.word&1024,0);
+  const files=[lut(0),null,lut(2).subarray(0,721),Buffer.concat([lut(3),Buffer.alloc(303)]),
+    lut(4).fill(65,706),lut(5)];
+  checkBoot(session(t,baseline,files,keys),33,[21,8,12,20,4,26]);
+});
+for(const delay of [1,5,50,150]){
+  test(`E126 native SD bank: six files, ${delay} ms per queued read`,nativeBank,t=>{
+    const frames=session(t,baseline,Array.from({length:6},(_,i)=>lut(i)),
+      ['--native','--trial-sd-bank',String(delay),...Array(9).fill('WAIT'),'MENU','MENU','HALF']);
+    const timely=delay===1;
+    const b=checkBoot(frames,timely?63:0,timely?[21,22,23,24,25,26]:defaults);
+    assert.ok(b.reads>=12);
+    const complete=b.events.find(e=>e.name==='complete');
+    const seal=b.events.find(e=>e.name==='seal');
+    assert.equal(complete.ms<seal.ms,timely);
+    assert.equal(b.word&1024,timely?1024:0);
+  });
+}
 test('SD transfer trace includes partial overlaps and passes the complete payload through',()=>{
   const calls=[];
   const trace=traceCardWrites({wr:(address,data)=>calls.push([address,data])},1024,2048);

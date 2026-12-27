@@ -87,6 +87,31 @@ node --test --test-name-pattern='SD transfer trace|[Bb]uffered LUT' emulator/epl
 files on two native boots. See the [SD investigation](../../docs/releases/e-pl8-v27-sd-exif-test.md#direct-and-buffered-reads)
 for why avoiding direct transfers still leaves the physical reset open.
 
+### Replay SD bank selection during native startup
+
+Use the pinned `e-pl8-v27-crops-exif-2` updater and the local MN10300
+toolchain. `--trial-sd-bank` links the experimental loader in memory.
+It accepts `0`, `1`, `5`, `50` or `150` milliseconds of delay per queued
+CMD17/18 completion during the loader. This delays the interrupt, not
+the card model's data copy. It leaves the camera updater untouched.
+
+```sh
+node --test emulator/epl8/sd-bank.test.mjs
+node --test --test-name-pattern='E126 native SD bank' emulator/epl8/sd.test.mjs
+node emulator/epl8/boot.mjs screen.png --native --candidate e-pl8-v27-crops-exif-2 \
+  --card build/epl8.img --trial-sd-bank 5 WAIT WAIT WAIT WAIT WAIT WAIT MENU MENU HALF
+```
+
+`sdBank.events` records the allocator word and the cumulative read count
+at each guest callback. Check `reads` before interpreting a delay test:
+a skipped reservation can otherwise look like a fast load. `phase` 3
+means the private tables are active, 4 means built-ins until reboot.
+`first` samples the selected tables, not the displayed image. `watchdog`
+records calls to the service routine, not hardware expiry. The test
+checks both MAIN aliases for CPU stores and uses `sd.mainTransfers` for
+card writes. The [investigation](../../docs/releases/e-pl8-v27-sd-exif-test.md#guest-side-bank-selection)
+describes the remaining memory assumptions.
+
 ### Run the firmware's live-view tasks
 
 ```sh

@@ -1,0 +1,127 @@
+// Link a RAM-only experiment against the pinned E126 ORF revision. Both
+// bounded replay and full startup must run the same code and redirects.
+import assert from 'node:assert/strict';
+import {execFileSync} from 'node:child_process';
+import {createHash} from 'node:crypto';
+import {mkdtempSync,readFileSync,rmSync,writeFileSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {fileURLToPath} from 'node:url';
+
+export const base=0x7d971020, builtins=base+0xe5a30, bank=0xa0362fc0, tail=0xa0ab04ac;
+export const open=base+0x510c65, read=base+0x510df7, close=base+0x510c6e;
+export const sites=[base+0xe0bdc8,base+0xe0d658], start=base+0x2ae82e;
+
+function link(dir){
+  const cwd=fileURLToPath(new URL('../../',import.meta.url));
+  const tool=(name,...args)=>execFileSync('build/toolchain/bin/mn10300-elf-'+name,args,{cwd,encoding:'utf8'});
+  const elf=dir+'/bank';
+  tool('as','-o',elf+'.o','emulator/epl8/sd-bank.S');
+  tool('as','-o',dir+'/open.o','tools/epl8_sd.S');
+  tool('gcc','-Os','-ffreestanding','-fno-builtin','-Dload=stage','-c','tools/epl8_sd.c','-o',dir+'/stage.o');
+  const symbols={fw_open:open,fw_read:read,fw_close:close,locked:base+0x22c7,
+    release_slot:base+0x266d,resume:start+6,wheel_resume:base+0x475487,
+    matrix_resume:base+0x47424d,exif_resume:base+0x3d6fc,builtins,builtin_matrix:builtins+0xe20,
+    builtin_labels:base+0x3d400,_curves:bank,_wheels:bank+0xc00,_matrix:bank+0xe20,
+    _labels:bank+0x1000,_started:bank+0x1ff0,_accepted:bank+0x1ff1,_files:bank+0x2100};
+  writeFileSync(elf+'.ld',`SECTIONS {
+    .text ${base+0x3a400} : { *(.text*) *(.rodata*) . = ALIGN(4); }
+    path_rom = .;
+    .data ${bank+0x2000} : AT(path_rom) { path_ram = .; *(.data*) . = ALIGN(4); }
+  }`);
+  tool('ld','-T',elf+'.ld','-e','entry',...Object.entries(symbols).map(([k,v])=>`--defsym=${k}=${v}`),
+    elf+'.o',dir+'/open.o',dir+'/stage.o','-o',elf);
+  tool('objcopy','-O','binary',elf,elf+'.bin');
+  const code=readFileSync(elf+'.bin');
+  const sym=Object.fromEntries(tool('nm',elf).trim().split('\n').map(line=>{
+    const [address,,name]=line.split(/\s+/);
+    return [name,parseInt(address,16)];
+  }));
+  const pos=sym.mode-sym.claim;
+  assert.equal(code.subarray(pos,pos+3).toString(),'rd\0');
+  code[pos+1]=0;
+  assert.equal(code.subarray(sym.path_rom-sym.claim,-2).toString(),'C:\\LOOKS\\ART1.LUT\0');
+  return {code,sym};
+}
+
+export function installBank(main){
+  assert.equal(createHash('sha256').update(main).digest('hex'),
+    '40b1e137add6820469f0d77cf103cf80579c4e5d34a49d115ea680e1f97cc222');
+  const dir=mkdtempSync(tmpdir()+'/e126-bank-');
+  try {
+    const {code,sym}=link(dir);
+    const rom=Buffer.from(main.buffer,main.byteOffset,main.length);
+    assert.deepEqual(rom.subarray(sym.claim-base,sym.claim-base+code.length),Buffer.alloc(code.length,255));
+    rom.set(code,sym.claim-base);
+    for(const site of sites){
+      assert.equal(rom.readInt32LE(site-base+1)+site,open);
+      rom.writeInt32LE(sym.entry-site,site-base+1);
+    }
+    function redirect(site,target,original){
+      assert.equal(rom.readUInt32LE(site-base+2),original);
+      rom[site-base]=0xdc;
+      rom.writeInt32LE(target-site,site-base+1);
+    }
+    redirect(start,sym.through,0x7dcd108b);
+    for(const i of [0,1,2,3,5]){
+      const stub=builtins+0xd00+32*i;
+      redirect(stub,sym[`curve${i}0`],builtins+512*i);
+      redirect(stub+10,sym[`wheel${i}`],builtins+0xc00+24*i);
+    }
+    redirect(base+0x47706a,sym.curve40,builtins+2048);
+    redirect(base+0x4772e1,sym.curve41,builtins+2048);
+    redirect(builtins+0xe0e,sym.matrix,builtins+0xe20);
+    redirect(base+0x3d6f6,sym.exif_labels,base+0x3d400);
+    return sym;
+  } finally {
+    rmSync(dir,{recursive:true,force:true});
+  }
+}
+
+// Delay completion interrupts only. The card model has already copied the
+// data. Keep observing the guest after the decision, including late release.
+export function bankReplay(main,delay){
+  assert.match(delay,/^(0|1|5|50|150)$/,'Expected SD delay of 0, 1, 5, 50 or 150 ms');
+  const sym=installBank(main);
+  const queue=[],events=[],watchdog=[];
+  let reading=false,reads=0;
+  const trial={attach};
+  return trial;
+
+  function attach(e,mem,post){
+    const clock=e.m.devices.clock;
+    clock.add({next:()=>queue[0]?.at??Infinity,fire:()=>post(...queue.shift().args)});
+    trial.submit=(callback,c,status)=>{
+      if(reading && e.r16(c+14)===3 && [17,18].includes(e.r32(c+40)&63)){
+        reads++;
+        if(Number(delay)){
+          queue.push({at:clock.t+Number(delay)*1e6,args:[callback,c,status]});
+          return;
+        }
+      }
+      post(callback,c,status);
+    };
+    const now=()=>Math.round(e.labMs()*100)/100;
+    e.hook(base+0x725f9,'watchdog service',()=>watchdog.push(now()));
+    for(const address of [0x5ccc1,0x66fc1,0x50f1f,0x278c]){
+      e.hook(base+address,'startup fault',()=>assert.fail(`E126 fault path +${address.toString(16)}`));
+    }
+    for(const name of ['claim','complete','done','seal','sealed']){
+      e.hook(sym[name],name,()=>{
+        if(name==='claim') reading=true;
+        if(name==='done') reading=false;
+        events.push({name,ms:now(),word:e.r32(tail),reads});
+      });
+    }
+    mem.setWatchpoints([base,base+0x40000000].map(lo=>({lo,hi:lo+main.length,kind:2})),{
+      log:r=>assert.fail(`MAIN store at ${r.addr.toString(16)} from ${r.pc.toString(16)}`)
+    });
+    trial.snapshot=()=>{
+      const phase=e.r8(tail+3);
+      const active=phase===3;
+      const source=active?bank:builtins;
+      return {events,watchdog,reads,reading,phase,word:e.r32(tail),
+        mask:active?e.r8(sym._accepted):0,
+        first:Array.from({length:6},(_,i)=>e.r16(source+i*512))};
+    };
+  }
+}

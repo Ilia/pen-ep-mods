@@ -53,8 +53,8 @@ The imported E101 model returned the highest set bit index at `+0x104`.
 That made E085 use the leading-zero count as the exponent in its logarithm
 calculation. With focal input 35, X-Sync 1920, SLOW LIMIT 1280 and the
 flash flag clear, the guest returned 1280 instead of 1313. Reinstating
-the original register reproduced that failure. `gen_e085.py` now changes
-only the E085 leading-bit register to return the count of leading zeroes.
+the original register reproduced that failure. `gen_e085.py` now makes
+the E085 leading-bit register return the count of leading zeroes.
 The low-bit register and both empty-word results are unchanged.
 
 The corrected model passed 7,488 native threshold calls: 16 focal inputs
@@ -74,6 +74,37 @@ or 1920 at focal input 100, depending on the selected speed. These
 checks do not establish the brightness at which a
 particular lens and ISO ceiling will make the camera use a slower speed.
 
+### Shutter and file comparison
+
+Stock and the packed candidate each saved four 4032×3024 files. For
+each shot the dial sample selected P or A, the info setter selected
+the speed and the scanner received HALF and FULL. The no-lens focal
+input was 100. Both images used X-Sync 1920, Auto ISO high 2304 and
+default 1536. The following results matched:
+
+| Dial | Setting 269 | Threshold at +46 | EXIF program | ExposureTime | ISO |
+|---|---:|---:|---:|---|---:|
+| P | 1536 | 1701 | 2 | 10/20 | 1600 |
+| P | 1920 | 1920 | 2 | 1/15 | 1600 |
+| A | 1920 | 1920 | 3 | 10/20 | 1600 |
+| A | 1280 | 1701 | 3 | 10/20 | 1600 |
+
+The shutter limit is an Auto ISO threshold, not a guarantee about the
+saved exposure time. The lab supplies a dark frame and the camera reaches
+the ISO ceiling. Focal length and aperture in EXIF were both 0/10.
+The replay checks the input at `0x6E873E59`, the stored threshold at
+`0x6E873E65`, the program limits at `0x6E873E8A` and the exposure record
+at `0x6E873F4C`. It checks the named file for each exposure, including
+the original `Version 1.6` Software field. The four packed replay and
+photo tests passed without skips. The checks caught 34/34 exposure
+mutations, 13/13 EXIF mutations and 28/28 menu replay mutations.
+
+```sh
+E085_EXIF_IMAGE=build/e-p3-v27/OLY_E_085_1600_0000_0000.BIN \
+  build/node/bin/node --test --test-concurrency=1 --test-reporter=tap \
+  emulator/e085/min-shutter.test.mjs emulator/e085/photo.test.mjs
+```
+
 ### Menu relocation
 
 The builder moves the existing SLOW LIMIT item and its parallel child
@@ -92,7 +123,10 @@ The English allocations are 36 bytes for the label and 136 for help,
 including each terminator. The next strings start at `0x58FE4C` and
 `0x592FB6`. The first test used the edit's own length, so it missed an
 extra UTF-16 zero that erased the next string's first character. The
-test now uses the two independent stock lengths.
+test now uses the two independent stock lengths. The revised tests caught
+all 17 MIN SHUTTER mutations, 12 row mutations and two popup mutations.
+The generator and device checks caught six and ten respectively. No
+mutations survived. Maximum CRAP was 12.7 in `relocate`.
 
 The first stock restart discarded the RAM banks before the native save
 and read the default 1536. The lab does not finish power-off. As in the
@@ -105,7 +139,8 @@ the flash-only restart. X-Sync and ISO-Auto stayed at 1920 and 1.
 The replay checked the E/F boundary, both rows in F and the first row
 of G. The single named test passed with no skips. It requires the exact
 initial ISO-Auto value rather than learning it from the menu under test.
-All 26 targeted replay mutations were detected. Maximum replay CRAP: 5.
+The original menu-only trial caught all 26 targeted replay mutations.
+Maximum replay CRAP: 5.
 
 The corrected bit-search device passed 77/77 live checks comparing stock
 with BODY 1.B. The separate 10/10 boot and updater control used stock on

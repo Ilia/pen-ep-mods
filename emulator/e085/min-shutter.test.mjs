@@ -7,6 +7,7 @@ import test from 'node:test';
 import { STOCK } from '../check_e085_lv.mjs';
 import { A, CALL, callAt, openLab, runStart, startupChecks, stopAtIdle } from './lv.mjs';
 import { capture, display, plane, press } from './session.mjs';
+import { checkMetering } from './exposure.mjs';
 
 const image = process.env.E085_MIN_IMAGE || process.env.E085_EXIF_IMAGE;
 const probe = process.env.E085_MIN_PROBE;
@@ -121,4 +122,7 @@ async function replay(moved) {
 if (image) test('E085: MIN SHUTTER preserves the stock popup, neighbours and saved speed', async () => {
   await replay(false);
   await replay(true);
+  // Use fresh settings, not the bank from the popup test.
+  checkMetering(await start(false));
+  checkMetering(await start(true));
 });

@@ -33,6 +33,20 @@ export function checkPhoto(file, width, height, description = 'OLYMPUS DIGITAL C
   const exif = field(tiff, root, 0x8769, 4, 1);
   assert.equal(field(tiff, exif, 0xa002, 4, 1), width, 'EXIF width');
   assert.equal(field(tiff, exif, 0xa003, 4, 1), height, 'EXIF height');
+  return { tiff, root, exif };
+}
+
+// The display version must not leak into the JPEG Software field.
+export function checkExposure(file, program, time) {
+  const { tiff, root, exif } = checkPhoto(file, 4032, 3024);
+  const software = field(tiff, root, 0x131, 2, 32);
+  assert.equal(tiff.toString('latin1', software, software + 32), 'Version 1.6'.padEnd(31) + '\0');
+  assert.equal(field(tiff, exif, 0x8822, 3, 1), program);
+  assert.equal(field(tiff, exif, 0x8827, 3, 1), 1600);
+  assert.equal(field(tiff, exif, 0x9209, 3, 1), 24);
+  const at = field(tiff, exif, 0x829a, 5, 1);
+  assert.ok(at + 8 <= tiff.length, 'exposure time outside APP1');
+  assert.deepEqual([tiff.readUInt32LE(at), tiff.readUInt32LE(at + 4)], time);
 }
 
 // Keep digests, not live FAT references: a later burst can reuse a cluster

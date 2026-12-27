@@ -50,13 +50,12 @@ const { BootLab } = await import(new URL('src/boot/bootlab.mjs', om));
 const { R,S,PC,SP,D0,A0,MDR } = await import(new URL('src/core/cpu.mjs', om));
 const { BLOCKS } = await import(new URL('src/boot/e101.mjs', om));
 const devices = await import(new URL('src/boot/e101dev.mjs', om));
-function loadFirmware(){
-  if(options.candidate===undefined){
+function loadFirmware(name=options.candidate){
+  if(name===undefined){
     const stock=readBin(new URL(`../../firmware/${MODELS.E126.bin}`,import.meta.url),'E126');
     assert.ok(stock.stock);
     return stock;
   }
-  const name=options.candidate;
   assert.match(name,/^e-pl8-[a-z0-9-]+$/);
   const spec=JSON.parse(readFileSync(new URL(`../../builds/${name}.json`,import.meta.url)));
   assert.equal(spec.stock,MODELS.E126.bin);
@@ -79,7 +78,8 @@ let bankTrial;
 if(options['trial-sd-bank']!==undefined){
   assert.ok(native,'SD bank replay requires --native');
   const {bankReplay}=await import('./sd-bank.mjs');
-  bankTrial=bankReplay(fw.rom,options['trial-sd-bank']);
+  const parent=options.candidate==='e-pl8-v27-crops-sd-bank' ? loadFirmware('e-pl8-v27-crops-exif-2').rom : undefined;
+  bankTrial=bankReplay(fw.rom,options['trial-sd-bank'],parent);
 }
 if(options['trial-buffered-lut']){
   trialBufferedLut(fw);

@@ -44,7 +44,8 @@ function session(t,trial,files,keys=[],config) {
 
 const stockFn = 'e-pl8-v27-crops-sd-exif';
 const baseline='e-pl8-v27-crops-exif-2';
-const nativeBank={skip:!existsSync(`build/${baseline}/card/DCOLYMP/E1269999.BIN`)};
+const bankImage=process.env.E126_PACKED_BANK==='1'?'e-pl8-v27-crops-sd-bank':baseline;
+const nativeBank={skip:bankImage===baseline&&!existsSync(`build/${baseline}/card/DCOLYMP/E1269999.BIN`)};
 const defaults=[0,8,12,20,4,12];
 test('SD bank replay rejects menu sessions and invalid delays',nativeBank,t=>{
   const dir=mkdtempSync(join(tmpdir(),'e126-reject-'));
@@ -85,8 +86,8 @@ test('E126 native SD bank: original ART5 card at creation and remount',nativeBan
   t.after(()=>rmSync(dir,{recursive:true,force:true}));
   const keys=['--native','--trial-sd-bank','1',...Array(6).fill('WAIT'),'MENU','MENU','HALF'];
   const img=join(dir,'album.img');
-  const frames=session(t,baseline,art5Card(),['--save-card',img,...keys]);
-  for(const run of [frames,session(t,baseline,img,keys)]){
+  const frames=session(t,bankImage,art5Card(),['--save-card',img,...keys]);
+  for(const run of [frames,session(t,bankImage,img,keys)]){
     const b=checkBoot(run,16,defaults);
     assert.ok(b.reads>0);
     assert.equal(b.word&1024,1024);
@@ -94,7 +95,7 @@ test('E126 native SD bank: original ART5 card at creation and remount',nativeBan
 });
 test('E126 native SD bank: only ART5 changes on the English Picture Mode screen',nativeBank,t=>{
   function screens(delay,mask){
-    const frames=session(t,baseline,art5Card(),['--native','--trial-sd-bank',String(delay),
+    const frames=session(t,bankImage,art5Card(),['--native','--trial-sd-bank',String(delay),
       'MENU','UP','RIGHT','DOWN','RIGHT','DOWN','OK','MENU','OK','UP',...Array(12).fill('RIGHT')]);
     const b=checkBoot(frames,mask,defaults);
     assert.ok(b.reads>0 && b.watchdog.some(ms=>ms>=6000));
@@ -108,14 +109,14 @@ test('E126 native SD bank: only ART5 changes on the English Picture Mode screen'
 });
 test('E126 native SD bank: empty slot, blank card and malformed files',nativeBank,t=>{
   const keys=['--native','--trial-sd-bank','0',...Array(6).fill('WAIT'),'MENU','MENU','HALF'];
-  const empty=checkBoot(session(t,baseline,null,keys),0,defaults);
+  const empty=checkBoot(session(t,bankImage,null,keys),0,defaults);
   assert.equal(empty.events.some(e=>e.name==='claim'),false);
-  const blank=checkBoot(session(t,baseline,'blank',keys),0,defaults);
+  const blank=checkBoot(session(t,bankImage,'blank',keys),0,defaults);
   assert.ok(blank.events.some(e=>e.name==='complete'));
   assert.equal(blank.word&1024,0);
   const files=[lut(0),null,lut(2).subarray(0,721),Buffer.concat([lut(3),Buffer.alloc(303)]),
     lut(4).fill(65,706),lut(5)];
-  checkBoot(session(t,baseline,files,keys),33,[21,8,12,20,4,26]);
+  checkBoot(session(t,bankImage,files,keys),33,[21,8,12,20,4,26]);
 });
 test('E126 native SD bank: accept only complete files within the size limits',nativeBank,t=>{
   const files=[527,528,722,1024,1025,2048].map((size,i)=>{
@@ -124,7 +125,7 @@ test('E126 native SD bank: accept only complete files within the size limits',na
     data[6]=0;
     return data;
   });
-  const frames=session(t,baseline,files,
+  const frames=session(t,bankImage,files,
     ['--native','--trial-sd-bank','1',...Array(6).fill('WAIT'),'MENU','MENU','HALF']);
   const b=checkBoot(frames,14,[0,22,23,24,4,12]);
   assert.ok(b.reads>0 && b.reads<22); // The old 1025-byte probe needed 22 queued reads.
@@ -132,7 +133,7 @@ test('E126 native SD bank: accept only complete files within the size limits',na
 });
 for(const delay of [1,5,50,150]){
   test(`E126 native SD bank: six files, ${delay} ms per queued read`,nativeBank,t=>{
-    const frames=session(t,baseline,Array.from({length:6},(_,i)=>lut(i)),
+    const frames=session(t,bankImage,Array.from({length:6},(_,i)=>lut(i)),
       ['--native','--trial-sd-bank',String(delay),...Array(9).fill('WAIT'),'MENU','MENU','HALF']);
     const timely=delay===1;
     const b=checkBoot(frames,timely?63:0,timely?[21,22,23,24,25,26]:defaults);

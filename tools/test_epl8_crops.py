@@ -15,12 +15,30 @@ import epl8_crop_badge as badge
 import epl8_crop_fn as crop_fn
 import epl8_fn_direct as direct
 import epl8_sd_probe as probe
+import epl8_sd_bank as bank
 import epl8_exif as exif
 from make import apply, verify
 from oe import unpack
 
 
 class CropTrials(unittest.TestCase):
+    @unittest.skipUnless((Path('firmware') / STOCK).exists(), 'requires E126 stock')
+    def test_sd_bank(self):
+        stock = (Path('firmware') / STOCK).read_bytes()
+        parent = bank.PARENT.read_bytes()
+        for body, source in [(b'', parent), (stock, parent + b' ')]:
+            with self.assertRaisesRegex(ValueError, 'pinned ORF revision'):
+                bank.candidate(body, source)
+        trial = bank.candidate(stock, parent)
+        self.assertEqual(trial, json.loads(Path('builds/e-pl8-v27-crops-sd-bank.json').read_bytes()))
+        for old, new in zip(json.loads(parent)['ops'], trial['ops']):
+            if old['block'] or 'parts' in old:
+                self.assertEqual(new, old)
+        # An omitted redirect must be detected before a new digest is pinned.
+        with patch.object(bank, 'overlay'):
+            with self.assertRaisesRegex(ValueError, 'differs from guest replay'):
+                bank.candidate(stock, parent)
+
     @unittest.skipUnless((Path('firmware') / STOCK).exists(), 'requires E126 stock')
     def test_orf_description(self):
         stock = (Path('firmware') / STOCK).read_bytes()

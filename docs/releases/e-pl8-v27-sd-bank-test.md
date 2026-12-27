@@ -1,0 +1,76 @@
+# E-PL8 2.7 · private SD bank camera test
+
+**One firmware update, then change only the files on the card.** This
+trial starts from the camera-tested crops, films and ORF descriptions.
+It keeps stock Fn and HUD. The previous [SD trial](e-pl8-v27-sd-exif-test.md)
+boot-looped on the camera even though it started in the emulator. The
+physical cause is still unknown.
+
+## Files on the Mac mini
+
+Use `build/epl8-stages/e-pl8-v27-crops-sd-bank/4288c5d397e2/`.
+Its `card/` contains just `DCOLYMP/E1269999.BIN`. Its `fixtures/LOOKS/`
+contains six separate LUTs. Keep those off the update card.
+
+| Image | SHA-256 |
+|---|---|
+| [Private SD bank trial](../specs/issue-207-epl8.md#private-sd-bank) | `4288c5d397e2b98dbf108b9540c4302374f6ef64d38c39eedcf7cc09d2783bc1` |
+| Official 1.1 recovery: `build/epl8-recovery/stock-1.1/923aab3d8e76/card/` | `923aab3d8e761c3b4a3108bcc6059b10ff6a9055a0630e0aea8a4707c59daeeb` |
+| Working ORF revision: `build/epl8-stages/e-pl8-v27-crops-exif-2/c560da58907b/card/` | `c560da58907b56ec20bd0fd3046343fa972dc324294c9863ed130f1426596326` |
+
+## Camera sequence
+
+Use a charged battery, back up the card and keep the official 1.1
+recovery image available. Check the SHA-256 of `DCOLYMP/E1269999.BIN`
+on the update card. Use the same hold-OK update procedure that worked
+for the ORF revision. **Do not interrupt the update.** Once complete,
+power off and remove the update card. Use normal power-on for every test.
+Only change cards or files while the camera is off.
+
+**Stop at the first reset, black screen, hang, write error or failed
+playback.** Record the step, whether live view appeared, the time to
+failure and any LED pattern. For a startup failure use the previously
+successful official 1.1 recovery procedure with no LOOKS folder.
+
+1. **No card.** Cold start and wait ten seconds. A no-card warning is
+   expected. Check that live view stays up and MENU opens and closes.
+2. **Writable card, no LOOKS folder or updater.** Restart. Use English,
+   A or M, single shot and RAW+JPEG. Check **OK → Picture Mode**:
+   ART5 first variant should be **TRI-X 400**. Take a photo and check
+   immediate review and playback. Use fixed exposure and lighting for
+   a comparison shot with ART2 **PRO-MIST**.
+3. **Only `LOOKS/ART5.LUT`.** Copy the 722-byte file from `fixtures/LOOKS/`.
+   Its SHA-256 is `de665479a08a8c16001300c50daedcbd6a4c3d02cf3c29c399a15952529bff63`.
+   This is the original failure input. Expect **SD TRI-X**, with the same
+   monochrome curve. Check ART1 still says **LEICA M**. Take SD TRI-X
+   and Natural pairs. Check playback, restart and check ART5 again.
+4. **All six files.** Copy `fixtures/LOOKS/` to the card root. Check the
+   first variants in order: **SD LEICA M**, **SD DARK**, **SD ORANGE TEAL**,
+   **SD EVERYTHING**, **SD TRI-X**, **SD CINE 800**. ART2 uses half of
+   each built-in curve value, rounded down. Compare a shot against the
+   PRO-MIST control with exposure locked. The remaining files use the
+   original curves. Check an alternate variant and ART7–14. Let the
+   camera sleep, wake with a half-press and check the labels and a shot.
+5. **Remove LOOKS and restart.** Expect built-in names and rendering.
+   Return the JPEG/ORF pairs in order for description and crop checks.
+
+If all names stay built-in at a step with files, report that separately.
+It may mean the files arrived after first live view. There is no live
+reload. A stable boot alone does not prove the loader ran.
+
+## What changed
+
+The trial changes 1,922 decoded MAIN bytes relative to the ORF revision.
+Both other blocks match. The 1,884-byte loader and selection code starts
+at `+3a400`. It uses buffered reads into a reserved 16 KiB block instead
+of transferring sectors into MAIN. At first stream start it selects a
+completed bank or the built-ins. A late result cannot switch the selection.
+The guest checks slot 42 and the selection word together for the image
+tables, English names and EXIF. It checks for space before each open and
+read, closing a pending handle if slots 40 or 41 became busy.
+
+The [earlier native traces](e-pl8-v27-sd-exif-test.md#pool-and-stack-during-restart)
+are workload measurements. A free-space check cannot reserve a future
+filesystem allocation. The allocator's high byte, interrupt stack margin,
+physical cache visibility and watchdog expiry still need hardware evidence.
+The emulator has no sensor output and cannot demonstrate a saved photo.

@@ -16,8 +16,9 @@ The [private SD bank](../releases/e-pl8-v27-sd-exif-test.md#native-bank-results)
 passed twelve native guest boots on the ORF revision, including the
 English Picture Mode and file-size boundary tests. The guest selected
 all six files at 1 ms per queued read and kept built-ins at 5, 50 and
-150 ms through stream restart. No new updater. The physical reset
-remains open.
+150 ms through stream restart. The [packed trial](#private-sd-bank)
+adds checks for lost reservations and pressure on the stock buffer pool.
+The physical reset remains open.
 
 **Do not flash the direct Fn trials.** The combined build booted, but
 the owner saw a blank screen and apparent shutdown on Fn regardless of
@@ -65,6 +66,37 @@ The separate [label probe](issue-208-epl8-flash-test.md) is the camera
 update test.
 
 ## Builds: reproduce and rebuild
+
+### Private SD bank
+
+| Spec | SHA-256 | State |
+|---|---|---|
+| `builds/e-pl8-v27-crops-sd-bank.json` | `4288c5d397e2b98dbf108b9540c4302374f6ef64d38c39eedcf7cc09d2783bc1` | Built, [camera test](../releases/e-pl8-v27-sd-bank-test.md) pending. |
+
+Skip the generator for the checked-in spec. From the root with Node,
+om-emu and the pinned ORF revision spec:
+
+```sh
+python3 -I tools/fetch.py e-pl8
+python3 -I tools/epl8_sd_bank.py
+python3 -I tools/make.py builds/e-pl8-v27-crops-sd-bank.json
+```
+
+The generator uses `build/toolchain/bin/mn10300-elf-{as,gcc,ld,nm,objcopy}`
+and `emulator/epl8/sd-bank.mjs` to link `emulator/epl8/sd-bank.S` and
+`tools/epl8_sd.{S,c}`. It checks the stock and parent pins, MAIN hash,
+padding and original targets. It compares all three decoded blocks after
+repacking. Make verifies the container, intended edits and output hash,
+then replays the reset prefix, built-in films, crops, peaking and EXIF.
+The separate native test needs both this updater and the [ORF revision](#orf-description-revision)
+under `build/`. It links a second copy for comparison and probe addresses
+and executes the packed candidate.
+
+```sh
+python3 -I tools/test_epl8_crops.py CropTrials.test_sd_bank
+node --test emulator/epl8/sd-bank.test.mjs
+E126_PACKED_BANK=1 node --test --test-concurrency=1 --test-name-pattern='E126 native SD bank' emulator/epl8/sd.test.mjs
+```
 
 ### ORF description revision
 

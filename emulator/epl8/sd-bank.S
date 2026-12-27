@@ -1,5 +1,5 @@
-/* E126 emulator experiment only. The second allocator word covers
-   slots 32..42. Test the hypothesis that its top byte is unused.
+/* E126 private SD bank trial. The second allocator word covers slots
+   32..42. The top byte is unused by the stock bitmap operations.
    All transitions run inside the stock allocator lock (+22c7).
    0 idle, 1 loading, 2 complete, 3 selected, 4 built-ins for this boot. */
 	.text
@@ -23,6 +23,9 @@ unavailable:
 	ret [],0
 
 complete:
+	mov (tail),d0
+	btst 0x400,d0
+	beq sealed
 	movbu (phase),d0
 	cmp 1,d0
 	bne discard
@@ -39,10 +42,14 @@ discard:
 	jmp release_slot
 
 seal:
+	mov (tail),d0
+	btst 0x400,d0
+	beq fallback
 	movbu (phase),d0
 	cmp 2,d0
 	bhi sealed
 	beq activate
+fallback:
 	mov 4,d0
 	bra store
 activate:
@@ -100,12 +107,19 @@ through:
 	mov 0x7dcd108b,a0
 	jmp resume
 
+/* Read selection and ownership together. A stale phase alone must never
+   expose a block returned to the stock allocator. */
+	.macro selected reg
+	mov (tail),\reg
+	and 0xfffffc00,\reg
+	cmp 0x03000400,\reg
+	.endm
+
 /* Enter only from the baseline's first-variant return sites. Keep the
    native selector and the two different Grainy Film return frames. */
 	.macro curve slot, second=0
 curve\slot\second:
-	movbu (phase),d0
-	cmp 3,d0
+	selected d0
 	bne 1f
 	mov bank+512*\slot,a0
 	bra 2f
@@ -124,8 +138,7 @@ curve\slot\second:
 
 	.macro wheel slot
 wheel\slot:
-	movbu (phase),d0
-	cmp 3,d0
+	selected d0
 	bne 1f
 	mov _wheels+24*\slot,a1
 	bra 2f
@@ -140,8 +153,7 @@ wheel\slot:
 
 matrix:
 	/* The first instruction at matrix_resume reloads d0 from a2. */
-	movbu (phase),d0
-	cmp 3,d0
+	selected d0
 	bne builtin
 	mov _matrix,a1
 	jmp matrix_resume
@@ -152,8 +164,7 @@ builtin:
 /* The baseline has already validated the shot and the user's description.
    Keep d0 (44 * slot); d1 is scratch until the first character read. */
 exif_labels:
-	movbu (phase),d1
-	cmp 3,d1
+	selected d1
 	bne builtin_name
 	mov _labels,a1
 	jmp exif_resume
@@ -168,8 +179,7 @@ menu_label:
 	cmp 0xbfd26c68,a0
 	bne menu_index
 	add d2,a0
-	movbu (phase),d2
-	cmp 3,d2
+	selected d2
 	bne menu_original
 	mov a0,d2
 	add -0xbfd26d68,d2

@@ -1,5 +1,4 @@
-// Link a RAM-only experiment against the pinned E126 ORF revision. Both
-// bounded replay and full startup must run the same code and redirects.
+// Share one linker between the updater builder, bounded replay and startup.
 import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
@@ -83,9 +82,11 @@ export function installBank(main){
 
 // Delay completion interrupts only. The card model has already copied the
 // data. Keep observing the guest after the decision, including late release.
-export function bankReplay(main,delay){
+export function bankReplay(main,delay,parent){
   assert.match(delay,/^(0|1|5|50|150)$/,'Expected SD delay of 0, 1, 5, 50 or 150 ms');
-  const sym=installBank(main);
+  const sym=installBank(parent??main);
+  // For a packed trial derive the probes separately, leaving guest code intact.
+  if(parent) assert.ok(Buffer.from(main).equals(parent),'packed SD bank differs from linked MAIN');
   const queue=[],events=[],watchdog=[];
   let reading=false,reads=0;
   const trial={attach};
@@ -125,9 +126,10 @@ export function bankReplay(main,delay){
     });
     trial.snapshot=()=>{
       const phase=e.r8(tail+3);
-      const active=phase===3;
+      const word=e.r32(tail);
+      const active=(word&0xfffffc00)===0x03000400;
       const source=active?bank:builtins;
-      return {events,watchdog,reads,reading,phase,word:e.r32(tail),
+      return {events,watchdog,reads,reading,phase,word,
         mask:active?e.r8(sym._accepted):0,
         first:Array.from({length:6},(_,i)=>e.r16(source+i*512))};
     };

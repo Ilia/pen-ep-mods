@@ -13,6 +13,15 @@ entry:
 	jmp fw_open
 
 	.global _read_lut
+	.ifdef lut_phase
+	/* The stock buffered read needs another block. Skip optional I/O
+	   if either of the two slots below our bank is busy. */
+	.macro can_read
+	mov (lut_phase-3),d0
+	and 0xffffff00,d0
+	cmp 0x01000400,d0
+	.endm
+	.endif
 _read_lut:
 	movm [d2,a2,a3],(sp)
 	add -12,sp
@@ -22,8 +31,7 @@ _read_lut:
 	/* The private bank is useful only while the guest is still loading.
 	   A pending open may finish after the stream selected built-ins. */
 	clr d2
-	movbu (lut_phase),d0
-	cmp 1,d0
+	can_read
 	bne finish
 	.endif
 	mov mode,a1
@@ -45,17 +53,16 @@ _read_lut:
 	bcs close_lut
 	cmp 1024,d1
 	bhi close_lut
-	movbu (lut_phase),d0
-	cmp 1,d0
+	can_read
 	bne close_lut
 	.endif
 	mov a3,a1
 	mov a2,a0
+	mov 1,d0
 	.ifdef lut_phase
-	/* d0 is already 1. Keep the open-time length across fw_read. */
+	/* Keep the open-time length across fw_read. */
 	mov d1,a2
 	.else
-	mov 1,d0
 	mov 1025,d1
 	.endif
 	call fw_read,[d2,d3,a2,a3],24

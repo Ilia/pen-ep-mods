@@ -15,7 +15,11 @@ import {initMemory,addRegion,DRAM_OFF,K_RAM,dbgWrite,dbgRead,ld32,ld8,st16,st32,
 
 const mainFile='build/e-pl8-v27-crops-exif-2/card/DCOLYMP/E1269999.BIN';
 const stack=0x605c15a4, done=stack+256, album=0x60960c7c, mode=0x7e7f4f76;
-const bytes=(a,n)=>Buffer.from(dbgRead(a,n));
+function bytes(a,n){
+  const data=dbgRead(a,n);
+  assert.ok(data,`unmapped read at ${(a>>>0).toString(16)}`);
+  return Buffer.from(data);
+}
 
 function firmware(){
   MODELS.E126={rom_len:0x11fffc0,rom_sha256:'14c68eba790445f4b33692a80eafd10b1265eb6633c1e180b6089c8c225fedbd'};
@@ -53,16 +57,19 @@ test('native bank instrumentation delays only queued reads during loading', {ski
   const {rom:main}=firmware();
   assert.throws(()=>bankReplay(main,'-1'),assert.AssertionError);
   assert.throws(()=>installBank(main.subarray(1)),assert.AssertionError);
+  assert.throws(()=>bankReplay(main,'1',Buffer.from(main)),/packed SD bank differs/);
+  const packed=Buffer.from(main);
+  installBank(packed);
   for(const delay of [0,5]){
-    const replay=bankReplay(Buffer.from(main),String(delay));
-    let timer,watch,phase=0,command=17,type=3;
+    const replay=delay?bankReplay(packed,String(delay),Buffer.from(main)):bankReplay(Buffer.from(main),'0');
+    let timer,watch,phase=0,command=17,type=3,word=0;
     const hooks={},posted=[];
     const clock={t:123,add:dev=>{ timer=dev; }};
     const e={m:{devices:{clock}},labMs:()=>12.3456,
       hook:(pc,name,fn)=>{ hooks[pc]=hooks[name]=fn; },
       r8:a=>a===tail+3?phase:a===bank+0x1ff1?16:undefined,
-      r16:a=>a===114?type:a-(phase===3?bank:builtins),
-      r32:a=>a===140?command:a===tail?0x400:undefined};
+      r16:a=>a===114?type:a-(word===0x030007ff?bank:builtins),
+      r32:a=>a===140?command:a===tail?word:undefined};
     replay.attach(e,{setWatchpoints:(ranges,hooks)=>{
       assert.deepEqual(ranges,[
         ...[0x7d971020,0xbd971020].map(lo=>({id:'MAIN',lo,hi:lo+0x11fffc0,kind:2})),
@@ -90,12 +97,13 @@ test('native bank instrumentation delays only queued reads during loading', {ski
     hooks.complete(); hooks.done();
     replay.submit(6,100,4);
     assert.deepEqual(posted,[[1,100,0],[2,100,0],[3,100,1],[4,100,2],[5,100,3],[6,100,4]]);
-    for(phase of [2,3,4]){
+    for(word of [0x02000400,0x030007ff,0x03000000,0x03000c00,0x04000400]){
+      phase=word>>>24;
       hooks.seal(); hooks.sealed();
       const b=replay.snapshot();
       assert.deepEqual(b.watchdog,[12.35]);
-      assert.deepEqual(b.events.at(-1),{name:'sealed',ms:12.35,word:1024,reads:2});
-      assert.deepEqual([b.reads,b.reading,b.phase,b.word,b.mask],[2,false,phase,1024,phase===3?16:0]);
+      assert.deepEqual(b.events.at(-1),{name:'sealed',ms:12.35,word,reads:2});
+      assert.deepEqual([b.reads,b.reading,b.phase,b.word,b.mask],[2,false,phase,word,word===0x030007ff?16:0]);
       assert.deepEqual(b.first,[0,512,1024,1536,2048,2560]);
     }
   }
@@ -426,6 +434,51 @@ test('E126 guest SD bank', {skip:!existsSync(mainFile)}, async t=>{
       assert.equal(ld32(tail),0x03000400|word);
       checkDispatch(bank);
     }
+  });
+  await t.test('pool pressure before and during open skips reads without leaking the handle',()=>{
+    for(const occupied of [0x100,0x200,0x3ff]){
+      fresh(4);
+      begin(sites[0]);
+      R[A0]=album; R[A0+1]=mode;
+      stop(open);
+      st32(tail-4,0xffffffff);
+      st32(tail,ld32(tail)|occupied);
+      R[A0]=handle;
+      st32(handle+268,722);
+      st32(handle+308,0);
+      stop(close);
+      assert.equal(R[A0],handle);
+      R[D0]=0;
+      stop(open);
+      assert.deepEqual([R[A0],R[A0+1],R[SP]],[album,mode,stack-4]);
+      assert.equal(ld32(tail),0x04000004|occupied);
+      assert.equal(ld32(tail-4)>>>0,0xffffffff);
+      seal();
+      checkDispatch(builtins);
+    }
+  });
+  await t.test('lost ownership cannot publish, release or serve stale data on restart',()=>{
+    fresh();
+    load(files);
+    seal();
+    const original=language(8);
+    st32(tail,0x030007ff);
+    descriptions(0,'LOOK 1');
+    assert.equal(lookup(67),bank+0x1000+12);
+    for(const word of [0x03000004,0x03000c04]){
+      st32(tail,word);
+      checkDispatch(builtins);
+      descriptions(0);
+      assert.equal(lookup(67),original(67));
+    }
+    st32(tail,0x02000004);
+    seal();
+    assert.equal(ld32(tail),0x04000004);
+    fresh();
+    load(files,{lastSlot:0,during:()=>st32(tail,0x01000004)});
+    assert.equal(ld32(tail),0x01000004);
+    seal();
+    checkDispatch(builtins);
   });
   await t.test('late completion releases only our slot and cannot publish on restart',()=>{
     fresh(4);

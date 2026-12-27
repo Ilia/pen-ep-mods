@@ -157,12 +157,28 @@ were 5,009.486 ms on stock and 5,042.818 ms on 1.T. Quick release kept
 live view paused through review. This explains the different command
 count, not the source of the initial 33 ms shift or camera behaviour.
 
+The expanded replay at `58dedd3` passed on stock and the same packed
+1.S, 1.T and 1.M files. Each run checked ten bursts and 48 files
+(7, 4, 7, 6, 4, 4, 4, 4, 4, 4). All four issued two ART 6 pause/resume
+pairs at 1,050 ms and one at 770 ms. At 850 ms stock issued two pairs
+and all three modified images issued one. The test samples HALF before
+the guest branches and requires the corresponding event sequence, reply
+order, five-second review and return to shooting. Each TAP report had
+one named pass, no failures, cancellations, skips or TODOs. This reran
+the sequential check only.
+
+```sh
+E085_LV_INTEGRATION=1 build/node/bin/node --test --test-reporter=tap --test-name-pattern='^E085: sequential capture saves each exposure in the six film slots$' emulator/e085/session.test.mjs
+E085_EXIF_IMAGE=build/e-p3-v27-sd/OLY_E_085_1600_0000_0000.BIN build/node/bin/node --test --test-reporter=tap --test-name-pattern='^E085: sequential capture saves each exposure in the six film slots$' emulator/e085/session.test.mjs
+E085_EXIF_IMAGE=build/e-p3-v27-params/OLY_E_085_1600_0000_0000.BIN build/node/bin/node --test --test-reporter=tap --test-name-pattern='^E085: sequential capture saves each exposure in the six film slots$' emulator/e085/session.test.mjs
+```
+
 ## Builds: reproduce and rebuild
 
 | Build | Spec | Firmware SHA-256 | State |
 |---|---|---|---|
-| BODY 1.S | `builds/e-p3-v27-sd.json` | `33ef38af92dc0bb202e8b2088febfce31378fa335d6fa6a7959312f26430e32d` | built, not pinned; original gate passed, later 850 ms count differed |
-| BODY 1.T | `builds/e-p3-v27-params.json` | `f3496acaa3814f69d5b7cc1f37c7035e5c590fee4f6d150c35b5b0255e0c4252` | built, not pinned; original gate passed, later 850 ms count differed; both release controls passed |
+| BODY 1.S | `builds/e-p3-v27-sd.json` | `33ef38af92dc0bb202e8b2088febfce31378fa335d6fa6a7959312f26430e32d` | built, not pinned; original gate and expanded sequential replay passed |
+| BODY 1.T | `builds/e-p3-v27-params.json` | `f3496acaa3814f69d5b7cc1f37c7035e5c590fee4f6d150c35b5b0255e0c4252` | built, not pinned; original gate and expanded sequential replay passed |
 
 From the repository root with om-emu and `build/node/bin/node`:
 

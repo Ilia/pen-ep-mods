@@ -91,11 +91,10 @@ These results describe the emulator, not camera approval.
   virtual card and saved six named photos without altering stored settings.
   On a flash-only restart, a truncated ART 6 file restored CINE 800. The
   packed image passed seven replays, 10/10 boot and updater checks and
-  77/77 live checks. **Later sequential replay:** 1.S, 1.T and 1.M matched
-  stock for ART 1–5, but sent one pause/resume pair instead of two in
-  ART 6 with HALF released at 850 ms. A separate trace checked all eight
-  files from ART 5 and 6 on stock and 1.T. Both ran the five-second review
-  and returned to shooting. Only 1.T took the quick-release path.
+  77/77 live checks. **Expanded sequential replay:** stock, 1.S, 1.T and
+  1.M each saved 48 matching files in ten bursts. All four passed both
+  ART 6 release paths. At 850 ms only stock still saw HALF held at the
+  decision. Each run completed the native review and returned to shooting.
   The physical extended reset copy still needs verification.
   There is no combined 2.7 image. **Separate failure:** archived
   BODY 1.10 fails the strict Y curve check for modes 71, 80, 73 and 82.

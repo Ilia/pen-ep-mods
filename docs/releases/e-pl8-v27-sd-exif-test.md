@@ -68,6 +68,30 @@ the default destination `0xbfd0a000` at `+26d944`. Check that the
 chunk actually loaded before drawing conclusions from pointer watches
 at `0xbfd26d68` and `0xbfd275bc`.
 
+#### English pointer control
+
+In a separate native replay with the original ART5 card, the lab
+changed the resource index in `d2` from 17 to 8 at `+26d904` after
+checking that record 8 at `0xa0b09190 + 8 × 16` named `0x41a40e00`.
+This forces the English resource, not a persisted language choice.
+Both the withdrawn trial and the first EXIF control requested the copy
+to `0xbfd0a000` at about 90.75 ms. The table base read back as
+`0xbfd26c68`. The first plain and icon entries under observation were
+`0x7d9ae4dc` and `0x7d9ae420` on the withdrawn trial and `0xbfd0a2d6`
+and `0xbfd0fa5c` on the control.
+
+Neither guest read the twelve watched entries or the private MAIN
+labels before the 3.3-second startup snapshot. Both reached 59 frames.
+After `OK UP` and during eleven `RIGHT` presses, `+8ee46d` first read
+`0xbfd26d74` at 5,977.64 ms on the trial and 5,977.65 ms on the
+control. This is the stock indexed load `mov (d2,a0),a0`. Each run
+read the watched pointers 36 times. Only the trial then read the MAIN
+strings, first at `0x7d9ae42c`. Both entered the watchdog service at
+3,004.70 and 6,005.70 ms. The menu activity confirms that the watches
+were working. These observations make an early CPU lookup of the changed
+English pointers less likely in this startup sequence. They do not
+exclude other modes or hardware accesses.
+
 On a native guest boot with no card, neither the loader nor the EXIF
 hook ran. With a virtual FAT16 card and `ART5.LUT`, the first album
 open called the loader before live view. The guest read 722 bytes,

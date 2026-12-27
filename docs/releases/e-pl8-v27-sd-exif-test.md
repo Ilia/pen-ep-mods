@@ -395,6 +395,21 @@ plain name in Live Control, not the icon-prefixed view or photo output.
 node --test --test-name-pattern='E126 native SD bank: only ART5 changes' emulator/epl8/sd.test.mjs
 ```
 
+In two additional traced boots, all six files had custom names,
+including the 15-character `TEST 1234567890`. At 1 ms, all six LCD
+hashes matched the custom-name references in `sd.test.mjs`. The guest
+read private labels at `+8dcdea`, `+8dcdf3`, `+8dcdc9`, `+8dcdd0`
+and `+8dcdd6`. At 150 ms, the six hashes matched the built-in references
+in `boot.test.mjs` and no CPU reads of the private labels were observed.
+Both runs reached the 6-second watchdog service.
+
+Watching both aliases of the pool bitmap throughout these sessions
+showed only the stock set and clear operations (`+2897`, `+28cf`) and
+the guest claim, completion or discard, and stream selection stores
+(`+3a410`, `+3a43a` or `+3a445`, `+3a468`). This narrows the observed
+writers during menu use. It does not prove that the upper byte is free
+during capture, sleep or other camera operations.
+
 #### Native reservation check
 
 The first native attempt with six files and 1 ms read delays reached

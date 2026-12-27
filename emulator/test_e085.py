@@ -143,6 +143,7 @@ class Reports(unittest.TestCase):
                     tests = {
                         "description.test.mjs": "E085: seven film names and two stock descriptions on the virtual card",
                         "drive.test.mjs": "E085: sequential and single drive in all ten ART slots",
+                        "session.test.mjs": "E085: sequential capture saves each exposure in the six film slots",
                     }
                     if version in "ST":
                         tests["looks.test.mjs"] = "E085: six LUT1 slots, named captures and fallback on restart"

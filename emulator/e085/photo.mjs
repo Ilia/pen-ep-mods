@@ -1,6 +1,7 @@
 // Read the TIFF directories in the guest's APP1 segment. A matching string
 // in the thumbnail or image payload is not evidence for ImageDescription.
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 
 function field(tiff, ifd, tag, type, count) {
   assert.ok(ifd >= 8 && ifd + 2 <= tiff.length, 'directory outside APP1');
@@ -32,4 +33,27 @@ export function checkPhoto(file, width, height, description = 'OLYMPUS DIGITAL C
   const exif = field(tiff, root, 0x8769, 4, 1);
   assert.equal(field(tiff, exif, 0xa002, 4, 1), width, 'EXIF width');
   assert.equal(field(tiff, exif, 0xa003, 4, 1), height, 'EXIF height');
+}
+
+// Keep digests, not live FAT references: a later burst can reuse a cluster
+// and change a previous file without changing its directory entry.
+export function checkBurstFiles(files, previous, exposures, description) {
+  assert.ok(exposures >= 2, `only ${exposures} exposure(s) for ${description}`);
+  assert.equal(files.length, previous.length + exposures, 'one file per exposure');
+  const hashes = [];
+  for (let i = 0; i < files.length; i++) {
+    const path = `/DCIM/100OLYMP/P101${String(i + 1).padStart(4, '0')}.JPG`;
+    const file = files.find(f => f.path === path);
+    assert.ok(file, path);
+    const bytes = file.data();
+    const digest = createHash('sha256').update(bytes).digest('hex');
+    if (i < previous.length) {
+      assert.equal(bytes.length, file.size, `previous burst size: ${path}`);
+      assert.equal(digest, previous[i], `previous burst changed: ${path}`);
+    } else {
+      checkPhoto({ size: file.size, data: () => bytes }, 4032, 3024, description);
+    }
+    hashes.push(digest);
+  }
+  return hashes;
 }

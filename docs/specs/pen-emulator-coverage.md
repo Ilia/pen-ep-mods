@@ -59,6 +59,10 @@ These results describe the emulator, not camera approval.
   with 156 WB, 768 matrix and 512 blend cases and the native CMIO shot record.
   The still dispatcher accepted mode 101 or an explicit Soft Focus request;
   the modified blend applies only to mode 101 on that path.
+  [BODY 1.V](issue-203-e-p3-vignette.md) passed the same six packed replays,
+  boot, updater and live checks. Native vignette processing produced the
+  reference 128×96 maps for stock and CINE 800, accepted separate gain
+  tables in six slots and passed 24 bracketing cases.
   These checks do not measure colour fidelity, encode pixels or exercise ORF output.
   PLAY distinguishes no images from an unreadable image. A host-supplied JPEG scan
   reached the playback metadata screens, with grey video.

@@ -3123,5 +3123,15 @@ full simulator includes a clean A-only control and a separate synthetic
 trace with different bits in the same noisy byte. Neither trace
 establishes what the physical 25mm transmits.
 
+15 selected regressions passed, including the deferred callback replay.
+The final simulator scripts passed 584 operations with full waits and
+462 with shortened waits. After adding checks for startup, byte zero,
+unequal reply counts and the pause mask, tests detected 248/250 valid
+C mutants (99.2%, three invalid) and 5/5 targeted builder changes.
+Both equivalent survivors change the prompt stride from 7 to 6 or 8;
+the renderer reads exactly six visible characters. All 220 sampled
+instruction sites were reached. Maximum CRAP was 15 in firmware
+(`record`) and 26.25 in Python (`check_places`), threshold 30.
+
 [Camera check](../../docs/releases/e-p1-v2.7-ringprobe29-test.md) ·
 [build and pin](../../docs/specs/issue-117-lens-ring-aperture.md#builds-reproduce-and-rebuild)

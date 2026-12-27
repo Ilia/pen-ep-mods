@@ -423,9 +423,20 @@ function checkProcessing(colour) {
   console.log('PASS E085: 156 WB, 768 matrix and 512 blend cases, CMIO shot record, 768 Soft Focus dispatches');
 }
 
-function checkLoader(installed, settings) {
+function checkOverlay(installed) {
+  const store = main.toString('hex', 0x28f0a3, 0x28f0a9);
+  assert.equal(store, installed ? 'dc51cb1d00cb' : 'fc814000909a', 'E085 overlay store');
+  if (!installed) return;
+  const code = main.subarray(0x46bbe0, 0x46bbe0 + 1182);
+  assert.equal(createHash('sha256').update(code).digest('hex'),
+    '9d2dd76aa5745c9782243f6212e98cc4876b9cb8116c1d078f5a4a3f17c9e7b3', 'E085 overlay code');
+  assert.deepEqual(main.subarray(0x473be0, 0x473be8), Buffer.alloc(8), 'E085 overlay state');
+}
+
+function checkLoader(installed, settings, overlay) {
   const call = main.toString('hex', 0x299b47, 0x299b50);
-  assert.equal(call, installed ? 'dc99c01d00cbcbcbcb' : '004208fca4705e6060', 'E085 loader entry');
+  const entry = overlay ? 'dc99201d00cbcbcbcb' : 'dc99c01d00cbcbcbcb';
+  assert.equal(call, installed ? entry : '004208fca4705e6060', 'E085 loader entry');
   if (!installed) return;
   const code = main.subarray(0x475be0, 0x475be0 + (settings ? 1530 : 1474));
   const expected = settings ? '81786af45be225afbe180a3e3ad601da3cb408e37a65c9cf70d36d1b53f29767'
@@ -436,11 +447,13 @@ function checkLoader(installed, settings) {
   }
 }
 
-function checkE085Art(verifyLooks) {
+function checkFilmHooks() {
   const marker = main.toString('utf16le', 0x47dbe0, 0x47dbea);
-  const settings = marker === '%X.T\0';
+  const overlay = marker === '%X.O\0';
+  checkOverlay(overlay);
+  const settings = overlay || marker === '%X.T\0';
   const loader = settings || marker === '%X.S\0';
-  checkLoader(loader, settings);
+  checkLoader(loader, settings, overlay);
   checkLookParams({ enter, until, ctx, stack }, settings);
   const vignette = loader || marker === '%X.V\0';
   checkVignette({ enter, until, ctx, out, stack }, vignette);
@@ -448,6 +461,11 @@ function checkE085Art(verifyLooks) {
   const looks = colour || marker === '%X.L\0';
   assert.equal(main.toString('hex', 0x2a0958, 0x2a095f), colour ? 'dd88d61d000000' : 'ddb9adeaff0000', 'live blend call');
   assert.equal(main.toString('hex', 0x2dd5f7, 0x2dd5fe), colour ? 'dd090a1a000000' : 'dd1ae1e6ff0000', 'still blend call');
+  return { looks, colour, vignette };
+}
+
+function checkE085Art(verifyLooks) {
+  const { looks, colour, vignette } = checkFilmHooks();
   const cases = [
     [69, 78, 0, 0x6e948a64], [70, 79, 0, 0x6e948c64],
     [71, 80, 4, 0x6e948e64], [72, 81, 6, 0x6e949064],

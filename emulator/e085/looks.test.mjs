@@ -7,6 +7,7 @@ import { BASE, openLab, runStart, startupChecks } from './lv.mjs';
 import { capture, display, press, selectEnglish } from './session.mjs';
 import { checkPhoto } from './photo.mjs';
 import { filmBody } from './film-text.mjs';
+import { checkLabel } from './overlay.mjs';
 
 const image = process.env.E085_EXIF_IMAGE;
 const curves = [0x6e948c64, 0x6e948a64, 0x6e948e64, 0x6e949064, 0x6ea7f200, 0x6e949264];
@@ -43,7 +44,7 @@ function checkSlots({ e, fw }, files, mask, version) {
   const builtin = (a, n) => Buffer.from(fw.rom.subarray(a - BASE, a - BASE + n));
   for (const [i, at] of curves.entries()) {
     const loaded = mask & (1 << i);
-    if (version === 'T') {
+    if (version === 'T' || version === 'O') {
       const row = Buffer.alloc(4, 128);
       if (loaded) row.set(settings[i]);
       assert.deepEqual(Buffer.from(e.rd(0x6ea78a10 + 4 * i, 4)), row, `ART ${i + 1} settings`);
@@ -86,7 +87,7 @@ async function start(files, mask) {
   const obs = runStart(lab);
   assert.deepEqual(startupChecks(obs).filter(([, ok]) => !ok), [], obs.message);
   const version = filmBody(e);
-  assert.ok(['S', 'T'].includes(version));
+  assert.ok(['S', 'T', 'O'].includes(version));
   const expected = files.flatMap(file => file ? [open, read, close] : [open]);
   assert.deepEqual(calls, expected);
   checkSlots(lab, files, mask, version);
@@ -125,7 +126,7 @@ if (image) test('E085: six LUT1 slots, named captures and fallback on restart', 
   const { lab, calls, expected, version } = await start(files, 63);
   const { e } = lab;
   selectEnglish(lab);
-  const records = version === 'T' ? watchParameters(lab) : null;
+  const records = version === 'S' ? null : watchParameters(lab);
   for (let i = 0; i < 6; i++) {
     checkName(e, i);
     press(lab, 'OK');
@@ -147,6 +148,7 @@ if (image) test('E085: six LUT1 slots, named captures and fallback on restart', 
     }
     const after = capture(lab);
     assert.deepEqual([after.guiSuper, after.guiState, after.picture], [2, 3, 100 + i]);
+    if (version === 'O') checkLabel(e, after, `CUSTOM ${i + 1}`);
     const photos = listFat(e.card.img).filter(f => f.path.startsWith('/DCIM/'));
     assert.equal(photos.length, i + 1);
     const file = photos.find(f => f.path === `/DCIM/100OLYMP/P101000${i + 1}.JPG`);

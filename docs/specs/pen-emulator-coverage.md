@@ -59,6 +59,12 @@ These results describe the emulator, not camera approval.
   with 156 WB, 768 matrix and 512 blend cases and the native CMIO shot record.
   The still dispatcher accepted mode 101 or an explicit Soft Focus request;
   the modified blend applies only to mode 101 on that path.
+  [BODY 1.O](issue-147-e-p3-sdk-port.md#15-body-1o-film-name-and-af-priority)
+  matched the final LCD rasters for seven built-in and six SD labels.
+  A native AF box displaced the label with 832 green pixels; clearing the
+  box restored the label. All eight packed replays, 10 boot and updater
+  checks and 77 live checks passed. The meter and battery probes are
+  separate from that image. Combined 2.7 remains untested.
   These checks do not measure colour fidelity, encode pixels or exercise ORF output.
   PLAY distinguishes no images from an unreadable image. A host-supplied JPEG scan
   reached the playback metadata screens, with grey video. The guest opened a

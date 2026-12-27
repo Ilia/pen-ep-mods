@@ -2,7 +2,8 @@
 
 Issue: https://github.com/Ilia/pen-ep-mods/issues/147. Milestone E-P3 2.7 (owner, 2026-12-23: E-P3 at parity with E-P1 2.7 without the
 lens ring; level gauge #53 not planned). Body: E-P3, E085 fw 1.6 (`OLY_E_085_1600_0000_0000.BIN`), TruePic VI, block 0 runtime base
-0x6E601420, block-0 offset = address - 0x6E601420. Static research; nothing built or flashed.
+0x6E601420, block-0 offset = address - 0x6E601420. Sections 1–14 describe the original research.
+Sections 15–16 record the E085 implementation. No camera test yet.
 Labels: **V** read from bytes or disassembly (every V row of this spec is re-checked by
 `python3 -I "research_notes/E-P3 live view/e3lv.py" check`, 72 claims), **I** inferred (reason given), **U** unknown (what settles it).
 Sibling specs: #140 peaking (`issue-140-e-p3-focus-peaking.md`), #141 zebra (`issue-141-e-p3-zebra.md`), #146 face detection in MF
@@ -70,7 +71,8 @@ that ends the main segment (0x6EA6C928, 19 entries, read with an explicit count 
 | 0x6EA75000-0x6EA76FFF (0xAEA75000 alias) | SDK `.data`, `.data_b`, canary bytes | #147 |
 | 0x6EA77000-0x6EA7FFFF | left for the E-P3 menu / rows code (#138, #89) | #138 to claim |
 | RAM 0x6EA80000-0x6EA9A3FF (0xAEA80000, not loaded) | the overlay plane, 448 x 240 B (section 2.3) | #147 |
-| RAM 0x6EA9A400-0x6EAEEE00 | unclaimed run-time RAM | |
+| RAM 0x6EA9A400-0x6EAB47FF | second private plane in BODY 1.O | #147 |
+| RAM 0x6EAB4800-0x6EAEEE00 | unclaimed run-time RAM | |
 
 ### 2.2 Live-view hook: the mov task's wait wrapper, the E-P2 form (V)
 
@@ -402,12 +404,127 @@ max 22.0 (`run`), then `main` 12, `kept` 9, `xdata` 8; none over 30. **Mutation 
 needed for readiness (an evidence reader; every claim is re-checked against the bytes). `fdmf3.S` is assembled and disassembled
 (`objdump` shows the intended calls); its simulator tests belong to the #146 builder.
 
+## 15. BODY 1.O: film name and AF priority
+
+This development build extends [BODY 1.T](issue-202-e-p3-sd-looks.md).
+It uses the existing DISPLAY commit rather than either direct flip in
+section 2.3. A nonzero stock shadow is normal even with no AF marks.
+MOV prepares a private plane at `0x6EA6D000`, then enters the existing
+SD loader. A delayed mount invalidates the cached name when the loader
+publishes that slot's name bit. The two state words at `0x6EA75000`
+hold the published address and the last label key.
+
+- `0x6E8904C3` is the native img3 register store. The replacement enters
+  `0x6EA6D014` and resumes at `0x6E8904C9`. It leaves the native shadow,
+  layer enables, palette and AF buffers under firmware control.
+- The private buffers are `0xAEA80000` and `0xAEA9A400`, each 448 × 240
+  bytes. MOV withdraws its publication before choosing a buffer. It avoids
+  the displayed buffer and, while AF owns the display, the pending one.
+  DISPLAY checks the publication again after examining the AF pixels.
+- A single nonzero pixel in the 360 visible columns gives the whole
+  plane back to AF. The 88 padding bytes on each row do not count.
+  The hook checks TFT, gate, live timeout, still shooting, GUI 2/3 or 2/4,
+  and agreement between img1 shadow, register and a flip-table entry.
+- The first packed trial showed the face icon over the right-hand end of
+  two labels. The revised label is centred on LCD rows 56–91. Tests compare
+  the final LCD pixels against independent 5×7 glyph rasters for seven
+  built-ins and six custom names. A one-pixel obstruction must fail.
+  Stock white and black use indices 1 and 4. Green and orange stay native.
+
+The guest replay checks INFO, MENU and Live Control, then calls the native
+AF rasteriser with a 32 × 24 box and replays the installed register store.
+It expects 832 green LCD pixels and the label to return after a native
+clear. This exercises the handoff, not optical autofocus. Physical scanout,
+frame timing and the extended reset copy still need a camera test.
+
+The packed 1.O image passed eight named replays without skips: Fn assignments,
+nine named or fallback captures, Drive selection and preview cadence, six
+custom looks and a mixed-card restart, AF handoff and INFO, MakerNotes,
+reset and aspect navigation, and committed IS. It also passed 10/10 boot
+and updater checks and 77/77 live checks. The Drive replay switches modes;
+it does not test sequential exposures. The firmware and local card copy
+both hashed to `12cb01567dd31d0144e88fd7f0c5307e59b075fd8b5395465e08a5b90b2a2255`.
+The marker, installation and LCD checks rejected 11, 17 and 21 targeted
+mutations respectively. Both the stock control and the candidate ran
+through `checkE085Art` (CRAP 16.80). `checkLabel` scored 4.
+
+## 16. Focus meter and battery probes
+
+These optional guest routines are **not in 1.O**. `link(meter=True)`
+adds the MF meter. `link(battery=True)` includes both. The latter has
+three additional entry points relative to `0x6EA6D000`:
+
+| Entry | Site and continuation | What runs |
+|---|---|---|
+| `+0x80` | `0x6E733DDE` → `0x6E733DE3` | Save the startup channel-4 result, reload the mode byte and copy d0 to a3. |
+| `+0xB0` | `0x6E734370` → `0x6E734376` | Save the periodic channel-4 result, copy d0 to d3 and replay the call to `0x6E734FCB`. |
+| `+0xE0` | `0x6EBC88C3` → `0x6EBC88CB` or return | Keep the stock icon unless DISPLAY selected a percentage and the low level byte is above 1. |
+
+The two ADC sites follow calls to `0x6E73422C`. Recording the return
+value there leaves the battery classifier, its thresholds and shutdown
+logic intact. Each store combines the 16-bit reading with a 16-bit
+sequence number. MOV counts a reading only once, even across a counter
+wrap. The estimate uses the first valid sample and then the median of
+three. It never rises during a session. The 552 lower endpoint comes
+from the first threshold pair at `0x6E934434` (138 after shifting right
+by two). The 745 upper endpoint is provisional, inherited from E-P1.
+Neither 783 nor 1062 is a measured full E-P3 battery. A discharge log
+and an on-camera check of icon timing are outstanding.
+
+The MF meter reads 64 × 48 cells every other eligible MOV pass, from a
+known displayed frame. The synthetic chart assumes a centred 720 × 480
+view at 1,600 bytes per line, with Y at even offsets. The bar uses the
+E-P1 floor of 24 and a 1/32 decay. The tests compare all bar rows, the
+REL caption, the corners, the film name and the battery percentage.
+Physical luma order, crop alignment and optical focus are unverified.
+
+Reproduce the isolated checks from the repository root with the same
+toolchain as 1.O. The binary contains only the linked guest routines.
+
+```sh
+python3 -I - <<'PY'
+from pathlib import Path
+import sys
+sys.path.insert(0, 'research_notes/E-P3 live view')
+from build_overlay import link
+Path('build/battery.bin').write_bytes(link(battery=True))
+PY
+E085_BATTERY=build/battery.bin build/node/bin/node --test --test-reporter=tap emulator/e085/overlay-abi.test.mjs
+```
+
+The 2,346-byte probe (`1aa2bdb5038e2ad6d61847c15892d1415faeceae2e41a1cb3c4802f90b1b8738`)
+passed ten tests without skips. Host LLVM coverage gave a maximum
+guest C CRAP of 18.02 (`prepare`), with no function above 30.
+The battery tests killed 68/68 targeted mutations: 41 in the filter
+and raster, 14 in assembly, five in the compositor and eight in the
+linker addresses. The booted meter trial reached the focus row (35)
+through Live Control. Two RIGHT inputs changed both the getter and
+the live focus byte from 0 to 2 to 1. No focus byte was forced. The
+flat and full-contrast charts produced levels 0 and 96. Clean INFO
+and MENU removed the meter; both shooting layouts displayed it.
+
 ## Builds: reproduce and rebuild
 
 | Build | Build spec | sha256 | Pinned | State |
 |---|---|---|---|---|
 | `e-p3-v27-p0` | `builds/e-p3-v27-p0.json` (from `sdk/specs/e-p3-p0.toml`, after section 4) | not built | no | spec ready |
 | `e-p3-v27-ov` | `builds/e-p3-v27-ov.json` (from `sdk/specs/e-p3-ov.toml`) | not built | no | after P0 |
+| BODY 1.O | `builds/e-p3-v27-overlay.json` | not pinned | no | built, emulator only |
+
+BODY 1.O uses the E085-specific builder with the MN10300 toolchain in
+`build/toolchain`, the SDK font and the committed BODY 1.T spec. It checks
+both input hashes, the linked image, original img3 store, loader jump,
+blank code and state space, operation overlaps and the repacked image.
+The 519-operation spec has SHA-256 `8dcefe0ccaed5f31f02f41f52c21b08fc39d22bb1c2b64896b5983286621e8dc`.
+
+```sh
+python3 -I tools/fetch.py e-p3
+python3 -I "research_notes/E-P3 live view/build_overlay.py" build/rebuild-overlay.json
+cmp build/rebuild-overlay.json builds/e-p3-v27-overlay.json
+python3 -I tools/make.py builds/e-p3-v27-overlay.json
+```
+
+Original SDK proposals, for reference:
 
 1. Firmware from the build spec: `python3 -I tools/fetch.py e-p3` then `python3 -I tools/make.py builds/<name>.json`.
 2. The build spec from its sources: `python3 -I sdk/build.py sdk/specs/<recipe>.toml <absolute scratch> --write-spec` (needs

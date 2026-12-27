@@ -132,24 +132,26 @@ class Reports(unittest.TestCase):
         image = Path("candidate.BIN")
         both = ["E085_ACTIONS_IMAGE", "E085_ASPECT_IMAGE"]
         for version, expected in [("I", []), ("A", ["E085_ASPECT_IMAGE"]), ("F", both), ("W", both),
-                                  *((v, [*both, "E085_EXIF_IMAGE"]) for v in "LCVST")]:
+                                  *((v, [*both, "E085_EXIF_IMAGE"]) for v in "LCVSTO")]:
             main[0x47DBE0:0x47DBEA] = f"%X.{version}\0".encode("utf-16le")
             with patch.object(gate, "run_replays") as run:
                 gate.check_buttons(stock, main, image)
                 gate.check_aspects(stock, main, image)
                 gate.check_descriptions(stock, main, image)
                 self.assertEqual([call.args[1] for call in run.call_args_list], expected, version)
-                if version in "LCVST":
+                if version in "LCVSTO":
                     tests = {
                         "description.test.mjs": "E085: seven film names and two stock descriptions on the virtual card",
                         "drive.test.mjs": "E085: sequential and single drive in all ten ART slots",
                     }
-                    if version in "ST":
+                    if version in "STO":
                         tests["looks.test.mjs"] = "E085: six LUT1 slots, named captures and fallback on restart"
+                    if version == "O":
+                        tests["overlay.test.mjs"] = "E085: film label yields to native AF, clean INFO, MENU and Live Control"
                     self.assertEqual(run.call_args.args[2], tests)
 
     def test_combined_build_requires_stabiliser_even_if_the_entire_patch_was_removed(self):
-        for version in "IEAFWLCVST":
+        for version in "IEAFWLCVSTO":
             stock = bytes(0x8FEDAA if version in "IE" else 0x47DBEA)
             candidate = stock[:-10] + f"%X.{version}\0".encode("utf-16le")
             with patch.object(sys, "argv", ["check", __file__]), patch.object(gate, "STOCK", Path(__file__)), \

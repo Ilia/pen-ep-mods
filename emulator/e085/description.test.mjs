@@ -6,6 +6,7 @@ import { listFat } from '../../third_party/om-emu/emu/src/boot/e101card.mjs';
 import { boot, capture, display, press, selectEnglish } from './session.mjs';
 import { checkPhoto } from './photo.mjs';
 import { checkFilmText, filmBody } from './film-text.mjs';
+import { checkLabel } from './overlay.mjs';
 
 const image = process.env.E085_EXIF_IMAGE;
 const sequence = [
@@ -49,7 +50,7 @@ if (image) test('E085: seven film names and two stock descriptions on the virtua
   const lab = await boot(image);
   const { e } = lab;
   assert.equal(Buffer.from(e.rd(0x6e8d7b5d, 5)).toString('hex'), 'dca32bfaff');
-  const looks = filmBody(e) !== 'E';
+  const version = filmBody(e), looks = version !== 'E';
   if (looks) {
     checkFilmText(lab.fw.blocks[1].data);
     checkFilmPages(lab);
@@ -62,10 +63,14 @@ if (image) test('E085: seven film names and two stock descriptions on the virtua
     const panel = capture(lab);
     assert.deepEqual([panel.guiSuper, panel.guiState, panel.picture], [4, 2, mode]);
     press(lab, 'OK');
-    assert.equal(capture(lab).picture, mode);
+    const before = capture(lab);
+    assert.equal(before.picture, mode);
+    const label = name === 'OLYMPUS DIGITAL CAMERA' ? null : name;
+    if (version === 'O') checkLabel(e, before, label);
     press(lab, 'SHUTTER');
     const after = capture(lab);
     assert.deepEqual([after.guiSuper, after.guiState, after.picture, after.aspect], [2, 3, mode, 1]);
+    if (version === 'O') checkLabel(e, after, label);
     const files = listFat(e.card.img).filter(f => f.path.startsWith('/DCIM/'));
     assert.equal(files.length, i + 1, `photo for mode ${mode}`);
     const file = files.find(f => f.path === `/DCIM/100OLYMP/P101000${i + 1}.JPG`);

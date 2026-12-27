@@ -83,21 +83,35 @@ function filmBlocks(build = 'films') {
 }
 
 test('E085: the film replay cannot skip English by damaging the BODY pointer', () => {
-  for (const version of 'TSVCLE') {
+  for (const version of 'OTSVCLE') {
     const address = version === 'E' ? 0x6ef001c0 : 0x6ea7f000;
     const bytes = Buffer.from(`%X.${version}\0`, 'utf16le');
-    const blend = Buffer.from('CVST'.includes(version) ? 'dd88d61d000000' : 'ddb9adeaff0000', 'hex');
-    const site = Buffer.from('VST'.includes(version) ? 'dc15b62e00cb' : 'f1e8fa50eb3c', 'hex');
-    const wait = Buffer.from('ST'.includes(version) ? 'dc99c01d00cbcbcbcb' : '004208fca4705e6060', 'hex');
-    const shot = Buffer.from(version === 'T' ? 'dc2c3b2e00cbcbcbcb' : '900026633af16af052', 'hex');
-    const live = Buffer.from(version === 'T' ? 'dc5cb01d00cbcb' : 'f852509053f178', 'hex');
+    const blend = Buffer.from('CVSTO'.includes(version) ? 'dd88d61d000000' : 'ddb9adeaff0000', 'hex');
+    const site = Buffer.from('VSTO'.includes(version) ? 'dc15b62e00cb' : 'f1e8fa50eb3c', 'hex');
+    const wait = Buffer.from(version === 'O' ? 'dc99201d00cbcbcbcb'
+      : 'ST'.includes(version) ? 'dc99c01d00cbcbcbcb' : '004208fca4705e6060', 'hex');
+    const store = Buffer.from(version === 'O' ? 'dc51cb1d00cb' : 'fc814000909a', 'hex');
+    const shot = Buffer.from('TO'.includes(version) ? 'dc2c3b2e00cbcbcbcb' : '900026633af16af052', 'hex');
+    const live = Buffer.from('TO'.includes(version) ? 'dc5cb01d00cbcb' : 'f852509053f178', 'hex');
     const fields = new Map([[address, bytes], [0x6e8a1d78, blend], [0x6e79402b, site], [0x6e89af67, wait],
-      [0x6e793cd4, shot], [0x6e89c7f0, live]]);
+      [0x6e793cd4, shot], [0x6e89c7f0, live], [0x6e8904c3, store]]);
     const e = {
       r32: a => a === 0x6f058326 ? address : 0,
       rd: (at, n) => fields.get(at)?.subarray(0, n) ?? Buffer.alloc(n),
     };
     assert.equal(filmBody(e), version);
+    if (version === 'O') {
+      fields.set(0x6e793cd4, Buffer.from('900026633af16af052', 'hex'));
+      fields.set(0x6e89c7f0, Buffer.from('f852509053f178', 'hex'));
+      assert.throws(() => filmBody(e), /overlay requires parameter hooks/);
+      fields.set(0x6e793cd4, shot);
+      fields.set(0x6e89c7f0, live);
+    }
+    for (let i = 0; i < store.length; i++) {
+      store[i] ^= 1;
+      assert.throws(() => filmBody(e), /overlay store/);
+      store[i] ^= 1;
+    }
     for (const field of [shot, live]) {
       for (let i = 0; i < field.length; i++) {
         field[i] ^= 1;
@@ -107,7 +121,7 @@ test('E085: the film replay cannot skip English by damaging the BODY pointer', (
     }
     for (let i = 0; i < wait.length; i++) {
       wait[i] ^= 1;
-      assert.throws(() => filmBody(e), /loader entry/);
+      assert.throws(() => filmBody(e), /loader entry|overlay store/);
       wait[i] ^= 1;
     }
     for (let i = 0; i < site.length; i++) {
@@ -228,6 +242,16 @@ test('E085: BODY 1.T requires both parameter stores and per-slot defaults', () =
     const broken = Buffer.from(main);
     broken[at] ^= 1;
     assert.match(check('085', broken, false).stderr, /parameter (site|hooks|defaults)/);
+  }
+});
+
+test('E085: BODY 1.O requires both overlay jumps, the linked image and clean state', () => {
+  const [main] = filmBlocks('overlay');
+  assert.match(check('085', main, true).stdout, /596 live and still parameter stores/);
+  for (const at of [0x299b47, 0x28f0a3, 0x28f0a8, 0x46bbe0, 0x46bbe0 + 1181, 0x473be0, 0x473be7]) {
+    const broken = Buffer.from(main);
+    broken[at] ^= 1;
+    assert.match(check('085', broken, false).stderr, /E085 (loader entry|overlay (store|code|state))/);
   }
 });
 

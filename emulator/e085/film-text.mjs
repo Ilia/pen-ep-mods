@@ -13,7 +13,8 @@ export function filmBody(e) {
   if (vignette) assert.ok(colour, 'vignette requires colour');
   else assert.equal(site, 'f1e8fa50eb3c', 'unexpected vignette hook');
   const wait = Buffer.from(e.rd(0x6e89af67, 9)).toString('hex');
-  const loader = wait === 'dc99c01d00cbcbcbcb';
+  const overlay = wait === 'dc99201d00cbcbcbcb';
+  const loader = overlay || wait === 'dc99c01d00cbcbcbcb';
   if (loader) assert.ok(vignette, 'loader requires vignette');
   else assert.equal(wait, '004208fca4705e6060', 'unexpected loader entry');
   const shot = Buffer.from(e.rd(0x6e793cd4, 9)).toString('hex');
@@ -22,7 +23,10 @@ export function filmBody(e) {
   else assert.equal(shot, '900026633af16af052', 'unexpected parameter store');
   assert.equal(Buffer.from(e.rd(0x6e89c7f0, 7)).toString('hex'),
     settings ? 'dc5cb01d00cbcb' : 'f852509053f178', 'live parameter store');
-  const version = settings ? 'T' : loader ? 'S' : vignette ? 'V' : colour ? 'C' : at === 0x6ef001c0 ? 'E' : 'L';
+  assert.equal(Buffer.from(e.rd(0x6e8904c3, 6)).toString('hex'),
+    overlay ? 'dc51cb1d00cb' : 'fc814000909a', 'overlay store');
+  if (overlay) assert.ok(settings, 'overlay requires parameter hooks');
+  const version = overlay ? 'O' : settings ? 'T' : loader ? 'S' : vignette ? 'V' : colour ? 'C' : at === 0x6ef001c0 ? 'E' : 'L';
   if (colour) assert.equal(at, 0x6ea7f000, 'film BODY marker');
   assert.equal(Buffer.from(e.rd(at, 10)).toString('utf16le'), `%X.${version}\0`, 'film BODY marker');
   return version;

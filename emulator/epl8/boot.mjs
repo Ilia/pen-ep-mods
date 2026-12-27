@@ -12,6 +12,7 @@ const keys={MENU:0x89,OK:4,UP:5,DOWN:6,LEFT:7,RIGHT:8,INFO:0x1205,FN:11};
 const {values:options,positionals:[output,...args]}=parseArgs({allowPositionals:true,options:{
   interactive:{type:'boolean'},native:{type:'boolean'},card:{type:'string'},'save-card':{type:'string'},
   settings:{type:'string'},'save-settings':{type:'string'},candidate:{type:'string'},
+  'assume-patched-head':{type:'boolean'},
 }});
 const {interactive,card,native}=options;
 if(native) Object.assign(keys,{HALF:0x100,FULL:0x101});
@@ -62,6 +63,13 @@ function loadFirmware(){
   assert.equal(createHash('sha256').update(bin).digest('hex'),spec.sha256,'candidate pin mismatch');
   const fw=readBin(file,'E126');
   assert.ok(bin.equals(readFileSync(file)),'candidate changed during load');
+  // Only the later flash transfers are requested by the guest. The lab
+  // cannot prove that the physical loader supplies patches in the prefix.
+  const head=createHash('sha256').update(fw.rom.subarray(0,0xefe0)).digest('hex');
+  if(head!=='2d12bf93ac905995ecd6d6ee28a4f0ec1a9db138968da615f3b73fde84d1523e'){
+    assert.ok(options['assume-patched-head'],'Unverified E126 reset preload: candidate changes MAIN before +0xefe0');
+    console.error('Historical replay only: assuming a patched E126 reset preload');
+  }
   return fw;
 }
 const fw=loadFirmware();

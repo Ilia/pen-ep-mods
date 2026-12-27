@@ -1,7 +1,8 @@
 # E-PL8 display trials: stages 4 and 5
 
-Use the earlier label probe for update verification. These are development
-images; none has a camera pass. The local test copies are under
+**Do not flash stages 4 or 5.** Stage 5 failed to start on camera. Stage 4
+shares its unverified code location. For [stage 6](../specs/issue-207-epl8.md)
+use only the film-name checks below. The local test copies are under
 `build/epl8-stages/<build name>/<first 12 SHA-256 digits>/card/DCOLYMP/`.
 
 ## Stage 4: film name

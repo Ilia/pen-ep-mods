@@ -21,6 +21,38 @@ update test.
 
 ## Builds: reproduce and rebuild
 
+### Stage 6: no battery hooks
+
+| Spec | SHA-256 | State |
+|---|---|---|
+| `builds/e-pl8-v27-integration-6.json` | `2ddeab8e7e9d416861bec99090de365b0797588e0fc92e248f0216547a36ce8b` | Built, emulator only |
+
+From the repo root with the MN10300 tools listed below and pinned Integration 3:
+
+```sh
+python3 -I tools/fetch.py e-pl8
+python3 -I tools/epl8_hud.py --integration-6
+python3 -I tools/make.py builds/e-pl8-v27-integration-6.json
+node --test --test-name-pattern='integration-6|Reject Integration 5' emulator/epl8/sd.test.mjs
+node emulator/epl8/boot.mjs build/epl8-integration6-nocard.png --candidate e-pl8-v27-integration-6 --native
+node emulator/epl8/boot.mjs build/epl8-integration6-native.png --candidate e-pl8-v27-integration-6 --native --card blank FULL MENU MENU HALF
+```
+
+Skip the generator to use the pinned spec. It verifies the parent, padding,
+displaced instructions, stock reset prefix and both stock battery callers.
+Only four MAIN ranges differ from Integration 3: two HUD jumps, 827 bytes
+at `+0x3d800` and the pending word at `+0x3e7fc`. No ADC or HUD.CFG.
+The guest requested `0xe0800` bytes from `0x4030f000`. Even after filling
+`[0x687d,0xe000)` with `0xa5` in RAM before reset, the 827 bytes matched
+the file at the first HUD plane hook at 284 ms. This verifies simulated
+loading, not the cause of the physical failure. Native runs processed
+40 frames without a card and 98 with the menu restart.
+
+For camera testing keep a separate stock recovery card. Start at 4:3.
+Check a cold start without the update card before using a shooting card.
+Follow the [stage 4 label checks](../releases/e-pl8-v27-hud-test.md)
+and the capture checks below. Stop on any startup problem.
+
 | Spec | SHA-256 | State |
 |---|---|---|
 | `builds/e-pl8-v27-integration-1.json` | `e08696648d4d71d48733386871b84058e68ba80099fbcfa24b7cae6cc5b4a0eb` | Built, emulator only |

@@ -120,6 +120,12 @@ The default path takes stock firmware. To boot a pinned local build, pass
 staged card file, checks its SHA-256 against the named E-PL8 build spec and
 verifies the OE checksums before boot. It does not run the card updater.
 
+Candidate boot requires the stock MAIN prefix `[0,0xefe0)`. The physical
+loader's coverage of that region is unknown. `--assume-patched-head` is
+only for reproducing historical lab runs of stages 4 and 5. Stage 5 failed
+on camera despite passing those runs. Routine replay alone does not check
+this assumption. See [the investigation](../../docs/specs/issue-207-epl8.md).
+
 The lab simulates charged power, flash
 access, timing and peripheral completions, including serial, I²C and the
 body controller. It acknowledges the menu background engine's wait.

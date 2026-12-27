@@ -31,6 +31,7 @@ function session(t,trial,files,keys=[],config) {
   const img = join(dir,'card.img');
   writeFileSync(img,card(files,config));
   const result = spawnSync(process.execPath,[boot,join(dir,'screen.png'),'--candidate',trial,
+    ...(/integration-[45]$/.test(trial) ? ['--assume-patched-head'] : []),
     '--card',img,...keys],{encoding:'utf8',timeout:180000});
   assert.ifError(result.error);
   assert.equal(result.status,0,result.stderr);
@@ -39,7 +40,7 @@ function session(t,trial,files,keys=[],config) {
   return frames;
 }
 
-for (const stage of [2,3,4,5]) {
+for (const stage of [2,3,4,5,6]) {
 const trial = `e-pl8-v27-integration-${stage}`;
 const built = existsSync(new URL(`../../build/${trial}/card/DCOLYMP/E1269999.BIN`,import.meta.url));
 if (stage>=4) {
@@ -49,7 +50,14 @@ if (stage>=4) {
     '01':'953b7a6b172b4997b327a1836c5f555b163bb42928d555fc4b112cc0ef080136',
     '11':'62973059bbacea83c20c7f0141d339455db99fc575b6489507fd949cbc7c0032',
   };
-  for (const cfg of stage===4 ? ['10'] : Object.keys(checks)) {
+  if(stage===5) test('Reject Integration 5 under normal boot assumptions',{skip:!built},t=>{
+    const dir=mkdtempSync(join(tmpdir(),'e126-prefix-'));
+    t.after(()=>rmSync(dir,{recursive:true,force:true}));
+    const result=spawnSync(process.execPath,[boot,join(dir,'screen.png'),'--candidate',trial],{encoding:'utf8'});
+    assert.notEqual(result.status,0);
+    assert.match(result.stderr,/Unverified E126 reset preload/);
+  });
+  for (const cfg of stage===5 ? Object.keys(checks) : ['10']) {
     test(`${trial}: HUD ${cfg} and clean INFO`,{skip:!built},t=>{
       const frames=session(t,trial,[],['OK','UP',...Array(7).fill('RIGHT'),'OK',
         'INFO','INFO','INFO','INFO','MENU','MENU'],stage===5 ? `HUD1:${cfg}` : undefined);

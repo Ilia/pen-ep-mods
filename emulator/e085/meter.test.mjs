@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { A, CALL, callAt, readCells } from './lv.mjs';
+import { A, CALL, callAt, readCells, replayFor } from './lv.mjs';
 import { boot, capture, display, enableAid, press, selectEnglish } from './session.mjs';
 import { filmBody } from './film-text.mjs';
 import { checkLabel } from './overlay.mjs';
@@ -44,7 +44,7 @@ function chart({ e }, contrast) {
     for (let x = 232; x < 488; x += 4) data[1600 * y + 2 * x] = 0;
   }
   for (const address of frames) e.wr(address, data);
-  assert.equal(e.run({ maxLabMs: 200, maxMs: 60000 }).why, 'labtime');
+  assert.equal(replayFor(e, 200).why, 'labtime');
 }
 
 const image = process.env.E085_EXIF_IMAGE;

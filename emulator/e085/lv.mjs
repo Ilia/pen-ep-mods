@@ -202,6 +202,17 @@ export function runStart({ e, cpu, ms, trampoline, frames, restored }) {
   return obs;
 }
 
+// heavy.sh suspends the entire process under load. Charge the post-boot
+// watchdog for host CPU time only. The guest's clock and IRQs use lab time.
+function cpuMs() {
+  const { user, system } = process.cpuUsage();
+  return (user + system) / 1000;
+}
+
+export function replayFor(e, maxLabMs) {
+  return e.run({ maxLabMs, maxMs: 60000, clock: cpuMs });
+}
+
 // call fn natively at an idle stop of CPU 0: interrupts off, a private stack, `call fn,[regs],frame` from a RAM stub,
 // stopped behind it; every register restored afterwards. set: {d0, d1, a0, ...} by register index
 export function callAt({ e, cpu }, fn, [regs, frame], set = {}) {
@@ -212,7 +223,7 @@ export function callAt({ e, cpu }, fn, [regs, frame], set = {}) {
   R[PC] = STUB; R[SP] = STACK; R[PSW] &= ~0x800;
   for (const [k, v] of Object.entries(set)) R[Number(k)] = v | 0;
   let r;
-  try { r = e.run({ maxInsns: 2_000_000, maxMs: 60000 }); } catch (x) { r = { why: 'exception: ' + x.message }; }
+  try { r = e.run({ maxInsns: 2_000_000, maxMs: 60000, clock: cpuMs }); } catch (x) { r = { why: 'exception: ' + x.message }; }
   const out = { ok: r.why === 'hook:probe-done' && (R[SP] >>> 0) === STACK, d0: R[0] | 0, why: r.why };
   e.unhook(STUB + 7);
   R.set(saved);
@@ -222,7 +233,7 @@ export function callAt({ e, cpu }, fn, [regs, frame], set = {}) {
 export function stopAtIdle({ e }) {
   e.onIdle = () => 'stop';
   let r;
-  try { r = e.run({ maxLabMs: 200, maxMs: 60000 }); } finally { e.onIdle = null; }
+  try { r = replayFor(e, 200); } finally { e.onIdle = null; }
   return r.why === 'hook:idle';
 }
 

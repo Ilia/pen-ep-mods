@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { buildFat16, listFat } from '../../third_party/om-emu/emu/src/boot/e101card.mjs';
 import { STOCK } from '../check_e085_lv.mjs';
 import { attachFrames, jmpBytes } from './frames.mjs';
-import { A, BASE, CALL, CELLS, callAt, openLab, runStart, shootingDisplay, startupChecks } from './lv.mjs';
+import { A, BASE, CALL, CELLS, callAt, openLab, replayFor, runStart, shootingDisplay, startupChecks, stopAtIdle } from './lv.mjs';
 import { checkBurstFiles, checkPhoto } from './photo.mjs';
 import { checkAspectHooks, checkExtendedBody } from './aspect-hooks.mjs';
 import { checkAspectStrip, checkShootingIcon, checkWindow } from './strip.mjs';
@@ -112,6 +112,35 @@ test('shutter closes half first and opens it last without changing other switche
   dropRelease = true;
   assert.throws(() => press({ e, cpu }, 'SHUTTER'), /wrong key events/);
   assert.equal(e.observe, undefined);
+});
+
+test('replay watchdog counts CPU milliseconds across host suspension and keeps guest limits', t => {
+  let user = 2000000, system = 500000, wall = 0;
+  t.mock.method(process, 'cpuUsage', () => ({ user, system }));
+  t.mock.method(performance, 'now', () => wall);
+  const runs = [];
+  const e = {
+    hook() {}, unhook() {}, wr() {}, labMs: () => 0, errLog: [], at() {}, setPorts() {},
+    run({ clock, maxMs, maxLabMs, maxInsns }) {
+      runs.push([maxLabMs, maxInsns]);
+      assert.equal(maxMs, 60000);
+      const start = clock();
+      wall += 120000;
+      assert.equal(clock(), start);
+      user += 59000000;
+      system += 999000;
+      assert.equal(clock() - start, maxMs - 1);
+      system += 2000;
+      assert.equal(clock() - start, maxMs + 1);
+      return { why: 'maxMs' };
+    },
+  };
+  const cpu = { R: new Int32Array(16), PC: 9, SP: 8, PSW: 10 };
+  assert.throws(() => press({ e, cpu }, 'HALF'), /HALF: maxMs/);
+  assert.equal(stopAtIdle({ e }), false);
+  assert.equal(e.onIdle, null);
+  assert.equal(callAt({ e, cpu }, A.info, CALL.info).why, 'maxMs');
+  assert.deepEqual(runs, [[500, undefined], [200, undefined], [undefined, 2000000]]);
 });
 
 test('a shutter restart must complete review and reject late firmware errors', () => {
@@ -479,7 +508,7 @@ test('stock E085: dial positions reach the native mode service and exposure sett
     for (const [mode, dial, exposure] of [['M', 4, 6], ['S', 3, 5], ['A', 2, 4], ['P', 1, 3],
       ['IAUTO', 10, 76], ['ART', 51, 70], ['SCN', 42, 9]]) {
       dialSample(e, mode);
-      assert.equal(e.run({ maxLabMs: 1900, maxMs: 60000 }).why, 'labtime');
+      assert.equal(replayFor(e, 1900).why, 'labtime');
       assert.deepEqual(events.splice(0), [0x02021901]);
       const position = callAt(lab, 0x6e70fc08, [0xe0, 16]);
       const shooting = callAt(lab, A.info, CALL.info, { 0: 36 });

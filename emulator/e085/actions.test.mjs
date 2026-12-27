@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import test from 'node:test';
 import { listFat } from '../../third_party/om-emu/emu/src/boot/e101card.mjs';
-import { A, CALL, callAt } from './lv.mjs';
+import { A, CALL, callAt, replayFor } from './lv.mjs';
 import { boot, capture, dialSample, display, keyEvent, press } from './session.mjs';
 import { checkAspectHooks, checkExtendedBody } from './aspect-hooks.mjs';
 import { checkShootingIcon } from './strip.mjs';
@@ -57,7 +57,7 @@ function keys(lab, names, expected) {
 
 function advance(lab, ms) {
   const { e } = lab, errors = e.errLog.length;
-  assert.equal(e.run({ maxLabMs: ms, maxMs: 60000 }).why, 'labtime');
+  assert.equal(replayFor(e, ms).why, 'labtime');
   assert.deepEqual(e.errLog.slice(errors), []);
   assert.equal(e.denied.length, 0);
 }

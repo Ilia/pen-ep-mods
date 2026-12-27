@@ -1,7 +1,7 @@
 // #180: drive E085's own UI_IN scanner. The host supplies switch samples.
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { A, BASE, CALL, CELLS, callAt, callBytes, openLab, readCells, runStart, startupChecks, stopAtIdle } from './lv.mjs';
+import { A, BASE, CALL, CELLS, callAt, callBytes, openLab, readCells, replayFor, runStart, startupChecks, stopAtIdle } from './lv.mjs';
 import { display } from './screen.mjs';
 export { display };
 
@@ -83,7 +83,7 @@ function warningVisible(e) {
 }
 
 function advance(e, name, maxLabMs) {
-  const { why } = e.run({ maxLabMs, maxMs: 60000 });
+  const { why } = replayFor(e, maxLabMs);
   assert.equal(why, 'labtime', `${name}: ${why}`);
 }
 

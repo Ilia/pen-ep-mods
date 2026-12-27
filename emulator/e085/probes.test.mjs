@@ -6,7 +6,7 @@ import test from 'node:test';
 import { buildFat16 } from '../../third_party/om-emu/emu/src/boot/e101card.mjs';
 import { STOCK } from '../check_e085_lv.mjs';
 import { callBytes, jmpBytes } from './frames.mjs';
-import { A, BASE, CALL, LV_ENTRY, callAt, openLab, runStart, startupChecks, stopAtIdle } from './lv.mjs';
+import { A, BASE, CALL, LV_ENTRY, callAt, openLab, replayFor, runStart, startupChecks, stopAtIdle } from './lv.mjs';
 import { capture, display, press } from './session.mjs';
 
 const { E085_FN: fn, E085_CURVE: curve } = process.env;
@@ -173,7 +173,7 @@ if (fn) test('E085 constructor pairs CUSTOM as OK only from shooting and opens P
     assert.deepEqual(events.splice(0), [0x02000000 | code, 0x02010000 | code]);
   }
   key('CUSTOM', 4);
-  assert.equal(e.run({ maxLabMs: 2000, maxMs: 60000 }).why, 'labtime');
+  assert.equal(replayFor(e, 2000).why, 'labtime');
   const panel = capture(lab);
   assert.deepEqual([panel.guiSuper, panel.guiState, panel.picture], [4, 2, 2]);
   const rgb = display(e, panel.pixels).rgb;

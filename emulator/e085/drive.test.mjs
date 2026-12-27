@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { STOCK } from '../check_e085_lv.mjs';
-import { A, CALL, CELLS, callAt } from './lv.mjs';
+import { A, CALL, CELLS, callAt, replayFor } from './lv.mjs';
 import { boot, capture, press, selectEnglish } from './session.mjs';
 import { filmBody } from './film-text.mjs';
 
@@ -49,7 +49,7 @@ function checkPreview({ e, cpu, frames }, mode) {
     return original(...args);
   };
   try {
-    assert.equal(e.run({ maxLabMs: 1000, maxMs: 60000 }).why, 'labtime');
+    assert.equal(replayFor(e, 1000).why, 'labtime');
   } finally {
     hook.fn = original;
   }

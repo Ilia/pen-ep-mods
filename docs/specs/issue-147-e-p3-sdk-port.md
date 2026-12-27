@@ -753,6 +753,17 @@ rejected all 24 targeted mutations and all 160 changes to initial or
 running state and links. These results do not establish a successful
 packed shooting replay or physical reset.
 
+The first packed staging run passed the decoded MAIN checks. The host
+suspended the job under load and the Fn replay stopped with `HALF:
+maxMs` in the reversed assignment sequence. No card file was staged.
+The post-boot watchdog had counted suspended time. It now uses 60
+seconds of process CPU time per run, keeping the guest time limits and
+the two-million-instruction service limit. A simulated two-minute host
+pause left the budget intact. The watchdog test still rejected timeouts
+on the first key, at idle and in a service call. The stock dial and
+CUSTOM constructor replays passed. All 31 targeted timing mutations
+were caught; the highest measured CRAP was 5.58.
+
 ## Builds: reproduce and rebuild
 
 | Build | Build spec | sha256 | Pinned | State |

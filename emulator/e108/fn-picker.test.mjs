@@ -10,7 +10,7 @@ import { initMemory, addRegion, DRAM_OFF, K_RAM, dbgWrite, st8, st16, st32,
   ld8, ld16, ld32 } from '../../third_party/om-emu/emu/src/core/mem.mjs';
 
 const image = process.env.E108_PICKER_IMAGE;
-const base = 0x7e101020, sp = 0x605df000, out = sp + 128, done = sp + 256;
+const base = 0x7e101020, sp = 0x605df000, out = sp + 128, done = sp + 0x100;
 const buttons = [[47, 0x7e521ba0, 83], [49, 0x7e521bc8, 83], [48, 0x7e521bb4, 80]];
 const choices = [[111, 203], [271, 70]];
 
@@ -55,6 +55,7 @@ function select(desc, i, stockMain) {
     }
   }
   begin(0x7e3de4e2);
+  R[0] = 0xff; // The first instruction must clear the rule index.
   st32(sp + 12, ld32(desc + 4));
   st32(sp + 24, desc);
   st8(sp + 32, 0);
@@ -75,7 +76,7 @@ function checkMap(row, original, extended) {
   if (extended) {
     for (const [id] of choices) pairs.set(id, pairs.get(106) === 106 ? id : pairs.get(106));
   }
-  assert.equal(ld16(row + 12), pairs.size, 'Fn map length');
+  assert.equal(ld32(row + 12), pairs.size, 'Fn map length');
   const offered = new Set(pairs.values());
   let cursor = ld32(row + 8);
   for (const [input, result] of pairs) {
@@ -89,6 +90,7 @@ function checkMap(row, original, extended) {
     stop(0x7e3de688);
     assert.equal(ld16(sp + 42), result, `Fn result for ${input}`);
     begin(0x7e3de6e0);
+    assert.equal(ld16(R[PC]), 0x00a0, 'availability starts with cmp 0,d0');
     st16(sp + 60, input);
     st16(sp + 56, 0);
     stop(0x7e3de809);
@@ -110,6 +112,8 @@ function labels(id, label, patched) {
   // Enter the caller so the two embedded pointers and loop limits
   // come from the installed image. Unmatched values leave both outputs.
   begin(0x7eacee18);
+  const count = patched ? 32 : 30;
+  assert.deepEqual([ld8(0x7eacee1f), ld8(0x7eacee31)], [count, count], 'parent lookup bounds');
   R[0] = id;
   R[7] = sp + 512;
   R[3] = out + 2;
@@ -123,6 +127,9 @@ function labels(id, label, patched) {
 
 function render(index, id, label, extended) {
   const desc = 0x7edde9f4 + 28 * index, menu = 0x7edd55c4 + 60 * index;
+  const added = extended ? 2 : 0, count = [20, 26, 26][index] + added;
+  assert.deepEqual([ld16(desc + 2), ld16(desc + 4), ld16(desc + 6), ld32(menu + 4)],
+    [count, [10, 16, 23][index], count, [21, 28, 26][index] + added], 'picker bounds');
   for (const [pointer, length] of [[desc + 12, desc + 2], [desc + 20, desc + 6], [menu, menu + 4]]) {
     begin(0x7eac7af9, 24);
     R[0] = id;

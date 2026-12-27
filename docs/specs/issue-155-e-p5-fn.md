@@ -109,6 +109,21 @@ The packed replay passed both tests. For each image the guest selected
 all 246 rules and the three fallbacks. It checked each input, mapped
 result and availability, then looked up the two new labels in the
 parent and picker rows. This does not test a press in shooting.
+The replay also checks both parent search limits, all three picker
+counts, each menu count and the full 32-bit rule-map lengths. An
+overlong list can still return the correct last item. Seven such
+damaged counts initially passed the label checks; the replay now
+rejects all seven.
+
+On 1.M the running firmware accepted both assignment orders through
+Button Function. From Live Guide, DOWN ten times selected Picture Mode
+and eleven selected Image Aspect. From Magnify the counts were eight
+and nine. MENU cancelled the first picker without writing a setting.
+The test checked both assignments, Movie and four unrelated settings
+after OK, after leaving the menu, and after fast and ordinary starts
+from flash alone. Both aliases of the 16 KiB bank matched MAIN at
+each check. Both replays passed. This establishes persistence, not
+the shooting action.
 
 ## Shooting dispatch in stock 1.8
 
@@ -126,11 +141,84 @@ action for 111 the guest would call `0x7E9F58CD` with value 9.
 Check the original selection on entry and cancellation before
 accepting a direct Picture Mode implementation.
 
+## Direct selector probe: BODY 1.N
+
+The three stock event tables for states `5100`, `5300` and `5400`
+send both presses to `0x7E9F9C90`. `dispatch.S` branches from
+`0x7E9F9C9D`, **after** the guest resolves the assignment. It tests
+for the two new values on press events `01000032` and `01000036`
+only. It calls the native dial getter at `0x7E1CC40D` and checks
+the group 1 and 2 shutter samples. Other combinations still call
+the classifier, including 271 on a directional key.
+
+The direct selector reads a copy of its 14 native rows, a new
+`(111,111,2000,5808)` row and the four-word terminator at
+`0x7E126700`. The new row asks the guest to check Picture Mode
+itself and uses the Image Aspect input state. The unconditional
+branch at `0x7E9FF932` skips the preset write. The probe relies on
+the native `EVT_START_DIRECT_SELECT` (`9713`), not the Live Control
+event (`9715`). A successful call is not evidence of correct
+rendering or cancellation.
+
+An in-memory trial of that row on 1.M reached event 150 for both
+111 and 271. With 111, RIGHT showed **16:9**, not a picture mode.
+The two screens were identical and Picture Mode stayed at Natural.
+Predicate 30 (`0x7E9F3034`) checks `canSettingValue(111,9)` for Colour
+Creator. It passed on Natural. The GUI has a separate 20-row lookup
+at `0x7EDC5304`. The handler at `0x7EB0325B` reads the direct mode
+from `0x607A031C`, selects its setting and stores it at `0x602C06AC`.
+Mode 10 maps to Image Aspect. None of the rows maps to 111. The
+handler chooses `EVT_DIRECT_ANIMATION` (`A308`) or `EVT_DIRECT`
+(`A309`) separately. Check the opening frame before sending RIGHT.
+
+### BODY 1.N result and the GUI row correction
+
+Packed 1.N passed the routine dispatch replay (2 tests; all 25
+instruction addresses of `dispatch.S` executed; 122 of 122 guest bit
+flips and 41 of 41 test mutations caught). In the running firmware it
+reproduced the in-memory failure: Fn on Picture Mode drew a blank
+strip, RIGHT showed the aspect row, and Picture Mode stayed Natural.
+**1.N is not a usable Fn build.**
+
+Running traces confirmed the inputs `dispatch.S` reads. HALF clears
+mask 2 of `0x60523DA0` (released `1A`, held `18`); FULL clears mask 1
+of `0x60523D80`. With HALF held, the Fn press never reached
+`0x7E9F9C90`. The native dial getter returned 1, 2, 3 and 4 for ADC 4
+samples 450, 40, 10 and 85 (indices 8, 1, 0, 2), and 10 for 135. That
+the four values are P, A, S and M is inferred from the getter table and
+the P badge at 450; the other screenshots are not yet checked.
+
+`row.S` (68 bytes at `0x7E126880`, SHA-256 `3f098bca…5ec97c`) replaces
+the store at `0x7EB032CD`. Only for GUI mode 10, lookup result 271, an
+active press `01000032` or `01000036` and active assignment 111 or
+271, it stores the assigned setting and clears the animation flag so
+the selector draws at once (`A309`). Patched into 1.N in RAM, Fn drew
+the Picture Mode row with **Natural** at the first frame, RIGHT
+committed **Muted** (saved and live value 3) and the English lookup
+supplied both names. The routine replay ran all 19 instructions across
+the stock table rows, eight keys and six assignments: 73 of 73 guest
+bit flips and 28 of 31 test mutations caught. Two survivors are
+equivalent (a breakpoint one instruction later with d0 unchanged; entry
+after a `clr d0` on zeroed registers). The third swaps argument 13 for
+2 and its expected event together.
+
+Still open, so no build includes this yet:
+- MENU during the selector opens Shooting Menu 1 and keeps the change.
+  The stock direct selectors also commit each step immediately.
+- A prototype that cancels on a second press of the opening key
+  (`build/fn-cancel.S`) restored Natural and returned to shooting.
+  The **next** Fn press showed "Change Color Saturation" instead of the
+  row, without starting the application's direct selector. The same
+  happens after MENU, MENU. Both runs later faulted (code 6 at
+  `0x7E265A0B`) in a menu state. Establish whether stock Image Aspect
+  on Magnify repeats correctly before changing the exit path.
+
 ## Builds: reproduce and rebuild
 
 | Spec | Firmware SHA-256 | State |
 |---|---|---|
 | `builds/e-p5-v27-picker.json` | `9637ddbd77cba430680b535c2ee1e8d4d5ba4ad8bc9bdf286caed9f31791aab6` (not pinned) | 1.M built; emulator only |
+| `builds/e-p5-v27-actions.json` (spec `f439bc08…022a`) | `57c1b94b36361b0ea7c779933cc93981ff2c4ce1e1778be676175329302ae4a5` (not pinned) | 1.N built; emulator only; opens the wrong row, to be superseded |
 
 The Python builder checks the stock 1.8 MAIN and the reviewed BODY
 1.R spec. It needs `build/OLY_E_108_1800_0000_0000/b0.bin` and
@@ -145,4 +233,22 @@ python3 -I emulator/gen_e108.py
 python3 -I tools/make.py builds/e-p5-v27-picker.json
 E108_PICKER_IMAGE=build/e-p5-v27-picker/card/DCOLYMP/E1089999.BIN \
   build/node/bin/node --test --test-reporter=tap emulator/e108/fn-picker.test.mjs
+E108_PICKER_IMAGE=build/e-p5-v27-picker/card/DCOLYMP/E1089999.BIN \
+  build/node/bin/node --test --test-reporter=tap emulator/e108/fn-assign.test.mjs
+```
+
+The 1.N builder needs the reviewed 1.M JSON, stock MAIN and
+`build/toolchain/bin/mn10300-elf-{as,ld,objcopy}`. It checks the
+three hashes (MAIN, picker spec and linked dispatch), original
+instructions, disjoint destinations and intact copy sources.
+
+```sh
+python3 -I tools/fetch.py e-p5
+python3 -I "research_notes/E-P5 button functions/build_actions.py" builds/e-p5-v27-actions.json
+python3 -I "research_notes/E-P5 button functions/test_actions.py"
+python3 -I tools/make.py builds/e-p5-v27-actions.json
+file=build/e-p5-v27-actions/card/DCOLYMP/E1089999.BIN
+E108_PICKER_IMAGE="$file" E108_ACTIONS_IMAGE="$file" \
+  build/node/bin/node --test --test-concurrency=1 --test-reporter=tap \
+  emulator/e108/fn-dispatch.test.mjs emulator/e108/fn-picker.test.mjs
 ```

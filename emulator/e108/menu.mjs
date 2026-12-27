@@ -6,7 +6,8 @@ import { checkRun } from './boot.mjs';
 
 const keys = new Map([
   ['MENU', [0x89, 10]], ['LEFT', [7, 40]], ['DOWN', [6, 135]], ['RIGHT', [8, 245]],
-  ['UP', [5, 300]], ['INFO', [0x1205, 360]], ['OK', [4, null]],
+  ['UP', [5, 300]], ['INFO', [0x1205, 360]],
+  ['OK', [4, null, 0x35]], ['FN', [0x120a, null, 0x31]], ['MAGNIFY', [0x120b, null, 0x42]],
 ]);
 
 // Only the indexed panels. The update file does not contain the camera's
@@ -22,9 +23,9 @@ export function panel(e) {
   return createHash('sha256').update(screen.rgb).digest('hex');
 }
 
-function switchKey(e, adc, down) {
+function switchKey(e, adc, pin, down) {
   if (adc === null) {
-    e.pins.set(0x35, down ? 0 : 1);
+    e.pins.set(pin, down ? 0 : 1);
   } else {
     e.adc[3] = down ? adc : 1023;
     if (down) e.post(0x7e1cde3b, 0x7e4236ac);
@@ -47,12 +48,12 @@ function watch({ e, cpu }, edges, missing) {
 export function press(lab, key) {
   const { e } = lab;
   assert.ok(keys.has(key), 'unknown E108 key');
-  const [id, adc] = keys.get(key);
+  const [id, adc, pin] = keys.get(key);
   const edges = [], missing = [], expectedErrors = new Map(e.errSeen);
   watch(lab, edges, missing);
   try {
-    switchKey(e, adc, true);
-    e.at(e.labMs() + 100, () => switchKey(e, adc, false));
+    switchKey(e, adc, pin, true);
+    e.at(e.labMs() + 100, () => switchKey(e, adc, pin, false));
     checkRun(e, e.run({ maxLabMs: 700, maxInsns: 300e6, maxMs: 30000, clock() {
       const { user, system } = process.cpuUsage();
       return (user + system) / 1000;

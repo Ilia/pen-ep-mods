@@ -76,7 +76,7 @@ range and the visibility of marks alongside native AF.
 
 | Build | Build spec | sha256 | Pinned | State |
 |---|---|---|---|---|
-| `e-p3-v27-sa` (with #140) | `builds/e-p3-v27-sa.json` | not pinned | no | virtual flash tested, packing pending |
+| `e-p3-v27-sa` (with #140) | `builds/e-p3-v27-sa.json` | `1555df91e5adcc2fd8b845772d34e5c327a68e98d3fb103ef2988abd1d3f8f31` | no | built, emulator only; staging pending |
 
 1. Firmware: `python3 -I tools/fetch.py e-p3` then `python3 -I tools/make.py builds/e-p3-v27-sa.json`.
 2. Build spec: `python3 -I "research_notes/E-P3 live view/build_aids.py" builds/e-p3-v27-sa.json`. Requires the MN10300 toolchain in `build/toolchain` and the 1.B menu spec. Checks source and stock hashes, linked code, available space, overlaps and container verification.

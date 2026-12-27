@@ -35,8 +35,10 @@ These results describe the emulator, not camera approval.
   shooting overlays run over substitute video. The scanner receives switch samples.
   [BODY 1.W](issue-145-e-p3-aspect-ratios.md#body-1w) refreshed the icon after
   Fn changes and kept both button assignments, Muted and 5:4 through a
-  flash-only reboot. Physical positions are unverified. The peaking test uses a
-  guest probe with synthetic edges. Both MakerNote writers ran with five stock and
+  flash-only reboot. Physical positions are unverified. The [1.Z shooting aids](issue-140-e-p3-focus-peaking.md)
+  ran in virtual flash. Synthetic video produced magenta zebra in S-AF, MF
+  and C-AF, red peaking only in MF and no marks in clean INFO. The linked
+  hooks also passed all nine crop masks and yielded to native AF. Both MakerNote writers ran with five stock and
   nine research choices. The extended replay saved all nine sets of EXIF dimensions
   in one boot, preserving the four extra codes across Live Control entry and exit.
   The nine-choice strip matched the selected RGB pages in both directions

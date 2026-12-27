@@ -26,6 +26,38 @@ Matching image features between each JPEG and its active RAW area gave
 centre error under three pixels per axis. The 3200×2400 previews embedded
 in the ORFs are 4:3; these files do not establish how playback frames them.
 
+## OK overlay and shooting icons
+
+The owner reported missing white boxes and a missing selected ratio. In the
+combined trial the guest drew plain text for all four additions. With XPN
+saved in both banks, the shooting display had an empty space and Live
+Control could show 4:3 when reopened on another row. The saved ratio
+remained 7. The existing selector pixel checks covered the focused row only.
+
+The lab switch `--trial-crop-icons` applies an in-memory experiment to the
+pinned combined trial. The firmware draws the boxes and selected highlights.
+It uses two icon sizes (50×38 normal, 64×48 selected) and a separate
+shooting element. The lab copies the full B1 icon pointer table at `+453514`
+to MAIN `+e8000` and redirects B1 `+7f0`. The new IDs `f02`–`f09` follow
+the original entries. MAIN `+9c8195` and `+9c81a0` select two shooting
+maps. The switch at `+961a7d` converts display codes to indices in the
+icon records referenced by `+c1a148`. Extending only the Live Control
+records left the shooting screen blank.
+
+```sh
+node emulator/epl8/boot.mjs build/icons.png --candidate e-pl8-v27-crops --trial-crop-icons --card blank OK DOWN DOWN LEFT OK OK WAIT UP OK OK WAIT
+node --test --test-name-pattern='Trial crop icons|Icon experiment|Normal and selected' emulator/epl8/crop-icons.test.mjs emulator/epl8/boot.test.mjs
+```
+
+The first OK after selecting XPN closes the overlay. The next opens it.
+`WAIT` advances 400 ms without a key because the first sampled frame can
+still show 4:3. The test checks all four shooting icons and the settled
+selector pixels, then separately checks the XPN sidebar with drive selected.
+Stock 16:9 retained its shooting pixels in the manual comparison. This is
+an emulator experiment only. Physical loading and ownership of the table
+space, display timing and actual framing remain unverified. No new card
+image was made.
+
 ### Additional 320×240 path
 
 The native lab stops the initial stream at frame 59. In the stock lab run
@@ -82,8 +114,8 @@ At +0x4e10c4 the code reads the aspect ID from a2 and selects the native
 height path for stock wide IDs 2, 3, 8 and the added wide slots. The size
 tables use the 4:3 widths and nearest eight lines (two for the thumbnail).
 Unused sizes, including column 21, remain zero. The movie row stays stock.
-The shooting HUD outside Live Control, playback, actual masks and file
-writers still need separate checks.
+The shooting HUD outside Live Control uses the separate path above.
+Playback, actual masks and file sizes other than Large still need checks.
 
 ## Reproduce in the emulator
 

@@ -113,6 +113,32 @@ for (const [name, steps] of [['Image Aspect',9], ['Picture Mode',10]]) {
 }
 
 const cropCard = new URL('../../build/e-pl8-v27-crops/card/DCOLYMP/E1269999.BIN', import.meta.url);
+test('Trial crop icons survive OK, reopening Live Control and moving off the aspect row', {skip:!existsSync(cropCard)}, t=>{
+  const result = run(t, ['--candidate','e-pl8-v27-crops','--trial-crop-icons','--card','blank',
+    'OK','DOWN','DOWN','LEFT','OK','OK','WAIT','UP','OK','OK','WAIT','DOWN',
+    'LEFT','OK','OK','WAIT','LEFT','OK','OK','WAIT','LEFT','OK','OK','WAIT']);
+  assert.equal(result.status,0,result.stderr);
+  assert.match(result.stderr,/Lab only:/);
+  const frames = result.stdout.trim().split('\n').map(line=>JSON.parse(line));
+  assert.ok(frames.every(f=>f.trialCropIcons));
+  // Guest-rendered badges in the strip and the separate white shooting icon.
+  for (const [start,id,strip,shooting] of [
+    [4,7,'ea1e33e2b9e9b320','e1d5f1042295e015'],
+    [13,8,'389e572e20a421ad','c70705ec338de6d3'],
+    [17,6,'e9ed52f91069ab68','c3fb8e043b7e7060'],
+    [21,5,'c70f68392262b336','36c800c1b6889aab'],
+  ]) {
+    const [selection,closed,reopened,settled] = frames.slice(start,start+4);
+    assert.equal(selection.sha256.slice(0,16),strip);
+    assert.equal(closed.sha256.slice(0,16),shooting);
+    assert.deepEqual(settled.aspectBanks,[id,id]);
+    assert.deepEqual(settled.keyEvents,[]);
+    assert.equal(settled.ms-reopened.ms,400);
+    assert.equal(settled.sha256,selection.sha256);
+  }
+  assert.equal(frames[11].sha256.slice(0,16),'f57b065ba14e0614'); // XPN, drive row selected
+});
+
 test('Live Control renders each added crop and its Large dimensions', { skip: !existsSync(cropCard) }, t => {
   const result = run(t, ['--candidate', 'e-pl8-v27-crops', '--card', 'blank',
     'OK', 'DOWN', 'DOWN', 'LEFT', 'LEFT', 'LEFT', 'LEFT', 'LEFT']);

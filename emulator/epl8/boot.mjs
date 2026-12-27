@@ -8,11 +8,11 @@ import { createInterface } from 'node:readline';
 import { MODELS } from '../../third_party/om-emu/emu/src/fw/models.mjs';
 import { FACTS, PORTS } from '../../third_party/om-emu/emu/src/fw/ports.mjs';
 
-const keys={MENU:0x89,OK:4,UP:5,DOWN:6,LEFT:7,RIGHT:8,INFO:0x1205,FN:11};
+const keys={MENU:0x89,OK:4,UP:5,DOWN:6,LEFT:7,RIGHT:8,INFO:0x1205,FN:11,WAIT:null};
 const {values:options,positionals:[output,...args]}=parseArgs({allowPositionals:true,options:{
   interactive:{type:'boolean'},native:{type:'boolean'},card:{type:'string'},'save-card':{type:'string'},
   settings:{type:'string'},'save-settings':{type:'string'},candidate:{type:'string'},
-  'assume-patched-head':{type:'boolean'},
+  'assume-patched-head':{type:'boolean'},'trial-crop-icons':{type:'boolean'},
 }});
 const {interactive,card,native}=options;
 if(native) Object.assign(keys,{HALF:0x100,FULL:0x101});
@@ -70,9 +70,14 @@ function loadFirmware(){
     assert.ok(options['assume-patched-head'],'Unverified E126 reset preload: candidate changes MAIN before +0xefe0');
     console.error('Historical replay only: assuming a patched E126 reset preload');
   }
-  return fw;
+  return {...fw, candidateDigest:spec.sha256};
 }
 const fw=loadFirmware();
+if (options['trial-crop-icons']) {
+  const {trialIcons}=await import('./crop-icons.mjs');
+  trialIcons(fw);
+  console.error('Lab only: experimental crop icons in decoded memory');
+}
 const e = new BootLab({rom:fw.rom, blocks:fw.blocks, cores:{second:1,vectorPage:0x7d9b0000},
   ram:[{base:0x47000000,size:0x10000,name:'SRAM'},
     {base:0x28a00000,size:0x100000,name:'cache purge'}]});
@@ -427,6 +432,8 @@ function frame(){
 }
 
 function press(name){
+  // Let a pending display update finish without sending another contact.
+  if(name==='WAIT') return advance(400);
   // Queue writes fail in interrupt context. At the next idle stop, reserve
   // a private return slot, call UI_IN, restore SP and jump back to idle.
   const sequence=name==='FULL' ? [['HALF',0],['FULL',0],['FULL',1],['HALF',1]] : [[name,0],[name,1]];
@@ -454,6 +461,7 @@ function snapshot(key){
   const image=frame();
   writePng(output,image);
   console.log(JSON.stringify({key,keyEvents:keyEvents.splice(0),ms:Math.floor(e.labMs()),commands:e.draw.cmds,
+    trialCropIcons:options['trial-crop-icons'],
     aspectBanks:[e.r8(bankStart+0x1001b),e.r8(bankStart+0x2075c)],
     looks:key==='START' && e.r8(base+0x3b3fc)===1 ? {
       mask:e.r8(base+0x3b3fd),first:Array.from({length:6},(_,i)=>e.r16(base+0xe5a30+i*512))

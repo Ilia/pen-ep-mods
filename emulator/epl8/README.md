@@ -120,6 +120,13 @@ The default path takes stock firmware. To boot a pinned local build, pass
 staged card file, checks its SHA-256 against the named E-PL8 build spec and
 verifies the OE checksums before boot. It does not run the card updater.
 
+`WAIT` advances 400 ms without a key event. Use it after opening Live
+Control to distinguish an intermediate display buffer from the settled
+selection. `--trial-crop-icons` is a lab-only experiment on the original
+combined crop image. It modifies decoded blocks in memory before guest
+startup and marks each JSON frame with `trialCropIcons: true`. See the
+[icon experiment and checks](../../docs/releases/e-pl8-v27-crops-test.md#ok-overlay-and-shooting-icons).
+
 Candidate boot requires the stock MAIN prefix `[0,0xefe0)`. The physical
 loader's coverage of that region is unknown. `--assume-patched-head` is
 only for reproducing historical lab runs of stages 4 and 5. Stage 5 failed

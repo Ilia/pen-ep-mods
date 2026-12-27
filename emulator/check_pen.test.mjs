@@ -59,6 +59,21 @@ test('E126 stock container reaches the SRAM copy and returns the reference setti
   assert.equal(data.defaults[270], 1);
   assert.deepEqual(data.crops[4].sizes[0], [4320,3456]);
   assert.deepEqual(data.crops[8].window, [252,288,3,4,98,0]);
+  assert.equal(data.framing.length,9);
+  assert.ok(data.framing.every(row=>row.matches));
+  assert.deepEqual(data.framing[2],{id:3,width:320,height:180,left:0,top:30,matches:true});
+  assert.deepEqual(data.framing[4],{id:5,width:300,height:240,left:10,top:0,matches:true});
   assert.equal(data.tones[0][3], 1763);
   assert.equal(data.exif[2].count, 24);
+});
+
+test('E126 framing rejects stale dimensions and off-centre rectangles independently of menu sizes',()=>{
+  const main=readFileSync(new URL('../build/OLY_E_126_1100_0000_0000/b0.bin',import.meta.url));
+  for(const [id,values] of [[6,[278,240,21,0]],[7,[288,236,16,2]],[8,[320,228,1,6]],[3,[320,180,0,31]]]) {
+    const input=Buffer.from(main);
+    values.forEach((v,i)=>input.writeUInt16LE(v,0x5ec3c4+10*id+2+2*i));
+    const result=spawnSync(process.execPath,[driver,'126','--check-framing'],{input,encoding:'utf8',timeout:20000});
+    assert.equal(result.status,1);
+    assert.match(result.stderr,new RegExp(`framing mismatch: .*"id":${id},`));
+  }
 });

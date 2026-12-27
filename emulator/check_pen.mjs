@@ -197,8 +197,14 @@ if (code === '126') {
   const { replay } = await import('./epl8/replay.mjs');
   const peaking = checkE126Peaking();
   const report = {peaking, ...replay({ main, base: p.base, enter, until, ctx, out, done, stack })};
+  const mismatches=report.framing.filter(row=>!row.matches);
+  if (mismatches.length) {
+    const message=`E126 320x240 framing mismatch: ${JSON.stringify(mismatches)}`;
+    if (process.argv.includes('--check-framing')) assert.fail(message);
+    console.error(message);
+  }
   if (process.argv.includes('--json')) console.log(JSON.stringify(report, null, 2));
-  else console.log('PASS E126: reset prefix, 2 peaking updates, crop, release, tone and EXIF replay');
+  else console.log('PASS E126: reset prefix, 2 peaking updates, size and 448x288 lookups, release, tone and EXIF replay');
 } else if (code === '108') {
   checkArt();
   checkPeaking();

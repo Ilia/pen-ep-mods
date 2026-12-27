@@ -120,6 +120,29 @@ function crops({enter, until, base, ctx, out, done, stack, main}, id) {
   return {id, sizes, window};
 }
 
+// The 448x288 fixture above never calls these two routines. Exercise the
+// separate 320x240 rectangle consumers, not the menu's size strings.
+function framing({enter, until, base, ctx, out}, {id, window}) {
+  enter(base+0x4cc380,20);
+  R[A0+2]=ctx;
+  R[A0+3]=out;
+  st8(ctx,id);
+  until(base+0x4cc3a2);
+  const width=ld16(out+12), height=ld16(out+14);
+  enter(base+0x4cc24b,64);
+  R[A0+2]=ctx;
+  st8(ctx+605,id);
+  until(base+0x4cc27c);
+  assert.equal(ld16(R[SP]+42),id,'unexpected rectangle ID');
+  const left=ld16(R[SP]+28), top=ld16(R[SP]+30);
+  const [,,n,d]=window;
+  // Stock rounds the shorter axis to an even pixel count.
+  const scale=Math.min(320/n,240/d);
+  const matches=Math.abs(width-n*scale)<=1 && Math.abs(height-d*scale)<=1 &&
+    width+2*left===320 && height+2*top===240;
+  return {id,width,height,left,top,matches};
+}
+
 function releases({enter, until, base}) {
   // Start immediately after key classification. These are not hardware key codes.
   return [[0x8c8186,0x8c81a0,0x8c7f32], [0x8c814a,0x8c8159,0x8c8159]].map(
@@ -277,6 +300,7 @@ function filmTables({enter, until, base, ctx, done, stack, main}) {
 
 export function replay(machine) {
   const hash = createHash('sha256').update(machine.main).digest('hex');
+  const ratios=Array.from({length:9}, (_,i) => crops(machine, i+1));
   const report = {
     hash,
     filmTables: filmTables(machine),
@@ -284,7 +308,8 @@ export function replay(machine) {
     defaults: defaults(machine),
     releases: releases(machine),
     tones: [0,1].map(flag => tones(machine, flag)),
-    crops: Array.from({length:9}, (_,i) => crops(machine, i+1)),
+    crops: ratios,
+    framing: ratios.map(row=>framing(machine,row)),
     exif: [0,1,2].map(type => exif(machine, type)),
     // Last: the early DRAM aliases replace the isolated routine fixtures.
     reset: resetPrefix(machine),

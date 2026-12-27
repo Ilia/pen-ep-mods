@@ -4,6 +4,21 @@
 without either battery hook. The owner confirmed another successful stock
 1.1 restore. The cause of the two failures is unknown.
 
+Native boot investigation: with a blank FAT16 card, stage 6 entered the
+album loader at 106 ms, the mode hook at 274 ms and the plane hook at
+300 ms. Without a card, historical stage 5 reached the battery hook at
+3.83 ms, then mode and plane hooks at 274/284 ms without entering the
+album loader. On the first stage 6 plane return the general registers,
+SP and MDR matched entry. These are guest observations only.
+
+The normal 900 ms snapshot precedes the first periodic watchdog refresh.
+Extending the stage 6 blank-card run to 7200 ms reached MAIN +`725f9`
+at about 4, 3005 and 6006 ms. The service calls SRAM `47001bb0` and
+uses system controller registers `98e00090/94` and `98e000a4`. The
+lab returns zero for the busy register and does not model watchdog
+expiry. This run did not reproduce the camera reset. Frame processing
+stalled at 59 as it does on stock.
+
 For stage 5 the owner reported that the update finished
 but the body did not respond to power-on, even after a battery reset with
 the SD card removed. The owner confirmed that holding OK at power-on

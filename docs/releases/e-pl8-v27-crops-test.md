@@ -1,5 +1,34 @@
 # E-PL8 2.7 crop trials
 
+**Combined trial failed the camera framing check.** The owner's Live
+Control photos show the correct Large labels but no corresponding wide
+letterbox. Do not use the size strings as evidence of the preview or file.
+The earlier 5:4-only build produced a centred 5:4 JPEG/ORF pair.
+
+### Additional 320×240 path
+
+The native lab stops the initial stream at frame 59. In the stock lab run
+`OK DOWN DOWN RIGHT OK MENU MENU HALF` restarted the stream with ID 3.
+CPU reads from MAIN +`5ec3c4 + 10*id` at +`4cc38f/4cc39c` and
++`4cc25b/4cc269/4cc276` supplied 320×180 at (0,30). Replacing RIGHT
+with LEFT on the combined trial selected XPN but returned 288×240 at
+(16,0), the original 6:5 framing. The separate 448×288 routine wasn't
+observed during the selection trace. The grey lab compositor cannot
+establish whether the LCD uses this rectangle directly.
+
+Changing only the three rows in emulated RAM after boot made the running
+guest read 320×118 at (0,61) for XPN, 320×138 at (0,51) for 21:9 and
+320×160 at (0,40) for 2:1. The last two used `OK DOWN DOWN LEFT LEFT OK
+MENU MENU HALF OK LEFT OK` from startup. This confirms which rows the guest
+uses. The experiment did not generate firmware or test saved photos.
+
+`node emulator/check_pen.mjs 126 --check-framing < decoded-main.bin`
+executes both 320×240 lookups for all nine IDs. Stock and the single
+5:4 trial pass. The combined trial fails on ID 6 (280×240), 7 (288×240)
+and 8 (320×228). Without the flag the runner reports mismatches on
+stderr so historical builds remain reproducible. `--json` includes
+`framing` separately from the original `crops` size and window fixture.
+
 **Development images only.** Test the [label probe](../specs/issue-208-epl8-flash-test.md)
 first. The crop trials are separate from that probe and contain no other
 2.7 features. The menu numbers below are not measurements of captured files.

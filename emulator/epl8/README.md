@@ -162,6 +162,7 @@ Addresses below are offsets into MAIN, mapped at `0x7d971020`.
 | `releases` | `+0x8c8186` and `+0x8c814a`: normal and magnified branches for classifier outputs 0, 23, 1, 18, 24. Does not identify physical Fn. |
 | `tones` | `+0x901473`: two display lookup paths, each indexed by input tone + 1 for tones −1 to 24. |
 | `crops` | `+0x4b1ef4`, `+0x4b1f08` and `+0x4e107c`: nine aspect IDs, 22 size columns each. Window is width, height, ratio numerator, denominator, x and y on a 448×288 canvas. Hidden IDs need not appear in the menu. |
+| `framing` | `+0x4cc380` and `+0x4cc24b`: separate 320×240 dimensions and offsets read during native frame processing. Use `node emulator/check_pen.mjs 126 --check-framing < decoded-main.bin` to fail on a ratio or centring mismatch. Historical replay warns by default. This does not verify LCD pixels or saved files. |
 | `peaking` | `+0x799f83`: two independent controller updates on a synthetic object. |
 | `exif` | `+0x4c42da`: three serialiser modes. Checks header, IFD, unique ASCII ImageDescription and exact 32-byte marker. |
 

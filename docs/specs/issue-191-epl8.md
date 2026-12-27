@@ -5,7 +5,7 @@
 | Spec | SHA-256 | State |
 |---|---|---|
 | `builds/e-pl8-v27-54.json` | `329279f595f010b614cc25939a7b67a657bc70895de890130403b3f29b20f445` | On camera, Large JPEG and ORF passed |
-| `builds/e-pl8-v27-crops.json` | `92f00c3caff19313db431164a5386dc791ea72f3c04ae27148b4330692373af3` | Built, emulator checked |
+| `builds/e-pl8-v27-crops.json` | `92f00c3caff19313db431164a5386dc791ea72f3c04ae27148b4330692373af3` | Combined wide framing failed; 5:4 lookup correct, combined capture unverified |
 | `builds/e-pl8-v27-54.json` | `5b6c0a74cf7a664f10d6f26d56dae63bedd81ad4d511ad29bc91a03295f30a79` | Superseded `6ef5a9d` |
 | `builds/e-pl8-v27-crops.json` | `ceb56d016936f335a2aa5098366b08219def4741001507e6f14ed3d6c840fe52` | Superseded `6ef5a9d` |
 

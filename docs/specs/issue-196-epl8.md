@@ -56,6 +56,11 @@ found slot 34 in use before the album open. The original experiment
 skipped every file. The revised test checks that the guest actually
 submits reads, including on the archived ART5 input and slow cards.
 
+The [cancellation retest](../releases/e-pl8-v27-sd-exif-test.md#stop-unnecessary-opens-after-fallback)
+passed nine native boots, including a periodic watchdog call and stream
+restart on each. With 150 ms read delays the guest stopped after two
+queued reads and returned to built-ins. This is an emulator result only.
+
 The [direct and buffered read comparison](../releases/e-pl8-v27-sd-exif-test.md#direct-and-buffered-reads)
 found card transfers directly into MAIN with `rd`. The `r` control uses
 a filesystem buffer and still copies into MAIN. Run with the withdrawn

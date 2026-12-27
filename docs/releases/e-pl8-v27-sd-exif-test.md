@@ -386,6 +386,27 @@ allocations. Eleven tests passed including instrumentation and the
 parent. The reader ran 28/28 instructions. All 28 instruction deletions
 and a wrong phase address were detected, with maximum CRAP 5.
 
+The native cancellation retest passed all eight tests: the same nine
+bank boots, plus stock TAKE and the direct/buffered comparison. Each
+bank boot reached the **periodic** watchdog entry at or after 3,000 ms
+and restarted the stream. Times below are guest milliseconds from reset,
+not physical camera measurements.
+
+| Six files: delay per completion | Queued reads during loader | First stream | Loader completion callback | Selection through restart |
+|---|---:|---:|---:|---|
+| 1 ms | 24 | 221.73 | 131.78 | All six |
+| 5 ms | 20 | 222.19 | 231.60 | Built-ins |
+| 50 ms | 4 | 221.92 | 321.19 | Built-ins |
+| 150 ms | 2 | 221.80 | 406.34 | Built-ins |
+
+The longest delay left the guest finishing an outstanding operation for
+184.54 ms after the decision. In all three late cases it released slot
+42. No CPU or card writes into MAIN were observed in the nine bank boots.
+
+```sh
+node --test --test-concurrency=1 --test-name-pattern='E126 native SD bank|E126 native TAKE|E126 buffered LUT' emulator/epl8/sd.test.mjs emulator/epl8/boot.test.mjs
+```
+
 ## Archived test procedure (cancelled)
 
 1. Start with only the test `LOOKS/ART5.LUT` in the card's LOOKS folder.

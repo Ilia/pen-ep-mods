@@ -81,13 +81,16 @@ def pointers(main, count):
         yield checked(main, 0x6F0DF001 + site, b"\x49", bytes([count]), "Custom Menu scan bound")
 
 
-def tables(additions):
+def tables(additions, *, min_shutter=False):
     """Key insertions by original row index so later tabs don't shift their anchors."""
     items, children, sizes = [], [], []
     index = 0
     for tab, size in enumerate(SIZES):
         order = 0
         for position in range(size):
+            if min_shutter and index == 45:
+                index += 1
+                continue
             start = STOCK_ITEMS - E085 + 16 * index
             if order == position:
                 items.append(dict(copy=hex(start), length=16))
@@ -96,6 +99,14 @@ def tables(additions):
                               dict(copy=hex(start + 10), length=6)])
             children.append(dict(copy=hex(STOCK_CHILDREN - E085 + 8 * index), length=8))
             order += 1
+            if min_shutter and index == 41:
+                # Move the complete SLOW LIMIT record and its native popup
+                # from F to E. Only the tab and local ordinal change.
+                slow = STOCK_ITEMS - E085 + 16 * 45
+                items.extend([dict(hex=pack("<H", tab).hex()), dict(copy=hex(slow + 2), length=6),
+                              dict(hex=pack("<H", order).hex()), dict(copy=hex(slow + 10), length=6)])
+                children.append(dict(copy=hex(STOCK_CHILDREN - E085 + 8 * 45), length=8))
+                order += 1
             for row in additions.get(index, ()):
                 items.append(dict(hex=pack("<HHI4H", tab, row.label, row.setting, order,
                                            row.help_id, row.value_list, 0).hex()))
@@ -110,13 +121,15 @@ def tables(additions):
     return items, children, sizes
 
 
-def relocate(main, additions):
+def relocate(main, additions, *, min_shutter=False):
     if not additions or not set(additions) <= set(range(73)) or not all(additions.values()):
         raise ValueError("expected stock row anchors")
     # A copy part checks its destination only. Guard the source as well.
     require_table(main, STOCK_ITEMS, 73 * 16, "af66a7695e6d6ca91805c5271e06cad7f19fce45c552a2f9a4651508d33e2162")
     require_table(main, STOCK_CHILDREN, 73 * 8, "9988b040861e105f2d878973f153ead1ebadeb16d9455cadad5c18d5837308fe")
-    items, children, sizes = tables(additions)
+    if min_shutter and 45 in additions:
+        raise ValueError("cannot insert after the moved SLOW LIMIT row")
+    items, children, sizes = tables(additions, min_shutter=min_shutter)
     count = sum(sizes)
     # The GUI list model is 0x2D8 bytes: 8 header bytes and 20 rows of 36.
     # Reserve the final record in each relocated table for its sentinel.

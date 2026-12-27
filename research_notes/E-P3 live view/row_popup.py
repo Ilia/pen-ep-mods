@@ -66,13 +66,14 @@ def item(i):
     return Row(1341 + i, 7040 + i, 1350 + i, 107 if i < 3 else 177 + i, 107, 0xFFFFFFF1)
 
 
-def menu_ops(main, popup, text):
+def menu_ops(main, popup, text, *, min_shutter=False):
     if sha256(popup).hexdigest() != "b0fc2a20d2aa2e71b6f448abde1ade5140fa7e10ef6bbcb7c766740f974d1b7d":
         raise ValueError("unexpected popup code")
     if sha256(text).hexdigest() != "bbb8a3dc7ba73ab503729317755a916c31c7be819954470eec369a2ecf44cbe9":
         raise ValueError("unexpected text code")
     ops = store_ops(main, link_store())
-    ops += relocate(main, {7: [item(3), item(4), item(1)], 21: [item(2), item(0)], 24: [item(5)]})
+    ops += relocate(main, {7: [item(3), item(4), item(1)], 21: [item(2), item(0)], 24: [item(5)]},
+                    min_shutter=min_shutter)
 
     def install(at, data, note):
         ops.append(checked(main, at, b"\xff" * len(data), data, note))

@@ -1,0 +1,150 @@
+# E-P3 MIN SHUTTER beside Auto ISO
+
+[MIN SHUTTER](https://github.com/Ilia/pen-ep-mods/issues/201), E085 1.6.
+Stock and virtual flash checks. No camera result yet.
+
+## Reference and scope
+
+E-P1 2.7 beta 1 moves SLOW LIMIT from F to E and calls it MIN SHUTTER.
+The tagged `builds/e-p1-v27-beta1.json` changes the English text at ID
+477. It does not install the optional faster exposure program described
+in [the earlier investigation](issue-76-min-shutter-auto-iso.md).
+The E-P3 has more slow choices than the E-P1. Preserve its whole list,
+value, availability checks and popup. Measure the Auto ISO link before
+moving the row.
+
+## Verified stock locations
+
+Addresses are for decoded MAIN, base `0x6E601420`.
+
+| Item | Evidence |
+|---|---|
+| ISO-AUTO | Stock row 41 in E, setting 356, tag `0x9FB4`. The owner chose this as the anchor. |
+| SLOW LIMIT | Stock row 45 in F, setting 269, tag `0x9ABA`, label 136, help 458, value list 146. X-Sync is the preceding row, setting 172, tag `0x94BA`. |
+| Value records | `0x6EA16CA4` points to 39 signed halfwords at `0x6EA15690` (1920 to −1280). `0x6EA167F4` points to six X-Sync choices at `0x6EA15514` (1920 to 1536). These are table lengths, not yet a count of choices reachable through the keys. |
+| Exposure inputs | `0x6E77A535` through `0x6E77A5B0` reads X-Sync, ISO high limit, default ISO and SLOW LIMIT into mode offsets 16, 20, 22 and 24 respectively. |
+| Still exposure | `0x6E873E59` calls `0x6E8740E9` with the mode pointer in `a0` and the focal input in `d0`, saving the result at offset 46. With no lens, `0x6E873E3C` supplies 100. |
+| Program records | A at `0x6E9C25C4` and P at `0x6E9C25EE` both have shutter corners `0x0C00, 0x6400, 0x6300, 0xFA00, 0x6300`. |
+
+The 61-byte threshold routine matches the E-P1 routine apart from its
+relative call to the fixed-point logarithm. In signed Q8 units the expected
+threshold is `min(X-Sync, max(1280, log2(focal) × 256, SLOW LIMIT))`.
+The 1280 floor corresponds to 1/30. A slower setting can still affect
+flash behaviour. Do not remove those choices.
+
+## Emulator check
+
+```sh
+python3 -I tools/fetch.py e-p3
+python3 -I tools/oe.py unpack firmware/OLY_E_085_1600_0000_0000.BIN
+E085_AUTO_ISO_MAIN=build/OLY_E_085_1600_0000_0000/b0.bin \
+  build/node/bin/node --test --test-reporter=tap emulator/e085/auto-iso.test.mjs
+```
+
+The check exercises the threshold routine, not a complete metered exposure.
+The logarithm uses the leading-bit helper at `0x6E6376CE`. It writes the
+operand to `0x9A100110`, reads `0x9A100104`, preserves the zero-input
+sentinel 32 and otherwise subtracts the result from 31. The lookup at
+`0x6E90FDA8` contains the 64 rounded fractional logarithms.
+
+### Register control and exposure programs
+
+The imported E101 model returned the highest set bit index at `+0x104`.
+That made E085 use the leading-zero count as the exponent in its logarithm
+calculation. With focal input 35, X-Sync 1920, SLOW LIMIT 1280 and the
+flash flag clear, the guest returned 1280 instead of 1313. Reinstating
+the original register reproduced that failure. `gen_e085.py` now changes
+only the E085 leading-bit register to return the count of leading zeroes.
+The low-bit register and both empty-word results are unchanged.
+
+The corrected model passed 7,488 native threshold calls: 16 focal inputs
+with exactly representable mantissas, six sync speeds, 39 limits and both
+flash states. The native resolver `0x6E874583` also resolved all five
+corners of each P and A record for four thresholds and both flash flags
+(80 results). Only marker `0x6300` took the supplied threshold. Twelve
+manual-shutter cases checked clipping at X-Sync with the stock flash
+conditions.
+
+The full shutter-limit builder `0x6E8742C2` then ran 16 cases with the
+real threshold result stored at +46. With the flash folded, the outer
+limits were 3072 and −1536. With flash enabled, type 1 and no special
+flash mode, those limits became X-Sync and SLOW LIMIT. The middle
+threshold in both A and P was 1280 or 1536 at focal input 16, and 1701
+or 1920 at focal input 100, depending on the selected speed. These
+checks do not establish the brightness at which a
+particular lens and ISO ceiling will make the camera use a slower speed.
+
+### Menu relocation
+
+The builder moves the existing SLOW LIMIT item and its parallel child
+from F to E, after ISO-Auto. With the six private rows installed, the
+result is absolute index 48, E ordinal 7. E grows from nine to ten rows
+and F shrinks from three to two. All 79 records and both sentinels were
+compared with the original menu build. The two English strings occupy
+their original allocations at `0x58FE28` and `0x592F2E` in block 1.
+
+In the inspected virtual LCD images the stock and moved popups both
+opened on 1/60. UP selected 1/50 and OK saved 1450. DOWN followed by
+MENU cancelled the pending change. X-Sync remained 1/180. The English
+help fit in three lines and the two remaining F rows were visible.
+
+The English allocations are 36 bytes for the label and 136 for help,
+including each terminator. The next strings start at `0x58FE4C` and
+`0x592FB6`. The first test used the edit's own length, so it missed an
+extra UTF-16 zero that erased the next string's first character. The
+test now uses the two independent stock lengths.
+
+The first stock restart discarded the RAM banks before the native save
+and read the default 1536. The lab does not finish power-off. As in the
+stabiliser replay, the test now boots once with the pending banks, checks
+the guest wrote flash and starts again from those pages alone.
+
+The corrected bit-search device passed 77/77 live checks comparing stock
+with BODY 1.B. The separate 10/10 boot and updater control used stock on
+both sides. That run did not test the combined updater.
+
+Run the virtual trial against the [BODY 1.B menu build](issue-147-e-p3-sdk-port.md)
+after unpacking stock as above. The trial applies only the five menu and
+text differences to the emulator's flash.
+
+```sh
+python3 -I "research_notes/E-P3 live view/test_min_shutter.py"
+python3 -I "research_notes/E-P3 live view/min_shutter.py" build/min-probe.json
+E085_MIN_IMAGE=build/e-p3-v27-menu/OLY_E_085_1600_0000_0000.BIN \
+  E085_MIN_PROBE=build/min-probe.json \
+  build/node/bin/node --test --test-reporter=tap emulator/e085/min-shutter.test.mjs
+```
+
+## Combined image checks
+
+The combined builder starts from the 580 operations in
+`builds/e-p3-v27-sa.json`. It replaces the BODY marker and the three
+menu tables in place. Two English strings and eight
+[Face Priority edits](issue-146-e-p3-face-detect-mf.md#5-virtual-flash-probe)
+bring the total to 590. There is no separate MIN SHUTTER updater.
+
+An independent application to the two decoded stock blocks checked all
+60,706 destination bytes for overlaps and checked the 126 digest guards
+and the remaining literal guards. It decoded the four face call targets
+from their signed displacements. The two editing calls, the original
+composite service, the cached save and restore calls, the still exposure
+calculation, both program records and the three other version formats
+matched stock. The resulting block digests are:
+
+| Decoded block | SHA-256 |
+|---|---|
+| MAIN | `89e03bade885b4e008b7642a96afa7ee04ffff53175400c41760c130301d7806` |
+| Resources | `f26c713c4d9393e82321228179f679c175e2f4819cce441acc59fe1ee3a85671` |
+
+These are decoded block checks, not packed firmware or camera results.
+The combined [camera checks](../releases/e-p3-v2.7-test.md) require a
+separate physical check of the extended reset copy first.
+
+## Camera checks
+
+With flash folded, use Auto ISO in A and P and record shutter speed,
+aperture, ISO and focal length as light falls. Compare 1/30, 1/60 and
+1/180 at a short focal length, then check the focal floor at a longer
+one. Check manual ISO, S, M, raised flash and sync behaviour against
+stock. Verify the stored speed after power-off and reset, and the
+English label, help, selection and adjacent rows in E and F.

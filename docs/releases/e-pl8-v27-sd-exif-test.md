@@ -16,8 +16,71 @@ updater and `LOOKS/ART5.LUT` both matched their SHA-256 pins on read-back
 before ejection. Both still matched when the card returned after the
 boot loop. The card now holds the official 1.1 updater (verified SHA-256
 `923aab3d8e761c3b4a3108bcc6059b10ff6a9055a0630e0aea8a4707c59daeeb`).
-The test LUT was removed and the card ejected. The camera result without
-the card and recovery outcome are not yet known.
+The test LUT was removed and the card ejected. The owner confirmed normal
+startup after recovery. There is no no-card camera result for the failed
+build.
+
+## Startup investigation
+
+Compared with `e-pl8-v27-crops-film-2`, all 24 extra operations are also
+in Integration 6. Integration 5 has 23 of them and a longer loader at the
+same address. This narrows the common changes but does not establish
+that all three camera failures had the same cause.
+
+On a native guest boot with no card, neither the loader nor the EXIF
+hook ran. With a virtual FAT16 card and `ART5.LUT`, the first album
+open called the loader before live view. The guest read 722 bytes,
+closed the file with status zero and accepted slot 5. The stack pointer,
+album arguments and preserved registers matched on entry at MAIN
+`+3a400` and at the tail jump at `+3a415`. Neither `+4c4922` nor
+`+3d600` ran before the 3-second watchdog refresh. These are emulator
+observations, not a physical reset trace.
+
+| FAT16 case | First album call | Extra sectors read | Time in loader |
+|---|---|---:|---:|
+| New album, ART5 | `+e0d658` write | 14 | 1.30 ms |
+| Existing album, ART5 | `+e0bdc8` read | 14 | 1.32 ms |
+| Subsequent write on same boot | `+e0d658` write | 0 | <0.01 ms |
+
+In both ART5 runs the lowest observed stack write was 316 bytes below
+the caller's SP during the loader versus 228 for the original open.
+The 88-byte difference is not proof of overflow. The task's stack
+limit, interrupt headroom and physical I/O delays are unknown.
+
+### Card format and timing controls
+
+In a temporary lab run, the SD model reported 249,704,448 sectors, block
+addressing and an SD 3.0 SCR. MAIN `+525b63` checks that capability on
+large cards. The partition started at sector 32,768 with 128 KiB exFAT
+clusters, matching the physical card. The filesystem was new, with the
+archived ART5 test file, not a copy of the owner's card. The lab backed
+the first 64 MiB and rejected requests outside it. All accesses fit.
+The checked-in lab still defaults to FAT16.
+
+| Native exFAT boot | Sectors read / written | Result at 900 ms |
+|---|---|---|
+| Badge parent | 299 / 816 | 40 frames |
+| Withdrawn build | 313 / 816 | 40 frames, ART5 accepted |
+| Withdrawn build, remount | 854 / 547 | 40 frames, ART5 accepted |
+
+All three returned the same LCD hash prefix `ce2c91c3ba2e6a15`.
+The matching format did not reproduce the loop.
+
+In a separate FAT16 experiment, delaying each of the 14 queued read
+callbacks during loading by 5, 50 and 150 ms moved loader return to
+177, 835 and 2,208 ms respectively. All three reached 40 frames by
+900 ms and serviced the watchdog at about 3,005 ms. The lab does not
+model watchdog expiry. In a saved ART5 run, the curve and name writes
+moved from 119 ms (before any frames at 1 ms delay) to 1,915 ms (after
+61 frames at 150 ms delay). This demonstrates that the loader can
+publish after live view starts. It does not prove a concurrent read
+or explain the physical reset.
+
+Keep the failed versions off the camera. Isolate the EXIF hook on the
+working badge parent without the album calls or mutable SD labels.
+For the loader, test a read into private storage without publishing,
+then require a single hand-off before use or keep the built-ins for
+that boot. Check task stack limits and cache visibility separately.
 
 ## Archived test procedure (cancelled)
 

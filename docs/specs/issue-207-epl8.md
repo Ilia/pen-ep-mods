@@ -3,7 +3,9 @@
 **Do not flash the stock-Fn SD and EXIF trial.** The owner reported a
 boot loop with the ART5 test card. The new trial shares SD and EXIF
 changes with Integrations 5 and 6, but omits their custom Fn and HUD.
-The cause is unknown. Official 1.1 recovery is pending.
+The owner confirmed normal startup after official 1.1 recovery. The
+[boot loop investigation](../releases/e-pl8-v27-sd-exif-test.md#startup-investigation)
+remains open.
 
 **Do not flash the direct Fn trials.** The combined build booted, but
 the owner saw a blank screen and apparent shutdown on Fn regardless of

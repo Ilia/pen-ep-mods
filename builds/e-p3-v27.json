@@ -2,7 +2,7 @@
   "name": "e-p3-v27",
   "stock": "OLY_E_085_1600_0000_0000.BIN",
   "stock_sha256": "1fb43cbd58ba5d16672bcf304546c4787c279a29f6eb5c5e7626351a5a2a1e13",
-  "description": "#201, #146, #145, #144, #147, #140 and #141: E-P3 BODY 2.7, MIN SHUTTER, MF Face Priority, wide review, direct Picture Mode, SCP aspects and MOV-driven aids on 1.Z. Emulator only.",
+  "description": "#201, #146, #145, #144, #143, #147, #140 and #141: E-P3 BODY 2.7, MIN SHUTTER, MF Face Priority, wide review, direct Picture Mode, preserved custom descriptions, SCP aspects and MOV-driven aids on 1.Z. Emulator only.",
   "ops": [
     {
       "block": 0,
@@ -3027,10 +3027,10 @@
     },
     {
       "block": 0,
-      "offset": "0x2792e0",
-      "expect_sha256": "f14f41854d67ee0bbb72d9f48cd8febc3b7ba8d8f23ab818a57faf5e8e90de0d",
-      "new": "430c9297305080a000c951fccc81940000900004dd5766dbffc00c1c289ca00ac63a5454fcdc80a7876ef160f044a500c82afad2a8058a1f8f10f044a500c80cf05641492aff2bffc9f28520aa00c809f056492affcaf704f0569d2c4949dc04d40500",
-      "note": "Write ImageDescription on CPU 0 and resume at 0x6E8D7B62"
+      "offset": "0x2792E0",
+      "expect_sha256": "491b032fe45da7d037a1f0ece26bbcd4c7278556b4c8a80e9c1d31b41ab33c45",
+      "new": "430c9297305080a000c968fccc81940000900004dd5766dbffc00c1c289ca00ac6515454fcdc80a7876ef160f044a500c841fad2a805fcdd20a8876e8a20f041f046a1c92e45492affc9f522e08a1f8f10f044a500c80cf05641492aff2bffc9f28520aa00c809f056492affcaf704f0569d2c4949dcedd30500",
+      "note": "Only replace the original Olympus ImageDescription on CPU 0"
     },
     {
       "block": 0,
@@ -5125,6 +5125,13 @@
       "expect": "a000c81d72",
       "new": "dccd442e00",
       "note": "Choose a frame task after the face predicate"
+    },
+    {
+      "block": 0,
+      "offset": "0x279400",
+      "expect_sha256": "06a3e67c4bbeec49d1dd9ccd49bc6b8598cba1094d05b5526395cb8f6e0cf185",
+      "new": "4f4c594d505553204449474954414c2043414d45524120202020202020202000",
+      "note": "Stock description including padding and terminator"
     }
   ]
 }

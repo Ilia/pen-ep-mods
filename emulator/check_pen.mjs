@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import { checkReviewArea } from './review-area.mjs';
+import { checkPreload } from './e085/preload.mjs';
+import { checkOutputs } from './e085/exif-output.mjs';
 import { checkLiveWindow } from './live-window.mjs';
 import { checkVignette } from './e085/vignette.mjs';
 import { checkLookParams } from './e085/look-params.mjs';
@@ -41,8 +43,9 @@ function until(pc, ...services) {
   if (!services.includes(R[PC])) assert.equal(R[PC], pc);
 }
 
-function serialize(p, marker, mode, core) {
+function serialize(p, marker, mode, core, record) {
   enter(p.exif, 36);
+  if (record) dbgWrite(ctx, record);
   R[A0] = ctx;
   R[A0 + 1] = out;
   dbgWrite(ctx + p.description, marker);
@@ -65,8 +68,8 @@ function serialize(p, marker, mode, core) {
   return Buffer.from(dbgRead(out, 0x20000));
 }
 
-function descriptionOffset(tiff) {
-  assert.equal(tiff.readUInt32LE(0), 0x002a4949);
+function descriptionOffset(tiff, raw = false) {
+  assert.equal(tiff.readUInt32LE(0), raw ? 0x4f524949 : 0x002a4949, 'TIFF output signature');
   const ifd = tiff.readUInt32LE(4);
   const count = tiff.readUInt16LE(ifd);
   const descriptions = [];
@@ -95,6 +98,9 @@ function checkE085Exif(p, example) {
   const stockEntry = Buffer.from('430c2c4949', 'hex');
   const jump = Buffer.from('dca32bfaff', 'hex');
   const installed = !entry.equals(stockEntry);
+  if (main.toString('utf16le', 0x47dbe0, 0x47dbea) === '2.7\0\0') {
+    assert.ok(installed, 'missing combined EXIF hook');
+  }
   if (installed) {
     assert.deepEqual(entry, jump, 'EXIF hook destination');
     assert.equal(example, -1, 'cannot overlay a fixture on an installed EXIF hook');
@@ -137,6 +143,32 @@ function compareDescriptions(p, entry, names) {
       assert.equal(ld32(ctx + 0x8050), 0, 'core ID overlaps the fixture');
       assert.ok(actual.equals(expected), `TIFF differs for core ${core}, mode ${mode}`);
     }
+  }
+  if (main.toString('utf16le', 0x47dbe0, 0x47dbea) === '2.7\0\0') {
+    checkCustomDescription(p, original, stock, offset);
+    checkOutputs({ enter, until, stack, done, ctx, serialize, descriptionOffset }, p, entry, names, original);
+    console.log('PASS E085: native description template and 32 custom description controls');
+    console.log('PASS E085: 36 prepared JPEG and RAW metadata comparisons');
+  }
+}
+
+function checkCustomDescription(p, original, stock, offset) {
+  // Execute the native call to the fixed-width copy, including its pad
+  // and terminator, rather than assuming the injected template is right.
+  enter(0x6e8d8512, 0);
+  R[A0 + 3] = ctx;
+  dbgWrite(ctx + p.description, Buffer.alloc(32, 0xa5));
+  until(0x6e8d8526);
+  assert.deepEqual(Buffer.from(dbgRead(ctx + p.description, 32)), original, 'E085 stock template');
+  assert.deepEqual(Buffer.from(dbgRead(0x6e87a820, 32)), original, 'E085 description template');
+  for (let i = 0; i < 32; i++) {
+    const custom = Buffer.from(original);
+    custom[i] ^= 1;
+    const expected = Buffer.from(stock);
+    custom.copy(expected, offset);
+    const actual = serialize(p, custom, 104, 0);
+    assert.ok(actual.equals(expected), `E085 custom description byte ${i}`);
+    assert.deepEqual(Buffer.from(dbgRead(ctx + p.description, 32)), custom, 'E085 custom record');
   }
 }
 
@@ -724,6 +756,7 @@ async function loadMain() {
 }
 const main = await loadMain();
 assert.equal(main.length, p.length);
+if (code === '085') checkPreload(main);
 initMemory(32 << 20);
 resetInterp(); // Install the decode-cache invalidator before patching an already-run routine.
 addRegion({ base: p.base, size: main.length, kind: K_RAM, off: DRAM_OFF, name: 'MAIN' });

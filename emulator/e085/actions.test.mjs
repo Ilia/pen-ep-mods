@@ -10,6 +10,7 @@ import { checkAspectHooks, checkExtendedBody } from './aspect-hooks.mjs';
 import { checkShootingIcon } from './strip.mjs';
 import { checkPhoto } from './photo.mjs';
 import { checkGrid, checkRow } from './control-panel.mjs';
+import { startWindow } from './start-window.mjs';
 
 const image = process.env.E085_ACTIONS_IMAGE;
 
@@ -159,13 +160,13 @@ function exercise(lab, extended) {
   e.unhook(0x6e85beeb);
 }
 
-async function reboot(lab, first, second) {
+async function reboot(lab, first, second, origin) {
   // The intermediate boot lets the guest commit the restored banks. The
   // last boot gets only the flash pages, with no RAM snapshot.
   const saved = await boot(image, { flashState: lab.e.flashStateDoc() });
   assignments(saved, first, second);
   const { flash } = saved.e.flashStateDoc();
-  const restored = await boot(image, { flashState: { flash } });
+  const restored = await boot(image, { flashState: { flash }, start: next => startWindow(next, origin) });
   assignments(restored, first, second);
   return restored;
 }
@@ -232,7 +233,7 @@ async function reversed() {
   // its stock alias must fail even if both assignments survived.
   keys(lab, 'CUSTOM CUSTOM CUSTOM CUSTOM');
   checkShootingIcon(lab, 5);
-  const restored = await reboot(lab, 392, 169);
+  const restored = await reboot(lab, 392, 169, [5, 16, 0]);
   assert.equal(capture(restored).picture, 3);
   checkShootingIcon(restored, 5);
   press(restored, 'SHUTTER');
@@ -298,7 +299,7 @@ if (image) test('E085: Fn1 and Fn2 picker wraps, shooting actions and committed 
   assignments(lab, 15135, 2252);
   pick(lab);
   exercise(lab, extended);
-  const restored = await reboot(lab, 169, 392);
+  const restored = await reboot(lab, 169, 392, [1, 0, 0]);
   for (const [mode, code] of [['P', 3], ['A', 2], ['S', 4], ['M', 9]]) {
     dial(restored, mode);
     assignments(restored, 169, 392);

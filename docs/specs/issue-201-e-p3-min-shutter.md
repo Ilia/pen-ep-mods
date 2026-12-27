@@ -329,6 +329,135 @@ This demonstrates delayed startup, not a reproduced reset loop. The
 experiment did not delay mounting or model physical watchdog expiry.
 The extended reset copy still requires the separate BODY 1.P camera test.
 
+#### Where the card bytes went
+
+With the revised `a4d07abc…` image and the same ART5 file, the native
+segment reader copied `0x3E2000` bytes from `0x4035CC00` to `0xAE69E000`
+at 0.789 ms. They matched the decoded image. This flash transfer is
+separate from the filesystem reads below.
+
+Through-start and the first open occurred at 268.294 ms. All six
+opens used buffered `"r"` at `0x6E9735B8`. Only ART5 opened a stream.
+Of 14 SD transfers, 12 read directories. The two data sectors at card
+offsets `0x1D000` and `0x1D200` went to `0x60232500` and `0x60232700`.
+The callbacks reported the uncached aliases `0xA0232500` and `0xA0232700`
+and success. At close, all 722 bytes matched at both `0xAEA78400` and
+`0x6EA78400`. The loader returned at 277.467 ms with only bit 4 set
+in both masks. The original file was intact. This differs from the
+E-PL8 direct-read trace. Aliases share backing memory in the emulator,
+so agreement here does not demonstrate physical cache coherence.
+
+An in-memory experiment checked the free-running counter between slot
+reads and discarded the entire staged set after 100,000 ticks. With
+six files and no delay, all six were accepted in 9,952 ticks. With
+250 ms per block, the first open, read and close took 1,002,061 ticks
+before the check could reject them. Delaying just the sixth file by
+150 ms per block discarded the five earlier rows too. All five trials
+reached shooting by five seconds, but this **does not bound a blocking
+file call**. Also, the native CMIO builder had already read the built-in
+WB, matrix, wheel and gain tables at 20.865 ms, before card mount.
+The experiment is not in the build. Selecting a bank at through-start
+alone cannot change values copied earlier.
+
+### Reset prefix and EXIF review
+
+The E085 lab supplies MAIN `[0,0xEBE0)` before the first guest read.
+The routine, boot and live-view checks accept only the stock prefix
+or that same prefix with the four-byte copy limit at `0x6E60190C`
+changed from `0x6EA6C974` to `0x6EA80000`. The latter logs the
+first-stage loader assumption. The updater does not contain this
+loader. The separate BODY 1.P test is still necessary: observing the
+guest copy all 79,500 additional bytes cannot establish which operand
+the camera sees. E-P5 has its own prefix and no such exception.
+Changing MAIN `+0x7400` and recomputing the container checksum caused
+the routine checker, boot driver and live-view lab to reject the image
+at the prefix check, before guest execution.
+
+The earlier name hook could overwrite a custom ImageDescription on
+CPU 0. The combined builder now links `desc.S` with `KEEP_DESCRIPTION`
+and checks its 122-byte result. It compares the record at +1448 with
+the 32-byte template at `0x6E87A820`, immediately after the ten name
+rows. Only the exact space-padded Olympus description ending in NUL
+can be replaced. The original probe builds keep the 99-byte hook.
+
+The routine check runs the native template copy at `0x6E8D8512`,
+then varies each byte independently, including padding and the final
+NUL, with TRI-X 400 selected. It checks the record and the entire
+serialised TIFF.
+
+The separate `exif-output.mjs` check runs the E085 ART constructor
+(`0x6E8DD01A`) and output preparation (`0x6E8E2616`) before calling
+the installed serialiser. The helper at `0x6E8E2CAE` clears the first
+ART pair. JPEG rebuilds it; RAW keeps that pair clear and retains the
+effect and strength in the full pair. The test follows EXIF, MakerNote
+and CameraSettings directories in the output to tags `0x0529` and
+`0x052F`. It checks Natural, ART 1–6, Diorama and Cross Process with
+both the stock description and an owner description. The 18 unmodified
+stock outputs, in test order, have aggregate SHA-256
+`cde9b2998eb9b0d2349ce61e544060e70c2c85ed44043f28b4d80e0efcaba1a8`.
+This checks prepared metadata, not a shutter-generated ORF. The getter
+returns the same mode as the record. It does not establish what happens
+if they differ or the user selects another ART variant.
+
+### Startup crop and SD colour data
+
+In a separate packed replay the first live origin was `(0,0)` at
+283.72 ms on a fresh 4:3 boot. After saving 65:24 and restarting from
+flash alone it was `(0,122)` at 267.03 ms. The first video commits were
+417.11 and 400.43 ms respectively, after the first OSD at 116.78 ms.
+The Fn replay checks the origin throughout startup, including the first
+video commit, for both assignment orders (4:3 and restored 5:4).
+
+**Open SD issue:** in the six-file trial, E085 built the initial `CMIO`
+record at 20.864 ms, mounted at 51.361 ms and did not open the first
+look until 268.290 ms. On real guest shutter paths the JPEG names and
+ART pairs were correct, but the in-memory shot still held the built-in
+white balance and matrix. The update at `0x6E8D9927` did not refresh
+them. Independently varying the four input tables in the guest
+initialiser changed exactly these ranges in its 4,288-byte output:
+
+| Table | Source | CMIO offset | Bytes |
+|---|---|---:|---:|
+| White balance | `0x6E95056C` | 44 | 8 |
+| Pop Art matrix | `0x6E9506FA` | 898 | 18 |
+| Colour wheels | `0x6E950BC2` | 1324 | 120 |
+| Chroma gains | `0x6E950D30` | 1684 | 20 |
+
+The RAW ImageProcessing directory references the enclosing 5,120-byte
+field at shot offset 9532 (tag `0x0635`). A correct label alone cannot
+establish that an SD look reached this field. The compiled candidate
+still reads files synchronously in MOV. A deadline checked between
+reads cannot bound the first blocking call. Keep the candidate off
+the camera.
+
+An independent application of the 595 operations checked 467 literal
+and 128 SHA-256 guards. The 61,816 MAIN and 790 resource destinations
+do not overlap. Only operation 417 changed, and the builder appended
+one operation for the template. The resulting MAIN SHA-256 is
+`7ab1a02dc87b24812ab0fd6a404381a975030a652ee3a0473b09a57b748378bb`.
+
+The first pack of `a4d07abc…` passed the previous 17 named replays,
+including ten bursts with 48 matching files. It passed 10/10 boot and
+updater checks and 77/77 live checks. Stock and candidate each recorded
+813 requests and 283 frame wakes, the last 13 ms before the deadline.
+The independent pack, canonical image and local staging copy matched.
+This run began before the buffered-read replay and prepared JPEG/RAW
+comparisons were added, so it does not clear the expanded regression.
+
+The second pack of the same bytes passed all 18 distinct replays in
+groups of 1, 14, 2 and 1, without failures, skips, cancellations or TODOs.
+The ten burst counts were 7, 4, 7, 6, 4, 4, 4, 4, 4 and 4. All 48 files
+matched. The run included the buffered card reads, both flash-only Fn
+restart orders, 32 custom descriptions, 28 whole-TIFF comparisons and 36
+prepared JPEG/RAW comparisons. Boot and updater passed 10/10 and live
+view passed 77/77. The independent pack, canonical image and local card
+copy were byte-identical. The tested sources did not change during staging.
+
+**Two additional checks failed outside staging.** The six-file trial
+above still has stale colour data. The [bracket trial](issue-143-e-p3-film-name-exif.md#combined-image-review)
+also reproduced a wrong name when the current setting and the shot
+disagreed. These failures keep the combined regression red.
+
 ## Builds: reproduce and rebuild
 
 | Build spec | Firmware SHA-256 | Pinned | State |
@@ -336,13 +465,16 @@ The extended reset copy still requires the separate BODY 1.P camera test.
 | `builds/e-p3-v27.json` at `38cae74` | `6f1376fdb972376bf982c33379b9582fea697d1bb778b60bd7d2d64d86c16ab3` | no | superseded; JPEG rounding in immediate review |
 | `builds/e-p3-v27.json` at `02299b6` | `69dccb0b5201cb91ce6881e52c1101bcd7876a541d455a35630221c6309f8ee4` | no | superseded; Fn reopened the cached row or tile |
 | `builds/e-p3-v27.json` at `eed3722` | `2428db5f9eb7a573c78dc323bb58a29627d396f67c13f1f365885ac64b8ddb5e` | no | superseded; failed three MF replays |
-| `builds/e-p3-v27.json` | `66f1c9c63bc4176f13debe3147885ca46c21bd3ccfe744e1cc3a12adbfe12c43` | no | built; expanded emulator staging passed, no camera test |
+| `builds/e-p3-v27.json` at `10c828c` | `66f1c9c63bc4176f13debe3147885ca46c21bd3ccfe744e1cc3a12adbfe12c43` | no | superseded; overwrites custom descriptions |
+| `builds/e-p3-v27.json` | `a4d07abc029556f5e8c093eee0d9f9ae0a930e129860d288a1691f0527ddcd20` | no | built; 18 replays passed, failed SD colour and bracket checks, no camera test |
 
 To rebuild the spec, use the MN10300 toolchain in `build/toolchain`
 and the [1.Z spec](issue-140-e-p3-focus-peaking.md#builds-reproduce-and-rebuild).
 The builder verifies the stock and base digests, relinks the menu,
-text, face, frame, Fn and aspect hooks, checks their sites and space, rejects overlaps,
+text, face, frame, Fn, description and aspect hooks, checks their sites and space, rejects overlaps,
 and checks the repacked differences. The generated JSON has SHA-256
+`68623dba322eb5344bb261ab98d0edb5a8a300fb973361d338035c23fc90e66f`.
+The superseded spec at `10c828c` has SHA-256
 `8dabad2cb2edeb611ba2b967b62be9d2b46c675ad7ddfb28bfbd75ebe4d592ad`.
 The superseded spec at `eed3722` has SHA-256
 `d5d9f5991965348cecba1eb891a874c183887e304003abdc2977054bda446f34`.
@@ -365,7 +497,7 @@ python3 -I tools/fetch.py e-p3
 python3 -I tools/make.py builds/e-p3-v27.json
 ```
 
-Staging requires 17 named replays, boot and updater checks and the
+Staging requires 18 named replays, boot and updater checks and the
 live-view checks. The combined [camera checks](../releases/e-p3-v2.7-test.md)
 require a separate physical check of the extended reset copy first.
 

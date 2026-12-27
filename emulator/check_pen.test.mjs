@@ -370,7 +370,10 @@ test('E108: the two review paths preserve the five selectable stock aspects', ()
 
 test('E085: BODY 2.7 requires Face Priority, moved MIN SHUTTER and the full marks pass', () => {
   const [main] = filmBlocks('');
-  assert.match(check('085', main, true).stdout, /596 live and still parameter stores/);
+  const { stdout } = check('085', main, true);
+  assert.match(stdout, /596 live and still parameter stores/);
+  assert.match(stdout, /32 custom description controls/);
+  assert.match(stdout, /36 prepared JPEG and RAW metadata comparisons/);
   for (const at of [0x6e873e59, 0x6e8740e9, 0x6e8742c2, 0x6e874583, 0x6e9c25c4, 0x6e9c25ee]) {
     const broken = Buffer.from(main);
     broken[at - 0x6e601420] ^= 1;
@@ -384,11 +387,45 @@ test('E085: BODY 2.7 requires Face Priority, moved MIN SHUTTER and the full mark
     broken[at - 0x6e601420] ^= 1;
     assert.match(check('085', broken, false).stderr, /E085 (menu|Face Priority|overlay)/);
   }
-  // Restore the older review dimensions as well, to isolate the face guard.
   const [previous] = filmBlocks('sa');
+  // Restore the older review dimensions as well, to isolate the face guard.
   previous.copy(main, 0x47cca0, 0x47cca0, 0x47ccff);
   main.write('%X.Z\0', 0x47dbe0, 'utf16le');
   assert.match(check('085', main, false).stderr, /E085 Face Priority/);
+});
+
+test('E085: BODY 2.7 rejects an absent or unguarded name hook and damaged templates', () => {
+  const [main] = filmBlocks('');
+  const [previous] = filmBlocks('sa');
+  for (const [at, bytes, reason] of [
+    [0x2d673d, Buffer.from('430c2c4949', 'hex'), /missing combined EXIF hook/],
+    [0x2792e0, previous.subarray(0x2792e0, 0x279360), /custom description byte 0/],
+    [0x279400, Buffer.from('X'), /TIFF differs/],
+    [0x27941f, Buffer.from([1]), /TIFF differs/],
+    [0x6e9f9f72 - 0x6e601420, Buffer.from('X'), /E085 stock template/],
+    [0x6e8dd092 - 0x6e601420, Buffer.from([3]), /ART constructor 100/],
+    [0x6e8e2cbe - 0x6e601420, Buffer.alloc(3, 0xcb), /ART reset 100/],
+    [0x6e8e2d01 - 0x6e601420, Buffer.alloc(5, 0xcb), /ART output 100/],
+    [0x6e8e262a - 0x6e601420, Buffer.from([1]), /output type/],
+    [0x6e8e2695 - 0x6e601420, Buffer.from([0x56]), /output ISP mode/],
+    [0x6e8d7b82 - 0x6e601420, Buffer.from([0x53]), /TIFF output signature/],
+    // Both formats use these descriptors, so the pinned JPEG fails first.
+    [0x6e9f8a3c - 0x6e601420, Buffer.from([0x48]), /stock TIFF baseline/],
+    [0x6e9f8a78 - 0x6e601420, Buffer.from([0xd6]), /stock TIFF baseline/],
+    // Redirect only the RAW directory entries to neighbouring descriptors.
+    [0x6e9f9964 - 0x6e601420, Buffer.from([0x30]), /tag 2020/],
+    [0x6e9f9a94 - 0x6e601420, Buffer.from([0x40]), /tag 529/],
+    [0x6e9f9aa8 - 0x6e601420, Buffer.from([0x7c]), /tag 52f/],
+    // Change a RAW-only tag outside the two ART fields.
+    [0x6e9f8764 - 0x6e601420, Buffer.from([0x34]), /stock prepared output baseline/],
+  ]) {
+    const broken = Buffer.from(main);
+    bytes.copy(broken, at);
+    const result = spawnSync(process.execPath, [driver, '085'], { input: broken, timeout: 20000, encoding: 'utf8' });
+    assert.ifError(result.error);
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, reason);
+  }
 });
 
 const exifStub = process.env.E085_EXIF_STUB;

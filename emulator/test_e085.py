@@ -172,6 +172,7 @@ class Reports(unittest.TestCase):
                     }
                     if version in "STOMBZ":
                         tests["looks.test.mjs"] = "E085: six LUT1 slots, named captures and fallback on restart"
+                        tests["lut-reads.test.mjs"] = "E085: buffered LUT reads preserve both aliases and reject oversized files"
                     if version in "OMBZ":
                         tests["overlay.test.mjs"] = "E085: film label yields to native AF, clean INFO, MENU and Live Control"
                     if version in "MBZ":
@@ -242,7 +243,8 @@ class Reports(unittest.TestCase):
         with patch.object(gate, "run_replays") as run:
             gate.check_descriptions(stock, stock, image)
             run.assert_not_called()
-            for at in [0x2D673D, 0x2D6741, 0x2792E0, 0x279342, 0x279360, 0x2793FF, 0x8FEDA0]:
+            for at in [0x2D673D, 0x2D6741, 0x2792E0, 0x279342, 0x279359, 0x279360, 0x2793FF,
+                       0x279400, 0x27941F, 0x8FEDA0]:
                 main = bytearray(stock)
                 if at == 0x8FEDA0:
                     main[at:] = "%X.E\0".encode("utf-16le")
@@ -253,6 +255,11 @@ class Reports(unittest.TestCase):
                     "description.test.mjs": "E085: seven film names and two stock descriptions on the virtual card",
                 })
                 run.reset_mock()
+            for at in [0x2792DF, 0x27935A, 0x27935F, 0x279420]:
+                main = bytearray(stock)
+                main[at] = 1
+                gate.check_descriptions(stock, main, image)
+                run.assert_not_called()
 
     def test_button_failure_stops_before_updater(self):
         with patch.object(sys, "argv", ["check", str(Path(__file__))]), \

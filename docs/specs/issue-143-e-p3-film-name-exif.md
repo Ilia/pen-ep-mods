@@ -127,6 +127,47 @@ All nine files reported 4032×3024. Changing the expected name failed on every f
 The committed IS replay, 10/10 boot and updater checks and 77/77 live checks passed.
 The local image and staged card file had the same SHA-256.
 
+## Combined image review
+
+The [combined image](issue-201-e-p3-min-shutter.md#reset-prefix-and-exif-review)
+adds a guard for the exact 32-byte Olympus description. BODY 1.E keeps
+its original 99-byte code. Both versions ask for the **current** Picture
+Mode (`0x9481`) and write the name into the **source** record. Passing a
+test with the same mode in the getter and the record does not prove that
+the right name survives bracketing or a second output from that record.
+
+On E085, `0x6E8E2D44` chooses a bracket entry, resolves Custom (6) from
+the following byte and writes the mode at +14947 and variant at +15596.
+RAW Data Edit reads `0x9481` at `0x6EB5B8AB` and resolves Custom through
+`0x9D11`. It can then reset ART to Natural and clear the variant at
+`0x6EB5BB15..46`. The serialiser has two still callers (`0x6E8E4DF2`
+and `0x6E8EA1F9`) and an edit caller (`0x6EB5AFF8`).
+
+The E085 constructor distinguishes variants in the full effect pair at
++3540. Modes 100, 102 and 104 use effects 16, 15 and 19 when the variant
+is not 1. Mode 105 uses 17 for variant 2 and 18 for other non-first
+variants. For RAW, the preparation routine clears the first pair at
++3398. Check the recorded mode, variant and full pair before naming a
+RAW output. The [prepared output replay](../../emulator/e085/exif-output.mjs)
+follows both pairs into the CameraSettings directory. It exercises
+the first variant and matching settings only.
+
+An output-only trial uses `0x6E8D8007`, immediately after the serialiser
+copies 623 words from the record. At this point `a2 - 1044` addresses
+the output description. The next loop needs `d2 = 1`. Compare the full
+output and the record against a native run: the serialiser writes layout
+fields back to its input even without a name hook. This trial is not
+part of the packed image.
+
+In the packed hook trial the bracket selector resolved Custom to 104
+(TRI-X 400), while the test getter returned 100. Both the input and the
+output then contained `LEICA M`. The output-only trial passed 72 RAW
+Data Edit selection cases and 18 bracket cases, including Custom and
+reset to Natural. Another 144 serialisations reused the same record
+within each sequence, retaining the original or owner description in
+the input. These tests execute the selection and serialisation routines,
+not the complete RAW Data Edit user interface.
+
 ## Builds: reproduce and rebuild
 
 | Build | Build spec | sha256 | Pinned | State |

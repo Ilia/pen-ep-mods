@@ -7,7 +7,7 @@ import sys
 from tempfile import TemporaryDirectory
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from build_overlay import BODIES, HERE, PREFIX, ROOT, apply, check_ranges, source, unpack, verify
+from build_overlay import BODIES, HERE, PREFIX, ROOT, apply, check_ranges, op, source, unpack, verify
 from custom_rows import checked
 from min_shutter import move
 import face_display
@@ -16,6 +16,20 @@ import build_fn
 import strip
 
 FRAME_MODE = 0x6EA6CC00
+
+
+def description(main, ops):
+    with TemporaryDirectory(dir=ROOT / "build") as tmp:
+        elf, raw = Path(tmp) / "desc.elf", Path(tmp) / "desc.bin"
+        run([PREFIX + "gcc", "-nostdlib", "-DKEEP_DESCRIPTION", "-Wl,-T,desc.ld", "desc.S", "-o", elf],
+            cwd=HERE.parent / "E-P3 film name EXIF", check=True)
+        run([PREFIX + "objcopy", "-O", "binary", "-j", ".text", elf, raw], check=True)
+        code = raw.read_bytes()
+    if sha256(code).hexdigest() != "3156d3f39cf592897f8725a7652b3e0f28c3a6502931b6c98ceb61123c6b13c9":
+        raise ValueError("unexpected EXIF description guard")
+    ops[417] = op(main, 0x6E87A700, code, "Only replace the original Olympus ImageDescription on CPU 0")
+    default = b"OLYMPUS DIGITAL CAMERA".ljust(31) + b"\0"
+    ops.append(op(main, 0x6E87A820, default, "Stock description including padding and terminator"))
 
 
 def frame_mode():
@@ -74,6 +88,7 @@ def combine(main, resources):
     ops.extend(face_display.display_ops(main, ops, face_display.link()))
     controls(ops)
     ops.extend(frame_ops(main))
+    description(main, ops)
     # Only the BODY line uses this private format. Keep the other
     # components' formatter, version fields and updater identity intact.
     ops[8].update(new="2.7\0\0".encode("utf-16le").hex(), note="Display BODY 2.7 in Setup > Firmware")
@@ -93,7 +108,7 @@ def build():
     if errors:
         raise ValueError(errors)
     return dict(name="e-p3-v27", stock=name, stock_sha256=digest,
-                description="#201, #146, #145, #144, #147, #140 and #141: E-P3 BODY 2.7, MIN SHUTTER, MF Face Priority, wide review, direct Picture Mode, SCP aspects and MOV-driven aids on 1.Z. Emulator only.",
+                description="#201, #146, #145, #144, #143, #147, #140 and #141: E-P3 BODY 2.7, MIN SHUTTER, MF Face Priority, wide review, direct Picture Mode, preserved custom descriptions, SCP aspects and MOV-driven aids on 1.Z. Emulator only.",
                 ops=ops)
 
 

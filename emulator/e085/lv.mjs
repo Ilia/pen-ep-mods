@@ -9,6 +9,7 @@
 
 import { attachFrames, callBytes, jmpBytes } from './frames.mjs';
 import { checkMachine } from './boot-result.mjs';
+import { checkPreload } from './preload.mjs';
 export { callBytes, jmpBytes };
 
 export const BASE = 0x6E601420, ROM_LEN = 0xD7FFC0;
@@ -135,6 +136,7 @@ export async function openLab(binFile, { ms = 5000, trampoline = false, card, fl
   const { createE085 } = await import('./e085.mjs');
   const cpu = await import(new URL('src/core/cpu.mjs', OM).href);
   const fw = host.readBin(binFile, 'E085');
+  checkPreload(fw.rom);
   // the live-view hook replay skeleton: the stock site turned into `jmp TRAMP`, TRAMP replays the 9 bytes and jumps back to
   // lvBack, as a 2.7 build's hook does (a candidate brings its own jmp: trampoline false)
   if (trampoline) {
@@ -201,7 +203,7 @@ export function runStart({ e, cpu, ms, trampoline, frames, restored }) {
   try { r = e.run({ maxLabMs: ms, maxMs: 2 * 3600 * 1000 }); } catch (x) { r = { why: 'exception', message: String(x.message) }; }
   live = false;
   Object.assign(obs, {
-    stop: r.why, ...coreStatus(e.m.cores), usr13: /Usr1_3/.test(e.console), prompt: e.console.includes(':-)'),
+    stop: r.why, message: r.message, ...coreStatus(e.m.cores), usr13: /Usr1_3/.test(e.console), prompt: e.console.includes(':-)'),
     firmup: e.console.includes('[usr]firmup'), liveStart: e.takeLog.some((l) => /queue 113 cmd 19 /.test(l + ' ')),
     liveFaked: e.takeLog.some((l) => /queue 113 cmd 19 .*FAKED/.test(l)), timeoutAfter: e.r32(A.movTimeout) | 0,
     // A second successful start can mask a restart loop. No key or

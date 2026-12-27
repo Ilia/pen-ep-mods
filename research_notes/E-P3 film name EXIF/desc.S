@@ -28,6 +28,21 @@ s:	mov	a0,(12,sp)		/* replay 43 0c */
 	cmp	0,d1
 	beq	out			/* no film in this entry */
 	add	0x5A8,a2		/* ImageDescription */
+#ifdef KEEP_DESCRIPTION
+	/* Only replace the exact 32-byte result of the stock template copy.
+	   The caller's record need not be word aligned. */
+	mov	0x6E87A820,a1
+	mov	32,d2
+check:	movbu	(a1),d0
+	movbu	(a2),d1
+	cmp	d0,d1
+	bne	out
+	inc	a1
+	inc	a2
+	add	-1,d2
+	bne	check
+	add	-32,a2
+#endif
 	mov	31,d2			/* characters before the NUL */
 	mov	16,d3			/* name bytes at most */
 copy:	movbu	(a0),d1

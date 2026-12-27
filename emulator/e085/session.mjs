@@ -61,9 +61,9 @@ function sample(e, at, group, value, size) {
   e.post(at, data, size);
 }
 
-export async function boot(file, { card, flashState } = {}) {
+export async function boot(file, { card, flashState, start = runStart } = {}) {
   const lab = await openLab(file, { card, flashState });
-  const failed = startupChecks(runStart(lab)).filter(([, ok]) => !ok);
+  const failed = startupChecks(start(lab)).filter(([, ok]) => !ok);
   assert.deepEqual(failed, [], 'E085 failed to reach live view');
   if (lab.e.card) {
     const { e } = lab;

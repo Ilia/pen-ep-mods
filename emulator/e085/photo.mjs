@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 
-function field(tiff, ifd, tag, type, count) {
+export function field(tiff, ifd, tag, type, count) {
   assert.ok(ifd >= 8 && ifd + 2 <= tiff.length, 'directory outside APP1');
   const entries = tiff.readUInt16LE(ifd);
   assert.ok(ifd + 2 + entries * 12 + 4 <= tiff.length, 'truncated TIFF directory');

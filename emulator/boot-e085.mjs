@@ -6,6 +6,7 @@
 //   build/node/bin/node emulator/boot-e085.mjs update BIN --card DIR [--ms 3000] [--watch HEX:NAME]...
 import path from 'node:path';
 import { checkBootRun } from './e085/boot-result.mjs';
+import { checkPreload } from './e085/preload.mjs';
 
 const OM = new URL('../third_party/om-emu/emu/', import.meta.url);
 // E085 1.6 decoded MAIN; don't depend on a separately extracted build/ tree.
@@ -32,6 +33,7 @@ const { createE085, tasks } = await import('./e085/e085.mjs');
 const { S } = await import(new URL('src/boot/bootlab.mjs', OM).href);
 
 const fw = host.readBin(binFile, 'E085');
+checkPreload(fw.rom);
 const card = opt('--card') ? buildFat16(host.folderTree(opt('--card'))).img : null;
 const e = createE085({ rom: fw.rom, blocks: fw.blocks, card });
 // MMIO blocks the E-P3 uses and the E-PM2 does not: plain storage (H-PLAINREG), each found by a refused access

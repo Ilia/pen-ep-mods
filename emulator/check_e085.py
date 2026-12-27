@@ -167,7 +167,7 @@ def check_buttons(stock: bytes, main: bytes, image: Path) -> None:
 def check_descriptions(stock: bytes, main: bytes, image: Path) -> None:
     # Refuse partial installations, including a build with the table but
     # no jump, or a BODY 1.E marker with the entire name hook removed.
-    sites = [(0x2D673D, 5), (0x2792E0, 99), (0x279360, 160)]
+    sites = [(0x2D673D, 5), (0x2792E0, 122), (0x279360, 160), (0x279400, 32)]
     if development_body(main, "ELCVSTOMBZ") or any(
             main[a:a+n] != stock[a:a+n] for a, n in sites):
         tests = {
@@ -178,6 +178,7 @@ def check_descriptions(stock: bytes, main: bytes, image: Path) -> None:
             tests["session.test.mjs"] = "E085: sequential capture saves each exposure in the six film slots"
         if development_body(main, "STOMBZ"):
             tests["looks.test.mjs"] = "E085: six LUT1 slots, named captures and fallback on restart"
+            tests["lut-reads.test.mjs"] = "E085: buffered LUT reads preserve both aliases and reject oversized files"
         if development_body(main, "OMBZ"):
             tests["overlay.test.mjs"] = "E085: film label yields to native AF, clean INFO, MENU and Live Control"
         if development_body(main, "MBZ"):

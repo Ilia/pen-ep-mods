@@ -20,7 +20,7 @@ class Combined(unittest.TestCase):
         # The three moved tables replace existing operations. Appending a
         # second edit over one of them would be an overlap.
         self.assertEqual([i for i, old in enumerate(base) if old != ops[i]],
-                         [8, 268, 270, 274, 276, 280, 282, 390, 392, 395, 405, 410, 562, 563, 564])
+                         [8, 268, 270, 274, 276, 280, 282, 390, 392, 395, 405, 410, 417, 562, 563, 564])
         before = {int(o["offset"], 16): o for o in base if o["block"] == 0}
         after = {int(o["offset"], 16): o for o in ops if o["block"] == 0}
         for at, height in [(0x47CCA0, 236), (0x47CCAC, 274), (0x47CCC4, 236),
@@ -35,8 +35,10 @@ class Combined(unittest.TestCase):
             (0, 0x18723D), (0, 0x886F68), (0, 0x8873FD),
             (0, 0x279529), (0, 0x2CC41B), (0, 0x2CC662),
             (0, 0xA6E00B), (0, 0xBB89CC),
-            (0, 0x46B7E0), (0, 0x187313),
+            (0, 0x46B7E0), (0, 0x187313), (0, 0x279400),
         ])
+        self.assertEqual(bytes.fromhex(extra[14]["new"]), b"OLYMPUS DIGITAL CAMERA         \0")
+        self.assertEqual(len(bytes.fromhex(after[0x2792E0]["new"])), 122)
         stubs = bytes.fromhex(extra[2]["new"] + extra[7]["new"])
         self.assertEqual(sha256(stubs).hexdigest(),
                          "d1ed268108922086aded3871d78e13af55693b327627d4948187f093594001ca")
@@ -53,6 +55,9 @@ class Combined(unittest.TestCase):
             self.assertEqual(int.from_bytes(bytes.fromhex(row["hex"][-4:]), "little"), 2202 + index)
 
     def test_guard_inputs_and_output(self):
+        with patch.object(Path, "read_bytes", return_value=b""):
+            with self.assertRaisesRegex(ValueError, "EXIF description guard"):
+                candidate.description(b"", [])
         main = bytearray(b"\xff" * (0x46B7E0 + 135))
         main[0x187313:0x187318] = bytes.fromhex("a000c81d72")
         for offset, site in [(0x46B7E0 + 134, "0x6ea6cc00"), (0x187317, "0x6e788733")]:

@@ -43,6 +43,58 @@ length and valid values, even in a slot without that processing stage.
 | 702 | Sharpness −4…4, saturation −5…4, noise filter −2…1, or −128 to keep | 1.S validates only. 1.T copies the three signed bytes when flag `0x10` is set. |
 | 706 | 1–15 printable ASCII characters followed by NUL | English plain and icon labels, EXIF ImageDescription. Missing name keeps the built-in name. |
 
+## Combined image: saved colour and card timing
+
+The [combined image review](issue-201-e-p3-min-shutter.md#startup-crop-and-sd-colour-data)
+found a separate copy of the colour tables in the shot record. In the
+six-file trial, E085 built that copy before mounting the card. The names
+in the guest's JPEGs matched the card, but white balance and matrix in
+the shot record still matched the built-in tables. Changing the source
+tables in isolation identified four ranges totalling 166 bytes in the
+5,120-byte RAW field `ImageProcessing/0x0635`.
+
+The updater call at `0x6E8D9927` is **shared with RAW Data Edit**. The
+still wrapper at `0x6E794786` and both edit calls at `0x6EB5B571` and
+`0x6EB5BB62` enter `0x6E8D7B55`, which calls `0x6E8D8C48`. A fourth
+path calls `0x6E8D8C48` directly at `0x6E8E4B63` for job `0x100D`.
+Refreshing every record at the shared updater could replace colour
+data from an earlier file. Trace the still wrapper separately and
+compare the complete saved field, including the bytes outside the four
+ranges, before accepting a change.
+
+The [delayed reads](issue-201-e-p3-min-shutter.md#combined-image-checks)
+also show why checking elapsed time between synchronous file calls
+cannot protect MOV. No separate reader or private bank has been packed
+into this image. These findings apply to E085; they do not establish
+the cause of the E-PL8 camera failures.
+
+### Separating native card scans from look reads
+
+The virtual-flash trial used the end of task 82 (`0x6E709ADE`) as a
+reader and the first through-start in MOV as the only point allowed to
+select a bank. Task 18 mounted at 51.361 ms. Stock then continued card
+work through 58.875 ms. An open from task 82 at 54.880 ms overlapped
+that work. Delaying every read callback from 55 ms by 250 ms also
+prevented through-start within five seconds **with the reader disabled**.
+There were 20 delayed callbacks and 19 replies by the deadline, with
+task 82 already dormant. The test does not isolate the cost of a look.
+
+Delaying only the two ART1 data reads by 250 ms gave a different result.
+MOV chose built-ins at 268.296 ms. The file closed at 559.793 ms.
+With a native 90-tick delay before collection, the first open occurred
+at 121.808 ms after 123 native reads. Four delayed callbacks then held
+the reader until 1,125.811 ms. MOV chose built-ins at 268.322 ms.
+Without the delays all six files closed by 123.169 ms and MOV chose the
+private bank at 268.322 ms. Each of these three runs recorded 283 frame
+wakes, the last 13 ms before the deadline, and passed MENU, return and
+HALF without changing the selected bank.
+
+The trial measured 808 bytes of stack writes below the entry stack
+pointer on the early reader path. This is not a worst-case bound. Neither
+90 ticks nor a mount flag proves the native scan has finished. The
+experimental bank also occupies part of the SDK text reservation. These
+results do not establish exclusive ownership or physical cache visibility.
+
 ## BODY 1.T: per-image settings
 
 The hooks edit the current parameter block. They never call a settings

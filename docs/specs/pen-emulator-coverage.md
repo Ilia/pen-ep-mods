@@ -15,7 +15,7 @@ These results describe the emulator, not camera approval.
 | Aspect ratios | Yellow | Yellow | Yellow | Yellow | Yellow |
 | Film looks | Yellow | Yellow | Yellow | Yellow | Yellow |
 | EXIF | Yellow | Yellow | Yellow | Red | Yellow |
-| Combined 2.7 regression | Green | Yellow | Green | Red | Red |
+| Combined 2.7 regression | Green | Yellow | Red | Red | Red |
 
 ## What the checks cover
 
@@ -122,6 +122,16 @@ These results describe the emulator, not camera approval.
   A [write trace](issue-201-e-p3-min-shutter.md) found a previous shot's
   callback in reused memory. Both images copied a test marker from
   the same field into the JPEG in separate diagnostic runs.
+  That result applies to `66f1c9c6…`, which subsequently failed the
+  custom ImageDescription check. The [replacement](issue-201-e-p3-min-shutter.md#reset-prefix-and-exif-review)
+  passed the 32 custom-record controls, 28 whole-TIFF comparisons,
+  the same 17 replays, 10/10 boot and updater checks and 77/77 live checks.
+  The expanded run passed 18/18 replays, including buffered SD reads,
+  plus 36 prepared JPEG/RAW comparisons, 10/10 boot and updater checks
+  and 77/77 live checks. A [bracket trial](issue-143-e-p3-film-name-exif.md#combined-image-review)
+  reproduced the wrong film name. A separate shutter trace found
+  [stale SD colour data in the shot record](issue-201-e-p3-min-shutter.md#startup-crop-and-sd-colour-data)
+  even though the JPEG name and ART fields were correct.
   Physical boot and Fn behaviour remain unverified.
   **Separate failure:** archived
   BODY 1.10 fails the strict Y curve check for modes 71, 80, 73 and 82.

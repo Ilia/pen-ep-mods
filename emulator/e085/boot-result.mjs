@@ -2,6 +2,12 @@
 // invalidates the run even when every block already matches the file.
 export function checkBootRun(e, result) {
   if (result.why !== 'labtime') throw new Error(`E085 stopped early: ${JSON.stringify(result)}`);
+  checkMachine(e);
+}
+
+// A fault on the secondary core parks it. The primary can still reach
+// its time limit, an idle point or the return of a firmware service.
+export function checkMachine(e) {
   const cores = e.m.cores;
   const cpu1 = cores.state();
   const failure = cores.problem();

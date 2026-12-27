@@ -8,6 +8,7 @@
 // need third_party/om-emu and are only run through .pen-heavy-tools/heavy.sh.
 
 import { attachFrames, callBytes, jmpBytes } from './frames.mjs';
+import { checkMachine } from './boot-result.mjs';
 export { callBytes, jmpBytes };
 
 export const BASE = 0x6E601420, ROM_LEN = 0xD7FFC0;
@@ -63,6 +64,11 @@ export function stockBattState(cls, level) {
 export const BATT_CASES = [];
 for (const cls of [0x100, 0x200, 0x400, 0x300, 0]) for (const level of [100, 76, 75, 51, 50, 2, 1, 0]) BATT_CASES.push([cls, level]);
 
+export function coreStatus(cores) {
+  const c1 = cores.state();
+  return { cpu1Ran: c1.started && c1.insns > 0, cpu1Parked: Boolean(c1.parked), cpu1Problem: Boolean(cores.problem()) };
+}
+
 // --- judging (pure): obs is what a run observed (the lab parts below fill it)
 // Start-up to live polling: each [name, ok, detail]
 export function startupChecks(obs) {
@@ -70,7 +76,8 @@ export function startupChecks(obs) {
   const t0 = obs.throughStartMs ?? Infinity;
   const balanced = obs.waitReturns.length > 0 && obs.waitReturns.every((r) => r.ok);
   return [
-    ['start: kernels, Usr1_3, prompt, no fault', obs.stop === 'labtime' && !obs.cpu1Parked && obs.usr13 && obs.prompt && !obs.firmup, `stop ${obs.stop}`],
+    ['start: kernels, Usr1_3, prompt, no fault', obs.stop === 'labtime' && obs.cpu1Ran && !obs.cpu1Parked && !obs.cpu1Problem && obs.usr13 && obs.prompt && !obs.firmup,
+      `stop ${obs.stop}, CPU 1 ran: ${obs.cpu1Ran}, parked: ${obs.cpu1Parked}, problem: ${obs.cpu1Problem}`],
     ['live view started natively (TAKE_FUNC 0x19, not faked)', obs.liveStart && !obs.liveFaked && obs.completed && obs.shooting,
       `completed: ${obs.completed}, shooting display: ${obs.shooting}`],
     ['through start: wait time-out 1000', Number.isFinite(t0) && obs.timeoutAfter === 1000, `at ${t0} ms, cell ${obs.timeoutAfter}`],
@@ -189,9 +196,8 @@ export function runStart({ e, cpu, ms, trampoline, frames, restored }) {
   let r;
   try { r = e.run({ maxLabMs: ms, maxMs: 2 * 3600 * 1000 }); } catch (x) { r = { why: 'exception', message: String(x.message) }; }
   live = false;
-  const c1 = e.m.cores.state();
   Object.assign(obs, {
-    stop: r.why, cpu1Parked: Boolean(c1.parked), usr13: /Usr1_3/.test(e.console), prompt: e.console.includes(':-)'),
+    stop: r.why, ...coreStatus(e.m.cores), usr13: /Usr1_3/.test(e.console), prompt: e.console.includes(':-)'),
     firmup: e.console.includes('[usr]firmup'), liveStart: e.takeLog.some((l) => /queue 113 cmd 19 /.test(l + ' ')),
     liveFaked: e.takeLog.some((l) => /queue 113 cmd 19 .*FAKED/.test(l)), timeoutAfter: e.r32(A.movTimeout) | 0,
     completed: frames.requests > 0 && frames.requests === frames.replies, frames: { ...frames },
@@ -210,7 +216,9 @@ function cpuMs() {
 }
 
 export function replayFor(e, maxLabMs) {
-  return e.run({ maxLabMs, maxMs: 60000, clock: cpuMs });
+  const result = e.run({ maxLabMs, maxMs: 60000, clock: cpuMs });
+  if (result.why === 'labtime' || result.why === 'hook:idle') checkMachine(e);
+  return result;
 }
 
 // call fn natively at an idle stop of CPU 0: interrupts off, a private stack, `call fn,[regs],frame` from a RAM stub,
@@ -227,6 +235,7 @@ export function callAt({ e, cpu }, fn, [regs, frame], set = {}) {
   const out = { ok: r.why === 'hook:probe-done' && (R[SP] >>> 0) === STACK, d0: R[0] | 0, why: r.why };
   e.unhook(STUB + 7);
   R.set(saved);
+  if (out.ok) checkMachine(e);
   return out;
 }
 

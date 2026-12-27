@@ -8,6 +8,19 @@ its layout and check names.
 
 ## 1. Summary
 
+**Startup review, 2026-12-27.** A primary CPU can reach its lab deadline
+after a secondary fault. The live check now requires CPU 1 to have started
+and executed instructions. A normal idle halt is allowed. A parked core,
+a recorded core problem or refused MMIO fails the check even if the primary
+reaches the expected frame, idle stop or service return. The service
+harness restores the registers before reporting the failure. The boot
+and updater drivers use the same machine check.
+
+Twelve targeted host tests passed. Fourteen core-status mutations and
+14 boot/updater mutations were caught. `startupChecks` scored 19 CRAP,
+`replayFor` 3, `callAt` 5 and `checkMachine` 4. These checks do not
+model a physical watchdog or explain the E-PL8 camera resets.
+
 | Check (E-P1 2.7, board/49) | E085 state | Where |
 |---|---|---|
 | Strict start-up to live polling (`check_e068.mjs` + `ep1/startup-*.mjs`, external lab) | **Implemented.** Both cores run from reset. The [interactive lab](issue-180-e-p3-interactive-emulator.md) now requires the successful native TAKE_FUNC 0x19 reply, an image buffer, the shooting display and MOV_TASK frame wakes. | `emulator/check_e085_lv.mjs`, `emulator/e085/lv.mjs`, `emulator/e085/frames.mjs` |

@@ -8,7 +8,7 @@ import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import test from 'node:test';
-import { A, BASE, LV_ENTRY, CALL, CELL_COMPARED, TAGS, IDS, BATT_CASES, stockBattState, callBytes, jmpBytes, startupChecks, probes, probeChecks, verdict } from './e085/lv.mjs';
+import { A, BASE, LV_ENTRY, CALL, CELL_COMPARED, TAGS, IDS, BATT_CASES, stockBattState, callBytes, jmpBytes, coreStatus, startupChecks, probes, probeChecks, verdict } from './e085/lv.mjs';
 import { rows } from './check_e085_lv.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -31,6 +31,7 @@ test('direct battery probes use the guest, then restore the supply before the ne
   const hooks = new Map(), reads = [];
   let target;
   const e = {
+    m: { cores: { state: () => ({ parked: null }), problem: () => null } }, denied: [],
     hooks, hook: (pc, name, fn) => hooks.set(pc, { name, fn }), unhook: pc => hooks.delete(pc),
     r8: () => 0, r16: a => cells.get(a), r32: a => cells.get(a) ?? 0,
     w16: (a, v) => cells.set(a, v), w32: (a, v) => cells.set(a, v),
@@ -66,16 +67,27 @@ test('call and jmp encodings', () => {
 });
 
 const good = () => ({
-  stop: 'labtime', cpu1Parked: false, usr13: true, prompt: true, firmup: false, liveStart: true, liveFaked: false, completed: true, shooting: true, frameWakes: 100,
+  stop: 'labtime', cpu1Ran: true, cpu1Parked: false, cpu1Problem: false, usr13: true, prompt: true, firmup: false, liveStart: true, liveFaked: false, completed: true, shooting: true, frameWakes: 100,
   throughStartMs: 271, timeoutAfter: 1000, waitEntries: [20.7, 300, 1300, 2300, 3300, 4300], backHits: 6,
   waitReturns: [1, 2, 3, 4].map((ms) => ({ ms, ok: true })), frameCmds: 815, eventTimes: Array.from({ length: 20 }, (_, i) => 300 + i),
   battModel: 4, getterCalls: 5000, infoCalls: 2000, osdRuns: 24, osdBitmaps: 1, denied: 0, errors: [0x2a001001], trampHits: 6,
+});
+
+test('live start requires actual CPU 1 execution and permits normal idle', () => {
+  for (const [started, insns, parked, fault, ok] of [
+    [true, 1, null, null, true], [false, 1, null, null, false], [true, 0, null, null, false],
+    [true, 1, 'fault', null, false], [true, 1, null, new Error(), false],
+  ]) {
+    const cores = { state: () => ({ started, insns, parked, halted: true }), problem: () => fault };
+    assert.equal(startupChecks({ ...good(), ...coreStatus(cores) })[0][1], ok);
+  }
 });
 
 test('start-up: a good run passes every row, each fault fails its own row', () => {
   assert.ok(startupChecks(good()).every(([, ok]) => ok));
   const breaks = [
     [{ completed: false }, 1], [{ shooting: false }, 1], [{ frameWakes: 99 }, 6],
+    [{ cpu1Ran: false }, 0], [{ cpu1Problem: true }, 0],
     [{ stop: 'fault' }, 0], [{ cpu1Parked: true }, 0], [{ usr13: false }, 0], [{ prompt: false }, 0], [{ firmup: true }, 0],
     [{ liveStart: false }, 1], [{ liveFaked: true }, 1], [{ throughStartMs: undefined }, [2, 3, 7]], [{ timeoutAfter: 999 }, 2],
     [{ waitEntries: [20.7, 300, 1300, 2300, 3300], backHits: 5 }, 3], [{ waitReturns: [1, 2, 3].map((ms) => ({ ms, ok: true })) }, 4],

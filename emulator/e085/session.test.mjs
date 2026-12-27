@@ -17,6 +17,8 @@ import { checkAspectStrip, checkShootingIcon, checkWindow } from './strip.mjs';
 import { aspects, boot, capture, checkGeometry, checkNative, dialSample, display, keyEvent, KEYS, plane, press,
   selectEnglish } from './session.mjs';
 
+const machine = () => ({ cores: { state: () => ({ parked: null }), problem: () => null } });
+
 test('stock order includes portrait 3:4, not XPN; added codes must be distinct', () => {
   const native = [[1, 4032, 3024], [3, 4032, 2272], [2, 4032, 2688], [4, 3024, 3024], [9, 2272, 3024]];
   checkNative(native);
@@ -81,7 +83,7 @@ test('shutter closes half first and opens it last without changing other switche
   const cpu = { R: [0] }, changes = [], scheduled = [];
   let time, dropRelease = false;
   const e = {
-    ports: 0x1f, pins: new Map([[0xa0, 1]]), denied: [], errLog: [],
+    m: machine(), ports: 0x1f, pins: new Map([[0xa0, 1]]), denied: [], errLog: [],
     labMs: () => time, at: (ms, action) => scheduled.push([ms, action]),
     setPorts(value) { this.ports = value; changes.push([time, value]); },
     post(pc, arg) { changes.push([time, this.ports, this.pins.get(0xa0), pc, arg]); },
@@ -149,12 +151,26 @@ test('replay watchdog counts CPU milliseconds across host suspension and keeps g
   assert.deepEqual(runs, [[500, undefined], [200, undefined], [undefined, 2000000]]);
 });
 
+test('CPU 1 faults invalidate completed frames, idle stops and service replies', () => {
+  const cpu = { R: new Int32Array(16), PC: 9, SP: 8, PSW: 10 };
+  const e = { m: machine(), denied: [], hook() {}, unhook() {}, wr() {}, run: () => ({ why: 'labtime' }) };
+  e.m.cores.state = () => ({ parked: 'late fault' });
+  assert.throws(() => replayFor(e, 500), /late fault/);
+  e.run = () => ({ why: 'hook:idle' });
+  assert.throws(() => stopAtIdle({ e }), /late fault/);
+  assert.equal(e.onIdle, null);
+  e.m.cores.problem = () => new Error('service failure');
+  e.run = () => ({ why: 'hook:probe-done' });
+  assert.throws(() => callAt({ e, cpu }, A.info, CALL.info), /service failure/);
+  assert.deepEqual(cpu.R, new Int32Array(16));
+});
+
 test('a shutter restart must complete review and reject late firmware errors', () => {
   const cpu = { R: [0] };
   function shoot(fault) {
     const steps = [], frames = { starts: 1, requests: 1, replies: 1 };
     const e = {
-      labMs: () => 0, at() {}, ports: 0x1e, setPorts() {}, denied: [], errLog: [],
+      m: machine(), labMs: () => 0, at() {}, ports: 0x1e, setPorts() {}, denied: [], errLog: [],
       hook(pc, name, fn) { this.observe = fn; }, unhook() {},
       run({ maxLabMs }) {
         steps.push(maxLabMs);
@@ -176,7 +192,7 @@ test('a shutter restart must complete review and reject late firmware errors', (
 
 test('missing or wrong key edges, stopped emulation and denied reads fail even if the screen changes', () => {
   const cpu = { R: [0] }, events = [], samples = [];
-  const e = { labMs: () => 17, post() {}, wr() {}, r8: () => 31, w16: (_, value) => samples.push(value),
+  const e = { m: machine(), labMs: () => 17, post() {}, wr() {}, r8: () => 31, w16: (_, value) => samples.push(value),
     at: (ms, f) => { assert.equal(ms, 97); f(); }, denied: [], errLog: [],
     hook(pc, _, f) { assert.equal(pc, 0x6e7108f9); this.observe = f; },
     unhook(pc) { assert.equal(pc, 0x6e7108f9); delete this.observe; },
@@ -206,7 +222,7 @@ test('OK waits for Live Control to open and repaint on exit even without a strea
   function replay(before, after, key = 'OK', warning = 0, painted = 0, transition = [1, 5]) {
     const steps = [];
     const e = {
-      labMs: () => 0, post() {}, wr() {}, w16() {}, at() {}, denied: [], errLog: [],
+      m: machine(), labMs: () => 0, post() {}, wr() {}, w16() {}, at() {}, denied: [], errLog: [],
       store: new Map([[0x9a90004c, 0x60200000], [0x9a900030, 2], [0x9a900048, 0x60300000], [0x9a900344, 0x0f808000]]),
       rd(address, length) {
         const data = Buffer.alloc(length);

@@ -150,11 +150,17 @@ including INFO hiding and restoration. These trials use supplied samples.
 The physical frame origin, luma byte order, range, optical response and
 cadence still require a camera test.
 
+The builder reproduced the 580-operation spec at `767abfd` byte for
+byte. Both builder tests passed. A separate pack and verification of the
+stock differences produced the firmware digest below. The linked guest
+rejected 60/60 mutations, and the LCD replay rejected 25/25. The highest
+guest C CRAP was 27.019 in `prepare`.
+
 ## Builds: reproduce and rebuild
 
 | Build | Build spec | sha256 | Pinned | State |
 |---|---|---|---|---|
-| `e-p3-v27-sa` | `builds/e-p3-v27-sa.json` | not pinned | no | virtual flash tested, packing pending |
+| `e-p3-v27-sa` | `builds/e-p3-v27-sa.json` | `1555df91e5adcc2fd8b845772d34e5c327a68e98d3fb103ef2988abd1d3f8f31` | no | built, emulator only; staging pending |
 
 1. Firmware: `python3 -I tools/fetch.py e-p3` then `python3 -I tools/make.py builds/e-p3-v27-sa.json`.
 2. Build spec: `python3 -I "research_notes/E-P3 live view/build_aids.py" builds/e-p3-v27-sa.json`. Requires the MN10300 toolchain under `build/toolchain` and `builds/e-p3-v27-menu.json`. Checks both input hashes, the linked overlay, stock space, overlaps and the repacked file.

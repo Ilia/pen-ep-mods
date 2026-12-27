@@ -12,6 +12,12 @@ shows direct sector transfers into MAIN on the withdrawn trial. Buffered
 reads avoid those transfers, but CPU writes and late publication remain
 separate concerns. Neither lab control is a camera candidate.
 
+The [private SD bank](../releases/e-pl8-v27-sd-exif-test.md#native-bank-results)
+passed nine native guest boots on the ORF revision. The guest selected
+all six files at 1 ms per queued read and kept built-ins at 5, 50 and
+150 ms through stream restart. No new updater. The physical reset
+remains open.
+
 **Do not flash the direct Fn trials.** The combined build booted, but
 the owner saw a blank screen and apparent shutdown on Fn regardless of
 assignment. The owner confirmed the camera powers back on normally.

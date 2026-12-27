@@ -324,6 +324,37 @@ The [native replay](../../emulator/epl8/README.md#replay-sd-bank-selection-durin
 and bounded test now share one linker and all redirects. Only the
 bounded test substitutes the OS lock and file service returns.
 
+#### Native bank results
+
+All six tests passed across nine fresh guest boots with the revised
+reservation (`1c457f4`). Run from the repository root:
+
+```sh
+node --test --test-concurrency=1 --test-name-pattern='E126 native SD bank' emulator/epl8/sd.test.mjs
+```
+
+| Virtual card | Boots | Result at startup and after `MENU MENU HALF` |
+|---|---:|---|
+| Original ART5 bytes, 1 ms per queued read | 2 | Mask `0x10` both on album creation and remount. Slot 42 remained reserved. |
+| No card | 1 | No claim. Built-ins. |
+| Blank | 1 | Loader returned without selecting a bank. Slot 42 free. |
+| Valid ART1/6, missing ART2, short ART3, oversized ART4 and unterminated ART5 name | 1 | Mask `0x21`; samples 21, 8, 12, 20, 4, 26. |
+| Six files, 1 ms per queued read | 1 | Completed before first stream start. Mask `0x3f`; samples 21–26. |
+| Six files, 5, 50 or 150 ms per queued read | 3 | Completed after first stream start. Built-ins throughout, slot 42 released. |
+
+All four six-file runs counted at least twelve queued reads. The delay
+applies to read completion callbacks while the loader runs. Each boot
+reached at least two watchdog service entries and two stream decisions,
+processed more than 59 frames, and finished outside the loader. No CPU
+stores to either MAIN alias or card transfers into MAIN were observed.
+The guest did not enter the watched allocator diagnostics, address-error,
+NMI or inter-CPU reset handlers.
+
+The lab supplies controller replies, shares cached and uncached memory
+and does not model watchdog expiry. The tests measure table selection,
+not the colour of rendered pixels. These results do not explain the
+physical reset or qualify the experiment for a camera update.
+
 ## Archived test procedure (cancelled)
 
 1. Start with only the test `LOOKS/ART5.LUT` in the card's LOOKS folder.

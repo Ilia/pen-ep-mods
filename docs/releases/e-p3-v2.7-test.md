@@ -1,9 +1,14 @@
 # E-P3 2.7: combined camera checks
 
 **Emulator only.** Before using a combined image on a camera, verify the
-extended reset copy with the data-only BODY 1.P1 probe, then match the
+extended reset copy with the data-only P1 probe (BODY **1.P**), then match the
 candidate hash to the image that passed the combined emulator checks.
 No camera result is recorded here.
+
+On the camera-tested 1.7 base, the Firmware screen allocates 936 bytes
+at `0x6F0027AC` and writes the value at offset 928. The proposed `1.P1`
+needs ten bytes including the UTF-16 terminator. Use `%X.P` at
+`0x6EA7F000` instead: `1.P` and `2.7` each fit in eight bytes.
 
 Use English. Start with the standard controls, Natural, 4:3, single
 frame, IS OFF and a charged battery. Keep IS OFF on a body with a faulty

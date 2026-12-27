@@ -100,6 +100,9 @@ export function createE085({ rom, blocks, log = null, flashState = null, flashWr
   e.block(0x9A100000, 'GIO', gio(e));
   e.block(0x9AA00000, 'OSD draw engine', osdEngine(e));
   for (const [base, name] of BLOCKS) e.block(base, name);
+  // E085 reads the MAIN version at 0x6E601410 into tag 0xC082
+  // (0x6E709C79 and 0x6E70A214). Keep the block's own 32-byte header.
+  e.wr(IMAGE_BASE - 32, blocks.find(b => b.data === rom).head);
   // H-FAITHFULLOAD: at reset only what the first-stage loader (not in the update file, ?) leaves is in RAM, block 0's
   // 0x6E601420..0x6E610000 (I: the reset head's first copy starts there); the rest comes with the firmware's own
   // loader copies through S-FLASHREAD0, so a patch in a range nothing loads is absent here, as on the camera

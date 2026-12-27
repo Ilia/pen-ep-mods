@@ -231,6 +231,16 @@ therefore keeps the default assignments and compares both keys with
 stock at four timings. All four passed. This does not explain the blank
 screen or establish that either E-P3 key works on a physical camera.
 
+**Rollback control.** In M, assign Picture Mode (169) and Image Aspect
+(392) in each order, press the aspect key five times and commit the
+settings. Give stock 1.6 and the candidate independent copies of the
+same eight flash pages, without saved RAM. Both reached `2/3` and
+returned the saved order for IDs 72 and 74, Movie 66 and aspect 5.
+On stock, MENU, MENU and HALF reached `3/2`, `2/3` and `2/3` without
+refused I/O. Stock did not sanitise the new assignments or aspect.
+This does not test shooting with those settings on stock. Restore
+stock choices before reverting, as in the [camera checks](../releases/e-p3-v2.7-test.md).
+
 The [constructor probe](issue-180-e-p3-interactive-emulator.md#constructor-and-card-probes)
 uses an extended reset copy in virtual flash. It is not the fixed-address
 camera build proposed in section 6. Physical button assignments, the

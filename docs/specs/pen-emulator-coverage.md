@@ -119,6 +119,9 @@ These results describe the emulator, not camera approval.
   saved 10/20 s on all four P/A shots. The updated regression passed
   17/17 replays, 48 matching files, 10/10 boot and updater checks and
   77/77 live checks. Some private FocusInfo bytes differ from stock.
+  A [write trace](issue-201-e-p3-min-shutter.md) found a previous shot's
+  callback in reused memory. Both images copied a test marker from
+  the same field into the JPEG in separate diagnostic runs.
   Physical boot and Fn behaviour remain unverified.
   **Separate failure:** archived
   BODY 1.10 fails the strict Y curve check for modes 71, 80, 73 and 82.

@@ -115,7 +115,30 @@ prefixes differed from stock in 0, 7, 1 and 3 bytes. The FocusInfo
 templates at `0x6E9F7DC8`, `0x6E9F8158` and `0x6E9F81A0` map tags
 `0x0202`, `0x0328` and `0x1501` to record offsets `0x1578`, `0x2382`
 and `0x24CC`. On the second P shot the first word of `0x1501` was
-`0x6E865E78` on the candidate and zero on stock. Its cause is open.
+`0x6E865E78` on the candidate and zero on stock.
+
+**Follow-up: recycled memory in the no-lens replay.** On both images
+the firmware loads the pointer at request +52 (`0x6E794464`), reads
+word +40 at `0x6E7945D4` and stores it at `0xADE26FCC` at `0x6E7945DA`.
+The value is present before serialisation. Passive write watches on
+the source and destination, including both RAM aliases, showed:
+
+- On the candidate, the first shot's message constructor at `0x6EB963DD`
+  stored the callback from `0x6EE15B3B` at `0x600D2468` at 10,872 ms.
+  The pool slot at `0x600D2440` was reused for shorter messages. None
+  overwrote that word before the second shot read it at 23,373 ms.
+- Stock constructed the same message elsewhere (`0x600D2984`).
+  Its second shot used `0x600D2768`, which `0x6EFBCD50` had cleared
+  at 23,017 ms. An early test marker there was cleared too.
+- In separate diagnostic runs, writing `0x5A7DB218` before the second
+  shutter press on the candidate and at `0x6E795806` after the last
+  clear on stock put that exact marker at JPEG offset `0x34A8` on
+  both. The unmodified runs above did not supply a marker.
+
+Stock delays of 0, 1, 3, 7, 17 and 101 ms varied the other two fields
+but never reproduced the callback in `0x1501`. This explains the source
+of the four bytes, not why the allocator picked different slots or
+what a physical lens would supply. Keep the private difference visible.
 
 ```sh
 E085_EXIF_IMAGE=build/e-p3-v27/OLY_E_085_1600_0000_0000.BIN \

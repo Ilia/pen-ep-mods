@@ -95,6 +95,15 @@ does not by itself indicate a codec register fault. Audio also logged
 `0x06106002` and `0x06106004`. Recording, stop and a saved movie need
 separate evidence.
 
+The stock trace isolated the overflow to the video input path. Task
+`0x9006` took the first two type `0x100` messages, then blocked at
+`0x6E8A4C19` waiting for the video release event (`0x6E697EB4`).
+The type 2 input callback signals it at `0x6E8A51C7`. The first 34
+sends at `0x6E8A6DB3` returned zero. The 35th returned −2 at
+5,806 ms, with 32 queued messages. The consumer resumed at 6,245 ms.
+No send at `0x6E8A6E1B` ran. The missing timely release remains open;
+the emulator does not inject the release or suppress the queue error.
+
 **BODY display.** The emulator now loads the MAIN header before reset.
 Without it, the stock screen read 0.0. The replay compares the 32 header
 bytes, the updater version `0x1600`, the three other component formats

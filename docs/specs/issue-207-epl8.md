@@ -3,7 +3,9 @@
 **Do not flash the direct Fn trials.** The combined build booted, but
 the owner saw a blank screen and apparent shutdown on Fn regardless of
 assignment. The owner confirmed the camera powers back on normally.
-This is a separate symptom from the earlier startup failures.
+This is a separate symptom from the earlier startup failures. The owner
+reinstalled [crop display Trial 4](../releases/e-pl8-v27-crops-test.md)
+and confirmed normal operation.
 
 **Do not flash Integration 5 or 6.** Stage 6 caused a continuous boot loop
 without either battery hook. The owner confirmed another successful stock

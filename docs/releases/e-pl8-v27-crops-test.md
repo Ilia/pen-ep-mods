@@ -1,8 +1,9 @@
 # E-PL8 2.7 crop trials
 
-**Trial 4 passed the immediate review check on camera.** Use this image
-as the crop baseline for the Fn trial. Trial 3 had already passed live
-framing, the overlay menu and playback.
+**Trial 4 passed the immediate review check on camera.** After the
+[direct Fn trial](e-pl8-v27-fn-test.md) failed, the owner reinstalled
+the verified Trial 4 image and confirmed normal operation. Trial 3 had
+already passed live framing, the overlay menu and playback.
 
 ## Display trial 4: immediate photo review
 
@@ -47,6 +48,11 @@ were for XPN. The confirmation did not list every ratio tested. Check
 the other ratios during the Fn trial, including 5:4 preview and playback.
 The 2:1 size series, film-look checks and 21:9 peaking edges still need
 separate evidence.
+
+On the returned card, `PC270227`–`PC270229` each had a 4608×1704 JPEG
+and a 4640×3472 ORF with MakerNote frame `(0,876,4607,2579)`. The files
+confirm centred XPN crops. The installed build at each exposure is
+unknown, so these files do not establish a film rendering result.
 
 The returned card matched trial 4. `_C270223`–`_C270225` had 4608×1704
 JPEGs and ORF bounds `(0,876,4607,2579)` for XPN. `_C270226` had a

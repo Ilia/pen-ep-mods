@@ -8,9 +8,8 @@ of the assignment. Avoid Fn and its assignment menu. Changing assignments
 is not a workaround. The owner confirmed the camera powers back on
 normally. Whether the body lost power and why the screen went blank
 remain unknown. The isolated build shares the shortcut and has not been
-camera-tested. The last camera-tested build without Fn changes is
-`e-pl8-v27-crops-display-4`. For a body that cannot start, use the
-previously tested stock 1.1 hold-OK recovery.
+camera-tested. The owner restored `e-pl8-v27-crops-display-4` and
+confirmed normal operation. [Rollback image and reproduction](e-pl8-v27-crops-test.md#display-trial-4-immediate-photo-review).
 
 The owner confirmed that the original crop + Fn build booted and Image
 Aspect worked. In A with XPN and Large Fine + RAW, Picture Mode opened

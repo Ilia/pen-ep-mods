@@ -98,7 +98,9 @@ For rollback, stock 1.1 and crop display Trial 4 each booted with both
 saved guest fixtures (Picture Mode or Image Aspect assigned). All four
 `--native --card blank` runs reached 120 processed frames after `MENU
 MENU HALF WAIT` without using Fn. This checks guest startup with saved
-settings, not how the physical updater migrates them.
+settings, not how the physical updater migrates them. The owner then
+reinstalled [Trial 4](../releases/e-pl8-v27-crops-test.md) on the body
+and confirmed normal operation. That image contains no Fn changes.
 
 Trial 4 plus Fn: `python3 -I tools/fetch.py e-pl8`, then
 `python3 -I tools/make.py builds/e-pl8-v27-crops-fn.json`.

@@ -126,6 +126,16 @@ rejected 19/19 mutations, settings publication 10/10 and persistence
 20/20. With matching source maps, `checkE085Art` scored 21.86 CRAP,
 `bootAspects` 19.94 and `filmBody` 13. No checked function exceeded 30.
 
+## Sequential replay added after the original staging run
+
+The stricter gate on `board/202` at `6415e5f` failed on packed 1.T.
+The nine descriptions, ten Drive choices and six LUT1 captures with
+restart passed. The sequential run reported 7, 4, 7, 6 and 4 matching
+files for ART 1–5. ART 6 reached the release packet but sent only one
+`0x1B`/`0x1C` pair. Stock sent two for the same key sequence. The
+assertion stopped the replay before it checked the last files. The
+original staging result below predates this check. Keep 1.T off camera.
+
 ## Builds: reproduce and rebuild
 
 | Build | Spec | Firmware SHA-256 | State |

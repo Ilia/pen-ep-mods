@@ -48,6 +48,17 @@ and committed IS. The staging log recorded zero skips, 10/10 boot and
 updater checks and 77/77 live checks. The Drive replay selected the
 mode and checked preview cadence. It did not fire a burst.
 
+The additional sequential replay at `0a2e7f5` passed separately on the
+same packed 1.V image. ART 1–6 saved 7, 4, 7, 6, 4 and 4 files, with
+1, 2, 1, 2, 2 and 2 pause/resume pairs respectively. Both sets of
+counts matched stock. All 32 files matched the expected dimensions and
+descriptions. Earlier files remained byte-identical. The emulator does
+not encode the JPEG scan. Run the additional check with:
+
+```sh
+E085_EXIF_IMAGE=build/e-p3-v27-vignette/OLY_E_085_1600_0000_0000.BIN build/node/bin/node --test --test-reporter=tap --test-name-pattern='^E085: sequential capture saves each exposure in the six film slots$' emulator/e085/session.test.mjs
+```
+
 The builder regenerated the spec byte for byte. Ten host tests passed
 with 98% coverage and maximum CRAP 9. A stale output file initially
 masked an inverted CLI argument check. With the no-argument path and

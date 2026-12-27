@@ -35,18 +35,40 @@ _read_lut:
 	cmp 0,a3
 	beq finish
 	.ifdef lut_phase
+	/* E126 buffered read (+51e241) uses length +268 and position
+	   +308. A short read can otherwise look like a valid smaller LUT. */
+	mov (308,a3),d0
+	cmp 0,d0
+	bne close_lut
+	mov (268,a3),d1
+	cmp 528,d1
+	bcs close_lut
+	cmp 1024,d1
+	bhi close_lut
 	movbu (lut_phase),d0
 	cmp 1,d0
 	bne close_lut
 	.endif
 	mov a3,a1
 	mov a2,a0
-	.ifndef lut_phase
-	/* With lut_phase the comparison already established d0 == 1. */
+	.ifdef lut_phase
+	/* d0 is already 1. Keep the open-time length across fw_read. */
+	mov d1,a2
+	.else
 	mov 1,d0
-	.endif
 	mov 1025,d1
+	.endif
 	call fw_read,[d2,d3,a2,a3],24
+	.ifdef lut_phase
+	cmp a2,d0
+	bne close_lut
+	mov (308,a3),d1
+	cmp d0,d1
+	bne close_lut
+	mov (268,a3),d1
+	cmp d0,d1
+	bne close_lut
+	.endif
 	mov d0,d2
 close_lut:
 	mov a3,a0

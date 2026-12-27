@@ -67,6 +67,11 @@ the resource block. Bounded replay checks the original pointers while
 loading and after fallback, all 2,536 English entries after selection,
 and the twelve affected IDs in each of the other 33 languages.
 
+The [experimental file reader](../releases/e-pl8-v27-sd-exif-test.md#check-the-complete-file-before-accepting-a-look)
+uses the E126 length and position fields to reject incomplete reads,
+including a valid LUT prefix of a larger file. The pinned historical
+loaders below use the original 1025-byte request.
+
 The [direct and buffered read comparison](../releases/e-pl8-v27-sd-exif-test.md#direct-and-buffered-reads)
 found card transfers directly into MAIN with `rd`. The `r` control uses
 a filesystem buffer and still copies into MAIN. Run with the withdrawn

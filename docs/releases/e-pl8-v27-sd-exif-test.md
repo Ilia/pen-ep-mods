@@ -494,6 +494,28 @@ with the exact damaged address in `a0`. Replay stops there, before the
 fault handler requests a reset. This is a positive control for the
 checker, not evidence of a guard fault on the camera.
 
+#### Check the complete file before accepting a look
+
+The buffered reader starts with `a0` at the handle and adds four at
+`+51e232`. It uses the length at handle +268 and the position at +308
+to clamp the request at `+51e241`–`+51e259`. It advances the position
+by the returned byte count at `+51e320`–`+51e327`. In a native trace
+with six files, the lengths at `+510df7` were 527, 528, 722, 1024,
+1025 and 2048. Every position started at zero. With the old 1025-byte
+request, positions at `+510c6e` were 527, 528, 722, 1024, 1025 and
+1025. This run used 22 queued reads and selected slots 2, 3 and 4.
+
+The experimental reader now closes without reading if the initial
+position is non-zero or the size is outside 528–1024 bytes. It requests
+exactly the opening size. The result, final position and final size must
+all match it. A 722-byte valid prefix of a 1024-byte file therefore
+cannot replace a look on a short read. The bounded test also changes
+the position or size independently, checks a later valid file still
+loads, and checks that all handles close. It executed all 44 reader
+instructions and detected all 44 single-instruction deletions (CRAP 11).
+The three historical loaders still link byte for byte without `lut_phase`.
+This does not simulate physical removal or a blocked card controller.
+
 ## Archived test procedure (cancelled)
 
 1. Start with only the test `LOOKS/ART5.LUT` in the card's LOOKS folder.

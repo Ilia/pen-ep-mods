@@ -100,6 +100,19 @@ test('E126 native SD bank: empty slot, blank card and malformed files',nativeBan
     lut(4).fill(65,706),lut(5)];
   checkBoot(session(t,baseline,files,keys),33,[21,8,12,20,4,26]);
 });
+test('E126 native SD bank: accept only complete files within the size limits',nativeBank,t=>{
+  const files=[527,528,722,1024,1025,2048].map((size,i)=>{
+    const data=Buffer.alloc(size);
+    lut(i).copy(data);
+    data[6]=0;
+    return data;
+  });
+  const frames=session(t,baseline,files,
+    ['--native','--trial-sd-bank','1',...Array(6).fill('WAIT'),'MENU','MENU','HALF']);
+  const b=checkBoot(frames,14,[0,22,23,24,4,12]);
+  assert.ok(b.reads>0 && b.reads<22); // The old 1025-byte probe needed 22 queued reads.
+  t.diagnostic(`${b.reads} queued reads including directory lookups`);
+});
 for(const delay of [1,5,50,150]){
   test(`E126 native SD bank: six files, ${delay} ms per queued read`,nativeBank,t=>{
     const frames=session(t,baseline,Array.from({length:6},(_,i)=>lut(i)),

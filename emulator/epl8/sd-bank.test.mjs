@@ -160,7 +160,8 @@ function checkDispatch(expected){
   }
 }
 
-function load(files,{site=sites[0],during=()=>{},closeError=-1,lastSlot=5}={}){
+const handle=0x60200000;
+function load(files,{site=sites[0],during=()=>{},closeError=-1,lastSlot=5,io=[]}={}){
   begin(site);
   R[A0]=album; R[A0+1]=mode;
   for(let i=0;i<=lastSlot;i++){
@@ -168,18 +169,24 @@ function load(files,{site=sites[0],during=()=>{},closeError=-1,lastSlot=5}={}){
     assert.equal(bytes(R[A0],18).toString(),`C:\\LOOKS\\ART${i+1}.LUT\0`);
     assert.equal(bytes(R[A0+1],2).toString(),'r\0');
     const file=files[i];
-    R[A0]=file?0x60200000:0;
+    R[A0]=file?handle:0;
     if(!file) continue;
-    stop(read);
-    assert.deepEqual([R[A0]>>>0,R[A0+1],R[D0],R[D0+1]],[bank+0x2100+1028*i,0x60200000,1,1025]);
-    const saved=R.slice();
-    during(i);
-    R.set(saved);
-    const payload=file.subarray(0,1025);
-    dbgWrite(R[A0]>>>0,payload);
-    R[D0]=payload.length;
+    const {length=file.length,position=0,returned=file.length,end=returned,finalSize=length}=io[i]??{};
+    st32(handle+268,length);
+    st32(handle+308,position);
+    if(length>=528 && length<=1024 && position===0){
+      stop(read);
+      assert.deepEqual([R[A0]>>>0,R[A0+1],R[D0],R[D0+1]],[bank+0x2100+1028*i,handle,1,length]);
+      const saved=R.slice();
+      during(i);
+      R.set(saved);
+      dbgWrite(R[A0]>>>0,file.subarray(0,returned));
+      R[D0]=returned;
+      st32(handle+308,end);
+      st32(handle+268,finalSize);
+    }
     stop(close);
-    assert.equal(R[A0],0x60200000);
+    assert.equal(R[A0],handle);
     R[D0]=i===closeError?-1:0;
   }
   stop(open);
@@ -333,10 +340,13 @@ test('E126 guest SD bank', {skip:!existsSync(mainFile)}, async t=>{
       R[A0+2]=0x123456;
       if(state===1){
         stop(open);
-        R[A0]=0x60200000;
+        R[A0]=handle;
+        st32(handle+268,722);
+        st32(handle+308,0);
         stop(read);
-        assert.deepEqual([R[A0]>>>0,R[D0],R[D0+1]],[dst,1,1025]);
+        assert.deepEqual([R[A0]>>>0,R[D0],R[D0+1]],[dst,1,722]);
         R[D0]=722;
+        st32(handle+308,722);
         stop(close);
         R[D0]=0;
       }
@@ -443,7 +453,9 @@ test('E126 guest SD bank', {skip:!existsSync(mainFile)}, async t=>{
     const saved=R.slice();
     seal();
     R.set(saved);
-    R[A0]=0x60200000;
+    R[A0]=handle;
+    st32(handle+268,722);
+    st32(handle+308,0);
     stop(close);
     assert.equal(R[A0],0x60200000);
     R[D0]=0;
@@ -452,6 +464,29 @@ test('E126 guest SD bank', {skip:!existsSync(mainFile)}, async t=>{
     assert.equal(ld32(tail),0x04000004);
     assert.equal(ld8(sym._accepted),0);
     checkDispatch(builtins);
+  });
+  await t.test('exact length, fresh handle and complete read are required per file',()=>{
+    const sized=[527,528,722,1024,1025,2048].map((n,i)=>{
+      const data=Buffer.alloc(n);
+      files[i].copy(data);
+      data[6]=0;
+      return data;
+    });
+    fresh();
+    load(sized);
+    seal();
+    assert.equal(ld8(sym._accepted),14);
+    assert.deepEqual(samples(bank),[0,22,23,24,4,12]);
+    fresh();
+    load(files,{io:[
+      {length:1024,returned:722}, // Valid LUT1 prefix of a longer file.
+      {end:721},{finalSize:723},{position:1},{length:1024,finalSize:722}
+    ]});
+    seal();
+    assert.equal(ld8(sym._accepted),32);
+    assert.deepEqual(samples(bank),[0,8,12,20,4,26]);
+    descriptions(0);
+    descriptions(5,'LOOK 6');
   });
   await t.test('missing, truncated, oversized and failed closes keep their built-ins',()=>{
     fresh();

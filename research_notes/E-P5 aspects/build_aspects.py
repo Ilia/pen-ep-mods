@@ -211,6 +211,9 @@ def crop(width, code):
 
 
 def recording(p):
+    # The first full-frame MakerNote writer classifies 6 and 7 as tall
+    # crops in stock. Use the same full-width path as 16:9 and 21:9.
+    p.at(0x7E55286C, word(0x7E3F2BA3) * 2, "Centre the 2:1 and 65:24 full-frame MakerNotes")
     # Each aspect has twenty size classes. Keep the holes and use the
     # 16:9 widths, including the camera's dedicated thumbnail class.
     widths = struct.unpack_from("<20H", p.main, 0x7E552D88 - BASE + 80)
@@ -238,7 +241,7 @@ def recording(p):
 
 def spec(main):
     p = Edits(main)
-    p.at(0x7E128010, "1.B\0".encode("utf-16le"), "BODY 1.B")
+    p.at(0x7E128010, "1.C\0".encode("utf-16le"), "BODY 1.C")
     p.at(0x7EAC86FE, word(0x7E128010), "BODY format pointer")
     p.at(CHOICES, bytes(ORDER), "Keep all five native choices before the four additions")
     p.at(0x7E54984C, word(CHOICES), "Image Aspect setting 271")
@@ -250,7 +253,7 @@ def spec(main):
     live(p)
     review(p)
     recording(p)
-    return dict(name="e-p5-v27-aspects", description="#156: E-P5 BODY 1.B, nine aspect choices. Emulator only.",
+    return dict(name="e-p5-v27-aspects", description="#156: E-P5 BODY 1.C, nine aspect choices. Emulator only.",
                 stock="OLY_E_108_1800_0000_0000.BIN",
                 stock_sha256="cc59a4e13b3bf6c46405bd396975cb9c93a7634b7a4a36822259b1fc498b5cfd", ops=p.ops)
 

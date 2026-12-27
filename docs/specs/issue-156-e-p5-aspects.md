@@ -60,12 +60,82 @@ used full height for 2:1 and 65:24. The new guest check caught
 The cropped JPEG path never takes that branch. This is why the
 JPEG checks alone cannot clear full-frame metadata.
 
+## BODY 1.C: full-frame crop dispatch
+
+The first writer selects an algorithm by aspect ID. In the table at
+`0x7E552858`, entries 6 and 7 now use `0x7E3F2BA3` (full width) instead
+of `0x7E3F2BCC` (full height). The second writer computes the bounds
+from the recorded dimensions. It needs no patch. The expected 65:24
+frame is `(0,876,4607,2579)` with aspect bytes `07 01`, as opposed to
+`07 07` and `(0,0,4607,1703)` in a cropped JPEG.
+
+An independent application of the 172 operations checked 151 literal
+and 21 SHA-256 guards and 22,836 non-overlapping destinations. Compared
+with 1.B, just three decoded bytes change: the BODY letter and the low
+byte of each target. The resource block is identical to 1.B. The first
+MAIN edit is at `+0x26FF0`, inside the first guest flash transfer. The
+emulator now refuses any change to the host-supplied prefix
+`[0,0xEFE0)` in both the routine checks and the boot lab.
+Both entry points refused a change at MAIN `+0x7400` even with a
+valid container checksum.
+
+`full-frame.test.mjs` runs the two firmware writers with the aspect
+enabled, disabled and overridden. It also restores each faulty entry
+independently. These are full-size job records, not ORF files.
+
+The packed 1.C run passed all nine tests below, with zero failures,
+cancellations, skips or TODOs. Both writers passed all 54 candidate
+cases and the 30 stock controls. Reinstating either faulty entry
+failed the corresponding crop. The replay also passed the Live Control
+commit and cancellation, the flash-only restart, twelve stock captures
+and ten candidate captures through all choices and wrap. Earlier files
+retained their hashes. The canonical and local card files matched.
+The spec SHA-256 is `122f873f319c4f00b16573ef061ee7df1b0dd418b3446bb5f6faecf7dc11c159`.
+
+The full-frame replay now saves and checks each original jump, restores
+it in `finally` and reruns both writers. The two replay tests passed.
+They caught 82/84 mutations, including omitted and incorrect restoration.
+Both survivors are equivalent: extending either fixture fill or read
+from 12 to 13 bytes touches only one extra byte of mapped scratch RAM.
+The two guards and ten output bytes are still at indices 0–11. Neither
+writer consumes the extra byte. Maximum JavaScript CRAP was 15 and
+maximum builder CRAP was 12.
+
+### First frame after restoring 65:24
+
+BODY 1.C with blank settings sampled OK at 4.52 ms. With restored 1.C
+settings the initial read returned at `0x7E1439CC` at 9.28 ms. A
+fixed 6 ms release had already let go, so that trial took the fast
+path. Holding OK until 10 ms on the restored image selected ordinary
+startup and released the pin before the next read at 12.27 ms.
+The replay now releases the physical input immediately after the
+initial sample and checks its value and both native reply paths.
+
+In the timing trial, flash alone gave ID 7 and origin `(0,122)` on
+the first calculation for both paths. E108 enables video before the
+shooting overlay. The replay therefore checks the origin before any
+video enable, including video-only commits.
+
+| Startup | First origin | First video | Video and OSD |
+|---|---:|---:|---:|
+| Fresh 4:3, fast | 151.45 ms | 402.54 ms | 650.64 ms |
+| Restored 65:24, fast | 151.97 ms | 403.20 ms | 650.65 ms |
+| Restored 65:24, ordinary | 302.20 ms | 386.20 ms | 483.81 ms |
+
+The first-video checks caught 26/26 mutations. Seven builder tests
+passed and caught 145/148 mutations. The three survivors were equivalent
+for the generated tables: replacing 640 with 641 or 480 with 481 leaves
+all eight rounded live rectangles unchanged. Using 3457 instead of 3456
+as the recording-grid divisor still gives 42, 31 and 36 for heights
+2304, 1704 and 1976. The resulting spec bytes were identical.
+
 ## Builds: reproduce and rebuild
 
 | Build spec | Firmware SHA-256 | Pinned | State |
 |---|---|---|---|
 | `builds/e-p5-v27-aspects.json` (BODY 1.A) | `ae1e108d403b60f3fb76404f614fc7b546032a3d79b0ca23096f8358e2f139f4` | no | superseded, `942951c` |
-| `builds/e-p5-v27-aspects.json` (BODY 1.B) | `1570c55d9702744059f4ba63880da5a033e32fc6f0d5910de23a192e7283333c` | no | built, emulator only, full-frame failure |
+| `builds/e-p5-v27-aspects.json` (BODY 1.B) | `1570c55d9702744059f4ba63880da5a033e32fc6f0d5910de23a192e7283333c` | no | superseded, `16bc145`, full-frame failure |
+| `builds/e-p5-v27-aspects.json` (BODY 1.C) | `b7cd789f8aff870b848c15f5abbe8ca914dbb2e917ae938e6afb19e5b9754d21` | no | built, emulator only, no camera test |
 
 From the repository root with Python 3, the pinned om-emu submodule and
 Node under `build/node/bin`:

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { start, checkLive } from './live.mjs';
+import { start, checkLive, checkWindow } from './live.mjs';
 import { panel, press } from './menu.mjs';
 
 const file = process.env.E108_ASPECT_IMAGE;
@@ -32,9 +32,10 @@ const strip = {
   '65:24': 'd7dfd3f34003654463bbb5d1253ec82d510fee0f421db2ec66461266db9c005b',
 };
 
-function boot(flashState) {
-  const lab = start({ file, flashState });
-  checkLive(lab, true);
+function boot(flashState, fast = true) {
+  const lab = start({ file, flashState, fast });
+  checkLive(lab, fast);
+  checkWindow(lab, flashState ? [7, 0, 122] : [1, 0, 0]);
   return lab;
 }
 
@@ -51,6 +52,7 @@ if (file) test('E108: MENU, shooting and Live Control show the selected ratio ac
   assert.equal(panel(writer.e), shooting, '65:24 before flash commit');
   const { flash } = writer.e.flashStateDoc();
   assert.ok(flash.length);
+  boot({ flash: structuredClone(flash) }, false);
   const restored = boot({ flash });
   assert.equal(panel(restored.e), shooting, '65:24 after restart');
   press(restored, 'OK');

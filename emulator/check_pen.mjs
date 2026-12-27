@@ -6,6 +6,7 @@ import { checkReviewArea } from './review-area.mjs';
 import { checkLiveWindow } from './live-window.mjs';
 import { checkKeys } from './e108/keys.mjs';
 import { checkAspectDisplay } from './e108/aspect-display.mjs';
+import { checkPreload as checkE108Preload } from './e108/preload.mjs';
 import { checkVignette } from './e085/vignette.mjs';
 import { checkLookParams } from './e085/look-params.mjs';
 import { R, S, PC, SP, MDR, A0, D0 } from '../third_party/om-emu/emu/src/core/cpu.mjs';
@@ -782,6 +783,7 @@ if (code === '126') {
   if (process.argv.includes('--json')) console.log(JSON.stringify(report, null, 2));
   else console.log('PASS E126: reset prefix, 2 peaking updates, size and 448x288 lookups, release, tone and EXIF replay');
 } else if (code === '108') {
+  checkE108Preload(main);
   checkArt();
   checkPeaking();
   checkE108Exif(p);

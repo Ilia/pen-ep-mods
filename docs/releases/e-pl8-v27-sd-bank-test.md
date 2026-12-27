@@ -105,3 +105,37 @@ pre-selection test must return the original pointers.
   EXIF lookup. Testing with every normal block busy caught both. All
   220 scoped instructions ran and all 220 deletion mutations were
   detected. The largest CRAP score was 11 for the file reader.
+
+## Native card faults
+
+These runs used the packed updater, six archived LUTs on a fresh virtual
+FAT16 card and a 1 ms delay per queued read. The first ART5 data sector
+was sector 256 at 125.28 ms. Faults were injected before the card model
+copied that sector.
+
+| Card response | Queued reads | Completion | First stream | Accepted slots |
+|---|---:|---:|---:|---|
+| Normal | 24 | 131.76 ms | 221.73 ms | All six (`0x3f`) |
+| `0x1404` on every read of sector 256 | 26 | 133.90 ms | 221.72 ms | All except ART5 (`0x2f`) |
+
+The sector fault triggered four failed commands. ART6 still loaded.
+Both runs reached 138 processed frames after `FULL MENU MENU HALF FULL`
+and serviced the watchdog at 3 and 6 seconds, with no observed MAIN
+transfers or watched faults. The normal run ended with all six names
+and curves matching the archived files. `FULL` here exercises the
+shutter contacts, not an exposure or file write.
+
+In a separate run the lab set the card-absent input and returned
+`0x1405` for **every** subsequent card command from sector 256 onwards.
+This failed the normal shooting-display check at 900 ms. The serial
+trace reported `53031405` and `err_occurred`. This is a controller
+error simulation, not a physical card-removal test.
+
+## Sleep remains a camera check
+
+In the linked guest a diagnostic sleep request (`+67897b`) reached
+the timer setter (`+6db780`) with 10 at 900.59 ms. The guest reset it
+to zero at 901.83 ms. No sleep/wake completion was observed. The
+selection word stayed `0x03000404` through the request, shutter
+contacts and menu restart, but that does not demonstrate retention
+during sleep. Check the six names again after an actual wake.

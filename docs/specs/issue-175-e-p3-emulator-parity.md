@@ -241,6 +241,14 @@ assignments, Muted and 5:4 survived the flash-only boot. The photo then
 had the expected 3776×3024 EXIF dimensions. Separate checks cover the
 immediate RGB icon, both hidden INFO layouts and the P/A/S/M dial.
 
+**Combined 2.7:** start with the cursor on a different setting. Fn must
+open the [one-row Picture Mode choices](issue-144-e-p3-fn-film-looks.md#7-emulator-results-and-camera-questions)
+in GUI `4/5` with either layout. A fresh `4/2` success missed the cached
+row defect, and `4/3` opens only the grid. Ordinary OK must remember
+the row or tile. The same packed replay checks the nine highlighted
+Super Control Panel tiles, the nine size strips, both wraps and the
+unselected XPN tile. Physical control wheels remain unmodelled.
+
 ### 5.6 EXIF, film looks, SD look loader
 
 See the [interactive lab checks](issue-180-e-p3-interactive-emulator.md#film-tables) for the 1.6–1.10

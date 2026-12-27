@@ -183,7 +183,7 @@ holds the hook after the segment-3 constructors; posting `0x0200000B` with gui_s
 
 | Question | Result |
 |---|---|
-| Live Control's opening item and cursor | Starts at WB (11). Writing 169 to tags `3162` and `92B2` opens Picture Mode. |
+| Live Control's opening item and cursor | Starts at WB (11). Writing 169 to tags `3162` and `92B2` works only before the cursor is cached. |
 | The enable u16 offset on the E-P3 (`0x605FD60C`) | Verified alongside the hook address by `emulator/e085/probes.test.mjs`. |
 | gui_super value `0x02` on the E-P3 | Verified for shooting. CUSTOM passed through unchanged in the menu. |
 
@@ -197,6 +197,33 @@ A stale buffer, an obscured centre or the wrong crop failed. The replay
 caught 42/42 targeted mutations. CRAP was 4 for `zebraCrops` and 3 for
 `checkZebraCrop`. This replay used Live Control for Picture Mode.
 
+The E-PL8 camera finding also reproduced on this E-P3 build. With SCP
+enabled, Fn reached the grid (`4/3`) and RIGHT moved the cursor to ISO.
+With Live Control, moving the cursor to Image Aspect first made Fn
+reopen Aspect (`4/2`). RIGHT changed the crop instead of the film look.
+The one-time flags at `0x60352CB2` and `0x6035257E` explain why rewriting
+the saved cursor tags did not work on subsequent entries.
+
+The [replacement candidate](issue-201-e-p3-min-shutter.md#direct-picture-mode-and-super-control-panel)
+leaves both cursors alone. Its Fn callback pairs OK edges as before.
+Each new key-down clears a pending request. The layout chooser at
+`0x6F06F42B` consumes it once, checks setting 169 with the native SCP
+availability predicate and posts argument 16 for event `0x9ABF`. The
+dispatch at `0x6EA6CB70` passes ordinary layouts through to `0x6F06F37E`.
+For argument 16 it reads GUI item 35, sets selector 16, builds the choices
+at `0x6F0BA245`, writes the 36-byte item and enters `4/5`. Reusing the
+incoming layout number here would select a different override.
+
+The packed replay rejected `02299b6` at the cached Live Control row.
+The replacement passed both button orders, a flash-only reboot and
+the nine zebra changes. In a fresh session it left the cursor on
+Aspect, opened Natural directly, selected Muted and confirmed with OK.
+Ordinary OK returned to Aspect. INFO selected SCP. Fn opened Muted
+directly, LEFT restored Natural and HALF returned to shooting. OK
+restored the highlighted Aspect tile. The inspected Natural and Muted
+choice rows match the native SCP OK control. A repeated Fn opened the
+choices over XPN; RIGHT reached ART 1 and MENU kept ART 1 and XPN.
+
 The [constructor probe](issue-180-e-p3-interactive-emulator.md#constructor-and-card-probes)
 uses an extended reset copy in virtual flash. It is not the fixed-address
 camera build proposed in section 6. Physical button assignments, the
@@ -207,6 +234,7 @@ extended reset copy and persistence on a camera remain unverified.
 | Build | Spec | SHA-256 pin | State |
 |---|---|---|---|
 | `e-p3-v27-fn1`, BODY 1.F | `builds/e-p3-v27-fn1.json` | not pinned | built, emulator only |
+| Direct Picture Mode, BODY 2.7 | `builds/e-p3-v27.json` | not pinned | built, emulator only; [hash and rebuild commands](issue-201-e-p3-min-shutter.md#builds-reproduce-and-rebuild) |
 
 The firmware and card copy both hashed to
 `adad1fda20d930dae587ed1d7dec552eedf93d68821daa0d1ddd68afa5fc5495`.

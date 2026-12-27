@@ -155,7 +155,8 @@ def check_aspects(stock: bytes, main: bytes, image: Path) -> None:
 def check_buttons(stock: bytes, main: bytes, image: Path) -> None:
     # Either picker, its mode-controller record or the constructor is
     # enough to require a replay, even if another part has gone missing.
-    sites = [(0xBE7E64, 4), (0x414DE4, 16), (0x414E0C, 16), (0x46B5E0, 351),
+    sites = [(0xBE7E64, 4), (0x414DE4, 16), (0x414E0C, 16), (0x46B5E0, 510),
+             (0xA6E00B, 6), (0xBB89CC, 4),
              (0x6F0CCEC8 - 0x6E601420, 4), (0x6F0CD3DA - 0x6E601420, 4)]
     if development_body(main, "FWLCVSTOMBZ") or any(main[a:a+n] != stock[a:a+n] for a, n in sites):
         run_replays(image, "E085_ACTIONS_IMAGE", {

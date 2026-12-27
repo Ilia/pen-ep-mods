@@ -223,7 +223,8 @@ class Reports(unittest.TestCase):
         with patch.object(gate, "run_replays") as run:
             gate.check_buttons(stock, stock, image)
             run.assert_not_called()
-            for offset, length in [(0xBE7E64, 4), (0x414DE4, 16), (0x414E0C, 16), (0x46B5E0, 351),
+            for offset, length in [(0xBE7E64, 4), (0x414DE4, 16), (0x414E0C, 16), (0x46B5E0, 510),
+                                   (0xA6E00B, 6), (0xBB89CC, 4),
                                    (0xACBAA8, 4), (0xACBFBA, 4)]:
                 for site in (offset, offset + length - 1):
                     main = bytearray(stock)

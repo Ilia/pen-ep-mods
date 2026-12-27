@@ -55,13 +55,18 @@ function check(bytes, stock) {
   for (const pc of [0x6f0b736e, 0x6f0b73b5]) dbgWrite(pc, Buffer.from('00e8a76e', 'hex'));
   dbgWrite(lookup, Uint8Array.from(jmpBytes(lookup, entry)));
   dbgWrite(entry, bytes);
+  const grid = process.env.E085_SCP === '1';
+  for (const addr of [0x6f098ca8, 0x6f0993cd, 0x6f099a9e, 0x6f09a02c]) {
+    assert.equal(invoke(entry + 0x140, grid ? addr : 0x6ea7e3ec, 12, 7, 0, 0, addr), 7);
+    assert.equal(invoke(entry + 0x140, 0x6ea7e3ec, 12, 8, 0, 0, addr + 1), 8);
+  }
   const records = codes.map((code, i) => {
     if (i < 5) {
       const at = 0x6f1cf12e - base + [0, 4, 1, 3, 2][i] * 14;
       return stock.subarray(at, at + 14);
     }
     const icon = 2194 + 2 * (i - 5);
-    return Buffer.from(new Uint16Array([0, code, icon, icon + 1, 1052 + i - 5, 563, 873]).buffer);
+    return Buffer.from(new Uint16Array([0, code, icon, icon + 1, 1052 + i - 5, 563, grid ? 2202 + i - 5 : 873]).buffer);
   });
   dbgWrite(table + 80, Buffer.concat(records));
   shooting();
@@ -71,7 +76,8 @@ function check(bytes, stock) {
   assert.equal(invoke(entry + 0x70, 0x6f0b35d5, 0), 0);
   for (const [i, code] of codes.entries()) {
     const start = Math.min(4, Math.max(0, i - 2)), pos = i - start;
-    for (const [field, expected] of [[0, records[i].readUInt16LE(4)], [1, records[i].readUInt16LE(6)], [3, pos + 2]]) {
+    for (const [field, expected] of [[0, records[i].readUInt16LE(4)], [1, records[i].readUInt16LE(6)],
+      [2, records[i].readUInt16LE(12)], [3, pos + 2]]) {
       assert.equal(invoke(lookup, ret, 12, code, 1, field), expected);
       assert.equal(ld8(table + 70), start);
     }

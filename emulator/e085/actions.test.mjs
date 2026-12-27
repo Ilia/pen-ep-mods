@@ -9,6 +9,7 @@ import { boot, capture, dialSample, display, enableAid, keyEvent, plane, press }
 import { checkAspectHooks, checkExtendedBody } from './aspect-hooks.mjs';
 import { checkShootingIcon } from './strip.mjs';
 import { checkPhoto } from './photo.mjs';
+import { checkGrid, checkRow } from './control-panel.mjs';
 
 const image = process.env.E085_ACTIONS_IMAGE;
 
@@ -18,6 +19,9 @@ function checkInstallation({ e }) {
   if (extended) checkExtendedBody(e);
   else assert.equal(Buffer.from(e.rd(0x6ea7f000, 10)).toString('utf16le'), '%X.F\0');
   assert.deepEqual([e.r32(0x605fd608), e.r16(0x605fd60c)], [0x6ea6ca23, 1]);
+  const route = Buffer.from(e.rd(0x6f06f42b, 6)).toString('hex');
+  assert.deepEqual([route, e.r32(0x6f1b9dec)], combined({ e })
+    ? ['dc95d79fffcb', 0x6ea6cb70] : ['5804a005c876', 0x6f06f37e], 'Picture Mode layout hooks');
   // A working picker can hide a truncated list in the mode controller.
   // Check all old rows as well as both new assignments on each button.
   for (const [record, original, rows, pointer, count] of [
@@ -99,6 +103,25 @@ function pick(lab) {
   press(lab, 'HALF');
 }
 
+function combined({ e }) {
+  return e.r32(0x6ee88388) === 0x6e87a923;
+}
+
+function picture(lab, panel, aspect, legacyHash) {
+  if (combined(lab)) {
+    checkRow(lab, panel, aspect, 2);
+    checkRow(lab, keys(lab, 'RIGHT'), aspect, 3);
+    return;
+  }
+  assert.deepEqual([panel.guiSuper, panel.guiState, panel.picture], [4, 2, 2]);
+  for (const tag of [0x3162, 0x92b2]) {
+    const cursor = callAt(lab, A.getter, CALL.getter, { 0: tag, 1: 0, 4: 0 });
+    assert.deepEqual([cursor.ok, cursor.d0], [true, 169]);
+  }
+  const muted = keys(lab, 'RIGHT', legacyHash);
+  assert.deepEqual([muted.picture, muted.aspect], [3, aspect]);
+}
+
 function exercise(lab, extended) {
   const { e, cpu } = lab, events = [];
   e.hook(0x6e85beeb, 'translated key', () => {
@@ -118,15 +141,9 @@ function exercise(lab, extended) {
   }
   key('CUSTOM', [0x02000004, 0x02010004]);
   advance(lab, 2700);
-  const panel = capture(lab);
-  assert.deepEqual([panel.guiSuper, panel.guiState, panel.picture], [4, 2, 2]);
-  for (const tag of [0x3162, 0x92b2]) {
-    const cursor = callAt(lab, A.getter, CALL.getter, { 0: tag, 1: 0, 4: 0 });
-    assert.deepEqual([cursor.ok, cursor.d0], [true, 169]);
-  }
-  const muted = keys(lab, 'RIGHT', 'd3d3974a11ec508dade0f32f5304d86f276cb031fd7b27d6e78dbd8277f37a6f');
-  assert.equal(muted.picture, 3);
+  picture(lab, capture(lab), 1, 'd3d3974a11ec508dade0f32f5304d86f276cb031fd7b27d6e78dbd8277f37a6f');
   press(lab, 'OK');
+  if (combined(lab)) advance(lab, 2100);
   assignments(lab, 169, 392);
   press(lab, 'MENU');
   key('CUSTOM', [0x0200000b, 0x0201000b]);
@@ -206,9 +223,9 @@ async function reversed() {
   checkShootingIcon(lab, 3);
   press(lab, 'CUSTOM2');
   advance(lab, 2700);
-  const selected = keys(lab, 'RIGHT', '8179a755b8b20f8003c27bdf85bfa7c68aa4f613c49cac1af5fcb5eee8be3ffe');
-  assert.deepEqual([selected.picture, selected.aspect], [3, 3]);
+  picture(lab, capture(lab), 3, '8179a755b8b20f8003c27bdf85bfa7c68aa4f613c49cac1af5fcb5eee8be3ffe');
   press(lab, 'OK');
+  if (combined(lab)) advance(lab, 2100);
   assignments(lab, 392, 169);
   checkShootingIcon(lab, 3);
   // Save a non-stock choice through Fn1. A reboot that falls back to
@@ -222,6 +239,56 @@ async function reversed() {
   const photos = listFat(restored.e.card.img).filter(f => f.path.startsWith('/DCIM/'));
   assert.equal(photos.length, 1);
   checkPhoto(photos[0], 3776, 3024);
+}
+
+async function panels() {
+  const lab = await boot(image);
+  dial(lab, 'M');
+  pick(lab);
+  // Enable SCP for P/A/S/M, leave the Live Control cursor on Aspect.
+  keys(lab, 'MENU DOWN DOWN RIGHT DOWN DOWN DOWN DOWN DOWN RIGHT DOWN RIGHT DOWN RIGHT DOWN OK HALF');
+  const first = keys(lab, 'OK DOWN DOWN', 'ae90e4d0839956ec56779c1c939659a616adbca6523d7a326fc6e623f56cab2f');
+  assert.deepEqual([first.guiSuper, first.guiState], [4, 2]);
+  press(lab, 'OK');
+  press(lab, 'CUSTOM');
+  advance(lab, 2100);
+  checkRow(lab, capture(lab), 1, 2);
+  checkRow(lab, keys(lab, 'RIGHT'), 1, 3);
+  press(lab, 'OK');
+  advance(lab, 2100);
+  const again = keys(lab, 'OK', '66382e1a4f8faf4cce4370615e6f539aef23033119f3165f6d6e2ff459bb535f');
+  assert.deepEqual([again.guiSuper, again.guiState, again.picture], [4, 2, 3]);
+  press(lab, 'INFO');
+  advance(lab, 2000);
+  checkGrid(lab, capture(lab), 1, 3);
+  press(lab, 'HALF');
+  press(lab, 'CUSTOM');
+  advance(lab, 2100);
+  checkRow(lab, capture(lab), 1, 3);
+  checkRow(lab, keys(lab, 'LEFT'), 1, 2);
+  checkGrid(lab, keys(lab, 'HALF OK'), 1, 2);
+  gridAspects(lab);
+  press(lab, 'HALF');
+  press(lab, 'CUSTOM');
+  advance(lab, 2100);
+  checkRow(lab, capture(lab), 7, 2);
+  checkRow(lab, keys(lab, 'RIGHT RIGHT RIGHT RIGHT RIGHT'), 7, 100);
+  const menu = keys(lab, 'MENU');
+  assert.deepEqual([menu.guiSuper, menu.guiState, menu.picture, menu.aspect], [3, 2, 100, 7]);
+}
+
+function gridAspects(lab) {
+  const codes = [3, 2, 4, 9, 5, 6, 8, 7, 1];
+  for (const code of codes) checkGrid(lab, keys(lab, 'HALF CUSTOM2 OK'), code, 2);
+  checkRow(lab, keys(lab, 'OK'), 1);
+  for (const code of codes) checkRow(lab, keys(lab, 'RIGHT'), code);
+  checkRow(lab, keys(lab, 'LEFT'), 7);
+  press(lab, 'OK');
+  advance(lab, 2100);
+  checkGrid(lab, keys(lab, 'OK'), 7, 2);
+  checkGrid(lab, keys(lab, 'LEFT'), 7, 2, false);
+  checkGrid(lab, keys(lab, 'RIGHT'), 7, 2);
+  checkRow(lab, keys(lab, 'OK'), 7);
 }
 
 if (image) test('E085: Fn1 and Fn2 picker wraps, shooting actions and committed assignments', async () => {
@@ -244,7 +311,9 @@ if (image) test('E085: Fn1 and Fn2 picker wraps, shooting actions and committed 
       keys(restored, 'INFO CUSTOM2');
       checkShootingIcon(restored, code, false, state);
     }
-    if (restored.e.r32(0x6ee88388) === 0x6e87a923) zebraCrops(restored);
+    const direct = combined(restored);
+    if (direct) zebraCrops(restored);
     await reversed();
+    if (direct) await panels();
   }
 });

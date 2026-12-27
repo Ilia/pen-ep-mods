@@ -389,6 +389,25 @@ completed both pause/resume pairs, saved the expected dimensions and
 reopened Image Aspect on the first MENU sequence. Multi-exposure
 coverage is from the isolated scaler, not this shutter replay.
 
+### Super Control Panel
+
+The combined build at `02299b6` used the stock aspect aliases for the
+grid. Four grid callers now get the true code: return PCs `0x6F098CA8`,
+`0x6F0993CD`, `0x6F099A9E` and `0x6F09A02C`. Field 2 of the native lookup
+selects the bitmap in the last halfword of each source row. The panel
+recolours opaque pixels, so reusing the shooting bitmaps gave solid boxes.
+IDs 2202–2205 use transparent digits. The original eight added bitmaps
+retain their IDs and bytes. The complete block is 6,016 bytes and ends
+at `0x6EA7DF80`, before the first display stub at `0x6EA7E000`.
+
+On the [packed replacement](issue-201-e-p3-min-shutter.md#builds-reproduce-and-rebuild)
+the Fn replay checked the highlighted grid tile after each change, then
+opened Aspect with OK and compared all nine choice rows and dimensions.
+RIGHT wrapped to 4:3 and LEFT to XPN. Reopening the grid, moving off
+XPN and back, and opening it again preserved the selection and pixels.
+The four grid callers also ran in isolation. This covers key selection,
+not direct adjustment with a physical control wheel.
+
 ### 4.6 Camera plan (after P1)
 
 Set 4:3 before flashing. C1: Image Aspect lists nine values, wraps both ways, the row shows the chosen name. C2: live view per
@@ -425,6 +444,7 @@ mutations detected and maximum CRAP 23 (18 for the test).
 |---|---|---|---|
 | `e-p3-v27-ar1` | `builds/e-p3-v27-ar1.json` | not pinned | built, emulator only |
 | `e-p3-v27-ar2`, BODY 1.W | `builds/e-p3-v27-ar2.json` | not pinned | built, emulator staging passed |
+| Super Control Panel and wide review, BODY 2.7 | `builds/e-p3-v27.json` | not pinned | built, emulator only; [hash and rebuild commands](issue-201-e-p3-min-shutter.md#builds-reproduce-and-rebuild) |
 
 ### BODY 1.A
 

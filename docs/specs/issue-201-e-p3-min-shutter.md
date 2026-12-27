@@ -166,9 +166,9 @@ menu tables in place, and corrects six display heights in the
 [review routines](issue-145-e-p3-aspect-ratios.md#45-live-and-immediate-review-checks).
 Two English strings and eight
 [Face Priority edits](issue-146-e-p3-face-detect-mf.md#5-virtual-flash-probe)
-bring the total to 590. There is no separate MIN SHUTTER updater.
+bring the first two candidates to 590. There is no separate MIN SHUTTER updater.
 
-An independent application to the two decoded stock blocks checked all
+For `02299b6`, an independent application to the two decoded stock blocks checked all
 60,706 destination bytes for overlaps and checked the 126 digest guards
 and the remaining literal guards. It decoded the four face call targets
 from their signed displacements. The two editing calls, the original
@@ -197,20 +197,40 @@ After the six-byte correction, both builder tests and all 16 staging
 driver tests passed. The builder caught 21/21 targeted mutations and
 the staging driver caught 14/14. Maximum CRAP was 3 for the builder
 and 24 for the staging driver. The independently packed image matched
-the new digest below.
+the `02299b6` digest below.
+
+### Direct Picture Mode and Super Control Panel
+
+The next candidate replaces five operations: the Fn callback, bitmap data,
+bitmap directory, nine source rows and aspect handlers. Two new redirects
+bring the total to 592. The code uses the [native one-row selector](issue-144-e-p3-fn-film-looks.md#7-emulator-results-and-camera-questions)
+and [separate grid bitmaps](issue-145-e-p3-aspect-ratios.md#super-control-panel).
+An independent check applied all 126 digest guards and 466 literal guards
+to stock. The 62,411 destination bytes did not overlap; 49,720 MAIN bytes
+and 484 resource bytes changed. The independently packed file decoded to:
+
+| Decoded block | SHA-256 |
+|---|---|
+| MAIN | `5cfbcf5e75d8b44bf48f8145f0705088c93ce46a69fd42e70bec407104b6b1a3` |
+| Resources | `ffdfa3e19d92fed172b8ec92e0a069d85279cfd880699bfdcfda84a27b098c4e` |
+
+Outside those seven ranges, all four decoded blocks matched `02299b6`.
 
 ## Builds: reproduce and rebuild
 
 | Build spec | Firmware SHA-256 | Pinned | State |
 |---|---|---|---|
 | `builds/e-p3-v27.json` at `38cae74` | `6f1376fdb972376bf982c33379b9582fea697d1bb778b60bd7d2d64d86c16ab3` | no | superseded; JPEG rounding in immediate review |
-| `builds/e-p3-v27.json` | `69dccb0b5201cb91ce6881e52c1101bcd7876a541d455a35630221c6309f8ee4` | no | built, emulator only; full staging pending |
+| `builds/e-p3-v27.json` at `02299b6` | `69dccb0b5201cb91ce6881e52c1101bcd7876a541d455a35630221c6309f8ee4` | no | superseded; Fn reopened the cached row or tile |
+| `builds/e-p3-v27.json` | `2428db5f9eb7a573c78dc323bb58a29627d396f67c13f1f365885ac64b8ddb5e` | no | built, emulator only; full staging pending |
 
 To rebuild the spec, use the MN10300 toolchain in `build/toolchain`
 and the [1.Z spec](issue-140-e-p3-focus-peaking.md#builds-reproduce-and-rebuild).
 The builder verifies the stock and base digests, relinks the menu,
-text and face hooks, checks their sites and space, rejects overlaps,
+text, face, Fn and aspect hooks, checks their sites and space, rejects overlaps,
 and checks the repacked differences. The generated JSON has SHA-256
+`d5d9f5991965348cecba1eb891a874c183887e304003abdc2977054bda446f34`.
+The superseded spec at `02299b6` has SHA-256
 `45889b65af1aba1d261d17495a0195d4817d62027042162aec9989ad204aae9d`.
 The superseded spec at `38cae74` has SHA-256
 `995fd80b3015213bdf4ace35a3b97f159e7969554255df7a46d66213a0a5918b`.

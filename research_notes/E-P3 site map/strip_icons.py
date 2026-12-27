@@ -51,16 +51,23 @@ def encode(width, height, image):
     return data
 
 
-def icons():
+def icons(*, grid=False):
     data, directory = bytearray(), bytearray()
-    for label in ("5:4", "2:1", "21:9", "65:24"):
-        for active in (False, True):
-            width, height, image = pixels(label, active)
-            runs = encode(width, height, image)
-            address = ADDRESS + len(data)
-            directory.extend(pack("<I", address))
-            data.extend(pack("<4H4I", 14, width, height, 8, 0, len(runs), address + 24, 0))
-            data.extend(runs)
+    labels = ("5:4", "2:1", "21:9", "65:24")
+    entries = [(label, active) for label in labels for active in (False, True)]
+    if grid:
+        entries.extend((label, None) for label in labels)
+    for label, active in entries:
+        width, height, image = pixels(label, bool(active))
+        if active is None:
+            # The Super Control Panel recolours every opaque pixel.
+            # Cut the digits out of the rectangle so they stay legible.
+            image = bytes(4 if p == 4 else 0 for p in image)
+        runs = encode(width, height, image)
+        address = ADDRESS + len(data)
+        directory.extend(pack("<I", address))
+        data.extend(pack("<4H4I", 14, width, height, 8, 0, len(runs), address + 24, 0))
+        data.extend(runs)
     if ADDRESS + len(data) > 0x6EA7E000:
         raise ValueError("icons overlap the aspect tables")
     return bytes(data), bytes(directory)

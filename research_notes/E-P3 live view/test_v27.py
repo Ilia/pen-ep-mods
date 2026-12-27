@@ -20,7 +20,7 @@ class Combined(unittest.TestCase):
         # The three moved tables replace existing operations. Appending a
         # second edit over one of them would be an overlap.
         self.assertEqual([i for i, old in enumerate(base) if old != ops[i]],
-                         [8, 268, 270, 274, 276, 280, 282, 562, 563, 564])
+                         [8, 268, 270, 274, 276, 280, 282, 390, 392, 395, 405, 410, 562, 563, 564])
         before = {int(o["offset"], 16): o for o in base if o["block"] == 0}
         after = {int(o["offset"], 16): o for o in ops if o["block"] == 0}
         for at, height in [(0x47CCA0, 236), (0x47CCAC, 274), (0x47CCC4, 236),
@@ -34,13 +34,26 @@ class Combined(unittest.TestCase):
             (1, 0x58FE28), (1, 0x592F2E), (0, 0x2794E0), (0, 0x187219),
             (0, 0x18723D), (0, 0x886F68), (0, 0x8873FD),
             (0, 0x279529), (0, 0x2CC41B), (0, 0x2CC662),
+            (0, 0xA6E00B), (0, 0xBB89CC),
         ])
         stubs = bytes.fromhex(extra[2]["new"] + extra[7]["new"])
         self.assertEqual(sha256(stubs).hexdigest(),
                          "d1ed268108922086aded3871d78e13af55693b327627d4948187f093594001ca")
-        self.assertEqual([op["new"] for op in extra[-2:]], ["dd0ed1faff8008", "ddc7cefaff8008cbcb"])
+        self.assertEqual([op["new"] for op in extra[8:]],
+                         ["dd0ed1faff8008", "ddc7cefaff8008cbcb", "dc95d79fffcb", "70cba66e"])
+        self.assertEqual(bytes.fromhex(ops[392]["parts"][0]["hex"])[:4496],
+                         bytes.fromhex(base[392]["parts"][0]["hex"]))
+        self.assertEqual(ops[395]["new"][:64], base[395]["new"])
+        self.assertEqual(ops[405]["parts"][:5], base[405]["parts"][:5])
+        for index, row in enumerate(ops[405]["parts"][5:]):
+            self.assertEqual(row["hex"][:-4], base[405]["parts"][5 + index]["hex"][:-4])
+            self.assertEqual(int.from_bytes(bytes.fromhex(row["hex"][-4:]), "little"), 2202 + index)
 
     def test_guard_inputs_and_output(self):
+        for module, reason in [(candidate.build_fn, "Picture Mode"), (candidate.strip, "Super Control Panel")]:
+            with patch.object(module, "assemble", return_value=b""):
+                with self.assertRaisesRegex(ValueError, reason):
+                    candidate.controls([])
         with patch.object(Path, "read_bytes", return_value=b""):
             with self.assertRaisesRegex(ValueError, "stock E085"):
                 candidate.build()

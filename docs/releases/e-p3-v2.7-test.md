@@ -28,9 +28,12 @@ settings later.
    original button functions are still available and the movie button
    has not changed. Repeat with Live Control and the Super Control
    Panel. One press must open Picture Mode choices. A highlighted tile
-   alone fails. Check ordinary OK still opens the selected layout.
+   alone fails. First leave the cursor on Image Aspect or ISO. Press
+   Fn twice, leaving the choices each time. RIGHT must change Picture
+   Mode, and ordinary OK must reopen the previous row or tile.
 3. Open the aspect list from the menu, Live Control and the Super Control
-   Panel. Cycle both ways through the ends. Check a single Fn press takes
+   Panel. Check the digits on both highlighted and unselected tiles.
+   Cycle both ways through the ends. Check a single Fn press takes
    one step in P/A/S/M. Try it with the shutter half down, in ART, iAUTO,
    SCN, movie, playback and a menu. None should advance the aspect.
 4. Save a shot at each ratio. Include edge detail and a centred target.

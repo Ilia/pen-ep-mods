@@ -101,6 +101,22 @@ class Strip(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "overlap"):
                 strip_icons.icons()
 
+    def test_grid_masks(self):
+        data, directory = strip_icons.icons(grid=True)
+        self.assertEqual(len(directory), 48)
+        self.assertEqual(sha256(data).hexdigest(), "0306d952b550a85f18c7d6acde166035bb89376a42b8da02f104712c00535e02")
+        pos = 4496
+        for i, label in enumerate(("5:4", "2:1", "21:9", "65:24")):
+            address, = unpack_from("<I", directory, 32 + 4 * i)
+            self.assertEqual(address, 0x6EA7C800 + pos)
+            length, ptr = unpack_from("<II", data, pos + 12)
+            self.assertEqual(ptr, address + 24)
+            w, h, mask = decode(data, pos + 24, length)
+            self.assertEqual((w, h, set(mask)), (50, 38, {0, 4}))
+            self.assertEqual([p != 0 for p in mask], [p == 4 for p in strip_icons.pixels(label, False)[2]])
+            pos += 24 + length
+        self.assertEqual(pos, len(data))
+
     def test_on_screen_order(self):
         stock = self.stock[0]
         main = bytearray(stock)

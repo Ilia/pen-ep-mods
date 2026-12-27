@@ -55,17 +55,99 @@ function drive(flag, entry, key, assigned, current, [group, state, busy = 0, shu
   return [R[0], calls, ld8(flag), ld8(flag + 1)];
 }
 
+const pending = start + 0x1b1;
+
+function stop(pc) {
+  setBreakpoints([pc - 1, pc, pc + 1]);
+  assert.equal(run(S.limit), RUN_BP, `expected ${pc.toString(16)} at ${R[PC].toString(16)}`);
+  assert.equal(R[PC], pc);
+}
+
+function enter(pc) {
+  R.fill(0);
+  R[PC] = pc; R[SP] = stack; R[MDR] = ret;
+  st32(stack, ret);
+  S.insns = 0; S.limit = 1000; S.fault = null;
+}
+
+function resume(frame) {
+  R[SP] += frame;
+  assert.equal(ld32(R[SP]), R[MDR]);
+  R[PC] = R[MDR];
+}
+
+function route(layout, request, allowed) {
+  enter(start + 0x1c0);
+  st32(stack + 4, layout);
+  st8(pending, request);
+  if (request) {
+    stop(0x6eb87f8a);
+    assert.equal(ld8(pending), 0);
+    R[4] = table;
+    st32(table, table + 4);
+    st32(table + 4, table + 8);
+    // Availability is a C++ virtual call. Return through the guest's rets.
+    dbgWrite(table + 8, Uint8Array.from([0x80, +allowed, 0xf0, 0xfc]));
+    resume(4);
+    stop(table + 8);
+    assert.deepEqual([R[0], R[4], R[SP]], [169, table, stack]);
+  }
+  if (request && allowed) {
+    stop(0x6f06f4b3);
+    assert.deepEqual([R[2], R[3]], [16, 1]);
+  } else {
+    stop(layout === 5 ? 0x6f06f4a5 : 0x6f06f431);
+    assert.deepEqual([R[0], R[2]], [layout, 0]);
+  }
+  assert.deepEqual([R[SP], ld32(stack + 4), ld8(pending)], [stack, layout, 0]);
+}
+
+function dispatch() {
+  for (const layout of [0, 1, 2, 3, 4, 5, 6]) {
+    route(layout, 0, false);
+    route(layout, 1, false);
+    route(layout, 1, true);
+    enter(start + 0x170);
+    R[5] = layout;
+    R[0] = 0x9abf;
+    stop(0x6f06f37e);
+    assert.deepEqual([R[0], R[5], R[SP]], [0x9abf, layout, stack]);
+  }
+  enter(start + 0x170);
+  R[5] = 16;
+  const item = stack - 44;
+  stop(0x6efd8924);
+  assert.deepEqual([R[0], R[1], R[4]], [35, 36, item]);
+  dbgWrite(item, Buffer.alloc(40, 0xa5));
+  resume(4);
+  stop(0x6f0ba245);
+  assert.deepEqual([R[4], R[5], ld32(item + 36), ld8(item + 1)], [item + 36, item, 0, 16]);
+  st8(item + 9, 3);
+  resume(80);
+  stop(0x6efd893c);
+  assert.deepEqual([R[0], R[1], R[4], R[5]], [35, 36, item, 1]);
+  const expected = Buffer.alloc(36, 0xa5);
+  expected[1] = 16; expected[9] = 3;
+  assert.deepEqual(Array.from(expected, (_, i) => ld8(item + i)), [...expected]);
+  resume(16);
+  stop(ret);
+  assert.deepEqual([R[SP], R[0], ld32(stack)], [stack, 5, ret]);
+}
+
 function check(bytes) {
-  const update = bytes.length === 351;
-  const flag = start + (update ? 0x15d : 0x14b);
-  assert.equal(bytes.length, flag + 2 - start);
-  initMemory(8 << 20);
+  const direct = bytes.length === 510;
+  const update = direct || bytes.length === 351;
+  const flag = start + (direct ? 0x158 : update ? 0x15d : 0x14b);
+  if (!direct) assert.equal(bytes.length, flag + 2 - start);
+  initMemory(10 << 20);
   resetInterp();
-  const pages = [0, 0x6ea00000, 0x6e600000, 0x6e800000, 0x6f000000, 0x60700000, 0x60500000, 0x6e700000];
+  const pages = [0, 0x6ea00000, 0x6e600000, 0x6e800000, 0x6f000000, 0x60700000, 0x60500000, 0x6e700000,
+    0x6eb00000, 0x6ef00000];
   for (const [i, base] of pages.entries()) {
     addRegion({ base, size: 0x100000, kind: K_RAM, off: DRAM_OFF + i * 0x100000, name: 'Fn' });
   }
   dbgWrite(start, bytes);
+  if (direct) dispatch();
   assert.deepEqual(drive(flag, start, 0, 0, 0, [0, 0]).slice(1), [[[hook, fn], [enable]], 0, 0]);
   for (const [code, id, other] of [[11, 72, 0x120a], [0x120a, 74, 11]]) {
     const down = 0x02000000 | code, up = 0x02010000 | code, read = [info, id];
@@ -82,10 +164,16 @@ function check(bytes) {
     for (const [state, pos] of [[3, 1], [4, 2], [9, 3], [3, 4]]) {
       const flags = id === 72 ? [1, 0] : [0, 1];
       assert.deepEqual(send(down, 0x550000 | 169, 1, [2, state, 0, 0, pos]),
-        [0x02000004, [read, [setter, 0x3162, 0, 0, 169], [setter, 0x92b2, 0, 0, 169]], ...flags]);
+        [0x02000004, direct ? [read] : [read, [setter, 0x3162, 0, 0, 169], [setter, 0x92b2, 0, 0, 169]], ...flags]);
       assert.deepEqual(send(0x02010000 | other), [0x02010000 | other, [], ...flags]);
       assert.deepEqual(send(up, 0, 0, [4, 2]), [0x02010004, [], 0, 0]);
       assert.deepEqual(send(up), [up, [], 0, 0]);
+      if (direct) {
+        assert.equal(ld8(pending), 1);
+        const cancel = [0, 4, 0x100, 0x89, 8][pos];
+        assert.deepEqual(send(0x02000000 | cancel), [0x02000000 | cancel, [], 0, 0]);
+        assert.equal(ld8(pending), 0);
+      }
     }
     for (const codes of [[1, 3, 2, 4, 9], [1, 3, 2, 4, 9, 5, 6, 8, 7]]) {
       st32(0x6ea170a4, table);

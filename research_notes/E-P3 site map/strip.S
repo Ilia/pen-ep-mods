@@ -145,7 +145,19 @@ getter:
 	beq real
 	cmp 0x6f0f19a7,a0
 	beq real
+#ifdef SCP
+	/* All four Super Control Panel layouts pass the result to
+	   the aspect bitmap lookup with field 2 (the grid icon). */
+	cmp 0x6f098ca8,a0
+	beq real
+	cmp 0x6f0993cd,a0
+	beq real
+	cmp 0x6f099a9e,a0
+	beq real
+	jmp last_grid
+#else
 	jmp ALIAS
+#endif
 real:
 	ret [d2,a2],12
 
@@ -166,6 +178,12 @@ check:
 	jmp SAVE_ITEM
 native:
 	jmp NATIVE_CODE
+#ifdef SCP
+last_grid:
+	cmp 0x6f09a02c,a0
+	beq real
+	jmp ALIAS
+#endif
 
 	.org 0x1e0
 icon:

@@ -22,13 +22,13 @@ HOOKS = (
 )
 
 
-def assemble():
+def assemble(*, grid=False):
     here = Path(__file__).resolve().parent
     build = here.parents[1] / "build"
     with tempfile.TemporaryDirectory(dir=build) as tmp:
         out = Path(tmp) / "strip.bin"
         subprocess.run([build / "toolchain/bin/mn10300-elf-gcc", "-nostdlib", "-Wl,-T,strip.ld,--oformat=binary",
-                        "strip.S", "-o", out], cwd=here, check=True)
+                        *(["-DSCP"] if grid else []), "strip.S", "-o", out], cwd=here, check=True)
         return out.read_bytes()
 
 
@@ -45,9 +45,10 @@ def insert(address, size, parts, note):
                 parts=parts, note=note)
 
 
-def resources():
-    data, pointers = icons()
-    yield insert(ADDRESS, len(data), [dict(hex=data.hex())], "Normal and highlighted aspect icons")
+def resources(*, grid=False):
+    data, pointers = icons(grid=grid)
+    yield insert(ADDRESS, len(data), [dict(hex=data.hex())],
+                 "Normal, highlighted and grid aspect icons" if grid else "Normal and highlighted aspect icons")
     # Directory IDs start at 1. The first byte after ID 2193 is the
     # start of bitmap 709. Move the data with its alignment byte to
     # the gap after the last descriptor, before the text resources.
@@ -55,11 +56,13 @@ def resources():
                parts=[dict(copy="0x251d4", length=140)], note="Relocate the data of stock bitmap 709")
     yield dict(block=1, offset="0x25270", expect=u32(DIRECTORY + 0x251D4).hex(),
                new=u32(DIRECTORY + 0x531880).hex(), note="Bitmap 709 data pointer")
-    yield dict(block=1, offset="0x251d4", expect_sha256="a3d84df9ef526896238010513741a29ae5757bdc0c0d76f4390f88fba37641e6",
-               new=pointers.hex(), note="Bitmap directory entries 2194 to 2201")
+    guard = ("b521558d968ce4b0ca2e87ccb8fb666158ca872ceea85784d05ae2b5451451c7" if grid else
+             "a3d84df9ef526896238010513741a29ae5757bdc0c0d76f4390f88fba37641e6")
+    yield dict(block=1, offset="0x251d4", expect_sha256=guard, new=pointers.hex(),
+               note=f"Bitmap directory entries 2194 to {2205 if grid else 2201}")
 
 
-def tables():
+def tables(*, grid=False):
     old = 0x6F1CF12E
     for at in (0x6F09E60B, 0x6F0AEC36, 0x6F0AF300, 0x6F0B38E5, 0x6F0B736E, 0x6F0B73B5, 0x6F0BCA9E, 0x6F0C11A9):
         yield patch(at, u32(old), u32(TABLE), "Live Control aspect window")
@@ -69,7 +72,7 @@ def tables():
     rows = [copy(old + 14 * i, 14) for i in (0, 4, 1, 3, 2)]
     for i, code in enumerate((5, 6, 8, 7)):
         icon = 2194 + 2 * i
-        rows.append(dict(hex=u16(0, code, icon, icon + 1, 1052 + i, 563, 873).hex()))
+        rows.append(dict(hex=u16(0, code, icon, icon + 1, 1052 + i, 563, 2202 + i if grid else 873).hex()))
     yield insert(TABLE + 80, 126, rows, "Nine source rows for Live Control")
 
     # The three shooting layouts share the same five 16-byte rows and

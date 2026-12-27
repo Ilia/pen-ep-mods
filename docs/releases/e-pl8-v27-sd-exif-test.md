@@ -51,6 +51,23 @@ nine UTF-16 code units and set the mask by 106.76 ms. No label reads
 were observed. The two English pointer ranges were zero in this default
 language session. It cannot exclude a failure with English selected.
 
+With a remounted ART5 card and saved XPN settings, the withdrawn trial,
+first EXIF control and private bank all reached 61 frames with first
+comparison `[7,320,218,640,214]` and a periodic watchdog entry around
+3,004.7 ms. In the bank run, the guest entered `claim` at 103.60 ms
+with slot 34 held, finished after 14 queued reads at 118.84 ms and
+selected ART5 alone at 195.75 ms. The subsequent album call did not
+start another read. This checks the guest rectangle, not the physical
+power-on distortion.
+
+The menu session used English before saving, but the English pointer
+locations were still zero on these native restarts. Block 1 record
+`+80` names the English flash chunk (`0x41a40e00`, length `0x1f600`).
+The resource loader at MAIN `+26d904` indexes 16-byte records, with
+the default destination `0xbfd0a000` at `+26d944`. Check that the
+chunk actually loaded before drawing conclusions from pointer watches
+at `0xbfd26d68` and `0xbfd275bc`.
+
 On a native guest boot with no card, neither the loader nor the EXIF
 hook ran. With a virtual FAT16 card and `ART5.LUT`, the first album
 open called the loader before live view. The guest read 722 bytes,

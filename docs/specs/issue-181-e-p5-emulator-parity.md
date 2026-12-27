@@ -295,8 +295,40 @@ with `0x7E26F795`, `0x7E26F7A3` and mask `0x214480C4`. Its first
 mask at `0x6054567C`. Without it the shot stalled in state 15.
 With both, the firmware resumed the stream and returned success for
 queue 109 command `0xB`. A subsequent division at `0x7E23995A`
-faulted on the sum of eight zero halfwords. No file has been verified.
-These are diagnostic runs, not part of the passing menu gate.
+faulted on the sum of eight zero halfwords.
+
+### Still statistics and exposure interrupts
+
+The denominator comes from the saturation histogram. A passive watch
+on the first halfword at `0xBDA60BFE` found the initial clear at
+`0x7E3E6E1A`, then the copy at `0x7E271C46` from `0x605470B4`.
+The firmware sets packet +16 to `0x60546C30` at `0x7E26F41F`.
+The `0x80` handler copies eight halfwords from that descriptor +96
+to `0x605470B4` at `0x7E26F915`. The recording task reads them from
+the shot record +17406 at `0x7E3EC9E7` for `REC APICAL SET ImgSatInfo`.
+
+`emulator/e108/still.mjs` supplies a synthetic unsaturated scene:
+4,096 samples in the first bin and zero in the other seven. It checks
+the descriptor, enable and bin count before writing those 16 bytes.
+The stock thresholds are 24, 47, 71, 94, 118, 141 and 165. The guest
+copied the samples through to the division, then reached JPEG setup
+at `0x7E21B33B`. The lab supplies register storage at `0x99400000`.
+It does not encode pixels.
+
+The two additional soft-float exponent extractions (`0x7E1C5B41`
+and `0x7E1C5B49`) mark only carry defined, after checking the exact
+`rol d3; lsr 24,d3` instructions that discard the incoming bit.
+The model sends secondary events at 1 ms, then every 2 ms. These
+times are lab inputs. End packets at `0x7E26FA8C` and `0x7E26FAD7`
+receive no extra secondary events. The ordinary sequencer model
+still delivers the primary callback after 16.683 ms.
+
+The three `emulator/e108/still.test.mjs` tests passed. The first
+mutation run exposed missing alignment checks on the event pads.
+After adding them and targeting each event literal separately, 67/67
+mutations were caught, with no survivors. Maximum CRAP was 3 for
+the model and 4 for its tests. The next unsupported IMG start stopped
+the diagnostic run. This does not establish that a photo was saved.
 
 ```sh
 python3 -I emulator/gen_e108.py

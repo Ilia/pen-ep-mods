@@ -26,10 +26,19 @@ export function filmBody(e) {
   assert.equal(Buffer.from(e.rd(0x6e8904c3, 6)).toString('hex'),
     overlay ? 'dc51cb1d00cb' : 'fc814000909a', 'overlay store');
   if (overlay) assert.ok(settings, 'overlay requires parameter hooks');
-  const version = overlay ? 'O' : settings ? 'T' : loader ? 'S' : vignette ? 'V' : colour ? 'C' : at === 0x6ef001c0 ? 'E' : 'L';
+  const version = overlay ? overlayBody(e) : settings ? 'T' : loader ? 'S' : vignette ? 'V' : colour ? 'C' : at === 0x6ef001c0 ? 'E' : 'L';
   if (colour) assert.equal(at, 0x6ea7f000, 'film BODY marker');
   assert.equal(Buffer.from(e.rd(at, 10)).toString('utf16le'), `%X.${version}\0`, 'film BODY marker');
   return version;
+}
+
+// The MOV and DISPLAY jumps are shared. Check the linked call to
+// prepare independently of the version printed by the firmware.
+function overlayBody(e) {
+  const call = Buffer.from(e.rd(0x6ea6d003, 7)).toString('hex');
+  if (call === 'dd470100000000') return 'M';
+  assert.equal(call, 'ddd60000000000', 'overlay prepare call');
+  return 'O';
 }
 
 // Follow the candidate's English text directory, including both the

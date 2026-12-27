@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import test from 'node:test';
 import { buildFat16, listFat } from '../../third_party/om-emu/emu/src/boot/e101card.mjs';
-import { BASE, openLab, runStart, startupChecks } from './lv.mjs';
-import { capture, display, press, selectEnglish } from './session.mjs';
+import { A, BASE, CALL, callAt, openLab, runStart, startupChecks } from './lv.mjs';
+import { boot, capture, display, press, selectEnglish } from './session.mjs';
 import { checkPhoto } from './photo.mjs';
 import { filmBody } from './film-text.mjs';
 import { checkLabel } from './overlay.mjs';
@@ -44,7 +44,7 @@ function checkSlots({ e, fw }, files, mask, version) {
   const builtin = (a, n) => Buffer.from(fw.rom.subarray(a - BASE, a - BASE + n));
   for (const [i, at] of curves.entries()) {
     const loaded = mask & (1 << i);
-    if (version === 'T' || version === 'O') {
+    if ('TOM'.includes(version)) {
       const row = Buffer.alloc(4, 128);
       if (loaded) row.set(settings[i]);
       assert.deepEqual(Buffer.from(e.rd(0x6ea78a10 + 4 * i, 4)), row, `ART ${i + 1} settings`);
@@ -67,10 +67,10 @@ function checkFiles(e, files) {
     files.filter(Boolean).map(f => [`/LOOKS/${f.name}`, f.data]));
 }
 
-async function start(files, mask) {
+async function start(files, mask, flashState) {
   const { img } = buildFat16({ entries: [{ name: 'DCIM', dir: { entries: [] } },
     { name: 'LOOKS', dir: { entries: files.filter(Boolean) } }] });
-  const lab = await openLab(image, { card: img });
+  const lab = await openLab(image, { card: img, flashState });
   const { e, cpu } = lab;
   const calls = [];
   for (const pc of [open, read, close]) {
@@ -87,7 +87,7 @@ async function start(files, mask) {
   const obs = runStart(lab);
   assert.deepEqual(startupChecks(obs).filter(([, ok]) => !ok), [], obs.message);
   const version = filmBody(e);
-  assert.ok(['S', 'T', 'O'].includes(version));
+  assert.ok(['S', 'T', 'O', 'M'].includes(version));
   const expected = files.flatMap(file => file ? [open, read, close] : [open]);
   assert.deepEqual(calls, expected);
   checkSlots(lab, files, mask, version);
@@ -111,6 +111,35 @@ function watchParameters({ e, cpu }) {
   return { live, shots };
 }
 
+// At an existing idle stop, use the same three getters as the unpatched
+// shot path. None of these stored values should follow the LUT overrides.
+function stored(lab) {
+  return [0x8119, 0x8889, 0x9719].map(tag => {
+    const value = callAt(lab, A.getter, CALL.getter, { 0: tag, 1: 0, 4: 0 });
+    assert.ok(value.ok, `parameter ${tag.toString(16)}`);
+    return value.d0 << 24 >> 24;
+  });
+}
+
+async function checkRestart(lab, files, original) {
+  // Commit the camera's settings banks, then give the new boot flash
+  // pages only. The last selection survives but its truncated LUT cannot.
+  const saved = await boot(image, { flashState: lab.e.flashStateDoc() });
+  assert.equal(capture(saved).picture, 105);
+  const { flash } = saved.e.flashStateDoc();
+  const { lab: restored, version } = await start(files, 8, { flash });
+  const after = capture(restored);
+  assert.equal(after.picture, 105);
+  if ('OM'.includes(version)) checkLabel(restored.e, after, 'CINE 800');
+  assert.deepEqual(stored(restored), original, 'stored settings after reboot');
+  const records = watchParameters(restored);
+  press(restored, 'SHUTTER');
+  assert.deepEqual(records.shots.at(-1), [105, ...original], 'fallback CINE 800');
+  const photos = listFat(restored.e.card.img).filter(f => f.path.startsWith('/DCIM/'));
+  assert.equal(photos.length, 1);
+  checkPhoto(photos[0], 4032, 3024, 'CINE 800');
+}
+
 function checkName(e, i) {
   const plain = [67, 68, 66, 65, 64, 69][i];
   const icon = ['03F', '041', '042', '043', '044', '045'][i];
@@ -127,6 +156,7 @@ if (image) test('E085: six LUT1 slots, named captures and fallback on restart', 
   const { e } = lab;
   selectEnglish(lab);
   const records = version === 'S' ? null : watchParameters(lab);
+  const original = stored(lab);
   for (let i = 0; i < 6; i++) {
     checkName(e, i);
     press(lab, 'OK');
@@ -148,7 +178,8 @@ if (image) test('E085: six LUT1 slots, named captures and fallback on restart', 
     }
     const after = capture(lab);
     assert.deepEqual([after.guiSuper, after.guiState, after.picture], [2, 3, 100 + i]);
-    if (version === 'O') checkLabel(e, after, `CUSTOM ${i + 1}`);
+    if ('OM'.includes(version)) checkLabel(e, after, `CUSTOM ${i + 1}`);
+    assert.deepEqual(stored(lab), original, `ART ${i + 1} changed stored settings`);
     const photos = listFat(e.card.img).filter(f => f.path.startsWith('/DCIM/'));
     assert.equal(photos.length, i + 1);
     const file = photos.find(f => f.path === `/DCIM/100OLYMP/P101000${i + 1}.JPG`);
@@ -164,5 +195,6 @@ if (image) test('E085: six LUT1 slots, named captures and fallback on restart', 
   files[2].data.writeUInt16LE(0, 526);
   files[4].data.fill(65, 706);
   files[5].data = files[5].data.subarray(0, 721);
-  await start(files, 8);
+  if (records) await checkRestart(lab, files, original);
+  else await start(files, 8);
 });

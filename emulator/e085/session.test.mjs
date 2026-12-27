@@ -666,7 +666,7 @@ function checkResetCopy(rom, copied, running) {
   // The aspect replay starts with an empty card. The loader tries all
   // six paths once, leaving only the final digit and started byte changed.
   const marker = expected.toString('utf16le', 0x6ea7f000 - extension, 0x6ea7f00a - extension);
-  if (['%X.S\0', '%X.T\0', '%X.O\0'].includes(marker)) {
+  if (['%X.S\0', '%X.T\0', '%X.O\0', '%X.M\0'].includes(marker)) {
     const path = (marker === '%X.S\0' ? 0x6ea775b0 : 0x6ea775e8) - extension;
     assert.equal(expected.toString('latin1', path, path + 18), 'C:\\LOOKS\\ART1.LUT\0', 'initial look path');
     assert.equal(expected[0x6ea78810 - extension], 0, 'initial loader state');
@@ -677,7 +677,7 @@ function checkResetCopy(rom, copied, running) {
 }
 
 test('reset copy precedes the six empty-card look attempts', () => {
-  for (const [version, digit] of [['V', null], ['S', 0x6ea775bc], ['T', 0x6ea775f4], ['O', 0x6ea775f4]]) {
+  for (const [version, digit] of [['V', null], ['S', 0x6ea775bc], ['T', 0x6ea775f4], ['O', 0x6ea775f4], ['M', 0x6ea775f4]]) {
     const rom = Buffer.alloc(copyEnd - BASE);
     rom.write(`%X.${version}\0`, 0x6ea7f000 - BASE, 'utf16le');
     if (digit) rom.write('C:\\LOOKS\\ART1.LUT\0', digit - BASE - 12);

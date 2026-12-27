@@ -3,22 +3,23 @@ import test from 'node:test';
 import { checkAspectHooks, checkExtendedBody } from './aspect-hooks.mjs';
 
 test('E085: the extended BODY label and installed serializer must agree', () => {
-  for (const label of 'WLCVSTO') {
+  for (const label of 'WLCVSTOM') {
     const entry = label === 'W' ? '430c2c4949' : 'dca32bfaff';
     const bytes = Buffer.from(entry, 'hex');
-    const blend = Buffer.from('CVSTO'.includes(label) ? 'dd88d61d000000' : 'ddb9adeaff0000', 'hex');
-    const site = Buffer.from('VSTO'.includes(label) ? 'dc15b62e00cb' : 'f1e8fa50eb3c', 'hex');
-    const wait = Buffer.from(label === 'O' ? 'dc99201d00cbcbcbcb'
+    const blend = Buffer.from('CVSTOM'.includes(label) ? 'dd88d61d000000' : 'ddb9adeaff0000', 'hex');
+    const site = Buffer.from('VSTOM'.includes(label) ? 'dc15b62e00cb' : 'f1e8fa50eb3c', 'hex');
+    const wait = Buffer.from('OM'.includes(label) ? 'dc99201d00cbcbcbcb'
       : 'ST'.includes(label) ? 'dc99c01d00cbcbcbcb' : '004208fca4705e6060', 'hex');
-    const store = Buffer.from(label === 'O' ? 'dc51cb1d00cb' : 'fc814000909a', 'hex');
-    const shot = Buffer.from('TO'.includes(label) ? 'dc2c3b2e00cbcbcbcb' : '900026633af16af052', 'hex');
-    const live = Buffer.from('TO'.includes(label) ? 'dc5cb01d00cbcb' : 'f852509053f178', 'hex');
+    const store = Buffer.from('OM'.includes(label) ? 'dc51cb1d00cb' : 'fc814000909a', 'hex');
+    const prepare = Buffer.from(label === 'M' ? 'dd470100000000' : 'ddd60000000000', 'hex');
+    const shot = Buffer.from('TOM'.includes(label) ? 'dc2c3b2e00cbcbcbcb' : '900026633af16af052', 'hex');
+    const live = Buffer.from('TOM'.includes(label) ? 'dc5cb01d00cbcb' : 'f852509053f178', 'hex');
     const marker = Buffer.from(`%X.${label}\0`, 'utf16le');
     const e = {
       r32: a => a === 0x6f058326 ? 0x6ea7f000 : 0,
       rd: (a, n) => new Map([[0x6ea7f000, marker], [0x6e8d7b5d, bytes],
         [0x6e8a1d78, blend], [0x6e79402b, site], [0x6e89af67, wait],
-        [0x6e793cd4, shot], [0x6e89c7f0, live], [0x6e8904c3, store]]).get(a).subarray(0, n),
+        [0x6e793cd4, shot], [0x6e89c7f0, live], [0x6e8904c3, store], [0x6ea6d003, prepare]]).get(a).subarray(0, n),
     };
     checkExtendedBody(e);
     for (const field of [bytes, marker]) {

@@ -66,11 +66,11 @@ if (image) test('E085: seven film names and two stock descriptions on the virtua
     const before = capture(lab);
     assert.equal(before.picture, mode);
     const label = name === 'OLYMPUS DIGITAL CAMERA' ? null : name;
-    if (version === 'O') checkLabel(e, before, label);
+    if ('OM'.includes(version)) checkLabel(e, before, label);
     press(lab, 'SHUTTER');
     const after = capture(lab);
     assert.deepEqual([after.guiSuper, after.guiState, after.picture, after.aspect], [2, 3, mode, 1]);
-    if (version === 'O') checkLabel(e, after, label);
+    if ('OM'.includes(version)) checkLabel(e, after, label);
     const files = listFat(e.card.img).filter(f => f.path.startsWith('/DCIM/'));
     assert.equal(files.length, i + 1, `photo for mode ${mode}`);
     const file = files.find(f => f.path === `/DCIM/100OLYMP/P101000${i + 1}.JPG`);

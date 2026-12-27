@@ -63,8 +63,12 @@ These results describe the emulator, not camera approval.
   matched the final LCD rasters for seven built-in and six SD labels.
   A native AF box displaced the label with 832 green pixels; clearing the
   box restored the label. All eight packed replays, 10 boot and updater
-  checks and 77 live checks passed. The meter and battery probes are
-  separate from that image. Combined 2.7 remains untested.
+  checks and 77 live checks passed.
+  [BODY 1.M](issue-147-e-p3-sdk-port.md#17-body-1m-relative-focus-meter)
+  passed nine packed replays, 10 boot and updater checks and 77 live checks.
+  Selecting MF in Live Control displayed a relative contrast bar and four
+  corners on the LCD. The input was a synthetic chart, not a lens.
+  Battery percentage remains a separate probe. Combined 2.7 remains untested.
   These checks do not measure colour fidelity, encode pixels or exercise ORF output.
   PLAY distinguishes no images from an unreadable image. A host-supplied JPEG scan
   reached the playback metadata screens, with grey video. The guest opened a

@@ -58,7 +58,7 @@ const image = process.env.E085_EXIF_IMAGE;
 if (image) test('E085: film label yields to native AF, clean INFO, MENU and Live Control', async () => {
   const lab = await boot(image);
   const { e } = lab;
-  assert.equal(filmBody(e), 'O');
+  assert.ok(['O', 'M'].includes(filmBody(e)));
   selectEnglish(lab);
   for (const key of ['OK', 'UP', ...Array(5).fill('RIGHT'), 'OK']) press(lab, key);
   const first = capture(lab);

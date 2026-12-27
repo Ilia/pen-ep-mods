@@ -447,6 +447,10 @@ both hashed to `12cb01567dd31d0144e88fd7f0c5307e59b075fd8b5395465e08a5b90b2a2255
 The marker, installation and LCD checks rejected 11, 17 and 21 targeted
 mutations respectively. Both the stock control and the candidate ran
 through `checkE085Art` (CRAP 16.80). `checkLabel` scored 4.
+The guest tests killed all 71 targeted changes to the overlay (50 C,
+16 assembly and five linker mutations). Three builder and 14 staging
+tests passed, killing 20/20 builder and 10/10 staging mutations. Python
+coverage was 99% and the highest CRAP score was 24.
 
 ## 16. Focus meter and battery probes
 
@@ -503,6 +507,36 @@ the live focus byte from 0 to 2 to 1. No focus byte was forced. The
 flat and full-contrast charts produced levels 0 and 96. Clean INFO
 and MENU removed the meter; both shooting layouts displayed it.
 
+## 17. BODY 1.M: relative focus meter
+
+The meter build replaces the 1.O code and expands its reset state from
+eight bytes to twelve. Both hooks and all other operations except the
+BODY marker stay in place. The call to `prepare` at `0x6EA6D003`
+distinguishes the two linked images independently of the marker.
+
+The booted trial used three supplied YUYV frames. In the flat, full and
+decaying cases the displayed bar measured 0, 96 and 52 pixels on the
+360-wide plane. In the last case MOV had already prepared level 54
+in the other buffer. The regression checks the displayed bar against
+the preceding sample only when the register still points to that buffer.
+Steady frames require identical published and displayed addresses.
+It checks the final LCD caption, all four corners, bar and footprint
+(11,280 pixels). All 30 targeted changes to the LCD checker were caught.
+The test does not supply a lens or measure optical focus.
+
+The packed image passed all nine named replays without skips, 10/10
+boot and updater checks and 77/77 live checks. Live Control selected
+MF via S-AF and C-AF. The bar disappeared in clean INFO, MENU and
+after returning to C-AF. Both the image and the local card file had
+SHA-256 `f5b7375170f988c759fa77c9400d4fae230d2aa593e881470dd9fd006e0fd1cb`.
+The Drive replay checks mode selection, not sequential capture.
+
+Both builder tests and all 14 staging tests passed, with 98% combined
+Python coverage. The tests rejected 15/15 builder and 11/11 staging
+mutations. The JS checks rejected 17/17 marker, 25/25 installation,
+30/30 meter LCD, 21/21 film label and 23/23 restart mutations. The
+highest measured CRAP scores were 24 for Python and 22 for JS.
+
 ## Builds: reproduce and rebuild
 
 | Build | Build spec | sha256 | Pinned | State |
@@ -510,6 +544,7 @@ and MENU removed the meter; both shooting layouts displayed it.
 | `e-p3-v27-p0` | `builds/e-p3-v27-p0.json` (from `sdk/specs/e-p3-p0.toml`, after section 4) | not built | no | spec ready |
 | `e-p3-v27-ov` | `builds/e-p3-v27-ov.json` (from `sdk/specs/e-p3-ov.toml`) | not built | no | after P0 |
 | BODY 1.O | `builds/e-p3-v27-overlay.json` | not pinned | no | built, emulator only |
+| BODY 1.M | `builds/e-p3-v27-meter.json` | not pinned | no | built, emulator only |
 
 BODY 1.O uses the E085-specific builder with the MN10300 toolchain in
 `build/toolchain`, the SDK font and the committed BODY 1.T spec. It checks
@@ -522,6 +557,19 @@ python3 -I tools/fetch.py e-p3
 python3 -I "research_notes/E-P3 live view/build_overlay.py" build/rebuild-overlay.json
 cmp build/rebuild-overlay.json builds/e-p3-v27-overlay.json
 python3 -I tools/make.py builds/e-p3-v27-overlay.json
+```
+
+BODY 1.M uses the same toolchain, the SDK meter constants and the
+1.O spec above. The builder checks the stock and source digests,
+the 1,776-byte linked image, the enlarged code and state ranges,
+operation overlaps and the repacked firmware.
+The 519-operation spec has SHA-256 `6976852fe5e8f82f3605ec56fb333b7c59ffce90f2dc0d5e772e8332436b6a31`.
+
+```sh
+python3 -I tools/fetch.py e-p3
+python3 -I "research_notes/E-P3 live view/build_meter.py" build/rebuild-meter.json
+cmp build/rebuild-meter.json builds/e-p3-v27-meter.json
+python3 -I tools/make.py builds/e-p3-v27-meter.json
 ```
 
 Original SDK proposals, for reference:

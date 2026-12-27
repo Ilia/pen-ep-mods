@@ -423,14 +423,16 @@ function checkProcessing(colour) {
   console.log('PASS E085: 156 WB, 768 matrix and 512 blend cases, CMIO shot record, 768 Soft Focus dispatches');
 }
 
-function checkOverlay(installed) {
+function checkOverlay(installed, meter) {
   const store = main.toString('hex', 0x28f0a3, 0x28f0a9);
   assert.equal(store, installed ? 'dc51cb1d00cb' : 'fc814000909a', 'E085 overlay store');
   if (!installed) return;
-  const code = main.subarray(0x46bbe0, 0x46bbe0 + 1182);
-  assert.equal(createHash('sha256').update(code).digest('hex'),
-    '9d2dd76aa5745c9782243f6212e98cc4876b9cb8116c1d078f5a4a3f17c9e7b3', 'E085 overlay code');
-  assert.deepEqual(main.subarray(0x473be0, 0x473be8), Buffer.alloc(8), 'E085 overlay state');
+  const code = main.subarray(0x46bbe0, 0x46bbe0 + (meter ? 1776 : 1182));
+  const digest = meter ? '37fc8ae05db890e88442014b8ed78d0d84ec2b8450d7d4afc5368a0aa30a79f0'
+    : '9d2dd76aa5745c9782243f6212e98cc4876b9cb8116c1d078f5a4a3f17c9e7b3';
+  assert.equal(createHash('sha256').update(code).digest('hex'), digest, 'E085 overlay code');
+  const size = meter ? 12 : 8;
+  assert.deepEqual(main.subarray(0x473be0, 0x473be0 + size), Buffer.alloc(size), 'E085 overlay state');
 }
 
 function checkLoader(installed, settings, overlay) {
@@ -449,8 +451,9 @@ function checkLoader(installed, settings, overlay) {
 
 function checkFilmHooks() {
   const marker = main.toString('utf16le', 0x47dbe0, 0x47dbea);
-  const overlay = marker === '%X.O\0';
-  checkOverlay(overlay);
+  const meter = marker === '%X.M\0';
+  const overlay = meter || marker === '%X.O\0';
+  checkOverlay(overlay, meter);
   const settings = overlay || marker === '%X.T\0';
   const loader = settings || marker === '%X.S\0';
   checkLoader(loader, settings, overlay);

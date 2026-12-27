@@ -5,6 +5,8 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { checkLabel } from './overlay.mjs';
+import { checkMeter } from './meter.mjs';
+import { display } from './screen.mjs';
 import { callBytes } from './frames.mjs';
 import { R, S, PC, SP, MDR } from '../../third_party/om-emu/emu/src/core/cpu.mjs';
 import { resetInterp, run, setBreakpoints, RUN_BP, RUN_LIMIT } from '../../third_party/om-emu/emu/src/core/interp.mjs';
@@ -272,6 +274,17 @@ if (battery || process.env.E085_METER) test('E085 meter: MF samples the displaye
   dbgWrite(video, chart(10, 10, 10));
   const empty = meterPass(2, 24, 0);
   assert.equal(empty.filter(Boolean).length, 140 * 18 + 4 * (14 * 3 * 2 - 9));
+  const store = new Map([[reg - 16, 9], [reg, front], [0x9a900384, 0x8080fe],
+    [0x9a900390, 0x808000], [0x9a900404, 0x0f80807f]]);
+  const lcd = display({ store, rd: (a, n) => bytes(a + 0x40000000, n) }, Buffer.alloc(720 * 480));
+  checkMeter(lcd, 0);
+  assert.throws(() => checkMeter(lcd, 1), /bar row/);
+  for (const [x, y, error] of [[220, 100, /REL/], [499, 135, /bar row/], [232, 144, /corner/], [487, 335, /corner/]]) {
+    const at = 3 * (720 * y + x) + 2;
+    lcd.rgb[at] ^= 1;
+    assert.throws(() => checkMeter(lcd, 0), error);
+    lcd.rgb[at] ^= 1;
+  }
   const sharp = chart(0, 255, 255);
   dbgWrite(video, sharp);
   assert.deepEqual(meterPass(2, 24, 0), empty);

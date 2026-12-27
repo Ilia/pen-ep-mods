@@ -77,14 +77,13 @@ Left stock on purpose (as on the E-P1): the AF-side readers (0x6E77AD5C, 0x6E782
 (byte +58 of a packet, the counterpart of E-P1's dropped-able hardening rows), the face engine's own reads (0x6E8CA324,
 0x6E8DC2C9, 0x6E8E45CB) and the GUI reads 0x6F332948 / 0x6F332E12, and the stored value and its setter.
 
-**D1 (owner, optional stage 2):** the menu row shows the stored value (ON) greyed in MF, where E-P1 2.7 shows OFF. The E-P3
-equivalent of fdmf2's fifth retarget is a 5-byte hook on the info getter entry 0x6E85E1D8 (`83 00 42 04 1f` = `mov d0,d3; clr d0;
-mov d0,(4,sp); exthu d3`, whole instructions) answering 0 for id 358 in MF. It is on the path of 1,678 callers and of whatever
-saves a Myset (**U** whether Myset save reads through it): not in this build; decide after the camera test.
+The first probe left the saved value visible in MF. For 2.7 the GUI
+must show OFF without making the general info getter return a false
+value to its 1,678 callers. Section 5 describes the two display calls.
 
 ### Memory placement and conflicts
 
-- 0x6E87A900-0x6E87A948 in route A; this spec claims **0x6E87A900-0x6E87A97F** (row in `docs/specs/README.md` "Claimed free
+- 0x6E87A900-0x6E87A948 for the predicates and rule, 0x6E87A949-0x6E87A979 for display. This spec claims **0x6E87A900-0x6E87A97F** (row in `docs/specs/README.md` "Claimed free
   space"); 0x6E87A980-0x6E87AB4E stays unclaimed. #139 (0x6E87A677-0x6E87A6FF) and #143 (0x6E87A700-0x6E87A8FF) are disjoint.
 - Op R0 is byte-identical in #139, #143 and this build: merging is a no-op on it.
 - No other E-P3 spec writes 0x6E788639, 0x6E78865D, slot 57 or list 0x6EE88817 (the 1.9/1.10 IS edit is setting 425's list
@@ -127,6 +126,51 @@ the getter returns zero without reading the saved Face Priority, and the
 rule returns one without consulting 4013. Modes 0, 2, 3 and 255 retain
 the original value and the stock bit test.
 
+### Why the first probe still shows an eye in MF
+
+With the five edits above, the native Custom A popup changed Face Priority
+from automatic eye selection to right eye. After changing S-AF to MF in
+Live Control, the shooting screen still showed the right-eye symbol. The
+strip still read “Face & R. Eye Priority On”. A grey rule alone does not
+change the value drawn by either screen.
+
+The composite record at `0x6EA18020` lists **358 and 571** followed by
+the terminator 2000. Their parameter tags at `0x6E9B2B60 + 4 × id` are
+`0x9121` and `0x69F1`. Reading `0x9122` does not verify eye selection.
+The five records at `0x6EA14DD8` have a 64-byte stride and begin with
+`(0,0)`, `(1,0)`, `(1,1)`, `(1,2)` and `(1,3)`. The mapped values at
+`0x6EA0E908` are 0 to 4.
+
+The general info getter must still read the saved value. The call at
+`0x6E707B3A` caches it at `0x60541080` and the calls at `0x6E707CAD` and
+`0x6E708468` can write it back. Masking that getter could erase the
+user's choice. The GUI trial instead targets the value and index readers
+at `0x6E8CD83B` and `0x6E8CDA82`. It supplies the native OFF pair for
+setting 358 in MF and otherwise calls the stock composite reader at
+`0x6E8CDB00`. The two native edit paths at `0x6E8CD5C5` and `0x6E8CD715`
+still call the stock reader directly.
+
+The two old calls are five bytes long. The first replacement includes
+the following `mov a0,d1`. The second includes both `mov a2,d0` and
+`mov a0,d1`. The wrapper saves the setting ID in `d2` and returns it in
+`d0` with the pair in `a0` and `d1`. The first caller reloads the ID from
+`d3`; the second uses `d0` immediately. The extra eight-byte frame is
+restored before either continuation. No branch targets the displaced
+moves. The new code occupies 49 bytes, leaving six in the reservation.
+
+```sh
+python3 -I "research_notes/E-P3 live view/test_face_display.py"
+python3 -I "research_notes/E-P3 live view/face_display.py" build/face-display.json
+E085_FACE_DISPLAY=build/face-display.json build/node/bin/node --test --test-reporter=tap emulator/e085/face-display-abi.test.mjs
+E085_FACE_IMAGE=build/e-p3-v27-menu/OLY_E_085_1600_0000_0000.BIN E085_FACE_DISPLAY=build/face-display.json build/node/bin/node --test --test-reporter=tap emulator/e085/face-display.test.mjs
+```
+
+The last two commands exercise the eight virtual edits. Packed staging
+must instead use the image alone. The test reads the composite service's
+return buffer at `0x6E8CDB58` to distinguish a display override from a
+change to the pair seen by the editors. This does not verify a Myset
+save and recall on the camera.
+
 ## 6. Emulator checks (for the E-P3 emulator issue #175)
 
 | # | Entry / setup | Expected |
@@ -158,7 +202,7 @@ mode transitions. This does not measure face tracking on real video.
 | 2 | Face Priority ON, S-AF, P, a face in frame, half-press | face frames and face-priority AF as stock |
 | 3 | Switch to MF (Live Control and the menu, both ways), face still in frame | face frames vanish at once, or at the next half-press: write down which (U row of section 4) |
 | 4 | Back to S-AF, then C-AF | face frames return; AF as stock |
-| 5 | MF: MENU > Custom Menu > Face Priority row; Live Control Face Priority item | row and item greyed, cannot be changed; value shows the stored one (D1) |
+| 5 | MF: inspect Face Priority in Custom A and Live Control; try RIGHT and OK | OFF, unavailable for editing; the saved eye selection returns in AF |
 | 6 | MF + Face Priority ON: half-press, 5 shots, a burst, a face against a bright window | no hang, no stray frames, exposure as with Face Priority OFF |
 | 7 | Power cycle in MF, then S-AF | stored value unchanged (ON) and active again in S-AF; Myset save in MF then load in S-AF keeps ON |
 | 8 | S-AF+MF with Face Priority ON | stock face frames |
@@ -172,5 +216,9 @@ Rollback: flash `e-p3-no-ibis-v17` (or stock) with OK held.
 The probe uses [the packed 1.B base](issue-147-e-p3-sdk-port.md#builds-reproduce-and-rebuild)
 and the commands in section 5. The stub SHA-256 is
 `5096f5ef70d3f4c248c3d6b29f24ccb124e17dd17cef2849da8330568677b8a1`.
+The display wrapper SHA-256 is
+`9c429a542c8221ecd7afe7df3acb87254dcb3be84b7397b5e00cde358c41a1e3`.
+The two adjacent stubs together occupy 122 bytes, SHA-256
+`d1ed268108922086aded3871d78e13af55693b327627d4948187f093594001ca`.
 No standalone firmware build. The combined candidate still requires
 physical verification of the extended reset copy.

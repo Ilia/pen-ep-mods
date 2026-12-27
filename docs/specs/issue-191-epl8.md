@@ -4,6 +4,7 @@
 
 | Spec | SHA-256 | State |
 |---|---|---|
+| `builds/e-pl8-v27-crops-display.json` | `264eb1e49aa8ec44ed634ccb0c18f7530699a3ea853019d5a3bc098337219566` | Built, display trial, camera untested |
 | `builds/e-pl8-v27-54.json` | `329279f595f010b614cc25939a7b67a657bc70895de890130403b3f29b20f445` | On camera, Large JPEG and ORF passed |
 | `builds/e-pl8-v27-crops.json` | `92f00c3caff19313db431164a5386dc791ea72f3c04ae27148b4330692373af3` | `_C270216` Large JPEG and ORF passed; 5:4 preview unverified |
 | `builds/e-pl8-v27-54.json` | `5b6c0a74cf7a664f10d6f26d56dae63bedd81ad4d511ad29bc91a03295f30a79` | Superseded `6ef5a9d` |
@@ -15,7 +16,13 @@ python3 -I tools/epl8_crops.py
 python3 -I tools/make.py builds/e-pl8-v27-54.json builds/e-pl8-v27-crops.json
 ```
 
-Omit the middle step to use the checked-in specs. The Python generator
+Display trial: `python3 -I tools/fetch.py e-pl8`, then
+`python3 -I tools/make.py builds/e-pl8-v27-crops-display.json`. To regenerate
+the spec first, run `python3 -I tools/epl8_crop_display.py` after fetching.
+It checks the `e-pl8-v27-crops.json` parent pin and compares both rebuilt
+blocks with the lab edits. Requires Node and om-emu, no compiler.
+
+For the earlier builds, omit the middle step to use the checked-in specs. The Python generator
 checks stock 1.1, size mirrors and padding and writes all five specs.
 No base spec or compiler. Building requires om-emu and `build/node/bin/node`.
 [Evidence and camera test](../releases/e-pl8-v27-crops-test.md). On 27 December

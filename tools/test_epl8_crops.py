@@ -4,9 +4,11 @@ from pathlib import Path
 from struct import unpack_from
 import sys
 import unittest
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from epl8_crops import candidate, STOCK
+import epl8_crop_display as display
 from make import apply, verify
 from oe import unpack
 
@@ -15,6 +17,36 @@ class CropTrials(unittest.TestCase):
     def test_wrong_body(self):
         with self.assertRaisesRegex(ValueError, 'E-PL8 stock'):
             candidate(b'', [5])
+        with self.assertRaisesRegex(ValueError, 'E-PL8 stock'):
+            display.candidate(b'', {})
+
+    @unittest.skipUnless((Path('firmware') / STOCK).exists(), 'requires E126 stock')
+    def test_display_trial(self):
+        stock = (Path('firmware') / STOCK).read_bytes()
+        base = json.loads(Path('builds/e-pl8-v27-crops.json').read_text())
+        with self.assertRaisesRegex(ValueError, 'pinned combined crops'):
+            display.candidate(stock, {**base, 'sha256': ''})
+        with self.assertRaisesRegex(ValueError, 'pinned combined crops'):
+            display.candidate(stock, {**base, 'ops': [], 'sha256': display.DIGEST})
+        with patch.object(display, 'display_ops'), self.assertRaisesRegex(ValueError, 'lab edits'):
+            display.candidate(stock, base)
+        trial = display.candidate(stock, base)
+        self.assertEqual(trial, json.loads(Path('builds/e-pl8-v27-crops-display.json').read_text()))
+        old = unpack(apply(stock, base['ops'])[0])[0]
+        blocks = unpack(apply(stock, trial['ops'])[0])[0]
+        main = blocks[0].code
+        for slot, height, top in [(6,160,40), (7,118,61), (8,138,51)]:
+            self.assertEqual(unpack_from('<5H', main, 0x5ec3c4+10*slot), (slot,320,height,0,top))
+        # Only the two display tables, three rectangles and their consumers may change.
+        restored = bytearray(main)
+        for start, end in [(0xe8000,0xee232), (0x5ec400,0x5ec41e), (0x961a7d,0x961aa1),
+                           (0x9c8195,0x9c81a4), (0xc1a145,0xc1a150),
+                           (0xd200ac,0xd200dc), (0xd20764,0xd20794)]:
+            restored[start:end] = old[0].code[start:end]
+        self.assertTrue(restored == old[0].code)
+        self.assertTrue(blocks[1].code[:0x7f0] + blocks[1].code[0x7f4:] ==
+                        old[1].code[:0x7f0] + old[1].code[0x7f4:])
+        self.assertTrue(blocks[2].code == old[2].code)
 
     @unittest.skipUnless((Path('firmware') / STOCK).exists(), 'requires E126 stock')
     def test_trials(self):

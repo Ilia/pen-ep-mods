@@ -240,6 +240,20 @@ class Make(unittest.TestCase):
         self.assertEqual(mk.part(code, {"copy": "0x3FE", "length": 2}), code[0x3FE:0x400])
         self.assertEqual(mk.part(code, {"copy": "0x10", "length": 1}), code[0x10:0x11])     # the shortest copy
 
+    def test_relocate_stock_resource_table_after_resource_edit(self):
+        stock = patchable()
+        first = {"block": 1, "offset": "0x1e", "expect": "1111", "new": "dead"}
+        dest = {"block": 0, "offset": "0x100", "expect": "8001"}
+        piece = {"source_block": 1, "copy": "0x1e", "length": 2}
+        image, edits = mk.apply(stock, [first, {**dest, "parts": [piece]}])
+        self.assertEqual(oe.unpack(image)[0][0].code[0x100:0x102], b"\x11\x11")
+        self.assertEqual(mk.verify(stock, image, edits), [])
+        for index in (-1, 2):
+            with self.assertRaisesRegex(SystemExit, f"no stock block {index}"):
+                mk.apply(stock, [{**dest, "parts": [{**piece, "source_block": index}]}])
+        with self.assertRaisesRegex(SystemExit, "outside the block"):
+            mk.apply(stock, [{**dest, "parts": [{**piece, "copy": "0x1f"}]}])
+
     def test_an_op_that_rewrites_a_byte_unchanged_is_not_an_edit(self):
         patched, edits = mk.apply(patchable(), [{"block": 0, "offset": "0x100", "expect": "8001", "new": "8000"}])
         self.assertEqual(edits, {(0, 0x101): 0x00})

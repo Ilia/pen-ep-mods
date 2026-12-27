@@ -4,6 +4,7 @@
 
 | Spec | SHA-256 | State |
 |---|---|---|
+| `builds/e-pl8-v27-crops-display.json` | `264eb1e49aa8ec44ed634ccb0c18f7530699a3ea853019d5a3bc098337219566` | Built, display trial, camera untested |
 | `builds/e-pl8-v27-21.json` | `788ae9288c88ba11434e69df7a8be3f65d3453f9bcb3389b3c73f4dbe7333fd3` | Built, emulator checked |
 | `builds/e-pl8-v27-crops.json` | `92f00c3caff19313db431164a5386dc791ea72f3c04ae27148b4330692373af3` | `_C270217` Large JPEG and ORF passed; framing failed (280×240 lookup) |
 | `builds/e-pl8-v27-21.json` | `988ca25467975961c6d829689b24b174d19d8066aa4c2a6fdc235482901f412c` | Superseded `6ef5a9d` |
@@ -19,6 +20,12 @@ Omit the middle step to use the checked-in specs. The Python generator
 checks stock 1.1, size mirrors and padding and writes all five specs.
 No base spec or compiler. Building requires om-emu and `build/node/bin/node`.
 [Evidence and camera test](../releases/e-pl8-v27-crops-test.md). No camera pass.
+
+Display trial: `python3 -I tools/fetch.py e-pl8`, then
+`python3 -I tools/make.py builds/e-pl8-v27-crops-display.json`. To regenerate
+the spec first, run `python3 -I tools/epl8_crop_display.py` after fetching.
+It checks the `e-pl8-v27-crops.json` parent pin and compares both rebuilt
+blocks with the lab edits. Requires Node and om-emu, no compiler.
 
 ## What does E126 1.1 support?
 

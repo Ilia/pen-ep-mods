@@ -6,7 +6,7 @@ A spec (builds/*.json): {"name", "stock" (file in firmware/), "stock_sha256", "o
 "expect_sha256", "new", "note"}], "sha256"}. Each op replaces the stock bytes at `offset` of a decoded block with `new`
 (hex). `expect` quotes those stock bytes; `expect_sha256` (for long runs, so a public spec need not quote Olympus data)
 is the sha256 of the len(new) stock bytes there. Instead of "new", an op may give "parts": a list of {"hex": ...} and
-{"copy": "0x<offset>", "length": n} pieces, joined in order, where a copy takes n bytes of the same block of the STOCK file,
+{"copy": "0x<offset>", "length": n} pieces, joined in order. A copy reads the same stock block unless `source_block` is set,
 so a spec can move or extend Olympus tables without quoting them. "sha256", once a build is tested, pins the result:
 the build then refuses to produce anything else.
 
@@ -30,7 +30,7 @@ def apply(stock: bytes, ops: list[dict]) -> tuple[bytes, dict[tuple[int, int], i
     edits: dict[tuple[int, int], int] = {}
     for op in ops:
         k, off = op["block"], int(op["offset"], 16)
-        new = bytes.fromhex(op["new"]) if "new" in op else b"".join(part(stock_codes[k], p) for p in op["parts"])
+        new = bytes.fromhex(op["new"]) if "new" in op else b"".join(stock_part(stock_codes, k, p) for p in op["parts"])
         exp = bytes(codes[k][off:off + len(new)])
         if "expect" in op:
             if len(op["expect"]) != 2 * len(new):
@@ -82,6 +82,14 @@ def verify(stock: bytes, patched: bytes, edits: dict[tuple[int, int], int]) -> l
     if patched[:4] != stock[:4]:
         bad.append("model bytes differ")
     return bad
+
+
+def stock_part(stock_codes: list[bytes], destination: int, p: dict) -> bytes:
+    """Relocated resource tables may live in a different block from their source."""
+    source = p.get("source_block", destination)
+    if not 0 <= source < len(stock_codes):
+        raise SystemExit(f"refusing: no stock block {source}")
+    return part(stock_codes[source], p)
 
 
 def part(code: bytes, p: dict) -> bytes:

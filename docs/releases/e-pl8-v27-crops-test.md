@@ -1,8 +1,52 @@
 # E-PL8 2.7 crop trials
 
-**All four Large captures passed. Wide live framing failed.** The owner's
+**The first combined image passed all four Large captures but failed wide live framing.** The owner's
 Live Control photos show the correct Large labels but no corresponding wide
 letterbox. Playback and other output sizes remain unverified.
+
+## Display trial: held after an emulator restart failure
+
+`builds/e-pl8-v27-crops-display.json` pins the new crop-only trial to
+`264eb1e49aa8ec44ed634ccb0c18f7530699a3ea853019d5a3bc098337219566`.
+The local card file is `build/e-pl8-v27-crops-display/card/DCOLYMP/E1269999.BIN`.
+It combines the boxed icons below with three corrected framing records.
+The JPEG size tables, 448×288 geometry, reset prefix and remaining capture
+code match the previous combined image. There are no film or battery hooks.
+**Do not use this first display trial on the camera.** Restored XPN drew
+correctly at 215 ms but disappeared at 253 ms when the guest selected the
+alternate four-entry map at `+9c81c4`. Opening and closing OK restored it.
+
+```sh
+python3 -I tools/fetch.py e-pl8
+python3 -I tools/epl8_crop_display.py  # optional: regenerate the spec from the combined crop spec
+python3 -I tools/make.py builds/e-pl8-v27-crops-display.json
+node emulator/epl8/boot.mjs build/display.png --candidate e-pl8-v27-crops-display --card blank OK DOWN DOWN LEFT OK OK WAIT UP OK OK WAIT
+node emulator/epl8/boot.mjs build/display-native.png --candidate e-pl8-v27-crops-display --native --card blank OK DOWN DOWN LEFT OK MENU MENU HALF
+```
+
+The rebuilt file, without the lab flag, reproduced all four selected and
+shooting icons, including XPN on the inactive row. All nine 320×240 checks
+passed. The native lab reached 40 frames without a card and 98 after a
+menu restart with a blank card. During the in-memory trial the table and
+bitmaps matched the decoded bytes through both RAM aliases at each sampled
+frame. The lab shares memory between aliases. It cannot prove physical
+cache behaviour, boot or letterboxing.
+
+### Camera checks for this image
+
+1. Start at 4:3. Check the card updater against the new hash. Keep the
+   tested official 1.1 recovery available. Stop on any startup problem.
+2. Press OK and select Image Aspect. Check the five stock ratios, then
+   5:4, 2:1, 21:9 and XPN. Expect light boxes and a highlighted selection.
+   Close with OK, check the shooting icon, reopen, move one row up and
+   close and reopen again. The sidebar must still show the saved ratio.
+3. On a fixed grid, compare 4:3 and 16:9 with all four additions. Expect
+   narrow side margins at 5:4 and progressively deeper top and bottom
+   margins at 2:1, 21:9 and XPN. Check AF near each edge. Photograph the
+   LCD with and without OK and keep a Large JPEG + ORF pair per ratio.
+4. Power cycle with XPN selected. Check the first shooting screen before
+   pressing OK, then the sidebar, saved files and playback. Return to 4:3.
+   The remaining size, portrait and ART checks below still apply.
 
 ## Combined camera results, 27 December 2026
 
@@ -53,10 +97,9 @@ The first OK after selecting XPN closes the overlay. The next opens it.
 `WAIT` advances 400 ms without a key because the first sampled frame can
 still show 4:3. The test checks all four shooting icons and the settled
 selector pixels, then separately checks the XPN sidebar with drive selected.
-Stock 16:9 retained its shooting pixels in the manual comparison. This is
-an emulator experiment only. Physical loading and ownership of the table
-space, display timing and actual framing remain unverified. No new card
-image was made.
+Stock 16:9 retained its shooting pixels in the manual comparison. The flag
+only changes decoded memory. The separate display trial above packages
+those edits. Physical ownership of the table space remains unverified.
 
 ### Additional 320×240 path
 
@@ -135,7 +178,7 @@ append `OK MENU --save-settings build/aspect.banks` using a new filename,
 then restart with the same candidate, `--card blank --settings build/aspect.banks MENU`.
 The 65:24 selection survived this restart with ID 7 in both settings banks.
 
-## Camera checks still required
+## Original trials: remaining camera checks
 
 1. After a successful flash probe and a confirmed stock return path, start
    with an individual trial, the camera on 4:3 and a fully charged battery.

@@ -114,6 +114,20 @@ def combined_body(main: bytes) -> bool:
     return main[0x47DBE0:0x47DBEA] == "2.7\0\0".encode("utf-16le")
 
 
+def check_loadprobe(stock: bytes, main: bytes, mode: str, image: Path) -> None:
+    # A missing string or a short copy must not turn P1 into an ordinary
+    # fixed-IS build. The selectable-IS builds have their own reset replay.
+    marker = main[0x47DBE0:0x47DBEA] == "%X.P\0".encode("utf-16le")
+    extended = main[0x4EA:0x4F0] != stock[0x4EA:0x4F0]
+    pointer = main[0xA56F06:0xA56F0A] == bytes.fromhex("00f0a76e")
+    if marker or ((extended or pointer) and mode != "setting"):
+        if mode != "fixed":
+            raise SystemExit("load probe requires the fixed 1.7 stabiliser edits")
+        run_replays(image, "E085_LOAD_IMAGE", {
+            "loadprobe.test.mjs": "E085: extended reset copy reaches the native BODY 1.P draw",
+        })
+
+
 def development_body(main: bytes, versions: str) -> bool:
     # A build can lose a whole group of edits, including every hook we
     # normally detect. The version string independently promises features.
@@ -185,6 +199,7 @@ def main() -> int:
     mode = stabiliser_mode(sbl[0].code, pbl[0].code)
     if development_body(pbl[0].code, "IEAFWLCVSTOMBZ") and mode != "setting":
         raise SystemExit("development build missing setting-controlled stabiliser")
+    check_loadprobe(sbl[0].code, pbl[0].code, mode, patched)
     check_buttons(sbl[0].code, pbl[0].code, patched)
     check_descriptions(sbl[0].code, pbl[0].code, patched)
     check_aspects(sbl[0].code, pbl[0].code, patched)

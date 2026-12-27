@@ -120,7 +120,7 @@ its staged card copy. Drive selection does not establish burst capture.
 
 The first run compared the reset copy after startup, when the loader
 had already changed its filename and started flag. The replay now
-checks all 77,452 bytes immediately after the flash read and checks the
+checks all 79,500 bytes immediately after the flash read and checks the
 two permitted changes separately on an empty card. The reset check
 rejected 19/19 mutations, settings publication 10/10 and persistence
 20/20. With matching source maps, `checkE085Art` scored 21.86 CRAP,

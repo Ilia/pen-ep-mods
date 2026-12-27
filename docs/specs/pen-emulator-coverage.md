@@ -100,7 +100,10 @@ These results describe the emulator, not camera approval.
   1.M each saved 48 matching files in ten bursts. All four passed both
   ART 6 release paths. At 850 ms only stock still saw HALF held at the
   decision. Each run completed the native review and returned to shooting.
-  The physical extended reset copy still needs verification.
+  The [P1 probe](issue-138-e-p3-baseline-site-map.md#8-new-build-spec-probe-tests)
+  verified all 79,500 extended bytes at reset and live view, then reached
+  the BODY 1.P draw. It passed 10/10 boot and updater checks and 77/77
+  live checks. The physical extended reset copy still needs verification.
   The [combined 2.7 image](issue-201-e-p3-min-shutter.md#combined-image-checks)
   passed the decoded installation checks. Its packed regression is still
   outstanding. **Separate failure:** archived

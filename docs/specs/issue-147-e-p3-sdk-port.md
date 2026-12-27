@@ -59,7 +59,7 @@ two short camera runs"), which says the firmware does not use that RAM (I for th
 independently and names two routes: **route A**, 1,239 B of dead debug-printer code in segment 1 (0x6E87A677-0x6E87AB4E, op R0 at
 0x6E87A518; #139, #143 and #146 use it), and **route B**, this op, behind its data-only load probe **P1 `e-p3-v27-loadprobe`** (BODY
 line read from 0x6EA7F000). The SDK image needs route B (5-16 KB). One op **R** raises the main segment's copy end:
-0x6E60190A `fc cd 74 c9 a6 6e` -> `fc cd 00 00 a8 6e` (end 0x6EA80000, +77,452 B). Then file bytes 0x6EA6C980-0x6EA7FFFF are in RAM
+0x6E60190A `fc cd 74 c9 a6 6e` -> `fc cd 00 00 a8 6e` (end 0x6EA80000, +79,500 B). Then file bytes 0x6EA6C974-0x6EA7FFFF are in RAM
 after every reset (code and initialised data), on the update path too (the reset loader runs before the update decision), and RAM
 0x6EA80000-0x6EAEEE00 stays a not-loaded hole for run-time buffers. Op R is identical in every E-P3 code build. The init-pointer table
 that ends the main segment (0x6EA6C928, 19 entries, read with an explicit count 76 at 0x6E62416A) is not affected (V).
@@ -739,7 +739,7 @@ film and meter replays enable one aid through the guest info service.
 Only the full menu replay changes those settings with keys. The SD replay
 must restore the enabled film name from flash after a malformed ART 6 file.
 
-In the five-second virtual flash trial the first copy matched all 77,452
+In the five-second virtual flash trial the first copy matched all 79,500
 bytes. The six nodes pointed to private records starting at `0x6EA710E4`
 and retained stock records 10, 71, 21, 65, 57 and 60 as their successors.
 The AC classifier left a sample of 512, sequence 5 and no battery history.

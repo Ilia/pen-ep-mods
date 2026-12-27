@@ -1,5 +1,19 @@
 # E-PL8 2.7 integration
 
+**Do not flash Integration 5.** The owner reported that the update finished
+but the body did not respond to power-on, even after a battery reset with
+the SD card removed. The owner confirmed that holding OK at power-on
+with the stock 1.1 card restored the body. Cause unknown.
+
+The boot lab preloads MAIN `[0,0xefe0)`. Integration 5 puts the HUD
+and battery code at `+0x7400` and state at `+0x83f4` and `+0x83fc`.
+In a no-card native boot experiment, restoring just `[0x7400,0x8400)`
+to stock `ff` bytes before reset caused a fault at `0x7d9784a0`
+(`+0x7480`, the startup battery hook). Integration 3 reached 40 processed
+frames at 900 ms under the same conditions. This tests a missing-code
+hypothesis, not what the physical loader actually copied. Hold the other
+HUD builds pending verification of loader coverage and runtime ownership.
+
 Development image 1 combines the four additional ratios, two Fn actions
 and the first film processing and Picture Mode trial. It is incomplete.
 The separate [label probe](issue-208-epl8-flash-test.md) is the camera
@@ -25,7 +39,7 @@ is ready for the first camera update test.
 | `builds/e-pl8-v27-hud-1.json` | `bb8a5b8ddd5e6918767389d3c2df3432f85d0f3b8e2f50246d4cfd0db5b1cd88` | Built, emulator only |
 | `builds/e-pl8-v27-integration-4.json` | `f5670e14bdf8887e9a399a4a9bbfb75802f5cd6b40ff6f647a079f6ed562ad8f` | Built, emulator only |
 | `builds/e-pl8-v27-adc-1.json` | `dd22f677dc83742a7636d608fe6dbf6740abb8ef87e177cfbbbb68b5a9e22575` | Built, emulator only |
-| `builds/e-pl8-v27-integration-5.json` | `abfc27db2ef03d1c1e0df82346a3668849cb98c92710a14aa8c98f5b4a8cb685` | Built, emulator only |
+| `builds/e-pl8-v27-integration-5.json` | `abfc27db2ef03d1c1e0df82346a3668849cb98c92710a14aa8c98f5b4a8cb685` | Failed camera startup — do not flash |
 
 Run at the repo root with the pinned EXIF stage, crops and Fn specs, jq,
 Node, om-emu and `build/toolchain/bin/mn10300-elf-{gcc,as,ld,objcopy}`.

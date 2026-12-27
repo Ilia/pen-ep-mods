@@ -187,6 +187,16 @@ holds the hook after the segment-3 constructors; posting `0x0200000B` with gui_s
 | The enable u16 offset on the E-P3 (`0x605FD60C`) | Verified alongside the hook address by `emulator/e085/probes.test.mjs`. |
 | gui_super value `0x02` on the E-P3 | Verified for shooting. CUSTOM passed through unchanged in the menu. |
 
+The packed [combined 2.7 image](issue-201-e-p3-min-shutter.md) at
+`02299b6` passed the full Fn replay with both assignment orders. After
+a flash-only reboot the test filled all three video buffers with clipped
+samples, enabled zebra and stepped from 21:9 through XPN and back to
+21:9 using Fn2. Each press had to update the MOV setting, both entire
+marks buffers and the LCD, including a magenta pixel at the centre.
+A stale buffer, an obscured centre or the wrong crop failed. The replay
+caught 42/42 targeted mutations. CRAP was 4 for `zebraCrops` and 3 for
+`checkZebraCrop`. This replay used Live Control for Picture Mode.
+
 The [constructor probe](issue-180-e-p3-interactive-emulator.md#constructor-and-card-probes)
 uses an extended reset copy in virtual flash. It is not the fixed-address
 camera build proposed in section 6. Physical button assignments, the

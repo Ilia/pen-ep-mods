@@ -5,7 +5,7 @@ import { createHash } from 'node:crypto';
 import test from 'node:test';
 import { listFat } from '../../third_party/om-emu/emu/src/boot/e101card.mjs';
 import { A, CALL, callAt, replayFor } from './lv.mjs';
-import { boot, capture, dialSample, display, keyEvent, press } from './session.mjs';
+import { boot, capture, dialSample, display, enableAid, keyEvent, plane, press } from './session.mjs';
 import { checkAspectHooks, checkExtendedBody } from './aspect-hooks.mjs';
 import { checkShootingIcon } from './strip.mjs';
 import { checkPhoto } from './photo.mjs';
@@ -153,6 +153,47 @@ async function reboot(lab, first, second) {
   return restored;
 }
 
+// A stale mask is easy to miss on the lab's normal black image. Fill
+// all three video buffers with clipped luma, then change the crop with
+// Fn2. Each press must replace the marks without reopening a panel.
+function zebraCrops(lab) {
+  const { e } = lab;
+  enableAid(lab, 7045);
+  const white = Buffer.alloc(1600 * 480, 128);
+  for (let i = 0; i < white.length; i += 2) white[i] = 252;
+  for (const [i, address] of [0xada76300, 0xadb66300, 0xad986300].entries()) {
+    assert.equal(e.r32(0x606065b0 + 16 * i) >>> 0, address);
+    e.wr(address, white);
+  }
+  // Starting at 21:9. Margins below are LCD pixels, including the
+  // two-cell guard and the inward rounding to complete cells.
+  for (const [code, x, y] of [[7, 48, 132], [1, 48, 8], [3, 48, 68], [2, 48, 36], [4, 128, 8],
+    [9, 188, 8], [5, 64, 8], [6, 48, 88], [8, 48, 112]]) {
+    press(lab, 'CUSTOM2');
+    checkZebraCrop(e, code, x, y);
+  }
+}
+
+function checkZebraCrop(e, code, x, y) {
+  assert.deepEqual([e.r8(0x607147a8), e.r8(0x607147a9), e.r32(0x6ea75020)],
+    [2, 3, (code << 8) | 4], `MOV aspect ${code}`);
+  const buffers = [0xaea80000, 0xaea9a400];
+  assert.ok(buffers.includes(e.store.get(0x9a900040) >>> 0), 'LCD marks buffer');
+  assert.ok(buffers.includes(e.r32(0x6ea75000) >>> 0), 'pending marks buffer');
+  const mask = Buffer.alloc(448 * 240);
+  for (let row = y / 2; row < 240 - y / 2; row++) {
+    mask.fill(6, 448 * row + x / 2, 448 * row + 360 - x / 2);
+  }
+  for (const address of buffers) {
+    const bytes = e.rd((address & 0x3fffffff) | 0x40000000, mask.length);
+    assert.ok(mask.equals(bytes), `stale marks ${code} at ${address.toString(16)}`);
+  }
+  const { rgb, stats } = display(e, plane(e));
+  assert.equal(stats.img3, (720 - 2 * x) * (480 - 2 * y), `LCD mask ${code}`);
+  const centre = 3 * (240 * 720 + 360);
+  assert.deepEqual([...rgb.subarray(centre, centre + 3)], [253, 0, 253], `LCD zebra ${code}`);
+}
+
 async function reversed() {
   const lab = await boot(image);
   dial(lab, 'M');
@@ -203,6 +244,7 @@ if (image) test('E085: Fn1 and Fn2 picker wraps, shooting actions and committed 
       keys(restored, 'INFO CUSTOM2');
       checkShootingIcon(restored, code, false, state);
     }
+    if (restored.e.r32(0x6ee88388) === 0x6e87a923) zebraCrops(restored);
     await reversed();
   }
 });

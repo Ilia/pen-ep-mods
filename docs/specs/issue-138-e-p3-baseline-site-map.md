@@ -281,12 +281,23 @@ A; all other code and data in route B behind probe P1**; route C only if P1 fail
 
 ### 12.1 Probe P1: `e-p3-v27-loadprobe` (new spec, camera; emulator first)
 
-Base `e-p3-no-ibis-films-v110` (or v17 if v110 is not camera-passed first). Three edits, data only:
+Base `e-p3-no-ibis-v17`, camera-tested BODY 1.7. Keep its two stabiliser edits.
+Leave its unused 1.7 string in place and replace its BODY pointer operation
+rather than writing the pointer twice. Three changes relative to that base:
 1. 0x6E60190A (offset 0x4EA): `fc cd 74 c9 a6 6e` -> `fc cd 00 00 a8 6e` (segment-1 copy end 0x6EA80000).
-2. 0x6EA7F000: L"%X.P1" (12 B) in the file (stock 0xFF).
+2. 0x6EA7F000: L"%X.P" (10 B including the terminator) in the file (stock 0xFF).
 3. The BODY line format pointer 0x6F058326 (as v17) -> 0x6EA7F000.
-Pass: BODY shows "1.P1" on the FIRMWARE screen (the string came from the extended copy). Fail modes: "1.6"-style text
-missing or garbage (copy did not reach it: route B dead), or no boot (recover: hold OK at power-on with the stock file).
+
+The stock Firmware screen allocates 936 bytes at `0x6F0027AC`. The formatter
+at `0x6F0584CD` writes to offset 928. The **output** `1.P` needs eight bytes
+in UTF-16 including the terminator. `1.P1` would write two bytes past the end.
+
+Pass: a cold start and a restart both reach shooting and show **BODY 1.P**
+on the Firmware screen. This tests access to the marker. It cannot establish
+that every extended byte survives startup, that the CPU can execute code
+there, or that the display buffers remain free. Stop on missing or garbled
+text, a blank display or repeated restarts. Recover with the stock file
+and OK held at power-on.
 The emulator check (for #175): boot `check_e085.py` stock and P1; P1 must reach `Usr1_3`/`:-)` with the same report
 as its base, the update path must still write the stock file, and RAM 0x6EA7F000 must hold the marker after the reset
 copy (stock: not the file's bytes). Then P1b (optional): a 4-byte `retf` stub at 0x6EA7F100 called from the IS blink

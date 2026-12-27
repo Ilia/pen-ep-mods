@@ -249,6 +249,14 @@ checked all seven committed Drive values, one still job, a single
 PRO-MIST preview after review. The three controls verify stock
 selection only; the failed stock burst above is a separate diagnostic.
 
+All 17 routine, label and DISPLAY checks passed against the same packed
+1.K image and stock, with no skips. Across Natural and ART 1–8, the
+one-second video buffer runs were `60,60,11,60,61,16,16,11,16` on
+stock and `60,60,60,60,61,61,61,11,16` on 1.K. ART 2, 5 and 6 had
+60 preview jobs each, with 239, 120 and 120 completed IMG operations.
+One operation can still be in flight at the boundary. The strengthened
+preview replay caught 185/185 guest and 38/38 JavaScript mutations.
+
 ## Builds: reproduce and rebuild
 
 | Build spec | Firmware SHA-256 | Pinned | State |

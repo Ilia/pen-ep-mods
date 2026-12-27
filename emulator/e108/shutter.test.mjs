@@ -54,9 +54,15 @@ const aspects = [
   { size: [3456, 3456], origin: [4, 80, 0], review: [480, 480, 360, 480] },
   { size: [2592, 3456], origin: [9, 140, 0], review: [360, 480, 202, 480] },
 ];
+const additions = [
+  { size: [4320, 3456], origin: [5, 16, 0], review: [600, 480, 563, 480] },
+  { size: [4608, 2304], origin: [6, 0, 80], review: [720, 360, 720, 240] },
+  { size: [4608, 1976], origin: [8, 0, 103], review: [720, 308, 720, 175] },
+  { size: [4608, 1704], origin: [7, 0, 122], review: [720, 265, 720, 130] },
+];
 
 function checkGeometry(trace, sizes, { size, origin, review }) {
-  const main = origin[0] === 9 ? 0x01000240 : 0x41000200;
+  const main = [5, 9].includes(origin[0]) ? 0x01000240 : 0x41000200;
   assert.deepEqual(sizes, [[main, ...size], [0x01000240, 160, 120]], 'JPEG jobs');
   assert.ok(trace.origins.length, 'missing live origin');
   for (const row of trace.origins) assert.deepEqual(row, origin, 'stale live origin');
@@ -111,6 +117,41 @@ test('E108: only a complete live pair queued at this VSync can defer a MOV wake'
   assert.equal(deferred(e), 0);
 });
 
+function tagValue(bytes, ifd, tag, type, count) {
+  const length = bytes.readUInt16LE(ifd);
+  assert.ok(ifd >= 8 && ifd + 6 + length * 12 <= bytes.length, 'invalid MakerNote directory');
+  const entries = Array.from({ length }, (_, i) => ifd + 2 + i * 12);
+  const found = entries.filter(at => bytes.readUInt16LE(at) === tag);
+  assert.equal(found.length, 1, `MakerNote tag ${tag.toString(16)}`);
+  const [at] = found;
+  assert.equal(bytes.readUInt16LE(at + 2), type);
+  if (count !== undefined) assert.equal(bytes.readUInt32LE(at + 4), count);
+  return [bytes.readUInt32LE(at + 8), bytes.readUInt32LE(at + 4)];
+}
+
+test('E108: MakerNote directory includes its final pointer and requires a unique tag', () => {
+  const bytes = Buffer.from('4f4c594d5055530049490300010040200d00010000002000000000000000', 'hex');
+  assert.deepEqual(tagValue(bytes, 12, 0x2040, 13, 1), [32, 1]);
+  assert.throws(() => tagValue(bytes.subarray(0, -1), 12, 0x2040, 13, 1), /invalid MakerNote directory/);
+  assert.throws(() => tagValue(bytes, 12, 0x1112, 1, 2), /MakerNote tag 1112/);
+  const duplicate = Buffer.concat([bytes.subarray(0, 26), bytes.subarray(14)]);
+  duplicate.writeUInt16LE(2, 12);
+  assert.throws(() => tagValue(duplicate, 12, 0x2040, 13, 1), /MakerNote tag 2040/);
+});
+
+function checkCrop({ tiff, exif }, { origin: [id], size: [width, height] }) {
+  const [at, length] = tagValue(tiff, exif, 0x927c, 7);
+  assert.ok(at + length <= tiff.length);
+  const maker = tiff.subarray(at, at + length);
+  assert.equal(maker.toString('ascii', 0, 10), 'OLYMPUS\0II');
+  const [processing] = tagValue(maker, 12, 0x2040, 13, 1);
+  const [ratio] = tagValue(maker, processing, 0x1112, 1, 2);
+  assert.equal(ratio, id * 257, 'chosen and recorded aspect IDs');
+  const [frame] = tagValue(maker, processing, 0x1113, 3, 4);
+  assert.deepEqual([0, 2, 4, 6].map(i => maker.readUInt16LE(frame + i)),
+    [0, 0, width - 1, height - 1], 'JPEG AspectFrame');
+}
+
 function checkFiles(files, previous, aspect) {
   assert.equal(files.length, previous.length + 1, 'one file per shot');
   for (const [i, file] of files.entries()) {
@@ -118,7 +159,12 @@ function checkFiles(files, previous, aspect) {
     assert.equal(file.size, 4023296);
     if (i < previous.length) assert.equal(digest(file), previous[i], 'previous file changed');
   }
-  checkPhoto(files.at(-1), ...aspect.size);
+  const photo = checkPhoto(files.at(-1), ...aspect.size);
+  checkCrop(photo, aspect);
+  if (!previous.length) {
+    assert.throws(() => checkCrop(photo, { ...aspect, origin: [3] }), /aspect IDs/);
+    assert.throws(() => checkCrop(photo, { ...aspect, size: [4608, 2592] }), /AspectFrame/);
+  }
   previous.push(digest(files.at(-1)));
 }
 
@@ -132,8 +178,8 @@ function damage(trace, now) {
   reject({ video: trace.video.map(([t]) => [t, 1]) }, /frozen/);
 }
 
-function sequence(shots, change) {
-  const lab = start();
+function sequence(shots, change, file) {
+  const lab = start({ file });
   checkLive(lab, true);
   attachStill(lab);
   const { e } = lab, previous = [];
@@ -156,4 +202,26 @@ test('E108: six stock shots without a menu visit preserve earlier files and resu
 
 test('E108: five native aspects and wrap match live origins, review areas and saved EXIF', () => {
   sequence([...aspects, aspects[0]], true);
+});
+
+const image = process.env.E108_ASPECT_IMAGE;
+if (image) test('E108: nine packed choices and wrap preserve earlier files, live view and MakerNotes', () => {
+  sequence([...aspects, ...additions, aspects[0]], true, image);
+});
+
+if (image) test('E108: Live Control commits 5:4 to the file and MENU cancellation preserves it', () => {
+  const lab = start({ file: image });
+  checkLive(lab, true);
+  attachStill(lab);
+  for (const key of ['OK', 'DOWN', 'DOWN', 'LEFT', 'LEFT', 'LEFT', 'LEFT']) press(lab, key);
+  assert.equal(press(lab, 'OK'), '4d60457a2bf65898803c248d52a76701e425b2793eae49e6aee5a62b9456d26a');
+  capture(lab, additions[0]);
+  checkFiles(listFat(lab.e.card.img), [], additions[0]);
+  for (const key of ['MENU', 'RIGHT', 'UP']) press(lab, key);
+  const row = '6f9f8314d5d97ba0607a95acb8dcff22ac012e8ed4f5f0b4a51597b2ccf40813';
+  assert.equal(press(lab, 'UP'), row);
+  assert.equal(press(lab, 'RIGHT'), 'e82b9e014c9c3ab5dddb1abe6bf2a7f04d8a888a5e16d15c78e00cfb8f21f0a2');
+  assert.equal(press(lab, 'UP'), '728fad568e41702b22806db7df41174005cc3015b5941cd145ed84351dae6c59', '3:4');
+  assert.equal(press(lab, 'MENU'), row, 'cancel');
+  assert.equal(press(lab, 'MENU'), '4f50495e968bb0f13cab2a1f0fea0d9643a7e752c56a1534e3d8ba51273bee07');
 });

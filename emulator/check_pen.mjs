@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import { checkReviewArea } from './review-area.mjs';
 import { checkLiveWindow } from './live-window.mjs';
 import { checkKeys } from './e108/keys.mjs';
+import { checkAspectDisplay } from './e108/aspect-display.mjs';
 import { checkVignette } from './e085/vignette.mjs';
 import { checkLookParams } from './e085/look-params.mjs';
 import { R, S, PC, SP, MDR, A0, D0 } from '../third_party/om-emu/emu/src/core/cpu.mjs';
@@ -738,6 +739,10 @@ function checkE108Aspects() {
     wide ? [1, 3, 2, 4, 9, 5, 6, 8, 7] : [1, 3, 2, 4, 9], 'E108 aspect choices');
   checkLiveWindow({ enter, until, ctx, out }, code, wide);
   checkReviewArea({ enter, until, ctx, out, stack, done }, code, wide, wide);
+  // The archived BODY 1.A geometry probe predates the badge changes.
+  if (createHash('sha256').update(main).digest('hex') !== 'e35eb0ebef0ca5e91a4d28bf5531c740e2dcef58a6bee1b2a6b238f4ef7cc20a') {
+    checkAspectDisplay({ enter, until, ctx, out }, wide);
+  }
 }
 
 const code = process.argv[2];

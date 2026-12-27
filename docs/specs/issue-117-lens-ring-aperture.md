@@ -52,9 +52,10 @@ remains open.
 [Camera test](../releases/e-p1-v2.7-ringprobe27-test.md) ·
 [research §42](../../research_notes/E-P1%20lens%20ring/README.md#42-ringprobe27-on-e-p1-27-beta-1-2026-12-26).
 **Withdrawn 2026-12-27.** With the overlay visible, the owner reported
-a freeze followed by shutdown after turning the Olympus 25mm f/1.8
-ring for a while in either direction. Do not retry on this or another
-lens. The cause and exact timing are unknown.
+that live view freezes after about 10–15 seconds of turning the Olympus
+25mm f/1.8 ring in either direction. The camera then shuts down and
+restarts normally. Do not retry on this or another lens. The cause is
+unknown.
 
 The probe compares separate rest, clockwise, anticlockwise and
 AF-only windows in plain S-AF. No new lens requests, MF activation or

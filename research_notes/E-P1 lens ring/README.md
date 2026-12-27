@@ -2948,9 +2948,11 @@ them with the ring test data before considering a camera trial.
 
 **2026-12-27 — withdrawn from camera use.** First 25mm run reached
 `DONE` with no changes in either turn or the AF control. The owner
-subsequently reported a freeze after turning in either direction,
-then shutdown. The overlay was visible. No measured interval or
-last display values yet. The published beta does not contain the
+subsequently reported that live view freezes after about 10–15 seconds
+of turning in either direction, then the camera shuts down. It restarts
+normally. The overlay was visible. This estimate is time to the freeze,
+not the delay from freeze to shutdown. The last display values are
+unknown. The published beta does not contain the
 probe's two lens hooks or its wrapper around the compositor. The
 bench exercised sequential replies, not concurrent task timing,
 real power management or the physical lens. The cause is unknown.

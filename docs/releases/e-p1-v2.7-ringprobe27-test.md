@@ -1,9 +1,10 @@
 # E-P1 2.7 beta 1 + ringprobe27 — Olympus 25mm f/1.8 first
 
 > **Withdrawn from camera testing, 2026-12-27. Do not flash or repeat.**
-> With the overlay visible, the owner reported that the E-P1 freezes
-> after turning the 25mm ring for a while in either direction, then
-> shuts down. The cause is unknown. The procedure below is a record of
+> With the overlay visible, the owner reported that live view freezes
+> after about 10–15 seconds of turning the 25mm ring in either direction.
+> The camera then shuts down and restarts normally. The cause is unknown.
+> The procedure below is a record of
 > the experiment. Turning BATTERY % off only hides the display; it does
 > not remove the lens dispatcher hooks.
 

@@ -51,6 +51,11 @@ that field. A separate watchpoint test checks that ART7–14 do not read
 beyond the six IDs or access any private labels. The English label and
 saved XPN startup tests passed. Physical confirmation is pending.
 
+On reinsertion, the LUMIX card still held the verified first EXIF
+updater. Only `DCOLYMP/E1269999.BIN` was replaced. The 66,060,288-byte
+ORF revision matched its [pinned SHA-256](../specs/issue-207-epl8.md#orf-description-revision)
+on read-back before safe ejection.
+
 ## Camera check for the ORF revision
 
 1. Start with a charged battery and the proven stock recovery updater

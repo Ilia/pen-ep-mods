@@ -4,7 +4,7 @@
 
 | Spec | SHA-256 | State |
 |---|---|---|
-| `builds/e-pl8-v27-54.json` | `329279f595f010b614cc25939a7b67a657bc70895de890130403b3f29b20f445` | Built, emulator checked |
+| `builds/e-pl8-v27-54.json` | `329279f595f010b614cc25939a7b67a657bc70895de890130403b3f29b20f445` | On camera, Large JPEG and ORF passed |
 | `builds/e-pl8-v27-crops.json` | `92f00c3caff19313db431164a5386dc791ea72f3c04ae27148b4330692373af3` | Built, emulator checked |
 | `builds/e-pl8-v27-54.json` | `5b6c0a74cf7a664f10d6f26d56dae63bedd81ad4d511ad29bc91a03295f30a79` | Superseded `6ef5a9d` |
 | `builds/e-pl8-v27-crops.json` | `ceb56d016936f335a2aa5098366b08219def4741001507e6f14ed3d6c840fe52` | Superseded `6ef5a9d` |
@@ -18,7 +18,12 @@ python3 -I tools/make.py builds/e-pl8-v27-54.json builds/e-pl8-v27-crops.json
 Omit the middle step to use the checked-in specs. The Python generator
 checks stock 1.1, size mirrors and padding and writes all five specs.
 No base spec or compiler. Building requires om-emu and `build/node/bin/node`.
-[Evidence and camera test](../releases/e-pl8-v27-crops-test.md). No camera pass.
+[Evidence and camera test](../releases/e-pl8-v27-crops-test.md). On 27 December
+2026 the E-PL8 1.1 pair `_C270214` had a decoded 4320×3456 JPEG matching
+EXIF and a 4640×3472 LibRaw sensor array with 4608×3456 active pixels.
+Olympus ImageProcessing tag `0x1113` gave inclusive bounds (144,0,4463,3455)
+in the ORF and (0,0,4319,3455) in the JPEG. The RAW crop is centred.
+Preview, Live Control, playback and restart still need owner confirmation.
 
 ## Shooting Menu 1 selector experiment
 

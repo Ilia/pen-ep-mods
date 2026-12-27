@@ -1,8 +1,8 @@
 # #140 [E-P3][2.7] Focus peaking with colour and PEAKING LVL: build spec (research, 2026-12-23)
 
 Issue: https://github.com/Ilia/pen-ep-mods/issues/140. Milestone E-P3 2.7. Body E-P3, E085 fw 1.6, block 0 base 0x6E601420.
-Includes low-light peaking (#10) and crop-aware peaking (#163, with HOLES for the overlay widgets). Static research; nothing built or
-flashed. Labels **V** / **I** / **U** as in `issue-147-e-p3-sdk-port.md` (V rows re-checked by
+Includes low-light peaking (#10) and crop-aware peaking (#163). Section 7 records the implementation and supersedes the
+early design in sections 3–4. Emulator only. Labels **V** / **I** / **U** as in `issue-147-e-p3-sdk-port.md` (V rows re-checked by
 `python3 -I "research_notes/E-P3 live view/e3lv.py" check`). The live-view hook, the plane, the frame buffers, the code region and the
 probe build P0 are specified once, in **#147 sections 2-5 and 8-10**; this spec adds the peaking body and its rows.
 
@@ -107,12 +107,12 @@ mutation-tested, and the E-P3 body is new code on a new frame format, so a run i
 
 ## 6. Camera tests (`e-p3-v27-sa`; after P0 has fixed the frame constants and D1)
 
-Before the rows exist (#147 D5) the colour and level steps use builds that differ only in `-DPEAK_DEFAULT` / `-DPKLVL_DEFAULT`
-(the builder writes one spec per set: `e-p3-v27-sa-r40`, `-y40`, `-w40`, `-r64`, `-r24`); with the rows, one build and the menu.
+Use the native Custom Menu rows for colour and level. The extended reset copy
+must be verified on the camera first.
 
 | # | Do | Pass if |
 |---|---|---|
-| 1 | FIRMWARE screen; start-up | BODY as the base; no slower start |
+| 1 | FIRMWARE screen; start-up | BODY 1.Z; no slower start |
 | 2 | MF, PEAKING Red / Yellow / White, LVL NORMAL, textured subject, focus sweep | marks on in-focus edges in the chosen colour, they fall off out of focus; stock AF / face frames never coloured differently (indices 2 / 3 untouched) |
 | 3 | LVL LOW / NORMAL / HIGH on the same scene | fewer / more marks in that order |
 | 4 | S-AF, C-AF | no marks; MF again: marks |
@@ -124,18 +124,37 @@ Before the rows exist (#147 D5) the colour and level steps use builds that diffe
 | 10 | 5 shots, burst, movie | no mark in any file (`tools/photo_check.py`), no hang |
 | 11 | Hold OK at power-on with the base file | the updater starts |
 
-## 7. Ready-to-build status
+## 7. Shared marks pass on BODY 1.B
 
-Sites V (section 2, #147 2); design (3); recipe (4); emulator (5) and camera (6) plans. **Gated by P0** (#147 8, a camera-test step):
-plane path (D1), frame byte order and the picture rectangle per aspect (constants of `sa_e085.c`), the live-view screen states.
-The rows (PEAKING, PEAKING LVL) are a later build (#147 D5): the first `e-p3-v27-sa` builds read build-time defaults
-(`-DPEAK_DEFAULT`, `-DPKLVL_DEFAULT`), so they do not wait for the row map. No other U.
+`research_notes/E-P3 live view/marks.h` uses the native information getter
+on MOV for PEAKING (7043), PEAKING LVL (7044), ZEBRA (7045) and aspect
+(392). Only MF enables peaking. Red, Yellow and White use palette index 5,
+with Normal, Low and High thresholds of 40, 64 and 24 respectively. Zebra
+uses index 6 and takes priority over a coincident edge. DISPLAY restores
+black for these two entries when it returns to the native plane. It leaves
+the stock green and orange entries alone.
+
+MOV accepts only the three known frame addresses. It samples one cell
+per 4×4 LCD pixels, inside the aspect rectangle with two further cells
+clear at each edge. It redraws every second pass, or immediately on a
+change of settings or widget content. Widgets draw last. The builder
+replaces the 1.B version label, linked overlay and initial state, now 40
+bytes. The 3,016-byte overlay has SHA-256
+`4355a7b29532bea9fcd40b590f5c42e438eb744801825cea80e6b32d6f2b6a69`.
+
+The linked image passed the two guest tests for threshold boundaries,
+all nine crop masks, colour, widget precedence and AF handoff. The 1.B
+control also passed with its matching overlay. Installed in virtual flash,
+the linked image produced the expected LCD pixels in S-AF, MF and C-AF,
+including INFO hiding and restoration. These trials use supplied samples.
+The physical frame origin, luma byte order, range, optical response and
+cadence still require a camera test.
 
 ## Builds: reproduce and rebuild
 
 | Build | Build spec | sha256 | Pinned | State |
 |---|---|---|---|---|
-| `e-p3-v27-sa` | `builds/e-p3-v27-sa.json` (from `sdk/specs/e-p3-sa.toml`) | not built | no | spec ready, after P0 |
+| `e-p3-v27-sa` | `builds/e-p3-v27-sa.json` | not pinned | no | virtual flash tested, packing pending |
 
 1. Firmware: `python3 -I tools/fetch.py e-p3` then `python3 -I tools/make.py builds/e-p3-v27-sa.json`.
-2. Build spec: `python3 -I sdk/build.py sdk/specs/e-p3-sa.toml <absolute scratch> --write-spec` (per-body SDK, #147 section 4).
+2. Build spec: `python3 -I "research_notes/E-P3 live view/build_aids.py" builds/e-p3-v27-sa.json`. Requires the MN10300 toolchain under `build/toolchain` and `builds/e-p3-v27-menu.json`. Checks both input hashes, the linked overlay, stock space, overlaps and the repacked file.

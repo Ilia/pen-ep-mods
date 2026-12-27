@@ -44,7 +44,7 @@ function checkSlots({ e, fw }, files, mask, version) {
   const builtin = (a, n) => Buffer.from(fw.rom.subarray(a - BASE, a - BASE + n));
   for (const [i, at] of curves.entries()) {
     const loaded = mask & (1 << i);
-    if ('TOMB'.includes(version)) {
+    if ('TOMBZ'.includes(version)) {
       const row = Buffer.alloc(4, 128);
       if (loaded) row.set(settings[i]);
       assert.deepEqual(Buffer.from(e.rd(0x6ea78a10 + 4 * i, 4)), row, `ART ${i + 1} settings`);
@@ -87,7 +87,7 @@ async function start(files, mask, flashState) {
   const obs = runStart(lab);
   assert.deepEqual(startupChecks(obs).filter(([, ok]) => !ok), [], obs.message);
   const version = filmBody(e);
-  assert.ok(['S', 'T', 'O', 'M', 'B'].includes(version));
+  assert.ok(['S', 'T', 'O', 'M', 'B', 'Z'].includes(version));
   const expected = files.flatMap(file => file ? [open, read, close] : [open]);
   assert.deepEqual(calls, expected);
   checkSlots(lab, files, mask, version);
@@ -130,7 +130,7 @@ async function checkRestart(lab, files, original) {
   const { lab: restored, version } = await start(files, 8, { flash });
   const after = capture(restored);
   assert.equal(after.picture, 105);
-  if ('OMB'.includes(version)) checkLabel(restored.e, after, 'CINE 800');
+  if ('OMBZ'.includes(version)) checkLabel(restored.e, after, 'CINE 800');
   assert.deepEqual(stored(restored), original, 'stored settings after reboot');
   const records = watchParameters(restored);
   press(restored, 'SHUTTER');
@@ -155,7 +155,7 @@ if (image) test('E085: six LUT1 slots, named captures and fallback on restart', 
   const { lab, calls, expected, version } = await start(files, 63);
   const { e } = lab;
   selectEnglish(lab);
-  if (version === 'B') enableAid(lab, 7042);
+  if ('BZ'.includes(version)) enableAid(lab, 7042);
   const records = version === 'S' ? null : watchParameters(lab);
   const original = stored(lab);
   for (let i = 0; i < 6; i++) {
@@ -179,7 +179,7 @@ if (image) test('E085: six LUT1 slots, named captures and fallback on restart', 
     }
     const after = capture(lab);
     assert.deepEqual([after.guiSuper, after.guiState, after.picture], [2, 3, 100 + i]);
-    if ('OMB'.includes(version)) checkLabel(e, after, `CUSTOM ${i + 1}`);
+    if ('OMBZ'.includes(version)) checkLabel(e, after, `CUSTOM ${i + 1}`);
     assert.deepEqual(stored(lab), original, `ART ${i + 1} changed stored settings`);
     const photos = listFat(e.card.img).filter(f => f.path.startsWith('/DCIM/'));
     assert.equal(photos.length, i + 1);

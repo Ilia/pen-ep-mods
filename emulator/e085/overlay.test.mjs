@@ -10,9 +10,9 @@ if (image) test('E085: film label yields to native AF, clean INFO, MENU and Live
   const lab = await boot(image);
   const { e } = lab;
   const version = filmBody(e);
-  assert.ok(['O', 'M', 'B'].includes(version));
+  assert.ok(['O', 'M', 'B', 'Z'].includes(version));
   selectEnglish(lab);
-  if (version === 'B') enableAid(lab, 7042);
+  if ('BZ'.includes(version)) enableAid(lab, 7042);
   for (const key of ['OK', 'UP', ...Array(5).fill('RIGHT'), 'OK']) press(lab, key);
   const first = capture(lab);
   assert.deepEqual([first.guiSuper, first.guiState, first.picture], [2, 3, 100]);

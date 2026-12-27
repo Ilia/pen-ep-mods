@@ -473,12 +473,13 @@ function checkMenu(installed) {
   }
 }
 
-function checkOverlay(installed, meter, menu) {
+function checkOverlay(installed, meter, menu, marks) {
   const store = main.toString('hex', 0x28f0a3, 0x28f0a9);
   assert.equal(store, installed ? 'dc51cb1d00cb' : 'fc814000909a', 'E085 overlay store');
   if (!installed) return;
-  const [length, size, digest] = menu
-    ? [2410, 32, 'e69e6ed32ef0862e6bec3d3960495c62244dd3cc0cd3b3f3c4549b212bc34acf']
+  const [length, size, digest] = marks
+    ? [3016, 40, '4355a7b29532bea9fcd40b590f5c42e438eb744801825cea80e6b32d6f2b6a69']
+    : menu ? [2410, 32, 'e69e6ed32ef0862e6bec3d3960495c62244dd3cc0cd3b3f3c4549b212bc34acf']
     : meter ? [1776, 12, '37fc8ae05db890e88442014b8ed78d0d84ec2b8450d7d4afc5368a0aa30a79f0']
       : [1182, 8, '9d2dd76aa5745c9782243f6212e98cc4876b9cb8116c1d078f5a4a3f17c9e7b3'];
   const code = main.subarray(0x46bbe0, 0x46bbe0 + length);
@@ -502,10 +503,11 @@ function checkLoader(installed, settings, overlay) {
 
 function checkFilmHooks() {
   const marker = main.toString('utf16le', 0x47dbe0, 0x47dbea);
-  const menu = marker === '%X.B\0';
+  const marks = marker === '%X.Z\0';
+  const menu = marks || marker === '%X.B\0';
   const meter = menu || marker === '%X.M\0';
   const overlay = meter || marker === '%X.O\0';
-  checkOverlay(overlay, meter, menu);
+  checkOverlay(overlay, meter, menu, marks);
   checkMenu(menu);
   const settings = overlay || marker === '%X.T\0';
   const loader = settings || marker === '%X.S\0';

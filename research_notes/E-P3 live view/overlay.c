@@ -62,11 +62,16 @@ static void letter(volatile byte *out, unsigned c)
 #ifdef WITH_BATTERY
 #include "battery.h"
 #endif
+#ifdef WITH_MARKS
+#include "marks.h"
+#endif
 
 static void label(word plane, const byte *name)
 {
+#ifndef WITH_MARKS
     volatile word *p = (volatile word *)plane;
     for (unsigned i = 0; i < PITCH * HEIGHT / 4; i++) p[i] = 0;
+#endif
 #ifdef WITH_METER
     if (!name) return;
 #endif
@@ -106,9 +111,15 @@ void prepare(void)
         return;
     }
 #else
-    unsigned gauge = sample_meter(W(0x6034cb10));
+    word frame = W(0x6034cb10);
+    unsigned gauge = sample_meter(frame);
+#ifdef WITH_MARKS
+    word config = options(frame);
+#endif
     if (slot >= 10 || !name[16 * slot]) {
-#ifdef WITH_BATTERY
+#ifdef WITH_MARKS
+        if (!gauge && !percent && !config) {
+#elif defined(WITH_BATTERY)
         if (!gauge && !percent) {
 #else
         if (!gauge) {
@@ -128,13 +139,23 @@ void prepare(void)
 #ifdef WITH_BATTERY
     key |= percent << 24;
 #endif
+#ifdef WITH_MARKS
+    if (reuse(key, config)) return;
+#else
     if (active && previous == key) return;
+#endif
     /* Withdraw the old publication before reading the register. If AF
        owns the display, the last label may still be pending in DISPLAY. */
     word pending = active;
     active = 0;
     word shown = W(0x9a900040);
     word plane = shown == FRONT || (shown != BACK && pending == FRONT) ? BACK : FRONT;
+#ifdef WITH_MARKS
+    volatile word *p = (volatile word *)plane;
+    for (unsigned i = 0; i < PITCH * HEIGHT / 4; i++) p[i] = 0;
+    if (config) draw_marks(plane, frame, config);
+    marks.config = config;
+#endif
 #ifdef WITH_METER
     label(plane, slot == 10 ? 0 : name + 16 * slot);
     if (gauge) draw_meter(plane, gauge - 1);
@@ -172,6 +193,9 @@ word choose(word stock)
 word choose(word stock)
 {
     word out = candidate(stock);
+#ifdef WITH_MARKS
+    palette(out == stock ? 0 : marks.config);
+#endif
     percent_visible = out != stock && (previous >> 24) != 0;
     return out;
 }

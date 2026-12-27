@@ -102,7 +102,7 @@ async function start(flashState, raw) {
   if (obs) assert.deepEqual(startupChecks(obs).filter(([, ok]) => !ok), [], 'Custom Menu startup');
   if (raw) assert.equal(e.r16(0x6ea7500c), raw, 'guest ADC sample');
   if (raw === 512) return lab;
-  if (!probe) assert.equal(filmBody(e), 'B', 'expected the packed menu image');
+  if (!probe) assert.ok(['B', 'Z'].includes(filmBody(e)), 'expected a packed menu image');
   assert.deepEqual(Array.from({ length: 10 }, (_, i) => e.r16(0x60353688 + 2 * i)),
     [14, 6, 2, 19, 9, 3, 10, 7, 3, 6]);
   return lab;

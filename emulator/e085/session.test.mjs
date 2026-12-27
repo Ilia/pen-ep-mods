@@ -699,11 +699,11 @@ test('stock E085: Live Control aspect strip renders five native choices and wrap
 
 const extension = 0x6ea6c974, copyEnd = 0x6ea80000;
 
-function menuStartup(expected) {
+function menuStartup(expected, size) {
   // Five seconds with the lab's default AC classifier: five passive
   // samples of 512, with no battery history or percentage published.
   const state = 0x6ea75000 - extension, nodes = 0x6ea75b00 - extension;
-  assert.ok(expected.subarray(state, state + 32).equals(Buffer.alloc(32)), 'initial overlay state');
+  assert.ok(expected.subarray(state, state + size).equals(Buffer.alloc(size)), 'initial overlay state');
   assert.ok(expected.subarray(nodes, nodes + 48).equals(Buffer.alloc(48)), 'initial menu nodes');
   expected.writeUInt32LE(0x00050200, state + 12);
   expected.writeUInt16LE(5, state + 16);
@@ -721,8 +721,9 @@ function checkResetCopy(rom, copied, running) {
   // The aspect replay starts with an empty card. The loader tries all
   // six paths once, leaving only the final digit and started byte changed.
   const marker = expected.toString('utf16le', 0x6ea7f000 - extension, 0x6ea7f00a - extension);
-  if (marker === '%X.B\0') menuStartup(expected);
-  if (['%X.S\0', '%X.T\0', '%X.O\0', '%X.M\0', '%X.B\0'].includes(marker)) {
+  if (marker === '%X.B\0') menuStartup(expected, 32);
+  if (marker === '%X.Z\0') menuStartup(expected, 40);
+  if (['%X.S\0', '%X.T\0', '%X.O\0', '%X.M\0', '%X.B\0', '%X.Z\0'].includes(marker)) {
     const path = (marker === '%X.S\0' ? 0x6ea775b0 : 0x6ea775e8) - extension;
     assert.equal(expected.toString('latin1', path, path + 18), 'C:\\LOOKS\\ART1.LUT\0', 'initial look path');
     assert.equal(expected[0x6ea78810 - extension], 0, 'initial loader state');
@@ -732,9 +733,10 @@ function checkResetCopy(rom, copied, running) {
   assert.ok(running.equals(expected), 'unexpected writes after segment-1 reset copy');
 }
 
-test('menu reset permits only native row links, five AC samples and the loader writes', () => {
+for (const [version, size] of [['B', 32], ['Z', 40]]) test(`menu reset permits only native row links, five AC samples and the loader writes (${version})`, () => {
   const rom = Buffer.alloc(copyEnd - BASE);
-  rom.write('%X.B\0', 0x6ea7f000 - BASE, 'utf16le');
+  rom.write(`%X.${version}\0`, 0x6ea7f000 - BASE, 'utf16le');
+  rom.fill(255, 0x6ea75000 - BASE + size, 0x6ea75000 - BASE + 41);
   rom.write('C:\\LOOKS\\ART1.LUT\0', 0x6ea775e8 - BASE);
   const copied = Buffer.from(rom.subarray(extension - BASE)), running = Buffer.from(copied);
   running[0x6ea775f4 - extension] = 54;
@@ -744,7 +746,7 @@ test('menu reset permits only native row links, five AC samples and the loader w
     0x6ea75b00 - extension, 'hex');
   checkResetCopy(rom, copied, running);
   assert.throws(() => checkResetCopy(rom, running, running), /segment-1 reset copy/);
-  for (const [address, count, reason] of [[0x6ea75000, 32, /initial overlay/], [0x6ea75b00, 48, /initial menu/]]) {
+  for (const [address, count, reason] of [[0x6ea75000, size, /initial overlay/], [0x6ea75b00, 48, /initial menu/]]) {
     for (let i = 0; i < count; i++) {
       const at = address + i;
       running[at - extension] ^= 1;

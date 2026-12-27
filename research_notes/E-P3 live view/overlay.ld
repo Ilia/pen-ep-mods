@@ -10,6 +10,7 @@ _adc = 0x6ea7500c;
 _battery = 0x6ea75010;
 _percent_visible = 0x6ea7501c;
 _percent_enabled = 0x6ea7501d;
+_marks = 0x6ea75020;
 after_start = 0x6e733de3;
 after_tick = 0x6e734376;
 get_source = 0x6e734fcb;

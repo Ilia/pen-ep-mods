@@ -80,7 +80,8 @@ matched the film-only trial. The physical card read-back matched the pin.
 
 In a guest experiment, selecting CINE 800 through Live Control, saving
 settings and seeding XPN in both banks gave 640×214 after returning from
-MENU. The initial stream reported 4:3. Two Fn presses produced only
+MENU. The initial 4:3 reading came from [late restoration in the emulator](e-pl8-v27-crops-test.md#brief-distortion-on-power-up).
+Two Fn presses produced only
 the native Fn edges. Normal OK reached the layout decision. The stream
 reached 227 processed frames. This test does not establish the cause of
 the earlier shutdown or the appearance of the saved photos.

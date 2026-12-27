@@ -63,9 +63,10 @@ bytes. The lab handles synchronous requests at `0x7de97cc7` and queued
 requests at `0x7de9719c`, delivering callbacks via IRQ 32. Card sessions
 use a clock starting at 2026-01-01 UTC and a nominal 30 fps value for the
 guest's remaining-time calculation. Settings are a 192 KiB RAM snapshot
-starting at `0x609eaac0`, restored at the first live-view start after
-defaults load. This bypasses flash persistence and the power-off sequence.
-Only the aspect change has been checked across a restart.
+starting at `0x609eaac0`. Native mode restores it once at MAIN `+724a79`,
+before the guest calculates the initial still and movie rectangles. The
+menu-only lab restores it at the first simulated TAKE 25 reply. Neither
+path emulates flash persistence or the power-off sequence.
 
 ### Run the firmware's live-view tasks
 
@@ -88,6 +89,9 @@ The JSON `live` field separates guest activity from simulated hardware:
   entries to the firmware's frame-end handler at MAIN `+0x20bea0`.
 - `faces` counts guest IRQ 107 handlers, not detected faces. `images`
   counts simulated image-engine completions on CPU 2, not photographs.
+- `firstThrough` and `through` show the first and most recent rectangles
+  compared at MAIN `+4d3f16`: `[aspect, centreX, centreY, width, height]`.
+  These records do not show the sensor pixels or the panel's first refresh.
 
 The lab supplies mechanism and serial callbacks, an empty face detector,
 and a neutral sample where missing statistics cause floating-point overflow.

@@ -40,11 +40,49 @@ Skip the generator for the pinned spec. It checks E126 1.1 and the
 exact stock-Fn film spec. Make verifies the expected stock bytes, free
 space, final digest and replay. No assembler is needed.
 
-**Camera check:** Open the Super Control Panel, highlight Image Aspect
+**Camera result:** The owner confirmed normal startup and the corrected
+badges, then reported a separate problem: with a crop saved, live view
+looks squashed for a split second at power-on before correcting itself.
+This happens before taking a picture, not during immediate review.
+
+**Badge check:** Open the Super Control Panel, highlight Image Aspect
 and press OK again. Move from 3:4 through 5:4, 2:1, 21:9 and XPN, then
 wrap to 4:3. Check the single right-hand icon against the highlighted
 bottom choice. Confirm with OK and reopen. No need to repeat the film
 series for this display-only change.
+
+### Brief distortion on power-up
+
+With the original emulator fixture, the firmware calculated the still
+rectangle at 95.82 and 221.80 ms. The lab restored saved settings at
+221.83 ms (TAKE 25). Even unmodified 1.1 with 16:9 saved therefore
+reported 4:3 until a menu restart. This does not reproduce the camera
+symptom, which clears without input.
+
+The native lab now restores settings before the first calculation.
+The first comparison at MAIN `+4d3f16` reported 640×326 for stock
+16:9 and 640×214 for XPN. On XPN, the guest read the 650×240 ratio
+pair, 320×118 half-size rectangle and 640×236 face area before that
+comparison. On the badge build, nine separate restarts with the aspect
+set in both banks returned the expected dimensions for every ratio at
+the first comparison and again after 61 frames. In particular, 2:1
+started at 640×290 and 21:9 at 640×248.
+
+For XPN, `Update_Through` wrote 640×214 at RAM `6072e902/04` at
+95.84 ms. `Start_Through` saw 640×214 at 195.83 ms and both rotating
+records at `+4d3ee3` agreed at 229.93 ms. Stock 16:9 followed the
+same sequence at 640×326. The lab does not supply real sensor frames,
+so these checks cannot rule out distortion on the physical display.
+
+```sh
+node --test --test-name-pattern='First native crop' emulator/epl8/boot.test.mjs
+```
+
+On the same firmware, aim at a circular object. Power on with the
+affected ratio saved, then repeat with 16:9. Leave the buttons alone.
+Record the ratio and whether the shape changes before or after the
+black bars appear. A slow-motion phone clip can separate the first
+image from the later overlay.
 
 ## Crop baseline
 

@@ -6,11 +6,16 @@
 
 | Spec | SHA-256 | State |
 |---|---|---|
+| `builds/e-pl8-v27-crops-sd-exif.json` | `f302eb94ba621fb56d5240fd05e51639f666481e4f60a08c0103b8a925c5d12f` | Built, stock Fn and corrected crop badges, [camera test pending](../releases/e-pl8-v27-sd-exif-test.md) |
 | `builds/e-pl8-v27-sd-1.json` | `919d1b929309191553595194af6c39a6948b9f937971b4daa4417f8772de8a77` | Built, retained processing-only control, generator `32c73bd` |
 | `builds/e-pl8-v27-sd-2.json` | `b1f5ba5040aa198ed8ce729aeb39d1c111a63382c43cb4323e18028416b38865` | Built with English labels, generator `aee1d53` |
 | `builds/e-pl8-v27-integration-2.json` | `36b2e8933bed915b11a64a02a3715de0d17adf96e3cdd5cc28bb216e4006df89` | Built, [combined trial and jq command](issue-207-epl8.md) |
 
-From the root with `build/toolchain/bin/mn10300-elf-{gcc,as,ld,objcopy}`,
+Stock Fn trial: `python3 -I tools/fetch.py e-pl8`, optionally [regenerate
+with jq from the pinned badge, film and EXIF specs](issue-207-epl8.md#sd-looks-and-exif-with-stock-fn),
+then `python3 -I tools/make.py builds/e-pl8-v27-crops-sd-exif.json`.
+
+For the original trials, from the root with `build/toolchain/bin/mn10300-elf-{gcc,as,ld,objcopy}`,
 the pinned film spec, Node and om-emu. Skip the generator for pinned builds.
 To regenerate stage 1 use the three `tools/epl8_sd.*` sources from `32c73bd`
 instead of stage 2. The generator checks stock, the film image digest, free

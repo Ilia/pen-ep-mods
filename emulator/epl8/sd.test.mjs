@@ -40,8 +40,9 @@ function session(t,trial,files,keys=[],config) {
   return frames;
 }
 
-for (const stage of [2,3,4,5,6]) {
-const trial = `e-pl8-v27-integration-${stage}`;
+const stockFn = 'e-pl8-v27-crops-sd-exif';
+for (const stage of [2,3,4,5,6,null]) {
+const trial = stage===null ? stockFn : `e-pl8-v27-integration-${stage}`;
 const built = existsSync(new URL(`../../build/${trial}/card/DCOLYMP/E1269999.BIN`,import.meta.url));
 if (stage>=4) {
   const checks = {
@@ -67,11 +68,13 @@ if (stage>=4) {
     });
   }
 }
-test(`${trial}: six LUT1 names via Fn in M`, {skip:!built}, t=>{
+test(`${trial}: six LUT1 names via ${trial===stockFn?'OK':'Fn'} in M`, {skip:!built}, t=>{
+  const select = trial===stockFn ? ['OK','UP'] : [
+    'MENU','DOWN','DOWN','DOWN','RIGHT','DOWN','RIGHT','RIGHT','RIGHT',...Array(10).fill('DOWN'),
+    'OK','MENU','MENU','MENU','FN'];
   const frames = session(t,trial,Array.from({length:6},(_,i)=>lut(i)),[
     'MENU','UP','RIGHT','DOWN','RIGHT','DOWN','OK','MENU',
-    'MENU','DOWN','DOWN','DOWN','RIGHT','DOWN','RIGHT','RIGHT','RIGHT',...Array(10).fill('DOWN'),
-    'OK','MENU','MENU','MENU','FN',...Array(12).fill('RIGHT')]);
+    ...select,...Array(12).fill('RIGHT')]);
   assert.deepEqual(frames[0].looks,{mask:63,first:[21,22,23,24,25,26]});
   assert.deepEqual(frames.slice(-6).map(f=>f.sha256),[
     'eb32938a18455a2c343737ce08278d58b580a8cef505b7f3d301419e3fc2112c',

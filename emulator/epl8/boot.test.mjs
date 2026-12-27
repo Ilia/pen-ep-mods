@@ -140,7 +140,7 @@ test('Integrated Fn cycles all nine aspects in both banks', {skip: !existsSync(i
     [1,3,2,4,9,5,6,8,7,1,3].map(id=>[id,id]));
 });
 
-for (const candidate of ['e-pl8-v27-film','e-pl8-v27-crops-film',integration]) {
+for (const candidate of ['e-pl8-v27-film','e-pl8-v27-crops-film','e-pl8-v27-crops-sd-exif',integration]) {
   const card = new URL(`../../build/${candidate}/card/DCOLYMP/E1269999.BIN`,import.meta.url);
   test(`${candidate}: six English Live Control labels in M`, {skip: !existsSync(card)}, t => {
     const select = candidate === integration
@@ -251,6 +251,31 @@ test('Crop panel shows each saved addition on and off the aspect tile', {skip:!e
 });
 
 const badgeTrial = 'e-pl8-v27-crops-film-2';
+for (const [name,id,height] of [['stock',3,326],[badgeTrial,7,214],['e-pl8-v27-crops-sd-exif',7,214]]) {
+  const args = name==='stock' ? [] : ['--candidate',name];
+  test(`First native crop: ${name} restores the saved ratio before the first frame comparison`,
+    {skip:!existsSync(name==='stock' ? stock : updater(name))}, t=>{
+      const dir = mkdtempSync(join(tmpdir(),'e126-first-'));
+      t.after(()=>rmSync(dir,{recursive:true,force:true}));
+      const banks = join(dir,'settings');
+      const save = run(t,[...args,'--card','blank','--save-settings',banks,
+        'OK','DOWN','DOWN',id===7?'LEFT':'RIGHT','OK']);
+      assert.equal(save.status,0,save.stderr);
+      // Live Control reopens on the saved aspect row. Return to 4:3,
+      // then restart the stream to catch a repeated settings restore.
+      const result = run(t,[...args,'--native','--card','blank','--settings',banks,
+        'WAIT','MENU','MENU','HALF','OK',id===7?'RIGHT':'LEFT','OK','MENU','MENU','HALF']);
+      assert.equal(result.status,0,result.stderr);
+      const frames = result.stdout.trim().split('\n').map(line=>JSON.parse(line));
+      const expected = [id,320,218,640,height];
+      assert.deepEqual(frames[0].live.firstThrough,expected);
+      assert.deepEqual(frames[1].live.through,expected);
+      assert.deepEqual(frames.at(-1).live.firstThrough,expected);
+      assert.deepEqual(frames.at(-1).aspectBanks,[1,1]);
+      assert.deepEqual(frames.at(-1).live.through,[1,320,218,640,436]);
+    });
+}
+
 test('Direct aspect badge follows all nine choices from the grid and wraps',
   {skip:!existsSync(updater(badgeTrial))}, t=>{
     // Custom D: enable the grid, disable Live Control, then OK on Image Aspect.

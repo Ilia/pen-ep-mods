@@ -47,11 +47,32 @@ update test.
 
 ## Builds: reproduce and rebuild
 
+### SD looks and EXIF with stock Fn
+
+| Spec | SHA-256 | State |
+|---|---|---|
+| `builds/e-pl8-v27-crops-sd-exif.json` | `f302eb94ba621fb56d5240fd05e51639f666481e4f60a08c0103b8a925c5d12f` | Built, [camera test pending](../releases/e-pl8-v27-sd-exif-test.md) |
+
+```sh
+python3 -I tools/fetch.py e-pl8
+jq -es 'if .[0].ops[141:189]==.[1].ops and .[2].ops[:48]==.[1].ops and (.[2].ops|length)==72 then .[0] + {name:"e-pl8-v27-crops-sd-exif",description:"#207: camera-tested crop badges and stock Fn with SD looks for #196 and EXIF names for #199",ops:(.[0].ops + .[2].ops[48:]),sha256:"f302eb94ba621fb56d5240fd05e51639f666481e4f60a08c0103b8a925c5d12f"} else error("unexpected film base") end' builds/e-pl8-v27-{crops-film-2,film,exif-1}.json > builds/e-pl8-v27-crops-sd-exif.json
+python3 -I tools/make.py builds/e-pl8-v27-crops-sd-exif.json
+node --test --test-name-pattern='crops-sd-exif' emulator/epl8/{boot,sd}.test.mjs
+```
+
+Skip jq for the checked-in spec. Reproduction uses the pinned specs,
+Python, Node and om-emu. The jq command checks the shared film operations
+and appends only the 22 [SD](issue-196-epl8.md) and two [EXIF](issue-199-epl8.md)
+operations. Make checks the stock bytes, pin and replay. The three decoded
+blocks matched the badge build plus those operations exactly: 1,361 MAIN
+bytes, 48 resource bytes and no third-block changes. The startup crop
+report remains open. This build does not change display geometry.
+
 ### Crop display Trial 4 with six looks and stock Fn
 
 | Spec | SHA-256 | State |
 |---|---|---|
-| `builds/e-pl8-v27-crops-film-2.json` | `f671ed6963680e9ded0307a44f93a15c82b70e0dc3a35bf2cab6347af38af5ae` | Built, right-hand badge, camera pending |
+| `builds/e-pl8-v27-crops-film-2.json` | `f671ed6963680e9ded0307a44f93a15c82b70e0dc3a35bf2cab6347af38af5ae` | On camera, badge passed. Brief startup distortion reported with a saved crop; ratio unspecified. |
 | `builds/e-pl8-v27-crops-film.json` | `f7e765afbc381a1116b2f17e56bae3188c93ede93ba1057243b09cd0ace34534` | On camera: seven RAW+JPEG pairs decoded. Right-hand badge blank on 2:1 in the direct aspect selector. |
 
 ```sh

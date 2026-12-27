@@ -172,6 +172,16 @@ e.hook(base+0x210f3,'UI queue write',()=>{
 let replies=0;
 const live={requests:[],completed:[],ticks:0,processed:0,faces:0,images:0};
 const pending=new Map();
+// TAKE 25 is already too late: both startup rectangles have been computed.
+// Seed the native session once, before the first still/movie pair is built.
+if(native && settings) {
+  let restored=false;
+  e.hook(base+0x724a79,'restore saved settings',()=>{
+    if(restored) return;
+    e.wr(bankStart,settings);
+    restored=true;
+  });
+}
 // Menu background: acknowledge the image engine's completion flag.
 // The video plane remains empty; the firmware renders the OSD separately.
 e.hook(base+0x1850f,'image completion',()=>{
@@ -186,15 +196,14 @@ e.hook(base+0x2997e0,'sensor start',()=>{
   if(R[D0]!==108 || ![0,0x19].includes(e.r32(request+8))) return;
   // Supply a nominal rate for the recording-time calculation at +0x4de28a.
   if(card) e.w8(0xa0ac6d14,30);
-  // The guest resets defaults more than once. Restore after the last reset
-  // and before the first shooting screen, never when returning from menus.
-  if(settings && (native?live.requests.length:replies)===1 && e.r32(request+8)===0x19) e.wr(bankStart,settings);
   if(native){
     const command=e.r32(request+8);
     live.requests.push(command);
     pending.set(e.r32(request+4),command);
     return;
   }
+  // Keep the menu-only fixture at the first simulated live-view reply.
+  if(settings && replies===1 && e.r32(request+8)===0x19) e.wr(bankStart,settings);
   const reply=0x12000+16*(replies++&63);
   e.w32(reply,0);
   e.w32(reply+4,e.r32(request+4));
@@ -361,6 +370,7 @@ if(native){
   e.hook(base+0x4d3f16,'through image',()=>{
     const p=R[A0+1];
     live.through=[e.r8(p+29),e.r16(p+4),e.r16(p+6),e.r16(p+8),e.r16(p+10)];
+    live.firstThrough ??= live.through;
   });
 }
 const {Cores} = await import(new URL('src/core/cores.mjs',om));

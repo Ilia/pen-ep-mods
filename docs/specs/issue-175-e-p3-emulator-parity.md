@@ -83,6 +83,48 @@ sample. An inverted indicator can change at all the right times.
 No survivors. Maximum CRAP was 18 for the mechanism handler and 8 for
 the replay.
 
+**RAW stills.** The E085 encoder setup at `0x6EB09BFD` stores a job
+pointer at `0x60642380`. The model supplies one synthetic 4080×3040
+strip of 12,403,200 bytes. It schedules completion five lab milliseconds
+after the start register write. IRQ 100 depends on the current mask;
+write-one-to-clear and reset can withdraw it. The native handler at
+`0x6EB09D95` reads the status and acknowledges it. The guest checks
+capacity, records the count and runs its own writer. There is no encoder
+or pixel DMA. This tests the metadata and file path only.
+
+The stock 1.6 and revised virtual MAIN replays saved Natural as one ORF
+and ART 1 and 5 as ORF/JPEG pairs. The ORF size was 13,839,360 bytes,
+including the 1,436,160-byte header. The replay checks the strip tag,
+paired filenames, both CameraSettings effect pairs, aspect, bounds and
+the 5,120-byte colour record. The two formats can reuse one record, so
+the replay snapshots each one separately during serialisation. The
+[combined build](issue-201-e-p3-min-shutter.md#isolated-sd-reader-and-recorded-film-names)
+also checks the six-file card and the delayed-reader path.
+
+Stock and packed `15818364…` each completed Natural followed by ART 1–8,
+saving 17 files. On the packed image the six accepted files set mask
+`0x3F`. The replay checked both serialisations for each pair against
+the six card names, stock Diorama and `Portra 400`. It checked the WB,
+matrix, wheels and chroma gains in each record and rehashed every earlier
+file after each shutter release.
+
+The descriptor and saved-file controls caught 53/53 mutations. Three
+initial survivors led to controls for a strip directory before the
+payload, a capacity extending past DRAM and a damaged saved strip count.
+
+File creation alone does not establish success. With status 8 instead
+of 4, `0x6EB09E61` stored error 35344. The stock writer still saved
+`P1010001.ORF` with the unchanged capacity (19,845,120) as the strip
+count and a matching colour record. The file was 21,281,280 bytes.
+The replay therefore checks the native result **before** the guest
+reuses the job, as well as the strip length on the card.
+
+The [stock error controls](../../research_notes/E-P3%20emulator%20parity/raw-error.test.mjs)
+exercise ten handler cases, including simultaneous completion and error,
+exact capacity, a partial third strip and one-byte overflow. The fourth
+length is a guard. The handler checks and the separate error-IRQ shutter
+replay passed. The handler controls caught 25/25 guest mutations.
+
 **Movie remains unverified.** The stock 1.6 record-button experiment
 reached the AVCHD initialisation code. Storing CPU 1 window registers
 and allowing the reads at `0x99500004` and `0x99500068..98` avoided
@@ -101,8 +143,26 @@ The stock trace isolated the overflow to the video input path. Task
 The type 2 input callback signals it at `0x6E8A51C7`. The first 34
 sends at `0x6E8A6DB3` returned zero. The 35th returned −2 at
 5,806 ms, with 32 queued messages. The consumer resumed at 6,245 ms.
-No send at `0x6E8A6E1B` ran. The missing timely release remains open;
+No send at `0x6E8A6E1B` ran. The first submission was at 5,244.084 ms.
+The type 2 dispatch at `0x6E6CA411` ran at 6,244.740 ms. The path
+through `0x6E6BFE89` requests a 1,000 ms wait, consistent with the
+observed delay. The missing timely release remains open;
 the emulator does not inject the release or suppress the queue error.
+
+The register trace found the encoder start at 5,244.161 ms. The guest
+wrote `0xB806` then `0xB807` to `0x99400000` at `0x6E7045EE` and
+`0x6E7045FB`. The IRQ 101 callback and argument were `0x6E6BF4F3` and
+`0x6082D560`. Without an IRQ, the wait returned `0x9A000207` at
+6,244.721 ms. Only `INDEX.BDM` and `MOVIEOBJ.BDM` were present.
+
+With IRQ 101 scheduled five milliseconds after each encoder start,
+the first handler ran at 5,249.721 ms. The guest released input
+`0xA681EE00` at 5,259.869 ms and the consumer resumed at 5,260.039 ms.
+There were 67 starts and 67 acknowledgements, but only 32 releases.
+`AVSCA_INF_CODESIZE_OVER` appeared at 5,254.818 ms and send 67
+returned −2 at 6,339.823 ms. The same two index files were present.
+This stock diagnostic establishes an interrupt path, not a working
+encoder. The code-size result, audio and recording remain open.
 
 **BODY display.** The emulator now loads the MAIN header before reset.
 Without it, the stock screen read 0.0. The replay compares the 32 header
@@ -120,7 +180,7 @@ respectively. The test rejected 15 damaged controls and caught all
 | Crop borders (`ep1/crop.mjs`) | All nine crop masks in the linked code. Fn changes on clipped video also check both published buffers and the LCD. The shutter replay checks the actual chain of review rectangles. | `emulator/e085/{overlay-abi.test,actions.test,recview}.mjs` |
 | Menu rows (`ep1/rows.mjs`) | Staging checks the native Image Aspect pages, both wraps, portrait selection and the resulting photo metadata. The six private rows and stock MF Assist are selected with keys and verified after a flash-only reboot. | `emulator/e085/{session.test,custom-menu.test}.mjs` |
 | Fn picture mode / aspect (`ep1/fnar.mjs`) | Both button assignments, saved 5:4 and the direct choices from cached Live Control and SCP cursors. Physical mapping still needs a camera check. | `emulator/e085/{actions.test,control-panel}.mjs` |
-| EXIF, film looks, SD look loader | Six custom looks and captures, fallback after restart, built-in names, full TIFF controls and the firmware's table selections. No optical colour or RAW processing check. | `emulator/check_pen.mjs`, `emulator/e085/{description.test,looks.test}.mjs` |
+| EXIF, film looks, SD look loader | Six custom looks and captures, fallback after restart, late reads, built-in names, full TIFF controls and the firmware's table selections. RAW checks cover metadata and card writes. Optical colour and compression remain unverified. | `emulator/check_pen.mjs`, `emulator/e085/{description,looks,bank-abi,late-look,raw-capture}.test.mjs` |
 | Boot, updater, way back | #166 gate runs (`check_e085.py`, 10 checks) | |
 | Staging | `tools/make.py` runs `check_pen.mjs`, `check_e085.py` and now `check_e085_lv.mjs` on a private snapshot of every E085 candidate; any failure refuses staging | `tools/make.py` |
 
@@ -345,6 +405,8 @@ The final 2.7 names, tables and loader need their own candidate checks.
 | `emulator/e085/lv.mjs` | address table `A`, `LV_ENTRY`, call frames, tags / ids, `stockBattState`, the 40 battery cases, call / jmp encodings; pure judging `startupChecks`, `probeChecks`, `verdict`; lab parts `openLab` (model registration as `boot-e085.mjs`, optional replay trampoline), `runStart`, `stopAtIdle`, `callAt`, `probes`, `readCells` |
 | `emulator/check_e085_lv.mjs` | the command: control (stock, trampoline) and candidate, each in its own process (`--run` mode, JSON), PASS / FAIL lines, exit 0 only when all pass; `--json OUT` |
 | `emulator/e085/replay.mjs`, `photo.mjs` | [Interactive staging check](issue-180-e-p3-interactive-emulator.md#tests). A failed or missing replay fails the command. The JSON carries each page's code and RGB hash or the replay error. |
+| `emulator/e085/raw-engine.mjs`, `raw-capture.mjs` | RAW register and IRQ model, native completion and paired-file checks. |
+| `research_notes/E-P3 emulator parity/raw-error.test.mjs` | Independent stock controls for the handler's capacity boundary and the error file. Requires the decoded 1.6 MAIN in `build/OLY_E_085_1600_0000_0000/b0.bin`. |
 | `emulator/check_e085_lv.test.mjs` | unit tests of the pure parts; with `E085_LV_INTEGRATION=1` the emulator controls: stock passes, each broken image fails the row it targets, the command on stock, a failing child refused |
 | `emulator/e085/broken.py` + `emulator/test_e085_lv.py` | five deliberately broken images (repacked stock, one change each) and their tests |
 | `tools/make.py`, `tools/test_tools.py` | E085 staging runs `check_e085.py` then `check_e085_lv.mjs` on the same snapshot (per-body command table in #174's form) |
@@ -356,6 +418,7 @@ Run (from the worktree root, `build/node`, `build/toolchain`, `firmware/*.BIN`, 
 .pen-heavy-tools/heavy.sh build/node/bin/node emulator/check_e085_lv.mjs build/<name>/OLY_E_085_1600_0000_0000.BIN
 build/node/bin/node --test emulator/check_e085_lv.test.mjs                       # pure, no emulator
 E085_LV_INTEGRATION=1 .pen-heavy-tools/heavy.sh build/node/bin/node --test --test-concurrency=1 emulator/check_e085_lv.test.mjs
+../.pen-heavy-tools/heavy.sh build/node/bin/node --test --test-concurrency=1 --test-reporter=tap emulator/e085/raw-engine.test.mjs emulator/e085/raw-capture.test.mjs "research_notes/E-P3 emulator parity/raw-error.test.mjs"
 python3 -I emulator/test_e085_lv.py; python3 -I "research_notes/E-P3 emulator parity/test_tools175.py"; python3 -I tools/test_tools.py Make
 ```
 

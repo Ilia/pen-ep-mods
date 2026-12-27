@@ -15,11 +15,12 @@ function geometry({ e, cpu: { R, SP } }, trace, pc) {
   }
 }
 
-function observe(lab, trace) {
+function observe(lab, trace, probes) {
   const { e, cpu } = lab;
   const { R, SP } = cpu;
   const waiting = new Map();
-  setProbes([key, request, reply, stats, serialize, mov, live, primary, secondary], pc => {
+  setProbes([key, request, reply, stats, serialize, mov, live, primary, secondary, ...probes.keys()], pc => {
+    probes.get(pc)?.();
     if (pc === live || pc === primary || pc === secondary) return geometry(lab, trace, pc);
     if (pc === key) trace.order.push(R[0]);
     if (pc === request) {
@@ -49,13 +50,13 @@ function full(e, released) {
   e.post(0x7e1ce8c3, released ? 0x7e423470 : 0x7e423464);
 }
 
-export function shutter(lab) {
+export function shutter(lab, probes = new Map()) {
   const { e } = lab, trace = { order: [], recording: [], bins: [], wakes: [], video: [], origins: [], review: [] };
   const start = e.labMs();
   e.wHooks.set(0x9a900030, flags => {
     if ((flags & 0x21) === 0x21) trace.video.push([e.labMs(), e.store.get(0x9a900038)]);
   });
-  observe(lab, trace);
+  observe(lab, trace, probes);
   try {
     e.setPorts(e.ports & ~2);
     e.at(start + 400, () => full(e, false));

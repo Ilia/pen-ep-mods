@@ -1,0 +1,372 @@
+{
+  "name": "e-p5-v27-drive",
+  "description": "#153: E-P5 BODY 1.K, 1.J plus film Drive restrictions. Emulator only.",
+  "stock": "OLY_E_108_1800_0000_0000.BIN",
+  "stock_sha256": "cc59a4e13b3bf6c46405bd396975cb9c93a7634b7a4a36822259b1fc498b5cfd",
+  "ops": [
+    {
+      "block": 0,
+      "offset": "0x26FF0",
+      "expect": "ffffffffffffffff",
+      "new": "31002e004b000000",
+      "note": "BODY 1.K"
+    },
+    {
+      "block": 0,
+      "offset": "0x9C76DE",
+      "expect": "26d3d97e",
+      "new": "1080127e",
+      "note": "0x7EAC86FE: first format pointer (component 1) only; keep the other three on %X.%X"
+    },
+    {
+      "block": 0,
+      "offset": "0x131760",
+      "expect": "f8b810cdd0fe0000fc",
+      "new": "fcdc00dc127eccf101",
+      "note": "TRI-X 400: all luminance paths"
+    },
+    {
+      "block": 0,
+      "offset": "0x131769",
+      "expect": "dcc0f2447e14a000c8",
+      "new": "fcdc00da127ecce801",
+      "note": "EVERYTHING: private luminance path"
+    },
+    {
+      "block": 0,
+      "offset": "0x3799b0",
+      "expect": "6e27237e",
+      "new": "8927237e",
+      "note": "ISP 72: isolate Light Tone"
+    },
+    {
+      "block": 0,
+      "offset": "0x3799d4",
+      "expect": "6e27237e",
+      "new": "8927237e",
+      "note": "ISP 81: isolate Light Tone"
+    },
+    {
+      "block": 0,
+      "offset": "0x34a6a0",
+      "expect_sha256": "092d98fe9c61882ebe461c5bff00317e7ba4fc2012abfcd471912b3aee84c99a",
+      "new": "08000a000c000f0011001400160019001b001e0020002300260029002c002f003200350038003b003e004200450049004c005000540058005c006000640068006c007000740078007c008100850089008e00920096009b009f00a300a700ac00b000b400b900bd00c100c600ca00cf00d300d800dc00e100e500ea00ee00f300f800fc00010106010a010f01140118011d01220126012b013001350139013e01420147014c015001550159015e01630167016c017001740179017d01820186018b018f01930198019c01a001a501a901ad01b201b601ba01bf01c301c701cc01d001d401d901dd01e101e501ea01ee01f201f601fb01ff01030207020c021002140218021c022102250229022d02310236023a023e02420246024a024e02530257025b025f02630267026b026f02740278027c028002840288028c029002940298029c02a002a402a802ac02b002b402b802bc02c002c402c802cc02d002d402d802dc02e002e302e702eb02ef02f302f702fb02ff02030306030a030e03120316031a031d032103250329032d033003340338033c033f03430347034a034e035203550359035c036003640367036b036e037203750379037c038003830386038a038d039103940397039b039e03a103a503a803ab03ae03b203b503b803bb03be03c203c503c803cb03ce03d103d403d703da03dd03e003e303e603e903ec03",
+      "note": "ISP 69/78: E-P1 luminance"
+    },
+    {
+      "block": 0,
+      "offset": "0x3563e2",
+      "expect": "0700290019000a000f000f00ffff030000000400fafff0ff",
+      "new": "12001600e4ffd0ffe8ffeefffcff020004000a000400feff",
+      "note": "ISP 69: saturation and hue"
+    },
+    {
+      "block": 0,
+      "offset": "0x356610",
+      "expect": "19011901",
+      "new": "00010001",
+      "note": "ISP 69: Cb/Cr gain"
+    },
+    {
+      "block": 0,
+      "offset": "0x34a8a0",
+      "expect_sha256": "593c956071ec3e30e372e4b4d859e3eafd26849d54cc6bd4b9a4e72eceb2dd2f",
+      "new": "000002000400060008000a000c000f0011001400160019001b001e0021002300260029002c002f003200350039003c003f00430047004a004e00520056005a005e00620066006a006e00720076007b007f00830087008c009000940098009c00a100a500aa00ae00b200b700bb00c000c500c900ce00d200d700dc00e000e500ea00ef00f400f800fd00020107010c01110115011a011f01240129012e01330138013d01410146014b01500155015a015f01640169016e01730178017d01820187018c01910196019b01a101a601ab01b001b501ba01c001c501ca01cf01d401d901de01e301e801ee01f301f801fd01010206020b02100215021a021f02230228022d02310236023b023f02440248024d02520256025b025f02640268026d02710276027a027f02830288028c029002950299029d02a202a602aa02af02b302b702bb02bf02c402c802cc02d002d402d802dc02e002e402e802ec02f002f402f802fb02ff02030307030b030e03120316031a031d032103250328032c033003330337033a033e034103450348034c034f03530356035a035d036103640367036b036e037103750378037b037f038203850388038b038f039203950398039b039e03a103a403a703aa03ad03b003b303b603b903bc03bf03c203c503c803cb03ce03d103d403d703d903dc03df03e203e503e703ea03ed03f003f303f503f803",
+      "note": "ISP 70/79: E-P1 luminance"
+    },
+    {
+      "block": 0,
+      "offset": "0x3563fa",
+      "expect": "35004f0064003800ffff3000020003000a0000001600f6ff",
+      "new": "80ff80ff80ff80ff80ff80ff000000000000000000000000",
+      "note": "ISP 70: saturation and hue"
+    },
+    {
+      "block": 0,
+      "offset": "0x356614",
+      "expect": "80018001",
+      "new": "00000000",
+      "note": "ISP 70: Cb/Cr gain"
+    },
+    {
+      "block": 0,
+      "offset": "0x34aaa0",
+      "expect_sha256": "67486543fccf326dde0059e969b9f689c7539c2ef00d64df05c9077ed06d9032",
+      "new": "0c000e00100012001400160018001a001c001f0021002400260029002b002e0031003300360039003c003f004200450048004b004e005200550059005c006000640068006c007000740078007c008000850089008d00920096009b009f00a400a800ad00b100b600ba00bf00c300c800cc00d000d500d900de00e200e700eb00f000f500f900fe00030107010c01110115011a011f01240128012d01320137013c01400145014a014f01540158015d01620167016c01700175017a017f01830188018d01910196019b01a001a401a901ae01b301b801bc01c101c601cb01d001d401d901de01e301e801ec01f101f601fb01ff01040209020d02120217021b022002250229022e02320237023b024002440248024d02510255025a025e02620267026b026f02730278027c028002840288028c029102950299029d02a102a502a902ad02b102b502b902bd02c102c502c902cd02d102d502d902dd02e102e402e802ec02f002f402f802fb02ff02030307030a030e031203160319031d032103240328032b032f03330336033a033d034103440348034b034f035203560359035d036003640367036b036e037103750378037b037f038203850388038c038f039203950399039c039f03a203a503a803ab03af03b203b503b803bb03be03c103c403c703ca03cd03d003d303d603d903dc03df03e203e503e703ea03ed03f003",
+      "note": "ISP 71/80: E-P1 luminance"
+    },
+    {
+      "block": 0,
+      "offset": "0x356412",
+      "expect": "0000100000000f00fbff050000000500000000000200feff",
+      "new": "30002d002d00b8ff3000e3fff6ff0a001c000e0006000a00",
+      "note": "ISP 71: saturation and hue"
+    },
+    {
+      "block": 0,
+      "offset": "0x2c9e0",
+      "expect_sha256": "9f56cda75fefeab90f6fa5d5ddc9601544b121732c5ecccab32e631060453a5d",
+      "new": "1400160019001c001f002100250028002b002e003200350039003c004000440048004c005000540059005d00620067006c00720077007d00830089008e0094009a00a100a700ad00b300b900bf00c500cb00d100d700dd00e200e800ed00f300f800fe00040109010f0114011a011f0125012a01300135013b01400146014b01510156015c01610166016c01710176017c01810186018b01900195019a019f01a401a901ae01b301b701bc01c101c501ca01ce01d301d701dc01e001e401e901ed01f101f501fa01fe01020206020a020e02120216021b021f02230227022a022e02320236023a023e02420246024a024e025102550259025d026102640268026c027002740277027b027f02830286028a028e029102950299029c02a002a402a702ab02ae02b202b602b902bd02c002c402c702cb02ce02d202d502d802dc02df02e302e602e902ed02f002f302f602fa02fd0200030303060309030d0310031303160319031c031f032203250328032b032e0331033403370339033c033f034203450348034b034d0350035303560359035b035e0361036403660369036c036f0371037403770379037c037f0381038403860389038b038e0391039303960398039b039d03a003a203a503a703aa03ac03af03b103b403b703b903bc03bf03c103c403c703ca03cd03cf03d203d503d803db03de03e003e303e603e903ec03",
+      "note": "ISP 72/81: E-P1 luminance"
+    },
+    {
+      "block": 0,
+      "offset": "0x35642a",
+      "expect": "00000b000000000000000300feff0300000000000000fbff",
+      "new": "34003000acffb8ffb3fff8fffbff030006000e000600fcff",
+      "note": "ISP 72: saturation and hue"
+    },
+    {
+      "block": 0,
+      "offset": "0x35661c",
+      "expect": "19011901",
+      "new": "00010001",
+      "note": "ISP 72: Cb/Cr gain"
+    },
+    {
+      "block": 0,
+      "offset": "0x34aea0",
+      "expect_sha256": "50aeece2b6b96717c4535162eaf4d51817325436575902b039d11a89033dc153",
+      "new": "0c000e00100012001500170019001c001e0021002300260029002b002e003100340037003a003d004000430046004a004d005100550058005c006000640068006c007000750079007d00820086008a008f00930098009c00a100a500a900ae00b200b700bb00c000c400c800cd00d100d600da00de00e300e700ec00f100f500fa00fe00030107010c01110115011a011f01230128012d01310136013b013f01440149014e01520157015c01600165016a016e01730177017c01810185018a018e01930198019c01a101a601aa01af01b401b901bd01c201c701cb01d001d501d901de01e301e701ec01f101f501fa01fe01030207020c02110215021a021e02220227022b023002340238023d02410245024a024e02520256025b025f02630267026c027002740278027c028102850289028d029102950299029d02a102a502a902ad02b102b502b902bd02c102c502c902cd02d102d502d802dc02e002e402e802eb02ef02f302f602fa02fe020103050308030c031003130317031a031e032103250328032c032f033203360339033d034003440347034a034e035103540358035b035f036203650369036c036f037303760379037d038003830387038a038d039003940397039a039d03a103a403a703aa03ad03b003b403b703ba03bd03c003c303c603c903cc03cf03d203d503d803db03de03e103e303e603e903ec03",
+      "note": "ISP 73/82: E-P1 luminance"
+    },
+    {
+      "block": 0,
+      "offset": "0x356442",
+      "expect": "070015001300ffff0c000c0001000000fffffdfff6fffaff",
+      "new": "440024001800d4ff2600f0fff4ff080010000a0004000600",
+      "note": "ISP 73: saturation and hue"
+    },
+    {
+      "block": 0,
+      "offset": "0x356620",
+      "expect": "19011901",
+      "new": "00010001",
+      "note": "ISP 73: Cb/Cr gain"
+    },
+    {
+      "block": 0,
+      "offset": "0x2cbe0",
+      "expect_sha256": "9f56cda75fefeab90f6fa5d5ddc9601544b121732c5ecccab32e631060453a5d",
+      "new": "0400060008000a000c000e00100012001400160019001b001e0020002300250028002b002e003000330037003a003d004000440047004a004e005100550058005c006000630067006a006e007200750079007d008100850088008c009000940098009c00a000a400a800ad00b100b500b900bd00c200c600ca00cf00d300d800dc00e100e500ea00ef00f300f800fd00020107010c01110116011b01210126012b01300136013b01400145014b01500156015b01600166016b01700175017b01800185018b01900195019b01a001a501ab01b001b601bb01c001c601cb01d101d601dc01e101e701ec01f101f701fc01020207020c02120217021c02220227022c02310236023c02410246024b02500256025b02600265026a026f0274027a027f02840289028e02930298029d02a202a602ab02b002b502ba02be02c302c702cc02d102d502da02de02e202e702eb02f002f402f902fd02010305030a030e03120316031a031f03230327032b032f03330336033a033e034203450349034c035003530357035a035e036103640368036b036e037103740378037b037e038103840387038a038d0390039203950398039b039e03a003a303a603a803ab03ad03b003b303b503b803ba03bc03bf03c103c403c603c803cb03cd03cf03d203d403d603d803da03dc03df03e103e303e503e703e903eb03ed03ee03f003f203f403",
+      "note": "ISP 74/83: E-P1 luminance"
+    },
+    {
+      "block": 0,
+      "offset": "0x355d2c",
+      "expect": "c8001601",
+      "new": "1401ee00",
+      "note": "ORANGE & TEAL white balance"
+    },
+    {
+      "block": 0,
+      "offset": "0x355d30",
+      "expect": "fa00e700",
+      "new": "e8001c01",
+      "note": "CINE 800 white balance"
+    },
+    {
+      "block": 0,
+      "offset": "0x355eba",
+      "expect": "1101f2fffdfff9ff0a01fdfff9fff2ff1501",
+      "new": "660080001a00660080001a00660080001a00",
+      "note": "LEICA M monochrome matrix"
+    },
+    {
+      "block": 1,
+      "offset": "0x34ecdc",
+      "expect": "50006f0070002000410072007400",
+      "new": "4c00450049004300410020004d00",
+      "note": "English 67: LEICA M"
+    },
+    {
+      "block": 1,
+      "offset": "0x354410",
+      "expect": "50006f0070002000410072007400",
+      "new": "4c00450049004300410020004d00",
+      "note": "English 597: LEICA M"
+    },
+    {
+      "block": 1,
+      "offset": "0x34ecec",
+      "expect": "53006f0066007400200046006f00630075007300",
+      "new": "500052004f002d004d0049005300540000000000",
+      "note": "English 68: PRO-MIST"
+    },
+    {
+      "block": 1,
+      "offset": "0x35442c",
+      "expect": "53006f0066007400200046006f00630075007300",
+      "new": "500052004f002d004d0049005300540000000000",
+      "note": "English 598: PRO-MIST"
+    },
+    {
+      "block": 1,
+      "offset": "0x34ecba",
+      "expect": "500061006c00650026004c006900670068007400200043006f006c006f007200",
+      "new": "4f00520041004e00470045002000260020005400450041004c00000000000000",
+      "note": "English 66: ORANGE & TEAL"
+    },
+    {
+      "block": 1,
+      "offset": "0x35444e",
+      "expect": "500061006c00650026004c006900670068007400200043006f006c006f007200",
+      "new": "4f00520041004e00470045002000260020005400450041004c00000000000000",
+      "note": "English 599: ORANGE & TEAL"
+    },
+    {
+      "block": 1,
+      "offset": "0x34eca4",
+      "expect": "4c006900670068007400200054006f006e006500",
+      "new": "450056004500520059005400480049004e004700",
+      "note": "English 65: EVERYTHING"
+    },
+    {
+      "block": 1,
+      "offset": "0x35447c",
+      "expect": "4c006900670068007400200054006f006e006500",
+      "new": "450056004500520059005400480049004e004700",
+      "note": "English 600: EVERYTHING"
+    },
+    {
+      "block": 1,
+      "offset": "0x34ec8c",
+      "expect": "47007200610069006e0079002000460069006c006d00",
+      "new": "5400520049002d005800200034003000300000000000",
+      "note": "English 64: TRI-X 400"
+    },
+    {
+      "block": 1,
+      "offset": "0x35449e",
+      "expect": "47007200610069006e0079002000460069006c006d00",
+      "new": "5400520049002d005800200034003000300000000000",
+      "note": "English 601: TRI-X 400"
+    },
+    {
+      "block": 1,
+      "offset": "0x34ed02",
+      "expect": "500069006e00200048006f006c006500",
+      "new": "430049004e0045002000380030003000",
+      "note": "English 69: CINE 800"
+    },
+    {
+      "block": 1,
+      "offset": "0x3544c2",
+      "expect": "500069006e00200048006f006c006500",
+      "new": "430049004e0045002000380030003000",
+      "note": "English 602: CINE 800"
+    },
+    {
+      "block": 0,
+      "offset": "0x37912c",
+      "expect": "2bf6227e",
+      "new": "b0f6227e",
+      "note": "ISP 71: Natural RGB"
+    },
+    {
+      "block": 0,
+      "offset": "0x379134",
+      "expect": "34f6227e",
+      "new": "b0f6227e",
+      "note": "ISP 72: Natural RGB"
+    },
+    {
+      "block": 0,
+      "offset": "0x379174",
+      "expect": "2bf6227e",
+      "new": "b0f6227e",
+      "note": "ISP 80: Natural RGB"
+    },
+    {
+      "block": 0,
+      "offset": "0x37917c",
+      "expect": "34f6227e",
+      "new": "b0f6227e",
+      "note": "ISP 81: Natural RGB"
+    },
+    {
+      "block": 0,
+      "offset": "0x301904",
+      "expect": "ddf41de1ff0000",
+      "new": "dddcb4d2ff0000",
+      "note": "Pass four: use the saved input to choose the blend"
+    },
+    {
+      "block": 0,
+      "offset": "0x2cde0",
+      "expect": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+      "new": "5c10f060a001c806a002c90ff86006a045c9082cda00de0000dcff680e00",
+      "note": "PRO-MIST 218/38 for mode 69 in type 1 and 2 jobs only"
+    },
+    {
+      "block": 0,
+      "offset": "0x3f2ba0",
+      "expect": "ae8a3a7e",
+      "new": "20de127e",
+      "note": "ISP 69: check live job before reducing interval"
+    },
+    {
+      "block": 0,
+      "offset": "0x3f2bb0",
+      "expect": "e38a3a7e",
+      "new": "20de127e",
+      "note": "ISP 73: check live job before reducing interval"
+    },
+    {
+      "block": 0,
+      "offset": "0x3f2bb4",
+      "expect": "ca8a3a7e",
+      "new": "20de127e",
+      "note": "ISP 74: check live job before reducing interval"
+    },
+    {
+      "block": 0,
+      "offset": "0x2ce00",
+      "expect": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+      "new": "aa06c805cc9400f8b82ca000c805cc8a00fca808a25e60a000c97ffca428955e60a000c975fcac2c955e60a000c96bfca424955e60a545c912a045c95dfca8e3a15e60a065c953ca42fca8e5a15e60a001c947fca424955e60a54ac91efac84a01c937fca8e3a15e60a068c92dfca8add187a0a001c81eca21fac84901c91bfca8e3a15e60a069c911fca8add187a0a002c907dc03ad2700a545c807dca2ac2700dceaac2700",
+      "note": "Use the native 30 interval only for the three observed preview inputs"
+    },
+    {
+      "block": 0,
+      "offset": "0x420af8",
+      "expect": "4022517e37000000",
+      "new": "a0e8127e6d000000",
+      "note": "Drive rule pointer and count"
+    },
+    {
+      "block": 0,
+      "offset": "0x2dd946",
+      "expect": "7c23527e",
+      "new": "90ef127e",
+      "note": "Enumerate the extended dependency list"
+    },
+    {
+      "block": 0,
+      "offset": "0x2dd9dd",
+      "expect": "7c23527e",
+      "new": "90ef127e",
+      "note": "Search the extended dependency list"
+    },
+    {
+      "block": 0,
+      "offset": "0x2dd94e",
+      "expect": "63",
+      "new": "64",
+      "note": "Enumerate 100 settings"
+    },
+    {
+      "block": 0,
+      "offset": "0x2dd9ed",
+      "expect": "63",
+      "new": "64",
+      "note": "Search 100 settings"
+    },
+    {
+      "block": 0,
+      "offset": "0x2cfe0",
+      "expect": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+      "new": "00000000010000000b000000050005000400040018000000190000001000040011000500170000000d0000000c0000006f006400000000006b01010000000000a7000000000000002c00000000000000f3020100000000006f00650000000000a7000000000000002c00000000000000f3020100000000006f006600000000006b01010000000000a7000000000000002c00000000000000f3020100000000006f00670000000000a7000000000000002c00000000000000f3020100000000006f006800000000006b01010000000000a7000000000000002c00000000000000f3020100000000006f006900000000006b01010000000000a7000000000000002c00000000000000f30201000000000000000000010000000b00000005000500040004001800000019000c00100010001100110017000c000d000c000c000c006f006400000000006b01010000000000a7000100000000003f000000000000002c00000000000000f3020100000000006f00650000000000a7000100000000003f000000000000002c00000000000000f3020100000000006f006600000000006b01010000000000a7000100000000003f000000000000002c00000000000000f3020100000000006f00670000000000a7000100000000003f000000000000002c00000000000000f3020100000000006f006800000000006b01010000000000a7000100000000003f000000000000002c00000000000000f3020100000000006f006900000000006b01010000000000a7000100000000003f000000000000002c00000000000000f3020100000000006f006400000000006b01010000000000a7000100000000002c00000000000000f3020100000000006f00650000000000a7000100000000002c00000000000000f3020100000000006f006600000000006b01010000000000a7000100000000002c00000000000000f3020100000000006f00670000000000a7000100000000002c00000000000000f3020100000000006f006800000000006b01010000000000a7000100000000002c00000000000000f3020100000000006f006900000000006b01010000000000a7000100000000002c00000000000000f30201000000000000000000010000000b000000050005000400050018001800190018001000050011000500170000000d0000000c0000006f006400000000006b01010000000000a7000000000000002c00000000000000663b0100000000006f00650000000000a7000000000000002c00000000000000663b0100000000006f006600000000006b01010000000000a7000000000000002c00000000000000663b0100000000006f00670000000000a7000000000000002c00000000000000663b0100000000006f006800000000006b01010000000000a7000000000000002c00000000000000663b0100000000006f006900000000006b01010000000000a7000000000000002c00000000000000663b01000000000000000000010000000b00000005000500040005001800180019001900100011001100110017000c000d000c000c000c006f006400000000006b01010000000000a7000100000000003f000000000000002c00000000000000663b0100000000006f00650000000000a7000100000000003f000000000000002c00000000000000663b0100000000006f006600000000006b01010000000000a7000100000000003f000000000000002c00000000000000663b0100000000006f00670000000000a7000100000000003f000000000000002c00000000000000663b0100000000006f006800000000006b01010000000000a7000100000000003f000000000000002c00000000000000663b0100000000006f006900000000006b01010000000000a7000100000000003f000000000000002c00000000000000663b0100000000006f006400000000006b01010000000000a7000100000000002c00000000000000663b0100000000006f00650000000000a7000100000000002c00000000000000663b0100000000006f006600000000006b01010000000000a7000100000000002c00000000000000663b0100000000006f00670000000000a7000100000000002c00000000000000663b0100000000006f006800000000006b01010000000000a7000100000000002c00000000000000663b0100000000006f006900000000006b01010000000000a7000100000000002c00000000000000663b01000000000000000000010000000b000000050005000400040018001800190018001000040011000500170000000d0000000c0000006f006400000000006b01010000000000a7000000000000002c000000000000006f00650000000000a7000000000000002c000000000000006f006600000000006b01010000000000a7000000000000002c000000000000006f00670000000000a7000000000000002c000000000000006f006800000000006b01010000000000a7000000000000002c000000000000006f006900000000006b01010000000000a7000000000000002c0000000000000000000000010000000b00000005000500040004001800180019001900100010001100110017000c000d000c000c000c006f006400000000006b01010000000000a7000100000000003f000000000000002c000000000000006f00650000000000a7000100000000003f000000000000002c000000000000006f006600000000006b01010000000000a7000100000000003f000000000000002c000000000000006f00670000000000a7000100000000003f000000000000002c000000000000006f006800000000006b01010000000000a7000100000000003f000000000000002c000000000000006f006900000000006b01010000000000a7000100000000003f000000000000002c000000000000006f006400000000006b010100000000006f006500000000006f006600000000006b010100000000006f006700000000006f006800000000006b010100000000006f006900000000006b010100000000001819517e03000000401f517e0c0000003019517e03000000701f517e0c0000004819517e03000000401f517e0c0000006019517e03000000701f517e0c0000007819517e04000000401f517e0c0000009819517e04000000401f517e0c000000b819517e04000000401f517e0c000000d819517e04000000401f517e0c000000f819517e04000000401f517e0c000000181a517e04000000401f517e0c000000381a517e04000000401f517e0c000000581a517e04000000a01f517e0c000000781a517e04000000401f517e0c000000981a517e04000000401f517e0c000000b81a517e04000000401f517e0c000000d81a517e04000000401f517e0c000000f81a517e04000000401f517e0c000000181b517e04000000401f517e0c000000381b517e04000000401f517e0c000000581b517e04000000401f517e0c000000781b517e04000000401f517e0c000000981b517e04000000701f517e0c000000b81b517e04000000701f517e0c000000d81b517e04000000701f517e0c000000f81b517e04000000701f517e0c000000181c517e04000000701f517e0c000000381c517e04000000701f517e0c000000581c517e04000000701f517e0c000000781c517e04000000d01f517e0c000000981c517e04000000701f517e0c000000b81c517e04000000701f517e0c000000d81c517e04000000701f517e0c000000f81c517e04000000701f517e0c000000181d517e04000000701f517e0c000000381d517e04000000701f517e0c000000581d517e04000000701f517e0c000000781d517e04000000701f517e0c000000981d517e04000000701f517e0c000000b81d517e030000000020517e0c000000d01d517e030000003020517e0c000000e81d517e030000000020517e0c000000001e517e030000003020517e0c00000030e0127e0500000000e0127e0c00000058e0127e0400000000e0127e0c00000078e0127e0500000000e0127e0c000000a0e0127e0400000000e0127e0c000000c0e0127e0500000000e0127e0c000000e8e0127e0500000000e0127e0c000000181e517e030000006020517e0c00000040e1127e0600000010e1127e0c00000070e1127e0500000010e1127e0c00000098e1127e0600000010e1127e0c000000c8e1127e0500000010e1127e0c000000f0e1127e0600000010e1127e0c00000020e2127e0600000010e1127e0c000000301e517e040000009020517e0c00000050e2127e0500000010e1127e0c00000078e2127e0400000010e1127e0c00000098e2127e0500000010e1127e0c000000c0e2127e0400000010e1127e0c000000e0e2127e0500000010e1127e0c00000008e3127e0500000010e1127e0c000000501e517e03000000c020517e0c000000681e517e030000000020517e0c000000801e517e030000003020517e0c000000981e517e03000000f020517e0c000000b01e517e030000002021517e0c00000060e3127e0500000030e3127e0c00000088e3127e0400000030e3127e0c000000a8e3127e0500000030e3127e0c000000d0e3127e0400000030e3127e0c000000f0e3127e0500000030e3127e0c00000018e4127e0500000030e3127e0c000000c81e517e030000005021517e0c00000070e4127e0600000040e4127e0c000000a0e4127e0500000040e4127e0c000000c8e4127e0600000040e4127e0c000000f8e4127e0500000040e4127e0c00000020e5127e0600000040e4127e0c00000050e5127e0600000040e4127e0c000000e01e517e040000008021517e0c00000080e5127e0500000040e4127e0c000000a8e5127e0400000040e4127e0c000000c8e5127e0500000040e4127e0c000000f0e5127e0400000040e4127e0c00000010e6127e0500000040e4127e0c00000038e6127e0500000040e4127e0c000000001f517e03000000b021517e0c00000090e6127e0400000060e6127e0c000000b0e6127e0300000060e6127e0c000000c8e6127e0400000060e6127e0c000000e8e6127e0300000060e6127e0c00000000e7127e0400000060e6127e0c00000020e7127e0400000060e6127e0c000000181f517e02000000e021517e0c00000070e7127e0500000040e7127e0c00000098e7127e0400000040e7127e0c000000b8e7127e0500000040e7127e0c000000e0e7127e0400000040e7127e0c00000000e8127e0500000040e7127e0c00000028e8127e0500000040e7127e0c000000281f517e030000001022517e0c00000084f0507e01000000401f517e0c00000050e8127e0200000040e7127e0c00000060e8127e0100000040e7127e0c00000068e8127e0200000040e7127e0c00000078e8127e0100000040e7127e0c00000080e8127e0200000040e7127e0c00000090e8127e0200000040e7127e0c0000000a002f003000310038005a009200d800ac0070006600f5003c0010011b080000663b00001821527e16000000180000004421527e1f0000002c0000008221527e1e00000004000000be21527e0a00000096010000d221527e0e0000006d000000ee21527e18000000170100001e22527e13000000440100004422527e0b0000006f00000070ef127e0f000000f30200007622527e10000000c00800009622527e02000000190000009a22527e01000000f40200009a22527e010000001d0000009a22527e01000000a30000009c22527e01000000f00300009e22527e0400000008040000a622527e03000000fd000000ac22527e01000000fe000000ac22527e01000000ff000000ac22527e0100000000010000ac22527e0100000001010000ac22527e01000000bf080000ac22527e01000000c3080000ac22527e0100000041010000ae22527e0100000040000000b022527e01000000e2010000b222527e11000000bc010000d422527e1400000025020000fc22527e0100000084020000fe22527e01000000a70000000023527e010000003f0000000023527e010000008b0200000223527e040000002d0000000a23527e01000000220000000a23527e010000000f0100000a23527e010000008c0000000c23527e020000007f0200001023527e010000001b0200001223527e05000000c40200001c23527e010000000c0800001e23527e03000000260800002423527e03000000240900002a23527e01000000b40000002c23527e050000001f0900003623527e02000000a00200002a23527e01000000ab0200002a23527e01000000a10200002a23527e01000000ef0000003a23527e01000000b50100003a23527e01000000b60100003a23527e01000000f40000003c23527e01000000f50000003c23527e01000000f60000003c23527e01000000110100003c23527e010000009e0100003e23527e010000009f0100003e23527e01000000a00100003e23527e01000000a10100003e23527e01000000a20100003e23527e01000000a30100003e23527e01000000a40100003e23527e01000000a50100003e23527e01000000a60100003e23527e01000000a70100003e23527e01000000a80100003e23527e01000000d50100003e23527e01000000fd0100004023527e01000000fe0100004223527e010000009e0000004423527e05000000020100004e23527e01000000030100004e23527e01000000040100004e23527e01000000050100004e23527e01000000fa0000005023527e01000000fb0000005023527e01000000840100005223527e01000000850100005223527e01000000860100005223527e01000000870100005423527e01000000880100005423527e01000000890100005423527e01000000f70000005623527e01000000f80000005623527e01000000f90000005623527e010000006d3b00005823527e06000000d90000005823527e060000002e0900006423527e02000000bd0800006823527e01000000be0800006823527e01000000000000006a23527e01000000c30100006c23527e01000000c90100006e23527e01000000ca0100006e23527e010000003c0200007023527e01000000d30000007023527e01000000190200007223527e03000000360200007823527e01000000683b00007a23527e010000006b0100008cef127e01000000",
+      "note": "Drive maps, conditions, rules and setting dependencies"
+    }
+  ]
+}

@@ -351,6 +351,35 @@ test('E085: both review scalers must use the new ratios independently of playbac
   }
 });
 
+test('E108: EXIF uses the guest default and the actual description field', () => {
+  const main = readFileSync(new URL('../build/OLY_E_108_1800_0000_0000/b0.bin', import.meta.url));
+  assert.match(check('108', main, true).stdout, /EXIF default, bounds and whole TIFF comparison/);
+  // Stock text, destination, width, terminator flag, tag, type, count and source offset.
+  for (const address of [0x7e54fd12, 0x7e3e7f14, 0x7e3e7f19, 0x7e3e7f21,
+    0x7e54d04c, 0x7e54d04e, 0x7e54d050, 0x7e54d054]) {
+    const damaged = Buffer.from(main);
+    damaged[address - 0x7e101020] ^= 1;
+    check('108', damaged, false);
+  }
+  // Change the padding loop from < to <=. This leaves the description
+  // and TIFF intact, but overwrites its right-hand neighbour with a space.
+  const overrun = Buffer.from(main);
+  overrun[0x7e3ea192 - 0x7e101020] = 0xd7;
+  assert.match(check('108', overrun, false).stderr, /E108 EXIF default and bounds/);
+});
+
+test('E108: UI_IN rejects wrong ADC limits, key assignments and polarity', () => {
+  const main = readFileSync(new URL('../build/OLY_E_108_1800_0000_0000/b0.bin', import.meta.url));
+  assert.match(check('108', main, true).stdout, /9 UI_IN press, hold and release sequences/);
+  for (const address of [0x7e1cce8e, 0x7e1ce1cc, 0x7e423688, 0x7e4236a8, 0x7e4235fc, 0x7e423614, 0x7e423634,
+    0x7e42349c, 0x7e4234a1, 0x7e423801]) {
+    const damaged = Buffer.from(main);
+    if (address === 0x7e423801) damaged[address - 0x7e101020] = 7;
+    else damaged[address - 0x7e101020] ^= 1;
+    assert.match(check('108', damaged, false).stderr, /E108 (ADC|UI_IN)/);
+  }
+});
+
 test('E108: the two review paths preserve the five selectable stock aspects', () => {
   const main = readFileSync(new URL('../build/OLY_E_108_1800_0000_0000/b0.bin', import.meta.url));
   assert.match(check('108', main, true).stdout, /both immediate review scalers/);

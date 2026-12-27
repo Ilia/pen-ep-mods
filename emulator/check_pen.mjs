@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import { checkReviewArea } from './review-area.mjs';
 import { checkLiveWindow } from './live-window.mjs';
+import { checkKeys } from './e108/keys.mjs';
 import { checkVignette } from './e085/vignette.mjs';
 import { checkLookParams } from './e085/look-params.mjs';
 import { R, S, PC, SP, MDR, A0, D0 } from '../third_party/om-emu/emu/src/core/cpu.mjs';
@@ -15,7 +16,7 @@ const profiles = {
     lookup: 0x6f373b41, stop: 0x6f373bc6, tag: D0, settings: [[175, 0x9481], [401, 0x30c1], [431, 0x3151]] },
   '085': { base: 0x6e601420, length: 0xd7ffc0, exif: 0x6e8d7b5d, description: 1448,
     lookup: 0x6e85e302, stop: 0x6e85e325, tag: D0 + 2, settings: [[169, 0x9481], [392, 0x3081], [425, 0x3151]] },
-  '108': { base: 0x7e101020, length: 0xefffc0 },
+  '108': { base: 0x7e101020, length: 0xefffc0, exif: 0x7e3e6e29, description: 1448, exifFrame: 40 },
   '126': { base: 0x7d971020, length: 0x11fffc0 },
 };
 const ctx = 0x60200000, out = 0x60220000, stack = 0x6025f000, done = 0x6025ff00;
@@ -42,7 +43,7 @@ function until(pc, ...services) {
 }
 
 function serialize(p, marker, mode, core) {
-  enter(p.exif, 36);
+  enter(p.exif, p.exifFrame ?? 36);
   R[A0] = ctx;
   R[A0 + 1] = out;
   dbgWrite(ctx + p.description, marker);
@@ -88,6 +89,28 @@ function checkExif(p) {
   const tiff = serialize(p, marker);
   const offset = descriptionOffset(tiff);
   assert.deepEqual(tiff.subarray(offset, offset + 32), marker);
+}
+
+function checkE108Exif(p) {
+  // Run the initializer's description copy, including its padding helper.
+  // Poison the field and both neighbours before the guest writes it.
+  enter(0x7e3e7f13, 0);
+  R[A0 + 3] = ctx;
+  dbgWrite(ctx + p.description - 1, Buffer.alloc(34, 0xa5));
+  until(0x7e3e7f27);
+  assert.equal(R[SP], stack);
+  const field = Buffer.from(dbgRead(ctx + p.description - 1, 34));
+  const name = Buffer.from('OLYMPUS DIGITAL CAMERA'.padEnd(31) + '\0');
+  assert.deepEqual(field, Buffer.from([0xa5, ...name, 0xa5]), 'E108 EXIF default and bounds');
+
+  const original = serialize(p, field.subarray(1, 33));
+  const offset = descriptionOffset(original);
+  assert.deepEqual(original.subarray(offset, offset + 32), name, 'E108 EXIF description');
+  // Only the description may differ when a caller supplies a new name.
+  const marker = Buffer.from('PEN serializer fixture'.padEnd(31) + '\0');
+  const tagged = serialize(p, marker);
+  marker.copy(original, offset);
+  assert.ok(original.equals(tagged), 'E108 EXIF changed outside the description or lost the marker');
 }
 
 function checkE085Exif(p, example) {
@@ -739,11 +762,15 @@ if (code === '126') {
 } else if (code === '108') {
   checkArt();
   checkPeaking();
+  checkE108Exif(p);
+  checkKeys({ enter, until, stack, ctx, done });
   addRegion({ base: 0x605e0000, size: 0x10000, kind: K_RAM, off: DRAM_OFF + 0x1320000, name: 'display' });
   checkLiveWindow({ enter, until, ctx, out }, code, false);
   checkReviewArea({ enter, until, ctx, out, stack, done }, code, false);
   console.log('PASS E108: 19 ART pages, 2 chroma selections, 2 peaking dispatches');
   console.log('PASS E108: live windows, both immediate review scalers and mode override');
+  console.log('PASS E108: EXIF default, bounds and whole TIFF comparison');
+  console.log('PASS E108: ADC limits and 9 UI_IN press, hold and release sequences');
 } else {
   checkSettings(p);
   if (code === '085') {

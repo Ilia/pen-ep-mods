@@ -10,11 +10,11 @@ These results describe the emulator, not camera approval.
 | Live-view polling and display updates | Green | Green | Green | Red | Yellow |
 | Menu navigation | Yellow | Yellow | Green | Yellow | Green |
 | Rendered menu pixels | Yellow | Yellow | Green | Red | Green |
-| Button replay | Yellow | Yellow | Yellow | Red | Yellow |
+| Button replay | Yellow | Yellow | Yellow | Yellow | Yellow |
 | Focus peaking | Yellow | Yellow | Yellow | Yellow | Yellow |
 | Aspect ratios | Yellow | Yellow | Yellow | Yellow | Yellow |
 | Film looks | Yellow | Yellow | Yellow | Yellow | Yellow |
-| EXIF | Yellow | Yellow | Yellow | Red | Yellow |
+| EXIF | Yellow | Yellow | Yellow | Yellow | Yellow |
 | Combined 2.7 regression | Green | Yellow | Red | Red | Red |
 
 ## What the checks cover
@@ -109,6 +109,12 @@ These results describe the emulator, not camera approval.
   outstanding. **Separate failure:** archived
   BODY 1.10 fails the strict Y curve check for modes 71, 80, 73 and 82.
 - **E-P5** — [routine tests](issue-166-pen-emulator-gates.md) on 1.8.
+  The [key scanner and EXIF checks](issue-181-e-p5-emulator-parity.md)
+  replay press, hold and release for eight ladder keys and OK. They stop
+  at the guest event emitter, before the application handles the key.
+  The guest initialises the stock description and serialises two TIFF
+  buffers which differ only in tag `0x010E`'s payload. This does not
+  exercise the shutter or prove that a file reached the card.
   The firmware builds 19 ART page selections, chooses two chroma tables and
   dispatches two peaking operations. The page check stops before rendering, and
   selections come from a fixture rather than key presses. On decoded stock MAIN,

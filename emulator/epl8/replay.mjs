@@ -201,7 +201,7 @@ function tones({enter, until, base}, flag) {
   });
 }
 
-function exif({enter, until, base, ctx, out, done, stack}, type, shot) {
+export function exif({enter, until, base, ctx, out, done, stack}, type, shot) {
   enter(base + 0x4c42da, 40);
   R[A0] = ctx;
   R[A0+1] = out;

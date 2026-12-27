@@ -267,8 +267,27 @@ pointers. This checks dispatch with synthetic requests, not rendered images.
 The CPU watchpoint detected no MAIN writes. The six-file guard remained
 intact. Six tests passed including the parent; deleting one guest
 instruction at a time killed 169/169 mutants, with 169/169 instructions
-covered and maximum CRAP 3. Live SD timing, physical cache visibility,
-English menu and EXIF label routing and the camera reset are still open.
+covered and maximum CRAP 3.
+
+#### SD names in JPEG and ORF
+
+The same bounded test now routes the baseline's label lookup at `+3d6f6`
+through the bank selection byte. The stock-name and shot checks run
+before that lookup. The slot offset in `d0` is preserved. With the
+withdrawn ART5 fixture the serialiser wrote `SD TRI-X` for ART5 and
+kept `LEICA M` for ART1. With six custom names, including a 15-character
+name, all 18 comparisons (six slots × three output types) matched the
+built-in run byte for byte outside the 32-byte IFD0 description. The
+test supplied the cleared first ART pair for ORF and the matching effect.
+
+Before selection and after a late load, the serialiser still used built-in
+names. Truncation and a failed close kept their slots' defaults. Alternate
+variants, user text, Natural and the first and last unrelated ART IDs
+kept their original descriptions. Seven tests passed including the
+parent. All seven additional guest instructions ran, and all seven
+instruction deletions were detected (CRAP 2). This is metadata replay,
+not a saved photograph. Live SD timing, physical cache visibility,
+English menu routing and the camera reset are still open.
 
 ## Archived test procedure (cancelled)
 

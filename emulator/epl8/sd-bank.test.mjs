@@ -6,6 +6,7 @@ import {createHash} from 'node:crypto';
 import {existsSync,mkdtempSync,readFileSync,rmSync,writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import test from 'node:test';
+import {exif} from './replay.mjs';
 import {readBin} from '../../third_party/om-emu/emu/host/boot.mjs';
 import {MODELS} from '../../third_party/om-emu/emu/src/fw/models.mjs';
 import {R,S,PC,SP,MDR,A0,D0} from '../../third_party/om-emu/emu/src/core/cpu.mjs';
@@ -28,7 +29,7 @@ function link(dir){
   tool('gcc','-Os','-ffreestanding','-fno-builtin','-Dload=stage','-c','tools/epl8_sd.c','-o',dir+'/stage.o');
   const symbols={fw_open:open,fw_read:read,fw_close:close,locked:base+0x22c7,
     release_slot:base+0x266d,resume:start+6,wheel_resume:base+0x475487,
-    matrix_resume:base+0x47424d,builtins,builtin_matrix:builtins+0xe20,
+    matrix_resume:base+0x47424d,exif_resume:base+0x3d6fc,builtins,builtin_matrix:builtins+0xe20,
     builtin_labels:base+0x3d400,_curves:bank,_wheels:bank+0xc00,_matrix:bank+0xe20,
     _labels:bank+0x1000,_started:bank+0x1ff0,_accepted:bank+0x1ff1,_files:bank+0x2100};
   // Keep the initial path in ROM and give the mutable slot digit a RAM address.
@@ -67,7 +68,7 @@ function setup({code,sym}){
   initMemory(32<<20);
   resetInterp();
   for(const [address,size,offset] of [[base,0x1200000,0],[0x605c0000,65536,0x1200000],
-    [0xa0ab0000,65536,0x1210000],[0xa0360000,65536,0x1220000]]){
+    [0xa0ab0000,65536,0x1210000],[0xa0360000,65536,0x1220000],[0x60200000,0x60000,0x1230000]]){
     addRegion({base:address,size,off:DRAM_OFF+offset,kind:K_RAM,name:'SD bank fixture'});
   }
   dbgWrite(base,main);
@@ -88,6 +89,7 @@ function setup({code,sym}){
   redirect(base+0x47706a,sym.curve40,builtins+2048);
   redirect(base+0x4772e1,sym.curve41,builtins+2048);
   redirect(builtins+0xe0e,sym.matrix,builtins+0xe20);
+  redirect(base+0x3d6f6,sym.exif_labels,base+0x3d400);
   // Keep +22c7 and both stock bitmap routines. Supply just the OS lock
   // operations and the three file service replies in this bounded test.
   for(const [offset,mask,size] of [[0x66e48,128,8],[0x51305,240,32],[0x513f8,128,8]]){
@@ -206,6 +208,21 @@ function fresh(word=0){
 }
 const samples=address=>Array.from({length:6},(_,i)=>bytes(address+i*512,2).readUInt16LE());
 
+const names=['LEICA M','PRO-MIST','ORANGE & TEAL','EVERYTHING','TRI-X 400','CINE 800'];
+const stock='OLYMPUS DIGITAL CAMERA';
+function descriptions(i,expected=names[i],changes={}){
+  const machine={base,done,ctx:0x60200000,out:0x60220000,stack:0x6025f000,until:stop,
+    enter(pc,frame){
+      dbgWrite(machine.ctx,Buffer.alloc(0x60000));
+      begin(pc,frame,machine.stack);
+    }};
+  const effect=[2,1,3,4,6,5][i];
+  const effectDetail=[1280,4352,1280,1280,1280,4352][i];
+  // ORF clears the first ART pair, while the JPEG path keeps it.
+  return [0,1,2].map(type=>exif(machine,type,{id:100+i,variant:1,input:stock,
+    art:type===2?0:effect,effect,effectDetail,expected,...changes}));
+}
+
 test('E126 guest SD bank', {skip:!existsSync(mainFile)}, async t=>{
   const dir=mkdtempSync(tmpdir()+'/e126-bank-');
   t.after(()=>rmSync(dir,{recursive:true,force:true}));
@@ -233,6 +250,25 @@ test('E126 guest SD bank', {skip:!existsSync(mainFile)}, async t=>{
     const expected=bytes(base+0x3d400,264);
     expected.write('SD TRI-X\0',4*44+12,'utf16le');
     assert.deepEqual(bytes(sym._labels,264),expected);
+    descriptions(4,'SD TRI-X');
+    descriptions(0);
+  });
+  await t.test('all JPEG and ORF descriptions follow the selected bank and preserve other metadata',()=>{
+    fresh();
+    const before=names.map((_,i)=>descriptions(i));
+    const custom=files.map(f=>Buffer.from(f));
+    custom[0].write('CARD 1234567890',706);
+    load(custom);
+    descriptions(0);
+    seal();
+    for(let i=0;i<6;i++){
+      const after=descriptions(i,i===0?'CARD 1234567890':`LOOK ${i+1}`);
+      // exif verifies the IFD entry and masks just its 32-byte payload.
+      for(let type=0;type<3;type++) assert.ok(after[type].equals(before[i][type]));
+      descriptions(i,stock,{variant:2});
+      descriptions(i,'User text',{input:'User text'});
+    }
+    for(const id of [0,106,113]) descriptions(0,stock,{id});
   });
   await t.test('all six remain private until the first stream, then survive remount and restart',()=>{
     fresh();
@@ -271,6 +307,7 @@ test('E126 guest SD bank', {skip:!existsSync(mainFile)}, async t=>{
     seal();
     bypass(sites[1]);
     checkDispatch(builtins);
+    descriptions(4);
     st32(0xa0ab02ac,41);
     assert.equal(allocate(),bank);
   });
@@ -282,6 +319,9 @@ test('E126 guest SD bank', {skip:!existsSync(mainFile)}, async t=>{
     checkDispatch(bank);
     assert.equal(ld8(sym._accepted),17);
     assert.deepEqual(samples(bank),[21,8,12,20,25,12]);
+    descriptions(0,'LOOK 1');
+    descriptions(2);
+    descriptions(5);
     assert.deepEqual(bytes(sym._labels+44,132),bytes(base+0x3d400+44,132));
     assert.deepEqual(bytes(sym._wheels+24,120),bytes(builtins+0xc00+24,120));
   });

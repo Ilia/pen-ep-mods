@@ -147,3 +147,15 @@ matrix:
 builtin:
 	mov builtin_matrix,a1
 	jmp matrix_resume
+
+/* The baseline has already validated the shot and the user's description.
+   Keep d0 (44 * slot); d1 is scratch until the first character read. */
+exif_labels:
+	movbu (phase),d1
+	cmp 3,d1
+	bne builtin_name
+	mov _labels,a1
+	jmp exif_resume
+builtin_name:
+	mov builtin_labels,a1
+	jmp exif_resume

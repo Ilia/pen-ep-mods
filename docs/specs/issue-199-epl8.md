@@ -4,6 +4,11 @@
 
 E126 has a 32-byte ASCII ImageDescription at **context +1448** and a three-way TIFF/ORF serialiser. The trial edits the output copy only. [Acceptance](https://github.com/Ilia/pen-ep-mods/issues/199) · [E-P1 study](../../research_notes/E-P1%20film%20name%20EXIF/README.md).
 
+The [SD name replay](../releases/e-pl8-v27-sd-exif-test.md#sd-names-in-jpeg-and-orf)
+checks all three output types against the selected look bank, including
+late fallback. Run `node --test emulator/epl8/sd-bank.test.mjs` with the
+local ORF revision and MN10300 toolchain. Card names remain emulator-only.
+
 ## Builds: reproduce and rebuild
 
 | Spec | SHA-256 | State |

@@ -1,6 +1,76 @@
 # E-PL8 2.7 · Selectable peaking colours
 
-[Colour request](https://github.com/Ilia/pen-ep-mods/issues/182) · P1 · E126 1.1. **Keep Black and White and add Red and Yellow.** The stock controller can switch peaking state. There is no evidence yet that it can render either new colour. First prove a display mapping, then extend the selector.
+[Colour request](https://github.com/Ilia/pen-ep-mods/issues/182) · P1 · E126 1.1. **Keep White and Black and add Red and Yellow.** The owner confirmed the two stock colours and the separate MF Assist toggle. In the emulator the E-PL8 now produces the same four colour fields as a stock PEN-F. The E-PL8 display result is unverified.
+
+## Native colour experiment
+
+Run the fetch and unpack commands below, then `node --test emulator/epl8/peaking.test.mjs`
+with the local MN10300 toolchain. All addresses in this section are **file
+offsets** unless marked as RAM or registers. The test runs individual
+firmware routines with supplied inputs. It does not boot a new updater.
+The baseline check needs `build/e-pl8-v27-crops-exif-2/card/DCOLYMP/E1269999.BIN`.
+For both reference checks set `PEN_F_BIN` to a local stock PEN-F 3.1
+`OLY_E_122_3101_0000_0000.BIN` (defaults to `../firmware-archive/PEN-F/`
+and that filename). Missing images skip their respective checks.
+
+* The English b1 pointer table at `+55da48` has Peaking Settings at
+  index `8e8`, White/Black at `8ea/8eb` and their help at `8ec/8ed`.
+  MAIN `+cb6994` identifies setting 566, count 2. The lists at `+cb45d0`
+  and `+cea724` both encode 1 White, 2 Black. The second descriptor at
+  `+ceb050` has separate choices and help pointers. Appending in place
+  would overwrite other records.
+* The default getter `+279cff` returns 1 for 566 and 0 for 567.
+  `+8d1d38` reads 567 first and passes NONE unless it is 1. Both that
+  path and `+8c5894` map setting 566 value 1 to API 2 and everything
+  else tested (2, 3, 4) to API 1. The replay supplies service replies
+  and stops at each virtual `startMFAssist` call. Any extension must keep
+  the public colour legal and preserve the independent enable control.
+* `+4cce0b` uses RAM `0xa0ac48c8 + 636 × u16[0xa0ac4878]`.
+  `+4ccea4` copies bytes 471–473 into 564–566. `+4ecf69` and `+4efb80`
+  copy enable +302 and that triple into the diagnostic record +76 and
+  +86–88. In a separate processing path `+4d34bd` and `+4dec8c`
+  write only colours 1 and 2 to image model +23 when enabled. Neither
+  clears a previously populated destination for an unsupported colour.
+  The test uses a sentinel to detect a skipped write.
+* `+3d5772` copies model +23 to image +27. `+4611b1` requires a nonzero
+  byte and image +11986 equal to 7 or 8. With a synthetic `4010` resource,
+  `+4613a1` selects `ff00` and copies the type to +1085 (mode 0) or +602
+  (mode 3). `+479692` resolves `ff00` to 151. `+46b543` dispatches via
+  table `+5cd024`, row `+5cd0dc`, to `+46b9b5`. This differs from the
+  `f012` pass at `+46b926`.
+
+**Reference:** PEN-F MAIN SHA-256 `a2eb1d1f1afe47cce148e9aae0a04dfb82547d9de9437d342e012341140913f4`,
+base `0x60021020`. Its diagnostic at `+97294c` names 1 Black, 2 White,
+3 Red, 4 Yellow. The guest dispatcher `+4c929a` selects `+4c9888` for
+`ff00`. `+4daa63` reads the type. With parameter +1120 set to 1, modes
+0 and 3 produce the following values. All three lanes of each signed
+field agree. The first mixed-lane hypothesis was wrong.
+
+| Selection | +56/+58/+60 each | Packed +96 | +112/+114/+116 each |
+|---|---:|---:|---:|
+| Black | −40 | `ffffff` | 1024 |
+| White | 40 | `ffffff` | −1024 |
+| Red | 40 | `0000ff` | 1024 |
+| Yellow | −40 | `00ffff` | 1024 |
+
+The [E126 guest probe](../../emulator/epl8/peaking.S) wraps the two
+setting 566 calls at `+8d1d4b` and `+8c5897`. It maps Red to the White
+path and Yellow to Black, keeping the extra choice in a fixture-owned
+byte. Other settings clear the override and follow the original mapping.
+The test supplies the resulting legal API type to a separate replay.
+The probe branches at `+46ba28` and `+46ba0b` only. Red uses the Black
+gain stores as well as changing the packed colour. The shared tail at
+`+46ba31` also has a caller at `+46b65f`, so it must stay intact.
+
+For stock E126 and the camera-tested EXIF baseline the test compares
+the entire 164-byte command against that image's own original output
+with only the expected fields changed. It retains E126's `2a0000` at
++64 (PEN-F uses `150000`) and replays `+441de5`
+into memory-backed register banks at `0x9e000800` and `0x9e004800`.
+It checks disabled, the separate `f012` pass, Black, White, mismatched
+requests and invalid settings, including 259 and 260. The lab does not
+simulate ISP arithmetic. Live execution, colour on pixels and edge-only
+application remain open. No menu edits or private selection are saved.
 
 ## Stock evidence and reproduction
 
@@ -42,7 +112,7 @@ Stock SHA-256: b0 `14c68eba790445f4b33692a80eafd10b1265eb6633c1e180b6089c8c225fe
 
 ## Builds: reproduce and rebuild
 
-Research only. No E126 candidate, builder, pin or hardware result. Before review add the build JSON, builder inputs and checked regeneration command, `python3 -I tools/make.py builds/<name>.json`, output SHA-256 and camera log.
+Emulator probe only. No E126 colour updater, pin or hardware result. Before review add the build JSON, builder inputs and checked regeneration command, `python3 -I tools/make.py builds/<name>.json`, output SHA-256 and camera log.
 
 ## Synthetic screen aid check
 

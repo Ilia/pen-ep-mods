@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import { checkReviewArea } from './review-area.mjs';
 import { checkLiveWindow } from './live-window.mjs';
 import { checkKeys } from './e108/keys.mjs';
+import { checkDescription } from './e108/description.mjs';
 import { checkVignette } from './e085/vignette.mjs';
 import { checkLookParams } from './e085/look-params.mjs';
 import { R, S, PC, SP, MDR, A0, D0 } from '../third_party/om-emu/emu/src/core/cpu.mjs';
@@ -66,8 +67,8 @@ function serialize(p, marker, mode, core) {
   return Buffer.from(dbgRead(out, 0x20000));
 }
 
-function descriptionOffset(tiff) {
-  assert.equal(tiff.readUInt32LE(0), 0x002a4949);
+function descriptionOffset(tiff, raw = false) {
+  assert.equal(tiff.readUInt32LE(0), raw ? 0x4f524949 : 0x002a4949);
   const ifd = tiff.readUInt32LE(4);
   const count = tiff.readUInt16LE(ifd);
   const descriptions = [];
@@ -768,6 +769,7 @@ if (code === '126') {
 } else if (code === '108') {
   checkArt();
   checkPeaking();
+  checkDescription({ enter, until, ctx, stack, out, done, descriptionOffset });
   checkE108Exif(p);
   checkKeys({ enter, until, stack, ctx, done });
   addRegion({ base: 0x605e0000, size: 0x10000, kind: K_RAM, off: DRAM_OFF + 0x1320000, name: 'display' });

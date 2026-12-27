@@ -368,6 +368,25 @@ test('E108: EXIF uses the guest default and the actual description field', () =>
   assert.match(check('108', overrun, false).stderr, /E108 EXIF default and bounds/);
 });
 
+test('E108: recorded descriptions require the installed branch and intact film bank', () => {
+  const main = readFileSync(new URL('../build/OLY_E_108_1800_0000_0000/b0.bin', import.meta.url));
+  const spec = JSON.parse(readFileSync(new URL('../builds/e-p5-v27-description.json', import.meta.url)));
+  const candidate = Buffer.from(main);
+  for (const op of spec.ops) {
+    const at = Number(op.offset), bytes = Buffer.from(op.new, 'hex');
+    assert.equal(main.toString('hex', at, at + bytes.length), op.expect);
+    bytes.copy(candidate, at);
+  }
+  assert.match(check('108', candidate, true).stdout, /recorded film names, JPEG and RAW preparation/);
+  for (const address of [0x7e3e7471, 0x7e12f480, 0x7e12f532, 0x7e12f54a, 0x7e12f56a, 0x7e12f629]) {
+    const bad = Buffer.from(candidate);
+    const at = address - 0x7e101020;
+    if (address === 0x7e3e7471) main.copy(bad, at, at, at + 8);
+    else bad[at] ^= 1;
+    assert.match(check('108', bad, false).stderr, /E108 description (branch|code)/);
+  }
+});
+
 test('E108: UI_IN rejects wrong ADC limits, key assignments and polarity', () => {
   const main = readFileSync(new URL('../build/OLY_E_108_1800_0000_0000/b0.bin', import.meta.url));
   assert.match(check('108', main, true).stdout, /9 UI_IN press, hold and release sequences/);

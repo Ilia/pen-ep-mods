@@ -27,6 +27,78 @@ function start(lab) {
   assert.deepEqual(startupChecks(obs).filter(([, ok]) => !ok), [], obs.message);
 }
 
+const rowStore = process.env.E085_ROW_PROBE;
+const maximum = [1, 1, 1, 3, 2, 3];
+
+// All six new records collide with existing buckets. Verify the whole
+// stock index after every boot, including records behind the new heads.
+function checkIndex(e) {
+  const stock = new Set(Array.from({ length: 402 }, (_, i) => 0x6ea159d0 + 20 * i));
+  for (let i = 0; i < 128; i++) {
+    let head = e.r32(0x60610b74 + 4 * i);
+    if (i < maximum.length) {
+      assert.equal(head, 0x6ea75b00 + 8 * i);
+      const record = e.r32(head);
+      assert.deepEqual([e.r16(record), e.r16(record + 12)], [7040 + i, maximum[i] + 1]);
+      assert.deepEqual([...e.rd(e.r32(record + 4), maximum[i] + 1)], [0, 1, 2, 3].slice(0, maximum[i] + 1));
+      head = e.r32(head + 4);
+    }
+    while (head) {
+      const record = e.r32(head);
+      assert.ok(stock.delete(record), 'unknown or repeated stock record');
+      assert.equal(e.r16(record) & 127, i, 'wrong bucket');
+      head = e.r32(head + 4);
+    }
+  }
+  assert.equal(stock.size, 0, 'missing stock records');
+}
+
+async function bootRows(flashState) {
+  const lab = await openLab(STOCK, { flashState });
+  const code = readFileSync(rowStore);
+  assert.equal(code.length, 348);
+  patch(lab, 0x6ea71000, code);
+  patch(lab, 0x6ea75b00, Buffer.alloc(48));
+  for (const [site, target, original] of [[0x6e85e1d8, 0x6ea71000, '830042041f'],
+    [0x6e85e22a, 0x6ea71050, 'f1e682004204'], [0x6e8fa6b6, 0x6ea710a0, 'fac99201c4cb']]) {
+    const jump = Buffer.alloc(original.length / 2, 0xcb);
+    jump.set(jmpBytes(site, target));
+    patch(lab, site, jump, Buffer.from(original, 'hex'));
+  }
+  start(lab);
+  assert.ok(stopAtIdle(lab));
+  checkIndex(lab.e);
+  return lab;
+}
+
+function rowValues(lab) {
+  const info = id => callAt(lab, A.info, CALL.info, { 0: id });
+  const words = Array.from({ length: 8 }, (_, i) =>
+    callAt(lab, A.getter, CALL.getter, { 0: 0x85d4, 1: 10727 + i, 4: 0 }));
+  return [...maximum.map((_, i) => info(7040 + i)), ...words, ...[35, 114, 413, 392, 169].map(info)]
+    .map(result => { assert.ok(result.ok, result.why); return result.d0; });
+}
+
+if (rowStore) test('E085: six private settings persist in flash without displacing stock records', async () => {
+  let lab = await bootRows();
+  const before = rowValues(lab);
+  assert.deepEqual(before.slice(0, 6), Array(6).fill(0));
+  const expected = [...maximum, before[6], ...maximum, ...before.slice(13)];
+  for (const change of [0, 1]) {
+    for (const [i, max] of maximum.entries()) {
+      const result = callAt(lab, 0x6e85e22a, [0xe0, 20], { 0: 7040 + i, 1: max + change });
+      assert.ok(result.ok, result.why);
+    }
+    assert.deepEqual(rowValues(lab), expected, change ? 'out-of-range write' : 'saved values');
+  }
+  lab = await bootRows(lab.e.flashStateDoc());
+  assert.deepEqual(rowValues(lab), expected, 'bank commit');
+  const { flash } = lab.e.flashStateDoc();
+  assert.ok(flash.length);
+  lab = await bootRows({ flash });
+  assert.deepEqual(rowValues(lab), expected, 'flash-only restart');
+});
+
 // Read the same parameter as the proposed stabiliser hook, without changing
 // the type or skipping the original initialisation. The lab restores the
 // saved RAM banks later than this call. Only committed flash counts here.

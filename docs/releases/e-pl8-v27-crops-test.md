@@ -41,7 +41,7 @@ exact stock-Fn film spec. Make verifies the expected stock bytes, free
 space, final digest and replay. No assembler is needed.
 
 **Camera result:** The owner confirmed normal startup and the corrected
-badges, then reported a separate problem: with a crop saved, live view
+badges, then reported a separate problem: with **XPN (65:24)** saved, live view
 looks squashed for a split second at power-on before correcting itself.
 This happens before taking a picture, not during immediate review.
 
@@ -78,9 +78,9 @@ so these checks cannot rule out distortion on the physical display.
 node --test --test-name-pattern='First native crop' emulator/epl8/boot.test.mjs
 ```
 
-On the same firmware, aim at a circular object. Power on with the
-affected ratio saved, then repeat with 16:9. Leave the buttons alone.
-Record the ratio and whether the shape changes before or after the
+On the same firmware, aim at a circular object. Power on with XPN
+saved, then repeat with 16:9. Leave the buttons alone.
+Note whether the shape changes before or after the
 black bars appear. A slow-motion phone clip can separate the first
 image from the later overlay.
 

@@ -72,7 +72,7 @@ report remains open. This build does not change display geometry.
 
 | Spec | SHA-256 | State |
 |---|---|---|
-| `builds/e-pl8-v27-crops-film-2.json` | `f671ed6963680e9ded0307a44f93a15c82b70e0dc3a35bf2cab6347af38af5ae` | On camera, badge passed. Brief startup distortion reported with a saved crop; ratio unspecified. |
+| `builds/e-pl8-v27-crops-film-2.json` | `f671ed6963680e9ded0307a44f93a15c82b70e0dc3a35bf2cab6347af38af5ae` | On camera, badge passed. [XPN live view briefly looks squashed at power-on](../releases/e-pl8-v27-crops-test.md#brief-distortion-on-power-up), then corrects itself. |
 | `builds/e-pl8-v27-crops-film.json` | `f7e765afbc381a1116b2f17e56bae3188c93ede93ba1057243b09cd0ace34534` | On camera: seven RAW+JPEG pairs decoded. Right-hand badge blank on 2:1 in the direct aspect selector. |
 
 ```sh

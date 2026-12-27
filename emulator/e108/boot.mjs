@@ -52,13 +52,15 @@ function observeReset(e, fw) {
 }
 
 export function openLab({ file = stock, recovery = false, update, flashState = null, fast = false,
-  temperature = 560, reference = 512 } = {}) {
+  temperature = 560, reference = 512, battery = 745 } = {}) {
   const fw = readBin(file, 'E108');
   if (file === stock) assert.ok(fw.stock, 'unexpected E108 stock MAIN');
   const entries = [{ name: 'DCIM', dir: { entries: [] } }];
   if (update) entries.push({ name: 'DCOLYMP', dir: { entries: [{ name: 'E1089999.BIN', data: update }] } });
   const card = buildFat16({ entries }, { label: 'E108EMU' }).img;
   const e = createE108({ ...fw, card, flashState, fast, rtc: 1700000000 });
+  // Logical ADC 4, physical input 0. The guest decides whether to start.
+  e.adc[0] = battery;
   // Logical channels 34 and 41. The firmware compares their difference
   // against three thresholds. Equal midpoint samples signal overheating.
   e.adc[6] = temperature;
@@ -103,4 +105,5 @@ export function checkStartup(lab, stop) {
   checkInitialisation(lab, stop);
   assert.equal(lab.e.r16(0x6043f4a0), 0, 'E108 thermal state');
   assert.notEqual(lab.e.r32(0x606e48f0), 6, 'E108 heat warning');
+  assert.ok(lab.e.r16(0x6043d7d6) > 1, 'E108 low battery');
 }

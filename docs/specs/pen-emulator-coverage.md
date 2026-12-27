@@ -6,10 +6,10 @@ These results describe the emulator, not camera approval.
 
 | Check | E-P1 | E-P2 | E-P3 | E-P5 | E-PL8 |
 |---|---|---|---|---|---|
-| Reset to application | Green | Green | Green | Red | Yellow |
-| Live-view polling and display updates | Green | Green | Green | Red | Yellow |
+| Reset to application | Green | Green | Green | Green | Yellow |
+| Live-view polling and display updates | Green | Green | Green | Green | Yellow |
 | Menu navigation | Yellow | Yellow | Green | Yellow | Green |
-| Rendered menu pixels | Yellow | Yellow | Green | Red | Green |
+| Rendered menu pixels | Yellow | Yellow | Green | Yellow | Green |
 | Button replay | Yellow | Yellow | Yellow | Yellow | Yellow |
 | Focus peaking | Yellow | Yellow | Yellow | Yellow | Yellow |
 | Aspect ratios | Yellow | Yellow | Yellow | Yellow | Yellow |
@@ -122,10 +122,17 @@ These results describe the emulator, not camera approval.
   Physical boot and Fn behaviour remain unverified.
   **Separate failure:** archived
   BODY 1.10 fails the strict Y curve check for modes 71, 80, 73 and 82.
-- **E-P5** — [routine tests](issue-166-pen-emulator-gates.md) on 1.8.
-  The [key scanner and EXIF checks](issue-181-e-p5-emulator-parity.md)
-  replay press, hold and release for eight ladder keys and OK. They stop
-  at the guest event emitter, before the application handles the key.
+- **E-P5** — [stock 1.8 interactive tests](issue-181-e-p5-emulator-parity.md#stock-shooting-screen-and-controls)
+  passed 20/20. Fast and ordinary reset reached the shooting screen,
+  201 and 192 MOV wakes and 356 and 365 combined DISPLAY commits.
+  Both rotated three video buffers. A missing lens reply produced video
+  alone and failed startup. MENU, INFO, arrows and OK reached the
+  application. The inspected panels and a flash-only restart confirmed
+  the switch from 4:3 to 16:9. Background pictures, touch and physical
+  controls are unverified. A separate menu exit logged a sync error;
+  HALF and FULL reached the guest but no photo was saved.
+  The [routine tests](issue-166-pen-emulator-gates.md) also replay press,
+  hold and release for eight ladder keys and OK up to the event emitter.
   The guest initialises the stock description and serialises two TIFF
   buffers which differ only in tag `0x010E`'s payload. This does not
   exercise the shutter or prove that a file reached the card.

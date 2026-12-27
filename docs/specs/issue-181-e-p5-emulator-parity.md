@@ -42,7 +42,7 @@ The proposed `0x7E1439FE` compares a different value with 99.
 
 `emulator/gen_e108.py` checks both E101 source hashes before generating
 the E108 files under `build/`. It removes the E101 division workaround,
-IMG bypass and synthetic API replies. The lab supplies the first-stage
+IMG bypass, battery override and synthetic API replies. The lab supplies the first-stage
 copy and the MAIN header. The four later reads must start with zeroed
 destinations, use the original arguments and callers and reproduce every
 byte, including the end of the last segment. The unused byte changed in
@@ -90,8 +90,8 @@ It reads the function at +8 and the completion at `0x7E203111` uses
 the first word. The additional callback at `0x7E2064EB` starts a 70 ms
 timer. The guest then acknowledges bit `0x80` at `0x7E263880`. Without
 that callback the body task waits indefinitely at `0x7E20631E`.
-The lab models controller callbacks, not a physical H8. It also assumes
-external power and declines quick start at the early OK read. The
+The lab models controller callbacks, not a physical H8. The original
+initialisation fixture declines quick start at the early OK read. The
 touch controller still times out.
 
 With OK held, the updater found `DCOLYMP/E1089999.BIN` on the virtual
@@ -135,6 +135,20 @@ sample must return without emitting anything. This stops before the
 application consumes the event. It does not test switch debounce or a
 physical key.
 
+The input table at `0x7E4236AC` gives the key ladder logical ADC `0x16`,
+GIO `0x7B`, two matching samples and a 10 ms poll. `0x7E1CDCD4` registers
+`0x7E1CDE3B` with the table entry as its argument. The ADC record at
+`0x7E1BB3EC` maps logical `0x16` to mask 8, physical input 3.
+The delivery routine at `0x7E1CE0F5` sends one byte in group 6, then
+wakes the key task with flag 1. The neighbouring input `0x15` uses
+mask `0x10` and serves the mode dial.
+
+Group 1 bit 1 is HALF (`0x100` at `0x7E423400`), on system port 1.
+Group 2 bit 0 is FULL (`0x101` at `0x7E42345C`), on GIO `0xA0`.
+At `0x7E1CE867` the driver registers the edge callback `0x7E1CE8C3`.
+The records for press and release are `0x7E423464` and `0x7E423470`.
+Release goes through the guest's debounce timer.
+
 ## Live view entry points
 
 Task `0x1F` at `0x7E119988` enters `0x7E39F476`. Its wait wrapper
@@ -161,12 +175,111 @@ An experimental model of those interrupts reached 192 MOV wakes and
 384 image completions by 3,500 ms, but only 33 DISPLAY stores. The
 focus task logged `0x0F802001` at 3,331 ms. This run fails live view.
 
-The E101 battery override also needs replacing. The E108 classifier
+The generator now omits the E101 battery override. The E108 classifier
 at `0x7E1422F5` never returns the forced `0x100` for a ten-bit sample.
 With the override removed, ADC input 0 at 745 gave class `0x200` and
 level 50. At 512 the guest reported level 1, error `0x1D001009` and
 no MOV wakes. With OK released and input 745, the native fast path
 submitted the stream at 139 ms without the ordinary queue 113 start.
+
+The fast path checks the halfword at `sp+20` after two kernel receives
+at `0x7E144711` and `0x7E14458D`. Failure stores the status at
+`0x6043DA34`. Success reaches `ThroughComp!!` at `0x7E143D2E`.
+The handoff at `0x7E143627` passes the live flag in `d0` and the status
+in `d1`. The slower path uses queue 113 and the reply record instead.
+
+At `0x9C000040`, command `0x04000000` starts the live paint job.
+Command `0x01000000` starts the menu job, using IRQ 105, mask
+`0x9C000050`, local enable/status `0x9C004020/24` and ISR `0x7E2113B7`.
+The model completes either job after 1 ms, latches bit
+0 in the local status and raises the corresponding IRQ subject to both masks.
+The firmware clears each status by writing ones. The lab refuses
+other jobs and overlapping starts. The face search also takes 1 ms
+and returns zero detections; reset cancels a pending search. These
+delays are lab inputs. The model does not render sensor pixels.
+
+The commit at `0x7E392BCE` writes `d2` to `0x9A900030`. The guest
+sets bit 5 for the video buffer at `+0x38` and bits 2, 1 and 0 for the
+overlay planes at `+0x44`, `+0x48` and `+0x4C`. It tests for a nonzero
+address and a width of at least 16 before enabling each layer. An OSD
+commit without bit 5 is not evidence of live video.
+
+The focus driver submits command 7 with callbacks `0x7E2B3E30` and
+`0x7E2B397E` and mask `0xC00`. The lab sends events `0x400` and
+`0x800` to this packet. The first handler submits a separate command 8
+through `0x7E2B2DB0`. Its return address at `sp+32` is `0x7E2B3BEA`.
+Three synchronous getters return to `0x7E2B2C44`, `0x7E2B2C5D` and
+`0x7E2B2C77` through the same function. Treating these reads as
+requests for more frames caused a false failure before the shutter test.
+State 1 stops resubmission. At `0x7E2B3C6E` the guest has recognised
+the stop on `0x800`; the lab then posts the original completion.
+
+`live.mjs` enables the normal pin reader on both paths. For ordinary
+start it holds OK low through the 4.5 ms check and releases it at 6 ms,
+before the recovery check. Pulling system port 3 low instead faulted
+at `0x7EE949F1` without starting a stream.
+
+### Stock shooting screen and controls
+
+At 3,500 ms both starts had cleared the five pending bits, passed their
+own reply checks and rotated three video buffers. The gate requires at
+least two different video addresses on combined video and OSD commits
+in the last 100 ms, plus a recent MOV wake. The lab supplies frame
+interrupts and a flat scene. It does not supply a successful API reply.
+
+| OK at 4.5 ms | MOV wakes | Completed paints | Combined DISPLAY commits | Last wake / commit (ms) |
+|---|---:|---:|---:|---|
+| Released | 201 | 402 | 356 | 3486.75 / 3490.54 |
+| Held | 192 | 384 | 365 | 3486.75 / 3489.45 |
+
+With the lens reply withheld, fast start still delivered 201 frames,
+but bit 0 of the pending mask remained set, the prompt
+never appeared and DISPLAY enabled only video (`0x20`). Low battery
+instead reached the prompt with warning layers (`0x07`) and no stream.
+Neither run qualifies as startup.
+
+### Menu replay and flash-only restart
+
+`menu.test.mjs` compares 720×480 RGB images from enabled indexed
+planes with inspected stock frames. Each key is held for 100 ms in a
+700 ms window. Both native edges must arrive exactly once. MENU, INFO
+twice, DOWN, RIGHT, UP, LEFT and OK exercised help, both shooting menu
+tabs, item selection, wrap and re-entry. The starting screen showed P,
+S-AF, ISO-A 1600 and 4:3.
+
+From a fresh start, MENU, RIGHT, UP, UP, RIGHT, DOWN and OK selected
+16:9. The test compares the aspect choices, size readout and changed
+row. One boot with the settings RAM allows the native bank writer to
+commit. A new machine given only the flash pages must display the
+16:9 icon and the corresponding menu. This tests persistence across
+reset, not a power-off save.
+
+The updater lacks the background pictures. The guest rejects the
+erased length `0xFFFFFFFF` at `0x7E34A827`. Each rejection must account
+for exactly one `0x1F000004` from `0x7E34A843`; the test compares all
+error counts, including repetitions omitted from the text log. The
+compositor uses the last written 128-colour bank and a grey underlay.
+The inspected panels used indices below 128 and clear byte `0xFF`.
+This does not verify the hardware palette selection or photo pixels.
+
+The separate shutter experiment delivered HALF and FULL down and up,
+paused live view and received the queue 113 command `0x1B` reply.
+No file reached the card. Returning from MENU also exposed an unfinished
+lens sync cycle (`0x14010001` at `0x7E1FAC3B`). The menu assertions
+above end before that return and do not excuse this error.
+
+```sh
+python3 -I emulator/gen_e108.py
+../.pen-heavy-tools/heavy.sh build/node/bin/node --test --test-concurrency=1 --test-reporter=tap emulator/e108/*.test.mjs
+```
+
+The full stock suite passed 20/20 with no failures, cancellations, skips
+or TODOs. The targeted controls caught 74 generator, 30 Alex, 20 health,
+5 thermal, 4 battery, 21 reset, 10 controller, 14 input, 48 frame,
+50 image, 55 live and 41 menu mutations (372/372). The live controls
+now isolate late commits and too few samples; the menu control requires
+the disabled-layer failure itself. No survivors. Maximum CRAP was 13
+in JavaScript and 2 in the generator.
 
 ## EXIF
 

@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { checkInitialisation, checkRun, checkStartup, openLab, stock } from './boot.mjs';
+import { attachFrames } from './frames.mjs';
 import { setProbes } from '../../third_party/om-emu/emu/src/core/interp.mjs';
 
 function run(e, maxLabMs = 2000) {
@@ -91,6 +92,48 @@ test('E108: held OK with no update exits recovery without a firmware write', () 
   assert.ok(e.card.reads > 0);
   assert.equal(e.card.unknown.size, 0);
   assert.ok(e.flashWrites.every(([a, bytes]) => a + bytes.length <= 0x402c0000));
+});
+
+test('E108: native battery warning and a stream without a lens reply both fail startup', () => {
+  for (const battery of [512, 745]) {
+    const lab = openLab({ battery, fast: true });
+    const { e, cpu } = lab, inputs = [], levels = [], streams = [];
+    if (battery === 512) e.pins.set(0x22, 1);
+    const frames = attachFrames(lab);
+    assert.equal(e.hooks.has(0x7e1422f5), false);
+    setProbes([0x7e1422f5, 0x7e141dc7, 0x7e26692a], pc => {
+      if (pc === 0x7e1422f5) inputs.push(cpu.R[0]);
+      if (pc === 0x7e141dc7) levels.push(cpu.R[0]);
+      if (pc === 0x7e26692a) streams.push(e.labMs());
+    });
+    try {
+      const stop = run(e, 3500);
+      checkRun(e, stop);
+      assert.deepEqual([...new Set(inputs)], [battery]);
+      if (battery === 512) {
+        checkInitialisation(lab, stop);
+        assert.deepEqual(streams, []);
+        assert.equal(frames.frames, 0);
+        assert.equal(e.store.get(0x9a900030), 7, 'warning OSD without video');
+        assert.deepEqual(levels, [1]);
+        assert.ok(e.errLog.some(line => line.includes('0x1d001009 from 7e141e55')));
+        assert.throws(() => checkStartup(lab, stop), /low battery/);
+      } else {
+        // Fast start can already deliver video while waiting for the lens.
+        assert.equal(streams.length, 1);
+        assert.equal(frames.frames, 201);
+        assert.equal(e.store.get(0x9a900030), 32, 'video without shooting OSD');
+        assert.match(e.console, /Usr4/);
+        assert.doesNotMatch(e.console, /:-\)/);
+        assert.throws(() => checkStartup(lab, stop), /CPU0!/);
+        assert.equal(e.r16(0x6043d7d6), 50);
+        assert.equal(levels[0], 50);
+        assert.equal(e.r32(0x60545a30), 1, 'lens still pending');
+      }
+    } finally {
+      setProbes([], null);
+    }
+  }
 });
 
 test('E108: held OK checks every block before writing and restores all four from the card', () => {

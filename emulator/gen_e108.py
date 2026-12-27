@@ -24,7 +24,7 @@ ADDRESS = {
     0x7E466435: 0x7E1552E0, 0x7E466448: 0x7E1552F3, 0x7E468324: 0x7E157C68,
     0x7E4686E8: 0x7E15802C, 0x7E469CDF: 0x7E15B449, 0x7E469D76: 0x7E15B4E9,
     0x7E469D93: 0x7E15B506, 0x7E5018FC: 0x7E1C5B54, 0x7E502705: 0x7E1439CC,
-    0x7E503A6E: 0x7E144E6B, 0x7E53963A: 0x7E1422F5, 0x7E53E792: 0x7E202FF9,
+    0x7E503A6E: 0x7E144E6B, 0x7E53E792: 0x7E202FF9,
     0x7E5C1B5B: 0x7E28DD3C, 0x7E5C1B9F: 0x7E28DD80, 0x7E5CE3E1: 0x7E29CFE5,
     0x7E5CEABB: 0x7E29D7B9, 0x7E628303: 0x7E2F89D2, 0x7E67E493: 0x7E354852,
     0x7E67E5BB: 0x7E354985, 0x7EBA752B: 0x7E8913D5, 0x8FF0008C: 0x8FF00090,
@@ -35,6 +35,8 @@ def body(text):
     # No division workaround, manufactured queue replies or IMG wait bypass.
     text = text[text.index("import { BootLab"):]
     text = text[:text.index("  // S-DIV0:")] + text[text.index("  // S-GIOIN:"):]
+    # E108 has its own ADC thresholds. Let the native classifier run.
+    text = text[:text.index("  // S-BATT:")] + text[text.index("  // observer: the firmware's error log"):]
     text = text[:text.index("  // S-TAKEAPI:")] + text[text.index("  // S-ACC ("):]
     text = text.replace("img = false, takeFake = [0x19], apiFake = ['80:5', '80:1'], ", "")
     # E108 adds a second callback before the command. The original

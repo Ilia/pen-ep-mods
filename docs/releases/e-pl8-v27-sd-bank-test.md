@@ -127,6 +127,42 @@ The guard stayed intact. With no files the guest released slot 42;
 with any valid files it retained the block and used built-ins for the
 missing slots. Both paths preserved slots 34 and 40.
 
+## Revision 2: packed FAT16 regression
+
+All eight [native tests](../specs/issue-207-epl8.md#private-sd-bank)
+passed across twelve boots. The original ART5 file loaded on creation
+and remount. Only ART5 changed on the English Picture Mode screen
+between timely and late reads. No card, blank media, malformed inputs
+and the six file-size boundaries all gave the expected selections.
+Every boot reached a periodic watchdog call and restarted live view.
+
+| Six synthetic files: delay per read | Queued reads | Load finished | First stream | Result |
+|---|---:|---:|---:|---|
+| 1 ms | 24 | 131.79 ms | 221.73 ms | All six |
+| 5 ms | 20 | 231.60 ms | 222.19 ms | Built-ins |
+| 50 ms | 4 | 321.19 ms | 221.92 ms | Built-ins |
+| 150 ms | 2 | 406.35 ms | 221.80 ms | Built-ins |
+
+All three late runs released the bank. The lab observed no MAIN
+transfers, CPU stores into MAIN or the bank guard, or watched faults.
+
+### Revision 2: card faults during ART5
+
+The packed updater read all six camera fixtures on FAT16 with 1 ms
+completions. The lab intercepted ART5's first sector (256) before the
+copy. Removal used the [E126 interrupt](#card-detect-interrupt-control).
+
+| Injection | Failed commands | Queued reads | Accepted files |
+|---|---:|---:|---|
+| `0x1404` once | 1 | 25 | All six after retry (`0x3f`) |
+| `0x1404` every time sector 256 was read | 4 | 26 | All except ART5 (`0x2f`) |
+| Removal with IRQ 117 and persistent `0x1405` | 6 | 19 | ART1–4 (`0x0f`) |
+
+All three finished the loader, reached both periodic watchdog calls
+at 3 and 6 seconds, and processed 138 frames after `FULL MENU MENU HALF
+FULL`. No card transfer targeted MAIN. The contacts do not simulate
+successful photo capture.
+
 ## First bank trial: lab evidence
 
 The trial changes 1,922 decoded MAIN bytes relative to the ORF revision.

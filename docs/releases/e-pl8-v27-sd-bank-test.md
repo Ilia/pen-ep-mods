@@ -1,5 +1,9 @@
 # E-PL8 2.7 · private SD bank camera test
 
+**Do not flash the first bank trial (`4288c5d397e2…`).** On a virtual
+SDXC card with exFAT it reached live view but never attempted a LUT.
+The first revision's test results below are for comparison.
+
 **One firmware update, then change only the files on the card.** This
 trial starts from the camera-tested crops, films and ORF descriptions.
 It keeps stock Fn and HUD. The previous [SD trial](e-pl8-v27-sd-exif-test.md)
@@ -8,13 +12,14 @@ physical cause is still unknown.
 
 ## Files on the Mac mini
 
-Use `build/epl8-stages/e-pl8-v27-crops-sd-bank/4288c5d397e2/`.
+Revision 2 is `build/epl8-stages/e-pl8-v27-crops-sd-bank-2/74e01f44aef6/`.
 Its `card/` contains just `DCOLYMP/E1269999.BIN`. Its `fixtures/LOOKS/`
 contains six separate LUTs. Keep those off the update card.
 
 | Image | SHA-256 |
 |---|---|
-| [Private SD bank trial](../specs/issue-207-epl8.md#private-sd-bank) | `4288c5d397e2b98dbf108b9540c4302374f6ef64d38c39eedcf7cc09d2783bc1` |
+| [Revision 2](../specs/issue-207-epl8.md#private-sd-bank), pending camera test | `74e01f44aef695afe5a19e0a82dd8a38b7c7847730b7a53f2945ae5cc5655e81` |
+| Superseded first bank, lab only | `4288c5d397e2b98dbf108b9540c4302374f6ef64d38c39eedcf7cc09d2783bc1` |
 | Official 1.1 recovery: `build/epl8-recovery/stock-1.1/923aab3d8e76/card/` | `923aab3d8e761c3b4a3108bcc6059b10ff6a9055a0630e0aea8a4707c59daeeb` |
 | Working ORF revision: `build/epl8-stages/e-pl8-v27-crops-exif-2/c560da58907b/card/` | `c560da58907b56ec20bd0fd3046343fa972dc324294c9863ed130f1426596326` |
 
@@ -58,7 +63,41 @@ If all names stay built-in at a step with files, report that separately.
 It may mean the files arrived after first live view. There is no live
 reload. A stable boot alone does not prove the loader ran.
 
-## What changed
+## SDXC and exFAT
+
+The temporary SDXC model reported 249,704,448 sectors, block addressing
+and an SD 3.0 SCR. The synthetic exFAT partition started at sector
+32,768 with 128 KiB clusters. The lab backed 64 MiB and rejected
+out-of-range transfers. This matches the card geometry, not its contents.
+
+At 109.19 ms the first trial saw `0x104` in the allocation word: slots
+34 **and 40** were busy. Its claim rejected any word greater than 7.
+It did zero LUT reads, selected built-ins and reached 98 frames. The
+FAT16 tests alone missed the failure.
+
+The revised claim checks that slot 42 and the state bits are clear,
+then counts occupied bits in slots 32–41. It requires at least seven
+free blocks there. Before each optional open and read it checks that
+the guest is still loading, owns the bank and has at least two free
+blocks there. Bounded tests cover all 1,024 arrangements at each check.
+
+## Revision 2: build and bounded checks
+
+The 1,944-byte loader starts at MAIN `+3a400`. Revision 2 changes
+1,977 decoded MAIN bytes against the camera-tested ORF revision. Both
+other blocks match. The builder reproduced the pinned spec and rejected
+changed inputs and missing redirects. MAIN SHA-256:
+`177c544e8de8cd710d86e773e510e569f51df03ef23d5ca8af03b0dfa52d0c18`.
+
+All 17 bounded tests passed. All 84 instructions in the claim and file
+reader ran. Tests caught 83 deletions. Removing `cmp 0,d0` at `+3a41d`
+is equivalent: the preceding `and` already sets the zero flag used by
+the branch. All 2,048 allocation bitmaps gave identical pointers and
+reservation words with and without the comparison. Tests caught all
+16 targeted builder, replay and candidate-selection mutations. Maximum
+CRAP was 13 for the reader. The three historical loaders linked unchanged.
+
+## First bank trial: lab evidence
 
 The trial changes 1,922 decoded MAIN bytes relative to the ORF revision.
 Both other blocks match. The 1,884-byte loader and selection code starts
@@ -105,6 +144,26 @@ pre-selection test must return the original pointers.
   EXIF lookup. Testing with every normal block busy caught both. All
   220 scoped instructions ran and all 220 deletion mutations were
   detected. The largest CRAP score was 11 for the file reader.
+
+## Packed updater startup regression
+
+The packed test command at `330d05e`
+passed all eight tests across twelve native guest boots. Each session
+reached a periodic watchdog call and restarted live view. No watched
+CPU stores into MAIN or the bank guard, card transfers into MAIN or
+watched faults were observed.
+
+* The archived ART5 file loaded on both album creation and remount.
+  At 1 ms per queued read only the English ART5 screen differed from
+  the 150 ms run. Its hash matched the SD name at 1 ms and the built-in
+  name at 150 ms.
+* No card and a blank card kept built-ins. Mixed files selected only
+  ART1 and ART6. The size test accepted 528, 722 and 1024 bytes and
+  rejected 527, 1025 and 2048 in 18 queued reads.
+* With six synthetic files, 1 ms completions selected all six. At
+  5, 50 and 150 ms the loader finished after first stream start,
+  retained built-ins and freed slot 42. The four runs used 24, 20,
+  4 and 2 queued reads respectively.
 
 ## Native card faults
 

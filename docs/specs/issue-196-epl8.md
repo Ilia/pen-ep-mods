@@ -6,21 +6,24 @@
 
 | Spec | SHA-256 | State |
 |---|---|---|
-| `builds/e-pl8-v27-crops-sd-bank.json` | `4288c5d397e2b98dbf108b9540c4302374f6ef64d38c39eedcf7cc09d2783bc1` | Built, [private SD bank trial](../releases/e-pl8-v27-sd-bank-test.md). No camera result. |
+| `builds/e-pl8-v27-crops-sd-bank-2.json` | `74e01f44aef695afe5a19e0a82dd8a38b7c7847730b7a53f2945ae5cc5655e81` | Built, [exFAT reservation revision](../releases/e-pl8-v27-sd-bank-test.md#sdxc-and-exfat). No camera result. |
+| `builds/e-pl8-v27-crops-sd-bank.json` | `4288c5d397e2b98dbf108b9540c4302374f6ef64d38c39eedcf7cc09d2783bc1` | Superseded (`330d05e`): [no reads on exFAT](../releases/e-pl8-v27-sd-bank-test.md#sdxc-and-exfat). Lab only. |
 | `builds/e-pl8-v27-crops-sd-probe.json` | `530380c4e413e91e8e0079db21e52df69b5242d18e30202df8d8974a8ebd84ba` | Built, [read and discard, emulator only](../releases/e-pl8-v27-sd-exif-test.md#read-and-discard-control) |
 | `builds/e-pl8-v27-crops-sd-exif.json` | `f302eb94ba621fb56d5240fd05e51639f666481e4f60a08c0103b8a925c5d12f` | Withdrawn: [camera boot loop](../releases/e-pl8-v27-sd-exif-test.md). Local replay only. |
 | `builds/e-pl8-v27-sd-1.json` | `919d1b929309191553595194af6c39a6948b9f937971b4daa4417f8772de8a77` | Built, retained processing-only control, generator `32c73bd` |
 | `builds/e-pl8-v27-sd-2.json` | `b1f5ba5040aa198ed8ce729aeb39d1c111a63382c43cb4323e18028416b38865` | Built with English labels, generator `aee1d53` |
 | `builds/e-pl8-v27-integration-2.json` | `36b2e8933bed915b11a64a02a3715de0d17adf96e3cdd5cc28bb216e4006df89` | Built, [combined trial and jq command](issue-207-epl8.md) |
 
-Private bank: from the root, run `python3 -I tools/fetch.py e-pl8`,
-then `python3 -I tools/make.py builds/e-pl8-v27-crops-sd-bank.json`.
+Private bank revision 2: from the root, run `python3 -I tools/fetch.py e-pl8`,
+then `python3 -I tools/make.py builds/e-pl8-v27-crops-sd-bank-2.json`.
 To regenerate the spec, run `python3 -I tools/epl8_sd_bank.py` between
 those commands. It requires the pinned `builds/e-pl8-v27-crops-exif-2.json`,
 Node and `build/toolchain/bin/mn10300-elf-{as,gcc,ld,nm,objcopy}`.
 It checks both input hashes, the baseline MAIN, padding, redirect targets
 and the three decoded blocks against the linked MAIN and original resources.
 [Build checks and replay](issue-207-epl8.md#private-sd-bank).
+For the superseded first bank use `330d05e`, the same fetch and generator
+commands and `python3 -I tools/make.py builds/e-pl8-v27-crops-sd-bank.json`.
 
 Read control: `python3 -I tools/fetch.py e-pl8`, optionally
 `python3 -I tools/epl8_sd_probe.py` with the pinned badge spec and

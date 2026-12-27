@@ -30,7 +30,7 @@ class CropTrials(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'pinned ORF revision'):
                 bank.candidate(body, source)
         trial = bank.candidate(stock, parent)
-        self.assertEqual(trial, json.loads(Path('builds/e-pl8-v27-crops-sd-bank.json').read_bytes()))
+        self.assertEqual(trial, json.loads(Path('builds/e-pl8-v27-crops-sd-bank-2.json').read_bytes()))
         for old, new in zip(json.loads(parent)['ops'], trial['ops']):
             if old['block'] or 'parts' in old:
                 self.assertEqual(new, old)

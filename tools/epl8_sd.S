@@ -14,12 +14,20 @@ entry:
 
 	.global _read_lut
 	.ifdef lut_phase
-	/* The stock buffered read needs another block. Skip optional I/O
-	   if either of the two slots below our bank is busy. */
-	.macro can_read
+	/* Require loading, ownership, and two free blocks among 32..41.
+	   Clear the lowest free bit and check that another remains. */
+	.macro check_space skip
 	mov (lut_phase-3),d0
-	and 0xffffff00,d0
-	cmp 0x01000400,d0
+	mov d0,d1
+	and 0xfffffc00,d1
+	cmp 0x01000400,d1
+	bne \skip
+	not d0
+	and 0x3ff,d0
+	mov d0,d1
+	add -1,d1
+	and d1,d0
+	beq \skip
 	.endm
 	.endif
 _read_lut:
@@ -31,8 +39,7 @@ _read_lut:
 	/* The private bank is useful only while the guest is still loading.
 	   A pending open may finish after the stream selected built-ins. */
 	clr d2
-	can_read
-	bne finish
+	check_space finish
 	.endif
 	mov mode,a1
 	call fw_open,[],4
@@ -43,6 +50,7 @@ _read_lut:
 	cmp 0,a3
 	beq finish
 	.ifdef lut_phase
+	check_space close_lut
 	/* E126 buffered read (+51e241) uses length +268 and position
 	   +308. A short read can otherwise look like a valid smaller LUT. */
 	mov (308,a3),d0
@@ -53,8 +61,6 @@ _read_lut:
 	bcs close_lut
 	cmp 1024,d1
 	bhi close_lut
-	can_read
-	bne close_lut
 	.endif
 	mov a3,a1
 	mov a2,a0

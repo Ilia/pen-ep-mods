@@ -44,7 +44,7 @@ function session(t,trial,files,keys=[],config) {
 
 const stockFn = 'e-pl8-v27-crops-sd-exif';
 const baseline='e-pl8-v27-crops-exif-2';
-const bankImage=process.env.E126_PACKED_BANK==='1'?'e-pl8-v27-crops-sd-bank':baseline;
+const bankImage=process.env.E126_PACKED_BANK==='1'?'e-pl8-v27-crops-sd-bank-2':baseline;
 const nativeBank={skip:bankImage===baseline&&!existsSync(`build/${baseline}/card/DCOLYMP/E1269999.BIN`)};
 const defaults=[0,8,12,20,4,12];
 test('SD bank replay rejects menu sessions and invalid delays',nativeBank,t=>{

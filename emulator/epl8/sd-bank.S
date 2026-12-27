@@ -10,10 +10,21 @@
 
 claim:
 	mov (tail),d0
-	/* Native album startup already holds slot 34. Preserve slots 32..34
-	   and require 35..42 free, leaving at least seven after the claim. */
-	cmp 7,d0
+	/* FAT16 held slot 34; exFAT held 34 and 40. Require slot 42 and
+	   state bits clear, then count use without assuming a cursor. */
+	cmp 0x3ff,d0
 	bhi unavailable
+	mov d0,a0
+	/* Clear up to three set bits. A fourth leaves fewer than seven
+	   spare blocks in slots 32..41 after claiming the bank. */
+	.rept 3
+	mov d0,d1
+	add -1,d1
+	and d1,d0
+	.endr
+	cmp 0,d0
+	bne unavailable
+	mov a0,d0
 	or 0x01000400,d0
 	mov d0,(tail)
 	mov bank,a0

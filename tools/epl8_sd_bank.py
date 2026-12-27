@@ -10,7 +10,7 @@ from epl8_sd import DIGEST, STOCK
 from make import apply
 from oe import unpack
 
-NAME = 'e-pl8-v27-crops-sd-bank'
+NAME = 'e-pl8-v27-crops-sd-bank-2'
 PARENT = Path('builds/e-pl8-v27-crops-exif-2.json')
 PARENT_SHA = '66b4bad1271fe3f13f93a5bee27c12f37c627876f018bfa2b10988fb1a71d59f'
 LINK = """

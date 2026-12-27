@@ -1,7 +1,7 @@
 # E-PL8 2.7 integration
 
-**Do not flash the stock-Fn SD and EXIF trial.** The owner reported a
-boot loop with the ART5 test card. The new trial shares SD and EXIF
+**Do not flash `e-pl8-v27-crops-sd-exif`.** The owner reported a
+boot loop with the ART5 test card. That trial shares SD and EXIF
 changes with Integrations 5 and 6, but omits their custom Fn and HUD.
 The owner confirmed normal startup after official 1.1 recovery. The
 [boot loop investigation](../releases/e-pl8-v27-sd-exif-test.md#startup-investigation)
@@ -16,8 +16,9 @@ The [private SD bank](../releases/e-pl8-v27-sd-exif-test.md#native-bank-results)
 passed twelve native guest boots on the ORF revision, including the
 English Picture Mode and file-size boundary tests. The guest selected
 all six files at 1 ms per queued read and kept built-ins at 5, 50 and
-150 ms through stream restart. The [packed trial](#private-sd-bank)
-adds checks for lost reservations and pressure on the stock buffer pool.
+150 ms through stream restart. The first packed trial skipped all LUTs
+when exFAT used slot 40. [Revision 2](#private-sd-bank) checks the
+number of available blocks and preserves the filesystem's allocation.
 The physical reset remains open.
 
 **Do not flash the direct Fn trials.** The combined build booted, but
@@ -71,16 +72,20 @@ update test.
 
 | Spec | SHA-256 | State |
 |---|---|---|
-| `builds/e-pl8-v27-crops-sd-bank.json` | `4288c5d397e2b98dbf108b9540c4302374f6ef64d38c39eedcf7cc09d2783bc1` | Built, [camera test](../releases/e-pl8-v27-sd-bank-test.md) pending. |
+| `builds/e-pl8-v27-crops-sd-bank-2.json` | `74e01f44aef695afe5a19e0a82dd8a38b7c7847730b7a53f2945ae5cc5655e81` | Built, [exFAT reservation revision and camera test](../releases/e-pl8-v27-sd-bank-test.md). No camera result. |
+| `builds/e-pl8-v27-crops-sd-bank.json` | `4288c5d397e2b98dbf108b9540c4302374f6ef64d38c39eedcf7cc09d2783bc1` | Superseded (`330d05e`): [no reads on exFAT](../releases/e-pl8-v27-sd-bank-test.md#sdxc-and-exfat). Lab only. |
 
-Skip the generator for the checked-in spec. From the root with Node,
-om-emu and the pinned ORF revision spec:
+For revision 2, from the root with Node, om-emu and the pinned ORF
+revision spec, skip the generator for the checked-in spec:
 
 ```sh
 python3 -I tools/fetch.py e-pl8
 python3 -I tools/epl8_sd_bank.py
-python3 -I tools/make.py builds/e-pl8-v27-crops-sd-bank.json
+python3 -I tools/make.py builds/e-pl8-v27-crops-sd-bank-2.json
 ```
+
+For the first bank use `330d05e` for the same fetch, generator and
+packed tests, with `python3 -I tools/make.py builds/e-pl8-v27-crops-sd-bank.json`.
 
 The generator uses `build/toolchain/bin/mn10300-elf-{as,gcc,ld,nm,objcopy}`
 and `emulator/epl8/sd-bank.mjs` to link `emulator/epl8/sd-bank.S` and

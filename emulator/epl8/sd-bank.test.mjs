@@ -426,8 +426,8 @@ test('E126 guest SD bank', {skip:!existsSync(mainFile)}, async t=>{
     for(let i=0;i<6;i++) assert.equal(bytes(sym._labels+i*44+12,14).toString('utf16le'),`LOOK ${i+1}\0`);
     assert.deepEqual(bytes(bank+0x4000,64),Buffer.alloc(64,0xa5));
   });
-  await t.test('preserve earlier allocations including slot 34 on native startup',()=>{
-    for(const word of [1,4,7]){
+  await t.test('preserve earlier allocations including FAT16 and exFAT startup words',()=>{
+    for(const word of [1,4,7,0x104,0x380]){
       fresh(word);
       load(files,{during:()=>assert.equal(ld32(tail),0x01000400|word)});
       seal();
@@ -435,8 +435,35 @@ test('E126 guest SD bank', {skip:!existsSync(mainFile)}, async t=>{
       checkDispatch(bank);
     }
   });
+  await t.test('pool headroom depends on free count, not which slots the filesystem uses',()=>{
+    for(let word=0;word<1024;word++){
+      const used=word.toString(2).replaceAll('0','').length;
+      st32(tail,word);
+      begin(sym.claim);
+      stop(done);
+      assert.equal(R[A0]>>>0,used<=3?bank:0);
+      assert.equal(ld32(tail),used<=3?word|0x01000400:word);
+      for(const afterOpen of [false,true]){
+        begin(sym._read_lut);
+        R[D0]=bank+0x2000;
+        R[D0+1]=bank+0x2100;
+        st32(tail,0x01000400|(afterOpen?0:word));
+        if(!afterOpen && used>8){
+          stop(done);
+          assert.equal(R[D0],0);
+          continue;
+        }
+        stop(open);
+        st32(tail,0x01000400|word);
+        R[A0]=handle;
+        st32(handle+268,722);
+        st32(handle+308,0);
+        stop(used<=8?read:close);
+      }
+    }
+  });
   await t.test('pool pressure before and during open skips reads without leaking the handle',()=>{
-    for(const occupied of [0x100,0x200,0x3ff]){
+    for(const occupied of [0x1ff,0x3fe,0x3ff]){
       fresh(4);
       begin(sites[0]);
       R[A0]=album; R[A0+1]=mode;
@@ -561,7 +588,7 @@ test('E126 guest SD bank', {skip:!existsSync(mainFile)}, async t=>{
     assert.equal(ld32(tail),0x04000000);
     seal();
     checkDispatch(builtins);
-    for(const word of [0,8,0x400,0x7ff]){
+    for(const word of [0,15,0x3c0,0x400,0x7ff]){
       fresh(word);
       if(word) bypass(sites[0]);
       seal();

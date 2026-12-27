@@ -91,7 +91,7 @@ for why avoiding direct transfers still leaves the physical reset open.
 
 Use the pinned `e-pl8-v27-crops-exif-2` updater and the local MN10300
 toolchain. `--trial-sd-bank` links the loader in memory on this parent.
-With `--candidate e-pl8-v27-crops-sd-bank` it instead executes the
+With `--candidate e-pl8-v27-crops-sd-bank-2` it instead executes the
 packed trial, checking its MAIN against a separately linked parent.
 Set `E126_PACKED_BANK=1` on the native test command to exercise this path.
 It accepts `0`, `1`, `5`, `50` or `150` milliseconds of delay per queued

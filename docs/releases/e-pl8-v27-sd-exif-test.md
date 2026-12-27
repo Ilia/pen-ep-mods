@@ -421,6 +421,21 @@ bounded test substitutes the OS lock and file service returns.
 
 #### Native bank results
 
+The expanded regression through `a9485b9` passed **eight tests across
+twelve guest boots** using the command below. In addition to the nine
+boots in the original table, it checks two [English Picture Mode
+sessions](#native-english-picture-mode-screens) and a [file-size boundary
+session](#check-the-complete-file-before-accepting-a-look). All twelve
+reached the periodic watchdog service and restarted the stream. No
+watched CPU stores into MAIN or the slot 42 guard, card transfers into
+MAIN, or watched fault paths were observed.
+
+With six files and 1 ms per completion, 24 queued reads finished at
+131.79 ms, before stream start at 221.73 ms. The 5, 50 and 150 ms cases
+kept built-ins and released slot 42 after 20, 4 and 2 reads respectively.
+The withdrawn updater also boots in this lab. Passing this regression
+does not show that the camera will start.
+
 All six tests passed across nine fresh guest boots with the revised
 reservation (`1c457f4`). Run from the repository root:
 

@@ -51,6 +51,10 @@ node --test emulator/epl8/sd-bank.test.mjs
 node --test --test-name-pattern='E126 native SD bank' emulator/epl8/sd.test.mjs
 ```
 
+The [expanded regression](../releases/e-pl8-v27-sd-exif-test.md#native-bank-results)
+passed all eight native tests across twelve boots with menu routing,
+file-length validation, early cancellation and guard watchpoints enabled.
+
 The [native reservation check](../releases/e-pl8-v27-sd-exif-test.md#native-reservation-check)
 found slot 34 in use before the album open. The original experiment
 skipped every file. The revised test checks that the guest actually

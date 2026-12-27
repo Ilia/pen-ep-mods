@@ -103,8 +103,9 @@ With that sequence both stock and the moved virtual menu passed the
 full 39-choice UP cycle, wrapped back to 1/50 and retained 1450 after
 the flash-only restart. X-Sync and ISO-Auto stayed at 1920 and 1.
 The replay checked the E/F boundary, both rows in F and the first row
-of G. The single named test passed with no skips. All 24 targeted
-replay mutations were detected.
+of G. The single named test passed with no skips. It requires the exact
+initial ISO-Auto value rather than learning it from the menu under test.
+All 26 targeted replay mutations were detected. Maximum replay CRAP: 5.
 
 The corrected bit-search device passed 77/77 live checks comparing stock
 with BODY 1.B. The separate 10/10 boot and updater control used stock on

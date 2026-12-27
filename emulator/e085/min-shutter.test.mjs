@@ -72,13 +72,12 @@ function select(lab, moved) {
   }
   press(lab, 'DOWN');
   cursor(lab, tab, row, refs[0]);
-  const initial = values(lab);
-  assert.deepEqual(initial.slice(0, 2), [1536, 1920]);
+  assert.deepEqual(values(lab), [1536, 1920, 1], 'initial speed, X-Sync and ISO-Auto');
   for (const [i, key] of ['INFO', 'INFO', 'RIGHT', 'UP', 'OK'].entries()) {
     press(lab, key);
     cursor(lab, tab, row, refs[[1, 0, 2, 3, 4][i]]);
   }
-  const saved = [1450, ...initial.slice(1)];
+  const saved = [1450, 1920, 1];
   assert.deepEqual(values(lab), saved);
   keys(lab, 'RIGHT DOWN MENU');
   assert.deepEqual(values(lab), saved, 'cancelled change');

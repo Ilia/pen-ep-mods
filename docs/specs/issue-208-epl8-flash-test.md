@@ -9,7 +9,7 @@ have no marker. This probe contains no 2.7 features.
 
 | Spec | SHA-256 | State |
 |---|---|---|
-| `builds/e-pl8-v27-flash-test.json` | `bde9642bc317f2fc5cfe4949ef1ba312684cbe9220b46437931afe8ea98b5891` | On camera, English marker passed |
+| `builds/e-pl8-v27-flash-test.json` | `bde9642bc317f2fc5cfe4949ef1ba312684cbe9220b46437931afe8ea98b5891` | Passed on camera, stock 1.1 restored |
 
 From the repo root with Python 3, the pinned om-emu submodule and Node
 at `build/node/bin/node`:
@@ -57,8 +57,10 @@ they do not exercise card installation, recovery or photo capture.
 On 27 December 2026 the owner reported a successful stock 1.0 → 1.1
 card update, then saw `Aspect TEST!` after installing the modified 1.1
 image. Both files matched their pins on the card. This confirms a
-same-version resource update. A cold restart without the update card,
-aspect selection, capture, playback and recovery have no separate result yet.
+same-version resource update. The owner then confirmed the rollback check:
+after reinstalling official 1.1 and restarting, the stock label returned.
+This verifies rollback from a working camera. Recovery from a failed boot,
+aspect selection, capture and playback were not tested separately.
 
 1. Confirm the body is an E-PL8. Record its firmware version and photograph
    Shooting Menu 1 in English or Japanese before testing. Back up the card

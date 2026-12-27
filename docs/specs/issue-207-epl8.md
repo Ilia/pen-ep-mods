@@ -54,6 +54,34 @@ update test.
 
 ## Builds: reproduce and rebuild
 
+### Isolated startup controls
+
+| Spec | SHA-256 | State |
+|---|---|---|
+| `builds/e-pl8-v27-crops-exif.json` | `c30735abbe80b573add83479fcd22bd6e9e6998a6e145ccaaf997dfad0f5fd5d` | Built, [camera check pending](../releases/e-pl8-v27-crops-exif-test.md) |
+| `builds/e-pl8-v27-crops-sd-probe.json` | `530380c4e413e91e8e0079db21e52df69b5242d18e30202df8d8974a8ebd84ba` | Built, [emulator only](../releases/e-pl8-v27-sd-exif-test.md#read-and-discard-control) |
+
+Each starts independently from the badge build. Skip `jq` and the probe
+generator to use the checked-in specs. `jq` checks both parent pins and
+the shared film operations. It keeps six private labels and two EXIF
+operations, omitting the loader, its state and the menu pointers.
+`tools/epl8_sd_probe.py` uses `build/toolchain/bin/mn10300-elf-{as,ld,objcopy}`
+and `tools/epl8_sd_probe.S`. It checks the stock and badge spec hashes,
+album calls and padding, and selects only the read call and code.
+Make checks the stock ranges, overlap and result pin and runs Node with
+om-emu. The build and test commands run from the project root.
+
+```sh
+python3 -I tools/fetch.py e-pl8
+jq -es 'if .[0].sha256=="f671ed6963680e9ded0307a44f93a15c82b70e0dc3a35bf2cab6347af38af5ae" and .[1].sha256=="56fc29863fe68ca3179416379a20b9d1afaa900773aff5cab4be542f93114d81" and .[0].ops[141:189]==.[1].ops[:48] and (.[1].ops|length)==72 then .[0] + {name:"e-pl8-v27-crops-exif",description:"#199: built-in EXIF names on the #207 crop badge build, stock album calls and Fn",ops:(.[0].ops + [.[1].ops[52:][] | select(.block==0)]),sha256:"c30735abbe80b573add83479fcd22bd6e9e6998a6e145ccaaf997dfad0f5fd5d"} else error("unexpected badge or EXIF parent") end' builds/e-pl8-v27-{crops-film-2,exif-1}.json > builds/e-pl8-v27-crops-exif.json
+python3 -I tools/make.py builds/e-pl8-v27-crops-exif.json
+nice node --test --test-concurrency=1 --test-name-pattern=crops-exif emulator/epl8/boot.test.mjs
+python3 -I tools/epl8_sd_probe.py
+python3 -I tools/make.py builds/e-pl8-v27-crops-sd-probe.json
+python3 -I tools/test_epl8_crops.py CropTrials.test_sd_probe
+node --test --test-reporter=spec emulator/epl8/sd-probe.test.mjs
+```
+
 ### SD looks and EXIF with stock Fn
 
 | Spec | SHA-256 | State |

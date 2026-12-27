@@ -8,11 +8,16 @@ E126 has a 32-byte ASCII ImageDescription at **context +1448** and a three-way T
 
 | Spec | SHA-256 | State |
 |---|---|---|
+| `builds/e-pl8-v27-crops-exif.json` | `c30735abbe80b573add83479fcd22bd6e9e6998a6e145ccaaf997dfad0f5fd5d` | Built, [built-in names only, camera check pending](../releases/e-pl8-v27-crops-exif-test.md) |
 | `builds/e-pl8-v27-crops-sd-exif.json` | `f302eb94ba621fb56d5240fd05e51639f666481e4f60a08c0103b8a925c5d12f` | Withdrawn: [camera boot loop](../releases/e-pl8-v27-sd-exif-test.md). Local replay only. |
 | `builds/e-pl8-v27-exif-1.json` | `56fc29863fe68ca3179416379a20b9d1afaa900773aff5cab4be542f93114d81` | Built, guest serialiser only |
 | `builds/e-pl8-v27-integration-3.json` | `03670e36ada50a1a420a3234345f4aa561aeadf940959a02243ab03f028ecb1c` | Built, [integration and jq command](issue-207-epl8.md) |
 
-Stock Fn trial: `python3 -I tools/fetch.py e-pl8`, optionally [regenerate
+Built-in names: `python3 -I tools/fetch.py e-pl8`, optionally [regenerate
+with jq from the badge and EXIF specs](issue-207-epl8.md#isolated-startup-controls),
+then `python3 -I tools/make.py builds/e-pl8-v27-crops-exif.json`.
+
+Withdrawn trial (lab only): `python3 -I tools/fetch.py e-pl8`, optionally [regenerate
 with jq from the pinned badge, film and EXIF specs](issue-207-epl8.md#sd-looks-and-exif-with-stock-fn),
 then `python3 -I tools/make.py builds/e-pl8-v27-crops-sd-exif.json`.
 

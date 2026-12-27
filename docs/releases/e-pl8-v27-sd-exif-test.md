@@ -76,11 +76,81 @@ moved from 119 ms (before any frames at 1 ms delay) to 1,915 ms (after
 publish after live view starts. It does not prove a concurrent read
 or explain the physical reset.
 
-Keep the failed versions off the camera. Isolate the EXIF hook on the
-working badge parent without the album calls or mutable SD labels.
-For the loader, test a read into private storage without publishing,
-then require a single hand-off before use or keep the built-ins for
-that boot. Check task stack limits and cache visibility separately.
+### Read and discard control
+
+**Emulator only.** The [two controls](../specs/issue-207-epl8.md#isolated-startup-controls)
+start from the working badge build independently. Only the
+[built-in EXIF control](e-pl8-v27-crops-exif-test.md) is awaiting camera
+testing. The read control and its spec are archived under
+`build/epl8-stages/e-pl8-v27-crops-sd-probe/530380c4e413/`.
+
+The read control changes 107 decoded bytes. It redirects only the album
+read open (`+e0bdc8`) to 105 bytes of code and constants at `+3a400`.
+It opens `C:\LOOKS\ART5.LUT` in `rd` mode, discards at most 16 reads
+of 64 bytes into a stack buffer, closes the handle and resumes the
+original album open. It does not try to detect oversize files or
+interpret LUTs. It runs per album read open, not on album creation.
+The isolated opcode tests cover missing files and lengths 0, 63, 64,
+722, 1024 and 2048, including the original arguments and return frame.
+
+Native FAT16 with the archived `SD TRI-X` file:
+
+| Session | LUT opens / reads / closes | Sectors read / written |
+|---|---|---|
+| Probe, new album | 0 / 0 / 0 | 90 / 685 |
+| Badge parent, existing album | 0 / 0 / 0 | 631 / 547 |
+| Probe, existing album | 1 / 12 / 1 | 645 / 547 |
+| Same, 150 ms delay per queued SD read | 1 / 12 / 1 | 645 / 547 |
+
+Both probe remounts returned the exact 722-byte fixture by SHA-256.
+All four sessions reached 59 processed frames and the same LCD hash
+prefix `9300aeadc8353f59`. Watchpoints on both MAIN aliases saw no
+guest stores. In contrast, even on a blank card the withdrawn loader
+wrote its started byte at `+3b3fc` and changed its path six times.
+The lab does not establish that MAIN is writable or coherent across
+cores on the camera.
+
+### Album stack
+
+In the guest, the task record at `0x606b7738` contains `0x605c1694`,
+entry `0x7e77b0ca` (MAIN `+e0a0aa`) and size `0x400`. Adjacent records
+are 120 bytes apart. Using `0x605c1294` as the estimated lower bound,
+the lowest observed write from task entry was `0x605c145c` (456 bytes
+clear) on the parent and built-in EXIF build, `0x605c1454` (448 bytes)
+on probe remount, and `0x605c1448` (436 bytes) on the withdrawn trial
+creating an album. The latter also held with 150 ms delays. This wider
+measurement includes stock calls outside the album open measured above.
+There is no observed overflow in these runs. Interrupt load, actual stack
+limits and protection on hardware are still unverified.
+
+### One decision before live view (simulation only)
+
+In a temporary lab experiment, the E126 loader ran with its path, flags,
+buffers, labels and tables linked to separate simulated RAM. The lab
+initialised the private tables from the built-ins. Six 722-byte LUT1
+files had distinct first curve samples 21–26 and names `TEST 1` through
+`TEST 6`. At the first `Start_Through` (`+2ae82e`) the **host** copied
+the completed bank only if the loader had returned. Otherwise it kept
+the built-ins for the session. The guest did all file I/O and validation.
+
+| Delay per queued read | Loader returned | First decision | Active first samples |
+|---|---:|---:|---|
+| 1 ms | 132 ms | 222 ms | 21, 22, 23, 24, 25, 26 |
+| 5 ms | 255 ms | 222 ms | 0, 8, 12, 20, 4, 12 |
+| 150 ms | 3,709 ms | 222 ms | 0, 8, 12, 20, 4, 12 |
+
+All runs finished with private mask `0x3f`. Neither delayed run changed
+the active bank after the decision, including a second stream start.
+There were no observed reads of the watched tables before that first
+decision in these sessions. This does not cover all saved modes.
+
+Buffer location mattered: at lab-only `0x2f000000`, six reads returned
+722 each but the destination header remained zero and validation rejected
+all six. At `0x6f000000` the header was `LUT1`. Neither address is an
+allocation for the camera. Before integrating, establish owned RAM,
+address translation and cache visibility, and a firmware hand-off that
+cannot expose partial data. A host copy while the guest is paused does
+not establish that property. The physical reset remains unexplained.
 
 ## Archived test procedure (cancelled)
 

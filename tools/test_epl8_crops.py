@@ -14,11 +14,25 @@ import epl8_crop_review as review
 import epl8_crop_badge as badge
 import epl8_crop_fn as crop_fn
 import epl8_fn_direct as direct
+import epl8_sd_probe as probe
 from make import apply, verify
 from oe import unpack
 
 
 class CropTrials(unittest.TestCase):
+    @unittest.skipUnless((Path('firmware') / STOCK).exists(), 'requires E126 stock')
+    def test_sd_probe(self):
+        stock = (Path('firmware') / STOCK).read_bytes()
+        parent = probe.PARENT.read_bytes()
+        for body, source in [(b'', parent), (stock, parent + b' ')]:
+            with self.assertRaisesRegex(ValueError, 'pinned badge'):
+                probe.candidate(body, source)
+        trial = probe.candidate(stock, parent)
+        self.assertEqual(trial, json.loads(Path('builds/e-pl8-v27-crops-sd-probe.json').read_bytes()))
+        self.assertEqual(trial['ops'][:-2], json.loads(parent)['ops'])
+        self.assertEqual([(op['block'], op['offset']) for op in trial['ops'][-2:]],
+                         [(0, '0xe0bdc9'), (0, '0x3a400')])
+
     @unittest.skipUnless((Path('firmware') / STOCK).exists(), 'requires E126 stock')
     def test_direct_badge(self):
         stock = (Path('firmware') / STOCK).read_bytes()

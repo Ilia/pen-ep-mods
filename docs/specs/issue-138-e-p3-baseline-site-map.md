@@ -226,6 +226,14 @@ copy matched byte for byte. Targeted mutations: 13/13 builder, 15/15
 replay selection, 30/30 guest observation. No survivors. Maximum CRAP
 was 24 in the Python staging driver and 3 in the JavaScript replay.
 
+The repeat run checked that all 79,500 bytes started clear, not just
+the marker. It required exactly one reset read and retained a snapshot
+of that first copy. Packed P1 passed again (1/1, no skips). The revised
+replay caught 26/26 mutations. The shared reset and low-battery checks
+caught 13/13. Both normal and low-battery 1.Z starts passed, including
+the CPU 1 and device checks on the native low-battery error path.
+Maximum CRAP was 27.8 in the Custom Menu startup helper.
+
 **Camera check after emulator verification:** start cold, reach shooting,
 inspect BODY **1.P**, switch off and repeat. Stop on a blank display,
 restart loop or incorrect text. For recovery see section 11. A visible

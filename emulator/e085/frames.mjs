@@ -203,9 +203,12 @@ export function attachFrames(e, cpu) {
     const record = cpu.R[7] >>> 0;
     const id = e.r32(record + 4), status = e.r16(record);
     still.reply(id, status);
-    if (pending === id && status === 0) {
-      stats.replies++;
+    if (pending === id) {
+      // The guest consumes the first matching reply even on error. A
+      // later success with the same event ID cannot rescue this start.
       pending = undefined;
+      assert.equal(status, 0, `live-view start event ${id.toString(16)}`);
+      stats.replies++;
     }
   });
   return stats;

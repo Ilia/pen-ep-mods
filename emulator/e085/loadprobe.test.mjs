@@ -6,8 +6,9 @@ import { setProbes } from '../../third_party/om-emu/emu/src/core/interp.mjs';
 import { BASE, openLab, runStart, startupChecks } from './lv.mjs';
 import { press } from './session.mjs';
 import { checkBootRun } from './boot-result.mjs';
+import { copyEnd as end, extension as start, resetCopy } from './reset-copy.mjs';
 
-const start = 0x6ea6c974, end = 0x6ea80000, marker = 0x6ea7f000;
+const marker = 0x6ea7f000;
 const image = process.env.E085_LOAD_IMAGE;
 
 function reset(lab) {
@@ -15,20 +16,11 @@ function reset(lab) {
   const expected = Buffer.from(fw.rom.subarray(start - BASE, end - BASE));
   assert.equal(expected.length, 79500);
   assert.deepEqual(expected.subarray(marker - start, marker - start + 10), Buffer.from('%X.P\0', 'utf16le'));
-  assert.equal(e.r32(0x6e60190c), end);
-  assert.equal(e.r32(marker), 0, 'marker must not be preloaded');
-  let copied;
-  setProbes([0x6e60191b], () => {
-    assert.equal(copied, undefined, 'unexpected repeat reset');
-    copied = Buffer.from(e.rd(start, end - start));
-  });
-  try {
+  const copied = resetCopy(e, () => {
     const obs = runStart(lab);
     checkBootRun(e, { why: obs.stop });
     assert.deepEqual(startupChecks(obs).filter(([, ok]) => !ok), []);
-  } finally {
-    setProbes([], null);
-  }
+  });
   assert.ok(copied?.equals(expected), 'extended bytes at reset');
   assert.ok(Buffer.from(e.rd(start, end - start)).equals(expected), 'extended bytes at live view');
 }

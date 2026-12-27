@@ -35,6 +35,13 @@ host tests passed, including a stall after 101 wakes and an extra stream
 start. All 30 targeted CPU and live-start mutations were caught. Maximum
 CRAP was 20 in `startupChecks`.
 
+The reply observer at `0x6E85CD82` used to leave the request pending
+on a non-zero status. A later success with the same ID then counted
+as a good start. It now consumes the first matching reply and rejects
+an error immediately. The host replay checked unrelated IDs, a late
+success, an overlapping request and a subsequent independent start.
+It caught 12/12 mutations. CRAP was 2 for the reply callback.
+
 **BODY display.** The emulator now loads the MAIN header before reset.
 Without it, the stock screen read 0.0. The replay compares the 32 header
 bytes, the updater version `0x1600`, the three other component formats

@@ -11,7 +11,8 @@ import { STOCK } from '../check_e085_lv.mjs';
 import { attachFrames, jmpBytes } from './frames.mjs';
 import { A, BASE, CALL, CELLS, callAt, openLab, replayFor, runStart, shootingDisplay, startupChecks, stopAtIdle } from './lv.mjs';
 import { checkBurstFiles, checkPhoto } from './photo.mjs';
-import { checkRelease, observeReview } from './recview.mjs';
+import { checkLcdReview, checkRelease, observeReview } from './recview.mjs';
+import { copyEnd, extension, resetCopy } from './reset-copy.mjs';
 import { checkAspectHooks, checkExtendedBody } from './aspect-hooks.mjs';
 import { checkAspectStrip, checkShootingIcon, checkWindow } from './strip.mjs';
 import { aspects, boot, capture, checkGeometry, checkNative, dialSample, display, keyEvent, KEYS, plane, press,
@@ -511,12 +512,20 @@ test('the live-view reply must match the pending queue event and succeed exactly
   reply();
   ram.writeUInt32LE(0xf0000010, 204);
   ram.writeUInt16LE(1, 200);
-  reply();
+  assert.throws(reply, /live-view start event f0000010/);
   assert.equal(stats.replies, 0);
   ram.writeUInt16LE(0, 200);
   reply();
+  assert.equal(stats.replies, 0, 'late success after failed reply');
+  ram.writeUInt32LE(0xf0000012, 104);
+  send();
+  assert.throws(send, /overlapping live requests/);
   reply();
-  assert.equal(stats.replies, 1);
+  assert.equal(stats.replies, 0, 'old event during new request');
+  ram.writeUInt32LE(0xf0000012, 204);
+  reply();
+  reply();
+  assert.deepEqual([stats.requests, stats.replies], [2, 1]);
 });
 
 const integration = { skip: process.env.E085_LV_INTEGRATION !== '1' };
@@ -713,7 +722,27 @@ test('stock E085: Live Control aspect strip renders five native choices and wrap
   checkShootingIcon(lab, 1);
 });
 
-const extension = 0x6ea6c974, copyEnd = 0x6ea80000;
+test('segment-1 reset rejects preloaded bytes and repeated reads even after recovery', () => {
+  const ram = Buffer.alloc(79500), hooks = new Map();
+  const e = {
+    r32: a => a === 0x6e60190c ? 0x6ea80000 : 0,
+    rd: (a, n) => { assert.deepEqual([a, n], [0x6ea6c974, 79500]); return ram; },
+    hook: (a, _, fn) => hooks.set(a, fn), unhook: a => hooks.delete(a),
+  };
+  const read = () => hooks.get(0x6e60191b)();
+  const snapshot = resetCopy(e, () => { ram[0] = 2; read(); ram[0] = 3; });
+  assert.equal(snapshot[0], 2);
+  assert.equal(hooks.size, 0);
+  ram[0] = 0;
+  ram[79499] = 1;
+  assert.throws(() => resetCopy(e, read), /preloaded extension/);
+  ram.fill(0);
+  assert.throws(() => resetCopy(e, () => {}), /expected one/);
+  assert.throws(() => resetCopy(e, () => { read(); ram.fill(255); read(); }), /expected one/);
+  ram.fill(0);
+  assert.throws(() => resetCopy(e, () => { throw new Error('boot fault'); }), /boot fault/);
+  assert.equal(hooks.size, 0);
+});
 
 function menuStartup(expected, size) {
   // Five seconds with the lab's default AC classifier: five passive
@@ -813,15 +842,9 @@ async function bootAspects(aspectOps, aspectImage) {
   if (aspectOps) installAspects(lab, aspectOps);
   else assert.ok(!fw.stock, 'expected the nine-aspect candidate');
   checkAspectText(fw.blocks[1].data);
-  assert.equal(e.r32(0x6e60190c), copyEnd);
-  assert.equal(e.r32(0x6ea7e000), 0);
-  let copied;
-  // The instruction after the segment-1 flash read, before MOV can run.
-  e.hook(0x6e60191b, 'observe segment-1', () => {
-    copied = Buffer.from(e.rd(extension, copyEnd - extension));
+  const copied = resetCopy(e, () => {
+    assert.deepEqual(startupChecks(runStart(lab)).filter(([, ok]) => !ok), []);
   });
-  assert.deepEqual(startupChecks(runStart(lab)).filter(([, ok]) => !ok), []);
-  e.unhook(0x6e60191b);
   checkResetCopy(fw.rom, copied, Buffer.from(e.rd(extension, copyEnd - extension)));
   const extended = checkAspectHooks(e);
   if (aspectImage && extended) checkExtendedBody(e);
@@ -926,7 +949,7 @@ function checkAspectPhoto(lab, [code, width, height], shot, extended) {
   const { e } = lab;
   const trace = reviewTrace(lab);
   try {
-    press(lab, 'SHUTTER');
+    checkLcdReview(lab, code, () => press(lab, 'SHUTTER'));
   } finally { trace.stop(); }
   checkReview(e, trace);
   const after = capture(lab);

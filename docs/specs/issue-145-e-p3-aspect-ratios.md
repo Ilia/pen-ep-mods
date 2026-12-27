@@ -382,6 +382,13 @@ passed without skips. The review fixture caught 109/109 targeted
 mutations. The separate LCD observation test caught 85/85. Maximum
 CRAP for the two review helpers was 6.
 
+The packed image at `02299b6` passed the nine-shot replay without
+skips. For XPN the primary, secondary and DISPLAY heights were 265,
+130 and 264. For 21:9 they were 308, 175 and 308. Each shot also
+completed both pause/resume pairs, saved the expected dimensions and
+reopened Image Aspect on the first MENU sequence. Multi-exposure
+coverage is from the isolated scaler, not this shutter replay.
+
 ### 4.6 Camera plan (after P1)
 
 Set 4:3 before flashing. C1: Image Aspect lists nine values, wraps both ways, the row shows the chosen name. C2: live view per

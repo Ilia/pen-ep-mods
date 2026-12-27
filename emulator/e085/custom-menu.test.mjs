@@ -12,6 +12,8 @@ import { capture, display, plane, press } from './session.mjs';
 import { checkLabel } from './overlay.mjs';
 import { checkMeter } from './meter.mjs';
 import { checkHandoff } from './af-handoff.mjs';
+import { copyEnd, extension, resetCopy } from './reset-copy.mjs';
+import { checkBootRun } from './boot-result.mjs';
 import { filmBody } from './film-text.mjs';
 
 const image = process.env.E085_MENU_IMAGE || process.env.E085_EXIF_IMAGE;
@@ -66,6 +68,7 @@ function batteryStart(lab, raw) {
   const level = new Map([[745, 100], [649, 50], [512, 1]]).get(raw);
   assert.deepEqual([e.r16(A.battClass), e.r16(A.battLevel)], [512, level]);
   if (raw === 512) {
+    checkBootRun(e, { why: obs.stop });
     assert.deepEqual([obs.stop, obs.denied, obs.liveStart, obs.frameWakes], ['labtime', 0, false, 0]);
     assert.deepEqual(obs.errors.filter(x => x !== 0x2a001001), [0x1d001009]);
   } else {
@@ -76,10 +79,7 @@ function batteryStart(lab, raw) {
 async function start(flashState, raw) {
   const lab = await openLab(image, { flashState });
   const { e, fw } = lab;
-  const extension = 0x6ea6c974, end = 0x6ea80000;
-  const expected = Buffer.from(fw.rom.subarray(extension - BASE, end - BASE));
-  assert.equal(e.r32(0x6e60190c), end);
-  assert.deepEqual(Buffer.from(e.rd(extension, expected.length)), Buffer.alloc(expected.length), 'preloaded extension');
+  const expected = Buffer.from(fw.rom.subarray(extension - BASE, copyEnd - BASE));
   if (probe) {
     const edits = JSON.parse(readFileSync(probe));
     assert.equal(edits.length, 58, 'incomplete menu probe');
@@ -87,20 +87,16 @@ async function start(flashState, raw) {
     for (const { at, old, new: hex } of edits) {
       const data = Buffer.from(hex, 'hex'), offset = at - BASE;
       assert.equal(Buffer.from(fw.rom.subarray(offset, offset + data.length)).toString('hex'), old);
-      if (at >= extension && at < end) expected.set(data, at - extension);
+      if (at >= extension && at < copyEnd) expected.set(data, at - extension);
       e.flash.write(fw.blocks[0].block.load + 32 + offset, data);
     }
   }
   // Check before the mode controller links its nodes into the copy.
-  let copied;
-  e.hook(0x6e60191b, 'menu reset copy', () => {
-    copied = Buffer.from(e.rd(extension, expected.length));
+  const copied = resetCopy(e, () => {
+    if (raw) batteryStart(lab, raw);
+    else assert.deepEqual(startupChecks(runStart(lab)).filter(([, ok]) => !ok), [], 'Custom Menu startup');
   });
-  if (raw) batteryStart(lab, raw);
-  const obs = raw ? null : runStart(lab);
-  e.unhook(0x6e60191b);
   assert.ok(copied?.equals(expected), 'incomplete menu reset copy');
-  if (obs) assert.deepEqual(startupChecks(obs).filter(([, ok]) => !ok), [], 'Custom Menu startup');
   if (raw) assert.equal(e.r16(0x6ea7500c), raw, 'guest ADC sample');
   if (raw === 512) return lab;
   if (!probe) assert.ok(['B', 'Z'].includes(filmBody(e)), 'expected a packed menu image');

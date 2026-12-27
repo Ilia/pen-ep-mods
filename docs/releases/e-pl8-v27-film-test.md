@@ -42,6 +42,13 @@ operations gave an exact match. The changes from Trial 4 are 3,377 MAIN
 bytes and 114 resource bytes. All 18 original Fn ranges match Trial 4.
 The direct selector jump and target are absent.
 
+The pinned updater matched the Trial 4 LCD snapshots at 900 and 7,301 ms
+with no card and with a blank virtual card. Both runs processed 59 frames
+before input and 229 after `MENU MENU HALF FN WAIT FN WAIT OK WAIT`.
+Watchdog service continued through nine seconds. All 36 MAIN edits still
+matched through both RAM aliases. The six English Live Control frames
+matched the film-only trial. The physical card read-back matched the pin.
+
 In a guest experiment, selecting CINE 800 through Live Control, saving
 settings and seeding XPN in both banks gave 640×214 after returning from
 MENU. The initial stream reported 4:3. Two Fn presses produced only

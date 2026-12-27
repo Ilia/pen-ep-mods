@@ -126,7 +126,7 @@ These results describe the emulator, not camera approval.
   **Separate failure:** archived
   BODY 1.10 fails the strict Y curve check for modes 71, 80, 73 and 82.
 - **E-P5** — [stock 1.8 interactive tests](issue-181-e-p5-emulator-parity.md#stock-shooting-screen-and-controls)
-  passed 20/20. Fast and ordinary reset reached the shooting screen,
+  reached the shooting screen on fast and ordinary reset, with
   201 and 192 MOV wakes and 356 and 365 combined DISPLAY commits.
   Both rotated three video buffers. A missing lens reply produced video
   alone and failed startup. MENU, INFO, arrows and OK reached the
@@ -134,13 +134,15 @@ These results describe the emulator, not camera approval.
   the switch from 4:3 to 16:9. Background pictures, touch and physical
   controls are unverified. After modelling the lens sync completion,
   returning from both menus restored the shooting panel, MOV wakes
-  and rotating video buffers. HALF and FULL reached the guest but no
-  saved photo has been verified.
+  and rotating video buffers. [Two six-shot replays](issue-181-e-p5-emulator-parity.md#recording-and-the-return-from-review)
+  saved files on FAT16 and preserved every earlier file. One kept 4:3;
+  the other matched live origins, both review areas, JPEG dimensions
+  and saved EXIF through all five native aspects and back to 4:3.
+  The lab supplies synthetic statistics and no JPEG pixel encoder.
   The [routine tests](issue-166-pen-emulator-gates.md) also replay press,
   hold and release for eight ladder keys and OK up to the event emitter.
   The guest initialises the stock description and serialises two TIFF
-  buffers which differ only in tag `0x010E`'s payload. This does not
-  exercise the shutter or prove that a file reached the card.
+  buffers which differ only in tag `0x010E`'s payload.
   The firmware builds 19 ART page selections, chooses two chroma tables and
   dispatches two peaking operations. The page check stops before rendering, and
   selections come from a fixture rather than key presses. On decoded stock MAIN,

@@ -8,17 +8,30 @@ const channels = [
   { bit: 0x04000000, id: 107, enable: 0x9c000070, local: 0x9c004420 },
 ];
 
+// The recording job at 0x7E211B93 starts several units together. Its
+// image output uses the same IRQ 105 and local status as a menu paint.
+function output(e, command) {
+  if (command === 0x41000200 || command === 0x01000240) {
+    assert.deepEqual([e.store.get(0x99404000), e.store.get(0x99404004)],
+      [203, 17], 'JPEG encoder not started');
+    return channels[0];
+  }
+  return channels.find(({ bit }) => bit === command);
+}
+
 export function attachImage(e) {
   const irq = e.m.devices.intc;
   for (const { id } of channels) irq.drive(id);
-  let pending = 0, busy = false;
+  // A recording job and a MOV paint can be in flight at the same
+  // time. Only a second submission to the same output is an overlap.
+  let pending = 0, busy = 0;
   const ready = new Map(channels.map(({ local }) => [local + 4, 0]));
   const counts = { started: 0, finished: 0 };
   function lines() {
     for (const { id, enable } of channels) irq.setLine(id, !!(pending & e.store.get(enable)));
   }
   function complete({ bit, local }) {
-    busy = false;
+    busy &= ~bit;
     ready.set(local + 4, 1);
     if (e.store.get(local) & 1) pending |= bit;
     counts.finished++;
@@ -39,9 +52,10 @@ export function attachImage(e) {
       } else if (ready.has(a)) {
         ready.set(a, ready.get(a) & ~value);
       } else if (a === start && value) {
-        const channel = channels.find(({ bit }) => bit === value);
-        assert.deepEqual([width, !!channel, busy], [4, true, false], 'unsupported or overlapping IMG job');
-        busy = true;
+        const channel = output(e, value);
+        assert.ok(width === 4 && channel, 'unsupported IMG job');
+        assert.equal(busy & channel.bit, 0, 'overlapping IMG job');
+        busy |= channel.bit;
         counts.started++;
         e.at(e.labMs() + 1, () => complete(channel));
       } else return false;

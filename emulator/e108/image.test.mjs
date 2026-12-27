@@ -23,14 +23,48 @@ function fixture() {
     if (!dev.write(a, value, width)) e.store.set(a, value);
   };
   function finish() {
-    assert.equal(timers.length, 1);
+    assert.ok(timers.length);
     const [when, fn] = timers.shift();
     assert.equal(when, 102.5);
     fn();
   }
   const state = () => [get(0x48), get(0x4424), raised.get(107), counts.started, counts.finished];
-  return { put, get, state, finish, raised };
+  return { put, get, state, finish, raised, store: e.store };
 }
+
+test('E108: the recording pipeline needs JPEG setup and signals the enabled image output', () => {
+  const { put, get, state, finish, raised, store } = fixture();
+  const start = () => put(0x40, 0x41000200);
+  assert.throws(start, /encoder/);
+  store.set(0x99404000, 203);
+  store.set(0x99404004, 16);
+  assert.throws(start, /encoder/);
+  store.set(0x99404004, 17);
+  store.set(0x99404000, 202);
+  assert.throws(start, /encoder/);
+  store.set(0x99404000, 203);
+  put(0x4020, 0x1a40003);
+  put(0x50, 0x1000200);
+  assert.throws(() => put(0x40, 0x41000201), /unsupported/);
+  start();
+  assert.throws(start, /overlapping/);
+  assert.equal(raised.get(105), false);
+  finish();
+  assert.deepEqual(state(), [0x1000000, 0, false, 1, 1]);
+  assert.equal(raised.get(105), true);
+  assert.equal(get(0x4024), 1);
+  put(0x48, 0x1000000);
+  assert.equal(raised.get(105), false);
+  put(0x4024, 1);
+  put(0x50, 0x1040000);
+  put(0x40, 0x1000240);
+  finish();
+  assert.equal(raised.get(105), true);
+  assert.deepEqual(state(), [0x1000000, 0, false, 2, 2]);
+  put(0x40, 0x41000200);
+  assert.throws(() => put(0x40, 0x1000000), /overlapping/);
+  finish();
+});
 
 test('E108: MENU and MOV have independent IMG masks, status and interrupts', () => {
   const { put, get, state, finish, raised } = fixture();
@@ -39,14 +73,16 @@ test('E108: MENU and MOV have independent IMG masks, status and interrupts', () 
   put(0x70, mov);
   put(0x4020, 1);
   put(0x40, menu);
-  assert.throws(() => put(0x40, mov), /overlapping/);
+  assert.throws(() => put(0x40, menu), /overlapping/);
+  put(0x4420, 1);
+  put(0x40, mov);
+  assert.throws(() => put(0x40, menu), /overlapping/);
   assert.equal(get(0x4024), 0);
   finish();
   assert.equal(get(0x4024), 1);
-  assert.deepEqual(state(), [menu, 0, false, 1, 1]);
+  assert.deepEqual(state(), [menu, 0, false, 2, 1]);
   assert.equal(raised.get(105), true);
-  put(0x4420, 1);
-  put(0x40, mov);
+  assert.throws(() => put(0x40, mov), /overlapping/);
   finish();
   assert.deepEqual(state(), [menu | mov, 1, true, 2, 2]);
   put(0x48, menu);

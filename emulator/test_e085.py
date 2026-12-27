@@ -143,6 +143,7 @@ class Reports(unittest.TestCase):
                     self.assertEqual(run.call_args.args[2], {
                         "description.test.mjs": "E085: seven film names and two stock descriptions on the virtual card",
                         "drive.test.mjs": "E085: sequential and single drive in all ten ART slots",
+                        "session.test.mjs": "E085: sequential capture saves each exposure in the six film slots",
                     })
 
     def test_combined_build_requires_stabiliser_even_if_the_entire_patch_was_removed(self):

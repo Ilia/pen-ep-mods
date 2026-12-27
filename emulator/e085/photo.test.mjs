@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { checkPhoto } from './photo.mjs';
+import { checkBurstFiles, checkPhoto } from './photo.mjs';
 
 // Minimal little-endian APP1 with a second copy of the description outside
 // the segment. The guest recording tests supply real FAT directory entries.
@@ -24,6 +24,44 @@ test('E085 photo: require both EXIF dimensions and the primary description', () 
   assert.throws(() => checkPhoto(file, 2272, 3024, 'Velvia'), /OLYMPUS DIGITAL CAMERA/);
   file.size++;
   assert.throws(() => checkPhoto(file, 2272, 3024), assert.AssertionError);
+});
+
+test('E085 burst: the second film must preserve every earlier file on the card', () => {
+  function shot(n, name) {
+    const file = photo();
+    file.path = `/DCIM/100OLYMP/P101${n}.JPG`;
+    file.data().writeUInt32LE(4032, 60);
+    file.data().fill(0, 80, 112).write(name, 80);
+    file.data()[143] = Number(n);
+    return file;
+  }
+  const pair = [shot('0002', 'LEICA M'), shot('0001', 'LEICA M')];
+  const previous = checkBurstFiles(pair, [], 2, 'LEICA M');
+  assert.equal(previous.length, 2);
+  assert.notEqual(previous[0], previous[1]);
+  const all = [...pair, shot('0003', 'PRO-MIST'), shot('0004', 'PRO-MIST')];
+  const check = () => checkBurstFiles(all, previous, 2, 'PRO-MIST');
+  assert.deepEqual(check().slice(0, 2), previous);
+  assert.throws(() => checkBurstFiles(pair.slice(1), [], 1, 'LEICA M'), /only 1 exposure/);
+  assert.throws(() => checkBurstFiles(all, previous, 3, 'PRO-MIST'), /one file per exposure/);
+  for (const file of pair) {
+    file.size++;
+    assert.throws(check, /previous burst size/);
+    file.size--;
+    file.data()[143] ^= 1;
+    assert.throws(check, /previous burst changed/);
+    file.data()[143] ^= 1;
+  }
+  for (const file of all.slice(2)) {
+    file.size++;
+    assert.throws(check, assert.AssertionError);
+    file.size--;
+    file.data().write('LEICA M\0', 80);
+    assert.throws(check, /LEICA M/);
+    file.data().write('PRO-MIST', 80);
+  }
+  all[2].path = all[3].path;
+  assert.throws(check, /P1010003/);
 });
 
 test('E085 photo: refuse damaged headers, duplicate fields and pointers into the payload', () => {

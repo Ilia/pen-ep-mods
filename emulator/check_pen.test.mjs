@@ -169,14 +169,16 @@ test('E085: BODY 1.C scopes colour and blur to the intended slots in both paths'
     [0x6ea7f415, /blend live|blend still/], [0x6ea7f427, /blend still/], [0x6ea7f42a, /blend still/],
     [0x6e8e118a, /Soft Focus dispatch/], [0x6e8e1192, /Soft Focus dispatch/], [0x6e8de8ea, /Soft Focus job/],
     [0x6e76407e, /matrix pointer/], [0x6e764089, /matrix pointer/],
-    [0x6e75766d, /CMIO Pop Art/], [0x6e757684, /CMIO duplicate/], [0x6e756e39, /CMIO WB/],
+    // Keep halfword source addresses aligned so the guest copies the
+    // wrong values rather than faulting before the record comparison.
+    [0x6e75766d, /CMIO Pop Art/, 2], [0x6e757684, /CMIO duplicate/, 2], [0x6e756e39, /CMIO WB/, 2],
     [0x6ea7f200, /Y 74/],
   ];
   for (let i = 0; i < 20; i += 2) changes.push([0x6e95056c + i, /WB /]);
   for (let i = 0; i < 36; i += 2) changes.push([0x6e9506fa + i, /matrix /]);
-  for (const [at, reason] of changes) {
+  for (const [at, reason, mask = 1] of changes) {
     const broken = Buffer.from(main);
-    broken[at - 0x6e601420] ^= 1;
+    broken[at - 0x6e601420] ^= mask;
     assert.match(check('085', broken, false).stderr, reason, at.toString(16));
   }
 });

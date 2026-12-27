@@ -31,7 +31,7 @@ function blockTransfers(e) {
   };
 }
 
-// Single exposure, no lens. The sequencer's interrupt order and spacing
+// Still exposures, no lens. The sequencer's interrupt order and spacing
 // are model inputs. The firmware owns the state transitions and card IO.
 function stillCamera(e, cpu) {
   // Register storage only: the guest loads JPEG tables but the lab has no
@@ -63,6 +63,11 @@ function stillCamera(e, cpu) {
       // Repeating secondary interrupts there causes 0x25000e06.
       if (primary === 0x6e792f12 && cb === 0x6e792f2e && mask === 0x2144c080) {
         notify(packet, cb, [0x20000000, 0x80, 0x400000, 0x40000, 0x4000, 0x1000000, 0x8000], 0x11c20);
+      }
+      // Between sequential exposures the guest expects events 18 and 19
+      // from a different packet. It does not pause live view again here.
+      if (primary === 0x6e7931d0 && cb === 0x6e79317e && mask === 0x440000) {
+        notify(packet, cb, [0x400000, 0x40000], 0x11ca0);
       }
       return false; // S-CAM supplies the ordinary one-frame completion.
     },

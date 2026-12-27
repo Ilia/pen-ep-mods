@@ -1,4 +1,4 @@
-# #142 [E-P3][2.7] Built-in film looks in ART slots and Picture Mode, bursts blocked (+ the SD-card look loader): spec (research, 2026-12-23; vignette in every ART slot added 2026-12-24, section 3.4)
+# E-P3 2.7: built-in film looks in ART slots and Picture Mode
 
 Issue: https://github.com/Ilia/pen-ep-mods/issues/142. Body: E-P3, E085 fw 1.6, block 0 base 0x6E601420 (block-0
 offset = address - 0x6E601420). Foundation: `docs/specs/issue-138-e-p3-baseline-site-map.md` (s3.3 art-filter
@@ -90,6 +90,47 @@ slots and returned to Natural. For each mode it moved from Picture Mode
 (169) to Drive (2073), selected sequential, closed and reopened the panel
 and returned to single. Both cursor tags, setting 50 and its saved value
 agreed. The replay does not press the shutter in sequential mode.
+
+The separate sequential shutter replay counts command 7 exposure packets
+with primary callback `0x6E792F12`. Stock stalled at TAKE_MAIN state 14
+after one file until the lab supplied the between-frame events. For primary
+`0x6E7931D0`, secondary `0x6E79317E` and mask `0x440000`, send `0x400000`
+then `0x40000` at +1 and +3 ms, alongside the ordinary S-CAM completion.
+The release packet (`0x6E7930DA`) must not get the exposure interrupts.
+
+In ART 1, stock and packed 1.C each submitted seven exposure packets, six
+between-frame packets and one release. Each wrote seven 4032×3024 files
+with the expected description, returned to shooting GUI 2/3, TAKE_MAIN 0
+and dispatcher `0x5100`, without a new firmware error. Queue 113 received
+one pause/resume pair (`0x1B`, `0x1C`) for the burst, not a second pair for
+review. The replay requires distinct event IDs and one successful reply
+per request in order. Single shots still require all four requests.
+Frame timing is a lab input, not a measurement of camera throughput.
+
+The six-slot control starts a fresh 64 MiB card for each pair of slots.
+It holds the full contact for 300 ms. The diagnostic recorded these
+counts, with a matching JPEG per exposure:
+
+| ART slot | 1 | 2 | 3 | 4 | 5 | 6 |
+|---|---:|---:|---:|---:|---:|---:|
+| Stock exposures | 7 | 4 | 7 | 6 | 4 | 4 |
+| Packed 1.C exposures | 7 | 4 | 7 | 7 | 4 | 4 |
+| Pause/resume pairs on both | 1 | 2 | 1 | 2 | 2 | 2 |
+
+The review count depends on more than the selected effect. With the
+first two slots reversed, stock ART 2 produced four files with one
+pair, then ART 1 produced eight with two pairs. A fresh ART 5 still
+required two pairs. The trigger for the additional review remains
+unknown. Use the fixed stock counts above for the original key sequence.
+The regression checks every preparation, exposure, advance and release
+in order. It requires at least two exposures, checks the description
+and dimensions of each new file, and verifies the size and SHA-256
+of each earlier file before accepting the second burst.
+
+The strict replay reproduced the diagnostic counts on both images:
+32 stock files and 33 on 1.C. Every burst ended with TAKE_MAIN idle,
+shooting GUI 2/3 and controller `0x5100`. This checks the file structure,
+not the JPEG scan, RAW processing or physical card timing.
 
 ### 2.5 Smooth preview (#9)
 
@@ -451,6 +492,15 @@ cases, 768 matrix cases, 512 blend jobs, the CMIO record, the 1.L film and
 TIFF checks, all six named replays without skips, 10/10 boot and updater
 and 77/77 live checks. The separate dispatch check in decoded MAIN passed
 768 cases. Neither test checks physical colour or sharpness.
+
+The later sequential replay passed separately on stock 1.6 and the
+same 1.C file. Staging now requires this additional named replay for
+1.L and 1.C. Run just that check with:
+
+```sh
+E085_LV_INTEGRATION=1 build/node/bin/node --test --test-reporter=tap --test-name-pattern='^E085: sequential capture saves each exposure in the six film slots$' emulator/e085/session.test.mjs
+E085_BURST_IMAGE=build/e-p3-v27-colour/OLY_E_085_1600_0000_0000.BIN build/node/bin/node --test --test-reporter=tap --test-name-pattern='^E085: sequential capture saves each exposure in the six film slots$' emulator/e085/session.test.mjs
+```
 
 ```sh
 python3 -I tools/fetch.py e-p3

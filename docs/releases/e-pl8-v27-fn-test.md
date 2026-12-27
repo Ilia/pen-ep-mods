@@ -1,6 +1,14 @@
 # E-PL8 Fn trial — development only
 
-## Direct Picture Mode and six built-in looks
+## Direct Picture Mode and six built-in looks — withdrawn
+
+**Do not flash either direct-selector build.** The combined build booted
+and accepted the assignment. The owner reports that pressing Fn afterwards
+switched the camera off. The cause and restart behaviour are unconfirmed.
+The isolated build shares the shortcut and has not been camera-tested.
+The last working crop + Fn build is `e-pl8-v27-crops-fn` below. If the
+camera starts, avoid Fn and change its assignment in Custom B. For a body
+that cannot start, use the previously tested stock 1.1 hold-OK recovery.
 
 The owner confirmed that the original crop + Fn build booted and Image
 Aspect worked. In A with XPN and Large Fine + RAW, Picture Mode opened
@@ -8,14 +16,14 @@ the Super Control Panel with Pin Hole (ART6) highlighted. The emulator
 reproduced this: one more OK opened the choices. Queuing two OK pairs
 together still left the panel open.
 
-The next camera trial is `builds/e-pl8-v27-crops-fn-film.json` (SHA-256
+The failed camera trial is `builds/e-pl8-v27-crops-fn-film.json` (SHA-256
 `7c6ede3b24741da73b37b05f69067d2681b5183eb1a639e4eb129fba7a0594e9`).
 For isolation, `builds/e-pl8-v27-crops-fn-2.json` (SHA-256
 `9333590200e3074a83ec9986f1e8bf18ebee47eba06b839e1f317663e8f1721f`)
 has the same button change and stock looks. Both retain the corrected
 crops. [Exact rebuild commands](../specs/issue-207-epl8.md#builds-reproduce-and-rebuild).
 
-### Camera check
+### Suspended camera checks
 
 1. Start with a charged battery. Check ordinary boot and restart. If
    startup fails, use the proven stock 1.1 hold-OK recovery.

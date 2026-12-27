@@ -1,5 +1,9 @@
 # E-PL8 2.7 integration
 
+**Do not flash the direct Fn trials.** The combined build booted and
+accepted Picture Mode, then switched off when the owner pressed Fn.
+This is a separate symptom from the earlier startup failures.
+
 **Do not flash Integration 5 or 6.** Stage 6 caused a continuous boot loop
 without either battery hook. The owner confirmed another successful stock
 1.1 restore. The cause of the two failures is unknown.
@@ -44,8 +48,8 @@ update test.
 
 | Spec | SHA-256 | State |
 |---|---|---|
-| `builds/e-pl8-v27-crops-fn-film.json` | `7c6ede3b24741da73b37b05f69067d2681b5183eb1a639e4eb129fba7a0594e9` | Built, camera pending |
-| `builds/e-pl8-v27-crops-fn-2.json` | `9333590200e3074a83ec9986f1e8bf18ebee47eba06b839e1f317663e8f1721f` | Built, isolated direct selector, emulator only |
+| `builds/e-pl8-v27-crops-fn-film.json` | `7c6ede3b24741da73b37b05f69067d2681b5183eb1a639e4eb129fba7a0594e9` | Camera switched off on Fn press — withdrawn |
+| `builds/e-pl8-v27-crops-fn-2.json` | `9333590200e3074a83ec9986f1e8bf18ebee47eba06b839e1f317663e8f1721f` | Suspended: same direct path, emulator only |
 
 ```sh
 python3 -I tools/fetch.py e-pl8

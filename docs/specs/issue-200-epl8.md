@@ -1,6 +1,6 @@
 # E-PL8 2.7 · Fn Picture Mode selector (#200)
 
-[Acceptance](https://github.com/Ilia/pen-ep-mods/issues/200) · E126 1.1. Offer **Picture Mode instead of Image Aspect** on one Fn assignment. The second trial opens the direct selector. Cancellation is outstanding: MENU retained the highlighted change during guest testing.
+[Acceptance](https://github.com/Ilia/pen-ep-mods/issues/200) · E126 1.1. **Direct selector withdrawn.** The camera accepted the Picture Mode assignment but switched off when the owner pressed Fn afterwards. The emulator opened the choices. MENU retained the highlighted change during guest testing.
 
 ## Reproduce
 
@@ -38,8 +38,8 @@ For **each** P/A/S/M, start with a known look and non-Picture Mode Live Control 
 
 | Spec | SHA-256 | State |
 |---|---|---|
-| `builds/e-pl8-v27-crops-fn-film.json` | `7c6ede3b24741da73b37b05f69067d2681b5183eb1a639e4eb129fba7a0594e9` | Built, direct selector with six looks, camera pending |
-| `builds/e-pl8-v27-crops-fn-2.json` | `9333590200e3074a83ec9986f1e8bf18ebee47eba06b839e1f317663e8f1721f` | Built, isolated direct selector, emulator only |
+| `builds/e-pl8-v27-crops-fn-film.json` | `7c6ede3b24741da73b37b05f69067d2681b5183eb1a639e4eb129fba7a0594e9` | Withdrawn: camera switched off on Fn press |
+| `builds/e-pl8-v27-crops-fn-2.json` | `9333590200e3074a83ec9986f1e8bf18ebee47eba06b839e1f317663e8f1721f` | Suspended: same direct path, emulator only |
 | `builds/e-pl8-v27-crops-fn.json` | `059aaf0e782eee5c1c161d8ec0c456efefa7105019a0f2bf55252216339de8ca` | On camera: stopped at the correct SCP tile in A, one OK short |
 | `builds/e-pl8-v27-fn.json` | `c562ac2b94b49ecb101f09f4ad343557a69304158202409c7bc716d35a4a6b8d` | Built, emulator trial only |
 | `builds/e-pl8-v27-fn.json` | `53c58a847a85e897f595730084b3b24b04c449bd98a0af140271b2221f09246a` | Superseded local experiment, see [aspect notes](issue-184-epl8.md) |
@@ -60,6 +60,22 @@ Only a tagged OK edge in layout 2 or 5 with item 111 available selects
 state 7 (`ID_ST_MENU_FUNC_DIRECT`) via `+9da6ed`. This is the transition
 observed after OK on the SCP tile. An intervening event can leave the
 ordinary panel open. No persistent request or second OK is queued.
+
+**Shutdown investigation.** In native M with a blank virtual card,
+saved Picture Mode assignment, SCP, XPN and Flat, the combined build
+reached the Flat selector on Fn. The previous camera-tested build reached
+the panel on Fn and the same selector on OK (`59f72d231882…`). Both
+processed 183 frames by the end of `MENU MENU HALF FN WAIT OK WAIT`.
+That run did not reproduce the shutdown. The assignment menu alone
+does not exercise the tagged OK pair or the direct transition.
+
+The load table at `+59d4` puts the Fn arm at `7dcedf40` (192 bytes before
+the segment end), the layout jump at `7e34b605`, and its 116-byte target
+at `7e80df20` (224 bytes before the segment end). All three fit their
+listed ranges. This does not verify execution on the body. The direct
+path bypasses the usual SCP creation and teardown; its calls and input
+parameters differ from the working build. Film edits also changed, so
+the camera reports alone cannot isolate the cause.
 
 Trial 4 plus Fn: `python3 -I tools/fetch.py e-pl8`, then
 `python3 -I tools/make.py builds/e-pl8-v27-crops-fn.json`.

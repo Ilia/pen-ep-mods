@@ -10,7 +10,7 @@ import { initMemory, addRegion, DRAM_OFF, K_RAM, dbgWrite } from '../../third_pa
 
 const stub = process.env.E085_FACE_STUB;
 const caller = 0x20000, stack = 0x40000, fd = 0x6e87a900, rule = fd + 35;
-const getter = 0x6e630d6b, info = 0x6e85e1d8;
+const getter = 0x6e630d6b, info = 0x6e85e1d8, rule79 = 0x6ec0be06;
 
 function init() {
   initMemory(16 << 20);
@@ -35,6 +35,8 @@ function invoke(entry, mode, value) {
   const bytes = grey ? [0xf0, 0xf0] : callBytes(caller, fd, 0xc0, 12);
   const done = caller + bytes.length;
   dbgWrite(caller, Buffer.from(bytes));
+  // Never let a missing save recover an old register from a previous call.
+  dbgWrite(stack - 128, Buffer.alloc(128, 0xa5));
   R.fill(0);
   R.set([grey ? 57 : 0x9121, grey ? 111 : 0, 123, 234, grey ? rule : 0, 456, 567, 678]);
   R[PC] = caller;
@@ -48,6 +50,14 @@ function invoke(entry, mode, value) {
   R[1] = R[4] = R[5] = 999;
   // Run the getter's return instruction before rearming its breakpoint.
   assert.equal(stop(done, fd + 13, rule + 19), grey ? rule + 19 : fd + 13);
+  // The outer return restores these registers again, hiding a broken
+  // inner frame if we only inspect them back at the caller.
+  assert.deepEqual([R[2], R[3], R[SP]], [123, 234, stack - (grey ? 4 : 12)]);
+  if (grey && mode !== 1) {
+    assert.equal(stop(rule + 29, getter, info, done), rule + 29);
+    assert.equal(R[4], rule79, 'indirect rule target');
+    assert.equal(stop(rule79, getter, info, done), rule79, 'enter stock rule at its prologue');
+  }
   if (mode !== 1) {
     assert.equal(stop(getter, info, done), grey ? info : getter);
     if (grey) assert.deepEqual([R[0], R[SP]], [4013, stack - 32]);

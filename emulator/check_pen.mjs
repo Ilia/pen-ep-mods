@@ -6,6 +6,8 @@ import { checkReviewArea } from './review-area.mjs';
 import { checkLiveWindow } from './live-window.mjs';
 import { checkKeys } from './e108/keys.mjs';
 import { checkDescription } from './e108/description.mjs';
+import { checkAspectDisplay } from './e108/aspect-display.mjs';
+import { checkPreload as checkE108Preload } from './e108/preload.mjs';
 import { checkVignette } from './e085/vignette.mjs';
 import { checkLookParams } from './e085/look-params.mjs';
 import { R, S, PC, SP, MDR, A0, D0 } from '../third_party/om-emu/emu/src/core/cpu.mjs';
@@ -730,6 +732,21 @@ function checkE126Peaking() {
   return updates;
 }
 
+function checkE108Aspects() {
+  const count = ld16(0x7e549854);
+  assert.ok(count === 5 || count === 9, 'E108 aspect count');
+  const wide = count === 9;
+  const choices = ld32(0x7e54984c);
+  assert.deepEqual(Array.from({ length: count }, (_, i) => ld8(choices + i)),
+    wide ? [1, 3, 2, 4, 9, 5, 6, 8, 7] : [1, 3, 2, 4, 9], 'E108 aspect choices');
+  checkLiveWindow({ enter, until, ctx, out }, code, wide);
+  checkReviewArea({ enter, until, ctx, out, stack, done }, code, wide, wide);
+  // The archived BODY 1.A geometry probe predates the badge changes.
+  if (createHash('sha256').update(main).digest('hex') !== 'e35eb0ebef0ca5e91a4d28bf5531c740e2dcef58a6bee1b2a6b238f4ef7cc20a') {
+    checkAspectDisplay({ enter, until, ctx, out }, wide);
+  }
+}
+
 const code = process.argv[2];
 const p = profiles[code];
 assert.ok(p, `unsupported PEN body E${code}`);
@@ -767,14 +784,14 @@ if (code === '126') {
   if (process.argv.includes('--json')) console.log(JSON.stringify(report, null, 2));
   else console.log('PASS E126: reset prefix, 2 peaking updates, size and 448x288 lookups, release, tone and EXIF replay');
 } else if (code === '108') {
+  checkE108Preload(main);
   checkArt();
   checkPeaking();
   checkDescription({ enter, until, ctx, stack, out, done, descriptionOffset });
   checkE108Exif(p);
   checkKeys({ enter, until, stack, ctx, done });
   addRegion({ base: 0x605e0000, size: 0x10000, kind: K_RAM, off: DRAM_OFF + 0x1320000, name: 'display' });
-  checkLiveWindow({ enter, until, ctx, out }, code, false);
-  checkReviewArea({ enter, until, ctx, out, stack, done }, code, false);
+  checkE108Aspects();
   console.log('PASS E108: 19 ART pages, 2 chroma selections, 2 peaking dispatches');
   console.log('PASS E108: live windows, both immediate review scalers and mode override');
   console.log('PASS E108: EXIF default, bounds and whole TIFF comparison');

@@ -15,7 +15,7 @@ These results describe the emulator, not camera approval.
 | Aspect ratios | Yellow | Yellow | Yellow | Yellow | Yellow |
 | Film looks | Yellow | Yellow | Yellow | Yellow | Yellow |
 | EXIF | Yellow | Yellow | Yellow | Yellow | Yellow |
-| Combined 2.7 regression | Green | Yellow | Green | Red | Red |
+| Combined 2.7 regression | Green | Yellow | Red | Red | Red |
 
 ## What the checks cover
 
@@ -122,7 +122,10 @@ These results describe the emulator, not camera approval.
   A [write trace](issue-201-e-p3-min-shutter.md) found a previous shot's
   callback in reused memory. Both images copied a test marker from
   the same field into the JPEG in separate diagnostic runs.
-  Physical boot and Fn behaviour remain unverified.
+  That 17-replay result was superseded. The later E-P3 image on
+  `board/201` corrected stale SD colour data and bracket names, but
+  its first packed run failed the metering count and default Fn LCD
+  comparisons. Physical boot and Fn behaviour remain unverified.
   **Separate failure:** archived
   BODY 1.10 fails the strict Y curve check for modes 71, 80, 73 and 82.
 - **E-P5** — [stock 1.8 interactive tests](issue-181-e-p5-emulator-parity.md#stock-shooting-screen-and-controls)
@@ -152,6 +155,14 @@ These results describe the emulator, not camera approval.
   controls failed at the intended path. These are routine checks with supplied
   settings and display dimensions. They do not establish that the extra entries
   are selectable or that the camera renders the right frame.
+  The separate [BODY 1.C replay](issue-156-e-p5-aspects.md#body-1c-full-frame-crop-dispatch)
+  passed nine tests. MENU, Live Control, the shooting badge and a flash-only
+  restart agreed. All nine choices and wrap produced the expected live
+  origins, review areas, JPEG dimensions and cropped MakerNotes. Both
+  full-frame writers now centre 2:1 and 65:24, which failed in BODY 1.B.
+  The first live origin after a flash-only restart was `(0,122)` for
+  65:24 before video on both startup paths. This checks the crop
+  calculation, not sensor pixels. ORF, playback and SCP remain unverified.
 - **E-PL8** — local `emulator/epl8/boot.test.mjs` and E126 cases in
   `emulator/check_pen.test.mjs` on 1.1. The three processors start, but the lab
   supplies two sensor replies and grey video. Five frames cover MENU, DOWN, OK and

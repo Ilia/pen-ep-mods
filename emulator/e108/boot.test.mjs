@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { checkInitialisation, checkRun, checkStartup, openLab, stock } from './boot.mjs';
 import { attachFrames } from './frames.mjs';
+import { checkPreload } from './preload.mjs';
 import { setProbes } from '../../third_party/om-emu/emu/src/core/interp.mjs';
 
 function run(e, maxLabMs = 2000) {
@@ -26,6 +27,18 @@ test('E108: stock reset copies MAIN, starts both kernels and delivers media even
     const damaged = structuredClone(lab.uploads);
     damaged[index][2] = (transfer[2] ^ 1) >>> 0;
     assert.throws(() => checkStartup({ ...lab, uploads: damaged }, stop), assert.AssertionError);
+  }
+});
+
+test('E108: no candidate changes before the first guest flash transfer', () => {
+  const { fw } = openLab();
+  const rom = Buffer.from(fw.rom);
+  rom[0xefe0] ^= 1;
+  checkPreload(rom);
+  for (const offset of [0, 0x7400, 0xefdf]) {
+    rom[offset] ^= 1;
+    assert.throws(() => checkPreload(rom), /unverified E108 reset preload/);
+    rom[offset] ^= 1;
   }
 });
 

@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { MODELS } from '../../third_party/om-emu/emu/src/fw/models.mjs';
 import { FACTS, PORTS } from '../../third_party/om-emu/emu/src/fw/ports.mjs';
 import { attachAlex } from './alex.mjs';
+import { checkPreload } from './preload.mjs';
 
 const name = 'OLY_E_108_1800_0000_0000.BIN';
 export const stock = fileURLToPath(new URL(`../../firmware/${name}`, import.meta.url));
@@ -54,6 +55,7 @@ function observeReset(e, fw) {
 export function openLab({ file = stock, recovery = false, update, flashState = null, fast = false,
   temperature = 560, reference = 512, battery = 745 } = {}) {
   const fw = readBin(file, 'E108');
+  checkPreload(fw.rom);
   if (file === stock) assert.ok(fw.stock, 'unexpected E108 stock MAIN');
   const entries = [{ name: 'DCIM', dir: { entries: [] } }];
   if (update) entries.push({ name: 'DCOLYMP', dir: { entries: [{ name: 'E1089999.BIN', data: update }] } });

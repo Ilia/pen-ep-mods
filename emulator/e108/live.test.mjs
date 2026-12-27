@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { checkLive, start } from './live.mjs';
+import { checkLive, checkWindow, start } from './live.mjs';
 
 test('E108: stock fast and ordinary starts deliver native replies, MOV and DISPLAY updates', () => {
   for (const fast of [true, false]) {
@@ -8,9 +8,14 @@ test('E108: stock fast and ordinary starts deliver native replies, MOV and DISPL
     assert.equal(lab.e.noFast, false, 'OK read override active');
     assert.equal(lab.e.pins.get(0x35), 1, 'OK still held');
     checkLive(lab, fast);
+    checkWindow(lab, [1, 0, 0]);
+    for (const origins of [[], [[1, 0, 0], [7, 0, 122]], [[7, 0, 122], [1, 0, 0]]]) {
+      assert.throws(() => checkWindow({ trace: { origins } }, [1, 0, 0]), /startup crop/);
+    }
     const { trace, frames } = lab;
     const reject = (change, reason) => assert.throws(() =>
       checkLive({ ...lab, trace: { ...trace, ...change } }, fast), reason);
+    reject({ ok: [Number(!fast)] }, /initial OK sample/);
     if (fast) {
       reject({ fast: trace.fast.slice(1) }, /fast start replies/);
       reject({ fast: [[0x7e144711, 0, 1], ...trace.fast.slice(1)] }, /fast start replies/);

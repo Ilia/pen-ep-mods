@@ -6,12 +6,20 @@ import { setProbes } from '../../third_party/om-emu/emu/src/core/interp.mjs';
 const mov = 0x7e39f486, paint = 0x7e208f21, ready = 0x7e263864;
 const posted = 0x7e3548cc, replied = 0x7e354985;
 const fastFirst = 0x7e144711, fastLast = 0x7e14458d, handoff = 0x7e143627;
+const initialOK = 0x7e1439cc, primary = 0x7e3a76b4;
 
 function observe({ e, cpu }, trace) {
   const { R, SP } = cpu;
   // Read the same words as the consumers. In particular, quick start
   // receives two replies on its own queues before handing off to the GUI.
-  setProbes([mov, paint, ready, posted, replied, fastFirst, fastLast, handoff], pc => {
+  setProbes([mov, paint, ready, posted, replied, fastFirst, fastLast, handoff, initialOK, primary], pc => {
+    if (pc === initialOK) {
+      trace.ok.push(R[0]);
+      // Flash restoration shifts the first sample from 4.5 to 9.3 ms.
+      // Release the real pin after that read, before the recovery scan.
+      e.pins.set(0x35, 1);
+    }
+    if (pc === primary) trace.origins.push([24, 12, 14].map(n => e.r16(R[5] + n)));
     if (pc === mov && (R[0] & 1)) trace.wakes.push(e.labMs());
     if (pc === paint) {
       assert.deepEqual([R[0], e.r32(R[SP] + 20)], [0, 2], 'IMG wait');
@@ -32,21 +40,22 @@ function observe({ e, cpu }, trace) {
 }
 
 export function start({ fast = true, file, flashState } = {}) {
-  // Use the actual pin for both routes. The initial check is at 4.5 ms;
-  // continuing to hold OK through the subsequent check enters recovery.
   const lab = openLab({ fast: true, file, flashState });
   const { e } = lab;
   e.pins.set(0x22, 1);
-  if (!fast) {
-    e.pins.set(0x35, 0);
-    e.at(6, () => e.pins.set(0x35, 1));
-  }
+  if (!fast) e.pins.set(0x35, 0);
   const frames = attachFrames(lab);
   const trace = { wakes: [], paints: 0, displays: [], video: [], ready: [],
-    fast: [], handoffs: [], starts: [], replies: [] };
+    fast: [], handoffs: [], starts: [], replies: [], ok: [], origins: [] };
   // The guest can update an OSD over a warning screen without any video.
   // Check the buffer that is active at each combined DISPLAY commit.
   e.wHooks.set(0x9a900030, value => {
+    // E108 enables video before the OSD. A later combined commit can
+    // conceal a transient full-frame crop on the first video frame.
+    if (value & 0x20) {
+      assert.ok(trace.origins.length, 'video before crop');
+      assert.ok(e.store.get(0x9a900038), 'missing video pointer');
+    }
     if ((value & 0x21) !== 0x21) return;
     trace.displays.push(e.labMs());
     trace.video.push(e.store.get(0x9a900038));
@@ -66,6 +75,7 @@ export function start({ fast = true, file, flashState } = {}) {
 }
 
 function checkReplies(trace, fast) {
+  assert.deepEqual(trace.ok, [Number(fast)], 'initial OK sample');
   if (fast) {
     assert.deepEqual(trace.fast, [[fastFirst, 0, 0], [fastLast, 0, 0]], 'fast start replies');
     assert.deepEqual(trace.handoffs, [[1, 0]]);
@@ -76,6 +86,11 @@ function checkReplies(trace, fast) {
     assert.equal(trace.starts.length, 1, 'native live request');
     assert.deepEqual(trace.replies, [[trace.starts[0], 0]], 'native live reply');
   }
+}
+
+export function checkWindow({ trace }, expected) {
+  assert.ok(trace.origins.length, 'no startup crop');
+  for (const origin of trace.origins) assert.deepEqual(origin, expected, 'startup crop');
 }
 
 export function checkLive({ e, frames, trace }, fast) {

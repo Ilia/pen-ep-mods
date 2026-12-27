@@ -355,7 +355,7 @@ E085_EXIF_IMAGE=build/e-p3-v27-params/OLY_E_085_1600_0000_0000.BIN build/node/bi
 |---|---|---|---|
 | BODY 1.S | `builds/e-p3-v27-sd.json` | `33ef38af92dc0bb202e8b2088febfce31378fa335d6fa6a7959312f26430e32d` | built, not pinned; original gate and expanded sequential replay passed |
 | BODY 1.T | `builds/e-p3-v27-params.json` | `f3496acaa3814f69d5b7cc1f37c7035e5c590fee4f6d150c35b5b0255e0c4252` | built, not pinned; original gate and expanded sequential replay passed |
-| Combined BODY 2.7 | `builds/e-p3-v27.json` | `15818364612284a2136d85222a24190acfde8838e0779fabbe89f1c5042c2790` | built, not pinned; isolated reader, emulator only |
+| Combined BODY 2.7 | `builds/e-p3-v27.json` | `15818364612284a2136d85222a24190acfde8838e0779fabbe89f1c5042c2790` | built, not pinned; isolated reader, [combined staging passed](issue-175-e-p3-emulator-parity.md#cold-boot-comparison-2026-12-28), emulator only |
 
 For 2.7 use the [combined toolchain, base and checks](issue-201-e-p3-min-shutter.md#builds-reproduce-and-rebuild).
 The builder checks the original table loads and verifies the linked bank,

@@ -10,6 +10,11 @@ The probe cannot establish card timing, task stack headroom or cache
 visibility for the SD reader.
 No camera result is recorded here.
 
+On 28 December the **unpinned** combined image passed all 21 emulator
+replays, 10/10 boot and updater checks and 77/77 live checks. Its
+SHA-256 is `15818364612284a2136d85222a24190acfde8838e0779fabbe89f1c5042c2790`.
+This identifies the local emulator result. **Do not flash combined 2.7.**
+
 On the camera-tested 1.7 base, the Firmware screen allocates 936 bytes
 at `0x6F0027AC` and writes the value at offset 928. The proposed `1.P1`
 needs ten bytes including the UTF-16 terminator. Use `%X.P` at

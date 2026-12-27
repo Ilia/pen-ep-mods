@@ -537,6 +537,17 @@ The stock updater accepted the candidate, rollback restored every
 block and the corrupt image was refused without a write. Staging
 stopped before the live group and left no card image.
 
+**28 December: combined staging passed.** The emulator now sets the
+same cold switch levels in both drivers and compares the [complete
+event order](issue-175-e-p3-emulator-parity.md#cold-boot-comparison-2026-12-28)
+for stock and selectable IS. With the firmware unchanged, the full
+run passed all 21 named replays (1, 17, 2, 1), the same 48 burst files,
+10/10 boot and updater checks and 77/77 live checks. No replay failed,
+was cancelled, skipped or marked TODO. The source manifest stayed at
+`b9a7f4906d47a1db0a49cd4cf47bddf668bacf23974f4af96f7ca09bb83c5819`.
+The independent pack, canonical image and local `card/DCOLYMP/E0859999.BIN`
+were byte-identical. No file was copied to a physical card.
+
 All three builder tests and 16 staging-driver tests passed. The scoped
 Python trials caught 56/56 mutations (18 staging, 2 combined builder,
 9 recorded-name, 26 bank and 1 overlay link). Maximum CRAP was 24
@@ -557,7 +568,7 @@ remain unverified. Keep this revision off the camera.
 | `builds/e-p3-v27.json` at `eed3722` | `2428db5f9eb7a573c78dc323bb58a29627d396f67c13f1f365885ac64b8ddb5e` | no | superseded; failed three MF replays |
 | `builds/e-p3-v27.json` at `10c828c` | `66f1c9c63bc4176f13debe3147885ca46c21bd3ccfe744e1cc3a12adbfe12c43` | no | superseded; overwrites custom descriptions |
 | `builds/e-p3-v27.json` at `8f77c03` | `a4d07abc029556f5e8c093eee0d9f9ae0a930e129860d288a1691f0527ddcd20` | no | superseded; 18 replays passed, failed SD colour and bracket checks |
-| `builds/e-p3-v27.json` | `15818364612284a2136d85222a24190acfde8838e0779fabbe89f1c5042c2790` | no | built, isolated SD reader and recorded film names, emulator only |
+| `builds/e-p3-v27.json` | `15818364612284a2136d85222a24190acfde8838e0779fabbe89f1c5042c2790` | no | built, combined staging passed, emulator only |
 
 To rebuild the spec, use the MN10300 toolchain in `build/toolchain`
 and the [1.Z spec](issue-140-e-p3-focus-peaking.md#builds-reproduce-and-rebuild).

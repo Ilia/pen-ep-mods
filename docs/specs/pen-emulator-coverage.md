@@ -15,7 +15,7 @@ These results describe the emulator, not camera approval.
 | Aspect ratios | Yellow | Yellow | Yellow | Yellow | Yellow |
 | Film looks | Yellow | Yellow | Yellow | Yellow | Yellow |
 | EXIF | Yellow | Yellow | Yellow | Yellow | Yellow |
-| Combined 2.7 regression | Green | Yellow | Red | Red | Red |
+| Combined 2.7 regression | Green | Yellow | Green | Red | Red |
 
 ## What the checks cover
 
@@ -142,8 +142,11 @@ These results describe the emulator, not camera approval.
   after counting pending preview grids. A stock replay reproduced the
   full Fn sequence at +102 ms. The recheck passed all 21 replays and
   48 burst files, then failed the boot-report comparison (9/10 boot
-  and updater checks). Staging stopped before live view and withheld
-  the card file. The emulator supplies an
+  and updater checks). With [corrected cold inputs and ordered event checks](issue-175-e-p3-emulator-parity.md#cold-boot-comparison-2026-12-28),
+  the same packed `15818364…` passed all 21 replays, ten bursts with
+  48 matching files, 10/10 boot and updater checks and 77/77 live checks
+  in one run. The independent pack matched both local output files.
+  The emulator supplies an
   interrupt and strip size, so this tests guest metadata and card writes,
   not RAW compression. Physical boot and Fn behaviour remain unverified.
   **Separate failure:** archived

@@ -66,8 +66,17 @@ tests the real request, first matching reply, stream and frame wakes.
 The instrumented stock, 1.P and 2.7 preflight passed all four checks
 for each comparison. Changing just the first API start from `19` to
 `18` or a post from `f0000000` to `f0000001` failed the comparison.
-The independently packed image matched the canonical `15818364…`
-file. These are preflight results, not a combined staging pass.
+
+**Combined staging, 28 December.** With the ordered checks from
+`afe1386`, [BODY 2.7](issue-201-e-p3-min-shutter.md#builds-reproduce-and-rebuild)
+passed 21 distinct named replays, 10/10 boot and updater checks and
+77/77 live checks in one run. The candidate made one native `0x19`
+request, received one reply and started one stream at 268.3 ms. It
+had 283 frame wakes, the last 13 ms before the deadline. The stock
+updater accepted the image, rollback restored all four blocks and
+the damaged control left flash untouched. The source manifest stayed
+unchanged and both local files matched the independent pack. This
+does not test the physical first-stage loader.
 
 Switching to a finer slice after the fourth or sixth API log entry
 gave the same stock signature `7fc0a578…` at 250, 500, 1,000, 8,000,

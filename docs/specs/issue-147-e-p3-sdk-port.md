@@ -531,6 +531,16 @@ after returning to C-AF. Both the image and the local card file had
 SHA-256 `f5b7375170f988c759fa77c9400d4fae230d2aa593e881470dd9fd006e0fd1cb`.
 The Drive replay checks mode selection, not sequential capture.
 
+The later sequential capture gate at `55b3964` failed on this same
+image. ART 1–5 saved 7, 4, 7, 6 and 4 files and matched the stock
+pause/resume counts. ART 6 sent one pair instead of two, as on 1.T.
+The assertion stopped the test before the last file checks. Reproduce
+the failure with:
+
+```sh
+E085_EXIF_IMAGE=build/e-p3-v27-meter/OLY_E_085_1600_0000_0000.BIN build/node/bin/node --test --test-reporter=tap --test-name-pattern='^E085: sequential capture saves each exposure in the six film slots$' emulator/e085/session.test.mjs
+```
+
 Both builder tests and all 14 staging tests passed, with 98% combined
 Python coverage. The tests rejected 15/15 builder and 11/11 staging
 mutations. The JS checks rejected 17/17 marker, 25/25 installation,
@@ -711,6 +721,38 @@ E085_ROW_PROBE=build/row-store.bin build/node/bin/node --test --test-reporter=ta
 E085_MENU_IMAGE=build/e-p3-v27-meter/OLY_E_085_1600_0000_0000.BIN E085_MENU_OPS=build/menu-probe.json E085_SWITCHED=build/switched-clear.bin build/node/bin/node --test --test-reporter=tap emulator/e085/custom-menu.test.mjs
 ```
 
+## 19. BODY 1.B: packed Custom Menu and battery percentage
+
+The menu candidate combines the six rows from section 18 with the
+switched overlay. It changes the 1.M marker, replaces its overlay and
+expands its zeroed state to 32 bytes. It adds three battery jumps and
+the same 58 edits as the virtual flash trial. The default is Off for
+all five on/off or colour/threshold choices, and Normal for sensitivity.
+Peaking and zebra save their settings but do not draw marks in 1.B.
+
+The staging check drops inherited `E085_` trial settings before passing
+each test its packed image. It checks the menu hooks, table pointers,
+tab sizes, wraps, scan limits, code and initial data. The independent
+film and meter replays enable one aid through the guest info service.
+Only the full menu replay changes those settings with keys. The SD replay
+must restore the enabled film name from flash after a malformed ART 6 file.
+
+In the five-second virtual flash trial the first copy matched all 77,452
+bytes. The six nodes pointed to private records starting at `0x6EA710E4`
+and retained stock records 10, 71, 21, 65, 57 and 60 as their successors.
+The AC classifier left a sample of 512, sequence 5 and no battery history.
+Only those links, the sample and sequence words, the last LUT digit and
+the loader's started flag may differ at the end of this boot.
+
+The builder regenerated the spec byte-for-byte. The packed image passed
+container verification. Decoded installation checks passed on stock,
+archived 1.10, 1.O, 1.M and 1.B, including damaged controls. The two
+builder and 14 staging tests passed with 99% combined Python coverage.
+They rejected 17 builder and 14 staging mutations. The reset checks
+rejected all 24 targeted mutations and all 160 changes to initial or
+running state and links. These results do not establish a successful
+packed shooting replay or physical reset.
+
 ## Builds: reproduce and rebuild
 
 | Build | Build spec | sha256 | Pinned | State |
@@ -718,7 +760,8 @@ E085_MENU_IMAGE=build/e-p3-v27-meter/OLY_E_085_1600_0000_0000.BIN E085_MENU_OPS=
 | `e-p3-v27-p0` | `builds/e-p3-v27-p0.json` (from `sdk/specs/e-p3-p0.toml`, after section 4) | not built | no | spec ready |
 | `e-p3-v27-ov` | `builds/e-p3-v27-ov.json` (from `sdk/specs/e-p3-ov.toml`) | not built | no | after P0 |
 | BODY 1.O | `builds/e-p3-v27-overlay.json` | not pinned | no | built, emulator only |
-| BODY 1.M | `builds/e-p3-v27-meter.json` | not pinned | no | built, emulator only |
+| BODY 1.M | `builds/e-p3-v27-meter.json` | `f5b7375170f988c759fa77c9400d4fae230d2aa593e881470dd9fd006e0fd1cb` | no | built, later ART 6 sequential replay failed |
+| BODY 1.B | `builds/e-p3-v27-menu.json` | `3662ba5886230894f0e11381706df1bfb7d6de1ca9a5783de031202e0613bc61` | no | built, staging pending, emulator only |
 
 BODY 1.O uses the E085-specific builder with the MN10300 toolchain in
 `build/toolchain`, the SDK font and the committed BODY 1.T spec. It checks
@@ -744,6 +787,22 @@ python3 -I tools/fetch.py e-p3
 python3 -I "research_notes/E-P3 live view/build_meter.py" build/rebuild-meter.json
 cmp build/rebuild-meter.json builds/e-p3-v27-meter.json
 python3 -I tools/make.py builds/e-p3-v27-meter.json
+```
+
+BODY 1.B requires the 1.M spec, stock E085 1.6, the same MN10300 tools
+and the SDK font and meter constants. The builder checks both input
+hashes, the linked overlay, store, popup and text code, the original
+tables and displaced instructions, blank space, edit overlaps and the
+repacked file. The 580-operation spec has SHA-256
+`b92c9d94da37025eed13e06f079f8e1da20d81386121ad7d96a250b65fa72e47`.
+
+```sh
+python3 -I tools/fetch.py e-p3
+python3 -I "research_notes/E-P3 live view/build_menu.py" build/rebuild-menu.json
+cmp build/rebuild-menu.json builds/e-p3-v27-menu.json
+python3 -I tools/oe.py unpack firmware/OLY_E_085_1600_0000_0000.BIN
+python3 -I "research_notes/E-P3 live view/test_menu.py"
+python3 -I tools/make.py builds/e-p3-v27-menu.json
 ```
 
 Original SDK proposals, for reference:

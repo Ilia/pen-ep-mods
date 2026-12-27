@@ -99,7 +99,9 @@ class Reports(unittest.TestCase):
         writer = "E085: full-frame MakerNotes for all nine aspect choices"
         session = "nine E085 aspects: reset copy, JPEG classes, LCD, AF and both menu wraps"
         passed = f"TAP version 13\nok 1 - {writer}\nok 2 - {session}\n"
-        with patch.dict(gate.os.environ, E085_ASPECT_OPS="fixture.json"), patch.object(subprocess, "run") as run, \
+        probes = dict(E085_ASPECT_OPS="fixture.json", E085_SWITCHED="trial.bin", E085_MENU_OPS="trial.json",
+                      E085_MENU_IMAGE="wrong.BIN", E085_EXIF_IMAGE="wrong.BIN", E085_BURST_IMAGE="wrong.BIN")
+        with patch.dict(gate.os.environ, **probes, NODE_OPTIONS="--trace-warnings"), patch.object(subprocess, "run") as run, \
                 contextlib.redirect_stdout(io.StringIO()):
             gate.check_aspects(stock, stock, image)
             run.assert_not_called()
@@ -113,7 +115,8 @@ class Reports(unittest.TestCase):
                 gate.check_aspects(stock, main, image)
                 run.assert_called_once()
                 env = run.call_args.kwargs["env"]
-                self.assertNotIn("E085_ASPECT_OPS", env)
+                self.assertFalse(probes.keys() & env.keys())
+                self.assertEqual(env["NODE_OPTIONS"], "--trace-warnings")
                 self.assertEqual(env["E085_ASPECT_IMAGE"], str(image.resolve()))
                 self.assertEqual(run.call_args.args[0][-2:], [gate.ROOT / "emulator/e085/aspect.test.mjs",
                                                           gate.ROOT / "emulator/e085/session.test.mjs"])
@@ -132,29 +135,31 @@ class Reports(unittest.TestCase):
         image = Path("candidate.BIN")
         both = ["E085_ACTIONS_IMAGE", "E085_ASPECT_IMAGE"]
         for version, expected in [("I", []), ("A", ["E085_ASPECT_IMAGE"]), ("F", both), ("W", both),
-                                  *((v, [*both, "E085_EXIF_IMAGE"]) for v in "LCVSTOM")]:
+                                  *((v, [*both, "E085_EXIF_IMAGE"]) for v in "LCVSTOMB")]:
             main[0x47DBE0:0x47DBEA] = f"%X.{version}\0".encode("utf-16le")
             with patch.object(gate, "run_replays") as run:
                 gate.check_buttons(stock, main, image)
                 gate.check_aspects(stock, main, image)
                 gate.check_descriptions(stock, main, image)
                 self.assertEqual([call.args[1] for call in run.call_args_list], expected, version)
-                if version in "LCVSTOM":
+                if version in "LCVSTOMB":
                     tests = {
                         "description.test.mjs": "E085: seven film names and two stock descriptions on the virtual card",
                         "drive.test.mjs": "E085: sequential and single drive in all ten ART slots",
                         "session.test.mjs": "E085: sequential capture saves each exposure in the six film slots",
                     }
-                    if version in "STOM":
+                    if version in "STOMB":
                         tests["looks.test.mjs"] = "E085: six LUT1 slots, named captures and fallback on restart"
-                    if version in "OM":
+                    if version in "OMB":
                         tests["overlay.test.mjs"] = "E085: film label yields to native AF, clean INFO, MENU and Live Control"
-                    if version == "M":
+                    if version in "MB":
                         tests["meter.test.mjs"] = "E085: Live Control MF drives the relative meter on the shooting LCD"
+                    if version == "B":
+                        tests["custom-menu.test.mjs"] = "E085: six Custom Menu rows, stock MF Assist, wrap, cancel and flash-only restart"
                     self.assertEqual(run.call_args.args[2], tests)
 
     def test_combined_build_requires_stabiliser_even_if_the_entire_patch_was_removed(self):
-        for version in "IEAFWLCVSTOM":
+        for version in "IEAFWLCVSTOMB":
             stock = bytes(0x8FEDAA if version in "IE" else 0x47DBEA)
             candidate = stock[:-10] + f"%X.{version}\0".encode("utf-16le")
             with patch.object(sys, "argv", ["check", __file__]), patch.object(gate, "STOCK", Path(__file__)), \

@@ -11,8 +11,9 @@ import { capture, display, plane, press } from './session.mjs';
 import { checkLabel } from './overlay.mjs';
 import { checkMeter } from './meter.mjs';
 import { checkHandoff } from './af-handoff.mjs';
+import { filmBody } from './film-text.mjs';
 
-const image = process.env.E085_MENU_IMAGE;
+const image = process.env.E085_MENU_IMAGE || process.env.E085_EXIF_IMAGE;
 const probe = process.env.E085_MENU_OPS;
 const switched = process.env.E085_SWITCHED;
 const ids = [413, 7040, 7041, 7042, 7043, 7044, 7045];
@@ -101,6 +102,7 @@ async function start(flashState, raw) {
   if (obs) assert.deepEqual(startupChecks(obs).filter(([, ok]) => !ok), [], 'Custom Menu startup');
   if (raw) assert.equal(e.r16(0x6ea7500c), raw, 'guest ADC sample');
   if (raw === 512) return lab;
+  if (!probe) assert.equal(filmBody(e), 'B', 'expected the packed menu image');
   assert.deepEqual(Array.from({ length: 10 }, (_, i) => e.r16(0x60353688 + 2 * i)),
     [14, 6, 2, 19, 9, 3, 10, 7, 3, 6]);
   return lab;
@@ -285,7 +287,7 @@ if (image) test('E085: six Custom Menu rows, stock MF Assist, wrap, cancel and f
   assert.ok(flash.length);
   lab = await start({ flash });
   assert.deepEqual(values(lab), expected, 'flash only');
-  if (switched) {
+  if (!probe || switched) {
     shootingAids(lab, true);
     await batteryReplay(flash);
   }

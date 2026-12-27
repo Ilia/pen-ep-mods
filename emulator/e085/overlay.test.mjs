@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { boot, capture, press, selectEnglish } from './session.mjs';
+import { boot, capture, enableAid, press, selectEnglish } from './session.mjs';
 import { checkHandoff } from './af-handoff.mjs';
 import { filmBody } from './film-text.mjs';
 import { checkLabel } from './overlay.mjs';
@@ -9,8 +9,10 @@ const image = process.env.E085_EXIF_IMAGE;
 if (image) test('E085: film label yields to native AF, clean INFO, MENU and Live Control', async () => {
   const lab = await boot(image);
   const { e } = lab;
-  assert.ok(['O', 'M'].includes(filmBody(e)));
+  const version = filmBody(e);
+  assert.ok(['O', 'M', 'B'].includes(version));
   selectEnglish(lab);
+  if (version === 'B') enableAid(lab, 7042);
   for (const key of ['OK', 'UP', ...Array(5).fill('RIGHT'), 'OK']) press(lab, key);
   const first = capture(lab);
   assert.deepEqual([first.guiSuper, first.guiState, first.picture], [2, 3, 100]);

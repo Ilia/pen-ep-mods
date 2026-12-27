@@ -36,6 +36,7 @@ export function filmBody(e) {
 // prepare independently of the version printed by the firmware.
 function overlayBody(e) {
   const call = Buffer.from(e.rd(0x6ea6d003, 7)).toString('hex');
+  if (call === 'dd030200000000') return 'B';
   if (call === 'dd470100000000') return 'M';
   assert.equal(call, 'ddd60000000000', 'overlay prepare call');
   return 'O';

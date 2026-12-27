@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import test from 'node:test';
 import { listFat } from '../../third_party/om-emu/emu/src/boot/e101card.mjs';
-import { boot, capture, display, press, selectEnglish } from './session.mjs';
+import { boot, capture, display, enableAid, press, selectEnglish } from './session.mjs';
 import { checkPhoto } from './photo.mjs';
 import { checkFilmText, filmBody } from './film-text.mjs';
 import { checkLabel } from './overlay.mjs';
@@ -30,8 +30,9 @@ const pages = [
   'e86e2e390bc9075d373ebbf54b3c1e4edc7524b5a30c3c0ecfb7ded9e0be2f5e',
 ];
 
-function checkFilmPages(lab) {
+function checkFilmPages(lab, version) {
   selectEnglish(lab);
+  if (version === 'B') enableAid(lab, 7042);
   press(lab, 'OK');
   press(lab, 'UP');
   for (const mode of [3, 4, 5, 6, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 7, 1, 2]) {
@@ -53,7 +54,7 @@ if (image) test('E085: seven film names and two stock descriptions on the virtua
   const version = filmBody(e), looks = version !== 'E';
   if (looks) {
     checkFilmText(lab.fw.blocks[1].data);
-    checkFilmPages(lab);
+    checkFilmPages(lab, version);
   }
   assert.equal(capture(lab).picture, 2);
   for (const [i, [steps, mode, name]] of sequence.entries()) {
@@ -66,11 +67,11 @@ if (image) test('E085: seven film names and two stock descriptions on the virtua
     const before = capture(lab);
     assert.equal(before.picture, mode);
     const label = name === 'OLYMPUS DIGITAL CAMERA' ? null : name;
-    if ('OM'.includes(version)) checkLabel(e, before, label);
+    if ('OMB'.includes(version)) checkLabel(e, before, label);
     press(lab, 'SHUTTER');
     const after = capture(lab);
     assert.deepEqual([after.guiSuper, after.guiState, after.picture, after.aspect], [2, 3, mode, 1]);
-    if ('OM'.includes(version)) checkLabel(e, after, label);
+    if ('OMB'.includes(version)) checkLabel(e, after, label);
     const files = listFat(e.card.img).filter(f => f.path.startsWith('/DCIM/'));
     assert.equal(files.length, i + 1, `photo for mode ${mode}`);
     const file = files.find(f => f.path === `/DCIM/100OLYMP/P101000${i + 1}.JPG`);

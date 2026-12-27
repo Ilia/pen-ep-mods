@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { A, CALL, callAt, readCells } from './lv.mjs';
-import { boot, capture, display, press, selectEnglish } from './session.mjs';
+import { boot, capture, display, enableAid, press, selectEnglish } from './session.mjs';
 import { filmBody } from './film-text.mjs';
 import { checkLabel } from './overlay.mjs';
 import { checkMeter } from './meter.mjs';
@@ -51,8 +51,10 @@ const image = process.env.E085_EXIF_IMAGE;
 if (image) test('E085: Live Control MF drives the relative meter on the shooting LCD', async () => {
   const lab = await boot(image);
   const { e } = lab;
-  assert.equal(filmBody(e), 'M');
+  const version = filmBody(e);
+  assert.ok(['M', 'B'].includes(version));
   selectEnglish(lab);
+  if (version === 'B') enableAid(lab, 7041);
   screen(lab, 2, 3, null);
   press(lab, 'OK');
   for (let i = 0; i < 8; i++) press(lab, 'DOWN');

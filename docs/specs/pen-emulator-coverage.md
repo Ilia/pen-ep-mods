@@ -64,7 +64,8 @@ These results describe the emulator, not camera approval.
   [BODY 1.V](issue-203-e-p3-vignette.md) passed the same six packed replays,
   boot, updater and live checks. Native vignette processing produced the
   reference 128×96 maps for stock and CINE 800, accepted separate gain
-  tables in six slots and passed 24 bracketing cases.
+  tables in six slots and passed 24 bracketing cases. A separate sequential
+  replay on 1.V matched stock: 32 files and the same pause/resume counts.
   [BODY 1.O](issue-147-e-p3-sdk-port.md#15-body-1o-film-name-and-af-priority)
   matched the final LCD rasters for seven built-in and six SD labels.
   A native AF box displaced the label with 832 green pixels; clearing the
@@ -85,7 +86,10 @@ These results describe the emulator, not camera approval.
   virtual card and saved six named photos without altering stored settings.
   On a flash-only restart, a truncated ART 6 file restored CINE 800. The
   packed image passed seven replays, 10/10 boot and updater checks and
-  77/77 live checks. The physical extended reset copy still needs verification.
+  77/77 live checks. **Later sequential replay:** both 1.T and 1.M matched
+  stock for ART 1–5, but sent one pause/resume pair instead of two in
+  ART 6. The replay stopped before checking the ART 6 files.
+  The physical extended reset copy still needs verification.
   There is no combined 2.7 image. **Separate failure:** archived
   BODY 1.10 fails the strict Y curve check for modes 71, 80, 73 and 82.
 - **E-P5** — [routine tests](issue-166-pen-emulator-gates.md) on 1.8.

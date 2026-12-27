@@ -143,6 +143,15 @@ function invoke(lab, fn, form, d0, d1 = 0) {
   return result.d0;
 }
 
+// The standalone LCD replays start with blank settings. Enable just
+// their own aid through the firmware, at selectEnglish's idle boundary.
+// The Custom Menu replay separately exercises the keys and persistence.
+export function enableAid(lab, id) {
+  assert.equal(invoke(lab, A.info, CALL.info, id), 0, 'aid must start off');
+  invoke(lab, 0x6e85e22a, [0xe0, 20], id, 1);
+  assert.equal(invoke(lab, A.info, CALL.info, id), 1, 'aid did not turn on');
+}
+
 // Read the mode controller's list through its pointer, not a second copy of the menu.
 // Run the camera's JPEG size functions for class 0 (large) on the booted image.
 export function aspects(lab) {

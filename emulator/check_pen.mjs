@@ -423,15 +423,66 @@ function checkProcessing(colour) {
   console.log('PASS E085: 156 WB, 768 matrix and 512 blend cases, CMIO shot record, 768 Soft Focus dispatches');
 }
 
-function checkOverlay(installed, meter) {
+function checkMenuLayout(installed) {
+  const gui = 0x6f0df000 - 0x6e601420;
+  for (const at of [0x2d3, 0x40d, 0x4b5, 0x627, 0x73e, 0x749, 0x992, 0xa85, 0xa94, 0xaf6])
+    assert.equal(main.readUInt32LE(gui + at), installed ? 0x6ea75100 : 0x6f1daaac, 'E085 menu items');
+  for (const at of [0x215, 0x2a0, 0x433, 0x4db, 0x782, 0xbb4])
+    assert.equal(main.readUInt32LE(gui + at), installed ? 0x6ea75a00 : 0x60716328, 'E085 menu state');
+  for (let i = 0; i < 10; i++)
+    assert.equal(main.readUInt32LE(0x6f1dd200 - 0x6e601420 + 40 * i), installed ? 0x6ea75700 : 0x6f1dbb3c, 'E085 menu children');
+  for (let i = 0; i < 3; i++)
+    assert.equal(main.readUInt32LE(0x6f1e8c28 - 0x6e601420 + 4 * i), installed ? 0x6ea75c00 + 128 * i : 0, 'E085 menu choices');
+  const sizes = installed ? [14, 6, 2, 19, 9, 3, 10, 7, 3, 6] : [11, 6, 2, 16, 9, 3, 10, 7, 3, 6];
+  const count = sizes.reduce((a, b) => a + b);
+  for (const [i, size] of sizes.entries())
+    assert.equal(main.readUInt16LE(0x6eaf9908 - 0x6e601420 + 2 * i), size, 'E085 menu tab size');
+  assert.equal(main.readUInt16LE(gui + 0x21b), count * 2, 'E085 menu clear size');
+  for (const at of [0x2bc, 0x3eb, 0x441, 0x49c, 0x4f0])
+    assert.equal(main[gui + at], count - 1, 'E085 menu wrap');
+  for (const at of [0x2c9, 0x457, 0x4fd])
+    assert.equal(main[gui + at], count, 'E085 menu scan');
+}
+
+function checkMenu(installed) {
+  const base = 0x6e601420;
+  for (const [at, original, jump] of [
+    [0x6e733dde, 'f8ba08f1e3', 'dca2923300'],
+    [0x6e734370, '83cd5a0c0000', 'dc408d3300cb'],
+    [0x6ebc88c3, '08dd5c2fcaff0004', 'dc1d48eaffcbcbcb'],
+    [0x6e85e1d8, '830042041f', 'dc282e2100'],
+    [0x6e85e22a, 'f1e682004204', 'dc262e2100cb'],
+    [0x6e8fa6b6, 'fac99201c4cb', 'dcea691700cb'],
+    [0x6f0cb6bb, '5c085d0cdda85afdff0004', 'dc455b9affcbcbcbcbcbcb'],
+    [0x6f0cb71c, 'cd2a00b010', 'dcb45b9aff'],
+    [0x6f0cb723, 'cd7500b010', 'dcbd5b9aff'],
+    [0x6f0cb731, 'cdb9000004', 'dcbf5b9aff'],
+    [0x6efe8cb7, 'fcdc90173560', 'dc498aa8ffcb'],
+  ]) {
+    const bytes = main.toString('hex', at - base, at - base + original.length / 2);
+    assert.equal(bytes, installed ? jump : original, `E085 menu hook ${at.toString(16)}`);
+  }
+  checkMenuLayout(installed);
+  if (!installed) return;
+  for (const [start, end, digest] of [
+    [0x6ea71000, 0x6ea7172a, 'bae304ba5bf0dce743b341c60e0f9e099bd0ec75833574ceb3576d53a2dd3e5d'],
+    [0x6ea75100, 0x6ea761c0, 'bb266fe69898b45f2943f633f485c4f3280489d9e8cf3e80c19f5e2cd993577b'],
+  ]) {
+    const data = main.subarray(start - base, end - base);
+    assert.equal(createHash('sha256').update(data).digest('hex'), digest, 'E085 menu code or tables');
+  }
+}
+
+function checkOverlay(installed, meter, menu) {
   const store = main.toString('hex', 0x28f0a3, 0x28f0a9);
   assert.equal(store, installed ? 'dc51cb1d00cb' : 'fc814000909a', 'E085 overlay store');
   if (!installed) return;
-  const code = main.subarray(0x46bbe0, 0x46bbe0 + (meter ? 1776 : 1182));
-  const digest = meter ? '37fc8ae05db890e88442014b8ed78d0d84ec2b8450d7d4afc5368a0aa30a79f0'
-    : '9d2dd76aa5745c9782243f6212e98cc4876b9cb8116c1d078f5a4a3f17c9e7b3';
+  const [length, size, digest] = menu
+    ? [2410, 32, 'e69e6ed32ef0862e6bec3d3960495c62244dd3cc0cd3b3f3c4549b212bc34acf']
+    : meter ? [1776, 12, '37fc8ae05db890e88442014b8ed78d0d84ec2b8450d7d4afc5368a0aa30a79f0']
+      : [1182, 8, '9d2dd76aa5745c9782243f6212e98cc4876b9cb8116c1d078f5a4a3f17c9e7b3'];
+  const code = main.subarray(0x46bbe0, 0x46bbe0 + length);
   assert.equal(createHash('sha256').update(code).digest('hex'), digest, 'E085 overlay code');
-  const size = meter ? 12 : 8;
   assert.deepEqual(main.subarray(0x473be0, 0x473be0 + size), Buffer.alloc(size), 'E085 overlay state');
 }
 
@@ -451,9 +502,11 @@ function checkLoader(installed, settings, overlay) {
 
 function checkFilmHooks() {
   const marker = main.toString('utf16le', 0x47dbe0, 0x47dbea);
-  const meter = marker === '%X.M\0';
+  const menu = marker === '%X.B\0';
+  const meter = menu || marker === '%X.M\0';
   const overlay = meter || marker === '%X.O\0';
-  checkOverlay(overlay, meter);
+  checkOverlay(overlay, meter, menu);
+  checkMenu(menu);
   const settings = overlay || marker === '%X.T\0';
   const loader = settings || marker === '%X.S\0';
   checkLoader(loader, settings, overlay);

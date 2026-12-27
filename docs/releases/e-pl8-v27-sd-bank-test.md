@@ -81,6 +81,27 @@ free blocks there. Before each optional open and read it checks that
 the guest is still loading, owns the bank and has at least two free
 blocks there. Bounded tests cover all 1,024 arrangements at each check.
 
+### Revision 2 on the virtual SDXC card
+
+All four native boots ran the packed updater with the same `0x104`
+allocation at first album open. The delay applies to each queued read
+completion during loading, not to the data copy.
+
+| Files and settings | Delay | Queued reads | Load finished | First stream | Selection |
+|---|---:|---:|---:|---:|---|
+| Original ART5, fresh album | 1 ms | 14 | 124.65 ms | 223.83 ms | ART5 |
+| Same card remounted, saved XPN | 1 ms | 14 | 122.17 ms | 198.91 ms | ART5 |
+| All six fixtures, saved XPN | 1 ms | 25 | 136.72 ms | 197.91 ms | All six |
+| All six fixtures, saved XPN | 150 ms | 2 | 416.62 ms | 197.86 ms | Built-ins |
+
+The second album open on remount issued no further LUT reads. All six
+curves and names matched the files in the timely run. The late run
+released slot 42, leaving `0x04000104` through stream restart. Each
+boot reached the 3-second watchdog call and 98 or 99 processed frames
+after `MENU MENU HALF`, without a transfer into MAIN. All three saved
+XPN runs reported `[7,320,218,640,214]` at the first frame comparison.
+This checks the guest's rectangle, not the brief distortion on the LCD.
+
 ## Revision 2: build and bounded checks
 
 The 1,944-byte loader starts at MAIN `+3a400`. Revision 2 changes
@@ -96,6 +117,15 @@ the branch. All 2,048 allocation bitmaps gave identical pointers and
 reservation words with and without the comparison. Tests caught all
 16 targeted builder, replay and candidate-selection mutations. Maximum
 CRAP was 13 for the reader. The three historical loaders linked unchanged.
+
+With `0x104` at album open, a separate bounded replay used the archived
+updater and all 64 subsets of the six camera files. The guest received
+an open failure for each missing file. All 384 selections matched the
+expected curves, applicable wheels and matrix. All 768 English plain
+and icon-prefixed names and 1,152 description serialisations matched.
+The guard stayed intact. With no files the guest released slot 42;
+with any valid files it retained the block and used built-ins for the
+missing slots. Both paths preserved slots 34 and 40.
 
 ## First bank trial: lab evidence
 

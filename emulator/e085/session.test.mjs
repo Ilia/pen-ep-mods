@@ -10,7 +10,7 @@ import { buildFat16, listFat } from '../../third_party/om-emu/emu/src/boot/e101c
 import { STOCK } from '../check_e085_lv.mjs';
 import { attachFrames, jmpBytes } from './frames.mjs';
 import { A, BASE, CALL, CELLS, callAt, openLab, runStart, shootingDisplay, startupChecks } from './lv.mjs';
-import { checkPhoto } from './photo.mjs';
+import { checkBurstFiles, checkPhoto } from './photo.mjs';
 import { checkAspectHooks, checkExtendedBody } from './aspect-hooks.mjs';
 import { checkAspectStrip, checkShootingIcon, checkWindow } from './strip.mjs';
 import { aspects, boot, capture, checkGeometry, checkNative, dialSample, display, keyEvent, KEYS, plane, press,
@@ -338,7 +338,8 @@ test('still preparation follows the matching pause and take interrupts run only 
   }
   const ready = [7, 0x6e792dd7, 0x6e792db4, 0x440000];
   const take = [7, 0x6e792f12, 0x6e792f2e, 0x2144c080];
-  for (const args of [ready, take]) {
+  const next = [7, 0x6e7931d0, 0x6e79317e, 0x440000];
+  for (const args of [ready, take, next]) {
     for (const i of [0, 1, 2, 3]) {
       const altered = args.slice();
       altered[i] = i === 0 ? 8 : altered[i] + 1;
@@ -346,7 +347,10 @@ test('still preparation follows the matching pause and take interrupts run only 
     }
   }
   assert.equal(timers.length, 0);
-  assert.equal(defaults, 8);
+  assert.equal(defaults, 12);
+  submit(...next);
+  interrupts(0x6e79317e, [0x400000, 0x40000]);
+  assert.equal(defaults, 13);
   const send = (queue, cmd, id) => {
     cpu.R[0] = queue;
     ram.writeUInt32LE(100, 24);
@@ -381,12 +385,12 @@ test('still preparation follows the matching pause and take interrupts run only 
   interrupts(0x6e792f2e, [0x20000000, 0x80, 0x400000, 0x40000, 0x4000, 0x1000000, 0x8000]);
   submit(7, 0x6e7930da, 0x6e792f2e, 0x2144c080);
   assert.equal(timers.length, 0);
-  assert.equal(defaults, 10);
+  assert.equal(defaults, 15);
   submit(0x86, 0x6e8787ed, 0, 0);
   submit(0x86, 0x6e8787ee, 0, 0);
   submit(7, 0x6e8787ed, 0, 0);
   assert.deepEqual(posts.splice(0), [[0x6e8787ed, packet]]);
-  assert.equal(defaults, 12);
+  assert.equal(defaults, 17);
   submit(...ready);
   interrupts(0x6e792db4, [0x400000, 0x40000]);
 });
@@ -705,14 +709,17 @@ function reviewTrace({ e, cpu }) {
   };
 }
 
-function checkReview(e, { requests, replies }) {
+function checkReview(e, { requests, replies }, pairs = 2) {
   const ids = new Set(requests.map(([, id]) => id));
   assert.equal(ids.size, requests.length, 'reused review event');
   for (const [cmd, id] of requests) {
     assert.deepEqual(replies.filter(([event]) => event === id), [[id, 0]],
       `TAKE_FUNC ${cmd.toString(16)} event ${id.toString(16)}`);
   }
-  assert.deepEqual(requests.map(([cmd]) => cmd), [0x1b, 0x1c, 0x1b, 0x1c], 'exposure and review');
+  // Single shots always include the separate review pause. Some stock
+  // bursts do too; use the control for this replay, not the observed count.
+  const expected = pairs === 1 ? [0x1b, 0x1c] : [0x1b, 0x1c, 0x1b, 0x1c];
+  assert.deepEqual(requests.map(([cmd]) => cmd), expected, 'exposure and review');
   assert.deepEqual(replies.map(([id]) => id).filter(id => ids.has(id)), [...ids], 'review reply order');
   // 6efcfcd3 saves the controller; 6efbedfa sets its active object.
   const shooting = e.r32(e.r32(0x6067cb98) + 60);
@@ -726,6 +733,12 @@ test('review requires both native restarts and a MENU-ready shooting object', ()
   const requests = [[27, 1], [28, 2], [27, 3], [28, 4]];
   const replies = [[1, 0], [5, 0], [2, 0], [3, 0], [4, 0]];
   checkReview(e, { requests, replies });
+  const burst = { requests: requests.slice(0, 2), replies: replies.slice(0, 3) };
+  checkReview(e, burst, 1);
+  assert.throws(() => checkReview(e, burst, 2), /exposure and review/);
+  assert.throws(() => checkReview(e, { requests, replies }, 1), /exposure and review/);
+  assert.throws(() => checkReview(e, { ...burst, requests: [[28, 1], [27, 2]] }, 1), /exposure and review/);
+  assert.throws(() => checkReview(e, { ...burst, replies: [[1, 0], [2, 1]] }, 1), /TAKE_FUNC 1c event 2/);
   assert.throws(() => checkReview(e, { requests: requests.with(3, [28, 2]), replies }), /reused review event/);
   assert.throws(() => checkReview(e, { requests, replies: replies.toReversed() }), /review reply order/);
   assert.throws(() => checkReview(e, { requests: requests.slice(0, 2), replies }), /exposure and review/);
@@ -876,6 +889,90 @@ function checkDamagedPhoto(file) {
 }
 
 const replayImage = process.env.E085_REPLAY_IMAGE || STOCK;
+
+// Only command 7 packets for preparation, exposure, advance and release
+// belong to this sequence. Other callbacks include the preview stream.
+const prepare = 0x6e792dd7, take = 0x6e792f12, advance = 0x6e7931d0, release = 0x6e7930da;
+
+function checkSequence(packets) {
+  const exposures = packets.filter(fn => fn === take).length;
+  assert.ok(exposures >= 2, 'no burst');
+  const expected = [prepare, take];
+  for (let i = 1; i < exposures; i++) expected.push(advance, take);
+  expected.push(release);
+  assert.deepEqual(packets, expected, 'sequential mechanism packets');
+  return exposures;
+}
+
+test('a burst advances once per additional exposure and releases once', () => {
+  const pair = [0x6e792dd7, 0x6e792f12, 0x6e7931d0, 0x6e792f12, 0x6e7930da];
+  assert.equal(checkSequence(pair), 2);
+  assert.equal(checkSequence(pair.toSpliced(2, 0, ...pair.slice(2, 4))), 3);
+  assert.throws(() => checkSequence(pair.toSpliced(2, 2)), /no burst/);
+  for (let i = 0; i < pair.length; i++) {
+    assert.throws(() => checkSequence(pair.toSpliced(i, 1)), /no burst|mechanism packets/);
+    assert.throws(() => checkSequence(pair.toSpliced(i, 0, pair[i])), /mechanism packets/);
+  }
+});
+
+function burst(lab, previous, name, pairs) {
+  const { e, cpu } = lab;
+  const trace = reviewTrace(lab);
+  const cam = e.hooks.get(0x6e818246), submit = cam.fn;
+  const packets = [];
+  cam.fn = (...args) => {
+    const packet = cpu.R[4] >>> 0;
+    if (e.r16(packet) === 7) {
+      const fn = e.r32(packet + 40);
+      if ([prepare, take, advance, release].includes(fn)) packets.push(fn);
+    }
+    return submit(...args);
+  };
+  try {
+    press(lab, 'SHUTTER');
+  } finally {
+    cam.fn = submit;
+    trace.stop();
+  }
+  const exposures = checkSequence(packets);
+  checkReview(e, trace, pairs);
+  assert.deepEqual([e.r8(0x607147a8), e.r8(0x607147a9), e.r16(0x60575774)], [2, 3, 0], 'shooting and TAKE_MAIN idle');
+  const files = listFat(e.card.img).filter(f => f.path.startsWith('/DCIM/'));
+  return checkBurstFiles(files, previous, exposures, name);
+}
+
+const burstImage = process.env.E085_EXIF_IMAGE || process.env.E085_BURST_IMAGE;
+if (burstImage || !integration.skip) test('E085: sequential capture saves each exposure in the six film slots', async () => {
+  // Stock 1.6 pause/resume counts for these three pairs of key sequences
+  // with a 300 ms full press. These are not properties of the film alone.
+  const controls = [['LEICA M', 1], ['PRO-MIST', 2], ['ORANGE & TEAL', 1],
+    ['EVERYTHING', 2], ['TRI-X 400', 2], ['CINE 800', 2]];
+  // Leave space on each 64 MiB card. Keep Drive set between bursts.
+  for (const start of [0, 2, 4]) {
+    const lab = await boot(burstImage || STOCK);
+    selectEnglish(lab);
+    let previous = [];
+    for (let i = start; i < start + 2; i++) {
+      press(lab, 'OK');
+      if (i === start) {
+        press(lab, 'DOWN');
+        press(lab, 'RIGHT');
+        press(lab, 'UP');
+        press(lab, 'UP');
+      }
+      for (let j = 0; j < (i === start ? 5 + start : 1); j++) press(lab, 'RIGHT');
+      press(lab, 'OK');
+      const s = capture(lab);
+      assert.deepEqual([s.guiSuper, s.guiState, s.picture], [2, 3, 100 + i]);
+      const drive = callAt(lab, A.info, CALL.info, { 0: 50 });
+      assert.deepEqual([drive.ok, drive.d0], [true, 1]);
+      const [name, pairs] = controls[i];
+      const next = burst(lab, previous, burstImage ? name : 'OLYMPUS DIGITAL CAMERA', pairs);
+      console.log(`ART ${i + 1}: ${next.length - previous.length} exposures and matching files, ${pairs} pause/resume pair(s)`);
+      previous = next;
+    }
+  }
+});
 
 if (process.env.E085_EXIF_STUB) test('E085: Live Control to on-card EXIF through the example hook', integration, async () => {
   const lab = await boot(STOCK);

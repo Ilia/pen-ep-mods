@@ -1,5 +1,19 @@
 import assert from 'node:assert/strict';
 
+export function combinedBody(e) {
+  return e.r32(0x6ee88388) === 0x6e87a923;
+}
+
+export function checkNameSites(e) {
+  const combined = combinedBody(e);
+  const entry = Buffer.from(e.rd(0x6e8d7b5d, 5)).toString('hex');
+  const output = Buffer.from(e.rd(0x6e8d8007, 6)).toString('hex');
+  assert.equal(output, combined ? 'dcf926faffcb' : '5c0cf16f5b10', 'unexpected serializer output');
+  if (!combined && entry === 'dca32bfaff') return true;
+  assert.equal(entry, '430c2c4949', 'unexpected serializer entry');
+  return combined;
+}
+
 // The EXIF-only build has stock labels. A damaged pointer on the
 // combined build must not silently select that shorter replay.
 export function filmBody(e) {
@@ -28,9 +42,8 @@ export function filmBody(e) {
   if (overlay) assert.ok(settings, 'overlay requires parameter hooks');
   const version = overlay ? overlayBody(e) : settings ? 'T' : loader ? 'S' : vignette ? 'V' : colour ? 'C' : at === 0x6ef001c0 ? 'E' : 'L';
   if (colour) assert.equal(at, 0x6ea7f000, 'film BODY marker');
-  // 2.7 retains 1.Z's film and overlay hooks. Identify the combined
-  // installation by the new Face Priority rule, independently of its label.
-  const combined = e.r32(0x6ee88388) === 0x6e87a923;
+  // Identify the combined installation independently of its BODY label.
+  const combined = combinedBody(e);
   if (combined) assert.equal(version, 'Z', 'combined BODY requires shooting aids');
   assert.equal(Buffer.from(e.rd(at, 10)).toString('utf16le'), combined ? '2.7\0\0' : `%X.${version}\0`, 'film BODY marker');
   return version;
@@ -43,7 +56,7 @@ function overlayBody(e) {
   if (call === 'dd030200000000') {
     // B and Z enter prepare at the same address, with different stack frames.
     const entry = Buffer.from(e.rd(0x6ea6d206, 5)).toString('hex');
-    if (entry === 'cff0f8febc') return 'Z';
+    if (entry === (combinedBody(e) ? 'cff0f8feb4' : 'cff0f8febc')) return 'Z';
     assert.equal(entry, 'cff0f8fecc', 'overlay prepare prologue');
     return 'B';
   }

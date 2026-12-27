@@ -77,6 +77,21 @@ function damagedOrf(img, record, expected) {
   const image = field(maker, 12, 0x2040, 13, 1);
   const copy = { size: file.size, data: () => data };
   checkRawFile(copy, record, expected);
+  // A sound directory must not excuse a bad shot record, or vice versa.
+  for (const offset of [4456, 4457, 4458, 4460, 4462, 4464]) {
+    const wrong = Buffer.from(record);
+    wrong[offset] ^= 1;
+    assert.throws(() => checkRawFile(copy, wrong, expected), /shot crop/);
+  }
+  const ratio = Array.from({ length: maker.readUInt16LE(image) }, (_, i) => image + 2 + 12 * i)
+    .find(at => maker.readUInt16LE(at) === 0x1112);
+  assert.ok(ratio);
+  const crop = field(maker, image, 0x1113, 3, 4);
+  for (const at of [ratio + 8, ratio + 9, crop, crop + 2, crop + 4, crop + 6]) {
+    maker[at] ^= 1;
+    assert.throws(() => checkRawFile(copy, record, expected), /saved crop/);
+    maker[at] ^= 1;
+  }
   const root = data.readUInt32LE(4);
   const strip = Array.from({ length: data.readUInt16LE(root) }, (_, i) => root + 2 + 12 * i)
     .find(at => data.readUInt16LE(at) === 0x117);
@@ -85,7 +100,7 @@ function damagedOrf(img, record, expected) {
   assert.throws(() => checkRawFile(copy, record, expected), /RAW dimensions and strip/);
   data[strip + 8] ^= 1;
   for (const at of [field(maker, settings, 0x529, 3, 4), field(maker, settings, 0x52f, 3, 20),
-    field(maker, image, 0x635, 7, 5120) + 898, field(maker, image, 0x1113, 3, 4) + 6]) {
+    field(maker, image, 0x635, 7, 5120) + 898]) {
     maker[at] ^= 1;
     assert.throws(() => checkRawFile(copy, record, expected), assert.AssertionError);
     maker[at] ^= 1;

@@ -40,7 +40,7 @@ export function checkReads(trace, files) {
   assert.deepEqual(trace, expected, 'E085 LUT service sequence and returned data');
 }
 
-export function observeReads({ e, cpu }, info, files, start) {
+export function observeReads({ e, cpu }, info, files, start, bank = false) {
   const { R } = cpu, img = e.card.img;
   const ranges = listFat(img).filter(f => f.path.startsWith('/LOOKS/')).map(f =>
     [(info.dataStart + (f.cluster - 2) * info.spc) * 512, Math.min(f.size, 1025)]);
@@ -51,16 +51,17 @@ export function observeReads({ e, cpu }, info, files, start) {
     return wr.call(e, address, data);
   };
   const snapshot = (at, n) => Buffer.from(e.rd(at, n));
+  const open = bank ? 0x6ea7380f : 0x6ea77034;
   const samples = new Map([
-    [0x6ea77034, () => ['open', snapshot(R[4], 18).toString(), snapshot(R[5], 2).toString()]],
-    [0x6ea7703b, () => ['stream', R[4] >>> 0]],
-    [0x6ea77048, () => ['read', R[4] >>> 0, R[0], R[1], R[5] >>> 0]],
-    [0x6ea7704f, () => {
+    [open, () => ['open', snapshot(R[4], 18).toString(), snapshot(R[5], 2).toString()]],
+    [open + 7, () => ['stream', R[4] >>> 0]],
+    [open + 20, () => ['read', R[4] >>> 0, R[0], R[1], R[5] >>> 0]],
+    [open + 27, () => {
       const length = Math.min(R[0] >>> 0, 1025);
       return ['result', R[0], snapshot(buffer, length), snapshot(buffer - 0x40000000, length)];
     }],
-    [0x6ea77051, () => ['close', R[4] >>> 0]],
-    [0x6ea77058, () => ['status', R[0]]],
+    [open + 29, () => ['close', R[4] >>> 0]],
+    [open + 36, () => ['status', R[0]]],
   ]);
   setProbes(samples.keys(), pc => trace.push(samples.get(pc)()));
   let obs;

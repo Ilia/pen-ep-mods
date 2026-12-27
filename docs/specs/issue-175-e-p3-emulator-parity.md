@@ -83,6 +83,42 @@ sample. An inverted indicator can change at all the right times.
 No survivors. Maximum CRAP was 18 for the mechanism handler and 8 for
 the replay.
 
+The later `15818364…` packed run failed at **+101 ms**. A separate
+timing replay found 334 stock and 333 candidate grids over the last
+four seconds, no gap over 25 ms and 15 native results of −2969 each.
+All 40 display readings on each image were −30. The key deliveries
+and GUI states agreed, but two shooting frames after HALF and the blink
+timing differed. At samples 26–29 (zero-based), the candidate showed
+IS 1 without the −3.0 digits. The full frame SHA-256 was
+`cd7898dba98792b7c15d34e673be12fc7b5a658f2e15c7abd98a5623c5510744`.
+The IS pixels are in (577,64)–(614,85) and the exposure digits in
+(305,429)–(374,462). Combining the two stock regions reproduced the
+hash, but that alone cannot prove that stock shows the same frame.
+The other three delays passed the original comparisons.
+
+**Stock redraw control.** Fresh stock replays at +18 and +22 ms both
+produced that exact full LCD hash. At +102 ms stock also opened in
+`4/9`, reached `4/6` on the second key and matched the +101 ms candidate
+through all 14 key screens and 40 subsequent samples. Each had 333
+grids and 15 native bias results. All 54 bitmap draws observed near the
+indicators had the same source addresses and destinations in order.
+Relative to the start of sampling, candidate draws were 2–3 ms later
+than this stock trace. The first observed draws were at 162 and 164 ms;
+the fade drew at 2,585 and 2,587 ms respectively.
+
+The +101 ms gate now runs stock at both +101 and +102 ms from the same
+committed flash. It checks the two recorded sequences independently
+and requires the candidate to match one **whole** stock sequence,
+including the two HALF screens. The split phase is confined to samples
+26–29 of the second sequence. The other delays retain their previous
+checks. This change does not establish the physical camera's blink timing.
+
+Startup and key replay now limit guest instructions as well as lab
+time and host CPU time. At four nanoseconds per instruction the
+five-second startup budget is 1,250,000,000 instructions plus one
+20,000-instruction slice. Host suspension consumes neither the
+120-second startup CPU budget nor the 60-second replay CPU budget.
+
 **RAW stills.** The E085 encoder setup at `0x6EB09BFD` stores a job
 pointer at `0x60642380`. The model supplies one synthetic 4080×3040
 strip of 12,403,200 bytes. It schedules completion five lab milliseconds
@@ -107,6 +143,28 @@ saving 17 files. On the packed image the six accepted files set mask
 the six card names, stock Diorama and `Portra 400`. It checked the WB,
 matrix, wheels and chroma gains in each record and rehashed every earlier
 file after each shutter release.
+
+The [ART 5 crop replay](../../research_notes/E-P3%20emulator%20parity/raw-aspects.test.mjs)
+selects RAW and walks backwards through Live Control. The first pass
+saved 18 files on `15818364…` and 10 on stock. For the five native
+ratios the bounds agreed across both images. Both files in each pair
+had `TRI-X 400` on the candidate and `OLYMPUS DIGITAL CAMERA` on stock.
+The ORF `0x1112` value was `[id,1]`; the JPEG value was `[id,id]`.
+The new `0x1113` bounds were:
+
+| Aspect | ID | ORF, inclusive in 4032×3024 | JPEG, inclusive after cropping |
+|---|---:|---|---|
+| 5:4 | 5 | 128,0–3903,3023 | 0,0–3775,3023 |
+| 2:1 | 6 | 0,504–4031,2519 | 0,0–4031,2015 |
+| 21:9 | 8 | 0,648–4031,2375 | 0,0–4031,1727 |
+| 65:24 | 7 | 0,768–4031,2255 | 0,0–4031,1487 |
+
+Run separately from staging with the same packed input:
+
+```sh
+E085_EXIF_IMAGE=build/e-p3-v27/OLY_E_085_1600_0000_0000.BIN \
+  build/node/bin/node --test 'research_notes/E-P3 emulator parity/raw-aspects.test.mjs'
+```
 
 The descriptor and saved-file controls caught 53/53 mutations. Three
 initial survivors led to controls for a strip directory before the
@@ -161,8 +219,24 @@ the first handler ran at 5,249.721 ms. The guest released input
 There were 67 starts and 67 acknowledgements, but only 32 releases.
 `AVSCA_INF_CODESIZE_OVER` appeared at 5,254.818 ms and send 67
 returned −2 at 6,339.823 ms. The same two index files were present.
-This stock diagnostic establishes an interrupt path, not a working
-encoder. The code-size result, audio and recording remain open.
+The result reader at `0x6E7010EB` selected bank zero. In four stock
+diagnostics I varied only its first length (`0x99404380` low word,
+`0x99404384` high word), retaining the same five-millisecond IRQ.
+
+| Synthetic length | Starts / acknowledgements | Native input releases | Result |
+|---:|---:|---:|---|
+| 0 | 67 / 67 | 32 | Code-size message, then queue overflow |
+| 8,192 | 67 / 67 | 32 | Code-size message, then queue overflow |
+| 160,000 | 66 / 66 | 32 | No code-size message, same overflow |
+| 388,800 | 2 / 2 | 1 | Encoder error, file close and stop |
+
+The first two lengths set the retry flag at `sp+52` on the path
+through `0x6E6BFEDA` (length at most 155,000). Both returned 3 after
+the second attempt. The 160,000 case returned zero after one attempt.
+It still entered the release wait 33 times and returned only 32 times.
+At 388,800 the length equalled the guest limit at `0x6E6C009D`.
+No trial saved a movie. The code-size message alone does not explain
+the stalled consumer. These trials supplied no encoded data or audio.
 
 **BODY display.** The emulator now loads the MAIN header before reset.
 Without it, the stock screen read 0.0. The replay compares the 32 header

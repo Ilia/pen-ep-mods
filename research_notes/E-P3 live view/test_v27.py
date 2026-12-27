@@ -8,9 +8,45 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import build_v27 as candidate
+import recorded_name
 
 
 class Combined(unittest.TestCase):
+    def test_bank_guards(self):
+        bank = candidate.private_bank
+        for position, value in [(0, 0xFD), (1, 0xDB), (1, 0xE0), (2, 0x65)]:
+            load = bytearray.fromhex("fcdc648a946e")
+            load[position] = value
+            with self.assertRaisesRegex(ValueError, "unexpected table load at 0x6e7656ed"):
+                bank.routes(lambda *_: load)
+        main = (candidate.ROOT / "build/OLY_E_085_1600_0000_0000/b0.bin").read_bytes()
+        ops = json.loads((candidate.ROOT / "builds/e-p3-v27-sa.json").read_bytes())["ops"]
+        recorded_name.description(main, ops)
+        linked = bank.assemble(bank.inherited(main, ops))
+        symbols, code, worker = linked
+        for sections, reason in [((symbols, code[:-1], worker), "bank code"),
+                                 ((symbols, code, worker[:-1]), "task 82 reader")]:
+            with patch.object(bank, "assemble", return_value=sections):
+                with self.assertRaisesRegex(ValueError, reason):
+                    bank.install(main, ops)
+        with patch.object(bank, "assemble", return_value=linked):
+            with patch.object(bank, "link", return_value=b""):
+                with self.assertRaisesRegex(ValueError, "bank overlay"):
+                    bank.install(main, ops)
+            with patch.object(bank, "inherited", return_value=lambda *_: b""):
+                with self.assertRaisesRegex(ValueError, "language directory"):
+                    bank.install(main, ops)
+        for at in [bank.STATE, bank.INITIAL, bank.PRIVATE, bank.DEFAULT, 0x6EA72000, 0x6EA73200,
+                   0x6EA73300, 0x6EA73340, 0x6EA73400]:
+            damaged = bytearray(main)
+            damaged[at - bank.E085] ^= 1
+            with self.assertRaisesRegex(ValueError, hex(at)):
+                bank.storage(damaged, bank.inherited(main, ops))
+        entry, tail = recorded_name.link()
+        with patch.object(recorded_name, "link", return_value=(entry, tail[:-1])):
+            with self.assertRaisesRegex(ValueError, "description guard"):
+                recorded_name.description(main, ops)
+
     def test_rebuild(self):
         builds = candidate.ROOT / "builds"
         result = candidate.build()
@@ -20,7 +56,8 @@ class Combined(unittest.TestCase):
         # The three moved tables replace existing operations. Appending a
         # second edit over one of them would be an overlap.
         self.assertEqual([i for i, old in enumerate(base) if old != ops[i]],
-                         [8, 268, 270, 274, 276, 280, 282, 390, 392, 395, 405, 410, 417, 562, 563, 564])
+                         [8, 268, 270, 274, 276, 280, 282, 390, 392, 395, 405, 410, 416, 417, 459, 460,
+                          461, 500, 510, 514, 517, 562, 563, 564, 567])
         before = {int(o["offset"], 16): o for o in base if o["block"] == 0}
         after = {int(o["offset"], 16): o for o in ops if o["block"] == 0}
         for at, height in [(0x47CCA0, 236), (0x47CCAC, 274), (0x47CCC4, 236),
@@ -30,15 +67,23 @@ class Combined(unittest.TestCase):
                              original[:4] + height.to_bytes(2, "little") + original[6:])
         self.assertEqual(bytes.fromhex(ops[8]["new"]).decode("utf-16le"), "2.7\0\0")
         extra = ops[len(base):]
-        self.assertEqual([(o["block"], int(o["offset"], 16)) for o in extra], [
+        self.assertEqual([(o["block"], int(o["offset"], 16)) for o in extra[:16]], [
             (1, 0x58FE28), (1, 0x592F2E), (0, 0x2794E0), (0, 0x187219),
             (0, 0x18723D), (0, 0x886F68), (0, 0x8873FD),
             (0, 0x279529), (0, 0x2CC41B), (0, 0x2CC662),
             (0, 0xA6E00B), (0, 0xBB89CC),
-            (0, 0x46B7E0), (0, 0x187313), (0, 0x279400),
+            (0, 0x46B7E0), (0, 0x187313), (0, 0x279400), (0, 0x279420),
         ])
         self.assertEqual(bytes.fromhex(extra[14]["new"]), b"OLYMPUS DIGITAL CAMERA         \0")
-        self.assertEqual(len(bytes.fromhex(after[0x2792E0]["new"])), 122)
+        self.assertEqual(len(bytes.fromhex(after[0x2792E0]["new"])), 115)
+        self.assertNotIn(0x2D673D, after)
+        self.assertEqual(after[0x2D6BE7]["new"], "dcf926faffcb")
+        self.assertEqual(ops[500]["parts"][1:], base[500]["parts"][1:])
+        self.assertEqual(len(ops), 651)
+        main = (candidate.ROOT / "build/OLY_E_085_1600_0000_0000/b0.bin").read_bytes()
+        read = candidate.private_bank.inherited(main, ops)
+        self.assertEqual(sha256(read(0x6E601420, len(main))).hexdigest(),
+                         "063bf7b186856b18f9da164aa1902d45e82843336b8c9735e97092337c507936")
         stubs = bytes.fromhex(extra[2]["new"] + extra[7]["new"])
         self.assertEqual(sha256(stubs).hexdigest(),
                          "d1ed268108922086aded3871d78e13af55693b327627d4948187f093594001ca")
@@ -56,7 +101,7 @@ class Combined(unittest.TestCase):
 
     def test_guard_inputs_and_output(self):
         with patch.object(Path, "read_bytes", return_value=b""):
-            with self.assertRaisesRegex(ValueError, "EXIF description guard"):
+            with self.assertRaisesRegex(ValueError, "recorded mode hook"):
                 candidate.description(b"", [])
         main = bytearray(b"\xff" * (0x46B7E0 + 135))
         main[0x187313:0x187318] = bytes.fromhex("a000c81d72")

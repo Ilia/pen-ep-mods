@@ -90,7 +90,7 @@ function checkMaps(lab) {
   }
 }
 
-export function checkVignette(lab, installed) {
+export function checkVignette(lab, installed, combined = false) {
   const sites = [[0x6e79402b, 6], [0x6eb5bada, 7], [0x6e8e2dbe, 6], [0x6e8e61e4, 7],
     [0x6e8ded23, 7], [0x6e8dee43, 7]];
   const hooks = createHash('sha256');
@@ -100,7 +100,8 @@ export function checkVignette(lab, installed) {
     return;
   }
   assert.equal(hooks.digest('hex'), '3d0a29fb2903b07768fc11cbf451d1b1a78fc6bd4239c9f0a9d0f8b2a5a317f1', 'vignette hooks');
-  assert.equal(digest(0x6ea7f600, 1088), 'a5907e9207e3ff39187a62c1231b8ebfb213dbe579e87f9b9a388afb812c508e', 'vignette image');
+  assert.equal(digest(0x6ea7f600, 1088), combined ? '009ebd350753804cbbc5dc64a4892a69345eb1a554b5d56b0aec2ba5a85e5597'
+    : 'a5907e9207e3ff39187a62c1231b8ebfb213dbe579e87f9b9a388afb812c508e', 'vignette image');
   assert.equal(digest(stock, 128), '296cb9ab59148b81d4d8fc6862cf6970bba510b7a97b9b27d9f4326b3ffdde75', 'stock vignette');
   const saved = [[pointers, 24 + 768], [0x6e70c5f9, 9], [0x6e70c608, 3]]
     .map(([at, n]) => [at, Buffer.from(dbgRead(at, n))]);

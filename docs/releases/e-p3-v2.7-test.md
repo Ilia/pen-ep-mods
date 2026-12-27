@@ -1,10 +1,13 @@
 # E-P3 2.7: combined camera checks
 
-**Emulator only.** Before using a combined image on a camera, verify the
+**Emulator only.** The next camera check is the data-only probe.
+Before considering a combined image, verify the
 extended reset copy on both cold start and restart with the data-only
 [P1 probe](../specs/issue-138-e-p3-baseline-site-map.md#8-new-build-spec-probe-tests)
 (BODY **1.P**), then match the
 candidate hash to the image that passed the combined emulator checks.
+The probe cannot establish card timing, task stack headroom or cache
+visibility for the SD reader.
 No camera result is recorded here.
 
 On the camera-tested 1.7 base, the Firmware screen allocates 936 bytes
@@ -107,17 +110,28 @@ settings later.
    press and every file. Record save times and any missed input.
 3. Power off. Put six known [LUT1 files](../specs/issue-202-e-p3-sd-looks.md)
    in `LOOKS/ART1.LUT` through `ART6.LUT`. Use distinctive names and
-   matched vignette gains in 2, 5 and 6. Restart. Check names, captures
-   and corners on a flat subject at L/M/S. Alternate slots 2, 5 and 6
+   matched vignette gains in 2, 5 and 6. Restart. Record whether the
+   custom names appear on first entering shooting. A late reader should
+   leave all built-ins selected for that boot. Record that as a missed
+   load. Names must not change when reopening MENU or after HALF.
+   Check names, captures and corners on a flat subject at L/M/S.
+   Alternate slots 2, 5 and 6
    for 20 shots. No darkened preview, stale effect or mixed-up name.
 4. Restart with ART 6 selected and its file absent. Expect CINE 800 and
    the stored camera settings, with the other custom slots intact.
    Check a short movie, playback, zoom and a redeveloped RAW file.
-5. On the computer check JPEG dimensions, centred `AspectFrame` and
-   full-frame ORFs. Compare `ImageDescription` in each JPEG/ORF pair
-   against the active name. Check the images themselves for stale
-   corners, coloured marks and missing detail. The emulator does not
-   encode the sensor image.
+5. On the computer check JPEG dimensions and the full-frame ORFs. For
+   XPN the ORF should report `AspectRatio` 7,1 and `AspectFrame`
+   (0,768,4031,2255) within the 4032×3024 active area. For 21:9 expect
+   8,1 and (0,648,4031,2375). Open the files and check the actual detail
+   at the edges. The emulator does not encode the sensor image.
+6. Compare `ImageDescription` in each JPEG/ORF pair against the active
+   name. Test an owner description separately: it should survive both
+   outputs. Include a bracket where the selected Picture Mode differs
+   from the shot. Check RAW `0x052F` even if `0x0529` is clear. Compare
+   the WB, matrix, colour wheels and gains in `ImageProcessing/0x0635`
+   with the supplied look. A correct name alone can hide stale colour
+   data.
 
 Restore the original `LOOKS` folder. Before returning to older firmware,
 set Natural, 4:3, stock button assignments and IS OFF. Check any Mysets

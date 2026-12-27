@@ -167,7 +167,9 @@ def check_buttons(stock: bytes, main: bytes, image: Path) -> None:
 def check_descriptions(stock: bytes, main: bytes, image: Path) -> None:
     # Refuse partial installations, including a build with the table but
     # no jump, or a BODY 1.E marker with the entire name hook removed.
-    sites = [(0x2D673D, 5), (0x2792E0, 122), (0x279360, 160), (0x279400, 32)]
+    sites = [(0x2D673D, 5), (0x2D6BE7, 6), (0x2792E0, 122), (0x279360, 160), (0x279400, 32),
+             (0x279420, 94), (0x6EA71900 - 0x6E601420, 0x2E00), (0x6E794786 - 0x6E601420, 7),
+             (0x6E70A0B3 - 0x6E601420, 7), (0x6E89B153 - 0x6E601420, 6)]
     if development_body(main, "ELCVSTOMBZ") or any(
             main[a:a+n] != stock[a:a+n] for a, n in sites):
         tests = {
@@ -188,6 +190,9 @@ def check_descriptions(stock: bytes, main: bytes, image: Path) -> None:
         if development_body(main, "Z"):
             tests["aids.test.mjs"] = "E085: shooting LCD zebra and MF peaking through Live Control and clean INFO"
         if combined_body(main):
+            tests["bank-abi.test.mjs"] = "E085: 50 look routes, still and edit records and 27 interrupted reads"
+            tests["raw-capture.test.mjs"] = "E085: RAW Natural and paired ART files preserve the recorded effects and colour data"
+            tests["late-look.test.mjs"] = "E085: late ART data closes after through-start without changing the selected bank"
             tests["face.test.mjs"] = "E085: MF suppresses both face predicates and greys Face Priority without changing AF"
             tests["face-display.test.mjs"] = "E085: MF displays OFF and restores all five Face Priority choices in AF"
             tests["min-shutter.test.mjs"] = "E085: MIN SHUTTER preserves the stock popup, neighbours and saved speed"

@@ -21,12 +21,27 @@ function checkMaker(maker, raw, effect, strength) {
   }
 }
 
-export function checkRawFile(file, record, { name = original, effect, strength }) {
+// An ORF stores the selected crop inside the active 4032×3024 area,
+// not the larger sensor strip. A JPEG is already cropped.
+function checkCrop(maker, image, record, raw, [id, width, height]) {
+  const x = raw ? (4032 - width) / 2 : 0, y = raw ? (3024 - height) / 2 : 0;
+  const expected = [id, raw ? 1 : id, x, y, x + width - 1, y + height - 1];
+  const offsets = [0, 2, 4, 6];
+  assert.deepEqual([record[4456], record[4457], ...offsets.map(i => record.readUInt16LE(4458 + i))],
+    expected, 'shot crop');
+  const ratio = field(maker, image, 0x1112, 1, 2);
+  const crop = field(maker, image, 0x1113, 3, 4);
+  assert.ok(crop + 8 <= maker.length, 'truncated crop');
+  assert.deepEqual([ratio & 255, ratio >>> 8, ...offsets.map(i => maker.readUInt16LE(crop + i))],
+    expected, 'saved crop');
+}
+
+export function checkRawFile(file, record, { name = original, effect, strength, aspect = [1, 4032, 3024, 3090432] }) {
   const raw = record.readUInt16LE(14856) === 2;
   const data = Buffer.from(file.data());
   assert.equal(data.length, file.size);
-  assert.equal(file.size, raw ? 13839360 : 3090432);
-  const tiff = raw ? data : checkPhoto(file, 4032, 3024, name).tiff;
+  assert.equal(file.size, raw ? 13839360 : aspect[3]);
+  const tiff = raw ? data : checkPhoto(file, aspect[1], aspect[2], name).tiff;
   assert.equal(tiff.readUInt32LE(0), raw ? 0x4f524949 : 0x002a4949);
   const root = tiff.readUInt32LE(4);
   if (raw) {
@@ -43,15 +58,13 @@ export function checkRawFile(file, record, { name = original, effect, strength }
   const maker = tiff.subarray(start, start + size);
   assert.equal(maker.length, size);
   checkMaker(maker, raw, effect, strength);
+  const image = field(maker, 12, 0x2040, 13, 1);
+  checkCrop(maker, image, record, raw, aspect);
   if (raw) {
-    const image = field(maker, 12, 0x2040, 13, 1);
     const offset = field(maker, image, 0x635, 7, 5120);
     const saved = maker.subarray(offset, offset + 5120);
     assert.equal(saved.toString('ascii', 0, 4), 'CMIO');
     assert.ok(saved.equals(record.subarray(9532, 14652)), 'saved RAW colour record');
-    assert.equal(field(maker, image, 0x1112, 1, 2), 0x0101);
-    const crop = field(maker, image, 0x1113, 3, 4);
-    assert.deepEqual([0, 2, 4, 6].map(i => maker.readUInt16LE(crop + i)), [0, 0, 4031, 3023]);
   }
   return digest(data);
 }

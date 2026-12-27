@@ -210,6 +210,9 @@ class Reports(unittest.TestCase):
 
         expected = requested("%X.Z\0")
         expected[-1][2].update({
+            "bank-abi.test.mjs": "E085: 50 look routes, still and edit records and 27 interrupted reads",
+            "raw-capture.test.mjs": "E085: RAW Natural and paired ART files preserve the recorded effects and colour data",
+            "late-look.test.mjs": "E085: late ART data closes after through-start without changing the selected bank",
             "face.test.mjs": "E085: MF suppresses both face predicates and greys Face Priority without changing AF",
             "face-display.test.mjs": "E085: MF displays OFF and restores all five Face Priority choices in AF",
             "min-shutter.test.mjs": "E085: MIN SHUTTER preserves the stock popup, neighbours and saved speed",
@@ -244,7 +247,8 @@ class Reports(unittest.TestCase):
             gate.check_descriptions(stock, stock, image)
             run.assert_not_called()
             for at in [0x2D673D, 0x2D6741, 0x2792E0, 0x279342, 0x279359, 0x279360, 0x2793FF,
-                       0x279400, 0x27941F, 0x8FEDA0]:
+                       0x279400, 0x27941F, 0x8FEDA0, 0x2D6BE7, 0x2D6BEC, 0x279420, 0x27947D,
+                       0x4704E0, 0x4732DF, 0x193366, 0x19336C, 0x108C93, 0x108C99, 0x299D33, 0x299D38]:
                 main = bytearray(stock)
                 if at == 0x8FEDA0:
                     main[at:] = "%X.E\0".encode("utf-16le")
@@ -255,7 +259,8 @@ class Reports(unittest.TestCase):
                     "description.test.mjs": "E085: seven film names and two stock descriptions on the virtual card",
                 })
                 run.reset_mock()
-            for at in [0x2792DF, 0x27935A, 0x27935F, 0x279420]:
+            for at in [0x2792DF, 0x27935A, 0x27935F, 0x27947E, 0x2D6BE6, 0x2D6BED,
+                       0x4704DF, 0x4732E0, 0x193365, 0x19336D, 0x108C92, 0x108C9A, 0x299D32, 0x299D39]:
                 main = bytearray(stock)
                 main[at] = 1
                 gate.check_descriptions(stock, main, image)

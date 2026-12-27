@@ -149,7 +149,13 @@ test('replay watchdog counts CPU milliseconds across host suspension and keeps g
   assert.equal(stopAtIdle({ e }), false);
   assert.equal(e.onIdle, null);
   assert.equal(callAt({ e, cpu }, A.info, CALL.info).why, 'maxMs');
-  assert.deepEqual(runs, [[500, undefined], [200, undefined], [undefined, 2000000]]);
+  assert.deepEqual(runs, [[500, 125020000], [200, 50020000], [undefined, 2000000]]);
+  e.run = ({ clock, maxLabMs, maxInsns, maxMs }) => {
+    runs.push([maxLabMs, maxInsns, maxMs, clock()]);
+    return { why: 'limit' };
+  };
+  assert.equal(replayFor(e, 16.68301).why, 'limit');
+  assert.deepEqual(runs.at(-1), [16.68301, 4190753, 60000, 182503]);
 });
 
 test('CPU 1 faults invalidate completed frames, idle stops and service replies', () => {
@@ -817,13 +823,18 @@ function menuStartup(expected, size) {
 function checkResetCopy(rom, copied, running) {
   const expected = Buffer.from(rom.subarray(extension - BASE, copyEnd - BASE));
   assert.ok(copied?.equals(expected), 'segment-1 reset copy');
-  // The aspect replay starts with an empty card. The loader tries all
-  // six paths once, leaving only the final digit and started byte changed.
+  // The aspect replay starts with an empty card. The combined reader
+  // keeps the paths read-only and selects the built-ins once.
   const marker = expected.toString('utf16le', 0x6ea7f000 - extension, 0x6ea7f00a - extension);
   if (marker === '%X.B\0') menuStartup(expected, 32);
   const marks = marker === '%X.Z\0' || marker === '2.7\0\0';
   if (marks) menuStartup(expected, 40);
-  if (marks || ['%X.S\0', '%X.T\0', '%X.O\0', '%X.M\0', '%X.B\0'].includes(marker)) {
+  if (marker === '2.7\0\0') {
+    const state = 0x6ea71900 - extension;
+    assert.deepEqual([0, 4, 8].map(i => expected.readUInt32LE(state + i)), [0xaea71a00, 0, 0], 'initial bank');
+    expected.writeUInt32LE(0xaea71c00, state);
+    expected.writeUInt32LE(1, state + 4);
+  } else if (marks || ['%X.S\0', '%X.T\0', '%X.O\0', '%X.M\0', '%X.B\0'].includes(marker)) {
     const path = (marker === '%X.S\0' ? 0x6ea775b0 : 0x6ea775e8) - extension;
     assert.equal(expected.toString('latin1', path, path + 18), 'C:\\LOOKS\\ART1.LUT\0', 'initial look path');
     assert.equal(expected[0x6ea78810 - extension], 0, 'initial loader state');
@@ -837,16 +848,24 @@ for (const [version, size] of [['B', 32], ['Z', 40], ['2.7', 40]]) test(`menu re
   const rom = Buffer.alloc(copyEnd - BASE);
   rom.write(version === '2.7' ? '2.7\0\0' : `%X.${version}\0`, 0x6ea7f000 - BASE, 'utf16le');
   rom.fill(255, 0x6ea75000 - BASE + size, 0x6ea75000 - BASE + 41);
-  rom.write('C:\\LOOKS\\ART1.LUT\0', 0x6ea775e8 - BASE);
+  if (version === '2.7') rom.writeUInt32LE(0xaea71a00, 0x6ea71900 - BASE);
+  else rom.write('C:\\LOOKS\\ART1.LUT\0', 0x6ea775e8 - BASE);
   const copied = Buffer.from(rom.subarray(extension - BASE)), running = Buffer.from(copied);
-  running[0x6ea775f4 - extension] = 54;
-  running[0x6ea78810 - extension] = 1;
+  if (version === '2.7') {
+    running.writeUInt32LE(0xaea71c00, 0x6ea71900 - extension);
+    running.writeUInt32LE(1, 0x6ea71904 - extension);
+  } else {
+    running[0x6ea775f4 - extension] = 54;
+    running[0x6ea78810 - extension] = 1;
+  }
   running.write('000205000500', 0x6ea7500c - extension, 'hex');
   running.write('e410a76ec40d6160f810a76eac0f61600c11a76e1c0e61602011a76e7c0f61603411a76e3c0f61604811a76e540f6160',
     0x6ea75b00 - extension, 'hex');
   checkResetCopy(rom, copied, running);
   assert.throws(() => checkResetCopy(rom, running, running), /segment-1 reset copy/);
-  for (const [address, count, reason] of [[0x6ea75000, size, /initial overlay/], [0x6ea75b00, 48, /initial menu/]]) {
+  const ranges = [[0x6ea75000, size, /initial overlay/], [0x6ea75b00, 48, /initial menu/]];
+  if (version === '2.7') ranges.push([0x6ea71900, 12, /initial bank/]);
+  for (const [address, count, reason] of ranges) {
     for (let i = 0; i < count; i++) {
       const at = address + i;
       running[at - extension] ^= 1;

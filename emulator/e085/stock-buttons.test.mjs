@@ -19,14 +19,32 @@ function lcd(e, pixels) {
 }
 
 // Inspected stock composites, before and after the shooting icons fade.
-// IS 1 and −3.0 blink together. Never mask a rectangle or accept a
-// different scale, even when sampling across a blink boundary.
+// These four have IS 1 and −3.0 in phase. Keep the split phase out of
+// the general comparison: it occurs only at the fade in the second trace.
 const shooting = [
   '04f0f587169874c2089a5230cefb0a280c9e809ce6d80bf30079648928bcb01e',
   '44498926ac1f2bb5baf3fbfa6d51c225d7dc055e95bb8cc745187338b80d9505',
   'fbe8296043752dbe71b4558ef771f1b104ed7be3a2e4ad4e4c1d3df417d857dd',
   'a49d975bf60139bc56b23ad4d62487f4b0c01e3247d922d81f6e82aec61e46a7',
 ];
+const split = 'cd7898dba98792b7c15d34e673be12fc7b5a658f2e15c7abd98a5623c5510744';
+
+// Moving the first stock key by one millisecond changes the redraw
+// schedule after HALF. Require one whole replay, never a mix of frames
+// from the two schedules. Both boots must still open in 4/9.
+function compareOpening(stock, adjacent, candidate) {
+  const frames = [...shooting, split];
+  const samples = phases => Array.from(phases, i => [-30, frames[i]]);
+  assert.deepEqual(stock.samples, samples('0000111000111100011100001133222233322233'), 'stock +101 ms redraw');
+  const screens = stock.screens.slice();
+  assert.equal(screens.length, sequence.length);
+  assert.deepEqual([screens[11], screens[13]], [shooting[2], shooting[1]]);
+  screens[11] = shooting[3];
+  screens[13] = shooting[0];
+  assert.deepEqual(adjacent.screens, screens, 'stock +102 ms key screens');
+  assert.deepEqual(adjacent.samples, samples('0011100011110001110000111044443332223333'), 'stock +102 ms redraw');
+  assert.deepEqual(candidate, candidate.screens[11] === screens[11] ? adjacent : stock, 'Fn opening LCD sequence');
+}
 
 function compare(stock, candidate, delay) {
   if (delay !== 3) assert.deepEqual(candidate, stock);
@@ -94,9 +112,9 @@ async function replay(file, flash, delay) {
   try {
     if (delay) assert.equal(replayFor(e, delay).why, 'labtime');
     for (const [i, step] of sequence.entries()) {
-      // At +101 ms stock still has the opening state at the first
+      // At +101 and +102 ms stock still has the opening state at the first
       // sample. The next key must reach 4/6 without a retry.
-      const expected = i === 0 && delay === 101 ? ['CUSTOM', 4, 9] : step;
+      const expected = i === 0 && (delay === 101 || delay === 102) ? ['CUSTOM', 4, 9] : step;
       screens.push(replayKey(lab, events, expected));
     }
     grids = 0;
@@ -125,6 +143,8 @@ if (image) test('E085: default Fn assignments preserve the M-mode meter and full
   const { flash } = saved.e.flashStateDoc();
   for (const delay of [0, 3, 17, 101]) {
     const stock = await replay(STOCK, flash, delay);
-    compare(stock, await replay(image, flash, delay), delay);
+    const candidate = await replay(image, flash, delay);
+    if (delay === 101) compareOpening(stock, await replay(STOCK, flash, 102), candidate);
+    else compare(stock, candidate, delay);
   }
 });

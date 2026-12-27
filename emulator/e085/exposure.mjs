@@ -23,17 +23,34 @@ function observe({ e, cpu }, pc) {
   return [pc, e.r16(e.r32(R[7] + 16) + 46)];
 }
 
-function shoot(lab, key, speed, threshold, expectedGrids) {
-  const events = [];
-  let grids = 0;
+// Command 7 takes 16.683 ms. Grids delivered sooner than that were
+// already in flight when HALF went down. Count them separately so they
+// cannot make up for missing readings during metering or after release.
+function checkGrids(times, calculations) {
+  const pending = times.filter(t => t < 16.683).length;
+  assert.ok(pending <= 2, 'unexpected pending preview grids');
+  const half = times.slice(pending, pending + 5);
+  assert.equal(half.length, 5, 'HALF metering grids');
+  assert.ok(half[0] >= 40 && half[4] < 150, 'HALF metering window');
+  assert.deepEqual(calculations.slice(0, 3), [pending + 5, pending + 5, pending + 5],
+    'grids before the three still calculations');
+  const resumed = times.slice(pending + 5);
+  assert.equal(resumed.length, 601, 'dark metering grids after release');
+  assert.ok(resumed[0] >= 850 && resumed[0] < 880 && resumed.at(-1) >= 7830, 'meter restart');
+}
+
+function shoot(lab, key, speed, threshold) {
+  const events = [], times = [], calculations = [];
+  const start = lab.e.labMs();
   // A recycled statistics buffer once changed the second P shot to
   // 1/15 s without changing any of the Auto ISO thresholds.
   const raw = 0x6e8711ac;
   setProbes([input, stored, limits, done, raw], pc => {
+    if (pc === input) calculations.push(times.length);
     if (pc !== raw) return events.push(observe(lab, pc));
     const samples = lab.e.rd(lab.cpu.R[5] >>> 0, 18 * 18 * 4);
-    assert.ok(samples.every(byte => byte === 0), `stale metering grid ${grids}`);
-    grids++;
+    assert.ok(samples.every(byte => byte === 0), `stale metering grid ${times.length}`);
+    times.push(lab.e.labMs() - start);
   });
   try {
     press(lab, 'SHUTTER');
@@ -42,8 +59,8 @@ function shoot(lab, key, speed, threshold, expectedGrids) {
   }
   // Check every completed calculation, not just a matching sample from
   // the preview loop. The four sites span the native still-AE routine.
-  assert.equal(grids, expectedGrids, 'dark metering grids');
   assert.equal(events.length, 31 * 4, 'still exposure events');
+  checkGrids(times, calculations);
   for (let i = 0; i < events.length; i += 4) {
     assert.deepEqual(events.slice(i, i + 4), [
       [input, 100, key, 0, 1920, 2304, 1536, speed], [stored, threshold],
@@ -55,17 +72,17 @@ function shoot(lab, key, speed, threshold, expectedGrids) {
 export function checkMetering(lab) {
   const { e } = lab;
   const cases = [
-    ['P', 1536, 1701, 606], ['P', 1920, 1920, 606],
-    ['A', 1920, 1920, 606], ['A', 1280, 1701, 607],
+    ['P', 1536, 1701], ['P', 1920, 1920],
+    ['A', 1920, 1920], ['A', 1280, 1701],
   ];
-  for (const [i, [dial, speed, threshold, grids]] of cases.entries()) {
+  for (const [i, [dial, speed, threshold]] of cases.entries()) {
     dialSample(e, dial);
     assert.equal(replayFor(e, 5000).why, 'labtime');
     assert.ok(stopAtIdle(lab));
     assert.ok(callAt(lab, 0x6e85e22a, [0xe0, 20], { 0: 269, 1: speed }).ok);
     const read = callAt(lab, A.info, CALL.info, { 0: 269 });
     assert.deepEqual([read.ok, read.d0], [true, speed]);
-    shoot(lab, dial === 'P' ? 3 : 4, speed, threshold, grids);
+    shoot(lab, dial === 'P' ? 3 : 4, speed, threshold);
     const files = listFat(e.card.img).filter(f => f.path.startsWith('/DCIM/'));
     assert.equal(files.length, i + 1);
     const file = files.find(f => f.path === `/DCIM/100OLYMP/P101000${i + 1}.JPG`);

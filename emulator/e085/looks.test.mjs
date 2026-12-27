@@ -6,7 +6,7 @@ import { buildFat16, listFat } from '../../third_party/om-emu/emu/src/boot/e101c
 import { A, BASE, CALL, callAt, openLab, runStart, startupChecks } from './lv.mjs';
 import { boot, capture, display, enableAid, press, selectEnglish } from './session.mjs';
 import { checkPhoto } from './photo.mjs';
-import { filmBody } from './film-text.mjs';
+import { combinedBody, filmBody } from './film-text.mjs';
 import { checkLabel } from './overlay.mjs';
 
 const image = process.env.E085_EXIF_IMAGE;
@@ -40,24 +40,35 @@ function filesForCard() {
 }
 
 function checkSlots({ e, fw }, files, mask, version) {
-  assert.deepEqual([...e.rd(0x6ea78810, 3)], [1, mask, mask]);
+  const bank = combinedBody(e);
+  if (bank) assert.deepEqual([0, 4, 8].map(i => e.r32(0xaea71900 + i)), [0xaea71b00, 1, mask]);
+  else assert.deepEqual([...e.rd(0x6ea78810, 3)], [1, mask, mask]);
   const builtin = (a, n) => Buffer.from(fw.rom.subarray(a - BASE, a - BASE + n));
+  function selected(at, size, address) {
+    if (!bank) return Buffer.from(e.rd(at, size));
+    assert.deepEqual(Buffer.from(e.rd(at, size)), builtin(at, size), `changed built-in ${at.toString(16)}`);
+    return Buffer.from(e.rd(address, size));
+  }
   for (const [i, at] of curves.entries()) {
     const loaded = mask & (1 << i);
     if ('TOMBZ'.includes(version)) {
       const row = Buffer.alloc(4, 128);
       if (loaded) row.set(settings[i]);
-      assert.deepEqual(Buffer.from(e.rd(0x6ea78a10 + 4 * i, 4)), row, `ART ${i + 1} settings`);
+      assert.deepEqual(selected(0x6ea78a10 + 4 * i, 4, 0xaea73340 + 4 * i), row, `ART ${i + 1} settings`);
     }
     const name = 0x6e87a780 + 16 * i;
     const text = Buffer.alloc(16);
     text.write(`CUSTOM ${i + 1}`);
-    assert.deepEqual(Buffer.from(e.rd(at, 512)), loaded ? files[i].data.subarray(16, 528) : builtin(at, 512));
-    assert.deepEqual(Buffer.from(e.rd(name, 16)), loaded ? text : builtin(name, 16));
+    const privateRow = 0xaea72000 + 736 * i;
+    const curve = loaded ? privateRow + 16 : at;
+    if (bank) assert.equal(e.r32(0xaea71b00 + 4 * [1, 0, 2, 3, 5, 4][i]), curve);
+    assert.deepEqual(selected(at, 512, curve), loaded ? files[i].data.subarray(16, 528) : builtin(at, 512));
+    assert.deepEqual(selected(name, 16, 0xaea73200 + 16 * i), loaded ? text : builtin(name, 16));
     const table = 0x6ea7f740 + 128 * i;
-    assert.equal(e.r32(0x6ea7f728 + 4 * i), loaded || i === 5 ? table : 0);
+    const gain = bank && loaded ? privateRow + 574 : table;
+    assert.equal(selected(0x6ea7f728 + 4 * i, 4, 0xaea73300 + 4 * i).readUInt32LE(), loaded || i === 5 ? gain : 0);
     const gains = i === 5 ? Buffer.from('0004'.repeat(64), 'hex') : files[i]?.data.subarray(574, 702);
-    assert.deepEqual(Buffer.from(e.rd(table, 128)), loaded ? gains : builtin(table, 128));
+    assert.deepEqual(selected(table, 128, gain), loaded ? gains : builtin(table, 128));
   }
 }
 
@@ -75,7 +86,8 @@ async function start(files, mask, flashState) {
   const calls = [];
   for (const pc of [open, read, close]) {
     e.hook(pc, 'loader RPC', () => {
-      if (cpu.R[cpu.MDR] >= 0x6ea77000 && cpu.R[cpu.MDR] < 0x6ea78000) {
+      const caller = cpu.R[cpu.MDR];
+      if ((caller >= 0x6ea77000 && caller < 0x6ea78000) || (caller >= 0x6ea73800 && caller < 0x6ea7383c)) {
         if (pc === open) {
           const path = Buffer.from(e.rd(cpu.R[4], 18)).toString();
           assert.equal(path, `C:\\LOOKS\\ART${1 + calls.filter(v => v === open).length}.LUT\0`);
@@ -145,7 +157,11 @@ function checkName(e, i) {
   const icon = ['03F', '041', '042', '043', '044', '045'][i];
   for (const [id, prefix] of [[plain, ''], [597 + i, `@A${icon}@`]]) {
     const text = `${prefix}CUSTOM ${i + 1}\0`;
-    const ptr = e.r32(directory + id * 4);
+    let ptr = e.r32(directory + id * 4);
+    if (combinedBody(e)) {
+      assert.ok(ptr >= 0xaff7d000 && ptr < directory, 'overwritten English directory');
+      ptr = 0xaea73400 + 44 * i + (prefix ? 0 : 12);
+    }
     assert.equal(Buffer.from(e.rd(ptr, text.length * 2)).toString('utf16le'), text);
   }
 }

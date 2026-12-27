@@ -3,8 +3,9 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { R, PC, SP, MDR, A0, D0 } from '../../third_party/om-emu/emu/src/core/cpu.mjs';
-import { dbgWrite, dbgRead, st8, st16, st32, ld16 } from '../../third_party/om-emu/emu/src/core/mem.mjs';
+import { dbgRead, st8, st16, st32, ld16 } from '../../third_party/om-emu/emu/src/core/mem.mjs';
 import { field } from './photo.mjs';
+import { recordedSerializer, checkRecordedNames } from './recorded-name.mjs';
 
 // Picture Mode, still ISP mode, native effect and strength (first variant).
 const shots = [
@@ -74,32 +75,35 @@ function checkEffects(tiff, raw, [mode, , effect, strength]) {
   assert.deepEqual(pair(0x52f, 20), [effect, strength], `serialised ART 052f ${mode}`);
 }
 
-export function checkOutputs(lab, p, entry, names, original) {
-  const { serialize, descriptionOffset } = lab;
+export function checkOutputs(lab, p, names, original) {
+  const { descriptionOffset } = lab;
+  const { stock, candidate, source } = recordedSerializer(lab);
   const baseline = createHash('sha256');
-  const stock = Buffer.from('430c2c4949', 'hex');
   const custom = Buffer.from('Owner description'.padEnd(31) + '\0');
   for (const shot of shots) {
     const [mode] = shot;
     for (const raw of [false, true]) {
       const record = prepare(lab, shot, raw);
       assert.deepEqual(record.subarray(p.description, p.description + 32), original);
-      dbgWrite(p.exif, stock);
-      const expected = serialize(p, original, undefined, undefined, record);
+      const expected = stock(p, original, record);
+      const input = source();
       baseline.update(expected);
       const at = descriptionOffset(expected, raw);
       assert.deepEqual(expected.subarray(at, at + 32), original);
       checkEffects(expected, raw, shot);
-      dbgWrite(p.exif, entry);
       if (names.has(mode)) expected.write(names.get(mode).padEnd(31) + '\0', at, 'ascii');
-      const actual = serialize(p, original, mode, 0, record);
+      const actual = candidate(p, original, record);
       assert.ok(actual.equals(expected), `prepared output ${mode}, RAW ${raw}`);
+      assert.ok(source().equals(input), 'prepared source changed');
       custom.copy(expected, at);
-      assert.ok(serialize(p, custom, mode, 0, record).equals(expected), `custom output ${mode}, RAW ${raw}`);
+      custom.copy(input, p.description);
+      assert.ok(candidate(p, custom, record).equals(expected), `custom output ${mode}, RAW ${raw}`);
+      assert.ok(source().equals(input), 'custom source changed');
     }
   }
   // Pin all 18 complete outputs from unmodified E085 1.6. Restoring
   // just the entry instruction cannot detect edits to shared routines.
   assert.equal(baseline.digest('hex'), 'cde9b2998eb9b0d2349ce61e544060e70c2c85ed44043f28b4d80e0efcaba1a8',
     'stock prepared output baseline');
+  checkRecordedNames(lab, p, names, original, prepare(lab, shots[5], true));
 }

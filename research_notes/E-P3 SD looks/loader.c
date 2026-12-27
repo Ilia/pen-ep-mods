@@ -5,9 +5,11 @@ typedef unsigned short word;
 typedef unsigned int addr;
 extern unsigned read_lut(const char *, byte *);
 extern byte file[1028];
+#ifndef PRIVATE_BANK
 extern volatile byte started, accepted, named;
 extern word labels[6][22];
 static char path[] = "C:\\LOOKS\\ART1.LUT";
+#endif
 
 static unsigned get(const byte *p) {
     return p[0] | (p[1] << 8);
@@ -60,6 +62,7 @@ static int valid(const byte *p, unsigned n) {
     return sections(p, flags);
 }
 
+#ifndef PRIVATE_BANK
 /* The processing core and the UI can read different aliases. */
 static void put(addr at, word v) {
     *(volatile word *)at = v;
@@ -149,3 +152,4 @@ void load(void) {
         for (unsigned i = 0; i < 6; i++)
             if (named & (1u << i)) english(i);
 }
+#endif

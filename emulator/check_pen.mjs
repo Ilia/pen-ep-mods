@@ -99,8 +99,13 @@ function checkE085Exif(p, example) {
   const jump = Buffer.from('dca32bfaff', 'hex');
   const installed = !entry.equals(stockEntry);
   if (main.toString('utf16le', 0x47dbe0, 0x47dbea) === '2.7\0\0') {
-    assert.ok(installed, 'missing combined EXIF hook');
+    assert.deepEqual(entry, stockEntry, 'combined EXIF prologue');
+    assert.equal(example, -1, 'cannot overlay a fixture on an installed EXIF hook');
+    addRegion({ base: 0, size: 0x10000, kind: K_RAM, off: DRAM_OFF + 0x1400000, name: 'core ID' });
+    checkExif(p);
+    return checkCombinedExif(p);
   }
+  assert.equal(Buffer.from(dbgRead(0x6e8d8007, 6)).toString('hex'), '5c0cf16f5b10', 'unexpected output hook');
   if (installed) {
     assert.deepEqual(entry, jump, 'EXIF hook destination');
     assert.equal(example, -1, 'cannot overlay a fixture on an installed EXIF hook');
@@ -115,15 +120,17 @@ function checkE085Exif(p, example) {
     assert.equal(stub.length, 0x120);
     dbgWrite(0x6e87a700, stub);
   }
-  const names = installed
-    ? new Map([[100, 'LEICA M'], [101, 'PRO-MIST'], [102, 'ORANGE & TEAL'], [103, 'EVERYTHING'],
-      [104, 'TRI-X 400'], [105, 'CINE 800'], [107, 'Portra 400']])
-    : new Map([[102, 'Velvia'], [103, 'Tri-X'], [107, 'Portra 400']]);
+  const names = installed ? filmNames() : new Map([[102, 'Velvia'], [103, 'Tri-X'], [107, 'Portra 400']]);
   compareDescriptions(p, installed ? entry : jump, names);
   console.log(`PASS E085: 28 full TIFF comparisons with the ${installed ? 'installed' : 'example'} name hook`);
 }
 
-function compareDescriptions(p, entry, names) {
+function filmNames() {
+  return new Map([[100, 'LEICA M'], [101, 'PRO-MIST'], [102, 'ORANGE & TEAL'], [103, 'EVERYTHING'],
+    [104, 'TRI-X 400'], [105, 'CINE 800'], [107, 'Portra 400']]);
+}
+
+function baselineDescription(p) {
   const original = Buffer.from('OLYMPUS DIGITAL CAMERA'.padEnd(31) + '\0');
   const stock = serialize(p, original);
   // A change elsewhere in the candidate serializer would otherwise
@@ -132,6 +139,11 @@ function compareDescriptions(p, entry, names) {
     '22fed91319b0d59d1f9eb4aae5f3e2dd1273d1b78471a7a8188f1ead322cc2aa', 'stock TIFF baseline');
   const offset = descriptionOffset(stock);
   assert.deepEqual(stock.subarray(offset, offset + 32), original);
+  return { stock, original, offset };
+}
+
+function compareDescriptions(p, entry, names) {
+  const { stock, original, offset } = baselineDescription(p);
   // Keep the core ID page distinct from the serializer scratch region.
   addRegion({ base: 0, size: 0x10000, kind: K_RAM, off: DRAM_OFF + 0x1400000, name: 'core ID' });
   dbgWrite(p.exif, entry);
@@ -144,15 +156,10 @@ function compareDescriptions(p, entry, names) {
       assert.ok(actual.equals(expected), `TIFF differs for core ${core}, mode ${mode}`);
     }
   }
-  if (main.toString('utf16le', 0x47dbe0, 0x47dbea) === '2.7\0\0') {
-    checkCustomDescription(p, original, stock, offset);
-    checkOutputs({ enter, until, stack, done, ctx, serialize, descriptionOffset }, p, entry, names, original);
-    console.log('PASS E085: native description template and 32 custom description controls');
-    console.log('PASS E085: 36 prepared JPEG and RAW metadata comparisons');
-  }
 }
 
-function checkCustomDescription(p, original, stock, offset) {
+function checkCombinedExif(p) {
+  const { original } = baselineDescription(p);
   // Execute the native call to the fixed-width copy, including its pad
   // and terminator, rather than assuming the injected template is right.
   enter(0x6e8d8512, 0);
@@ -161,15 +168,10 @@ function checkCustomDescription(p, original, stock, offset) {
   until(0x6e8d8526);
   assert.deepEqual(Buffer.from(dbgRead(ctx + p.description, 32)), original, 'E085 stock template');
   assert.deepEqual(Buffer.from(dbgRead(0x6e87a820, 32)), original, 'E085 description template');
-  for (let i = 0; i < 32; i++) {
-    const custom = Buffer.from(original);
-    custom[i] ^= 1;
-    const expected = Buffer.from(stock);
-    custom.copy(expected, offset);
-    const actual = serialize(p, custom, 104, 0);
-    assert.ok(actual.equals(expected), `E085 custom description byte ${i}`);
-    assert.deepEqual(Buffer.from(dbgRead(ctx + p.description, 32)), custom, 'E085 custom record');
-  }
+  checkOutputs({ enter, until, stack, done, ctx, out, serialize, descriptionOffset }, p, filmNames(), original);
+  console.log('PASS E085: native description template and 32 custom description controls');
+  console.log('PASS E085: 36 prepared JPEG and RAW metadata comparisons');
+  console.log('PASS E085: 28 full TIFF comparisons with the installed name hook, 18 brackets and 72 RAW Data Edit selections');
 }
 
 function checkSettings(p) {
@@ -500,7 +502,8 @@ function checkMenu(installed, moved) {
   checkMenuLayout(installed, moved);
   if (!installed) return;
   for (const [start, end, digest] of [
-    [0x6ea71000, 0x6ea7172a, 'bae304ba5bf0dce743b341c60e0f9e099bd0ec75833574ceb3576d53a2dd3e5d'],
+    [0x6ea71000, 0x6ea7172a, moved ? '022fd6549998a8d63377af4a72aea4b90de6a9a3f5830994a4edf48bcfeba4a6'
+      : 'bae304ba5bf0dce743b341c60e0f9e099bd0ec75833574ceb3576d53a2dd3e5d'],
     [0x6ea75100, 0x6ea761c0, moved ? 'c2bdd53b4aec43ba28da0ee936f968d463fa92b2913ec0f0642e93567d226b8e'
       : 'bb266fe69898b45f2943f633f485c4f3280489d9e8cf3e80c19f5e2cd993577b'],
   ]) {
@@ -509,11 +512,13 @@ function checkMenu(installed, moved) {
   }
 }
 
-function checkOverlay(installed, meter, menu, marks) {
+function checkOverlay(installed, meter, menu, marks, combined) {
   const store = main.toString('hex', 0x28f0a3, 0x28f0a9);
   assert.equal(store, installed ? 'dc51cb1d00cb' : 'fc814000909a', 'E085 overlay store');
   if (!installed) return;
-  const [length, size, digest] = marks
+  const [length, size, digest] = combined
+    ? [3088, 40, '8b9d387aca1a2cbae1b17d06480bce7fed9d4f88b01bb20385c8f7d4e1d6211b']
+    : marks
     ? [3016, 40, '4355a7b29532bea9fcd40b590f5c42e438eb744801825cea80e6b32d6f2b6a69']
     : menu ? [2410, 32, 'e69e6ed32ef0862e6bec3d3960495c62244dd3cc0cd3b3f3c4549b212bc34acf']
     : meter ? [1776, 12, '37fc8ae05db890e88442014b8ed78d0d84ec2b8450d7d4afc5368a0aa30a79f0']
@@ -523,11 +528,29 @@ function checkOverlay(installed, meter, menu, marks) {
   assert.deepEqual(main.subarray(0x473be0, 0x473be0 + size), Buffer.alloc(size), 'E085 overlay state');
 }
 
-function checkLoader(installed, settings, overlay) {
+function checkBank() {
+  for (const [pc, bytes] of [
+    [0x6e70a0b3, 'dd4da536000008'], [0x6e794786, 'dd72f32d000004'], [0x6e89b153, 'dce8891d00cb'],
+    [0x6e8d9927, 'ddb99fe7ff0004'],
+  ]) {
+    assert.equal(Buffer.from(dbgRead(pc, bytes.length / 2)).toString('hex'), bytes, `E085 bank site ${pc.toString(16)}`);
+  }
+  for (const [pc, size, digest] of [
+    [0x6ea71900, 0x2e00, 'b4d65f2497477a0b416a715ab0aac41b6e1c0c5acb4c5a3665d52aa9d1d0372f'],
+    [0x6ea77000, 14, '355bc552c61e5728df3339ba19b5eac1966e12e9bb54784b9af4a69c2d6eea71'],
+    [0x6e87a700, 115, '243ed2576984d69339d4a0141f98dc253b1c6fddf5f550e78e1e42e8b9bdfcd8'],
+    [0x6e87a840, 94, '777304b887d90b221281b1f26135217491d43ff8ec4332685f1d2ea833e01b25'],
+  ]) {
+    assert.equal(createHash('sha256').update(dbgRead(pc, size)).digest('hex'), digest, `E085 bank code ${pc.toString(16)}`);
+  }
+}
+
+function checkLoader(installed, settings, overlay, combined) {
   const call = main.toString('hex', 0x299b47, 0x299b50);
   const entry = overlay ? 'dc99201d00cbcbcbcb' : 'dc99c01d00cbcbcbcb';
   assert.equal(call, installed ? entry : '004208fca4705e6060', 'E085 loader entry');
   if (!installed) return;
+  if (combined) return checkBank();
   const code = main.subarray(0x475be0, 0x475be0 + (settings ? 1530 : 1474));
   const expected = settings ? '81786af45be225afbe180a3e3ad601da3cb408e37a65c9cf70d36d1b53f29767'
     : '1fd7b2c33367cebec42bbaf084f1b57a47423ea022e76fd61041e0135da0e8fe';
@@ -582,14 +605,14 @@ function checkFilmHooks() {
   const menu = marks || marker === '%X.B\0';
   const meter = menu || marker === '%X.M\0';
   const overlay = meter || marker === '%X.O\0';
-  checkOverlay(overlay, meter, menu, marks);
+  checkOverlay(overlay, meter, menu, marks, combined);
   checkMenu(menu, combined);
   const settings = overlay || marker === '%X.T\0';
   const loader = settings || marker === '%X.S\0';
-  checkLoader(loader, settings, overlay);
-  checkLookParams({ enter, until, ctx, stack }, settings);
+  checkLoader(loader, settings, overlay, combined);
+  checkLookParams({ enter, until, ctx, stack }, settings, combined);
   const vignette = loader || marker === '%X.V\0';
-  checkVignette({ enter, until, ctx, out, stack }, vignette);
+  checkVignette({ enter, until, ctx, out, stack }, vignette, combined);
   const colour = vignette || marker === '%X.C\0';
   const looks = colour || marker === '%X.L\0';
   assert.equal(main.toString('hex', 0x2a0958, 0x2a095f), colour ? 'dd88d61d000000' : 'ddb9adeaff0000', 'live blend call');
@@ -790,6 +813,7 @@ if (code === '126') {
     assert.ok(choices === 5 || choices === 9, 'E085 aspect count');
     checkLiveWindow({ enter, until, ctx, out }, code, choices === 9);
     const combined = main.toString('utf16le', 0x47dbe0, 0x47dbea) === '2.7\0\0';
+    if (combined) addRegion({ base: 0xae601420, size: main.length, kind: K_RAM, off: DRAM_OFF, name: 'uncached MAIN' });
     if (combined) assert.equal(choices, 9, 'combined aspect count');
     checkReviewArea({ enter, until, ctx, out, stack, done }, code, choices === 9, combined);
     const strict = checkE085Art(process.argv.includes('--verify-looks'));

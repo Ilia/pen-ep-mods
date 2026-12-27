@@ -2,6 +2,7 @@
    GCC argument area. Replay all nine displaced bytes before returning. */
 	.am33_2
 	.text
+	.ifndef PRIVATE_BANK
 	.global entry
 entry:
 	movhu (0x6059c92c),d0
@@ -15,6 +16,7 @@ resume:
 	mov d0,(8,sp)
 	mov (0x60605e70),d0
 	jmp lv_back
+	.endif
 
 /* GCC passes path and destination in d0/d1. The E085 file services
    take pointers in a0/a1 and return the stream in a0. Read one byte

@@ -97,7 +97,12 @@ void prepare(void)
         return;
     }
     unsigned slot = picture() - 100;
+#ifdef PRIVATE_BANK
+    word bank = W(0xaea71900);
+    const byte *name = (const byte *)W(bank + 96);
+#else
     const byte *name = (const byte *)0x6e87a780;
+#endif
 #ifdef WITH_MENU
     /* Read the same validated values as the popup, only on MOV's
        shooting path. DISPLAY never calls the parameter service. */
@@ -132,7 +137,11 @@ void prepare(void)
 #endif
     /* The first MOV tick can precede card mount, even when the camera
        restored the same ART slot. Redraw once its name is published. */
+#ifdef PRIVATE_BANK
+    word key = slot | ((bank == 0xaea71b00u) << 8);
+#else
     word key = slot | ((B(0x6ea78812) & (1u << slot)) << 8);
+#endif
 #ifdef WITH_METER
     key |= gauge << 16;
 #endif

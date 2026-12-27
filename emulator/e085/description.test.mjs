@@ -5,7 +5,7 @@ import test from 'node:test';
 import { listFat } from '../../third_party/om-emu/emu/src/boot/e101card.mjs';
 import { boot, capture, display, enableAid, press, selectEnglish } from './session.mjs';
 import { checkPhoto } from './photo.mjs';
-import { checkFilmText, filmBody } from './film-text.mjs';
+import { checkFilmText, checkNameSites, filmBody } from './film-text.mjs';
 import { checkLabel } from './overlay.mjs';
 
 const image = process.env.E085_EXIF_IMAGE;
@@ -50,7 +50,7 @@ function checkFilmPages(lab, version) {
 if (image) test('E085: seven film names and two stock descriptions on the virtual card', async () => {
   const lab = await boot(image);
   const { e } = lab;
-  assert.equal(Buffer.from(e.rd(0x6e8d7b5d, 5)).toString('hex'), 'dca32bfaff');
+  assert.ok(checkNameSites(e), 'missing name hook');
   const version = filmBody(e), looks = version !== 'E';
   if (looks) {
     checkFilmText(lab.fw.blocks[1].data);

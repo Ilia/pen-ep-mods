@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { jmpBytes } from './frames.mjs';
-import { filmBody } from './film-text.mjs';
+import { checkNameSites, filmBody } from './film-text.mjs';
 
 // The normal key replay reaches only the primary handler. Check the jump
 // on the secondary path too, and reject a candidate with only some hooks.
@@ -24,9 +24,7 @@ export function checkAspectHooks(e) {
 }
 
 export function checkExtendedBody(e) {
-  const serializer = Buffer.from(e.rd(0x6e8d7b5d, 5)).toString('hex');
-  const names = serializer === 'dca32bfaff';
-  if (!names) assert.equal(serializer, '430c2c4949', 'unexpected serializer entry');
+  const names = checkNameSites(e);
   assert.equal(e.r32(0x6f058326), 0x6ea7f000);
   if (names) filmBody(e);
   else assert.equal(Buffer.from(e.rd(0x6ea7f000, 10)).toString('utf16le'), '%X.W\0');

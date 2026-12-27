@@ -129,8 +129,8 @@ The local image and staged card file had the same SHA-256.
 
 ## Combined image review
 
-The [combined image](issue-201-e-p3-min-shutter.md#reset-prefix-and-exif-review)
-adds a guard for the exact 32-byte Olympus description. BODY 1.E keeps
+The [combined image at `8f77c03`](issue-201-e-p3-min-shutter.md#reset-prefix-and-exif-review)
+added a guard for the exact 32-byte Olympus description. BODY 1.E keeps
 its original 99-byte code. Both versions ask for the **current** Picture
 Mode (`0x9481`) and write the name into the **source** record. Passing a
 test with the same mode in the getter and the record does not prove that
@@ -156,8 +156,8 @@ An output-only trial uses `0x6E8D8007`, immediately after the serialiser
 copies 623 words from the record. At this point `a2 - 1044` addresses
 the output description. The next loop needs `d2 = 1`. Compare the full
 output and the record against a native run: the serialiser writes layout
-fields back to its input even without a name hook. This trial is not
-part of the packed image.
+fields back to its input even without a name hook. This trial was not
+part of `8f77c03`.
 
 In the packed hook trial the bracket selector resolved Custom to 104
 (TRI-X 400), while the test getter returned 100. Both the input and the
@@ -168,13 +168,52 @@ within each sequence, retaining the original or owner description in
 the input. These tests execute the selection and serialisation routines,
 not the complete RAW Data Edit user interface.
 
+### Recorded mode hook
+
+The revised 2.7 spec restores the original five-byte prologue and
+installs `output.S` at the post-copy site. On CPU 0 it checks all 32
+bytes of the **output** against the original template, including nine
+spaces and a NUL. It uses +14947 for the recorded mode, and +15596
+only for the four modes with variants. For RAW it requires `0x0529`
+to be clear and checks **both** words of `0x052F` against the recorded
+mode. A mismatched RAW effect leaves the native text. Diorama has an
+empty name row. Both formats keep the native text for an alternate
+variant, owner description or a call on CPU 1.
+
+`recorded-name.mjs` runs the bracket and edit selection code, then
+compares the installed output and source record with native serialisation
+of the same input. The card replay checks each ORF and JPEG separately,
+including the earlier files after every shutter release. See the
+[combined build and commands](issue-201-e-p3-min-shutter.md#builds-reproduce-and-rebuild).
+
+The packed `15818364…` hook passed 18 bracket and 72 RAW Data Edit
+selections. The JPEG constructor check now verifies that both effect
+pairs were rebuilt. The selection and output checks caught 33/33
+mutations and the name-site checks caught 14/14. The installed hook
+trial caught 227/228 byte changes. The survivor at `0x6E87A758` is
+equivalent for execution: the unconditional jump at `0x6E87A753`
+skips that padding byte and the name route returns at `0x6E87A759`.
+The separate installed-code digest covers the padding too.
+The paired-file and RAW descriptor checks caught 57/57 mutations,
+including altered dimensions, earlier-file hashes and strip bounds.
+
 ## Builds: reproduce and rebuild
 
 | Build | Build spec | sha256 | Pinned | State |
 |---|---|---|---|---|
 | `e-p3-v27-exif`, BODY 1.E | `builds/e-p3-v27-exif.json` | `4af4a69745a3f3af64d63967a91bba674905bb353004ebb638db1d42200df59c` | no | built, emulator passed; metadata only |
+| Combined BODY 2.7 | `builds/e-p3-v27.json` | `15818364612284a2136d85222a24190acfde8838e0779fabbe89f1c5042c2790` | no | built, recorded mode hook, emulator only |
 
-From the repository root with the om-emu submodule and `build/node/bin/node`:
+For 2.7 use the [combined toolchain, base and checks](issue-201-e-p3-min-shutter.md#builds-reproduce-and-rebuild).
+The builder links `output.S` and checks both sections before routing the name lookup.
+
+```sh
+python3 -I tools/fetch.py e-p3
+python3 -I "research_notes/E-P3 live view/build_v27.py" builds/e-p3-v27.json
+python3 -I tools/make.py builds/e-p3-v27.json
+```
+
+For BODY 1.E, from the repository root with the om-emu submodule and `build/node/bin/node`:
 
 ```sh
 python3 -I tools/fetch.py e-p3

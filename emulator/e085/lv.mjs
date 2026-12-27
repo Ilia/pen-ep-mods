@@ -175,8 +175,14 @@ export function shootingDisplay(group, state, image, restored) {
   return group === 2 && image !== 0 && (state === 3 || (restored && (state === 4 || state === 9)));
 }
 
-// run the start, observing the checkpoints. Lab time bounds the run; the wall-clock limit is only a safety net and is
-// generous because heavy.sh suspends a job while the machine is loaded (a suspension counts as wall time)
+// BootLab advances by four nanoseconds per instruction, in slices of at
+// most 20,000. Allow the last slice to cross the lab deadline. A stalled
+// lab clock must still stop, and a suspended host must not use CPU time.
+function runFor(e, maxLabMs, maxMs) {
+  const maxInsns = Math.ceil(maxLabMs * 250000) + 20000;
+  return e.run({ maxLabMs, maxInsns, maxMs, clock: cpuMs });
+}
+
 export function runStart({ e, cpu, ms, trampoline, frames, restored }) {
   const { R, SP } = cpu, ms0 = () => Number(e.labMs().toFixed(1));
   const obs = { waitEntries: [], waitReturns: [], eventTimes: [], backHits: 0, battModel: 0, getterCalls: 0, infoCalls: 0, trampHits: 0, frameWakes: 0 };
@@ -200,7 +206,7 @@ export function runStart({ e, cpu, ms, trampoline, frames, restored }) {
   e.hook(A.getter, 'getter', on(() => { obs.getterCalls++; }));
   e.hook(A.info, 'info', on(() => { obs.infoCalls++; }));
   let r;
-  try { r = e.run({ maxLabMs: ms, maxMs: 2 * 3600 * 1000 }); } catch (x) { r = { why: 'exception', message: String(x.message) }; }
+  try { r = runFor(e, ms, 120000); } catch (x) { r = { why: 'exception', message: String(x.message) }; }
   live = false;
   Object.assign(obs, {
     stop: r.why, message: r.message, ...coreStatus(e.m.cores), usr13: /Usr1_3/.test(e.console), prompt: e.console.includes(':-)'),
@@ -217,7 +223,7 @@ export function runStart({ e, cpu, ms, trampoline, frames, restored }) {
   return obs;
 }
 
-// heavy.sh suspends the entire process under load. Charge the post-boot
+// heavy.sh suspends the entire process under load. Charge the
 // watchdog for host CPU time only. The guest's clock and IRQs use lab time.
 function cpuMs() {
   const { user, system } = process.cpuUsage();
@@ -225,7 +231,7 @@ function cpuMs() {
 }
 
 export function replayFor(e, maxLabMs) {
-  const result = e.run({ maxLabMs, maxMs: 60000, clock: cpuMs });
+  const result = runFor(e, maxLabMs, 60000);
   if (result.why === 'labtime' || result.why === 'hook:idle') checkMachine(e);
   return result;
 }

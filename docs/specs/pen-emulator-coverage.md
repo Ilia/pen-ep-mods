@@ -6,15 +6,15 @@ These results describe the emulator, not camera approval.
 
 | Check | E-P1 | E-P2 | E-P3 | E-P5 | E-PL8 |
 |---|---|---|---|---|---|
-| Reset to application | Green | Green | Green | Red | Yellow |
-| Live-view polling and display updates | Green | Green | Green | Red | Yellow |
-| Menu navigation | Yellow | Yellow | Green | Yellow | Green |
-| Rendered menu pixels | Yellow | Yellow | Green | Red | Green |
-| Button replay | Yellow | Yellow | Yellow | Red | Yellow |
+| Reset to application | Green | Green | Green | Green | Yellow |
+| Live-view polling and display updates | Green | Green | Green | Green | Yellow |
+| Menu navigation | Yellow | Yellow | Green | Green | Green |
+| Rendered menu pixels | Yellow | Yellow | Green | Yellow | Green |
+| Button replay | Yellow | Yellow | Yellow | Yellow | Yellow |
 | Focus peaking | Yellow | Yellow | Yellow | Yellow | Yellow |
 | Aspect ratios | Yellow | Yellow | Yellow | Yellow | Yellow |
 | Film looks | Yellow | Yellow | Yellow | Yellow | Yellow |
-| EXIF | Yellow | Yellow | Yellow | Red | Yellow |
+| EXIF | Yellow | Yellow | Yellow | Yellow | Yellow |
 | Combined 2.7 regression | Green | Yellow | Red | Red | Red |
 
 ## What the checks cover
@@ -89,7 +89,7 @@ These results describe the emulator, not camera approval.
   77/77 live checks. Its sequential replay saved 48 matching files across
   ten bursts, including both ART 6 release paths. Peaking and zebra are
   settings only in 1.B.
-  These checks do not measure colour fidelity, encode pixels or exercise ORF output.
+  Those early checks did not measure colour fidelity, encode pixels or exercise ORF output.
   PLAY distinguishes no images from an unreadable image. A host-supplied JPEG scan
   reached the playback metadata screens, with grey video.
   [BODY 1.T](issue-202-e-p3-sd-looks.md) loaded six custom looks from the
@@ -132,19 +132,39 @@ These results describe the emulator, not camera approval.
   reproduced the wrong film name. A separate shutter trace found
   [stale SD colour data in the shot record](issue-201-e-p3-min-shutter.md#startup-crop-and-sd-colour-data)
   even though the JPEG name and ART fields were correct.
-  Physical boot and Fn behaviour remain unverified.
+  The [revised build](issue-201-e-p3-min-shutter.md#isolated-sd-reader-and-recorded-film-names)
+  isolates the card reader from MOV and uses the recorded mode for the
+  output name. The routine checks passed 18 bracket and 72 RAW Data Edit
+  selections. The [RAW replay](issue-175-e-p3-emulator-parity.md)
+  saved 17 files each on stock and the revised image for Natural and
+  ART 1–8. The first packed run of the revision failed the dark-grid
+  count and the default Fn LCD comparison. MIN SHUTTER passed separately
+  after counting pending preview grids. A stock replay reproduced the
+  full Fn sequence at +102 ms. The recheck passed all 21 replays and
+  48 burst files, then failed the boot-report comparison (9/10 boot
+  and updater checks). Staging stopped before live view and withheld
+  the card file. The emulator supplies an
+  interrupt and strip size, so this tests guest metadata and card writes,
+  not RAW compression. Physical boot and Fn behaviour remain unverified.
   **Separate failure:** archived
   BODY 1.10 fails the strict Y curve check for modes 71, 80, 73 and 82.
-- **E-P5** — [routine tests](issue-166-pen-emulator-gates.md) on 1.8.
-  The firmware builds 19 ART page selections, chooses two chroma tables and
-  dispatches two peaking operations. The page check stops before rendering, and
-  selections come from a fixture rather than key presses. On decoded stock MAIN,
-  `live-window.mjs` runs the dimension lookup and both origin writers for nine
-  table entries. `review-area.mjs` runs both immediate-review scalers, including
-  portrait 3:4, fallback IDs 0 and 10 and the primary mode override. Five damaged
-  controls failed at the intended path. These are routine checks with supplied
-  settings and display dimensions. They do not establish that the extra entries
-  are selectable or that the camera renders the right frame.
+- **E-P5** — [stock 1.8 interactive tests](https://github.com/Ilia/pen-ep-mods/blob/3d9505c/docs/specs/issue-181-e-p5-emulator-parity.md)
+  reached shooting after fast and ordinary reset. Both rotated three
+  video buffers, with 201 and 192 MOV wakes and 356 and 365 combined
+  DISPLAY commits respectively. A missing lens reply produced video
+  alone and failed startup. MENU, INFO, arrows and OK reached the
+  application. A flash-only restart retained 16:9. Two six-shot runs
+  checked live origins, both immediate-review areas, JPEG dimensions,
+  EXIF and earlier-file integrity. The lab supplies synthetic statistics.
+  Background pictures, touch, physical controls and encoded pixels are
+  unverified. The [routine tests](issue-166-pen-emulator-gates.md)
+  exercise eight ladder keys and OK, the stock description and TIFF
+  serialiser, 19 ART page selections, two chroma tables and two peaking
+  dispatches. The peaking check does not establish a visible overlay.
+  The separate `board/156` BODY 1.C trial exercised nine aspect choices
+  and wrap, corrected the 2:1 and 65:24 full-frame MakerNotes and
+  restored 65:24 before video. The `board/153` BODY 1.F trial checked
+  film luminance selections separately. Neither is a combined candidate.
 - **E-PL8** — local `emulator/epl8/boot.test.mjs` and E126 cases in
   `emulator/check_pen.test.mjs` on 1.1. The three processors start, but the lab
   supplies two sensor replies and grey video. Five frames cover MENU, DOWN, OK and

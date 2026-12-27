@@ -124,10 +124,15 @@ test('E085: the film replay cannot skip English by damaging the BODY pointer', (
     }
     assert.equal(filmBody(e), version);
     const combined = { ...e, r32: a => a === 0x6ee88388 ? 0x6e87a923 : e.r32(a) };
+    if (version === 'Z') {
+      assert.throws(() => filmBody(combined), /overlay prepare prologue/);
+      fields.set(0x6ea6d206, Buffer.from('cff0f8feb4', 'hex'));
+    }
     assert.throws(() => filmBody(combined), /BODY/);
     fields.set(address, Buffer.from('2.7\0\0', 'utf16le'));
     if (version === 'Z') assert.equal(filmBody(combined), 'Z');
     else assert.throws(() => filmBody(combined), /combined BODY requires shooting aids/);
+    if (version === 'Z') fields.set(0x6ea6d206, Buffer.from('cff0f8febc', 'hex'));
     assert.throws(() => filmBody(e), /film BODY marker/);
     fields.set(address, bytes);
     for (let i = 0; i < store.length; i++) {
@@ -374,6 +379,7 @@ test('E085: BODY 2.7 requires Face Priority, moved MIN SHUTTER and the full mark
   assert.match(stdout, /596 live and still parameter stores/);
   assert.match(stdout, /32 custom description controls/);
   assert.match(stdout, /36 prepared JPEG and RAW metadata comparisons/);
+  assert.match(stdout, /18 brackets and 72 RAW Data Edit selections/);
   for (const at of [0x6e873e59, 0x6e8740e9, 0x6e8742c2, 0x6e874583, 0x6e9c25c4, 0x6e9c25ee]) {
     const broken = Buffer.from(main);
     broken[at - 0x6e601420] ^= 1;
@@ -382,7 +388,7 @@ test('E085: BODY 2.7 requires Face Priority, moved MIN SHUTTER and the full mark
   for (const at of [0x6e788639, 0x6e78865d, 0x6ee88388, 0x6ee8881d, 0x6e87a900, 0x6e87a948,
     0x6e788733, 0x6e788737, 0x6ea6cc00, 0x6ea6cc86,
     0x6e87a949, 0x6e87a979, 0x6e8cd83b, 0x6e8cd841, 0x6e8cda82, 0x6e8cda8a,
-    0x6eaf9910, 0x6eaf9912, 0x6ea75100 + 48 * 16, 0x6ea75700 + 48 * 8, 0x6ea6d000 + 3015, 0x6ea75027]) {
+    0x6eaf9910, 0x6eaf9912, 0x6ea75100 + 48 * 16, 0x6ea75700 + 48 * 8, 0x6ea6d000 + 3087, 0x6ea75027]) {
     const broken = Buffer.from(main);
     broken[at - 0x6e601420] ^= 1;
     assert.match(check('085', broken, false).stderr, /E085 (menu|Face Priority|overlay)/);
@@ -398,10 +404,17 @@ test('E085: BODY 2.7 rejects an absent or unguarded name hook and damaged templa
   const [main] = filmBlocks('');
   const [previous] = filmBlocks('sa');
   for (const [at, bytes, reason] of [
-    [0x2d673d, Buffer.from('430c2c4949', 'hex'), /missing combined EXIF hook/],
-    [0x2792e0, previous.subarray(0x2792e0, 0x279360), /custom description byte 0/],
-    [0x279400, Buffer.from('X'), /TIFF differs/],
-    [0x27941f, Buffer.from([1]), /TIFF differs/],
+    [0x2d673d, Buffer.from('dca32bfaff', 'hex'), /combined EXIF prologue/],
+    [0x2d6be7, Buffer.from('5c0cf16f5b10', 'hex'), /missing combined EXIF hook/],
+    [0x2792e0, previous.subarray(0x2792e0, 0x279360), /E085 bank code/],
+    [0x279400, Buffer.from('X'), /E085 description template/],
+    [0x27941f, Buffer.from([1]), /E085 description template/],
+    [0x279420, Buffer.from([0]), /E085 bank code/],
+    [0x6e70a0b3 - 0x6e601420, Buffer.alloc(7), /E085 bank site/],
+    [0x6e794786 - 0x6e601420, Buffer.alloc(7), /E085 bank site/],
+    [0x6e89b153 - 0x6e601420, Buffer.alloc(6), /E085 bank site/],
+    [0x6ea71900 - 0x6e601420, Buffer.alloc(4), /E085 bank code/],
+    [0x6ea74608 - 0x6e601420, Buffer.from([1]), /E085 bank code/],
     [0x6e9f9f72 - 0x6e601420, Buffer.from('X'), /E085 stock template/],
     [0x6e8dd092 - 0x6e601420, Buffer.from([3]), /ART constructor 100/],
     [0x6e8e2cbe - 0x6e601420, Buffer.alloc(3, 0xcb), /ART reset 100/],

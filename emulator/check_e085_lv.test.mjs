@@ -84,7 +84,9 @@ test('startup rejects recovered restarts and a stalled MOV loop even with enough
       m: { cores: { state: () => ({ started: true, insns: 1 }), problem: () => null } },
       console: '', osd: {}, evLog: [], denied: [], errLog: [], takeLog: ['queue 113 cmd 19 '],
       r8: a => a === 0x607147a8 ? 2 : 3, r32: () => 1,
-      run() {
+      run({ maxInsns, maxLabMs, maxMs, clock }) {
+        assert.deepEqual([maxInsns, maxLabMs, maxMs], [1250020000, 5000, 120000]);
+        assert.ok(Number.isFinite(clock()));
         for (now = 1; now <= 100; now++) {
           cpu.R[0] = 1;
           hooks.get(A.lvWaitRet)();
@@ -101,7 +103,7 @@ test('startup rejects recovered restarts and a stalled MOV loop even with enough
     return runStart({ e, cpu, ms: 5000, frames: { commands: 813, requests, replies, starts } });
   }
   const ok = observe(1, 1, 1, 4900);
-  assert.deepEqual([ok.frameWakes, ok.frameAgeMs], [101, 100]);
+  assert.deepEqual([ok.stop, ok.frameWakes, ok.frameAgeMs], ['labtime', 101, 100], ok.message);
   for (const i of [1, 6]) assert.equal(startupChecks(ok)[i][1], true);
   for (const counts of [[2, 2, 2], [2, 1, 1], [1, 2, 1], [1, 1, 2], [0, 1, 1], [1, 0, 1], [1, 1, 0]]) {
     assert.equal(startupChecks(observe(...counts, 4999))[1][1], false);

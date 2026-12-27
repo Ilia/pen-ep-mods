@@ -48,14 +48,15 @@ function replay({ enter, until, ctx, stack }, live, mode, keep) {
   assert.deepEqual(Buffer.from(dbgRead(record, expected.length)), expected, `parameter store ${live}/${mode}/${keep}`);
 }
 
-export function checkLookParams(lab, installed) {
+export function checkLookParams(lab, installed, combined = false) {
   for (const [site, stock, jump] of [[0x6e793cd4, '900026633af16af052', 'dc2c3b2e00cbcbcbcb'],
     [0x6e89c7f0, 'f852509053f178', 'dc5cb01d00cbcb']]) {
     assert.equal(Buffer.from(dbgRead(site, stock.length / 2)).toString('hex'), installed ? jump : stock, 'parameter site');
   }
   if (!installed) return;
   assert.equal(createHash('sha256').update(dbgRead(0x6ea77800, 156)).digest('hex'),
-    'cf47ef8b9dd6ac74ccedfd1f6eada41189ad94117ece62df7d2df0849c2cda53', 'parameter hooks');
+    combined ? '830dccd4bdaacac7a0e70c4a645ecbc03d97b89739eba3742c3a3d3403c710ac'
+      : 'cf47ef8b9dd6ac74ccedfd1f6eada41189ad94117ece62df7d2df0849c2cda53', 'parameter hooks');
   const initial = Buffer.from(dbgRead(table, 24));
   assert.deepEqual(initial, Buffer.alloc(24, 128), 'parameter defaults');
   try {

@@ -356,6 +356,12 @@ if(native){
     e.ret(0);
   });
   e.hook(base+0x20bea0,'guest frame end',()=>{live.processed++;});
+  // The frame comparison reads the still-image rectangle after the guest
+  // has copied Update_Through into its rotating records. These are not LCD pixels.
+  e.hook(base+0x4d3f16,'through image',()=>{
+    const p=R[A0+1];
+    live.through=[e.r8(p+29),e.r16(p+4),e.r16(p+6),e.r16(p+8),e.r16(p+10)];
+  });
 }
 const {Cores} = await import(new URL('src/core/cores.mjs',om));
 // Reuse the engine's context allocator. Both workers share core 0's bus.

@@ -9,11 +9,36 @@ from unittest.mock import patch
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from epl8_crops import candidate, STOCK
 import epl8_crop_display as display
+import epl8_crop_panel as panel
 from make import apply, verify
 from oe import unpack
 
 
 class CropTrials(unittest.TestCase):
+    @unittest.skipUnless((Path('firmware') / STOCK).exists(), 'requires E126 stock')
+    def test_panel_trial(self):
+        stock = (Path('firmware') / STOCK).read_bytes()
+        parent = panel.PARENT.read_bytes()
+        for body, source in [(b'', parent), (stock, parent + b' ')]:
+            with self.assertRaisesRegex(ValueError, 'display-2'):
+                panel.candidate(body, source)
+        with patch.object(panel, 'panel_data', return_value=(bytes(0xf41), bytes(16))):
+            with self.assertRaisesRegex(ValueError, 'panel space'):
+                panel.candidate(stock, parent)
+        trial = panel.candidate(stock, parent)
+        self.assertEqual(trial, json.loads(Path('builds/e-pl8-v27-crops-display-3.json').read_text()))
+        main = unpack(apply(stock, trial['ops'])[0])[0][0].code
+        for slot, y, height in [(6,80,320), (7,122,236), (8,103,274)]:
+            self.assertEqual(unpack_from('<8H', main, 0x5e1bfc+16*slot),
+                             (0,y,640,height,0,y,639,y+height-1))
+        # Mimic the grid's lookup and subtraction of two, including portrait.
+        table = unpack_from('<I', main, 0x9b7c25)[0] - 0x7d971020
+        codes = dict(unpack_from('<II', main, table+8*i) for i in range(main[0x9b7c2a]))
+        icons = unpack_from('<I', main, 0xc29b84)[0] - 0x7d971020
+        ids = [unpack_from('<I', main, icons+16*i+12)[0] for i in range(main[0xc29b81])]
+        self.assertEqual([ids[codes[i]-2] for i in range(1,10)],
+                         [0x8e8,0x8e9,0x8e7,0xa19,0xf0a,0xf0b,0xf0d,0xf0c,0x8ea])
+
     def test_wrong_body(self):
         with self.assertRaisesRegex(ValueError, 'E-PL8 stock'):
             candidate(b'', [5])

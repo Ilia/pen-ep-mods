@@ -4,7 +4,8 @@
 
 | Spec | SHA-256 | State |
 |---|---|---|
-| `builds/e-pl8-v27-crops-display-2.json` | `bfb6a771109c30d02d567f1d5d390a00f702302f6ba31a0ee47177cc8f0077d4` | Built, camera test pending |
+| `builds/e-pl8-v27-crops-display-3.json` | `1fd71f53815f9edc6c85fe3ab2b18e49412e0c8f3a2bea1a2bb0a3e7a52dd30f` | Built, camera test pending |
+| `builds/e-pl8-v27-crops-display-2.json` | `bfb6a771109c30d02d567f1d5d390a00f702302f6ba31a0ee47177cc8f0077d4` | Superseded `aba9b27`: boot and boxes passed, grid and wide preview failed |
 | `builds/e-pl8-v27-crops-display.json` | `264eb1e49aa8ec44ed634ccb0c18f7530699a3ea853019d5a3bc098337219566` | Superseded `5f81924`, missing restart icon |
 | `builds/e-pl8-v27-21.json` | `788ae9288c88ba11434e69df7a8be3f65d3453f9bcb3389b3c73f4dbe7333fd3` | Built, emulator checked |
 | `builds/e-pl8-v27-crops.json` | `92f00c3caff19313db431164a5386dc791ea72f3c04ae27148b4330692373af3` | `_C270217` Large JPEG and ORF passed; framing failed (280×240 lookup) |
@@ -22,7 +23,12 @@ checks stock 1.1, size mirrors and padding and writes all five specs.
 No base spec or compiler. Building requires om-emu and `build/node/bin/node`.
 [Evidence and camera test](../releases/e-pl8-v27-crops-test.md). No camera pass.
 
-Display trials: `python3 -I tools/fetch.py e-pl8`, then
+Trial 3: `python3 -I tools/fetch.py e-pl8`, then
+`python3 -I tools/make.py builds/e-pl8-v27-crops-display-3.json`.
+To regenerate the spec before building, `python3 -I tools/epl8_crop_panel.py`
+checks stock, the exact display-2 spec and free space. Requires Node and om-emu.
+
+Earlier display trials: `python3 -I tools/fetch.py e-pl8`, then
 `python3 -I tools/make.py builds/e-pl8-v27-crops-display-2.json`. For the first trial use
 `python3 -I tools/make.py builds/e-pl8-v27-crops-display.json`. To regenerate
 the spec first, run `python3 -I tools/epl8_crop_display.py` after fetching.

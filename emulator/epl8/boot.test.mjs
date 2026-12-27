@@ -140,6 +140,48 @@ test('Trial crop icons survive OK, reopening Live Control and moving off the asp
 });
 
 const display = 'e-pl8-v27-crops-display-2';
+const panel = 'e-pl8-v27-crops-display-3';
+const panelCard = new URL(`../../build/${panel}/card/DCOLYMP/E1269999.BIN`, import.meta.url);
+test('Crop panel shows each saved addition on and off the aspect tile', {skip:!existsSync(panelCard)}, t=>{
+  // Custom D > Control Settings > P/A/S/M > LV Super Control Panel.
+  const enable = ['MENU','DOWN','DOWN','DOWN','RIGHT','DOWN','DOWN','DOWN','RIGHT',
+    'DOWN','DOWN','RIGHT','DOWN','RIGHT','DOWN','OK','MENU','MENU','MENU','MENU'];
+  const result = run(t,['--candidate',panel,'--card','blank',...enable,'OK','DOWN','DOWN',
+    ...Array(4).fill(['LEFT','INFO','UP','DOWN','INFO']).flat()]);
+  assert.equal(result.status,0,result.stderr);
+  const frames = result.stdout.trim().split('\n').map(line=>JSON.parse(line)).slice(-20);
+  for (const [i,[id,selected,inactive]] of [
+    [7,'3046fd2c3ffb3764','2934bc0d19e796e0'],
+    [8,'c9b526c281860855','7c094f13d1fbdcb0'],
+    [6,'327dfc8707e12e09','b73019c6c6be80c7'],
+    [5,'c7041482e3c0e1bc','342ab922beca2312'],
+  ].entries()) {
+    const [strip,tile,up,down,back] = frames.slice(i*5,i*5+5);
+    assert.deepEqual(tile.aspectBanks,[id,id]);
+    assert.equal(tile.sha256.slice(0,16),selected);
+    assert.equal(up.sha256.slice(0,16),inactive);
+    assert.equal(down.sha256,tile.sha256);
+    assert.equal(back.sha256,strip.sha256);
+  }
+});
+
+test('Native crop panel: rotating through frames follow all nine selections', {skip:!existsSync(panelCard)}, t=>{
+  const result = run(t,['--candidate',panel,'--native','--card','blank','MENU','MENU','HALF',
+    'OK','DOWN','DOWN',...Array(8).fill('RIGHT'),'OK','WAIT']);
+  assert.equal(result.status,0,result.stderr);
+  const frames = result.stdout.trim().split('\n').map(line=>JSON.parse(line)).slice(-11);
+  const sizes = [[1,640,436],[3,640,326],[2,640,386],[4,480,436],[9,360,436],
+    [5,600,436],[6,640,290],[8,640,248],[7,640,214],[7,640,214],[7,640,214]];
+  let previous = 0;
+  for (const [i,[id,w,h]] of sizes.entries()){
+    const {aspectBanks,live} = frames[i];
+    assert.deepEqual(aspectBanks,[id,id]);
+    assert.ok(live.processed>previous);
+    previous=live.processed;
+    assert.deepEqual(live.through,[id,320,218,w,h]);
+  }
+});
+
 const displayCard = new URL(`../../build/${display}/card/DCOLYMP/E1269999.BIN`, import.meta.url);
 test('Pinned crop display keeps XPN on the shooting screen before OK after restart', {skip:!existsSync(displayCard)}, t=>{
   const dir = mkdtempSync(join(tmpdir(),'e126-crop-'));

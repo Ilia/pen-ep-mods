@@ -4,7 +4,72 @@
 Live Control photos show the correct Large labels but no corresponding wide
 letterbox. Playback and other output sizes remain unverified.
 
-## Display trial 2: camera test pending
+## Display trial 3: Super Control Panel and live framing
+
+`builds/e-pl8-v27-crops-display-3.json` pins the crop-only updater to
+`1fd71f53815f9edc6c85fe3ab2b18e49412e0c8f3a2bea1a2bb0a3e7a52dd30f`.
+The file is `build/e-pl8-v27-crops-display-3/card/DCOLYMP/E1269999.BIN`.
+
+```sh
+python3 -I tools/fetch.py e-pl8
+python3 -I tools/epl8_crop_panel.py  # regenerate from the pinned display-2 spec
+python3 -I tools/make.py builds/e-pl8-v27-crops-display-3.json
+python3 -I tools/test_epl8_crops.py CropTrials.test_panel_trial
+node emulator/epl8/boot.mjs build/panel.png --candidate e-pl8-v27-crops-display-3 --card blank MENU DOWN DOWN DOWN RIGHT DOWN DOWN DOWN RIGHT DOWN DOWN RIGHT DOWN RIGHT DOWN OK MENU MENU MENU MENU OK DOWN DOWN LEFT LEFT LEFT INFO WAIT
+node emulator/epl8/boot.mjs build/through.png --candidate e-pl8-v27-crops-display-3 --native --card blank MENU MENU HALF OK DOWN DOWN RIGHT RIGHT RIGHT RIGHT RIGHT RIGHT RIGHT RIGHT OK WAIT
+node --test --test-name-pattern='[Cc]rop panel' emulator/epl8/boot.test.mjs
+```
+
+The grid is separate from the strip. In trial 2 the guest passed ID 6
+to `+9b7c2b` with only five records at `+cbf108`. Both banks kept ID 6
+but the grid showed 4:3. The grid subtracts two from the display code
+at `+96aead` and `+96a558`. The new lookup uses the nine shooting
+codes at `+ee100`. The descriptor at `+c29b81` now has nine entries
+in grid order. IDs `f0a`–`f0d` use cut-out digits so the firmware can
+change the tile colour. The pointer array starts 16 bytes earlier at
+`+e7ff0`. The original strip images and all capture edits stay in place.
+
+The still-image branch of `+724330` reads setting 270 via `+723bd5`.
+Trial 2 still used 560×480, 576×480 and 672×480 for IDs 6, 7 and 8.
+Trial 3 replaces that switch with a bounded pair lookup at `+7243d3`.
+The guest scales to the current display, rounds down to even dimensions
+and sends them to `api_tft_Update_Through`. The movie fields are separate.
+`live.through` reports `[id, centreX, centreY, width, height]` read from
+the guest's frame comparison at `+4d3f16`. These are internal coordinates,
+not a 720×480 screenshot. The separate 640×480 face rectangles and
+inclusive limits at `+5e1bfc` now agree with the wide crops.
+
+The pinned trial booted for 40 frames without a card. With a blank card
+the guest processed 357 frames through the sequence above. Its centre
+stayed at (320,218). In selector order the dimensions were 640×436,
+640×326, 640×386, 480×436, 360×436, 600×436, 640×290, 640×248 and
+640×214. XPN stayed at 640×214 after OK and WAIT. The guest drew all
+four new grid labels in both states in M. With only the grid enabled
+and ID 6 seeded in both saved banks, the first OK after restart showed
+2:1 with ISO highlighted. Actual sensor video, physical letterboxing
+and AF alignment remain unverified.
+
+### Camera checks
+
+1. Start in 4:3 with a charged battery and the tested stock recovery file
+   available. Verify the updater hash. Stop if the body fails to start.
+2. In Custom Menu D → Control Settings → P/A/S/M, enable both Live
+   Control and LV Super Control Panel. In P, A, S or M, press OK, choose
+   2:1 in the strip, then INFO. Check the highlighted grid tile and move
+   up one row. Both states should say 2:1. Repeat for the other additions
+   and five originals. Check XPN after powering off and back on.
+3. Aim at a fixed grid. Compare 4:3, stock 16:9, 2:1, 21:9 and XPN
+   without moving the camera. The top and bottom bars should deepen
+   each time. Expect narrow side bars for 5:4. Check the frame both
+   during selection and after closing OK. Compare AF at the edges,
+   playback and the saved Large JPEG + ORF. Return to 4:3.
+
+## Display trial 2: camera booted, preview and grid failed
+
+The owner's photos show the new boxes and highlights, but XPN and
+21:9 still showed a full-height scene. Stock 3:4 showed side masks.
+The owner also reported that new ratios showed 4:3 in the Super Control
+Panel. The 320×240 checks below did not cover either failure.
 
 `builds/e-pl8-v27-crops-display-2.json` pins the new crop-only trial to
 `bfb6a771109c30d02d567f1d5d390a00f702302f6ba31a0ee47177cc8f0077d4`.

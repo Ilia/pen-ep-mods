@@ -80,7 +80,10 @@ These results describe the emulator, not camera approval.
   restart from flash alone. Film name and meter shared the LCD. Simulated
   battery readings 745 and 649 displayed 100% and 50% through INFO and
   MENU; 512 stopped startup as on stock. Physical calibration is open.
-  Peaking and zebra are settings only in 1.B.
+  Packed 1.B passed all 11 replays, 10/10 boot and updater checks and
+  77/77 live checks. Its sequential replay saved 48 matching files across
+  ten bursts, including both ART 6 release paths. Peaking and zebra are
+  settings only in 1.B.
   These checks do not measure colour fidelity, encode pixels or exercise ORF output.
   PLAY distinguishes no images from an unreadable image. A host-supplied JPEG scan
   reached the playback metadata screens, with grey video.

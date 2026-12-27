@@ -778,6 +778,24 @@ The highest CRAP for those changes was 21.22 (`start`). Run separately:
 E085_EXIF_IMAGE=build/e-p3-v27-menu/OLY_E_085_1600_0000_0000.BIN build/node/bin/node --test --test-concurrency=1 --test-reporter=tap emulator/e085/{custom-menu,meter,overlay}.test.mjs
 ```
 
+### Full staging and sequential review
+
+The rerun passed all 11 named replays (including reversed Fn assignments),
+10/10 boot and updater checks and 77/77 live checks. All four TAP summaries
+had zero failures, cancellations, skips and TODOs. The load wrapper reported
+145 after suspension. The builder finished staging and the two local files
+matched the SHA-256 below.
+
+Across five pairs of bursts the guest saved 48 matching files. With the
+same ART 5 lead-in, ART 6 issued two pause/resume pairs when HALF opened
+at 1,050 ms and one at 770 ms. At 850 ms the packed image took the quick
+release path. A non-stopping probe samples the HALF contact before the
+guest branches. Both paths must match their exact native sequence, including
+a 4,900–5,100 ms review, successful replies and return to shooting.
+The observer, shutter and schedule checks rejected 32/32, 4/4 and 16/16
+mutations. Maximum CRAP was 17.24 (`press`); the replay scored 12.19.
+Physical timing and the extended reset copy still need a camera check.
+
 ## Builds: reproduce and rebuild
 
 | Build | Build spec | sha256 | Pinned | State |
@@ -786,7 +804,7 @@ E085_EXIF_IMAGE=build/e-p3-v27-menu/OLY_E_085_1600_0000_0000.BIN build/node/bin/
 | `e-p3-v27-ov` | `builds/e-p3-v27-ov.json` (from `sdk/specs/e-p3-ov.toml`) | not built | no | after P0 |
 | BODY 1.O | `builds/e-p3-v27-overlay.json` | not pinned | no | built, emulator only |
 | BODY 1.M | `builds/e-p3-v27-meter.json` | `f5b7375170f988c759fa77c9400d4fae230d2aa593e881470dd9fd006e0fd1cb` | no | built, later ART 6 sequential replay failed |
-| BODY 1.B | `builds/e-p3-v27-menu.json` | `3662ba5886230894f0e11381706df1bfb7d6de1ca9a5783de031202e0613bc61` | no | built, staging pending, emulator only |
+| BODY 1.B | `builds/e-p3-v27-menu.json` | `3662ba5886230894f0e11381706df1bfb7d6de1ca9a5783de031202e0613bc61` | no | built, staging passed, emulator only |
 
 BODY 1.O uses the E085-specific builder with the MN10300 toolchain in
 `build/toolchain`, the SDK font and the committed BODY 1.T spec. It checks

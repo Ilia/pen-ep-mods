@@ -110,12 +110,26 @@ The first completed output at `0x6E764E0B` matched all 24 file bytes.
 This case needs no forced invalidation. It does not establish how an
 already active preview reacts to a card that mounts late.
 
+BODY 1.T passed seven packed replays with no skips: Fn assignments,
+film EXIF, Drive selection, six custom looks and flash-only fallback,
+MakerNotes, nine aspects and committed IS. It also passed 10/10 boot
+and updater checks and 77/77 live checks. The firmware and staged card
+file matched. Drive selection does not establish burst capture.
+
+The first run compared the reset copy after startup, when the loader
+had already changed its filename and started flag. The replay now
+checks all 77,452 bytes immediately after the flash read and checks the
+two permitted changes separately on an empty card. The reset check
+rejected 19/19 mutations, settings publication 10/10 and persistence
+20/20. With matching source maps, `checkE085Art` scored 21.86 CRAP,
+`bootAspects` 19.94 and `filmBody` 13. No checked function exceeded 30.
+
 ## Builds: reproduce and rebuild
 
 | Build | Spec | Firmware SHA-256 | State |
 |---|---|---|---|
 | BODY 1.S | `builds/e-p3-v27-sd.json` | `33ef38af92dc0bb202e8b2088febfce31378fa335d6fa6a7959312f26430e32d` | built, not pinned; staging stopped at the reopened ART 2 strip |
-| BODY 1.T | `builds/e-p3-v27-params.json` | `f3496acaa3814f69d5b7cc1f37c7035e5c590fee4f6d150c35b5b0255e0c4252` | built, not pinned; six captures and flash-only fallback passed, full staging pending |
+| BODY 1.T | `builds/e-p3-v27-params.json` | `f3496acaa3814f69d5b7cc1f37c7035e5c590fee4f6d150c35b5b0255e0c4252` | built, not pinned; packed emulator checks passed, camera pending |
 
 From the repository root with om-emu and `build/node/bin/node`:
 

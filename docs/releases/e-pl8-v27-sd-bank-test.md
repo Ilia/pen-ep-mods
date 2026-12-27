@@ -74,3 +74,34 @@ are workload measurements. A free-space check cannot reserve a future
 filesystem allocation. The allocator's high byte, interrupt stack margin,
 physical cache visibility and watchdog expiry still need hardware evidence.
 The emulator has no sensor output and cannot demonstrate a saved photo.
+
+## Bounded checks on the packed design
+
+The builder reproduced the pinned spec and rejected a changed stock
+image, changed parent and missing redirects. The native test compares
+the decoded updater MAIN (`279ed53b6880ee0fbffb5cedfa46ec8b7ff7915dfaf8663ade6e15c369e89e5d`)
+against a separate link before running the updater. The build replay
+maps the allocator bitmap page but no private table memory, so the
+pre-selection test must return the original pointers.
+
+* All 16 bounded tests passed, including a handle returned after slots
+  40 or 41 became busy, no free blocks after open and a missing slot 42
+  bit. The reader skips the optional read and closes the handle under
+  pressure. The three historical loaders still linked byte for byte.
+* A separate sweep called stock allocation `+245d` and release `+266d`
+  for all 43 cursor positions and each possible last free block in
+  phases 0–4. Slot 42 was excluded as a free block in phases 1–3.
+  All 9,116 pairs returned the expected pointer and restored both words.
+  All 215 full-pool cases reached `+1eb9`, the stock diagnostic. Replay
+  stopped there. This confirms the cost of exhausting the pool.
+* All six archived files matched their selected curves, names and
+  applicable wheels and matrix. All 18 description checks passed.
+  In 36 additional malformed ART1 cases, ART6 still loaded, ART1 stayed
+  built-in and the guard was intact. The cases covered short flagged
+  sections, invalid ranges, magic, curve ordering and names. The
+  ART7–14 EXIF bounds check also passed with the packed trial's stub.
+* The ownership checks must ignore the ten lower allocation bits.
+  Two deletion mutations originally escaped detection for English and
+  EXIF lookup. Testing with every normal block busy caught both. All
+  220 scoped instructions ran and all 220 deletion mutations were
+  detected. The largest CRAP score was 11 for the file reader.

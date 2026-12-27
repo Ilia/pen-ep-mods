@@ -1,5 +1,10 @@
 # E-PL8 2.7 integration
 
+**Do not flash the stock-Fn SD and EXIF trial.** The owner reported a
+boot loop with the ART5 test card. The new trial shares SD and EXIF
+changes with Integrations 5 and 6, but omits their custom Fn and HUD.
+The cause is unknown. Official 1.1 recovery is pending.
+
 **Do not flash the direct Fn trials.** The combined build booted, but
 the owner saw a blank screen and apparent shutdown on Fn regardless of
 assignment. The owner confirmed the camera powers back on normally.
@@ -51,7 +56,7 @@ update test.
 
 | Spec | SHA-256 | State |
 |---|---|---|
-| `builds/e-pl8-v27-crops-sd-exif.json` | `f302eb94ba621fb56d5240fd05e51639f666481e4f60a08c0103b8a925c5d12f` | Built, [camera test pending](../releases/e-pl8-v27-sd-exif-test.md) |
+| `builds/e-pl8-v27-crops-sd-exif.json` | `f302eb94ba621fb56d5240fd05e51639f666481e4f60a08c0103b8a925c5d12f` | Withdrawn: [camera boot loop](../releases/e-pl8-v27-sd-exif-test.md). Local replay only. |
 
 ```sh
 python3 -I tools/fetch.py e-pl8

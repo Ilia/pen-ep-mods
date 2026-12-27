@@ -8,7 +8,7 @@ E126 has a 32-byte ASCII ImageDescription at **context +1448** and a three-way T
 
 | Spec | SHA-256 | State |
 |---|---|---|
-| `builds/e-pl8-v27-crops-sd-exif.json` | `f302eb94ba621fb56d5240fd05e51639f666481e4f60a08c0103b8a925c5d12f` | Built, stock Fn and corrected crop badges, [camera test pending](../releases/e-pl8-v27-sd-exif-test.md) |
+| `builds/e-pl8-v27-crops-sd-exif.json` | `f302eb94ba621fb56d5240fd05e51639f666481e4f60a08c0103b8a925c5d12f` | Withdrawn: [camera boot loop](../releases/e-pl8-v27-sd-exif-test.md). Local replay only. |
 | `builds/e-pl8-v27-exif-1.json` | `56fc29863fe68ca3179416379a20b9d1afaa900773aff5cab4be542f93114d81` | Built, guest serialiser only |
 | `builds/e-pl8-v27-integration-3.json` | `03670e36ada50a1a420a3234345f4aa561aeadf940959a02243ab03f028ecb1c` | Built, [integration and jq command](issue-207-epl8.md) |
 

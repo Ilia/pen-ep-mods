@@ -1,5 +1,9 @@
 # E-PL8 2.7 · SD looks and EXIF with stock Fn
 
+**Withdrawn. Do not flash.** The owner reported a boot loop on the
+physical camera. The cause is unknown. No camera result is available
+for the loader, photographs or EXIF. Use official E126 1.1 for recovery.
+
 `builds/e-pl8-v27-crops-sd-exif.json` · SHA-256
 `f302eb94ba621fb56d5240fd05e51639f666481e4f60a08c0103b8a925c5d12f`.
 [Rebuild instructions](../specs/issue-207-epl8.md#sd-looks-and-exif-with-stock-fn).
@@ -9,9 +13,13 @@ remains under investigation.
 
 The LUMIX card had the badge updater and no LOOKS folder. The replacement
 updater and `LOOKS/ART5.LUT` both matched their SHA-256 pins on read-back
-before ejection. Camera installation and capture checks are pending.
+before ejection. Both still matched when the card returned after the
+boot loop. The card now holds the official 1.1 updater (verified SHA-256
+`923aab3d8e761c3b4a3108bcc6059b10ff6a9055a0630e0aea8a4707c59daeeb`).
+The test LUT was removed and the card ejected. The camera result without
+the card and recovery outcome are not yet known.
 
-## One update, three RAW+JPEG pairs
+## Archived test procedure (cancelled)
 
 1. Start with only the test `LOOKS/ART5.LUT` in the card's LOOKS folder.
    Keep existing files separately. The local fixture is in

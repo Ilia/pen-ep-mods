@@ -1,9 +1,30 @@
 # E-PL8 2.7 crop trials
 
-**Combined trial failed the camera framing check.** The owner's Live
-Control photos show the correct Large labels but no corresponding wide
-letterbox. Do not use the size strings as evidence of the preview or file.
-The earlier 5:4-only build produced a centred 5:4 JPEG/ORF pair.
+**All four Large captures passed. Wide live framing failed.** The owner's
+Live Control photos show the correct Large labels but no corresponding wide
+letterbox. Playback and other output sizes remain unverified.
+
+## Combined camera results, 27 December 2026
+
+The E-PL8 card's `DCOLYMP/E1269999.BIN` matched `builds/e-pl8-v27-crops.json`,
+SHA-256 `92f00c3caff19313db431164a5386dc791ea72f3c04ae27148b4330692373af3`.
+Each row is a JPEG/ORF pair with matching capture times. Coordinates are
+inclusive, relative to the 4608×3456 active area.
+
+| Pair | Selection | Decoded JPEG | ORF crop (left, top, right, bottom) |
+|---|---|---|---|
+| `_C270216` | 5:4 | 4320×3456 | 144, 0, 4463, 3455 |
+| `_C270217` | 2:1 | 4608×2304 | 0, 576, 4607, 2879 |
+| `_C270218` | 21:9 | 4608×1976 | 0, 740, 4607, 2715 |
+| `_C270219` | XPN 65:24 | 4608×1704 | 0, 876, 4607, 2579 |
+
+Pillow decoded each JPEG at its EXIF dimensions. LibRaw decoded each full
+4640×3472 sensor array. Olympus ImageProcessing tag `0x1113` gives the
+centred ORF bounds above and the full output rectangle in each JPEG.
+Matching image features between each JPEG and its active RAW area gave
+37–63 inliers per pair, with estimated scale within 0.2% of unity and
+centre error under three pixels per axis. The 3200×2400 previews embedded
+in the ORFs are 4:3; these files do not establish how playback frames them.
 
 ### Additional 320×240 path
 

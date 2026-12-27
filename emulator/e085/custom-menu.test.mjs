@@ -4,8 +4,9 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
+import { setProbes } from '../../third_party/om-emu/emu/src/core/interp.mjs';
 import { STOCK } from '../check_e085_lv.mjs';
-import { A, BASE, CALL, callAt, openLab, runStart, startupChecks, stopAtIdle } from './lv.mjs';
+import { A, BASE, CALL, callAt, openLab, replayFor, runStart, startupChecks, stopAtIdle } from './lv.mjs';
 import { jmpBytes } from './frames.mjs';
 import { capture, display, plane, press } from './session.mjs';
 import { checkLabel } from './overlay.mjs';
@@ -185,6 +186,37 @@ function cycle(lab, expected, id, order) {
   }
 }
 
+// High zebra keeps MOV swapping buffers even over an unchanging dark
+// frame. The current LCD and pending plane must carry the same pixels,
+// and DISPLAY must actually select the pending plane on its next store.
+function checkRefresh(lab, film) {
+  const { e } = lab;
+  const pending = () => e.r32(0x6ea75000) >>> 0;
+  const shown = () => e.store.get(0x9a900040) >>> 0;
+  const next = pending(), current = shown();
+  const buffers = [0xaea80000, 0xaea9a400];
+  assert.equal(e.r32(0x6ea75020), 0x10c, 'S-AF, 4:3, High zebra');
+  assert.ok(buffers.includes(current) && buffers.includes(next), 'invalid marks buffer');
+  const read = addr => Buffer.from(e.rd((addr & 0x3fffffff) | 0x40000000, 448 * 240));
+  const initial = read(current);
+  assert.ok(initial.equals(read(next)), 'stale LCD before zebra refresh');
+  const stores = [];
+  setProbes([0x6e8904c9], () => {
+    stores.push(shown());
+    assert.equal(shown(), pending(), 'DISPLAY did not select the published plane');
+    assert.ok(initial.equals(read(shown())), 'label changed during zebra refresh');
+    if (stores.length === 1) checkLabel(e, film, 'LEICA M');
+  });
+  try {
+    assert.equal(replayFor(e, 150).why, 'labtime');
+    assert.ok(stopAtIdle(lab), 'no idle point after zebra refresh');
+  } finally {
+    setProbes([], null);
+  }
+  assert.equal(stores[0], next, 'missed first pending plane');
+  assert.deepEqual([...new Set(stores)].sort(), buffers, 'both marks buffers must reach the LCD');
+}
+
 function shootingAids(lab, enabled) {
   const { e } = lab;
   // Start in Natural and S-AF. Select ART 1 and then change focus
@@ -192,7 +224,8 @@ function shootingAids(lab, enabled) {
   keys(lab, 'OK UP RIGHT RIGHT RIGHT RIGHT RIGHT OK');
   const film = capture(lab);
   assert.deepEqual([film.guiSuper, film.guiState, film.picture], [2, 3, 100]);
-  checkLabel(e, film, enabled ? 'LEICA M' : null);
+  if (enabled && !probe && filmBody(e) === 'Z') checkRefresh(lab, film);
+  else checkLabel(e, film, enabled ? 'LEICA M' : null);
   if (enabled) checkHandoff(lab, film);
   const before = display(e, film.pixels);
   for (const frame of [0xada76300, 0xadb66300, 0xad986300]) e.wr(frame, Buffer.alloc(1600 * 480));

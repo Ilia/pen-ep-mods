@@ -13,7 +13,7 @@
 5 accepted  stock installed + the patched file: found, checked and unpacked as the stock file is, up to the stabiliser step
 6 refused   patched installed + the patched file with one byte flipped: checksum error, no firmware block written
 """
-import re, subprocess, sys, tempfile
+import os, re, subprocess, sys, tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -23,8 +23,15 @@ NODE, DRIVER = ROOT / "build/node/bin/node", ROOT / "emulator/boot-e085.mjs"
 STOCK = ROOT / "firmware/OLY_E_085_1600_0000_0000.BIN"
 
 
+def packed_env() -> dict[str, str]:
+    # Research probes can replace flash bytes or turn unmodelled device
+    # accesses into successful reads and writes (E085_EXTRA).
+    return {k: v for k, v in os.environ.items() if not k.startswith("E085_")}
+
+
 def run(*args: str) -> str:
-    return subprocess.run([NODE, DRIVER, *map(str, args)], stdout=subprocess.PIPE, text=True, timeout=1800, check=True).stdout
+    return subprocess.run([NODE, DRIVER, *map(str, args)], env=packed_env(), stdout=subprocess.PIPE,
+                          text=True, timeout=1800, check=True).stdout
 
 
 def card(d: Path, data: bytes) -> Path:
@@ -64,10 +71,146 @@ def same_but(out: str, diffs: dict[int, int]) -> bool:
         re.search(rf"OE {k:#06x} at 0x[0-9a-f]+: {d} bytes differ", out) for k, d in diffs.items() if d)
 
 
+def stabiliser_mode(stock: bytes, main: bytes) -> str:
+    # A partial port must not silently fall back to the stock checks.
+    hooks = [(0x108085, bytes.fromhex("dddb1117000004")),
+             (0x266163, bytes.fromhex("dc1d310100cbcb")), (0x137BAE, bytes.fromhex("dc02171400cb"))]
+    original = (main[0x10ADEE] == stock[0x10ADEE] and main[0x137BB9:0x137BBB] == stock[0x137BB9:0x137BBB])
+    if any(main[o:o+len(data)] != stock[o:o+len(data)] for o, data in hooks):
+        if not (original and all(main[o:o+len(data)] == data for o, data in hooks)
+                and main[0x2790F8:0x2790FD] == b"\xcb" * 5):
+            raise SystemExit("incomplete or conflicting E085 stabiliser edits")
+        return "setting"
+    if original:
+        return "stock"
+    if main[0x10ADEE] == 0 and main[0x137BB9:0x137BBB] == b"\xcb\xcb":
+        return "fixed"
+    raise SystemExit("unknown E085 stabiliser bypass")
+
+
+def run_replays(image: Path, variable: str, tests: dict[str, str]) -> None:
+    """Node counts a file with no matching tests as a pass. Require the named TAP results."""
+    env = packed_env()
+    env[variable] = str(image.resolve())
+    pattern = "|".join(re.escape(name) for name in tests.values())
+    result = subprocess.run(
+        [NODE, "--test", "--test-concurrency=1", "--test-reporter=tap", f"--test-name-pattern=^({pattern})$",
+         *(ROOT / "emulator/e085" / file for file in tests)],
+        env=env, stdout=subprocess.PIPE, text=True)
+    print(result.stdout, end="")
+    result.check_returncode()
+    passed = re.findall(r"^ok [0-9]+ - (.+)$", result.stdout, re.MULTILINE)
+    # Require one complete Node TAP summary. A matching pass line alone
+    # can hide a skipped file, a truncated report or two concatenated runs.
+    n = len(tests)
+    summary = re.findall(r"^(?:1\.\.|# (?:tests|pass|fail|cancelled|skipped|todo) |not ok ).*$",
+                         result.stdout, re.MULTILINE)
+    expected = [f"1..{n}", f"# tests {n}", f"# pass {n}", "# fail 0", "# cancelled 0", "# skipped 0", "# todo 0"]
+    if sorted(passed) != sorted(tests.values()) or summary != expected:
+        raise SystemExit(f"missing or skipped E085 replay: {variable}")
+
+
+def combined_body(main: bytes) -> bool:
+    return main[0x47DBE0:0x47DBEA] == "2.7\0\0".encode("utf-16le")
+
+
+def check_loadprobe(stock: bytes, main: bytes, mode: str, image: Path) -> None:
+    # A missing string or a short copy must not turn P1 into an ordinary
+    # fixed-IS build. The selectable-IS builds have their own reset replay.
+    marker = main[0x47DBE0:0x47DBEA] == "%X.P\0".encode("utf-16le")
+    extended = main[0x4EA:0x4F0] != stock[0x4EA:0x4F0]
+    pointer = main[0xA56F06:0xA56F0A] == bytes.fromhex("00f0a76e")
+    if marker or ((extended or pointer) and mode != "setting"):
+        if mode != "fixed":
+            raise SystemExit("load probe requires the fixed 1.7 stabiliser edits")
+        run_replays(image, "E085_LOAD_IMAGE", {
+            "loadprobe.test.mjs": "E085: extended reset copy reaches the native BODY 1.P draw",
+        })
+
+
+def development_body(main: bytes, versions: str) -> bool:
+    # A build can lose a whole group of edits, including every hook we
+    # normally detect. The version string independently promises features.
+    for v in versions:
+        at = 0x8FEDA0 if v in "IE" else 0x47DBE0
+        if main[at:at+10] == f"%X.{v}\0".encode("utf-16le"):
+            return True
+    # The combined candidate inherits the complete 1.Z feature set.
+    return "Z" in versions and combined_body(main)
+
+
+def check_aspects(stock: bytes, main: bytes, image: Path) -> None:
+    # Check the mode-controller record, both menu limits, Live Control and
+    # the shooting layouts independently. Even a lone jump needs a replay.
+    sites = [(0x415C80, 16), (0xAF0692, 1), (0xAF06AA, 1),
+             (0xAB5F37, 5), (0xAB21AF, 6), (0xABFA9A, 6), (0x9FA7C9, 6), (0xA45480, 6), (0x47CFC2, 5)]
+    if not development_body(main, "AFWLCVSTOMBZ") and all(main[a:a+n] == stock[a:a+n] for a, n in sites):
+        return
+    run_replays(image, "E085_ASPECT_IMAGE", {
+        "aspect.test.mjs": "E085: full-frame MakerNotes for all nine aspect choices",
+        "session.test.mjs": "nine E085 aspects: reset copy, JPEG classes, LCD, AF and both menu wraps",
+    })
+
+
+def check_buttons(stock: bytes, main: bytes, image: Path) -> None:
+    # Either picker, its mode-controller record or the constructor is
+    # enough to require a replay, even if another part has gone missing.
+    sites = [(0xBE7E64, 4), (0x414DE4, 16), (0x414E0C, 16), (0x46B5E0, 510),
+             (0xA6E00B, 6), (0xBB89CC, 4),
+             (0x6F0CCEC8 - 0x6E601420, 4), (0x6F0CD3DA - 0x6E601420, 4)]
+    if development_body(main, "FWLCVSTOMBZ") or any(main[a:a+n] != stock[a:a+n] for a, n in sites):
+        run_replays(image, "E085_ACTIONS_IMAGE", {
+            "actions.test.mjs": "E085: Fn1 and Fn2 picker wraps, shooting actions and committed assignments",
+        })
+
+
+def check_descriptions(stock: bytes, main: bytes, image: Path) -> None:
+    # Refuse partial installations, including a build with the table but
+    # no jump, or a BODY 1.E marker with the entire name hook removed.
+    sites = [(0x2D673D, 5), (0x2792E0, 99), (0x279360, 160)]
+    if development_body(main, "ELCVSTOMBZ") or any(
+            main[a:a+n] != stock[a:a+n] for a, n in sites):
+        tests = {
+            "description.test.mjs": "E085: seven film names and two stock descriptions on the virtual card",
+        }
+        if development_body(main, "LCVSTOMBZ"):
+            tests["drive.test.mjs"] = "E085: sequential and single drive in all ten ART slots"
+            tests["session.test.mjs"] = "E085: sequential capture saves each exposure in the six film slots"
+        if development_body(main, "STOMBZ"):
+            tests["looks.test.mjs"] = "E085: six LUT1 slots, named captures and fallback on restart"
+        if development_body(main, "OMBZ"):
+            tests["overlay.test.mjs"] = "E085: film label yields to native AF, clean INFO, MENU and Live Control"
+        if development_body(main, "MBZ"):
+            tests["meter.test.mjs"] = "E085: Live Control MF drives the relative meter on the shooting LCD"
+        if development_body(main, "BZ"):
+            tests["custom-menu.test.mjs"] = "E085: six Custom Menu rows, stock MF Assist, wrap, cancel and flash-only restart"
+        if development_body(main, "Z"):
+            tests["aids.test.mjs"] = "E085: shooting LCD zebra and MF peaking through Live Control and clean INFO"
+        if combined_body(main):
+            tests["face.test.mjs"] = "E085: MF suppresses both face predicates and greys Face Priority without changing AF"
+            tests["face-display.test.mjs"] = "E085: MF displays OFF and restores all five Face Priority choices in AF"
+            tests["min-shutter.test.mjs"] = "E085: MIN SHUTTER preserves the stock popup, neighbours and saved speed"
+            tests["version.test.mjs"] = "E085: Setup shows BODY 2.7 and preserves the other component formats"
+        run_replays(image, "E085_EXIF_IMAGE", tests)
+
+
 def main() -> int:
     patched = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "build/e-p3-no-ibis-v17/card/DCOLYMP/E0859999.BIN"
     sbl, pbl = unpack(STOCK.read_bytes())[0], unpack(patched.read_bytes())[0]
-    no_stab = pbl[0].code[0x10ADEE] != sbl[0].code[0x10ADEE]
+    mode = stabiliser_mode(sbl[0].code, pbl[0].code)
+    if development_body(pbl[0].code, "IEAFWLCVSTOMBZ") and mode != "setting":
+        raise SystemExit("development build missing setting-controlled stabiliser")
+    check_loadprobe(sbl[0].code, pbl[0].code, mode, patched)
+    check_buttons(sbl[0].code, pbl[0].code, patched)
+    check_descriptions(sbl[0].code, pbl[0].code, patched)
+    check_aspects(sbl[0].code, pbl[0].code, patched)
+    # Empty banks read OFF at controller init. Also exercise committed
+    # settings: an unconditional bypass would pass the empty-bank boot.
+    no_stab = mode != "stock"
+    if mode == "setting":
+        run_replays(patched, "E085_IS_IMAGE", {
+            "ibis.test.mjs": "E085: committed IS controls startup, current IS controls the icon, boot type controls request 30",
+        })
     diffs = {s.kind: sum(x != y for x, y in zip(s.code, p.code)) for s, p in zip(sbl, pbl)}
     where = ", ".join(f"{d} in block {k:#06x}" for k, d in diffs.items() if d)
     results = boot_checks(run("report", STOCK), run("report", patched), no_stab)

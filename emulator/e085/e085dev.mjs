@@ -123,7 +123,7 @@ export function displayController(lab) {
 //   timer's time is the microseconds its set-up 0x6E63C1B5(d0 = k, a0 -> {us, ..}) was given (the count register holds
 //   clock counts scaled from SYSCLK registers the boot lab does not model, X)
 //   +0x110 / +0x108 / +0x104: the bit-search unit: a value written to +0x110 is answered at +0x108 with the index of
-//   its lowest set bit and at +0x104 with the index of its highest set bit, 32 when none is set (0x7e45d9c8 /
+//   its lowest set bit and at +0x104 with its leading zero count, 32 when none is set (0x7e45d9c8 /
 //   0x7e45d9f1; the hardware-timer allocator 0x7e462557 gives every soft timer a one-shot timer with it; I)
 export function gio(lab) {
   const intc = lab.m.devices.intc;
@@ -142,7 +142,7 @@ export function gio(lab) {
       if (o >= 0xC4 && o <= 0xD8) return gt.st[(o - 0xC4) >> 2];
       if (o >= 0xDC && o <= 0xF0) return gt.en[(o - 0xDC) >> 2];
       if (o === 0x108) { const v = lab.store.get(0x9A100110) ?? 0; return v ? 31 - Math.clz32(v & -v) : 32; }
-      if (o === 0x104) { const v = lab.store.get(0x9A100110) ?? 0; return v ? 31 - Math.clz32(v) : 32; }
+      if (o === 0x104) return Math.clz32(lab.store.get(0x9A100110) ?? 0);
       return undefined;
     },
     write(a, v) {

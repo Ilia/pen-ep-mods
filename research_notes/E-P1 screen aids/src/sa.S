@@ -34,6 +34,16 @@
 	.set	MASK,      1            /* redraw every (MASK+1)th pass once shown */
 
 	.set	LV_Y,      0x6025D25A   /* LCD picture top, u16, written by normal and ART LV setup */
+	.ifdef	HOLES
+	/* The cells the overlay widgets occupy are left out (#49: a widget drawn over by the marks and stamped again flickers).
+	 * HOLES -> {u8 row[120]: span list offset per cell row; lists at +120 + SET}: cells to draw, cells to skip, ..., cells to
+	 * draw, 0 (160 cells in all, every count to draw at least 1). The compositor writes both cells before every pass; -1 (the
+	 * image's initial value) = no holes. */
+	.set	ZT,        0xAF1B1F16   /* 256 - zebra threshold, u8 */
+	.set	SET,       0xAF1B1F17   /* offset of the list set for the widgets shown now, u8 */
+	.set	HOLES,     0xAF1B1F18   /* table address */
+	.set	SPAN,      0xAF1B1F1C   /* next byte of this row's list */
+	.endif
 	.section .text,"ax",@progbits
 	.global	sa_body
 	.type	sa_body,@function
@@ -172,7 +182,12 @@ sa_draw:
 12:	cmp	3,d0
 	bne	13f
 	mov	36,a2
-13:	mov	(IDX),d0           /* the displayed buffer: table[(idx+2) mod 3] */
+13:
+	.ifdef	HOLES
+	mov	a2,d0
+	movbu	d0,(ZT)
+	.endif
+	mov	(IDX),d0           /* the displayed buffer: table[(idx+2) mod 3] */
 	cmp	3,d0
 	bcc	done
 	add	2,d0
@@ -189,7 +204,18 @@ sa_draw:
 	 * towards the picture, and clear the other half (including stale marks).
 	 * Specialize at assembly time: no new branches in the pixel loop. */
 	.macro	pixels dy, half
+	.ifdef	HOLES
+50:	mov	(SPAN),a2          /* cells to draw */
+	movbu	(a2),d1
+	inc	a2
+	mov	a2,(SPAN)
+	not	d1
+	inc	d1
+	movbu	(ZT),d0
+	mov	d0,a2
+	.else
 	mov	-160,d1
+	.endif
 	setlb
 	movbu	(a0),d0            /* Y(x,y) */
 	movbu	(5,a0),d3          /* Y(x+1,y): the layout is Y0 Y1 Cb Cr */
@@ -233,8 +259,58 @@ sa_draw:
 	add	2,a1
 	inc	d1
 	lne
+	.ifdef	HOLES
+	mov	(SPAN),a2          /* cells to skip, 0 = the row is done */
+	movbu	(a2),d0
+	inc	a2
+	mov	a2,(SPAN)
+	cmp	0,d0
+	beq	51f
+	add	d0,d0
+	add	d0,a1              /* 2 plane bytes and 12 picture bytes a cell */
+	mov	d0,d1
+	add	d0,d0
+	add	d1,d0
+	add	d0,d0
+	add	d0,a0
+	jmp	50b
+51:
+	.endif
 	.endm
 row:
+	.ifdef	HOLES
+	mov	(HOLES),a2         /* d0 = rows left */
+	mov	a2,d2
+	cmp	-1,d2
+	bne	60f
+	mov	full_row,d1
+	bra	61f
+60:	mov	120,d1
+	sub	d0,d1
+	add	d1,a2
+	movbu	(a2),d1
+	movbu	(SET),d3
+	add	d3,d1
+	add	120,d1
+	add	d2,d1
+61:	mov	d1,(SPAN)
+	/* GUARD: nothing is marked on the bars nor within 2 rows of the crop table's edge. 21:9 is 137.1 rows high in a 138-row
+	 * window: its real edge is not the table's (camera, 2026-12-23), and any sample across an edge is a false line.
+	 * first cell row = (y + 3) / 2, and as many are left out at the bottom */
+	movhu	(LV_Y),d1
+	cmp	0,d1
+	beq	62f
+	cmp	120,d1
+	bcc	62f
+	add	3,d1
+	lsr	1,d1
+	cmp	d1,d0              /* rows left <= first: bottom */
+	bls	blank_row
+	add	d0,d1
+	cmp	120,d1             /* rows left > 120 - first: top */
+	bhi	blank_row
+62:
+	.endif
 	.ifdef	CROP
 	/* d0 = rows left. The split inside this pair is at LCD y = 241 - 2*d0.
 	 * Only odd margins can bisect a pair; the supported x margins are even.
@@ -276,5 +352,34 @@ top_pair:
 bottom_pair:
 	pixels	-3840,2
 	jmp	next_row
+	.endif
+	.ifdef	HOLES
+blank_row:                         /* clear this row's cells but for the holes */
+	mov	(SPAN),a2
+	movbu	(a2),d1
+	inc	a2
+	mov	a2,(SPAN)
+	not	d1
+	inc	d1
+	clr	d0
+	setlb
+	movhu	d0,(a1)
+	movhu	d0,(320,a1)
+	add	2,a1
+	inc	d1
+	lne
+	mov	(SPAN),a2
+	movbu	(a2),d0
+	inc	a2
+	mov	a2,(SPAN)
+	cmp	0,d0
+	beq	70f
+	add	d0,d0
+	add	d0,a1
+	bra	blank_row
+70:	add	1920,a0
+	jmp	next_row
+full_row:
+	.byte	160, 0
 	.endif
 	.size	sa_draw,.-sa_draw

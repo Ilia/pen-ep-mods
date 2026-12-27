@@ -191,6 +191,7 @@ def check_descriptions(stock: bytes, main: bytes, image: Path) -> None:
             tests["face-display.test.mjs"] = "E085: MF displays OFF and restores all five Face Priority choices in AF"
             tests["min-shutter.test.mjs"] = "E085: MIN SHUTTER preserves the stock popup, neighbours and saved speed"
             tests["version.test.mjs"] = "E085: Setup shows BODY 2.7 and preserves the other component formats"
+            tests["stock-buttons.test.mjs"] = "E085: default Fn assignments preserve the M-mode meter and full LCD"
         run_replays(image, "E085_EXIF_IMAGE", tests)
 
 

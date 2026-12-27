@@ -85,7 +85,7 @@ default 1536. The following results matched:
 | Dial | Setting 269 | Threshold at +46 | EXIF program | ExposureTime | ISO |
 |---|---:|---:|---:|---|---:|
 | P | 1536 | 1701 | 2 | 10/20 | 1600 |
-| P | 1920 | 1920 | 2 | 1/15 | 1600 |
+| P | 1920 | 1920 | 2 | 10/20 | 1600 |
 | A | 1920 | 1920 | 3 | 10/20 | 1600 |
 | A | 1280 | 1701 | 3 | 10/20 | 1600 |
 
@@ -95,9 +95,27 @@ the ISO ceiling. Focal length and aperture in EXIF were both 0/10.
 The replay checks the input at `0x6E873E59`, the stored threshold at
 `0x6E873E65`, the program limits at `0x6E873E8A` and the exposure record
 at `0x6E873F4C`. It checks the named file for each exposure, including
-the original `Version 1.6` Software field. The four packed replay and
-photo tests passed without skips. The checks caught 34/34 exposure
-mutations, 13/13 EXIF mutations and 28/28 menu replay mutations.
+the original `Version 1.6` Software field.
+
+The earlier second P result, 1/15 s, depended on stale metering data.
+Disabling just the [sensor refresh](issue-175-e-p3-emulator-parity.md)
+on stock reproduced it. In grids 1 and 4 all 1,296 bytes were nonzero.
+The 124 events at the four exposure sites still matched, so checking
+only the thresholds missed the error. With fresh data the stock and
+packed images read 606, 606, 606 and 607 all-zero grids respectively
+and saved the four times above. The replay checks each grid, all 31
+calculations per shot and the exact EXIF fraction. The revised checks
+caught 45/45 exposure and 13/13 EXIF mutations, including a stale file
+control. No survivors. Maximum CRAP in `exposure.mjs` was 4. The menu
+replay previously caught 28/28.
+
+The comparison above covers the exposure fields. It is not a byte-for-byte
+match of the private MakerNotes. In order, the four 41,986-byte APP1
+prefixes differed from stock in 0, 7, 1 and 3 bytes. The FocusInfo
+templates at `0x6E9F7DC8`, `0x6E9F8158` and `0x6E9F81A0` map tags
+`0x0202`, `0x0328` and `0x1501` to record offsets `0x1578`, `0x2382`
+and `0x24CC`. On the second P shot the first word of `0x1501` was
+`0x6E865E78` on the candidate and zero on stock. Its cause is open.
 
 ```sh
 E085_EXIF_IMAGE=build/e-p3-v27/OLY_E_085_1600_0000_0000.BIN \
@@ -216,19 +234,69 @@ and 484 resource bytes changed. The independently packed file decoded to:
 
 Outside those seven ranges, all four decoded blocks matched `02299b6`.
 
+### MF frame updates
+
+The full run at `eed3722` passed Fn and 9 of the next 12 replays.
+Peaking and zebra disappeared in MF, the Custom Menu replay lost its
+meter and the standalone meter replay found no private plane on the LCD.
+In MF the face correction stopped the native frame task. MOV published
+the right pixels, but DISPLAY skipped the img3 store because its native
+buffer address was zero. A trial that allowed that store still left
+stale pixels. On a flash-only restart it also lacked a palette and width.
+
+The replacement uses the [native video-driven frame task](issue-146-e-p3-face-detect-mf.md#frame-updates-without-face-detection).
+The packed image passed the original 200 ms contrast changes and the
+S-AF → MF → C-AF marks replay. The independent rebuild matched `eed3722`
+outside two MAIN ranges: the five-byte selector jump at `0x6E788733`
+and 135 bytes at `0x6EA6CC00`. All 127 digest guards and 467 literal
+guards matched stock. The 62,551 destination bytes did not overlap.
+49,851 MAIN bytes and 484 resource bytes differed from stock. MAIN SHA-256:
+`3a984736ace7764e7625489b7ed0ae717e3facad796468b688d9d082fe6ebe3b`.
+
+The initial 16 named replays passed (1 + 12 + 2 + 1) with no failures, skips,
+cancellations or TODOs. Ten bursts saved 48 matching files. After
+committing the settings and discarding RAM, the MF replay moved both
+marks by +32, −32 and 0 pixels from the reference positions. Each LCD
+check passed after 200 ms with mode 2, width 360 and img3 enabled.
+Boot and updater passed 10/10, including exact rollback and rejection
+of a damaged file without changing flash. Live checks passed 77/77:
+stock and candidate each had one native start, 813 requests and 283
+frame wakes, the last 13 ms before the deadline. The packed file and
+local card copy matched the independent rebuild.
+
+The [default Fn and M-mode check](issue-175-e-p3-emulator-parity.md)
+also passed separately at four timings after correcting the lab's
+metering samples. The first expanded run passed Fn and 12/13 replays
+in the second group, including default Fn. It stopped on the stock
+1/15 s expectation described above, before the final two groups.
+
+The corrected rerun passed 17/17 named replays (1 + 13 + 2 + 1),
+including both the dark P/A exposures and the initial M-meter blink
+phase. Each TAP summary had zero failures, cancellations, skips and
+TODOs. The bursts saved 7, 4, 7, 6, 4, 4, 4, 4, 4 and 4 matching
+files. Boot and updater passed 10/10 and live checks passed 77/77.
+Stock and candidate again had 813 requests and 283 wakes, the last
+13 ms before the deadline. The back-off wrapper returned 145 after
+suspending and resuming the job. The builder printed its final staging
+record and all three files (independent pack, canonical image and local
+card copy) matched the SHA-256 below. No firmware bytes changed.
+
 ## Builds: reproduce and rebuild
 
 | Build spec | Firmware SHA-256 | Pinned | State |
 |---|---|---|---|
 | `builds/e-p3-v27.json` at `38cae74` | `6f1376fdb972376bf982c33379b9582fea697d1bb778b60bd7d2d64d86c16ab3` | no | superseded; JPEG rounding in immediate review |
 | `builds/e-p3-v27.json` at `02299b6` | `69dccb0b5201cb91ce6881e52c1101bcd7876a541d455a35630221c6309f8ee4` | no | superseded; Fn reopened the cached row or tile |
-| `builds/e-p3-v27.json` | `2428db5f9eb7a573c78dc323bb58a29627d396f67c13f1f365885ac64b8ddb5e` | no | built, emulator only; full staging pending |
+| `builds/e-p3-v27.json` at `eed3722` | `2428db5f9eb7a573c78dc323bb58a29627d396f67c13f1f365885ac64b8ddb5e` | no | superseded; failed three MF replays |
+| `builds/e-p3-v27.json` | `66f1c9c63bc4176f13debe3147885ca46c21bd3ccfe744e1cc3a12adbfe12c43` | no | built; expanded emulator staging passed, no camera test |
 
 To rebuild the spec, use the MN10300 toolchain in `build/toolchain`
 and the [1.Z spec](issue-140-e-p3-focus-peaking.md#builds-reproduce-and-rebuild).
 The builder verifies the stock and base digests, relinks the menu,
-text, face, Fn and aspect hooks, checks their sites and space, rejects overlaps,
+text, face, frame, Fn and aspect hooks, checks their sites and space, rejects overlaps,
 and checks the repacked differences. The generated JSON has SHA-256
+`8dabad2cb2edeb611ba2b967b62be9d2b46c675ad7ddfb28bfbd75ebe4d592ad`.
+The superseded spec at `eed3722` has SHA-256
 `d5d9f5991965348cecba1eb891a874c183887e304003abdc2977054bda446f34`.
 The superseded spec at `02299b6` has SHA-256
 `45889b65af1aba1d261d17495a0195d4817d62027042162aec9989ad204aae9d`.
@@ -249,7 +317,7 @@ python3 -I tools/fetch.py e-p3
 python3 -I tools/make.py builds/e-p3-v27.json
 ```
 
-Staging requires 16 named replays, boot and updater checks and the
+Staging requires 17 named replays, boot and updater checks and the
 live-view checks. The combined [camera checks](../releases/e-p3-v2.7-test.md)
 require a separate physical check of the extended reset copy first.
 

@@ -161,6 +161,16 @@ The secondary events start at 1 ms and are spaced 2 ms apart. The two `rol d3` i
 `0x6E8F54B9` and `0x6E8F54C1` use the same carry handling as `0x6E8F54CC`: the following 24-bit
 right shift discards the incoming bit. `0x99400000` stores the guest's JPEG register writes.
 
+The AE driver submits command 7 with callback `0x6E8787C1`. Its statistics
+buffer may still contain `FFFFFFFF` after HALF. On stock, moving the first
+Fn press by 3 ms exposed this as a swing between −3.0 and +3.0 in M.
+Before the 16.683 ms callback the lab supplies a fresh dark scene in the
+active 18×18 cells of plane five. The row stride is 32 words. The DMA
+test starts with a full `FF` buffer and checks every byte, including the
+padding and other planes. It also checks the null descriptor, reused
+packets, wrong grid sizes and out-of-range addresses. It caught 24/24
+mutations after checking for a second completion. Maximum CRAP was 18.
+
 S-CAM normally completes commands 3–127. The E-P3 also submits command 134 at `0x6E877882`.
 The allocator at `0x6E87861F` has two slots at `0x60601804` and `0x6060199C`. Without the completion
 both stay busy and the third shutter press raises `0x0E000003`, even on unmodified stock. Post the

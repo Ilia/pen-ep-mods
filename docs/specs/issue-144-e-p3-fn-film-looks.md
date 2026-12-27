@@ -224,6 +224,13 @@ restored the highlighted Aspect tile. The inspected Natural and Muted
 choice rows match the native SCP OK control. A repeated Fn opened the
 choices over XPN; RIGHT reached ART 1 and MENU kept ART 1 and XPN.
 
+The E-PL8 screen went blank on Fn regardless of assignment. The owner
+confirmed normal power-on afterwards. That does not establish whether
+the body shut down. A [separate E-P3 replay](issue-175-e-p3-emulator-parity.md)
+therefore keeps the default assignments and compares both keys with
+stock at four timings. All four passed. This does not explain the blank
+screen or establish that either E-P3 key works on a physical camera.
+
 The [constructor probe](issue-180-e-p3-interactive-emulator.md#constructor-and-card-probes)
 uses an extended reset copy in virtual flash. It is not the fixed-address
 camera build proposed in section 6. Physical button assignments, the

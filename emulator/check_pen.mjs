@@ -541,7 +541,13 @@ function checkStockExposure() {
 }
 
 function checkFacePriority(combined) {
+  const frame = main.subarray(0x46b7e0, 0x46b7e0 + 135);
+  if (combined) {
+    assert.equal(createHash('sha256').update(frame).digest('hex'),
+      'e5e6492e6bf7bd86659cf75907318da10ab0c889c8d0de26d776b22d983952ac', 'E085 Face Priority frame task');
+  }
   for (const [offset, stock, replacement] of [
+    [0x187313, 'a000c81d72', 'dccd442e00'],
     [0x187219, 'dd3287eaffc00c', 'ddc7220f00c00c'],
     [0x18723d, 'dd0e87eaffc00c', 'dda3220f00c00c'],
     [0x2cc41b, 'cdc502f058f1d1', 'dd0ed1faff8008'],

@@ -406,6 +406,7 @@ test('E085: BODY 2.7 requires Face Priority, moved MIN SHUTTER and the full mark
     assert.match(check('085', broken, false).stderr, /E085 stock exposure/);
   }
   for (const at of [0x6e788639, 0x6e78865d, 0x6ee88388, 0x6ee8881d, 0x6e87a900, 0x6e87a948,
+    0x6e788733, 0x6e788737, 0x6ea6cc00, 0x6ea6cc86,
     0x6e87a949, 0x6e87a979, 0x6e8cd83b, 0x6e8cd841, 0x6e8cda82, 0x6e8cda8a,
     0x6eaf9910, 0x6eaf9912, 0x6ea75100 + 48 * 16, 0x6ea75700 + 48 * 8, 0x6ea6d000 + 3015, 0x6ea75027]) {
     const broken = Buffer.from(main);

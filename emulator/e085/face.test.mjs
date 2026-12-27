@@ -66,6 +66,79 @@ function predicates(lab, modified, mode, face, continuous) {
   assert.equal(setting(lab, 441, 0x6761), continuous);
 }
 
+// With all aids off in MF, every read is needed. A misdirected call
+// can return the right value by accident (for example, a nearby tag).
+function checkFrameReads({ e, cpu }, select) {
+  const reads = [];
+  const { R, MDR } = cpu;
+  const info = e.hooks.get(A.info), getter = e.hooks.get(A.getter);
+  const onInfo = info.fn, onGetter = getter.fn;
+  const direct = () => R[MDR] >= 0x6ea6cc00 && R[MDR] < 0x6ea6cc87;
+  // Entering one byte early clears d2 and falls through to the real
+  // getter. Check the branch destination as well as its arguments.
+  const target = () => (R[MDR] - 7 + e.r32(R[MDR] - 6)) >>> 0;
+  try {
+    info.fn = () => {
+      if (direct()) reads.push([target(), R[0]]);
+      onInfo();
+    };
+    getter.fn = () => {
+      if (direct()) reads.push([target(), R[0], R[1], R[4]]);
+      onGetter();
+    };
+    assert.equal(select(), 0);
+    assert.deepEqual(reads, [[A.info, 7040], [A.info, 7042], [A.info, 7045],
+      [A.getter, 0xc021, 0, 0], [A.info, 7041], [A.info, 7043]]);
+  } finally {
+    info.fn = onInfo;
+    getter.fn = onGetter;
+  }
+}
+
+// Frame mode 1 takes its wake from face results, mode 2 from MOV.
+// Run the whole native selector, including the two stock vetoes after
+// the predicate. Changing the wake source must not enable face detection.
+function frameModes(lab, combined) {
+  const { e } = lab;
+  const select = (block = 0, flags = 0x200000, hold = 0) => {
+    e.wr(ctx, Buffer.alloc(88));
+    e.w32(ctx, flags);
+    e.w16(ctx + 6, block);
+    e.w32(ctx + 76, hold);
+    return invoke(lab, 0x6e7886d2, [0x30, 12], { 4: ctx });
+  };
+  const set = (id, value) => {
+    invoke(lab, 0x6e85e22a, [0xe0, 20], { 0: id, 1: value });
+    assert.equal(invoke(lab, A.info, CALL.info, { 0: id }), value);
+  };
+  set(35, 0);
+  set(358, 1);
+  assert.equal(select(), 1);
+  set(358, 0);
+  assert.equal(select(), 0);
+  if (!combined) return;
+  for (const [id, value, auto] of [[7040, 1, 2], [7041, 1, 0], [7042, 1, 2],
+    [7043, 3, 0], [7044, 2, 0], [7045, 3, 2]]) {
+    set(id, value);
+    for (const mode of [0, 2, 1]) {
+      set(35, mode);
+      set(358, 0);
+      const wanted = mode === 1 && id !== 7044 ? 2 : auto;
+      assert.equal(select(), wanted, `Face OFF, mode ${mode}, aid ${id}`);
+      // The real shooting context also carries unrelated bits. Only
+      // 0x8000 and 0x20 in their respective words veto the selector.
+      assert.equal(select(0, 0x3e1012b, 0x301), wanted);
+      set(358, 1);
+      assert.equal(select(), mode === 1 ? wanted : 1, `Face ON, mode ${mode}, aid ${id}`);
+      assert.deepEqual([select(1), select(2), select(0, 0), select(0, 0x208000), select(0, 0x200000, 32)],
+        [0, 0, 0, 0, 0]);
+    }
+    set(id, 0);
+    assert.equal(select(), 0);
+  }
+  checkFrameReads(lab, select);
+}
+
 async function replay(file, modified) {
   const lab = await openLab(file);
   if (modified && probe) install(lab);
@@ -87,6 +160,7 @@ async function replay(file, modified) {
       assert.equal(setting(lab, 111, 0x8de1), assist, 'S-AF+MF');
     }
   }
+  frameModes(lab, modified && !probe);
   assert.deepEqual(e.denied, []);
   assert.ok(e.errLog.every(line => line.includes('0x2a001001')));
 }

@@ -252,6 +252,43 @@ mode transitions. This does not measure face tracking on real video.
 
 Rollback: flash `e-p3-no-ibis-v17` (or stock) with OK held.
 
+### Frame updates without face detection
+
+At `eed3722`, turning off face detection also stopped the task that
+configures the img3 palette, width and buffers. A blank AF frame and
+no AF frame are different: with no frame, DISPLAY skips the store.
+Restoring just the two face predicates in the lab brought the meter back
+but also allowed face detection in MF.
+
+The combined image now branches to `frame_mode.S` after the native
+predicate in `0x6E7886D2`. A positive result resumes the stock checks at
+`0x6E788738`. Otherwise, with the normal shooting context and both veto
+bits clear, the selector asks for mode 2 when battery percentage, film
+name or zebra is enabled. Peaking and the meter request it only in MF.
+Sensitivity alone does not. The original context checks and earlier
+mode 2 path still run. The selector returns via `0x6E788752`.
+
+Mode 2 follows video events at `0x6E88C9DD` rather than face results.
+The native task manages the buffers. DISPLAY still checks the width
+and enable bits and gives visible AF pixels priority. The hook changes
+neither the saved face choice nor the img3 shadow. The linked 135 bytes
+have SHA-256 `e5e6492e6bf7bd86659cf75907318da10ab0c889c8d0de26d776b22d983952ac`.
+
+In 550 ms windows the guest wrote the detector start register at
+`0x6E8C7A0F` 33 times in S-AF, zero in MF, 33 in C-AF and zero on a
+flash-only MF restart. BODY 1.Z wrote it 33 times in every window.
+Both images selected both private planes, with 16–17 DISPLAY stores per
+window. On 2.7 the saved Face Priority value remained 1 throughout.
+
+The first selector mutation run missed seven bad calls. Five landed
+one byte before the info getter, cleared `d2` and fell through. The
+replay now checks each relative destination and argument, including the
+focus tag and both zero arguments. It caught all 41 guest mutations.
+The guard, mode, call trace and LCD checks caught 10, 20, 17 and 19
+mutations respectively. Both builder tests and 16 staging tests passed;
+the builder caught 12/12 mutations. No survivors. The highest CRAP
+scores were 21.91 for the JavaScript checks and 24 for Python.
+
 ## Builds: reproduce and rebuild
 
 The probe uses [the packed 1.B base](issue-147-e-p3-sdk-port.md#builds-reproduce-and-rebuild)
@@ -266,9 +303,11 @@ physical verification of the extended reset copy.
 
 | Build spec | Firmware SHA-256 | Pinned | State |
 |---|---|---|---|
-| `builds/e-p3-v27.json` | `6f1376fdb972376bf982c33379b9582fea697d1bb778b60bd7d2d64d86c16ab3` | no | built, emulator only |
+| `builds/e-p3-v27.json` at `38cae74` | `6f1376fdb972376bf982c33379b9582fea697d1bb778b60bd7d2d64d86c16ab3` | no | superseded |
+| `builds/e-p3-v27.json` at `eed3722` | `2428db5f9eb7a573c78dc323bb58a29627d396f67c13f1f365885ac64b8ddb5e` | no | superseded; MF displays failed |
+| `builds/e-p3-v27.json` | `66f1c9c63bc4176f13debe3147885ca46c21bd3ccfe744e1cc3a12adbfe12c43` | no | built, emulator only |
 
 The [combined build](issue-201-e-p3-min-shutter.md#builds-reproduce-and-rebuild)
 uses the eight edits above after moving MIN SHUTTER. The spec builder
-relinks both face stubs. The last eight operations match the addresses,
+relinks both face stubs and the frame selector. Operations 582–589 (zero-based) match the addresses,
 original bytes or digests, and replacement bytes of `face-display.json`.

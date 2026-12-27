@@ -112,6 +112,22 @@ function autofocus(e, packet) {
   e.at(e.labMs() + 16.45, () => e.post(0x11930, packet));
 }
 
+// The metering task reads the fifth statistics plane (6e87d804..6e87d900).
+// After HALF, the allocator can recycle a buffer containing 0xffffffff.
+// Model a dark scene at the DMA boundary, before the guest takes the
+// sample. Leave the other channels, row padding and exposure maths alone.
+function exposureFrame(e, packet) {
+  const descriptor = e.r32(packet + 12);
+  if (descriptor) {
+    const base = e.r32(descriptor + 16);
+    assert.deepEqual([e.r16(descriptor + 28), e.r16(descriptor + 30)], [18, 18], 'AE grid');
+    assert.ok(base >= 0xa0000000 && base + 0x2d00 <= 0xb0000000, 'AE DMA outside DRAM');
+    const dark = new Uint8Array(18 * 4);
+    for (let y = 0; y < 18; y++) e.wr(base + (4 * 18 + y) * 32 * 4, dark);
+  }
+  e.post(0x6e8787c1, packet, 0);
+}
+
 export function attachFrames(e, cpu) {
   faceDetector(e);
   blockTransfers(e);
@@ -153,6 +169,10 @@ export function attachFrames(e, cpu) {
     }
     if (cmd === 7 || cmd === 8) {
       const cb = e.r32(packet + 44), mask = e.r32(packet + 48);
+      if (cmd === 7 && e.r32(packet + 40) === 0x6e8787c1) {
+        e.at(e.labMs() + 16.683, () => exposureFrame(e, packet));
+        return e.ret(0);
+      }
       if (cmd === 7 && still.submit(packet, cb, mask)) return e.ret(0);
       if (cb === 0x6e7d4840 && mask === 0xc00) {
         stats.af++;

@@ -447,6 +447,60 @@ test('still preparation follows the matching pause and take interrupts run only 
   interrupts(0x6e792db4, [0x400000, 0x40000]);
 });
 
+test('AE refreshes only the active cells of the fifth DMA plane before completion', () => {
+  const hooks = new Map(), ram = Buffer.alloc(1024), cpu = { R: new Uint32Array(32) };
+  const packet = 256, descriptor = 412, base = 0xa020e2c0;
+  const data = Buffer.alloc(0x4040, 0xff), expected = Buffer.from(data);
+  for (let y = 0; y < 18; y++) expected.fill(0, 0x2400 + y * 128, 0x2448 + y * 128);
+  const pending = [], posts = [];
+  let defaults = 0;
+  const e = {
+    hooks, hook: (at, name, fn) => hooks.set(at, { fn }),
+    m: { devices: { intc: { drive() {} } } }, block() {},
+    wr(a, bytes) { if (a >= base) data.set(bytes, a - base); },
+    r32: a => ram.readUInt32LE(a), r16: a => ram.readUInt16LE(a),
+    labMs: () => 100, at: (t, fn) => pending.push([t, fn]), ret: status => assert.equal(status, 0),
+    post: (...args) => posts.push([args, Buffer.from(data)]),
+  };
+  e.hook(0x6e818246, 'cam', () => { defaults++; });
+  e.hook(0x6e85ccc6, 'queue', () => {});
+  const stats = attachFrames(e, cpu);
+  const submit = hooks.get(0x6e818246).fn;
+  cpu.R[4] = packet;
+  ram.writeUInt16LE(7, packet);
+  ram.writeUInt32LE(0x6e8787c2, packet + 40);
+  submit();
+  ram.writeUInt32LE(0x6e8787c1, packet + 40);
+  ram.writeUInt16LE(8, packet);
+  submit();
+  assert.equal(defaults, 2);
+  ram.writeUInt16LE(7, packet);
+  for (const ptr of [0, descriptor, descriptor]) {
+    ram.writeUInt32LE(ptr, packet + 12);
+    ram.writeUInt32LE(base, descriptor + 16);
+    ram.writeUInt16LE(18, descriptor + 28);
+    ram.writeUInt16LE(18, descriptor + 30);
+    data.fill(255);
+    submit();
+    assert.equal(data[0x2400], 255);
+    assert.deepEqual(pending.map(([t]) => t), [100 + 16.683]);
+    pending.shift()[1]();
+    assert.deepEqual(posts.splice(0), [[[0x6e8787c1, packet, 0], ptr ? expected : Buffer.alloc(data.length, 255)]]);
+  }
+  assert.equal(stats.commands, 4);
+  assert.equal(defaults, 2, 'no duplicate mechanism completion');
+  for (const [offset, invalid, reason] of [[28, 17, /grid/], [30, 19, /grid/],
+    [16, 0x9ffffffc, /DRAM/], [16, 0xafffd304, /DRAM/]]) {
+    if (offset === 16) ram.writeUInt32LE(invalid, descriptor + offset);
+    else ram.writeUInt16LE(invalid, descriptor + offset);
+    submit();
+    assert.throws(pending.shift()[1], reason);
+    if (offset === 16) ram.writeUInt32LE(base, descriptor + offset);
+    else ram.writeUInt16LE(18, descriptor + offset);
+  }
+  assert.deepEqual(posts, []);
+});
+
 test('a reused live packet gets a fresh validity bit before each frame callback', () => {
   const hooks = new Map(), ram = Buffer.alloc(0x12000), events = [];
   const cpu = { R: new Uint32Array(32) };

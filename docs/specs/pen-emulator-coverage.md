@@ -1,0 +1,117 @@
+# PEN emulator checks: evidence by body
+
+Green means the named check ran and passed. Yellow means the firmware ran through a
+verified part of the check; the limits are below. Red means missing, untested or failed.
+These results describe the emulator, not camera approval.
+
+| Check | E-P1 | E-P2 | E-P3 | E-P5 | E-PL8 |
+|---|---|---|---|---|---|
+| Reset to application | Green | Green | Green | Red | Yellow |
+| Live-view polling and display updates | Green | Green | Green | Red | Yellow |
+| Menu navigation | Yellow | Yellow | Green | Yellow | Green |
+| Rendered menu pixels | Yellow | Yellow | Green | Red | Green |
+| Button replay | Yellow | Yellow | Yellow | Red | Yellow |
+| Focus peaking | Yellow | Yellow | Yellow | Yellow | Yellow |
+| Aspect ratios | Yellow | Yellow | Yellow | Red | Red |
+| Film looks | Yellow | Yellow | Yellow | Yellow | Yellow |
+| EXIF | Yellow | Yellow | Yellow | Red | Yellow |
+| Combined 2.7 regression | Green | Yellow | Red | Red | Red |
+
+## What the checks cover
+
+- **E-P1** — `board/49`, `emulator/check_e068.mjs`, 13 checks on the 2.7 candidate.
+  The strict start reaches live polling. The menu run starts separately with an assisted
+  Fn selection. Tests run the overlay code on supplied frames, step eight aspect choices,
+  check the crop mask and exercise the serializer and valid and invalid virtual look
+  files. This does not verify a continuous session from power-on to a saved photo.
+- **E-P2** — `board/ep2-27`, `emulator/check_e070_live.mjs`, 173 checks on 2.7 beta 1,
+  plus 23 vignette checks. Live Control uses the guest's key and drawing paths. Its
+  pixel comparison infers whether extra choices exist from the output itself. This can
+  accept an entirely stock strip even when extra entries are required. The English
+  EXIF check exercises the serializer. The blackout during a vignette save remains
+  unmodelled.
+- **E-P3** — [interactive session](issue-180-e-p3-interactive-emulator.md) and
+  [parity checks](issue-175-e-p3-emulator-parity.md) on 1.6. The real menu and
+  shooting overlays run over substitute video. The scanner receives switch samples.
+  [BODY 1.W](issue-145-e-p3-aspect-ratios.md#body-1w) refreshed the icon after
+  Fn changes and kept both button assignments, Muted and 5:4 through a
+  flash-only reboot. Physical positions are unverified. The peaking test uses a
+  guest probe with synthetic edges. Both MakerNote writers ran with five stock and
+  nine research choices. The extended replay saved all nine sets of EXIF dimensions
+  in one boot, preserving the four extra codes across Live Control entry and exit.
+  The nine-choice strip matched the selected RGB pages in both directions
+  and after reopening in virtual flash. A stale invalid-frame flag blocked
+  the third restart in the first BODY 1.W replay. With a fresh response
+  per frame, the packed image passed all nine captures and reopened
+  Image Aspect on the first MENU press after each one.
+  Stock completed six consecutive exposures. [BODY 1.E](issue-143-e-p3-film-name-exif.md)
+  wrote seven film names and two stock descriptions to nine virtual-card JPEGs.
+  The installed hook passed 28 whole-TIFF comparisons across two core IDs.
+  [BODY 1.L](issue-142-e-p3-film-looks-art.md) passed the decoded MAIN checks
+  for still and live film tables. All 375 other luminance selections matched stock.
+  Its packed replay matched ten inspected English ART screens and nine virtual-card
+  descriptions. With the corrected frame model it also passed all nine
+  captures, committed IS, 10/10 boot and updater and 77/77 live checks.
+  Separate stock and 1.L runs selected sequential and single Drive in all ten
+  ART slots and Natural. The displayed buffer changed every one, four or six
+  ticks depending on the effect. Neither run measured burst capture.
+  Packed BODY 1.C also passed the six replays, boot, updater and live checks,
+  with 156 WB, 768 matrix and 512 blend cases and the native CMIO shot record.
+  The still dispatcher accepted mode 101 or an explicit Soft Focus request;
+  the modified blend applies only to mode 101 on that path.
+  A later six-slot sequential replay saved 32 files on stock and 33 on
+  1.C. Each exposure had a matching file and earlier files stayed identical.
+  [BODY 1.V](issue-203-e-p3-vignette.md) passed the same six packed replays,
+  boot, updater and live checks. Native vignette processing produced the
+  reference 128×96 maps for stock and CINE 800, accepted separate gain
+  tables in six slots and passed 24 bracketing cases. A separate sequential
+  replay on 1.V matched stock: 32 files and the same pause/resume counts.
+  [BODY 1.O](issue-147-e-p3-sdk-port.md#15-body-1o-film-name-and-af-priority)
+  matched the final LCD rasters for seven built-in and six SD labels.
+  A native AF box displaced the label with 832 green pixels; clearing the
+  box restored the label. All eight packed replays, 10 boot and updater
+  checks and 77 live checks passed.
+  [BODY 1.M](issue-147-e-p3-sdk-port.md#17-body-1m-relative-focus-meter)
+  passed nine packed replays, 10 boot and updater checks and 77 live checks.
+  Selecting MF in Live Control displayed a relative contrast bar and four
+  corners on the LCD. The input was a synthetic chart, not a lens.
+  The virtual flash probe and [packed 1.B](issue-147-e-p3-sdk-port.md#19-body-1b-packed-custom-menu-and-battery-percentage)
+  retained six new Custom Menu settings and stock MF Assist after a
+  restart from flash alone. Film name and meter shared the LCD. Simulated
+  battery readings 745 and 649 displayed 100% and 50% through INFO and
+  MENU; 512 stopped startup as on stock. Physical calibration is open.
+  Peaking and zebra are settings only in 1.B.
+  These checks do not measure colour fidelity, encode pixels or exercise ORF output.
+  PLAY distinguishes no images from an unreadable image. A host-supplied JPEG scan
+  reached the playback metadata screens, with grey video.
+  [BODY 1.T](issue-202-e-p3-sd-looks.md) loaded six custom looks from the
+  virtual card and saved six named photos without altering stored settings.
+  On a flash-only restart, a truncated ART 6 file restored CINE 800. The
+  packed image passed seven replays, 10/10 boot and updater checks and
+  77/77 live checks. **Later sequential replay:** 1.S, 1.T and 1.M matched
+  stock for ART 1–5, but sent one pause/resume pair instead of two in
+  ART 6 with HALF released at 850 ms. A separate trace checked all eight
+  files from ART 5 and 6 on stock and 1.T. Both ran the five-second review
+  and returned to shooting. Only 1.T took the quick-release path.
+  The physical extended reset copy still needs verification.
+  There is no combined 2.7 image. **Separate failure:** archived
+  BODY 1.10 fails the strict Y curve check for modes 71, 80, 73 and 82.
+- **E-P5** — [routine tests](issue-166-pen-emulator-gates.md) on 1.8.
+  The firmware builds 19 ART page selections, chooses two chroma tables and
+  dispatches two peaking operations. The page check stops before rendering, and
+  selections come from a fixture rather than key presses.
+- **E-PL8** — local `emulator/epl8/boot.test.mjs` and E126 cases in
+  `emulator/check_pen.test.mjs` on 1.1. The three processors start, but the lab
+  supplies two sensor replies and grey video. Five frames cover MENU, DOWN, OK and
+  return. Events enter at the UI routine. Separate fixtures check peaking dispatch,
+  nine crop IDs, tone lookup and EXIF serialization. The separate
+  [320×240 framing check](https://github.com/Ilia/pen-ep-mods/blob/068b4d1/docs/releases/e-pl8-v27-crops-test.md)
+  failed on IDs 6, 7 and 8 in the combined crop trial. The labels changed
+  on camera but the wide framing did not. The single 5:4 trial passed.
+  [Integration 5 and 6](https://github.com/Ilia/pen-ep-mods/blob/068b4d1/docs/specs/issue-207-epl8.md)
+  failed to start on camera. Both recovered with stock 1.1. The lab did
+  not reproduce the resets and does not model watchdog expiry. **Do not
+  flash either build.** These tests are in the main checkout.
+
+The combined regression row requires an actual 2.7 candidate. Passing an older
+image or individual feature probes cannot clear that row.

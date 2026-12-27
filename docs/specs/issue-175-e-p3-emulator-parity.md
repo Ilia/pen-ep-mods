@@ -313,6 +313,22 @@ At 388,800 the length equalled the guest limit at `0x6E6C009D`.
 No trial saved a movie. The code-size message alone does not explain
 the stalled consumer. These trials supplied no encoded data or audio.
 
+The 160,000-byte trace narrowed the stop to the output port. On start
+66, at 5,782.794 ms, context `0x60858F40` held `0x60865BBC` at +212
+and `0x60865C98` at +300. By 5,782.818 ms, +212 was zero, +300 was
+unchanged and the mode at +304 had changed from 1 to 2. The availability
+check returned zero at `0x6E6C41C0`. Task `0x9006` was still waiting for
+the 33rd release. The audio errors `0x06106002` and `0x06106004` were
+logged later, at 7,046 ms. That order does not rule out missing audio
+as a cause of the earlier stall.
+
+For a separate audio trial, the guest supplied a CPU ring at
+`0xACD2EBC0` and DMA offset `0x0CD2EBC0`, 16 buffers of 1,024 bytes
+each, two channels at 16 bits and 48 kHz. The first simulated transfer
+at 5,249.721 ms reached IRQ 13 at `0x6EB7B053` and callback
+`0x6EB6E687`. This alone does not establish ring wrap, subsequent
+transfers or movie recording.
+
 **BODY display.** The emulator now loads the MAIN header before reset.
 Without it, the stock screen read 0.0. The replay compares the 32 header
 bytes, the updater version `0x1600`, the three other component formats

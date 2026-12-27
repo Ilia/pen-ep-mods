@@ -321,6 +321,47 @@ test('E085: BODY 1.Z requires the marks pass, menu and extended clean state', ()
   assert.match(check('085', main, false).stderr, /E085 overlay code/);
 });
 
+test('E085: both review scalers must use the new ratios independently of playback', () => {
+  const [main] = filmBlocks('');
+  const base = 0x6e601420;
+  const stock = readFileSync(new URL('../build/OLY_E_085_1600_0000_0000/b0.bin', import.meta.url));
+  assert.match(check('085', main, true).stdout, /both immediate review scalers/);
+  for (const [table, field, path] of [[0x6e9e1e78, 4, 'dimensions'], [0x6e9e1e78, 8, 'primary'],
+    [0x6e9e1fa0, 8, 'secondary']]) {
+    const damaged = Buffer.from(main);
+    const at = table - base + 6 * 10 + field;
+    damaged.writeUInt16LE(stock.readUInt16LE(at), at);
+    assert.match(check('085', damaged, false).stderr, new RegExp(`live window 7 ${path}`));
+  }
+  for (const [table, path] of [[0x6eea695c, 'primary'], [0x6eea6984, 'secondary']]) {
+    for (const id of [6, 7, 8]) {
+      // A single old branch recreates the E-PL8 failure: the live mask,
+      // playback limits and dimensions saved in the file are all correct.
+      const at = table - base + 4 * id;
+      const damaged = Buffer.from(main);
+      damaged.writeUInt32LE(stock.readUInt32LE(at), at);
+      assert.match(check('085', damaged, false).stderr, new RegExp(`immediate review ${id} ${path}`));
+    }
+  }
+});
+
+test('E108: the two review paths preserve the five selectable stock aspects', () => {
+  const main = readFileSync(new URL('../build/OLY_E_108_1800_0000_0000/b0.bin', import.meta.url));
+  assert.match(check('108', main, true).stdout, /both immediate review scalers/);
+  for (const [table, field, path] of [[0x7e4f1ae0, 2, 'dimensions'], [0x7e4f1ae0, 6, 'primary'],
+    [0x7e4f1be2, 6, 'secondary']]) {
+    const damaged = Buffer.from(main);
+    damaged[table - 0x7e101020 + 8 * 10 + field] ^= 1;
+    assert.match(check('108', damaged, false).stderr, new RegExp(`live window 9 ${path}`));
+  }
+  for (const [table, path] of [[0x7e93b2e8, 'primary'], [0x7e93b310, 'secondary']]) {
+    const at = table - 0x7e101020;
+    const damaged = Buffer.from(main);
+    damaged.writeUInt32LE(main.readUInt32LE(at + 4), at + 9 * 4);
+    assert.match(check('108', damaged, false).stderr, new RegExp(`immediate review 9 ${path}`));
+  }
+});
+
 test('E085: BODY 2.7 requires Face Priority, moved MIN SHUTTER and the full marks pass', () => {
   const [main] = filmBlocks('');
   assert.match(check('085', main, true).stdout, /596 live and still parameter stores/);

@@ -2,6 +2,8 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
+import { checkReviewArea } from './review-area.mjs';
+import { checkLiveWindow } from './live-window.mjs';
 import { checkVignette } from './e085/vignette.mjs';
 import { checkLookParams } from './e085/look-params.mjs';
 import { R, S, PC, SP, MDR, A0, D0 } from '../third_party/om-emu/emu/src/core/cpu.mjs';
@@ -737,12 +739,21 @@ if (code === '126') {
 } else if (code === '108') {
   checkArt();
   checkPeaking();
+  addRegion({ base: 0x605e0000, size: 0x10000, kind: K_RAM, off: DRAM_OFF + 0x1320000, name: 'display' });
+  checkLiveWindow({ enter, until, ctx, out }, code, false);
+  checkReviewArea({ enter, until, ctx, out, stack, done }, code, false);
   console.log('PASS E108: 19 ART pages, 2 chroma selections, 2 peaking dispatches');
+  console.log('PASS E108: live windows, both immediate review scalers and mode override');
 } else {
   checkSettings(p);
   if (code === '085') {
+    const choices = ld16(0x6ea170ac);
+    assert.ok(choices === 5 || choices === 9, 'E085 aspect count');
+    checkLiveWindow({ enter, until, ctx, out }, code, choices === 9);
+    checkReviewArea({ enter, until, ctx, out, stack, done }, code, choices === 9);
     const strict = checkE085Art(process.argv.includes('--verify-looks'));
     checkE085Exif(p, process.argv.indexOf('--exif-example'));
+    console.log('PASS E085: live windows, both immediate review scalers and overrides');
     console.log('PASS E085: 14 ART curve selections, 112 RGB tone selections, 14 saturation pairs and 14 six-axis dispatches');
     if (strict) console.log('PASS E085: selected Y and RGB table contents, 375 stock Y selections outside the film slots');
   } else checkExif(p);

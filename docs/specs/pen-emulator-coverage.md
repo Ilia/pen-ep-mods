@@ -12,7 +12,7 @@ These results describe the emulator, not camera approval.
 | Rendered menu pixels | Yellow | Yellow | Green | Red | Green |
 | Button replay | Yellow | Yellow | Yellow | Red | Yellow |
 | Focus peaking | Yellow | Yellow | Yellow | Yellow | Yellow |
-| Aspect ratios | Yellow | Yellow | Yellow | Red | Yellow |
+| Aspect ratios | Yellow | Yellow | Yellow | Yellow | Yellow |
 | Film looks | Yellow | Yellow | Yellow | Yellow | Yellow |
 | EXIF | Yellow | Yellow | Yellow | Red | Yellow |
 | Combined 2.7 regression | Green | Yellow | Red | Red | Red |
@@ -105,7 +105,13 @@ These results describe the emulator, not camera approval.
 - **E-P5** — [routine tests](issue-166-pen-emulator-gates.md) on 1.8.
   The firmware builds 19 ART page selections, chooses two chroma tables and
   dispatches two peaking operations. The page check stops before rendering, and
-  selections come from a fixture rather than key presses.
+  selections come from a fixture rather than key presses. On decoded stock MAIN,
+  `live-window.mjs` runs the dimension lookup and both origin writers for nine
+  table entries. `review-area.mjs` runs both immediate-review scalers, including
+  portrait 3:4, fallback IDs 0 and 10 and the primary mode override. Five damaged
+  controls failed at the intended path. These are routine checks with supplied
+  settings and display dimensions. They do not establish that the extra entries
+  are selectable or that the camera renders the right frame.
 - **E-PL8** — local `emulator/epl8/boot.test.mjs` and E126 cases in
   `emulator/check_pen.test.mjs` on 1.1. The three processors start, but the lab
   supplies two sensor replies and grey video. Five frames cover MENU, DOWN, OK and

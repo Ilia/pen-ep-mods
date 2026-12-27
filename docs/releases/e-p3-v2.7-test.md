@@ -26,13 +26,18 @@ settings later.
    Select a look with Fn1, then select Natural again. Try OK, MENU and
    half-press to leave the picker. Swap the assignments. Check the
    original button functions are still available and the movie button
-   has not changed.
+   has not changed. Repeat with Live Control and the Super Control
+   Panel. One press must open Picture Mode choices. A highlighted tile
+   alone fails. Check ordinary OK still opens the selected layout.
 3. Open the aspect list from the menu, Live Control and the Super Control
    Panel. Cycle both ways through the ends. Check a single Fn press takes
    one step in P/A/S/M. Try it with the shutter half down, in ART, iAUTO,
    SCN, movie, playback and a menu. None should advance the aspect.
 4. Save a shot at each ratio. Include edge detail and a centred target.
-   Check the masks, icon, AF box, touch position, playback and zoom.
+   Check the boxed ratio icon, masks, AF box and touch position. Compare
+   a circle in live view, the immediate post-shot display and playback
+   separately. Check zoom. Repeat with the film label and zebra enabled
+   and look for marks left in the previous crop.
    Opening and leaving a control without a change must keep the frame.
    Leave 5:4 selected and power-cycle. Check the frame and both swapped
    assignments before pressing OK.
@@ -46,7 +51,9 @@ settings later.
 1. Select a particular eye in Custom A. Check that the icon, Live
    Control and Custom A agree. Change S-AF to MF with a face in frame.
    Expect OFF, a grey row, no face box and no editable eye selection.
-   Try RIGHT and OK. Return to AF and verify the same eye is selected.
+   In Live Control try RIGHT and OK. In Custom A check whether the
+   cursor skips the grey row in both directions. Do not edit the
+   adjacent setting. Return to AF and verify the same eye is selected.
    Repeat for the other eye, nearest eye, face only and Off. Compare
    S-AF+MF and C-AF with stock. Check a spare Myset saved and recalled
    in MF preserves the original eye choice on returning to AF.

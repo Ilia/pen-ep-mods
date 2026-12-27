@@ -322,7 +322,39 @@ Each of the six jump sites was also tested with one damaged byte at a
 time on both the old and new code (68/68 rejected). The five stock jump
 sites independently trigger the host replay (10/10 mutations rejected).
 
-### 4.5 Camera plan (after P1)
+### 4.5 Live and immediate review checks
+
+The E-PL8 camera showed a distorted image immediately after capture even
+though playback was correct. The following checks run the two E-P3
+review routines separately from live view and file dimensions. After
+unpacking both bodies' stock blocks, run:
+
+```sh
+build/node/bin/node --test --test-reporter=tap --test-name-pattern='^E(085|108): (both review|the two review|stock passes)' emulator/check_pen.test.mjs
+```
+
+The original 2.7 candidate at `38cae74` returned these sizes on a
+640×480 display. The primary and secondary scalers agreed.
+
+| Aspect | Live window | Immediate review | Large JPEG |
+|---|---|---|---|
+| 5:4 | 608×480 | 600×480 | 3776×3024 |
+| 2:1 | 640×320 | 640×320 | 4032×2016 |
+| XPN | 640×236 | 640×240 | 4032×1488 |
+| 21:9 | 640×274 | 640×272 | 4032×1728 |
+
+5:4 uses a deliberate cell alignment in live view. Its native review
+case scales 640×512 to 600×480. The XPN and 21:9 review stubs inherited
+the multiples-of-eight rule from the JPEG tables. At width 640 the
+large files instead imply heights of 236.19 and 274.29 pixels.
+
+Four named tests passed without skips. Restoring one stock review
+branch at a time failed all six E-P3 controls. Damaging a live width,
+height or origin failed on the appropriate path. The live fixture caught
+64/64 targeted mutations and review caught 44/44. Maximum CRAP was 7.
+These fixtures exercise guest calculations, not the physical panel.
+
+### 4.6 Camera plan (after P1)
 
 Set 4:3 before flashing. C1: Image Aspect lists nine values, wraps both ways, the row shows the chosen name. C2: live view per
 new aspect moves, is centred and has the right shape in every INFO mode; note what the area between the picture and

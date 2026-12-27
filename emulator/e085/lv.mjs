@@ -79,12 +79,13 @@ export function startupChecks(obs) {
     ['start: kernels, Usr1_3, prompt, no fault', obs.stop === 'labtime' && obs.cpu1Ran && !obs.cpu1Parked && !obs.cpu1Problem && obs.usr13 && obs.prompt && !obs.firmup,
       `stop ${obs.stop}, CPU 1 ran: ${obs.cpu1Ran}, parked: ${obs.cpu1Parked}, problem: ${obs.cpu1Problem}`],
     ['live view started natively (TAKE_FUNC 0x19, not faked)', obs.liveStart && !obs.liveFaked && obs.completed && obs.shooting,
-      `completed: ${obs.completed}, shooting display: ${obs.shooting}`],
+      `requests: ${obs.frames.requests}, replies: ${obs.frames.replies}, streams: ${obs.frames.starts}, shooting display: ${obs.shooting}`],
     ['through start: wait time-out 1000', Number.isFinite(t0) && obs.timeoutAfter === 1000, `at ${t0} ms, cell ${obs.timeoutAfter}`],
     ['MOV_TASK passes the wait wrapper in live view', after(obs.waitEntries, t0) >= 5, `${after(obs.waitEntries, t0)} passes after through start`],
     ['every wait returns to the loop with sp and d2/d3/a2/a3 kept', balanced && obs.waitReturns.length >= 4, `${obs.waitReturns.length} returns`],
     ['hook site reached and replay returns (lvWait -> lvBack)', obs.waitEntries.length > 0 && obs.backHits === obs.waitEntries.length, `${obs.waitEntries.length} entries, ${obs.backHits} at lvBack`],
-    ['live-view requests and MOV frame wakes', obs.frameCmds >= 100 && obs.frameWakes >= 100, `${obs.frameCmds} requests, ${obs.frameWakes} frame wakes`],
+    ['live-view requests and MOV frame wakes', obs.frameCmds >= 100 && obs.frameWakes >= 100 && obs.frameAgeMs <= 100,
+      `${obs.frameCmds} requests, ${obs.frameWakes} frame wakes, last wake ${obs.frameAgeMs} ms ago`],
     ['GUI keeps polling in live view (events after through start)', after(obs.eventTimes, t0) >= 10, `${after(obs.eventTimes, t0)} events`],
     ['GUI battery model computed', obs.battModel >= 1, `${obs.battModel}`],
     ['settings and info getters in use', obs.getterCalls > 1000 && obs.infoCalls > 1000, `${obs.getterCalls} / ${obs.infoCalls}`],
@@ -177,14 +178,17 @@ export function shootingDisplay(group, state, image, restored) {
 export function runStart({ e, cpu, ms, trampoline, frames, restored }) {
   const { R, SP } = cpu, ms0 = () => Number(e.labMs().toFixed(1));
   const obs = { waitEntries: [], waitReturns: [], eventTimes: [], backHits: 0, battModel: 0, getterCalls: 0, infoCalls: 0, trampHits: 0, frameWakes: 0 };
-  let pending = null, live = true;
+  let pending = null, live = true, lastFrame = -Infinity;
   const on = (f) => () => { if (live) f(); };
   e.hook(A.lvWaitCall, 'lv-call', on(() => { if (!e.onCpu1) pending = [R[SP], R[2], R[3], R[6], R[7]]; }));
   e.hook(A.lvWait, 'lv-wait', on(() => { obs.waitEntries.push(ms0()); }));
   if (trampoline) e.hook(TRAMP, 'lv-tramp', on(() => { obs.trampHits++; }));
   e.hook(A.lvBack, 'lv-back', on(() => { obs.backHits++; }));
   e.hook(A.lvWaitRet, 'lv-ret', on(() => {
-    if (R[0] & 1) obs.frameWakes++;
+    if (R[0] & 1) {
+      obs.frameWakes++;
+      lastFrame = e.labMs();
+    }
     const now = [R[SP], R[2], R[3], R[6], R[7]];
     obs.waitReturns.push({ ms: ms0(), ok: pending !== null && now.every((v, i) => v === pending[i]) });
     pending = null;
@@ -200,7 +204,10 @@ export function runStart({ e, cpu, ms, trampoline, frames, restored }) {
     stop: r.why, ...coreStatus(e.m.cores), usr13: /Usr1_3/.test(e.console), prompt: e.console.includes(':-)'),
     firmup: e.console.includes('[usr]firmup'), liveStart: e.takeLog.some((l) => /queue 113 cmd 19 /.test(l + ' ')),
     liveFaked: e.takeLog.some((l) => /queue 113 cmd 19 .*FAKED/.test(l)), timeoutAfter: e.r32(A.movTimeout) | 0,
-    completed: frames.requests > 0 && frames.requests === frames.replies, frames: { ...frames },
+    // A second successful start can mask a restart loop. No key or
+    // dial input is sent during this interval. Count the stream too.
+    completed: frames.requests === 1 && frames.replies === 1 && frames.starts === 1, frames: { ...frames },
+    frameAgeMs: Math.ceil(e.labMs() - lastFrame),
     shooting: shootingDisplay(e.r8(CELLS.guiSuper[0]), e.r8(CELLS.guiState[0]), e.r32(CELLS.img1[0]), restored),
     frameCmds: frames.commands, eventTimes: e.evLog.map((x) => x[0]), osdRuns: e.osd.runs, osdBitmaps: e.osd.bitmaps,
     denied: e.denied.length, errors: e.errLog.map((l) => parseInt(l.split(' ').find((w) => w.startsWith('0x')), 16)),

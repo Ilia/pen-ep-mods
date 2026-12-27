@@ -26,6 +26,24 @@ updater and 8/8 environment mutations. `startupChecks` scored 19 CRAP,
 `replayFor` 3, `callAt` 5 and both machine checks 4. These checks do not
 model a physical watchdog or explain the E-PL8 camera resets.
 
+**Restart and stall controls.** With the dial and keys untouched, require
+one native live-view request, one successful reply and one stream start.
+A second successful start used to pass. The last MOV frame wake must
+also fall within 100 ms of the end of the run (six nominal video ticks).
+A later return with only a non-frame event does not count. Five targeted
+host tests passed, including a stall after 101 wakes and an extra stream
+start. All 30 targeted CPU and live-start mutations were caught. Maximum
+CRAP was 20 in `startupChecks`.
+
+**BODY display.** The emulator now loads the MAIN header before reset.
+Without it, the stock screen read 0.0. The replay compares the 32 header
+bytes, the updater version `0x1600`, the three other component formats
+and the input pair 1, 6. It checks the full eight-byte terminated BODY
+draw at offset 928 of the 936-byte object and the inspected 720×480
+English LCD composites. Stock and `38cae74` passed with 1.6 and 2.7
+respectively. The test rejected 15 damaged controls and caught all
+28 targeted mutations. Maximum CRAP was 7.
+
 | Check (E-P1 2.7, board/49) | E085 state | Where |
 |---|---|---|
 | Strict start-up to live polling (`check_e068.mjs` + `ep1/startup-*.mjs`, external lab) | **Implemented.** Both cores run from reset. The [interactive lab](issue-180-e-p3-interactive-emulator.md) now requires the successful native TAKE_FUNC 0x19 reply, an image buffer, the shooting display and MOV_TASK frame wakes. | `emulator/check_e085_lv.mjs`, `emulator/e085/lv.mjs`, `emulator/e085/frames.mjs` |

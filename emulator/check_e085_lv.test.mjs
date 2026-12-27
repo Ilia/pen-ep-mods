@@ -8,7 +8,7 @@ import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import test from 'node:test';
-import { A, BASE, LV_ENTRY, CALL, CELL_COMPARED, TAGS, IDS, BATT_CASES, stockBattState, callBytes, jmpBytes, coreStatus, startupChecks, probes, probeChecks, verdict } from './e085/lv.mjs';
+import { A, BASE, LV_ENTRY, CALL, CELL_COMPARED, TAGS, IDS, BATT_CASES, stockBattState, callBytes, jmpBytes, coreStatus, runStart, startupChecks, probes, probeChecks, verdict } from './e085/lv.mjs';
 import { rows } from './check_e085_lv.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -67,10 +67,46 @@ test('call and jmp encodings', () => {
 });
 
 const good = () => ({
+  frames: { requests: 1, replies: 1, starts: 1 }, frameAgeMs: 100,
   stop: 'labtime', cpu1Ran: true, cpu1Parked: false, cpu1Problem: false, usr13: true, prompt: true, firmup: false, liveStart: true, liveFaked: false, completed: true, shooting: true, frameWakes: 100,
   throughStartMs: 271, timeoutAfter: 1000, waitEntries: [20.7, 300, 1300, 2300, 3300, 4300], backHits: 6,
   waitReturns: [1, 2, 3, 4].map((ms) => ({ ms, ok: true })), frameCmds: 815, eventTimes: Array.from({ length: 20 }, (_, i) => 300 + i),
   battModel: 4, getterCalls: 5000, infoCalls: 2000, osdRuns: 24, osdBitmaps: 1, denied: 0, errors: [0x2a001001], trampHits: 6,
+});
+
+test('startup rejects recovered restarts and a stalled MOV loop even with enough early frames', () => {
+  const cpu = { R: new Int32Array(16), SP: 8 };
+  function observe(requests, replies, starts, last) {
+    const hooks = new Map();
+    let now = 0;
+    const e = {
+      hook: (at, _, fn) => hooks.set(at, fn), labMs: () => now,
+      m: { cores: { state: () => ({ started: true, insns: 1 }), problem: () => null } },
+      console: '', osd: {}, evLog: [], denied: [], errLog: [], takeLog: ['queue 113 cmd 19 '],
+      r8: a => a === 0x607147a8 ? 2 : 3, r32: () => 1,
+      run() {
+        for (now = 1; now <= 100; now++) {
+          cpu.R[0] = 1;
+          hooks.get(A.lvWaitRet)();
+        }
+        now = last;
+        hooks.get(A.lvWaitRet)();
+        // A late non-frame return must not rescue a stalled stream.
+        now = 5000;
+        cpu.R[0] = 2;
+        hooks.get(A.lvWaitRet)();
+        return { why: 'labtime' };
+      },
+    };
+    return runStart({ e, cpu, ms: 5000, frames: { commands: 813, requests, replies, starts } });
+  }
+  const ok = observe(1, 1, 1, 4900);
+  assert.deepEqual([ok.frameWakes, ok.frameAgeMs], [101, 100]);
+  for (const i of [1, 6]) assert.equal(startupChecks(ok)[i][1], true);
+  for (const counts of [[2, 2, 2], [2, 1, 1], [1, 2, 1], [1, 1, 2], [0, 1, 1], [1, 0, 1], [1, 1, 0]]) {
+    assert.equal(startupChecks(observe(...counts, 4999))[1][1], false);
+  }
+  assert.equal(startupChecks(observe(1, 1, 1, 4899.9))[6][1], false);
 });
 
 test('live start requires actual CPU 1 execution and permits normal idle', () => {

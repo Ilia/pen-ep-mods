@@ -1,5 +1,9 @@
 # E-P1 2.7 beta 1: 25mm ring and autofocus check
 
+**Superseded by [probe 29](e-p1-v2.7-ringprobe29-test.md).** The owner
+confirmed P with `GO A` and `00000001 0000001F`, followed by A with
+`RETRY`, length `1F` and zero samples. No further probe 28 run needed.
+
 ## Unmodified beta — passed on 27 December 2026
 
 The owner reported that the 25mm live-view and near-to-far S-AF check

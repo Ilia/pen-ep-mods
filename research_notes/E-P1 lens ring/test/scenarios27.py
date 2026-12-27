@@ -7,10 +7,14 @@ STATE, BUF, REQUEST = 0xAF33D900, 0x60310000, 0x60322000
 MASK = LOG + 0x320
 
 
-def build(scratch, full=False, contact=False):
+def beta_text(scratch):
     beta = json.loads((Path(__file__).resolve().parents[3] / "builds/e-p1-v27-beta1.json").read_text())
     text, = (o["new"] for o in beta["ops"] if o["note"].startswith(".text "))
     (scratch / "beta.text").write_bytes(bytes.fromhex(text))
+
+
+def build(scratch, full=False, contact=False):
+    beta_text(scratch)
     s = Script()
 
     def check(offset, value):

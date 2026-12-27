@@ -12,7 +12,7 @@ S0="$here/../../E-P1 2.6 stage 0"
 if [ "${VARIANT:-1}" != 1 ]; then
 	RING=${2:-$here/../src/ring${VARIANT}.c}; S0C=${4:-$here/../src/s0mf.c}; LD=test${VARIANT}.ld; EXTRA="$O/ringcmd.o"
 	[ "$VARIANT" != 5 ] || EXTRA="$O/askcmd.o $O/fake5.o"
-	case "$VARIANT" in 6|27|28) EXTRA="$O/observe.o $O/fake6.o"; LD=test6.ld ;; esac
+	case "$VARIANT" in 6|27|28|29) EXTRA="$O/observe.o $O/fake6.o"; LD=test6.ld ;; esac
 	case "$VARIANT" in 7|8|9|10|11|12|13|14|15|16|17|18|19|20|21|22|23|24|25) EXTRA="$O/capability.o $O/fake7.o"; LD=test7.ld ;; esac
 else
 	RING=${2:-$here/../src/ring.c}; S0C=${4:-$S0/src/s0.c}; LD=test.ld; EXTRA=
@@ -22,11 +22,11 @@ B=${TOOLBIN:-$(cd "$here/../../.." && pwd)/build/toolchain/bin}
 CF="-Os -ffreestanding -mno-mult-bug -fno-common -ffunction-sections -fdata-sections -fno-zero-initialized-in-bss"
 mkdir -p "$O/inc"; cp "$SCRIPT" "$O/inc/script.h"
 BOUNDS=
-LEGACY="--defsym LEGACY=1"
+LEGACY=
+case "${VARIANT:-1}" in 6|27) LEGACY="--defsym LEGACY=1" ;; esac
 if [ "${VARIANT:-1}" = 28 ]; then
 	RING=${2:-$here/../src/ring27.c}
 	CF="$CF -DCONTACT"
-	LEGACY=
 fi
 if { [ "$LD" = test7.ld ] || [ "${VARIANT:-1}" -ge 27 ]; } && [ -n "${2:-}" ]; then
 	BOUNDS="-fsanitize=bounds -fsanitize-undefined-trap-on-error"

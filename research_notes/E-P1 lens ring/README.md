@@ -3088,3 +3088,40 @@ compiled branches), Python 26.25 (`check_places`), threshold 30.
 
 [Camera checks](../../docs/releases/e-p1-v2.7-ringprobe28-test.md) ·
 [build and pin](../../docs/specs/issue-117-lens-ring-aperture.md#builds-reproduce-and-rebuild)
+
+## 44. Probe 29 — start in A without a mode change (2026-12-27)
+
+The 25mm f/1.8 owner showed `GO A`, acknowledged phase 1 and length
+`1F` on 28 in P. The next A photo showed `RETRY`, acknowledged phase
+`0B`, length `1F`, and zero samples. An earlier photo showed the same
+stop at 21:9. A still photo cannot identify a transient mode, a changed
+AF setting, a lens gate or loss of the overlay. No direction inference
+is possible from an empty window.
+
+Probe 29 waits in `CHECK` until A, plain S-AF, primary link, clear
+gate and length 31 coincide. It checks the current reason every visible
+pass. The observer must acknowledge `CHECK` to re-enter `NEAR` after a
+failure. It then watches the cached shutter levels for release, half
+only and release again. A full press resets this sequence. A press is
+not proof of focus lock: ask for visible near-to-far refocusing.
+
+After entry to `WAIT`, latch the first failing check and phase in
+`WHY AT`. As on 28, require visible timed windows and a dispatcher
+acknowledgement. A hidden overlay during rest, either turn or a pause
+stops the trial. The observer still sees shutter contacts if AF hides
+the overlay. The measurement starts at `FAR AF` and its countdown waits
+for a half-only contact. A single trial per boot keeps the readings on
+screen. The independent rest, turn and AF masks and bit exclusions are
+as in §42; `WHY AT` replaces the ID/maker line, `KEY C6` combines the
+contact flags and live focus. No private requests or exposure commands.
+
+The two protected 12-byte reservations are at `6F33D89D` and `6F33D8BB`.
+The beta and probe differ by 2,476 decoded bytes in block 0 only, at
+the two passive detours, compositor call displacement, code through
+`6F33D8D4` and state through `AF33D9E7`. Both spec builds matched. The
+full simulator includes a clean A-only control and a separate synthetic
+trace with different bits in the same noisy byte. Neither trace
+establishes what the physical 25mm transmits.
+
+[Camera check](../../docs/releases/e-p1-v2.7-ringprobe29-test.md) ·
+[build and pin](../../docs/specs/issue-117-lens-ring-aperture.md#builds-reproduce-and-rebuild)

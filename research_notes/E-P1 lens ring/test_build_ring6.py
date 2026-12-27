@@ -12,9 +12,10 @@ sys.path.insert(0, str(br.HOME / "test"))
 import scenarios
 import scenarios6
 import scenarios27
+import scenarios29
 
 
-@pytest.mark.parametrize("name", ["beta1", "ringprobe27", "ringprobe28"])
+@pytest.mark.parametrize("name", ["beta1", "ringprobe27", "ringprobe28", "ringprobe29"])
 def test_deferred_queue(tmp_path, name):
     """The second callback needs the queue base *after* the dispatcher's ret."""
     spec = json.loads((br.ROOT / f"builds/e-p1-v27-{name}.json").read_text())
@@ -33,10 +34,11 @@ def test_deferred_queue(tmp_path, name):
         assert run.returncode == (7 if name == "ringprobe27" and mode == 0x45 else 0)
 
 
-@pytest.mark.parametrize("number", [27, 28])
+@pytest.mark.parametrize("number", [27, 28, 29])
 def test_passive_comparison(tmp_path, number):
     variant = f"ringprobe{number}"
-    script = scenarios27.build(tmp_path, full=True, contact=number == 28)
+    script = (scenarios29.build(tmp_path, full=True) if number == 29 else
+              scenarios27.build(tmp_path, full=True, contact=number == 28))
     (tmp_path / "script.h").write_text(scenarios.header(script))
     subprocess.run([br.HOME / "test/run.sh", tmp_path], env=dict(os.environ, VARIANT=str(number)), check=True)
     pinned = json.loads((br.ROOT / f"builds/e-p1-v27-{variant}.json").read_text())
@@ -64,7 +66,7 @@ def test_passive_comparison(tmp_path, number):
     subprocess.run([br.ROOT / "build/toolchain/bin/mn10300-elf-objcopy", "-O", "binary",
                     "-j", ".ring", tmp_path / "test.elf", raw], check=True)
     shipped = bytes.fromhex(next(o["new"] for o in ops if br.kind(o) == ".ring"))
-    if number == 28:
+    if number >= 28:
         # Reserve the return slot and *both* argument homes even when the
         # current compiler does not spill arguments in the info callback.
         for start in (-62, -32):
@@ -73,14 +75,14 @@ def test_passive_comparison(tmp_path, number):
     sim = raw.read_bytes()
     assert len(sim) == len(shipped)
     # Only the two return jumps target fake stock calls.
-    tail = 32 if number == 28 else 26
+    tail = 32 if number >= 28 else 26
     for end, target in ((len(sim) - tail, 0x6F1D8AF3), (len(sim), 0x6F1D8B7C)):
         assert shipped[end - 5] == 0xDC
         assert 0x6F33D000 + end - 5 + int.from_bytes(shipped[end - 4:end], "little", signed=True) == target
     assert sim[:-tail-4] == shipped[:-tail-4] and sim[-tail:-4] == shipped[-tail:-4]
 
 
-@pytest.mark.parametrize("variant", ["ringprobe27", "ringprobe28"])
+@pytest.mark.parametrize("variant", ["ringprobe27", "ringprobe28", "ringprobe29"])
 def test_beta_base_and_pin(tmp_path, monkeypatch, capsys, variant):
     pinned = br.ROOT / f"builds/e-p1-v27-{variant}.json"
     out = tmp_path / "rebuilt.json"

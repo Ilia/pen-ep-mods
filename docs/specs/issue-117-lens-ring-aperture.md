@@ -47,6 +47,14 @@ operations that sample the encoder and then stop measurement. These
 are not established live-view controls. The non-clutch requirement
 remains open.
 
+## 2026-12-27 — ringprobe29: direct A start
+
+[Camera check](../releases/e-p1-v2.7-ringprobe29-test.md). The owner's
+25mm photos confirmed `GO A` in P on probe 28, then `RETRY` in A with
+all four counts zero. Probe 29 waits for near half-press and release
+in A instead. `WHY AT` shows the current readiness check, then the
+reason and phase of a stop. First check near-to-far AF without turning.
+
 ## 2026-12-27 — ringprobe28: protect the reply dispatcher and verify AF
 
 [Camera checks](../releases/e-p1-v2.7-ringprobe28-test.md). The owner
@@ -730,7 +738,21 @@ files and the toolchain were already in place). The firmware files stay on that 
 | `e-p1-v27-ringprobe24` | `builds/e-p1-v27-ringprobe24.json` | `151f89e5e1e48f6fa9e351383ee8577acde367832b52da80ba8ac48ac0b03414` | yes | built, [camera test pending](../releases/e-p1-v2.7-ringprobe24-test.md) |
 | `e-p1-v27-ringprobe25` | `builds/e-p1-v27-ringprobe25.json` | `1180433693e528b8b585c95c861713ec20e9c9856f5d3a5cdb78840e59b3fefb` | yes | built, [read-only 45/25mm camera test pending](../releases/e-p1-v2.7-ringprobe25-test.md) |
 | `e-p1-v27-ringprobe27` | `builds/e-p1-v27-ringprobe27.json` | `7a589d64d06eaf7c9e3a73a080ac84077f3c93b436312df080bdab076c89f597` | yes | on camera, [withdrawn after freeze then shutdown](../releases/e-p1-v2.7-ringprobe27-test.md); offline only, spec at `233fb9b` |
-| `e-p1-v27-ringprobe28` | `builds/e-p1-v27-ringprobe28.json` | `fe290ed290d0074ead2efb8c2a201f70a39b0a9044e15e92f30fd1b93edaa3ae` | yes | on camera, [25mm first photo; clean no-turn control pending](../releases/e-p1-v2.7-ringprobe28-test.md) |
+| `e-p1-v27-ringprobe28` | `builds/e-p1-v27-ringprobe28.json` | `fe290ed290d0074ead2efb8c2a201f70a39b0a9044e15e92f30fd1b93edaa3ae` | yes | on camera, [25mm RETRY after GO A](../releases/e-p1-v2.7-ringprobe28-test.md), superseded; spec at `d6b86ac` |
+| `e-p1-v27-ringprobe29` | `builds/e-p1-v27-ringprobe29.json` | `8254164f73d6794e11e1017b21eae5393becc72d900f391b1630babceb9c9a64` | yes | built, [25mm A-only control](../releases/e-p1-v2.7-ringprobe29-test.md) |
+
+Ringprobe29 (checked 2026-12-27): MN10300 in `build/toolchain/bin`,
+`builds/e-p1-v27-beta1.json` from `e-p1-v2.7-beta1`, `ring29.c`,
+`private.h`, `observe.S` without `LEGACY`, `ring27.ld` and stage-0
+declarations and font. Checks stock and beta hashes, call site,
+original hook bytes, placement, references and decoded edits.
+
+```sh
+python3 -I tools/fetch.py e-p1
+python3 -I tools/make.py builds/e-p1-v27-ringprobe29.json
+python3 -I "research_notes/E-P1 lens ring/build_ring.py" build/lens29-rebuild/repro build/lens29-rebuild/rebuilt.json ringprobe29
+cmp build/lens29-rebuild/rebuilt.json builds/e-p1-v27-ringprobe29.json
+```
 
 Ringprobe28 (checked 2026-12-27): same tools, tagged beta, sources and
 checks as 27 below. Compile `ring27.c` with `CONTACT`, assemble `observe.S`

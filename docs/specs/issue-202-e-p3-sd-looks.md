@@ -63,6 +63,15 @@ replay also checks what the firmware wrote after selecting each slot.
 RAW redevelopment, ART bracketing of these settings and the effect on
 encoded image pixels have not been verified.
 
+The packed 1.T persistence replay passed. After each of six custom
+captures it read sharpness, saturation and noise filter through the
+native getters (`0x8119`, `0x8889`, `0x9719`). All three kept their
+original values. The replay committed the settings banks and restarted
+with flash pages only. ART 6 remained selected but its 721-byte file
+was rejected. The next capture used the stored settings and wrote
+CINE 800 in the guest's JPEG. The getter and restart checks killed
+20/20 targeted mutations; maximum CRAP for `looks.test.mjs` was 12.
+
 ## Emulator checks
 
 The isolated guest checks supply only the three file services. They
@@ -91,12 +100,22 @@ left (changed pixels confined to rows 425–467). Inspection confirmed
 the highlighted ART number matched the label each time. The replay now
 uses the corresponding reopened frame for each of those five checks.
 
+For a separate 1.S cache check, save ART 1, commit the settings and
+restart from flash alone with a fresh ART1.LUT (wheel flag, 12 signed
+halfwords from 25 down to 3 in steps of two). The first close completed
+at 257.98 ms. No six-axis dispatch preceded it. On the first shutter
+press, mode 70 passed the cache check at `0x6E76480E` twice. Both passes
+reached `0x6E76486D` and the stores, with no hit bypass at `0x6E764E19`.
+The first completed output at `0x6E764E0B` matched all 24 file bytes.
+This case needs no forced invalidation. It does not establish how an
+already active preview reacts to a card that mounts late.
+
 ## Builds: reproduce and rebuild
 
 | Build | Spec | Firmware SHA-256 | State |
 |---|---|---|---|
 | BODY 1.S | `builds/e-p3-v27-sd.json` | `33ef38af92dc0bb202e8b2088febfce31378fa335d6fa6a7959312f26430e32d` | built, not pinned; staging stopped at the reopened ART 2 strip |
-| BODY 1.T | `builds/e-p3-v27-params.json` | not pinned | spec generated, emulator only |
+| BODY 1.T | `builds/e-p3-v27-params.json` | `f3496acaa3814f69d5b7cc1f37c7035e5c590fee4f6d150c35b5b0255e0c4252` | built, not pinned; six captures and flash-only fallback passed, full staging pending |
 
 From the repository root with om-emu and `build/node/bin/node`:
 

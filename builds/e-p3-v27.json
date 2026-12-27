@@ -2,7 +2,7 @@
   "name": "e-p3-v27",
   "stock": "OLY_E_085_1600_0000_0000.BIN",
   "stock_sha256": "1fb43cbd58ba5d16672bcf304546c4787c279a29f6eb5c5e7626351a5a2a1e13",
-  "description": "#201, #146, #145, #144 and #147: E-P3 BODY 2.7, MIN SHUTTER, MF Face Priority, wide review, direct Picture Mode and SCP aspects on 1.Z. Emulator only.",
+  "description": "#201, #146, #145, #144, #147, #140 and #141: E-P3 BODY 2.7, MIN SHUTTER, MF Face Priority, wide review, direct Picture Mode, SCP aspects and MOV-driven aids on 1.Z. Emulator only.",
   "ops": [
     {
       "block": 0,
@@ -5111,6 +5111,20 @@
       "expect": "7ef3066f",
       "new": "70cba66e",
       "note": "Open native Picture Mode choices for Fn only"
+    },
+    {
+      "block": 0,
+      "offset": "0x46B7E0",
+      "expect_sha256": "c8fa8dbaf040c0e7ac609908b4493709511e2550472cbf8530b4e5ccc899c4a5",
+      "new": "a000c80872dc33bbd1fff86206a000c97272faec0080c96bf80304f8ec20c9632c801bddb515dfffc010a000c94e2c821bdda715dfffc010a000c9402c851bdd9915dfffc010a000c932fccc21c00000049000dd1841bcffc00ca001c9252c811bdd7715dfffc010a000c9102c831bdd6915dfffc010a000c8098002dcd6bad1ff00dcd0bad1ff",
+      "note": "MOV-driven frame updates for aids without faces"
+    },
+    {
+      "block": 0,
+      "offset": "0x187313",
+      "expect": "a000c81d72",
+      "new": "dccd442e00",
+      "note": "Choose a frame task after the face predicate"
     }
   ]
 }

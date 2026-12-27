@@ -42,6 +42,44 @@ an error immediately. The host replay checked unrelated IDs, a late
 success, an overlapping request and a subsequent independent start.
 It caught 12/12 mutations. CRAP was 2 for the reply callback.
 
+**Combined review, 2026-12-27.** The [combined candidate](issue-201-e-p3-min-shutter.md#mf-frame-updates)
+uses three corrections prompted by camera findings on E-PL8: the
+immediate review uses display units rather than JPEG rounding, Fn opens
+the native one-row Picture Mode choices from either panel, and SCP uses
+separate aspect bitmaps that survive recolouring. A further E-P3 failure
+at `eed3722` required native frame updates when face detection is off.
+The replacement passed all four packed groups (1, 12, 2 and 1 replays)
+without skips, cancellations or TODOs. The [matrix](pen-emulator-coverage.md)
+records emulator results only.
+
+**Default buttons and exposure.** In a dark scene the M-mode scale
+sometimes swung from −3.0 to +3.0 after HALF. Delaying the first key
+by 3 ms reproduced it on stock. The guest read `FFFFFFFF` in a recycled
+metering buffer: descriptor `packet+12`, DMA base `0xA020E2C0`, first
+sample `0xA02106C0`. The reader at `0x6E87D804..0x6E87D900` uses
+18×18 words, a 32-word stride and the fifth plane. The lab now supplies
+dark samples there before the command 7 callback at `0x6E8787C1`.
+It leaves the other planes and padding intact and posts the callback
+without writing on packets with no descriptor. Submission timing and
+the 170-command Drive threshold are unchanged.
+
+`stock-buttons.test.mjs` passed on stock and the replacement using
+the same committed flash without restored RAM. At 0, 3, 17 and 101 ms
+it checked 14 pairs of key edges, GUI states, Picture Mode, aspect and
+both default assignments. At +101 ms both first Fn screens were still
+opening (`4/9`) and both reached `4/6` on the next key. Each run sampled
+40 complete LCD frames after the keys. All samples matched exactly at
+0, 17 and 101 ms. At +3 ms only the stock blink phase varied by up to
+one 100 ms sample. The check requires the four inspected full frames,
+the same icon fade and the same number of blink transitions. All
+eight runs saw at least 200 fresh grids and 14 native exposure results
+in the four seconds after the keys: −2969 before clipping and −30 in
+the LCD record. This checks a synthetic dark scene, not optical metering.
+The DMA test caught 24/24 mutations, including duplicate completion,
+and the button replay caught 41/41. The blink comparison caught 16/16
+after testing an extra transition as well as a missing one. No survivors.
+Maximum CRAP was 18 for the mechanism handler and 8 for the replay.
+
 **BODY display.** The emulator now loads the MAIN header before reset.
 Without it, the stock screen read 0.0. The replay compares the 32 header
 bytes, the updater version `0x1600`, the three other component formats
@@ -54,11 +92,11 @@ respectively. The test rejected 15 damaged controls and caught all
 | Check (E-P1 2.7, board/49) | E085 state | Where |
 |---|---|---|
 | Strict start-up to live polling (`check_e068.mjs` + `ep1/startup-*.mjs`, external lab) | **Implemented.** Both cores run from reset. The [interactive lab](issue-180-e-p3-interactive-emulator.md) now requires the successful native TAKE_FUNC 0x19 reply, an image buffer, the shooting display and MOV_TASK frame wakes. | `emulator/check_e085_lv.mjs`, `emulator/e085/lv.mjs`, `emulator/e085/frames.mjs` |
-| Live-view hook replay (`ep1/widgets.mjs`) | **Skeleton implemented on stock**: the hook site 0x6E89AF67 run through a replay trampoline (`jmp` out, the 9 replayed bytes, back to 0x6E89AF70) on every pass of the live mov loop, stack and callee-saved registers checked at each return; direct calls of the settings getter, the info getter, the GUI battery state (40 cases), the battery check, the wait wrapper; live-view context cells read with live view running. **Candidate part specified** (5.2): compositor, `sa_e085` peaking / zebra, film name, meter, battery capture stub, battery mark hook, flicker | same |
-| Crop borders (`ep1/crop.mjs`) | specified (5.3) | |
-| Menu rows (`ep1/rows.mjs`) | Staging checks the native Image Aspect pages, both wraps, portrait selection and the resulting photo metadata. New 2.7 rows still need the row route and individual checks (5.4). | `emulator/e085/replay.mjs`, `emulator/e085/session.mjs` |
-| Fn picture mode / aspect (`ep1/fnar.mjs`) | BODY 1.W cycles nine aspects, refreshes the shooting icon and keeps both assignments after reboot. Physical mapping still needs a camera check (5.5). | `emulator/e085/actions.test.mjs` |
-| EXIF, film looks, SD look loader | The guest wrote three example film names to FAT16. Its file service also read a 722-byte LUT from the virtual card. The six 2.7 names and complete card loader remain specified (5.6). | `emulator/check_pen.mjs`, `emulator/e085/session.test.mjs`, `emulator/e085/probes.test.mjs` |
+| Live-view hook replay (`ep1/widgets.mjs`) | Stock runs the nine displaced bytes and returns to `0x6E89AF70`. Both images check stack, saved registers, getters and 40 battery cases. BODY 1.Z passed film name, meter, battery, peaking, zebra, AF handoff and clean INFO. The lab supplies video and raw ADC samples. | `emulator/e085/{lv,overlay.test,meter.test,aids.test,custom-menu.test}.mjs` |
+| Crop borders (`ep1/crop.mjs`) | All nine crop masks in the linked code. Fn changes on clipped video also check both published buffers and the LCD. The shutter replay checks the actual chain of review rectangles. | `emulator/e085/{overlay-abi.test,actions.test,recview}.mjs` |
+| Menu rows (`ep1/rows.mjs`) | Staging checks the native Image Aspect pages, both wraps, portrait selection and the resulting photo metadata. The six private rows and stock MF Assist are selected with keys and verified after a flash-only reboot. | `emulator/e085/{session.test,custom-menu.test}.mjs` |
+| Fn picture mode / aspect (`ep1/fnar.mjs`) | Both button assignments, saved 5:4 and the direct choices from cached Live Control and SCP cursors. Physical mapping still needs a camera check. | `emulator/e085/{actions.test,control-panel}.mjs` |
+| EXIF, film looks, SD look loader | Six custom looks and captures, fallback after restart, built-in names, full TIFF controls and the firmware's table selections. No optical colour or RAW processing check. | `emulator/check_pen.mjs`, `emulator/e085/{description.test,looks.test}.mjs` |
 | Boot, updater, way back | #166 gate runs (`check_e085.py`, 10 checks) | |
 | Staging | `tools/make.py` runs `check_pen.mjs`, `check_e085.py` and now `check_e085_lv.mjs` on a private snapshot of every E085 candidate; any failure refuses staging | `tools/make.py` |
 

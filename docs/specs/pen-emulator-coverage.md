@@ -15,7 +15,7 @@ These results describe the emulator, not camera approval.
 | Aspect ratios | Yellow | Yellow | Yellow | Yellow | Yellow |
 | Film looks | Yellow | Yellow | Yellow | Yellow | Yellow |
 | EXIF | Yellow | Yellow | Yellow | Red | Yellow |
-| Combined 2.7 regression | Green | Yellow | Red | Red | Red |
+| Combined 2.7 regression | Green | Yellow | Green | Red | Red |
 
 ## What the checks cover
 
@@ -105,8 +105,17 @@ These results describe the emulator, not camera approval.
   the BODY 1.P draw. It passed 10/10 boot and updater checks and 77/77
   live checks. The physical extended reset copy still needs verification.
   The [combined 2.7 image](issue-201-e-p3-min-shutter.md#combined-image-checks)
-  passed the decoded installation checks. Its packed regression is still
-  outstanding. **Separate failure:** archived
+  at `eed3722` passed the Fn replay but failed three MF checks: no
+  peaking or zebra, no standalone meter and no meter alongside the film
+  label. The replacement uses the native video-driven frame task. It
+  passed 16/16 named packed replays, including moving marks after an MF
+  restart from flash alone, 10/10 boot and updater checks and 77/77 live
+  checks. Ten bursts produced 48 matching files. The independent pack and
+  local staging copy matched. A separate default-button replay checked
+  the M-mode exposure and full LCD at four timings after correcting
+  stale sensor statistics. The expanded staging run requires that replay
+  too. Physical boot and Fn behaviour remain unverified.
+  **Separate failure:** archived
   BODY 1.10 fails the strict Y curve check for modes 71, 80, 73 and 82.
 - **E-P5** — [routine tests](issue-166-pen-emulator-gates.md) on 1.8.
   The firmware builds 19 ART page selections, chooses two chroma tables and

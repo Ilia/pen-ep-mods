@@ -195,6 +195,7 @@ used the 1.Z branch's checks, before the combined 2.7 startup changes.
 | Build | Build spec | sha256 | Pinned | State |
 |---|---|---|---|---|
 | `e-p3-v27-sa` | `builds/e-p3-v27-sa.json` | `1555df91e5adcc2fd8b845772d34e5c327a68e98d3fb103ef2988abd1d3f8f31` | no | built, emulator staging passed; no camera test |
+| BODY 2.7 | `builds/e-p3-v27.json` | `66f1c9c63bc4176f13debe3147885ca46c21bd3ccfe744e1cc3a12adbfe12c43` | no | built, emulator only; [frame updates and rebuild commands](issue-201-e-p3-min-shutter.md#mf-frame-updates) |
 
 1. Firmware: `python3 -I tools/fetch.py e-p3` then `python3 -I tools/make.py builds/e-p3-v27-sa.json`.
 2. Build spec: `python3 -I "research_notes/E-P3 live view/build_aids.py" builds/e-p3-v27-sa.json`. Requires the MN10300 toolchain under `build/toolchain` and `builds/e-p3-v27-menu.json`. Checks both input hashes, the linked overlay, stock space, overlaps and the repacked file.

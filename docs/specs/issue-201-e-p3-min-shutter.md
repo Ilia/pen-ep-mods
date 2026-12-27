@@ -216,19 +216,56 @@ and 484 resource bytes changed. The independently packed file decoded to:
 
 Outside those seven ranges, all four decoded blocks matched `02299b6`.
 
+### MF frame updates
+
+The full run at `eed3722` passed Fn and 9 of the next 12 replays.
+Peaking and zebra disappeared in MF, the Custom Menu replay lost its
+meter and the standalone meter replay found no private plane on the LCD.
+In MF the face correction stopped the native frame task. MOV published
+the right pixels, but DISPLAY skipped the img3 store because its native
+buffer address was zero. A trial that allowed that store still left
+stale pixels. On a flash-only restart it also lacked a palette and width.
+
+The replacement uses the [native video-driven frame task](issue-146-e-p3-face-detect-mf.md#frame-updates-without-face-detection).
+The packed image passed the original 200 ms contrast changes and the
+S-AF → MF → C-AF marks replay. The independent rebuild matched `eed3722`
+outside two MAIN ranges: the five-byte selector jump at `0x6E788733`
+and 135 bytes at `0x6EA6CC00`. All 127 digest guards and 467 literal
+guards matched stock. The 62,551 destination bytes did not overlap.
+49,851 MAIN bytes and 484 resource bytes differed from stock. MAIN SHA-256:
+`3a984736ace7764e7625489b7ed0ae717e3facad796468b688d9d082fe6ebe3b`.
+
+The initial 16 named replays passed (1 + 12 + 2 + 1) with no failures, skips,
+cancellations or TODOs. Ten bursts saved 48 matching files. After
+committing the settings and discarding RAM, the MF replay moved both
+marks by +32, −32 and 0 pixels from the reference positions. Each LCD
+check passed after 200 ms with mode 2, width 360 and img3 enabled.
+Boot and updater passed 10/10, including exact rollback and rejection
+of a damaged file without changing flash. Live checks passed 77/77:
+stock and candidate each had one native start, 813 requests and 283
+frame wakes, the last 13 ms before the deadline. The packed file and
+local card copy matched the independent rebuild.
+
+The [default Fn and M-mode check](issue-175-e-p3-emulator-parity.md)
+also passed separately at four timings after correcting the lab's
+metering samples. Staging now requires that replay too.
+
 ## Builds: reproduce and rebuild
 
 | Build spec | Firmware SHA-256 | Pinned | State |
 |---|---|---|---|
 | `builds/e-p3-v27.json` at `38cae74` | `6f1376fdb972376bf982c33379b9582fea697d1bb778b60bd7d2d64d86c16ab3` | no | superseded; JPEG rounding in immediate review |
 | `builds/e-p3-v27.json` at `02299b6` | `69dccb0b5201cb91ce6881e52c1101bcd7876a541d455a35630221c6309f8ee4` | no | superseded; Fn reopened the cached row or tile |
-| `builds/e-p3-v27.json` | `2428db5f9eb7a573c78dc323bb58a29627d396f67c13f1f365885ac64b8ddb5e` | no | built, emulator only; full staging pending |
+| `builds/e-p3-v27.json` at `eed3722` | `2428db5f9eb7a573c78dc323bb58a29627d396f67c13f1f365885ac64b8ddb5e` | no | superseded; failed three MF replays |
+| `builds/e-p3-v27.json` | `66f1c9c63bc4176f13debe3147885ca46c21bd3ccfe744e1cc3a12adbfe12c43` | no | emulator staging passed; no camera test |
 
 To rebuild the spec, use the MN10300 toolchain in `build/toolchain`
 and the [1.Z spec](issue-140-e-p3-focus-peaking.md#builds-reproduce-and-rebuild).
 The builder verifies the stock and base digests, relinks the menu,
-text, face, Fn and aspect hooks, checks their sites and space, rejects overlaps,
+text, face, frame, Fn and aspect hooks, checks their sites and space, rejects overlaps,
 and checks the repacked differences. The generated JSON has SHA-256
+`8dabad2cb2edeb611ba2b967b62be9d2b46c675ad7ddfb28bfbd75ebe4d592ad`.
+The superseded spec at `eed3722` has SHA-256
 `d5d9f5991965348cecba1eb891a874c183887e304003abdc2977054bda446f34`.
 The superseded spec at `02299b6` has SHA-256
 `45889b65af1aba1d261d17495a0195d4817d62027042162aec9989ad204aae9d`.
@@ -249,7 +286,7 @@ python3 -I tools/fetch.py e-p3
 python3 -I tools/make.py builds/e-p3-v27.json
 ```
 
-Staging requires 16 named replays, boot and updater checks and the
+Staging requires 17 named replays, boot and updater checks and the
 live-view checks. The combined [camera checks](../releases/e-p3-v2.7-test.md)
 require a separate physical check of the extended reset copy first.
 

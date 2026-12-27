@@ -2,15 +2,42 @@
 from hashlib import sha256
 import json
 from pathlib import Path
+from subprocess import run
 import sys
+from tempfile import TemporaryDirectory
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from build_overlay import BODIES, ROOT, apply, check_ranges, source, unpack, verify
+from build_overlay import BODIES, HERE, PREFIX, ROOT, apply, check_ranges, source, unpack, verify
+from custom_rows import checked
 from min_shutter import move
 import face_display
 sys.path[:0] = [str(ROOT / "research_notes" / name) for name in ("E-P3 button functions", "E-P3 site map")]
 import build_fn
 import strip
+
+FRAME_MODE = 0x6EA6CC00
+
+
+def frame_mode():
+    with TemporaryDirectory(dir=ROOT / "build") as tmp:
+        raw = Path(tmp) / "frame.bin"
+        run([PREFIX + "gcc", "-nostdlib",
+             f"-Wl,--no-relax,-Ttext={FRAME_MODE:#x},--defsym,GETTER=0x6e630d6b,"
+             "--defsym,READ_INFO=0x6e85e1d8,--defsym,FACE_PATH=0x6e788738,"
+             "--defsym,DONE=0x6e788752,--oformat=binary,-e,frame_mode",
+             HERE / "frame_mode.S", "-o", raw], check=True)
+        return raw.read_bytes()
+
+
+def frame_ops(main):
+    code = frame_mode()
+    if sha256(code).hexdigest() != "e5e6492e6bf7bd86659cf75907318da10ab0c889c8d0de26d776b22d983952ac":
+        raise ValueError("unexpected frame task code")
+    site = 0x6E788733
+    return [
+        checked(main, FRAME_MODE, b"\xff" * len(code), code, "MOV-driven frame updates for aids without faces"),
+        checked(main, site, bytes.fromhex("a000c81d72"), strip.jmp32(site, FRAME_MODE), "Choose a frame task after the face predicate"),
+    ]
 
 
 def controls(ops):
@@ -46,6 +73,7 @@ def combine(main, resources):
     review_heights(ops)
     ops.extend(face_display.display_ops(main, ops, face_display.link()))
     controls(ops)
+    ops.extend(frame_ops(main))
     # Only the BODY line uses this private format. Keep the other
     # components' formatter, version fields and updater identity intact.
     ops[8].update(new="2.7\0\0".encode("utf-16le").hex(), note="Display BODY 2.7 in Setup > Firmware")
@@ -65,7 +93,7 @@ def build():
     if errors:
         raise ValueError(errors)
     return dict(name="e-p3-v27", stock=name, stock_sha256=digest,
-                description="#201, #146, #145, #144 and #147: E-P3 BODY 2.7, MIN SHUTTER, MF Face Priority, wide review, direct Picture Mode and SCP aspects on 1.Z. Emulator only.",
+                description="#201, #146, #145, #144, #147, #140 and #141: E-P3 BODY 2.7, MIN SHUTTER, MF Face Priority, wide review, direct Picture Mode, SCP aspects and MOV-driven aids on 1.Z. Emulator only.",
                 ops=ops)
 
 

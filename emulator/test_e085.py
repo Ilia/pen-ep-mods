@@ -213,6 +213,7 @@ class Reports(unittest.TestCase):
             "face-display.test.mjs": "E085: MF displays OFF and restores all five Face Priority choices in AF",
             "min-shutter.test.mjs": "E085: MIN SHUTTER preserves the stock popup, neighbours and saved speed",
             "version.test.mjs": "E085: Setup shows BODY 2.7 and preserves the other component formats",
+            "stock-buttons.test.mjs": "E085: default Fn assignments preserve the M-mode meter and full LCD",
         })
         self.assertEqual(requested("2.7\0\0"), expected)
         self.assertEqual(requested("2.7\0X"), [])

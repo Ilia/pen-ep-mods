@@ -1,7 +1,9 @@
 # E-P3 2.7: combined camera checks
 
 **Emulator only.** Before using a combined image on a camera, verify the
-extended reset copy with the data-only P1 probe (BODY **1.P**), then match the
+extended reset copy on both cold start and restart with the data-only
+[P1 probe](../specs/issue-138-e-p3-baseline-site-map.md#8-new-build-spec-probe-tests)
+(BODY **1.P**), then match the
 candidate hash to the image that passed the combined emulator checks.
 No camera result is recorded here.
 
@@ -22,7 +24,15 @@ settings later.
 1. Check **Setup → Firmware → BODY 2.7**. Record the other component
    versions and compare them with stock. Stop if startup or the BODY
    line is wrong. The label alone does not verify the rest of the build.
-2. In P, assign **Picture Mode** to Fn1 and **Image Aspect** to Fn2.
+2. Before changing the default assignments, point the camera at a
+   steady light in M. Keep the shutter speed, aperture and ISO fixed.
+   Open the Fn1 panel, press Fn2, move right then left and half-press.
+   Open and close MENU. Repeat Fn1, Fn2 and half-press. Check Fn2 on
+   its own and leave with a half-press. Repeat with Fn1. Stop if either
+   button blanks the display and the camera stops responding. Record
+   the button, assignment and layout. Compare the exposure scale with
+   stock, including the sign and value after the panel closes.
+   In P, assign **Picture Mode** to Fn1 and **Image Aspect** to Fn2.
    Select a look with Fn1, then select Natural again. Try OK, MENU and
    half-press to leave the picker. Swap the assignments. Check the
    original button functions are still available and the movie button
@@ -66,6 +76,10 @@ settings later.
    then Low, Normal and High on the same detail. Check the relative bar
    and corners while focusing, then a flat wall and a crop border.
    Neither aid should remain in AF. Check native MF Assist and zoom.
+   Power off in MF with peaking enabled. After a cold start, move a
+   sharp edge across the frame before touching any controls. Check
+   that the marks follow the edge, the meter responds and Face Priority
+   still shows OFF. Return to AF and check the saved eye and AF box.
 3. In D turn on ZEBRA, FILM NAME and BATTERY %. Move a bright detail
    through focus. Magenta takes priority over a coincident edge in MF
    and still appears in AF. Try all levels and Off. Check the percentage

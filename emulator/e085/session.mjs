@@ -96,7 +96,7 @@ function waitForPlayback(e) {
   }
 }
 
-export function press({ e, cpu, frames }, name) {
+export function press({ e, cpu, frames }, name, halfUpMs = 850) {
   const start = e.labMs();
   const starts = frames?.starts;
   const errors = e.errLog.length;
@@ -112,7 +112,7 @@ export function press({ e, cpu, frames }, name) {
       e.at(start + 400, () => keyEvent(e, name, false));
       e.at(start + 700, () => keyEvent(e, name, true));
     }
-    e.at(start + (full ? 850 : 80), () => keyEvent(e, first, true));
+    e.at(start + (full ? halfUpMs : 80), () => keyEvent(e, first, true));
     advance(e, name, full ? 1350 : 500);
     if (name === 'PLAY') waitForPlayback(e);
     // Live Control ignores the next direction while the panel is sliding

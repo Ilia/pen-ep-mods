@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { display, plane } from './session.mjs';
 import { callAt } from './lv.mjs';
+import { checkMachine } from './boot-result.mjs';
 import { checkLabel } from './overlay.mjs';
 
 // Replay just the installed register store with DISPLAY's current shadow.
@@ -14,12 +15,14 @@ function commit({ e, cpu }, stock) {
     R[SP] = 0x3f000;
     R[0] = stock;
     assert.equal(e.run({ maxInsns: 300000 }).why, 'hook:after-store');
-    assert.equal(R[SP], 0x3f000);
+    assert.equal(R[SP], 0x3f000, 'DISPLAY stack');
     assert.equal(e.r32(0x6034cb18) >>> 0, stock);
   } finally {
     R.set(saved);
     e.unhook(0x6e8904c9);
   }
+  // The second store can be the last guest operation in the replay.
+  checkMachine(e);
 }
 
 export function checkHandoff(lab, snap) {
@@ -27,7 +30,8 @@ export function checkHandoff(lab, snap) {
   const stock = e.r32(0x6034cb18) >>> 0;
   const id = [e.r16(0x606051f8), e.r16(0x606051fa)].find(value => {
     const address = callAt(lab, 0x6e76cb82, [0xf0, 44], { 0: value });
-    return address.ok && (address.d0 >>> 0) === stock;
+    assert.ok(address.ok, `AF buffer lookup failed: ${address.why}`);
+    return (address.d0 >>> 0) === stock;
   });
   assert.ok(id && e.rd(stock, 448 * 240).every(v => !v), 'expected a blank native AF buffer');
   const box = 0x30200;

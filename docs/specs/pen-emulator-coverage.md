@@ -36,9 +36,12 @@ These results describe the emulator, not camera approval.
   [BODY 1.W](issue-145-e-p3-aspect-ratios.md#body-1w) refreshed the icon after
   Fn changes and kept both button assignments, Muted and 5:4 through a
   flash-only reboot. Physical positions are unverified. The [1.Z shooting aids](issue-140-e-p3-focus-peaking.md)
-  ran in virtual flash. Synthetic video produced magenta zebra in S-AF, MF
+  passed 12/12 packed replays, 10/10 boot and updater checks and 77/77
+  live checks at `39d1b3a`. Synthetic video produced magenta zebra in S-AF, MF
   and C-AF, red peaking only in MF and no marks in clean INFO. The linked
-  hooks also passed all nine crop masks and yielded to native AF. Both MakerNote writers ran with five stock and
+  hooks also passed all nine crop masks and yielded to native AF. Both
+  marks buffers reached the LCD after High was selected in Custom Menu.
+  Both MakerNote writers ran with five stock and
   nine research choices. The extended replay saved all nine sets of EXIF dimensions
   in one boot, preserving the four extra codes across Live Control entry and exit.
   The nine-choice strip matched the selected RGB pages in both directions

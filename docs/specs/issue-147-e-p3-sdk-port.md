@@ -534,8 +534,10 @@ The Drive replay checks mode selection, not sequential capture.
 The later sequential capture gate at `55b3964` failed on this same
 image. ART 1–5 saved 7, 4, 7, 6 and 4 files and matched the stock
 pause/resume counts. ART 6 sent one pair instead of two, as on 1.T.
-The assertion stopped the test before the last file checks. Reproduce
-the failure with:
+The assertion stopped the test before the last file checks. The expanded
+replay at `58dedd3` passed on the same 1.M image. It checked 48 files
+across ten bursts and both [native review paths](issue-202-e-p3-sd-looks.md#sequential-replay-added-after-the-original-staging-run).
+Use `55b3964` for the old assertion or `58dedd3` for the expanded check:
 
 ```sh
 E085_EXIF_IMAGE=build/e-p3-v27-meter/OLY_E_085_1600_0000_0000.BIN build/node/bin/node --test --test-reporter=tap --test-name-pattern='^E085: sequential capture saves each exposure in the six film slots$' emulator/e085/session.test.mjs
@@ -794,7 +796,9 @@ guest branches. Both paths must match their exact native sequence, including
 a 4,900–5,100 ms review, successful replies and return to shooting.
 The observer, shutter and schedule checks rejected 32/32, 4/4 and 16/16
 mutations. Maximum CRAP was 17.24 (`press`); the replay scored 12.19.
-Physical timing and the extended reset copy still need a camera check.
+Stock 1.6 passed the expanded control with 48 files in ten bursts. It
+issued two pairs at the 850 ms boundary. Physical timing and the extended
+reset copy still need a camera check.
 
 ## Builds: reproduce and rebuild
 
@@ -803,7 +807,7 @@ Physical timing and the extended reset copy still need a camera check.
 | `e-p3-v27-p0` | `builds/e-p3-v27-p0.json` (from `sdk/specs/e-p3-p0.toml`, after section 4) | not built | no | spec ready |
 | `e-p3-v27-ov` | `builds/e-p3-v27-ov.json` (from `sdk/specs/e-p3-ov.toml`) | not built | no | after P0 |
 | BODY 1.O | `builds/e-p3-v27-overlay.json` | not pinned | no | built, emulator only |
-| BODY 1.M | `builds/e-p3-v27-meter.json` | `f5b7375170f988c759fa77c9400d4fae230d2aa593e881470dd9fd006e0fd1cb` | no | built, later ART 6 sequential replay failed |
+| BODY 1.M | `builds/e-p3-v27-meter.json` | `f5b7375170f988c759fa77c9400d4fae230d2aa593e881470dd9fd006e0fd1cb` | no | built, expanded sequential replay passed, emulator only |
 | BODY 1.B | `builds/e-p3-v27-menu.json` | `3662ba5886230894f0e11381706df1bfb7d6de1ca9a5783de031202e0613bc61` | no | built, staging passed, emulator only |
 
 BODY 1.O uses the E085-specific builder with the MN10300 toolchain in

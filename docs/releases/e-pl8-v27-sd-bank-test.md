@@ -129,7 +129,28 @@ In a separate run the lab set the card-absent input and returned
 `0x1405` for **every** subsequent card command from sector 256 onwards.
 This failed the normal shooting-display check at 900 ms. The serial
 trace reported `53031405` and `err_occurred`. This is a controller
-error simulation, not a physical card-removal test.
+error simulation. Changing the level alone did not signal a removal
+interrupt.
+
+### Card-detect interrupt control
+
+The borrowed E101 controller uses IRQ 120. E126 registers IRQ 117 at
+`+5da5c` for `+5de81`, which reads and acknowledges the pending bits
+at `0x98e00050`. `+5dc06` reads bit 31 of `0x98e00060` as port 2.
+In a temporary replay, the lab routed the controller's interrupt to
+117 and raised port 2 with `setPorts`, still returning `0x1405` on
+all subsequent card commands. The guest ran the handler once per boot.
+
+The packed trial lost the card during ART5 at 125.28 ms. The ORF
+baseline has no LUT read, so the control lost it on an album read at
+105.72 ms. Each had six failed commands. The trial logged `53031405`,
+finished the loader at 127.07 ms and retained only the four completed
+files (`0x0f`). Neither image reset. The four LCD hashes matched between
+images at 900 ms, 6.9 s, after MENU and after returning to live view
+and half-pressing. Both reached the 3 and 6 second watchdog calls and
+98 processed frames. There were no observed MAIN transfers. The test
+does not establish the physical interrupt timing or a response to a
+controller that never completes a command.
 
 ## Sleep remains a camera check
 

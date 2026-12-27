@@ -10,11 +10,25 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from epl8_crops import candidate, STOCK
 import epl8_crop_display as display
 import epl8_crop_panel as panel
+import epl8_crop_review as review
 from make import apply, verify
 from oe import unpack
 
 
 class CropTrials(unittest.TestCase):
+    @unittest.skipUnless((Path('firmware') / STOCK).exists(), 'requires E126 stock')
+    def test_review_trial(self):
+        stock = (Path('firmware') / STOCK).read_bytes()
+        parent = review.PARENT.read_bytes()
+        for body, source in [(b'', parent), (stock, parent + b' ')]:
+            with self.assertRaisesRegex(ValueError, 'display-3'):
+                review.candidate(body, source)
+        trial = review.candidate(stock, parent)
+        self.assertEqual(trial, json.loads(Path('builds/e-pl8-v27-crops-display-4.json').read_text()))
+        self.assertEqual(trial['ops'][:-2], json.loads(parent)['ops'])
+        self.assertEqual([(o['block'], int(o['offset'],16), len(bytes.fromhex(o['new'])))
+                          for o in trial['ops'][-2:]], [(0,0x73fa75,15), (0,0x73fb48,15)])
+
     @unittest.skipUnless((Path('firmware') / STOCK).exists(), 'requires E126 stock')
     def test_panel_trial(self):
         stock = (Path('firmware') / STOCK).read_bytes()

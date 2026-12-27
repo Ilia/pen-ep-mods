@@ -4,7 +4,8 @@
 
 | Spec | SHA-256 | State |
 |---|---|---|
-| `builds/e-pl8-v27-crops-display-3.json` | `1fd71f53815f9edc6c85fe3ab2b18e49412e0c8f3a2bea1a2bb0a3e7a52dd30f` | Built, camera test pending |
+| `builds/e-pl8-v27-crops-display-4.json` | `51e32839524e3fe57ff212896e3cbc8867734b8b0ef36025a14b725dc257c887` | Built, immediate review camera test pending |
+| `builds/e-pl8-v27-crops-display-3.json` | `1fd71f53815f9edc6c85fe3ab2b18e49412e0c8f3a2bea1a2bb0a3e7a52dd30f` | Superseded `a9f3096`: live preview and overlay passed, immediate review failed on XPN |
 | `builds/e-pl8-v27-crops-display-2.json` | `bfb6a771109c30d02d567f1d5d390a00f702302f6ba31a0ee47177cc8f0077d4` | Superseded `aba9b27`: boot and boxes passed, grid and wide preview failed |
 | `builds/e-pl8-v27-crops-display.json` | `264eb1e49aa8ec44ed634ccb0c18f7530699a3ea853019d5a3bc098337219566` | Superseded `5f81924`, missing restart icon |
 | `builds/e-pl8-v27-219.json` | `6a383634e53c5bbfa5a8f5fa5dee3679d7ae41d0c2df0ea38bf476c714d797f4` | Built, emulator checked |
@@ -17,6 +18,12 @@ python3 -I tools/fetch.py e-pl8
 python3 -I tools/epl8_crops.py
 python3 -I tools/make.py builds/e-pl8-v27-219.json builds/e-pl8-v27-crops.json
 ```
+
+Trial 4: `python3 -I tools/fetch.py e-pl8`, then
+`python3 -I tools/make.py builds/e-pl8-v27-crops-display-4.json`.
+To regenerate the spec, `python3 -I tools/epl8_crop_review.py` checks
+stock, the pinned display-3 spec and both review dispatches. No compiler needed.
+[Camera results and test](../releases/e-pl8-v27-crops-test.md).
 
 Trial 3: `python3 -I tools/fetch.py e-pl8`, then
 `python3 -I tools/make.py builds/e-pl8-v27-crops-display-3.json`.

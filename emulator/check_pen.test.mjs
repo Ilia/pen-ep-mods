@@ -1,7 +1,7 @@
 // Local positive and negative controls. Requires stock blocks from tools/oe.py unpack.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 
@@ -75,5 +75,32 @@ test('E126 framing rejects stale dimensions and off-centre rectangles independen
     const result=spawnSync(process.execPath,[driver,'126','--check-framing'],{input,encoding:'utf8',timeout:20000});
     assert.equal(result.status,1);
     assert.match(result.stderr,new RegExp(`framing mismatch: .*"id":${id},`));
+  }
+});
+
+const updater = version => new URL(`../build/e-pl8-v27-crops-display-${version}/card/DCOLYMP/E1269999.BIN`, import.meta.url);
+test('E126 immediate review fits both areas and preserves the mode override', {
+  skip: !existsSync(updater(3)) || !existsSync(updater(4)),
+}, async () => {
+  const { readBin } = await import('../third_party/om-emu/emu/host/boot.mjs');
+  const { MODELS } = await import('../third_party/om-emu/emu/src/fw/models.mjs');
+  MODELS.E126 = {rom_len:0x11fffc0};
+  const [before, after] = [3,4].map(version => {
+    const input = readBin(fileURLToPath(updater(version)), 'E126').rom;
+    const result = spawnSync(process.execPath, [driver,'126','--json','--check-framing'],
+      {input, encoding:'utf8', timeout:20000});
+    assert.equal(result.status, 0, result.stderr);
+    return JSON.parse(result.stdout).review;
+  });
+  assert.deepEqual(before[7].full, [576,480]);
+  assert.deepEqual(before[7].secondary, [576,480]);
+  assert.deepEqual(before[7].display, [576,436]);
+  const sizes = [[640,436,480],[640,436,480],[640,387,426],[640,327,360],[480,436,480],
+    [600,436,480],[640,290,320],[640,214,236],[640,249,274],[360,436,480],[640,436,480],[640,436,480]];
+  for (const [i,[width,h,full]] of sizes.entries()) {
+    const id = i === 11 ? 255 : i;
+    assert.deepEqual(after[i], {id, display:[width,h], full:[width,full],
+      secondary:[width,full], override:[640,436]});
+    if (![6,7,8].includes(id)) assert.deepEqual(after[i], before[i]);
   }
 });

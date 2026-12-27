@@ -1,8 +1,51 @@
 # E-PL8 2.7 crop trials
 
-**The first combined image passed all four Large captures but failed wide live framing.** The owner's
-Live Control photos show the correct Large labels but no corresponding wide
-letterbox. Playback and other output sizes remain unverified.
+**Trial 3 passed live framing and the overlay menu on camera.** The owner
+reported that the brief review after capture looked squashed, but playback
+looked correct. Trial 4 changes only the two immediate review lookups.
+
+## Display trial 4: immediate photo review
+
+`builds/e-pl8-v27-crops-display-4.json` pins the updater to SHA-256
+`51e32839524e3fe57ff212896e3cbc8867734b8b0ef36025a14b725dc257c887`.
+The local file is `build/e-pl8-v27-crops-display-4/card/DCOLYMP/E1269999.BIN`.
+
+```sh
+python3 -I tools/fetch.py e-pl8
+python3 -I tools/epl8_crop_review.py
+python3 -I tools/make.py builds/e-pl8-v27-crops-display-4.json
+python3 -I tools/test_epl8_crops.py CropTrials.test_review_trial
+node --test --test-name-pattern=E126 emulator/check_pen.test.mjs
+```
+
+Build trial 3 first for the comparison test. `calculateRecViewArea`
+at MAIN `+73f3fd` calls `+73fa4d`. The normal creation path calls
+`+73f3b6` at `+73fc89`, which also calls `+73fb2f`. Both routines
+read setting 270 and still used 6:5 for XPN. The new dispatches at
+`+73fa75` and `+73fb48` read the live width and height at `+7243e4`
+after the native bounds checks. Only 22 decoded bytes differ from trial 3.
+
+The emulator supplied setting values and a 4:3 display aspect. On a
+640×480 input both guest routines returned the following dimensions:
+
+| Selection | Trial 3 | Trial 4 |
+|---|---|---|
+| 5:4 | 600×480 | 600×480 |
+| 2:1 | 560×480 | 640×320 |
+| 21:9 | 640×457 | 640×274 |
+| XPN | 576×480 | 640×236 |
+
+The five original ratios, fallback IDs 0, 10 and 255 and setting 10's
+value-4 override kept their previous results. These are guest calculations
+before drawing. The emulator does not complete a physical exposure.
+
+### Camera check
+
+Set Rec View to five seconds. In the same mode and Large JPEG + RAW
+setting, photograph a circle or grid in 4:3, 16:9, XPN, 21:9, 2:1 and
+5:4. Compare the subject's proportions and visible edges in live view,
+immediate review and playback. If they differ, photograph the LCD during
+the five seconds and again in playback for the same shot. Keep the files.
 
 ## Display trial 3: Super Control Panel and live framing
 
@@ -46,8 +89,20 @@ stayed at (320,218). In selector order the dimensions were 640×436,
 640×214. XPN stayed at 640×214 after OK and WAIT. The guest drew all
 four new grid labels in both states in M. With only the grid enabled
 and ID 6 seeded in both saved banks, the first OK after restart showed
-2:1 with ISO highlighted. Actual sensor video, physical letterboxing
-and AF alignment remain unverified.
+2:1 with ISO highlighted.
+
+### Camera result, 27 December 2026
+
+The card updater matched trial 3. The owner confirmed live preview,
+the overlay menu and playback, and reported a squashed immediate review.
+The three new pairs `_C270220`–`_C270222` are all XPN. Each JPEG
+decoded at 4608×1704. Each ORF retained a 4640×3472 array and the
+centred inclusive crop `(0,876,4607,2579)`. Matching landmarks against
+the RAW samples gave horizontal and vertical scales within 0.6% of
+unity. Each embedded 1920×712 JPEG preview matched its resized main
+image within 0.1% on both axes (87, 111 and 823 inliers). The 160×120
+JPEG thumbnails used 160×59 picture areas. The files do not capture
+the transient LCD image. Other ratios and AF alignment need camera checks.
 
 ### Camera checks
 

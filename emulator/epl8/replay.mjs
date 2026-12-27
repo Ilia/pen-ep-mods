@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { R, S, PC, SP, MDR, A0, D0, resetCpu } from '../../third_party/om-emu/emu/src/core/cpu.mjs';
 import { resetInterp } from '../../third_party/om-emu/emu/src/core/interp.mjs';
-import { initMemory, addRegion, K_RAM, DRAM_OFF, dbgWrite, dbgRead, ld16, st8, st16, st32 } from '../../third_party/om-emu/emu/src/core/mem.mjs';
+import { initMemory, addRegion, K_RAM, DRAM_OFF, dbgWrite, dbgRead, ld16, ld32, st8, st16, st32 } from '../../third_party/om-emu/emu/src/core/mem.mjs';
 
 // The loader has already supplied the reset head. Model the controller's
 // early reads from MAIN only, not adjustment data, storage or flash writes.
@@ -141,6 +141,41 @@ function framing({enter, until, base, ctx, out}, {id, window}) {
   const matches=Math.abs(width-n*scale)<=1 && Math.abs(height-d*scale)<=1 &&
     width+2*left===320 && height+2*top===240;
   return {id,width,height,left,top,matches};
+}
+
+// Run both CapRev_RecView scalers with a synthetic 4:3 display. Supply
+// setting reads only; the firmware computes the sizes before LCD drawing.
+function reviewArea({enter, until, base, ctx, out, stack, done}, id, height, secondary, mode) {
+  enter(base + (secondary ? 0x73fb2f : 0x73fa4d), secondary ? 28 : 32);
+  R[A0] = ctx;
+  R[A0+1] = out;
+  R[D0] = secondary ? 640 : 1;
+  R[D0+1] = height;
+  st16(ctx+396,4);
+  st16(ctx+398,3);
+  st16(ctx+404,640);
+  st16(ctx+406,height);
+  const settings = secondary ? [[270,id]] : [[270,id],[10,mode]];
+  for (const [key,value] of settings) {
+    until(base+0x29ad35);
+    assert.equal(R[D0],key);
+    R[D0] = value;
+    R[PC] = R[MDR];
+    R[SP] += 4;
+  }
+  until(done);
+  assert.equal(R[SP],stack);
+  return [ld32(out),ld32(out+4)];
+}
+
+function review(machine, id) {
+  return {
+    id,
+    display: reviewArea(machine,id,436,false,0),
+    full: reviewArea(machine,id,480,false,0),
+    secondary: reviewArea(machine,id,480,true,0),
+    override: reviewArea(machine,id,436,false,4),
+  };
 }
 
 function releases({enter, until, base}) {
@@ -310,6 +345,7 @@ export function replay(machine) {
     tones: [0,1].map(flag => tones(machine, flag)),
     crops: ratios,
     framing: ratios.map(row=>framing(machine,row)),
+    review: [0,1,2,3,4,5,6,7,8,9,10,255].map(id=>review(machine,id)),
     exif: [0,1,2].map(type => exif(machine, type)),
     // Last: the early DRAM aliases replace the isolated routine fixtures.
     reset: resetPrefix(machine),
@@ -335,6 +371,7 @@ export function replay(machine) {
     'f4209ce4313b275d21d99790792d5bd01030e8df9446ff351ccdf302b3ddb626': '0165f41db33003480f1b482d12bb6bef6515f9098ec52caf16d4c21b29d73d43',
     '00d966aef3052dcfffae549adaddc7dc1c8ce9876df0831ed54e67b26e9bf035': '0165f41db33003480f1b482d12bb6bef6515f9098ec52caf16d4c21b29d73d43',
     '71fb92af1863dde630d16cac1a4bd1eb910312203b4cc339cc607935250f2c58': '0165f41db33003480f1b482d12bb6bef6515f9098ec52caf16d4c21b29d73d43',
+    '1a5fd4c8e166d7094444c6fa833edbd1820259363e4f72edfddf722ff411bdf0': '0165f41db33003480f1b482d12bb6bef6515f9098ec52caf16d4c21b29d73d43',
   };
   assert.equal(createHash('sha256').update(JSON.stringify(report.crops)).digest('hex'),
     cropTrials[report.hash] ?? '08b400289b8c9b9c386e0b9eca6a6838ea6a000b25334dfc5cfe1d39258455ab', 'E126 crop regression');

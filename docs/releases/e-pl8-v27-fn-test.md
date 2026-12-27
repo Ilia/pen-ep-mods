@@ -5,8 +5,9 @@
 **Do not flash either direct-selector build.** The combined build booted.
 The owner reports a blank screen and apparent shutdown on Fn regardless
 of the assignment. Avoid Fn and its assignment menu. Changing assignments
-is not a workaround. Restart behaviour, power state and cause remain
-unconfirmed. The isolated build shares the shortcut and has not been
+is not a workaround. The owner confirmed the camera powers back on
+normally. Whether the body lost power and why the screen went blank
+remain unknown. The isolated build shares the shortcut and has not been
 camera-tested. The last camera-tested build without Fn changes is
 `e-pl8-v27-crops-display-4`. For a body that cannot start, use the
 previously tested stock 1.1 hold-OK recovery.

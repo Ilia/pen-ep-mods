@@ -61,7 +61,8 @@ state 7 (`ID_ST_MENU_FUNC_DIRECT`) via `+9da6ed`. This is the transition
 observed after OK on the SCP tile. An intervening event can leave the
 ordinary panel open. No persistent request or second OK is queued.
 
-**Shutdown investigation.** In native M with a blank virtual card,
+**Shutdown investigation.** The owner confirmed normal power-on after
+the screen went blank. In native M with a blank virtual card,
 saved Picture Mode assignment, SCP, XPN and Flat, the combined build
 reached the Flat selector on Fn. The previous camera-tested build reached
 the panel on Fn and the same selector on OK (`59f72d231882…`). Both

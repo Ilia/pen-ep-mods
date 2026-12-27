@@ -108,8 +108,10 @@ a skipped reservation can otherwise look like a fast load. `phase` 3
 means the private tables are active, 4 means built-ins until reboot.
 `first` samples the selected tables, not the displayed image. `watchdog`
 records calls to the service routine, not hardware expiry. The test
-checks both MAIN aliases for CPU stores and uses `sd.mainTransfers` for
-card writes. The [investigation](../../docs/releases/e-pl8-v27-sd-exif-test.md#guest-side-bank-selection)
+checks both MAIN and slot 42 guard aliases for CPU stores and uses
+`sd.mainTransfers` for card writes into MAIN. The bounded suite also
+checks the English plain and icon-prefixed menu lookups against the
+selected bank. The [investigation](../../docs/releases/e-pl8-v27-sd-exif-test.md#guest-side-bank-selection)
 describes the remaining memory assumptions.
 
 ### Run the firmware's live-view tasks

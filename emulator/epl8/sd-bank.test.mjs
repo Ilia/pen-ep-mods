@@ -17,18 +17,21 @@ const mainFile='build/e-pl8-v27-crops-exif-2/card/DCOLYMP/E1269999.BIN';
 const stack=0x605c15a4, done=stack+256, album=0x60960c7c, mode=0x7e7f4f76;
 const bytes=(a,n)=>Buffer.from(dbgRead(a,n));
 
-function baseline(){
+function firmware(){
   MODELS.E126={rom_len:0x11fffc0,rom_sha256:'14c68eba790445f4b33692a80eafd10b1265eb6633c1e180b6089c8c225fedbd'};
-  return readBin(mainFile,'E126').rom;
+  return readBin(mainFile,'E126');
 }
 
+let resources;
 function setup(){
-  const main=baseline();
+  const {rom:main,blocks}=firmware();
+  resources=Buffer.from(blocks[1].data);
   const sym=installBank(main);
   initMemory(32<<20);
   resetInterp();
   for(const [address,size,offset] of [[base,0x1200000,0],[0x605c0000,65536,0x1200000],
-    [0xa0ab0000,65536,0x1210000],[0xa0360000,65536,0x1220000],[0x60200000,0x60000,0x1230000]]){
+    [0xa0ab0000,65536,0x1210000],[0xa0360000,65536,0x1220000],[0x60200000,0x60000,0x1230000],
+    [0x60490000,0x20000,0x1290000],[0xbfd00000,0x40000,0x12b0000]]){
     addRegion({base:address,size,off:DRAM_OFF+offset,kind:K_RAM,name:'SD bank fixture'});
   }
   dbgWrite(base,main);
@@ -47,7 +50,7 @@ function setup(){
 }
 
 test('native bank instrumentation delays only queued reads during loading', {skip:!existsSync(mainFile)},()=>{
-  const main=baseline();
+  const {rom:main}=firmware();
   assert.throws(()=>bankReplay(main,'-1'),assert.AssertionError);
   assert.throws(()=>installBank(main.subarray(1)),assert.AssertionError);
   for(const delay of [0,5]){
@@ -61,11 +64,15 @@ test('native bank instrumentation delays only queued reads during loading', {ski
       r16:a=>a===114?type:a-(phase===3?bank:builtins),
       r32:a=>a===140?command:a===tail?0x400:undefined};
     replay.attach(e,{setWatchpoints:(ranges,hooks)=>{
-      assert.deepEqual(ranges,[0x7d971020,0xbd971020].map(lo=>({lo,hi:lo+0x11fffc0,kind:2})));
+      assert.deepEqual(ranges,[
+        ...[0x7d971020,0xbd971020].map(lo=>({id:'MAIN',lo,hi:lo+0x11fffc0,kind:2})),
+        ...[0xa0366fc0,0x60366fc0].map(lo=>({id:'slot 42 guard',lo,hi:lo+64,kind:2}))
+      ]);
       watch=hooks.log;
     }},(...args)=>posted.push(args));
-    assert.throws(()=>watch({addr:base,pc:42}),/MAIN store/);
-    for(const offset of [0x5ccc1,0x66fc1,0x50f1f,0x278c]) assert.throws(hooks[base+offset],/fault path/);
+    assert.throws(()=>watch({id:'MAIN',addr:base,pc:42}),/MAIN store/);
+    assert.throws(()=>watch({id:'slot 42 guard',addr:bank+0x4000,pc:42}),/slot 42 guard store/);
+    for(const offset of [0x5ccc1,0x66fc1,0x50f1f,0x278c,0x1401d4]) assert.throws(hooks[base+offset],/fault path/);
     hooks[base+0x725f9]();
     replay.submit(1,100,0);
     hooks.claim();
@@ -200,6 +207,28 @@ function fresh(word=0){
 const samples=address=>Array.from({length:6},(_,i)=>bytes(address+i*512,2).readUInt16LE());
 
 const names=['LEICA M','PRO-MIST','ORANGE & TEAL','EVERYTHING','TRI-X 400','CINE 800'];
+const plainIds=[67,68,66,65,64,69],iconIds=[597,598,599,600,601,602];
+function language(index){
+  const start=resources.readUInt32LE(index*16)-0x41500020;
+  const size=resources.readUInt32LE(index*16+4);
+  const chunk=resources.subarray(start,start+size);
+  const table=chunk.readUInt32LE();
+  dbgWrite(0xbfd0a000,chunk);
+  st16(0x604953b8,0);
+  st32(0x604a01f4,table);
+  return id=>chunk.readUInt32LE(table-0xbfd0a000+id*4);
+}
+
+function lookup(id){
+  const sp=stack+1024; // Menu task, separate from the suspended album open.
+  begin(base+0x8ee45b,8,sp);
+  st32(sp-4,0x12345678);
+  R[D0]=id;
+  stop(done);
+  assert.deepEqual([R[D0+2],R[SP]],[0x12345678,sp]);
+  return R[A0]>>>0;
+}
+
 const stock='OLYMPUS DIGITAL CAMERA';
 function descriptions(i,expected=names[i],changes={}){
   const machine={base,done,ctx:0x60200000,out:0x60220000,stack:0x6025f000,until:stop,
@@ -221,6 +250,40 @@ test('E126 guest SD bank', {skip:!existsSync(mainFile)}, async t=>{
     f.write('LUT1'); f[6]=32; f.write(`LOOK ${i+1}`,706);
     for(let j=0;j<256;j++) f.writeUInt16LE(j*3+21+i,16+j*2);
     return f;
+  });
+  await t.test('only the twelve English menu entries follow the selected bank',()=>{
+    fresh();
+    const original=language(8);
+    const ids=[...plainIds,...iconIds];
+    const checkOriginal=()=>{for(const id of ids) assert.equal(lookup(id),original(id));};
+    checkOriginal();
+    load(files,{during:checkOriginal});
+    checkOriginal();
+    seal();
+    const count=(resources.readUInt32LE(0x540de4)-resources.readUInt32LE(0x540de0))/4;
+    assert.equal(count,2536);
+    for(let id=0;id<count;id++){
+      if(!ids.includes(id)) assert.equal(lookup(id),original(id),`English ID ${id}`);
+    }
+    for(let i=0;i<6;i++){
+      const icon=lookup(iconIds[i]),plain=lookup(plainIds[i]);
+      assert.equal(icon,bank+0x1000+44*i);
+      assert.equal(plain,icon+12);
+      assert.deepEqual(bytes(icon,12),bytes(original(iconIds[i]),12));
+      assert.equal(bytes(plain,14).toString('utf16le'),`LOOK ${i+1}\0`);
+    }
+    for(let record=1;record<=34;record++){
+      if(record===8) continue;
+      const local=language(record);
+      for(const id of ids) assert.equal(lookup(id),local(id),`record ${record}, ID ${id}`);
+      // Record 4's table starts 14 entries later. Its ID 50 occupies
+      // the same RAM address as English ART5, but is a different string.
+      if(record===4) assert.equal(lookup(50),local(50));
+    }
+    fresh();
+    language(8);
+    load(files,{lastSlot:0,during:seal});
+    checkOriginal();
   });
   await t.test('the file reader uses its destination argument and returns zero on cancellation',()=>{
     const dst=bank+0x2100;
@@ -261,6 +324,9 @@ test('E126 guest SD bank', {skip:!existsSync(mainFile)}, async t=>{
     expected.write('SD TRI-X\0',4*44+12,'utf16le');
     assert.deepEqual(bytes(bank+0x1000,264),expected);
     assert.deepEqual(bytes(bank+0x1108,16),Buffer.alloc(16,0xa5));
+    language(8);
+    assert.equal(bytes(lookup(64),18).toString('utf16le'),'SD TRI-X\0');
+    assert.equal(bytes(lookup(67),16).toString('utf16le'),'LEICA M\0');
     descriptions(4,'SD TRI-X');
     descriptions(0);
   });

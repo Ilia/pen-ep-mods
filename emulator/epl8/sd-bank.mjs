@@ -71,6 +71,10 @@ export function installBank(main){
     redirect(base+0x4772e1,sym.curve41,builtins+2048);
     redirect(builtins+0xe0e,sym.matrix,builtins+0xe20);
     redirect(base+0x3d6f6,sym.exif_labels,base+0x3d400);
+    const lookup=0x8ee46d;
+    assert.equal(rom.subarray(lookup,lookup+5).toString('hex'),'f388df8008');
+    rom[lookup]=0xdc;
+    rom.writeInt32LE(sym.menu_label-base-lookup,lookup+1);
     return sym;
   } finally {
     rmSync(dir,{recursive:true,force:true});
@@ -102,7 +106,7 @@ export function bankReplay(main,delay){
     };
     const now=()=>Math.round(e.labMs()*100)/100;
     e.hook(base+0x725f9,'watchdog service',()=>watchdog.push(now()));
-    for(const address of [0x5ccc1,0x66fc1,0x50f1f,0x278c]){
+    for(const address of [0x5ccc1,0x66fc1,0x50f1f,0x278c,0x1401d4]){
       e.hook(base+address,'startup fault',()=>assert.fail(`E126 fault path +${address.toString(16)}`));
     }
     for(const name of ['claim','complete','done','seal','sealed']){
@@ -112,8 +116,12 @@ export function bankReplay(main,delay){
         events.push({name,ms:now(),word:e.r32(tail),reads});
       });
     }
-    mem.setWatchpoints([base,base+0x40000000].map(lo=>({lo,hi:lo+main.length,kind:2})),{
-      log:r=>assert.fail(`MAIN store at ${r.addr.toString(16)} from ${r.pc.toString(16)}`)
+    const stores=[base,base+0x40000000].map(lo=>({id:'MAIN',lo,hi:lo+main.length,kind:2}));
+    for(const lo of [bank+0x4000,bank+0x4000-0x40000000]){
+      stores.push({id:'slot 42 guard',lo,hi:lo+64,kind:2});
+    }
+    mem.setWatchpoints(stores,{
+      log:r=>assert.fail(`${r.id} store at ${r.addr.toString(16)} from ${r.pc.toString(16)}`)
     });
     trial.snapshot=()=>{
       const phase=e.r8(tail+3);

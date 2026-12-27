@@ -351,8 +351,30 @@ variants, user text, Natural and the first and last unrelated ART IDs
 kept their original descriptions. Seven tests passed including the
 parent. All seven additional guest instructions ran, and all seven
 instruction deletions were detected (CRAP 2). This is metadata replay,
-not a saved photograph. Live SD timing, physical cache visibility,
-English menu routing and the camera reset are still open.
+not a saved photograph. Physical cache visibility and the camera reset
+are still open.
+
+#### English names from the selected bank
+
+The [English pointer control](#english-pointer-control) identified the
+last indexed load at MAIN `+8ee46d`. In the emulator the replacement
+keeps block 1 intact and redirects that load and return. It checks the
+table base `0xbfd26c68` before using the entry address. Only record 8
+has that base. Until phase 3 the guest returns the original pointer.
+After selection the plain names (IDs 64–69, in slot order 5, 4, 3, 1,
+2, 6) and the icon-prefixed names (597–602, in slot order) come from
+the same private records as the JPEG and ORF descriptions. Missing,
+invalid or unnamed files retain the preloaded built-in text.
+
+`node --test emulator/epl8/sd-bank.test.mjs` enters the firmware lookup
+at `+8ee45b` with resource chunks from the pinned updater. The check
+covers all 2,536 English IDs, the twelve IDs in each of the other 33
+languages, and the original icon prefixes. Record 4 ID 50 and English
+ID 64 both use `0xbfd26d68`. A test using only the same IDs in each
+language missed deletion of the table check. The overlapping-address
+case caught it. All 22 instructions ran, and all 22 deletions, 12
+pointer corruptions and three redirect changes were detected. Maximum
+CRAP was 5. These are guest pointer checks, not a camera display test.
 
 #### Native reservation check
 
@@ -447,6 +469,22 @@ The longest delay left the guest finishing an outstanding operation for
 ```sh
 node --test --test-concurrency=1 --test-name-pattern='E126 native SD bank|E126 native TAKE|E126 buffered LUT' emulator/epl8/sd.test.mjs emulator/epl8/boot.test.mjs
 ```
+
+#### Pool and stack during restart
+
+A separate trace sampled the two allocation words on writes, counting
+only the 43 slot bits. With ART5 alone or all six files at 1 ms the
+observed peak was ten occupied slots. With six files at 150 ms it was
+nine. All three runs reached 98 processed frames after `MENU MENU HALF`.
+The lowest observed album stack write left an estimated 424 bytes above
+`0x605c1294`. These are observations for this workload, not limits.
+
+The 64 bytes at `0xa0366fc0` read back as zero in each run, not the
+`0xdeb4002a` words expected by the stock guard checker if initialised.
+Zeroes alone cannot establish guard integrity. The native lab now traps
+CPU stores to the guard through both aliases and entry to the stock
+failure routine at `+1401d4`. The bounded test separately checks a
+non-zero sentinel. Neither test measures physical interrupt stack use.
 
 ## Archived test procedure (cancelled)
 

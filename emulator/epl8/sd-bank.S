@@ -160,3 +160,44 @@ exif_labels:
 builtin_name:
 	mov builtin_labels,a1
 	jmp exif_resume
+
+/* Last five bytes of the stock string lookup. Only English record 8
+   uses this table base. The selected bank includes the built-in names
+   for missing, rejected and unnamed files. */
+menu_label:
+	cmp 0xbfd26c68,a0
+	bne menu_index
+	add d2,a0
+	movbu (phase),d2
+	cmp 3,d2
+	bne menu_original
+	mov a0,d2
+	add -0xbfd26d68,d2
+	cmp 20,d2
+	bls menu_plain
+	add -0x854,d2
+	cmp 20,d2
+	bls menu_icon
+menu_original:
+	mov (a0),a0
+	ret [d2],8
+menu_index:
+	mov (d2,a0),a0
+	ret [d2],8
+menu_plain:
+	mov menu_plain_slots,a0
+	bra menu_slot
+menu_icon:
+	mov menu_icon_slots,a0
+menu_slot:
+	mov (d2,a0),a0
+	ret [d2],8
+	.balign 4
+menu_plain_slots:
+	.irp slot,4,3,2,0,1,5
+	.long _labels+44*\slot+12
+	.endr
+menu_icon_slots:
+	.irp slot,0,1,2,3,4,5
+	.long _labels+44*\slot
+	.endr

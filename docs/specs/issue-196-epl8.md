@@ -61,6 +61,12 @@ passed nine native boots, including a periodic watchdog call and stream
 restart on each. With 150 ms read delays the guest stopped after two
 queued reads and returned to built-ins. This is an emulator result only.
 
+The [English lookup](../releases/e-pl8-v27-sd-exif-test.md#english-names-from-the-selected-bank)
+now returns selected plain and icon-prefixed names without changing
+the resource block. Bounded replay checks the original pointers while
+loading and after fallback, all 2,536 English entries after selection,
+and the twelve affected IDs in each of the other 33 languages.
+
 The [direct and buffered read comparison](../releases/e-pl8-v27-sd-exif-test.md#direct-and-buffered-reads)
 found card transfers directly into MAIN with `rd`. The `r` control uses
 a filesystem buffer and still copies into MAIN. Run with the withdrawn

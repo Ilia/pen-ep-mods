@@ -1,8 +1,9 @@
 # E-PL8 2.7 · private SD bank camera test
 
-**Camera candidate: revision 2 (`74e01f44aef6…`).** It passed 20 native
-guest starts: 12 FAT16 regression boots, four SDXC/exFAT boots and four
-card-fault scenarios. A physical startup with the original ART5 file
+**Camera candidate: revision 2 (`74e01f44aef6…`).** It passed 21 native
+guest starts: 12 FAT16 regression boots, a saved-XPN FAT16 remount,
+four SDXC/exFAT boots and four card-fault scenarios.
+A physical startup with the original ART5 file
 is still required. Do not flash the first bank (`4288c5d397e2…`):
 it skipped every file on the virtual exFAT card.
 
@@ -147,6 +148,14 @@ Every boot reached a periodic watchdog call and restarted live view.
 
 All three late runs released the bank. The lab observed no MAIN
 transfers, CPU stores into MAIN or the bank guard, or watched faults.
+
+On a separate FAT16 remount with XPN saved in both settings banks,
+the guest accepted the original ART5 file in 14 queued reads by
+118.85 ms. The second album open added no reads. First stream start
+at 195.75 ms selected ART5 only. The first and last rectangles were
+both `[7,320,218,640,214]` across 100 processed frames and a menu
+restart. No watched look-processing entry ran, so this checks table
+selection and geometry, not the rendered look.
 
 ### Revision 2: card faults during ART5
 

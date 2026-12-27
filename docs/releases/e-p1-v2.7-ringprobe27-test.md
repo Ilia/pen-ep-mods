@@ -1,6 +1,13 @@
 # E-P1 2.7 beta 1 + ringprobe27 — Olympus 25mm f/1.8 first
 
-**Please send one phone photo of the whole LCD at `DONE`.** This measures
+> **Withdrawn from camera testing, 2026-12-27. Do not flash or repeat.**
+> With the overlay visible, the owner reported that the E-P1 freezes
+> after turning the 25mm ring for a while in either direction, then
+> shuts down. The cause is unknown. The procedure below is a record of
+> the experiment. Turning BATTERY % off only hides the display; it does
+> not remove the lens dispatcher hooks.
+
+This measures
 what the lens already reports in plain S-AF. It adds no lens commands.
 The ring should change neither focus nor aperture. The final half-press
 is the only time we want focus to move during the recording.
@@ -81,11 +88,8 @@ four windows received replies. Both turn windows show `8C` (140)
 replies, with zero changed-byte masks. `ON REV` and `CW CC` are both
 `0 0`. No sampled byte distinguished either turn from rest.
 
-**AF control still needed.** The AF change mask and `AF MOV` were also
+**AF control missing.** The AF change mask and `AF MOV` were also
 zero. The photo alone cannot establish when the shutter was pressed
-or whether focus visibly moved. Repeat on this build: focus on print
-about 40 cm away in P, release, then run the turns in A. At `AF NOW`
-immediately aim at a high-contrast subject several metres away and
-half-press until focus locks. Release before `DONE`. Report whether the
-image visibly refocused and photograph `DONE` before switching modes.
+or whether focus visibly moved. The follow-up was stopped after the
+freeze and shutdown report. There is no confirmed near-to-far AF result.
 The published 25mm firmware analysed offline was 1.1, not the installed 1.0.

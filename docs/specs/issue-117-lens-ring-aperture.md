@@ -51,8 +51,12 @@ remains open.
 
 [Camera test](../releases/e-p1-v2.7-ringprobe27-test.md) ·
 [research §42](../../research_notes/E-P1%20lens%20ring/README.md#42-ringprobe27-on-e-p1-27-beta-1-2026-12-26).
-Start with the mounted Olympus 25mm f/1.8. Use the same passive test
-for other lenses. Compare separate rest, clockwise, anticlockwise and
+**Withdrawn 2026-12-27.** With the overlay visible, the owner reported
+a freeze followed by shutdown after turning the Olympus 25mm f/1.8
+ring for a while in either direction. Do not retry on this or another
+lens. The cause and exact timing are unknown.
+
+The probe compares separate rest, clockwise, anticlockwise and
 AF-only windows in plain S-AF. No new lens requests, MF activation or
 aperture stepping. Use the latest published beta for camera trials;
 the earlier stage-0 probes are historical builds. Probe 26 remains
@@ -60,8 +64,8 @@ paused because it moves focus.
 
 First [25mm camera observation](../releases/e-p1-v2.7-ringprobe27-test.md#camera-observation--25mm-f18-first-run-2026-12-26):
 installed firmware 1.0, 140 replies per turn, no changes from rest.
-The AF window was also flat. Repeat with visible near-to-far AF before
-drawing conclusions about the standard status path.
+The AF window was also flat. Without a confirmed AF control, this does
+not settle whether the standard status path can report rotation.
 
 ## 2026-12-26 — compatibility beyond the original 17mm
 
@@ -711,7 +715,7 @@ files and the toolchain were already in place). The firmware files stay on that 
 | `e-p1-v27-ringprobe23` | `builds/e-p1-v27-ringprobe23.json` | `36dc6bd5ef9cfc25af3224de928697961ddccbac57dcc8c028157f0b654d826e` | yes | [passed: automatic recovery after half-press and two shots in A](../releases/e-p1-v2.7-ringprobe23-test.md#camera-observation--2026-12-22) |
 | `e-p1-v27-ringprobe24` | `builds/e-p1-v27-ringprobe24.json` | `151f89e5e1e48f6fa9e351383ee8577acde367832b52da80ba8ac48ac0b03414` | yes | built, [camera test pending](../releases/e-p1-v2.7-ringprobe24-test.md) |
 | `e-p1-v27-ringprobe25` | `builds/e-p1-v27-ringprobe25.json` | `1180433693e528b8b585c95c861713ec20e9c9856f5d3a5cdb78840e59b3fefb` | yes | built, [read-only 45/25mm camera test pending](../releases/e-p1-v2.7-ringprobe25-test.md) |
-| `e-p1-v27-ringprobe27` | `builds/e-p1-v27-ringprobe27.json` | `7a589d64d06eaf7c9e3a73a080ac84077f3c93b436312df080bdab076c89f597` | yes | on camera, [25mm turn windows flat; repeat AF control](../releases/e-p1-v2.7-ringprobe27-test.md) |
+| `e-p1-v27-ringprobe27` | `builds/e-p1-v27-ringprobe27.json` | `7a589d64d06eaf7c9e3a73a080ac84077f3c93b436312df080bdab076c89f597` | yes | on camera, [withdrawn after freeze then shutdown](../releases/e-p1-v2.7-ringprobe27-test.md); offline only, spec at `233fb9b` |
 
 Ringprobe27 (checked 2026-12-26): MN10300 in `build/toolchain/bin`,
 `builds/e-p1-v27-beta1.json` from tag `e-p1-v2.7-beta1`, `ring27.c`,

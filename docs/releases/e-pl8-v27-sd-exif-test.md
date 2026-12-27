@@ -221,6 +221,55 @@ the wrapper. The delayed reads again finished after `Start_Through`
 at about 222 ms. A temporary input buffer solves neither ownership of
 the active tables nor safe publication. The wrapper discarded the data.
 
+### Guest-side bank selection
+
+`node --test emulator/epl8/sd-bank.test.mjs` runs a bounded replay on the
+decoded `e-pl8-v27-crops-exif-2` baseline. It needs the local updater
+and MN10300 toolchain. The test links `emulator/epl8/sd-bank.S` with the
+existing album wrapper and LUT validator, changes `rd` to `r` in the
+test image and relocates the path, flags, inputs, labels and tables into
+one block. Nothing is packed for the camera.
+
+Stock MAIN `+5990` describes 43 blocks at `0xa02ba540`, each with 16 KiB
+of data followed by 64 guard bytes. `+14019c` checks the guards. The
+experiment reserves slot 42 (`0xa0362fc0`) only when the second bitmap
+word at `0xa0ab04ac` is zero, leaving at least ten other slots free at
+that instant. The test supplies the four OS lock service returns and
+file replies. The guest executes the `+22c7` callback wrapper, not a
+host-side table copy. No lock spans a file operation.
+
+**Unproven assumption:** the top byte of the second bitmap word is
+available and starts at zero every boot. The stock allocation indices
+use only bits 0–10 in that word. The replay uses the high byte for
+loading (1), ready (2), selected (3) or built-ins (4). This does not
+establish that other firmware tasks leave it alone, that the pool can
+spare a permanent block, or that another CPU sees all writes in order.
+The stock buffered reader also allocates a separate temporary block
+at `+51e287` and uses its result without a null check. The initial free
+count does not guarantee availability later.
+
+At the first `Start_Through` (`+2ae82e`), the guest selects a completed
+bank with at least one accepted file or locks in the built-ins. A late
+writer releases slot 42 through `+266d` after the last close. The native
+packed-effect routines now return the selected pointers in the replay:
+six curves, five wheel pairs, the second Grainy Film pass and the LEICA M
+matrix. Grainy II, Pop Art II and the identity control keep their original
+pointers. This checks dispatch with synthetic requests, not rendered images.
+
+| Bounded input | Result |
+|---|---|
+| Exact 722-byte withdrawn ART5 fixture, checked by SHA-256 | Mask `0x10`; only the ART5 label changed to `SD TRI-X` in the private bank. |
+| Six different curves | Built-ins during every read and before stream start, then samples 21–26. The allocator returned all 42 remaining slots without returning the held block. |
+| Stream start during the third read | Built-ins through restart. Slot 32 stayed allocated to the other caller; the stock allocator could reuse slot 42. |
+| Missing ART2, short ART3, oversized ART4 and failed ART6 close | Mask `0x11`; only ART1 and ART5 changed. |
+| No usable files, no card or a busy second bitmap word | No private bank selected. |
+
+The CPU watchpoint detected no MAIN writes. The six-file guard remained
+intact. Six tests passed including the parent; deleting one guest
+instruction at a time killed 169/169 mutants, with 169/169 instructions
+covered and maximum CRAP 3. Live SD timing, physical cache visibility,
+English menu and EXIF label routing and the camera reset are still open.
+
 ## Archived test procedure (cancelled)
 
 1. Start with only the test `LOOKS/ART5.LUT` in the card's LOOKS folder.

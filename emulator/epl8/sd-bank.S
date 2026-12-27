@@ -1,0 +1,149 @@
+/* E126 emulator experiment only. The second allocator word covers
+   slots 32..42. Test the hypothesis that its top byte is unused.
+   All transitions run inside the stock allocator lock (+22c7).
+   0 idle, 1 loading, 2 complete, 3 selected, 4 built-ins for this boot. */
+	.text
+	.global _load,through
+	.equ tail,0xa0ab04ac
+	.equ phase,tail+3
+	.equ bank,0xa0362fc0
+
+claim:
+	mov (tail),d0
+	cmp 0,d0
+	bne unavailable
+	/* Only proceed if the last eleven slots are all free. */
+	mov 0x01000400,d0
+	mov d0,(tail)
+	mov bank,a0
+	ret [],0
+unavailable:
+	mov 0,a0
+	ret [],0
+
+complete:
+	movbu (phase),d0
+	cmp 1,d0
+	bne discard
+	movbu (_accepted),d0
+	cmp 0,d0
+	beq discard
+	mov 2,d0
+	movbu d0,(phase)
+	ret [],0
+discard:
+	mov 4,d0
+	movbu d0,(phase)
+	mov bank,a0
+	jmp release_slot
+
+seal:
+	movbu (phase),d0
+	cmp 2,d0
+	bhi sealed
+	beq activate
+	mov 4,d0
+	bra store
+activate:
+	mov 3,d0
+store:
+	movbu d0,(phase)
+sealed:
+	ret [],0
+
+/* The existing album wrapper preserves both original fopen arguments.
+   Never hold the pool lock over a file service or a table copy. */
+_load:
+	add -12,sp
+	mov claim,a0
+	call locked,[d2,d3,a2],16
+	cmp 0,a0
+	beq done
+	mov builtins,a1
+	mov 0xc90,d0
+	call copy,[],0
+	mov _matrix,a0
+	mov builtin_matrix,a1
+	mov 20,d0
+	call copy,[],0
+	mov _labels,a0
+	mov builtin_labels,a1
+	mov 264,d0
+	call copy,[],0
+	mov path_ram,a0
+	mov path_rom,a1
+	mov 20,d0
+	call copy,[],0
+	/* copy exhausts the byte count in d0. */
+	movhu d0,(_started)
+	call _stage,[],0
+	mov complete,a0
+	call locked,[d2,d3,a2],16
+done:
+	ret [],12
+
+copy:
+	mov (a1),d1
+	mov d1,(a0)
+	inc4 a1
+	inc4 a0
+	add -4,d0
+	bne copy
+	ret [],0
+
+/* Replace the first six bytes at Start_Through. Replay its arguments. */
+through:
+	mov seal,a0
+	call locked,[d2,d3,a2],16
+	mov 1,d0
+	mov 0x7dcd108b,a0
+	jmp resume
+
+/* Enter only from the baseline's first-variant return sites. Keep the
+   native selector and the two different Grainy Film return frames. */
+	.macro curve slot, second=0
+curve\slot\second:
+	movbu (phase),d0
+	cmp 3,d0
+	bne 1f
+	mov bank+512*\slot,a0
+	bra 2f
+1:	mov builtins+512*\slot,a0
+2:
+	.if \second
+	retf [a2],4
+	.else
+	ret [d2,d3,a2,a3],24
+	.endif
+	.endm
+	.irp slot,0,1,2,3,4,5
+	curve \slot
+	.endr
+	curve 4,1
+
+	.macro wheel slot
+wheel\slot:
+	movbu (phase),d0
+	cmp 3,d0
+	bne 1f
+	mov _wheels+24*\slot,a1
+	bra 2f
+1:	mov builtins+0xc00+24*\slot,a1
+2:	mov a1,d0
+	add 12,d0
+	jmp wheel_resume
+	.endm
+	.irp slot,0,1,2,3,5
+	wheel \slot
+	.endr
+
+matrix:
+	/* The first instruction at matrix_resume reloads d0 from a2. */
+	movbu (phase),d0
+	cmp 3,d0
+	bne builtin
+	mov _matrix,a1
+	jmp matrix_resume
+builtin:
+	mov builtin_matrix,a1
+	jmp matrix_resume

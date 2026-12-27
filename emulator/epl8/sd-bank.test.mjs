@@ -1,0 +1,304 @@
+// Exercise the guest's ownership and publication decisions separately from
+// the physical cache, filesystem and scheduling behaviour.
+import assert from 'node:assert/strict';
+import {execFileSync} from 'node:child_process';
+import {createHash} from 'node:crypto';
+import {existsSync,mkdtempSync,readFileSync,rmSync,writeFileSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import test from 'node:test';
+import {readBin} from '../../third_party/om-emu/emu/host/boot.mjs';
+import {MODELS} from '../../third_party/om-emu/emu/src/fw/models.mjs';
+import {R,S,PC,SP,MDR,A0,D0} from '../../third_party/om-emu/emu/src/core/cpu.mjs';
+import {run,resetInterp,setBreakpoints,RUN_BP} from '../../third_party/om-emu/emu/src/core/interp.mjs';
+import {initMemory,addRegion,DRAM_OFF,K_RAM,dbgWrite,dbgRead,ld32,ld8,st16,st32,setWatchpoints}
+  from '../../third_party/om-emu/emu/src/core/mem.mjs';
+
+const mainFile='build/e-pl8-v27-crops-exif-2/card/DCOLYMP/E1269999.BIN';
+const base=0x7d971020, builtins=base+0xe5a30, bank=0xa0362fc0, tail=0xa0ab04ac;
+const stack=0x605c15a4, done=stack+256, start=base+0x2ae82e;
+const open=base+0x510c65, read=base+0x510df7, close=base+0x510c6e;
+const sites=[base+0xe0bdc8,base+0xe0d658], album=0x60960c7c, mode=0x7e7f4f76;
+const bytes=(a,n)=>Buffer.from(dbgRead(a,n));
+
+function link(dir){
+  const tool=(name,...args)=>execFileSync('build/toolchain/bin/mn10300-elf-'+name,args,{encoding:'utf8'});
+  const elf=dir+'/bank';
+  tool('as','-o',elf+'.o','emulator/epl8/sd-bank.S');
+  tool('as','-o',dir+'/open.o','tools/epl8_sd.S');
+  tool('gcc','-Os','-ffreestanding','-fno-builtin','-Dload=stage','-c','tools/epl8_sd.c','-o',dir+'/stage.o');
+  const symbols={fw_open:open,fw_read:read,fw_close:close,locked:base+0x22c7,
+    release_slot:base+0x266d,resume:start+6,wheel_resume:base+0x475487,
+    matrix_resume:base+0x47424d,builtins,builtin_matrix:builtins+0xe20,
+    builtin_labels:base+0x3d400,_curves:bank,_wheels:bank+0xc00,_matrix:bank+0xe20,
+    _labels:bank+0x1000,_started:bank+0x1ff0,_accepted:bank+0x1ff1,_files:bank+0x2100};
+  // Keep the initial path in ROM and give the mutable slot digit a RAM address.
+  writeFileSync(elf+'.ld',`SECTIONS {
+    .text ${base+0x3a400} : { *(.text*) *(.rodata*) . = ALIGN(4); }
+    path_rom = .;
+    .data ${bank+0x2000} : AT(path_rom) { path_ram = .; *(.data*) . = ALIGN(4); }
+  }`);
+  tool('ld','-T',elf+'.ld','-e','entry',...Object.entries(symbols).map(([k,v])=>`--defsym=${k}=${v}`),
+    elf+'.o',dir+'/open.o',dir+'/stage.o','-o',elf);
+  tool('objcopy','-O','binary',elf,elf+'.bin');
+  const code=readFileSync(elf+'.bin');
+  const sym=Object.fromEntries(tool('nm',elf).trim().split('\n').map(line=>{
+    const [address,,name]=line.split(/\s+/);
+    return [name,parseInt(address,16)];
+  }));
+  const pos=sym.mode-sym.claim;
+  assert.equal(code.subarray(pos,pos+3).toString(),'rd\0');
+  code[pos+1]=0;
+  assert.equal(code.subarray(sym.path_rom-sym.claim,-2).toString(),'C:\\LOOKS\\ART1.LUT\0');
+  return {code,sym};
+}
+
+function redirect(site,target,original){
+  assert.equal(bytes(site+2,4).readUInt32LE(),original);
+  const jump=Buffer.alloc(5,0xdc);
+  jump.writeInt32LE(target-site,1);
+  dbgWrite(site,jump);
+}
+
+function setup({code,sym}){
+  MODELS.E126={rom_len:0x11fffc0,rom_sha256:'14c68eba790445f4b33692a80eafd10b1265eb6633c1e180b6089c8c225fedbd'};
+  const main=readBin(mainFile,'E126').rom;
+  assert.equal(createHash('sha256').update(main).digest('hex'),
+    '40b1e137add6820469f0d77cf103cf80579c4e5d34a49d115ea680e1f97cc222');
+  initMemory(32<<20);
+  resetInterp();
+  for(const [address,size,offset] of [[base,0x1200000,0],[0x605c0000,65536,0x1200000],
+    [0xa0ab0000,65536,0x1210000],[0xa0360000,65536,0x1220000]]){
+    addRegion({base:address,size,off:DRAM_OFF+offset,kind:K_RAM,name:'SD bank fixture'});
+  }
+  dbgWrite(base,main);
+  assert.deepEqual(bytes(sym.claim,code.length),Buffer.alloc(code.length,255));
+  dbgWrite(sym.claim,code);
+  for(const site of sites){
+    assert.equal(bytes(site,7).readInt32LE(1)+site,open);
+    const offset=Buffer.alloc(4);
+    offset.writeInt32LE(sym.entry-site);
+    dbgWrite(site+1,offset);
+  }
+  redirect(start,sym.through,0x7dcd108b);
+  for(const i of [0,1,2,3,5]){
+    const stub=builtins+0xd00+32*i;
+    redirect(stub,sym[`curve${i}0`],builtins+512*i);
+    redirect(stub+10,sym[`wheel${i}`],builtins+0xc00+24*i);
+  }
+  redirect(base+0x47706a,sym.curve40,builtins+2048);
+  redirect(base+0x4772e1,sym.curve41,builtins+2048);
+  redirect(builtins+0xe0e,sym.matrix,builtins+0xe20);
+  // Keep +22c7 and both stock bitmap routines. Supply just the OS lock
+  // operations and the three file service replies in this bounded test.
+  for(const [offset,mask,size] of [[0x66e48,128,8],[0x51305,240,32],[0x513f8,128,8]]){
+    dbgWrite(base+offset,Buffer.from([0xdf,mask,size]));
+  }
+  // The last OS call may clobber d0, which Start_Through needs back.
+  dbgWrite(base+0x66e91,Buffer.from([0x00,0xdf,128,8]));
+  for(const [pc,mask,size] of [[open,0,4],[read,240,24],[close,176,16]]){
+    dbgWrite(pc+1,Buffer.from([0xdf,mask,size]));
+  }
+  setWatchpoints([{lo:base,hi:base+main.length,kind:2}],{log:()=>assert.fail('guest wrote MAIN')});
+}
+
+function begin(pc,frame=0,sp=stack){
+  R.fill(0);
+  R[PC]=pc; R[SP]=sp-frame; R[MDR]=done;
+  st32(sp,done);
+  S.insns=0; S.fault=null; S.limit=500000;
+}
+
+function stop(pc,...unexpected){
+  setBreakpoints([pc,open,read,close,base+0x1eb9,base+0x67cb,...unexpected]);
+  assert.equal(run(S.limit),RUN_BP,`at ${R[PC].toString(16)}: ${JSON.stringify(S.fault)}`);
+  assert.equal(R[PC],pc);
+  if([open,read,close].includes(pc)) R[PC]++;
+}
+
+function seal(){
+  begin(start,0,stack+1024);
+  R[A0+2]=0x60200000;
+  stop(base+0x22e3); // Exactly one locked callback, even on stream restart.
+  stop(start+6,base+0x22c7);
+  assert.deepEqual([R[SP],R[D0],R[A0],R[A0+2]],[stack+1024,1,0x7dcd108b,0x60200000]);
+}
+
+function checkDispatch(expected){
+  const sp=stack+1024, ctx=sp+256;
+  for(let i=0;i<6;i++){
+    begin(base+0x476f55,24,sp);
+    R[D0+1]=0x01010064+i;
+    R[A0]=ctx;
+    st16(ctx+14,0x100);
+    stop(done);
+    assert.deepEqual([R[SP],R[A0]>>>0],[sp,expected+512*i]);
+    if(i===4) continue;
+    begin(base+0x4751c6,0,sp);
+    R[D0+1]=0x01010064+i;
+    stop(base+0x475487);
+    const pair=expected+0xc00+24*i;
+    assert.deepEqual([R[A0+1]>>>0,R[D0]>>>0],[pair,pair+12]);
+  }
+  for(const variant of [1,2]){
+    begin(base+0x477291,4,sp);
+    R[A0]=ctx;
+    st32(ctx+4,ctx+128);
+    st32(ctx+48,0x01000068+(variant<<16));
+    st16(ctx+140,0x101);
+    stop(done);
+    assert.deepEqual([R[SP],R[A0]>>>0],[sp,variant===1?expected+2048:base+0x5b780e]);
+  }
+  for(const id of [0x01010064,0x01020064,0x0200008f]){
+    begin(base+0x4741ef,0,sp);
+    R[D0+3]=id;
+    R[A0+2]=0x1234;
+    stop(base+0x47424f);
+    if(id===0x01010064){
+      assert.equal(R[D0],0x1234);
+      assert.equal(R[A0+1]>>>0,expected+0xe20);
+    }else assert.equal(R[A0+1],base+(id===0x0200008f?0x5c11a6:0x5c1182));
+  }
+}
+
+function load(files,{site=sites[0],during=()=>{},closeError=-1}={}){
+  begin(site);
+  R[A0]=album; R[A0+1]=mode;
+  for(let i=0;i<6;i++){
+    stop(open);
+    assert.equal(bytes(R[A0],18).toString(),`C:\\LOOKS\\ART${i+1}.LUT\0`);
+    assert.equal(bytes(R[A0+1],2).toString(),'r\0');
+    const file=files[i];
+    R[A0]=file?0x60200000:0;
+    if(!file) continue;
+    stop(read);
+    assert.deepEqual([R[A0]>>>0,R[A0+1],R[D0],R[D0+1]],[bank+0x2100+1028*i,0x60200000,1,1025]);
+    const saved=R.slice();
+    during(i);
+    R.set(saved);
+    const payload=file.subarray(0,1025);
+    dbgWrite(R[A0]>>>0,payload);
+    R[D0]=payload.length;
+    stop(close);
+    assert.equal(R[A0],0x60200000);
+    R[D0]=i===closeError?-1:0;
+  }
+  stop(open);
+  assert.deepEqual([R[A0],R[A0+1],R[SP]],[album,mode,stack-4]);
+}
+
+function bypass(site){
+  begin(site,0,stack+1024);
+  R[A0]=album; R[A0+1]=mode;
+  stop(open);
+  assert.deepEqual([R[A0],R[A0+1],R[SP]],[album,mode,stack+1020]);
+}
+
+function allocate(){
+  begin(base+0x245d,0,stack+1024);
+  stop(done);
+  return R[A0]>>>0;
+}
+
+function fresh(word=0){
+  st32(tail-4,0);
+  st32(tail,word);
+  dbgWrite(bank,Buffer.alloc(0x4040,0xa5));
+}
+const samples=address=>Array.from({length:6},(_,i)=>bytes(address+i*512,2).readUInt16LE());
+
+test('E126 guest SD bank', {skip:!existsSync(mainFile)}, async t=>{
+  const dir=mkdtempSync(tmpdir()+'/e126-bank-');
+  t.after(()=>rmSync(dir,{recursive:true,force:true}));
+  const image=link(dir), {sym}=image;
+  setup(image);
+  const files=Array.from({length:6},(_,i)=>{
+    const f=Buffer.alloc(722);
+    f.write('LUT1'); f[6]=32; f.write(`LOOK ${i+1}`,706);
+    for(let j=0;j<256;j++) f.writeUInt16LE(j*3+21+i,16+j*2);
+    return f;
+  });
+  await t.test('the exact withdrawn ART5 fixture changes only its own label',()=>{
+    const art5=Buffer.alloc(722);
+    art5.write('LUT1'); art5[6]=32; art5.write('SD TRI-X',706);
+    bytes(builtins+4*512,512).copy(art5,16);
+    assert.equal(createHash('sha256').update(art5).digest('hex'),
+      'de665479a08a8c16001300c50daedcbd6a4c3d02cf3c29c399a15952529bff63');
+    fresh();
+    load([null,null,null,null,art5]);
+    seal();
+    checkDispatch(bank);
+    assert.equal(ld8(sym._accepted),16);
+    assert.deepEqual(bytes(bank,0xc90),bytes(builtins,0xc90));
+    assert.deepEqual(bytes(sym._matrix,18),bytes(builtins+0xe20,18));
+    const expected=bytes(base+0x3d400,264);
+    expected.write('SD TRI-X\0',4*44+12,'utf16le');
+    assert.deepEqual(bytes(sym._labels,264),expected);
+  });
+  await t.test('all six remain private until the first stream, then survive remount and restart',()=>{
+    fresh();
+    load(files,{site:sites[1],during:i=>{
+      assert.equal(ld32(tail),0x01000400);
+      checkDispatch(builtins);
+      if(i===3) bypass(sites[0]);
+    }});
+    assert.equal(ld32(tail),0x02000400);
+    checkDispatch(builtins);
+    seal();
+    assert.equal(ld32(tail),0x03000400);
+    // Start at slot 42: the stock allocator must wrap, not alias the bank.
+    st32(0xa0ab02ac,41);
+    for(let i=0;i<42;i++) assert.equal(allocate(),0xa02ba540+16448*i);
+    assert.equal(ld32(tail-4)>>>0,0xffffffff);
+    assert.equal(ld32(tail),0x030007ff);
+    bypass(sites[0]);
+    seal();
+    checkDispatch(bank);
+    assert.equal(ld8(sym._accepted),63);
+    assert.deepEqual(samples(bank),[21,22,23,24,25,26]);
+    for(let i=0;i<6;i++) assert.equal(bytes(sym._labels+i*44+12,14).toString('utf16le'),`LOOK ${i+1}\0`);
+    assert.deepEqual(bytes(bank+0x4000,64),Buffer.alloc(64,0xa5));
+  });
+  await t.test('late completion releases only our slot and cannot publish on restart',()=>{
+    fresh();
+    load(files,{during:i=>{
+      if(i!==2) return;
+      st32(0xa0ab02ac,31);
+      assert.equal(allocate(),0xa02ba540+32*16448);
+      seal();
+      checkDispatch(builtins);
+    }});
+    assert.equal(ld32(tail),0x04000001);
+    seal();
+    bypass(sites[1]);
+    checkDispatch(builtins);
+    st32(0xa0ab02ac,41);
+    assert.equal(allocate(),bank);
+  });
+  await t.test('missing, truncated, oversized and failed closes keep their built-ins',()=>{
+    fresh();
+    load([files[0],null,files[2].subarray(0,721),Buffer.concat([files[3],Buffer.alloc(303)]),
+      files[4],files[5]],{closeError:5});
+    seal();
+    checkDispatch(bank);
+    assert.equal(ld8(sym._accepted),17);
+    assert.deepEqual(samples(bank),[21,8,12,20,25,12]);
+    assert.deepEqual(bytes(sym._labels+44,132),bytes(base+0x3d400+44,132));
+    assert.deepEqual(bytes(sym._wheels+24,120),bytes(builtins+0xc00+24,120));
+  });
+  await t.test('no accepted files, no card and a busy pool never activate private data',()=>{
+    fresh();
+    load([]);
+    assert.equal(ld32(tail),0x04000000);
+    seal();
+    checkDispatch(builtins);
+    for(const word of [0,1,0x400,0x7ff]){
+      fresh(word);
+      if(word) bypass(sites[0]);
+      seal();
+      bypass(sites[0]);
+      checkDispatch(builtins);
+      assert.equal(ld32(tail),0x04000000|word);
+      assert.deepEqual(bytes(bank,0x4040),Buffer.alloc(0x4040,0xa5));
+    }
+  });
+});

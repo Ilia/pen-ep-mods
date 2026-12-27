@@ -39,6 +39,17 @@ node --test emulator/epl8/sd.test.mjs
 
 ### Trial results
 
+The [private bank replay](../releases/e-pl8-v27-sd-exif-test.md#guest-side-bank-selection)
+uses the camera-tested `e-pl8-v27-crops-exif-2` image in memory. The
+guest stages buffered reads, makes one selection at first stream start
+and returns the selected pointers from the image routines. File and OS
+lock replies are supplied in this test. The state byte and the pool
+reservation are experimental. There is no updater for this experiment.
+
+```sh
+node --test emulator/epl8/sd-bank.test.mjs
+```
+
 The [direct and buffered read comparison](../releases/e-pl8-v27-sd-exif-test.md#direct-and-buffered-reads)
 found card transfers directly into MAIN with `rd`. The `r` control uses
 a filesystem buffer and still copies into MAIN. Run with the withdrawn

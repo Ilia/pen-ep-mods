@@ -512,6 +512,28 @@ outputs. A separate Natural JPEG trace found that the guest passes
 720 × 264 to review. ART uses a different path. Neither measurement
 shows encoded pixels.
 
+For ART 5, `0x7E737593` returns the 720 × 265 rectangle to both
+callers (`0x7E77DA0F` and `0x7E77DA35`). Only the second call
+calculates 720 × 130. `0x7E7393B9` writes two horizontal segments
+from x=0 to 719 at y=175 and 304 at context +288, and reads aspect
+7 from `0x1112`. With 4:3 it clears the segments. No guest CPU read
+of these 32 bytes through either alias was observed before live view
+resumed. These segments do not establish the displayed ART crop.
+
+Stock 1.8 restored ART 5 variant 1 and portrait 3:4 from flash alone.
+The stock filter changes the video buffer every four VSyncs. On the
+ordinary path the last change was 61 ms before the deadline, so the
+last 100 ms showed only one address. The stock ART 5 check requires
+the measured counts below, agreement between guest waits and IMG
+completions, three buffers in the last four changes and intervals of
+66.732 ± 3 ms. A repeated OSD commit does not count as a change.
+Other modes and modified images still require full-speed preview.
+
+| Stock ART 5 | MOV wakes | IMG completions | Combined commits | Video runs |
+|---|---:|---:|---:|---:|
+| Fast | 201 | 102 | 112 | 44 |
+| Ordinary | 192 | 96 | 102 | 46 |
+
 The first five packed groups passed 35 named checks: update 2,
 routines 16, panels 4, crops 6 and shots 7. There were no failures,
 cancellations, skips or TODOs. With the installed firmware intact, the
@@ -520,6 +542,47 @@ damaged card failed without a firmware write. All nine JPEG choices
 and wrap kept earlier files intact. The six English labels, faster
 previews and Drive restriction passed together with the name hook.
 This is still a subset of 2.7.
+
+### First paired shot after restart
+
+The expanded gate initially passed 43 of 44 checks. Its first-shot
+test incorrectly required the TRI-X curve at every luminance lookup.
+After the correction below, the packed gate passed **44 of 44**:
+update 2, routines 16, panels 4, crops 6, shots 7, RAW 6 and banks 3.
+There were no failures, cancellations, skips or TODOs. The 1.L image
+hash was unchanged throughout. The first-shot check caught 41 of 41
+mutations, including every omitted, duplicated, substituted or swapped
+processing step and a changed final byte in either curve. No changed
+function scores above CRAP 30 (`raw-capture.mjs` `checkFile` 9.02,
+`recording.mjs` 6.32, `banks.test.mjs` `restart` 5).
+I selected RAW before ART 5 variant 1, then the last aspect (3:4 on
+stock, 65:24 on 1.L). After committing MODE and discarding RAM, I
+traced both startup paths on each image. All four traces had the same
+sequence at the return from the Y selector (`0x7E232C1C`):
+
+| Stage | Caller return | Mode | Stock pointer | 1.L pointer |
+|---|---|---:|---|---|
+| Before RAW start | `0x7E22F7E6` | 3 | `0x7E448AC0` | `0x7E448AC0` |
+| Between RAW start and strip lengths | `0x7E22F7AD` | 3 | `0x7E448AC0` | `0x7E448AC0` |
+| Between ORF and JPEG serialisation | `0x7E22F7AD` | 74 | `0x7E448AC0` | `0x7E12DC00` |
+
+The replay checks the exact interleaving with the RAW driver, strip
+length collector and both TIFF writers, including their record types.
+It hashes all 512 bytes at every selection. Natural must match
+`76f69fe0a6600ea815a48595f8f970a08ea06a1933cc63870c0ed2e4b7d8a8e7`;
+the last pass on 1.L must match the E-P1 TRI-X curve
+`ebaef70b61490c66117cdfc2117ac4bbc80f55637c4c813d26d399a4b080d158`.
+Both 1.L source records contained the film white balance, monochrome
+matrix, 120 wheel bytes and ten gain words. The 1.L ORFs matched
+byte for byte across startup paths, as did the two JPEGs.
+
+The separate stock 3:4 control passed the file checks on both paths
+but did **not** produce byte-identical files. Nine bytes at offset
+16,404 in the ORF and 15,888 in the JPEG matched a difference at
+source record +11,232: all zero on fast startup and
+`44 9e 04 60 c4 9c 04 60 01` on ordinary startup. These bytes precede
+CMIO. Their purpose is unknown. The 1.L test compares the complete
+files without masking those bytes.
 
 The builder needs Python 3 and the three reviewed JSON files under
 `builds/`. No assembly step is needed after rebuilding the parents.
@@ -533,4 +596,6 @@ python3 -I "research_notes/E-P5 integration/build_stills.py" builds/e-p5-v27-sti
 python3 -I "research_notes/E-P5 integration/test_stills.py"
 python3 -I emulator/gen_e108.py
 ../.pen-heavy-tools/heavy.sh python3 -I tools/make.py builds/e-p5-v27-stills.json
+python3 -I emulator/test_e108.py
+../.pen-heavy-tools/heavy.sh python3 -I emulator/check_e108.py build/e-p5-v27-stills/card/DCOLYMP/E1089999.BIN
 ```

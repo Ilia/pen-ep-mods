@@ -43,3 +43,11 @@ _picture:
 #ifdef WITH_BATTERY
 #include "battery.S"
 #endif
+
+#ifdef WITH_MENU
+	.global _setting
+_setting:
+	add -12,sp
+	call info_get,[d2,d3],16
+	ret [],12
+#endif

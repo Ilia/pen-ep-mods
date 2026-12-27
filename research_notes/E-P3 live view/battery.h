@@ -55,7 +55,13 @@ static unsigned percentage(void)
 
 static void draw_percent(word plane, unsigned value)
 {
+#ifdef WITH_MENU
+    /* A previously drawn stock icon can remain above img3 until the
+       next GUI repaint. Leave its full LCD width clear, including at boot. */
+    volatile byte *start = (volatile byte *)plane + 6 * PITCH + 24;
+#else
     volatile byte *start = (volatile byte *)plane + 6 * PITCH + 6;
+#endif
     for (unsigned y = 0; y < 18; y++)
         for (unsigned x = 0; x < 52; x++) start[y * PITCH + x] = 4;
     volatile byte *out = start + 2 * PITCH + 3;

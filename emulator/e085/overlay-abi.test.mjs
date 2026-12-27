@@ -12,6 +12,7 @@ import { R, S, PC, SP, MDR } from '../../third_party/om-emu/emu/src/core/cpu.mjs
 import { resetInterp, run, setBreakpoints, RUN_BP, RUN_LIMIT } from '../../third_party/om-emu/emu/src/core/interp.mjs';
 import { initMemory, addRegion, DRAM_OFF, K_RAM, dbgWrite, dbgRead, st8, st16, st32, ld32 } from '../../third_party/om-emu/emu/src/core/mem.mjs';
 
+const switches = process.env.E085_SWITCHED;
 const battery = process.env.E085_BATTERY;
 const binary = battery || process.env.E085_METER || process.env.E085_OVERLAY;
 const tick = 0x6ea6d000, commit = tick + 20, loader = 0x6ea77000, resume = 0x6e8904c9;
@@ -20,7 +21,7 @@ const af = 0x20000, stack = 0x80000, getter = 0x6e630d6b, name = 0x6e87a780;
 const img1 = 0x6034cb10, img3 = img1 + 8, video = 0xada76300, reg = 0x9a900040;
 const bytes = (a, n) => Buffer.from(dbgRead(a, n));
 
-function init() {
+function init(image = binary) {
   initMemory(16 << 20);
   resetInterp();
   const pages = [0, 0x60300000, 0x60500000, 0x60600000, 0x60700000, 0x6e800000, 0x6ea00000, 0x9a900000, 0xaea00000];
@@ -29,7 +30,7 @@ function init() {
   addRegion({ base: 0xad900000, size: 0x400000, kind: K_RAM, name: 'video', off: DRAM_OFF + 0x900000 });
   addRegion({ base: 0x6e700000, size: 0x100000, kind: K_RAM, name: 'power', off: DRAM_OFF + 0xd00000 });
   addRegion({ base: 0x6eb00000, size: 0x100000, kind: K_RAM, name: 'status', off: DRAM_OFF + 0xe00000 });
-  dbgWrite(tick, readFileSync(binary));
+  dbgWrite(tick, readFileSync(image));
   dbgWrite(active, Buffer.alloc(32));
   st32(0x6055f46c, 0);
   st32(0x60575e04, 0);
@@ -50,7 +51,7 @@ function init() {
   dbgWrite(name + 16, Buffer.from('B'));
 }
 
-function execute(pc, mode, stock = af, duringScan) {
+function execute(pc, mode, stock = af, duringScan, settings) {
   R.fill(0);
   R[SP] = stack;
   R[PC] = pc;
@@ -70,10 +71,13 @@ function execute(pc, mode, stock = af, duringScan) {
   step();
   if (mode !== undefined) {
     assert.deepEqual([R[PC], R[0], R[1], R[4]], [getter, 0x9481, 0, 0]);
-    R[PC] = R[MDR];
-    R[SP] += 12;
-    R[0] = mode;
-    step();
+    if (settings) readSettings(step, mode, settings);
+    else {
+      R[PC] = R[MDR];
+      R[SP] += 12;
+      R[0] = mode;
+      step();
+    }
   }
   assert.deepEqual([R[PC], R[SP], R[2], R[3], R[6], R[7]], [end, stack, 1002, 1003, 1006, 1007]);
   if (pc === commit) {
@@ -81,6 +85,28 @@ function execute(pc, mode, stock = af, duringScan) {
     return ld32(reg) >>> 0;
   }
   return ld32(active) >>> 0;
+}
+
+// Run the actual row getter, including its bounds checks. Only the
+// underlying parameter service returns fixture values.
+function readSettings(step, mode, settings) {
+  const seen = [];
+  function reply(value) {
+    R[0] = value;
+    setBreakpoints([R[MDR]]);
+    step();
+    setBreakpoints([getter, loader]);
+    step();
+  }
+  reply(mode);
+  while (R[PC] === getter) {
+    const index = R[1] - 10728;
+    assert.deepEqual([R[0], R[4]], [0x85d4, 0]);
+    assert.ok(index >= 0 && index < 3 && !seen.includes(index));
+    seen.push(index);
+    reply(settings[index]);
+  }
+  assert.deepEqual(seen.sort(), [0, 1, 2]);
 }
 
 if (binary) test('E085 overlay: draw only named modes and never overwrite the displayed plane', () => {
@@ -495,4 +521,56 @@ if (battery) test('E085 battery: ADC boundaries and simultaneous label, meter an
   assert.equal(execute(tick), 0);
   assert.equal(execute(commit), af);
   icon(false);
+});
+
+if (switches) test('E085 menu: independently switch battery, MF meter and film name through the row getter', () => {
+  init(switches);
+  addRegion({ base: 0x6e600000, size: 0x100000, kind: K_RAM, name: 'parameters', off: DRAM_OFF + 0xf00000 });
+  dbgWrite(getter, Buffer.from([0xdf, 0xc0, 12]));
+  const ops = JSON.parse(readFileSync(process.env.E085_MENU_OPS));
+  for (const at of [0x6e85e1d8, 0x6ea71000])
+    dbgWrite(at, Buffer.from(ops.find(op => op.at === at).new, 'hex'));
+  st16(source, 512);
+  st16(level, 100);
+  sample(745, true);
+  st32(0x60575e04, mf - 5);
+  st8(mf, 1);
+  dbgWrite(video, chart(0, 255, 255));
+  const regions = [[0, 28], [50, 168], [28, 46]];
+  const read = (plane, [first, end]) => bytes(plane + first * 448, (end - first) * 448);
+  const draw = settings => execute(tick, 100, af, undefined, settings);
+  const full = draw([1, 1, 1]);
+  assert.equal(execute(commit), full);
+  const reference = regions.map(region => read(full, region));
+  assert.deepEqual(reference.map(p => p.filter(Boolean).length), [52 * 18, 2820, 16 * 18]);
+  const percent = createHash('sha256');
+  for (let y = 6; y < 24; y++) percent.update(reference[0].subarray(448 * y + 24, 448 * y + 76));
+  assert.equal(percent.digest('hex'), percentRasters[100], 'percentage beside the native icon');
+  const store = new Map([[reg - 16, 9], [reg, front], [0x9a900384, 0x8080fe], [0x9a900390, 0x808000]]);
+  for (const mask of [0, 1, 2, 3, 4, 5, 6, 7, 0]) {
+    const settings = [1, 2, 4].map(bit => Number(Boolean(mask & bit)));
+    const plane = draw(settings);
+    assert.equal(execute(commit), mask ? plane : af);
+    icon(Boolean(mask & 1));
+    assert.equal(ld32(meter) & 0xffff, mask & 2 ? 1530 : 0);
+    if (mask === 6) {
+      store.set(reg, plane);
+      const lcd = display({ store, rd: (a, n) => bytes(a + 0x40000000, n) }, Buffer.alloc(720 * 480));
+      checkMeter(lcd, 96, 16 * 18 * 4);
+      assert.throws(() => checkMeter(lcd, 96), /footprint/);
+      assert.throws(() => checkMeter(lcd, 96, 16 * 18 * 4 - 1), /footprint/);
+    }
+    if (!mask) {
+      assert.equal(plane, 0);
+      continue;
+    }
+    for (const [i, region] of regions.entries()) {
+      const wanted = settings[i] ? reference[i] : Buffer.alloc(reference[i].length);
+      assert.ok(read(plane, region).equals(wanted), `mask ${mask}, setting ${7040 + i}`);
+    }
+  }
+  assert.equal(draw([2, 65535, 256]), 0);
+  st8(0x607147a9, 9);
+  assert.equal(execute(tick), 0);
+  assert.equal(execute(commit), af);
 });

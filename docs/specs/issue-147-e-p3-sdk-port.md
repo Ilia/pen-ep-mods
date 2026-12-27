@@ -537,6 +537,180 @@ mutations. The JS checks rejected 17/17 marker, 25/25 installation,
 30/30 meter LCD, 21/21 film label and 23/23 restart mutations. The
 highest measured CRAP scores were 24 for Python and 22 for JS.
 
+## 18. Custom Menu: row layout and settings probes
+
+These probes are separate from the meter image. `custom_rows.py` inserts
+rows after a **stock** index, so adding rows to A cannot change where the
+builder inserts a row in D. The seven-row layout test places three rows
+after MF Assist, two after Info Settings, one after Histogram Settings
+and one after ISO-Auto. It checks every stock item and child, including
+Eye-Fi. It does not implement MIN SHUTTER.
+
+| Data | Stock | Probe |
+|---|---|---|
+| Items, 16 bytes each | `0x6F1DAAAC` | `0x6EA75100` |
+| Children, 8 bytes each | `0x6F1DBB3C` | `0x6EA75700` |
+| Visibility and availability, 2 bytes each | `0x60716328` | `0x6EA75A00` |
+| Extra mode controller nodes | none | `0x6EA75B00` |
+
+All ten item references, ten child pointers and six state references
+move together. The ten tab sizes come from `0x6EAF9908` (RAM
+`0x60353688`). The constructor at `0x6F0DF21A` clears two bytes per
+item. In addition to the six compared bounds, two instructions load the
+last index directly: `0x6F0DF3EA` and `0x6F0DF440`. Both need updating
+for UP to wrap correctly. At `0x6F0DF996` the renderer reads the next
+item's tab even after the last row. The relocated table needs its own
+sentinel. The 728-byte list model has space for 20 items of 36 bytes
+after the eight-byte header.
+
+`row_store.S` uses info IDs 7040–7045 for battery, meter, film label,
+peaking, peaking level and zebra. Their respective value counts are
+2, 2, 2, 4, 3 and 4. Reads outside the range return zero. Writes outside
+the range skip the parameter setter. The getter at `0x6E85E1D8` and
+setter at `0x6E85E22A` keep their original 16- and 20-byte frames.
+The additional records link at the end of the stock 402-record loop
+(`0x6E8FA6B6`). Each bucket retains its old chain.
+
+The probe uses tag `0x85D4`, indices 10728–10733, before the proposed
+64-word SDK store. The apparent references to that tag at `0x6EB8C2A7`
+and `0x6F3275D6` fall inside relative call displacements. The debug
+dump at `0x6E85688B` reads four entries. The stock bank copy loops
+move 1,162 entries per slot. The intended spare space still needs a
+camera check across reset, Myset and power-off.
+
+In a virtual flash run on BODY 1.O, all 402 original records remained
+reachable through the 128 hash buckets. The six extra records preceded
+the existing chains in buckets 0–5. The info setters saved 1, 1, 1, 3,
+2 and 3 and rejected the next higher value for each. Words 10727 and
+10734 and stock settings 35, 114, 413, 392 and 169 were unchanged.
+The values survived a bank commit and a second boot given only the
+written flash pages. The three boots recorded 283, 284 and 284 MOV
+wakes and no denied device accesses.
+
+The first native popup trial showed why a separate row is insufficient.
+The item renderer used the row's setting, but node 107's popup still read
+and wrote MF Assist (413). The setter call at `0x6F0CB7F9` always received
+413. In a separate six-row experiment the popup used the tab and absolute
+cursor at `0x603536A0/A2` to select the private setting. The stock renderer
+accepted two, three and four choices. The GUI setter at `0x6F0FDBC4`
+received the expected six IDs, and still received 413 for MF Assist.
+UP from Off wrapped to White, and cancelling a subsequent change with
+MENU kept White. UP from the first row selected Touch Screen Settings
+in J; Eye-Fi was visible but unavailable on this card. DOWN wrapped
+back to A. The experiment supplied English text after the last stock
+directory entry. That experiment did not connect the menu values to the
+shooting overlays.
+
+### 18.1 Private text and native popups
+
+The second word of the language resource points to the font list
+immediately after the 1,341 string pointers. Its first 74 bytes are
+zero, but they are not spare space. The revised probe leaves the resource
+alone. At `0x6EFE8CB7` in the string getter, `row_text.S` handles only
+IDs 1341–1355. It returns a 64-byte UTF-16LE slot at `0xAEA75E00`
+plus the private index times 64. Other IDs resume at `0x6EFE8CBD`
+with the original directory base and language selector. All 45,594
+stock lookups (1,341 × 34) returned the expected pointers without a
+write to the resource. The private strings are English in both banks.
+This checks lookup, not glyph coverage in other languages.
+
+`row_popup.S` and `row_popup.c` redirect the show, UP, DOWN and save
+paths at `0x6F0CB6BB`, `0x6F0CB71C`, `0x6F0CB723` and `0x6F0CB731`.
+The key handlers use the original MF Assist code for stock rows.
+The private lists at `0x6EA75C00`, `0x6EA75C80` and `0x6EA75D00`
+use empty value-directory entries 180–182. Sensitivity shows Low,
+Normal and High but saves 1, 0 and 2 respectively. A stale selection
+reloads the saved value and cannot reach the setter. The six-row
+probe has 79 items; update the cursor bound before adding another.
+
+On the virtual 1.M image the revised popup reproduced the inspected
+English frames, including Eye-Fi, the three popup lengths and cancellation.
+INFO on PEAKING displayed “Mark edges in MF.” and pressing INFO again
+restored the exact previous pixels. The six settings and MF Assist
+survived a bank commit and flash-only restart. The row, popup and
+text payloads are 348, 642 and 42 bytes. The row hooks rejected 92/92
+mutations, including a jump two bytes before the stock loop. The popup
+rejected 43/43 C, 15/15 assembly and 11/11 linker mutations. The table
+builder rejected 56/56 mutations. Maximum CRAP was 12 for the table
+suite, 8 for the popup C and 7 for the isolated JS checks.
+
+### 18.2 Overlay switches
+
+`link(menu=True)` reads battery, film name and (in MF) focus meter
+through the same info getter as the menu. The isolated guest replay
+executes the row getter with all eight combinations of the switches and
+out-of-range values. It checks the three pixel regions separately, the
+stock icon decision and the combined label and meter footprint. The
+2,410-byte payload has SHA-256
+`e69e6ed32ef0862e6bec3d3960495c62244dd3cc0cd3b3f3c4549b212bc34acf`.
+The earlier overlay, meter and standalone battery payloads still link
+byte for byte. Peaking and zebra are settings only in this probe.
+
+The ADC service uses logical channels. `0x6E635D1E` searches six
+16-byte entries at `0x6E682CDC`. Channel 4 has mask 1, so the driver
+at `0x6E634A81` reads `0x98C0003C` (`e.adc[0]`). Channel 11 has mask
+2. Setting `e.adc[4]` instead left the battery input at 512. With
+the substitute AC classifier removed, stock and the battery probe
+then both reported level 1, error `0x1D001009` and no MOV wakes.
+That run did not test the requested 745 or 649 readings.
+
+With distinct inputs the channel-4 call returned 640 after five reads
+of register 0, and the channel-11 call returned 641 after five reads
+of register 1. With the corrected input, both stock and the standalone
+battery probe reached 283 MOV wakes, battery class `0x200` and levels
+100 and 50 at readings 745 and 649. Both still stopped at 512. These
+are simulated inputs, not camera calibration.
+
+At 745 the first composite exposed an overlap. Although the GUI getter
+already returned zero, the stock green icon still covered the first
+digit of “100%” at startup and after cycling INFO. The menu-controlled
+probe places the percentage at LCD x=48–151, y=12–47, clear of the
+icon. The standalone battery probe retains its original position for
+comparison. The replay compares final RGB pixels, not only the img3
+glyphs or the icon getter.
+
+The switched replay passed on the virtual 1.M image. At 745 and 649
+the disabled probe matched stock icons 1 and 3. After a flash-only
+restart the enabled probe displayed 100% and 50% respectively. Both
+3,744-pixel crops matched at startup, in INFO 2/4, on return from clean
+INFO 2/9 and on return from MENU. In the two hidden layouts the stock
+icon getter resumed and img3 contributed no pixels. At 512 both stock
+and the enabled probe reported `0x1D001009` and zero MOV wakes.
+
+With the normal AC input, selecting ART 1 and MF after restart showed
+LEICA M and the zero-level meter together. A native AF box displaced
+the film name with 832 green pixels and clearing the box restored it.
+With blank settings neither aid appeared. These checks use emulated
+flash banks and a synthetic video frame. Physical startup, power-off
+persistence, icon timing and battery calibration are still open.
+
+Run the table tests and isolated guest checks with decoded stock MAIN
+and the MN10300 toolchain:
+
+```sh
+python3 -I "research_notes/E-P3 live view/test_custom_rows.py"
+python3 -I "research_notes/E-P3 live view/test_row_popup.py"
+python3 -I "research_notes/E-P3 live view/row_popup.py" build/menu-probe.json
+python3 -I - <<'PY'
+from pathlib import Path
+import sys
+sys.path.insert(0, 'research_notes/E-P3 live view')
+from custom_rows import link_store
+from row_popup import link_popup
+from build_overlay import link
+Path('build/row-store.bin').write_bytes(link_store())
+Path('build/row-popup.bin').write_bytes(link_popup())
+Path('build/battery.bin').write_bytes(link(battery=True))
+Path('build/switched-clear.bin').write_bytes(link(menu=True))
+PY
+E085_ROWS=build/row-store.bin build/node/bin/node --test --test-reporter=tap emulator/e085/row-store.test.mjs
+E085_POPUP=build/row-popup.bin build/node/bin/node --test --test-reporter=tap emulator/e085/row-popup.test.mjs
+E085_MENU_OPS=build/menu-probe.json build/node/bin/node --test --test-reporter=tap emulator/e085/row-text.test.mjs
+E085_SWITCHED=build/switched-clear.bin E085_MENU_OPS=build/menu-probe.json E085_BATTERY=build/battery.bin build/node/bin/node --test --test-reporter=tap emulator/e085/overlay-abi.test.mjs
+E085_ROW_PROBE=build/row-store.bin build/node/bin/node --test --test-reporter=tap --test-name-pattern='^E085: six private settings' emulator/e085/probes.test.mjs
+E085_MENU_IMAGE=build/e-p3-v27-meter/OLY_E_085_1600_0000_0000.BIN E085_MENU_OPS=build/menu-probe.json E085_SWITCHED=build/switched-clear.bin build/node/bin/node --test --test-reporter=tap emulator/e085/custom-menu.test.mjs
+```
+
 ## Builds: reproduce and rebuild
 
 | Build | Build spec | sha256 | Pinned | State |

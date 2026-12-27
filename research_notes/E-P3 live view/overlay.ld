@@ -1,6 +1,7 @@
 ENTRY(tick)
 loader = 0x6ea77000;
 getter = 0x6e630d6b;
+info_get = 0x6e85e1d8;
 resume = 0x6e8904c9;
 _active = 0x6ea75000;
 _previous = 0x6ea75004;
@@ -17,7 +18,7 @@ after_mark = 0x6ebc88cb;
 SECTIONS {
     . = 0x6ea6d000;
     .overlay : { *(.text*) *(.rodata*) }
-    ASSERT(. <= 0x6ea75000, "E085 overlay exceeds code space")
+    ASSERT(. <= 0x6ea71000, "E085 overlay overlaps the menu hooks")
     .mutable : { *(.data*) *(.bss*) *(COMMON) }
     ASSERT(SIZEOF(.mutable) == 0, "unexpected overlay state")
 }

@@ -3,8 +3,8 @@ import { createHash } from 'node:crypto';
 
 // Check the final 720x480 composite, including both pixels of every
 // doubled sample. A foreground icon can obscure an intact img3.
-export function checkMeter({ rgb, stats }, level) {
-  assert.equal(stats.img3, 11280, 'meter footprint');
+export function checkMeter({ rgb, stats }, level, labelPixels = 0) {
+  assert.equal(stats.img3, 11280 + labelPixels, 'meter footprint');
   assert.ok(Number.isInteger(level) && level >= 0 && level <= 96, 'meter level');
   const caption = createHash('sha256');
   for (let y = 100; y < 136; y++) {

@@ -33,6 +33,9 @@ static unsigned sample_meter(word frame)
 {
     word focus = W(0x60575e04);
     if (!focus || B(focus + 5) != 1 ||
+#ifdef WITH_MENU
+        setting(7041) != 1 ||
+#endif
         (frame != 0xada76300 && frame != 0xadb66300 && frame != 0xad986300)) {
         meter.best = meter.skip = 0;
         return 0;

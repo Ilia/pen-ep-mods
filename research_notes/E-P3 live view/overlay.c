@@ -14,6 +14,9 @@ typedef unsigned int word;
 #define BACK (FRONT + PITCH * HEIGHT)
 
 extern unsigned picture(void);
+#ifdef WITH_MENU
+extern unsigned setting(unsigned id);
+#endif
 extern volatile word active;
 extern word previous;
 
@@ -78,7 +81,7 @@ static void label(word plane, const byte *name)
 
 void prepare(void)
 {
-#ifdef WITH_BATTERY
+#if defined(WITH_BATTERY) && !defined(WITH_MENU)
     unsigned percent = percentage();
 #endif
     if (!shooting() || !displayed()) {
@@ -90,6 +93,13 @@ void prepare(void)
     }
     unsigned slot = picture() - 100;
     const byte *name = (const byte *)0x6e87a780;
+#ifdef WITH_MENU
+    /* Read the same validated values as the popup, only on MOV's
+       shooting path. DISPLAY never calls the parameter service. */
+    percent_enabled = setting(7040) == 1;
+    unsigned percent = percentage();
+    if (setting(7042) != 1) slot = 10;
+#endif
 #ifndef WITH_METER
     if (slot >= 10 || !name[16 * slot]) {
         active = 0;

@@ -95,8 +95,48 @@ to sum the strip sizes from +0x140, writing the individual sizes
 through descriptor +12. If the sum fits, it replaces descriptor +8
 and clears +54. Overflow or status 8 sets +54 to 35344. The routine
 at `0x7E5C392A` waits for the guest event and reads that result.
-These addresses come from E108 disassembly; a successful file replay
-must also check what the guest wrote to the card.
+
+### Saved ORFs and paired JPEGs
+
+On stock and BODY 1.E, `OK DOWN DOWN DOWN LEFT LEFT OK` selected
+quality `(4,1)` and Natural produced one ORF. Selecting ART 1 changed
+the tuple to `(1,1)` without another quality selection. Each ART 1–8
+release wrote an ORF followed by its JPEG. Both runs finished with
+17 files on a 240 MiB RAM card. Each step checked the paths and hashes
+of every earlier file, both recording and review replies, the resumed
+stream and recent DISPLAY buffers.
+
+The guest supplied descriptor `0x604B8740`, input `0xA0A1C200`,
+output `0xB63A6240`, capacity 25,776,128 and strip directory
+`0xBDA5CA98`. The model returns one synthetic byte per pixel after
+5 ms, raising IRQ 100 through the programmed mask. The guest
+acknowledged it, stored 16,110,080 bytes and produced a 17,568,256-byte
+ORF (4,640 × 3,472, 12 bits) and, for ART, a 4,023,296-byte JPEG.
+This exercises the recording path and metadata, not RAW compression
+or sensor pixels.
+
+The ORFs cleared `0x0529` and retained the effect in `0x052F`. The
+JPEGs retained both. On 1.E both files received the same film name
+for ART 1–6. Stock, Natural and ART 7–8 retained the default description.
+The checks compare all 32 description and Software bytes, the recorded
+mode and variant, both ART pairs, crop tags and all 5,764 bytes of the
+ORF `0x0635` CMIO against the record at +11,412. Each serialisation
+left its 20,000-byte input unchanged.
+
+An error interrupt (status 8) produced **a file despite error 35344**.
+Its strip claimed the full capacity and the file was 27,234,304 bytes.
+The success check rejects it. In a separate guest replay, the handler
+accepted exact capacity, rejected one byte over and `0xFFFFFFFF`, and
+gave the error bit priority when both bits were set.
+
+The damaged-file controls change the strip length, both ART pairs,
+the bottom crop edge, the last CMIO byte and the description terminator.
+The recording controls require two writers before the matching reply,
+reject interleaved or failed replies and reject a frozen video buffer.
+RAW Data Edit also checks the target and save mask of the guest call
+before answering the setting getter. The first instruction at the
+getter copies `d1` into `d3`, so the argument values alone cannot
+detect a breakpoint placed one instruction late.
 
 ## Builds: reproduce and rebuild
 
@@ -118,5 +158,8 @@ python3 -I "research_notes/E-P5 film name EXIF/test_desc.py"
 ../.pen-heavy-tools/heavy.sh python3 -I tools/make.py builds/e-p5-v27-description.json
 python3 -I emulator/gen_e108.py
 E108_DESCRIPTION_IMAGE=build/e-p5-v27-description/card/DCOLYMP/E1089999.BIN \
-  ../.pen-heavy-tools/heavy.sh build/node/bin/node --test --test-reporter=tap emulator/e108/description.test.mjs
+  ../.pen-heavy-tools/heavy.sh build/node/bin/node --test --test-concurrency=1 --test-reporter=tap \
+  emulator/e108/description.test.mjs emulator/e108/raw-engine.test.mjs \
+  emulator/e108/raw-result.test.mjs emulator/e108/raw-capture.test.mjs \
+  emulator/e108/recording.test.mjs
 ```

@@ -42,6 +42,12 @@ function edit({ ctx, stack, until }, mode, variant, custom) {
   function reply(tag, value) {
     until(stop, getter);
     assert.deepEqual([R[PC], R[0], R[1], R[4], R[SP]], [getter, tag, 0, 0, stack - 12]);
+    // A breakpoint one instruction late still sees the same arguments
+    // but the getter has already overwritten the caller's d3.
+    const call = R[MDR] - 7, bytes = read(call, 7);
+    assert.equal(bytes[0], 0xdd);
+    assert.equal(call + bytes.readInt32LE(1), R[PC], 'RAW edit getter entry');
+    assert.equal(bytes.readUInt16LE(5), 0x0cc0, 'saved d2/d3 and frame size');
     R[0] = value;
     R[SP] += 12;
     R[PC] = R[MDR];

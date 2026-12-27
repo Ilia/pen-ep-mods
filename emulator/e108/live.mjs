@@ -31,10 +31,10 @@ function observe({ e, cpu }, trace) {
   });
 }
 
-export function start({ fast = true, file, flashState } = {}) {
+export function start({ fast = true, file, flashState, sizeMiB } = {}) {
   // Use the actual pin for both routes. The initial check is at 4.5 ms;
   // continuing to hold OK through the subsequent check enters recovery.
-  const lab = openLab({ fast: true, file, flashState });
+  const lab = openLab({ fast: true, file, flashState, sizeMiB });
   const { e } = lab;
   e.pins.set(0x22, 1);
   if (!fast) {

@@ -8,24 +8,10 @@ import { checkLive, start } from './live.mjs';
 import { press } from './menu.mjs';
 import { shutter } from './shutter.mjs';
 import { attachStill } from './still.mjs';
+import { checkRecording } from './recording.mjs';
 
 const image = process.env.E108_DESCRIPTION_IMAGE;
 const names = ['LEICA M', 'PRO-MIST', 'ORANGE & TEAL', 'EVERYTHING', 'TRI-X 400', 'CINE 800'];
-
-function checkRecording(trace, slot, now) {
-  const expected = ['88/10', 'EXIF', ['88/10', 0]];
-  if ([0, 1, 3, 4, 8].includes(slot)) expected.push('88/13', ['88/13', 0]);
-  assert.deepEqual(trace.recording, expected, 'native recording replies');
-  const pause = ['113/1b', ['113/1b', 0]], release = ['109/7', 0];
-  const review = trace.order[14] === '113/1b' ? [...pause, release] : [release, ...pause];
-  assert.deepEqual(trace.order, [
-    0x02000100, '109/0', ['109/0', 0], 0x02000101,
-    '109/b', ...pause, '113/1c', ['113/1c', 0], ['109/b', 0],
-    'EXIF', 0x02010101, 0x02010100, '109/7', ...review, '113/1c', ['113/1c', 0],
-  ]);
-  const video = trace.video.filter(([t]) => now - t < 250).map(([, address]) => address);
-  assert.ok(new Set(video).size >= 2 && video.every(Boolean), 'frozen video after review');
-}
 
 function checkFiles(files, history, name) {
   files.sort((a, b) => a.path.localeCompare(b.path));

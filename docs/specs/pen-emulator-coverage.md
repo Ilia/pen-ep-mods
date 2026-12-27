@@ -113,8 +113,13 @@ These results describe the emulator, not camera approval.
   checks. Ten bursts produced 48 matching files. The independent pack and
   local staging copy matched. A separate default-button replay checked
   the M-mode exposure and full LCD at four timings after correcting
-  stale sensor statistics. The expanded staging run requires that replay
-  too. Physical boot and Fn behaviour remain unverified.
+  stale sensor statistics. The first expanded run caught an obsolete
+  stock MIN SHUTTER expectation. Disabling the refresh reproduced
+  the old 1/15 s exposure. With fresh readings stock and candidate
+  saved 10/20 s on all four P/A shots. The updated regression passed
+  17/17 replays, 48 matching files, 10/10 boot and updater checks and
+  77/77 live checks. Some private FocusInfo bytes differ from stock.
+  Physical boot and Fn behaviour remain unverified.
   **Separate failure:** archived
   BODY 1.10 fails the strict Y curve check for modes 71, 80, 73 and 82.
 - **E-P5** — [routine tests](issue-166-pen-emulator-gates.md) on 1.8.

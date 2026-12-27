@@ -48,8 +48,9 @@ immediate review uses display units rather than JPEG rounding, Fn opens
 the native one-row Picture Mode choices from either panel, and SCP uses
 separate aspect bitmaps that survive recolouring. A further E-P3 failure
 at `eed3722` required native frame updates when face detection is off.
-The replacement passed all four packed groups (1, 12, 2 and 1 replays)
-without skips, cancellations or TODOs. The [matrix](pen-emulator-coverage.md)
+The replacement passed the original 16 replays. After correcting the
+stock metering control, all four expanded groups passed (1, 13, 2 and 1
+replays) without skips, cancellations or TODOs. The [matrix](pen-emulator-coverage.md)
 records emulator results only.
 
 **Default buttons and exposure.** In a dark scene the M-mode scale
@@ -76,9 +77,23 @@ eight runs saw at least 200 fresh grids and 14 native exposure results
 in the four seconds after the keys: −2969 before clipping and −30 in
 the LCD record. This checks a synthetic dark scene, not optical metering.
 The DMA test caught 24/24 mutations, including duplicate completion,
-and the button replay caught 41/41. The blink comparison caught 16/16
-after testing an extra transition as well as a missing one. No survivors.
-Maximum CRAP was 18 for the mechanism handler and 8 for the replay.
+and the button replay caught 41/41. The blink comparison caught 18/18
+after testing extra and missing transitions and checking the first
+sample. An inverted indicator can change at all the right times.
+No survivors. Maximum CRAP was 18 for the mechanism handler and 8 for
+the replay.
+
+**Movie remains unverified.** The stock 1.6 record-button experiment
+reached the AVCHD initialisation code. Storing CPU 1 window registers
+and allowing the reads at `0x99500004` and `0x99500068..98` avoided
+the earlier CPU stop. The next failure was `[MOV_BRIDGE] DTQ Over`.
+The two paths at `0x6E8A6DB3` and `0x6E8A6E1B` send through
+`0x6E8AD451` to queue `0x9005`. A negative return on either path calls
+`0x6E8A7639`, which writes `0x2001` at `0xA081BE4C` and posts that
+error to the result queue. The `AVSCA_ERR_SEVERE` message therefore
+does not by itself indicate a codec register fault. Audio also logged
+`0x06106002` and `0x06106004`. Recording, stop and a saved movie need
+separate evidence.
 
 **BODY display.** The emulator now loads the MAIN header before reset.
 Without it, the stock screen read 0.0. The replay compares the 32 header

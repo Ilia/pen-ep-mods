@@ -23,9 +23,18 @@ function observe({ e, cpu }, pc) {
   return [pc, e.r16(e.r32(R[7] + 16) + 46)];
 }
 
-function shoot(lab, key, speed, threshold) {
+function shoot(lab, key, speed, threshold, expectedGrids) {
   const events = [];
-  setProbes([input, stored, limits, done], pc => events.push(observe(lab, pc)));
+  let grids = 0;
+  // A recycled statistics buffer once changed the second P shot to
+  // 1/15 s without changing any of the Auto ISO thresholds.
+  const raw = 0x6e8711ac;
+  setProbes([input, stored, limits, done, raw], pc => {
+    if (pc !== raw) return events.push(observe(lab, pc));
+    const samples = lab.e.rd(lab.cpu.R[5] >>> 0, 18 * 18 * 4);
+    assert.ok(samples.every(byte => byte === 0), `stale metering grid ${grids}`);
+    grids++;
+  });
   try {
     press(lab, 'SHUTTER');
   } finally {
@@ -33,7 +42,8 @@ function shoot(lab, key, speed, threshold) {
   }
   // Check every completed calculation, not just a matching sample from
   // the preview loop. The four sites span the native still-AE routine.
-  assert.ok(events.length > 0, 'no still exposure calculation');
+  assert.equal(grids, expectedGrids, 'dark metering grids');
+  assert.equal(events.length, 31 * 4, 'still exposure events');
   for (let i = 0; i < events.length; i += 4) {
     assert.deepEqual(events.slice(i, i + 4), [
       [input, 100, key, 0, 1920, 2304, 1536, speed], [stored, threshold],
@@ -45,21 +55,21 @@ function shoot(lab, key, speed, threshold) {
 export function checkMetering(lab) {
   const { e } = lab;
   const cases = [
-    ['P', 1536, 1701, [10, 20]], ['P', 1920, 1920, [1, 15]],
-    ['A', 1920, 1920, [10, 20]], ['A', 1280, 1701, [10, 20]],
+    ['P', 1536, 1701, 606], ['P', 1920, 1920, 606],
+    ['A', 1920, 1920, 606], ['A', 1280, 1701, 607],
   ];
-  for (const [i, [dial, speed, threshold, time]] of cases.entries()) {
+  for (const [i, [dial, speed, threshold, grids]] of cases.entries()) {
     dialSample(e, dial);
     assert.equal(replayFor(e, 5000).why, 'labtime');
     assert.ok(stopAtIdle(lab));
     assert.ok(callAt(lab, 0x6e85e22a, [0xe0, 20], { 0: 269, 1: speed }).ok);
     const read = callAt(lab, A.info, CALL.info, { 0: 269 });
     assert.deepEqual([read.ok, read.d0], [true, speed]);
-    shoot(lab, dial === 'P' ? 3 : 4, speed, threshold);
+    shoot(lab, dial === 'P' ? 3 : 4, speed, threshold, grids);
     const files = listFat(e.card.img).filter(f => f.path.startsWith('/DCIM/'));
     assert.equal(files.length, i + 1);
     const file = files.find(f => f.path === `/DCIM/100OLYMP/P101000${i + 1}.JPG`);
     assert.ok(file, `missing ${dial} exposure ${i + 1}`);
-    checkExposure(file, dial === 'P' ? 2 : 3, time);
+    checkExposure(file, dial === 'P' ? 2 : 3, [10, 20]);
   }
 }

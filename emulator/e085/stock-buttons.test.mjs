@@ -48,11 +48,13 @@ function compare(stock, candidate, delay) {
     assert.ok(changes.length >= 10 && changes.length <= 13, 'M meter blink cadence');
     return {
       screens: screens.map((hash, i) => sequence[i][2] === 3 ? phase(hash) >> 1 : hash),
-      icons: frames.map(index => index >> 1), changes,
+      initial: frames[0], icons: frames.map(index => index >> 1), changes,
     };
   };
   const a = states(stock), b = states(candidate);
   assert.deepEqual(b.screens, a.screens, `Fn sequence at +${delay} ms`);
+  // An inverted blink has exactly the same transition times.
+  assert.equal(b.initial, a.initial, 'initial M meter blink phase');
   assert.deepEqual(b.icons, a.icons);
   assert.equal(b.changes.length, a.changes.length);
   for (const [i, tick] of a.changes.entries()) assert.ok(Math.abs(tick - b.changes[i]) <= 1, 'blink phase');

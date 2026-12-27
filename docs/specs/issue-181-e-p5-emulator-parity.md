@@ -452,3 +452,85 @@ initialisation and a stop one instruction into the key emitter. The
 overrun control, nonzero initial register and dispatch target check caught
 all three. The rerun caught 16/16 EXIF and 28/28 key mutations. No
 function scored above 30 on CRAP (maximum 15.55, `serialize`).
+
+## Stills integration: BODY 1.L
+
+This emulator probe combines [1.C aspects](issue-156-e-p5-aspects.md),
+[1.K films and Drive](issue-153-e-p5-film-looks.md) and
+[1.E recorded names](issue-154-e-p5-film-name-exif.md).
+It is an intermediate check, not the full E-P5 2.7 release.
+
+The three parents share the BODY string and format pointer. The
+builder keeps one copy and assigns `1.L`. The remaining operations
+include the full 1.K Drive bank and the relocated 1.E writer. The
+builder checks all three JSON hashes, then rejects overlapping writes
+and writes into the original bytes used by any multipart copy, even
+across blocks. The earlier proposed EXIF site is a negative control.
+
+An independent reconstruction checked all 224 operations against
+stock, including 32,211 distinct destinations and 15,272 distinct
+copy-source bytes. The sets are disjoint. The 30,759 changed bytes
+give these decoded digests:
+
+| Region | SHA-256 |
+|---|---|
+| MAIN | `b8d8891520559804ab1fa7dc4a4af79a87c3892f8b468a0653c7dcc4e79e1405` |
+| Resources | `002b6dfc29ad2ef541e5939c08820eb9d7e21092d0856cbff5745d3cc5a40f2d` |
+| MAIN, `0x7E128010` to `0x7E130000` exclusive | `cd4345895c291dae0d29f4e7ca09fad6e074b874f8148c8883efc7f408c9c520` |
+
+## Builds: reproduce and rebuild
+
+| Build spec | Firmware SHA-256 | Pinned | State |
+|---|---|---|---|
+| `builds/e-p5-v27-stills.json` | `80dec64cca6321f70bc6b09e57f85d2e5d90797aee385d640150b5195b77e0d1` | no | built; emulator only |
+
+The 16 packed routine tests passed with no skips. The first restart
+trial selected ART 5 variant 1 and 65:24, then committed settings and
+restarted from flash alone. The first live origin was `(0,122)`, but
+Picture Mode was Natural. The 4,608×1,704 JPEG used Natural processing
+and the stock description. The trial failed its TRI-X 400 expectation.
+
+The emulator inherited a 64 KiB MODE snapshot from the E-PM2.
+On the E-P5, `0x7E140EB8` sets a 64 KiB EEROM extent starting at
+`0x6040D764`, while `0x7E140F26` sets **128 KiB** for MODE at
+`0x6041D764`. The shorter snapshot omitted Picture Mode at
+`0x6042E294` but retained the variant at `0x6041D7DF`. The corrected
+generator uses both native lengths and rejects wrong-sized snapshots.
+The guest still commits the settings itself. The subsequent two boots
+receive only the flash pages, with no RAM injection.
+
+On both fast and ordinary starts the unchanged 1.L image restored
+ART 5 variant 1 and 65:24. The first JPEG selected mode 74 and
+the 512-byte TRI-X curve at `0x7E12DC00` and saved `TRI-X 400`.
+With RAW selected before ART 5 the first shot after each restart
+saved an ORF and JPEG with that same description. The ORF stored
+`07 01` and `(0,876,4607,2579)`, the JPEG `07 07` and
+`(0,0,4607,1703)`. The two boots produced byte-identical ORFs
+and byte-identical JPEGs. The guest returned review rectangles
+720 × 265 twice and 720 × 130 once. These are intermediate scaler
+outputs. A separate Natural JPEG trace found that the guest passes
+720 × 264 to review. ART uses a different path. Neither measurement
+shows encoded pixels.
+
+The first five packed groups passed 35 named checks: update 2,
+routines 16, panels 4, crops 6 and shots 7. There were no failures,
+cancellations, skips or TODOs. With the installed firmware intact, the
+stock updater accepted 1.L and the 1.L updater restored stock. The
+damaged card failed without a firmware write. All nine JPEG choices
+and wrap kept earlier files intact. The six English labels, faster
+previews and Drive restriction passed together with the name hook.
+This is still a subset of 2.7.
+
+The builder needs Python 3 and the three reviewed JSON files under
+`builds/`. No assembly step is needed after rebuilding the parents.
+The emulator requires the pinned `third_party/om-emu` and local
+`build/node/bin/node`. The integration JSON has SHA-256
+`57c96863d24605a04dcc23c5d0dfdc5f8fff22929bc12d3853a7378d3db9024d`.
+
+```sh
+python3 -I tools/fetch.py e-p5
+python3 -I "research_notes/E-P5 integration/build_stills.py" builds/e-p5-v27-stills.json
+python3 -I "research_notes/E-P5 integration/test_stills.py"
+python3 -I emulator/gen_e108.py
+../.pen-heavy-tools/heavy.sh python3 -I tools/make.py builds/e-p5-v27-stills.json
+```

@@ -92,6 +92,40 @@ and ten candidate captures through all choices and wrap. Earlier files
 retained their hashes. The canonical and local card files matched.
 The spec SHA-256 is `122f873f319c4f00b16573ef061ee7df1b0dd418b3446bb5f6faecf7dc11c159`.
 
+### What reaches immediate review on BODY 1.L
+
+The Natural JPEG path passes the first rectangle to `0x7E73875A`.
+The second calculation takes that rectangle as input and sends its
+result to `0x7E7393B9`. Back at `0x7E7391AB`, the caller clears the
+low bits of the **first** width and height and passes that rectangle
+to `0x7E7389A1`. The destination centre is `(360,240)`. The table
+below records the arguments in a running shutter replay.
+
+| Image and setting | Primary | Secondary | Review argument |
+|---|---|---|---|
+| Stock 4:3 | 640×480 | 640×480 | 640×480 |
+| Stock 16:9 | 720×405 | 720×303 | 720×404 |
+| 1.L 65:24 | 720×265 | 720×130 | 720×264 |
+
+The packed 1.L shutter suite passed all six tests. For each Natural
+capture it checked the LCD size, centre, both scaler results, review
+argument and successful return at `0x7E7391FB`. This covers all five
+stock and nine modified choices, wrap and cancellation. Reproduce with:
+
+```sh
+E108_ASPECT_IMAGE=build/e-p5-v27-stills/card/DCOLYMP/E1089999.BIN \
+  ../.pen-heavy-tools/heavy.sh build/node/bin/node --test --test-reporter=tap emulator/e108/shutter.test.mjs
+```
+
+ART 5 with 65:24 on 1.L took a separate path through `0x7E737593`.
+It returned `720×265` twice and computed `720×130` once without
+entering `0x7E7389A1`. The Natural trace does not establish the
+final ART rectangle. No CPU reads of either alias of the 72 bytes
+at `0x7E55323C` were observed during these four captures. That does
+not exclude their use during startup, playback or other operations.
+
+### Full-frame controls on BODY 1.C
+
 The full-frame replay now saves and checks each original jump, restores
 it in `finally` and reruns both writers. The two replay tests passed.
 They caught 82/84 mutations, including omitted and incorrect restoration.

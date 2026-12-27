@@ -381,8 +381,11 @@ test('E108: recorded descriptions require the installed branch and intact film b
   for (const address of [0x7e3e7471, 0x7e12f480, 0x7e12f532, 0x7e12f54a, 0x7e12f56a, 0x7e12f629]) {
     const bad = Buffer.from(candidate);
     const at = address - 0x7e101020;
-    if (address === 0x7e3e7471) main.copy(bad, at, at, at + 8);
-    else bad[at] ^= 1;
+    if (address === 0x7e3e7471) {
+      main.copy(bad, at, at, at + 8);
+      assert.match(check('108', bad, false).stderr, /E108 description branch/);
+      bad.write('1.L\0', 0x26ff0, 'utf16le');
+    } else bad[at] ^= 1;
     assert.match(check('108', bad, false).stderr, /E108 description (branch|code)/);
   }
 });

@@ -39,6 +39,28 @@ def body(text):
     text = text[:text.index("  // S-BATT:")] + text[text.index("  // observer: the firmware's error log"):]
     text = text[:text.index("  // S-TAKEAPI:")] + text[text.index("  // S-ACC ("):]
     text = text.replace("img = false, takeFake = [0x19], apiFake = ['80:5', '80:1'], ", "")
+    # 0x7E140EB8 and 0x7E140F26 set EEROM and MODE lengths respectively.
+    # Picture Mode at 0x6042E294 is in the second half of MODE.
+    text = text.replace("0x10000 bytes each (D)", "0x20000 and 0x10000 bytes respectively")
+    text = text.replace("['mode', 0x60404674], ['eerom', 0x603F4674]",
+                        "['mode', 0x60404674, 0x20000], ['eerom', 0x603F4674, 0x10000]")
+    text = text.replace("[k, a] of RAMBANKS", "[k, a, size] of RAMBANKS")
+    # Validate both banks before the first write. A short second bank
+    # must not leave the guest running with only MODE restored.
+    start = text.index("    if (injected) return;")
+    end = text.index("\n  });", start)
+    text = text[:start] + """    if (injected) return;
+    const pending = [];
+    for (const [k, a, size] of RAMBANKS) {
+      if (!flashState?.ram || !Object.hasOwn(flashState.ram, k)) continue;
+      const bytes = base64Bytes(flashState.ram[k]);
+      if (bytes.length !== size) throw new Error(`invalid E108 ${k} bank length`);
+      pending.push([a, bytes]);
+    }
+    for (const [a, bytes] of pending) e.wr(a, bytes);
+    injected = true;
+    e.bankSaveSeen = true;""" + text[end:]
+    text = text.replace("ram[k] = bytesBase64(e.rd(a, 0x10000))", "ram[k] = bytesBase64(e.rd(a, size))")
     # E108 adds a second callback before the command. The original
     # controller hook would read a function pointer as a command.
     text = text[:text.index("  // S-BC:")] + """  e.bcLog = [];

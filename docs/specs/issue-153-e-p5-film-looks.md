@@ -257,6 +257,14 @@ stock and `60,60,60,60,61,61,61,11,16` on 1.K. ART 2, 5 and 6 had
 One operation can still be in flight at the boundary. The strengthened
 preview replay caught 185/185 guest and 38/38 JavaScript mutations.
 
+A separate nine-shot comparison checked every 512-byte Y selection
+at `0x7E232C1C`. All six film modes used the corresponding E-P1
+curve. ART 6 also selected Natural first, as on stock; requiring the
+film curve for that earlier call would reject native behaviour.
+Natural and ART 7–8 matched stock throughout. The blend, preview and
+recorded-name assembly checks reached 12/12, 53/53 and 70/70
+instructions respectively (CRAP 4, 18 and 14).
+
 ## Builds: reproduce and rebuild
 
 | Build spec | Firmware SHA-256 | Pinned | State |

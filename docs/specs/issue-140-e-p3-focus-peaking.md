@@ -156,6 +156,31 @@ stock differences produced the firmware digest below. The linked guest
 rejected 60/60 mutations, and the LCD replay rejected 25/25. The highest
 guest C CRAP was 27.019 in `prepare`.
 
+The packed 1.B and 1.Z installation checks and the stock, archived,
+1.O and 1.M controls passed. The stock run brings `checkMenuLayout`
+from CRAP 34.12 (only the installed menu exercised) to 13 (both paths).
+The BODY, reset and installation checks detected 9/9, 8/8 and 10/10
+mutations respectively. The five replay selectors detected 25/25.
+The builder and staging tests caught 15/15 mutations each. Three of
+four linker mutations compiled and all three changed the expected
+image. Removing the menu dependency from marks failed compilation
+because the settings reader and meter helpers were missing. It is
+excluded from the score. Maximum linker CRAP was 9.
+
+The first packed run stopped at the Custom Menu test with High zebra
+enabled. The LCD held `0xAEA80000` while MOV had published `0xAEA9A400`.
+The separate shooting LCD replay passed, as did all ten bursts with 48
+files. Neither result proves what happened between MOV and DISPLAY.
+The follow-up test compares the two planes on a fixed frame and watches
+the actual img3 register stores, including the first pending update.
+
+The packed Custom Menu replay passed with no skips. Both 107,520-byte
+planes were identical. The next DISPLAY store selected the pending
+plane and both buffers reached the LCD during the 150 ms observation.
+The test still rejects stale pixels or a missed publication. It caught
+19/19 targeted mutations. CRAP was 2 for `checkRefresh` and 10.08 for
+`shootingAids`. The separate full staging run is pending.
+
 ## Builds: reproduce and rebuild
 
 | Build | Build spec | sha256 | Pinned | State |

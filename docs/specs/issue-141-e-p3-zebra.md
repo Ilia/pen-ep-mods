@@ -72,6 +72,12 @@ the composited LCD in S-AF, MF and C-AF. Clean INFO hid both aids.
 The camera still has to confirm the extended reset copy, actual luma
 range and the visibility of marks alongside native AF.
 
+With High selected through the keys, the packed Custom Menu replay
+initially stopped at a difference between the published and displayed
+buffers. The follow-up passed: their pixels matched and the next
+DISPLAY store selected the pending buffer.
+See the [shared replay results](issue-140-e-p3-focus-peaking.md#7-shared-marks-pass-on-body-1b).
+
 ## Builds: reproduce and rebuild
 
 | Build | Build spec | sha256 | Pinned | State |

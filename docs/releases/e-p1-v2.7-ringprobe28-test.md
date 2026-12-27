@@ -1,6 +1,10 @@
 # E-P1 2.7 beta 1: 25mm ring and autofocus check
 
-## First, check the unmodified beta
+## Unmodified beta — passed on 27 December 2026
+
+The owner reported that the 25mm live-view and near-to-far S-AF check
+worked on unmodified E-P1 2.7 beta 1. The next check is probe 28 with
+the ring untouched, including during `CW` and `CCW`.
 
 The 16 GB card prepared on 27 December contains **unmodified 2.7 beta 1**,
 not probe 28. Do not use probe 27 again. With the 25mm mounted, a full
@@ -20,7 +24,7 @@ on print about 40 cm away, release fully, then half-press on a detailed
 subject several metres away. Report stability and visible refocusing.
 Stop here until this check passes.
 
-## Later, with a separately verified probe 28 card
+## Next, with a separately verified probe 28 card
 
 E-P1 body updater `build/e-p1-v27-ringprobe28/card/DCOLYMP/E0689999.BIN`,
 SHA-256 `fe290ed290d0074ead2efb8c2a201f70a39b0a9044e15e92f30fd1b93edaa3ae`.

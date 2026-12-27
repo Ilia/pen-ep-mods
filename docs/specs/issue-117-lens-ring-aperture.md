@@ -49,9 +49,9 @@ remains open.
 
 ## 2026-12-27 — ringprobe28: protect the reply dispatcher and verify AF
 
-[Camera checks](../releases/e-p1-v2.7-ringprobe28-test.md). First verify
-unmodified E-P1 2.7 beta 1 on the 25mm. The card was prepared and ejected;
-installation is unconfirmed. Probe 28 is a separate, untested build.
+[Camera checks](../releases/e-p1-v2.7-ringprobe28-test.md). The owner
+reported that the 25mm live-view and near-to-far S-AF check worked on
+unmodified E-P1 2.7 beta 1. Probe 28 is a separate, untested build.
 It reserves 12 bytes around each observer call, records the shutter
 contacts and waits for a half-press before counting down the AF prompt.
 Check AF without touching the ring first. Then compare one brief turn
@@ -728,7 +728,7 @@ files and the toolchain were already in place). The firmware files stay on that 
 | `e-p1-v27-ringprobe24` | `builds/e-p1-v27-ringprobe24.json` | `151f89e5e1e48f6fa9e351383ee8577acde367832b52da80ba8ac48ac0b03414` | yes | built, [camera test pending](../releases/e-p1-v2.7-ringprobe24-test.md) |
 | `e-p1-v27-ringprobe25` | `builds/e-p1-v27-ringprobe25.json` | `1180433693e528b8b585c95c861713ec20e9c9856f5d3a5cdb78840e59b3fefb` | yes | built, [read-only 45/25mm camera test pending](../releases/e-p1-v2.7-ringprobe25-test.md) |
 | `e-p1-v27-ringprobe27` | `builds/e-p1-v27-ringprobe27.json` | `7a589d64d06eaf7c9e3a73a080ac84077f3c93b436312df080bdab076c89f597` | yes | on camera, [withdrawn after freeze then shutdown](../releases/e-p1-v2.7-ringprobe27-test.md); offline only, spec at `233fb9b` |
-| `e-p1-v27-ringprobe28` | `builds/e-p1-v27-ringprobe28.json` | `fe290ed290d0074ead2efb8c2a201f70a39b0a9044e15e92f30fd1b93edaa3ae` | yes | built, [unmodified beta and no-turn checks first](../releases/e-p1-v2.7-ringprobe28-test.md) |
+| `e-p1-v27-ringprobe28` | `builds/e-p1-v27-ringprobe28.json` | `fe290ed290d0074ead2efb8c2a201f70a39b0a9044e15e92f30fd1b93edaa3ae` | yes | built, [unmodified beta passed; probe 28 no-turn check pending](../releases/e-p1-v2.7-ringprobe28-test.md) |
 
 Ringprobe28 (checked 2026-12-27): same tools, tagged beta, sources and
 checks as 27 below. Compile `ring27.c` with `CONTACT`, assemble `observe.S`

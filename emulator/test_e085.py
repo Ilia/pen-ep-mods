@@ -7,6 +7,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import check_e085 as gate
 
 
+def tap_summary(n):
+    return (f"1..{n}\n# tests {n}\n# suites 0\n# pass {n}\n# fail 0\n"
+            "# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 1234.5\n")
+
+
 class Reports(unittest.TestCase):
     stock = "STAGE 2: PASS\nI2C | BC transactions 11\ndamage info]:Damage OFF : 823c\nready"
     patched = "STAGE 2: PASS\nI2C | BC transactions 0\nready"
@@ -87,18 +92,29 @@ class Reports(unittest.TestCase):
         tests = {"ibis.test.mjs": "expected test"}
         with patch.object(subprocess, "run") as run, contextlib.redirect_stdout(io.StringIO()):
             for name in ("emulator/e085/ibis.test.mjs", "expected test # SKIP", "expected test # TODO", "other"):
-                run.return_value = subprocess.CompletedProcess([], 0, f"ok 1 - {name}\n# pass 1\n")
+                run.return_value = subprocess.CompletedProcess([], 0, f"ok 1 - {name}\n" + tap_summary(1))
                 with self.assertRaisesRegex(SystemExit, "E085_IS_IMAGE"):
                     gate.run_replays(Path("candidate.BIN"), "E085_IS_IMAGE", tests)
-            run.return_value = subprocess.CompletedProcess([], 0, "ok 1 - expected test\n# pass 1\n")
+            run.return_value = subprocess.CompletedProcess([], 0, "ok 1 - expected test\n" + tap_summary(1))
             gate.run_replays(Path("candidate.BIN"), "E085_IS_IMAGE", tests)
+
+    def test_named_pass_requires_one_complete_tap_summary(self):
+        summary = tap_summary(1)
+        bad = ["# pass 1\n", summary + summary, "not ok 2 - extra\n" + summary]
+        for line in ("1..1", "# tests 1", "# pass 1", "# fail 0", "# cancelled 0", "# skipped 0", "# todo 0"):
+            bad.extend([summary.replace(line, ""), summary.replace(line, line[:-1] + "2"), line + "\n" + summary])
+        with patch.object(subprocess, "run") as run, contextlib.redirect_stdout(io.StringIO()):
+            for report in bad:
+                run.return_value = subprocess.CompletedProcess([], 0, "ok 1 - expected\n" + report)
+                with self.assertRaisesRegex(SystemExit, "E085_IS_IMAGE", msg=report):
+                    gate.run_replays(Path("candidate.BIN"), "E085_IS_IMAGE", {"file": "expected"})
 
     def test_aspect_replay_uses_the_candidate_and_requires_both_tests(self):
         stock = bytes(0xAF0700)
         image = Path("candidate.BIN")
         writer = "E085: full-frame MakerNotes for all nine aspect choices"
         session = "nine E085 aspects: reset copy, JPEG classes, LCD, AF and both menu wraps"
-        passed = f"TAP version 13\nok 1 - {writer}\nok 2 - {session}\n"
+        passed = f"TAP version 13\nok 1 - {session}\nok 2 - {writer}\n" + tap_summary(2)
         probes = dict(E085_ASPECT_OPS="fixture.json", E085_SWITCHED="trial.bin", E085_MENU_OPS="trial.json",
                       E085_MENU_IMAGE="wrong.BIN", E085_EXIF_IMAGE="wrong.BIN", E085_BURST_IMAGE="wrong.BIN")
         with patch.dict(gate.os.environ, **probes, NODE_OPTIONS="--trace-warnings"), patch.object(subprocess, "run") as run, \
@@ -111,7 +127,7 @@ class Reports(unittest.TestCase):
                 main = bytearray(stock)
                 main[at] = 1
                 run.reset_mock()
-                run.return_value = subprocess.CompletedProcess([], 0, passed + "# pass 2\n")
+                run.return_value = subprocess.CompletedProcess([], 0, passed)
                 gate.check_aspects(stock, main, image)
                 run.assert_called_once()
                 env = run.call_args.kwargs["env"]
@@ -120,12 +136,12 @@ class Reports(unittest.TestCase):
                 self.assertEqual(env["E085_ASPECT_IMAGE"], str(image.resolve()))
                 self.assertEqual(run.call_args.args[0][-2:], [gate.ROOT / "emulator/e085/aspect.test.mjs",
                                                           gate.ROOT / "emulator/e085/session.test.mjs"])
-            for output in (passed + "# pass 20\n", passed + "# pass 1\n", passed.replace(writer, session) + "# pass 2\n",
+            for output in (passed.replace("# pass 2", "# pass 20"), passed.replace(writer, session),
                            "1..0\nok 1 - emulator/e085/aspect.test.mjs\n1..0\nok 2 - emulator/e085/session.test.mjs\n# pass 2\n"):
                 run.return_value = subprocess.CompletedProcess([], 0, output)
                 with self.assertRaisesRegex(SystemExit, "E085_ASPECT_IMAGE"):
                     gate.check_aspects(stock, main, image)
-            run.return_value = subprocess.CompletedProcess([], 1, passed + "# pass 2\n")
+            run.return_value = subprocess.CompletedProcess([], 1, passed)
             with self.assertRaises(subprocess.CalledProcessError):
                 gate.check_aspects(stock, main, image)
 

@@ -95,7 +95,13 @@ def run_replays(image: Path, variable: str, tests: dict[str, str]) -> None:
     print(result.stdout, end="")
     result.check_returncode()
     passed = re.findall(r"^ok [0-9]+ - (.+)$", result.stdout, re.MULTILINE)
-    if sorted(passed) != sorted(tests.values()) or f"# pass {len(tests)}" not in result.stdout.splitlines():
+    # Require one complete Node TAP summary. A matching pass line alone
+    # can hide a skipped file, a truncated report or two concatenated runs.
+    n = len(tests)
+    summary = re.findall(r"^(?:1\.\.|# (?:tests|pass|fail|cancelled|skipped|todo) |not ok ).*$",
+                         result.stdout, re.MULTILINE)
+    expected = [f"1..{n}", f"# tests {n}", f"# pass {n}", "# fail 0", "# cancelled 0", "# skipped 0", "# todo 0"]
+    if sorted(passed) != sorted(tests.values()) or summary != expected:
         raise SystemExit(f"missing or skipped E085 replay: {variable}")
 
 

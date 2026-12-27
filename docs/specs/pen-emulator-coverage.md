@@ -75,10 +75,12 @@ These results describe the emulator, not camera approval.
   passed nine packed replays, 10 boot and updater checks and 77 live checks.
   Selecting MF in Live Control displayed a relative contrast bar and four
   corners on the LCD. The input was a synthetic chart, not a lens.
-  A virtual flash probe retained six new Custom Menu settings after a
+  The virtual flash probe and [packed 1.B](issue-147-e-p3-sdk-port.md#19-body-1b-packed-custom-menu-and-battery-percentage)
+  retained six new Custom Menu settings and stock MF Assist after a
   restart from flash alone. Film name and meter shared the LCD. Simulated
   battery readings 745 and 649 displayed 100% and 50% through INFO and
   MENU; 512 stopped startup as on stock. Physical calibration is open.
+  Peaking and zebra are settings only in 1.B.
   These checks do not measure colour fidelity, encode pixels or exercise ORF output.
   PLAY distinguishes no images from an unreadable image. A host-supplied JPEG scan
   reached the playback metadata screens, with grey video.

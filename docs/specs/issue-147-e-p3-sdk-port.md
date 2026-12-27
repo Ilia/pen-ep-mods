@@ -764,6 +764,20 @@ on the first key, at idle and in a service call. The stock dial and
 CUSTOM constructor replays passed. All 31 targeted timing mutations
 were caught; the highest measured CRAP was 5.58.
 
+Three focused replays passed without skips on the packed 1.B image,
+byte-identical to the builder output. The Custom Menu replay changed
+all six settings with keys, checked stock MF Assist independently and
+restored all seven values from flash alone. It also passed the simulated
+battery, simultaneous film name and meter, and AF handoff checks in
+section 18.2. The other two replays checked the meter through Live
+Control and the label through AF, INFO, MENU and Live Control. The
+selection and setup tests for these replays caught 20/20 targeted mutations.
+The highest CRAP for those changes was 21.22 (`start`). Run separately:
+
+```sh
+E085_EXIF_IMAGE=build/e-p3-v27-menu/OLY_E_085_1600_0000_0000.BIN build/node/bin/node --test --test-concurrency=1 --test-reporter=tap emulator/e085/{custom-menu,meter,overlay}.test.mjs
+```
+
 ## Builds: reproduce and rebuild
 
 | Build | Build spec | sha256 | Pinned | State |

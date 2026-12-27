@@ -47,6 +47,30 @@ test('E126 rejects missing, truncated and conflicting session files', t => {
 const fnCard = new URL('../../build/e-pl8-v27-fn/card/DCOLYMP/E1269999.BIN', import.meta.url);
 const fnMenu = ['MENU','DOWN','DOWN','DOWN','RIGHT','DOWN','RIGHT','RIGHT','RIGHT'];
 const fnArgs = ['--candidate','e-pl8-v27-fn','--card','blank'];
+const cropFn = 'e-pl8-v27-crops-fn';
+const cropFnCard = new URL(`../../build/${cropFn}/card/DCOLYMP/E1269999.BIN`,import.meta.url);
+test('Crop Fn: native aspect changes reach live frames and wrap after reboot', {skip:!existsSync(cropFnCard)}, t=>{
+  const dir = mkdtempSync(join(tmpdir(),'e126-crop-fn-'));
+  t.after(()=>rmSync(dir,{recursive:true,force:true}));
+  const banks = join(dir,'settings');
+  const args = ['--candidate',cropFn,'--native','--card','blank'];
+  const result = run(t,[...args,'--save-settings',banks,...fnMenu,...Array(9).fill('DOWN'),
+    'OK','MENU','MENU','MENU','HALF',...Array(8).fill('FN')]);
+  assert.equal(result.status,0,result.stderr);
+  const frames = result.stdout.trim().split('\n').map(line=>JSON.parse(line));
+  const sizes = [[1,640,436],[3,640,326],[2,640,386],[4,480,436],[9,360,436],
+    [5,600,436],[6,640,290],[8,640,248],[7,640,214]];
+  for (const [i,[id,w,h]] of sizes.entries()) {
+    const frame = frames.at(i-9);
+    assert.deepEqual(frame.aspectBanks,[id,id]);
+    assert.deepEqual(frame.live.through,[id,320,218,w,h]);
+  }
+  const restored = run(t,[...args,'--settings',banks,'FN','FN']);
+  assert.equal(restored.status,0,restored.stderr);
+  const after = restored.stdout.trim().split('\n').map(line=>JSON.parse(line));
+  assert.deepEqual(after.map(f=>f.aspectBanks),[[7,7],[1,1],[3,3]]);
+});
+
 const integration = 'e-pl8-v27-integration-1';
 const integrationCard = new URL(`../../build/${integration}/card/DCOLYMP/E1269999.BIN`,import.meta.url);
 test('Integrated Fn cycles all nine aspects in both banks', {skip: !existsSync(integrationCard)}, t => {
@@ -77,14 +101,17 @@ for (const candidate of ['e-pl8-v27-film',integration]) {
     ]);
   });
 }
-for (const [name, steps] of [['Image Aspect',9], ['Picture Mode',10]]) {
-  test(`Fn: assign ${name} in Custom B and reboot`, {skip: !existsSync(fnCard)}, t => {
+for (const [name, steps, args, card] of [
+  ['Image Aspect',9,fnArgs,fnCard], ['Picture Mode',10,fnArgs,fnCard],
+  ['Picture Mode on Trial 4',10,['--candidate',cropFn,'--card','blank'],cropFnCard],
+]) {
+  test(`Fn: assign ${name} in Custom B and reboot`, {skip: !existsSync(card)}, t => {
     const dir = mkdtempSync(join(tmpdir(), 'e126-fn-'));
     t.after(() => rmSync(dir, {recursive:true, force:true}));
     const banks = join(dir,'settings');
     const aspect = steps === 9;
     const actions = aspect ? Array(6).fill('FN') : ['FN','RIGHT','OK'];
-    const result = run(t,[...fnArgs,'--save-settings',banks,...fnMenu,...Array(steps).fill('DOWN'),
+    const result = run(t,[...args,'--save-settings',banks,...fnMenu,...Array(steps).fill('DOWN'),
       'OK','MENU','MENU','MENU',...actions]);
     assert.equal(result.status,0,result.stderr);
     const frames = result.stdout.trim().split('\n').map(line=>JSON.parse(line));
@@ -102,7 +129,7 @@ for (const [name, steps] of [['Image Aspect',9], ['Picture Mode',10]]) {
       assert.deepEqual(presses[0].keyEvents,events);
       assert.equal(frames.at(-2).sha256,'738d5d76a02b86150f82a2a4ee6208036bb726b48c488d2db29ea40732ced611');
     }
-    const restored = run(t,[...fnArgs,'--settings',banks,'FN',aspect?'MENU':'RIGHT']);
+    const restored = run(t,[...args,'--settings',banks,'FN',aspect?'MENU':'RIGHT']);
     assert.equal(restored.status,0,restored.stderr);
     const after = restored.stdout.trim().split('\n').map(line=>JSON.parse(line));
     assert.deepEqual(after[1].keyEvents,events);

@@ -372,6 +372,7 @@ export function replay(machine) {
     '00d966aef3052dcfffae549adaddc7dc1c8ce9876df0831ed54e67b26e9bf035': '0165f41db33003480f1b482d12bb6bef6515f9098ec52caf16d4c21b29d73d43',
     '71fb92af1863dde630d16cac1a4bd1eb910312203b4cc339cc607935250f2c58': '0165f41db33003480f1b482d12bb6bef6515f9098ec52caf16d4c21b29d73d43',
     '1a5fd4c8e166d7094444c6fa833edbd1820259363e4f72edfddf722ff411bdf0': '0165f41db33003480f1b482d12bb6bef6515f9098ec52caf16d4c21b29d73d43',
+    'e5cc4ffd70108f757bbb1f5f7101b4756765595bb5c9a712ae939495a8d2b428': '0165f41db33003480f1b482d12bb6bef6515f9098ec52caf16d4c21b29d73d43',
   };
   assert.equal(createHash('sha256').update(JSON.stringify(report.crops)).digest('hex'),
     cropTrials[report.hash] ?? '08b400289b8c9b9c386e0b9eca6a6838ea6a000b25334dfc5cfe1d39258455ab', 'E126 crop regression');

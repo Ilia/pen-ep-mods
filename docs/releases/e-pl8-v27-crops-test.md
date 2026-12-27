@@ -48,6 +48,10 @@ the other ratios during the Fn trial, including 5:4 preview and playback.
 The 2:1 size series, film-look checks and 21:9 peaking edges still need
 separate evidence.
 
+The returned card matched trial 4. `_C270223`–`_C270225` had 4608×1704
+JPEGs and ORF bounds `(0,876,4607,2579)` for XPN. `_C270226` had a
+4608×2304 JPEG and ORF bounds `(0,576,4607,2879)` for 2:1.
+
 ### Repeat the camera check
 
 Set Rec View to five seconds. In the same mode and Large JPEG + RAW

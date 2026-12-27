@@ -11,11 +11,25 @@ from epl8_crops import candidate, STOCK
 import epl8_crop_display as display
 import epl8_crop_panel as panel
 import epl8_crop_review as review
+import epl8_crop_fn as crop_fn
 from make import apply, verify
 from oe import unpack
 
 
 class CropTrials(unittest.TestCase):
+    @unittest.skipUnless((Path('firmware') / STOCK).exists(), 'requires E126 stock')
+    def test_fn_trial(self):
+        inputs = [(Path('firmware') / STOCK).read_bytes(), crop_fn.CROPS.read_bytes(), crop_fn.FN.read_bytes()]
+        for i in range(3):
+            changed = inputs.copy()
+            changed[i] += b' '
+            with self.assertRaisesRegex(ValueError, 'display-4'):
+                crop_fn.candidate(*changed)
+        trial = crop_fn.candidate(*inputs)
+        self.assertEqual(trial, json.loads(Path('builds/e-pl8-v27-crops-fn.json').read_text()))
+        self.assertEqual(trial['ops'][:-18], json.loads(inputs[1])['ops'])
+        self.assertEqual(trial['ops'][-18:], json.loads(inputs[2])['ops'])
+
     @unittest.skipUnless((Path('firmware') / STOCK).exists(), 'requires E126 stock')
     def test_review_trial(self):
         stock = (Path('firmware') / STOCK).read_bytes()

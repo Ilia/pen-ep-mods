@@ -40,6 +40,24 @@ update test.
 
 ## Builds: reproduce and rebuild
 
+### Trial 4 plus Fn: isolate the button assignments
+
+| Spec | SHA-256 | State |
+|---|---|---|
+| `builds/e-pl8-v27-crops-fn.json` | `059aaf0e782eee5c1c161d8ec0c456efefa7105019a0f2bf55252216339de8ca` | Built, camera test pending |
+
+```sh
+python3 -I tools/fetch.py e-pl8
+python3 -I tools/epl8_crop_fn.py
+python3 -I tools/make.py builds/e-pl8-v27-crops-fn.json
+```
+
+The optional generator verifies stock 1.1 and the exact display-4 and Fn
+specs. No compiler needed. Relative to display-4 the only changes are
+1,706 MAIN bytes across the 18 original Fn operations. The first edit is
+at `+33b118`. These same Fn operations were in both failed integrations.
+[Startup and camera checks](../releases/e-pl8-v27-fn-test.md).
+
 ### Stage 6: no battery hooks
 
 | Spec | SHA-256 | State |

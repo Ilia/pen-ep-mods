@@ -1,6 +1,6 @@
 # E-PL8 2.7 · Fn Picture Mode selector (#200)
 
-[Acceptance](https://github.com/Ilia/pen-ep-mods/issues/200) · E126 1.1 · research only. Offer **Picture Mode instead of Image Aspect** on one Fn assignment. Open a selector on the current look, allow preview and cancellation, and commit only the confirmed choice. A colour-name mapping exists; the selector entry and persistent setting still need tracing.
+[Acceptance](https://github.com/Ilia/pen-ep-mods/issues/200) · E126 1.1. Offer **Picture Mode instead of Image Aspect** on one Fn assignment. The trial opens Live Control on Picture Mode. Cancellation is outstanding: MENU retained the highlighted change during guest testing.
 
 ## Reproduce
 
@@ -38,8 +38,17 @@ For **each** P/A/S/M, start with a known look and non-Picture Mode Live Control 
 
 | Spec | SHA-256 | State |
 |---|---|---|
+| `builds/e-pl8-v27-crops-fn.json` | `059aaf0e782eee5c1c161d8ec0c456efefa7105019a0f2bf55252216339de8ca` | Built, camera test pending |
 | `builds/e-pl8-v27-fn.json` | `c562ac2b94b49ecb101f09f4ad343557a69304158202409c7bc716d35a4a6b8d` | Built, emulator trial only |
 | `builds/e-pl8-v27-fn.json` | `53c58a847a85e897f595730084b3b24b04c449bd98a0af140271b2221f09246a` | Superseded local experiment, see [aspect notes](issue-184-epl8.md) |
+
+Trial 4 plus Fn: `python3 -I tools/fetch.py e-pl8`, then
+`python3 -I tools/make.py builds/e-pl8-v27-crops-fn.json`.
+To regenerate the spec first, `python3 -I tools/epl8_crop_fn.py` verifies
+stock and the complete display-4 and Fn specs. No compiler needed.
+[Test plan](../releases/e-pl8-v27-fn-test.md).
+
+Original Fn trial:
 
 ```sh
 python3 -I tools/fetch.py e-pl8

@@ -1,6 +1,6 @@
 # E-PL8 2.7 · Cycle Image Aspect on Fn (#184)
 
-[Acceptance](https://github.com/Ilia/pen-ep-mods/issues/184) · E126 1.1 · research only. Use one shooting action per physical Fn press, shared with the alternative Picture Mode assignment. **Find the active aspect setting before wiring the action:** three records have the same five choices.
+[Acceptance](https://github.com/Ilia/pen-ep-mods/issues/184) · E126 1.1. The trial uses setting 270 for Image Aspect and setting 47 for Fn. Picture Mode is the alternative assignment.
 
 ## Reproduce the stock evidence
 
@@ -47,8 +47,17 @@ In each P/A/S/M start on every stock choice, tap through a full cycle plus one, 
 
 | Spec | SHA-256 | State |
 |---|---|---|
+| `builds/e-pl8-v27-crops-fn.json` | `059aaf0e782eee5c1c161d8ec0c456efefa7105019a0f2bf55252216339de8ca` | Built, camera test pending |
 | `builds/e-pl8-v27-fn.json` | `c562ac2b94b49ecb101f09f4ad343557a69304158202409c7bc716d35a4a6b8d` | Built, emulator trial only |
 | `builds/e-pl8-v27-fn.json` | `53c58a847a85e897f595730084b3b24b04c449bd98a0af140271b2221f09246a` | Superseded local experiment; stock availability check hid both choices. Recreate from `a4f7f4d` by omitting the availability hook and its assembly and setting CHOICES to `0x37cf60`. |
+
+Trial 4 plus Fn: `python3 -I tools/fetch.py e-pl8`, then
+`python3 -I tools/make.py builds/e-pl8-v27-crops-fn.json`.
+To regenerate the spec first, `python3 -I tools/epl8_crop_fn.py` verifies
+stock and the complete display-4 and Fn specs. No compiler needed.
+[Test plan](../releases/e-pl8-v27-fn-test.md).
+
+Original Fn trial:
 
 ```sh
 python3 -I tools/fetch.py e-pl8

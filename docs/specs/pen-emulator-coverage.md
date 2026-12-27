@@ -12,7 +12,7 @@ These results describe the emulator, not camera approval.
 | Rendered menu pixels | Yellow | Yellow | Green | Red | Green |
 | Button replay | Yellow | Yellow | Yellow | Red | Yellow |
 | Focus peaking | Yellow | Yellow | Yellow | Yellow | Yellow |
-| Aspect ratios | Yellow | Yellow | Yellow | Red | Red |
+| Aspect ratios | Yellow | Yellow | Yellow | Red | Yellow |
 | Film looks | Yellow | Yellow | Yellow | Yellow | Yellow |
 | EXIF | Yellow | Yellow | Yellow | Red | Yellow |
 | Combined 2.7 regression | Green | Yellow | Red | Red | Red |
@@ -110,10 +110,14 @@ These results describe the emulator, not camera approval.
   `emulator/check_pen.test.mjs` on 1.1. The three processors start, but the lab
   supplies two sensor replies and grey video. Five frames cover MENU, DOWN, OK and
   return. Events enter at the UI routine. Separate fixtures check peaking dispatch,
-  nine crop IDs, tone lookup and EXIF serialization. The separate
-  [320×240 framing check](https://github.com/Ilia/pen-ep-mods/blob/068b4d1/docs/releases/e-pl8-v27-crops-test.md)
-  failed on IDs 6, 7 and 8 in the combined crop trial. The labels changed
-  on camera but the wide framing did not. The single 5:4 trial passed.
+  nine crop IDs, tone lookup and EXIF serialization. The original combined
+  crop trial failed 320×240 framing for IDs 6, 7 and 8. The pinned
+  display trials 3 and 4 (`docs/releases/e-pl8-v27-crops-test.md` on local main at `7a5d002`)
+  both passed the strict framing check. Trial 3 corrected live framing
+  but both immediate review calculations still returned 576×480 for XPN.
+  In trial 4 both returned 640×236. The camera confirmed the preview
+  correction, without a list of every ratio tested. The emulator supplies
+  the display aspect and settings and does not complete an exposure.
   [Integration 5 and 6](https://github.com/Ilia/pen-ep-mods/blob/068b4d1/docs/specs/issue-207-epl8.md)
   failed to start on camera. Both recovered with stock 1.1. The lab did
   not reproduce the resets and does not model watchdog expiry. **Do not

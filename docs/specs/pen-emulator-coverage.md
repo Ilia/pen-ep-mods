@@ -71,10 +71,12 @@ These results describe the emulator, not camera approval.
   Battery percentage remains a separate probe. Combined 2.7 remains untested.
   These checks do not measure colour fidelity, encode pixels or exercise ORF output.
   PLAY distinguishes no images from an unreadable image. A host-supplied JPEG scan
-  reached the playback metadata screens, with grey video. The guest opened a
-  curve-only ART2 file, accepted a valid curve and rejected a falling last sample.
-  Both still and live selectors returned that slot. The constructor, card, extended
-  aspect and EXIF fixtures are research patches.
+  reached the playback metadata screens, with grey video.
+  [BODY 1.T](issue-202-e-p3-sd-looks.md) loaded six custom looks from the
+  virtual card and saved six named photos without altering stored settings.
+  On a flash-only restart, a truncated ART 6 file restored CINE 800. The
+  packed image passed seven replays, 10/10 boot and updater checks and
+  77/77 live checks. The physical extended reset copy still needs verification.
   There is no combined 2.7 image. **Separate failure:** archived
   BODY 1.10 fails the strict Y curve check for modes 71, 80, 73 and 82.
 - **E-P5** — [routine tests](issue-166-pen-emulator-gates.md) on 1.8.

@@ -1,8 +1,10 @@
 # E-PL8 2.7 · private SD bank camera test
 
-**Do not flash the first bank trial (`4288c5d397e2…`).** On a virtual
-SDXC card with exFAT it reached live view but never attempted a LUT.
-The first revision's test results below are for comparison.
+**Camera candidate: revision 2 (`74e01f44aef6…`).** It passed 20 native
+guest starts: 12 FAT16 regression boots, four SDXC/exFAT boots and four
+card-fault scenarios. A physical startup with the original ART5 file
+is still required. Do not flash the first bank (`4288c5d397e2…`):
+it skipped every file on the virtual exFAT card.
 
 **One firmware update, then change only the files on the card.** This
 trial starts from the camera-tested crops, films and ORF descriptions.
@@ -162,6 +164,17 @@ All three finished the loader, reached both periodic watchdog calls
 at 3 and 6 seconds, and processed 138 frames after `FULL MENU MENU HALF
 FULL`. No card transfer targeted MAIN. The contacts do not simulate
 successful photo capture.
+
+### Revision 2: stalled completion
+
+The lab withheld ART5's first data completion from 125.28 ms until
+6,501.70 ms, after the card model had copied the sector. At 221.72 ms
+the guest selected all built-ins. It processed 40 frames by 900 ms
+and called the watchdog service at 3 and 6 seconds while the read was
+pending. The loader finished at 6,502.82 ms and released slot 42,
+leaving `0x04000004`. After `MENU MENU HALF` it still used built-ins,
+had processed 98 frames and had reached the 9-second watchdog call.
+This checks delayed notification, not a stuck hardware transfer.
 
 ## First bank trial: lab evidence
 

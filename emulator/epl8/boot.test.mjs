@@ -140,7 +140,7 @@ test('Integrated Fn cycles all nine aspects in both banks', {skip: !existsSync(i
     [1,3,2,4,9,5,6,8,7,1,3].map(id=>[id,id]));
 });
 
-for (const candidate of ['e-pl8-v27-film',integration]) {
+for (const candidate of ['e-pl8-v27-film','e-pl8-v27-crops-film',integration]) {
   const card = new URL(`../../build/${candidate}/card/DCOLYMP/E1269999.BIN`,import.meta.url);
   test(`${candidate}: six English Live Control labels in M`, {skip: !existsSync(card)}, t => {
     const select = candidate === integration

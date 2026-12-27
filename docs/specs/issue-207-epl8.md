@@ -47,6 +47,25 @@ update test.
 
 ## Builds: reproduce and rebuild
 
+### Crop display Trial 4 with six looks and stock Fn
+
+| Spec | SHA-256 | State |
+|---|---|---|
+| `builds/e-pl8-v27-crops-film.json` | `f7e765afbc381a1116b2f17e56bae3188c93ede93ba1057243b09cd0ace34534` | Film isolation trial, camera pending |
+
+```sh
+python3 -I tools/fetch.py e-pl8
+jq -s '.[0] + {name:"e-pl8-v27-crops-film",description:"#207: crop display Trial 4 with six built-in looks and stock Fn for #195 and #197",ops:map(.ops) | add,sha256:"f7e765afbc381a1116b2f17e56bae3188c93ede93ba1057243b09cd0ace34534"}' builds/e-pl8-v27-{crops-display-4,film}.json > builds/e-pl8-v27-crops-film.json
+python3 -I tools/make.py builds/e-pl8-v27-crops-film.json
+node --test --test-name-pattern='e-pl8-v27-crops-film:' emulator/epl8/boot.test.mjs
+```
+
+Skip jq for the checked-in spec. The command appends 48 operations from
+the [film trial](issue-195-epl8.md) to the 141 operations of the
+[camera-tested rollback](../releases/e-pl8-v27-crops-test.md). Make
+checks the original bytes, updater digest and guest replay. No assembler
+is needed. [Camera test](../releases/e-pl8-v27-film-test.md).
+
 ### Direct Fn and built-in looks
 
 | Spec | SHA-256 | State |

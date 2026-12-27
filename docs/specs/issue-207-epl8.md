@@ -51,7 +51,7 @@ update test.
 
 | Spec | SHA-256 | State |
 |---|---|---|
-| `builds/e-pl8-v27-crops-film.json` | `f7e765afbc381a1116b2f17e56bae3188c93ede93ba1057243b09cd0ace34534` | Film isolation trial, camera pending |
+| `builds/e-pl8-v27-crops-film.json` | `f7e765afbc381a1116b2f17e56bae3188c93ede93ba1057243b09cd0ace34534` | On camera: seven RAW+JPEG pairs decoded. Right-hand badge blank on 2:1 in the direct aspect selector. |
 
 ```sh
 python3 -I tools/fetch.py e-pl8

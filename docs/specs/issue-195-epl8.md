@@ -35,7 +35,7 @@ E-P1 also copies Natural stage-one curves for 3/4 at two ISOs. Compare final app
 
 | Spec | SHA-256 | State |
 |---|---|---|
-| `builds/e-pl8-v27-crops-film.json` | `f7e765afbc381a1116b2f17e56bae3188c93ede93ba1057243b09cd0ace34534` | Stock Fn, [camera pending](../releases/e-pl8-v27-film-test.md) |
+| `builds/e-pl8-v27-crops-film.json` | `f7e765afbc381a1116b2f17e56bae3188c93ede93ba1057243b09cd0ace34534` | [Camera: Natural and six ART pairs decoded](../releases/e-pl8-v27-film-test.md). CINE corners, reference comparison and drive checks open. |
 | `builds/e-pl8-v27-crops-fn-film.json` | `7c6ede3b24741da73b37b05f69067d2681b5183eb1a639e4eb129fba7a0594e9` | [Withdrawn: camera switched off on Fn press](../releases/e-pl8-v27-fn-test.md). Film rendering unverified. |
 | `builds/e-pl8-v27-film.json` | `d353fa6d2b50d5ca10f30889b9fbe8a86674ed941d2f86d2cee4880fb0fc7294` | Built, emulator only |
 | `builds/e-pl8-v27-integration-1.json` | `e08696648d4d71d48733386871b84058e68ba80099fbcfa24b7cae6cc5b4a0eb` | Built, [partial integration and exact jq command](issue-207-epl8.md) |
@@ -70,4 +70,4 @@ EVERYTHING, TRI-X 400 and CINE 800 in order. Fn in the integrated trial
 produced the same six frames. The CINE slot survived restart; the lab
 returned to Japanese stock names. Only English labels are patched.
 P/A/S, stage-one curves, WB adjustments, drive restrictions, alternate
-variants, rendered photos and camera behaviour remain unverified.
+variants and matched reference rendering remain unverified.

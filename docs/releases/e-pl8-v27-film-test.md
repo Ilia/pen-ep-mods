@@ -1,10 +1,39 @@
 # E-PL8 2.7 · Six looks with the original Fn button
 
-Use `builds/e-pl8-v27-crops-film.json`, updater SHA-256
+The first trial is `builds/e-pl8-v27-crops-film.json`, updater SHA-256
 `f7e765afbc381a1116b2f17e56bae3188c93ede93ba1057243b09cd0ace34534`.
 This trial adds the film changes to [crop display Trial 4](e-pl8-v27-crops-test.md).
 The owner confirmed normal operation after restoring Trial 4. The earlier
 [direct Fn trials](e-pl8-v27-fn-test.md) remain withdrawn.
+
+## Camera result: first trial
+
+The owner captured the reference and six ART frames. The returned card
+still held the pinned updater. The E-PL8 has **14 ART filters**. Only
+ART1–6 are targeted here; ART7–14 still need regression checks.
+
+All seven 4608×3456 JPEGs decoded, as did the seven full 4640×3472 ORF
+arrays. Both files in each pair have the same first two words of Olympus
+CameraSettings `0x052f`. The ORFs have frame `(0,0,4607,3455)`. The labels
+below follow the requested order and the recorded family IDs.
+
+| Pair | Expected selection | `0x052f` | Saved JPEG |
+|---|---|---|---|
+| `_C270230` | Natural | 0, 0 | Colour reference |
+| `PC270231` | LEICA M | 2, 1280 | Monochrome |
+| `PC270232` | PRO-MIST | 1, 4352 | Soft edges and glow |
+| `PC270233` | ORANGE & TEAL | 3, 1280 | Cool shadows |
+| `PC270234` | EVERYTHING | 4, 1280 | Brighter tones |
+| `PC270235` | TRI-X 400 | 6, 1280 | Monochrome, visible grain |
+| `PC270236` | CINE 800 | 5, 4352 | Warm highlights and dark corners |
+
+Only the two monochrome JPEGs have identical R, G and B at every pixel.
+The Natural frame is aperture priority at 1/4 s. All six effects report
+EXIF ExposureProgram 5 at 1/6 s. All seven used ISO 250 and auto WB.
+This establishes saved output for six distinct families. It does not
+prove the dial position, matched E-P1 rendering, burst restrictions or
+preview parity. Investigate the CINE 800 corners against a matched
+control before claiming the stock Pin Hole vignette is gone.
 
 ## Camera check
 

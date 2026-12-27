@@ -98,7 +98,9 @@ These results describe the emulator, not camera approval.
   ART 6 release paths. At 850 ms only stock still saw HALF held at the
   decision. Each run completed the native review and returned to shooting.
   The physical extended reset copy still needs verification.
-  There is no combined 2.7 image. **Separate failure:** archived
+  The [combined 2.7 image](issue-201-e-p3-min-shutter.md#combined-image-checks)
+  passed the decoded installation checks. Its packed regression is still
+  outstanding. **Separate failure:** archived
   BODY 1.10 fails the strict Y curve check for modes 71, 80, 73 and 82.
 - **E-P5** — [routine tests](issue-166-pen-emulator-gates.md) on 1.8.
   The firmware builds 19 ART page selections, chooses two chroma tables and

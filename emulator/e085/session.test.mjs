@@ -722,8 +722,9 @@ function checkResetCopy(rom, copied, running) {
   // six paths once, leaving only the final digit and started byte changed.
   const marker = expected.toString('utf16le', 0x6ea7f000 - extension, 0x6ea7f00a - extension);
   if (marker === '%X.B\0') menuStartup(expected, 32);
-  if (marker === '%X.Z\0') menuStartup(expected, 40);
-  if (['%X.S\0', '%X.T\0', '%X.O\0', '%X.M\0', '%X.B\0', '%X.Z\0'].includes(marker)) {
+  const marks = marker === '%X.Z\0' || marker === '2.7\0\0';
+  if (marks) menuStartup(expected, 40);
+  if (marks || ['%X.S\0', '%X.T\0', '%X.O\0', '%X.M\0', '%X.B\0'].includes(marker)) {
     const path = (marker === '%X.S\0' ? 0x6ea775b0 : 0x6ea775e8) - extension;
     assert.equal(expected.toString('latin1', path, path + 18), 'C:\\LOOKS\\ART1.LUT\0', 'initial look path');
     assert.equal(expected[0x6ea78810 - extension], 0, 'initial loader state');
@@ -733,9 +734,9 @@ function checkResetCopy(rom, copied, running) {
   assert.ok(running.equals(expected), 'unexpected writes after segment-1 reset copy');
 }
 
-for (const [version, size] of [['B', 32], ['Z', 40]]) test(`menu reset permits only native row links, five AC samples and the loader writes (${version})`, () => {
+for (const [version, size] of [['B', 32], ['Z', 40], ['2.7', 40]]) test(`menu reset permits only native row links, five AC samples and the loader writes (${version})`, () => {
   const rom = Buffer.alloc(copyEnd - BASE);
-  rom.write(`%X.${version}\0`, 0x6ea7f000 - BASE, 'utf16le');
+  rom.write(version === '2.7' ? '2.7\0\0' : `%X.${version}\0`, 0x6ea7f000 - BASE, 'utf16le');
   rom.fill(255, 0x6ea75000 - BASE + size, 0x6ea75000 - BASE + 41);
   rom.write('C:\\LOOKS\\ART1.LUT\0', 0x6ea775e8 - BASE);
   const copied = Buffer.from(rom.subarray(extension - BASE)), running = Buffer.from(copied);

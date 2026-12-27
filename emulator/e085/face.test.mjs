@@ -7,7 +7,7 @@ import test from 'node:test';
 import { STOCK } from '../check_e085_lv.mjs';
 import { A, CALL, callAt, openLab, runStart, startupChecks, stopAtIdle } from './lv.mjs';
 
-const image = process.env.E085_FACE_IMAGE;
+const image = process.env.E085_FACE_IMAGE || process.env.E085_EXIF_IMAGE;
 const probe = process.env.E085_FACE_OPS;
 const ctx = 0x30200;
 

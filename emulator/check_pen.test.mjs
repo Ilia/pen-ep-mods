@@ -73,7 +73,8 @@ test('E085: film contents distinguish misplaced 1.10 curves from corrected slots
 function filmBlocks(build = 'films') {
   const blocks = [0, 1].map(i => readFileSync(new URL(`../build/OLY_E_085_1600_0000_0000/b${i}.bin`, import.meta.url)));
   const candidate = blocks.map(b => Buffer.from(b));
-  const spec = JSON.parse(readFileSync(new URL(`../builds/e-p3-v27-${build}.json`, import.meta.url)));
+  const suffix = build ? `-${build}` : '';
+  const spec = JSON.parse(readFileSync(new URL(`../builds/e-p3-v27${suffix}.json`, import.meta.url)));
   for (const { block, offset, new: hex, parts } of spec.ops) {
     const data = hex ? Buffer.from(hex, 'hex') : Buffer.concat(parts.map(p => p.hex ? Buffer.from(p.hex, 'hex')
       : blocks[block].subarray(Number(p.copy), Number(p.copy) + p.length)));
@@ -122,6 +123,13 @@ test('E085: the film replay cannot skip English by damaging the BODY pointer', (
       fields.set(0x6e89c7f0, live);
     }
     assert.equal(filmBody(e), version);
+    const combined = { ...e, r32: a => a === 0x6ee88388 ? 0x6e87a923 : e.r32(a) };
+    assert.throws(() => filmBody(combined), /BODY/);
+    fields.set(address, Buffer.from('2.7\0\0', 'utf16le'));
+    if (version === 'Z') assert.equal(filmBody(combined), 'Z');
+    else assert.throws(() => filmBody(combined), /combined BODY requires shooting aids/);
+    assert.throws(() => filmBody(e), /film BODY marker/);
+    fields.set(address, bytes);
     for (let i = 0; i < store.length; i++) {
       store[i] ^= 1;
       assert.throws(() => filmBody(e), /overlay store/);
@@ -311,6 +319,25 @@ test('E085: BODY 1.Z requires the marks pass, menu and extended clean state', ()
   }
   main.write('%X.B\0', 0x47dbe0, 'utf16le');
   assert.match(check('085', main, false).stderr, /E085 overlay code/);
+});
+
+test('E085: BODY 2.7 requires Face Priority, moved MIN SHUTTER and the full marks pass', () => {
+  const [main] = filmBlocks('');
+  assert.match(check('085', main, true).stdout, /596 live and still parameter stores/);
+  for (const at of [0x6e873e59, 0x6e8740e9, 0x6e8742c2, 0x6e874583, 0x6e9c25c4, 0x6e9c25ee]) {
+    const broken = Buffer.from(main);
+    broken[at - 0x6e601420] ^= 1;
+    assert.match(check('085', broken, false).stderr, /E085 stock exposure/);
+  }
+  for (const at of [0x6e788639, 0x6e78865d, 0x6ee88388, 0x6ee8881d, 0x6e87a900, 0x6e87a948,
+    0x6e87a949, 0x6e87a979, 0x6e8cd83b, 0x6e8cd841, 0x6e8cda82, 0x6e8cda8a,
+    0x6eaf9910, 0x6eaf9912, 0x6ea75100 + 48 * 16, 0x6ea75700 + 48 * 8, 0x6ea6d000 + 3015, 0x6ea75027]) {
+    const broken = Buffer.from(main);
+    broken[at - 0x6e601420] ^= 1;
+    assert.match(check('085', broken, false).stderr, /E085 (menu|Face Priority|overlay)/);
+  }
+  main.write('%X.Z\0', 0x47dbe0, 'utf16le');
+  assert.match(check('085', main, false).stderr, /E085 Face Priority/);
 });
 
 const exifStub = process.env.E085_EXIF_STUB;

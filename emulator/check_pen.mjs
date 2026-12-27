@@ -423,7 +423,7 @@ function checkProcessing(colour) {
   console.log('PASS E085: 156 WB, 768 matrix and 512 blend cases, CMIO shot record, 768 Soft Focus dispatches');
 }
 
-function checkMenuLayout(installed) {
+function checkMenuLayout(installed, moved) {
   const gui = 0x6f0df000 - 0x6e601420;
   for (const at of [0x2d3, 0x40d, 0x4b5, 0x627, 0x73e, 0x749, 0x992, 0xa85, 0xa94, 0xaf6])
     assert.equal(main.readUInt32LE(gui + at), installed ? 0x6ea75100 : 0x6f1daaac, 'E085 menu items');
@@ -433,7 +433,8 @@ function checkMenuLayout(installed) {
     assert.equal(main.readUInt32LE(0x6f1dd200 - 0x6e601420 + 40 * i), installed ? 0x6ea75700 : 0x6f1dbb3c, 'E085 menu children');
   for (let i = 0; i < 3; i++)
     assert.equal(main.readUInt32LE(0x6f1e8c28 - 0x6e601420 + 4 * i), installed ? 0x6ea75c00 + 128 * i : 0, 'E085 menu choices');
-  const sizes = installed ? [14, 6, 2, 19, 9, 3, 10, 7, 3, 6] : [11, 6, 2, 16, 9, 3, 10, 7, 3, 6];
+  const sizes = moved ? [14, 6, 2, 19, 10, 2, 10, 7, 3, 6]
+    : installed ? [14, 6, 2, 19, 9, 3, 10, 7, 3, 6] : [11, 6, 2, 16, 9, 3, 10, 7, 3, 6];
   const count = sizes.reduce((a, b) => a + b);
   for (const [i, size] of sizes.entries())
     assert.equal(main.readUInt16LE(0x6eaf9908 - 0x6e601420 + 2 * i), size, 'E085 menu tab size');
@@ -444,7 +445,7 @@ function checkMenuLayout(installed) {
     assert.equal(main[gui + at], count, 'E085 menu scan');
 }
 
-function checkMenu(installed) {
+function checkMenu(installed, moved) {
   const base = 0x6e601420;
   for (const [at, original, jump] of [
     [0x6e733dde, 'f8ba08f1e3', 'dca2923300'],
@@ -462,11 +463,12 @@ function checkMenu(installed) {
     const bytes = main.toString('hex', at - base, at - base + original.length / 2);
     assert.equal(bytes, installed ? jump : original, `E085 menu hook ${at.toString(16)}`);
   }
-  checkMenuLayout(installed);
+  checkMenuLayout(installed, moved);
   if (!installed) return;
   for (const [start, end, digest] of [
     [0x6ea71000, 0x6ea7172a, 'bae304ba5bf0dce743b341c60e0f9e099bd0ec75833574ceb3576d53a2dd3e5d'],
-    [0x6ea75100, 0x6ea761c0, 'bb266fe69898b45f2943f633f485c4f3280489d9e8cf3e80c19f5e2cd993577b'],
+    [0x6ea75100, 0x6ea761c0, moved ? 'c2bdd53b4aec43ba28da0ee936f968d463fa92b2913ec0f0642e93567d226b8e'
+      : 'bb266fe69898b45f2943f633f485c4f3280489d9e8cf3e80c19f5e2cd993577b'],
   ]) {
     const data = main.subarray(start - base, end - base);
     assert.equal(createHash('sha256').update(data).digest('hex'), digest, 'E085 menu code or tables');
@@ -501,14 +503,47 @@ function checkLoader(installed, settings, overlay) {
   }
 }
 
+function checkStockExposure() {
+  // MIN SHUTTER moves a native setting. Keep both the still-AE limit
+  // calculation and the two program records exercised by auto-iso.test.
+  for (const [offset, size, digest] of [
+    [0x2729e6, 0x800, 'cf234c7285937764b4013d379a8633e17d4cfcb5e87a2f6b9893e9106f44839b'],
+    [0x3c11a4, 84, '1a098e487f88c8e26abcd1ea5a677cc237a61c3539e27befc5802cdd4680e773'],
+  ]) {
+    const bytes = main.subarray(offset, offset + size);
+    assert.equal(createHash('sha256').update(bytes).digest('hex'), digest, 'E085 stock exposure');
+  }
+}
+
+function checkFacePriority(combined) {
+  for (const [offset, stock, replacement] of [
+    [0x187219, 'dd3287eaffc00c', 'ddc7220f00c00c'],
+    [0x18723d, 'dd0e87eaffc00c', 'dda3220f00c00c'],
+    [0x2cc41b, 'cdc502f058f1d1', 'dd0ed1faff8008'],
+    [0x2cc662, 'cd7e00f058f1d8f1d1', 'ddc7cefaff8008cbcb'],
+    [0x886f68, '74b8c06e', '23a9876e'],
+    [0x8873fd, '4f', '39'],
+  ]) {
+    assert.equal(main.toString('hex', offset, offset + stock.length / 2), combined ? replacement : stock,
+      `E085 Face Priority hook ${offset.toString(16)}`);
+  }
+  const stub = main.subarray(0x2794e0, 0x2794e0 + 122);
+  assert.equal(createHash('sha256').update(stub).digest('hex'), combined
+    ? 'd1ed268108922086aded3871d78e13af55693b327627d4948187f093594001ca'
+    : 'c593b0fbba0e3135da92c2524e84539b4e068940f0f9f6fb41c97e3f31802dca', 'E085 Face Priority code');
+}
+
 function checkFilmHooks() {
   const marker = main.toString('utf16le', 0x47dbe0, 0x47dbea);
-  const marks = marker === '%X.Z\0';
+  const combined = marker === '2.7\0\0';
+  if (combined) checkStockExposure();
+  checkFacePriority(combined);
+  const marks = combined || marker === '%X.Z\0';
   const menu = marks || marker === '%X.B\0';
   const meter = menu || marker === '%X.M\0';
   const overlay = meter || marker === '%X.O\0';
   checkOverlay(overlay, meter, menu, marks);
-  checkMenu(menu);
+  checkMenu(menu, combined);
   const settings = overlay || marker === '%X.T\0';
   const loader = settings || marker === '%X.S\0';
   checkLoader(loader, settings, overlay);

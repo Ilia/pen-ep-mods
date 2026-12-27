@@ -105,6 +105,10 @@ def run_replays(image: Path, variable: str, tests: dict[str, str]) -> None:
         raise SystemExit(f"missing or skipped E085 replay: {variable}")
 
 
+def combined_body(main: bytes) -> bool:
+    return main[0x47DBE0:0x47DBEA] == "2.7\0\0".encode("utf-16le")
+
+
 def development_body(main: bytes, versions: str) -> bool:
     # A build can lose a whole group of edits, including every hook we
     # normally detect. The version string independently promises features.
@@ -112,7 +116,8 @@ def development_body(main: bytes, versions: str) -> bool:
         at = 0x8FEDA0 if v in "IE" else 0x47DBE0
         if main[at:at+10] == f"%X.{v}\0".encode("utf-16le"):
             return True
-    return False
+    # The combined candidate inherits the complete 1.Z feature set.
+    return "Z" in versions and combined_body(main)
 
 
 def check_aspects(stock: bytes, main: bytes, image: Path) -> None:
@@ -161,6 +166,11 @@ def check_descriptions(stock: bytes, main: bytes, image: Path) -> None:
             tests["custom-menu.test.mjs"] = "E085: six Custom Menu rows, stock MF Assist, wrap, cancel and flash-only restart"
         if development_body(main, "Z"):
             tests["aids.test.mjs"] = "E085: shooting LCD zebra and MF peaking through Live Control and clean INFO"
+        if combined_body(main):
+            tests["face.test.mjs"] = "E085: MF suppresses both face predicates and greys Face Priority without changing AF"
+            tests["face-display.test.mjs"] = "E085: MF displays OFF and restores all five Face Priority choices in AF"
+            tests["min-shutter.test.mjs"] = "E085: MIN SHUTTER preserves the stock popup, neighbours and saved speed"
+            tests["version.test.mjs"] = "E085: Setup shows BODY 2.7 and preserves the other component formats"
         run_replays(image, "E085_EXIF_IMAGE", tests)
 
 

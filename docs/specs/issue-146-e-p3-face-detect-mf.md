@@ -222,3 +222,12 @@ The two adjacent stubs together occupy 122 bytes, SHA-256
 `d1ed268108922086aded3871d78e13af55693b327627d4948187f093594001ca`.
 No standalone firmware build. The combined candidate still requires
 physical verification of the extended reset copy.
+
+| Build spec | Firmware SHA-256 | Pinned | State |
+|---|---|---|---|
+| `builds/e-p3-v27.json` | `6f1376fdb972376bf982c33379b9582fea697d1bb778b60bd7d2d64d86c16ab3` | no | built, emulator only |
+
+The [combined build](issue-201-e-p3-min-shutter.md#builds-reproduce-and-rebuild)
+uses the eight edits above after moving MIN SHUTTER. The spec builder
+relinks both face stubs. The last eight operations match the addresses,
+original bytes or digests, and replacement bytes of `face-display.json`.

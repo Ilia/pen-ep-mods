@@ -28,7 +28,11 @@ export function filmBody(e) {
   if (overlay) assert.ok(settings, 'overlay requires parameter hooks');
   const version = overlay ? overlayBody(e) : settings ? 'T' : loader ? 'S' : vignette ? 'V' : colour ? 'C' : at === 0x6ef001c0 ? 'E' : 'L';
   if (colour) assert.equal(at, 0x6ea7f000, 'film BODY marker');
-  assert.equal(Buffer.from(e.rd(at, 10)).toString('utf16le'), `%X.${version}\0`, 'film BODY marker');
+  // 2.7 retains 1.Z's film and overlay hooks. Identify the combined
+  // installation by the new Face Priority rule, independently of its label.
+  const combined = e.r32(0x6ee88388) === 0x6e87a923;
+  if (combined) assert.equal(version, 'Z', 'combined BODY requires shooting aids');
+  assert.equal(Buffer.from(e.rd(at, 10)).toString('utf16le'), combined ? '2.7\0\0' : `%X.${version}\0`, 'film BODY marker');
   return version;
 }
 

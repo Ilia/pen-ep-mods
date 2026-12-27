@@ -178,15 +178,39 @@ class Reports(unittest.TestCase):
                     self.assertEqual(run.call_args.args[2], tests)
 
     def test_combined_build_requires_stabiliser_even_if_the_entire_patch_was_removed(self):
-        for version in "IEAFWLCVSTOMBZ":
+        for version in [*"IEAFWLCVSTOMBZ", "2.7"]:
             stock = bytes(0x8FEDAA if version in "IE" else 0x47DBEA)
-            candidate = stock[:-10] + f"%X.{version}\0".encode("utf-16le")
+            marker = "2.7\0\0" if version == "2.7" else f"%X.{version}\0"
+            candidate = stock[:-10] + marker.encode("utf-16le")
             with patch.object(sys, "argv", ["check", __file__]), patch.object(gate, "STOCK", Path(__file__)), \
                     patch.object(gate, "unpack", side_effect=[([unittest.mock.Mock(code=b)], b"")
                                                               for b in (stock, candidate)]), \
                     patch.object(gate, "run_replays", side_effect=AssertionError("replay started")):
                 with self.assertRaisesRegex(SystemExit, "setting-controlled stabiliser"):
                     gate.main()
+
+    def test_body_27_requires_all_shooting_aids_and_both_native_menu_changes(self):
+        image = Path("candidate.BIN")
+        stock = bytes(0xBE7E68)
+
+        def requested(marker):
+            main = bytearray(stock)
+            main[0x47DBE0:0x47DBEA] = marker.encode("utf-16le")
+            with patch.object(gate, "run_replays") as run:
+                gate.check_buttons(stock, main, image)
+                gate.check_aspects(stock, main, image)
+                gate.check_descriptions(stock, main, image)
+                return [c.args for c in run.call_args_list]
+
+        expected = requested("%X.Z\0")
+        expected[-1][2].update({
+            "face.test.mjs": "E085: MF suppresses both face predicates and greys Face Priority without changing AF",
+            "face-display.test.mjs": "E085: MF displays OFF and restores all five Face Priority choices in AF",
+            "min-shutter.test.mjs": "E085: MIN SHUTTER preserves the stock popup, neighbours and saved speed",
+            "version.test.mjs": "E085: Setup shows BODY 2.7 and preserves the other component formats",
+        })
+        self.assertEqual(requested("2.7\0\0"), expected)
+        self.assertEqual(requested("2.7\0X"), [])
 
     def test_partial_button_patch_requires_the_named_candidate_replay(self):
         stock = bytes(0xBE7E68)

@@ -1,7 +1,7 @@
 # E-P3 MIN SHUTTER beside Auto ISO
 
 [MIN SHUTTER](https://github.com/Ilia/pen-ep-mods/issues/201), E085 1.6.
-Stock and virtual flash checks. No camera result yet.
+The combined build is for the emulator only. No camera result yet.
 
 ## Reference and scope
 
@@ -21,7 +21,7 @@ Addresses are for decoded MAIN, base `0x6E601420`.
 |---|---|
 | ISO-AUTO | Stock row 41 in E, setting 356, tag `0x9FB4`. The owner chose this as the anchor. |
 | SLOW LIMIT | Stock row 45 in F, setting 269, tag `0x9ABA`, label 136, help 458, value list 146. X-Sync is the preceding row, setting 172, tag `0x94BA`. |
-| Value records | `0x6EA16CA4` points to 39 signed halfwords at `0x6EA15690` (1920 to −1280). `0x6EA167F4` points to six X-Sync choices at `0x6EA15514` (1920 to 1536). These are table lengths, not yet a count of choices reachable through the keys. |
+| Value records | `0x6EA16CA4` points to 39 signed halfwords at `0x6EA15690` (1920 to −1280), all reached by key replay. `0x6EA167F4` points to six X-Sync choices at `0x6EA15514` (1920 to 1536). |
 | Exposure inputs | `0x6E77A535` through `0x6E77A5B0` reads X-Sync, ISO high limit, default ISO and SLOW LIMIT into mode offsets 16, 20, 22 and 24 respectively. |
 | Still exposure | `0x6E873E59` calls `0x6E8740E9` with the mode pointer in `a0` and the focal input in `d0`, saving the result at offset 46. With no lens, `0x6E873E3C` supplies 100. |
 | Program records | A at `0x6E9C25C4` and P at `0x6E9C25EE` both have shutter corners `0x0C00, 0x6400, 0x6300, 0xFA00, 0x6300`. |
@@ -99,6 +99,13 @@ and read the default 1536. The lab does not finish power-off. As in the
 stabiliser replay, the test now boots once with the pending banks, checks
 the guest wrote flash and starts again from those pages alone.
 
+With that sequence both stock and the moved virtual menu passed the
+full 39-choice UP cycle, wrapped back to 1/50 and retained 1450 after
+the flash-only restart. X-Sync and ISO-Auto stayed at 1920 and 1.
+The replay checked the E/F boundary, both rows in F and the first row
+of G. The single named test passed with no skips. All 24 targeted
+replay mutations were detected.
+
 The corrected bit-search device passed 77/77 live checks comparing stock
 with BODY 1.B. The separate 10/10 boot and updater control used stock on
 both sides. That run did not test the combined updater.
@@ -136,9 +143,45 @@ matched stock. The resulting block digests are:
 | MAIN | `89e03bade885b4e008b7642a96afa7ee04ffff53175400c41760c130301d7806` |
 | Resources | `f26c713c4d9393e82321228179f679c175e2f4819cce441acc59fe1ee3a85671` |
 
-These are decoded block checks, not packed firmware or camera results.
-The combined [camera checks](../releases/e-p3-v2.7-test.md) require a
-separate physical check of the extended reset copy first.
+The independent pack passed the stock difference check. Unpacking it
+gave both digests above. Of the 60,706 bytes covered by the edits,
+48,499 changed. The installation tests rejected damage to each face
+redirect, the moved row, its child, both tab sizes, the marks pass,
+the still exposure calculation and both program records. The two
+builder tests, 16 staging tests and six marker, installation and reset
+tests passed. Targeted mutations: builder 12/12, staging 14/14,
+BODY detection 6/6, reset 5/5 and installation 29/29. No survivors.
+
+## Builds: reproduce and rebuild
+
+| Build spec | Firmware SHA-256 | Pinned | State |
+|---|---|---|---|
+| `builds/e-p3-v27.json` | `6f1376fdb972376bf982c33379b9582fea697d1bb778b60bd7d2d64d86c16ab3` | no | built, emulator only; full staging pending |
+
+To rebuild the spec, use the MN10300 toolchain in `build/toolchain`
+and the [1.Z spec](issue-140-e-p3-focus-peaking.md#builds-reproduce-and-rebuild).
+The builder verifies the stock and base digests, relinks the menu,
+text and face hooks, checks their sites and space, rejects overlaps,
+and checks the repacked differences. The generated JSON has SHA-256
+`995fd80b3015213bdf4ace35a3b97f159e7969554255df7a46d66213a0a5918b`.
+
+```sh
+python3 -I tools/fetch.py e-p3
+python3 -I "research_notes/E-P3 live view/build_v27.py" builds/e-p3-v27.json
+python3 -I "research_notes/E-P3 live view/test_v27.py"
+```
+
+To pack and run the staging checks from the spec, use the local Node
+runtime under `build/node` and the emulator submodule:
+
+```sh
+python3 -I tools/fetch.py e-p3
+python3 -I tools/make.py builds/e-p3-v27.json
+```
+
+Staging requires 16 named replays, boot and updater checks and the
+live-view checks. The combined [camera checks](../releases/e-p3-v2.7-test.md)
+require a separate physical check of the extended reset copy first.
 
 ## Camera checks
 

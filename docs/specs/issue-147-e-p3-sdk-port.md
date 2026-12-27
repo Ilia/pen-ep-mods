@@ -809,6 +809,9 @@ reset copy still need a camera check.
 | BODY 1.O | `builds/e-p3-v27-overlay.json` | not pinned | no | built, emulator only |
 | BODY 1.M | `builds/e-p3-v27-meter.json` | `f5b7375170f988c759fa77c9400d4fae230d2aa593e881470dd9fd006e0fd1cb` | no | built, expanded sequential replay passed, emulator only |
 | BODY 1.B | `builds/e-p3-v27-menu.json` | `3662ba5886230894f0e11381706df1bfb7d6de1ca9a5783de031202e0613bc61` | no | built, staging passed, emulator only |
+| BODY 2.7 | `builds/e-p3-v27.json` | `6f1376fdb972376bf982c33379b9582fea697d1bb778b60bd7d2d64d86c16ab3` | no | built, emulator only |
+
+For BODY 2.7 see the [combined build commands and input checks](issue-201-e-p3-min-shutter.md#builds-reproduce-and-rebuild).
 
 BODY 1.O uses the E085-specific builder with the MN10300 toolchain in
 `build/toolchain`, the SDK font and the committed BODY 1.T spec. It checks

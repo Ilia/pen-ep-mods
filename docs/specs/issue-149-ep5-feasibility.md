@@ -1,6 +1,9 @@
 # Issue 149: E-P5 feasibility (firmware, CPU, card flashing, recovery)
 
-Written 2026-12-09 from static research. Not verified on a camera. No firmware file was downloaded or run.
+The initial survey below was written on 2026-12-09. We have since
+[verified the stock file](../../bodies/e-p5/NOTES.md) and run
+[the firmware in the emulator](issue-181-e-p5-emulator-parity.md).
+No owner camera test of these files has been recorded.
 Labels: **V** read from bytes by us (or from a page we read); **V\*** reported by
 [ep5-fw-reverse](https://github.com/thrains0220-byte/ep5-fw-reverse) (branch `work/ep5-film`, commit state of 2026-12-02), read as text, bytes not re-checked by us;
 **I** inferred; **U** needs a camera or a download. Issue comment: https://github.com/Ilia/pen-ep-mods/issues/149
@@ -116,6 +119,30 @@ Flash the verified stock `E1089999.BIN` the same way (fact 14). Keep that card c
 - **D5** Owner's body: firmware really 1.8, ever modified, IBIS healthy?
 - **D6** Whether to read ep5-fw-reverse's tools (`oly_container.py`, `native_probe.py`) or only ours; copy nothing (no licence).
 
+## BODY 1.R: reset-copy check for 2.7
+
+The old no-op byte is outside the reset transfers. For a visible test
+of the first transfer, use the eight bytes at `0x7E128010` for UTF-16LE
+`1.R` and a terminator. The guest reads `0xB1800` bytes from flash
+`0x402CF000` to `0xBE110000`, the uncached alias of `0x7E110000`.
+This includes the marker. No change to the transfer length is needed.
+
+At `0x7EAC86E4` the GUI asks for component 1. The formatter at
+`0x7EAC871C` receives the first format pointer (`0x7EAC86FE`), then
+the high two nibbles of `0x1800`. Only this pointer changes. The other
+three point to `%X.%X` at `0x7ED9D326`. The native buffer is eight
+bytes, including the terminator. The update identity stays at 1.8.
+The probe is for the emulator. Reading this string would not establish
+that a camera can execute extension code or that the entire gap is safe.
+
+`emulator/e108/residency.test.mjs` passed on the packed probe and stock.
+Both reached shooting, kept the expected 32,752 bytes through Setup
+and returned from Firmware on OK. The inspected 720×480 panels read
+`Body : 1.8` on stock and `Body : 1.R` on the probe. Tracing the formatter
+separately showed the underlying component word was `0x1800` both times
+and the destination at `0x601D7AFC` held the respective terminated text.
+The controls caught 27/27 targeted mutations, none survived, maximum CRAP 3.
+
 ## Builds: reproduce and rebuild
 
 Checked 2026-12-09 on the Mac mini: the `make.py` and builder commands below were run and gave the sha256 in the table (the stock
@@ -125,6 +152,7 @@ files and the toolchain were already in place). The firmware files stay on that 
 |---|---|---|---|---|
 | `e-p5-v28-base` | `builds/e-p5-v28-base.json` | `cc59a4e13b3bf6c46405bd396975cb9c93a7634b7a4a36822259b1fc498b5cfd` | yes | built, never flashed; equals the stock file byte for byte (so test step C4 was dropped) |
 | `e-p5-v28-noop` | `builds/e-p5-v28-noop.json` | `b207e93a35b264039192408a9d3510b4476d4f85ac613efad36f1531cfbaa745` | yes | built, never flashed; test step C6 |
+| `e-p5-v27-residency` | `builds/e-p5-v27-residency.json` | `c393800615473b4b5802650812455a772efef807e12f33f01260383b44dc82f3` | no | built on `board/149`, emulator only |
 
 ### 1. Firmware from the build spec
 
@@ -133,6 +161,7 @@ Python 3.9+, macOS or Linux; no compiler.
 ```sh
 python3 -I tools/fetch.py e-p5            # the stock file OLY_E_108_1800_0000_0000.BIN into firmware/, sha256 checked
 python3 -I tools/make.py builds/e-p5-v28-base.json builds/e-p5-v28-noop.json
+python3 -I tools/make.py builds/e-p5-v27-residency.json
 ```
 
 `tools/make.py` checks the stock file's sha256 and every `expect` byte, writes `build/<name>/card/DCOLYMP/E1089999.BIN` and prints its
@@ -143,3 +172,16 @@ sha256, which must equal the table. For a pinned spec it refuses to write anythi
 There is no builder script. `e-p5-v28-base` has no ops (the stock file through the container
 round trip); `e-p5-v28-noop` has one op, block 0 offset `0xE4B61F`, `ff` -> `fe`, inside the unused FF run. `bodies/e-p5/NOTES.md`
 has the container facts they rest on.
+
+The residency spec is also hand-written. From stock, replace the eight
+`ff` bytes at MAIN offset `0x26FF0` with `31002e0052000000` and the
+pointer `26d3d97e` at `0x9C76DE` with `1080127e`. `make.py` verified
+the stock guards, 11 changed payload bytes and 14 changed container
+bytes, then ran the E108 routine checks. Use `third_party/om-emu` at
+the pinned submodule revision and a Node runtime at `build/node/bin/node`.
+
+```sh
+python3 -I emulator/gen_e108.py
+E108_RESIDENCY_IMAGE=build/e-p5-v27-residency/card/DCOLYMP/E1089999.BIN \
+  build/node/bin/node --test --test-reporter=tap emulator/e108/residency.test.mjs
+```

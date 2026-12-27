@@ -729,6 +729,17 @@ function checkE126Peaking() {
   return updates;
 }
 
+function checkE108Aspects() {
+  const count = ld16(0x7e549854);
+  assert.ok(count === 5 || count === 9, 'E108 aspect count');
+  const wide = count === 9;
+  const choices = ld32(0x7e54984c);
+  assert.deepEqual(Array.from({ length: count }, (_, i) => ld8(choices + i)),
+    wide ? [1, 3, 2, 4, 9, 5, 6, 8, 7] : [1, 3, 2, 4, 9], 'E108 aspect choices');
+  checkLiveWindow({ enter, until, ctx, out }, code, wide);
+  checkReviewArea({ enter, until, ctx, out, stack, done }, code, wide, wide);
+}
+
 const code = process.argv[2];
 const p = profiles[code];
 assert.ok(p, `unsupported PEN body E${code}`);
@@ -771,8 +782,7 @@ if (code === '126') {
   checkE108Exif(p);
   checkKeys({ enter, until, stack, ctx, done });
   addRegion({ base: 0x605e0000, size: 0x10000, kind: K_RAM, off: DRAM_OFF + 0x1320000, name: 'display' });
-  checkLiveWindow({ enter, until, ctx, out }, code, false);
-  checkReviewArea({ enter, until, ctx, out, stack, done }, code, false);
+  checkE108Aspects();
   console.log('PASS E108: 19 ART pages, 2 chroma selections, 2 peaking dispatches');
   console.log('PASS E108: live windows, both immediate review scalers and mode override');
   console.log('PASS E108: EXIF default, bounds and whole TIFF comparison');

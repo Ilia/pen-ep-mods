@@ -1,0 +1,1120 @@
+{
+  "name": "e-p5-v27-aspects",
+  "description": "#156: E-P5 BODY 1.A, nine aspect choices. Emulator only.",
+  "stock": "OLY_E_108_1800_0000_0000.BIN",
+  "stock_sha256": "cc59a4e13b3bf6c46405bd396975cb9c93a7634b7a4a36822259b1fc498b5cfd",
+  "ops": [
+    {
+      "block": 0,
+      "offset": "0x26ff0",
+      "expect": "ffffffffffffffff",
+      "new": "31002e0041000000",
+      "note": "BODY 1.A"
+    },
+    {
+      "block": 0,
+      "offset": "0x9c76de",
+      "expect": "26d3d97e",
+      "new": "1080127e",
+      "note": "BODY format pointer"
+    },
+    {
+      "block": 0,
+      "offset": "0x27000",
+      "expect": "ffffffffffffffffff",
+      "new": "010302040905060807",
+      "note": "Keep all five native choices before the four additions"
+    },
+    {
+      "block": 0,
+      "offset": "0x44882c",
+      "expect": "5a79547e",
+      "new": "2080127e",
+      "note": "Image Aspect setting 271"
+    },
+    {
+      "block": 0,
+      "offset": "0x448834",
+      "expect": "0500",
+      "new": "0900",
+      "note": "Image Aspect count"
+    },
+    {
+      "block": 0,
+      "offset": "0xcda2fa",
+      "expect": "0500",
+      "new": "0900",
+      "note": "Aspect choice count"
+    },
+    {
+      "block": 0,
+      "offset": "0xcb594a",
+      "expect": "0500",
+      "new": "0900",
+      "note": "Aspect choice count"
+    },
+    {
+      "block": 0,
+      "offset": "0xcb38f2",
+      "expect": "0500",
+      "new": "0900",
+      "note": "Aspect choice count"
+    },
+    {
+      "block": 0,
+      "offset": "0x27020",
+      "note": "Extend choices at 0x7edb6168",
+      "expect_sha256": "a818847102ee5cade5ca790f6888e7eb065d867b31a39b9a9ebc2586d8e4d627",
+      "parts": [
+        {
+          "copy": "0xcb5148",
+          "length": 120
+        },
+        {
+          "hex": "050000000000353a34000000000000000000000000000500060000000000323a3100000000000000000000000000050008000000000032313a39000000000000000000000000050007000000000036353a323400000000000000000000000500"
+        }
+      ]
+    },
+    {
+      "block": 0,
+      "offset": "0xcb594c",
+      "expect": "6861db7e",
+      "new": "4080127e",
+      "note": "Extended list of nine aspect records"
+    },
+    {
+      "block": 0,
+      "offset": "0x270f8",
+      "note": "Extend choices at 0x7edb2d68",
+      "expect_sha256": "a818847102ee5cade5ca790f6888e7eb065d867b31a39b9a9ebc2586d8e4d627",
+      "parts": [
+        {
+          "copy": "0xcb1d48",
+          "length": 120
+        },
+        {
+          "hex": "050000000000353a34000000000000000000000000000500060000000000323a3100000000000000000000000000050008000000000032313a39000000000000000000000000050007000000000036353a323400000000000000000000000500"
+        }
+      ]
+    },
+    {
+      "block": 0,
+      "offset": "0xcb38f4",
+      "expect": "682ddb7e",
+      "new": "1881127e",
+      "note": "Extended list of nine aspect records"
+    },
+    {
+      "block": 0,
+      "offset": "0x271d0",
+      "note": "Extend choices at 0x7edb2de0",
+      "expect_sha256": "a818847102ee5cade5ca790f6888e7eb065d867b31a39b9a9ebc2586d8e4d627",
+      "parts": [
+        {
+          "copy": "0xcb1dc0",
+          "length": 120
+        },
+        {
+          "hex": "050000000000353a34000000000000000000000000000500060000000000323a3100000000000000000000000000050008000000000032313a39000000000000000000000000050007000000000036353a323400000000000000000000000500"
+        }
+      ]
+    },
+    {
+      "block": 0,
+      "offset": "0xcb38f8",
+      "expect": "e02ddb7e",
+      "new": "f081127e",
+      "note": "Extended list of nine aspect records"
+    },
+    {
+      "block": 0,
+      "offset": "0x272a8",
+      "note": "Extend choices at 0x7eddadb8",
+      "expect_sha256": "a818847102ee5cade5ca790f6888e7eb065d867b31a39b9a9ebc2586d8e4d627",
+      "parts": [
+        {
+          "copy": "0xcd9d98",
+          "length": 120
+        },
+        {
+          "hex": "050000000000353a34000000000000000000000000000500060000000000323a3100000000000000000000000000050008000000000032313a39000000000000000000000000050007000000000036353a323400000000000000000000000500"
+        }
+      ]
+    },
+    {
+      "block": 0,
+      "offset": "0xcda310",
+      "expect": "b8addd7e",
+      "new": "c882127e",
+      "note": "Extended list of nine aspect records"
+    },
+    {
+      "block": 0,
+      "offset": "0x27380",
+      "note": "Extend choices at 0x7eddae30",
+      "expect_sha256": "a818847102ee5cade5ca790f6888e7eb065d867b31a39b9a9ebc2586d8e4d627",
+      "parts": [
+        {
+          "copy": "0xcd9e10",
+          "length": 120
+        },
+        {
+          "hex": "050000000000343630387833343536000000000000000500060000000000343630387833343536000000000000000500080000000000343630387833343536000000000000000500070000000000343630387833343536000000000000000500"
+        }
+      ]
+    },
+    {
+      "block": 0,
+      "offset": "0xcda314",
+      "expect": "30aedd7e",
+      "new": "a083127e",
+      "note": "Extended list of nine aspect records"
+    },
+    {
+      "block": 0,
+      "offset": "0x27458",
+      "note": "Extend choices at 0x7eddaea8",
+      "expect_sha256": "a818847102ee5cade5ca790f6888e7eb065d867b31a39b9a9ebc2586d8e4d627",
+      "parts": [
+        {
+          "copy": "0xcd9e88",
+          "length": 120
+        },
+        {
+          "hex": "050000000000343332307833343536000000000000000500060000000000343630387832333034000000000000000500080000000000343630387831393736000000000000000500070000000000343630387831373034000000000000000500"
+        }
+      ]
+    },
+    {
+      "block": 0,
+      "offset": "0xcda318",
+      "expect": "a8aedd7e",
+      "new": "7884127e",
+      "note": "Extended list of nine aspect records"
+    },
+    {
+      "block": 0,
+      "offset": "0x27530",
+      "note": "Extend choices at 0x7eddaf20",
+      "expect_sha256": "a818847102ee5cade5ca790f6888e7eb065d867b31a39b9a9ebc2586d8e4d627",
+      "parts": [
+        {
+          "copy": "0xcd9f00",
+          "length": 120
+        },
+        {
+          "hex": "050000000000333034307832343332000000000000000500060000000000333230307831363030000000000000000500080000000000333230307831333638000000000000000500070000000000333230307831313834000000000000000500"
+        }
+      ]
+    },
+    {
+      "block": 0,
+      "offset": "0xcda2c4",
+      "expect": "20afdd7e",
+      "new": "5085127e",
+      "note": "Extended list of nine aspect records"
+    },
+    {
+      "block": 0,
+      "offset": "0x27608",
+      "note": "Extend choices at 0x7eddaf98",
+      "expect_sha256": "a818847102ee5cade5ca790f6888e7eb065d867b31a39b9a9ebc2586d8e4d627",
+      "parts": [
+        {
+          "copy": "0xcd9f78",
+          "length": 120
+        },
+        {
+          "hex": "050000000000323430307831393230000000000000000500060000000000323536307831323830000000000000000500080000000000323536307831303936000000000000000500070000000000323536307839343400000000000000000500"
+        }
+      ]
+    },
+    {
+      "block": 0,
+      "offset": "0xcda2cc",
+      "expect": "98afdd7e",
+      "new": "2886127e",
+      "note": "Extended list of nine aspect records"
+    },
+    {
+      "block": 0,
+      "offset": "0x276e0",
+      "note": "Extend choices at 0x7eddb010",
+      "expect_sha256": "a818847102ee5cade5ca790f6888e7eb065d867b31a39b9a9ebc2586d8e4d627",
+      "parts": [
+        {
+          "copy": "0xcd9ff0",
+          "length": 120
+        },
+        {
+          "hex": "050000000000313834307831343732000000000000000500060000000000313932307839363000000000000000000500080000000000313932307838323400000000000000000500070000000000313932307837313200000000000000000500"
+        }
+      ]
+    },
+    {
+      "block": 0,
+      "offset": "0xcda2d4",
+      "expect": "10b0dd7e",
+      "new": "0087127e",
+      "note": "Extended list of nine aspect records"
+    },
+    {
+      "block": 0,
+      "offset": "0x277b8",
+      "note": "Extend choices at 0x7eddb088",
+      "expect_sha256": "a818847102ee5cade5ca790f6888e7eb065d867b31a39b9a9ebc2586d8e4d627",
+      "parts": [
+        {
+          "copy": "0xcda068",
+          "length": 120
+        },
+        {
+          "hex": "050000000000313434307831313532000000000000000500060000000000313533367837363800000000000000000500080000000000313533367836353600000000000000000500070000000000313533367835363800000000000000000500"
+        }
+      ]
+    },
+    {
+      "block": 0,
+      "offset": "0xcda2dc",
+      "expect": "88b0dd7e",
+      "new": "d887127e",
+      "note": "Extended list of nine aspect records"
+    },
+    {
+      "block": 0,
+      "offset": "0x27890",
+      "note": "Extend choices at 0x7eddb100",
+      "expect_sha256": "a818847102ee5cade5ca790f6888e7eb065d867b31a39b9a9ebc2586d8e4d627",
+      "parts": [
+        {
+          "copy": "0xcda0e0",
+          "length": 120
+        },
+        {
+          "hex": "050000000000313230307839363000000000000000000500060000000000313238307836343000000000000000000500080000000000313238307835353200000000000000000500070000000000313238307834373200000000000000000500"
+        }
+      ]
+    },
+    {
+      "block": 0,
+      "offset": "0xcda2e4",
+      "expect": "00b1dd7e",
+      "new": "b088127e",
+      "note": "Extended list of nine aspect records"
+    },
+    {
+      "block": 0,
+      "offset": "0x27968",
+      "note": "Extend choices at 0x7eddb178",
+      "expect_sha256": "a818847102ee5cade5ca790f6888e7eb065d867b31a39b9a9ebc2586d8e4d627",
+      "parts": [
+        {
+          "copy": "0xcda158",
+          "length": 120
+        },
+        {
+          "hex": "050000000000393630783736380000000000000000000500060000000000313032347835313200000000000000000500080000000000313032347834343000000000000000000500070000000000313032347833373600000000000000000500"
+        }
+      ]
+    },
+    {
+      "block": 0,
+      "offset": "0xcda2ec",
+      "expect": "78b1dd7e",
+      "new": "8889127e",
+      "note": "Extended list of nine aspect records"
+    },
+    {
+      "block": 0,
+      "offset": "0x27a40",
+      "note": "Extend choices at 0x7eddb1f0",
+      "expect_sha256": "a818847102ee5cade5ca790f6888e7eb065d867b31a39b9a9ebc2586d8e4d627",
+      "parts": [
+        {
+          "copy": "0xcda1d0",
+          "length": 120
+        },
+        {
+          "hex": "050000000000363430783531320000000000000000000500060000000000363430783332300000000000000000000500080000000000363430783237320000000000000000000500070000000000363430783234300000000000000000000500"
+        }
+      ]
+    },
+    {
+      "block": 0,
+      "offset": "0xcda2f4",
+      "expect": "f0b1dd7e",
+      "new": "608a127e",
+      "note": "Extended list of nine aspect records"
+    },
+    {
+      "block": 0,
+      "offset": "0x27be0",
+      "expect": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+      "new": "0100030002000400090005000600080007000000001200120012800d200ae010001200120012800d200a000c800d800d800d0009b807a8060d00800c800c900c60092007e00b800c800c800c60090807600860098009800940065805a0040b00000a000af0098007a0056009000a000a000a8007a005a00680078007800700054804b0030800400600063006c0046003a005000600060006b00460032004c004800480040003900238020700000500051005c003d002b004000500050005c003d0026003c003c003c00380022802d801060000040004f00300034002c00300040004000400034002a0020003000300030002b80178010500800280027002e00180018002800280028002e0016801a001e0010002000240011001f0000300800780078007a00550043007800780078007a00538040005a005c005c005c0033803c802",
+      "note": "Live Control size list"
+    },
+    {
+      "block": 0,
+      "offset": "0xa21d95",
+      "expect": "c071df7e",
+      "new": "008c127e",
+      "note": "Live Control aspect IDs"
+    },
+    {
+      "block": 0,
+      "offset": "0xa21d86",
+      "expect": "ca71df7e",
+      "new": "128c127e",
+      "note": "Live Control size rows"
+    },
+    {
+      "block": 0,
+      "offset": "0xa21da6",
+      "expect": "0c",
+      "new": "14",
+      "note": "Height offset"
+    },
+    {
+      "block": 0,
+      "offset": "0xa21db5",
+      "expect": "05",
+      "new": "09",
+      "note": "Aspect count"
+    },
+    {
+      "block": 0,
+      "offset": "0xa21dbb",
+      "expect": "16",
+      "new": "26",
+      "note": "Size stride"
+    },
+    {
+      "block": 0,
+      "offset": "0x3f0aac",
+      "expect": "0504070606050705",
+      "new": "130f020141181509",
+      "note": "Live ratios for IDs 5–8"
+    },
+    {
+      "block": 0,
+      "offset": "0x3f0ae8",
+      "expect": "05005802e00114000000",
+      "new": "05006002e00110000000",
+      "note": "Live rectangle 5"
+    },
+    {
+      "block": 0,
+      "offset": "0x3f0af2",
+      "expect": "06003002e00128000000",
+      "new": "06008002400100005000",
+      "note": "Live rectangle 6"
+    },
+    {
+      "block": 0,
+      "offset": "0x3f0afc",
+      "expect": "07004002e00120000000",
+      "new": "07008002ec0000007a00",
+      "note": "Live rectangle 7"
+    },
+    {
+      "block": 0,
+      "offset": "0x3f0b06",
+      "expect": "08008002c80100000c00",
+      "new": "08008002120100006700",
+      "note": "Live rectangle 8"
+    },
+    {
+      "block": 0,
+      "offset": "0x3f0bea",
+      "expect": "05005802e00114000000",
+      "new": "05006002e00110000000",
+      "note": "Live rectangle 5"
+    },
+    {
+      "block": 0,
+      "offset": "0x3f0bf4",
+      "expect": "06003002e00128000000",
+      "new": "06008002400100005000",
+      "note": "Live rectangle 6"
+    },
+    {
+      "block": 0,
+      "offset": "0x3f0bfe",
+      "expect": "07004002e00120000000",
+      "new": "07008002ec0000007a00",
+      "note": "Live rectangle 7"
+    },
+    {
+      "block": 0,
+      "offset": "0x3f0c08",
+      "expect": "08008002c80100000c00",
+      "new": "08008002120100006700",
+      "note": "Live rectangle 8"
+    },
+    {
+      "block": 0,
+      "offset": "0x3f184c",
+      "expect": "70843a7e70843a7e",
+      "new": "59843a7e59843a7e",
+      "note": "Live height crop for indices 5 and 6"
+    },
+    {
+      "block": 0,
+      "offset": "0x2b39d6",
+      "expect": "44",
+      "new": "0d",
+      "note": "Use the wide crop calculation"
+    },
+    {
+      "block": 0,
+      "offset": "0x2b39da",
+      "expect": "40",
+      "new": "09",
+      "note": "Use the wide crop calculation"
+    },
+    {
+      "block": 0,
+      "offset": "0x3c789e",
+      "expect": "0a0036010000f00014002c010000f000100030010000f000000040010600ea00",
+      "new": "080038010000f000000040012800c800000040013d00b300000040013300bd00",
+      "note": "320×240 focus windows"
+    },
+    {
+      "block": 0,
+      "offset": "0x3db594",
+      "expect": "0a0036010000f00014002c010000f000100030010000f000000040010600ea00",
+      "new": "080038010000f000000040012800c800000040013d00b300000040013300bd00",
+      "note": "320×240 focus windows"
+    },
+    {
+      "block": 0,
+      "offset": "0x40648c",
+      "expect": "14006c020000e001280058020000e001200060020000e001000080020600d401",
+      "new": "100070020000e0010000800250009001000080027a0066010000800267007901",
+      "note": "640×480 focus windows"
+    },
+    {
+      "block": 0,
+      "offset": "0x637f4b",
+      "expect": "2e80022f6801",
+      "new": "2f68012e8002",
+      "note": "Shared wide review width"
+    },
+    {
+      "block": 0,
+      "offset": "0x637f5e",
+      "expect": "2e3002ca17",
+      "new": "2f4001caed",
+      "note": "Immediate review height 6"
+    },
+    {
+      "block": 0,
+      "offset": "0x637f63",
+      "expect": "2e4002ca12",
+      "new": "2fec00cae8",
+      "note": "Immediate review height 7"
+    },
+    {
+      "block": 0,
+      "offset": "0x637f68",
+      "expect": "2ea002ca0d",
+      "new": "2f1201cae3",
+      "note": "Immediate review height 8"
+    },
+    {
+      "block": 0,
+      "offset": "0x63801e",
+      "expect": "2f80022e6801",
+      "new": "2e68012f8002",
+      "note": "Shared wide review width"
+    },
+    {
+      "block": 0,
+      "offset": "0x638031",
+      "expect": "2f3002ca17",
+      "new": "2e4001caed",
+      "note": "Immediate review height 6"
+    },
+    {
+      "block": 0,
+      "offset": "0x638036",
+      "expect": "2f4002ca12",
+      "new": "2eec00cae8",
+      "note": "Immediate review height 7"
+    },
+    {
+      "block": 0,
+      "offset": "0x63803b",
+      "expect": "2fa002ca0d",
+      "new": "2e1201cae3",
+      "note": "Immediate review height 8"
+    },
+    {
+      "block": 0,
+      "offset": "0x451e30",
+      "expect": "c00f00008c009006e000300280036004400500000000c0080000f00a000000000000d00d0000c00f",
+      "new": "00120000a00080070001800200040005000600000000000a0000800c000000000000c00f00000012",
+      "note": "JPEG dimension 0, aspect 6"
+    },
+    {
+      "block": 0,
+      "offset": "0x451f98",
+      "expect": "800d00007800a005c000e0010003c003800400000000800700006009000000000000d00b0000800d",
+      "new": "000900005000c0038000400100028002000300000000000500004006000000000000e00700000009",
+      "note": "JPEG dimension 1, aspect 6"
+    },
+    {
+      "block": 0,
+      "offset": "0x452196",
+      "expect": "4800",
+      "new": "5200",
+      "note": "Recording geometry 6"
+    },
+    {
+      "block": 0,
+      "offset": "0x4521a8",
+      "expect": "4000",
+      "new": "2a00",
+      "note": "Recording geometry 6"
+    },
+    {
+      "block": 0,
+      "offset": "0x4521ba",
+      "expect": "3002",
+      "new": "8002",
+      "note": "Recording geometry 6"
+    },
+    {
+      "block": 0,
+      "offset": "0x4521cc",
+      "expect": "e001",
+      "new": "4001",
+      "note": "Recording geometry 6"
+    },
+    {
+      "block": 0,
+      "offset": "0x4521de",
+      "expect": "c00f",
+      "new": "0012",
+      "note": "Recording geometry 6"
+    },
+    {
+      "block": 0,
+      "offset": "0x452202",
+      "expect": "800d",
+      "new": "0009",
+      "note": "Recording geometry 6"
+    },
+    {
+      "block": 0,
+      "offset": "0x451e58",
+      "expect": "301000009000c0062001400290038004a0050000000000090000400b000000000000300e00003010",
+      "new": "00120000a00080070001800200040005000600000000000a0000800c000000000000c00f00000012",
+      "note": "JPEG dimension 0, aspect 7"
+    },
+    {
+      "block": 0,
+      "offset": "0x451fc0",
+      "expect": "800d00007800a005f000e001f802c003b00400000000800700006009000000000000d00b0000800d",
+      "new": "a80600003c00c8026000f0007801d801380200000000b0030000a004000000000000d0050000a806",
+      "note": "JPEG dimension 1, aspect 7"
+    },
+    {
+      "block": 0,
+      "offset": "0x452198",
+      "expect": "4800",
+      "new": "5200",
+      "note": "Recording geometry 7"
+    },
+    {
+      "block": 0,
+      "offset": "0x4521aa",
+      "expect": "4000",
+      "new": "1f00",
+      "note": "Recording geometry 7"
+    },
+    {
+      "block": 0,
+      "offset": "0x4521bc",
+      "expect": "4002",
+      "new": "8002",
+      "note": "Recording geometry 7"
+    },
+    {
+      "block": 0,
+      "offset": "0x4521ce",
+      "expect": "e001",
+      "new": "ec00",
+      "note": "Recording geometry 7"
+    },
+    {
+      "block": 0,
+      "offset": "0x4521e0",
+      "expect": "3010",
+      "new": "0012",
+      "note": "Recording geometry 7"
+    },
+    {
+      "block": 0,
+      "offset": "0x452204",
+      "expect": "800d",
+      "new": "a806",
+      "note": "Recording geometry 7"
+    },
+    {
+      "block": 0,
+      "offset": "0x451e80",
+      "expect": "00120000a00070075001a002f003d004200600000000100a0000b00c000000000000c00f00000012",
+      "new": "00120000a00080070001800200040005000600000000000a0000800c000000000000c00f00000012",
+      "note": "JPEG dimension 0, aspect 8"
+    },
+    {
+      "block": 0,
+      "offset": "0x451fe8",
+      "expect": "d80c000072005005f000e001d0027003600400000000300700001009000000000000400b0000d80c",
+      "new": "b80700004400380370001001b8012802900200000000480400005805000000000000c0060000b807",
+      "note": "JPEG dimension 1, aspect 8"
+    },
+    {
+      "block": 0,
+      "offset": "0x4521ac",
+      "expect": "3900",
+      "new": "2400",
+      "note": "Recording geometry 8"
+    },
+    {
+      "block": 0,
+      "offset": "0x4521d0",
+      "expect": "ca01",
+      "new": "1201",
+      "note": "Recording geometry 8"
+    },
+    {
+      "block": 0,
+      "offset": "0x452206",
+      "expect": "d80c",
+      "new": "b807",
+      "note": "Recording geometry 8"
+    },
+    {
+      "block": 0,
+      "offset": "0x8310ec",
+      "expect": "c00f800d",
+      "new": "00120009",
+      "note": "Size class 17, aspect 6"
+    },
+    {
+      "block": 0,
+      "offset": "0x8310f4",
+      "expect": "3010800d",
+      "new": "0012a806",
+      "note": "Size class 17, aspect 7"
+    },
+    {
+      "block": 0,
+      "offset": "0x8310fc",
+      "expect": "0012d80c",
+      "new": "0012b807",
+      "note": "Size class 17, aspect 8"
+    },
+    {
+      "block": 0,
+      "offset": "0x830dcc",
+      "expect": "d00dd00b",
+      "new": "c00fe007",
+      "note": "Size class 16, aspect 6"
+    },
+    {
+      "block": 0,
+      "offset": "0x830dd4",
+      "expect": "300ed00b",
+      "new": "c00fd005",
+      "note": "Size class 16, aspect 7"
+    },
+    {
+      "block": 0,
+      "offset": "0x830ddc",
+      "expect": "c00f400b",
+      "new": "c00fc006",
+      "note": "Size class 16, aspect 8"
+    },
+    {
+      "block": 0,
+      "offset": "0x830ffc",
+      "expect": "f00a6009",
+      "new": "800c4006",
+      "note": "Size class 12, aspect 6"
+    },
+    {
+      "block": 0,
+      "offset": "0x831004",
+      "expect": "400b6009",
+      "new": "800ca004",
+      "note": "Size class 12, aspect 7"
+    },
+    {
+      "block": 0,
+      "offset": "0x83100c",
+      "expect": "b00c1009",
+      "new": "800c5805",
+      "note": "Size class 12, aspect 8"
+    },
+    {
+      "block": 0,
+      "offset": "0x830f5c",
+      "expect": "c0088007",
+      "new": "000a0005",
+      "note": "Size class 10, aspect 6"
+    },
+    {
+      "block": 0,
+      "offset": "0x830f64",
+      "expect": "00098007",
+      "new": "000ab003",
+      "note": "Size class 10, aspect 7"
+    },
+    {
+      "block": 0,
+      "offset": "0x830f6c",
+      "expect": "100a3007",
+      "new": "000a4804",
+      "note": "Size class 10, aspect 8"
+    },
+    {
+      "block": 0,
+      "offset": "0x830ebc",
+      "expect": "9006a005",
+      "new": "8007c003",
+      "note": "Size class 8, aspect 6"
+    },
+    {
+      "block": 0,
+      "offset": "0x830ec4",
+      "expect": "c006a005",
+      "new": "8007c802",
+      "note": "Size class 8, aspect 7"
+    },
+    {
+      "block": 0,
+      "offset": "0x830ecc",
+      "expect": "70075005",
+      "new": "80073803",
+      "note": "Size class 8, aspect 8"
+    },
+    {
+      "block": 0,
+      "offset": "0x830e6c",
+      "expect": "40058004",
+      "new": "00060003",
+      "note": "Size class 7, aspect 6"
+    },
+    {
+      "block": 0,
+      "offset": "0x830e74",
+      "expect": "a005b004",
+      "new": "00063802",
+      "note": "Size class 7, aspect 7"
+    },
+    {
+      "block": 0,
+      "offset": "0x830e7c",
+      "expect": "20066004",
+      "new": "00069002",
+      "note": "Size class 7, aspect 8"
+    },
+    {
+      "block": 0,
+      "offset": "0x830e1c",
+      "expect": "6004c003",
+      "new": "00058002",
+      "note": "Size class 6, aspect 6"
+    },
+    {
+      "block": 0,
+      "offset": "0x830e24",
+      "expect": "8004c003",
+      "new": "0005d801",
+      "note": "Size class 6, aspect 7"
+    },
+    {
+      "block": 0,
+      "offset": "0x830e2c",
+      "expect": "d0047003",
+      "new": "00052802",
+      "note": "Size class 6, aspect 8"
+    },
+    {
+      "block": 0,
+      "offset": "0x8312b4",
+      "expect": "80030003",
+      "new": "00040002",
+      "note": "Size class 5, aspect 6"
+    },
+    {
+      "block": 0,
+      "offset": "0x8312bc",
+      "expect": "9003f802",
+      "new": "00047801",
+      "note": "Size class 5, aspect 7"
+    },
+    {
+      "block": 0,
+      "offset": "0x8312c4",
+      "expect": "f003d002",
+      "new": "0004b801",
+      "note": "Size class 5, aspect 8"
+    },
+    {
+      "block": 0,
+      "offset": "0x831264",
+      "expect": "3002e001",
+      "new": "80024001",
+      "note": "Size class 4, aspect 6"
+    },
+    {
+      "block": 0,
+      "offset": "0x83126c",
+      "expect": "4002e001",
+      "new": "8002f000",
+      "note": "Size class 4, aspect 7"
+    },
+    {
+      "block": 0,
+      "offset": "0x831274",
+      "expect": "a002e001",
+      "new": "80021001",
+      "note": "Size class 4, aspect 8"
+    },
+    {
+      "block": 0,
+      "offset": "0x83118c",
+      "expect": "e000c000",
+      "new": "00018000",
+      "note": "Size class 1, aspect 6"
+    },
+    {
+      "block": 0,
+      "offset": "0x831194",
+      "expect": "2001f000",
+      "new": "00016000",
+      "note": "Size class 1, aspect 7"
+    },
+    {
+      "block": 0,
+      "offset": "0x83119c",
+      "expect": "5001f000",
+      "new": "00017000",
+      "note": "Size class 1, aspect 8"
+    },
+    {
+      "block": 0,
+      "offset": "0x88aeb8",
+      "expect": "c00f0000800d0000",
+      "new": "0012000000090000",
+      "note": "Size class 17, aspect 6"
+    },
+    {
+      "block": 0,
+      "offset": "0x88aec4",
+      "expect": "30100000800d0000",
+      "new": "00120000a8060000",
+      "note": "Size class 17, aspect 7"
+    },
+    {
+      "block": 0,
+      "offset": "0x88aed0",
+      "expect": "00120000d80c0000",
+      "new": "00120000b8070000",
+      "note": "Size class 17, aspect 8"
+    },
+    {
+      "block": 0,
+      "offset": "0x88aa08",
+      "expect": "d00d0000d00b0000",
+      "new": "c00f0000e0070000",
+      "note": "Size class 16, aspect 6"
+    },
+    {
+      "block": 0,
+      "offset": "0x88aa14",
+      "expect": "300e0000d00b0000",
+      "new": "c00f0000d0050000",
+      "note": "Size class 16, aspect 7"
+    },
+    {
+      "block": 0,
+      "offset": "0x88aa20",
+      "expect": "c00f0000400b0000",
+      "new": "c00f0000c0060000",
+      "note": "Size class 16, aspect 8"
+    },
+    {
+      "block": 0,
+      "offset": "0x88ad50",
+      "expect": "f00a000060090000",
+      "new": "800c000040060000",
+      "note": "Size class 12, aspect 6"
+    },
+    {
+      "block": 0,
+      "offset": "0x88ad5c",
+      "expect": "400b000060090000",
+      "new": "800c0000a0040000",
+      "note": "Size class 12, aspect 7"
+    },
+    {
+      "block": 0,
+      "offset": "0x88ad68",
+      "expect": "b00c000010090000",
+      "new": "800c000058050000",
+      "note": "Size class 12, aspect 8"
+    },
+    {
+      "block": 0,
+      "offset": "0x88ac60",
+      "expect": "c008000080070000",
+      "new": "000a000000050000",
+      "note": "Size class 10, aspect 6"
+    },
+    {
+      "block": 0,
+      "offset": "0x88ac6c",
+      "expect": "0009000080070000",
+      "new": "000a0000b0030000",
+      "note": "Size class 10, aspect 7"
+    },
+    {
+      "block": 0,
+      "offset": "0x88ac78",
+      "expect": "100a000030070000",
+      "new": "000a000048040000",
+      "note": "Size class 10, aspect 8"
+    },
+    {
+      "block": 0,
+      "offset": "0x88aaf8",
+      "expect": "4005000080040000",
+      "new": "0006000000030000",
+      "note": "Size class 7, aspect 6"
+    },
+    {
+      "block": 0,
+      "offset": "0x88ab04",
+      "expect": "a0050000b0040000",
+      "new": "0006000038020000",
+      "note": "Size class 7, aspect 7"
+    },
+    {
+      "block": 0,
+      "offset": "0x88ab10",
+      "expect": "2006000060040000",
+      "new": "0006000090020000",
+      "note": "Size class 7, aspect 8"
+    },
+    {
+      "block": 0,
+      "offset": "0x88aa80",
+      "expect": "60040000c0030000",
+      "new": "0005000080020000",
+      "note": "Size class 6, aspect 6"
+    },
+    {
+      "block": 0,
+      "offset": "0x88aa8c",
+      "expect": "80040000c0030000",
+      "new": "00050000d8010000",
+      "note": "Size class 6, aspect 7"
+    },
+    {
+      "block": 0,
+      "offset": "0x88aa98",
+      "expect": "d004000070030000",
+      "new": "0005000028020000",
+      "note": "Size class 6, aspect 8"
+    },
+    {
+      "block": 0,
+      "offset": "0x88b1a0",
+      "expect": "8003000000030000",
+      "new": "0004000000020000",
+      "note": "Size class 5, aspect 6"
+    },
+    {
+      "block": 0,
+      "offset": "0x88b1ac",
+      "expect": "90030000f8020000",
+      "new": "0004000078010000",
+      "note": "Size class 5, aspect 7"
+    },
+    {
+      "block": 0,
+      "offset": "0x88b1b8",
+      "expect": "f0030000d0020000",
+      "new": "00040000b8010000",
+      "note": "Size class 5, aspect 8"
+    },
+    {
+      "block": 0,
+      "offset": "0x88b128",
+      "expect": "30020000e0010000",
+      "new": "8002000040010000",
+      "note": "Size class 4, aspect 6"
+    },
+    {
+      "block": 0,
+      "offset": "0x88b134",
+      "expect": "40020000e0010000",
+      "new": "80020000f0000000",
+      "note": "Size class 4, aspect 7"
+    },
+    {
+      "block": 0,
+      "offset": "0x88b140",
+      "expect": "a0020000e0010000",
+      "new": "8002000010010000",
+      "note": "Size class 4, aspect 8"
+    },
+    {
+      "block": 0,
+      "offset": "0x88b020",
+      "expect": "e0000000c0000000",
+      "new": "0001000080000000",
+      "note": "Size class 1, aspect 6"
+    },
+    {
+      "block": 0,
+      "offset": "0x88b02c",
+      "expect": "20010000f0000000",
+      "new": "0001000060000000",
+      "note": "Size class 1, aspect 7"
+    },
+    {
+      "block": 0,
+      "offset": "0x88b038",
+      "expect": "50010000f0000000",
+      "new": "0001000070000000",
+      "note": "Size class 1, aspect 8"
+    },
+    {
+      "block": 0,
+      "offset": "0x88afa8",
+      "expect": "90060000a0050000",
+      "new": "80070000c0030000",
+      "note": "Size class 128, aspect 6"
+    },
+    {
+      "block": 0,
+      "offset": "0x88afb4",
+      "expect": "c0060000a0050000",
+      "new": "80070000c8020000",
+      "note": "Size class 128, aspect 7"
+    },
+    {
+      "block": 0,
+      "offset": "0x88afc0",
+      "expect": "7007000050050000",
+      "new": "8007000038030000",
+      "note": "Size class 128, aspect 8"
+    }
+  ]
+}

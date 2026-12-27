@@ -39,6 +39,19 @@ node --test emulator/epl8/sd.test.mjs
 
 ### Trial results
 
+The [direct and buffered read comparison](../releases/e-pl8-v27-sd-exif-test.md#direct-and-buffered-reads)
+found card transfers directly into MAIN with `rd`. The `r` control uses
+a filesystem buffer and still copies into MAIN. Run with the withdrawn
+image locally in the emulator only:
+
+```sh
+node --test --test-name-pattern='SD transfer trace|[Bb]uffered LUT' emulator/epl8/sd.test.mjs
+```
+
+The separate [allocator experiment](../releases/e-pl8-v27-sd-exif-test.md#temporary-buffer-ownership)
+verified temporary input ownership, not permanent table storage. At
+5 ms per queued read the guest already finished after the first frame.
+
 The album task opens `C:\ALBM\ALB67ZZ5.BIN` for reading at MAIN +`e0bdc8`
 on an existing card and for writing at +`e0d658` on both tested cards.
 The wrapper runs once before that first open, then restores the arguments.

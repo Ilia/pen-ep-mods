@@ -7,12 +7,14 @@ import { parseArgs } from 'node:util';
 import { createInterface } from 'node:readline';
 import { MODELS } from '../../third_party/om-emu/emu/src/fw/models.mjs';
 import { FACTS, PORTS } from '../../third_party/om-emu/emu/src/fw/ports.mjs';
+import { traceCardWrites, trialBufferedLut } from './sd-read.mjs';
 
 const keys={MENU:0x89,OK:4,UP:5,DOWN:6,LEFT:7,RIGHT:8,INFO:0x1205,FN:11,WAIT:null};
 const {values:options,positionals:[output,...args]}=parseArgs({allowPositionals:true,options:{
   interactive:{type:'boolean'},native:{type:'boolean'},card:{type:'string'},'save-card':{type:'string'},
   settings:{type:'string'},'save-settings':{type:'string'},candidate:{type:'string'},
   'assume-patched-head':{type:'boolean'},'trial-crop-icons':{type:'boolean'},
+  'trial-buffered-lut':{type:'boolean'},
 }});
 const {interactive,card,native}=options;
 if(native) Object.assign(keys,{HALF:0x100,FULL:0x101});
@@ -73,6 +75,10 @@ function loadFirmware(){
   return {...fw, candidateDigest:spec.sha256};
 }
 const fw=loadFirmware();
+if(options['trial-buffered-lut']){
+  trialBufferedLut(fw);
+  console.error('Lab only: buffered LUT reads in the decoded SD/EXIF trial');
+}
 if (options['trial-crop-icons']) {
   const {trialIcons}=await import('./crop-icons.mjs');
   trialIcons(fw);
@@ -91,8 +97,11 @@ if(card){
   // command, data and status fields four bytes later (MAIN +0x526ca7).
   const sd=Object.create(e);
   sd.pins=new Map();
+  const trace=traceCardWrites(e,base,fw.rom.length);
+  sd.wr=trace.write;
   sd.r16=a=>e.r16(a-4); // attachCard only reads the type as a halfword.
   e.card=attachCard(sd,img);
+  e.card.mainTransfers=trace.transfers;
   e.ports&=~4;
   function exchange(c){
     const status=sd.sdCmd(c+4);
@@ -483,7 +492,8 @@ function snapshot(key){
       mask:e.r8(base+0x3b3fd),first:Array.from({length:6},(_,i)=>e.r16(base+0xe5a30+i*512))
     } : undefined,
     live:native?live:undefined,
-    sd:e.card && {reads:e.card.reads,writes:e.card.writes,unknown:[...e.card.unknown]},
+    sd:e.card && {reads:e.card.reads,writes:e.card.writes,unknown:[...e.card.unknown],
+      mainTransfers:e.card.mainTransfers.length ? e.card.mainTransfers : undefined},
     paletteBank,sha256:createHash('sha256').update(image.rgb).digest('hex'),
     diagnostics:[...new Set(serial.split(/[\r\n]+/).filter(line=>/error|damage|timeout|^res |^take |^face /i.test(line)))]}));
   serial='';

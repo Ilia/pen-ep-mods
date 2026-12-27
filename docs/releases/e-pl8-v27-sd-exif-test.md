@@ -14,7 +14,7 @@ remains under investigation.
 The LUMIX card had the badge updater and no LOOKS folder. The replacement
 updater and `LOOKS/ART5.LUT` both matched their SHA-256 pins on read-back
 before ejection. Both still matched when the card returned after the
-boot loop. The card now holds the official 1.1 updater (verified SHA-256
+boot loop. The recovery card used the official 1.1 updater (verified SHA-256
 `923aab3d8e761c3b4a3108bcc6059b10ff6a9055a0630e0aea8a4707c59daeeb`).
 The test LUT was removed and the card ejected. The owner confirmed normal
 startup after recovery. There is no no-card camera result for the failed
@@ -79,9 +79,9 @@ or explain the physical reset.
 ### Read and discard control
 
 **Emulator only.** The [two controls](../specs/issue-207-epl8.md#isolated-startup-controls)
-start from the working badge build independently. Only the
-[built-in EXIF control](e-pl8-v27-crops-exif-test.md) is awaiting camera
-testing. The read control and its spec are archived under
+start from the working badge build independently. The subsequent
+[built-in EXIF revision](e-pl8-v27-crops-exif-test.md#orf-revision-camera-result)
+passed three paired camera checks. The read control and its spec are archived under
 `build/epl8-stages/e-pl8-v27-crops-sd-probe/530380c4e413/`.
 
 The read control changes 107 decoded bytes. It redirects only the album
@@ -123,6 +123,10 @@ measurement includes stock calls outside the album open measured above.
 There is no observed overflow in these runs. Interrupt load, actual stack
 limits and protection on hardware are still unverified.
 
+A later trace with extra breakpoints measured `0x605c1420` (396 bytes
+clear) on the withdrawn ART5 run and `0x605c1448` with six files. The
+earlier value is not a guaranteed minimum.
+
 ### One decision before live view (simulation only)
 
 In a temporary lab experiment, the E126 loader ran with its path, flags,
@@ -151,6 +155,71 @@ allocation for the camera. Before integrating, establish owned RAM,
 address translation and cache visibility, and a firmware hand-off that
 cannot expose partial data. A host copy while the guest is paused does
 not establish that property. The physical reset remains unexplained.
+
+### Direct and buffered reads
+
+The 722-byte count with a missing header was a split transfer. The
+`rd` handle has bit `0x10` set at +312. At MAIN `+51e20d` this selects
+`+51e32c`. For an aligned file position, `+51e426` reads whole sectors
+straight to the caller. `+51e458` reads the last partial sector into
+the handle's buffer, then `+51e46b` copies the tail using the CPU.
+
+| Requested destination | First 512 bytes in the lab | 210-byte CPU tail |
+|---|---|---|
+| Synthetic `0x2f000000` | `0x6f000000` | `0x2f000200` |
+| Synthetic `0x6f000000` | `0x6f000000` | `0x6f000200` |
+| Withdrawn ART5 `0x7d9ad430` | `0x7d9ad430` | `0x7d9ad630` |
+
+The card model maps `(address & 0x3fffffff) | 0x40000000`. Its host
+writes bypass CPU store watchpoints. In a separate stock routine replay,
+the captured CMD17 descriptor at command +20, with read-ready bit 0 set
+at `0x990022a8`, took `+522074` through `+522112`. The guest programmed
+the original command +64 address into `0x99000018`, count 1 and size 512.
+The replay used memory-backed registers. It does not establish what
+the physical DMA controller accepts, translates or invalidates.
+
+Changing only MAIN `+3a457` from `d` to zero in decoded memory selects
+`r`. The handle flags became 1. The filesystem took `+51e22e`, allocated
+16 KiB at `+51e287`, read the two sectors at `0xa02ce680` and `0xa02ce880`
+in this run, copied all 722 bytes correctly and freed the buffer at
+`+51e319`. The ART5 mask was `0x10`. Both modes reached 40 frames at
+900 ms with 104 sectors read and 685 written. The camera-tested EXIF
+baseline read 90 and wrote 685. All three LCD hashes began `68f3e27aed388a63`.
+
+The [repeatable six-file comparison](../../emulator/epl8/README.md#trace-sd-reads-into-main)
+logs transfers into MAIN after the model maps the address. `rd` sent six
+512-byte transfers to `+3b400 + 1028 × slot` for zero-based slots 0–5.
+`r` sent none into MAIN. Both produced mask `0x3f`, first samples 21–26,
+the same LCD hash and the same number of sectors written. The buffered
+path still copies into MAIN and changes live tables. This is
+an emulator control, not a new updater or a demonstrated camera fix.
+
+### Temporary buffer ownership
+
+A separate temporary guest wrapper on the camera-tested EXIF revision
+intercepted the album write open in decoded memory. It requested 1025
+bytes from `+2183`, reused that one buffer for six `rd` opens, closed
+each successful open, freed via `+21c2` and resumed the stock open.
+`+2512` uses 21 blocks at `0xa047f800` with stride 2112. In these runs
+the allocator returned block 15 (`0xa04873c0`). Bit 15 of `0xa0ab04f4`
+was set during use and clear after release. Neither the address nor
+the availability of a block is guaranteed. The failure branch at
+`+2526` calls diagnostics before returning zero.
+
+| Virtual FAT16 files | Bytes checked against input | Buffer released | Frames at release |
+|---|---|---:|---:|
+| None | No successful opens | 106.72 ms | 0 |
+| ART5 only | 722 | 106.90 ms | 0 |
+| Mixed, last file 2048 bytes | 528, 721, 1024, 1025, 722, 1025 | 107.82 ms | 0 |
+| Six, 5 ms per queued read | 722 each | 254.93 ms | 1 |
+| Six, 150 ms per queued read | 722 each | 3708.79 ms | 59 |
+
+All returned bytes matched, including the two capped reads. The saved
+album arguments, SP and callee-saved registers matched on return to the
+original open. No CPU stores to either MAIN alias were observed during
+the wrapper. The delayed reads again finished after `Start_Through`
+at about 222 ms. A temporary input buffer solves neither ownership of
+the active tables nor safe publication. The wrapper discarded the data.
 
 ## Archived test procedure (cancelled)
 

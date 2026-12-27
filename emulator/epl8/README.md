@@ -68,6 +68,25 @@ before the guest calculates the initial still and movie rectangles. The
 menu-only lab restores it at the first simulated TAKE 25 reply. Neither
 path emulates flash persistence or the power-off sequence.
 
+### Trace SD reads into MAIN
+
+When the card model transfers data into the loaded MAIN image, `sd.mainTransfers`
+lists the starting offsets relative to MAIN and the transfer lengths in bytes.
+This records writes by the card model, which CPU watchpoints miss. It does
+not include later CPU copies or simulate cache coherence.
+
+With the withdrawn stock-Fn SD/EXIF image available locally, compare its
+direct reads with the firmware's buffered path:
+
+```sh
+node --test --test-name-pattern='SD transfer trace|[Bb]uffered LUT' emulator/epl8/sd.test.mjs
+```
+
+`--trial-buffered-lut` accepts only that pinned image. It changes `rd` to
+`r` in the decoded wrapper for one session. The test compares six virtual
+files on two native boots. See the [SD investigation](../../docs/releases/e-pl8-v27-sd-exif-test.md#direct-and-buffered-reads)
+for why avoiding direct transfers still leaves the physical reset open.
+
 ### Run the firmware's live-view tasks
 
 ```sh

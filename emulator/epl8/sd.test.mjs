@@ -6,6 +6,7 @@ import {join} from 'node:path';
 import {test} from 'node:test';
 import {fileURLToPath} from 'node:url';
 import {buildFat16} from '../../third_party/om-emu/emu/src/boot/e101card.mjs';
+import {traceCardWrites,trialBufferedLut} from './sd-read.mjs';
 
 function lut(i) {
   const data = Buffer.alloc(722);
@@ -41,6 +42,43 @@ function session(t,trial,files,keys=[],config) {
 }
 
 const stockFn = 'e-pl8-v27-crops-sd-exif';
+test('SD transfer trace includes partial overlaps and passes the complete payload through',()=>{
+  const calls=[];
+  const trace=traceCardWrites({wr:(address,data)=>calls.push([address,data])},1024,2048);
+  const sector=Buffer.alloc(512,0xa5);
+  const starts=[512,513,1024,3071,3072];
+  for (const address of starts) trace.write(address,sector);
+  assert.deepEqual(calls,starts.map(address=>[address,sector]));
+  assert.deepEqual(trace.transfers,[-511,0,2047].map(offset=>({offset,bytes:512})));
+});
+
+test('Buffered LUT experiment changes only the pinned wrapper mode',()=>{
+  const fw={rom:Buffer.alloc(0x40000)};
+  assert.throws(()=>trialBufferedLut(fw),/requires the withdrawn/);
+  fw.candidateDigest='f302eb94ba621fb56d5240fd05e51639f666481e4f60a08c0103b8a925c5d12f';
+  assert.throws(()=>trialBufferedLut(fw),assert.AssertionError);
+  fw.rom.write('rd\0',0x3a456);
+  const expected=Buffer.from(fw.rom);
+  expected.write('r\0',0x3a456);
+  trialBufferedLut(fw);
+  assert.deepEqual(fw.rom,expected);
+});
+
+test('E126 buffered LUT reads avoid direct card transfers into MAIN', {
+  skip:!existsSync(new URL(`../../build/${stockFn}/card/DCOLYMP/E1269999.BIN`,import.meta.url)),
+}, t=>{
+  const files=Array.from({length:6},(_,i)=>lut(i));
+  const [direct]=session(t,stockFn,files,['--native']);
+  const [buffered]=session(t,stockFn,files,['--native','--trial-buffered-lut']);
+  assert.deepEqual(direct.sd.mainTransfers,files.map((_,i)=>({offset:0x3b400+1028*i,bytes:512})));
+  assert.equal(buffered.sd.mainTransfers,undefined);
+  assert.deepEqual(direct.looks,{mask:63,first:[21,22,23,24,25,26]});
+  assert.deepEqual(buffered.looks,direct.looks);
+  assert.equal(buffered.live.processed,40);
+  assert.equal(buffered.sha256,direct.sha256);
+  assert.equal(buffered.sd.writes,direct.sd.writes);
+});
+
 for (const stage of [2,3,4,5,6,null]) {
 const trial = stage===null ? stockFn : `e-pl8-v27-integration-${stage}`;
 const built = existsSync(new URL(`../../build/${trial}/card/DCOLYMP/E1269999.BIN`,import.meta.url));

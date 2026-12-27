@@ -77,3 +77,18 @@ Do not use this run for direction. If still at `AF NOW`, complete the
 half-press and photograph the result before resetting. A clean control
 requires the shutter fully released from before switching to A until
 `AF NOW` and the ring untouched throughout.
+
+## 25mm follow-up — `GO P`, then `RETRY`
+
+The next two photos show A with `GO P` (`00`) and then A with `RETRY`
+(`0B`). The latter still shows `LN 1F` but all four sample counts are
+zero. No usable comparison started. `RETRY` latches: it cannot advance
+to `DONE` by waiting or pressing the shutter. P resets it.
+
+The photos show 21:9. Restore 4:3 for consistency; aspect is not a
+direct check. Verify plain S-AF in A, return to P, release the shutter
+fully and check `GO A` / `00000001 0000001F` before switching directly
+to A. If `RETRY` recurs, note whether `WAIT` or `REST` appeared first.
+The probe does not store which check stopped it. Possible causes are
+a mode or AF setting, a transient lens link or gate change, or losing
+the overlay from `REST` through the last pause.

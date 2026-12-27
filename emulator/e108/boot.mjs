@@ -52,14 +52,14 @@ function observeReset(e, fw) {
   return copies;
 }
 
-export function openLab({ file = stock, recovery = false, update, flashState = null, fast = false,
+export function openLab({ file = stock, recovery = false, update, flashState = null, fast = false, sizeMiB,
   temperature = 560, reference = 512, battery = 745 } = {}) {
   const fw = readBin(file, 'E108');
   checkPreload(fw.rom);
   if (file === stock) assert.ok(fw.stock, 'unexpected E108 stock MAIN');
   const entries = [{ name: 'DCIM', dir: { entries: [] } }];
   if (update) entries.push({ name: 'DCOLYMP', dir: { entries: [{ name: 'E1089999.BIN', data: update }] } });
-  const card = buildFat16({ entries }, { label: 'E108EMU' }).img;
+  const card = buildFat16({ entries }, { label: 'E108EMU', sizeMiB }).img;
   const e = createE108({ ...fw, card, flashState, fast, rtc: 1700000000 });
   // Logical ADC 4, physical input 0. The guest decides whether to start.
   e.adc[0] = battery;

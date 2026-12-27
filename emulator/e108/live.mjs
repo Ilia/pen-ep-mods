@@ -39,8 +39,8 @@ function observe({ e, cpu }, trace) {
   });
 }
 
-export function start({ fast = true, file, flashState } = {}) {
-  const lab = openLab({ fast: true, file, flashState });
+export function start({ fast = true, file, flashState, sizeMiB } = {}) {
+  const lab = openLab({ fast: true, file, flashState, sizeMiB });
   const { e } = lab;
   e.pins.set(0x22, 1);
   if (!fast) e.pins.set(0x35, 0);

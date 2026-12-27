@@ -179,13 +179,22 @@ planes were identical. The next DISPLAY store selected the pending
 plane and both buffers reached the LCD during the 150 ms observation.
 The test still rejects stale pixels or a missed publication. It caught
 19/19 targeted mutations. CRAP was 2 for `checkRefresh` and 10.08 for
-`shootingAids`. The separate full staging run is pending.
+`shootingAids`.
+
+Full staging at `39d1b3a` passed all 12 named replays (1, 8, 2 and 1),
+with no failures, cancellations, skips or TODOs. All ten bursts produced
+48 matching files. Boot and updater passed 10/10, including rollback
+to stock and refusal of a damaged file. Live view passed 77/77, with
+813 requests and 283 frame wakes on both images. The builder reproduced
+spec SHA-256 `a5c28344bd8f381ede2946c80a9f2ea12f434068230ecef69faea0becd7fe458`.
+The packed file and local card copy matched byte for byte. This run
+used the 1.Z branch's checks, before the combined 2.7 startup changes.
 
 ## Builds: reproduce and rebuild
 
 | Build | Build spec | sha256 | Pinned | State |
 |---|---|---|---|---|
-| `e-p3-v27-sa` | `builds/e-p3-v27-sa.json` | `1555df91e5adcc2fd8b845772d34e5c327a68e98d3fb103ef2988abd1d3f8f31` | no | built, emulator only; staging pending |
+| `e-p3-v27-sa` | `builds/e-p3-v27-sa.json` | `1555df91e5adcc2fd8b845772d34e5c327a68e98d3fb103ef2988abd1d3f8f31` | no | built, emulator staging passed; no camera test |
 
 1. Firmware: `python3 -I tools/fetch.py e-p3` then `python3 -I tools/make.py builds/e-p3-v27-sa.json`.
 2. Build spec: `python3 -I "research_notes/E-P3 live view/build_aids.py" builds/e-p3-v27-sa.json`. Requires the MN10300 toolchain under `build/toolchain` and `builds/e-p3-v27-menu.json`. Checks both input hashes, the linked overlay, stock space, overlaps and the repacked file.

@@ -75,14 +75,16 @@ range and the visibility of marks alongside native AF.
 With High selected through the keys, the packed Custom Menu replay
 initially stopped at a difference between the published and displayed
 buffers. The follow-up passed: their pixels matched and the next
-DISPLAY store selected the pending buffer.
+DISPLAY store selected the pending buffer. Full staging at `39d1b3a`
+passed 12/12 named replays without skips, 10/10 boot and updater checks
+and 77/77 live checks. The local card copy matched the packed file.
 See the [shared replay results](issue-140-e-p3-focus-peaking.md#7-shared-marks-pass-on-body-1b).
 
 ## Builds: reproduce and rebuild
 
 | Build | Build spec | sha256 | Pinned | State |
 |---|---|---|---|---|
-| `e-p3-v27-sa` (with #140) | `builds/e-p3-v27-sa.json` | `1555df91e5adcc2fd8b845772d34e5c327a68e98d3fb103ef2988abd1d3f8f31` | no | built, emulator only; staging pending |
+| `e-p3-v27-sa` (with #140) | `builds/e-p3-v27-sa.json` | `1555df91e5adcc2fd8b845772d34e5c327a68e98d3fb103ef2988abd1d3f8f31` | no | built, emulator staging passed; no camera test |
 
 1. Firmware: `python3 -I tools/fetch.py e-p3` then `python3 -I tools/make.py builds/e-p3-v27-sa.json`.
 2. Build spec: `python3 -I "research_notes/E-P3 live view/build_aids.py" builds/e-p3-v27-sa.json`. Requires the MN10300 toolchain in `build/toolchain` and the 1.B menu spec. Checks source and stock hashes, linked code, available space, overlaps and container verification.

@@ -1,0 +1,717 @@
+// Exercise both E085 hooks in the interpreter, including the jump back
+// into the SD loader. Supply the Picture Mode and power-class getters.
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import test from 'node:test';
+import { checkLabel } from './overlay.mjs';
+import { checkMeter } from './meter.mjs';
+import { display } from './screen.mjs';
+import { callBytes } from './frames.mjs';
+import { R, S, PC, SP, MDR } from '../../third_party/om-emu/emu/src/core/cpu.mjs';
+import { resetInterp, run, setBreakpoints, RUN_BP, RUN_LIMIT } from '../../third_party/om-emu/emu/src/core/interp.mjs';
+import { initMemory, addRegion, DRAM_OFF, K_RAM, dbgWrite, dbgRead, st8, st16, st32, ld32 } from '../../third_party/om-emu/emu/src/core/mem.mjs';
+
+const switches = process.env.E085_SWITCHED;
+const marks = process.env.E085_SCREEN_AIDS;
+const battery = process.env.E085_BATTERY;
+const binary = battery || process.env.E085_METER || process.env.E085_OVERLAY;
+const tick = 0x6ea6d000, commit = tick + 20, loader = 0x6ea77000, resume = 0x6e8904c9;
+const active = 0x6ea75000, front = 0xaea80000, size = 448 * 240, back = front + size;
+const af = 0x20000, stack = 0x80000, getter = 0x6e630d6b, name = 0x6e87a780;
+const img1 = 0x6034cb10, img3 = img1 + 8, video = 0xada76300, reg = 0x9a900040;
+const bytes = (a, n) => Buffer.from(dbgRead(a, n));
+
+function init(image = binary) {
+  initMemory(17 << 20);
+  resetInterp();
+  const pages = [0, 0x60300000, 0x60500000, 0x60600000, 0x60700000, 0x6e800000, 0x6ea00000, 0x9a900000, 0xaea00000];
+  for (const [i, base] of pages.entries())
+    addRegion({ base, size: 0x100000, kind: K_RAM, name: 'overlay', off: DRAM_OFF + 0x100000 * i });
+  addRegion({ base: 0xad900000, size: 0x400000, kind: K_RAM, name: 'video', off: DRAM_OFF + 0x900000 });
+  addRegion({ base: 0x6e700000, size: 0x100000, kind: K_RAM, name: 'power', off: DRAM_OFF + 0xd00000 });
+  addRegion({ base: 0x6eb00000, size: 0x100000, kind: K_RAM, name: 'status', off: DRAM_OFF + 0xe00000 });
+  dbgWrite(tick, readFileSync(image));
+  dbgWrite(active, Buffer.alloc(32));
+  st32(0x6055f46c, 0);
+  st32(0x60575e04, 0);
+  st8(0x6ea78812, 0);
+  st32(img1, video);
+  st32(reg - 8, video);
+  st32(0x606065d0, video); // Last entry, not flipIdx.
+  st32(img3, af);
+  st16(0x6067c59a, 360);
+  st16(0x60604754, 0x0201);
+  st32(0x60605e70, 1000);
+  st16(0x607147a8, 0x0302);
+  dbgWrite(af, Buffer.alloc(size));
+  dbgWrite(front, Buffer.alloc(size * 2, 0xa5));
+  dbgWrite(name, Buffer.alloc(160));
+  dbgWrite(name + 160, Buffer.from('Z')); // Non-entry beyond the table.
+  dbgWrite(name, Buffer.from('A'));
+  dbgWrite(name + 16, Buffer.from('B'));
+}
+
+function execute(pc, mode, stock = af, duringScan, settings) {
+  R.fill(0);
+  R[SP] = stack;
+  R[PC] = pc;
+  R[MDR] = 0x12345678;
+  for (let i = 1; i < 8; i++) R[i] = 1000 + i;
+  R[0] = stock;
+  S.insns = 0;
+  S.fault = null;
+  S.limit = settings?.length === 7 ? 3e6 : 1e6;
+  const end = pc === tick ? loader : resume;
+  setBreakpoints([getter, end]);
+  if (duringScan) {
+    assert.equal(run(10000), RUN_LIMIT);
+    duringScan();
+  }
+  const step = () => assert.equal(run(S.limit), RUN_BP, `${R[PC].toString(16)} ${JSON.stringify(S.fault)}`);
+  step();
+  if (mode !== undefined) {
+    assert.deepEqual([R[PC], R[0], R[1], R[4]], [getter, 0x9481, 0, 0]);
+    if (settings) readSettings(step, mode, settings);
+    else {
+      R[PC] = R[MDR];
+      R[SP] += 12;
+      R[0] = mode;
+      step();
+    }
+  }
+  assert.deepEqual([R[PC], R[SP], R[2], R[3], R[6], R[7]], [end, stack, 1002, 1003, 1006, 1007]);
+  if (pc === commit) {
+    assert.deepEqual([R[MDR], R[1], R[4], R[5]], [0x12345678, 1001, 1004, 1005]);
+    return ld32(reg) >>> 0;
+  }
+  return ld32(active) >>> 0;
+}
+
+// Run the actual row getter, including its bounds checks. Only the
+// underlying parameter service returns fixture values.
+function readSettings(step, mode, settings) {
+  const seen = [];
+  const aspect = 0x6e85e1dd;
+  function reply(value) {
+    R[0] = value;
+    setBreakpoints([R[MDR]]);
+    step();
+    setBreakpoints([getter, loader, aspect]);
+    step();
+  }
+  reply(mode);
+  while (R[PC] === getter || R[PC] === aspect) {
+    if (R[PC] === aspect) {
+      assert.equal(R[3], 392);
+      assert.ok(!seen.includes(6));
+      seen.push(6);
+      reply(settings[6]);
+      continue;
+    }
+    const index = R[1] - 10728;
+    assert.deepEqual([R[0], R[4]], [0x85d4, 0]);
+    assert.ok(index >= 0 && index < Math.min(6, settings.length) && !seen.includes(index));
+    seen.push(index);
+    reply(settings[index]);
+  }
+  if (settings.length === 3) assert.deepEqual(seen.sort(), [0, 1, 2]);
+  else {
+    const known = [video, 0xadb66300, 0xad986300].includes(ld32(img1) >>> 0);
+    assert.equal(seen.includes(5), known, 'read zebra only for known video buffers');
+    for (const index of [0, 2]) assert.ok(seen.includes(index));
+    const focus = ld32(0x60575e04) >>> 0;
+    const manual = Boolean(focus && bytes(focus + 5, 1)[0] === 1);
+    assert.equal(seen.includes(1), manual);
+    assert.equal(seen.includes(3), manual && known);
+  }
+}
+
+if (binary) test('E085 overlay: draw only named modes and never overwrite the displayed plane', () => {
+  init();
+  assert.equal(execute(tick, 100), front);
+  assert.equal(execute(commit), front);
+  const a = bytes(front, size);
+  assert.equal(a.filter(v => v === 1).length, 18 * 4);
+  assert.equal(a.filter(v => v === 4).length, 16 * 18 - 18 * 4);
+  assert.ok(a.every(v => v === 0 || v === 1 || v === 4));
+  assert.deepEqual([...a.subarray(30 * 448 + 175, 30 * 448 + 185)], [4, 4, 1, 1, 1, 1, 1, 1, 4, 4]);
+  assert.equal(execute(tick, 100), front);
+  assert.equal(execute(tick, 101), back);
+  assert.equal(execute(commit), back);
+  assert.deepEqual(bytes(front, size), a);
+  assert.notDeepEqual(bytes(back, size), a);
+  for (const m of [0, 2, 99, 102, 109, 110, 255]) {
+    assert.equal(execute(tick, m), 0);
+    assert.equal(execute(commit), af);
+  }
+  dbgWrite(name + 144, Buffer.from('a'));
+  assert.equal(execute(tick, 109), front);
+  assert.deepEqual(bytes(front, size), a);
+  // Simulate an AF frame taking the display before the pending A
+  // has appeared. Preparing B must leave A intact.
+  st32(reg, af);
+  assert.equal(execute(tick, 101), back);
+  assert.deepEqual(bytes(front, size), a);
+  assert.equal(execute(commit), back);
+  assert.equal(execute(tick, 100), front);
+  assert.equal(execute(tick, 101), front);
+  assert.deepEqual(bytes(back, size), bytes(front, size));
+  // MOV withdrew the label while DISPLAY was checking the AF frame.
+  assert.equal(execute(commit, undefined, af, () => st32(active, 0)), af);
+});
+
+if (binary) test('E085 overlay: a delayed SD name replaces the restored label once and stays within 15 characters', () => {
+  init();
+  assert.equal(execute(tick, 100), front);
+  assert.equal(execute(commit), front);
+  const old = bytes(front, size);
+  dbgWrite(name, Buffer.from('abcdefghijklmnz!'));
+  st8(0x6ea78812, 2);
+  assert.equal(execute(tick, 100), front);
+  st8(0x6ea78812, 3);
+  assert.equal(execute(tick, 100), back);
+  assert.deepEqual(bytes(front, size), old);
+  assert.equal(execute(commit), back);
+  assert.equal(execute(tick, 100), back);
+  const plane = bytes(back, size);
+  assert.equal(plane.filter(Boolean).length, (15 * 12 + 4) * 18);
+  assert.deepEqual(plane.subarray(28 * 448 + 88, 28 * 448 + 272), Buffer.alloc(184, 4));
+  assert.deepEqual(plane.subarray(30 * 448 + 91, 30 * 448 + 101), old.subarray(30 * 448 + 175, 30 * 448 + 185));
+  assert.deepEqual(plane.subarray(30 * 448 + 259, 30 * 448 + 269), Buffer.alloc(10, 1));
+  assert.equal(execute(tick, 101), front);
+  assert.equal(execute(commit), front);
+  assert.deepEqual(bytes(back, size), plane);
+});
+
+if (binary) test('E085 overlay: AF wins on the first and last visible pixels, not the stride padding', () => {
+  init();
+  execute(tick, 100);
+  for (const offset of [0, 359, 448, 239 * 448 + 359]) {
+    st8(af + offset, 2);
+    const original = bytes(af, size);
+    assert.equal(execute(commit), af);
+    assert.deepEqual(bytes(af, size), original);
+    st8(af + offset, 0);
+  }
+  for (const offset of [360, 447, size - 1]) st8(af + offset, 3);
+  assert.equal(execute(commit), front);
+  assert.equal(ld32(img3), af);
+  for (const other of [0, af + 4, af + 1]) assert.equal(execute(commit, undefined, other), other);
+  for (const other of [0, af + 1]) {
+    st32(img3, other);
+    assert.equal(execute(commit, undefined, other), other);
+  }
+  st32(img3, af);
+  st16(0x6067c59a, 320);
+  assert.equal(execute(commit), af);
+  st16(0x6067c59a, 360);
+  st32(active, front + 4);
+  assert.equal(execute(commit), af);
+  st32(active, front);
+  st32(img1, 0);
+  st32(reg - 8, 0);
+  assert.equal(execute(commit), af);
+  assert.equal(execute(tick), 0);
+});
+
+if (binary) test('E085 overlay: clean view, output, live state and displayed image checked again at commit', () => {
+  init();
+  for (const [address, value] of [[0x60604754, 2], [0x60604755, 1], [0x605aed0d, 8],
+    [0x60605e70, -1], [0x607147a8, 4], [0x607147a9, 9], [0x607147a9, 2], [0x607147a9, 5],
+    [img1, 0], [reg - 8, 0], [0x606065d0, 0]]) {
+    st8(0x607147a9, 4);
+    assert.equal(execute(tick, 100), front);
+    const old = ld32(address & ~3);
+    if (value < 0 || address === img1 || address === reg - 8 || address === 0x606065d0) st32(address, value);
+    else st8(address, value);
+    assert.equal(execute(commit), af, address.toString(16));
+    assert.equal(execute(tick), 0, address.toString(16));
+    st32(address & ~3, old);
+  }
+});
+
+if (binary) test('E085 overlay: compare the final pixels, including damage from higher LCD layers', () => {
+  init();
+  const store = new Map([[reg - 16, 9], [0x9a900384, 0x8080fe], [0x9a900390, 0x808000],
+    [0x9a900404, 0x0f80807f]]);
+  const e = { r32: ld32, store, rd: (a, n) => bytes(a === 0x40000000 + af ? af : a + 0x40000000, n) };
+  const snap = { pixels: Buffer.alloc(720 * 480) };
+  const names = ['LEICA M', 'PRO-MIST', 'ORANGE & TEAL', 'EVERYTHING', 'TRI-X 400', 'CINE 800', null, 'Portra 400'];
+  for (const [i, label] of [...names, ...Array.from({ length: 6 }, (_, j) => `CUSTOM ${j + 1}`)].entries()) {
+    const slot = i % 8;
+    const text = Buffer.alloc(16);
+    if (label) text.write(label);
+    dbgWrite(name + slot * 16, text);
+    if (i >= 8) st8(0x6ea78812, 63);
+    execute(tick, 100 + slot);
+    store.set(reg, execute(commit));
+    checkLabel(e, snap, label);
+    if (!label) continue;
+    const shown = store.get(reg);
+    store.set(reg, shown === front ? back : front);
+    assert.throws(() => checkLabel(e, snap, label), /published plane/);
+    store.set(reg, shown);
+    st8(shown, 4);
+    assert.throws(() => checkLabel(e, snap, label), /label area/);
+    st8(shown, 0);
+    const occlusion = 56 * 720 + 360;
+    snap.pixels[occlusion] = 1;
+    assert.throws(() => checkLabel(e, snap, label), /on LCD/);
+    snap.pixels[occlusion] = 0;
+  }
+  st8(0x607147a9, 9);
+  st32(img3, back);
+  assert.throws(() => checkLabel(e, snap, null), /native AF shadow replaced/);
+  st32(img3, af);
+  assert.throws(() => checkLabel(e, snap, null), /label still published/);
+  execute(tick);
+  assert.throws(() => checkLabel(e, snap, null), /stale label/);
+  store.set(reg - 16, 1);
+  checkLabel(e, snap, null);
+  store.set(reg - 16, 9);
+  store.set(reg, execute(commit));
+  checkLabel(e, snap, null);
+});
+
+const mf = 0x60105, meter = active + 8;
+
+function chart(level, right, down) {
+  const frame = Buffer.alloc(1600 * 480, 255);
+  for (let y = 144; y < 336; y += 4) {
+    for (let x = 232; x < 488; x += 4) {
+      const at = 1600 * y + 2 * x;
+      frame[at] = level;
+      frame[at + 2] = right;
+      frame[at + 1600] = down;
+    }
+  }
+  return frame;
+}
+
+function meterPass(mode, best, level) {
+  const address = execute(tick, mode);
+  assert.ok(address === front || address === back);
+  assert.equal(execute(commit), address);
+  assert.equal(ld32(meter) & 0xffff, best);
+  const data = bytes(address, size);
+  const caption = createHash('sha256');
+  for (let y = 0; y < 18; y++) {
+    const row = (50 + y) * 448 + 150;
+    caption.update(data.subarray(row - 40, row));
+    const bar = Buffer.alloc(98, 4);
+    if (y === 2 || y === 15) bar.fill(1);
+    else if (y > 2 && y < 15) {
+      bar.fill(1, 0, level + 1);
+      bar[97] = 1;
+    }
+    assert.deepEqual(data.subarray(row, row + 98), bar, `bar row ${y}`);
+  }
+  assert.equal(caption.digest('hex'), '8e63bbdec16d729f6aae2564857d88613ae16826686feeebe1878725ce2553ae', 'REL');
+  return data;
+}
+
+if (battery || process.env.E085_METER) test('E085 meter: MF samples the displayed luma every other tick, with decay and a floor', () => {
+  init();
+  st32(0x60575e04, mf - 5);
+  st8(mf, 1);
+  dbgWrite(video, chart(10, 10, 10));
+  const empty = meterPass(2, 24, 0);
+  assert.equal(empty.filter(Boolean).length, 140 * 18 + 4 * (14 * 3 * 2 - 9));
+  const store = new Map([[reg - 16, 9], [reg, front], [0x9a900384, 0x8080fe],
+    [0x9a900390, 0x808000], [0x9a900404, 0x0f80807f]]);
+  const lcd = display({ store, rd: (a, n) => bytes(a + 0x40000000, n) }, Buffer.alloc(720 * 480));
+  checkMeter(lcd, 0);
+  assert.throws(() => checkMeter(lcd, 1), /bar row/);
+  for (const [x, y, error] of [[220, 100, /REL/], [499, 135, /bar row/], [232, 144, /corner/], [487, 335, /corner/]]) {
+    const at = 3 * (720 * y + x) + 2;
+    lcd.rgb[at] ^= 1;
+    assert.throws(() => checkMeter(lcd, 0), error);
+    lcd.rgb[at] ^= 1;
+  }
+  const sharp = chart(0, 255, 255);
+  dbgWrite(video, sharp);
+  assert.deepEqual(meterPass(2, 24, 0), empty);
+  meterPass(2, 1530, 96);
+  assert.ok(bytes(video, sharp.length).equals(sharp));
+  dbgWrite(video, chart(150, 50, 250));
+  meterPass(2, 1530, 96);
+  meterPass(2, 1483, 38);
+  st8(mf, 0);
+  assert.equal(execute(tick, 2), 0);
+  assert.equal(execute(commit), af);
+  st8(mf, 1);
+  meterPass(2, 600, 96);
+  st8(0x607147a9, 9);
+  assert.equal(execute(tick), 0);
+  st8(0x607147a9, 4);
+  dbgWrite(video, chart(2, 0, 3));
+  meterPass(2, 24, 36);
+});
+
+if (battery || process.env.E085_METER) test('E085 meter: the four corners and caption coexist with the film name and yield to AF', () => {
+  init();
+  st32(0x60575e04, mf - 5);
+  st8(mf, 2);
+  assert.equal(execute(tick, 100), front);
+  const label = bytes(front, size);
+  st8(mf, 1);
+  for (const frame of [0xadb66300, 0xad986300, video]) {
+    st32(img1, frame);
+    st32(reg - 8, frame);
+    st32(0x606065d0, frame);
+    dbgWrite(frame, chart(200, 198, 199));
+    const plane = meterPass(100, 24, 36);
+    assert.deepEqual(plane.subarray(0, 50 * 448), label.subarray(0, 50 * 448));
+    for (const [x, dx] of [[116, 1], [243, -1]]) {
+      for (const [y, dy] of [[72, 1], [167, -1]]) {
+        const pixel = (i, j) => plane[(y + dy * j) * 448 + x + dx * i];
+        for (const [i, j, ink] of [[0, 0, 4], [1, 1, 1], [1, 12, 1], [12, 1, 1],
+          [1, 13, 4], [13, 1, 4], [3, 3, 0], [1, 14, 0], [14, 1, 0]]) assert.equal(pixel(i, j), ink);
+      }
+    }
+    st8(af + 120 * 448, 3);
+    assert.equal(execute(commit), af);
+    st8(af + 120 * 448, 0);
+    assert.equal(execute(commit), ld32(active) >>> 0);
+    st8(mf, 0);
+    const noMeter = execute(tick, 100);
+    assert.deepEqual(bytes(noMeter, size), label);
+    st8(mf, 1);
+  }
+  for (const address of [img1, reg - 8, 0x606065d0]) st32(address, 0xada76000);
+  assert.equal(execute(tick, 2), 0);
+});
+
+const adc = active + 12, enabled = active + 29, source = 0x6055f46c, level = 0x6055f46a;
+
+function runPower(pc, end, raw = 0) {
+  R.fill(0);
+  R[PC] = pc;
+  R[SP] = stack;
+  R[0] = raw;
+  R[1] = 123;
+  R[2] = 456;
+  R[3] = 789;
+  S.insns = 0;
+  S.fault = null;
+  S.limit = 500;
+  setBreakpoints([end]);
+  assert.equal(run(S.limit), RUN_BP, `power hook at ${R[PC].toString(16)}: ${JSON.stringify(S.fault)}`);
+  assert.deepEqual([R[PC], R[SP], R[1]], [end, stack, 123]);
+}
+
+function sample(raw, startup = false) {
+  const sequence = ld32(adc) >>> 16;
+  if (startup) {
+    st32(stack + 8, 0x123402);
+    runPower(tick + 0x80, 0x6e733de3, raw);
+    assert.deepEqual([R[0], R[2], R[3], R[7]], [raw, 2, 789, raw]);
+  } else {
+    // The displaced source getter, including retf [],0.
+    dbgWrite(0x6e734fcb, Buffer.from('fca868f45560de0000', 'hex'));
+    st8(0x6055f468, 4);
+    runPower(tick + 0xb0, 0x6e734376, raw);
+    assert.deepEqual([R[0], R[2], R[3], R[MDR]], [4, 456, raw, tick + 0xd2]);
+  }
+  assert.equal(ld32(adc) >>> 0, ((sequence + 1) * 65536 + raw) >>> 0);
+}
+
+function icon(hidden) {
+  const stub = 0x50000;
+  dbgWrite(stub, Buffer.from(callBytes(stub, tick + 0xe0, 0x80, 8)));
+  // A class getter returning the native battery class with ret [],4.
+  dbgWrite(0x6e86b820, Buffer.from('2c0002df0004', 'hex'));
+  if (hidden) {
+    runPower(stub, stub + 7);
+    assert.deepEqual([R[0], R[2]], [0, 456]);
+  } else {
+    dbgWrite(0x6ebc88cb, Buffer.from('df8008', 'hex'));
+    runPower(stub, stub + 7);
+    assert.deepEqual([R[0], R[2], R[MDR]], [512, 456, tick + 0x100]);
+  }
+}
+
+const percentRasters = {
+  100: 'bb2a04e8461d3fa6f8a026f1e4d656843713008619582d418389115d6ea75ac2',
+  99: 'dc40c87448b35f3b4659c9f2b18bdd8fd71cbe53fec095710596ff0065328ddc',
+  51: '2b0d6a983c4aa4379f55fae6beabeb60e75f8715a2adacafc982e739ae9f4788',
+  50: '983b72b2fc39b5b62fda40ff491cb004d522af2bcf5b798f54ae60fc1c877125',
+  25: 'ef22e5c753239337e2a5b27010578ec99bb2bdd122f931ed66c7005367f82fcd',
+  1: '430e000457cb8e6bfdd6b8161e1dd45eef82cb0ed6bcda23018ce077c27de2e5',
+};
+
+function checkPercent(value) {
+  const plane = execute(tick, 2);
+  assert.equal(execute(commit), value ? plane : af);
+  icon(Boolean(value));
+  if (!value) return assert.equal(plane, 0);
+  assert.ok(plane === front || plane === back);
+  const pixels = bytes(plane, size);
+  assert.equal(pixels.filter(Boolean).length, 52 * 18);
+  const hash = createHash('sha256');
+  for (let y = 6; y < 24; y++) hash.update(pixels.subarray(448 * y + 6, 448 * y + 58));
+  assert.equal(hash.digest('hex'), percentRasters[value], `${value}%`);
+}
+
+if (battery) test('E085 battery: both ADC continuations, one median per new reading, no upward jumps', () => {
+  init();
+  st16(source, 512);
+  st16(level, 75);
+  st8(enabled, 1);
+  checkPercent(0);
+  st32(adc, 0xfffd0000);
+  sample(0, true);
+  checkPercent(0);
+  sample(1024);
+  checkPercent(0);
+  sample(745, true);
+  checkPercent(100);
+  sample(552);
+  checkPercent(100);
+  checkPercent(100);
+  sample(744);
+  checkPercent(99);
+  for (const [raw, expected] of [[650, 51], [649, 51], [745, 51], [600, 50], [599, 25],
+    [1023, 25], [1023, 25], [0, 25], [1, 25], [552, 1]]) {
+    sample(raw);
+    checkPercent(expected);
+  }
+});
+
+if (battery) test('E085 battery: stock icon on warnings, AF, disabled percentage and external power', () => {
+  init();
+  st16(level, 100);
+  st16(source, 256);
+  st8(enabled, 1);
+  sample(920);
+  checkPercent(0);
+  st16(source, 1024);
+  checkPercent(0);
+  sample(649);
+  checkPercent(50);
+  for (const v of [1, 0, 257]) {
+    st16(level, v);
+    icon(false);
+    checkPercent(0);
+    st16(level, 50);
+    checkPercent(50);
+  }
+  st8(af, 2);
+  assert.equal(execute(commit), af);
+  icon(false);
+  st8(af, 0);
+  checkPercent(50);
+  for (const v of [0, 2]) {
+    st8(enabled, v);
+    checkPercent(0);
+  }
+  st8(enabled, 1);
+  checkPercent(50);
+  st16(source, 256);
+  checkPercent(0);
+  st16(source, 512);
+  checkPercent(0);
+  sample(600);
+  checkPercent(25);
+});
+
+if (battery) test('E085 battery: ADC boundaries and simultaneous label, meter and percentage', () => {
+  for (const [raw, value] of [[1, 1], [1023, 100], [65535, 0]]) {
+    init();
+    st16(source, 512);
+    st16(level, 2);
+    st8(enabled, 1);
+    sample(raw, true);
+    checkPercent(value);
+  }
+  sample(649);
+  checkPercent(50);
+  const percent = bytes(ld32(active) >>> 0, 28 * 448);
+  st32(0x60575e04, mf - 5);
+  st8(mf, 1);
+  dbgWrite(video, chart(0, 255, 255));
+  const data = meterPass(100, 1530, 96);
+  assert.deepEqual(data.subarray(0, 28 * 448), percent);
+  assert.equal(data.subarray(28 * 448, 46 * 448).filter(Boolean).length, 16 * 18);
+  icon(true);
+  st8(0x607147a9, 9);
+  assert.equal(execute(tick), 0);
+  assert.equal(execute(commit), af);
+  icon(false);
+});
+
+function initRows(image) {
+  init(image);
+  addRegion({ base: 0x6e600000, size: 0x100000, kind: K_RAM, name: 'parameters', off: DRAM_OFF + 0xf00000 });
+  dbgWrite(getter, Buffer.from([0xdf, 0xc0, 12]));
+  const ops = JSON.parse(readFileSync(process.env.E085_MENU_OPS));
+  for (const at of [0x6e85e1d8, 0x6ea71000])
+    dbgWrite(at, Buffer.from(ops.find(op => op.at === at).new, 'hex'));
+}
+
+if (switches) test('E085 menu: independently switch battery, MF meter and film name through the row getter', () => {
+  initRows(switches);
+  st16(source, 512);
+  st16(level, 100);
+  sample(745, true);
+  st32(0x60575e04, mf - 5);
+  st8(mf, 1);
+  dbgWrite(video, chart(0, 255, 255));
+  const regions = [[0, 28], [50, 168], [28, 46]];
+  const read = (plane, [first, end]) => bytes(plane + first * 448, (end - first) * 448);
+  const draw = settings => execute(tick, 100, af, undefined, settings);
+  const full = draw([1, 1, 1]);
+  assert.equal(execute(commit), full);
+  const reference = regions.map(region => read(full, region));
+  assert.deepEqual(reference.map(p => p.filter(Boolean).length), [52 * 18, 2820, 16 * 18]);
+  const percent = createHash('sha256');
+  for (let y = 6; y < 24; y++) percent.update(reference[0].subarray(448 * y + 24, 448 * y + 76));
+  assert.equal(percent.digest('hex'), percentRasters[100], 'percentage beside the native icon');
+  const store = new Map([[reg - 16, 9], [reg, front], [0x9a900384, 0x8080fe], [0x9a900390, 0x808000]]);
+  for (const mask of [0, 1, 2, 3, 4, 5, 6, 7, 0]) {
+    const settings = [1, 2, 4].map(bit => Number(Boolean(mask & bit)));
+    const plane = draw(settings);
+    assert.equal(execute(commit), mask ? plane : af);
+    icon(Boolean(mask & 1));
+    assert.equal(ld32(meter) & 0xffff, mask & 2 ? 1530 : 0);
+    if (mask === 6) {
+      store.set(reg, plane);
+      const lcd = display({ store, rd: (a, n) => bytes(a + 0x40000000, n) }, Buffer.alloc(720 * 480));
+      checkMeter(lcd, 96, 16 * 18 * 4);
+      assert.throws(() => checkMeter(lcd, 96), /footprint/);
+      assert.throws(() => checkMeter(lcd, 96, 16 * 18 * 4 - 1), /footprint/);
+    }
+    if (!mask) {
+      assert.equal(plane, 0);
+      continue;
+    }
+    for (const [i, region] of regions.entries()) {
+      const wanted = settings[i] ? reference[i] : Buffer.alloc(reference[i].length);
+      assert.ok(read(plane, region).equals(wanted), `mask ${mask}, setting ${7040 + i}`);
+    }
+  }
+  assert.equal(draw([2, 65535, 256]), 0);
+  st8(0x607147a9, 9);
+  assert.equal(execute(tick), 0);
+  assert.equal(execute(commit), af);
+});
+
+function initMarks() {
+  initRows(marks);
+  dbgWrite(active + 32, Buffer.alloc(8));
+  dbgWrite(0x6e85e1dd, Buffer.from([0xdf, 0xc0, 16]));
+  addRegion({ base: 0x6e900000, size: 0x100000, kind: K_RAM, name: 'LCD tables', off: DRAM_OFF + 0x1000000 });
+  for (const [i, [w, h]] of [[640, 480], [640, 426], [640, 360], [480, 480], [608, 480],
+    [640, 320], [640, 236], [640, 274], [360, 480]].entries()) {
+    st16(0x6e9e1e7a + i * 10, w);
+    st16(0x6e9e1e7c + i * 10, h);
+  }
+  st32(0x60575e04, mf - 5);
+  st8(mf, 1);
+  for (let i = 0; i < 8; i++) st32(0x9a900380 + 4 * i, 0x808000 + i);
+}
+
+function renderMarks(peak, level, zebra, aspect = 1, widgets = 0) {
+  const values = [widgets, widgets, widgets, peak, level, zebra, aspect];
+  const plane = execute(tick, 100, af, undefined, values);
+  assert.equal(execute(commit), plane || af);
+  if (!plane) return null;
+  assert.ok(plane === front || plane === back);
+  return bytes(plane, size);
+}
+
+if (marks) test('E085 marks: thresholds, colours, MF, stale frames and native AF priority', () => {
+  initMarks();
+  const centre = 240 * 1600 + 800, pixel = 120 * 448 + 200;
+  const frame = Buffer.alloc(1600 * 480, 255);
+  for (let i = 0; i < frame.length; i += 2) frame[i] = 40;
+  const original = bytes(0x9a900380, 32);
+  const peakInk = 0x9a900394, zebraInk = 0x9a900398;
+  assert.ok(renderMarks(0, 0, 0) === null, 'all aids disabled');
+  assert.deepEqual(bytes(0x9a900380, 32), original);
+  for (const [colour, level, threshold, ink] of [[1, 0, 40, 0xff544c], [2, 1, 64, 0x9400e1], [3, 2, 24, 0x8080ff]]) {
+    frame[centre + 2] = 40 + threshold - 11;
+    frame[centre + 1600] = 30;
+    dbgWrite(video, frame);
+    const blank = renderMarks(colour, level, 0);
+    assert.equal(ld32(active + 32), 0x100 + 16 * level + colour);
+    assert.equal(blank.filter(Boolean).length, 0);
+    const shown = ld32(reg) >>> 0;
+    st8(video + centre + 2, 40 + threshold - 10);
+    assert.deepEqual(renderMarks(colour, level, 0), blank, 'one skipped pass');
+    const data = renderMarks(colour, level, 0);
+    assert.equal(data.filter(Boolean).length, 4);
+    for (const offset of [0, 1, 448, 449]) assert.equal(data[pixel + offset], 5);
+    assert.deepEqual(bytes(shown, size), blank, 'displayed buffer was overwritten');
+    assert.equal(ld32(peakInk), ink);
+    assert.equal(ld32(zebraInk), 0x808000);
+  }
+  for (const [choice, limit] of [[1, 250], [2, 235], [3, 220]]) {
+    for (let i = 0; i < 56; i++) st8(video + centre + 8 * i, 200 + i);
+    const ramp = renderMarks(0, 0, choice);
+    for (let i = 0; i < 56; i++) assert.equal(ramp[pixel + 2 * i], 200 + i >= limit ? 6 : 0);
+    assert.equal(ld32(zebraInk), 0xead469);
+    st8(video + centre, limit - 1);
+    assert.equal(renderMarks(1, 0, choice)[pixel], 5);
+    st8(video + centre, limit);
+    assert.equal(renderMarks(0, 0, choice)[pixel], 6);
+    assert.equal(renderMarks(1, 0, choice)[pixel], 6);
+    assert.equal(ld32(zebraInk), 0xead469);
+  }
+  for (const focus of [0, 2]) {
+    st8(mf, focus);
+    assert.ok(renderMarks(1, 0, 0) === null, 'peaking outside MF');
+    assert.equal(renderMarks(1, 0, 3)[pixel], 6);
+  }
+  st8(af + 239 * 448 + 359, 2);
+  assert.equal(execute(commit), af);
+  assert.equal(ld32(peakInk), 0x808000);
+  assert.equal(ld32(zebraInk), 0x808000);
+  assert.deepEqual(bytes(0x9a900380, 20), original.subarray(0, 20));
+  assert.equal(ld32(0x9a90039c), 0x808007);
+  st8(af + 239 * 448 + 359, 0);
+  assert.equal(execute(commit), ld32(active) >>> 0);
+  assert.equal(ld32(zebraInk), 0xead469);
+  st8(mf, 1);
+  for (const code of [0, 10]) assert.ok(renderMarks(1, 0, 1, code) === null, `invalid aspect ${code}`);
+  assert.ok(renderMarks(4, 0, 4) === null, 'invalid aid settings');
+  for (const addr of [0xadb66300, 0xad986300]) {
+    for (const a of [img1, reg - 8, 0x606065d0]) st32(a, addr);
+    dbgWrite(addr, Buffer.alloc(1600 * 480, 255));
+    assert.equal(renderMarks(0, 0, 1)[pixel], 6);
+    assert.ok(renderMarks(0, 0, 0) === null, 'zebra disabled');
+  }
+  st32(0x60575e04, 0);
+  assert.ok(renderMarks(1, 0, 0) === null, 'no focus record');
+  for (const a of [img1, reg - 8, 0x606065d0]) st32(a, 0xada76304);
+  assert.ok(renderMarks(1, 0, 1) === null, 'unknown video frame');
+});
+
+if (marks) test('E085 marks: nine LCD crops, widget precedence and guard cells', () => {
+  initMarks();
+  dbgWrite(video, Buffer.alloc(1600 * 480, 240));
+  assert.ok(renderMarks(0, 0, 1)?.equals(Buffer.alloc(size)));
+  for (const [code, left, top] of [[1, 12, 2], [2, 12, 9], [3, 12, 17], [4, 32, 2], [5, 16, 2],
+    [6, 12, 22], [7, 12, 33], [8, 12, 28], [9, 47, 2]]) {
+    const actual = renderMarks(0, 0, 2, code);
+    const expected = Buffer.alloc(size);
+    for (let y = 2 * top; y < 240 - 2 * top; y++)
+      expected.fill(6, 448 * y + 2 * left, 448 * y + 360 - 2 * left);
+    assert.ok(actual?.equals(expected), `crop ${code}`);
+  }
+  // All nine stock widths are multiples of eight. Exercise the partial
+  // cell case separately: a 42-pixel margin rounds up to 11 cells.
+  st16(0x6e9e1e7a, 636);
+  const row = renderMarks(0, 0, 2, 1).subarray(120 * 448, 120 * 448 + 360);
+  assert.deepEqual(row, Buffer.alloc(360).fill(6, 26, 334));
+  st16(0x6e9e1e7a, 640);
+  st16(source, 512);
+  st16(level, 100);
+  sample(745, true);
+  const plain = renderMarks(0, 0, 0, 1, 1);
+  const combined = renderMarks(1, 0, 2, 1, 1);
+  assert.ok(plain.filter(Boolean).length === 52 * 18 + 2820 + 16 * 18);
+  assert.ok(combined.every((v, i) => !plain[i] || v === plain[i]));
+  assert.equal(combined[120 * 448 + 180], 6);
+});

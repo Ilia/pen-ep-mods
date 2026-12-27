@@ -1,6 +1,8 @@
-# #138 [E-P3][2.8] Baseline and site map for the 2.x feature stack: implementation spec (research, 2026-12-08)
+# #138 [E-P3][2.7] Baseline and site map for the 2.x feature stack
 
-Static research only. Nothing built, flashed or committed. Labels: **V** read from the bytes or disassembly (address given), **I** inferred, **U** needs a camera measurement or a search not done yet.
+The original research below predates the 2.7 work. For the current reset check see section 8 and the
+[extended load map at `f4b15ce`](https://github.com/Ilia/pen-ep-mods/blob/f4b15ce/docs/specs/issue-138-e-p3-baseline-site-map.md#12-load-map-and-code-space-2026-12-23-replaces-section-38).
+Labels: **V** read from the bytes or disassembly (address given), **I** inferred, **U** needs a camera measurement or a search not done yet.
 Issue: https://github.com/Ilia/pen-ep-mods/issues/138. Unblocks #126, #139-#148.
 Base: stock E-P3 fw 1.6 (`firmware/OLY_E_085_1600_0000_0000.BIN`, E085, TruePic VI). Block 0 = main code, runtime base **0x6E601420** (container address 0x402C0000), uncached alias +0x40000000 (0x6E.. = 0xAE..). Block-0 offset = address - 0x6E601420. (V, `bodies/e-p3/NOTES.md` check 2.)
 
@@ -199,14 +201,51 @@ Fail on any of: freeze or reset on the FIRMWARE screen, a WB cast on the grey ca
 
 ## 8. New build spec, probe, tests
 
-- #138 itself builds nothing. If the owner wants the free-run answered before #126, name the probe **`e-p3-v28-probe`** (new spec, from `e-p3-no-ibis-films-v110` with its sha256 pinned as the base; never modify an existing spec). It is a decide-before-build item (9.2), not a requirement.
-- Probe design (I): put a recognisable word at 0x6EA70000 in the file and make the BODY line print it (data + 2 small edits), then the line shows the byte if block 0 is copied whole and the hole is untouched. Second step: a 12-byte stub in the hole called from the label code, to show that code in the hole runs (and whether an I-cache invalidate is needed).
+P1 uses the camera-tested fixed-IS-OFF 1.7 image. The boot loader does
+not copy the whole MAIN block. Three changes relative to 1.7 test the
+additional range with data alone:
+
+1. At `0x6E60190A`, change the end of the segment-1 read from
+   `0x6EA6C974` to `0x6EA80000` (exclusive). That adds **79,500 bytes**.
+2. Store the UTF-16 format `%X.P` and its terminator at `0x6EA7F000`.
+3. Point only the BODY formatter at that address. The native `1.P`
+   output occupies exactly eight bytes including its terminator.
+   `1.P1` would overrun the stock allocation.
+
+On 2026-12-27 the packed P1 replay started with the marker absent. All
+79,500 bytes matched flash immediately after the read at `0x6E60191B`
+and again at live view. Setup → Firmware supplied 1 and 6 to the
+formatter and drew `1.P` with its terminator. The named replay passed
+without skips, boot and updater passed 10/10 and live view passed 77/77.
+Stock and P1 both ran CPU 1 and reached 813 requests and 283 MOV wakes.
+Rollback restored every stock block. The damaged file left flash intact.
+
+The P1 spec SHA-256 is `f75625218acece99107088c01a1c913791cf3b3de136496246e41a8fa3a8e136`.
+Only 30 MAIN bytes differ from stock. The packed file and local staging
+copy matched byte for byte. Targeted mutations: 13/13 builder, 15/15
+replay selection, 30/30 guest observation. No survivors. Maximum CRAP
+was 24 in the Python staging driver and 3 in the JavaScript replay.
+
+The repeat run checked that all 79,500 bytes started clear, not just
+the marker. It required exactly one reset read and retained a snapshot
+of that first copy. Packed P1 passed again (1/1, no skips). The revised
+replay caught 26/26 mutations. The shared reset and low-battery checks
+caught 13/13. Both normal and low-battery 1.Z starts passed, including
+the CPU 1 and device checks on the native low-battery error path.
+Maximum CRAP was 27.8 in the Custom Menu startup helper.
+
+**Camera check after emulator verification:** start cold, reach shooting,
+inspect BODY **1.P**, switch off and repeat. Stop on a blank display,
+restart loop or incorrect text. For recovery see section 11. A visible
+marker proves access to the string only. It does not prove execution in
+the added range or the availability of the overlay buffers.
+
 - Tests for scripts: `tools/test_e3_audit.py`, 13 tests, run `python3 -I tools/test_e3_audit.py`. Mutation (mutmut, scratch copy, `e3_audit.py` only): 157 mutants, 157 killed, 0 survivors. CRAP (coverage 98 % lines+branches, 100 % per function; complexity `audit` 13, `runs` 6, `pointers` 4, `kind` 4, `main` 3): max CRAP 13, threshold 30, none over. The one uncovered line is `sys.exit(main(...))` under `__main__`.
 
 ## 9. Decide before build
 
 1. Owner: does the E-P3 2.8 candidate keep 1.10's names Tri-X / Velvia in Light Tone / Pale & Light slots, or are other slots preferred (the E-PM2 evidence says Light Tone is clean, Pale & Light is not)?
-2. Owner: run the free-run probe (`e-p3-v28-probe`, section 8) before #126, or let #126 take the risk in its first build?
+2. Use the P1 reset check in section 8 before any combined camera test.
 3. Code region for the first E-P3 code spec: proposed sub-range of 0x6EA70000-0x6EAEA000 (I); size budget to be set by #126. Nothing here claims bytes.
 4. Where the run-once card read hooks in (3.5): `cw_updateDisplay` gated on `fat_mounted` (I) vs a start-up site not yet found.
 5. Free setting ids, text ids and menu rows (3.2) are unchecked: the first spec that needs one must check every table.
@@ -222,7 +261,7 @@ Flash `firmware/OLY_E_085_1600_0000_0000.BIN` as `DCOLYMP/E0859999.BIN` alone on
 
 ## Builds: reproduce and rebuild
 
-Checked 2026-12-09 on the Mac mini: the `make.py` and builder commands below were run and gave the sha256 in the table (the stock
+Checked 2026-12-09 for 1.7–1.10 and 2026-12-27 for P1 on the Mac mini: the `make.py` and builder commands below were run and gave the sha256 in the table (the stock
 files and the toolchain were already in place). The firmware files stay on that machine in `build/<name>/` (git-ignored, never published); the build spec is all that is needed to make one again.
 
 | Build | Build spec | sha256 of `DCOLYMP/E0859999.BIN` | Pinned | State |
@@ -231,8 +270,24 @@ files and the toolchain were already in place). The firmware files stay on that 
 | `e-p3-no-ibis-portra-v18` | `builds/e-p3-no-ibis-portra-v18.json` | `8a89e5b232f7de0e714e52399157a92bfe99ffb2140efa63a2056177158dc229` | no | camera-tested 2026-12-04 (BODY 1.8); the Portra look is still being judged, so not pinned |
 | `e-p3-no-ibis-portra-v19` | `builds/e-p3-no-ibis-portra-v19.json` | `770c8ac44c19f8e418531aa3a9a38415924e4b3d0c8228ff3541c8f78a53ec2a` | no | built, never flashed |
 | `e-p3-no-ibis-films-v110` | `builds/e-p3-no-ibis-films-v110.json` | `5828f18a6067a5396cdf3d429652b3293dd572f880d0d413cb469b58dbffe820` | no | built, never flashed |
+| `e-p3-v27-loadprobe` | `builds/e-p3-v27-loadprobe.json` | `16cdbe3847e32df0dcfb70d1e4f1634b67fa42cfc2b25b386c62cc3cf6f4b60c` | no | built, emulator staging passed; no camera test |
 
 ### 1. Firmware from the build spec
+
+For P1, use the emulator submodule and local `build/node/bin/node`.
+No MN10300 toolchain is required. The builder verifies the SHA-256 of
+the stock file and the 1.7 spec, reproduces the pinned 1.7 binary and
+checks the new image's changed bytes against the six operations.
+
+```sh
+python3 -I tools/fetch.py e-p3
+python3 -I "research_notes/E-P3 live view/build_loadprobe.py" builds/e-p3-v27-loadprobe.json
+python3 -I "research_notes/E-P3 live view/test_loadprobe.py"
+python3 -I emulator/test_loadprobe_gate.py
+python3 -I tools/make.py builds/e-p3-v27-loadprobe.json
+```
+
+Earlier builds:
 
 Python 3.9+, macOS or Linux; no compiler.
 

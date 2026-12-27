@@ -169,6 +169,16 @@ files and the toolchain were already in place). The firmware files stay on that 
 | Build | Build spec | sha256 of `DCOLYMP/E0689999.BIN` | Pinned | State |
 |---|---|---|---|---|
 | `e-p1-v26-ov` | `builds/e-p1-v26-ov.json` | `9827bd6d07ade9f2f11290343d9277dd6da626fcaef25cc92bb794956bd01c5e` | yes | **passed on a camera 2026-12-10** (owner: "confirmed"; no photos sent, so the layout questions of steps 2, 3 and 6 are answered only as nothing looked wrong: outlines visible, no blink, no stock item hidden); plan `docs/releases/e-p1-v2.7-ov-test.md` |
+| `e-p1-v27-overlays8` | `builds/e-p1-v27-overlays8.json` (`research_notes/E-P1 overlay toggles/build_rows.py`, recipe `sdk/specs/overlays.toml`) | `d74c5a3d61587d81549fc7c8dee8adb0b8b908c99691b31927e17c2e06e7664d | yes | `overlays7` plus clean view (#51) and no name or meter in Live Control; 10/10 host checks, **passed on a camera 2026-12-23** (owner: "pass"); plan `docs/releases/e-p1-v2.7-overlays8-test.md` |
+| `e-p1-v27-overlays7` | `builds/e-p1-v27-overlays7.json` (`research_notes/E-P1 overlay toggles/build_rows.py`, recipe `sdk/specs/overlays.toml`) | `dae74bd1cfb485c2b1e72c4be5de21ee3ec2fc390935dc43e18d6d110be9130f | yes | no flicker with peaking (#49), clean crop edges (#163), PEAKING LVL back under PEAKING; 10/10 host checks; sources in commit 98817c4; **passed on a camera 2026-12-23** (owner: every changed step passes); plan `docs/releases/e-p1-v2.7-overlays7-test.md` |
+| `e-p1-v27-overlays6` | `builds/e-p1-v27-overlays6.json` (`research_notes/E-P1 overlay toggles/build_rows.py`, recipe `sdk/specs/overlays.toml`) | `b335918a06469e50fa9bc121c27e6c4846393da6fcec93ec944d129b86f1bd70 | yes | superseded by overlays7 before any flash; sources in commit ccb72de |
+| `e-p1-v27-overlays5` | `builds/e-p1-v27-overlays5.json` (`research_notes/E-P1 overlay toggles/build_rows.py`, recipe `sdk/specs/overlays.toml`) | `bac62345850126d3c4b7f101d68ed64eaae9b01588d149554a35bc6885373324 | yes | **passed on a camera 2026-12-23** (owner: ok; rows switch and are saved, marks gone in AF; live view shudders a little when moving, accepted); superseded by overlays6 (name position); sources in commit 070d2ef |
+| `e-p1-v27-overlays4` | `builds/e-p1-v27-overlays4.json` (`research_notes/E-P1 overlay toggles/build_rows.py`, recipe `sdk/specs/overlays.toml`) | `b7dfea9b18b5efce501f3b2e03a34b72715c6f6c2c9a749d29681dc46b0953f2 | yes | superseded by overlays5 (corner marks for the meter) before any flash; sources in commit 3c82d2d |
+| `e-p1-v27-overlays3` | `builds/e-p1-v27-overlays8.json` (`research_notes/E-P1 overlay toggles/build_rows.py`, recipe `sdk/specs/overlays.toml`) | `fc79de94decf9cb2b879df1d6dfb733806bd7f60f08f81ae7b1882c3671f1541 | yes | camera 2026-12-23: both rows switch, name and meter show; superseded by overlays4 (the owner wanted the camera's own font); sources in commit 5b46a19 |
+| `e-p1-v27-overlays2` | `builds/e-p1-v27-overlays2.json` (`research_notes/E-P1 overlay toggles/build_rows.py`, recipe `sdk/specs/overlays.toml`) | `6c5cce61580f38edc355a422c727e978b1d03ce59d14207326897345f872354f | yes | superseded: on the camera (2026-12-23) the pop-up did not move off OFF (no working copy for ids outside stock's ranges); sources in commit f2926e8 |
+| `e-p1-v27-overlays` | `builds/e-p1-v27-overlays.json` (`research_notes/E-P1 overlay toggles/build_rows.py`, recipe `sdk/specs/overlays.toml`) | `313918901afb21151db76b02ca9a63f6cead936701984a10dcc6e4ee66ad4da9 | yes | superseded by overlays2: on the camera the rows did not move off OFF (value records not loaded at start-up); sources in commit 53d7b6c |
+| `e-p1-v27-widgets2` | `builds/e-p1-v27-widgets2.json` (recipe `sdk/specs/widgets.toml`, base `e-p1-v27-fnar`) | `00844779783f9b954bec46207ad37f3008785f1e40f4810deabe87d110dd4f70` | yes | film name (#17) and focus meter (#41) always on; 9/9 host checks, camera pending; plan `docs/releases/e-p1-v2.7-widgets-test.md` |
+| `e-p1-v27-widgets` | `builds/e-p1-v27-widgets.json` (recipe `sdk/specs/widgets.toml`, base `e-p1-v27-fnar`) | `5ffebb5347298d7d7373764fbc61e1265d40be0d0d485a68be4f3d11dc73354b` | yes | superseded by widgets2 before any camera result (possible flicker) |
 
 ### 1. Firmware from the build spec
 
@@ -194,3 +204,13 @@ python3 -I sdk/build.py sdk/specs/ov.toml <ABSOLUTE scratch dir> --write-spec --
 Sources: the recipe `sdk/specs/ov.toml` (`sdk/features/ov/` and the shared `sdk/hook`, `sdk/rt` units of #84) over the base
 `builds/e-p1-v25.json`, merged with `builds/e-p1-v26-sa-both2.json` (PEAKING LVL and ZEBRA). The builder prints the sha256; it must
 equal the table.
+
+**No stamping over the marks (2026-12-23, `e-p1-v27-overlays7`).** Camera, `overlays5`: with peaking and the meter on, the name and the corner
+marks flicker. `sa_body` rewrote the whole plane on every second pass and `ov_post` stamped the widgets over it afterwards. Now `sa_body` (sa.S,
+`HOLES=1`) leaves out the 2 x 2 cells the widgets own, and they are drawn only when they change, or before the plane is shown. `ov_holes` in
+`ov.c` holds the table (per cell row a kind, per set of widgets and kind: cells to draw, skip, draw); `ov_tick` writes its address to 0xAF1B1F18
+and the set to 0xAF1B1F17 before each pass (`sa_body` also uses 0xAF1B1F16 and 0xAF1B1F1C; -1 in 0xAF1B1F18 = no holes). A new widget: a kind in
+the table, whole cells for its rect, and `t_widgets.c` `owns()`. Without `OV_WIDGETS` nothing changes (`e-p1-v26-ov` still stamps).
+Mutation: `ov.c` 289 of 305, `film.c` 100 of 106, `meter.c` 155 of 167, new `sa.S` code 94 of 97, `build_rows.py` 639 killed and 58 survived
+before the assembler calls were merged into one tested helper; the survivors are equivalents, note texts and file-name case. CRAP at most 10.
+Cost with peaking, name and meter: at most 782k instructions a pass, against 877k.

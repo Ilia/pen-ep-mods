@@ -59,6 +59,12 @@ These results describe the emulator, not camera approval.
   with 156 WB, 768 matrix and 512 blend cases and the native CMIO shot record.
   The still dispatcher accepted mode 101 or an explicit Soft Focus request;
   the modified blend applies only to mode 101 on that path.
+  A later six-slot sequential replay saved 32 files on stock and 33 on
+  1.C. Each exposure had a matching file and earlier files stayed identical.
+  [BODY 1.V](issue-203-e-p3-vignette.md) passed the same six packed replays,
+  boot, updater and live checks. Native vignette processing produced the
+  reference 128×96 maps for stock and CINE 800, accepted separate gain
+  tables in six slots and passed 24 bracketing cases.
   [BODY 1.O](issue-147-e-p3-sdk-port.md#15-body-1o-film-name-and-af-priority)
   matched the final LCD rasters for seven built-in and six SD labels.
   A native AF box displaced the label with 832 green pixels; clearing the
@@ -68,7 +74,10 @@ These results describe the emulator, not camera approval.
   passed nine packed replays, 10 boot and updater checks and 77 live checks.
   Selecting MF in Live Control displayed a relative contrast bar and four
   corners on the LCD. The input was a synthetic chart, not a lens.
-  Battery percentage remains a separate probe. Combined 2.7 remains untested.
+  A virtual flash probe retained six new Custom Menu settings after a
+  restart from flash alone. Film name and meter shared the LCD. Simulated
+  battery readings 745 and 649 displayed 100% and 50% through INFO and
+  MENU; 512 stopped startup as on stock. Physical calibration is open.
   These checks do not measure colour fidelity, encode pixels or exercise ORF output.
   PLAY distinguishes no images from an unreadable image. A host-supplied JPEG scan
   reached the playback metadata screens, with grey video.

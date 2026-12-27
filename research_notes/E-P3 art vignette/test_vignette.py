@@ -157,6 +157,9 @@ def test_plan_function_reads_the_filter_setting(img):
 
 
 def test_refusals_and_main(img, tmp_path, capsys, monkeypatch):
+    assert V.main([]) == 0
+    assert "site W" in capsys.readouterr().out
+    assert not (tmp_path / "o.json").exists()
     assert V.main([str(tmp_path / "o.json")]) == 0
     assert json.loads((tmp_path / "o.json").read_text()) == img.ops and "site W" in capsys.readouterr().out
     bad = bytearray(img.stock.b0)

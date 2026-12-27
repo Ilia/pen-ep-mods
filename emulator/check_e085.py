@@ -142,6 +142,7 @@ def check_descriptions(stock: bytes, main: bytes, image: Path) -> None:
         }
         if development_body(main, "LCVSTOM"):
             tests["drive.test.mjs"] = "E085: sequential and single drive in all ten ART slots"
+            tests["session.test.mjs"] = "E085: sequential capture saves each exposure in the six film slots"
         if development_body(main, "STOM"):
             tests["looks.test.mjs"] = "E085: six LUT1 slots, named captures and fallback on restart"
         if development_body(main, "OM"):

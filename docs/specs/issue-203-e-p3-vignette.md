@@ -41,11 +41,24 @@ return address, stack and saved registers for modes 99–110 with each
 master state. The stock and CINE 800 references come from the unmodified
 entry `0x6E74421A` with the two tables in turn at the stock address.
 
+The packed 1.V image passed all six named replays: both Fn assignments,
+seven named and two fallback photos, both Drive selections in all ten
+ART slots, nine MakerNote sizes, nine aspect captures and menu wraps,
+and committed IS. The staging log recorded zero skips, 10/10 boot and
+updater checks and 77/77 live checks. The Drive replay selected the
+mode and checked preview cadence. It did not fire a burst.
+
+The builder regenerated the spec byte for byte. Ten host tests passed
+with 98% coverage and maximum CRAP 9. A stale output file initially
+masked an inverted CLI argument check. With the no-argument path and
+fresh output checked, the tests killed all 52 targeted mutations:
+14 builder, 14 operations and 24 assembly.
+
 ## Builds: reproduce and rebuild
 
 | Build | Spec | Firmware SHA-256 | State |
 |---|---|---|---|
-| BODY 1.V | `builds/e-p3-v27-vignette.json` | not pinned | spec built, decoded MAIN passed |
+| BODY 1.V | `builds/e-p3-v27-vignette.json` | `56f4469a0234eeba4a80836ffc49fd7c3278687787569c40f8e4a16ae9c3e2af` | built, not pinned; firmware and local card copy match, emulator staging passed |
 
 From the repository root, with om-emu and `build/node/bin/node`:
 

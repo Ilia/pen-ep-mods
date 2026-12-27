@@ -59,7 +59,7 @@ test('SD bank replay rejects menu sessions and invalid delays',nativeBank,t=>{
 function checkBoot(frames,mask,first){
   const last=frames.at(-1);
   assert.ok(last.live.processed>59);
-  assert.ok(last.sdBank.watchdog.length>=2);
+  assert.ok(last.sdBank.watchdog.some(ms=>ms>=3000));
   assert.ok(last.sdBank.events.filter(e=>e.name==='sealed').length>=2);
   assert.equal(last.sdBank.reading,false);
   for(const {sdBank:b,sd} of frames){
@@ -106,9 +106,12 @@ for(const delay of [1,5,50,150]){
       ['--native','--trial-sd-bank',String(delay),...Array(9).fill('WAIT'),'MENU','MENU','HALF']);
     const timely=delay===1;
     const b=checkBoot(frames,timely?63:0,timely?[21,22,23,24,25,26]:defaults);
-    assert.ok(b.reads>=12);
+    assert.ok(b.reads>0);
+    if(timely) assert.ok(b.reads>=12);
+    if(delay>=50) assert.ok(b.reads<12);
     const complete=b.events.find(e=>e.name==='complete');
     const seal=b.events.find(e=>e.name==='seal');
+    t.diagnostic(`${b.reads} queued reads, stream ${seal.ms} ms, load finished ${complete.ms} ms`);
     assert.equal(complete.ms<seal.ms,timely);
     assert.equal(b.word&1024,timely?1024:0);
   });

@@ -153,10 +153,10 @@ function checkDispatch(expected){
   }
 }
 
-function load(files,{site=sites[0],during=()=>{},closeError=-1}={}){
+function load(files,{site=sites[0],during=()=>{},closeError=-1,lastSlot=5}={}){
   begin(site);
   R[A0]=album; R[A0+1]=mode;
-  for(let i=0;i<6;i++){
+  for(let i=0;i<=lastSlot;i++){
     stop(open);
     assert.equal(bytes(R[A0],18).toString(),`C:\\LOOKS\\ART${i+1}.LUT\0`);
     assert.equal(bytes(R[A0+1],2).toString(),'r\0');
@@ -221,6 +221,28 @@ test('E126 guest SD bank', {skip:!existsSync(mainFile)}, async t=>{
     f.write('LUT1'); f[6]=32; f.write(`LOOK ${i+1}`,706);
     for(let j=0;j<256;j++) f.writeUInt16LE(j*3+21+i,16+j*2);
     return f;
+  });
+  await t.test('the file reader uses its destination argument and returns zero on cancellation',()=>{
+    const dst=bank+0x2100;
+    for(const state of [1,4]){
+      fresh((state<<24)|0x400);
+      begin(sym._read_lut);
+      R[D0]=bank+0x2000;
+      R[D0+1]=dst;
+      R[D0+2]=722;
+      R[A0+2]=0x123456;
+      if(state===1){
+        stop(open);
+        R[A0]=0x60200000;
+        stop(read);
+        assert.deepEqual([R[A0]>>>0,R[D0],R[D0+1]],[dst,1,1025]);
+        R[D0]=722;
+        stop(close);
+        R[D0]=0;
+      }
+      stop(done);
+      assert.deepEqual([R[D0],R[D0+2],R[A0+2],R[SP]],[state===1?722:0,722,0x123456,stack]);
+    }
   });
   await t.test('the exact withdrawn ART5 fixture changes only its own label',()=>{
     const art5=Buffer.alloc(722);
@@ -294,7 +316,7 @@ test('E126 guest SD bank', {skip:!existsSync(mainFile)}, async t=>{
   });
   await t.test('late completion releases only our slot and cannot publish on restart',()=>{
     fresh(4);
-    load(files,{during:i=>{
+    load(files,{lastSlot:2,during:i=>{
       if(i!==2) return;
       st32(0xa0ab02ac,31);
       assert.equal(allocate(),0xa02ba540+32*16448);
@@ -308,6 +330,25 @@ test('E126 guest SD bank', {skip:!existsSync(mainFile)}, async t=>{
     descriptions(4);
     st32(0xa0ab02ac,41);
     assert.equal(allocate(),bank);
+  });
+  await t.test('a late open closes the handle without reading or starting another file',()=>{
+    fresh(4);
+    begin(sites[0]);
+    R[A0]=album; R[A0+1]=mode;
+    stop(open);
+    assert.equal(bytes(R[A0],18).toString(),'C:\\LOOKS\\ART1.LUT\0');
+    const saved=R.slice();
+    seal();
+    R.set(saved);
+    R[A0]=0x60200000;
+    stop(close);
+    assert.equal(R[A0],0x60200000);
+    R[D0]=0;
+    stop(open);
+    assert.deepEqual([R[A0],R[A0+1],R[SP]],[album,mode,stack-4]);
+    assert.equal(ld32(tail),0x04000004);
+    assert.equal(ld8(sym._accepted),0);
+    checkDispatch(builtins);
   });
   await t.test('missing, truncated, oversized and failed closes keep their built-ins',()=>{
     fresh();

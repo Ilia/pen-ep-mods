@@ -16,7 +16,7 @@ function link(dir){
   const tool=(name,...args)=>execFileSync('build/toolchain/bin/mn10300-elf-'+name,args,{cwd,encoding:'utf8'});
   const elf=dir+'/bank';
   tool('as','-o',elf+'.o','emulator/epl8/sd-bank.S');
-  tool('as','-o',dir+'/open.o','tools/epl8_sd.S');
+  tool('as','--defsym',`lut_phase=${tail+3}`,'-o',dir+'/open.o','tools/epl8_sd.S');
   tool('gcc','-Os','-ffreestanding','-fno-builtin','-Dload=stage','-c','tools/epl8_sd.c','-o',dir+'/stage.o');
   const symbols={fw_open:open,fw_read:read,fw_close:close,locked:base+0x22c7,
     release_slot:base+0x266d,resume:start+6,wheel_resume:base+0x475487,

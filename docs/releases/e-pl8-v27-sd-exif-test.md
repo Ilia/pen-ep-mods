@@ -38,6 +38,19 @@ from `0xbfd0…` resource addresses to `0x7d9a…` MAIN addresses. The
 private bank replay keeps the camera-tested resource pointers. This
 removes a variable but does not establish which difference caused the reset.
 
+A direct native comparison with the original ART5 bytes reached 59
+frames at 3.3 seconds and 98 after `MENU MENU HALF` on both updaters.
+Both entered `+725f9` at 3.76, 4.02 and 3004.70 ms. Counting just two
+calls would therefore miss the periodic watchdog service. Neither run
+entered `+5ccc1`, `+66fc1`, `+50f1f` or `+278c`.
+
+Only the withdrawn updater wrote to MAIN. CPU stores began at 105.61 ms
+with the started byte and path digit. The card model wrote 512 bytes
+at `+3c410`. The CPU copied the tail, rewrote 512 curve bytes, wrote
+nine UTF-16 code units and set the mask by 106.76 ms. No label reads
+were observed. The two English pointer ranges were zero in this default
+language session. It cannot exclude a failure with English selected.
+
 On a native guest boot with no card, neither the loader nor the EXIF
 hook ran. With a virtual FAT16 card and `ART5.LUT`, the first album
 open called the loader before live view. The guest read 722 bytes,
@@ -354,6 +367,24 @@ The lab supplies controller replies, shares cached and uncached memory
 and does not model watchdog expiry. The tests measure table selection,
 not the colour of rendered pixels. These results do not explain the
 physical reset or qualify the experiment for a camera update.
+
+#### Stop unnecessary opens after fallback
+
+The first native revision still finished all six file requests after
+the guest had committed to built-ins. The experimental assembler flag
+`lut_phase` now checks the decision before each open and again before
+starting a read. If the open finishes late, the wrapper closes the
+handle and returns zero. A pending read can finish, but once the wrapper
+sees fallback it requests no more files. This does not interrupt a
+blocked firmware service. Only the emulator linker sets `lut_phase`.
+Re-linking without it reproduced the 822-byte stock-Fn and Integration
+6 loaders and the 946-byte Integration 5 loader exactly.
+
+Bounded checks cover fallback during open and during the third read.
+They verify the close, restored album arguments, release and preserved
+allocations. Eleven tests passed including instrumentation and the
+parent. The reader ran 28/28 instructions. All 28 instruction deletions
+and a wrong phase address were detected, with maximum CRAP 5.
 
 ## Archived test procedure (cancelled)
 

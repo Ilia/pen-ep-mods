@@ -1,6 +1,10 @@
 # E-PL8 2.7 integration
 
-**Do not flash Integration 5.** The owner reported that the update finished
+**Do not flash Integration 5 or 6.** Stage 6 caused a continuous boot loop
+without either battery hook. The owner confirmed another successful stock
+1.1 restore. The cause of the two failures is unknown.
+
+For stage 5 the owner reported that the update finished
 but the body did not respond to power-on, even after a battery reset with
 the SD card removed. The owner confirmed that holding OK at power-on
 with the stock 1.1 card restored the body. Cause unknown.
@@ -25,7 +29,7 @@ update test.
 
 | Spec | SHA-256 | State |
 |---|---|---|
-| `builds/e-pl8-v27-integration-6.json` | `2ddeab8e7e9d416861bec99090de365b0797588e0fc92e248f0216547a36ce8b` | Built, emulator only |
+| `builds/e-pl8-v27-integration-6.json` | `2ddeab8e7e9d416861bec99090de365b0797588e0fc92e248f0216547a36ce8b` | Boot loop on camera, stock restored — do not flash |
 
 From the repo root with the MN10300 tools listed below and pinned Integration 3:
 
@@ -48,10 +52,7 @@ the file at the first HUD plane hook at 284 ms. This verifies simulated
 loading, not the cause of the physical failure. Native runs processed
 40 frames without a card and 98 with the menu restart.
 
-For camera testing keep a separate stock recovery card. Start at 4:3.
-Check a cold start without the update card before using a shooting card.
-Follow the [stage 4 label checks](../releases/e-pl8-v27-hud-test.md)
-and the capture checks below. Stop on any startup problem.
+Stage 6 is withdrawn. The commands above are for local reproduction only.
 
 | Spec | SHA-256 | State |
 |---|---|---|

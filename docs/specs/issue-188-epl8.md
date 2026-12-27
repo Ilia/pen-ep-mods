@@ -46,7 +46,7 @@ No verified E126 getter, code-to-slot table, live object lifetime, text renderer
 | `builds/e-pl8-v27-integration-4.json` | `f5670e14bdf8887e9a399a4a9bbfb75802f5cd6b40ff6f647a079f6ed562ad8f` | Built, emulator only |
 | `builds/e-pl8-v27-adc-1.json` | `dd22f677dc83742a7636d608fe6dbf6740abb8ef87e177cfbbbb68b5a9e22575` | Built, emulator only |
 | `builds/e-pl8-v27-integration-5.json` | `abfc27db2ef03d1c1e0df82346a3668849cb98c92710a14aa8c98f5b4a8cb685` | Failed camera startup — do not flash |
-| `builds/e-pl8-v27-integration-6.json` | `2ddeab8e7e9d416861bec99090de365b0797588e0fc92e248f0216547a36ce8b` | Built, emulator only |
+| `builds/e-pl8-v27-integration-6.json` | `2ddeab8e7e9d416861bec99090de365b0797588e0fc92e248f0216547a36ce8b` | Boot loop on camera, stock restored — do not flash |
 
 [Stage 6 build and test commands](issue-207-epl8.md#stage-6-no-battery-hooks).
 

@@ -9,7 +9,7 @@ have no marker. This probe contains no 2.7 features.
 
 | Spec | SHA-256 | State |
 |---|---|---|
-| `builds/e-pl8-v27-flash-test.json` | `bde9642bc317f2fc5cfe4949ef1ba312684cbe9220b46437931afe8ea98b5891` | Built, emulator checked, awaiting camera |
+| `builds/e-pl8-v27-flash-test.json` | `bde9642bc317f2fc5cfe4949ef1ba312684cbe9220b46437931afe8ea98b5891` | On camera, English marker passed |
 
 From the repo root with Python 3, the pinned om-emu submodule and Node
 at `build/node/bin/node`:
@@ -54,13 +54,18 @@ they do not exercise card installation, recovery or photo capture.
 
 ## Camera test
 
+On 27 December 2026 the owner reported a successful stock 1.0 → 1.1
+card update, then saw `Aspect TEST!` after installing the modified 1.1
+image. Both files matched their pins on the card. This confirms a
+same-version resource update. A cold restart without the update card,
+aspect selection, capture, playback and recovery have no separate result yet.
+
 1. Confirm the body is an E-PL8. Record its firmware version and photograph
    Shooting Menu 1 in English or Japanese before testing. Back up the card
    and fully charge the battery.
 2. If card updating is unproven, test the unmodified official 1.1 file
    first. MAIN contains `E126????BIN` at `0x5e5614`. The expected card
-   path is `DCOLYMP/E1269999.BIN`. The E-PL8 update sequence and recovery
-   have not been verified on a body. Stop if stock installation cannot be
+    path is `DCOLYMP/E1269999.BIN`. Stop if stock installation cannot be
    confirmed. Do not interrupt an update.
 3. For the probe, copy only the staged `DCOLYMP` folder to the card root.
    Check the hash of the file **on the card** against the table. Use the

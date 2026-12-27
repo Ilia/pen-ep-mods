@@ -12,11 +12,34 @@ import epl8_crop_display as display
 import epl8_crop_panel as panel
 import epl8_crop_review as review
 import epl8_crop_fn as crop_fn
+import epl8_fn_direct as direct
 from make import apply, verify
 from oe import unpack
 
 
 class CropTrials(unittest.TestCase):
+    @unittest.skipUnless((Path('firmware') / STOCK).exists(), 'requires E126 stock')
+    def test_direct_fn(self):
+        stock = (Path('firmware') / STOCK).read_bytes()
+        parent = direct.PARENT.read_bytes()
+        for body, source in [(b'', parent), (stock, parent + b' ')]:
+            with self.assertRaisesRegex(ValueError, 'pinned crop'):
+                direct.candidate(body, source)
+        for n, m in [(58, 116), (60, 116), (59, 0), (59, 225)]:
+            with patch.object(direct, 'assemble', return_value=(bytes(n), bytes(m))):
+                with self.assertRaisesRegex(ValueError, 'Fn space'):
+                    direct.candidate(stock, parent)
+        trial = direct.candidate(stock, parent)
+        self.assertEqual(trial, json.loads(Path('builds/e-pl8-v27-crops-fn-2.json').read_text()))
+        original = json.loads(parent)['ops']
+        changes = [(a, b) for a, b in zip(original, trial['ops']) if a != b]
+        self.assertEqual(len(changes), 1)
+        old, new = changes[0]
+        self.assertEqual(old['offset'], '0x37cec0')
+        for span in [slice(0, 0x60), slice(0x98, None)]:
+            self.assertEqual(bytes.fromhex(old['new'])[span], bytes.fromhex(new['new'])[span])
+        self.assertEqual([op['offset'] for op in trial['ops'][len(original):]], ['0xe9cf00', '0x9da5e5'])
+
     @unittest.skipUnless((Path('firmware') / STOCK).exists(), 'requires E126 stock')
     def test_fn_trial(self):
         inputs = [(Path('firmware') / STOCK).read_bytes(), crop_fn.CROPS.read_bytes(), crop_fn.FN.read_bytes()]

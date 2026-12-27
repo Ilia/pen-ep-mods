@@ -40,11 +40,34 @@ update test.
 
 ## Builds: reproduce and rebuild
 
+### Direct Fn and built-in looks
+
+| Spec | SHA-256 | State |
+|---|---|---|
+| `builds/e-pl8-v27-crops-fn-film.json` | `7c6ede3b24741da73b37b05f69067d2681b5183eb1a639e4eb129fba7a0594e9` | Built, camera pending |
+| `builds/e-pl8-v27-crops-fn-2.json` | `9333590200e3074a83ec9986f1e8bf18ebee47eba06b839e1f317663e8f1721f` | Built, isolated direct selector, emulator only |
+
+```sh
+python3 -I tools/fetch.py e-pl8
+python3 -I tools/epl8_fn_direct.py
+python3 -I tools/make.py builds/e-pl8-v27-crops-fn-2.json
+jq -s '.[0] + {name:"e-pl8-v27-crops-fn-film",description:"#207: direct Fn selector and corrected crops with six built-in looks for #200, #195 and #197",ops:map(.ops) | add,sha256:"7c6ede3b24741da73b37b05f69067d2681b5183eb1a639e4eb129fba7a0594e9"}' builds/e-pl8-v27-{crops-fn-2,film}.json > builds/e-pl8-v27-crops-fn-film.json
+python3 -I tools/make.py builds/e-pl8-v27-crops-fn-film.json
+```
+
+Skip the generator and jq for pinned specs. The generator checks E126
+1.1 and the exact crop + Fn spec, assembles `tools/epl8_fn_direct.S`
+with `build/toolchain/bin/mn10300-elf-{as,ld,objcopy}`, and checks size
+and padding. The film build adds just the 48 operations of the pinned
+film trial. Make checks expected bytes, output digest and guest replay.
+Both spec/updater pairs are archived locally under `build/epl8-stages/`.
+[Startup evidence and camera checks](../releases/e-pl8-v27-fn-test.md).
+
 ### Trial 4 plus Fn: isolate the button assignments
 
 | Spec | SHA-256 | State |
 |---|---|---|
-| `builds/e-pl8-v27-crops-fn.json` | `059aaf0e782eee5c1c161d8ec0c456efefa7105019a0f2bf55252216339de8ca` | Built, camera test pending |
+| `builds/e-pl8-v27-crops-fn.json` | `059aaf0e782eee5c1c161d8ec0c456efefa7105019a0f2bf55252216339de8ca` | On camera: boot and Fn aspect worked. Picture Mode stopped at the SCP tile. |
 
 ```sh
 python3 -I tools/fetch.py e-pl8

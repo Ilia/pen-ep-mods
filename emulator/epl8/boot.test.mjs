@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -48,12 +48,19 @@ const fnCard = new URL('../../build/e-pl8-v27-fn/card/DCOLYMP/E1269999.BIN', imp
 const fnMenu = ['MENU','DOWN','DOWN','DOWN','RIGHT','DOWN','RIGHT','RIGHT','RIGHT'];
 const fnArgs = ['--candidate','e-pl8-v27-fn','--card','blank'];
 const cropFn = 'e-pl8-v27-crops-fn';
-const cropFnCard = new URL(`../../build/${cropFn}/card/DCOLYMP/E1269999.BIN`,import.meta.url);
-test('Crop Fn: native aspect changes reach live frames and wrap after reboot', {skip:!existsSync(cropFnCard)}, t=>{
+const directFn = 'e-pl8-v27-crops-fn-2';
+const directFilm = 'e-pl8-v27-crops-fn-film';
+const updater = name=>new URL(`../../build/${name}/card/DCOLYMP/E1269999.BIN`,import.meta.url);
+const cropFnCard = updater(cropFn);
+for (const name of [cropFn,directFilm]) {
+  test(`Crop Fn: ${name} native aspect changes reach live frames and wrap after reboot`,
+    {skip:!existsSync(updater(name))}, t=>checkNativeAspect(t,name));
+}
+function checkNativeAspect(t,name) {
   const dir = mkdtempSync(join(tmpdir(),'e126-crop-fn-'));
   t.after(()=>rmSync(dir,{recursive:true,force:true}));
   const banks = join(dir,'settings');
-  const args = ['--candidate',cropFn,'--native','--card','blank'];
+  const args = ['--candidate',name,'--native','--card','blank'];
   const result = run(t,[...args,'--save-settings',banks,...fnMenu,...Array(9).fill('DOWN'),
     'OK','MENU','MENU','MENU','HALF',...Array(8).fill('FN')]);
   assert.equal(result.status,0,result.stderr);
@@ -69,6 +76,57 @@ test('Crop Fn: native aspect changes reach live frames and wrap after reboot', {
   assert.equal(restored.status,0,restored.stderr);
   const after = restored.stdout.trim().split('\n').map(line=>JSON.parse(line));
   assert.deepEqual(after.map(f=>f.aspectBanks),[[7,7],[1,1],[3,3]]);
+}
+
+for (const candidate of [directFn,directFilm]) {
+  const card = updater(candidate);
+  test(`Direct Fn: ${candidate} opens the choices and preserves ordinary OK`, {skip:!existsSync(card)}, t=>{
+    const dir = mkdtempSync(join(tmpdir(),'e126-direct-'));
+    t.after(()=>rmSync(dir,{recursive:true,force:true}));
+    const banks = join(dir,'banks'), grid = join(dir,'grid');
+    function session(...args) {
+      const result = run(t,['--candidate',candidate,'--card','blank',...args]);
+      assert.equal(result.status,0,result.stderr);
+      return result.stdout.trim().split('\n').map(line=>JSON.parse(line));
+    }
+    // The reference is the stock Flat selector reached by OK on the grid tile.
+    const flat = '59f72d231882f341bf3368eff5b0400eaf9698745aab9df48aec99fdce6f1eb0';
+    const strip = session('--save-settings',banks,...fnMenu,...Array(10).fill('DOWN'),
+      'OK','MENU','MENU','MENU','FN','RIGHT','OK','FN','WAIT','OK','OK','WAIT');
+    assert.deepEqual(strip.at(-8).keyEvents,[0x0200000b,0x0201000b,0x02000004,0x02010004]);
+    assert.equal(strip.at(-7).sha256,flat);
+    assert.equal(strip.at(-5).sha256,flat);
+    assert.equal(strip.at(-1).sha256,'90723618c486e5ad827fc57214d43b0c5dadbc1de2bf6cc11ce8051f139b0999');
+    // Replay the five settings bytes changed by selecting SCP only in Custom D.
+    const saved = readFileSync(banks);
+    saved[0x101ae]=2;
+    saved[0x2070c]=saved[0x22e34]=0;
+    saved[0x20710]=saved[0x22e35]=1;
+    writeFileSync(grid,saved);
+    const panel = session('--settings',grid,'OK','WAIT','MENU','MENU','FN','WAIT','OK','OK','WAIT');
+    assert.equal(panel[2].sha256,'8ae5a2d0520f3eeb44bd06cadf666fee1c1758177ed4a57abc9f066afba48a4a');
+    assert.equal(panel[5].sha256,flat);
+    assert.equal(panel[6].sha256,flat);
+    assert.equal(panel.at(-1).sha256,panel[2].sha256);
+  });
+}
+
+test('Direct film: six English labels and confirmed CINE 800', {skip:!existsSync(updater(directFilm))}, t=>{
+  const result = run(t,['--candidate',directFilm,'--card','blank',
+    'MENU','UP','RIGHT','DOWN','RIGHT','DOWN','OK','MENU',
+    ...fnMenu,...Array(10).fill('DOWN'),'OK','MENU','MENU','MENU',
+    'FN',...Array(12).fill('RIGHT'),'OK','FN','WAIT']);
+  assert.equal(result.status,0,result.stderr);
+  const frames = result.stdout.trim().split('\n').map(line=>JSON.parse(line));
+  assert.deepEqual(frames.slice(-9,-3).map(f=>f.sha256),[
+    'cb3cba955084f5f5c4247a485ecac93065c913ca845cd56d1784cfb8e25883b3',
+    '0ed88274d51a194317c75173e1916769053a77429c21416e48051bf9ebede5c3',
+    'f707aae58b5f80348859caa4051a526cd27e955fb6092bc3bc0e475dccadb64e',
+    '58f519efad4cc831bcc97f21ce259328b5638a0a8329667b678fb4d16ce37ea8',
+    '44d4ae1b8edf7f9e9276f4b01fbdc5ed7912ca933bc96062e0d42ecfc3d9c052',
+    'af9100a276d1862aac331f2054b793df32947d4bbc5a556506f439fdc3f76c55',
+  ]);
+  assert.equal(frames.at(-1).sha256,'8a82df03ea9d996d2773077b1d07ba5574c8e86fb5e4247e919ff8fbca33d1e6');
 });
 
 const integration = 'e-pl8-v27-integration-1';

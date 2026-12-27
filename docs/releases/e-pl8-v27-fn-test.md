@@ -1,5 +1,62 @@
 # E-PL8 Fn trial — development only
 
+## Direct Picture Mode and six built-in looks
+
+The owner confirmed that the original crop + Fn build booted and Image
+Aspect worked. In A with XPN and Large Fine + RAW, Picture Mode opened
+the Super Control Panel with Pin Hole (ART6) highlighted. The emulator
+reproduced this: one more OK opened the choices. Queuing two OK pairs
+together still left the panel open.
+
+The next camera trial is `builds/e-pl8-v27-crops-fn-film.json` (SHA-256
+`7c6ede3b24741da73b37b05f69067d2681b5183eb1a639e4eb129fba7a0594e9`).
+For isolation, `builds/e-pl8-v27-crops-fn-2.json` (SHA-256
+`9333590200e3074a83ec9986f1e8bf18ebee47eba06b839e1f317663e8f1721f`)
+has the same button change and stock looks. Both retain the corrected
+crops. [Exact rebuild commands](../specs/issue-207-epl8.md#builds-reproduce-and-rebuild).
+
+### Camera check
+
+1. Start with a charged battery. Check ordinary boot and restart. If
+   startup fails, use the proven stock 1.1 hold-OK recovery.
+2. In A with XPN, check the first live frame before pressing anything.
+   With ordinary OK highlight a tile other than Picture Mode. Return to
+   shooting. Assign Custom B → Button Function → Fn → Picture Mode.
+3. Tap Fn once. Expect the horizontal choices at the bottom of the
+   screen, already on the current look. Move one step, confirm with OK,
+   reopen with Fn and check the name. Normal OK should still open the
+   previous tile. Try both Super Control Panel and Live Control. Report
+   any intermittent return to the full panel. MENU can keep a change;
+   use OK to confirm and check the saved setting.
+4. On the film build in English, select variant I of ART1–6: LEICA M,
+   PRO-MIST, ORANGE & TEAL, EVERYTHING, TRI-X 400, CINE 800. Shoot the
+   same scene in RAW+JPEG at fixed exposure and WB, including a Natural
+   control. Check preview, review, playback, restart and the selected
+   look. Try P, A, S and M. Keep the card files for comparison.
+5. Switch Fn to Image Aspect. Check one step per tap and all nine
+   ratios. Restore a stock assignment before reverting firmware.
+
+### Guest evidence
+
+```sh
+python3 -I tools/test_epl8_crops.py CropTrials.test_direct_fn
+node --test emulator/epl8/fn-direct.test.mjs
+node --test --test-name-pattern='Direct Fn:|Direct film:|Crop Fn:' emulator/epl8/boot.test.mjs
+```
+
+Both builds matched the Trial 4 startup snapshots at 900 and 7,301 ms
+with and without a blank virtual card. On the film build the watchdog
+times matched too. The direct selector and matrix hooks did not run at
+idle. These runs cannot establish physical boot.
+
+Both layouts reached the same Flat selector pixels as physical-key
+replay of OK on the highlighted tile. Ordinary OK retained a different
+tile across Fn use. The six English names appeared in order in M.
+After OK, Fn reopened CINE 800. A native restart with the saved banks
+and XPN seeded showed ART6 with its Japanese stock label (only English
+is patched) and 640×214 framing after MENU return. The emulator checks
+the film tables, not the rendered photos. MENU cancellation remains open.
+
 ## Trial 4 plus Fn
 
 `builds/e-pl8-v27-crops-fn.json` combines the camera-tested crop baseline

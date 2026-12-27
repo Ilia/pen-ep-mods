@@ -47,7 +47,7 @@ In each P/A/S/M start on every stock choice, tap through a full cycle plus one, 
 
 | Spec | SHA-256 | State |
 |---|---|---|
-| `builds/e-pl8-v27-crops-fn.json` | `059aaf0e782eee5c1c161d8ec0c456efefa7105019a0f2bf55252216339de8ca` | Built, camera test pending |
+| `builds/e-pl8-v27-crops-fn.json` | `059aaf0e782eee5c1c161d8ec0c456efefa7105019a0f2bf55252216339de8ca` | On camera: owner confirms Image Aspect works. Full PASM and restricted-state checks outstanding. |
 | `builds/e-pl8-v27-fn.json` | `c562ac2b94b49ecb101f09f4ad343557a69304158202409c7bc716d35a4a6b8d` | Built, emulator trial only |
 | `builds/e-pl8-v27-fn.json` | `53c58a847a85e897f595730084b3b24b04c449bd98a0af140271b2221f09246a` | Superseded local experiment; stock availability check hid both choices. Recreate from `a4f7f4d` by omitting the availability hook and its assembly and setting CHOICES to `0x37cf60`. |
 

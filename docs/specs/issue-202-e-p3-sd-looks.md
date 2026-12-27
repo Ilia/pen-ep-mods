@@ -136,12 +136,33 @@ files for ART 1–5. ART 6 reached the release packet but sent only one
 assertion stopped the replay before it checked the last files. The
 original staging result below predates this check. Keep 1.T off camera.
 
+The same 850 ms assertion also failed on 1.S, before the per-image
+settings hooks were added. A separate ART 5 → 6 trace on stock and
+1.T checked the eight files before the assertion. Both saved four
+per slot, kept the earlier files intact and ended at GUI 2/3, TAKE_MAIN
+idle and dispatcher `0x5100`. The first ART 6 pause began at 492.194 ms
+on stock and 525.552 ms on 1.T. This put the release of HALF on opposite
+sides of the firmware's end-of-burst decision.
+
+| ART 6 HALF up | Stock 1.6 | 1.T |
+|---|---|---|
+| 770 ms | Quick release, one pair | Quick release, one pair |
+| 850 ms | HALF at 843.228 ms, two pairs | Quick release at 850.139 ms, one pair |
+| 1,050 ms | HALF, two pairs | HALF, two pairs |
+
+The full contact was down from 400 to 700 ms throughout. Each run used
+a fresh card and the same ART 5 lead-in. Both paths reached review
+start, view, timeout and standby. At 850 ms the view-to-timeout intervals
+were 5,009.486 ms on stock and 5,042.818 ms on 1.T. Quick release kept
+live view paused through review. This explains the different command
+count, not the source of the initial 33 ms shift or camera behaviour.
+
 ## Builds: reproduce and rebuild
 
 | Build | Spec | Firmware SHA-256 | State |
 |---|---|---|---|
-| BODY 1.S | `builds/e-p3-v27-sd.json` | `33ef38af92dc0bb202e8b2088febfce31378fa335d6fa6a7959312f26430e32d` | built, not pinned; packed emulator checks passed, camera pending |
-| BODY 1.T | `builds/e-p3-v27-params.json` | `f3496acaa3814f69d5b7cc1f37c7035e5c590fee4f6d150c35b5b0255e0c4252` | built, not pinned; packed emulator checks passed, camera pending |
+| BODY 1.S | `builds/e-p3-v27-sd.json` | `33ef38af92dc0bb202e8b2088febfce31378fa335d6fa6a7959312f26430e32d` | built, not pinned; original gate passed, later 850 ms count differed |
+| BODY 1.T | `builds/e-p3-v27-params.json` | `f3496acaa3814f69d5b7cc1f37c7035e5c590fee4f6d150c35b5b0255e0c4252` | built, not pinned; original gate passed, later 850 ms count differed; both release controls passed |
 
 From the repository root with om-emu and `build/node/bin/node`:
 

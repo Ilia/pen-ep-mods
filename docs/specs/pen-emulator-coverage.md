@@ -12,7 +12,7 @@ These results describe the emulator, not camera approval.
 | Rendered menu pixels | Yellow | Yellow | Green | Red | Green |
 | Button replay | Yellow | Yellow | Yellow | Red | Yellow |
 | Focus peaking | Yellow | Yellow | Yellow | Yellow | Yellow |
-| Aspect ratios | Yellow | Yellow | Yellow | Red | Yellow |
+| Aspect ratios | Yellow | Yellow | Yellow | Red | Red |
 | Film looks | Yellow | Yellow | Yellow | Yellow | Yellow |
 | EXIF | Yellow | Yellow | Yellow | Red | Yellow |
 | Combined 2.7 regression | Green | Yellow | Red | Red | Red |
@@ -88,9 +88,11 @@ These results describe the emulator, not camera approval.
   virtual card and saved six named photos without altering stored settings.
   On a flash-only restart, a truncated ART 6 file restored CINE 800. The
   packed image passed seven replays, 10/10 boot and updater checks and
-  77/77 live checks. **Later sequential replay:** both 1.T and 1.M matched
+  77/77 live checks. **Later sequential replay:** 1.S, 1.T and 1.M matched
   stock for ART 1–5, but sent one pause/resume pair instead of two in
-  ART 6. The replay stopped before checking the ART 6 files.
+  ART 6 with HALF released at 850 ms. A separate trace checked all eight
+  files from ART 5 and 6 on stock and 1.T. Both ran the five-second review
+  and returned to shooting. Only 1.T took the quick-release path.
   The physical extended reset copy still needs verification.
   There is no combined 2.7 image. **Separate failure:** archived
   BODY 1.10 fails the strict Y curve check for modes 71, 80, 73 and 82.
@@ -102,8 +104,14 @@ These results describe the emulator, not camera approval.
   `emulator/check_pen.test.mjs` on 1.1. The three processors start, but the lab
   supplies two sensor replies and grey video. Five frames cover MENU, DOWN, OK and
   return. Events enter at the UI routine. Separate fixtures check peaking dispatch,
-  nine crop IDs, tone lookup and EXIF serialization. They do not establish a saved
-  photo or changes surviving a reboot. These tests are in the local main checkout.
+  nine crop IDs, tone lookup and EXIF serialization. The separate
+  [320×240 framing check](https://github.com/Ilia/pen-ep-mods/blob/068b4d1/docs/releases/e-pl8-v27-crops-test.md)
+  failed on IDs 6, 7 and 8 in the combined crop trial. The labels changed
+  on camera but the wide framing did not. The single 5:4 trial passed.
+  [Integration 5 and 6](https://github.com/Ilia/pen-ep-mods/blob/068b4d1/docs/specs/issue-207-epl8.md)
+  failed to start on camera. Both recovered with stock 1.1. The lab did
+  not reproduce the resets and does not model watchdog expiry. **Do not
+  flash either build.** These tests are in the main checkout.
 
 The combined regression row requires an actual 2.7 candidate. Passing an older
 image or individual feature probes cannot clear that row.

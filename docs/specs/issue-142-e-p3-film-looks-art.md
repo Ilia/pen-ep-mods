@@ -120,8 +120,10 @@ counts, with a matching JPEG per exposure:
 The review count depends on more than the selected effect. With the
 first two slots reversed, stock ART 2 produced four files with one
 pair, then ART 1 produced eight with two pairs. A fresh ART 5 still
-required two pairs. The trigger for the additional review remains
-unknown. Use the fixed stock counts above for the original key sequence.
+required two pairs. The [ART 6 release trace](issue-202-e-p3-sd-looks.md#sequential-replay-added-after-the-original-staging-run)
+shows why the extra pause can occur: when HALF is still down at the
+end of the burst, the firmware restarts live view before pausing for
+review. A quick release keeps it paused. Both paths display one review.
 The regression checks every preparation, exposure, advance and release
 in order. It requires at least two exposures, checks the description
 and dimensions of each new file, and verifies the size and SHA-256

@@ -5,6 +5,7 @@
 //   build/node/bin/node emulator/boot-e085.mjs report BIN [--ms 2000]
 //   build/node/bin/node emulator/boot-e085.mjs update BIN --card DIR [--ms 3000] [--watch HEX:NAME]...
 import path from 'node:path';
+import { checkBootRun } from './e085/boot-result.mjs';
 
 const OM = new URL('../third_party/om-emu/emu/', import.meta.url);
 // E085 1.6 decoded MAIN; don't depend on a separately extracted build/ tree.
@@ -71,7 +72,8 @@ function bootReport() {
   const c1 = e.m.cores.state();
   console.log('cpu1:', c1.parked ? 'PARKED ' + c1.parked : (c1.halted ? 'idle' : 'running'), '| problems:', e.m.cores.problem()?.message ?? 'none');
   // the E-P3's start ends with Usr1_3 and ':-)' (the E-PM2's with Usr4 and ':-)'), and must not take the updater's branch
-  const ok = r.why === 'labtime' && !c1.parked && /Usr1_3/.test(e.console) && e.console.includes(':-)') && !e.console.includes('[usr]firmup');
+  checkBootRun(e, r);
+  const ok = /Usr1_3/.test(e.console) && e.console.includes(':-)') && !e.console.includes('[usr]firmup');
   console.log(ok ? 'STAGE 2: PASS (kernel on both cores, Usr1..Usr1_3 done, tasks scheduled, no fault)' : 'STAGE 2: FAIL');
   return ok;
 }
@@ -95,6 +97,7 @@ console.log('errors', e.errLog.length, e.errLog.slice(0, 4).join(' ; '));
 console.log('flash writes', e.flashLog.length, e.flashLog.slice(-3).join(' ; '));
 if (e.card) console.log(`card: ${e.card.reads} blocks read, ${e.card.writes} written`);
 console.log('problems:', e.m.cores.problem()?.message ?? 'none');
+checkBootRun(e, r);
 // --expect BIN: after the update, is each of BIN's blocks (32-byte head + body) what the flash now holds?
 function compareFlash(expected) {
   const want = host.readBin(expected, 'E085');

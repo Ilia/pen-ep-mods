@@ -58,7 +58,7 @@ update test.
 
 | Spec | SHA-256 | State |
 |---|---|---|
-| `builds/e-pl8-v27-crops-exif-2.json` | `c560da58907b56ec20bd0fd3046343fa972dc324294c9863ed130f1426596326` | Built, [camera test pending](../releases/e-pl8-v27-crops-exif-test.md#orf-revision) |
+| `builds/e-pl8-v27-crops-exif-2.json` | `c560da58907b56ec20bd0fd3046343fa972dc324294c9863ed130f1426596326` | On camera, [three XPN JPEG and ORF pairs passed](../releases/e-pl8-v27-crops-exif-test.md#orf-revision-camera-result). Current stock-Fn baseline without SD loading. |
 
 Skip the generator for the pinned spec. Regeneration uses the first
 built-in EXIF spec and `build/toolchain/bin/mn10300-elf-{as,gcc,ld,objcopy}`.

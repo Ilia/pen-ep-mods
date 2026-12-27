@@ -1,8 +1,8 @@
 # E-PL8 2.7 · Built-in EXIF names
 
-**`e-pl8-v27-crops-exif` passed the three JPEG checks. The ORFs kept
-the stock description.** The next candidate, `e-pl8-v27-crops-exif-2`,
-addresses the ORF case. Neither version needs a test LUT.
+**`e-pl8-v27-crops-exif-2` passed the three paired JPEG and ORF checks
+on camera.** The first build named the JPEGs only. Neither version needs
+a test LUT.
 The earlier [SD + EXIF trial](e-pl8-v27-sd-exif-test.md)
 is withdrawn. The separate SD probe is for emulation only.
 
@@ -49,12 +49,32 @@ diagnostic call skipped. In 204 paired output comparisons, only the six
 matching RAW descriptions changed. All 204 buffers matched after masking
 that field. A separate watchpoint test checks that ART7–14 do not read
 beyond the six IDs or access any private labels. The English label and
-saved XPN startup tests passed. Physical confirmation is pending.
+saved XPN startup tests passed in emulation.
 
 On reinsertion, the LUMIX card still held the verified first EXIF
 updater. Only `DCOLYMP/E1269999.BIN` was replaced. The 66,060,288-byte
 ORF revision matched its [pinned SHA-256](../specs/issue-207-epl8.md#orf-description-revision)
-on read-back before safe ejection.
+on read-back before safe ejection and again when the card returned.
+
+## ORF revision camera result
+
+| Pair | JPEG and ORF `ImageDescription` | Effect `0x052f` in both | SHA-256 prefixes, JPEG / ORF |
+|---|---|---|---|
+| `PC270241` | TRI-X 400 | 6, 1280 | `98572e6bd899` / `edceaf0970d8` |
+| `PC270242` | LEICA M | 2, 1280 | `902c63c08e14` / `daf828e2766a` |
+| `_C270243` | OLYMPUS DIGITAL CAMERA | 0, 0 | `9b1810e22f55` / `22f19fe03849` |
+
+All six IFD0 descriptions matched byte for byte, including space padding
+and the final zero. The 32-byte fields started at TIFF offsets 2424 in
+JPEG and 2376 in ORF. Natural retained no previous name. MakerNote
+`0x0529` still matched `0x052f` in JPEG and remained zero in ORF.
+
+Pillow decoded the three 4608×1704 XPN JPEGs. Both ART JPEGs were
+monochrome at every pixel; Natural was in colour. LibRaw via rawpy
+unpacked and rendered all three full 4640×3472 ORFs. All three retained
+the centred crop `(0,876,4607,2579)`. The card was ejected after
+inspection without changing the updater. Alternate variants, longer
+names, non-English menus and card-supplied looks still need camera checks.
 
 ## Camera check for the ORF revision
 

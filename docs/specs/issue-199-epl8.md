@@ -8,7 +8,7 @@ E126 has a 32-byte ASCII ImageDescription at **context +1448** and a three-way T
 
 | Spec | SHA-256 | State |
 |---|---|---|
-| `builds/e-pl8-v27-crops-exif-2.json` | `c560da58907b56ec20bd0fd3046343fa972dc324294c9863ed130f1426596326` | Built, [ORF camera check pending](../releases/e-pl8-v27-crops-exif-test.md#orf-revision) |
+| `builds/e-pl8-v27-crops-exif-2.json` | `c560da58907b56ec20bd0fd3046343fa972dc324294c9863ed130f1426596326` | On camera, [TRI-X 400, LEICA M and Natural passed in JPEG and ORF](../releases/e-pl8-v27-crops-exif-test.md#orf-revision-camera-result) |
 | `builds/e-pl8-v27-crops-exif.json` | `c30735abbe80b573add83479fcd22bd6e9e6998a6e145ccaaf997dfad0f5fd5d` | On camera, [JPEG names passed, ORFs kept stock](../releases/e-pl8-v27-crops-exif-test.md#first-camera-result) |
 | `builds/e-pl8-v27-crops-sd-exif.json` | `f302eb94ba621fb56d5240fd05e51639f666481e4f60a08c0103b8a925c5d12f` | Withdrawn: [camera boot loop](../releases/e-pl8-v27-sd-exif-test.md). Local replay only. |
 | `builds/e-pl8-v27-exif-1.json` | `56fc29863fe68ca3179416379a20b9d1afaa900773aff5cab4be542f93114d81` | Built, guest serialiser only |
@@ -45,7 +45,7 @@ padding at MAIN +`3d600`. Make verifies the result and runs guest replay.
 At MAIN +`4a620e` the metadata writer reads colour byte +18187. For
 100…105 with variant +18889 = 1 the guest wrote IDs 2,1,3,4,6,5 at both
 +3554 and +3754. The hook at +`4c4922` runs after the stock copy into
-`a3 + [sp+20]`. It requires matching IDs, first variant, type 0–2 and
+`a3 + [sp+20]`. The first build requires matching IDs, first variant, type 0–2 and
 the exact padded stock description. Labels come from the private boot
 bank at +`3d400`, independent of the language pack (see the
 [E-P1 language fault](https://github.com/Ilia/pen-ep-mods/issues/178)).
@@ -55,10 +55,13 @@ inputs. Built-in and 15-character card fixtures differed only in the
 description. Mismatched IDs, alternate variants, unrelated tones and
 user descriptions retained their input. Each run checked the original
 context description and walked the IFD. The card label is injected in
-routine replay; the separate FAT16 test boots the real loader. No physical
-capture or playback edit has established which callers supply these fields.
-Confirm the original ART variant and metadata for JPEG, ORF and paired
-shots before review. The trial has no separate on-camera result.
+routine replay; the separate FAT16 test boots the real loader.
+
+The stock ORF path clears +3554/+3556 at `+4a75ba`. The revision allows
+that zero pair only for type 2 with the correct full effect pair and
+first variant. The [camera result](../releases/e-pl8-v27-crops-exif-test.md#orf-revision-camera-result)
+confirms two built-in names and Natural fallback in paired captures.
+Long names, alternate variants, non-English menus and SD names remain open.
 
 ### Cited findings
 

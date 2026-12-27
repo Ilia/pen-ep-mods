@@ -1,7 +1,7 @@
 # #146 [E-P3][2.7] Face detection off in MF: build spec (research, 2026-12-23)
 
 Issue: https://github.com/Ilia/pen-ep-mods/issues/146. Milestone E-P3 2.7. Body: E-P3, E085 fw 1.6 (`OLY_E_085_1600_0000_0000.BIN`),
-block 0 runtime base 0x6E601420, block-0 offset = address - 0x6E601420. Static research; nothing built, nothing flashed.
+block 0 runtime base 0x6E601420, block-0 offset = address - 0x6E601420. Virtual flash probe only; no camera result.
 Labels: **V** read from the bytes or disassembly (address given; every V row is re-checked by
 `python3 -I "research_notes/E-P3 live view/e3lv.py" check`), **I** inferred (reason given), **U** unknown (what settles it).
 
@@ -101,51 +101,60 @@ saves a Myset (**U** whether Myset save reads through it): not in this build; de
 | The getter may be called from inside the predicates' frames (stack) | I: the stub adds one getter frame (12 B + 2 regs), smaller than the getter's normal depth below these callers; the E-P1 fdmf2 does the same (camera-passed in 2.6) |
 | A face task / engine already running when the user switches to MF stops at once | **U** (E-P1 same open row): camera step 3 |
 
-## 5. Build recipe
+## 5. Virtual flash probe
 
-New build **`e-p3-v27-fdmf`**, base **`builds/e-p3-no-ibis-v17.json`** (pinned, camera-tested). Builder to write:
-`research_notes/E-P3 face detect MF/build_fdmf3.py` (model: `research_notes/E-P1 face detect MF/build_fdmf2.py`):
-
-1. assemble `fdmf3.S` with `build/toolchain/bin/mn10300-elf-as`, link at 0x6E87A900 with `--defsym GETTER=0x6E630D6B --defsym
-   CHK79=0x6EC0BE06`, `objcopy -O binary`; assert 73 bytes equal the hex in section 3;
-2. ops = the base's ops + R0, S, 1-4, each with its stock bytes as `expect` (table above);
-3. assert: every `expect` matches stock (the stub site quotes the 73 printer bytes); no `builds/e-p3-*.json` writes any op range
-   of this build except op R0 (identical bytes allowed); the four call / slot / list contexts of section 2 (bytes before each
-   site: `mov 0x9121,d0; mov 0,a0; clr d1`); the stub range lies in route A and outside #139's and #143's claims;
-4. `tools/make.py apply` + `verify`; write `builds/e-p3-v27-fdmf.json` (unpinned).
+`face.py` links the 73-byte `fdmf3.S` at `0x6E87A900`. It checks the
+linked digest, original printer bytes, disabled dispatcher in the base,
+both complete argument sequences and calls, setting record, rule list,
+slot 57 and conflicts with the other edits. Five operations install the
+stubs and change the two calls, slot and final rule index. The probe uses
+BODY 1.B in virtual flash. It does not create a separate updater.
 
 ```sh
 python3 -I tools/fetch.py e-p3
 python3 -I tools/oe.py unpack firmware/OLY_E_085_1600_0000_0000.BIN
-python3 -I "research_notes/E-P3 face detect MF/build_fdmf3.py" builds/e-p3-v27-fdmf.json
-python3 -I tools/make.py builds/e-p3-v27-fdmf.json
+python3 -I "research_notes/E-P3 live view/test_face.py"
+python3 -I "research_notes/E-P3 live view/face.py" build/face-ops.json
+build/toolchain/bin/mn10300-elf-gcc -nostdlib -Wl,--no-relax,-Ttext=0x6e87a900,--defsym,GETTER=0x6e630d6b,--defsym,CHK79=0x6ec0be06,--oformat=binary,-e,fdget3 'research_notes/E-P3 live view/fdmf3.S' -o build/face.bin
+E085_FACE_STUB=build/face.bin build/node/bin/node --test --test-reporter=tap emulator/e085/face-abi.test.mjs
+E085_FACE_IMAGE=build/e-p3-v27-menu/OLY_E_085_1600_0000_0000.BIN E085_FACE_OPS=build/face-ops.json build/node/bin/node --test --test-reporter=tap emulator/e085/face.test.mjs
 ```
 
-Tests to write with it (models: `test_fdmf2.py`, `run2.sh`, `harness2.S`): `mn10300-elf-run` with the real stub at 0x6E87A900, a
-fake getter at 0x6E630D6B (clobbers a0 / a1 / d1, answers per prm) and a fake check 79 at 0x6EC0BE06: MF (0xC021 == 1) -> fdget3
-returns 0 and never asks for 0x9121; 0, 2, 3, 255 -> the getter gets d0 = 0x9121, a0 = 0, d1 = 0 and its value comes back;
-cndmf: MF -> 1 without calling check 79; otherwise check 79's value; d2 / d3 / sp preserved. Then CRAP (coverage + radon) on the
-builder; numbers into this spec. Mutation testing not run: owner decision (2026-12-23); the simulator cases above take every
-branch of both stubs (MF / not MF, check 79 grey / not grey), which E-P1 fdmf2's mutation run showed is what kills its mutants.
+The isolated guest replay passed 60 calls. It clobbers the volatile
+registers at the settings service, checks the stack and saved registers,
+and executes the original rule 79 with six values of info 4013. In MF
+the getter returns zero without reading the saved Face Priority, and the
+rule returns one without consulting 4013. Modes 0, 2, 3 and 255 retain
+the original value and the stock bit test.
 
 ## 6. Emulator checks (for the E-P3 emulator issue #175)
 
 | # | Entry / setup | Expected |
 |---|---|---|
-| E1 | Boot `e-p3-v27-fdmf` from reset as `emulator/check_e085.py` does | RAM 0x6E87A900..0x6E87A948 = the stub bytes after the reset copy; boot report equal to the base's (the debug shell's `exp` command no longer prints); way back to stock passes |
+| E1 | Boot the combined image from reset as `emulator/check_e085.py` does | RAM 0x6E87A900..0x6E87A948 = the stub bytes after the reset copy; boot report equal to the base's (the debug shell's `exp` command no longer prints); way back to stock passes |
 | E2 | Call 0x6E78862F with a0 = a ctx whose +6 != 1, RAM model: the settings store answering prm 0x9121 = 1 and 0xC021 = 1 | d0 = 0 (stock build: 1) |
 | E3 | Same with 0xC021 = 0, then 2 | d0 = 1 (stock behaviour) |
 | E4 | Call 0x6E788653 with 0x9121 = 1, 0xC021 = 1 | d0 = 0; with 0xC021 = 2 and prm 0x6761 = 1: stock answer |
-| E5 | Run the rule reader for setting 358 (0x6EC0AE30 path, or the menu draw that greys rows) with 0xC021 = 1 | grey (check 57 answers 1); with 0xC021 = 0: check 79's answer |
+| E5 | Run the rule reader for setting 358 (`0x6EC0AD50`, `[d2,d3,a2,a3],48`, `d1 = a0 = a1 = 1` as at `0x6EC091B1`) with 0xC021 = 1 | grey (check 57 answers 1); with 0xC021 = 0: check 79's answer |
 
-E2-E5 need the emulator to set settings values (the prop store behind 0x6E630D6B); if the lab cannot yet, E1 is the gate and
-E2-E5 are covered by the simulator tests of section 5.
+The two loops use the same dispatch table but search different records.
+`0x6EC0AD8D` calls `0x6EC0AE82`, which searches 410 records at `0x6EE88DF0`.
+That table contains Face Priority at `0x6EE89354`. Observe the rule indices
+at `0x6EC0ADB4`. The earlier test plan named `0x6EC0AE30`; its lookup
+at `0x6EC0AEA8` searches only 24 records at `0x6EE8A16C`, none for 358.
+An ungreyed result from that entry cannot establish stock behaviour.
 
-## 7. Camera test plan (`e-p3-v27-fdmf` alone; switch-away settings first: 4:3, Natural)
+The booted replay uses the native settings service. It compares both
+predicates and the menu rule sequence on stock and modified firmware,
+including the C-AF exception (setting 441, tag `0x6761`) with Face
+Priority off. It checks that neither stored setting changes across the
+mode transitions. This does not measure face tracking on real video.
+
+## 7. Camera test plan (combined candidate; switch-away settings first: 4:3, Natural)
 
 | # | Do | Pass if |
 |---|---|---|
-| 1 | Flash; MENU > Setup > FIRMWARE | BODY as the base (1.7); start-up time as the base |
+| 1 | MENU > Setup > FIRMWARE | BODY matches the candidate; start-up time as the base |
 | 2 | Face Priority ON, S-AF, P, a face in frame, half-press | face frames and face-priority AF as stock |
 | 3 | Switch to MF (Live Control and the menu, both ways), face still in frame | face frames vanish at once, or at the next half-press: write down which (U row of section 4) |
 | 4 | Back to S-AF, then C-AF | face frames return; AF as stock |
@@ -158,17 +167,10 @@ E2-E5 are covered by the simulator tests of section 5.
 
 Rollback: flash `e-p3-no-ibis-v17` (or stock) with OK held.
 
-## 8. Ready-to-build checklist
-
-E-P1 reference (1) yes; every site V (2, `e3lv.py check` 72/72); patch, placement, conflicts (3); recipe and checks (5); emulator
-(6) and camera (7) plans. Open: section 4 row 4 is camera step 3. No dependency on a load probe (route A is in segment 1).
-
 ## Builds: reproduce and rebuild
 
-| Build | Build spec | sha256 | Pinned | State |
-|---|---|---|---|---|
-| `e-p3-v27-fdmf` | `builds/e-p3-v27-fdmf.json` (to be written by the builder of section 5) | not built | no | spec ready |
-
-1. Firmware from the build spec: `python3 -I tools/fetch.py e-p3` then `python3 -I tools/make.py builds/e-p3-v27-fdmf.json`.
-2. The build spec from its sources: `python3 -I "research_notes/E-P3 face detect MF/build_fdmf3.py" builds/e-p3-v27-fdmf.json`
-   (needs `build/toolchain` binutils and the unpacked stock block 0; checks listed in section 5).
+The probe uses [the packed 1.B base](issue-147-e-p3-sdk-port.md#builds-reproduce-and-rebuild)
+and the commands in section 5. The stub SHA-256 is
+`5096f5ef70d3f4c248c3d6b29f24ccb124e17dd17cef2849da8330568677b8a1`.
+No standalone firmware build. The combined candidate still requires
+physical verification of the extended reset copy.

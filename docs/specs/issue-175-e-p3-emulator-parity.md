@@ -335,8 +335,17 @@ For a separate audio trial, the guest supplied a CPU ring at
 `0xACD2EBC0` and DMA offset `0x0CD2EBC0`, 16 buffers of 1,024 bytes
 each, two channels at 16 bits and 48 kHz. The first simulated transfer
 at 5,249.721 ms reached IRQ 13 at `0x6EB7B053` and callback
-`0x6EB6E687`. This alone does not establish ring wrap, subsequent
-transfers or movie recording.
+`0x6EB6E687`. The callback then accessed unmodelled CPU 0 range
+registers at `0x98100044`, `0x98100048` and `0x98100010`.
+
+With a provisional 1 µs clear of control mask `0x10`, eight simulated
+transfers used the first eight ring addresses in order. The guest set
+seven consecutive 1,024-byte ranges from `0xA94F1E00` to `0xA94F3A00`
+exclusive and cleared each pair. The last logged transfer was at
+5,289.116 ms to `0xACD307C0`. The process kept consuming CPU without
+logging an eighth range, so the run was stopped. This does not prove
+the interrupt sequence, ring wrap, release of the 33rd buffer or a
+saved movie.
 
 **BODY display.** The emulator now loads the MAIN header before reset.
 Without it, the stock screen read 0.0. The replay compares the 32 header

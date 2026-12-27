@@ -7,6 +7,7 @@ import test from 'node:test';
 import { setProbes } from '../../third_party/om-emu/emu/src/core/interp.mjs';
 import { STOCK } from '../check_e085_lv.mjs';
 import { A, CALL, callAt, openLab, runStart, startupChecks, stopAtIdle } from './lv.mjs';
+import { display, plane, press } from './session.mjs';
 
 const image = process.env.E085_FACE_IMAGE || process.env.E085_EXIF_IMAGE;
 const probe = process.env.E085_FACE_DISPLAY;
@@ -55,6 +56,61 @@ function checkChoice(lab, modified, choice, mode) {
   assert.deepEqual([e.r32(0x6ea14dd8), e.r32(0x6ea14ddc)], [0, 0], 'OFF record');
 }
 
+// Inspected English LCD composites, including the right-eye icon on the
+// shooting screen and the disabled choices in Live Control.
+const screens = {
+  automatic: '55bf781eacc8e9a392be85ca9a1f7e52e915211b84e59cdc647c105d157edeb4',
+  right: '19e68c7a48a3709cac751f3aadf688dc2f813b47581109f181810b66b0423156',
+  af: 'd30ec50de983b44647eafa0bb3e6c94685bf75e365b6836ea00606ccc071cae6',
+  mf: '8b8dc8252b7b126a5013ac25dfa54a831877dcefeb29b9b88cdd397d50157517',
+  strip: 'c58f257292af8c3d3b274b23135bfa8352ccacbd71c2761f317c2d8bff3f4790',
+  disabled: '7954942454b645ba0309aa37bd4ce8b2b9645a92c1ebc5bfd71b545c21cd9c71',
+  ael: '1315955637f3cd7fa603c88f2419fb013910807116742373d4ca8e239912166e',
+  closed: 'ae2b49538c29af64e981639a734813cdb2cad4c6a3bb72fbee3dd4a8ff70b442',
+  focus: 'c016916314e577fd755286ace9b8581816d4e0d11730c91852b2d637b56d424d',
+  restored: 'f4dad486f2778bfb9559852f0d26d5368ad4631515a02759b240233736732423',
+};
+
+function page(lab, sequence, screen, mode, eye = 2, cursor) {
+  const { e } = lab;
+  for (const key of sequence.split(' ')) press(lab, key);
+  assert.ok(stopAtIdle(lab), screen);
+  if (cursor) {
+    assert.deepEqual([e.r8(0x607147a8), e.r8(0x607147a9), e.r16(0x603536a0), e.r16(0x603536a2)],
+      [3, 4, ...cursor], `Custom Menu tab and row: ${screen}`);
+  }
+  const { rgb } = display(e, plane(e));
+  // After leaving Custom A the native -3.0 readout can be in either
+  // blink phase. These two inspected frames differ only at that readout.
+  const expected = screen === 'closed' ? [screens.closed, screens.mf] : [screens[screen]];
+  const hash = createHash('sha256').update(rgb).digest('hex');
+  assert.ok(expected.includes(hash), `Face Priority: ${screen} ${hash}`);
+  assert.deepEqual([saved(lab, 35, 0xc021), saved(lab, 358, 0x9121), saved(lab, 571, 0x69f1)],
+    [mode, 1, eye], `saved settings: ${screen}`);
+}
+
+function checkKeys(lab) {
+  // Enable Custom Menu, select the right eye in A, then switch to MF.
+  const setup = 'MENU DOWN DOWN DOWN RIGHT DOWN RIGHT DOWN OK DOWN DOWN DOWN RIGHT RIGHT DOWN OK MENU LEFT UP';
+  page(lab, `${setup} RIGHT RIGHT${' DOWN'.repeat(13)}`, 'automatic', 0, 1, [0, 13]);
+  page(lab, 'RIGHT DOWN OK', 'right', 0, 2, [0, 13]);
+  page(lab, 'MENU MENU MENU MENU', 'af', 0);
+  page(lab, `OK${' DOWN'.repeat(8)} RIGHT RIGHT OK`, 'mf', 1);
+  page(lab, 'OK DOWN DOWN', 'strip', 1);
+  page(lab, 'RIGHT', 'strip', 1);
+  page(lab, 'OK', 'mf', 1);
+  // The disabled last row of A is visible below AF Illuminat. DOWN
+  // skips to B and UP skips back. RIGHT on B would edit AEL/AFL.
+  const custom = 'MENU DOWN DOWN DOWN RIGHT RIGHT';
+  page(lab, `${custom}${' DOWN'.repeat(12)}`, 'disabled', 1, 2, [0, 12]);
+  page(lab, 'DOWN', 'ael', 1, 2, [1, 14]);
+  page(lab, 'UP', 'disabled', 1, 2, [0, 12]);
+  page(lab, 'MENU MENU MENU MENU', 'closed', 1);
+  page(lab, 'OK UP UP', 'focus', 1);
+  page(lab, 'LEFT LEFT OK', 'restored', 0);
+  page(lab, `${custom}${' DOWN'.repeat(13)}`, 'right', 0, 2, [0, 13]);
+}
+
 function install({ fw, e }) {
   const edits = JSON.parse(readFileSync(probe));
   assert.equal(edits.length, 8);
@@ -74,6 +130,7 @@ async function replay(file, modified) {
   assert.deepEqual(startupChecks(runStart(lab)).filter(([, ok]) => !ok), []);
   assert.ok(stopAtIdle(lab));
   const { e } = lab;
+  if (modified) checkKeys(lab);
   // Neither the cached save/restore path nor either editor may be redirected.
   for (const [at, bytes] of [[0x6e707b3a, 'dd9e661500c010'], [0x6e707cad, 'dd7d651500e014'],
     [0x6e708468, 'ddc25d1500e014'], [0x6e8cd5c5, 'cd3b05f0584308'], [0x6e8cd715, 'cdeb03f0584308']]) {

@@ -171,6 +171,47 @@ return buffer at `0x6E8CDB58` to distinguish a display override from a
 change to the pair seen by the editors. This does not verify a Myset
 save and recall on the camera.
 
+The display ABI test passed 50 calls across two sites, five setting IDs
+and five AF modes. The eight-edit virtual replay selected the right eye
+in Custom A. In MF the eye symbol disappeared from the shooting LCD and
+Live Control read “Face Priority Off”. RIGHT then OK returned to the same
+MF screen, with settings 358 and 571 still at 1 and 2. Both GUI readers
+returned zero for all five choices in MF and recovered each original
+index on return to AF.
+
+The first attempt to revisit Custom A used only two DOWN presses from
+the top menu. Its screenshot showed a Playback popup even though the
+saved Custom Menu cursor still said row 13. The cursor alone cannot
+prove that an edit was blocked.
+
+With three DOWN presses the firmware opened Custom A. Thirteen more
+DOWN presses selected **Custom B → AEL/AFL** (tab 1, row 14), where
+RIGHT and OK were accepted. Those keys edited a different row. The
+return screen showed Face Priority greyed and Off in Custom A. Live
+Control also stayed on the identical Off screen after RIGHT alone.
+The trace saw `0x6E8CD83B` for setting 358, not the alternate custom
+reader at `0x6E8CD863`. The only observed writes to 358 and 571 were
+the two writes when selecting the right eye in AF.
+
+The controlled key replay checks the inspected LCD composite and
+the active menu, tab and row together. In MF, twelve DOWN presses
+reached AF Illuminat (A, row 12), with Face Priority greyed and Off
+below it. DOWN reached B, row 14. UP returned to A, row 12 with
+identical pixels. After switching back to S-AF in Live Control,
+thirteen DOWN presses reached A, row 13 again. Its pixels matched
+the original right-eye selection. Settings 358 and 571 stayed at
+1 and 2 throughout MF and the return to S-AF. Myset recall and face
+tracking still need a camera test.
+
+The 14-screen replay passed on virtual flash. On leaving Custom A
+the exposure readout can blink between blank and −3.0. The two
+accepted full frames differ only within `[305,375) × [429,463)`.
+All other screens have one reference each. The replay caught 41/41
+targeted mutations, including a wrong AF screen on exit. Checking the
+saved frame before a nested call also caught an extra register save
+that the next call had hidden. Both guest routines caught all 51
+targeted mutations (25 and 26). Maximum CRAP was 14.
+
 ## 6. Emulator checks (for the E-P3 emulator issue #175)
 
 | # | Entry / setup | Expected |
@@ -202,7 +243,7 @@ mode transitions. This does not measure face tracking on real video.
 | 2 | Face Priority ON, S-AF, P, a face in frame, half-press | face frames and face-priority AF as stock |
 | 3 | Switch to MF (Live Control and the menu, both ways), face still in frame | face frames vanish at once, or at the next half-press: write down which (U row of section 4) |
 | 4 | Back to S-AF, then C-AF | face frames return; AF as stock |
-| 5 | MF: inspect Face Priority in Custom A and Live Control; try RIGHT and OK | OFF, unavailable for editing; the saved eye selection returns in AF |
+| 5 | MF: check DOWN and UP skip Face Priority in Custom A. Try RIGHT and OK only in Live Control. | OFF, unavailable for editing; the saved eye selection returns in AF |
 | 6 | MF + Face Priority ON: half-press, 5 shots, a burst, a face against a bright window | no hang, no stray frames, exposure as with Face Priority OFF |
 | 7 | Power cycle in MF, then S-AF | stored value unchanged (ON) and active again in S-AF; Myset save in MF then load in S-AF keeps ON |
 | 8 | S-AF+MF with Face Priority ON | stock face frames |

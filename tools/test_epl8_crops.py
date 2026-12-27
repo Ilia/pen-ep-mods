@@ -49,6 +49,21 @@ class CropTrials(unittest.TestCase):
         self.assertTrue(blocks[2].code == old[2].code)
 
     @unittest.skipUnless((Path('firmware') / STOCK).exists(), 'requires E126 stock')
+    def test_restart_trial(self):
+        stock = (Path('firmware') / STOCK).read_bytes()
+        first = json.loads(Path('builds/e-pl8-v27-crops-display.json').read_text())
+        with self.assertRaisesRegex(ValueError, 'first display trial'):
+            display.restart_candidate(stock, {**first, 'sha256': ''})
+        second = display.restart_candidate(stock, first)
+        self.assertEqual(second, json.loads(Path('builds/e-pl8-v27-crops-display-2.json').read_text()))
+        self.assertEqual(first['ops'], second['ops'][:-3])
+        main = unpack(apply(stock, second['ops'])[0])[0][0].code
+        for site in [0x9c81c6, 0x9c81d1]:
+            table = unpack_from('<I', main, site)[0] - 0x7d971020
+            self.assertEqual([unpack_from('<I', main, table+8*i)[0] for i in range(main[0x9c81cd])],
+                             [2,9,4,3,5,6,8,7])
+
+    @unittest.skipUnless((Path('firmware') / STOCK).exists(), 'requires E126 stock')
     def test_trials(self):
         stock = (Path('firmware') / STOCK).read_bytes()
         for ids, name in [([5], '54'), ([6], '21'), ([8], '219'), ([7], 'xpn'),

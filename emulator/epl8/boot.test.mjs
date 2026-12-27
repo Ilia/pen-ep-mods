@@ -139,6 +139,26 @@ test('Trial crop icons survive OK, reopening Live Control and moving off the asp
   assert.equal(frames[11].sha256.slice(0,16),'f57b065ba14e0614'); // XPN, drive row selected
 });
 
+const display = 'e-pl8-v27-crops-display-2';
+const displayCard = new URL(`../../build/${display}/card/DCOLYMP/E1269999.BIN`, import.meta.url);
+test('Pinned crop display keeps XPN on the shooting screen before OK after restart', {skip:!existsSync(displayCard)}, t=>{
+  const dir = mkdtempSync(join(tmpdir(),'e126-crop-'));
+  t.after(()=>rmSync(dir,{recursive:true,force:true}));
+  const banks = join(dir,'settings');
+  const args = ['--candidate',display,'--card','blank'];
+  const first = run(t,[...args,'--save-settings',banks,'OK','DOWN','DOWN','LEFT','OK']);
+  assert.equal(first.status,0,first.stderr);
+  const result = run(t,[...args,'--settings',banks,'WAIT','OK','WAIT','UP','OK','OK','WAIT']);
+  assert.equal(result.status,0,result.stderr);
+  const frames = result.stdout.trim().split('\n').map(line=>JSON.parse(line));
+  for (const frame of frames) assert.deepEqual(frame.aspectBanks,[7,7]);
+  // Startup uses the alternate map, which omits 4:3. Check it before
+  // opening the overlay, since OK switches back to the full shooting map.
+  assert.deepEqual(frames.map(f=>f.sha256.slice(0,16)).filter((_,i)=>[0,1,3,5,7].includes(i)),[
+    '291d84d3fb6a9798','af53d12f558445af','ea1e33e2b9e9b320','e1d5f1042295e015','f57b065ba14e0614',
+  ]);
+});
+
 test('Live Control renders each added crop and its Large dimensions', { skip: !existsSync(cropCard) }, t => {
   const result = run(t, ['--candidate', 'e-pl8-v27-crops', '--card', 'blank',
     'OK', 'DOWN', 'DOWN', 'LEFT', 'LEFT', 'LEFT', 'LEFT', 'LEFT']);

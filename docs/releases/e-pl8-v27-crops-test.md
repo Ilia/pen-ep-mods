@@ -4,28 +4,35 @@
 Live Control photos show the correct Large labels but no corresponding wide
 letterbox. Playback and other output sizes remain unverified.
 
-## Display trial: held after an emulator restart failure
+## Display trial 2: camera test pending
 
-`builds/e-pl8-v27-crops-display.json` pins the new crop-only trial to
-`264eb1e49aa8ec44ed634ccb0c18f7530699a3ea853019d5a3bc098337219566`.
-The local card file is `build/e-pl8-v27-crops-display/card/DCOLYMP/E1269999.BIN`.
+`builds/e-pl8-v27-crops-display-2.json` pins the new crop-only trial to
+`bfb6a771109c30d02d567f1d5d390a00f702302f6ba31a0ee47177cc8f0077d4`.
+The local card file is `build/e-pl8-v27-crops-display-2/card/DCOLYMP/E1269999.BIN`.
 It combines the boxed icons below with three corrected framing records.
 The JPEG size tables, 448×288 geometry, reset prefix and remaining capture
 code match the previous combined image. There are no film or battery hooks.
-**Do not use this first display trial on the camera.** Restored XPN drew
-correctly at 215 ms but disappeared at 253 ms when the guest selected the
-alternate four-entry map at `+9c81c4`. Opening and closing OK restored it.
+
+The first display trial (`264eb1e49aa8`, superseded) drew restored XPN
+at 215 ms but hid it at 253 ms when the guest selected the alternate
+four-entry map at `+9c81c4`. Opening and closing OK restored it. Trial 2
+changes only two pointers and a count. The alternate layout reads the same
+extended maps starting at the second entry, preserving its omission of 4:3.
 
 ```sh
 python3 -I tools/fetch.py e-pl8
 python3 -I tools/epl8_crop_display.py  # optional: regenerate the spec from the combined crop spec
-python3 -I tools/make.py builds/e-pl8-v27-crops-display.json
-node emulator/epl8/boot.mjs build/display.png --candidate e-pl8-v27-crops-display --card blank OK DOWN DOWN LEFT OK OK WAIT UP OK OK WAIT
-node emulator/epl8/boot.mjs build/display-native.png --candidate e-pl8-v27-crops-display --native --card blank OK DOWN DOWN LEFT OK MENU MENU HALF
+python3 -I tools/make.py builds/e-pl8-v27-crops-display-2.json
+node emulator/epl8/boot.mjs build/display.png --candidate e-pl8-v27-crops-display-2 --card blank OK DOWN DOWN LEFT OK OK WAIT UP OK OK WAIT
+node emulator/epl8/boot.mjs build/display-native.png --candidate e-pl8-v27-crops-display-2 --native --card blank OK DOWN DOWN LEFT OK MENU MENU HALF
+node --test --test-name-pattern='Pinned crop display' emulator/epl8/boot.test.mjs
 ```
 
 The rebuilt file, without the lab flag, reproduced all four selected and
-shooting icons, including XPN on the inactive row. All nine 320×240 checks
+shooting icons, including XPN on the inactive row. The XPN test saves and
+restores both banks through the guest session. Changing only the aspect byte
+in each bank for the other three ratios also gave identical shooting-icon
+pixels before opening OK and after closing it. All nine 320×240 checks
 passed. The native lab reached 40 frames without a card and 98 after a
 menu restart with a blank card. During the in-memory trial the table and
 bitmaps matched the decoded bytes through both RAM aliases at each sampled

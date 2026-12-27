@@ -8,7 +8,7 @@ from subprocess import check_output
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from epl8_crops import STOCK, DIGEST
+from epl8_crops import BASE, STOCK, DIGEST
 from make import apply
 from oe import unpack
 
@@ -81,7 +81,25 @@ def candidate(stock, parent):
                 stock=STOCK, stock_sha256=DIGEST, ops=ops, sha256=sha256(result).hexdigest())
 
 
+def restart_candidate(stock, first):
+    """The second shooting layout omits 4:3, the first pair in each map."""
+    if first['sha256'] != '264eb1e49aa8ec44ed634ccb0c18f7530699a3ea853019d5a3bc098337219566':
+        raise ValueError('expected the first display trial')
+    spec = deepcopy(first)
+    spec['ops'].extend([
+        dict(block=0, offset='0x9c81c6', expect='00a3637e', new=pack('<I', BASE+0xee108).hex()),
+        dict(block=0, offset='0x9c81cd', expect='04', new='08'),
+        dict(block=0, offset='0x9c81d1', expect='28a3637e', new=pack('<I', BASE+0xee150).hex()),
+    ])
+    result, _ = apply(stock, spec['ops'])
+    spec.update(name=NAME+'-2', sha256=sha256(result).hexdigest(),
+                description=first['description']+'; include the alternate shooting layout on restart')
+    return spec
+
+
 if __name__ == '__main__':
-    spec = candidate((Path('firmware') / STOCK).read_bytes(), json.loads(Path('builds/e-pl8-v27-crops.json').read_text()))
-    Path(f'builds/{NAME}.json').write_text(json.dumps(spec, indent=2) + '\n')
-    print(NAME, spec['sha256'])
+    stock = (Path('firmware') / STOCK).read_bytes()
+    first = candidate(stock, json.loads(Path('builds/e-pl8-v27-crops.json').read_text()))
+    for spec in [first, restart_candidate(stock, first)]:
+        Path(f"builds/{spec['name']}.json").write_text(json.dumps(spec, indent=2) + '\n')
+        print(spec['name'], spec['sha256'])

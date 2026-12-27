@@ -5,6 +5,7 @@ import { attachStill } from './still.mjs';
 function fixture() {
   const cpu = { R: new Uint32Array(16), C: 4, UNDEF: 12 };
   const words = new Map(), timers = [], posts = [], memory = new Map(), pads = new Map();
+  words.set(0x60547188, 0x7e26f89d);
   const hooks = new Map([[0x7e2f89d2, { fn: arg => ['primary', arg] }]]);
   const e = {
     hooks, block: addr => assert.equal(addr, 0x99400000),
@@ -12,6 +13,13 @@ function fixture() {
     rd: (pc, n) => memory.get(pc).subarray(0, n),
     r8: a => words.get(a), r16: a => words.get(a), r32: a => words.get(a),
     w16: (a, value) => memory.set(a, value),
+    w32: (a, value) => words.set(a, value),
+    sdCmd(record, host) {
+      assert.deepEqual([record, host], [1000, 99]);
+      assert.equal(words.get(1048), words.get(1008) === 0x7e29c6e3 ? 0 : 0x7e27f61a);
+      words.set(1048, 0x80000000);
+      return 0x1404;
+    },
     wr(pc, bytes) {
       assert.ok(pc >= 0x11c00 && pc < 0x11cb0 && pc % 16 === 0, 'outside aligned still pads');
       pads.set(pc, Buffer.from(bytes));
@@ -40,8 +48,19 @@ function fixture() {
     assert.deepEqual([packet, bytes.length, bytes[0], bytes[1], bytes[6]], [1000, 11, 0xfc, 0xcd, 0xdc]);
     assert.deepEqual([bytes.readUInt32LE(2), pc + 6 + bytes.readInt32LE(7)], [bit, callback]);
   }
-  return { cpu, hooks, words, timers, posts, memory, send, interrupt };
+  return { e, cpu, hooks, words, timers, posts, memory, send, interrupt };
 }
+
+test('E108: recycled block requests get a fresh second response without masking SD errors', () => {
+  const { e, words } = fixture();
+  for (const callback of [0x7e29c6e3, 0x7e29c7ea]) {
+    words.set(1008, callback);
+    words.set(1044, 0x900);
+    words.set(1048, 0x7e27f61a);
+    assert.equal(e.sdCmd(1000, 99), 0x1404);
+    assert.deepEqual([words.get(1044), words.get(1048)], [0x900, 0x80000000]);
+  }
+});
 
 test('E108: only the two verified exponent extracts may ignore undefined carry', () => {
   const { cpu, hooks, memory } = fixture();
@@ -64,7 +83,7 @@ test('E108: only the two verified exponent extracts may ignore undefined carry',
 });
 
 test('E108: still IRQs use the original request and refresh only eight bins at event 0x80', () => {
-  const { send, timers, posts, interrupt, memory } = fixture();
+  const { send, timers, posts, interrupt, memory, words } = fixture();
   const prep = () => send(0x7e26f5f6, 0x7e26f5d3, 0x440000);
   const shot = () => send(0x7e26f795, 0x7e26f7a3, 0x214480c4);
   prep();
@@ -80,6 +99,7 @@ test('E108: still IRQs use the original request and refresh only eight bins at e
   memory.clear();
   send(0x7e26fa8c, 0x7e26f7a3, 0x1400000, 1128);
   for (const [i, bit] of [0x400000, 0x40000, 0x40, 4, 0x1000000, 0x8000, 0x8000].entries()) {
+    if (i === 6) words.set(0x60547188, 0x7e26f88f);
     interrupt(75 + 2 * i, bit, 0x7e26f7a3);
   }
   send(0x7e26fad7, 0x7e26f7a3, 0x214480c4);
@@ -87,6 +107,24 @@ test('E108: still IRQs use the original request and refresh only eight bins at e
   assert.deepEqual([timers, posts, memory.size], [[], [], 0]);
   prep();
   assert.equal(timers.length, 2);
+});
+
+test('E108: a single-stage exposure only sends the final 0x8000 after primary completion', () => {
+  const { send, words, timers, interrupt } = fixture();
+  const shot = () => send(0x7e26f795, 0x7e26f7a3, 0x214480c4);
+  words.set(0x60547188, 0);
+  assert.throws(shot, /unknown exposure phase/);
+  words.set(0x60547188, 0x7e26f88f);
+  shot();
+  for (const [i, bit] of [0x20000000, 0x80, 0x400000, 0x40000, 0x40, 4, 0x1000000].entries()) {
+    interrupt(71 + 2 * i, bit, 0x7e26f7a3);
+  }
+  interrupt(87, 0x8000, 0x7e26f7a3);
+  assert.deepEqual(timers, []);
+  words.set(0x60547188, 0x7e26f89d);
+  shot();
+  words.set(0x60547188, 0);
+  for (const [, fire] of timers.slice(-2)) assert.throws(fire, /unexpected exposure callback/);
 });
 
 test('E108: refuse wrong masks, changed callbacks, recycled packets and bad statistics pointers', () => {

@@ -46,7 +46,12 @@ def body(text):
     const q = R[A0] >>> 0, command = e.r16(q + 12);
     e.bcLog.push(command.toString(16));
     // Only command 5 registers 0x7E20311F (0x7E203089..96).
-    if (command === 5 && e.r32(q + 8)) e.post(e.r32(q + 8), q, 0);
+    if (command === 5) {
+      if (e.r32(q + 8)) e.post(e.r32(q + 8), q, 0);
+      // Entry 0x7E432A28 uses 0x7E2031A7 to copy H8 response byte 1.
+      // Supply a healthy status even when the request slot is recycled.
+      e.w8(q + 14, 0);
+    }
     if (e.r32(q)) e.post(e.r32(q), q, 0);
     e.ret(0);
   });

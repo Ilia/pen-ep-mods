@@ -194,7 +194,8 @@ Command `0x01000000` starts the menu job, using IRQ 105, mask
 The model completes either job after 1 ms, latches bit
 0 in the local status and raises the corresponding IRQ subject to both masks.
 The firmware clears each status by writing ones. The lab refuses
-other jobs and overlapping starts. The face search also takes 1 ms
+unknown jobs and overlapping starts on the same output. Recording
+and MOV can use separate outputs concurrently. The face search also takes 1 ms
 and returns zero detections; reset cancels a pending search. These
 delays are lab inputs. The model does not render sensor pixels.
 
@@ -327,13 +328,82 @@ The three `emulator/e108/still.test.mjs` tests passed. The first
 mutation run exposed missing alignment checks on the event pads.
 After adding them and targeting each event literal separately, 67/67
 mutations were caught, with no survivors. Maximum CRAP was 3 for
-the model and 4 for its tests. The next unsupported IMG start stopped
-the diagnostic run. This does not establish that a photo was saved.
+the model and 4 for its tests.
+
+### Recording and the return from review
+
+The firmware starts the main image (`0x41000200`, or `0x01000240`
+for portrait 3:4) and thumbnail
+(`0x01000240`) at `0x7E211B93`. Both require JPEG mode 203 and control
+17 at `0x99404000/04`. The model completes the enabled image output
+through IRQ 105. It does not supply an encoded length or a JPEG interrupt.
+At 14,080.4495 ms the 16:9 replay started an output on IRQ 105 and
+at 14,080.682304 ms started a MOV paint on IRQ 107. One global busy
+flag incorrectly rejected this pair. Each output now owns its busy bit.
+
+The first file reached FAT16 but the body then displayed `D: 8261`.
+The H8 command 5 entry `0x7E432A28` selects `0x7E2031A7`, which copies
+response byte 1 to request +14. Without this write the reused request
+at `0x60026980` still held `0xB8`. The guest read it at `0x7E20632F`,
+retried twice and returned `0x8261` for bit 3 at `0x7E206040`. The
+model now supplies zero for that response byte on command 5 alone.
+The controller test poisons the slot and checks both neighbours.
+
+The shutter replay drives HALF through system port 1 and FULL through
+GIO `0xA0` and `0x7E1CE8C3`. It checks the actual edges, ordered
+requests and replies on queues 109 and 113, recording commands `0x10`
+and `0x13` on queue 88, APICAL input, entry into
+the EXIF serialiser, main and thumbnail dimensions, SD writes, file
+contents and live view after review. At 18,101.055 ms the run ended
+exactly on VSync. Both pads `0x11900` and `0x11910` were still in the
+guest's deferred-call ring. The check subtracts a pending frame only
+when both pads name the same packet at that exact boundary. A stale,
+partial or mismatched pair fails.
+
+Two longer replays exposed different faults:
+
+- Without a MENU visit, shot two already had the final handler
+  `0x7E26F88F` at `0x60547188`. Sending two `0x8000` interrupts
+  delivered event 28 too early and the guest logged `0x25002003`.
+  Only the two-stage handler `0x7E26F89D` gets the first interrupt
+  at 15 ms. Both paths get the final interrupt at 17 ms. The model
+  checks the handler again before posting either interrupt. Shots
+  1, 3 and 6 took the two-stage path; 2, 4 and 5 took the single stage.
+- With aspect changes, shot three failed with `0x1418`. The block
+  callback `0x7E29C6E3` checks responses at +44 and +48. The card
+  supplies only the first. The second still held `0x7E27F61A` at
+  `0x600BC0C0 + 48`. Initialise it before issuing that callback's
+  transfers, preserving any new card error and return status.
+
+Both sequences saved `PB140001.JPG` through `PB140006.JPG`, each
+4,023,296 bytes, with unchanged SHA-256 for every earlier file after
+each shot. The first replay stayed at 4:3. The second used the first
+MENU press after each shot, then RIGHT UP UP RIGHT DOWN OK MENU,
+through all five choices and back to 4:3. These are actual caller
+dimensions, not the 640×480 routine fixtures:
+
+| Setting | Live origin | Primary review | Secondary review | JPEG registers and EXIF |
+|---|---|---|---|---|
+| 4:3 | 0,0 | 640×480 | 640×480 | 4608×3456 |
+| 16:9 | 0,60 | 720×405 | 720×303 | 4608×2592 |
+| 3:2 | 0,27 | 720×480 | 720×426 | 4608×3072 |
+| 1:1 | 80,0 | 480×480 | 360×480 | 3456×3456 |
+| 3:4 | 140,0 | 360×480 | 202×480 | 2592×3456 |
+
+The guest wrote the files, including EXIF, through its own filesystem.
+Their lengths reflect buffer allocation. They do not establish sensor
+content, decodable JPEG pixels, playback framing or RAW capture.
 
 ```sh
 python3 -I emulator/gen_e108.py
 ../.pen-heavy-tools/heavy.sh build/node/bin/node --test --test-concurrency=1 --test-reporter=tap emulator/e108/*.test.mjs
 ```
+
+With the two six-shot replays the full suite passed 30/30, with no
+failures, cancellations, skips or TODOs. Targeted mutation checks
+caught 77 generator, 15 controller, 9 other device, 63 IMG, 89 still,
+60 shutter observer, 100 capture gate and 15 file mutations (428/428).
+No survivors. Maximum CRAP was 15 in JavaScript and 2 in Python.
 
 At `9bbe99b` the full stock suite passed 20/20 with no failures, cancellations, skips
 or TODOs. The targeted controls caught 74 generator, 30 Alex, 20 health,

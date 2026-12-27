@@ -32,7 +32,7 @@ test('E108: stock reset copies MAIN, starts both kernels and delivers media even
 test('E108: command 5 alone delivers the extra controller callback, before completion', () => {
   const { e, cpu } = openLab();
   const request = 0x60039880, posts = [];
-  e.post = (...args) => posts.push(args);
+  e.post = (...args) => posts.push([...args, e.r8(request + 14)]);
   e.ret = status => assert.equal(status, 0);
   cpu.R[4] = request;
   for (const [command, aux, done, expected] of [
@@ -42,10 +42,14 @@ test('E108: command 5 alone delivers the extra controller callback, before compl
     [0x105, 0x7e2064eb, 0, []],
   ]) {
     e.w16(request + 12, command);
+    e.w8(request + 14, 0xb8);
+    e.w8(request + 15, 0x51);
     e.w32(request + 8, aux);
     e.w32(request, done);
     e.hooks.get(0x7e202ff9).fn();
-    assert.deepEqual(posts.splice(0), expected.map(pc => [pc, request, 0]));
+    const status = command === 5 ? 0 : 0xb8;
+    assert.deepEqual(posts.splice(0), expected.map(pc => [pc, request, 0, pc === done ? status : 0xb8]));
+    assert.deepEqual([e.r16(request + 12), e.r8(request + 14), e.r8(request + 15)], [command, status, 0x51]);
   }
   assert.deepEqual(e.bcLog, ['5', '5', '23', '105']);
 });

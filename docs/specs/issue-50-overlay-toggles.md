@@ -5,6 +5,55 @@ Related: #41 meter, #42 battery, #17 film name, #51 clean view. Date 2026-12-08.
 Labels: **V** read from the bytes (address given) or from a verified note, **I** inferred, **U** needs a camera measurement.
 Block 0 runtime base 0x6F191420; block-0 offset = address - 0x6F191420. "v25 op N" = index N in `builds/e-p1-v25.json`.
 
+## 0. Update 2026-12-10: menu rows on our own storage (supersedes the Fn ring of sections 3-6)
+
+Owner, 2026-12-10: one **Custom Menu row per overlay** instead of the Fn "SCREEN AIDS" ring. Static research (Opus, 2026-12-10, nothing built). Labels as below.
+
+**Verdict: feasible, design H.** Table edits alone cannot map new info ids into spare 0x85D4 entries: every id 0-430 and 1000-1026 already has a tag (V, tables 0x6F3E4850, 0x6F3E4F0C); the tag-only ranges have index 0 (V).
+Design H: a reserved info-id range **7040-7047** (no immediate of 7040-7047 anywhere in block 0; highest stock item id 2215, V) read and written by two 5-byte entry hooks:
+
+| Patch | Address / block-0 offset | Stock -> new |
+|---|---|---|
+| Info getter hook | 0x6F34CA1E / 0x1BB5FE | `83 1f 2d 70 17` -> `jmp <stub>`; stub: `id - 7040 < 8` -> `prm_get(0x85D4, 4928 + k)` (0x6F1C0401), `ret [d2,d3],12`; else replay, `jmp 0x6F34CA23` |
+| Info setter hook | 0x6F34CA65 / 0x1BB645 | `87 82 1e aa 09` -> `jmp <stub>`; stub: same test -> `prm_set(0x85D4, 4928 + k, value)` (0x6F1C044E), `ret [d2,d3,a2],16`; else replay, `jmp 0x6F34CA6A` |
+
+- How a row reads / writes (V): value lookup 0x6F394668 falls back to the raw getter 0x6F34CA1E(item) when the item has no value record and no runtime handler; the setter path 0x6F3946E0 -> 0x6F39524F -> 0x6F394645 writes the bank copy only for ids <= 430, then calls the info setter 0x6F34CA65.
+- Storage: raw u32 values at tag 0x85D4 indices **4928-4935** (amends #92's claim of 4936-4999; the rest of 4310-4935 stays free), saved like #92's store (camera-passed: power-off and battery pull). Entry hooks keep the info reset / default (0x6F34CAB4, which resets by whole tag) a no-op for our ids: hooking the id-to-tag helpers instead would let a reset wipe the whole 0x85D4 array (V).
+- ALL RESET, CUSTOM RESET, Reset1/2 and Myset cover ids 0-430 only: the toggles survive them and are not part of a Myset (V; consistent with #92 D4).
+- Rows: the #89 builder gains `add_row` (op-52 entry `{1,0,eOFF},{1,1,eON}`, item pair, group insert, state tables, about 3 elements per row; element ids from 4780-4807). Labels: no free text space; re-point 4 of texts 549-557 (unreferenced, I) to new English records in the seg A tail ("BATTERY %", "FOCUS METER", "FILM NAME", "CLEAN VIEW"); OFF / ON reuse stock texts.
+- Rows per Custom Menu now: A 9, B 10, C 2, D 12, E 11, F 5, G 8, H 6 (12 rows is a stock case).
+- The compositor (#49) reads `ov_effective` bits from getter(7040 + k).
+- U (camera): a 0/1 row with no value record (left / right cycling and wrap); 13+ rows in one menu; label pixel width.
+- Alternative (b), forwarding to `cfg_get` / `cfg_set` field F0: needs C on the UI task and breaks #92's one-writer rule; not chosen unless the owner wants one CRC-protected record.
+- **Decisions 2026-12-10:** labels English only, "BATTERY %", "FOCUS METER", "FILM NAME" (owner). Placement and CLEAN VIEW taken at the proposed defaults (owner answered the labels only; can be changed before the build): FOCUS METER in Custom A (10 rows), BATTERY % and FILM NAME in Custom F (7 rows); CLEAN VIEW gets no saved row (#51 keeps it in RAM).
+- Camera steps: (1) canary: hooks + one row; OFF / ON, wrap, power-off, battery pull, ALL RESET, Myset recall, flash to stock and back; (2) all rows wired to the overlays + regression.
+
+**As built, 2026-12-23 (`e-p1-v27-overlays4`): design H with these differences.**
+
+- **A row needs a value record** (V, 0x6F39C268 users): without one 0x6F39C041 returns kind 0, and next / previous do nothing. Stock's 275 records
+  sit in a packed table with a packed node array in RAM (0x60242CB4, the next variable follows at 0x6024354C), so neither can grow. A third hook on the
+  builder's loop end (0x6F39BBE6, 6 B, `fa c9 13 01 c4 cb` -> `jmp` + `nop`) links two static nodes to two records of our own.
+- The getter returns 1 only for a stored 1: an entry never written, or junk, is OFF.
+- Stubs and the two value records: 0x6F335C00-0x6F335D6B; nodes and the two working tables 0x6F335F00-0x6F335F53 (RAM, through the 0xAF name),
+  in the last 1 KB of #84's `core`.
+- **The pop-up's working copy** (camera, 2026-12-23, `e-p1-v27-overlays2`: the pop-up opened on OFF and down did nothing). While a pop-up is open the
+  menu keeps the value in two working tables: read / write 0x6F39AFB8 / 0x6F39AF50 (table A, the cursor) and 0x6F39B089 / 0x6F39B021 (table B), filled
+  from the getters when a pop-up opens by 0x6F39AD58 / 0x6F39ADD6 (called by 0x6F394A6C). Stock has entries only for ids 0-430, 1000-1026,
+  3000-3015 and 4000-4019, and all but 4003 of those have a stock setting, so no id there is free for us. Six more hooks: the four table functions
+  (5 B each at their entries) and the end of both copy loops (7 B: `cmp 20,d3; blt; ret`), with tables of 8 entries for 7040-7047.
+  **Camera, 2026-12-23 (`e-p1-v27-overlays`):** with the records in the #89 arena the rows did not move off OFF. The builder runs at start-up
+  before the raised section A tail is surely loaded, so anything it reads must be in stock's loaded sections. `emulator/ep1/rows.mjs` now clears
+  0x6F4BE850-0x6F4CFFFF while the builder runs.
+- Rows: 7041 FOCUS METER (Custom A, last), 7042 FILM NAME (Custom F, last). Elements 4781-4785 and 4786-4790, copies of BULB FOCUSING's five
+  (608, 610, 609, 611, 612). States 135-138: the state table grows in place to 0x6F33003B; state map and both state lists are copies in the #89 arena.
+- Labels: English texts **549 and 550** point to new records in the seg A tail by their uncached name. They are the PictBridge paper sizes B1 and B2
+  (elements 3142 and 3143, V), so a direct print dialog in English shows our labels for those two sizes. In other menu languages the rows show the
+  stock texts of 549 / 550.
+- The build includes the #89 contract with its three camera-passed features (PEAKING LVL in Custom F, SLOW LIMIT in Custom E as MIN SHUTTER).
+  From `overlays7`: without the PEAKING LVL move (owner, 2026-12-23: it stays right under PEAKING in Custom A).
+- BATTERY % (7040) gets its row when #42 has a percentage to show. Adding a row is one entry in `ROWS`, one record symbol and one node.
+- The emulator lab clears RAM above stock's seg A end; `emulator/ep1/sega.mjs` gives its workers the end the image itself loads.
+
 ## 1. Goal and acceptance (from the issue)
 
 Let the owner switch each implemented overlay on and off on its own, from the menu and optionally from an assignable action; respect a persistent default and safe contexts; keep stock behaviour and stored settings when not used.
@@ -140,3 +189,59 @@ Rollback: power off, flash the previous file; hold OK at power-on with the card:
 - Shares the Fn-value method with #28 (CT-01): do one builder that adds N Fn values, so 174 and 175 are made the same way; coordinate before either is built.
 - #41 / #42 / #17 provide the widgets that the ring switches. #51 owns bit 7.
 - Effort: S for the state and the ring after #49; M for the Fn value (about ten ops, one U layout). Overall **M**.
+
+## Builds: reproduce and rebuild
+
+| Build spec | sha256 of `DCOLYMP/E0689999.BIN` | State |
+|---|---|---|
+| `builds/e-p1-v27-overlays14.json` | `f46cb6905cc728e86d21c67668fb7345570eca0afe70fb5ec4d4f033ca02d220` | **2.7 alpha 6**: the mark hook drops its live-view condition (camera: overlays13 still showed the icon at power-on); with BATTERY % ON no stock icon in any screen outside the warning band; 7/7 host checks; built, not yet on the card; plan `docs/releases/e-p1-v2.7-overlays14-test.md` |
+| `builds/e-p1-v27-overlays13.json` | `caad61c037d2193c85e0cb8c8e4710b14cdb7fe4846e45284ef0afdbac078fde` | **2.7 alpha 5**: the mark hook answers from the BATTERY % row (stock info getter), not from our first drawing (camera: the stock icon over the number for 30 s at power-on); 7/7 host checks incl. 240 mark cases; camera 2026-12-23: the icon still showed at power-on; superseded by overlays14; plan `docs/releases/e-p1-v2.7-overlays13-test.md` |
+| `builds/e-p1-v27-overlays12.json` | `f6296f27373ae9764a1c77fb0f91b32204743c027ce5b7ea3930384097442dad` | **2.7 alpha 4**: the battery percentage replaces the stock battery icon (mark hook 0x6F37CFD2, `sdk/features/batt/mark.S`; warning band stock), number at x 280..315; 7/7 host checks incl. 240 mark cases; camera 2026-12-23: the stock icon over the number for the first 30 s; superseded by overlays13; plan `docs/releases/e-p1-v2.7-overlays12-test.md` |
+| `builds/e-p1-v27-overlays11.json` | `5807c8d66020f19b9fd7ad789b4dfdf39499d018cccedeae958b9ff272fbe57f` | **2.7 alpha 3**: name 5 pixels after the mode icon, name and number 2 rows up (number level with the stock battery icon), boxes cover their whole holes (stale peaking after Live Control); 7/7 host checks; superseded by overlays12 before a camera report; plan `docs/releases/e-p1-v2.7-overlays11-test.md` |
+| `builds/e-p1-v27-overlays10.json` | `60444195d7fd64283e613ebfeceedf9cccda8c4df49e9d640317f4dd6120cb47` | **2.7 alpha 2**: `overlays9` with the film name top left in font 9 (ink spacing, right of the mode icon) and the battery number left of the stock battery icon (camera finding on overlays9); 7/7 host checks; camera 2026-12-23: works, the name touched the M icon and the number sat low; superseded by overlays11; plan `docs/releases/e-p1-v2.7-overlays10-test.md` |
+| `builds/e-p1-v27-overlays9.json` | `1cc719f92573624a953723fa2d539d73607b697f2b02b447e590c016826e29af` | **2.7 alpha**: `overlays8` plus the battery percentage (#42) with its row BATTERY % (item 7040, slot 4928); FILM NAME moves from Custom F (the flash menu) to Custom D (DISP), BATTERY % after it (owner, 2026-12-23); 7/7 host checks (`--menu-only`); camera 2026-12-23: all good but the number under the stock battery icon at power-on; superseded by overlays10; sources in commit 1c804c2; plan `docs/releases/e-p1-v2.7-overlays9-test.md` |
+| `builds/e-p1-v27-overlays8.json` | `d74c5a3d61587d81549fc7c8dee8adb0b8b908c99691b31927e17c2e06e7664d` | sources in commit bb99825 (after the merge of the battery code, 63dbe22, the builder no longer gives this file); `overlays7` plus clean view (#51) and no name or meter in Live Control; 10/10 host checks, **passed on a camera 2026-12-23** (owner: "pass"); plan `docs/releases/e-p1-v2.7-overlays8-test.md` |
+| `builds/e-p1-v27-overlays7.json` | `dae74bd1cfb485c2b1e72c4be5de21ee3ec2fc390935dc43e18d6d110be9130f | no flicker with peaking (#49), clean crop edges (#163), PEAKING LVL back under PEAKING; 10/10 host checks; sources in commit 98817c4; **passed on a camera 2026-12-23** (owner: every changed step passes); plan `docs/releases/e-p1-v2.7-overlays7-test.md` |
+| `builds/e-p1-v27-overlays6.json` | `b335918a06469e50fa9bc121c27e6c4846393da6fcec93ec944d129b86f1bd70 | superseded by overlays7 before any flash; sources in commit ccb72de |
+| `builds/e-p1-v27-overlays5.json` | `bac62345850126d3c4b7f101d68ed64eaae9b01588d149554a35bc6885373324 | **passed on a camera 2026-12-23** (owner: ok; rows switch and are saved, marks gone in AF; live view shudders a little when moving, accepted); superseded by overlays6 (name position); sources in commit 070d2ef |
+| `builds/e-p1-v27-overlays4.json` | `b7dfea9b18b5efce501f3b2e03a34b72715c6f6c2c9a749d29681dc46b0953f2 | superseded by overlays5 (corner marks for the meter) before any flash; sources in commit 3c82d2d |
+| `builds/e-p1-v27-overlays3.json` | `fc79de94decf9cb2b879df1d6dfb733806bd7f60f08f81ae7b1882c3671f1541 | camera 2026-12-23: both rows switch, name and meter show; superseded by overlays4 (the owner wanted the camera's own font); sources in commit 5b46a19 |
+| `builds/e-p1-v27-overlays2.json` | `6c5cce61580f38edc355a422c727e978b1d03ce59d14207326897345f872354f | superseded: on the camera (2026-12-23) the pop-up did not move off OFF (no working copy for ids outside stock's ranges); sources in commit f2926e8 |
+| `builds/e-p1-v27-overlays.json` | `313918901afb21151db76b02ca9a63f6cead936701984a10dcc6e4ee66ad4da9 | superseded: on the camera (2026-12-23) the rows did not move off OFF, so neither overlay showed (value records in the raised section A tail, not yet loaded when the camera builds its lookup at start-up). Sources changed in place in the next commit; commit 53d7b6c holds them |
+
+```sh
+python3 -I tools/fetch.py e-p1
+python3 -I tools/make.py builds/e-p1-v27-overlays14.json                                                   # firmware from the spec
+python3 -I "research_notes/E-P1 overlay toggles/build_rows.py" <ABSOLUTE scratch dir> [--write]            # the spec from its sources
+```
+
+The builder compiles the compositor (recipe `sdk/specs/overlays.toml` over `builds/e-p1-v27-fnar.json`, needs `build/toolchain`), adds the #89
+contract and the rows, assembles `src/rows.S`, and proves the result with `tools/make.py`. Both commands were run and give the sha256 above.
+
+Checks, 2026-12-23: 23 tests in `research_notes/E-P1 overlay toggles/test`, 222 SDK tests, 89 of #89's, 21 emulator unit tests. Mutation:
+`build_rows.py` 611 of 660 killed (130 more in `main()` are not in the run; the full rebuild test covers it). Of the 49 left, one was a missing test
+(a failed assembler or linker with old files present, added since; not rerun); the rest are note texts (caught by the rebuild test), file-name case on this
+file system, and equivalents. `src/rows.S` against `emulator/ep1/rows.mjs`: 79 of 81 killed; the two left (a mask of 63, and falling through to stock
+code that ignores our ids) change nothing. CRAP at most 9.
+
+Checks for `e-p1-v27-overlays9` (2.7 alpha), 2026-12-23: 29 tests here, 230 SDK tests, 123 of #89's, every simulator and host suite
+(the widget suites with 45 new battery checks), 7/7 host checks on the card file; `e-p1-v26-ov` and `e-p1-v26-batt-diag` still rebuild byte
+for byte. New in the emulator: battery samples through the image's own capture stub at 0x6F1E0FA5 and the real live-view hook (first
+sample at once, median of three, never up, OFF, mains, Live Control, picture-only, 5 % cap), no battery pixel changes during a pass with
+peaking and all three widgets, and the crop replay checks all eight sets of left-out cells. Mutation: `pct.c` 91 of 111 (left: initial
+values overwritten before they are read, boundaries where both sides give the same percentage, a buffer one byte larger, and a
+terminator of 1, which draws nothing); `osd.c` 192 of 207 (as for #17, plus four header bytes of the '%' glyph that a 12-row box cannot
+show); `build_rows.py` 629 killed, 39 survived (note texts and site names, file-name case on this file system, signed struct formats and
+an alignment default that give the same bytes, a state-map fill that the rows' own entries overwrite; none in the new D tab code; `main()`
+140 not in the run). CRAP at most 10. Cost: 852,617 instructions a pass with peaking and all three widgets (782,033 before).
+
+Checks for `e-p1-v27-overlays2`, 2026-12-23: 23 tests, 10/10 host checks; the start-up check fails on `e-p1-v27-overlays` and passes here. Mutation:
+`build_rows.py` 557 killed, 40 survived (note texts, file-name case, equivalents as above; `main()` 127 not in the run), the value records in
+`src/rows.S` 12 of 14 by the emulator, the other 2 (the flag word at +2 and the last pad byte) by the unit test that compares them with BULB FOCUSING's.
+
+Checks for `e-p1-v27-overlays3`, 2026-12-23: 23 tests, 10/10 host checks. New in `emulator/ep1/rows.mjs`: the pop-up as the menu runs it (open, down,
+OK, open, up, OK) against BULB FOCUSING, from both saved values with the tables poisoned before open; both tables for all eight ids, their edges, dirty
+upper halves and the bytes behind them; every id of stock's ranges reads and writes its working copy as without the hooks; record lookups after the copy
+loops. It fails on `overlays2` and passes here. Mutation: `src/rows.S` working-table code 108 of 111 (the 3 left: the two setters' `retf` dropped falls
+into stock's path, which does nothing for our ids and returns the same way; table A's loop bound 21 writes one entry past its 4000 range, which is
+table B's id 0, and 0x6F394A6C, the only caller, refills table B next). `build_rows.py` 557 killed, 40 survived, the same kinds as before.

@@ -389,9 +389,10 @@ test('E108: recorded descriptions require the installed branch and intact film b
 
 test('E108: UI_IN rejects wrong ADC limits, key assignments and polarity', () => {
   const main = readFileSync(new URL('../build/OLY_E_108_1800_0000_0000/b0.bin', import.meta.url));
-  assert.match(check('108', main, true).stdout, /9 UI_IN press, hold and release sequences/);
+  assert.match(check('108', main, true).stdout, /12 UI_IN press, hold and release sequences/);
   for (const address of [0x7e1cce8e, 0x7e1ce1cc, 0x7e423688, 0x7e4236a8, 0x7e4235fc, 0x7e423614, 0x7e423634,
-    0x7e42349c, 0x7e4234a1, 0x7e423801]) {
+    0x7e42348c, 0x7e423494, 0x7e42349c, 0x7e4234a1, 0x7e4234ac, 0x7e4234b1, 0x7e4234f4,
+    0x7e423500, 0x7e42350c, 0x7e423524, 0x7e423528, 0x7e42352c, 0x7e423801]) {
     const damaged = Buffer.from(main);
     if (address === 0x7e423801) damaged[address - 0x7e101020] = 7;
     else damaged[address - 0x7e101020] ^= 1;

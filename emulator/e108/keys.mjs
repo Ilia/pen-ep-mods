@@ -55,8 +55,13 @@ export function checkKeys(lab) {
   assert.equal(sample(lab, 636), 256, 'E108 ADC last interval');
   assert.equal(sample(lab, 637), 0, 'E108 ADC release');
   assert.equal(sample(lab, 1023), 0, 'E108 ADC maximum');
-  // OK is bit 4 of the first group 7 byte, active low.
-  transition(lab, 7, 0xff, 0xef, 0x02000004);
-  transition(lab, 7, 0xef, 0xef);
-  transition(lab, 7, 0xef, 0xff, 0x02010004);
+  // Four active-low switches in the first byte of group 7. Check the
+  // GIO mapping independently of the key records the sender reads.
+  for (const [bit, pin, id] of [[2, 0x31, 0x120a], [3, 0x32, 0x1209], [4, 0x35, 4], [6, 0x42, 0x120b]]) {
+    const at = 0x7e4234dc + 12 * bit, pressed = 0xff ^ (1 << bit);
+    assert.deepEqual([ld32(at), ld32(at + 4), ld32(at + 8)], [pin, 3, 0], 'E108 UI_IN pin');
+    transition(lab, 7, 0xff, pressed, 0x02000000 | id);
+    transition(lab, 7, pressed, pressed);
+    transition(lab, 7, pressed, 0xff, 0x02010000 | id);
+  }
 }

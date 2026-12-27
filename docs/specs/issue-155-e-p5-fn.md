@@ -41,6 +41,26 @@ and the assignment read before naming a pin. The firmware's own
 event names identify FN as `9057/9058`, FN2 as `901C/901D` and
 Movie as `9012/9013`. The event ID precedes its string pointer.
 
+The stock routine replay now covers these four active-low group 7
+inputs in addition to the eight ADC keys:
+
+| Bit | Pin | UI_IN press | UI_IN release |
+|---:|---|---|---|
+| 2 | `31` | `0200120A` | `0201120A` |
+| 3 | `32` | `02001209` | `02011209` |
+| 4 | `35` | `02000004` | `02010004` |
+| 6 | `42` | `0200120B` | `0201120B` |
+
+For each press and release, the guest comparison must emit the
+corresponding edge. A held sample must return without another
+edge. The test also checks the 12-byte pin records. Twenty damaged
+controls change the emitter, ADC limits, key codes, polarity, group
+width and pin records.
+
+```sh
+build/node/bin/node --test --test-reporter=tap --test-name-pattern='^E108: UI_IN' emulator/check_pen.test.mjs
+```
+
 Check independent assignments in both orders, existing choices,
 disallowed modes, held shutter, repeated taps and cancellation. Commit
 settings once and restart with only flash pages. The final replay must

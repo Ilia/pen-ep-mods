@@ -795,7 +795,7 @@ if (code === '126') {
   console.log('PASS E108: 19 ART pages, 2 chroma selections, 2 peaking dispatches');
   console.log('PASS E108: live windows, both immediate review scalers and mode override');
   console.log('PASS E108: EXIF default, bounds and whole TIFF comparison');
-  console.log('PASS E108: ADC limits and 9 UI_IN press, hold and release sequences');
+  console.log('PASS E108: ADC limits and 12 UI_IN press, hold and release sequences');
 } else {
   checkSettings(p);
   if (code === '085') {

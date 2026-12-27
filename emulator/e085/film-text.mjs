@@ -36,7 +36,13 @@ export function filmBody(e) {
 // prepare independently of the version printed by the firmware.
 function overlayBody(e) {
   const call = Buffer.from(e.rd(0x6ea6d003, 7)).toString('hex');
-  if (call === 'dd030200000000') return 'B';
+  if (call === 'dd030200000000') {
+    // B and Z enter prepare at the same address, with different stack frames.
+    const entry = Buffer.from(e.rd(0x6ea6d206, 5)).toString('hex');
+    if (entry === 'cff0f8febc') return 'Z';
+    assert.equal(entry, 'cff0f8fecc', 'overlay prepare prologue');
+    return 'B';
+  }
   if (call === 'dd470100000000') return 'M';
   assert.equal(call, 'ddd60000000000', 'overlay prepare call');
   return 'O';

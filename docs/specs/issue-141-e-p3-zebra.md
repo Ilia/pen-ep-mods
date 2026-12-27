@@ -1,7 +1,7 @@
 # #141 [E-P3][2.7] Exposure zebra: build spec (research, 2026-12-23)
 
-Issue: https://github.com/Ilia/pen-ep-mods/issues/141. Milestone E-P3 2.7. Body E-P3, E085 fw 1.6. Static research; nothing built or
-flashed. Labels **V** / **I** / **U** as in `issue-147-e-p3-sdk-port.md`. The zebra is drawn by the same E-P3 marks body as peaking:
+Issue: https://github.com/Ilia/pen-ep-mods/issues/141. Milestone E-P3 2.7. Body E-P3, E085 fw 1.6. Section 7 supersedes the early
+recipe. Emulator only. Labels **V** / **I** / **U** as in `issue-147-e-p3-sdk-port.md`. The zebra is drawn by the same E-P3 marks body as peaking:
 the shared parts (hook, plane, frame, code region, P0) are in #147 sections 2-5 and 8-10 and the body in `issue-140-e-p3-focus-peaking.md`
 section 3; this spec gives the zebra's own rules, sites and tests.
 
@@ -61,16 +61,22 @@ hides. CRAP with the peaking body (one source); mutation: as #140 (owner decisio
 | 5 | Aspects, menu, playback, Live Control, HDMI, magnify | as #140 tests 5, 7, 8 |
 | 6 | Files | no zebra in any file (`tools/photo_check.py`) |
 
-## 7. Ready-to-build status
+## 7. BODY 1.Z emulator results
 
-Same as #140: sites V, design, recipe and plans written; gated by P0 (plane path, frame constants, luma range); the ZEBRA row is a
-later build (#147 D5), the first builds take `-DZEBRA_DEFAULT` (one build per level for the camera test). No other U.
+The [shared marks pass](issue-140-e-p3-focus-peaking.md#7-shared-marks-pass-on-body-1b)
+reads the Custom Menu D setting 7045: Off, Low (250), Normal (235) and
+High (220). A supplied ramp from 200 to 255 checked all three inclusive
+thresholds. At the clipping threshold a coincident peaking mark remained
+magenta. The virtual flash replay checked a complete 4×4 magenta cell on
+the composited LCD in S-AF, MF and C-AF. Clean INFO hid both aids.
+The camera still has to confirm the extended reset copy, actual luma
+range and the visibility of marks alongside native AF.
 
 ## Builds: reproduce and rebuild
 
 | Build | Build spec | sha256 | Pinned | State |
 |---|---|---|---|---|
-| `e-p3-v27-sa` (with #140) | `builds/e-p3-v27-sa.json` | not built | no | spec ready, after P0 |
+| `e-p3-v27-sa` (with #140) | `builds/e-p3-v27-sa.json` | not pinned | no | virtual flash tested, packing pending |
 
 1. Firmware: `python3 -I tools/fetch.py e-p3` then `python3 -I tools/make.py builds/e-p3-v27-sa.json`.
-2. Build spec: `python3 -I sdk/build.py sdk/specs/e-p3-sa.toml <absolute scratch> --write-spec`.
+2. Build spec: `python3 -I "research_notes/E-P3 live view/build_aids.py" builds/e-p3-v27-sa.json`. Requires the MN10300 toolchain in `build/toolchain` and the 1.B menu spec. Checks source and stock hashes, linked code, available space, overlaps and container verification.

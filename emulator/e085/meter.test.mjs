@@ -52,9 +52,9 @@ if (image) test('E085: Live Control MF drives the relative meter on the shooting
   const lab = await boot(image);
   const { e } = lab;
   const version = filmBody(e);
-  assert.ok(['M', 'B'].includes(version));
+  assert.ok(['M', 'B', 'Z'].includes(version));
   selectEnglish(lab);
-  if (version === 'B') enableAid(lab, 7041);
+  if ('BZ'.includes(version)) enableAid(lab, 7041);
   screen(lab, 2, 3, null);
   press(lab, 'OK');
   for (let i = 0; i < 8; i++) press(lab, 'DOWN');

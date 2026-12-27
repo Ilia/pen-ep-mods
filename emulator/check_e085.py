@@ -120,7 +120,7 @@ def check_aspects(stock: bytes, main: bytes, image: Path) -> None:
     # the shooting layouts independently. Even a lone jump needs a replay.
     sites = [(0x415C80, 16), (0xAF0692, 1), (0xAF06AA, 1),
              (0xAB5F37, 5), (0xAB21AF, 6), (0xABFA9A, 6), (0x9FA7C9, 6), (0xA45480, 6), (0x47CFC2, 5)]
-    if not development_body(main, "AFWLCVSTOMB") and all(main[a:a+n] == stock[a:a+n] for a, n in sites):
+    if not development_body(main, "AFWLCVSTOMBZ") and all(main[a:a+n] == stock[a:a+n] for a, n in sites):
         return
     run_replays(image, "E085_ASPECT_IMAGE", {
         "aspect.test.mjs": "E085: full-frame MakerNotes for all nine aspect choices",
@@ -133,7 +133,7 @@ def check_buttons(stock: bytes, main: bytes, image: Path) -> None:
     # enough to require a replay, even if another part has gone missing.
     sites = [(0xBE7E64, 4), (0x414DE4, 16), (0x414E0C, 16), (0x46B5E0, 351),
              (0x6F0CCEC8 - 0x6E601420, 4), (0x6F0CD3DA - 0x6E601420, 4)]
-    if development_body(main, "FWLCVSTOMB") or any(main[a:a+n] != stock[a:a+n] for a, n in sites):
+    if development_body(main, "FWLCVSTOMBZ") or any(main[a:a+n] != stock[a:a+n] for a, n in sites):
         run_replays(image, "E085_ACTIONS_IMAGE", {
             "actions.test.mjs": "E085: Fn1 and Fn2 picker wraps, shooting actions and committed assignments",
         })
@@ -143,22 +143,24 @@ def check_descriptions(stock: bytes, main: bytes, image: Path) -> None:
     # Refuse partial installations, including a build with the table but
     # no jump, or a BODY 1.E marker with the entire name hook removed.
     sites = [(0x2D673D, 5), (0x2792E0, 99), (0x279360, 160)]
-    if development_body(main, "ELCVSTOMB") or any(
+    if development_body(main, "ELCVSTOMBZ") or any(
             main[a:a+n] != stock[a:a+n] for a, n in sites):
         tests = {
             "description.test.mjs": "E085: seven film names and two stock descriptions on the virtual card",
         }
-        if development_body(main, "LCVSTOMB"):
+        if development_body(main, "LCVSTOMBZ"):
             tests["drive.test.mjs"] = "E085: sequential and single drive in all ten ART slots"
             tests["session.test.mjs"] = "E085: sequential capture saves each exposure in the six film slots"
-        if development_body(main, "STOMB"):
+        if development_body(main, "STOMBZ"):
             tests["looks.test.mjs"] = "E085: six LUT1 slots, named captures and fallback on restart"
-        if development_body(main, "OMB"):
+        if development_body(main, "OMBZ"):
             tests["overlay.test.mjs"] = "E085: film label yields to native AF, clean INFO, MENU and Live Control"
-        if development_body(main, "MB"):
+        if development_body(main, "MBZ"):
             tests["meter.test.mjs"] = "E085: Live Control MF drives the relative meter on the shooting LCD"
-        if development_body(main, "B"):
+        if development_body(main, "BZ"):
             tests["custom-menu.test.mjs"] = "E085: six Custom Menu rows, stock MF Assist, wrap, cancel and flash-only restart"
+        if development_body(main, "Z"):
+            tests["aids.test.mjs"] = "E085: shooting LCD zebra and MF peaking through Live Control and clean INFO"
         run_replays(image, "E085_EXIF_IMAGE", tests)
 
 
@@ -166,7 +168,7 @@ def main() -> int:
     patched = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "build/e-p3-no-ibis-v17/card/DCOLYMP/E0859999.BIN"
     sbl, pbl = unpack(STOCK.read_bytes())[0], unpack(patched.read_bytes())[0]
     mode = stabiliser_mode(sbl[0].code, pbl[0].code)
-    if development_body(pbl[0].code, "IEAFWLCVSTOMB") and mode != "setting":
+    if development_body(pbl[0].code, "IEAFWLCVSTOMBZ") and mode != "setting":
         raise SystemExit("development build missing setting-controlled stabiliser")
     check_buttons(sbl[0].code, pbl[0].code, patched)
     check_descriptions(sbl[0].code, pbl[0].code, patched)

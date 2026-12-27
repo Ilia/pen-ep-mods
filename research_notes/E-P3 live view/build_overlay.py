@@ -17,13 +17,15 @@ WAIT, STORE = 0x6E89AF67, 0x6E8904C3
 IMAGE = "9d2dd76aa5745c9782243f6212e98cc4876b9cb8116c1d078f5a4a3f17c9e7b3"
 
 
-def link(*, meter=False, battery=False, menu=False):
+def link(*, meter=False, battery=False, menu=False, marks=False):
+    menu = menu or marks
     with TemporaryDirectory(dir=ROOT / "build") as tmp:
         elf, raw = Path(tmp) / "overlay.elf", Path(tmp) / "overlay.bin"
         run([PREFIX + "gcc", "-ffreestanding", "-Os", "-Wall", "-Werror", "-fno-builtin", "-nostdlib",
              *(["-DWITH_METER"] if meter or battery or menu else []),
              *(["-DWITH_BATTERY"] if battery or menu else []),
              *(["-DWITH_MENU"] if menu else []),
+             *(["-DWITH_MARKS"] if marks else []),
              f"-Wl,--no-relax,-T,{HERE / 'overlay.ld'}", HERE / "overlay.S", HERE / "overlay.c", "-o", elf],
             check=True)
         run([PREFIX + "objcopy", "-O", "binary", "-j", ".overlay", elf, raw], check=True)

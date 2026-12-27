@@ -13,6 +13,7 @@ import { resetInterp, run, setBreakpoints, RUN_BP, RUN_LIMIT } from '../../third
 import { initMemory, addRegion, DRAM_OFF, K_RAM, dbgWrite, dbgRead, st8, st16, st32, ld32 } from '../../third_party/om-emu/emu/src/core/mem.mjs';
 
 const switches = process.env.E085_SWITCHED;
+const marks = process.env.E085_SCREEN_AIDS;
 const battery = process.env.E085_BATTERY;
 const binary = battery || process.env.E085_METER || process.env.E085_OVERLAY;
 const tick = 0x6ea6d000, commit = tick + 20, loader = 0x6ea77000, resume = 0x6e8904c9;
@@ -22,7 +23,7 @@ const img1 = 0x6034cb10, img3 = img1 + 8, video = 0xada76300, reg = 0x9a900040;
 const bytes = (a, n) => Buffer.from(dbgRead(a, n));
 
 function init(image = binary) {
-  initMemory(16 << 20);
+  initMemory(17 << 20);
   resetInterp();
   const pages = [0, 0x60300000, 0x60500000, 0x60600000, 0x60700000, 0x6e800000, 0x6ea00000, 0x9a900000, 0xaea00000];
   for (const [i, base] of pages.entries())
@@ -60,7 +61,7 @@ function execute(pc, mode, stock = af, duringScan, settings) {
   R[0] = stock;
   S.insns = 0;
   S.fault = null;
-  S.limit = 1e6;
+  S.limit = settings?.length === 7 ? 3e6 : 1e6;
   const end = pc === tick ? loader : resume;
   setBreakpoints([getter, end]);
   if (duringScan) {
@@ -91,22 +92,39 @@ function execute(pc, mode, stock = af, duringScan, settings) {
 // underlying parameter service returns fixture values.
 function readSettings(step, mode, settings) {
   const seen = [];
+  const aspect = 0x6e85e1dd;
   function reply(value) {
     R[0] = value;
     setBreakpoints([R[MDR]]);
     step();
-    setBreakpoints([getter, loader]);
+    setBreakpoints([getter, loader, aspect]);
     step();
   }
   reply(mode);
-  while (R[PC] === getter) {
+  while (R[PC] === getter || R[PC] === aspect) {
+    if (R[PC] === aspect) {
+      assert.equal(R[3], 392);
+      assert.ok(!seen.includes(6));
+      seen.push(6);
+      reply(settings[6]);
+      continue;
+    }
     const index = R[1] - 10728;
     assert.deepEqual([R[0], R[4]], [0x85d4, 0]);
-    assert.ok(index >= 0 && index < 3 && !seen.includes(index));
+    assert.ok(index >= 0 && index < Math.min(6, settings.length) && !seen.includes(index));
     seen.push(index);
     reply(settings[index]);
   }
-  assert.deepEqual(seen.sort(), [0, 1, 2]);
+  if (settings.length === 3) assert.deepEqual(seen.sort(), [0, 1, 2]);
+  else {
+    const known = [video, 0xadb66300, 0xad986300].includes(ld32(img1) >>> 0);
+    assert.equal(seen.includes(5), known, 'read zebra only for known video buffers');
+    for (const index of [0, 2]) assert.ok(seen.includes(index));
+    const focus = ld32(0x60575e04) >>> 0;
+    const manual = Boolean(focus && bytes(focus + 5, 1)[0] === 1);
+    assert.equal(seen.includes(1), manual);
+    assert.equal(seen.includes(3), manual && known);
+  }
 }
 
 if (binary) test('E085 overlay: draw only named modes and never overwrite the displayed plane', () => {
@@ -523,13 +541,17 @@ if (battery) test('E085 battery: ADC boundaries and simultaneous label, meter an
   icon(false);
 });
 
-if (switches) test('E085 menu: independently switch battery, MF meter and film name through the row getter', () => {
-  init(switches);
+function initRows(image) {
+  init(image);
   addRegion({ base: 0x6e600000, size: 0x100000, kind: K_RAM, name: 'parameters', off: DRAM_OFF + 0xf00000 });
   dbgWrite(getter, Buffer.from([0xdf, 0xc0, 12]));
   const ops = JSON.parse(readFileSync(process.env.E085_MENU_OPS));
   for (const at of [0x6e85e1d8, 0x6ea71000])
     dbgWrite(at, Buffer.from(ops.find(op => op.at === at).new, 'hex'));
+}
+
+if (switches) test('E085 menu: independently switch battery, MF meter and film name through the row getter', () => {
+  initRows(switches);
   st16(source, 512);
   st16(level, 100);
   sample(745, true);
@@ -573,4 +595,123 @@ if (switches) test('E085 menu: independently switch battery, MF meter and film n
   st8(0x607147a9, 9);
   assert.equal(execute(tick), 0);
   assert.equal(execute(commit), af);
+});
+
+function initMarks() {
+  initRows(marks);
+  dbgWrite(active + 32, Buffer.alloc(8));
+  dbgWrite(0x6e85e1dd, Buffer.from([0xdf, 0xc0, 16]));
+  addRegion({ base: 0x6e900000, size: 0x100000, kind: K_RAM, name: 'LCD tables', off: DRAM_OFF + 0x1000000 });
+  for (const [i, [w, h]] of [[640, 480], [640, 426], [640, 360], [480, 480], [608, 480],
+    [640, 320], [640, 236], [640, 274], [360, 480]].entries()) {
+    st16(0x6e9e1e7a + i * 10, w);
+    st16(0x6e9e1e7c + i * 10, h);
+  }
+  st32(0x60575e04, mf - 5);
+  st8(mf, 1);
+  for (let i = 0; i < 8; i++) st32(0x9a900380 + 4 * i, 0x808000 + i);
+}
+
+function renderMarks(peak, level, zebra, aspect = 1, widgets = 0) {
+  const values = [widgets, widgets, widgets, peak, level, zebra, aspect];
+  const plane = execute(tick, 100, af, undefined, values);
+  assert.equal(execute(commit), plane || af);
+  if (!plane) return null;
+  assert.ok(plane === front || plane === back);
+  return bytes(plane, size);
+}
+
+if (marks) test('E085 marks: thresholds, colours, MF, stale frames and native AF priority', () => {
+  initMarks();
+  const centre = 240 * 1600 + 800, pixel = 120 * 448 + 200;
+  const frame = Buffer.alloc(1600 * 480, 255);
+  for (let i = 0; i < frame.length; i += 2) frame[i] = 40;
+  const original = bytes(0x9a900380, 32);
+  const peakInk = 0x9a900394, zebraInk = 0x9a900398;
+  assert.ok(renderMarks(0, 0, 0) === null, 'all aids disabled');
+  assert.deepEqual(bytes(0x9a900380, 32), original);
+  for (const [colour, level, threshold, ink] of [[1, 0, 40, 0xff544c], [2, 1, 64, 0x9400e1], [3, 2, 24, 0x8080ff]]) {
+    frame[centre + 2] = 40 + threshold - 11;
+    frame[centre + 1600] = 30;
+    dbgWrite(video, frame);
+    const blank = renderMarks(colour, level, 0);
+    assert.equal(ld32(active + 32), 0x100 + 16 * level + colour);
+    assert.equal(blank.filter(Boolean).length, 0);
+    const shown = ld32(reg) >>> 0;
+    st8(video + centre + 2, 40 + threshold - 10);
+    assert.deepEqual(renderMarks(colour, level, 0), blank, 'one skipped pass');
+    const data = renderMarks(colour, level, 0);
+    assert.equal(data.filter(Boolean).length, 4);
+    for (const offset of [0, 1, 448, 449]) assert.equal(data[pixel + offset], 5);
+    assert.deepEqual(bytes(shown, size), blank, 'displayed buffer was overwritten');
+    assert.equal(ld32(peakInk), ink);
+    assert.equal(ld32(zebraInk), 0x808000);
+  }
+  for (const [choice, limit] of [[1, 250], [2, 235], [3, 220]]) {
+    for (let i = 0; i < 56; i++) st8(video + centre + 8 * i, 200 + i);
+    const ramp = renderMarks(0, 0, choice);
+    for (let i = 0; i < 56; i++) assert.equal(ramp[pixel + 2 * i], 200 + i >= limit ? 6 : 0);
+    assert.equal(ld32(zebraInk), 0xead469);
+    st8(video + centre, limit - 1);
+    assert.equal(renderMarks(1, 0, choice)[pixel], 5);
+    st8(video + centre, limit);
+    assert.equal(renderMarks(0, 0, choice)[pixel], 6);
+    assert.equal(renderMarks(1, 0, choice)[pixel], 6);
+    assert.equal(ld32(zebraInk), 0xead469);
+  }
+  for (const focus of [0, 2]) {
+    st8(mf, focus);
+    assert.ok(renderMarks(1, 0, 0) === null, 'peaking outside MF');
+    assert.equal(renderMarks(1, 0, 3)[pixel], 6);
+  }
+  st8(af + 239 * 448 + 359, 2);
+  assert.equal(execute(commit), af);
+  assert.equal(ld32(peakInk), 0x808000);
+  assert.equal(ld32(zebraInk), 0x808000);
+  assert.deepEqual(bytes(0x9a900380, 20), original.subarray(0, 20));
+  assert.equal(ld32(0x9a90039c), 0x808007);
+  st8(af + 239 * 448 + 359, 0);
+  assert.equal(execute(commit), ld32(active) >>> 0);
+  assert.equal(ld32(zebraInk), 0xead469);
+  st8(mf, 1);
+  for (const code of [0, 10]) assert.ok(renderMarks(1, 0, 1, code) === null, `invalid aspect ${code}`);
+  assert.ok(renderMarks(4, 0, 4) === null, 'invalid aid settings');
+  for (const addr of [0xadb66300, 0xad986300]) {
+    for (const a of [img1, reg - 8, 0x606065d0]) st32(a, addr);
+    dbgWrite(addr, Buffer.alloc(1600 * 480, 255));
+    assert.equal(renderMarks(0, 0, 1)[pixel], 6);
+    assert.ok(renderMarks(0, 0, 0) === null, 'zebra disabled');
+  }
+  st32(0x60575e04, 0);
+  assert.ok(renderMarks(1, 0, 0) === null, 'no focus record');
+  for (const a of [img1, reg - 8, 0x606065d0]) st32(a, 0xada76304);
+  assert.ok(renderMarks(1, 0, 1) === null, 'unknown video frame');
+});
+
+if (marks) test('E085 marks: nine LCD crops, widget precedence and guard cells', () => {
+  initMarks();
+  dbgWrite(video, Buffer.alloc(1600 * 480, 240));
+  assert.ok(renderMarks(0, 0, 1)?.equals(Buffer.alloc(size)));
+  for (const [code, left, top] of [[1, 12, 2], [2, 12, 9], [3, 12, 17], [4, 32, 2], [5, 16, 2],
+    [6, 12, 22], [7, 12, 33], [8, 12, 28], [9, 47, 2]]) {
+    const actual = renderMarks(0, 0, 2, code);
+    const expected = Buffer.alloc(size);
+    for (let y = 2 * top; y < 240 - 2 * top; y++)
+      expected.fill(6, 448 * y + 2 * left, 448 * y + 360 - 2 * left);
+    assert.ok(actual?.equals(expected), `crop ${code}`);
+  }
+  // All nine stock widths are multiples of eight. Exercise the partial
+  // cell case separately: a 42-pixel margin rounds up to 11 cells.
+  st16(0x6e9e1e7a, 636);
+  const row = renderMarks(0, 0, 2, 1).subarray(120 * 448, 120 * 448 + 360);
+  assert.deepEqual(row, Buffer.alloc(360).fill(6, 26, 334));
+  st16(0x6e9e1e7a, 640);
+  st16(source, 512);
+  st16(level, 100);
+  sample(745, true);
+  const plain = renderMarks(0, 0, 0, 1, 1);
+  const combined = renderMarks(1, 0, 2, 1, 1);
+  assert.ok(plain.filter(Boolean).length === 52 * 18 + 2820 + 16 * 18);
+  assert.ok(combined.every((v, i) => !plain[i] || v === plain[i]));
+  assert.equal(combined[120 * 448 + 180], 6);
 });

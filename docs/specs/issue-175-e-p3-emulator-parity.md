@@ -14,11 +14,16 @@ and executed instructions. A normal idle halt is allowed. A parked core,
 a recorded core problem or refused MMIO fails the check even if the primary
 reaches the expected frame, idle stop or service return. The service
 harness restores the registers before reporting the failure. The boot
-and updater drivers use the same machine check.
+and updater drivers also require evidence of CPU 1 execution. Staging
+clears the research variables for these drivers as well as the named
+replays: an inherited `E085_EXTRA` could otherwise hide refused MMIO
+by enabling a trial register block for both stock and candidate.
 
-Twelve targeted host tests passed. Fourteen core-status mutations and
-14 boot/updater mutations were caught. `startupChecks` scored 19 CRAP,
-`replayFor` 3, `callAt` 5 and `checkMachine` 4. These checks do not
+Twelve targeted host tests passed. Both drivers rejected eight injected
+failures each, including a secondary CPU that never started or executed
+zero instructions. The tests caught 14/14 core-status, 20/20 boot and
+updater and 8/8 environment mutations. `startupChecks` scored 19 CRAP,
+`replayFor` 3, `callAt` 5 and both machine checks 4. These checks do not
 model a physical watchdog or explain the E-PL8 camera resets.
 
 | Check (E-P1 2.7, board/49) | E085 state | Where |

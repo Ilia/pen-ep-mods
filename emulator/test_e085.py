@@ -66,11 +66,16 @@ class Reports(unittest.TestCase):
             self.assertFalse(gate.same_but(wrong, diffs))
 
     def test_driver_failure_is_fatal_even_with_output(self):
-        with patch.object(subprocess, "run", side_effect=subprocess.CalledProcessError(1, "node")) as run:
-            with self.assertRaises(subprocess.CalledProcessError):
-                gate.run("report", gate.STOCK)
-            run.assert_called_once_with([gate.NODE, gate.DRIVER, "report", str(gate.STOCK)],
-                                        stdout=subprocess.PIPE, text=True, timeout=1800, check=True)
+        env = {"E085_EXTRA": "99000000", "E085_FACE_OPS": "trial.json", "NODE_OPTIONS": "--trace-warnings"}
+        with patch.dict(gate.os.environ, env, clear=True), \
+                patch.object(subprocess, "run", side_effect=subprocess.CalledProcessError(1, "node")) as run:
+            for command in ("report", "update"):
+                with self.assertRaises(subprocess.CalledProcessError):
+                    gate.run(command, gate.STOCK)
+                run.assert_called_once_with([gate.NODE, gate.DRIVER, command, str(gate.STOCK)],
+                                            env={"NODE_OPTIONS": "--trace-warnings"}, stdout=subprocess.PIPE,
+                                            text=True, timeout=1800, check=True)
+                run.reset_mock()
 
     def test_setting_replay_failure_stops_the_candidate(self):
         with tempfile.TemporaryDirectory() as d:

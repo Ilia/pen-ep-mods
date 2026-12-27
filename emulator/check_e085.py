@@ -23,8 +23,15 @@ NODE, DRIVER = ROOT / "build/node/bin/node", ROOT / "emulator/boot-e085.mjs"
 STOCK = ROOT / "firmware/OLY_E_085_1600_0000_0000.BIN"
 
 
+def packed_env() -> dict[str, str]:
+    # Research probes can replace flash bytes or turn unmodelled device
+    # accesses into successful reads and writes (E085_EXTRA).
+    return {k: v for k, v in os.environ.items() if not k.startswith("E085_")}
+
+
 def run(*args: str) -> str:
-    return subprocess.run([NODE, DRIVER, *map(str, args)], stdout=subprocess.PIPE, text=True, timeout=1800, check=True).stdout
+    return subprocess.run([NODE, DRIVER, *map(str, args)], env=packed_env(), stdout=subprocess.PIPE,
+                          text=True, timeout=1800, check=True).stdout
 
 
 def card(d: Path, data: bytes) -> Path:
@@ -83,9 +90,7 @@ def stabiliser_mode(stock: bytes, main: bytes) -> str:
 
 def run_replays(image: Path, variable: str, tests: dict[str, str]) -> None:
     """Node counts a file with no matching tests as a pass. Require the named TAP results."""
-    # Research probes can replace bytes in virtual flash. Only run the
-    # packed candidate, even from a shell used for an earlier trial.
-    env = {k: v for k, v in os.environ.items() if not k.startswith("E085_")}
+    env = packed_env()
     env[variable] = str(image.resolve())
     pattern = "|".join(re.escape(name) for name in tests.values())
     result = subprocess.run(

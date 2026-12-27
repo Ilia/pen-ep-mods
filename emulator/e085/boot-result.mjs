@@ -2,7 +2,8 @@
 // invalidates the run even when every block already matches the file.
 export function checkBootRun(e, result) {
   if (result.why !== 'labtime') throw new Error(`E085 stopped early: ${JSON.stringify(result)}`);
-  checkMachine(e);
+  const cpu1 = checkMachine(e);
+  if (!cpu1.started || !(cpu1.insns > 0)) throw new Error('E085 CPU 1 did not run');
 }
 
 // A fault on the secondary core parks it. The primary can still reach
@@ -14,4 +15,5 @@ export function checkMachine(e) {
   if (failure) throw failure;
   if (cpu1.parked) throw new Error(`E085 CPU 1 parked: ${cpu1.parked}`);
   if (e.denied.length) throw new Error(`E085 refused MMIO: ${JSON.stringify(e.denied[0])}`);
+  return cpu1;
 }

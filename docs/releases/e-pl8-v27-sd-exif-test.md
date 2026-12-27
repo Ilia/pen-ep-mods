@@ -7,6 +7,10 @@ This trial keeps the corrected badges and original Fn button. The
 [brief distortion at power-on](e-pl8-v27-crops-test.md#brief-distortion-on-power-up)
 remains under investigation.
 
+The LUMIX card had the badge updater and no LOOKS folder. The replacement
+updater and `LOOKS/ART5.LUT` both matched their SHA-256 pins on read-back
+before ejection. Camera installation and capture checks are pending.
+
 ## One update, three RAW+JPEG pairs
 
 1. Start with only the test `LOOKS/ART5.LUT` in the card's LOOKS folder.

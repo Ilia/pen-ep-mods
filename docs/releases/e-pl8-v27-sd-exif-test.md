@@ -376,6 +376,25 @@ case caught it. All 22 instructions ran, and all 22 deletions, 12
 pointer corruptions and three redirect changes were detected. Maximum
 CRAP was 5. These are guest pointer checks, not a camera display test.
 
+#### Native English Picture Mode screens
+
+With the original ART5 file, the guest selected English through the
+setup menu and opened Picture Mode via `OK UP`. The six plain lookups
+used table `0xbfd26c68` and IDs 67, 68, 66, 65, 64 and 69. At 1 ms per
+queued read, 14 reads finished by 120.88 ms and the guest selected ART5
+at 221.73 ms. At 150 ms it selected built-ins at 221.80 ms and finished
+after two reads at 406.37 ms. Both runs reached the 3 and 6 second
+watchdog calls.
+
+The firmware-rendered LCD matched the six built-in reference screens
+in the late run. Only ART5 differed in the timely run: the RGB SHA-256
+changed from `69485a481506…` to `4973e8b40b4e…`. This exercises the
+plain name in Live Control, not the icon-prefixed view or photo output.
+
+```sh
+node --test --test-name-pattern='E126 native SD bank: only ART5 changes' emulator/epl8/sd.test.mjs
+```
+
 #### Native reservation check
 
 The first native attempt with six files and 1 ms read delays reached

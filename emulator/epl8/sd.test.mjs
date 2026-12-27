@@ -70,7 +70,7 @@ function checkBoot(frames,mask,first){
   }
   return last.sdBank;
 }
-test('E126 native SD bank: original ART5 card at creation and remount',nativeBank,t=>{
+function art5Card(){
   const spec=JSON.parse(readFileSync(`builds/${baseline}.json`));
   const curve=spec.ops.find(op=>op.block===0 && Number(op.offset)===0xe6230);
   const fixture=Buffer.alloc(722);
@@ -78,16 +78,33 @@ test('E126 native SD bank: original ART5 card at creation and remount',nativeBan
   fixture.write(curve.new,16,512,'hex');
   assert.equal(createHash('sha256').update(fixture).digest('hex'),
     'de665479a08a8c16001300c50daedcbd6a4c3d02cf3c29c399a15952529bff63');
+  return [null,null,null,null,fixture];
+}
+test('E126 native SD bank: original ART5 card at creation and remount',nativeBank,t=>{
   const dir=mkdtempSync(join(tmpdir(),'e126-remount-'));
   t.after(()=>rmSync(dir,{recursive:true,force:true}));
   const keys=['--native','--trial-sd-bank','1',...Array(6).fill('WAIT'),'MENU','MENU','HALF'];
   const img=join(dir,'album.img');
-  const frames=session(t,baseline,[null,null,null,null,fixture],['--save-card',img,...keys]);
+  const frames=session(t,baseline,art5Card(),['--save-card',img,...keys]);
   for(const run of [frames,session(t,baseline,img,keys)]){
     const b=checkBoot(run,16,defaults);
     assert.ok(b.reads>0);
     assert.equal(b.word&1024,1024);
   }
+});
+test('E126 native SD bank: only ART5 changes on the English Picture Mode screen',nativeBank,t=>{
+  function screens(delay,mask){
+    const frames=session(t,baseline,art5Card(),['--native','--trial-sd-bank',String(delay),
+      'MENU','UP','RIGHT','DOWN','RIGHT','DOWN','OK','MENU','OK','UP',...Array(12).fill('RIGHT')]);
+    const b=checkBoot(frames,mask,defaults);
+    assert.ok(b.reads>0 && b.watchdog.some(ms=>ms>=6000));
+    return frames.slice(-6).map(f=>f.sha256);
+  }
+  const builtin=screens(150,0);
+  assert.equal(builtin[4],'69485a4815067bb10bffa4a6dfd0c5b346cd7319ec5242391de2c1e9d0bd91dc');
+  const expected=builtin.slice();
+  expected[4]='4973e8b40b4ec7f756bc4eceadedbd0b62034ab6bf5f0dbe0c7b5e2af4c5b835';
+  assert.deepEqual(screens(1,16),expected);
 });
 test('E126 native SD bank: empty slot, blank card and malformed files',nativeBank,t=>{
   const keys=['--native','--trial-sd-bank','0',...Array(6).fill('WAIT'),'MENU','MENU','HALF'];

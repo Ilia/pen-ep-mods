@@ -82,8 +82,11 @@ in the ORFs are 4:3; these files do not establish how playback frames them.
 The owner reported missing white boxes and a missing selected ratio. In the
 combined trial the guest drew plain text for all four additions. With XPN
 saved in both banks, the shooting display had an empty space and Live
-Control could show 4:3 when reopened on another row. The saved ratio
-remained 7. The existing selector pixel checks covered the focused row only.
+Control could briefly show 4:3 when reopened on another row. Repeating
+the same sequence with a 400 ms wait on the original image produced
+unboxed XPN on that row. The saved ratio remained 7. This does not
+establish a persistent 4:3 fallback. The original selector pixel checks
+covered the focused row only.
 
 The lab switch `--trial-crop-icons` applies an in-memory experiment to the
 pinned combined trial. The firmware draws the boxes and selected highlights.

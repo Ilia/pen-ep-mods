@@ -40,6 +40,7 @@ TARGETS["ring23"] = ("ring23.c", 23, None)
 TARGETS["ring24"] = ("ring24.c", 24, None)
 TARGETS["ring25"] = ("ring25.c", 25, None)
 TARGETS["ring27"] = ("ring27.c", 27, None)
+TARGETS["ring28"] = ("ring27.c", 28, None)
 
 import os
 MAX_JOBS = 2  # mutation workers at most: wider runs crashed the Mac mini (2026-12-09)
@@ -105,9 +106,9 @@ def main(scratch: Path, jobs: int = 4, target: str = "ring") -> int:
         import scenarios7
         scenarios7.stock(scratch)
         script = __import__(f"scenarios{v2}").build()
-    elif v2 == 27:
+    elif v2 in (27, 28):
         import scenarios27
-        script = scenarios27.build(scratch)
+        script = scenarios27.build(scratch, contact=v2 == 28)
     elif v2 == 6:
         import scenarios6
         script = scenarios6.build()
@@ -115,6 +116,9 @@ def main(scratch: Path, jobs: int = 4, target: str = "ring") -> int:
         script = scenarios.build(v2 == 2, v2 == 3, v2 == 5)
     (scratch / "script.h").write_text(scenarios.header(script))
     src = (HERE / "src" / name).read_text()
+    if v2 in (27, 28):
+        src = re.sub(r"#ifdef CONTACT\n(.*?)(?:#else\n(.*?))?#endif\n",
+                     lambda m: m[1] if v2 == 28 else m[2] or "", src, flags=re.S)
     for header in ("live.h", "repeat.h", "receive.h", "aperture.h", "rotation.h", "postshot.h"):
         include = f'#include "{header}"'
         if include in src:
@@ -122,7 +126,7 @@ def main(scratch: Path, jobs: int = 4, target: str = "ring") -> int:
     if 7 <= v2 <= 25:
         header = (HERE / "src/private.h").read_text()
         if v2 == 9:  # the S-AF-only helpers are not linked in this variant
-            header = header[:header.index("static unsigned idle")] + header[header.index("static unsigned word"):]
+            header = header[:header.index("#ifdef TRACE_GATES")] + header[header.index("static unsigned word"):]
         if v2 == 25:
             # ring25 defines ANY_LENS and not TRACE_GATES. Don't count
             # mutants in the branches the compiler removes.

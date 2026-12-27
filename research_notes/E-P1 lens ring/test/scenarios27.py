@@ -7,7 +7,7 @@ STATE, BUF, REQUEST = 0xAF33D900, 0x60310000, 0x60322000
 MASK = LOG + 0x320
 
 
-def build(scratch, full=False):
+def build(scratch, full=False, contact=False):
     beta = json.loads((Path(__file__).resolve().parents[3] / "builds/e-p1-v27-beta1.json").read_text())
     text, = (o["new"] for o in beta["ops"] if o["note"].startswith(".text "))
     (scratch / "beta.text").write_bytes(bytes.fromhex(text))
@@ -22,7 +22,7 @@ def build(scratch, full=False):
 
     def finish(phase):
         # The normal regression also runs every intervening display pass.
-        ticks = 150 if phase & 1 else 60
+        ticks = 150 if phase & 1 and not contact else 60
         if not full:
             s.op("P32", STATE + 4, ticks - 2)
         s.run(ticks - 1 if full else 1)
@@ -48,6 +48,10 @@ def build(scratch, full=False):
         check(0, 2)
 
     s.op("LIVE")
+    half, shutter = 0x601E5D5C, 0x601E5D48
+    if contact:
+        s.op("P8", half, 0xFE)
+        s.op("P8", shutter, 0xFF)
     s.op("P8", REQUEST + 16, 1)
     s.set(id=0x120A, li0=2, lk=1, md=4, c6=0x835, dr=1)
     s.op("P32", 0x601E77C4, 0x20123456)
@@ -128,10 +132,21 @@ def build(scratch, full=False):
     finish(7)
     reply()
     finish(8)
+    if contact:
+        reply()
+        s.run(162)  # former AF prompt would already have expired
+        check(0, 9)
+        check(4, 0)
+        check(232, 0)
+        s.op("P8", half, 0xFC)
+        s.set(face=0)
     s.op("P8", BUF + 10, 1)
     s.op("P16", BUF + 28, 0x800)
     s.set(e70=1)
     reply()
+    if contact:
+        check(232, 1)
+        s.op("P8", half, 2)
     s.op("P16", BUF + 28, 0x835)
     reply()
     reply()
@@ -157,6 +172,10 @@ def build(scratch, full=False):
         "CAP GT20123456 00000034", "C6 DR 00000835 00000001",
         "ON REV00000003 00000001",
     ]
+    if contact:
+        lines[1] = "P28 LN0000000A 0000001F"
+        lines[7] = "AF N  00000004 30000400"
+        lines[11] = "KEY GT00000001 00000034"
     s.screens.append([line.ljust(26) for line in lines])
     s.op("SCR")
     s.op("E8", 0xAF33DA00 + 14 * 23, 0xAB)
@@ -165,6 +184,8 @@ def build(scratch, full=False):
     s.set(gt=0)
     s.op("P8", PLANE + 8 * 320 + 280, 0x12)
     arm()
+    if contact:
+        check(232, 0)
     s.op("E8", PLANE + 8 * 320 + 280, 0x12)
     for offset in range(16, 80, 4):
         check(offset, 0)
@@ -222,8 +243,24 @@ def build(scratch, full=False):
     arm()
     check(4, 0)
     for phase in range(2, 9):
+        if contact and phase == 4:
+            s.op("P8", half, 0)
         reply()
+        if contact and phase == 4:
+            check(232, 2)
+            s.op("P8", half, 2)
         finish(phase)
+    if contact:
+        s.op("P8", half, 0xFD)  # adjacent key high must not mask full press
+        s.op("P8", shutter, 0)
+        reply()
+        s.run()
+        check(232, 2)
+        check(4, 0)
+        s.op("P8", shutter, 1)
+        reply()
+        check(232, 3)
+        s.op("P8", half, 2)
     reply(5, 0x40)
     check(16, 1)
     s.set(fc=1)

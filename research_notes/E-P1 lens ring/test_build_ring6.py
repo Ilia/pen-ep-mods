@@ -14,19 +14,40 @@ import scenarios6
 import scenarios27
 
 
-def test_passive_comparison(tmp_path):
-    script = scenarios27.build(tmp_path, full=True)
+@pytest.mark.parametrize("name", ["beta1", "ringprobe27", "ringprobe28"])
+def test_deferred_queue(tmp_path, name):
+    """The second callback needs the queue base *after* the dispatcher's ret."""
+    spec = json.loads((br.ROOT / f"builds/e-p1-v27-{name}.json").read_text())
+    image, _ = br.make.apply((br.ROOT / "firmware" / spec["stock"]).read_bytes(), spec["ops"])
+    (tmp_path / "body").write_bytes(br.unpack(image)[0][0].code)
+    tool = br.ROOT / "build/toolchain/bin/mn10300-elf-"
+    for mode, length in ((0x40, 5), (0x45, 31)):
+        br.sh(f"{tool}as", "-I", tmp_path, "--defsym", f"MODE={mode}", "--defsym", f"LENGTH={length}",
+              "--defsym", f"OBSERVED={int(name != 'beta1')}", br.HOME / "test/dispatch.S", "-o", tmp_path / "check.o")
+        br.sh(f"{tool}ld", "-Ttext=0x6f350000", "--section-start=.stock=0x6f1bd30a",
+              "--section-start=.probe=0x6f33d000", "-o", tmp_path / "check.elf", tmp_path / "check.o")
+        run = subprocess.run([f"{tool}run", "--watch-cycles-int", "500000", "--memory-region", "0x6F1B0000,0x30000",
+                              "--memory-region", "0x6F330000,0x30000", "--memory-region", "0x60000000,0x400000",
+                              "--memory-region", "0xAF330000,0x10000", tmp_path / "check.elf"])
+        # Negative control: a3 was replaced by the exact received length.
+        assert run.returncode == (7 if name == "ringprobe27" and mode == 0x45 else 0)
+
+
+@pytest.mark.parametrize("number", [27, 28])
+def test_passive_comparison(tmp_path, number):
+    variant = f"ringprobe{number}"
+    script = scenarios27.build(tmp_path, full=True, contact=number == 28)
     (tmp_path / "script.h").write_text(scenarios.header(script))
-    subprocess.run([br.HOME / "test/run.sh", tmp_path], env=dict(os.environ, VARIANT="27"), check=True)
-    pinned = json.loads((br.ROOT / "builds/e-p1-v27-ringprobe27.json").read_text())
-    assert pinned["name"] == "e-p1-v27-ringprobe27" and pinned["name"] in br.FAMILY
+    subprocess.run([br.HOME / "test/run.sh", tmp_path], env=dict(os.environ, VARIANT=str(number)), check=True)
+    pinned = json.loads((br.ROOT / f"builds/e-p1-v27-{variant}.json").read_text())
+    assert pinned["name"] == f"e-p1-v27-{variant}" and pinned["name"] in br.FAMILY
     assert len(pinned["sha256"]) == 64
     beta = json.loads((br.ROOT / br.BETA_SPEC).read_text())
     code = br.unpack((br.ROOT / "firmware" / beta["stock"]).read_bytes())[0][0].code
-    ops = br.elf_ops.to_ops(br.link(tmp_path / "prod", "ringprobe27").read_bytes(), code)
+    ops = br.elf_ops.to_ops(br.link(tmp_path / "prod", variant).read_bytes(), code)
     merged = br.beta_ops(beta, ops)
     br.check_places(merged, {})
-    assert br.spec_text(beta, merged, pinned["sha256"], "ringprobe27") == pinned
+    assert br.spec_text(beta, merged, pinned["sha256"], variant) == pinned
     # Only the owner call's displacement changes in the released beta.
     (before, after), = [(a, b) for a, b in zip(beta["ops"], merged) if a != b]
     old, new = bytes.fromhex(before["new"]), bytes.fromhex(after["new"])
@@ -43,24 +64,32 @@ def test_passive_comparison(tmp_path):
     subprocess.run([br.ROOT / "build/toolchain/bin/mn10300-elf-objcopy", "-O", "binary",
                     "-j", ".ring", tmp_path / "test.elf", raw], check=True)
     shipped = bytes.fromhex(next(o["new"] for o in ops if br.kind(o) == ".ring"))
+    if number == 28:
+        # Reserve the return slot and *both* argument homes even when the
+        # current compiler does not spill arguments in the info callback.
+        for start in (-62, -32):
+            assert shipped[start+6:start+9] == bytes.fromhex("f8fef4")
+            assert shipped[start+16:start+19] == bytes.fromhex("f8fe0c")
     sim = raw.read_bytes()
     assert len(sim) == len(shipped)
     # Only the two return jumps target fake stock calls.
-    for end, target in ((len(sim) - 26, 0x6F1D8AF3), (len(sim), 0x6F1D8B7C)):
+    tail = 32 if number == 28 else 26
+    for end, target in ((len(sim) - tail, 0x6F1D8AF3), (len(sim), 0x6F1D8B7C)):
         assert shipped[end - 5] == 0xDC
         assert 0x6F33D000 + end - 5 + int.from_bytes(shipped[end - 4:end], "little", signed=True) == target
-    assert sim[:-30] == shipped[:-30] and sim[-26:-4] == shipped[-26:-4]
+    assert sim[:-tail-4] == shipped[:-tail-4] and sim[-tail:-4] == shipped[-tail:-4]
 
 
-def test_beta_base_and_pin(tmp_path, monkeypatch, capsys):
-    pinned = br.ROOT / "builds/e-p1-v27-ringprobe27.json"
+@pytest.mark.parametrize("variant", ["ringprobe27", "ringprobe28"])
+def test_beta_base_and_pin(tmp_path, monkeypatch, capsys, variant):
+    pinned = br.ROOT / f"builds/e-p1-v27-{variant}.json"
     out = tmp_path / "rebuilt.json"
-    assert br.main(tmp_path, out, "ringprobe27") == json.loads(pinned.read_text())["sha256"]
+    assert br.main(tmp_path, out, variant) == json.loads(pinned.read_text())["sha256"]
     assert capsys.readouterr().out.startswith("ops: 577 (2.7 beta 1) + 4 new = 581; ")
     assert out.read_bytes() == pinned.read_bytes()
     monkeypatch.setattr(br, "BETA_SHA", "0" * 64)
     with pytest.raises(AssertionError):
-        br.main(tmp_path, out, "ringprobe27")
+        br.main(tmp_path, out, variant)
 
 
 def test_dispatch_and_lcd(tmp_path):

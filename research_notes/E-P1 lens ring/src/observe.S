@@ -16,11 +16,23 @@ poll_hook:
 	nop
 
 	.text
+	/* The dispatcher keeps W at sp+4 and the caller's a3 at sp+8.
+	 * GCC may spill both arguments there. Legacy is for reproducing
+	 * the pinned 6 and withdrawn 27 only. */
+	.macro observe fn
+	.ifndef LEGACY
+	add	-12,sp
+	.endif
+	call	\fn,[],0
+	.ifndef LEGACY
+	add	12,sp
+	.endif
+	.endm
 info:
 	mov	d3,a0
 	movhu	(20,a0),d1
 	mov	(a2),d0
-	call	_info_reply,[],0
+	observe	_info_reply
 	mov	(a2),d0
 	mov	d3,a0
 	movhu	(20,a0),d1
@@ -29,7 +41,7 @@ poll:
 	mov	d3,a0
 	movhu	(20,a0),d1
 	mov	(a2),d0
-	call	_poll_reply,[],0
+	observe	_poll_reply
 	mov	(a2),d0
 	mov	d3,a0
 	movbu	(16,a0),d1

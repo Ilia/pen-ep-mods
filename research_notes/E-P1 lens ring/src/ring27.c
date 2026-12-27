@@ -10,6 +10,9 @@ static volatile struct {
 	unsigned count[4], changed[4];
 	unsigned activity[4];
 	byte base[WIDTH], bits[4][WIDTH];
+#ifdef CONTACT
+	unsigned keys;
+#endif
 } st = {0};
 
 void info_reply(const volatile byte *p, unsigned len)
@@ -26,6 +29,9 @@ static void reset(void)
 {
 	unsigned i, j;
 	st.other = st.busy = st.move = st.focus = 0;
+#ifdef CONTACT
+	st.keys = 0;
+#endif
 	for (i = 0; i < 4; i++) {
 		st.count[i] = st.changed[i] = st.activity[i] = 0;
 		for (j = 0; j < WIDTH; j++)
@@ -64,6 +70,13 @@ void poll_reply(const volatile byte *p, unsigned len)
 	if (phase == ARM && st.ack != ARM)
 		reset();
 	if (phase >= REST && phase <= AF) {
+#ifdef CONTACT
+		/* Cached, active-low shutter contacts. Keep polling during
+		 * AF even if a half-press temporarily hides the compositor. */
+		unsigned keys = (RB(0x601E5D5C) & 2) | (RB(0x601E5D48) & 1);
+		if (keys != 3)
+			st.keys |= phase == AF && keys == 1 ? 1 : 2;
+#endif
 		/* 0601: 30 data bytes and a checksum. Never infer the layout
 		 * of a different reply or include its checksum as sensor data. */
 		if (len != WIDTH + 1 || (p[28] == 0 && p[29] == 0x80) ||
@@ -114,7 +127,11 @@ static void ring_draw(void)
 	clear_shadow();
 	/* The stock mode icon can cover the first three labels. */
 	line(0, "MM FW ", RW(0x601E77F4), H(0x601E7804));
+#ifdef CONTACT
+	line(1, "P28 LN", st.ack, st.length);
+#else
 	line(1, "P27 LN", st.ack, st.length);
+#endif
 	line(2, "ID MK ", H(0x601E9B52), H(0x601E77C8));
 	line(3, prompts[phase == ARM && st.ack != ARM ? WAIT : phase], phase, st.ticks);
 	line(4, "REST N", st.count[0], st.changed[0]);
@@ -124,12 +141,20 @@ static void ring_draw(void)
 	line(8, "AF MOV", st.busy, st.move);
 	line(9, "ERR FC", st.other, st.focus);
 	line(10,"CW CC ", unique(1, 2), unique(2, 1));
+#ifdef CONTACT
+	line(11,"KEY GT", st.keys, H(0x601E9B36));
+#else
 	line(11,"CAP GT", RW(0x601E77C4), H(0x601E9B36));
+#endif
 	line(12,"C6 DR ", H(0x601E75C6), RB(0x601E9B3A));
 	line(13,"ON REV", st.activity[1], st.activity[2]);
 	/* Count only visible passes. Don't outrun the reply dispatcher. */
 	if (phase >= SETTLE && phase <= AF && st.ack == phase &&
+#ifdef CONTACT
+	    (phase != AF || (st.keys & 1)) && ++st.ticks == 60) {
+#else
 	    ++st.ticks == ((phase & 1) ? 150 : 60)) {
+#endif
 		st.ticks = 0;
 		st.phase++;
 	}

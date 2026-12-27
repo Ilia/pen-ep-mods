@@ -12,7 +12,7 @@ S0="$here/../../E-P1 2.6 stage 0"
 if [ "${VARIANT:-1}" != 1 ]; then
 	RING=${2:-$here/../src/ring${VARIANT}.c}; S0C=${4:-$here/../src/s0mf.c}; LD=test${VARIANT}.ld; EXTRA="$O/ringcmd.o"
 	[ "$VARIANT" != 5 ] || EXTRA="$O/askcmd.o $O/fake5.o"
-	case "$VARIANT" in 6|27) EXTRA="$O/observe.o $O/fake6.o"; LD=test6.ld ;; esac
+	case "$VARIANT" in 6|27|28) EXTRA="$O/observe.o $O/fake6.o"; LD=test6.ld ;; esac
 	case "$VARIANT" in 7|8|9|10|11|12|13|14|15|16|17|18|19|20|21|22|23|24|25) EXTRA="$O/capability.o $O/fake7.o"; LD=test7.ld ;; esac
 else
 	RING=${2:-$here/../src/ring.c}; S0C=${4:-$S0/src/s0.c}; LD=test.ld; EXTRA=
@@ -22,11 +22,17 @@ B=${TOOLBIN:-$(cd "$here/../../.." && pwd)/build/toolchain/bin}
 CF="-Os -ffreestanding -mno-mult-bug -fno-common -ffunction-sections -fdata-sections -fno-zero-initialized-in-bss"
 mkdir -p "$O/inc"; cp "$SCRIPT" "$O/inc/script.h"
 BOUNDS=
-if { [ "$LD" = test7.ld ] || [ "${VARIANT:-1}" = 27 ]; } && [ -n "${2:-}" ]; then
+LEGACY="--defsym LEGACY=1"
+if [ "${VARIANT:-1}" = 28 ]; then
+	RING=${2:-$here/../src/ring27.c}
+	CF="$CF -DCONTACT"
+	LEGACY=
+fi
+if { [ "$LD" = test7.ld ] || [ "${VARIANT:-1}" -ge 27 ]; } && [ -n "${2:-}" ]; then
 	BOUNDS="-fsanitize=bounds -fsanitize-undefined-trap-on-error"
 fi
 $B/mn10300-elf-gcc $CF $BOUNDS -I"$S0/src" -I"$here/../src" -c "$RING" -o "$O/ring.o"
-if [ "${VARIANT:-1}" = 27 ]; then
+if [ "${VARIANT:-1}" -ge 27 ]; then
 	$B/mn10300-elf-as -I "$(dirname "$SCRIPT")" "$here/fake27.S" -o "$O/entry.o"
 	CORE=
 else
@@ -56,7 +62,7 @@ if [ "$LD" = test7.ld ]; then
 	[ "$VARIANT" != 25 ] || FV=8
 	$B/mn10300-elf-as --defsym VARIANT="$FV" -I "$(dirname "$SCRIPT")" "$here/fake7.S" -o "$O/fake7.o"
 elif [ "$LD" = test6.ld ]; then
-	$B/mn10300-elf-as "$here/../src/observe.S" -o "$O/observe.o"
+	$B/mn10300-elf-as $LEGACY "$here/../src/observe.S" -o "$O/observe.o"
 	$B/mn10300-elf-as "$here/fake6.S" -o "$O/fake6.o"
 elif [ "${VARIANT:-1}" = 5 ]; then
 	$B/mn10300-elf-as "$here/../src/askcmd.S" -o "$O/askcmd.o"; $B/mn10300-elf-as "$here/fake5.S" -o "$O/fake5.o"

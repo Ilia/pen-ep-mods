@@ -47,6 +47,16 @@ operations that sample the encoder and then stop measurement. These
 are not established live-view controls. The non-clutch requirement
 remains open.
 
+## 2026-12-27 — ringprobe28: protect the reply dispatcher and verify AF
+
+[Camera checks](../releases/e-p1-v2.7-ringprobe28-test.md). First verify
+unmodified E-P1 2.7 beta 1 on the 25mm. The card was prepared and ejected;
+installation is unconfirmed. Probe 28 is a separate, untested build.
+It reserves 12 bytes around each observer call, records the shutter
+contacts and waits for a half-press before counting down the AF prompt.
+Check AF without touching the ring first. Then compare one brief turn
+each way with the no-turn result. No added lens requests or exposure steps.
+
 ## 2026-12-26 — ringprobe27: common status on E-P1 2.7 beta 1
 
 [Camera test](../releases/e-p1-v2.7-ringprobe27-test.md) ·
@@ -54,8 +64,9 @@ remains open.
 **Withdrawn 2026-12-27.** With the overlay visible, the owner reported
 that live view freezes after about 10–15 seconds of turning the Olympus
 25mm f/1.8 ring in either direction. The camera then shuts down and
-restarts normally. Do not retry on this or another lens. The cause is
-unknown.
+restarts normally. Do not retry on this or another lens. The bench
+reproduced corruption of the callback queue pointer. Whether this
+caused the shutdown is unconfirmed.
 
 The probe compares separate rest, clockwise, anticlockwise and
 AF-only windows in plain S-AF. No new lens requests, MF activation or
@@ -717,6 +728,19 @@ files and the toolchain were already in place). The firmware files stay on that 
 | `e-p1-v27-ringprobe24` | `builds/e-p1-v27-ringprobe24.json` | `151f89e5e1e48f6fa9e351383ee8577acde367832b52da80ba8ac48ac0b03414` | yes | built, [camera test pending](../releases/e-p1-v2.7-ringprobe24-test.md) |
 | `e-p1-v27-ringprobe25` | `builds/e-p1-v27-ringprobe25.json` | `1180433693e528b8b585c95c861713ec20e9c9856f5d3a5cdb78840e59b3fefb` | yes | built, [read-only 45/25mm camera test pending](../releases/e-p1-v2.7-ringprobe25-test.md) |
 | `e-p1-v27-ringprobe27` | `builds/e-p1-v27-ringprobe27.json` | `7a589d64d06eaf7c9e3a73a080ac84077f3c93b436312df080bdab076c89f597` | yes | on camera, [withdrawn after freeze then shutdown](../releases/e-p1-v2.7-ringprobe27-test.md); offline only, spec at `233fb9b` |
+| `e-p1-v27-ringprobe28` | `builds/e-p1-v27-ringprobe28.json` | `fe290ed290d0074ead2efb8c2a201f70a39b0a9044e15e92f30fd1b93edaa3ae` | yes | built, [unmodified beta and no-turn checks first](../releases/e-p1-v2.7-ringprobe28-test.md) |
+
+Ringprobe28 (checked 2026-12-27): same tools, tagged beta, sources and
+checks as 27 below. Compile `ring27.c` with `CONTACT`, assemble `observe.S`
+without `LEGACY`. `test_build_ring6.py` also replays the stock dispatcher
+through its return to a second queued callback.
+
+```sh
+python3 -I tools/fetch.py e-p1
+python3 -I tools/make.py builds/e-p1-v27-ringprobe28.json
+python3 -I "research_notes/E-P1 lens ring/build_ring.py" build/lens28-rebuild/repro build/lens28-rebuild/rebuilt.json ringprobe28
+cmp build/lens28-rebuild/rebuilt.json builds/e-p1-v27-ringprobe28.json
+```
 
 Ringprobe27 (checked 2026-12-26): MN10300 in `build/toolchain/bin`,
 `builds/e-p1-v27-beta1.json` from tag `e-p1-v2.7-beta1`, `ring27.c`,

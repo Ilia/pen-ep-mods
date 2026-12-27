@@ -3031,5 +3031,60 @@ Python 24.78 (`check_places`), threshold 30. Detected 18/18 targeted
 builder changes and 238/240 valid C mutations (99.2%, two invalid).
 Both survivors are equivalent: `prompts[][7]` becomes `[6]` or `[8]`.
 The renderer reads exactly six characters, never the terminator or
-padding. Hardware timing, the installed lens version and any response
-to the physical ring still require the camera trial.
+padding. These tests missed the caller's saved register (§43).
+
+## 43. Deferred lens callbacks and ringprobe28 (2026-12-27)
+
+**Confirmed on the bench:** probe 27 returns the reply length in place
+of the caller's saved `a3`. This happens on an ordinary successful poll,
+even with no turn and no overlay. It is a possible explanation for the
+freeze. There is no trace of the queue at the instant the camera stopped.
+
+* E068 block 0 `6F1DD34A–367` passes the callback, request and status to
+  `6F29A2BB`. This enqueues a 12-byte record at `60233958` via `6F29A32F`.
+  The consumer at `6F29A39E` keeps the base in `a3` and counts pending
+  items in `d3`. `6F29A3BB–C6` uses `a3` to load and call each entry.
+  After the last entry, the consumer uses its saved read-index pointer,
+  not `a3`. With another item pending it needs `a3` again. That distinction
+  explains how a completed run and a later fault could coexist.
+* `6F1D89CE` saves four registers then reserves eight bytes. The return
+  slot is at `sp`, the live work pointer at `sp+4`, saved `a3` at `sp+8`.
+  Probe 27 calls C at `6F33D889` without reserving argument slots.
+  `6F33D52B–532` pushes 36 bytes then stores `d1` at `sp+44`, the
+  dispatcher's `sp+8`. `6F1D8C6D` restores `0000001F` for a normal
+  31-byte poll. A second entry at index 2 would use `00000037` instead
+  of `60233970`. The original `fake6.S` checked the live registers before
+  the dispatcher returned. It could not see this fault.
+* `test/dispatch.S` loads the actual dispatcher, stock poll parser,
+  observer and callback lookup bytes from each built image. It supplies
+  the index × 12, simulates two entries and stubs the info parser, work
+  completion and pool release. It stops before following a corrupted
+  pointer. Beta 1 and probe 28 reach the second callback with the expected
+  argument for both `40` and `45`. Probe 27 passes `40` and fails `45`
+  with exactly the received length. The test does not simulate interrupts
+  or shutdown.
+
+Probe 28 reserves 12 bytes for each C call. `LEGACY` is for reproducing
+6 and 27 only. The new poll still spills at `6F33D536` but writes inside
+that reservation. The tagged beta and probe 28 differ at 2,496 decoded
+bytes in block 0 only. Code ends at `6F33D8DC`, state at `AF33D9EB`.
+No extra commands. The passive test uses 60 visible passes per prompt.
+AF sampling starts at `AF NOW`; only a half-only shutter contact during
+AF starts its countdown. The no-turn comparison comes first so we can
+check AF and stability independently of the ring. A flat result with
+verified AF would apply to `45/0601` on this lens and firmware, not to
+private pages or all focus-by-wire lenses.
+
+Bench: 45 regression cases passed, including the three image replays.
+775 simulator operations with full waits, 798 with shortened waits for
+mutation. The delayed half-press test waits 162 passes and samples a
+press while the overlay is hidden. An adjacent scanner bit exposed a
+missing full-press test, now covered. Detected 261/263 valid C mutants
+(99.2%, two invalid), 6/6 frame changes and 9/9 targeted builder changes.
+The two equivalent survivors change the prompt stride to 6 or 8; the
+renderer reads exactly the same six visible characters. Reached all
+197 sampled instruction sites. Maximum firmware CRAP 26 (`poll_reply`,
+compiled branches), Python 26.25 (`check_places`), threshold 30.
+
+[Camera checks](../../docs/releases/e-p1-v2.7-ringprobe28-test.md) ·
+[build and pin](../../docs/specs/issue-117-lens-ring-aperture.md#builds-reproduce-and-rebuild)

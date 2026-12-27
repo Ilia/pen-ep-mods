@@ -4,7 +4,7 @@ stock ring-on / ring-off lens command in A / S with S-AF, and draws the readout 
 
     python3 -I build_ring.py <scratch-dir> [out-spec] [variant from VARIANTS]      (default: ringprobe -> builds/<name>.json)
 
-Probe 27 wraps the pinned E-P1 2.7 beta 1 compositor (see beta_ops).
+Probes 27 and 28 wrap the pinned E-P1 2.7 beta 1 compositor (see beta_ops).
 Earlier probes use the op list of builds/e-p1-v26-s0.json (e-p1-v25 plus stage 0, camera-passed; not modified) with its one text op
 (stage 0's C code, 843 B at 0x6F334200) and the start-up stub (one call displacement) replaced by the relink of the same s0.c / fw.S with this folder's entry.S, plus two new
 ops: the probe's code (src/ring.c, 0x6F33D000...) and its zeroed state (0xAF33D7C0). Stage 0's live-view hook
@@ -50,12 +50,13 @@ VARIANTS = {
     "ringprobe7": dict(name=NAME + "7", ring="ring7.c", ld="ring7.ld", s0c=HOME / "src/s0mf.c", asm=("capability",), pin=True, extra=(".caphook",)),
     "ringprobe6": dict(name=NAME + "6", ring="ring6.c", ld="ring6.ld", s0c=HOME / "src/s0mf.c", asm=("observe",), pin=True, extra=(".infohook", ".pollhook")),
     "ringprobe27": dict(name=NAME + "27", ring="ring27.c", ld="ring27.ld", asm=("observe",), pin=True, extra=(".infohook", ".pollhook")),
+    "ringprobe28": dict(name=NAME + "28", ring="ring27.c", ld="ring27.ld", asm=("observe",), pin=True, extra=(".infohook", ".pollhook")),
     "ringprobe": dict(name=NAME, ring="ring.c", ld="ring.ld", s0c=S0 / "src/s0.c", asm=(), pin=False),
     "ringprobe2": dict(name=NAME + "2", ring="ring2.c", ld="ring2.ld", s0c=HOME / "src/s0mf.c", asm=("ringcmd",), pin=True),
     "ringprobe3": dict(name=NAME + "3", ring="ring3.c", ld="ring3.ld", s0c=HOME / "src/s0mf.c", asm=("ringcmd",), pin=True),
     "ringprobe5": dict(name=NAME + "5b", ring="ring5.c", ld="ring5.ld", s0c=HOME / "src/s0mf.c", asm=("askcmd",), pin=True, extra=(".askhook",)),
 }
-FAMILY = {NAME, NAME + "2", NAME + "3", NAME + "5b", "e-p1-v27-probe1", *(NAME + str(n) for n in range(5, 26)), NAME + "27"}
+FAMILY = {NAME, NAME + "2", NAME + "3", NAME + "5b", "e-p1-v27-probe1", *(NAME + str(n) for n in range(5, 26)), NAME + "27", NAME + "28"}
 OBSERVE = {".infohook": (0x6F1D8AED, "72f1ecf86414"), ".pollhook": (0x6F1D8B66, "72f1ecf844109000ca0e"),
            ".caphook": (0x6F1D8985, "8001f0732cc200"), ".timerhook": (0x6F1D895F, "2cc100ca1c"),
            ".avhook": (0x6F4B3BE4, "63003c6f"), ".rxhook": (0x6F34AA96, "cd3f008008")}
@@ -80,7 +81,8 @@ def link(scratch: Path, variant: str = "ringprobe") -> Path:
     v = VARIANTS[variant]
     scratch.mkdir(parents=True, exist_ok=True)
     b = ROOT / "build/toolchain/bin/mn10300-elf-"
-    sh(f"{b}gcc", *CFLAGS, f"-I{S0 / 'src'}", "-c", HOME / "src" / v["ring"], "-o", scratch / "ring.o")      # the probe includes stage 0's fw.h
+    flags = ("-DCONTACT",) if variant == "ringprobe28" else ()
+    sh(f"{b}gcc", *CFLAGS, *flags, f"-I{S0 / 'src'}", "-c", HOME / "src" / v["ring"], "-o", scratch / "ring.o")
     core = ()
     if "s0c" in v:
         sh(f"{b}gcc", *CFLAGS, f"-I{S0 / 'src'}", "-c", v["s0c"], "-o", scratch / "s0.o")
@@ -88,7 +90,8 @@ def link(scratch: Path, variant: str = "ringprobe") -> Path:
         sh(f"{b}as", HOME / "src/entry.S", "-o", scratch / "entry.o")
         core = ("entry", "fw", "s0")
     for n in v["asm"]:
-        sh(f"{b}as", HOME / f"src/{n}.S", "-o", scratch / f"{n}.o")
+        legacy = ("--defsym", "LEGACY=1") if variant in ("ringprobe6", "ringprobe27") else ()
+        sh(f"{b}as", *legacy, HOME / f"src/{n}.S", "-o", scratch / f"{n}.o")
     sh(f"{b}ld", "-T", HOME / "src" / v["ld"], "--gc-sections", f"-Map={scratch / 'ring.map'}", "-o", scratch / "ring.elf",
        *(scratch / f"{n}.o" for n in (*core, "ring", *v["asm"])))
     return scratch / "ring.elf"
@@ -199,6 +202,7 @@ DESCRIPTIONS = {
     "ringprobe7": "E-P1 #117 ringprobe7 on v26-s0. A plain S-AF: one tagged primary-link C1 02 00 00 private capability inquiry per boot. No retry, private poll or ring-on. BODY 2.6. sha256 {sha}",
     "ringprobe6": "E-P1 #117 read-only ringprobe6 on v26-s0. Observe stock 40/45 replies, no additional requests. BODY 2.6. sha256 {sha}",
     "ringprobe27": "E-P1 #117 ringprobe27 on E-P1 2.7 beta 1. BATTERY % alone: compare stock replies at rest, CW, CCW and AF. No lens commands added. English. BODY 2.6. sha256 {sha}",
+    "ringprobe28": "E-P1 #117 ringprobe28 on E-P1 2.7 beta 1. Protected observer frames, short turns and half-press AF control. No added lens commands. BATTERY % alone, English. BODY 2.6. sha256 {sha}",
     "ringprobe": ("E-P1 1.4, 2.7 stage P of issue #117: the lens-ring probe on v25 + stage 0 (e-p1-v26-s0). Reads only, writes nothing "
                   "to the camera. Live view shows 12 lines of hex on the overlay plane: mode / focus mode, TakeFcs bytes, the lens "
                   "count 0x601E75C6 and its neighbours, the ring gate, the AF / release cells, and counters of changes. FIRMWARE shows "
@@ -234,7 +238,7 @@ def spec_text(s0: dict, ops: list[dict], sha: str, variant: str = "ringprobe") -
 
 def main(scratch: Path, out: Path, variant: str = "ringprobe") -> str:
     v = VARIANTS[variant]
-    beta = variant == "ringprobe27"
+    beta = variant in ("ringprobe27", "ringprobe28")
     base = json.loads((ROOT / (BETA_SPEC if beta else S0_SPEC)).read_text())
     stock = (ROOT / "firmware" / base["stock"]).read_bytes()
     assert hashlib.sha256(stock).hexdigest() == base["stock_sha256"]

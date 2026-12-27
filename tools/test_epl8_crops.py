@@ -11,6 +11,7 @@ from epl8_crops import candidate, STOCK
 import epl8_crop_display as display
 import epl8_crop_panel as panel
 import epl8_crop_review as review
+import epl8_crop_badge as badge
 import epl8_crop_fn as crop_fn
 import epl8_fn_direct as direct
 from make import apply, verify
@@ -18,6 +19,26 @@ from oe import unpack
 
 
 class CropTrials(unittest.TestCase):
+    @unittest.skipUnless((Path('firmware') / STOCK).exists(), 'requires E126 stock')
+    def test_direct_badge(self):
+        stock = (Path('firmware') / STOCK).read_bytes()
+        parent = badge.PARENT.read_bytes()
+        for body, source in [(b'', parent), (stock, parent + b' ')]:
+            with self.assertRaisesRegex(ValueError, 'stock-Fn film'):
+                badge.candidate(body, source)
+        trial = badge.candidate(stock, parent)
+        self.assertEqual(trial, json.loads(Path('builds/e-pl8-v27-crops-film-2.json').read_bytes()))
+        self.assertEqual(trial['ops'][:-5], json.loads(parent)['ops'])
+        main = unpack(apply(stock, trial['ops'])[0])[0][0].code
+        count, table = unpack_from('<II', main, 0xcc2ca0)
+        icons, end = unpack_from('<II', main, 0xc5fb7c)
+        self.assertEqual((count, main[0xc5fb79], end-icons), (9, 9, 144))
+        rows = dict(unpack_from('<II', main, table-0x7d971020+16*i) for i in range(count))
+        self.assertEqual(sorted(rows.values()), list(range(1,10)))
+        actual = [unpack_from('<I', main, icons-0x7d971020+16*(rows[i]-1)+12)[0]
+                  for i in (1,3,2,4,9,5,6,8,7)]
+        self.assertEqual(actual, [0x1dd,0x1dc,0x1de,0x94d,0x1df,0xf02,0xf03,0xf04,0xf05])
+
     @unittest.skipUnless((Path('firmware') / STOCK).exists(), 'requires E126 stock')
     def test_direct_fn(self):
         stock = (Path('firmware') / STOCK).read_bytes()

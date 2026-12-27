@@ -1,5 +1,53 @@
 # E-PL8 2.7 crop trials
 
+## Right-hand badge after OK on the aspect tile
+
+`builds/e-pl8-v27-crops-film-2.json` pins SHA-256
+`f671ed6963680e9ded0307a44f93a15c82b70e0dc3a35bf2cab6347af38af5ae`.
+The parent is the [camera-tested six-look build with stock Fn](e-pl8-v27-film-test.md).
+
+The owner's photos show 3:4 on the right above the choices, but an
+empty black rectangle for 2:1 despite the correct highlight and
+4608×2304 readout. The emulator reproduced this only after pressing OK
+on the Super Control Panel tile. The full Live Control sidebar uses a
+different lookup and already worked.
+
+At MAIN `+9b274f` the direct selector searches five 16-byte records at
+`+cc2670`. On a match it reads the one-based image number at `+9b2793`.
+The 3:4 path reads the third icon at `+c5ecd8`; the four additions miss
+the lookup. The trial copies the original records and icon list to
+`+e7e00` and `+e7e90`, appends IDs 5, 6, 8 and 7 using existing normal
+icons `f02`–`f05`, then redirects the two descriptors. Only 302 decoded
+MAIN bytes differ, all data. The two other blocks match the parent.
+
+In M, all five original selector frames matched the parent pixel for
+pixel. On each added ratio the only changed pixels were inside the
+45×29 box at (574,261) on the 720×480 guest LCD. Each badge matched
+the highlighted ratio. XPN wrapped to the original 4:3 frame. Both
+native startup runs (no card and blank card) matched the parent's
+7,301 ms snapshot, then processed 229 frames by 10,482 ms after
+`MENU MENU HALF FN WAIT FN WAIT OK WAIT`.
+
+```sh
+python3 -I tools/fetch.py e-pl8
+python3 -I tools/epl8_crop_badge.py
+python3 -I tools/make.py builds/e-pl8-v27-crops-film-2.json
+python3 -I tools/test_epl8_crops.py CropTrials.test_direct_badge
+node --test --test-name-pattern='Direct aspect badge' emulator/epl8/boot.test.mjs
+```
+
+Skip the generator for the pinned spec. It checks E126 1.1 and the
+exact stock-Fn film spec. Make verifies the expected stock bytes, free
+space, final digest and replay. No assembler is needed.
+
+**Camera check:** Open the Super Control Panel, highlight Image Aspect
+and press OK again. Move from 3:4 through 5:4, 2:1, 21:9 and XPN, then
+wrap to 4:3. Check the single right-hand icon against the highlighted
+bottom choice. Confirm with OK and reopen. No need to repeat the film
+series for this display-only change.
+
+## Crop baseline
+
 **Trial 4 passed the immediate review check on camera.** After the
 [direct Fn trial](e-pl8-v27-fn-test.md) failed, the owner reinstalled
 the verified Trial 4 image and confirmed normal operation. Trial 3 had

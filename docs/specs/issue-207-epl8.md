@@ -51,6 +51,7 @@ update test.
 
 | Spec | SHA-256 | State |
 |---|---|---|
+| `builds/e-pl8-v27-crops-film-2.json` | `f671ed6963680e9ded0307a44f93a15c82b70e0dc3a35bf2cab6347af38af5ae` | Built, right-hand badge, camera pending |
 | `builds/e-pl8-v27-crops-film.json` | `f7e765afbc381a1116b2f17e56bae3188c93ede93ba1057243b09cd0ace34534` | On camera: seven RAW+JPEG pairs decoded. Right-hand badge blank on 2:1 in the direct aspect selector. |
 
 ```sh
@@ -65,6 +66,11 @@ the [film trial](issue-195-epl8.md) to the 141 operations of the
 [camera-tested rollback](../releases/e-pl8-v27-crops-test.md). Make
 checks the original bytes, updater digest and guest replay. No assembler
 is needed. [Camera test](../releases/e-pl8-v27-film-test.md).
+
+For the badge revision, `python3 -I tools/fetch.py e-pl8`, optionally
+`python3 -I tools/epl8_crop_badge.py` from the exact first crop + film
+spec, then `python3 -I tools/make.py builds/e-pl8-v27-crops-film-2.json`.
+[Checks and camera procedure](../releases/e-pl8-v27-crops-test.md#right-hand-badge-after-ok-on-the-aspect-tile).
 
 ### Direct Fn and built-in looks
 

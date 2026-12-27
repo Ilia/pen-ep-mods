@@ -250,6 +250,27 @@ test('Crop panel shows each saved addition on and off the aspect tile', {skip:!e
   }
 });
 
+const badgeTrial = 'e-pl8-v27-crops-film-2';
+test('Direct aspect badge follows all nine choices from the grid and wraps',
+  {skip:!existsSync(updater(badgeTrial))}, t=>{
+    // Custom D: enable the grid, disable Live Control, then OK on Image Aspect.
+    const result = run(t,['--candidate',badgeTrial,'--card','blank',
+      'MENU','DOWN','DOWN','DOWN','RIGHT','DOWN','DOWN','DOWN','RIGHT',
+      'DOWN','DOWN','RIGHT','DOWN','RIGHT','DOWN','OK','UP','OK',
+      'MENU','MENU','MENU','MENU','OK','DOWN','DOWN','DOWN','RIGHT','RIGHT','OK',
+      'WAIT',...Array(9).fill('RIGHT')]);
+    assert.equal(result.status,0,result.stderr);
+    const frames = result.stdout.trim().split('\n').slice(-10).map(line=>JSON.parse(line));
+    assert.deepEqual(frames.map(f=>f.aspectBanks),[1,3,2,4,9,5,6,8,7,1].map(id=>[id,id]));
+    // First five frames match the parent. Only the right-hand badge changed
+    // on the four additions, independently of the yellow selection below.
+    assert.deepEqual(frames.map(f=>f.sha256.slice(0,16)),[
+      'd3b1475fbfb3b2db','6aebe65d66b08bd6','52427a8301fba454','1045230636112275',
+      '6f0b7c4061a58d15','b1e07d6ab26bb59c','a3c453ec0dab6d13','899e76887ac8f6f5',
+      '099dc1687cc4c361','d3b1475fbfb3b2db',
+    ]);
+  });
+
 test('Native crop panel: rotating through frames follow all nine selections', {skip:!existsSync(panelCard)}, t=>{
   const result = run(t,['--candidate',panel,'--native','--card','blank','MENU','MENU','HALF',
     'OK','DOWN','DOWN',...Array(8).fill('RIGHT'),'OK','WAIT']);

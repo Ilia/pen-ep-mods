@@ -1,0 +1,154 @@
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import test from 'node:test';
+import { checkInitialisation, checkRun, checkStartup, openLab, stock } from './boot.mjs';
+import { setProbes } from '../../third_party/om-emu/emu/src/core/interp.mjs';
+
+function run(e, maxLabMs = 2000) {
+  return e.run({ maxLabMs, maxInsns: 2e9, maxMs: 120000, clock() {
+    const { user, system } = process.cpuUsage();
+    return (user + system) / 1000;
+  } });
+}
+
+test('E108: stock reset copies MAIN, starts both kernels and delivers media events', () => {
+  assert.equal(createHash('sha256').update(readFileSync(stock)).digest('hex'),
+    'cc59a4e13b3bf6c46405bd396975cb9c93a7634b7a4a36822259b1fc498b5cfd');
+  const lab = openLab();
+  const stop = run(lab.e);
+  checkStartup(lab, stop);
+  assert.equal(lab.e.bcLog.filter(cmd => cmd === '5').length, 1);
+  assert.equal(lab.e.r8(0x60545a1d), 1, 'body controller start acknowledged');
+  assert.equal(lab.e.r8(0x7ef4c63f), 0, 'unused MAIN tail was preloaded');
+  for (const [index, transfer] of lab.uploads.entries()) {
+    const damaged = structuredClone(lab.uploads);
+    damaged[index][2] = (transfer[2] ^ 1) >>> 0;
+    assert.throws(() => checkStartup({ ...lab, uploads: damaged }, stop), assert.AssertionError);
+  }
+});
+
+test('E108: command 5 alone delivers the extra controller callback, before completion', () => {
+  const { e, cpu } = openLab();
+  const request = 0x60039880, posts = [];
+  e.post = (...args) => posts.push(args);
+  e.ret = status => assert.equal(status, 0);
+  cpu.R[4] = request;
+  for (const [command, aux, done, expected] of [
+    [5, 0x7e2064eb, 0x7e206c58, [0x7e2064eb, 0x7e206c58]],
+    [5, 0, 0x7e206c58, [0x7e206c58]],
+    [0x23, 0x23, 0x7e202c43, [0x7e202c43]],
+    [0x105, 0x7e2064eb, 0, []],
+  ]) {
+    e.w16(request + 12, command);
+    e.w32(request + 8, aux);
+    e.w32(request, done);
+    e.hooks.get(0x7e202ff9).fn();
+    assert.deepEqual(posts.splice(0), expected.map(pc => [pc, request, 0]));
+  }
+  assert.deepEqual(e.bcLog, ['5', '5', '23', '105']);
+});
+
+test('E108: sensor and reference ADC inputs select normal startup or the native heat warning', () => {
+  for (const [temperature, reference, hot] of [[560, 512, false], [512, 512, true], [560, 536, true]]) {
+    const lab = openLab({ temperature, reference });
+    const { e, cpu } = lab, samples = [], states = [], warnings = [], commands = [];
+    const { R, SP } = cpu;
+    setProbes([0x7e14c143, 0x7ea03458, 0x7ea03c68, 0x7e3548cc], pc => {
+      if (pc === 0x7e14c143) samples.push([R[3], R[2], ...[4, 6, 8].map(n => e.r16(R[SP] + n))]);
+      if (pc === 0x7ea03458) states.push(R[0]);
+      if (pc === 0x7ea03c68) warnings.push(e.r32(0x606e48f0));
+      if (pc === 0x7e3548cc && (R[0] & 65535) === 113) commands.push(e.r32(e.r32(R[SP] + 24) + 8));
+    });
+    try {
+      const stop = run(e);
+      if (hot) {
+        checkInitialisation(lab, stop);
+        assert.throws(() => checkStartup(lab, stop), /thermal state/);
+      } else checkStartup(lab, stop);
+    } finally {
+      setProbes([], null);
+    }
+    assert.deepEqual(samples, [[temperature, reference, 24, 27, 37]]);
+    assert.equal(e.r16(0x6043f4a0), hot ? 4 : 0);
+    assert.deepEqual([...new Set(states)], [hot ? 3 : 1]);
+    assert.deepEqual(warnings, hot ? [6] : []);
+    assert.deepEqual(commands, hot ? [] : [0]);
+    if (hot) {
+      const plane = e.store.get(0x9a90004c);
+      assert.equal(plane, 0xbdf57600);
+      assert.equal(createHash('sha256').update(e.rd(plane, 896 * 480)).digest('hex').slice(0, 12), 'a99c6b1dc41a');
+    }
+  }
+});
+
+test('E108: held OK with no update exits recovery without a firmware write', () => {
+  const { e, copies } = openLab({ recovery: true });
+  checkRun(e, run(e));
+  assert.equal(copies.length, 4);
+  assert.match(e.console, /\[usr\]firmup[\s\S]*mount_ok[\s\S]*ld_img_st 00000E0C[\s\S]*exit[\s\S]*Usr4/);
+  assert.doesNotMatch(e.console, /Binary file Hakken|DeSecramble|TYPE_FIRMUP_WRITE/);
+  assert.ok(e.card.reads > 0);
+  assert.equal(e.card.unknown.size, 0);
+  assert.ok(e.flashWrites.every(([a, bytes]) => a + bytes.length <= 0x402c0000));
+});
+
+test('E108: held OK checks every block before writing and restores all four from the card', () => {
+  for (const damaged of [true, false]) {
+    const update = readFileSync(stock);
+    if (damaged) update[update.length - 5] ^= 1;
+    const { e, fw, copies } = openLab({ recovery: true, update });
+    // Give each installed block a different last byte so an updater that
+    // skips a write cannot pass by comparing stock with itself.
+    const before = fw.blocks.map(({ block, head, data }) => {
+      const bytes = Buffer.concat([head, data]);
+      bytes[bytes.length - 1] ^= 1;
+      e.flash.write(block.load + bytes.length - 1, bytes.subarray(-1));
+      return bytes;
+    });
+    checkRun(e, run(e, 6000));
+    assert.equal(copies.length, 4);
+    assert.match(e.console, /\[usr\]firmup[\s\S]*mount_ok[\s\S]*read file_size = 02AC0000[\s\S]*Owariyade/);
+    assert.equal(e.card.unknown.size, 0);
+    if (damaged) {
+      assert.match(e.console, /FIRMUP_CARD_USR_ERROR 00003211/);
+      assert.doesNotMatch(e.console, /TYPE_FIRMUP_WRITE/);
+      assert.ok(e.flashWrites.every(([a, bytes]) => a + bytes.length <= 0x402c0000));
+    } else {
+      assert.doesNotMatch(e.console, /checksum_error|Shippai/);
+      assert.deepEqual(Array.from(e.console.matchAll(/TYPE_FIRMUP_WRITE_(\w+)/g), m => m[1]),
+        ['FRAME', 'ARTFIL', 'OSD', 'USR', 'OK']);
+    }
+    assert.equal(before.length, 4);
+    for (const [i, { block, head, data }] of fw.blocks.entries()) {
+      const expected = damaged ? before[i] : Buffer.concat([head, data]);
+      assert.ok(Buffer.from(e.flash.read(block.load, expected.length)).equals(expected), `flash block ${i}`);
+    }
+  }
+});
+
+test('E108: reject preloaded RAM and damage to the last byte of a reset transfer', () => {
+  const first = openLab();
+  first.e.w8(0xbe1c17ff, 1);
+  assert.throws(() => run(first.e), /preloaded E108 reset bytes/);
+  const last = openLab();
+  const end = 0x4110a81f;
+  last.e.flash.write(end, Uint8Array.of(last.e.flash.read(end, 1)[0] ^ 1));
+  assert.throws(() => run(last.e), /E108 reset copy/);
+  assert.equal(last.copies.length, 3);
+});
+
+test('E108: a late stop, a secondary fault or refused I/O invalidates a boot', () => {
+  const state = { started: true, insns: 1, parked: null };
+  const e = { m: { cores: { state: () => state, problem: () => null } }, denied: [] };
+  const end = { why: 'labtime' };
+  checkRun(e, end);
+  assert.throws(() => checkRun(e, { why: 'fault' }), /stopped/);
+  for (const fault of [{ started: false }, { insns: 0 }, { parked: 'fault' }]) {
+    const cores = { ...e.m.cores, state: () => ({ ...state, ...fault }) };
+    assert.throws(() => checkRun({ ...e, m: { cores } }, end), /CPU 1/);
+  }
+  assert.throws(() => checkRun({ ...e, denied: [['r', 0x90000000]] }, end), /refused MMIO/);
+  e.m.cores.problem = () => new Error('late fault');
+  assert.throws(() => checkRun(e, end), /late fault/);
+});

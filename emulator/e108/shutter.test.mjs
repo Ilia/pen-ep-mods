@@ -71,6 +71,27 @@ function checkGeometry(trace, sizes, { size, origin, review }) {
   assert.deepEqual(trace.review, [[0x7e73900e, w, h], [0x7e7390b0, w2, h2]], 'review areas');
 }
 
+// A Natural JPEG uses the primary rectangle with its low bits cleared.
+// The smaller secondary result is not the rectangle passed to review.
+function reviewProbes({ e, cpu: { R, SP } }, events) {
+  const rect = p => [0, 2, 4, 6].map(i => e.r16(p + i));
+  return new Map([
+    [0x7e738f2f, () => events.push(['lcd', ...[392, 394, 400, 402].map(i => e.r16(R[4] + i))])],
+    [0x7e73899e, () => events.push(['primary', ...rect(e.r32(R[SP] + 28))])],
+    [0x7e739011, () => events.push(['input', R[0], R[1]])],
+    [0x7e7393b9, () => events.push(['secondary', ...rect(R[5])])],
+    [0x7e7389a1, () => events.push(['review', ...rect(e.r32(R[SP] + 64))])],
+    [0x7e7391fb, () => events.push(['return', R[0]])],
+  ]);
+}
+
+function checkReview(events, [w, h, w2, h2]) {
+  assert.deepEqual(events, [
+    ['lcd', 3, 2, 720, 480], ['primary', 360, 240, w, h], ['input', w, h],
+    ['secondary', 360, 240, w2, h2], ['review', 360, 240, w & ~1, h & ~1], ['return', 0],
+  ], 'LCD review handoff');
+}
+
 function capture(lab, aspect) {
   const { e, frames } = lab;
   const before = frames.frames - deferred(e);
@@ -81,9 +102,10 @@ function capture(lab, aspect) {
       sizes.push([command, e.store.get(0x99404068), e.store.get(0x9940406c)]);
     }
   });
+  const events = [];
   let trace;
   try {
-    trace = shutter(lab);
+    trace = shutter(lab, reviewProbes(lab, events));
   } finally {
     e.wHooks.delete(0x9c000040);
   }
@@ -94,6 +116,7 @@ function capture(lab, aspect) {
   assert.equal(e.store.get(0x9a900030) & 0x21, 0x21);
   assert.equal(e.r8(0x60533ade), 0, 'lens sync');
   checkGeometry(trace, sizes, aspect);
+  checkReview(events, aspect.review);
   assert.ok(e.card.writes > writes);
   assert.equal(e.card.unknown.size, 0);
   checkTrace(trace, e.labMs());

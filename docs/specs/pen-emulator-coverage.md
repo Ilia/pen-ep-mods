@@ -8,7 +8,7 @@ These results describe the emulator, not camera approval.
 |---|---|---|---|---|---|
 | Reset to application | Green | Green | Green | Green | Yellow |
 | Live-view polling and display updates | Green | Green | Green | Green | Yellow |
-| Menu navigation | Yellow | Yellow | Green | Yellow | Green |
+| Menu navigation | Yellow | Yellow | Green | Green | Green |
 | Rendered menu pixels | Yellow | Yellow | Green | Yellow | Green |
 | Button replay | Yellow | Yellow | Yellow | Yellow | Yellow |
 | Focus peaking | Yellow | Yellow | Yellow | Yellow | Yellow |
@@ -132,8 +132,10 @@ These results describe the emulator, not camera approval.
   alone and failed startup. MENU, INFO, arrows and OK reached the
   application. The inspected panels and a flash-only restart confirmed
   the switch from 4:3 to 16:9. Background pictures, touch and physical
-  controls are unverified. A separate menu exit logged a sync error;
-  HALF and FULL reached the guest but no photo was saved.
+  controls are unverified. After modelling the lens sync completion,
+  returning from both menus restored the shooting panel, MOV wakes
+  and rotating video buffers. HALF and FULL reached the guest but no
+  saved photo has been verified.
   The [routine tests](issue-166-pen-emulator-gates.md) also replay press,
   hold and release for eight ladder keys and OK up to the event emitter.
   The guest initialises the stock description and serialises two TIFF

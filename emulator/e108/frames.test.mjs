@@ -37,8 +37,37 @@ function fixture() {
       return [packet, pc + 6 + bytes.readInt32LE(7), bytes.readUInt32LE(2)];
     });
   }
-  return { e, cpu, stats, words, timers, posts, send, next, events };
+  return { e, cpu, stats, words, timers, posts, send, next, events, pads };
 }
+
+test('E108: a pending lens sync calls the native sequencer completion once', () => {
+  const { e, cpu, words, timers, posts, pads } = fixture();
+  const sync = e.hooks.get(0x7e37ab3c).fn;
+  const call = pads.get(0x11b00);
+  assert.deepEqual([...call.subarray(0, 4)], [0xf8, 0xfe, 0xfc, 0xdd]);
+  assert.equal(0x11b03 + call.readInt32LE(4), 0x7e1fae88);
+  assert.deepEqual([...call.subarray(8)], [0xa0, 20, 0xf8, 0xfe, 4, 0xf0, 0xfc]);
+  words.set(0x60533ac8, 0x7e37ab3c);
+  words.set(0x60533ade, 1);
+  assert.throws(sync, /caller/);
+  cpu.R[cpu.MDR] = 0x7e1fadf5;
+  words.set(0x60533ade, 0);
+  assert.throws(sync, /no matching/);
+  words.set(0x60533ade, 1);
+  sync();
+  words.set(0x60533ac8, 0x7e267111);
+  assert.throws(timers.pop()[1], /no matching/);
+  assert.throws(sync, /no matching/);
+  words.set(0x60533ac8, 0x7e37ab3c);
+  for (const caller of [0x7e1fadf5, 0x7e1fae85]) {
+    cpu.R[cpu.MDR] = caller;
+    sync();
+    assert.deepEqual(timers.map(([when]) => when), [101]);
+    assert.deepEqual(posts, []);
+    timers.pop()[1]();
+    assert.deepEqual(posts.splice(0), [[0x11b00]]);
+  }
+});
 
 test('E108: only the live packet receives frame interrupts and stop ends delivery', () => {
   const { e, stats, send, events } = fixture();

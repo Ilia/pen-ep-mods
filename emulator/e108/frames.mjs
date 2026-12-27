@@ -2,7 +2,7 @@
 // and reply. Deferred calls supply a0 and d0, so each pad sets d1 before
 // branching to the callback installed by the firmware.
 import assert from 'node:assert/strict';
-import { jmpBytes } from '../e085/frames.mjs';
+import { callBytes, jmpBytes } from '../e085/frames.mjs';
 import { attachFaces, attachImage } from './image.mjs';
 
 const live = 0x7e266958, focus = 0x7e2b397e;
@@ -12,6 +12,25 @@ function pads(e) {
     const at = 0x11900 + 16 * i;
     e.wr(at, [0xfc, 0xcd, bit & 255, bit >> 8, 0, 0, ...jmpBytes(at + 6, i < 2 ? live : focus)]);
   }
+}
+
+// The no-lens path still requests a sync cycle change. Sequencer event
+// 57 calls 0x7E1FAE88 at 0x7E311D83. Let that routine clear the busy
+// flag, and let the original callback signal the waiting task.
+function lensSync(e, cpu) {
+  const callback = 0x7e37ab3c;
+  const check = () => assert.deepEqual([e.r8(0x60533ade), e.r32(0x60533ac8)],
+    [1, callback], 'no matching lens sync request');
+  e.wr(0x11b00, [0xf8, 0xfe, 0xfc, ...callBytes(0x11b03, 0x7e1fae88, 0xa0, 20),
+    0xf8, 0xfe, 4, 0xf0, 0xfc]);
+  e.hook(callback, 'lens sync', () => {
+    assert.ok([0x7e1fadf5, 0x7e1fae85].includes(cpu.R[cpu.MDR]), 'unexpected lens sync caller');
+    check();
+    e.at(e.labMs() + 1, () => {
+      check();
+      e.post(0x11b00);
+    });
+  });
 }
 
 function focusDriver(e, cpu) {
@@ -50,6 +69,7 @@ export function attachFrames({ e, cpu }) {
   attachFaces(e);
   const image = attachImage(e);
   pads(e);
+  lensSync(e, cpu);
   const af = focusDriver(e, cpu);
   const stats = { image, starts: 0, frames: 0, stops: 0 };
   let stream = 0;

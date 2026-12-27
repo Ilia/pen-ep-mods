@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import test from 'node:test';
+import { setProbes } from '../../third_party/om-emu/emu/src/core/interp.mjs';
+import { checkRun } from './boot.mjs';
 import { checkLive, start } from './live.mjs';
 import { panel, press } from './menu.mjs';
 
@@ -16,6 +18,33 @@ function boot(flashState) {
   const lab = start({ flashState });
   checkLive(lab, true);
   return lab;
+}
+
+// The shooting icons can come back over a frozen frame. Require native
+// MOV wakes and fresh video commits after the return key has settled.
+function resumed({ e, cpu, frames }) {
+  assert.equal(e.r8(0x60533ade), 0, 'lens sync still busy');
+  assert.deepEqual([frames.starts, frames.stops], [2, 1]);
+  const before = frames.frames, errors = new Map(e.errSeen);
+  const video = new Set();
+  let wakes = 0;
+  e.wHooks.set(0x9a900030, flags => {
+    if ((flags & 0x21) === 0x21) video.add(e.store.get(0x9a900038));
+  });
+  setProbes([0x7e39f486], () => {
+    if (cpu.R[0] & 1) wakes++;
+  });
+  try {
+    checkRun(e, e.run({ maxLabMs: 100, maxInsns: 80e6 }));
+  } finally {
+    setProbes([], null);
+    e.wHooks.delete(0x9a900030);
+  }
+  assert.ok(wakes >= 5 && wakes <= 7, `resumed MOV wakes: ${wakes}`);
+  assert.ok(Math.abs(wakes - (frames.frames - before)) <= 1);
+  assert.ok(video.size >= 2 && [...video].every(Boolean), 'resumed video buffers');
+  assert.equal(e.store.get(0x9a900030) & 0x21, 0x21);
+  assert.deepEqual(e.errSeen, errors);
 }
 
 test('E108: stale or empty screen memory cannot stand in for a displayed menu', () => {
@@ -44,7 +73,9 @@ test('E108: MENU, INFO, four directions and OK draw the inspected stock panels',
   for (const [key, expected] of [
     ['MENU', menu1], ['INFO', help], ['INFO', menu1], ['DOWN', menu2],
     ['RIGHT', drive], ['UP', remote], ['LEFT', menu2], ['OK', drive],
+    ['MENU', shooting],
   ]) assert.equal(press(lab, key), expected, key);
+  resumed(lab);
 });
 
 test('E108: 16:9 JPEG sizes, aspect row and shooting icon survive a flash-only restart', () => {
@@ -57,7 +88,9 @@ test('E108: 16:9 JPEG sizes, aspect row and shooting icon survive a flash-only r
     ['RIGHT', '4bb9a323ed172fe76b3cc561b157e72fad48be7a497bca8ff55fc54a1a2cef17'],
     ['DOWN', '6e2236f0072f5b30e4f255f4855cb15ebb05aef71b233f83d76226636572e4a2'],
     ['OK', '0b844f0871ea0e97b2012baca14d2e71cdb7b4373af69c8d87c73d8db2cbdc87'],
+    ['MENU', wide],
   ]) assert.equal(press(lab, key), expected, key);
+  resumed(lab);
   // Let the boot-time bank writer commit the RAM snapshot once.
   const saved = boot(lab.e.flashStateDoc());
   assert.equal(panel(saved.e), wide);

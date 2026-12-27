@@ -262,18 +262,48 @@ compositor uses the last written 128-colour bank and a grey underlay.
 The inspected panels used indices below 128 and clear byte `0xFF`.
 This does not verify the hardware palette selection or photo pixels.
 
-The separate shutter experiment delivered HALF and FULL down and up,
+Returning from MENU originally logged `0x14010001` at `0x7E1FAC3B`.
+The first sync request was still busy. The guest sets `0x60533ADE`,
+saves the callback at `0x60533AC8` and queues `SYNC`. The callback
+`0x7E37AB3C` signals its waiting task but does not clear busy. The
+sequencer normally calls `0x7E1FAE88` for event 57 at `0x7E311D83`.
+The lab schedules that call after 1 ms, checking the original caller,
+pending byte and callback. The firmware clears the byte itself.
+
+Both replays now exit on the first MENU press. They match the 4:3 or
+16:9 shooting panel, see the second stream start and require 5–7 MOV
+wakes and at least two video buffers on combined DISPLAY commits over
+the next 100 ms. A static shooting panel alone cannot pass. The seven
+frame, live and menu tests passed; the three menu tests also passed
+after adding the post-return window. Targeted mutation runs caught
+61/61 frame and 24/24 return-check mutations. No survivors. Maximum
+CRAP in the changed files was 7.
+
+### Still capture investigation
+
+The stock shutter experiment delivered HALF and FULL down and up,
 paused live view and received the queue 113 command `0x1B` reply.
-No file reached the card. Returning from MENU also exposed an unfinished
-lens sync cycle (`0x14010001` at `0x7E1FAC3B`). The menu assertions
-above end before that return and do not excuse this error.
+Command `0x90` already runs through the native sequencer at
+`0x7E2F95D3`, returning via `0x7E2F964E` to `0x7E263383`. It does
+not need a substitute callback.
+
+The preparation packet (`0x7E26F5F6`, `0x7E26F5D3`, mask `0x440000`)
+needs events `0x400000` and `0x40000`. The exposure reuses the packet
+with `0x7E26F795`, `0x7E26F7A3` and mask `0x214480C4`. Its first
+`0x8000` interrupt posts event 29 and changes the handler at
+`0x60547188`. The second posts event 28, clearing bit 2 of the wait
+mask at `0x6054567C`. Without it the shot stalled in state 15.
+With both, the firmware resumed the stream and returned success for
+queue 109 command `0xB`. A subsequent division at `0x7E23995A`
+faulted on the sum of eight zero halfwords. No file has been verified.
+These are diagnostic runs, not part of the passing menu gate.
 
 ```sh
 python3 -I emulator/gen_e108.py
 ../.pen-heavy-tools/heavy.sh build/node/bin/node --test --test-concurrency=1 --test-reporter=tap emulator/e108/*.test.mjs
 ```
 
-The full stock suite passed 20/20 with no failures, cancellations, skips
+At `9bbe99b` the full stock suite passed 20/20 with no failures, cancellations, skips
 or TODOs. The targeted controls caught 74 generator, 30 Alex, 20 health,
 5 thermal, 4 battery, 21 reset, 10 controller, 14 input, 48 frame,
 50 image, 55 live and 41 menu mutations (372/372). The live controls

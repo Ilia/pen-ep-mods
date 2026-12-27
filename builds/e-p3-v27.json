@@ -2,7 +2,7 @@
   "name": "e-p3-v27",
   "stock": "OLY_E_085_1600_0000_0000.BIN",
   "stock_sha256": "1fb43cbd58ba5d16672bcf304546c4787c279a29f6eb5c5e7626351a5a2a1e13",
-  "description": "#201, #146 and #147: E-P3 BODY 2.7, MIN SHUTTER and MF Face Priority on 1.Z. Emulator only.",
+  "description": "#201, #146, #145 and #147: E-P3 BODY 2.7, MIN SHUTTER, MF Face Priority and corrected wide review on 1.Z. Emulator only.",
   "ops": [
     {
       "block": 0,
@@ -1884,7 +1884,7 @@
       "block": 0,
       "offset": "0x47cca0",
       "expect": "ffffffffffffffffffffff",
-      "new": "2d80022cf000dc9e711e00",
+      "new": "2d80022cec00dc9e711e00",
       "note": "window switch 0x6eea6934, code 7"
     },
     {
@@ -1898,7 +1898,7 @@
       "block": 0,
       "offset": "0x47ccac",
       "expect": "ffffffffffffffffffffff",
-      "new": "2d80022c1001dc92711e00",
+      "new": "2d80022c1201dc92711e00",
       "note": "window switch 0x6eea6934, code 8"
     },
     {
@@ -1926,7 +1926,7 @@
       "block": 0,
       "offset": "0x47ccc4",
       "expect": "ffffffffffffffffffffff",
-      "new": "2e80022ff000dc32721e00",
+      "new": "2e80022fec00dc32721e00",
       "note": "window switch 0x6eea695c, code 7"
     },
     {
@@ -1940,7 +1940,7 @@
       "block": 0,
       "offset": "0x47ccd0",
       "expect": "ffffffffffffffffffffff",
-      "new": "2e80022f1001dc26721e00",
+      "new": "2e80022f1201dc26721e00",
       "note": "window switch 0x6eea695c, code 8"
     },
     {
@@ -1968,7 +1968,7 @@
       "block": 0,
       "offset": "0x47cce8",
       "expect": "ffffffffffffffffffffff",
-      "new": "2f80022ef000dced721e00",
+      "new": "2f80022eec00dced721e00",
       "note": "window switch 0x6eea6984, code 7"
     },
     {
@@ -1982,7 +1982,7 @@
       "block": 0,
       "offset": "0x47ccf4",
       "expect": "ffffffffffffffffffffff",
-      "new": "2f80022e1001dce1721e00",
+      "new": "2f80022e1201dce1721e00",
       "note": "window switch 0x6eea6984, code 8"
     },
     {

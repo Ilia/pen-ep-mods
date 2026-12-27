@@ -162,7 +162,9 @@ E085_MIN_IMAGE=build/e-p3-v27-menu/OLY_E_085_1600_0000_0000.BIN \
 
 The combined builder starts from the 580 operations in
 `builds/e-p3-v27-sa.json`. It replaces the BODY marker and the three
-menu tables in place. Two English strings and eight
+menu tables in place, and corrects six display heights in the
+[review routines](issue-145-e-p3-aspect-ratios.md#45-live-and-immediate-review-checks).
+Two English strings and eight
 [Face Priority edits](issue-146-e-p3-face-detect-mf.md#5-virtual-flash-probe)
 bring the total to 590. There is no separate MIN SHUTTER updater.
 
@@ -176,29 +178,41 @@ matched stock. The resulting block digests are:
 
 | Decoded block | SHA-256 |
 |---|---|
-| MAIN | `89e03bade885b4e008b7642a96afa7ee04ffff53175400c41760c130301d7806` |
+| MAIN | `865e7ba733dc865b0db53083b3413fb3ca13772ba7b75c79ae374937a8761e97` |
 | Resources | `f26c713c4d9393e82321228179f679c175e2f4819cce441acc59fe1ee3a85671` |
 
 The independent pack passed the stock difference check. Unpacking it
 gave both digests above. Of the 60,706 bytes covered by the edits,
-48,499 changed. The installation tests rejected damage to each face
+48,499 changed. Compared with `38cae74`, only the low byte of each
+of the six height loads changed. The original MAIN SHA-256 was
+`89e03bade885b4e008b7642a96afa7ee04ffff53175400c41760c130301d7806`.
+The original installation tests rejected damage to each face
 redirect, the moved row, its child, both tab sizes, the marks pass,
 the still exposure calculation and both program records. The two
 builder tests, 16 staging tests and six marker, installation and reset
 tests passed. Targeted mutations: builder 12/12, staging 14/14,
 BODY detection 6/6, reset 5/5 and installation 29/29. No survivors.
 
+After the six-byte correction, both builder tests and all 16 staging
+driver tests passed. The builder caught 21/21 targeted mutations and
+the staging driver caught 14/14. Maximum CRAP was 3 for the builder
+and 24 for the staging driver. The independently packed image matched
+the new digest below.
+
 ## Builds: reproduce and rebuild
 
 | Build spec | Firmware SHA-256 | Pinned | State |
 |---|---|---|---|
-| `builds/e-p3-v27.json` | `6f1376fdb972376bf982c33379b9582fea697d1bb778b60bd7d2d64d86c16ab3` | no | built, emulator only; full staging pending |
+| `builds/e-p3-v27.json` at `38cae74` | `6f1376fdb972376bf982c33379b9582fea697d1bb778b60bd7d2d64d86c16ab3` | no | superseded; JPEG rounding in immediate review |
+| `builds/e-p3-v27.json` | `69dccb0b5201cb91ce6881e52c1101bcd7876a541d455a35630221c6309f8ee4` | no | built, emulator only; full staging pending |
 
 To rebuild the spec, use the MN10300 toolchain in `build/toolchain`
 and the [1.Z spec](issue-140-e-p3-focus-peaking.md#builds-reproduce-and-rebuild).
 The builder verifies the stock and base digests, relinks the menu,
 text and face hooks, checks their sites and space, rejects overlaps,
 and checks the repacked differences. The generated JSON has SHA-256
+`45889b65af1aba1d261d17495a0195d4817d62027042162aec9989ad204aae9d`.
+The superseded spec at `38cae74` has SHA-256
 `995fd80b3015213bdf4ace35a3b97f159e7969554255df7a46d66213a0a5918b`.
 
 ```sh

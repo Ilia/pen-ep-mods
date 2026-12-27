@@ -325,7 +325,7 @@ sites independently trigger the host replay (10/10 mutations rejected).
 ### 4.5 Live and immediate review checks
 
 The E-PL8 camera showed a distorted image immediately after capture even
-though playback was correct. The following checks run the two E-P3
+though playback was correct. The following checks run the three E-P3
 review routines separately from live view and file dimensions. After
 unpacking both bodies' stock blocks, run:
 
@@ -353,6 +353,34 @@ branch at a time failed all six E-P3 controls. Damaging a live width,
 height or origin failed on the appropriate path. The live fixture caught
 64/64 targeted mutations and review caught 44/44. Maximum CRAP was 7.
 These fixtures exercise guest calculations, not the physical panel.
+
+**Combined correction.** The [2.7 builder](issue-201-e-p3-min-shutter.md#builds-reproduce-and-rebuild)
+sets XPN to 236 and 21:9 to 274 in the primary, secondary and
+multi-exposure review routines. Event 5025 enters the multi-exposure
+path at `0x6EC65200`; it uses the dispatch table at `0x6EEA6934`
+instead of the ordinary tables at `0x6EEA695C` and `0x6EEA6984`.
+Compared with `38cae74` only MAIN offsets `0x47CCA4`, `0x47CCB0`,
+`0x47CCC8`, `0x47CCD4`, `0x47CCEC` and `0x47CCF8` changed. The JPEG
+tables and earlier build specs retain their original values.
+
+The 4:3 fixture gives both ordinary scalers the same input to isolate
+each calculation. A real shutter replay instead reports a 3:2 LCD
+on a 640×480 grid. The secondary scaler takes the first result as
+input. The caller clears the low bits of the **first** rectangle
+before handing it to DISPLAY. On `38cae74` the observed XPN heights
+were 270, 135 and 270 respectively; 21:9 gave 306, 173 and 306.
+`checkLcdReview` observes the two setting reads, both rectangles,
+the DISPLAY argument and entry to review without stopping the guest.
+The lab does not encode or inspect the captured image pixels.
+
+The corrected decoded MAIN passed all three paths at 480 and 436
+lines, including default IDs and mode and flag overrides. Each of
+nine restored stock branches and six reintroduced rounded heights
+failed its own check. E-P5 stock also passed both display heights
+and the optional mode read. Four named E-P3 and two E-P5 tests
+passed without skips. The review fixture caught 109/109 targeted
+mutations. The separate LCD observation test caught 85/85. Maximum
+CRAP for the two review helpers was 6.
 
 ### 4.6 Camera plan (after P1)
 

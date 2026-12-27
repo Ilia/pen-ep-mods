@@ -750,10 +750,12 @@ if (code === '126') {
     const choices = ld16(0x6ea170ac);
     assert.ok(choices === 5 || choices === 9, 'E085 aspect count');
     checkLiveWindow({ enter, until, ctx, out }, code, choices === 9);
-    checkReviewArea({ enter, until, ctx, out, stack, done }, code, choices === 9);
+    const combined = main.toString('utf16le', 0x47dbe0, 0x47dbea) === '2.7\0\0';
+    if (combined) assert.equal(choices, 9, 'combined aspect count');
+    checkReviewArea({ enter, until, ctx, out, stack, done }, code, choices === 9, combined);
     const strict = checkE085Art(process.argv.includes('--verify-looks'));
     checkE085Exif(p, process.argv.indexOf('--exif-example'));
-    console.log('PASS E085: live windows, both immediate review scalers and overrides');
+    console.log('PASS E085: live windows, both immediate review scalers, multi-exposure review and overrides');
     console.log('PASS E085: 14 ART curve selections, 112 RGB tone selections, 14 saturation pairs and 14 six-axis dispatches');
     if (strict) console.log('PASS E085: selected Y and RGB table contents, 375 stock Y selections outside the film slots');
   } else checkExif(p);

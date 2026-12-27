@@ -19,7 +19,15 @@ class Combined(unittest.TestCase):
         ops = result["ops"]
         # The three moved tables replace existing operations. Appending a
         # second edit over one of them would be an overlap.
-        self.assertEqual([i for i, old in enumerate(base) if old != ops[i]], [8, 562, 563, 564])
+        self.assertEqual([i for i, old in enumerate(base) if old != ops[i]],
+                         [8, 268, 270, 274, 276, 280, 282, 562, 563, 564])
+        before = {int(o["offset"], 16): o for o in base if o["block"] == 0}
+        after = {int(o["offset"], 16): o for o in ops if o["block"] == 0}
+        for at, height in [(0x47CCA0, 236), (0x47CCAC, 274), (0x47CCC4, 236),
+                           (0x47CCD0, 274), (0x47CCE8, 236), (0x47CCF4, 274)]:
+            original = bytes.fromhex(before[at]["new"])
+            self.assertEqual(bytes.fromhex(after[at]["new"]),
+                             original[:4] + height.to_bytes(2, "little") + original[6:])
         self.assertEqual(bytes.fromhex(ops[8]["new"]).decode("utf-16le"), "2.7\0\0")
         extra = ops[len(base):]
         self.assertEqual([(o["block"], int(o["offset"], 16)) for o in extra], [

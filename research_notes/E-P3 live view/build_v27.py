@@ -10,9 +10,20 @@ from min_shutter import move
 import face_display
 
 
+def review_heights(ops):
+    # RecView uses display pixels, not the JPEG encoder's eight-line units.
+    # Multi-exposure, primary and secondary use different registers.
+    # Keep each load opcode and jump back to its native scaler in place.
+    for index, height in [(268, 236), (270, 274), (274, 236), (276, 274), (280, 236), (282, 274)]:
+        stub = bytearray.fromhex(ops[index]["new"])
+        stub[4:6] = height.to_bytes(2, "little")
+        ops[index]["new"] = stub.hex()
+
+
 def combine(main, resources):
     base = source("e-p3-v27-sa", "a5c28344bd8f381ede2946c80a9f2ea12f434068230ecef69faea0becd7fe458")
     ops = move(main, resources, base)
+    review_heights(ops)
     ops.extend(face_display.display_ops(main, ops, face_display.link()))
     # Only the BODY line uses this private format. Keep the other
     # components' formatter, version fields and updater identity intact.
@@ -33,7 +44,7 @@ def build():
     if errors:
         raise ValueError(errors)
     return dict(name="e-p3-v27", stock=name, stock_sha256=digest,
-                description="#201, #146 and #147: E-P3 BODY 2.7, MIN SHUTTER and MF Face Priority on 1.Z. Emulator only.",
+                description="#201, #146, #145 and #147: E-P3 BODY 2.7, MIN SHUTTER, MF Face Priority and corrected wide review on 1.Z. Emulator only.",
                 ops=ops)
 
 

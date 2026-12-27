@@ -333,7 +333,7 @@ test('E085: both review scalers must use the new ratios independently of playbac
     damaged.writeUInt16LE(stock.readUInt16LE(at), at);
     assert.match(check('085', damaged, false).stderr, new RegExp(`live window 7 ${path}`));
   }
-  for (const [table, path] of [[0x6eea695c, 'primary'], [0x6eea6984, 'secondary']]) {
+  for (const [table, path] of [[0x6eea695c, 'primary'], [0x6eea6984, 'secondary'], [0x6eea6934, 'multi']]) {
     for (const id of [6, 7, 8]) {
       // A single old branch recreates the E-PL8 failure: the live mask,
       // playback limits and dimensions saved in the file are all correct.
@@ -341,6 +341,12 @@ test('E085: both review scalers must use the new ratios independently of playbac
       const damaged = Buffer.from(main);
       damaged.writeUInt32LE(stock.readUInt32LE(at), at);
       assert.match(check('085', damaged, false).stderr, new RegExp(`immediate review ${id} ${path}`));
+      if (id !== 6) {
+        const stub = main.readUInt32LE(at) - base;
+        const rounded = Buffer.from(main);
+        rounded.writeUInt16LE(id === 7 ? 240 : 272, stub + 4);
+        assert.match(check('085', rounded, false).stderr, new RegExp(`immediate review ${id} ${path}`));
+      }
     }
   }
 });
@@ -377,6 +383,9 @@ test('E085: BODY 2.7 requires Face Priority, moved MIN SHUTTER and the full mark
     broken[at - 0x6e601420] ^= 1;
     assert.match(check('085', broken, false).stderr, /E085 (menu|Face Priority|overlay)/);
   }
+  // Restore the older review dimensions as well, to isolate the face guard.
+  const [previous] = filmBlocks('sa');
+  previous.copy(main, 0x47cca0, 0x47cca0, 0x47ccff);
   main.write('%X.Z\0', 0x47dbe0, 'utf16le');
   assert.match(check('085', main, false).stderr, /E085 Face Priority/);
 });

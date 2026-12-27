@@ -38,7 +38,9 @@ settings later.
    a circle in live view, the immediate post-shot display and playback
    separately. Check zoom. Repeat with the film label and zebra enabled
    and look for marks left in the previous crop.
-   Opening and leaving a control without a change must keep the frame.
+   Repeat XPN and 21:9 with multiple exposure if available. Compare the
+   shape of the circle during the intermediate review and in the final
+   image. Opening and leaving a control without a change must keep the frame.
    Leave 5:4 selected and power-cycle. Check the frame and both swapped
    assignments before pressing OK.
 

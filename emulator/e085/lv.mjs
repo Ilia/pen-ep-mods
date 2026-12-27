@@ -10,6 +10,7 @@
 import { attachFrames, callBytes, jmpBytes } from './frames.mjs';
 import { checkMachine } from './boot-result.mjs';
 import { checkPreload } from './preload.mjs';
+import { resetInputs } from './reset-inputs.mjs';
 export { callBytes, jmpBytes };
 
 export const BASE = 0x6E601420, ROM_LEN = 0xD7FFC0;
@@ -145,26 +146,8 @@ export async function openLab(binFile, { ms = 5000, trampoline = false, card, fl
     fw.rom.set([...jmpBytes(A.lvWait, TRAMP), 0xcb, 0xcb, 0xcb, 0xcb], o);
   }
   const e = createE085({ rom: fw.rom, blocks: fw.blocks, takeFake: [], card, flashState });
-  // E101 attachCard pulls GIO 0xbe low. E085 reads it in the lens
-  // driver (6e7308fb), so restore it high after attaching. UI_IN key 0x121c
-  // on port 4 must also be high for the stock no-lens check at 6e720d8d.
-  e.pins.set(0xbe, 1);
-  e.ports |= 16;
-  // SD checks UI_IN key 0x1506 (port 2) at 6e7be0f8.
-  if (card) e.ports |= 4;
-  else e.ports &= ~4;
-  // E085 uses system port 1 and GIO 0xa0 for the two active-low shutter
-  // contacts. Both must be released when UI_IN takes its initial samples.
-  e.ports |= 2;
-  e.pins.set(0xa0, 1);
-  // Group 10: the record and CUSTOM2 switches are released at reset.
-  e.pins.set(0x05000005, 1);
-  e.pins.set(0x0500000b, 1);
-  // Bit 2 (key 0x1215): internal flash folded down. A raised,
-  // uncharged flash blocks the shutter at 6eca5e24.
-  e.pins.set(0x05000011, 1);
+  resetInputs(e, card);
   for (const b of [0x99100000, 0x98A00000, 0x9A800000, 0x9AC00000]) e.block(b, '? (boot-e085.mjs E085_BLOCKS)');
-  for (const p of [0x2, 0x3]) e.pins.set(p, 1);
   if (trampoline) e.wr(TRAMP, [...Buffer.from(LV_ENTRY, 'hex'), ...jmpBytes(TRAMP + 9, A.lvBack)]);
   return { e, fw, cpu, ms, trampoline, frames: attachFrames(e, cpu), restored: Boolean(flashState) };
 }

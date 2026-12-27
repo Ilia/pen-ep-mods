@@ -3,8 +3,8 @@
     python3 -I emulator/check_e085.py [PATCHED_BIN]      (default build/e-p3-no-ibis-v17/card/DCOLYMP/E0859999.BIN)
 
 1 boot      stock and patched both finish start-up (Usr1_3, ':-)', no fault, no updater detour, no refused access)
-2 differs   a build with the stabiliser edit (no-ibis): the report differs from stock only in the stabiliser lines
-            EPM2Mod declares for its no-ibis. Any other build: the report equals stock's
+2 differs   compare the report with stock, including ordered events and destinations. With the stabiliser off,
+            allow only the two known fault lines to disappear and the reviewed schedule for that mode
 3 way back  patched installed + OK held + the stock file on the card. no-ibis: the update completes, and the flash
             then holds every block of the stock file, byte for byte. A build that keeps the stabiliser: the update stops
             where stock's own does (the stabiliser controller step, not modelled), before any firmware block is written
@@ -14,6 +14,7 @@
 6 refused   patched installed + the patched file with one byte flipped: checksum error, no firmware block written
 """
 import os, re, subprocess, sys, tempfile
+from difflib import unified_diff
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -50,18 +51,35 @@ def body(report: str) -> list[str]:
     return keep
 
 
-def boot_checks(rs: str, rp: str, no_stab: bool) -> list[tuple[str, bool]]:
+# Cold no-card controls, documented in the E085 emulator spec. The fixed
+# bypass and selectable IS produce different 394-event sequences.
+EVENTS = "application events taken: "
+DEFAULT = EVENTS + "393 across 78 destinations: d80390d949d654abd2eb624e48781c73659f83eb77f0d32f32286f9ff8c7e959"
+ALTERNATE = {
+    "fixed": EVENTS + "394 across 78 destinations: f644e6f3f2d3c4ba1b3861d680a46c5f96619be7b7dc764e9ce1689855aa3fae",
+    "setting": EVENTS + "394 across 78 destinations: 1952afc4f69c2484e92be82d9fef0d43ab126ab8eb6be2fe39c2b27a6a771c15",
+}
+
+
+def boot_checks(rs: str, rp: str, mode: str) -> list[tuple[str, bool]]:
     results = [("boot: stock", "STAGE 2: PASS" in rs), ("boot: patched", "STAGE 2: PASS" in rp)]
     bc_s = re.search(r"BC transactions (\d+)", rs).group(1)
     bc_p = re.search(r"BC transactions (\d+)", rp).group(1)
     stock, patched = body(rs), body(rp)
-    if no_stab:
-        stab = re.compile(r"damage info\]:(Not SUCCESS|Damage OFF) : 823c")
-        results.append(("differs only in the stabiliser fault lines", [l for l in stock if not stab.search(l)] == patched))
+    if [line for line in stock if line.startswith(EVENTS)] != [DEFAULT]:
+        raise SystemExit("unexpected stock E085 event schedule")
+    if mode != "stock":
+        stab = re.compile(r"\s*(?:BS\.)?\[damage info\]:(Not SUCCESS|Damage OFF) : 823c")
+        stock = [line for line in stock if not stab.fullmatch(line)]
+        if ALTERNATE[mode] in patched:
+            stock[stock.index(DEFAULT)] = ALTERNATE[mode]
+        results.append(("stock report and verified IS-off event schedule", stock == patched))
         results.append((f"stabiliser controller transactions {bc_s} -> {bc_p}", bc_p == "0" and bc_s != "0"))
     else:
         results.append(("boot report equals stock", stock == patched))
         results.append((f"stabiliser controller transactions {bc_s} -> {bc_p}", bc_p == bc_s))
+    if stock != patched:
+        print("\n".join(unified_diff(stock, patched, "expected boot", "candidate boot", lineterm="")), file=sys.stderr)
     return results
 
 
@@ -220,7 +238,7 @@ def main() -> int:
         })
     diffs = {s.kind: sum(x != y for x, y in zip(s.code, p.code)) for s, p in zip(sbl, pbl)}
     where = ", ".join(f"{d} in block {k:#06x}" for k, d in diffs.items() if d)
-    results = boot_checks(run("report", STOCK), run("report", patched), no_stab)
+    results = boot_checks(run("report", STOCK), run("report", patched), mode)
     with tempfile.TemporaryDirectory(dir=ROOT / "build") as directory:
         tmp = Path(directory)
 

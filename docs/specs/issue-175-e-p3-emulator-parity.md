@@ -8,6 +8,81 @@ its layout and check names.
 
 ## 1. Summary
 
+### Cold boot comparison, 2026-12-28
+
+The old no-card report inherited E101 switch levels. It indicated a
+card on E085, reported `[HLS]: Media Error!` and logged damage `0x1301`.
+With the old levels the 2.7 build took 413 events against stock's 410.
+The difference was one each of 2261, 4818 and 27488. Correcting just
+card presence gave 399 against 398. `resetInputs` now sets the cold
+levels for both drivers: port 2 high only with a card, no lens, both
+shutter contacts released and flash folded. It does not raise a change
+interrupt. The no-card port value is `0x1A`.
+
+With these levels stock took 393 application events. The earlier
+combined build and the isolated reader took the same 394 IDs in the
+same order. The last event was at 334.7 ms, far from the 2,000 ms
+deadline. The difference was one fewer 2261 and one more each of 3381
+and 4676. At the three constructors the observed calls came from
+`0x6EC0917C`, `0x6EC2084E` and `0x6EC76FEB`. Stock constructed one
+3381 at 261.877 ms; the candidate constructed two at 261.878 and
+262.820 ms. Both went to the same destination. Two 4676 events
+followed at 265.0–265.2 ms.
+
+For a stock-only scheduling control, keep the default 20,000-instruction
+slice except from 253 to 268 ms of guest time. In `e.onTime`, after
+advancing the lab clock, set `e.slice` to 1,000 in that interval and
+back to 20,000 outside it. Stock then took all 394 events with the
+same ordered IDs at each of 78 destinations as the candidate. The
+same result held at 500, 250 and 100 instructions. Deliveries to
+different objects interleaved differently around 266 ms. At indices
+331–338 the finer stock trial delivered `4818 27488 26800 2202 2202
+2203 -9 -9`. The candidate delivered `4818 2202 27488 2203 26800 -9
+-9 2202`. Putting just these eight deliveries into stock order (relative
+indices 0, 2, 4, 7, 1, 3, 5, 6) before numbering the destinations gave
+identical ID and destination pairs across the entire trace. This was a
+diagnostic comparison. The normal gate uses the default slice throughout
+and does not reorder any deliveries.
+
+The fixed-IS control is different. In a separate stock trial, changing
+only `d0` from 1 to 0 at the type store `0x6E70C20F` produced no BC
+traffic and added 27539 at 94.872 ms. Its complete event order matched
+both camera-tested BODY 1.7 and the 1.P probe in the emulator. A count
+of 394 alone cannot distinguish this from the combined image.
+
+The report numbers destinations (`a2+24` at `0x6EE1EAEA`, getter
+`0x6EE1B417`) in order of first receipt. It hashes the JSON array of
+`[signed event ID, destination number]` pairs in delivery order.
+This preserves repeats and cross-task order without tying the test to
+heap addresses. It cannot detect replacing one object with another
+that receives exactly the same deliveries. `check_e085.py` checks the
+stock signature first. It allows the corresponding complete alternative
+only for that stabiliser mode.
+The ordered API starts and posts, without timestamps, must still agree,
+as must the other report fields except the two stabiliser fault lines.
+This driver stands in for TAKE `0x19`. Only the separate live replay
+tests the real request, first matching reply, stream and frame wakes.
+
+The instrumented stock, 1.P and 2.7 preflight passed all four checks
+for each comparison. Changing just the first API start from `19` to
+`18` or a post from `f0000000` to `f0000001` failed the comparison.
+The independently packed image matched the canonical `15818364…`
+file. These are preflight results, not a combined staging pass.
+
+Switching to a finer slice after the fourth or sixth API log entry
+gave the same stock signature `7fc0a578…` at 250, 500, 1,000, 8,000,
+12,000 and 16,000 instructions. None of the 22 API-triggered runs
+matched the combined order. A separate 4.026 ns/instruction control
+from 253 to 268 ms reproduced the eight deliveries at indices 331–338
+in candidate order, but moved 4541 later and 3932 earlier in the trace.
+Neither control changes the default 4 ns/instruction gate.
+
+The 17 host tests passed with 98% aggregate Python coverage. The
+comparison checks caught 16/16 mutations, the event observer 15/15,
+cold inputs 18/18 and the two driver integrations 15/15. No mutations
+survived. The highest Python CRAP score was 24 in `main`. The highest
+JavaScript score for the changes was 14.52 in `bootReport`.
+
 **Startup review, 2026-12-27.** A primary CPU can reach its lab deadline
 after a secondary fault. The live check now requires CPU 1 to have started
 and executed instructions. A normal idle halt is allowed. A parked core,

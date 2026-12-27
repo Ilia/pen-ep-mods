@@ -13,8 +13,8 @@ def tap_summary(n):
 
 
 class Reports(unittest.TestCase):
-    stock = "STAGE 2: PASS\nI2C | BC transactions 11\ndamage info]:Damage OFF : 823c\nready"
-    patched = "STAGE 2: PASS\nI2C | BC transactions 0\nready"
+    stock = f"STAGE 2: PASS\nI2C | BC transactions 11\n[damage info]:Damage OFF : 823c\n{gate.DEFAULT}\nready"
+    patched = f"STAGE 2: PASS\nI2C | BC transactions 0\n{gate.DEFAULT}\nready"
 
     def test_stabiliser_hooks_cannot_be_mixed_with_a_fixed_bypass(self):
         stock = bytearray(0x280000)
@@ -49,13 +49,38 @@ class Reports(unittest.TestCase):
     def test_boot(self):
         for no_stab, report in ((True, self.patched), (False, self.stock)):
             def ok(text):
-                return [passed for _, passed in gate.boot_checks(self.stock, text, no_stab)]
+                with contextlib.redirect_stderr(io.StringIO()) as diff:
+                    checks = gate.boot_checks(self.stock, text, "fixed" if no_stab else "stock")
+                return [passed for _, passed in checks], diff.getvalue()
 
-            self.assertEqual(ok(report), [True] * 4)
-            self.assertFalse(ok(report + "\nready")[2])
-            self.assertFalse(ok(report.replace("PASS", "FAIL"))[1])
-            self.assertFalse(ok(report.replace("transactions ", "transactions 2"))[3])
-        self.assertFalse(gate.boot_checks(self.patched, self.patched, True)[3][1])
+            self.assertEqual(ok(report), ([True] * 4, ""))
+            checks, diff = ok(report.replace("ready", "unexpected"))
+            self.assertFalse(checks[2])
+            self.assertTrue(diff.startswith("--- expected boot\n+++ candidate boot\n"))
+            self.assertIn("-ready\n+unexpected\n", diff)
+            self.assertEqual("Damage OFF" in diff, not no_stab)
+            self.assertFalse(ok(report + "\nready")[0][2])
+            self.assertFalse(ok(report.replace("PASS", "FAIL"))[0][1])
+            self.assertFalse(ok(report.replace("transactions ", "transactions 2"))[0][3])
+        self.assertFalse(gate.boot_checks(self.patched, self.patched, "fixed")[3][1])
+
+    def test_boot_schedules(self):
+        for mode, other in [("setting", "fixed"), ("fixed", "setting")]:
+            report = self.patched.replace(gate.DEFAULT, gate.ALTERNATE[mode])
+            self.assertTrue(all(ok for _, ok in gate.boot_checks(self.stock, report, mode)))
+            with contextlib.redirect_stderr(io.StringIO()):
+                self.assertFalse(gate.boot_checks(self.stock, report, other)[2][1])
+                for wrong in [report.replace("394", "393"), report.replace("78 destinations", "77 destinations"),
+                              report.replace(gate.ALTERNATE[mode], gate.ALTERNATE[mode][:-1] + "0"),
+                              report + "\n" + gate.DEFAULT, report.replace("ready", "lost reply")]:
+                    self.assertFalse(gate.boot_checks(self.stock, wrong, mode)[2][1])
+                for wrong in [self.stock.replace(gate.DEFAULT, gate.ALTERNATE[mode]),
+                              self.stock.replace(gate.DEFAULT, ""), self.stock + "\n" + gate.DEFAULT]:
+                    with self.assertRaisesRegex(SystemExit, "stock E085 event schedule"):
+                        gate.boot_checks(wrong, report, mode)
+                self.assertFalse(gate.boot_checks(self.stock, report, "stock")[2][1])
+                extra = self.stock.replace("[damage", "new fault [damage")
+                self.assertFalse(gate.boot_checks(extra, report, mode)[2][1])
 
     def test_flash_count_and_kind(self):
         diffs = {0x100: 2, 0x200: 0}

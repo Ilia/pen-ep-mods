@@ -10,25 +10,36 @@ export const base=0x7d971020, builtins=base+0xe5a30, bank=0xa0362fc0, tail=0xa0a
 export const open=base+0x510c65, read=base+0x510df7, close=base+0x510c6e;
 export const sites=[base+0xe0bdc8,base+0xe0d658], start=base+0x2ae82e;
 
-function link(dir){
+function link(dir,wide){
   const cwd=fileURLToPath(new URL('../../',import.meta.url));
   const tool=(name,...args)=>execFileSync('build/toolchain/bin/mn10300-elf-'+name,args,{cwd,encoding:'utf8'});
   const elf=dir+'/bank';
-  tool('as','-o',elf+'.o','emulator/epl8/sd-bank.S');
+  const flags=wide?['--defsym','ART14=1']:[];
+  const cc=['-Os','-ffreestanding','-fno-builtin',...(wide?['-DART14']:[])];
+  tool('as',...flags,'-o',elf+'.o','emulator/epl8/sd-bank.S');
   tool('as','--defsym',`lut_phase=${tail+3}`,'-o',dir+'/open.o','tools/epl8_sd.S');
-  tool('gcc','-Os','-ffreestanding','-fno-builtin','-Dload=stage','-c','tools/epl8_sd.c','-o',dir+'/stage.o');
+  tool('gcc',...cc,'-Dload=stage','-c','tools/epl8_sd.c','-o',dir+'/stage.o');
   const symbols={fw_open:open,fw_read:read,fw_close:close,locked:base+0x22c7,
     release_slot:base+0x266d,resume:start+6,wheel_resume:base+0x475487,
     matrix_resume:base+0x47424d,exif_resume:base+0x3d6fc,builtins,builtin_matrix:builtins+0xe20,
     builtin_labels:base+0x3d400,_curves:bank,_wheels:bank+0xc00,_matrix:bank+0xe20,
     _labels:bank+0x1000,_started:bank+0x1ff0,_accepted:bank+0x1ff1,_progress:bank+0x1ff2,_files:bank+0x2100};
+  const extra=[];
+  if(wide){
+    tool('as',...flags,'-o',dir+'/photo.o','tools/epl8_exif.S');
+    tool('gcc',...cc,'-c','tools/epl8_exif.c','-o',dir+'/name.o');
+    extra.push(dir+'/photo.o',dir+'/name.o');
+    Object.assign(symbols,{curve_lookup:base+0x476f71,wheel_lookup:base+0x4751df,photo_resume:base+0x4c492a,
+      _ownership:tail,_builtin_labels:symbols.builtin_labels,_wheels:bank+0x1c00,
+      _matrix:bank+0x1e20,_accepted:bank+0x1ff4,_labels:bank+0x2000,_files:bank+0x2400});
+  }
   writeFileSync(elf+'.ld',`SECTIONS {
     .text ${base+0x3a400} : { *(.text*) *(.rodata*) . = ALIGN(4); }
     path_rom = .;
-    .data ${bank+0x2000} : AT(path_rom) { path_ram = .; *(.data*) . = ALIGN(4); }
+    .data ${bank+(wide?0x2300:0x2000)} : AT(path_rom) { path_ram = .; *(.data*) . = ALIGN(4); }
   }`);
   tool('ld','-T',elf+'.ld','-e','entry',...Object.entries(symbols).map(([k,v])=>`--defsym=${k}=${v}`),
-    elf+'.o',dir+'/open.o',dir+'/stage.o','-o',elf);
+    elf+'.o',dir+'/open.o',dir+'/stage.o',...extra,'-o',elf);
   tool('objcopy','-O','binary',elf,elf+'.bin');
   const code=readFileSync(elf+'.bin');
   const sym=Object.fromEntries(tool('nm',elf).trim().split('\n').map(line=>{
@@ -38,16 +49,17 @@ function link(dir){
   const pos=sym.mode-sym.claim;
   assert.equal(code.subarray(pos,pos+3).toString(),'rd\0');
   code[pos+1]=0;
-  assert.equal(code.subarray(sym.path_rom-sym.claim,-2).toString(),'C:\\LOOKS\\ART1.LUT\0');
+  assert.equal(code.subarray(sym.path_rom-sym.claim).toString(),(wide?'C:\\LOOKS\\ART10.LUT':'C:\\LOOKS\\ART1.LUT').padEnd(20,'\0'));
   return {code,sym};
 }
 
-export function installBank(main){
+export function installBank(main,wide=false){
   assert.equal(createHash('sha256').update(main).digest('hex'),
     '40b1e137add6820469f0d77cf103cf80579c4e5d34a49d115ea680e1f97cc222');
   const dir=mkdtempSync(tmpdir()+'/e126-bank-');
   try {
-    const {code,sym}=link(dir);
+    const {code,sym}=link(dir,wide);
+    assert.ok(code.length<=0x3000);
     const rom=Buffer.from(main.buffer,main.byteOffset,main.length);
     assert.deepEqual(rom.subarray(sym.claim-base,sym.claim-base+code.length),Buffer.alloc(code.length,255));
     rom.set(code,sym.claim-base);
@@ -69,7 +81,14 @@ export function installBank(main){
     redirect(base+0x47706a,sym.curve40,builtins+2048);
     redirect(base+0x4772e1,sym.curve41,builtins+2048);
     redirect(builtins+0xe0e,sym.matrix,builtins+0xe20);
-    redirect(base+0x3d6f6,sym.exif_labels,base+0x3d400);
+    if(wide){
+      assert.equal(rom.readInt32LE(0x4c4923)+0x4c4922,0x3d600);
+      rom.writeInt32LE(sym.photo-base-0x4c4922,0x4c4923);
+      redirect(base+0x476f6b,sym.extra_curves,(-16842851)>>>0);
+      assert.equal(rom.subarray(0x4751d8,0x4751df).toString('hex'),'84f8e07ff8c003');
+      rom[0x4751d8]=0xdc;
+      rom.writeInt32LE(sym.extra_wheels-base-0x4751d8,0x4751d9);
+    }else redirect(base+0x3d6f6,sym.exif_labels,base+0x3d400);
     const lookup=0x8ee46d;
     assert.equal(rom.subarray(lookup,lookup+5).toString('hex'),'f388df8008');
     rom[lookup]=0xdc;
@@ -82,9 +101,9 @@ export function installBank(main){
 
 // Delay completion interrupts only. The card model has already copied the
 // data. Keep observing the guest through completion and stream restart.
-export function bankReplay(main,delay,parent){
+export function bankReplay(main,delay,parent,wide=false){
   assert.match(delay,/^(0|1|5|50|150)$/,'Expected SD delay of 0, 1, 5, 50 or 150 ms');
-  const sym=installBank(parent??main);
+  const sym=installBank(parent??main,wide);
   // For a packed trial derive the probes separately, leaving guest code intact.
   if(parent) assert.ok(Buffer.from(main).equals(parent),'packed SD bank differs from linked MAIN');
   const queue=[],events=[],watchdog=[];
@@ -130,8 +149,8 @@ export function bankReplay(main,delay,parent){
       const active=(word&0xfffffc00)===0x03000400;
       const source=active?bank:builtins;
       return {events,watchdog,reads,reading,phase,word,
-        mask:active?e.r8(sym._accepted):0,
-        first:Array.from({length:6},(_,i)=>e.r16(source+i*512))};
+        mask:active?(wide?e.r16(sym._accepted):e.r8(sym._accepted)):0,
+        first:Array.from({length:wide&&active?14:6},(_,i)=>e.r16(source+i*512))};
     };
   }
 }

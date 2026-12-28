@@ -44,7 +44,11 @@ complete:
 	and 0xfffffc00,d0
 	cmp 0x01000400,d0
 	bne lost
+	.ifdef ART14
+	movhu (_accepted),d0
+	.else
 	movbu (_accepted),d0
+	.endif
 	cmp 0,d0
 	beq discard
 	/* Publish once under the pool lock, after the last close and all
@@ -94,7 +98,14 @@ _load:
 	cmp 0,a0
 	beq done
 	mov builtins,a1
+	.ifdef ART14
+	mov 0xc00,d0
+	call copy,[],0
+	mov _wheels,a0
+	mov 144,d0
+	.else
 	mov 0xc90,d0
+	.endif
 	call copy,[],0
 	mov _matrix,a0
 	mov builtin_matrix,a1
@@ -110,6 +121,9 @@ _load:
 	call copy,[],0
 	/* copy exhausts the byte count in d0. */
 	movhu d0,(_started)
+	.ifdef ART14
+	movhu d0,(_accepted)
+	.endif
 	mov 4,d0
 	movbu d0,(_progress)
 	call _stage,[],0
@@ -189,6 +203,64 @@ builtin:
 	mov builtin_matrix,a1
 	jmp matrix_resume
 
+	.ifdef ART14
+	/* Keep the packed request intact through the stock hash lookup on
+	   every miss. Only d2 (Y) or d0 (colour) is dead at these hooks. */
+	.macro extra slot,id,reg,colour
+	cmp 0x01010000+\id,d1
+	bne 1f
+	selected \reg
+	bne 1f
+	movhu (_accepted),\reg
+	btst 1<<\slot,\reg
+	beq 1f
+	.if \colour
+	mov _wheels+24*\slot,a1
+	mov a1,d0
+	add 12,d0
+	jmp wheel_resume
+	.else
+	mov bank+512*\slot,a0
+	ret [d2,d3,a2,a3],24
+	.endif
+1:
+	.endm
+
+	.macro extended reg,colour
+	extra 6,106,\reg,\colour
+	extra 7,107,\reg,\colour
+	extra 8,108,\reg,\colour
+	extra 9,109,\reg,\colour
+	extra 10,119,\reg,\colour
+	extra 11,120,\reg,\colour
+	extra 12,121,\reg,\colour
+	extra 13,122,\reg,\colour
+	.endm
+extra_curves:
+	extended d2,0
+	mov -16842851,d2
+	jmp curve_lookup
+extra_wheels:
+	extended d0,1
+	mov d1,d0
+	and 127,d0
+	asl 3,d0
+	jmp wheel_lookup
+
+menu_label:
+	cmp 0xbfd26c68,a0
+	bne original
+	mov (d2,a0),a0
+	mov a0,d1
+	mov d2,d0
+	add -12,sp
+	call _menu,[],0
+	add 12,sp
+	ret [d2],8
+original:
+	mov (d2,a0),a0
+	ret [d2],8
+	.else
 /* The baseline has already validated the shot and the user's description.
    Keep d0 (44 * slot); d1 is scratch until the first character read. */
 exif_labels:
@@ -282,3 +354,4 @@ status\n:
 	status 7,"SD READ ERR"
 	status 8,"SD INVALID"
 	status 9,"SD LOW MEM"
+	.endif

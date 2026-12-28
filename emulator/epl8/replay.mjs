@@ -249,7 +249,7 @@ function shotFields({enter,until,base,stack,ctx},id) {
   st8(ctx+18187,id);
   st8(ctx+18889,1);
   until(base+0x4a662f);
-  return {id,variant:1,art:ld16(ctx+3554),effect:ld16(ctx+3754)};
+  return {id,variant:1,art:ld16(ctx+3554),effect:ld16(ctx+3754),effectDetail:ld16(ctx+3756)};
 }
 
 const orfTrial='40b1e137add6820469f0d77cf103cf80579c4e5d34a49d115ea680e1f97cc222';
@@ -257,7 +257,8 @@ const sdBankTrial='279ed53b6880ee0fbffb5cedfa46ec8b7ff7915dfaf8663ade6e15c369e89
 const sdBankExfat='177c544e8de8cd710d86e773e510e569f51df03ef23d5ca8af03b0dfa52d0c18';
 const sdBankRestart='a261cb494571c70044a5e46f311f7a1648c42ca4283b9e26004ce6a1fb736d0d';
 const sdBankComplete='92b490ec5a59ab3c29a84c1e415c22569e254216c0c476479d43b8b9e2e4c3b3';
-const sdBanks=[sdBankTrial,sdBankExfat,sdBankRestart,sdBankComplete];
+const sdBank14='7a488dd167f85b523c04fbc657616132b2e3abdefaf748f74f735f5d56575ceb';
+const sdBanks=[sdBankTrial,sdBankExfat,sdBankRestart,sdBankComplete,sdBank14];
 
 function rawDescription(machine,slot,expected) {
   const {base,ctx,stack,out,until,done}=machine;
@@ -306,7 +307,9 @@ function filmDescriptions(machine,hash) {
       const card = exif(machine,type,{...shot,expected:custom});
       assert.ok(built.equals(card),'card label changed other metadata');
       dbgWrite(ptr,saved);
-      for (const change of [{variant:2},{art:0},{effect:0},{id:106},{id:0}])
+      // Type 2 with both ART words cleared and a matching effect is
+      // the valid ORF case in rawDescription. Reject a partial clear.
+      for (const change of [{variant:2},{art:0,artDetail:type===2?1:0},{effect:0},{id:106},{id:0}])
         exif(machine,type,{...shot,...change,expected:input});
       exif(machine,type,{...shot,input:'User text',expected:'User text'});
     }
@@ -430,6 +433,7 @@ export function replay(machine) {
     [sdBankExfat]: '0165f41db33003480f1b482d12bb6bef6515f9098ec52caf16d4c21b29d73d43',
     [sdBankRestart]: '0165f41db33003480f1b482d12bb6bef6515f9098ec52caf16d4c21b29d73d43',
     [sdBankComplete]: '0165f41db33003480f1b482d12bb6bef6515f9098ec52caf16d4c21b29d73d43',
+    [sdBank14]: '0165f41db33003480f1b482d12bb6bef6515f9098ec52caf16d4c21b29d73d43',
   };
   assert.equal(createHash('sha256').update(JSON.stringify(report.crops)).digest('hex'),
     cropTrials[report.hash] ?? '08b400289b8c9b9c386e0b9eca6a6838ea6a000b25334dfc5cfe1d39258455ab', 'E126 crop regression');

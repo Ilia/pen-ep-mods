@@ -76,8 +76,14 @@ update test.
 
 ### Private SD bank
 
+For the [fourteen-slot extension](issue-209-epl8.md) use
+`python3 -I tools/fetch.py e-pl8`, `python3 -I tools/epl8_sd_bank.py --art14`
+to regenerate the spec and `python3 -I tools/make.py builds/e-pl8-v27-crops-sd-14.json`
+to pack it.
+
 | Spec | SHA-256 | State |
 |---|---|---|
+| `builds/e-pl8-v27-crops-sd-14.json` | `3f4bf3600fb56269c3e556056062b2ceb0b12809faa18130be46a2c20cf23b6a` | [Fourteen-slot camera test pending](issue-209-epl8.md#camera-test). |
 | `builds/e-pl8-v27-crops-sd-bank-4.json` | `81158031a0054f1dd7f1b8f2c5747aeb0b74ceab5cffbecb1fa7dbcbc85b4593` | [Startup loader passed](../releases/e-pl8-v27-sd-bank-test.md#revision-4-art4-control). ART2/4 metadata failed with both ratios. |
 | `builds/e-pl8-v27-crops-sd-bank-3.json` | `3c3361ac2b02b9edccc24cad0106b46b32e003d5792a20b6a184ef5a84a3b446` | On camera, [ART5 accepted but both pairs kept TRI-X 400](../releases/e-pl8-v27-sd-bank-test.md#revision-3-art5-only). |
 | `builds/e-pl8-v27-crops-sd-bank-2.json` | `74e01f44aef695afe5a19e0a82dd8a38b7c7847730b7a53f2945ae5cc5655e81` | On camera, ART5 boot and playback passed. [SD name and dark curve failed; ART2 description still stock](../releases/e-pl8-v27-sd-bank-test.md#camera-result-with-six-files). |

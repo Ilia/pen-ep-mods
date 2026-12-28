@@ -1,8 +1,13 @@
 /* The stock loop has copied the first 2644 bytes to output + [sp+20].
    Only touch the copy. The original context can serve another output. */
 	.text
+	.ifdef ART14
+	.global photo
+photo:
+	.else
 	.global entry
 entry:
+	.endif
 	mov (12,sp),d0
 	mov (20,sp),d1
 	mov a3,a0
@@ -15,4 +20,8 @@ entry:
 	mov (12,sp),a0
 	mov (16,sp),d0
 	add 2648,a0
+	.ifdef ART14
+	jmp photo_resume
+	.else
 	jmp resume
+	.endif

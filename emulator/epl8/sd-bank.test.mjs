@@ -27,10 +27,10 @@ function firmware(){
 }
 
 let resources;
-function setup(){
+function setup(wide=false){
   const {rom:main,blocks}=firmware();
   resources=Buffer.from(blocks[1].data);
-  const sym=installBank(main);
+  const sym=installBank(main,wide);
   initMemory(32<<20);
   resetInterp();
   for(const [address,size,offset] of [[base,0x1200000,0],[0x605c0000,65536,0x1200000],
@@ -169,12 +169,13 @@ function checkDispatch(expected){
 }
 
 const handle=0x60200000;
-function load(files,{site=sites[0],during=()=>{},closeError=-1,lastSlot=5,io=[]}={}){
+function load(files,{site=sites[0],during=()=>{},closeError=-1,wide=false,lastSlot=wide?13:5,io=[]}={}){
   begin(site);
   R[A0]=album; R[A0+1]=mode;
   for(let i=0;i<=lastSlot;i++){
     stop(open);
-    assert.equal(bytes(R[A0],18).toString(),`C:\\LOOKS\\ART${i+1}.LUT\0`);
+    const path=`C:\\LOOKS\\ART${i+1}.LUT\0`;
+    assert.equal(bytes(R[A0],path.length).toString(),path);
     assert.equal(bytes(R[A0+1],2).toString(),'r\0');
     const file=files[i];
     R[A0]=file?handle:0;
@@ -184,7 +185,7 @@ function load(files,{site=sites[0],during=()=>{},closeError=-1,lastSlot=5,io=[]}
     st32(handle+308,position);
     if(length>=528 && length<=1024 && position===0){
       stop(read);
-      assert.deepEqual([R[A0]>>>0,R[A0+1],R[D0],R[D0+1]],[bank+0x2100+1028*i,handle,1,length]);
+      assert.deepEqual([R[A0]>>>0,R[A0+1],R[D0],R[D0+1]],[bank+(wide?0x2400:0x2100+1028*i),handle,1,length]);
       const saved=R.slice();
       during(i);
       R.set(saved);
@@ -251,12 +252,155 @@ function descriptions(i,expected=names[i],changes={}){
       dbgWrite(machine.ctx,Buffer.alloc(0x60000));
       begin(pc,frame,machine.stack);
     }};
-  const effect=[2,1,3,4,6,5][i];
-  const effectDetail=[1280,4352,1280,1280,1280,4352][i];
+  const effect=[2,1,3,4,6,5,9,10,14,20,25,33,36,39][i];
+  const effectDetail=[1280,4352,1280,1280,1280,4352,4352,1280,4352,4352,4352,4352,4352,4352][i];
   // ORF clears the first ART pair, while the JPEG path keeps it.
-  return [0,1,2].map(type=>exif(machine,type,{id:100+i,variant:1,input:stock,
+  return [0,1,2].map(type=>exif(machine,type,{id:i<10?100+i:109+i,variant:1,input:stock,
     art:type===2?0:effect,effect,effectDetail,expected,...changes}));
 }
+
+test('E126 fourteen ART slots: routing, fallback and shot names',{skip:!existsSync(mainFile)},()=>{
+  const sym=setup(true);
+  const ids=[100,101,102,103,104,105,106,107,108,109,119,120,121,122];
+  const plain=[...plainIds,61,60,63,62,1584,1849,1161,1162];
+  const icons=[...iconIds,603,582,650,583,1585,1850,1163,1164];
+  const files=ids.map((id,i)=>{
+    const data=Buffer.alloc(722);
+    data.write('LUT1'); data[6]=33;
+    for(let j=0;j<256;j++) data.writeUInt16LE(3*j+id,16+2*j);
+    for(let j=0;j<12;j++) data.writeUInt16LE(i+j,528+2*j);
+    data.write(i===13?'LAST 1234567890':`TEST ${i+1}`,706);
+    return data;
+  });
+  function route(id,variant,wheel){
+    const sp=stack+1024,ctx=sp+256;
+    begin(base+(wheel?0x4751c6:0x476f55),wheel?0:24,sp);
+    R[D0+1]=0x01000000+variant*65536+id;
+    R[A0]=ctx; R[A0+1]=ctx+14; R[D0+3]=ctx+128;
+    st16(ctx+14,0x100);
+    const dest=wheel?base+0x475487:done;
+    setBreakpoints([dest,base+0x477172,base+0x475438,base+0x47534e]);
+    assert.equal(run(S.limit),RUN_BP,`${id}/${variant}/${wheel}: ${JSON.stringify(S.fault)}`);
+    if(R[PC]!==dest) return R[PC];
+    assert.equal(R[SP],sp);
+    if(wheel) return [R[A0+1]>>>0,R[D0]>>>0];
+    return R[A0]>>>0;
+  }
+  const pair=(id,v)=>[route(id,v,false),route(id,v,true)];
+  fresh();
+  const original=language(8);
+  const fallback=ids.map(id=>pair(id,1));
+  assert.deepEqual(fallback.slice(6).map(([y])=>y-base),
+    [0x5b6a0e,0x5b6c0e,0x5b700e,0x5b7a0e,0x477172,0x5acc04,0x5b8c0e,0x5acc04]);
+  assert.deepEqual(fallback.slice(6).map(([,w])=>(Array.isArray(w)?w[0]:w)-base),
+    [0x5c1320,0x475438,0x475438,0x47534e,0x5c11b8,0x5c13f0,0x5c1338,0x5c1338]);
+  const alternatives=()=>ids.flatMap(id=>[pair(id,2),pair(id,3)]);
+  const alt=alternatives();
+  const before=ids.map((_,i)=>descriptions(i,names[i]??stock));
+  for(const mask of [0x3fff,0,0x1555,0x2aaa,...ids.map((_,i)=>1<<i)]){
+    fresh(0x104);
+    const input=files.map((f,i)=>mask&(1<<i)?f:i%2?null:Buffer.alloc(722));
+    load(input,{wide:true,during:i=>{
+      assert.equal(ld32(tail),0x01000504);
+      assert.deepEqual(pair(ids[i],1),fallback[i]);
+      assert.equal(lookup(icons[i]),original(icons[i]));
+    }});
+    assert.equal(bytes(sym._accepted,2).readUInt16LE(),mask);
+    assert.equal(ld32(tail),mask?0x03000504:0x08000104);
+    assert.deepEqual(bytes(bank+0x4000,64),Buffer.alloc(64,0xa5));
+    for(const [i,id] of ids.entries()){
+      const selected=!!(mask&(1<<i));
+      const name=files[i].subarray(706).toString().split('\0')[0];
+      const [curve,colour]=pair(id,1);
+      if(selected || (mask && i<6)){
+        assert.equal(curve,bank+i*512);
+        const w=bank+0x1c00+24*i;
+        if(i!==4) assert.deepEqual(colour,[w,w+12]);
+        if(selected){
+          assert.deepEqual(bytes(curve,512),files[i].subarray(16,528));
+          if(i!==4) assert.deepEqual(bytes(w,24),files[i].subarray(528,552));
+        }else{
+          assert.deepEqual(bytes(curve,512),bytes(builtins+i*512,512));
+          assert.deepEqual(bytes(w,24),bytes(builtins+0xc00+i*24,24));
+        }
+      }else assert.deepEqual([curve,colour],fallback[i]);
+      for(const entry of [plain[i],icons[i]]){
+        const address=lookup(entry);
+        if(!selected) assert.equal(address,original(entry));
+        else{
+          const prefix=entry===icons[i]?12:0;
+          if(prefix) assert.deepEqual(bytes(address,prefix),bytes(original(entry),prefix));
+          assert.equal(bytes(address+prefix,2*(name.length+1)).toString('utf16le'),name+'\0');
+        }
+      }
+      if(mask===0x3fff || mask===0x1555 || mask===0x2aaa){
+        const expected=selected?name:names[i]??stock;
+        const after=descriptions(i,expected);
+        for(const type of [0,1,2]) assert.ok(before[i][type].equals(after[type]));
+        descriptions(i,[1,3,8].includes(i)?expected:stock,{variant:0});
+        descriptions(i,stock,{variant:2});
+        descriptions(i,stock,{effectDetail:1});
+        descriptions(i,'My caption',{input:'My caption'});
+      }
+    }
+    if(mask!==0x3fff) continue;
+    assert.deepEqual(alternatives(),alt);
+    for(const i of [1,3,8]){
+      // Replay stock's variant normalisation from the real shot byte.
+      for(const v of [0,1,2]){
+        begin(base+0x49ca4b,8);
+        R[D0]=handle+32; R[D0+1]=handle; R[A0]=handle+34; R[A0+1]=handle+35;
+        dbgWrite(handle+18187,Buffer.of(ids[i])); dbgWrite(handle+18889,Buffer.of(v));
+        stop(done);
+        assert.deepEqual([...bytes(handle+32,4)],[ids[i],0,1,v||1]);
+      }
+    }
+    for(let id=0;id<2536;id++) if(![...plain,...icons].includes(id)) assert.equal(lookup(id),original(id));
+    for(const id of [0,99,110,111,112,113,114,115,116,117,118,123,255]) descriptions(0,stock,{id});
+    for(const word of [0x03000004,0x03000c04,0x01000400]){
+      st32(tail,word);
+      assert.deepEqual(ids.map(id=>pair(id,1)),fallback);
+      assert.equal(lookup(1164),original(1164));
+      descriptions(13,stock);
+    }
+  }
+  fresh();
+  const short=Buffer.from(files[13].subarray(0,528));
+  short[6]=0;
+  load([...files.slice(0,13),short],{wide:true,closeError:10,io:{11:{returned:528}}});
+  assert.equal(bytes(sym._accepted,2).readUInt16LE(),0x33ff);
+  assert.equal(lookup(1164),original(1164));
+  descriptions(13,stock);
+  assert.deepEqual(bytes(bank+0x1c00+13*24,24),Buffer.alloc(24));
+  // All optional sections present, then one invalid value per section.
+  const rich=Buffer.from(files[0]);
+  rich[6]=63;
+  for(const off of [552,560,568,570,572]) rich.writeUInt16LE(256,off);
+  const malformed=[16,528,552,570,574,702,703,704,706].map(off=>{
+    const f=Buffer.from(rich);
+    f.writeUInt16LE(0x7f7f,off);
+    return f;
+  });
+  fresh();
+  load([rich,...malformed,...Array(3).fill(null),files[13]],{wide:true});
+  assert.equal(bytes(sym._accepted,2).readUInt16LE(),0x2001);
+  assert.deepEqual(bytes(bank+0x1e20,18),rich.subarray(552,570));
+  begin(base+0x4741ef);
+  R[D0+3]=0x01010064;
+  stop(base+0x47424f);
+  assert.equal(R[A0+1]>>>0,bank+0x1e20);
+  seal();
+  bypass(sites[1]);
+  for(const change of [{art:99},{effect:0},{variant:255}]) descriptions(13,stock,change);
+  for(const bad of ['\x1f','ü','1234567890123456']){
+    dbgWrite(sym._labels+13*44+12,Buffer.from(bad,'utf16le'));
+    descriptions(13,stock);
+  }
+  for(const record of [1,4,10,34]){
+    const local=language(record);
+    for(const id of [...plain,...icons]) assert.equal(lookup(id),local(id));
+  }
+});
 
 test('E126 guest SD bank', {skip:!existsSync(mainFile)}, async t=>{
   const sym=setup();

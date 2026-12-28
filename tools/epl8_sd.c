@@ -1,12 +1,19 @@
-/* LUT1 input is little-endian, like the E126 CPU. Each file has a
-   separate aligned staging area in the loaded MAIN padding. */
+/* LUT1 input is little-endian, like the E126 CPU. */
 typedef unsigned char byte;
 typedef unsigned short word;
-extern word labels[6][22];
 extern unsigned read_lut(const char *, byte *);
+#ifdef ART14
+extern word labels[14][22];
+extern byte files[1028], curves[14][512], wheels[14][24], matrix[18];
+extern volatile word accepted;
+extern volatile byte started;
+static char path[] = "C:\\LOOKS\\ART10.LUT";
+#else
+extern word labels[6][22];
 extern byte files[6][1028], curves[6][512], wheels[6][24], matrix[18];
 extern volatile byte started, accepted;
 static char path[] = "C:\\LOOKS\\ART1.LUT";
+#endif
 static unsigned get(const byte *p) {
     return p[0] | (p[1] << 8);
 }
@@ -73,6 +80,16 @@ static void publish(unsigned slot, const byte *p) {
     if (!slot)
         for (unsigned i = 0; i < 18; ++i)
             matrix[i] = (p[6] & 2) ? p[552+i] : (i == 1 || i == 9 || i == 17);
+#ifdef ART14
+    /* The extra rows have no built-in private label. Preserve the
+       original pointers for unnamed files, even on a reused block. */
+    if (slot >= 6) {
+        static const char icons[][7] = {"@A03B@","@A03C@","@A03D@","@A035@",
+                                        "@A066@","@A06C@","@A07E@","@A07F@"};
+        for (unsigned j=0; j<6; ++j) labels[slot][j] = icons[slot-6][j];
+        labels[slot][6] = 0;
+    }
+#endif
     if (p[6] & 32)
         for (unsigned i = 0; i < 16; ++i)
             if (!(labels[slot][6+i] = p[706+i])) break;
@@ -85,9 +102,26 @@ void load(void) {
 #ifdef HUD_CONFIG
     read_switches();
 #endif
+#ifdef ART14
+    /* read_lut closes the handle before returning. Copy validated fields
+       before reusing this one buffer, never the previous read's tail. */
+    for (unsigned i=0; i<14; ++i) {
+        unsigned digit = i < 9 ? 12 : 13;
+        path[12] = '1';
+        path[digit] = '0' + (i < 9 ? i+1 : i-9);
+        path[digit+1] = '.';
+        path[digit+2] = 'L';
+        path[digit+3] = 'U';
+        path[digit+4] = 'T';
+        path[digit+5] = 0;
+        unsigned n = read_lut(path,files);
+        if (valid(files,n)) publish(i,files);
+    }
+#else
     for (unsigned i = 0; i < 6; ++i) {
         path[12] = '1' + i;
         unsigned n = read_lut(path,files[i]);
         if (valid(files[i],n)) publish(i,files[i]);
     }
+#endif
 }

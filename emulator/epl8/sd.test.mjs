@@ -47,6 +47,46 @@ const baseline='e-pl8-v27-crops-exif-2';
 const bankImage=process.env.E126_PACKED_BANK==='1'?'e-pl8-v27-crops-sd-bank-4':baseline;
 const nativeBank={skip:bankImage===baseline&&!existsSync(`build/${baseline}/card/DCOLYMP/E1269999.BIN`)};
 const defaults=[0,8,12,20,4,12];
+const expanded='e-pl8-v27-crops-sd-14';
+const has14=existsSync(`build/${expanded}/card/DCOLYMP/E1269999.BIN`);
+test('E126 Picture Mode: all fourteen first-variant labels change independently',{skip:!has14},t=>{
+  const keys=['--native','--trial-sd-bank','1','MENU','UP','RIGHT','DOWN','RIGHT','DOWN',
+    'OK','MENU','OK','UP',...Array(20).fill('RIGHT')];
+  const screens=mask=>{
+    const files=Array.from({length:14},(_,i)=>mask&(1<<i)?lut(i):null);
+    const frames=session(t,expanded,files,keys);
+    assert.equal(frames.at(-1).sdBank.mask,mask);
+    return frames.slice(-14).map(f=>f.sha256);
+  };
+  const stock=screens(0),full=screens(0x3fff);
+  for(let i=0;i<14;i++) assert.notEqual(full[i],stock[i],`ART${i+1}`);
+  assert.deepEqual(screens(0x1555),full.map((v,i)=>i%2?stock[i]:v));
+});
+for(const [kind,mask,delay] of [['full',16383,1],['slow',16383,150],['high only',8192,5],
+  ['mixed',0x2555,1],['original',16,1],['empty',0,0]]){
+  test(`E126 native fourteen ART: ${kind}`,{skip:!has14},t=>{
+    const files=kind==='original'?art5Card():Array.from({length:14},(_,i)=>
+      mask&(1<<i)?lut(i):kind==='mixed'&&i%2?Buffer.alloc(722):null);
+    const frames=session(t,expanded,files,['--native','--trial-sd-bank',String(delay),
+      ...Array(delay===150?32:6).fill('WAIT'),'MENU','MENU','HALF']);
+    const last=frames.at(-1),b=last.sdBank;
+    assert.ok(last.live.processed>59 && b.watchdog.some(ms=>ms>=3000));
+    assert.equal(b.phase,mask?3:4);
+    assert.equal(b.mask,mask);
+    assert.equal(b.reading,false);
+    assert.ok(b.events.filter(e=>e.name==='sealed').length>=2);
+    for(const {sdBank:s} of frames){
+      const active=mask && s.events.some(e=>e.name==='done');
+      assert.equal(s.mask,active?mask:0);
+      if(!active) assert.deepEqual(s.first,defaults);
+      else for(let i=0;i<14;i++){
+        if(mask&(1<<i)) assert.equal(s.first[i],kind==='original'?4:21+i);
+        else if(i<6) assert.equal(s.first[i],defaults[i]);
+      }
+    }
+    t.diagnostic(`${b.reads} reads, completed at ${b.events.find(e=>e.name==='complete').ms} ms`);
+  });
+}
 test('SD bank replay rejects menu sessions and invalid delays',nativeBank,t=>{
   const dir=mkdtempSync(join(tmpdir(),'e126-reject-'));
   t.after(()=>rmSync(dir,{recursive:true,force:true}));

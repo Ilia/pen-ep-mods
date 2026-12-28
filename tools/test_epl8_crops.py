@@ -23,6 +23,14 @@ from oe import unpack
 
 class CropTrials(unittest.TestCase):
     @unittest.skipUnless((Path('firmware') / STOCK).exists(), 'requires E126 stock')
+    def test_art14(self):
+        trial = bank.candidate((Path('firmware') / STOCK).read_bytes(), bank.PARENT.read_bytes(), True)
+        self.assertEqual(trial, json.loads(Path('builds/e-pl8-v27-crops-sd-14.json').read_bytes()))
+        parent = json.loads(bank.PARENT.read_bytes())
+        self.assertEqual([op for op in trial['ops'] if op['block']],
+                         [op for op in parent['ops'] if op['block']])
+
+    @unittest.skipUnless((Path('firmware') / STOCK).exists(), 'requires E126 stock')
     def test_sd_bank(self):
         stock = (Path('firmware') / STOCK).read_bytes()
         parent = bank.PARENT.read_bytes()

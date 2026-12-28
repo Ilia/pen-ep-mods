@@ -17,12 +17,12 @@ LINK = """
 import {readFileSync} from 'node:fs';
 import {installBank} from './emulator/epl8/sd-bank.mjs';
 const main=readFileSync(0);
-installBank(main);
+installBank(main,process.argv[1]==='--art14');
 process.stdout.write(main);
 """
 
 
-def overlay(ops, stock, linked):
+def overlay(ops, stock, linked, wide=False):
     # Keep all copied stock resources as parts. Existing Y, wheel, matrix
     # and EXIF stubs receive their new targets inside the original ops.
     for op in ops:
@@ -36,32 +36,40 @@ def overlay(ops, stock, linked):
         op.clear()
         op.update(block=0, offset=hex(site), expect=stock[site:site+6].hex(),
                   new=linked[site:site+6].hex())
-    loader = linked[0x3a400:0x3b3fc].rstrip(b'\xff')
+    loader = linked[0x3a400:0x3d400].rstrip(b'\xff')
+    hooks = [(0x476f6b, 5), (0x4751d8, 5)] if wide else []
     for site, size in ((0x3a400, len(loader)), (0xe0bdc9, 4), (0xe0d659, 4),
-                       (0x2ae82e, 5), (0x8ee46d, 5)):
+                       (0x2ae82e, 5), (0x8ee46d, 5), *hooks):
         end = site+size
         ops.append(dict(block=0, offset=hex(site), expect_sha256=sha256(stock[site:end]).hexdigest(),
                         new=linked[site:end].hex()))
 
 
-def candidate(stock, parent):
+def candidate(stock, parent, wide=False):
     if sha256(stock).hexdigest() != DIGEST or sha256(parent).hexdigest() != PARENT_SHA:
         raise ValueError('expected E126 1.1 and the pinned ORF revision')
     spec = json.loads(parent)
     original = unpack(stock)[0][0].code
     baseline = unpack(apply(stock, spec['ops'])[0])[0]
-    linked = check_output(['node', '--input-type=module', '-e', LINK], input=baseline[0].code)
-    overlay(spec['ops'], original, linked)
+    linked = check_output(['node', '--input-type=module', '-e', LINK, '--',
+                           '--art14' if wide else '--six'], input=baseline[0].code)
+    overlay(spec['ops'], original, linked, wide)
     image, _ = apply(stock, spec['ops'])
     blocks, _ = unpack(image)
     if [b.code for b in blocks] != [linked, baseline[1].code, baseline[2].code]:
         raise ValueError('packed firmware differs from guest replay')
     spec.update(name=NAME, sha256=sha256(image).hexdigest(),
                 description='#196, #207: activate the private SD bank at load completion')
+    if wide:
+        spec.update(name='e-pl8-v27-crops-sd-14',
+                    description='#209, #199, #207: load fourteen ART slots and name fixed-effect shots')
     return spec
 
 
 if __name__ == '__main__':
-    trial = candidate((Path('firmware')/STOCK).read_bytes(), PARENT.read_bytes())
-    Path(f'builds/{NAME}.json').write_text(json.dumps(trial, indent=2)+'\n')
-    print(NAME, trial['sha256'])
+    if sys.argv[1:] not in ([], ['--art14']):
+        raise SystemExit('usage: python3 -I tools/epl8_sd_bank.py [--art14]')
+    trial = candidate((Path('firmware')/STOCK).read_bytes(), PARENT.read_bytes(), bool(sys.argv[1:]))
+    name = trial['name']
+    Path(f'builds/{name}.json').write_text(json.dumps(trial, indent=2)+'\n')
+    print(name, trial['sha256'])

@@ -78,8 +78,9 @@ let bankTrial;
 if(options['trial-sd-bank']!==undefined){
   assert.ok(native,'SD bank replay requires --native');
   const {bankReplay}=await import('./sd-bank.mjs');
-  const parent=options.candidate==='e-pl8-v27-crops-sd-bank-4' ? loadFirmware('e-pl8-v27-crops-exif-2').rom : undefined;
-  bankTrial=bankReplay(fw.rom,options['trial-sd-bank'],parent);
+  const wide=options.candidate==='e-pl8-v27-crops-sd-14';
+  const parent=wide || options.candidate==='e-pl8-v27-crops-sd-bank-4' ? loadFirmware('e-pl8-v27-crops-exif-2').rom : undefined;
+  bankTrial=bankReplay(fw.rom,options['trial-sd-bank'],parent,wide);
 }
 if(options['trial-buffered-lut']){
   trialBufferedLut(fw);

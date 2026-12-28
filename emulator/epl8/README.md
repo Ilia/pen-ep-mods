@@ -91,6 +91,12 @@ for why avoiding direct transfers still leaves the physical reset open.
 
 Use the pinned `e-pl8-v27-crops-exif-2` updater and the local MN10300
 toolchain. `--trial-sd-bank` links the loader in memory on this parent.
+With `--candidate e-pl8-v27-crops-sd-14` it checks the packed fourteen-slot
+trial against the independently linked parent. The mask uses bits 0–13.
+Only read samples for accepted slots or the first six built-ins: the
+remaining slots use the native paths when their files are absent.
+See [fourteen SD looks](../../docs/specs/issue-209-epl8.md).
+
 With `--candidate e-pl8-v27-crops-sd-bank-4` it instead executes the
 packed trial, checking its MAIN against a separately linked parent.
 Set `E126_PACKED_BANK=1` on the native test command to exercise this path.

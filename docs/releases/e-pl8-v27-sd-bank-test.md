@@ -1,7 +1,8 @@
 # E-PL8 2.7 · private SD bank camera test
 
 **On camera: [revision 4](#revision-4-initial-startup) (`81158031a005…`).**
-Normal startup passed. Automatic activation with all six looks is next.
+Normal startup passed. The [six-file camera check](#revision-4-six-file-result)
+showed **SD DARK** and **SD TRI-X** in Picture Mode.
 Revision 3 showed **SD READY** with [only ART5](#revision-3-art5-only),
 but neither capture had the custom name. Revision 4 selects the bank at
 load completion instead of waiting for another stream start.
@@ -76,7 +77,16 @@ The owner reported normal startup after the update. The returned LUMIX
 card had no LOOKS folder and the updater matched the revision 4 pin.
 The updater was removed, all six archived LUTs matched on read-back
 and the card was safely ejected. All 447 DCIM files retained their sizes
-and modification times. Continue at [step 2](#revision-4-camera-test).
+and modification times.
+
+## Revision 4 six-file result
+
+The owner reported **SD DARK** for ART2 and **SD TRI-X** for ART5 on
+the direct Picture Mode check. Both names match their card files.
+Revision 3 showed PRO-MIST and SD READY in the same test. This confirms
+the menu selected the loaded bank for these two slots. The other four
+names, rendering, JPEG/ORF descriptions and repeat startup still need
+checking. Continue at [step 3](#revision-4-camera-test).
 
 ## Revision 4 verification
 

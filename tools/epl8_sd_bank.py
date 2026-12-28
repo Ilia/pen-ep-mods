@@ -10,7 +10,7 @@ from epl8_sd import DIGEST, STOCK
 from make import apply
 from oe import unpack
 
-NAME = 'e-pl8-v27-crops-sd-bank-3'
+NAME = 'e-pl8-v27-crops-sd-bank-4'
 PARENT = Path('builds/e-pl8-v27-crops-exif-2.json')
 PARENT_SHA = '66b4bad1271fe3f13f93a5bee27c12f37c627876f018bfa2b10988fb1a71d59f'
 LINK = """
@@ -57,7 +57,7 @@ def candidate(stock, parent):
     if [b.code for b in blocks] != [linked, baseline[1].code, baseline[2].code]:
         raise ValueError('packed firmware differs from guest replay')
     spec.update(name=NAME, sha256=sha256(image).hexdigest(),
-                description='#196, #207: SD handoff at stream restart with English ART5 diagnostics')
+                description='#196, #207: activate the private SD bank at load completion')
     return spec
 
 

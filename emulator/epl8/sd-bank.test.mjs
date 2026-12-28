@@ -310,8 +310,6 @@ test('E126 guest SD bank', {skip:!existsSync(mainFile)}, async t=>{
     const checkOriginal=()=>{for(const id of ids) if(id!==64 && id!==601) assert.equal(lookup(id),original(id));};
     checkOriginal();
     load(files,{during:checkOriginal});
-    checkOriginal();
-    seal();
     const count=(resources.readUInt32LE(0x540de4)-resources.readUInt32LE(0x540de0))/4;
     assert.equal(count,2536);
     for(let id=0;id<count;id++){
@@ -335,7 +333,7 @@ test('E126 guest SD bank', {skip:!existsSync(mainFile)}, async t=>{
     fresh();
     language(8);
     load(files,{during:seal});
-    checkOriginal();
+    assert.equal(lookup(64),sym._labels+44*4+12);
   });
   await t.test('English ART5 status follows the loader without leaking into EXIF or other languages',()=>{
     const messages=['SD NO ALBUM','SD READING','SD READY','SD LOST','SD NO FILE','SD BUSY',
@@ -396,15 +394,20 @@ test('E126 guest SD bank', {skip:!existsSync(mainFile)}, async t=>{
       assert.deepEqual([R[D0],R[D0+2],R[A0+2],R[SP]],[state===1?722:0,722,0x123456,stack]);
     }
   });
-  await t.test('the exact withdrawn ART5 fixture changes only its own label',()=>{
+  await t.test('the physical ART5 fixture changes only its own name without a second stream start',()=>{
     const art5=Buffer.alloc(722);
     art5.write('LUT1'); art5[6]=32; art5.write('SD TRI-X',706);
     bytes(builtins+4*512,512).copy(art5,16);
     assert.equal(createHash('sha256').update(art5).digest('hex'),
       'de665479a08a8c16001300c50daedcbd6a4c3d02cf3c29c399a15952529bff63');
-    fresh();
-    load([null,null,null,null,art5]);
+    fresh(0x104);
     seal();
+    language(8);
+    load([null,null,null,null,art5],{during:()=>{
+      checkDispatch(builtins);
+      assert.equal(bytes(lookup(64),22).toString('utf16le'),'SD READING\0');
+    }});
+    assert.equal(ld32(tail),0x03000504);
     checkDispatch(bank);
     assert.equal(ld8(sym._accepted),16);
     assert.deepEqual(bytes(bank,0xc90),bytes(builtins,0xc90));
@@ -413,7 +416,6 @@ test('E126 guest SD bank', {skip:!existsSync(mainFile)}, async t=>{
     expected.write('SD TRI-X\0',4*44+12,'utf16le');
     assert.deepEqual(bytes(bank+0x1000,264),expected);
     assert.deepEqual(bytes(bank+0x1108,16),Buffer.alloc(16,0xa5));
-    language(8);
     assert.equal(bytes(lookup(64),18).toString('utf16le'),'SD TRI-X\0');
     assert.equal(bytes(lookup(67),16).toString('utf16le'),'LEICA M\0');
     descriptions(4,'SD TRI-X');
@@ -425,8 +427,6 @@ test('E126 guest SD bank', {skip:!existsSync(mainFile)}, async t=>{
     const custom=files.map(f=>Buffer.from(f));
     custom[0].write('CARD 1234567890',706);
     load(custom);
-    descriptions(0);
-    seal();
     for(let i=0;i<6;i++){
       const after=descriptions(i,i===0?'CARD 1234567890':`LOOK ${i+1}`);
       // exif verifies the IFD entry and masks just its 32-byte payload.
@@ -436,15 +436,15 @@ test('E126 guest SD bank', {skip:!existsSync(mainFile)}, async t=>{
     }
     for(const id of [0,106,113]) descriptions(0,stock,{id});
   });
-  await t.test('all six remain private until the first stream, then survive remount and restart',()=>{
+  await t.test('all six remain private until completion, then survive remount and restart',()=>{
     fresh();
     load(files,{site:sites[1],during:i=>{
       assert.equal(ld32(tail),0x01000400);
       checkDispatch(builtins);
       if(i===3) bypass(sites[0]);
     }});
-    assert.equal(ld32(tail),0x02000400);
-    checkDispatch(builtins);
+    assert.equal(ld32(tail),0x03000400);
+    checkDispatch(bank);
     seal();
     assert.equal(ld32(tail),0x03000400);
     // Start at slot 42: the stock allocator must wrap, not alias the bank.
@@ -552,7 +552,7 @@ test('E126 guest SD bank', {skip:!existsSync(mainFile)}, async t=>{
     seal();
     checkDispatch(builtins);
   });
-  await t.test('late completion stays private until the next stream boundary',()=>{
+  await t.test('late completion publishes all six before a second stream boundary',()=>{
     fresh(4);
     load(files,{during:i=>{
       if(i!==2) return;
@@ -561,9 +561,9 @@ test('E126 guest SD bank', {skip:!existsSync(mainFile)}, async t=>{
       seal();
       checkDispatch(builtins);
     }});
-    assert.equal(ld32(tail),0x02000405);
-    checkDispatch(builtins);
-    descriptions(4);
+    assert.equal(ld32(tail),0x03000405);
+    checkDispatch(bank);
+    descriptions(4,'LOOK 5');
     seal();
     bypass(sites[1]);
     assert.equal(ld32(tail),0x03000405);
@@ -572,13 +572,12 @@ test('E126 guest SD bank', {skip:!existsSync(mainFile)}, async t=>{
     st32(0xa0ab02ac,41);
     assert.equal(allocate(),0xa02ba540);
   });
-  await t.test('an album open after live view can load once and activate at restart',()=>{
+  await t.test('an album open after live view activates without a restart',()=>{
     fresh(4);
     seal();
     assert.equal(ld32(tail),4);
-    load(files,{during:seal});
-    assert.equal(ld32(tail),0x02000404);
-    seal();
+    load(files);
+    assert.equal(ld32(tail),0x03000404);
     assert.equal(ld8(sym._accepted),63);
     checkDispatch(bank);
   });

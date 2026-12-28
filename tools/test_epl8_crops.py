@@ -30,7 +30,15 @@ class CropTrials(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'pinned ORF revision'):
                 bank.candidate(body, source)
         trial = bank.candidate(stock, parent)
-        self.assertEqual(trial, json.loads(Path('builds/e-pl8-v27-crops-sd-bank-3.json').read_bytes()))
+        self.assertEqual(trial, json.loads(Path('builds/e-pl8-v27-crops-sd-bank-4.json').read_bytes()))
+        # This camera comparison isolates the phase byte from every other edit.
+        previous = json.loads(Path('builds/e-pl8-v27-crops-sd-bank-3.json').read_bytes())
+        loader = next(op for op in previous['ops'] if op['offset'] == '0x3a400')
+        data = bytearray.fromhex(loader['new'])
+        self.assertEqual(data[0x69:0x6b], b'\x80\x02')
+        data[0x6a] = 3
+        loader['new'] = data.hex()
+        self.assertEqual(trial['ops'], previous['ops'])
         for old, new in zip(json.loads(parent)['ops'], trial['ops']):
             if old['block'] or 'parts' in old:
                 self.assertEqual(new, old)

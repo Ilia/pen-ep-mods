@@ -44,7 +44,7 @@ function session(t,trial,files,keys=[],config) {
 
 const stockFn = 'e-pl8-v27-crops-sd-exif';
 const baseline='e-pl8-v27-crops-exif-2';
-const bankImage=process.env.E126_PACKED_BANK==='1'?'e-pl8-v27-crops-sd-bank-3':baseline;
+const bankImage=process.env.E126_PACKED_BANK==='1'?'e-pl8-v27-crops-sd-bank-4':baseline;
 const nativeBank={skip:bankImage===baseline&&!existsSync(`build/${baseline}/card/DCOLYMP/E1269999.BIN`)};
 const defaults=[0,8,12,20,4,12];
 test('SD bank replay rejects menu sessions and invalid delays',nativeBank,t=>{
@@ -66,7 +66,8 @@ function checkBoot(frames,mask,first,finalPhase=mask?3:4){
   assert.equal(last.sdBank.phase,finalPhase);
   for(const {sdBank:b,sd} of frames){
     assert.equal(sd?.mainTransfers,undefined);
-    const selected=b.events.some(e=>e.name==='sealed' && (e.word>>>24)===3);
+    const selected=mask!==0 && b.events.some(e=>e.name==='done');
+    assert.notEqual(b.phase,2);
     if(selected) assert.equal(b.phase,3);
     assert.equal(b.mask,selected?mask:0);
     assert.deepEqual(b.first,selected?first:defaults);
@@ -108,7 +109,7 @@ test('E126 native SD bank: only ART5 changes on the English Picture Mode screen'
   assert.notEqual(diagnostic[4],'69485a4815067bb10bffa4a6dfd0c5b346cd7319ec5242391de2c1e9d0bd91dc');
   const expected=diagnostic.slice();
   expected[4]='4973e8b40b4ec7f756bc4eceadedbd0b62034ab6bf5f0dbe0c7b5e2af4c5b835';
-  assert.deepEqual(screens(art5Card(),1,16),expected);
+  assert.deepEqual(screens(art5Card(),50,16),expected);
 });
 test('E126 native SD bank: empty slot, blank card and malformed files',nativeBank,t=>{
   const keys=['--native','--trial-sd-bank','0',...Array(6).fill('WAIT'),'MENU','MENU','HALF'];
@@ -148,8 +149,11 @@ for(const delay of [1,5,50,150]){
     assert.equal(b.word&1024,1024);
     const streams=b.events.filter(e=>e.name==='sealed');
     assert.equal(streams[0].word>>>24,timely?3:1);
-    assert.ok(streams.find(e=>e.word>>>24===3).ms>=complete.ms);
-    if(!timely) assert.ok(frames.some(f=>f.sdBank.phase===2));
+    assert.equal(complete.word>>>24,1);
+    const done=b.events.find(e=>e.name==='done');
+    assert.equal(done.word>>>24,3);
+    assert.ok(done.ms<streams[1].ms);
+    assert.equal(frames.filter(f=>f.key==='WAIT').at(-1).sdBank.mask,63);
   });
 }
 test('SD transfer trace includes partial overlaps and passes the complete payload through',()=>{

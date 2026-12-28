@@ -1,9 +1,9 @@
 # E-PL8 2.7 · private SD bank camera test
 
-**On camera: revision 3 (`3c3361ac2b02…`).** The owner reported normal
-startup after the update. With [all six files](#revision-3-six-file-result)
-ART5 showed **SD READY** and ART2 showed **PRO-MIST** on both checks.
-The camera has not shown the switch to card names seen in the emulator.
+**Next test: [revision 4](#revision-4-camera-test) (`81158031a005…`).**
+Revision 3 showed **SD READY** with [only ART5](#revision-3-art5-only),
+but neither capture had the custom name. Revision 4 selects the bank at
+load completion instead of waiting for another stream start.
 
 **Previous camera result: revision 2 (`74e01f44aef6…`).** The original ART5 file
 [no longer triggered a boot loop in this test](#camera-result-with-art5-only),
@@ -23,13 +23,15 @@ physical cause is still unknown.
 
 ## Files on the Mac mini
 
+Revision 4: `build/epl8-stages/e-pl8-v27-crops-sd-bank-4/81158031a005/`.
 Revision 3: `build/epl8-stages/e-pl8-v27-crops-sd-bank-3/3c3361ac2b02/`.
 Revision 2: `build/epl8-stages/e-pl8-v27-crops-sd-bank-2/74e01f44aef6/`.
 Each `card/` contains just `DCOLYMP/E1269999.BIN`. The separate
-`fixtures/LOOKS/` contains the same six LUTs for both trials.
+`fixtures/LOOKS/` contains the same six LUTs for each trial.
 
 | Image | SHA-256 |
 |---|---|
+| [Revision 4](../specs/issue-207-epl8.md#private-sd-bank), activate on completion | `81158031a0054f1dd7f1b8f2c5747aeb0b74ceab5cffbecb1fa7dbcbc85b4593` |
 | [Revision 3](../specs/issue-207-epl8.md#private-sd-bank), diagnostic | `3c3361ac2b02b9edccc24cad0106b46b32e003d5792a20b6a184ef5a84a3b446` |
 | [Revision 2](../specs/issue-207-epl8.md#private-sd-bank), six-file check failed | `74e01f44aef695afe5a19e0a82dd8a38b7c7847730b7a53f2945ae5cc5655e81` |
 | Superseded first bank, lab only | `4288c5d397e2b98dbf108b9540c4302374f6ef64d38c39eedcf7cc09d2783bc1` |
@@ -49,6 +51,47 @@ Only change cards or files while the camera is off.
 playback.** Record the step, whether live view appeared, the time to
 failure and any LED pattern. For a startup failure use the previously
 successful official 1.1 recovery procedure with no LOOKS folder.
+
+## Revision 4 camera test
+
+1. Follow the [update procedure](#update-procedure) with no LOOKS folder.
+   Check normal startup without a card. Power off.
+2. Use all six verified LUTs and no updater. Start normally in A or M,
+   wait ten seconds, then check English **OK → Picture Mode** without
+   opening MENU or playback first. Expect **SD TRI-X** for ART5 and
+   **SD DARK** for ART2. Record any different text verbatim. **SD READY**
+   is no longer a normal state.
+3. If selected, take Natural, ART2 and ART5 first-variant RAW+JPEG pairs
+   in the same light with exposure, ISO and white balance fixed. Compare
+   preview, immediate review and playback. Check the names on a cold
+   restart. Return the pairs for independent description and luma checks.
+4. If selection fails, record the other four names and take one ART5
+   pair. For a later test with no files, expect **SD NO FILE** on the
+   English ART5 row and **TRI-X 400** in the photograph.
+
+## Revision 4 verification
+
+Compared with revision 3 the only decoded byte change is MAIN `+3a46a`,
+`02` to `03` in `complete`. After all six attempts and under the stock
+pool lock, the guest checks ownership and a nonzero accepted mask before
+writing the selected phase. No table is copied during that transition.
+The stream hook remains byte-identical. MAIN SHA-256:
+`92b490ec5a59ab3c29a84c1e415c22569e254216c0c476479d43b8b9e2e4c3b3`.
+
+The build gate and spec reproduction passed. All 20 bounded tests
+passed, including the original ART5-only input with bitmap `0x104`
+and no second stream start. All 64 subsets of the archived fixtures
+matched the expected tables, English names and JPEG/ORF descriptions
+before any restart. All 14 instructions in `complete` ran (CRAP 3).
+All 14 instruction deletions and 10 replacement phase values were caught.
+
+The packed updater passed 12 native boots on virtual FAT16. With six
+files and 1/5/50/150 ms completion delays, all 24 reads finished at
+131.79/253.87/1,323.10/3,709.55 ms respectively. The last three loads
+finished after live view began. All six looks were active before MENU
+in every case. A separate 50 ms ART5-only run matched the SD TRI-X
+screen. Camera timing, real processing and a shot spanning the phase
+change remain untested.
 
 ## Revision 3 camera test
 
@@ -120,6 +163,22 @@ and the card safely ejected. Only `LOOKS/ART5.LUT` (`de665479a08a…`)
 remains in LOOKS. On a cold start **SD READY** now implies ART5 itself
 passed. Record the English ART5 name before and after returning from
 playback and take one ART5 first-variant RAW+JPEG pair.
+
+## Revision 3 ART5 only
+
+The owner reported **SD READY** with only the original verified ART5
+input. The returned card had no updater. Both new pairs decoded with
+effect `(6,1280)`, ISO 1600, monochrome 4608×1704 JPEGs and 4640×3472
+ORFs with centred XPN crops. All four descriptions retained **TRI-X 400**.
+
+| Pair | Exposure | SHA-256 prefixes, JPEG / ORF |
+|---|---|---|
+| `PC280253` | 1/45 s | `2f46aea6b722` / `6acf2e076c21` |
+| `PC280254` | 1/90 s | `f8d38dd5caea` / `b4cc0b9a4778` |
+
+Only ART5 could have set an accepted bit. This isolates the failure to
+the path after validation. It does not establish why the later stream
+hook failed to select the bank on hardware.
 
 ## Revision 3 verification
 

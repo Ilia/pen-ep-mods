@@ -1,7 +1,7 @@
 /* E126 private SD bank trial. The second allocator word covers slots
    32..42. The top byte is unused by the stock bitmap operations.
    All transitions run inside the stock allocator lock (+22c7).
-   0 no album yet, 1 loading, 2 ready, 3 selected. Terminal failures:
+   0 no album yet, 1 loading, 2 legacy ready, 3 selected. Terminal failures:
    4 no file, 5 busy, 6 lost, 7 read error, 8 invalid, 9 low memory. */
 	.text
 	.global _load,through
@@ -47,7 +47,9 @@ complete:
 	movbu (_accepted),d0
 	cmp 0,d0
 	beq discard
-	mov 2,d0
+	/* Publish once under the pool lock, after the last close and all
+	   table copies. Hardware need not start another stream after load. */
+	mov 3,d0
 	movbu d0,(phase)
 	ret [],0
 discard:
@@ -57,8 +59,8 @@ discard:
 	jmp release_slot
 
 seal:
-	/* The first album open may follow live view. Leave pending reads
-	   alone. Only a stream boundary can publish a complete bank. */
+	/* Keep the revision 3 stream hook byte-identical for this trial.
+	   A normal load now goes from loading to selected without phase 2. */
 	mov (tail),d0
 	and 0xfffffc00,d0
 	cmp 0x02000400,d0

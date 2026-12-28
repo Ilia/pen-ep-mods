@@ -12,7 +12,7 @@ const keys = new Map([
 
 // Only the indexed panels. The update file does not contain the camera's
 // background pictures. Use the same flat video underlay on every replay.
-export function panel(e) {
+export function panelPixels(e) {
   const flags = e.store.get(0x9a900030);
   assert.ok(flags & 1, 'E108 OSD disabled');
   assert.equal(e.store.get(0x9a9000e0) & 0xffff, 720, 'E108 OSD width');
@@ -20,7 +20,11 @@ export function panel(e) {
   const order = ['p4a', 'p4b', 'p8'].filter((_, i) => flags & (4 >> i));
   const screen = compose(e, { order });
   assert.ok(screen.stats.p8 > 0, 'empty E108 OSD');
-  return createHash('sha256').update(screen.rgb).digest('hex');
+  return screen.rgb;
+}
+
+export function panel(e) {
+  return createHash('sha256').update(panelPixels(e)).digest('hex');
 }
 
 function switchKey(e, adc, pin, down) {

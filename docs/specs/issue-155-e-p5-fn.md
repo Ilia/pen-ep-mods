@@ -242,6 +242,21 @@ d2 unchanged. The builder detected 18/19 changes. In the isolated
 test process, inserting the module directory at index 1 instead of 0
 resolves the same local `build_actions` module. Maximum builder CRAP: 6.
 
+**Running selector.** The first packed replay used the English Button
+Function menu, exited with three MENU presses, committed the banks on
+one boot and discarded RAM. On a fast start with Picture Mode assigned
+to Fn and an ordinary start with Picture Mode assigned to Magnify,
+both opening strips matched the inspected Natural reference before
+RIGHT. The check covers the label, highlight and all tiles from x=92,
+y=357 through the lower right corner. It excludes the shooting badge.
+RIGHT selected Muted. OK, reopen, LEFT, MENU, MENU left the camera
+on Natural. The other key selected 16:9 and then restored 4:3. Neither
+route changed Movie or swapped the assignments. Picture Mode then
+selected Soft Focus, the native ART 2 name on 1.O. The shutter replay
+checked the writer input, JPEG, both ART fields, crop, recording
+replies and video recovery before reopening ART 2. The earlier Live
+Guide failure did not occur in these two paths.
+
 ## Builds: reproduce and rebuild
 
 | Spec | Firmware SHA-256 | State |
@@ -298,4 +313,7 @@ file=build/e-p5-v27-selector/card/DCOLYMP/E1089999.BIN
 E108_PICKER_IMAGE="$file" E108_ACTIONS_IMAGE="$file" E108_SELECTOR_IMAGE="$file" \
   build/node/bin/node --test --test-concurrency=1 --test-reporter=tap \
   emulator/e108/fn-row.test.mjs emulator/e108/fn-dispatch.test.mjs emulator/e108/fn-picker.test.mjs
+E108_PICKER_IMAGE="$file" E108_SELECTOR_IMAGE="$file" \
+  build/node/bin/node --test --test-concurrency=1 --test-reporter=tap \
+  emulator/e108/fn-selector.test.mjs emulator/e108/fn-assign.test.mjs emulator/e108/fn-default.test.mjs
 ```

@@ -1,0 +1,16 @@
+{
+  "name": "e-p5-v27-flash-test",
+  "description": "#210: E-P5 1.8 first card test. English Image Aspect becomes TEST! Aspect. Stock MAIN and firmware version.",
+  "stock": "OLY_E_108_1800_0000_0000.BIN",
+  "stock_sha256": "cc59a4e13b3bf6c46405bd396975cb9c93a7634b7a4a36822259b1fc498b5cfd",
+  "ops": [
+    {
+      "block": 1,
+      "offset": "0x34ed14",
+      "expect_sha256": "223d877c9107b8bbd74b2889e0c6f51b29e9ba5c01d793c303748755711abe8d",
+      "new": "540045005300540021002000410073007000650063007400",
+      "note": "Replace 12 UTF-16LE characters in place. Keep the terminator and all resource pointers."
+    }
+  ],
+  "sha256": "43e3ee3f9d7d7c71d0e2384faa2ed163dc1b35b0e8607fcd2b1de0911f128f2c"
+}

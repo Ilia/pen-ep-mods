@@ -58,6 +58,30 @@ short reads, failed closes, masked ORF and JPEG outputs, user text,
 loss of ownership and an unnamed 528-byte file after a longer file.
 These tests inspect addresses and serialised bytes, not rendered photos.
 
+Nine native starts of the packed updater passed on virtual FAT16 cards.
+The three Picture Mode runs compared the firmware-rendered screens
+with no files, all files and alternating files. Each of the 14 screens
+changed with its file and matched the corresponding control without it.
+
+| Startup case | Delay per queued read | Reads | Guest completion |
+|---|---:|---:|---:|
+| All 14 | 1 ms | 56 | 167.06 ms |
+| All 14 | 150 ms | 56 | 8514.67 ms |
+| ART14 only | 5 ms | 30 | 286.55 ms |
+| Mixed, mask `2555` hex | 1 ms | 54 | 164.82 ms |
+| Original ART5 only | 1 ms | 30 | 138.23 ms |
+| Empty LOOKS | 0 ms | 28 | 108.19 ms |
+
+The first ART5 run exceeded the host timeout during a load-related
+pause. The isolated rerun passed. The slow case shows why an early shot
+may precede selection. The test waits for completion before opening the
+menu. These times are simulated, not measurements of the physical card.
+
+Separately, the packed guest selected all fourteen local camera fixtures
+and serialised their names for all three output types with initial pool
+words `4` and `104` hex. The latter models the observed exFAT allocation,
+not a full exFAT boot.
+
 Scoped source mutations: 47 guest, linker and replay changes, six
 builder changes, three boot-selection changes and four packed-gate
 changes were caught. No survivors. Maximum production CRAP was 25

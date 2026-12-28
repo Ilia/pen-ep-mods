@@ -18,7 +18,7 @@ class LoadProbe(unittest.TestCase):
     def test_only_three_changes(self):
         spec = probe.build(self.stock, self.source)
         self.assertEqual(spec, json.loads((probe.ROOT / "builds/e-p3-v27-loadprobe.json").read_bytes()))
-        self.assertNotIn("sha256", spec)
+        self.assertEqual(spec["sha256"], "16cdbe3847e32df0dcfb70d1e4f1634b67fa42cfc2b25b386c62cc3cf6f4b60c")
         self.assertEqual(spec["name"], "e-p3-v27-loadprobe")
         base = json.loads(self.source)["ops"]
         self.assertEqual(spec["ops"][:3], base[:3])
@@ -39,6 +39,9 @@ class LoadProbe(unittest.TestCase):
                 probe.build(self.stock, self.source)
         with patch.object(probe, "verify", return_value=["bad pack"]):
             with self.assertRaisesRegex(ValueError, "bad pack"):
+                probe.build(self.stock, self.source)
+        with patch.object(probe, "CAMERA_SHA256", "0" * 64):
+            with self.assertRaisesRegex(ValueError, "BODY 1.P did not reproduce"):
                 probe.build(self.stock, self.source)
 
 

@@ -220,7 +220,7 @@ without skips, boot and updater passed 10/10 and live view passed 77/77.
 Stock and P1 both ran CPU 1 and reached 813 requests and 283 MOV wakes.
 Rollback restored every stock block. The damaged file left flash intact.
 
-The P1 spec SHA-256 is `f75625218acece99107088c01a1c913791cf3b3de136496246e41a8fa3a8e136`.
+The original unpinned P1 spec SHA-256 was `f75625218acece99107088c01a1c913791cf3b3de136496246e41a8fa3a8e136`.
 Only 30 MAIN bytes differ from stock. The packed file and local staging
 copy matched byte for byte. Targeted mutations: 13/13 builder, 15/15
 replay selection, 30/30 guest observation. No survivors. Maximum CRAP
@@ -240,10 +240,11 @@ restart loop or incorrect text. For recovery see section 11. A visible
 marker proves access to the string only. It does not prove execution in
 the added range or the availability of the overlay buffers.
 
-**Camera report, 2026-12-28:** The owner reported “works” after the
-second card was prepared. The updater read back from that card matched
-the P1 hash below. Confirm the exact BODY text and shooting display
-after a power cycle before treating the extended copy as verified.
+**Camera pass, 2026-12-28:** The owner confirmed that Setup → Firmware
+showed **BODY 1.P** and live view worked again after switching off and
+back on. The uncached read from the second card matched the P1 firmware
+hash below. This confirms the camera could read the marker at `0x6EA7F000`.
+Only the emulator compared all 79,500 bytes.
 
 - Tests for scripts: `tools/test_e3_audit.py`, 13 tests, run `python3 -I tools/test_e3_audit.py`. Mutation (mutmut, scratch copy, `e3_audit.py` only): 157 mutants, 157 killed, 0 survivors. CRAP (coverage 98 % lines+branches, 100 % per function; complexity `audit` 13, `runs` 6, `pointers` 4, `kind` 4, `main` 3): max CRAP 13, threshold 30, none over. The one uncovered line is `sys.exit(main(...))` under `__main__`.
 
@@ -275,7 +276,7 @@ files and the toolchain were already in place). The firmware files stay on that 
 | `e-p3-no-ibis-portra-v18` | `builds/e-p3-no-ibis-portra-v18.json` | `8a89e5b232f7de0e714e52399157a92bfe99ffb2140efa63a2056177158dc229` | no | camera-tested 2026-12-04 (BODY 1.8); the Portra look is still being judged, so not pinned |
 | `e-p3-no-ibis-portra-v19` | `builds/e-p3-no-ibis-portra-v19.json` | `770c8ac44c19f8e418531aa3a9a38415924e4b3d0c8228ff3541c8f78a53ec2a` | no | built, never flashed |
 | `e-p3-no-ibis-films-v110` | `builds/e-p3-no-ibis-films-v110.json` | `5828f18a6067a5396cdf3d429652b3293dd572f880d0d413cb469b58dbffe820` | no | built, never flashed |
-| `e-p3-v27-loadprobe` | `builds/e-p3-v27-loadprobe.json` | `16cdbe3847e32df0dcfb70d1e4f1634b67fa42cfc2b25b386c62cc3cf6f4b60c` | no | on camera; owner reports “works”, marker and restart confirmation pending |
+| `e-p3-v27-loadprobe` | `builds/e-p3-v27-loadprobe.json` | `16cdbe3847e32df0dcfb70d1e4f1634b67fa42cfc2b25b386c62cc3cf6f4b60c` | yes | passed on camera 2026-12-28: BODY 1.P and live view after restart |
 
 ### 1. Firmware from the build spec
 
@@ -283,6 +284,8 @@ For P1, use the emulator submodule and local `build/node/bin/node`.
 No MN10300 toolchain is required. The builder verifies the SHA-256 of
 the stock file and the 1.7 spec, reproduces the pinned 1.7 binary and
 checks the new image's changed bytes against the six operations.
+Both the builder and `make.py` require the camera-tested firmware hash.
+The pinned JSON has SHA-256 `0895d0e50520d3983bf525929b232b2b1cfa358f217e651f98503d5992fd2a3f`.
 
 ```sh
 python3 -I tools/fetch.py e-p3

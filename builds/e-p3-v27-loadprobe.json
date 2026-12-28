@@ -46,5 +46,6 @@
       "new": "250058002e0050000000",
       "note": "Format BODY 1.P in the eight-byte native output buffer"
     }
-  ]
+  ],
+  "sha256": "16cdbe3847e32df0dcfb70d1e4f1634b67fa42cfc2b25b386c62cc3cf6f4b60c"
 }

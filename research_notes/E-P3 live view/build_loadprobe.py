@@ -8,6 +8,8 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools"))
 from make import apply, verify
 
+CAMERA_SHA256 = "16cdbe3847e32df0dcfb70d1e4f1634b67fa42cfc2b25b386c62cc3cf6f4b60c"
+
 
 def build(stock, source):
     if sha256(source).hexdigest() != "75987c8b42ebdee652928b836a4b1514168893ff49723ff39a4922b80d88d4ee":
@@ -35,6 +37,9 @@ def build(stock, source):
     errors = verify(stock, image, edits)
     if errors:
         raise ValueError(errors)
+    if sha256(image).hexdigest() != CAMERA_SHA256:
+        raise ValueError("BODY 1.P did not reproduce")
+    spec["sha256"] = CAMERA_SHA256
     return spec
 
 

@@ -73,7 +73,7 @@ update test.
 
 | Spec | SHA-256 | State |
 |---|---|---|
-| `builds/e-pl8-v27-crops-sd-bank-2.json` | `74e01f44aef695afe5a19e0a82dd8a38b7c7847730b7a53f2945ae5cc5655e81` | On camera, [ART5 boot and playback passed, SD name failed](../releases/e-pl8-v27-sd-bank-test.md#camera-result-with-art5-only). ART2 description still stock. Six files staged. |
+| `builds/e-pl8-v27-crops-sd-bank-2.json` | `74e01f44aef695afe5a19e0a82dd8a38b7c7847730b7a53f2945ae5cc5655e81` | On camera, ART5 boot and playback passed. [SD name and dark curve failed; ART2 description still stock](../releases/e-pl8-v27-sd-bank-test.md#camera-result-with-six-files). |
 | `builds/e-pl8-v27-crops-sd-bank.json` | `4288c5d397e2b98dbf108b9540c4302374f6ef64d38c39eedcf7cc09d2783bc1` | Superseded (`330d05e`): [no reads on exFAT](../releases/e-pl8-v27-sd-bank-test.md#sdxc-and-exfat). Lab only. |
 
 For revision 2, from the root with Node, om-emu and the pinned ORF

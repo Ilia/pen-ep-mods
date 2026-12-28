@@ -2,7 +2,8 @@
 
 **On camera: revision 2 (`74e01f44aef6…`).** The original ART5 file
 [no longer triggered a boot loop in this test](#camera-result-with-art5-only),
-but the camera kept the built-in name. The SD loader has not passed.
+but the camera kept the built-in name. With [all six files](#camera-result-with-six-files)
+ART2 showed PRO-MIST and did not produce the SD DARK result.
 Revision 2 passed 21 native
 guest starts: 12 FAT16 regression boots, a saved-XPN FAT16 remount,
 four SDXC/exFAT boots and four card-fault scenarios.
@@ -23,7 +24,7 @@ contains six separate LUTs. Keep those off the update card.
 
 | Image | SHA-256 |
 |---|---|
-| [Revision 2](../specs/issue-207-epl8.md#private-sd-bank), six-file check pending | `74e01f44aef695afe5a19e0a82dd8a38b7c7847730b7a53f2945ae5cc5655e81` |
+| [Revision 2](../specs/issue-207-epl8.md#private-sd-bank), six-file check failed | `74e01f44aef695afe5a19e0a82dd8a38b7c7847730b7a53f2945ae5cc5655e81` |
 | Superseded first bank, lab only | `4288c5d397e2b98dbf108b9540c4302374f6ef64d38c39eedcf7cc09d2783bc1` |
 | Official 1.1 recovery: `build/epl8-recovery/stock-1.1/923aab3d8e76/card/` | `923aab3d8e761c3b4a3108bcc6059b10ff6a9055a0630e0aea8a4707c59daeeb` |
 | Working ORF revision: `build/epl8-stages/e-pl8-v27-crops-exif-2/c560da58907b/card/` | `c560da58907b56ec20bd0fd3046343fa972dc324294c9863ed130f1426596326` |
@@ -112,8 +113,43 @@ seen for ART1 at `+4a6285`. The effect alone cannot verify that guard.
 ART5 uses the built-in curve, so these images cannot distinguish a
 failed read, a late or skipped load, or a name-selection problem.
 The other five archived fixtures were added, all six hashes verified
-and the card safely ejected without an updater. Check the six menu
-names and ART2's half-value curve on the next normal start.
+and the card safely ejected without an updater.
+
+## Camera result with six files
+
+The owner saw **PRO-MIST**, not **SD DARK**, for ART2. The returned
+card had no updater. All six LUTs matched their archived hashes.
+All 256 ART2 curve entries equalled the built-in values divided by two,
+rounded down (maximum 502 instead of 1004).
+
+| Pair | Effect `0x052f` in both | JPEG and ORF `ImageDescription` | SHA-256 prefixes, JPEG / ORF |
+|---|---|---|---|
+| `PC280249` | 2, 1280 | LEICA M | `e83d4a72fd08` / `1eeb61e11b2b` |
+| `_C280250` | 0, 0 | OLYMPUS DIGITAL CAMERA | `b9334aee7967` / `3cdda9b9b9df` |
+| `PC280251` | 1, 4352 | OLYMPUS DIGITAL CAMERA | `d3492d168e35` / `ee589f22547f` |
+
+All three pairs decoded with 4608×1704 JPEGs and 4640×3472 ORFs
+with the centred XPN crop. Exposure was 1/30 s, ISO 1600, with the
+same recorded white balance. Natural and ART2 had mean JPEG luma
+96.37 and 93.63 out of 255. Their mean raw brightness estimates
+were 381.27 and 378.78 in sensor units.
+
+To compare against ART2 without its card file, sample 24×24 JPEG
+blocks and corresponding Bayer blocks starting at raw `(8,884)`,
+omitting the last 24 rows. Subtract per-channel black levels, apply
+camera white balance and weight RGB by 0.299/0.587/0.114, splitting
+green equally. Group blocks by mean raw signal using 100 logarithmic
+edges from 20 to 3400. For each bin with at least 15 blocks in both
+shots, divide the new median JPEG luma by the control median.
+The median ratio was 1.002 against `PC280248` (77 bins, ART5 only)
+and 0.981 against `PC280245` (74 bins, no LOOKS).
+
+This is consistent with the earlier ART2 rendering, not the intended
+dark curve. It does not prove whether the loader opened the files.
+The next diagnostic needs to distinguish a skipped reservation,
+file rejection, late completion and loss of the selected bank.
+ART2's stock description also occurred without its LUT. Track that
+separately. The card was ejected unchanged with all six fixtures.
 
 ## SDXC and exFAT
 

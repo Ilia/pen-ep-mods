@@ -64,7 +64,7 @@ function assign(fn, magnify) {
   navigate(lab, Array(magnify === 111 ? 8 : 9).fill('DOWN').join(' '), magnify === 111 ? 'Picture Mode' : 'Image Aspect');
   navigate(lab, 'OK');
   check(lab, fn, magnify);
-  navigate(lab, 'MENU MENU MENU MENU');
+  navigate(lab, 'MENU MENU MENU');
   check(lab, fn, magnify);
   const writer = boot(lab.e.flashStateDoc());
   check(writer, fn, magnify);

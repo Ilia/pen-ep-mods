@@ -3,8 +3,8 @@
 **On camera: [revision 4](#revision-4-initial-startup) (`81158031a005…`).**
 Normal startup passed. The [six-file camera check](#revision-4-six-file-result)
 showed **SD DARK** and **SD TRI-X** in Picture Mode. The camera applied
-the dark curve and wrote SD TRI-X to both formats. ART2 still had the
-stock description.
+the dark curve. After restart [all six pairs](#revision-4-all-six-captures)
+decoded. ART2 and ART4 retained the stock description in both formats.
 Revision 3 showed **SD READY** with [only ART5](#revision-3-art5-only),
 but neither capture had the custom name. Revision 4 selects the bank at
 load completion instead of waiting for another stream start.
@@ -110,6 +110,43 @@ even when the card look is active. ART5 was monochrome as expected.
 The card was safely ejected unchanged for a cold restart, checking
 the remaining four names and capturing their first variants. Missing
 and malformed inputs still need a physical fallback check.
+
+## Revision 4 all six captures
+
+The owner completed the restart test and photographed ART1 through
+ART6 in order. All six files in LOOKS matched their archives. All 12
+photos decoded at 1/30 s, ISO 1600, with the same recorded white
+balance. All JPEGs were 4608×1704 and all 4640×3472 ORFs had the
+centred crop `(0,876,4607,2579)`. Each JPEG's `0x0529` matched
+`0x052f`; each ORF's `0x0529` was zero. ART1 and ART5 were monochrome.
+
+| ART | Pair | `0x052f` | Description in both formats | JPEG mean luma | SHA-256 prefixes, JPEG / ORF |
+|---|---|---|---|---:|---|
+| 1 | `PC280258` | 2, 1280 | SD LEICA M | 84.62 | `fea26a79732d` / `440afaa6e88d` |
+| 2 | `PC280259` | 1, 4352 | OLYMPUS DIGITAL CAMERA | 41.14 | `ee694fd7e87e` / `2148c2473951` |
+| 3 | `PC280260` | 3, 1280 | SD ORANGE TEAL | 84.05 | `d6857ee3214e` / `9e66d5cd68e3` |
+| 4 | `PC280261` | 4, 1280 | OLYMPUS DIGITAL CAMERA | 117.70 | `f702c078ddbd` / `0dcaa46a7e55` |
+| 5 | `PC280262` | 6, 1280 | SD TRI-X | 110.05 | `9c8f4ce9e04f` / `29854eff7456` |
+| 6 | `PC280263` | 5, 4352 | SD CINE 800 | 70.99 | `7e30e8108d58` / `49eb1ee89a2d` |
+
+At matched RAW signal ART2's median luma ratio was 0.498 against
+PRO-MIST `PC280251` (80 bins) and 0.993 against the earlier SD DARK
+`PC280256` (78 bins). This confirms the dark curve after restart. The
+other five test curves match built-ins. ART4's pixels alone cannot
+establish that the card supplied its look. Check the menu separately.
+
+### Revision 4 mixed fallback test
+
+Both archives retain the originals. Only the card copies changed.
+ART1 byte 0 is now `X` (`XUT1`, SHA-256 starts `26c01aad538e`),
+ART2 is absent and ART3 byte 720 is `!` (15-character name,
+`791e4c100770`). ART4–6 still match. Verified on read-back, no updater,
+465 DCIM files unchanged in size and modification time, safely ejected.
+
+On a cold start expect **LEICA M**, **PRO-MIST**, **SD ORANGE TEAL!**,
+**SD EVERYTHING**, **SD TRI-X**, **SD CINE 800**. Capture ART1–4 in
+order to check independent fallback, restored brightness and the full
+name. Check playback and the names again after wake.
 
 ## Revision 4 verification
 

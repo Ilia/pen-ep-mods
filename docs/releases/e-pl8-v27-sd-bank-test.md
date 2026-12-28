@@ -1,11 +1,12 @@
 # E-PL8 2.7 · private SD bank camera test
 
-**Revision 3 passed 12 native emulator starts and is ready for the
-[camera test](#revision-3-camera-test).**
+**On camera: revision 3 (`3c3361ac2b02…`).** The owner reported normal
+startup after the update. The [six-file test](#revision-3-camera-test)
+is next. Revision 3 passed 12 native emulator starts.
 It can select files that finish loading after live view starts. If it
 does not select them, check the English ART5 row for a diagnostic.
 
-**On camera: revision 2 (`74e01f44aef6…`).** The original ART5 file
+**Previous camera result: revision 2 (`74e01f44aef6…`).** The original ART5 file
 [no longer triggered a boot loop in this test](#camera-result-with-art5-only),
 but the camera kept the built-in name. With [all six files](#camera-result-with-six-files)
 ART2 showed PRO-MIST and did not produce the SD DARK result.
@@ -83,6 +84,15 @@ all slots. Missing or rejected slots retain built-in names. A plain
 **TRI-X 400** with the six files therefore needs the other names too.
 The diagnostic text never substitutes for a photograph's description.
 ART2's separate stock description remains under investigation.
+
+## Revision 3 initial startup
+
+The owner reported normal startup after the no-card test step.
+The returned LUMIX card had no LOOKS folder and the updater matched
+the revision 3 SHA-256. The updater was removed and all six archived
+LUTs matched on read-back. All 441 DCIM files retained their sizes
+and modification times. The card was safely ejected. Startup with
+these files, ART5 status and ART2 processing remain unverified.
 
 ## Revision 3 verification
 

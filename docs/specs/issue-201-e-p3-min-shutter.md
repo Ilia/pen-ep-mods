@@ -1,0 +1,622 @@
+# E-P3 MIN SHUTTER beside Auto ISO
+
+[MIN SHUTTER](https://github.com/Ilia/pen-ep-mods/issues/201), E085 1.6.
+The combined build is pinned to the emulator result and held for the
+last [grouped trial](../releases/e-p3-v2.7-test.md). No camera result yet.
+
+## Reference and scope
+
+E-P1 2.7 beta 1 moves SLOW LIMIT from F to E and calls it MIN SHUTTER.
+The tagged `builds/e-p1-v27-beta1.json` changes the English text at ID
+477. It does not install the optional faster exposure program described
+in [the earlier investigation](issue-76-min-shutter-auto-iso.md).
+The E-P3 has more slow choices than the E-P1. Preserve its whole list,
+value, availability checks and popup. Measure the Auto ISO link before
+moving the row.
+
+## Verified stock locations
+
+Addresses are for decoded MAIN, base `0x6E601420`.
+
+| Item | Evidence |
+|---|---|
+| ISO-AUTO | Stock row 41 in E, setting 356, tag `0x9FB4`. The owner chose this as the anchor. |
+| SLOW LIMIT | Stock row 45 in F, setting 269, tag `0x9ABA`, label 136, help 458, value list 146. X-Sync is the preceding row, setting 172, tag `0x94BA`. |
+| Value records | `0x6EA16CA4` points to 39 signed halfwords at `0x6EA15690` (1920 to −1280), all reached by key replay. `0x6EA167F4` points to six X-Sync choices at `0x6EA15514` (1920 to 1536). |
+| Exposure inputs | `0x6E77A535` through `0x6E77A5B0` reads X-Sync, ISO high limit, default ISO and SLOW LIMIT into mode offsets 16, 20, 22 and 24 respectively. |
+| Still exposure | `0x6E873E59` calls `0x6E8740E9` with the mode pointer in `a0` and the focal input in `d0`, saving the result at offset 46. With no lens, `0x6E873E3C` supplies 100. |
+| Program records | A at `0x6E9C25C4` and P at `0x6E9C25EE` both have shutter corners `0x0C00, 0x6400, 0x6300, 0xFA00, 0x6300`. |
+
+The 61-byte threshold routine matches the E-P1 routine apart from its
+relative call to the fixed-point logarithm. In signed Q8 units the expected
+threshold is `min(X-Sync, max(1280, log2(focal) × 256, SLOW LIMIT))`.
+The 1280 floor corresponds to 1/30. A slower setting can still affect
+flash behaviour. Do not remove those choices.
+
+## Emulator check
+
+```sh
+python3 -I tools/fetch.py e-p3
+python3 -I tools/oe.py unpack firmware/OLY_E_085_1600_0000_0000.BIN
+E085_AUTO_ISO_MAIN=build/OLY_E_085_1600_0000_0000/b0.bin \
+  build/node/bin/node --test --test-reporter=tap emulator/e085/auto-iso.test.mjs
+```
+
+The check exercises the threshold routine, not a complete metered exposure.
+The logarithm uses the leading-bit helper at `0x6E6376CE`. It writes the
+operand to `0x9A100110`, reads `0x9A100104`, preserves the zero-input
+sentinel 32 and otherwise subtracts the result from 31. The lookup at
+`0x6E90FDA8` contains the 64 rounded fractional logarithms.
+
+### Register control and exposure programs
+
+The imported E101 model returned the highest set bit index at `+0x104`.
+That made E085 use the leading-zero count as the exponent in its logarithm
+calculation. With focal input 35, X-Sync 1920, SLOW LIMIT 1280 and the
+flash flag clear, the guest returned 1280 instead of 1313. Reinstating
+the original register reproduced that failure. `gen_e085.py` now makes
+the E085 leading-bit register return the count of leading zeroes.
+The low-bit register and both empty-word results are unchanged.
+
+The corrected model passed 7,488 native threshold calls: 16 focal inputs
+with exactly representable mantissas, six sync speeds, 39 limits and both
+flash states. The native resolver `0x6E874583` also resolved all five
+corners of each P and A record for four thresholds and both flash flags
+(80 results). Only marker `0x6300` took the supplied threshold. Twelve
+manual-shutter cases checked clipping at X-Sync with the stock flash
+conditions.
+
+The full shutter-limit builder `0x6E8742C2` then ran 16 cases with the
+real threshold result stored at +46. With the flash folded, the outer
+limits were 3072 and −1536. With flash enabled, type 1 and no special
+flash mode, those limits became X-Sync and SLOW LIMIT. The middle
+threshold in both A and P was 1280 or 1536 at focal input 16, and 1701
+or 1920 at focal input 100, depending on the selected speed. These
+checks do not establish the brightness at which a
+particular lens and ISO ceiling will make the camera use a slower speed.
+
+### Shutter and file comparison
+
+Stock and the packed candidate each saved four 4032×3024 files. For
+each shot the dial sample selected P or A, the info setter selected
+the speed and the scanner received HALF and FULL. The no-lens focal
+input was 100. Both images used X-Sync 1920, Auto ISO high 2304 and
+default 1536. The following results matched:
+
+| Dial | Setting 269 | Threshold at +46 | EXIF program | ExposureTime | ISO |
+|---|---:|---:|---:|---|---:|
+| P | 1536 | 1701 | 2 | 10/20 | 1600 |
+| P | 1920 | 1920 | 2 | 10/20 | 1600 |
+| A | 1920 | 1920 | 3 | 10/20 | 1600 |
+| A | 1280 | 1701 | 3 | 10/20 | 1600 |
+
+The shutter limit is an Auto ISO threshold, not a guarantee about the
+saved exposure time. The lab supplies a dark frame and the camera reaches
+the ISO ceiling. Focal length and aperture in EXIF were both 0/10.
+The replay checks the input at `0x6E873E59`, the stored threshold at
+`0x6E873E65`, the program limits at `0x6E873E8A` and the exposure record
+at `0x6E873F4C`. It checks the named file for each exposure, including
+the original `Version 1.6` Software field.
+
+The earlier second P result, 1/15 s, depended on stale metering data.
+Disabling just the [sensor refresh](issue-175-e-p3-emulator-parity.md)
+on stock reproduced it. In grids 1 and 4 all 1,296 bytes were nonzero.
+The 124 events at the four exposure sites still matched, so checking
+only the thresholds missed the error. With fresh data the stock and
+packed images read 606, 606, 606 and 607 all-zero grids respectively
+and saved the four times above. The replay checks each grid, all 31
+calculations per shot and the exact EXIF fraction. The revised checks
+caught 45/45 exposure and 13/13 EXIF mutations, including a stale file
+control. No survivors. Maximum CRAP in `exposure.mjs` was 4. The menu
+replay previously caught 28/28.
+
+The comparison above covers the exposure fields. It is not a byte-for-byte
+match of the private MakerNotes. In order, the four 41,986-byte APP1
+prefixes differed from stock in 0, 7, 1 and 3 bytes. The FocusInfo
+templates at `0x6E9F7DC8`, `0x6E9F8158` and `0x6E9F81A0` map tags
+`0x0202`, `0x0328` and `0x1501` to record offsets `0x1578`, `0x2382`
+and `0x24CC`. On the second P shot the first word of `0x1501` was
+`0x6E865E78` on the candidate and zero on stock.
+
+**Follow-up: recycled memory in the no-lens replay.** On both images
+the firmware loads the pointer at request +52 (`0x6E794464`), reads
+word +40 at `0x6E7945D4` and stores it at `0xADE26FCC` at `0x6E7945DA`.
+The value is present before serialisation. Passive write watches on
+the source and destination, including both RAM aliases, showed:
+
+- On the candidate, the first shot's message constructor at `0x6EB963DD`
+  stored the callback from `0x6EE15B3B` at `0x600D2468` at 10,872 ms.
+  The pool slot at `0x600D2440` was reused for shorter messages. None
+  overwrote that word before the second shot read it at 23,373 ms.
+- Stock constructed the same message elsewhere (`0x600D2984`).
+  Its second shot used `0x600D2768`, which `0x6EFBCD50` had cleared
+  at 23,017 ms. An early test marker there was cleared too.
+- In separate diagnostic runs, writing `0x5A7DB218` before the second
+  shutter press on the candidate and at `0x6E795806` after the last
+  clear on stock put that exact marker at JPEG offset `0x34A8` on
+  both. The unmodified runs above did not supply a marker.
+
+Stock delays of 0, 1, 3, 7, 17 and 101 ms varied the other two fields
+but never reproduced the callback in `0x1501`. This explains the source
+of the four bytes, not why the allocator picked different slots or
+what a physical lens would supply. Keep the private difference visible.
+
+```sh
+E085_EXIF_IMAGE=build/e-p3-v27/OLY_E_085_1600_0000_0000.BIN \
+  build/node/bin/node --test --test-concurrency=1 --test-reporter=tap \
+  emulator/e085/min-shutter.test.mjs emulator/e085/photo.test.mjs
+```
+
+### Menu relocation
+
+The builder moves the existing SLOW LIMIT item and its parallel child
+from F to E, after ISO-Auto. With the six private rows installed, the
+result is absolute index 48, E ordinal 7. E grows from nine to ten rows
+and F shrinks from three to two. All 79 records and both sentinels were
+compared with the original menu build. The two English strings occupy
+their original allocations at `0x58FE28` and `0x592F2E` in block 1.
+
+In the inspected virtual LCD images the stock and moved popups both
+opened on 1/60. UP selected 1/50 and OK saved 1450. DOWN followed by
+MENU cancelled the pending change. X-Sync remained 1/180. The English
+help fit in three lines and the two remaining F rows were visible.
+
+The English allocations are 36 bytes for the label and 136 for help,
+including each terminator. The next strings start at `0x58FE4C` and
+`0x592FB6`. The first test used the edit's own length, so it missed an
+extra UTF-16 zero that erased the next string's first character. The
+test now uses the two independent stock lengths. The revised tests caught
+all 17 MIN SHUTTER mutations, 12 row mutations and two popup mutations.
+The generator and device checks caught six and ten respectively. No
+mutations survived. Maximum CRAP was 12.7 in `relocate`.
+
+The first stock restart discarded the RAM banks before the native save
+and read the default 1536. The lab does not finish power-off. As in the
+stabiliser replay, the test now boots once with the pending banks, checks
+the guest wrote flash and starts again from those pages alone.
+
+With that sequence both stock and the moved virtual menu passed the
+full 39-choice UP cycle, wrapped back to 1/50 and retained 1450 after
+the flash-only restart. X-Sync and ISO-Auto stayed at 1920 and 1.
+The replay checked the E/F boundary, both rows in F and the first row
+of G. The single named test passed with no skips. It requires the exact
+initial ISO-Auto value rather than learning it from the menu under test.
+The original menu-only trial caught all 26 targeted replay mutations.
+Maximum replay CRAP: 5.
+
+The corrected bit-search device passed 77/77 live checks comparing stock
+with BODY 1.B. The separate 10/10 boot and updater control used stock on
+both sides. That run did not test the combined updater.
+
+Run the virtual trial against the [BODY 1.B menu build](issue-147-e-p3-sdk-port.md)
+after unpacking stock as above. The trial applies only the five menu and
+text differences to the emulator's flash.
+
+```sh
+python3 -I "research_notes/E-P3 live view/test_min_shutter.py"
+python3 -I "research_notes/E-P3 live view/min_shutter.py" build/min-probe.json
+E085_MIN_IMAGE=build/e-p3-v27-menu/OLY_E_085_1600_0000_0000.BIN \
+  E085_MIN_PROBE=build/min-probe.json \
+  build/node/bin/node --test --test-reporter=tap emulator/e085/min-shutter.test.mjs
+```
+
+## Combined image checks
+
+The combined builder starts from the 580 operations in
+`builds/e-p3-v27-sa.json`. It replaces the BODY marker and the three
+menu tables in place, and corrects six display heights in the
+[review routines](issue-145-e-p3-aspect-ratios.md#45-live-and-immediate-review-checks).
+Two English strings and eight
+[Face Priority edits](issue-146-e-p3-face-detect-mf.md#5-virtual-flash-probe)
+bring the first two candidates to 590. There is no separate MIN SHUTTER updater.
+
+For `02299b6`, an independent application to the two decoded stock blocks checked all
+60,706 destination bytes for overlaps and checked the 126 digest guards
+and the remaining literal guards. It decoded the four face call targets
+from their signed displacements. The two editing calls, the original
+composite service, the cached save and restore calls, the still exposure
+calculation, both program records and the three other version formats
+matched stock. The resulting block digests are:
+
+| Decoded block | SHA-256 |
+|---|---|
+| MAIN | `865e7ba733dc865b0db53083b3413fb3ca13772ba7b75c79ae374937a8761e97` |
+| Resources | `f26c713c4d9393e82321228179f679c175e2f4819cce441acc59fe1ee3a85671` |
+
+The independent pack passed the stock difference check. Unpacking it
+gave both digests above. Of the 60,706 bytes covered by the edits,
+48,499 changed. Compared with `38cae74`, only the low byte of each
+of the six height loads changed. The original MAIN SHA-256 was
+`89e03bade885b4e008b7642a96afa7ee04ffff53175400c41760c130301d7806`.
+The original installation tests rejected damage to each face
+redirect, the moved row, its child, both tab sizes, the marks pass,
+the still exposure calculation and both program records. The two
+builder tests, 16 staging tests and six marker, installation and reset
+tests passed. Targeted mutations: builder 12/12, staging 14/14,
+BODY detection 6/6, reset 5/5 and installation 29/29. No survivors.
+
+After the six-byte correction, both builder tests and all 16 staging
+driver tests passed. The builder caught 21/21 targeted mutations and
+the staging driver caught 14/14. Maximum CRAP was 3 for the builder
+and 24 for the staging driver. The independently packed image matched
+the `02299b6` digest below.
+
+### Direct Picture Mode and Super Control Panel
+
+The next candidate replaces five operations: the Fn callback, bitmap data,
+bitmap directory, nine source rows and aspect handlers. Two new redirects
+bring the total to 592. The code uses the [native one-row selector](issue-144-e-p3-fn-film-looks.md#7-emulator-results-and-camera-questions)
+and [separate grid bitmaps](issue-145-e-p3-aspect-ratios.md#super-control-panel).
+An independent check applied all 126 digest guards and 466 literal guards
+to stock. The 62,411 destination bytes did not overlap; 49,720 MAIN bytes
+and 484 resource bytes changed. The independently packed file decoded to:
+
+| Decoded block | SHA-256 |
+|---|---|
+| MAIN | `5cfbcf5e75d8b44bf48f8145f0705088c93ce46a69fd42e70bec407104b6b1a3` |
+| Resources | `ffdfa3e19d92fed172b8ec92e0a069d85279cfd880699bfdcfda84a27b098c4e` |
+
+Outside those seven ranges, all four decoded blocks matched `02299b6`.
+
+### MF frame updates
+
+The full run at `eed3722` passed Fn and 9 of the next 12 replays.
+Peaking and zebra disappeared in MF, the Custom Menu replay lost its
+meter and the standalone meter replay found no private plane on the LCD.
+In MF the face correction stopped the native frame task. MOV published
+the right pixels, but DISPLAY skipped the img3 store because its native
+buffer address was zero. A trial that allowed that store still left
+stale pixels. On a flash-only restart it also lacked a palette and width.
+
+The replacement uses the [native video-driven frame task](issue-146-e-p3-face-detect-mf.md#frame-updates-without-face-detection).
+The packed image passed the original 200 ms contrast changes and the
+S-AF → MF → C-AF marks replay. The independent rebuild matched `eed3722`
+outside two MAIN ranges: the five-byte selector jump at `0x6E788733`
+and 135 bytes at `0x6EA6CC00`. All 127 digest guards and 467 literal
+guards matched stock. The 62,551 destination bytes did not overlap.
+49,851 MAIN bytes and 484 resource bytes differed from stock. MAIN SHA-256:
+`3a984736ace7764e7625489b7ed0ae717e3facad796468b688d9d082fe6ebe3b`.
+
+The initial 16 named replays passed (1 + 12 + 2 + 1) with no failures, skips,
+cancellations or TODOs. Ten bursts saved 48 matching files. After
+committing the settings and discarding RAM, the MF replay moved both
+marks by +32, −32 and 0 pixels from the reference positions. Each LCD
+check passed after 200 ms with mode 2, width 360 and img3 enabled.
+Boot and updater passed 10/10, including exact rollback and rejection
+of a damaged file without changing flash. Live checks passed 77/77:
+stock and candidate each had one native start, 813 requests and 283
+frame wakes, the last 13 ms before the deadline. The packed file and
+local card copy matched the independent rebuild.
+
+The [default Fn and M-mode check](issue-175-e-p3-emulator-parity.md)
+also passed separately at four timings after correcting the lab's
+metering samples. The first expanded run passed Fn and 12/13 replays
+in the second group, including default Fn. It stopped on the stock
+1/15 s expectation described above, before the final two groups.
+
+The corrected rerun passed 17/17 named replays (1 + 13 + 2 + 1),
+including both the dark P/A exposures and the initial M-meter blink
+phase. Each TAP summary had zero failures, cancellations, skips and
+TODOs. The bursts saved 7, 4, 7, 6, 4, 4, 4, 4, 4 and 4 matching
+files. Boot and updater passed 10/10 and live checks passed 77/77.
+Stock and candidate again had 813 requests and 283 wakes, the last
+13 ms before the deadline. The back-off wrapper returned 145 after
+suspending and resuming the job. The builder printed its final staging
+record and all three files (independent pack, canonical image and local
+card copy) matched the SHA-256 below. No firmware bytes changed.
+
+### Separate slow-card experiment after the E-PL8 startup failure
+
+The earlier E-P3 loader ran in MOV_TASK, unlike the E-PL8 album-open hook.
+I used the packed combined candidate with a new FAT16 card containing
+only `DCIM` and `LOOKS/ART5.LUT`. The 722-byte file from the E-PL8 trial
+had SHA-256 `de665479a08a8c16001300c50daedcbd6a4c3d02cf3c29c399a15952529bff63`.
+From the loader's first open until its return to `0x6E89AF70`, I
+delayed the 14 queued read callbacks at `0x6E7BF223` without changing
+the transferred data or status. I sampled GUI state every 100 ms.
+
+| Delay per callback | Loader returned | MOV wakes by 5 s | GUI at 5 s | First shooting sample |
+|---|---:|---:|---|---:|
+| 0 ms | 277 ms | 283 | 2/3 | 3.5 s |
+| 100 ms | 1,675 ms | 200 | 2/3 | 4.9 s |
+| 150 ms | 2,375 ms | 158 | 1/5 | 5.6 s |
+| 250 ms | 3,774 ms | 74 | 1/5 | 6.9 s |
+
+All four accepted only slot 5, installed the exact curve and `SD TRI-X`
+label, left the file intact and had a MOV wake 13 ms before the deadline.
+The last two **failed** the normal five-second gate. Both left warning
+state 1/5 without intervention and stayed in shooting through 8.1 s.
+This demonstrates delayed startup, not a reproduced reset loop. The
+experiment did not delay mounting or model physical watchdog expiry.
+The separate BODY 1.P camera test passed on 28 December. It did not
+exercise the SD reader.
+
+#### Where the card bytes went
+
+With the superseded `a4d07abc…` image and the same ART5 file, the native
+segment reader copied `0x3E2000` bytes from `0x4035CC00` to `0xAE69E000`
+at 0.789 ms. They matched the decoded image. This flash transfer is
+separate from the filesystem reads below.
+
+Through-start and the first open occurred at 268.294 ms. All six
+opens used buffered `"r"` at `0x6E9735B8`. Only ART5 opened a stream.
+Of 14 SD transfers, 12 read directories. The two data sectors at card
+offsets `0x1D000` and `0x1D200` went to `0x60232500` and `0x60232700`.
+The callbacks reported the uncached aliases `0xA0232500` and `0xA0232700`
+and success. At close, all 722 bytes matched at both `0xAEA78400` and
+`0x6EA78400`. The loader returned at 277.467 ms with only bit 4 set
+in both masks. The original file was intact. This differs from the
+E-PL8 direct-read trace. Aliases share backing memory in the emulator,
+so agreement here does not demonstrate physical cache coherence.
+
+An in-memory experiment checked the free-running counter between slot
+reads and discarded the entire staged set after 100,000 ticks. With
+six files and no delay, all six were accepted in 9,952 ticks. With
+250 ms per block, the first open, read and close took 1,002,061 ticks
+before the check could reject them. Delaying just the sixth file by
+150 ms per block discarded the five earlier rows too. All five trials
+reached shooting by five seconds, but this **does not bound a blocking
+file call**. Also, the native CMIO builder had already read the built-in
+WB, matrix, wheel and gain tables at 20.865 ms, before card mount.
+The experiment is not in the build. Selecting a bank at through-start
+alone cannot change values copied earlier.
+
+### Reset prefix and EXIF review
+
+The E085 lab supplies MAIN `[0,0xEBE0)` before the first guest read.
+The routine, boot and live-view checks accept only the stock prefix
+or that same prefix with the four-byte copy limit at `0x6E60190C`
+changed from `0x6EA6C974` to `0x6EA80000`. The latter logs the
+first-stage loader assumption. The updater does not contain this
+loader. The owner confirmed that the camera displayed BODY 1.P from
+the extension and returned to live view after a restart. Only the
+emulator checked all 79,500 bytes. E-P5 has its own prefix and no such exception.
+Changing MAIN `+0x7400` and recomputing the container checksum caused
+the routine checker, boot driver and live-view lab to reject the image
+at the prefix check, before guest execution.
+
+The earlier name hook could overwrite a custom ImageDescription on
+CPU 0. The builder at `8f77c03` linked `desc.S` with `KEEP_DESCRIPTION`
+and checks its 122-byte result. It compares the record at +1448 with
+the 32-byte template at `0x6E87A820`, immediately after the ten name
+rows. Only the exact space-padded Olympus description ending in NUL
+can be replaced. The original probe builds keep the 99-byte hook.
+
+The routine check runs the native template copy at `0x6E8D8512`,
+then varies each byte independently, including padding and the final
+NUL, with TRI-X 400 selected. It checks the record and the entire
+serialised TIFF.
+
+The separate `exif-output.mjs` check runs the E085 ART constructor
+(`0x6E8DD01A`) and output preparation (`0x6E8E2616`) before calling
+the installed serialiser. The helper at `0x6E8E2CAE` clears the first
+ART pair. JPEG rebuilds it; RAW keeps that pair clear and retains the
+effect and strength in the full pair. The test follows EXIF, MakerNote
+and CameraSettings directories in the output to tags `0x0529` and
+`0x052F`. It checks Natural, ART 1–6, Diorama and Cross Process with
+both the stock description and an owner description. The 18 unmodified
+stock outputs, in test order, have aggregate SHA-256
+`cde9b2998eb9b0d2349ce61e544060e70c2c85ed44043f28b4d80e0efcaba1a8`.
+This checks prepared metadata, not a shutter-generated ORF. The getter
+returns the same mode as the record. It does not establish what happens
+if they differ or the user selects another ART variant.
+
+### Startup crop and SD colour data
+
+In a separate packed replay the first live origin was `(0,0)` at
+283.72 ms on a fresh 4:3 boot. After saving 65:24 and restarting from
+flash alone it was `(0,122)` at 267.03 ms. The first video commits were
+417.11 and 400.43 ms respectively, after the first OSD at 116.78 ms.
+The Fn replay checks the origin throughout startup, including the first
+video commit, for both assignment orders (4:3 and restored 5:4).
+
+**Failure at `8f77c03`:** in the six-file trial, E085 built the initial `CMIO`
+record at 20.864 ms, mounted at 51.361 ms and did not open the first
+look until 268.290 ms. On real guest shutter paths the JPEG names and
+ART pairs were correct, but the in-memory shot still held the built-in
+white balance and matrix. The update at `0x6E8D9927` did not refresh
+them. Independently varying the four input tables in the guest
+initialiser changed exactly these ranges in its 4,288-byte output:
+
+| Table | Source | CMIO offset | Bytes |
+|---|---|---:|---:|
+| White balance | `0x6E95056C` | 44 | 8 |
+| Pop Art matrix | `0x6E9506FA` | 898 | 18 |
+| Colour wheels | `0x6E950BC2` | 1324 | 120 |
+| Chroma gains | `0x6E950D30` | 1684 | 20 |
+
+The RAW ImageProcessing directory references the enclosing 5,120-byte
+field at shot offset 9532 (tag `0x0635`). A correct label alone cannot
+establish that an SD look reached this field. That candidate
+read files synchronously in MOV. A deadline checked between
+reads cannot bound the first blocking call. Keep the candidate off
+the camera.
+
+An independent application of the 595 operations checked 467 literal
+and 128 SHA-256 guards. The 61,816 MAIN and 790 resource destinations
+do not overlap. Only operation 417 changed, and the builder appended
+one operation for the template. The resulting MAIN SHA-256 is
+`7ab1a02dc87b24812ab0fd6a404381a975030a652ee3a0473b09a57b748378bb`.
+
+The first pack of `a4d07abc…` passed the previous 17 named replays,
+including ten bursts with 48 matching files. It passed 10/10 boot and
+updater checks and 77/77 live checks. Stock and candidate each recorded
+813 requests and 283 frame wakes, the last 13 ms before the deadline.
+The independent pack, canonical image and local staging copy matched.
+This run began before the buffered-read replay and prepared JPEG/RAW
+comparisons were added, so it does not clear the expanded regression.
+
+The second pack of the same bytes passed all 18 distinct replays in
+groups of 1, 14, 2 and 1, without failures, skips, cancellations or TODOs.
+The ten burst counts were 7, 4, 7, 6, 4, 4, 4, 4, 4 and 4. All 48 files
+matched. The run included the buffered card reads, both flash-only Fn
+restart orders, 32 custom descriptions, 28 whole-TIFF comparisons and 36
+prepared JPEG/RAW comparisons. Boot and updater passed 10/10 and live
+view passed 77/77. The independent pack, canonical image and local card
+copy were byte-identical. The tested sources did not change during staging.
+
+**Two additional checks failed outside staging.** The six-file trial
+above still has stale colour data. The [bracket trial](issue-143-e-p3-film-name-exif.md#combined-image-review)
+also reproduced a wrong name when the current setting and the shot
+disagreed. These failures invalidate the earlier pass.
+
+### Isolated SD reader and recorded film names
+
+The 651-operation revision moves the file calls out of MOV. The
+[reader](issue-202-e-p3-sd-looks.md#combined-reader-and-publication)
+can finish late without changing the active tables. It uses the
+existing task 82 after the task's own work. The still caller refreshes
+only the four ranges above. Both RAW Data Edit callers and the common
+updater retain their original instructions.
+
+The [output hook](issue-143-e-p3-film-name-exif.md#recorded-mode-hook)
+uses the shot record rather than the current mode. The revised decoded
+MAIN has SHA-256
+`063bf7b186856b18f9da164aa1902d45e82843336b8c9735e97092337c507936`.
+Its routine replay passed the 18 bracket and 72 RAW Data Edit selections,
+32 owner-description controls and 36 prepared output comparisons. In a
+virtual-flash replay, Natural produced an ORF and ART 1 and 5 each
+produced an ORF and JPEG. Both pairs had the expected card names and
+the RAW records contained all four refreshed ranges. With ART 1 data
+delayed, the reader closed the file after through-start and left the
+built-ins selected. These are separate from packed staging.
+
+An independent application of the 651 operations checked 513 literal
+guards and 138 SHA-256 guards against stock. The 68,675 MAIN and 790
+resource destinations were disjoint. Of those bytes, 57,155 changed.
+The independent pack matched the canonical image below. Rebuilding
+the spec gave the same JSON. All three builder checks and the B, Z
+and 2.7 menu-reset controls passed.
+
+The first packed run of this revision stopped before the aspect, IS,
+boot and live groups. The Fn assignment replay passed. The next group
+passed 15 of 17, including the 17 RAW/JPEG files, late reader and all
+48 burst files. The fresh MIN SHUTTER trial counted 608 dark grids
+where the older image had 606. The default Fn trial differed in LCD
+timing and included an unrecognised frame after the icons faded. These
+are failures of this run. The earlier 18-replay pass does not cover it.
+
+The timing trace repeated the four shots with fresh settings on each
+image. Stock read 606, 606, 606 and 607 grids. The revision read 608,
+607, 606 and 607. Every byte was zero. On the first P shot the two
+additional grids arrived at 6.059 and 10.059 ms. On the second P shot
+the additional grid arrived at 13.994 ms. The last A shot on **both**
+images had an early grid at 10.059 ms. A newly submitted statistics
+request takes at least 16.683 ms. In each trace five further grids
+preceded the first still calculation, then 601 followed HALF release.
+On the first P shot the first calculation moved from 116.577 to
+134.577 ms. The next two ran at 510.427 and 562.028 ms on both images.
+All 31 calculations per shot matched the expected inputs, thresholds
+and limits. Each JPEG reported ISO 1600 and 10/20 s. The decoded
+`0x6E870000..0x6E878FFF` range, including the callback and exposure
+code, matched stock byte for byte.
+
+Moving only the stock shutter timing by 3, 17 and 101 ms produced
+grid counts `[608,606,607,607]`, `[607,608,606,606]` and
+`[608,607,607,607]`. At +3 ms the first P shot had the same 1,213
+command-7 callbacks as the revision. Both read grids after callbacks
+1 and 3, then 8–12. The first two came from requests already in flight.
+The replay now checks those separately, requires exactly five further
+grids before each of the first three calculations and exactly 601 on
+restart. An early reading cannot replace a missing later one.
+The packed MIN SHUTTER replay then passed on its own. An independent
+[stock redraw control](issue-175-e-p3-emulator-parity.md) also matched
+the +101 ms candidate sequence when the first stock key moved by 1 ms.
+The exposure checks caught 56/56 metering and 13/13 photo mutations.
+The exact 16.683 ms boundary uses a zero time origin so floating-point
+rounding from a previous shot cannot change which side it falls on.
+The Fn checks caught 21/21 opening, 18/18 phase and 44/44 replay
+mutations. Of the 16 functions in `stock-buttons.test.mjs`, `replay`
+had the highest CRAP score (9). The watchdog checks caught 14/14.
+
+The next packed run passed all **21 distinct replays** (1, 17, 2 and
+1), with no failures, cancellations, skips or TODOs. The two timing
+checks passed together. The ten bursts saved 7, 4, 7, 6, 4, 4, 4, 4,
+4 and 4 matching files. Boot and updater checks passed **9/10**: both
+images booted, but the reports differed after removing the expected
+stabiliser messages. Stabiliser transactions went from seven to zero.
+The stock updater accepted the candidate, rollback restored every
+block and the corrupt image was refused without a write. Staging
+stopped before the live group and left no card image.
+
+**28 December: combined staging passed.** The emulator now sets the
+same cold switch levels in both drivers and compares the [complete
+event order](issue-175-e-p3-emulator-parity.md#cold-boot-comparison-2026-12-28)
+for stock and selectable IS. With the firmware unchanged, the full
+run passed all 21 named replays (1, 17, 2, 1), the same 48 burst files,
+10/10 boot and updater checks and 77/77 live checks. No replay failed,
+was cancelled, skipped or marked TODO. The source manifest stayed at
+`b9a7f4906d47a1db0a49cd4cf47bddf668bacf23974f4af96f7ca09bb83c5819`.
+The independent pack, canonical image and local `card/DCOLYMP/E0859999.BIN`
+were byte-identical. No file was copied to a physical card.
+
+All three builder tests and 16 staging-driver tests passed. The scoped
+Python trials caught 56/56 mutations (18 staging, 2 combined builder,
+9 recorded-name, 26 bank and 1 overlay link). Maximum CRAP was 24
+in the staging driver. The linked overlay trial caught 29/29 mutations.
+The guest branch trace gave a maximum C CRAP of 24 in `stage`.
+
+The RAW model supplies a strip length and an interrupt. It does not
+compress pixels. Execution in the extended range, physical cache
+behaviour, stack headroom, card timing and exclusive use of the SDK
+reservation remain unverified. Keep this revision off the camera.
+
+## Builds: reproduce and rebuild
+
+| Build spec | Firmware SHA-256 | Pinned | State |
+|---|---|---|---|
+| `builds/e-p3-v27.json` at `38cae74` | `6f1376fdb972376bf982c33379b9582fea697d1bb778b60bd7d2d64d86c16ab3` | no | superseded; JPEG rounding in immediate review |
+| `builds/e-p3-v27.json` at `02299b6` | `69dccb0b5201cb91ce6881e52c1101bcd7876a541d455a35630221c6309f8ee4` | no | superseded; Fn reopened the cached row or tile |
+| `builds/e-p3-v27.json` at `eed3722` | `2428db5f9eb7a573c78dc323bb58a29627d396f67c13f1f365885ac64b8ddb5e` | no | superseded; failed three MF replays |
+| `builds/e-p3-v27.json` at `10c828c` | `66f1c9c63bc4176f13debe3147885ca46c21bd3ccfe744e1cc3a12adbfe12c43` | no | superseded; overwrites custom descriptions |
+| `builds/e-p3-v27.json` at `8f77c03` | `a4d07abc029556f5e8c093eee0d9f9ae0a930e129860d288a1691f0527ddcd20` | no | superseded; 18 replays passed, failed SD colour and bracket checks |
+| `builds/e-p3-v27.json` | `15818364612284a2136d85222a24190acfde8838e0779fabbe89f1c5042c2790` | yes | built, combined staging passed; held for the final SD reader trial |
+
+To rebuild the spec, use the MN10300 toolchain in `build/toolchain`
+and the [1.Z spec](issue-140-e-p3-focus-peaking.md#builds-reproduce-and-rebuild).
+The builder verifies the stock and base digests, relinks the menu,
+text, face, frame, Fn, description, bank and aspect hooks, checks their sites and space, rejects overlaps,
+and checks the repacked differences. The pinned JSON has SHA-256
+`afc28661e2d4f9157f093b89f2bbf66d646771a233c2f48413784c55be6e40f6`.
+Only the description and firmware pin differ from the staged JSON
+`58ff905f407cc6081f9351f444cd526edfaa514209956bcb71ae64cccbfeada0`.
+The first seven operations match the IS changes tested on BODY 1.I.
+The pin prevents build drift. It does not indicate a camera pass.
+The superseded spec at `8f77c03` has SHA-256
+`68623dba322eb5344bb261ab98d0edb5a8a300fb973361d338035c23fc90e66f`.
+The superseded spec at `10c828c` has SHA-256
+`8dabad2cb2edeb611ba2b967b62be9d2b46c675ad7ddfb28bfbd75ebe4d592ad`.
+The superseded spec at `eed3722` has SHA-256
+`d5d9f5991965348cecba1eb891a874c183887e304003abdc2977054bda446f34`.
+The superseded spec at `02299b6` has SHA-256
+`45889b65af1aba1d261d17495a0195d4817d62027042162aec9989ad204aae9d`.
+The superseded spec at `38cae74` has SHA-256
+`995fd80b3015213bdf4ace35a3b97f159e7969554255df7a46d66213a0a5918b`.
+
+```sh
+python3 -I tools/fetch.py e-p3
+python3 -I "research_notes/E-P3 live view/build_v27.py" builds/e-p3-v27.json
+python3 -I "research_notes/E-P3 live view/test_v27.py"
+```
+
+To pack and run the staging checks from the spec, use the local Node
+runtime under `build/node` and the emulator submodule:
+
+```sh
+python3 -I tools/fetch.py e-p3
+python3 -I tools/make.py builds/e-p3-v27.json
+```
+
+Staging requires 21 named replays, boot and updater checks and the
+live-view checks. The [data-only prerequisite](issue-138-e-p3-baseline-site-map.md#8-new-build-spec-probe-tests)
+for the combined [camera checks](../releases/e-p3-v2.7-test.md) passed.
+The combined image has no camera result.
+
+## Camera checks
+
+With flash folded, use Auto ISO in A and P and record shutter speed,
+aperture, ISO and focal length as light falls. Compare 1/30, 1/60 and
+1/180 at a short focal length, then check the focal floor at a longer
+one. Check manual ISO, S, M, raised flash and sync behaviour against
+stock. Verify the stored speed after power-off and reset, and the
+English label, help, selection and adjacent rows in E and F.

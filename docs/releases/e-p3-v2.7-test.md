@@ -1,0 +1,191 @@
+# E-P3 2.7: combined camera checks
+
+## Grouped camera trials
+
+**Start with BODY 1.V. Hold combined 2.7.** The E-PL8 failed on camera
+after emulator passes. Separate the new SD reader from the display
+changes. An empty card alone does not skip the reader's file opens.
+
+1. **BODY 1.V — built-in looks and aspects.** With a full battery, IS OFF,
+   Natural, single drive and 4:3, confirm BODY 1.V and live view after
+   restart. Use the menus. Shoot Natural at 4:3, TRI-X 400 at 5:4 and
+   CINE 800 at 2:1. Check the frame, immediate review, playback, first
+   MENU press and save after each. Return to Natural and 4:3. This
+   version predates the direct Fn, wide review, SCP and owner-description
+   corrections. Keep the default buttons and use test photos only.
+   **1.V lettering revision:** the BODY line still says 1.V. In Live
+   Control, move between 3:4 and 5:4. Compare the weight and height of
+   the digits in the bottom strip and the badge on the right. Check 2:1,
+   21:9 and 65:24, then press OK and check the shooting badge. Reopen
+   Live Control and check the same ratio is still selected. Use LF + RAW
+   for the shots above. Restart on TRI-X 400 and 5:4 to check persistence
+   before returning to Natural and 4:3.
+2. **Controls and live display — proposed, not staged.** Keep the
+   custom reader disconnected while checking the corrected Fn, crops,
+   EXIF, MIN SHUTTER, Face Priority, peaking, zebra and overlays below.
+   Compare 5:4 with 3:4 in the bottom strip and the right-hand badge.
+   Check all four added ratios highlighted and unhighlighted, then
+   confirm the digits are legible on the Super Control Panel.
+   Require a distinct BODY marker and packed checks before the card.
+3. **BODY 2.7 — add the reader last.** After the previous groups pass,
+   first start without `LOOKS`. Then try one known file, then six. Only
+   power cycles are needed to change look files. Stop on a blank screen,
+   restart loop, failed save or unresponsive controls. Record the last
+   action and filename before changing firmware.
+
+### Evidence
+
+On 28 December the owner
+confirmed BODY **1.P** and live view after a power cycle with the
+[P1 probe](../specs/issue-138-e-p3-baseline-site-map.md#8-new-build-spec-probe-tests)
+on the fixed-IS-OFF 1.7 base. This confirms the marker was readable.
+It does not establish execution in the added range, card timing, task
+stack headroom or cache visibility for the SD reader.
+The owner then reported that **1.I** worked in the IS OFF trial.
+The [1.V image](../specs/issue-203-e-p3-vignette.md#builds-reproduce-and-rebuild)
+retains those seven IS edits and has no custom SD reader or live overlays.
+The owner reported good startup and aspect behaviour on 1.V. The photo
+shows a [font mismatch](../specs/issue-145-e-p3-aspect-ratios.md#body-1v-camera-report)
+in Live Control. The returned card still had 17 RAW+JPEG pairs, all
+4:3 with the default ImageDescription. None verified a new crop. The
+owner requested a separate lettering trial on the same 1.V base.
+
+On 29 December the owner reported stable operation and available crops.
+The [1.V lettering trial](../specs/issue-145-e-p3-aspect-ratios.md#body-1v-lettering-revision)
+returned eight new RAW+JPEG pairs. All 16 files decoded. All crop codes,
+rectangles and film descriptions matched. The card also retained all 34
+earlier files byte for byte. The owner confirmed on the camera that the
+corrected crop digits match the original Olympus font.
+
+On 28 December the combined image passed all 21 emulator
+replays, 10/10 boot and updater checks and 77/77 live checks. Its
+SHA-256 is `15818364612284a2136d85222a24190acfde8838e0779fabbe89f1c5042c2790`.
+Both local copies matched that hash after the probe passed. The combined
+image remains emulator-only. **Do not flash combined 2.7.**
+
+On the camera-tested 1.7 base, the Firmware screen allocates 936 bytes
+at `0x6F0027AC` and writes the value at offset 928. The proposed `1.P1`
+needs ten bytes including the UTF-16 terminator. Use `%X.P` at
+`0x6EA7F000` instead: `1.P` and `2.7` each fit in eight bytes.
+
+Use English. Start with the standard controls, Natural, 4:3, single
+frame, IS OFF and a charged battery. Keep IS OFF on a body with a faulty
+stabiliser. Save the card's existing `LOOKS` folder on the computer and
+start without it. Keep the photos. Use Large JPEG + RAW and record the
+first filename of each group so that the files can be matched to the
+settings later.
+
+## Startup and controls
+
+1. Check **Setup → Firmware → BODY 2.7**. Record the other component
+   versions and compare them with stock. Stop if startup or the BODY
+   line is wrong. The label alone does not verify the rest of the build.
+2. Before changing the default assignments, point the camera at a
+   steady light in M. Keep the shutter speed, aperture and ISO fixed.
+   Open the Fn1 panel, press Fn2, move right then left and half-press.
+   Open and close MENU. Repeat Fn1, Fn2 and half-press. Check Fn2 on
+   its own and leave with a half-press. Repeat with Fn1. Stop if either
+   button blanks the display and the camera stops responding. Record
+   the button, assignment and layout. Compare the exposure scale with
+   stock, including the sign and value after the panel closes.
+   In P, assign **Picture Mode** to Fn1 and **Image Aspect** to Fn2.
+   Select a look with Fn1, then select Natural again. Try OK, MENU and
+   half-press to leave the picker. Swap the assignments. Check the
+   original button functions are still available and the movie button
+   has not changed. Repeat with Live Control and the Super Control
+   Panel. One press must open Picture Mode choices. A highlighted tile
+   alone fails. First leave the cursor on Image Aspect or ISO. Press
+   Fn twice, leaving the choices each time. RIGHT must change Picture
+   Mode, and ordinary OK must reopen the previous row or tile.
+3. Open the aspect list from the menu, Live Control and the Super Control
+   Panel. Check the digits on both highlighted and unselected tiles.
+   Cycle both ways through the ends. Check a single Fn press takes
+   one step in P/A/S/M. Try it with the shutter half down, in ART, iAUTO,
+   SCN, movie, playback and a menu. None should advance the aspect.
+4. Save a shot at each ratio. Include edge detail and a centred target.
+   Check the boxed ratio icon, masks, AF box and touch position. Compare
+   a circle in live view, the immediate post-shot display and playback
+   separately. Check zoom. Repeat with the film label and zebra enabled
+   and look for marks left in the previous crop.
+   Repeat XPN and 21:9 with multiple exposure if available. Compare the
+   shape of the circle during the intermediate review and in the final
+   image. Opening and leaving a control without a change must keep the frame.
+   Leave 5:4 selected and power-cycle. Check the frame and both swapped
+   assignments before pressing OK.
+
+| Order | 4:3 | 16:9 | 3:2 | 6:6 | 3:4 | 5:4 | 2:1 | 21:9 | XPN |
+|---|---|---|---|---|---|---|---|---|---|
+| Large JPEG | 4032×3024 | 4032×2272 | 4032×2688 | 3024×3024 | 2272×3024 | 3776×3024 | 4032×2016 | 4032×1728 | 4032×1488 |
+
+## Focus, exposure and live display
+
+1. Select a particular eye in Custom A. Check that the icon, Live
+   Control and Custom A agree. Change S-AF to MF with a face in frame.
+   Expect OFF, a grey row, no face box and no editable eye selection.
+   In Live Control try RIGHT and OK. In Custom A check whether the
+   cursor skips the grey row in both directions. Do not edit the
+   adjacent setting. Return to AF and verify the same eye is selected.
+   Repeat for the other eye, nearest eye, face only and Off. Compare
+   S-AF+MF and C-AF with stock. Check a spare Myset saved and recalled
+   in MF preserves the original eye choice on returning to AF.
+2. In A turn on FOCUS METER and PEAKING. Try Red, Yellow and White,
+   then Low, Normal and High on the same detail. Check the relative bar
+   and corners while focusing, then a flat wall and a crop border.
+   Neither aid should remain in AF. Check native MF Assist and zoom.
+   Power off in MF with peaking enabled. After a cold start, move a
+   sharp edge across the frame before touching any controls. Check
+   that the marks follow the edge, the meter responds and Face Priority
+   still shows OFF. Return to AF and check the saved eye and AF box.
+3. In D turn on ZEBRA, FILM NAME and BATTERY %. Move a bright detail
+   through focus. Magenta takes priority over a coincident edge in MF
+   and still appears in AF. Try all levels and Off. Check the percentage
+   near the upper left at startup and after MENU. If a native low
+   battery warning appears, it should take priority.
+4. Cycle INFO including Image only, open Live Control, MENU and playback,
+   then return to shooting. Look for stuck marks, an obscured label or
+   damage to the green or orange AF boxes. Repeat after sleep and restart.
+5. Check [MIN SHUTTER](../specs/issue-201-e-p3-min-shutter.md#camera-checks)
+   beside ISO-Auto in E. Compare A and P with stock under falling light.
+   Record focal length and the Auto ISO ceiling. X-Sync stays in F. Check
+   cancellation, both list ends and the saved speed after a real power-off.
+6. On a working stabiliser only, compare IS OFF and I.S. 1/2/3 with
+   stock after restart. Record any blink, error or unexpected movement.
+
+## Looks and files
+
+1. At 4:3 compare ART 1–6 in the Picture Mode picker and on the ART dial:
+   LEICA M, PRO-MIST, ORANGE & TEAL, EVERYTHING, TRI-X 400 and CINE 800.
+   Check the label, preview and a single shot of each. Check Natural
+   and an unmodified ART slot as controls.
+2. Select sequential drive where stock allows it. Take a short burst in
+   each slot. In ART 6 release promptly once and hold HALF through the
+   end of the burst once. Check review, return to live view, first MENU
+   press and every file. Record save times and any missed input.
+3. Power off. Put six known [LUT1 files](../specs/issue-202-e-p3-sd-looks.md)
+   in `LOOKS/ART1.LUT` through `ART6.LUT`. Use distinctive names and
+   matched vignette gains in 2, 5 and 6. Restart. Record whether the
+   custom names appear on first entering shooting. A late reader should
+   leave all built-ins selected for that boot. Record that as a missed
+   load. Names must not change when reopening MENU or after HALF.
+   Check names, captures and corners on a flat subject at L/M/S.
+   Alternate slots 2, 5 and 6
+   for 20 shots. No darkened preview, stale effect or mixed-up name.
+4. Restart with ART 6 selected and its file absent. Expect CINE 800 and
+   the stored camera settings, with the other custom slots intact.
+   Check a short movie, playback, zoom and a redeveloped RAW file.
+5. On the computer check JPEG dimensions and the full-frame ORFs. For
+   XPN the ORF should report `AspectRatio` 7,1 and `AspectFrame`
+   (0,768,4031,2255) within the 4032×3024 active area. For 21:9 expect
+   8,1 and (0,648,4031,2375). Open the files and check the actual detail
+   at the edges. The emulator does not encode the sensor image.
+6. Compare `ImageDescription` in each JPEG/ORF pair against the active
+   name. Test an owner description separately: it should survive both
+   outputs. Include a bracket where the selected Picture Mode differs
+   from the shot. Check RAW `0x052F` even if `0x0529` is clear. Compare
+   the WB, matrix, colour wheels and gains in `ImageProcessing/0x0635`
+   with the supplied look. A correct name alone can hide stale colour
+   data.
+
+Restore the original `LOOKS` folder. Before returning to older firmware,
+set Natural, 4:3, stock button assignments and IS OFF. Check any Mysets
+that could recall new values.

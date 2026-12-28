@@ -1,5 +1,6 @@
 """Fast host tests for the E085 gate. No camera files or emulator required."""
 import contextlib, io, subprocess, sys, tempfile, unittest
+from hashlib import sha256
 from pathlib import Path
 from unittest.mock import patch
 
@@ -7,20 +8,96 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import check_e085 as gate
 
 
+def tap_summary(n):
+    return (f"1..{n}\n# tests {n}\n# suites 0\n# pass {n}\n# fail 0\n"
+            "# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 1234.5\n")
+
+
 class Reports(unittest.TestCase):
-    stock = "STAGE 2: PASS\nI2C | BC transactions 11\ndamage info]:Damage OFF : 823c\nready"
-    patched = "STAGE 2: PASS\nI2C | BC transactions 0\nready"
+    stock = f"STAGE 2: PASS\nI2C | BC transactions 11\n[damage info]:Damage OFF : 823c\n{gate.DEFAULT}\nready"
+    patched = f"STAGE 2: PASS\nI2C | BC transactions 0\n{gate.DEFAULT}\nready"
+
+    def test_stabiliser_hooks_cannot_be_mixed_with_a_fixed_bypass(self):
+        stock = bytearray(0x280000)
+        stock[0x10ADEE] = 1
+        main = stock.copy()
+        self.assertEqual(gate.stabiliser_mode(stock, main), "stock")
+        main[0x10ADEE] = 0
+        with self.assertRaisesRegex(SystemExit, "unknown"):
+            gate.stabiliser_mode(stock, main)
+        main[0x137BB9:0x137BBB] = b"\xcb\xcb"
+        self.assertEqual(gate.stabiliser_mode(stock, main), "fixed")
+        main[0x10ADEE] = 2
+        with self.assertRaisesRegex(SystemExit, "unknown"):
+            gate.stabiliser_mode(stock, main)
+        main[0x10ADEE] = 1
+        with self.assertRaisesRegex(SystemExit, "unknown"):
+            gate.stabiliser_mode(stock, main)
+        main = stock.copy()
+        main[0x108085:0x10808C] = bytes.fromhex("dddb1117000004")
+        with self.assertRaisesRegex(SystemExit, "incomplete"):
+            gate.stabiliser_mode(stock, main)
+        main[0x266163:0x26616A] = bytes.fromhex("dc1d310100cbcb")
+        main[0x137BAE:0x137BB4] = bytes.fromhex("dc02171400cb")
+        main[0x2790F8:0x2790FD] = b"\xcb" * 5
+        self.assertEqual(gate.stabiliser_mode(stock, main), "setting")
+        for offset in (0x108085, 0x266169, 0x137BAE, 0x2790FC, 0x10ADEE, 0x137BB9):
+            bad = main.copy()
+            bad[offset] ^= 1
+            with self.assertRaisesRegex(SystemExit, "incomplete"):
+                gate.stabiliser_mode(stock, bad)
 
     def test_boot(self):
         for no_stab, report in ((True, self.patched), (False, self.stock)):
             def ok(text):
-                return [passed for _, passed in gate.boot_checks(self.stock, text, no_stab)]
+                with contextlib.redirect_stderr(io.StringIO()) as diff:
+                    checks = gate.boot_checks(self.stock, text, "fixed" if no_stab else "stock")
+                return [passed for _, passed in checks], diff.getvalue()
 
-            self.assertEqual(ok(report), [True] * 4)
-            self.assertFalse(ok(report + "\nready")[2])
-            self.assertFalse(ok(report.replace("PASS", "FAIL"))[1])
-            self.assertFalse(ok(report.replace("transactions ", "transactions 2"))[3])
-        self.assertFalse(gate.boot_checks(self.patched, self.patched, True)[3][1])
+            self.assertEqual(ok(report), ([True] * 4, ""))
+            checks, diff = ok(report.replace("ready", "unexpected"))
+            self.assertFalse(checks[2])
+            self.assertTrue(diff.startswith("--- expected boot\n+++ candidate boot\n"))
+            self.assertIn("-ready\n+unexpected\n", diff)
+            self.assertEqual("Damage OFF" in diff, not no_stab)
+            self.assertFalse(ok(report + "\nready")[0][2])
+            self.assertFalse(ok(report.replace("PASS", "FAIL"))[0][1])
+            self.assertFalse(ok(report.replace("transactions ", "transactions 2"))[0][3])
+        self.assertFalse(gate.boot_checks(self.patched, self.patched, "fixed")[3][1])
+
+    def test_boot_schedules(self):
+        for mode, other in [("setting", "fixed"), ("fixed", "setting")]:
+            report = self.patched.replace(gate.DEFAULT, gate.ALTERNATE[mode])
+            self.assertTrue(all(ok for _, ok in gate.boot_checks(self.stock, report, mode)))
+            with contextlib.redirect_stderr(io.StringIO()):
+                self.assertFalse(gate.boot_checks(self.stock, report, other)[2][1])
+                for wrong in [report.replace("394", "393"), report.replace("78 destinations", "77 destinations"),
+                              report.replace(gate.ALTERNATE[mode], gate.ALTERNATE[mode][:-1] + "0"),
+                              report + "\n" + gate.DEFAULT, report.replace("ready", "lost reply")]:
+                    self.assertFalse(gate.boot_checks(self.stock, wrong, mode)[2][1])
+                for wrong in [self.stock.replace(gate.DEFAULT, gate.ALTERNATE[mode]),
+                              self.stock.replace(gate.DEFAULT, ""), self.stock + "\n" + gate.DEFAULT]:
+                    with self.assertRaisesRegex(SystemExit, "stock E085 event schedule"):
+                        gate.boot_checks(wrong, report, mode)
+                self.assertFalse(gate.boot_checks(self.stock, report, "stock")[2][1])
+                extra = self.stock.replace("[damage", "new fault [damage")
+                self.assertFalse(gate.boot_checks(extra, report, mode)[2][1])
+
+    def test_1v_requires_the_exact_cold_trace_for_both_packed_images(self):
+        trace = self.patched.replace(gate.DEFAULT, gate.ALTERNATE["fixed"])
+        combined = self.patched.replace(gate.DEFAULT, gate.ALTERNATE["setting"])
+        with contextlib.redirect_stderr(io.StringIO()):
+            for digest in ("56f4469a0234eeba4a80836ffc49fd7c3278687787569c40f8e4a16ae9c3e2af",
+                           "7673c1b96e14b9e9e4fb39cf9d1bd28a66470aa6a6efa0ae4dc777cc875090f0"):
+                self.assertTrue(all(ok for _, ok in gate.boot_checks(self.stock, trace, "setting", digest)))
+                for wrong in (self.patched, combined, trace + "\n" + gate.DEFAULT, trace.replace("394", "395")):
+                    self.assertFalse(gate.boot_checks(self.stock, wrong, "setting", digest)[2][1])
+                self.assertFalse(gate.boot_checks(self.stock, trace, "setting", digest[:-1] + "1")[2][1])
+                self.assertFalse(gate.boot_checks(self.stock, trace.replace("transactions 0", "transactions 1"),
+                                                  "setting", digest)[3][1])
+                for mode in ("stock", "fixed"):
+                    with self.assertRaisesRegex(SystemExit, "selectable IS"):
+                        gate.boot_checks(self.stock, trace, mode, digest)
 
     def test_flash_count_and_kind(self):
         diffs = {0x100: 2, 0x200: 0}
@@ -31,20 +108,243 @@ class Reports(unittest.TestCase):
             self.assertFalse(gate.same_but(wrong, diffs))
 
     def test_driver_failure_is_fatal_even_with_output(self):
-        with patch.object(subprocess, "run", side_effect=subprocess.CalledProcessError(1, "node")) as run:
+        env = {"E085_EXTRA": "99000000", "E085_FACE_OPS": "trial.json", "NODE_OPTIONS": "--trace-warnings"}
+        with patch.dict(gate.os.environ, env, clear=True), \
+                patch.object(subprocess, "run", side_effect=subprocess.CalledProcessError(1, "node")) as run:
+            for command in ("report", "update"):
+                with self.assertRaises(subprocess.CalledProcessError):
+                    gate.run(command, gate.STOCK)
+                run.assert_called_once_with([gate.NODE, gate.DRIVER, command, str(gate.STOCK)],
+                                            env={"NODE_OPTIONS": "--trace-warnings"}, stdout=subprocess.PIPE,
+                                            text=True, timeout=1800, check=True)
+                run.reset_mock()
+
+    def test_setting_replay_failure_stops_the_candidate(self):
+        with tempfile.TemporaryDirectory() as d:
+            candidate = Path(d) / "snapshot.BIN"
+            candidate.write_bytes(b"")
+            failed = subprocess.CalledProcessError(1, "node")
+            with patch.object(gate, "STOCK", candidate), patch.object(sys, "argv", ["check", str(candidate)]), \
+                    patch.object(gate, "unpack", return_value=([unittest.mock.Mock(code=b"")], b"")), \
+                    patch.object(gate, "stabiliser_mode", return_value="setting"), \
+                    patch.object(subprocess, "run", side_effect=failed) as run:
+                with self.assertRaises(subprocess.CalledProcessError):
+                    gate.main()
+            run.assert_called_once()
+            self.assertEqual(run.call_args.args[0][-1], gate.ROOT / "emulator/e085/ibis.test.mjs")
+            self.assertEqual(run.call_args.kwargs["env"]["E085_IS_IMAGE"], str(candidate.resolve()))
+
+    def test_empty_test_files_are_not_passing_replays(self):
+        # Node 26 emits these successful file results if no test matches.
+        tests = {"ibis.test.mjs": "expected test"}
+        with patch.object(subprocess, "run") as run, contextlib.redirect_stdout(io.StringIO()):
+            for name in ("emulator/e085/ibis.test.mjs", "expected test # SKIP", "expected test # TODO", "other"):
+                run.return_value = subprocess.CompletedProcess([], 0, f"ok 1 - {name}\n" + tap_summary(1))
+                with self.assertRaisesRegex(SystemExit, "E085_IS_IMAGE"):
+                    gate.run_replays(Path("candidate.BIN"), "E085_IS_IMAGE", tests)
+            run.return_value = subprocess.CompletedProcess([], 0, "ok 1 - expected test\n" + tap_summary(1))
+            gate.run_replays(Path("candidate.BIN"), "E085_IS_IMAGE", tests)
+
+    def test_named_pass_requires_one_complete_tap_summary(self):
+        summary = tap_summary(1)
+        bad = ["# pass 1\n", summary + summary, "not ok 2 - extra\n" + summary]
+        for line in ("1..1", "# tests 1", "# pass 1", "# fail 0", "# cancelled 0", "# skipped 0", "# todo 0"):
+            bad.extend([summary.replace(line, ""), summary.replace(line, line[:-1] + "2"), line + "\n" + summary])
+        with patch.object(subprocess, "run") as run, contextlib.redirect_stdout(io.StringIO()):
+            for report in bad:
+                run.return_value = subprocess.CompletedProcess([], 0, "ok 1 - expected\n" + report)
+                with self.assertRaisesRegex(SystemExit, "E085_IS_IMAGE", msg=report):
+                    gate.run_replays(Path("candidate.BIN"), "E085_IS_IMAGE", {"file": "expected"})
+
+    def test_aspect_replay_uses_the_candidate_and_requires_both_tests(self):
+        stock = bytes(0xAF0700)
+        image = Path("candidate.BIN")
+        writer = "E085: full-frame MakerNotes for all nine aspect choices"
+        session = "nine E085 aspects: reset copy, JPEG classes, LCD, AF and both menu wraps"
+        passed = f"TAP version 13\nok 1 - {session}\nok 2 - {writer}\n" + tap_summary(2)
+        probes = dict(E085_ASPECT_OPS="fixture.json", E085_SWITCHED="trial.bin", E085_MENU_OPS="trial.json",
+                      E085_SCREEN_AIDS="overlay.bin", E085_AIDS_IMAGE="wrong.BIN",
+                      E085_MENU_IMAGE="wrong.BIN", E085_EXIF_IMAGE="wrong.BIN", E085_BURST_IMAGE="wrong.BIN")
+        with patch.dict(gate.os.environ, **probes, NODE_OPTIONS="--trace-warnings"), patch.object(subprocess, "run") as run, \
+                contextlib.redirect_stdout(io.StringIO()):
+            gate.check_aspects(stock, stock, image)
+            run.assert_not_called()
+            for at in (0x415C84, 0x415C8C, 0xAF0692, 0xAF06AA, 0xAB5F37, 0xAB5F3B,
+                       0xAB21AF, 0xAB21B4, 0xABFA9A, 0xABFA9F, 0x9FA7C9, 0x9FA7CE, 0xA45480, 0xA45485,
+                       0x47CFC2, 0x47CFC6):
+                main = bytearray(stock)
+                main[at] = 1
+                run.reset_mock()
+                run.return_value = subprocess.CompletedProcess([], 0, passed)
+                gate.check_aspects(stock, main, image)
+                run.assert_called_once()
+                env = run.call_args.kwargs["env"]
+                self.assertFalse(probes.keys() & env.keys())
+                self.assertEqual(env["NODE_OPTIONS"], "--trace-warnings")
+                self.assertEqual(env["E085_ASPECT_IMAGE"], str(image.resolve()))
+                self.assertEqual(run.call_args.args[0][-2:], [gate.ROOT / "emulator/e085/aspect.test.mjs",
+                                                          gate.ROOT / "emulator/e085/session.test.mjs"])
+            for output in (passed.replace("# pass 2", "# pass 20"), passed.replace(writer, session),
+                           "1..0\nok 1 - emulator/e085/aspect.test.mjs\n1..0\nok 2 - emulator/e085/session.test.mjs\n# pass 2\n"):
+                run.return_value = subprocess.CompletedProcess([], 0, output)
+                with self.assertRaisesRegex(SystemExit, "E085_ASPECT_IMAGE"):
+                    gate.check_aspects(stock, main, image)
+            run.return_value = subprocess.CompletedProcess([], 1, passed)
             with self.assertRaises(subprocess.CalledProcessError):
-                gate.run("report", gate.STOCK)
-            run.assert_called_once_with([gate.NODE, gate.DRIVER, "report", str(gate.STOCK)],
-                                        stdout=subprocess.PIPE, text=True, timeout=1800, check=True)
+                gate.check_aspects(stock, main, image)
+
+    def test_development_marker_requires_replays_even_if_all_hooks_are_missing(self):
+        stock = bytes(0xBE7E68)
+        main = bytearray(stock)
+        image = Path("candidate.BIN")
+        both = ["E085_ACTIONS_IMAGE", "E085_ASPECT_IMAGE"]
+        for version, expected in [("I", []), ("A", ["E085_ASPECT_IMAGE"]), ("F", both), ("W", both),
+                                  *((v, [*both, "E085_EXIF_IMAGE"]) for v in "LCVSTOMBZ")]:
+            main[0x47DBE0:0x47DBEA] = f"%X.{version}\0".encode("utf-16le")
+            with patch.object(gate, "run_replays") as run:
+                gate.check_buttons(stock, main, image)
+                gate.check_aspects(stock, main, image)
+                gate.check_descriptions(stock, main, image)
+                self.assertEqual([call.args[1] for call in run.call_args_list], expected, version)
+                if version in "LCVSTOMBZ":
+                    tests = {
+                        "description.test.mjs": "E085: seven film names and two stock descriptions on the virtual card",
+                        "drive.test.mjs": "E085: sequential and single drive in all ten ART slots",
+                        "session.test.mjs": "E085: sequential capture saves each exposure in the six film slots",
+                    }
+                    if version in "STOMBZ":
+                        tests["looks.test.mjs"] = "E085: six LUT1 slots, named captures and fallback on restart"
+                        tests["lut-reads.test.mjs"] = "E085: buffered LUT reads preserve both aliases and reject oversized files"
+                    if version in "OMBZ":
+                        tests["overlay.test.mjs"] = "E085: film label yields to native AF, clean INFO, MENU and Live Control"
+                    if version in "MBZ":
+                        tests["meter.test.mjs"] = "E085: Live Control MF drives the relative meter on the shooting LCD"
+                    if version in "BZ":
+                        tests["custom-menu.test.mjs"] = "E085: six Custom Menu rows, stock MF Assist, wrap, cancel and flash-only restart"
+                    if version == "Z":
+                        tests["aids.test.mjs"] = "E085: shooting LCD zebra and MF peaking through Live Control and clean INFO"
+                    self.assertEqual(run.call_args.args[2], tests)
+
+    def test_combined_build_requires_stabiliser_even_if_the_entire_patch_was_removed(self):
+        for version in [*"IEAFWLCVSTOMBZ", "2.7"]:
+            stock = bytes(0x8FEDAA if version in "IE" else 0x47DBEA)
+            marker = "2.7\0\0" if version == "2.7" else f"%X.{version}\0"
+            candidate = stock[:-10] + marker.encode("utf-16le")
+            with patch.object(sys, "argv", ["check", __file__]), patch.object(gate, "STOCK", Path(__file__)), \
+                    patch.object(gate, "unpack", side_effect=[([unittest.mock.Mock(code=b)], b"")
+                                                              for b in (stock, candidate)]), \
+                    patch.object(gate, "run_replays", side_effect=AssertionError("replay started")):
+                with self.assertRaisesRegex(SystemExit, "setting-controlled stabiliser"):
+                    gate.main()
+
+    def test_body_27_requires_all_shooting_aids_and_both_native_menu_changes(self):
+        image = Path("candidate.BIN")
+        stock = bytes(0xBE7E68)
+
+        def requested(marker):
+            main = bytearray(stock)
+            main[0x47DBE0:0x47DBEA] = marker.encode("utf-16le")
+            with patch.object(gate, "run_replays") as run:
+                gate.check_buttons(stock, main, image)
+                gate.check_aspects(stock, main, image)
+                gate.check_descriptions(stock, main, image)
+                return [c.args for c in run.call_args_list]
+
+        expected = requested("%X.Z\0")
+        expected[-1][2].update({
+            "bank-abi.test.mjs": "E085: 50 look routes, still and edit records and 27 interrupted reads",
+            "raw-capture.test.mjs": "E085: RAW Natural and paired ART files preserve the recorded effects and colour data",
+            "late-look.test.mjs": "E085: late ART data closes after through-start without changing the selected bank",
+            "face.test.mjs": "E085: MF suppresses both face predicates and greys Face Priority without changing AF",
+            "face-display.test.mjs": "E085: MF displays OFF and restores all five Face Priority choices in AF",
+            "min-shutter.test.mjs": "E085: MIN SHUTTER preserves the stock popup, neighbours and saved speed",
+            "version.test.mjs": "E085: Setup shows BODY 2.7 and preserves the other component formats",
+            "stock-buttons.test.mjs": "E085: default Fn assignments preserve the M-mode meter and full LCD",
+        })
+        self.assertEqual(requested("2.7\0\0"), expected)
+        self.assertEqual(requested("2.7\0X"), [])
+
+    def test_partial_button_patch_requires_the_named_candidate_replay(self):
+        stock = bytes(0xBE7E68)
+        image = Path("candidate.BIN")
+        with patch.object(gate, "run_replays") as run:
+            gate.check_buttons(stock, stock, image)
+            run.assert_not_called()
+            for offset, length in [(0xBE7E64, 4), (0x414DE4, 16), (0x414E0C, 16), (0x46B5E0, 510),
+                                   (0xA6E00B, 6), (0xBB89CC, 4),
+                                   (0xACBAA8, 4), (0xACBFBA, 4)]:
+                for site in (offset, offset + length - 1):
+                    main = bytearray(stock)
+                    main[site] = 1
+                    gate.check_buttons(stock, main, image)
+                    run.assert_called_once_with(image, "E085_ACTIONS_IMAGE", {
+                        "actions.test.mjs": "E085: Fn1 and Fn2 picker wraps, shooting actions and committed assignments",
+                    })
+                    run.reset_mock()
+
+    def test_partial_description_patch_requires_a_card_replay(self):
+        stock = bytes(0x8FEDAA)
+        image = Path("candidate.BIN")
+        with patch.object(gate, "run_replays") as run:
+            gate.check_descriptions(stock, stock, image)
+            run.assert_not_called()
+            for at in [0x2D673D, 0x2D6741, 0x2792E0, 0x279342, 0x279359, 0x279360, 0x2793FF,
+                       0x279400, 0x27941F, 0x8FEDA0, 0x2D6BE7, 0x2D6BEC, 0x279420, 0x27947D,
+                       0x4704E0, 0x4732DF, 0x193366, 0x19336C, 0x108C93, 0x108C99, 0x299D33, 0x299D38]:
+                main = bytearray(stock)
+                if at == 0x8FEDA0:
+                    main[at:] = "%X.E\0".encode("utf-16le")
+                else:
+                    main[at] = 1
+                gate.check_descriptions(stock, main, image)
+                run.assert_called_once_with(image, "E085_EXIF_IMAGE", {
+                    "description.test.mjs": "E085: seven film names and two stock descriptions on the virtual card",
+                })
+                run.reset_mock()
+            for at in [0x2792DF, 0x27935A, 0x27935F, 0x27947E, 0x2D6BE6, 0x2D6BED,
+                       0x4704DF, 0x4732E0, 0x193365, 0x19336D, 0x108C92, 0x108C9A, 0x299D32, 0x299D39]:
+                main = bytearray(stock)
+                main[at] = 1
+                gate.check_descriptions(stock, main, image)
+                run.assert_not_called()
+
+    def test_button_failure_stops_before_updater(self):
+        with patch.object(sys, "argv", ["check", str(Path(__file__))]), \
+                patch.object(gate, "STOCK", Path(__file__)), \
+                patch.object(gate, "unpack", side_effect=[([unittest.mock.Mock(code=b"old")], b""),
+                                                         ([unittest.mock.Mock(code=b"new")], b"")]), \
+                patch.object(gate, "stabiliser_mode", return_value="stock"), \
+                patch.object(gate, "check_buttons", side_effect=SystemExit("Fn failed")) as buttons, \
+                patch.object(gate, "run") as run:
+            with self.assertRaisesRegex(SystemExit, "Fn failed"):
+                gate.main()
+            buttons.assert_called_once_with(b"old", b"new", Path(__file__))
+            run.assert_not_called()
+
+    def test_metadata_failure_stops_before_updater(self):
+        stock = bytes(0x8FEDAA)
+        candidate = stock[:-10] + "%X.E\0".encode("utf-16le")
+        with patch.object(sys, "argv", ["check", __file__]), patch.object(gate, "STOCK", Path(__file__)), \
+                patch.object(gate, "stabiliser_mode", return_value="setting"), \
+                patch.object(gate, "unpack", side_effect=[([unittest.mock.Mock(code=b)], b"")
+                                                          for b in (stock, candidate)]), \
+                patch.object(gate, "run_replays", side_effect=SystemExit("EXIF failed")) as replays, \
+                patch.object(gate, "run", side_effect=AssertionError("updater started")):
+            with self.assertRaisesRegex(SystemExit, "EXIF failed"):
+                gate.main()
+            self.assertEqual(replays.call_args.args[:2], (Path(__file__), "E085_EXIF_IMAGE"))
 
     def test_updater_card_inputs_and_cleanup(self):
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)
             (root / "build").mkdir()
             stock, patched = root / "stock.bin", root / "patched.bin"
-            stock.write_bytes(bytes(0x110000))
+            original = bytearray(0x140000)
+            original[0x10adee] = 1
+            stock.write_bytes(original)
             data = bytearray(stock.read_bytes())
-            data[0x10adee] = 1
+            data[0x10adee] = 0
+            data[0x137bb9:0x137bbb] = b"\xcb\xcb"
             patched.write_bytes(data)
             bad = data.copy()
             bad[0x100000] ^= 1
@@ -56,9 +356,9 @@ class Reports(unittest.TestCase):
 
             def replay(corrupt_result, keep_stab=False):
                 stopped = "[firmup] TYPE_FIRMUP_WRITE_BURE\n"
-                diff = "FLASH: MISMATCH OE 0x0100 at 0x402c0000: 1 bytes differ"
+                diff = f"FLASH: MISMATCH OE 0x0100 at 0x402c0000: {1 if keep_stab else 3} bytes differ"
                 if keep_stab:
-                    data[0x10adee] = 0
+                    data[:] = original
                     data[0x10adef] = 1
                     patched.write_bytes(data)
                     bad[:] = data
@@ -81,8 +381,10 @@ class Reports(unittest.TestCase):
                     self.assertEqual(args[2:], ("--ms", 6000, "--expect", compare) if compare else ("--ms", 3000))
                     return result
 
-                with patch.object(gate, "run", driver), contextlib.redirect_stdout(io.StringIO()) as output:
+                with patch.object(gate, "run", driver), contextlib.redirect_stdout(io.StringIO()) as output, \
+                        patch.object(gate, "boot_checks", wraps=gate.boot_checks) as checks:
                     status = gate.main()
+                self.assertEqual(checks.call_args.args[3], sha256(patched.read_bytes()).hexdigest())
                 self.assertEqual(list((root / "build").iterdir()), [])
                 self.assertIsNone(next(expected, None))
                 return status, output.getvalue().splitlines()[-1]

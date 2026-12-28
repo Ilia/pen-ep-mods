@@ -5,6 +5,10 @@
 //   build/node/bin/node emulator/boot-e085.mjs report BIN [--ms 2000]
 //   build/node/bin/node emulator/boot-e085.mjs update BIN --card DIR [--ms 3000] [--watch HEX:NAME]...
 import path from 'node:path';
+import { checkBootRun } from './e085/boot-result.mjs';
+import { checkPreload } from './e085/preload.mjs';
+import { resetInputs } from './e085/reset-inputs.mjs';
+import { observeEvents } from './e085/boot-events.mjs';
 
 const OM = new URL('../third_party/om-emu/emu/', import.meta.url);
 // E085 1.6 decoded MAIN; don't depend on a separately extracted build/ tree.
@@ -29,8 +33,10 @@ const host = await import(new URL('host/boot.mjs', OM).href);
 const { buildFat16 } = await import(new URL('src/boot/e101card.mjs', OM).href);
 const { createE085, tasks } = await import('./e085/e085.mjs');
 const { S } = await import(new URL('src/boot/bootlab.mjs', OM).href);
+const cpu = await import(new URL('src/core/cpu.mjs', OM).href);
 
 const fw = host.readBin(binFile, 'E085');
+checkPreload(fw.rom);
 const card = opt('--card') ? buildFat16(host.folderTree(opt('--card'))).img : null;
 const e = createE085({ rom: fw.rom, blocks: fw.blocks, card });
 // MMIO blocks the E-P3 uses and the E-PM2 does not: plain storage (H-PLAINREG), each found by a refused access
@@ -45,7 +51,7 @@ for (const h of (process.env.E085_EXTRA || '').split(',').filter(Boolean)) E085_
 for (const [base, name] of E085_BLOCKS) e.block(base, name);
 // the E-P3's key inputs read through S-GIOIN (polled every 10 ms at start): released = 1. --pins HEX:LEVEL,... sets
 // any pin for a trial run
-for (const p of [0x2, 0x3]) e.pins.set(p, 1);
+resetInputs(e, card);
 for (const kv of (opt('--pins', '') || '').split(',').filter(Boolean)) { const [k, v] = kv.split(':'); e.pins.set(parseInt(k, 16), Number(v)); }
 const labMs = () => e.labMs();
 // the console, prm tag messages left out, each line cut at 200 characters, at most 400 lines (the updater's end screen
@@ -55,6 +61,7 @@ const taskStates = (c) => { const by = {}; for (const t of tasks(e, c)) by[t.sta
 process.stderr.write(`image: ${path.basename(binFile)} ${fw.stock ? '(stock)' : `(main block ${fw.sha256.slice(0, 16)}, not stock)`}\n`);
 
 function bootReport() {
+  const events = observeEvents(e, cpu);
   const t0 = Date.now();
   let r;
   try { r = e.run({ maxLabMs: Number(opt('--ms', 2000)), maxMs: 300000 }); } catch (x) { r = { why: 'exception', message: String(x.message).slice(0, 300) }; }
@@ -62,7 +69,8 @@ function bootReport() {
   console.log('console (' + CON(e.console).length + ' lines):\n  ' + CON(e.console).join('\n  '));
   console.log('boot marks:', e.marks.length, 'last', e.marks.slice(-3).map((m) => m[0]).join(' '));
   for (const c of [0, 1]) { try { console.log(`cpu${c} tasks:`, taskStates(c)); } catch (x) { console.log(`cpu${c} tasks: (unreadable: ${x.message})`); } }
-  console.log('application events taken:', e.evLog.length);
+  console.log('application events taken:', events());
+  console.log('application API:', e.apiLog.map(line => line.slice(line.indexOf(' ') + 1)).join(' ; '));
   console.log('firmware error log entries:', e.errLog.length, e.errLog.slice(0, 5).join(' ; '));
   console.log('stand-ins and observers hit:', [...e.hooks.values()].filter((h) => h.count).map((h) => `${h.name} x${h.count}`).join(', '));
   console.log('GIO pins read:', [...e.pinReads].map(([k, n]) => `0x${k.toString(16)}x${n}`).join(' '));
@@ -71,7 +79,8 @@ function bootReport() {
   const c1 = e.m.cores.state();
   console.log('cpu1:', c1.parked ? 'PARKED ' + c1.parked : (c1.halted ? 'idle' : 'running'), '| problems:', e.m.cores.problem()?.message ?? 'none');
   // the E-P3's start ends with Usr1_3 and ':-)' (the E-PM2's with Usr4 and ':-)'), and must not take the updater's branch
-  const ok = r.why === 'labtime' && !c1.parked && /Usr1_3/.test(e.console) && e.console.includes(':-)') && !e.console.includes('[usr]firmup');
+  checkBootRun(e, r);
+  const ok = /Usr1_3/.test(e.console) && e.console.includes(':-)') && !e.console.includes('[usr]firmup');
   console.log(ok ? 'STAGE 2: PASS (kernel on both cores, Usr1..Usr1_3 done, tasks scheduled, no fault)' : 'STAGE 2: FAIL');
   return ok;
 }
@@ -95,6 +104,7 @@ console.log('errors', e.errLog.length, e.errLog.slice(0, 4).join(' ; '));
 console.log('flash writes', e.flashLog.length, e.flashLog.slice(-3).join(' ; '));
 if (e.card) console.log(`card: ${e.card.reads} blocks read, ${e.card.writes} written`);
 console.log('problems:', e.m.cores.problem()?.message ?? 'none');
+checkBootRun(e, r);
 // --expect BIN: after the update, is each of BIN's blocks (32-byte head + body) what the flash now holds?
 function compareFlash(expected) {
   const want = host.readBin(expected, 'E085');

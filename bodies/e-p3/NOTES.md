@@ -227,12 +227,19 @@ Still-I.S./Movie-I.S.); whether Live Control's IS item follows the same setting 
 ops, the label L"%X.10" (BODY 1.10), and two art filters turned into films. sha256
 `5828f18a6067a5396cdf3d429652b3293dd572f880d0d413cb469b58dbffe820`.
 
-**The slots** (V, disassembly and table scans; looked up as the camera's own code does):
+**Correction from the E085 emulator (26 December 2026).** The original notes and the 1.10 builder placed both
+Y curves one slot too far along. The firmware's selector at `0x6E76564C` returns the addresses below, for both
+still and live codes. The archived 1.10 image leaves Pale & Light's Y curve stock, replaces Light Tone's as
+intended and also replaces **Pin Hole's** (`73/82`, `0x6E949264`). Both intended replacements have identical
+bytes. The RGB tables, saturation and six-axis dispatches are separate and pass their checks. The effect on
+photos is untested. See the [strict film check](../../docs/specs/issue-180-e-p3-interactive-emulator.md#film-tables).
+
+**The slots** (V, disassembly and emulator replay):
 
 | Stage | Pale & Light Color (codes 71/80) | Light Tone (72/81) | Reader, lookup |
 |---|---|---|---|
 | Tone | record 0x6E9677D4: **one** record for all three channels (Cross Process has three) | record 0x6E9677F4, one record | compare chain 0x6E7632A4; each of the 16 tables referenced only by its record |
-| Look curve | 0x6E949064 | 0x6E949264 | jump table 0x6E967F6C (code − 8), stubs 0x6E7656FF / 0x6E765708; one reference each |
+| Look curve | 0x6E948E64 | 0x6E949064 | jump table 0x6E967F6C (code − 8), stubs 0x6E7656FF / 0x6E765708; one reference each |
 | Saturation | pair 0x6E950D38 = 256 | pair 0x6E950D3C = 281 | 32-slot hash 0x6E967DEC, key code − 68; stubs 0x6E764F38 / 0x6E764F41, only these codes |
 | Six-axis | own entry, stub 0x6E764AC2 (sat 0, 25, 0, 15, −5, 5; hue 0, 2, 0, 0, 2, −2) | own entry, stub 0x6E764AD1 | 64-slot hash 0x6E967BEC, key code − 8 (reader 0x6E764882); empty → 0x6E764C4B, Natural's |
 | 12-region | default | default | 16-slot hash 0x6E967EEC, key code − 20 |
@@ -285,3 +292,6 @@ white with a reversal-film shoulder, Velvia more saturated and contrasty than Na
 | 2026-12-04 | stock `OLY_E_085_1600_0000_0000.BIN` | Camera on BODY 1.2, broken stabiliser (red IS icon blinking), no lens, full battery. 128 GB exFAT card, file alone in `DCOLYMP`, OK held at power-on: the update ran to the end; FIRMWARE shows BODY 1.6. So the 1.2 card updater takes the 1.6 file, from exFAT |
 | 2026-12-04 | `e-p3-no-ibis-v17`, sha256 `f704fd5e…5dfe464`, checked on the card (read uncached) before flashing | From stock 1.6, same card and steps: the update ran to the end. FIRMWARE: BODY 1.7. The red IS icon no longer blinks. Photos sharp. No sound at start-up any more (I: the stabiliser unit is no longer started). **Pass.** Not yet done: going back to stock |
 | 2026-12-04 | `e-p3-no-ibis-portra-v18`, sha256 `8a89e5b2…158dc229`, checked on the card (read uncached) before flashing | From v17, same card and steps: the update ran to the end (the first flash of a block-1 change on this body). FIRMWARE: BODY 1.8. The red IS icon no longer blinks. The ART menu shows Portra 400 where Cross Process was. Still to record: the look (Natural vs Portra 400, RAW Data Edit), going back to stock |
+| 2026-12-28 | `e-p3-v27-loadprobe`, SHA-256 `16cdbe38…6f4b60c`, checked on the card (read uncached) | **Pass.** The owner confirmed BODY 1.P and live view after a power cycle. The formatter read the marker at `0x6EA7F000`. This build added no executable code. |
+| 2026-12-28 | `e-p3-v27-ibis`, SHA-256 `9c3bf1b4…2ff03ca`, checked on the card (read uncached) | **Pass for the IS OFF trial.** The owner reported “1.I is good”. No physical I.S. 1–3 result. |
+| 2026-12-28 | `e-p3-v27-vignette`, SHA-256 `56f4469a…e2af`, checked on the card (read uncached) | **Partial.** Startup and aspect behaviour passed. The Live Control font differs from stock on the bottom strip and right-hand badge. |

@@ -1,5 +1,10 @@
 # E-PL8 2.7 integration
 
+The [revision 4 SD loader passed on camera](../releases/e-pl8-v27-sd-bank-test.md#revision-4-art4-control).
+The camera selected card data in all six slots across restarts and
+fell back independently for invalid and missing files. ART2 and ART4
+still need [photo description fixes](issue-199-epl8.md).
+
 **Do not flash `e-pl8-v27-crops-sd-exif`.** The owner reported a
 boot loop with the ART5 test card. That trial shares SD and EXIF
 changes with Integrations 5 and 6, but omits their custom Fn and HUD.
@@ -73,7 +78,7 @@ update test.
 
 | Spec | SHA-256 | State |
 |---|---|---|
-| `builds/e-pl8-v27-crops-sd-bank-4.json` | `81158031a0054f1dd7f1b8f2c5747aeb0b74ceab5cffbecb1fa7dbcbc85b4593` | On camera, [mixed fallback passed in 4:3](../releases/e-pl8-v27-sd-bank-test.md#revision-4-mixed-fallback-result). ART2/4 metadata failed with both ratios. |
+| `builds/e-pl8-v27-crops-sd-bank-4.json` | `81158031a0054f1dd7f1b8f2c5747aeb0b74ceab5cffbecb1fa7dbcbc85b4593` | [Startup loader passed](../releases/e-pl8-v27-sd-bank-test.md#revision-4-art4-control). ART2/4 metadata failed with both ratios. |
 | `builds/e-pl8-v27-crops-sd-bank-3.json` | `3c3361ac2b02b9edccc24cad0106b46b32e003d5792a20b6a184ef5a84a3b446` | On camera, [ART5 accepted but both pairs kept TRI-X 400](../releases/e-pl8-v27-sd-bank-test.md#revision-3-art5-only). |
 | `builds/e-pl8-v27-crops-sd-bank-2.json` | `74e01f44aef695afe5a19e0a82dd8a38b7c7847730b7a53f2945ae5cc5655e81` | On camera, ART5 boot and playback passed. [SD name and dark curve failed; ART2 description still stock](../releases/e-pl8-v27-sd-bank-test.md#camera-result-with-six-files). |
 | `builds/e-pl8-v27-crops-sd-bank.json` | `4288c5d397e2b98dbf108b9540c4302374f6ef64d38c39eedcf7cc09d2783bc1` | Superseded (`330d05e`): [no reads on exFAT](../releases/e-pl8-v27-sd-bank-test.md#sdxc-and-exfat). Lab only. |

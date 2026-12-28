@@ -1,12 +1,14 @@
 # E-PL8 2.7 · private SD bank camera test
 
-**On camera: [revision 4](#revision-4-initial-startup) (`81158031a005…`).**
+**Startup loader passed on camera: revision 4 (`81158031a005…`).**
 Normal startup passed. The [six-file camera check](#revision-4-six-file-result)
 showed **SD DARK** and **SD TRI-X** in Picture Mode. The camera applied
 the dark curve. After restart [all six pairs](#revision-4-all-six-captures)
 decoded. The [4:3 test](#revision-4-mixed-fallback-result) confirmed
 independent fallback. ART2 and ART4 retained stock text in both
-formats with both 4:3 and XPN.
+formats with both 4:3 and XPN. The [ART4 control](#revision-4-art4-control)
+confirmed the card curve independently of its missing EXIF name.
+
 Revision 3 showed **SD READY** with [only ART5](#revision-3-art5-only),
 but neither capture had the custom name. Revision 4 selects the bank at
 load completion instead of waiting for another stream start.
@@ -181,9 +183,25 @@ round down, and replace the 16 bytes at offset 706 with `SD DARK 4`
 padded with zeros. Maximum 502, 722 bytes, SHA-256
 `efefd1183c0df4584f3d8ece00e315aca406b35f580e183c655b7d611a95d304`.
 All six files matched on read-back. No updater; 477 DCIM files retained
-sizes and timestamps. Card safely ejected. Check the ART4 name and
-compare one 4:3 RAW+JPEG pair with `PC280267` to isolate rendering
-from the missing description.
+sizes and timestamps. Card safely ejected.
+
+The owner saw **SD DARK 4**. The returned file matched the hash above
+and all 256 curve values matched the intended halving. `PC280270`
+decoded as a 4608×3456 JPEG (`0c68faa38d82…`) and full 4640×3472 ORF
+(`631d9945a3a1…`) with crop `(0,0,4607,3455)`. Both recorded ART4
+`(4,1280)` and **OLYMPUS DIGITAL CAMERA**.
+
+Exposure changed from 1/30 s to 1/45 s at ISO 1600. Using the same
+RAW matching method over the full 4:3 frame, the median JPEG luma
+ratio against `PC280267` was **0.502** (81 bins, 26,039 blocks).
+The centre-only comparison gave 0.503 and the earlier XPN control
+`PC280261` gave 0.504. This confirms that ART4 used the card curve.
+
+Across the tests all six slots have physical evidence of card selection:
+ART1/3/5/6 saved their card names, while ART2/4 showed the names in
+Picture Mode and rendered the test curves. Restart and independent
+fallback passed. [ART2/4 descriptions](../specs/issue-199-epl8.md) remain
+open. The card was ejected unchanged with both dark test curves.
 
 ## Revision 4 verification
 

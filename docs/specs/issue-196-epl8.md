@@ -1,12 +1,16 @@
 # E-PL8 2.7 — six startup LUT files (#196)
 
-**Development trial.** [Scope](https://github.com/Ilia/pen-ep-mods/issues/196): `LOOKS/ART1.LUT` through `ART6.LUT`, no PENluts or live reload.
+**[Revision 4 passed on camera](../releases/e-pl8-v27-sd-bank-test.md#revision-4-art4-control).**
+[Scope](https://github.com/Ilia/pen-ep-mods/issues/196): `LOOKS/ART1.LUT` through `ART6.LUT`, no PENluts or live reload.
+All six slots selected card data across restarts. Invalid and missing
+files fell back independently. ART2/4 rendered the card curves but
+retained [stock photo descriptions](issue-199-epl8.md).
 
 ## Builds: reproduce and rebuild
 
 | Spec | SHA-256 | State |
 |---|---|---|
-| `builds/e-pl8-v27-crops-sd-bank-4.json` | `81158031a0054f1dd7f1b8f2c5747aeb0b74ceab5cffbecb1fa7dbcbc85b4593` | On camera, [restart, mixed fallback and 15-character name passed](../releases/e-pl8-v27-sd-bank-test.md#revision-4-mixed-fallback-result). ART4 control pending. |
+| `builds/e-pl8-v27-crops-sd-bank-4.json` | `81158031a0054f1dd7f1b8f2c5747aeb0b74ceab5cffbecb1fa7dbcbc85b4593` | Passed: [six slots, restart, mixed fallback and 15-character name](../releases/e-pl8-v27-sd-bank-test.md#revision-4-art4-control). |
 | `builds/e-pl8-v27-crops-sd-bank-3.json` | `3c3361ac2b02b9edccc24cad0106b46b32e003d5792a20b6a184ef5a84a3b446` | On camera, [ART5 accepted but both pairs kept TRI-X 400](../releases/e-pl8-v27-sd-bank-test.md#revision-3-art5-only). |
 | `builds/e-pl8-v27-crops-sd-bank-2.json` | `74e01f44aef695afe5a19e0a82dd8a38b7c7847730b7a53f2945ae5cc5655e81` | On camera, ART5 boot and playback passed. [SD name and dark curve failed](../releases/e-pl8-v27-sd-bank-test.md#camera-result-with-six-files). |
 | `builds/e-pl8-v27-crops-sd-bank.json` | `4288c5d397e2b98dbf108b9540c4302374f6ef64d38c39eedcf7cc09d2783bc1` | Superseded (`330d05e`): [no reads on exFAT](../releases/e-pl8-v27-sd-bank-test.md#sdxc-and-exfat). Lab only. |
@@ -122,9 +126,10 @@ fresh empty card, six valid files and a 15-character English label via Fn.
 Stage 2 redirects plain and icon-prefixed English records to +`3d400`.
 
 The loader applies Y curves, five wheels and the slot 1 matrix. It validates
-but does not apply WB, radial gains or camera adjustments. Publication timing
-on hardware, short I/O versus EOF, card removal, write-protected media,
-late insertion, cache behaviour and rendered photos remain open. No camera pass.
+but does not apply WB, radial gains or camera adjustments. Revision 4
+uses buffered reads into a private bank and selects it on completion.
+Physical timing, removal, write protection, late insertion and cache
+behaviour were not measured in the startup tests.
 
 ## E126 1.1 evidence
 

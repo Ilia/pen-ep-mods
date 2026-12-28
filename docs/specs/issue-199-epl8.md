@@ -10,7 +10,10 @@ late fallback. Run `node --test emulator/epl8/sd-bank.test.mjs` with the
 local ORF revision and MN10300 toolchain. [Camera captures](../releases/e-pl8-v27-sd-bank-test.md#revision-4-all-six-captures)
 confirm exact card names in both formats for ART1, 3, 5 and 6. ART2
 and ART4 retained stock text with [both XPN and 4:3](../releases/e-pl8-v27-sd-bank-test.md#revision-4-mixed-fallback-result).
-The 15-character ART3 name passed in both formats. Stock MAIN `+4a6235` and `+4a62db`
+The 15-character ART3 name passed in both formats. [SD DARK 4](../releases/e-pl8-v27-sd-bank-test.md#revision-4-art4-control)
+rendered at 0.502 of the control at matched raw brightness, but both
+`PC280270` descriptions remained stock. Both affected slots therefore
+use their card curves despite the missing names. Stock MAIN `+4a6235` and `+4a62db`
 write their effect pairs without inspecting the shot variant at `+18889`.
 The EXIF guard requires that byte to equal 1 for all six families.
 The captures do not expose its value; verify it before changing the guard.

@@ -57,13 +57,17 @@ function row(mode, key, assignment, expected, direct, supplied) {
   if (mode !== 10 || supplied !== undefined) return;
   // Skip unrelated display setup, then run the actual event decision.
   stop(0x7ea11d2c, 4); // entry of call 0x7ea11d2c,[],4
+  const events = [];
   for (const argument of [1, 13]) {
     R[SP] = sp;
     st32(sp + 116, argument);
     R[PC] = 0x7eb033e1;
     stop(0x7eb03412);
-    assert.equal(R[0], direct || argument === 13 ? 0xa309 : 0xa308);
+    events.push([R[2], R[0]]);
   }
+  // d2 is the argument the guest actually loaded. Argument 13 always
+  // bypasses animation, even when the ordinary mode-10 row is animated.
+  assert.deepEqual(events, [[1, direct ? 0xa309 : 0xa308], [13, 0xa309]]);
 }
 
 function exercise(file) {

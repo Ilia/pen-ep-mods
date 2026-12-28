@@ -17,13 +17,13 @@ TABLE, CODE = 0x7E126700, 0x7E126800
 SYMBOLS = dict(dial=0x7E1CC40D, classify=0x7E9F2314, resume=SITE + 6, direct=0x7E9F9CB7, finish=0x7E9F9CBF)
 
 
-def assemble():
+def assemble(entry="dispatch", address=CODE, symbols=SYMBOLS):
     tool = str(ROOT / "build/toolchain/bin/mn10300-elf-")
     with TemporaryDirectory(dir=ROOT / "build") as tmp:
-        subprocess.run([tool + "as", "-o", "fn.o", HERE / "dispatch.S"], cwd=tmp, check=True)
-        symbols = [f"--defsym={name}={value:#x}" for name, value in SYMBOLS.items()]
-        subprocess.run([tool + "ld", "--no-relax", f"-Ttext={CODE:#x}", *symbols,
-                        "-e", "dispatch", "-o", "fn.elf", "fn.o"], cwd=tmp, check=True)
+        subprocess.run([tool + "as", "-o", "fn.o", HERE / f"{entry}.S"], cwd=tmp, check=True)
+        definitions = [f"--defsym={name}={value:#x}" for name, value in symbols.items()]
+        subprocess.run([tool + "ld", "--no-relax", f"-Ttext={address:#x}", *definitions,
+                        "-e", entry, "-o", "fn.elf", "fn.o"], cwd=tmp, check=True)
         subprocess.run([tool + "objcopy", "-O", "binary", "-j", ".text", "fn.elf", "fn.bin"],
                        cwd=tmp, check=True)
         return (Path(tmp) / "fn.bin").read_bytes()

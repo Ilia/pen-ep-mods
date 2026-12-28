@@ -184,9 +184,11 @@ Running traces confirmed the inputs `dispatch.S` reads. HALF clears
 mask 2 of `0x60523DA0` (released `1A`, held `18`); FULL clears mask 1
 of `0x60523D80`. With HALF held, the Fn press never reached
 `0x7E9F9C90`. The native dial getter returned 1, 2, 3 and 4 for ADC 4
-samples 450, 40, 10 and 85 (indices 8, 1, 0, 2), and 10 for 135. That
-the four values are P, A, S and M is inferred from the getter table and
-the P badge at 450; the other screenshots are not yet checked.
+samples 450, 40, 10 and 85 (indices 8, 1, 0, 2), and 10 for 135.
+The initial shooting badge shows P and the dial help panels show A,
+S and M at 40, 10 and 85. At 135 the guest logged `2d000f02` twice
+and displayed diagnostic codes 8262 and 8263. Returning to 450 did
+not clear that screen. This is not a passing restricted-mode replay.
 
 `row.S` (68 bytes at `0x7E126880`, SHA-256 `3f098bca…5ec97c`) replaces
 the store at `0x7EB032CD`. Only for GUI mode 10, lookup result 271, an
@@ -202,7 +204,7 @@ equivalent (a breakpoint one instruction later with d0 unchanged; entry
 after a `clr d0` on zeroed registers). The third swaps argument 13 for
 2 and its expected event together.
 
-Still open, so no build includes this yet:
+The first two trials wrote the assignment words in RAM:
 - MENU during the selector opens Shooting Menu 1 and keeps the change.
   The stock direct selectors also commit each step immediately.
 - A prototype that cancels on a second press of the opening key
@@ -210,15 +212,43 @@ Still open, so no build includes this yet:
   The **next** Fn press showed "Change Color Saturation" instead of the
   row, without starting the application's direct selector. The same
   happens after MENU, MENU. Both runs later faulted (code 6 at
-  `0x7E265A0B`) in a menu state. Establish whether stock Image Aspect
-  on Magnify repeats correctly before changing the exit path.
+  `0x7E265A0B`) in a menu state. Stock has a direct Image Aspect
+  action but does not offer it on Magnify, so a forced assignment on
+  stock is a diagnostic only.
+
+The faulting instruction is `div d2,d0` with a dividend of 240.
+`0x7E264DE2` loads the 16-bit divisor from offset 260 of the structure
+pointed to by the packet's word at +28. The call at `0x7E264DE7`
+passes it in d1. `0x7E265A04` copies it to d2. The guest reaches this
+division when bit 1 of `0x60545EB4` is set and the input state is
+neither 2 nor 5. Do not skip the division or manufacture its result.
+
+### BODY 1.O: packed direct row
+
+This builds on 1.N with the six-byte branch and 68-byte `row.S`
+routine. It retains the native immediate commit and exit handlers.
+The experimental second-press undo saves only one setting, so it
+cannot reliably restore ART variants or a dependent Drive change.
+MENU in the assignment picker is still a cancellation; MENU in direct
+selection keeps the choice, as in the E-P3 replay.
+
+All six stock and candidate picker, dispatch and GUI tests passed.
+The installed row ran all 19 instructions and rejected 73/73 single-bit
+changes. The test now checks the argument actually loaded into d2
+against independent expected pairs for 1 and 13. It detected 29/31
+test changes. Starting after `clr d0` is equivalent with d0 already
+zero. Stopping after `clr d1` leaves both observed registers d0 and
+d2 unchanged. The builder detected 18/19 changes. In the isolated
+test process, inserting the module directory at index 1 instead of 0
+resolves the same local `build_actions` module. Maximum builder CRAP: 6.
 
 ## Builds: reproduce and rebuild
 
 | Spec | Firmware SHA-256 | State |
 |---|---|---|
 | `builds/e-p5-v27-picker.json` | `9637ddbd77cba430680b535c2ee1e8d4d5ba4ad8bc9bdf286caed9f31791aab6` (not pinned) | 1.M built; emulator only |
-| `builds/e-p5-v27-actions.json` (spec `f439bc08…022a`) | `57c1b94b36361b0ea7c779933cc93981ff2c4ce1e1778be676175329302ae4a5` (not pinned) | 1.N built; emulator only; opens the wrong row, to be superseded |
+| `builds/e-p5-v27-actions.json` (spec `f439bc08…022a`) | `57c1b94b36361b0ea7c779933cc93981ff2c4ce1e1778be676175329302ae4a5` (not pinned) | 1.N built; wrong row; superseded by 1.O, retained at `2bca6ea` |
+| `builds/e-p5-v27-selector.json` (spec `89326ff3…4836`) | `425f040998ded22ee2a7fc38e3d4ab8342758540839ebefdd43bcd3f3170f72d` (not pinned) | 1.O built; emulator only |
 
 The Python builder checks the stock 1.8 MAIN and the reviewed BODY
 1.R spec. It needs `build/OLY_E_108_1800_0000_0000/b0.bin` and
@@ -251,4 +281,21 @@ file=build/e-p5-v27-actions/card/DCOLYMP/E1089999.BIN
 E108_PICKER_IMAGE="$file" E108_ACTIONS_IMAGE="$file" \
   build/node/bin/node --test --test-concurrency=1 --test-reporter=tap \
   emulator/e108/fn-dispatch.test.mjs emulator/e108/fn-picker.test.mjs
+```
+
+The 1.O builder uses the same toolchain and stock MAIN as 1.N.
+It checks the SHA-256 of 1.N's JSON, the linked row and MAIN, the
+original instruction and destination bytes, overlaps and copy sources.
+The card and canonical images matched. Spec SHA-256:
+`89326ff3cea62426841fe865f32d15e1a943a4a65a6150405c69d52d093a4836`.
+
+```sh
+python3 -I tools/fetch.py e-p5
+python3 -I "research_notes/E-P5 button functions/build_selector.py" builds/e-p5-v27-selector.json
+python3 -I tools/make.py builds/e-p5-v27-selector.json
+python3 -I "research_notes/E-P5 button functions/test_selector.py"
+file=build/e-p5-v27-selector/card/DCOLYMP/E1089999.BIN
+E108_PICKER_IMAGE="$file" E108_ACTIONS_IMAGE="$file" E108_SELECTOR_IMAGE="$file" \
+  build/node/bin/node --test --test-concurrency=1 --test-reporter=tap \
+  emulator/e108/fn-row.test.mjs emulator/e108/fn-dispatch.test.mjs emulator/e108/fn-picker.test.mjs
 ```

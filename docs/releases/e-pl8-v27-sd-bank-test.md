@@ -4,7 +4,9 @@
 Normal startup passed. The [six-file camera check](#revision-4-six-file-result)
 showed **SD DARK** and **SD TRI-X** in Picture Mode. The camera applied
 the dark curve. After restart [all six pairs](#revision-4-all-six-captures)
-decoded. ART2 and ART4 retained the stock description in both formats.
+decoded. The [4:3 test](#revision-4-mixed-fallback-result) confirmed
+independent fallback. ART2 and ART4 retained stock text in both
+formats with both 4:3 and XPN.
 Revision 3 showed **SD READY** with [only ART5](#revision-3-art5-only),
 but neither capture had the custom name. Revision 4 selects the bank at
 load completion instead of waiting for another stream start.
@@ -147,6 +149,41 @@ On a cold start expect **LEICA M**, **PRO-MIST**, **SD ORANGE TEAL!**,
 **SD EVERYTHING**, **SD TRI-X**, **SD CINE 800**. Capture ART1–4 in
 order to check independent fallback, restored brightness and the full
 name. Check playback and the names again after wake.
+
+### Revision 4 mixed fallback result
+
+All six 4:3 pairs decoded at 1/30 s, ISO 1600. The JPEGs measured
+4608×3456 and the full 4640×3472 ORFs specified `(0,0,4607,3455)`.
+The returned files matched the mixed test inputs. Both ART2 and ART4
+still retained stock text, so this symptom does not require XPN.
+
+| ART | Pair | `0x052f` | Description in both formats | SHA-256 prefixes, JPEG / ORF |
+|---|---|---|---|---|
+| 1 | `PC280264` | 2, 1280 | LEICA M | `0e6c206ffc10` / `b5125fa0178a` |
+| 2 | `PC280265` | 1, 4352 | OLYMPUS DIGITAL CAMERA | `e864ab010a35` / `d01a1981325d` |
+| 3 | `PC280266` | 3, 1280 | SD ORANGE TEAL! | `b9de32525d6c` / `94891b07dd38` |
+| 4 | `PC280267` | 4, 1280 | OLYMPUS DIGITAL CAMERA | `e225bba966ce` / `7b4891c8b2a6` |
+| 5 | `PC280268` | 6, 1280 | SD TRI-X | `abdf352ffb28` / `493771d4c025` |
+| 6 | `PC280269` | 5, 4352 | SD CINE 800 | `36d3b459bbbc` / `73b9696f8049` |
+
+ART1 ignored the invalid header. ART2 reverted to normal brightness
+when its file was absent. Comparing the central 4608×1704 area at
+matched RAW signal, `PC280265` had median luma ratios of 1.009 against
+PRO-MIST `PC280251` and 2.013 against SD DARK `PC280259` (76 bins,
+12,580 blocks each). ART3 retained the full 15-character name,
+including the exclamation mark. Valid later slots still loaded.
+
+### Revision 4 ART4 control
+
+Restored the five other archived fixtures. For ART4, halve each of
+the original 256 unsigned little-endian curve values at offset 16,
+round down, and replace the 16 bytes at offset 706 with `SD DARK 4`
+padded with zeros. Maximum 502, 722 bytes, SHA-256
+`efefd1183c0df4584f3d8ece00e315aca406b35f580e183c655b7d611a95d304`.
+All six files matched on read-back. No updater; 477 DCIM files retained
+sizes and timestamps. Card safely ejected. Check the ART4 name and
+compare one 4:3 RAW+JPEG pair with `PC280267` to isolate rendering
+from the missing description.
 
 ## Revision 4 verification
 

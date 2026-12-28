@@ -104,9 +104,22 @@ at least one file is accepted. This does not identify the accepted
 slots. `seal` at `Start_Through` must subsequently see a ready,
 owned bank to change phase 2 to 3. The displayed names do not prove
 whether that path ran or whether the menu reused an earlier lookup.
-Check an ART5 RAW+JPEG pair from this boot: the description lookup
-reads the selector independently, and this fixture changes the name
-from TRI-X 400 to SD TRI-X without changing the curve.
+
+The returned card had all six verified LUTs, no updater and one new
+ART5 pair, `PC280252` (1/45 s, ISO 1600). Both files decoded. Both
+had effect `(6,1280)` at `0x052f` and the same padded **TRI-X 400**
+description as the earlier `PC280246` control, not **SD TRI-X**.
+The monochrome JPEG was 4608×1704 (`288a47da0bec…`); the 4640×3472
+ORF (`e684dc530ba0…`) had centred crop `(0,876,4607,2579)`.
+
+The independent description lookup also returned the built-in name.
+This could be an inactive bank or an active bank missing ART5. The
+fixture uses the built-in curve so the pixels cannot distinguish them.
+After checking both archives, the other five test files were removed
+and the card safely ejected. Only `LOOKS/ART5.LUT` (`de665479a08a…`)
+remains in LOOKS. On a cold start **SD READY** now implies ART5 itself
+passed. Record the English ART5 name before and after returning from
+playback and take one ART5 first-variant RAW+JPEG pair.
 
 ## Revision 3 verification
 

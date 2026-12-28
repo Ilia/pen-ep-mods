@@ -227,12 +227,19 @@ Still-I.S./Movie-I.S.); whether Live Control's IS item follows the same setting 
 ops, the label L"%X.10" (BODY 1.10), and two art filters turned into films. sha256
 `5828f18a6067a5396cdf3d429652b3293dd572f880d0d413cb469b58dbffe820`.
 
-**The slots** (V, disassembly and table scans; looked up as the camera's own code does):
+**Correction from the E085 emulator (26 December 2026).** The original notes and the 1.10 builder placed both
+Y curves one slot too far along. The firmware's selector at `0x6E76564C` returns the addresses below, for both
+still and live codes. The archived 1.10 image leaves Pale & Light's Y curve stock, replaces Light Tone's as
+intended and also replaces **Pin Hole's** (`73/82`, `0x6E949264`). Both intended replacements have identical
+bytes. The RGB tables, saturation and six-axis dispatches are separate and pass their checks. The effect on
+photos is untested. See the [strict film check](../../docs/specs/issue-180-e-p3-interactive-emulator.md#film-tables).
+
+**The slots** (V, disassembly and emulator replay):
 
 | Stage | Pale & Light Color (codes 71/80) | Light Tone (72/81) | Reader, lookup |
 |---|---|---|---|
 | Tone | record 0x6E9677D4: **one** record for all three channels (Cross Process has three) | record 0x6E9677F4, one record | compare chain 0x6E7632A4; each of the 16 tables referenced only by its record |
-| Look curve | 0x6E949064 | 0x6E949264 | jump table 0x6E967F6C (code − 8), stubs 0x6E7656FF / 0x6E765708; one reference each |
+| Look curve | 0x6E948E64 | 0x6E949064 | jump table 0x6E967F6C (code − 8), stubs 0x6E7656FF / 0x6E765708; one reference each |
 | Saturation | pair 0x6E950D38 = 256 | pair 0x6E950D3C = 281 | 32-slot hash 0x6E967DEC, key code − 68; stubs 0x6E764F38 / 0x6E764F41, only these codes |
 | Six-axis | own entry, stub 0x6E764AC2 (sat 0, 25, 0, 15, −5, 5; hue 0, 2, 0, 0, 2, −2) | own entry, stub 0x6E764AD1 | 64-slot hash 0x6E967BEC, key code − 8 (reader 0x6E764882); empty → 0x6E764C4B, Natural's |
 | 12-region | default | default | 16-slot hash 0x6E967EEC, key code − 20 |

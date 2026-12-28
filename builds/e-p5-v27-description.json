@@ -1,0 +1,36 @@
+{
+  "name": "e-p5-v27-description",
+  "description": "#154: E-P5 BODY 1.E, recorded film names in ImageDescription. Emulator only.",
+  "stock": "OLY_E_108_1800_0000_0000.BIN",
+  "stock_sha256": "cc59a4e13b3bf6c46405bd396975cb9c93a7634b7a4a36822259b1fc498b5cfd",
+  "ops": [
+    {
+      "block": 0,
+      "offset": "0x26FF0",
+      "expect": "ffffffffffffffff",
+      "new": "31002e0045000000",
+      "note": "BODY 1.E"
+    },
+    {
+      "block": 0,
+      "offset": "0x9C76DE",
+      "expect": "26d3d97e",
+      "new": "1080127e",
+      "note": "0x7EAC86FE: first format pointer (component 1) only; keep the other three on %X.%X"
+    },
+    {
+      "block": 0,
+      "offset": "0x2e6451",
+      "expect": "5c0c5810fad0580a",
+      "new": "dc0f80d4ffcbcbcb",
+      "note": "After the first TIFF data copy; resume at 0x7E3E7479"
+    },
+    {
+      "block": 0,
+      "offset": "0x2e460",
+      "expect": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+      "new": "5c0cfa403f44289ca006c65a8535f2a1f8ed01c80afa44e346a501c94954fcdd32f5127ef161fa608a0ef065a1c937fa608c0ef86502a1c92dfa60e043a002c525c817fa60e20df065a1c91afa60e40df86502a1c81dca0efa60e20dfa64e40df214c80f5c0c5810fad0580adc8d7f2b00fad254fbfcdc32f5127ef1d4f110f8c003fcdc6af5127ef160fcdd4af5127ef041f046a1c9cf4549fcd96af5127ec9f19122e08520f041f052454929ffc9f8cab40200000501000009030000050400000506000005050000094f4c594d505553204449474954414c2043414d455241202020202020202020004c45494341204d2020202020202020202020202020202020202020202020200050524f2d4d4953542020202020202020202020202020202020202020202020004f52414e47452026205445414c2020202020202020202020202020202020200045564552595448494e47202020202020202020202020202020202020202020005452492d5820343030202020202020202020202020202020202020202020200043494e4520383030202020202020202020202020202020202020202020202000",
+      "note": "Check recorded mode, variant and both ART pairs before naming the output"
+    }
+  ]
+}

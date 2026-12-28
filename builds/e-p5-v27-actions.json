@@ -1,0 +1,2304 @@
+{
+  "name": "e-p5-v27-actions",
+  "description": "#155: E-P5 BODY 1.N, Fn and Magnify direct Picture Mode and Image Aspect probe. Emulator only.",
+  "stock": "OLY_E_108_1800_0000_0000.BIN",
+  "stock_sha256": "cc59a4e13b3bf6c46405bd396975cb9c93a7634b7a4a36822259b1fc498b5cfd",
+  "ops": [
+    {
+      "block": 0,
+      "offset": "0x26FF0",
+      "expect": "ffffffffffffffff",
+      "new": "31002e004e000000",
+      "note": "BODY 1.N"
+    },
+    {
+      "block": 0,
+      "offset": "0x9C76DE",
+      "expect": "26d3d97e",
+      "new": "1080127e",
+      "note": "0x7EAC86FE: first format pointer (component 1) only; keep the other three on %X.%X"
+    },
+    {
+      "block": 0,
+      "offset": "0x22fe0",
+      "note": "Setting 47 values",
+      "expect_sha256": "463d5921a6bfd5c98f6047f561495800372e627c07ce458c23b7ac164a22be51",
+      "parts": [
+        {
+          "copy": "0x44624a",
+          "length": 40
+        },
+        {
+          "hex": "6f000f01"
+        }
+      ]
+    },
+    {
+      "block": 0,
+      "offset": "0x4478b4",
+      "note": "Assignment value list",
+      "expect": "6a72547e",
+      "new": "0040127e"
+    },
+    {
+      "block": 0,
+      "offset": "0x4478bc",
+      "note": "Assignment value bytes",
+      "expect": "2800",
+      "new": "2c00"
+    },
+    {
+      "block": 0,
+      "offset": "0x2300c",
+      "note": "Setting 47 labels",
+      "expect_sha256": "02e2663f4fb8f1edd44d9a3aa7d4921579f5bc5a31e5430ddfabc1e20f79c596",
+      "parts": [
+        {
+          "copy": "0xcdbaf8",
+          "length": 480
+        },
+        {
+          "hex": "6f000000cb000000000000000000000000000000000004000f0100004600000000000000000000000000000000000400"
+        }
+      ]
+    },
+    {
+      "block": 0,
+      "offset": "0xcdd9e0",
+      "note": "Assignment labels pointer",
+      "expect": "18cbdd7e",
+      "new": "2c40127e"
+    },
+    {
+      "block": 0,
+      "offset": "0xcdd9d6",
+      "note": "Assignment labels count",
+      "expect": "1400",
+      "new": "1600"
+    },
+    {
+      "block": 0,
+      "offset": "0x2321c",
+      "note": "Setting 47 help",
+      "expect_sha256": "02e2663f4fb8f1edd44d9a3aa7d4921579f5bc5a31e5430ddfabc1e20f79c596",
+      "parts": [
+        {
+          "copy": "0xcdbdc8",
+          "length": 480
+        },
+        {
+          "hex": "6f000000cb000000000000000000000000000000000004000f0100004600000000000000000000000000000000000400"
+        }
+      ]
+    },
+    {
+      "block": 0,
+      "offset": "0xcdd9e8",
+      "note": "Assignment help pointer",
+      "expect": "e8cddd7e",
+      "new": "3c42127e"
+    },
+    {
+      "block": 0,
+      "offset": "0xcdd9da",
+      "note": "Assignment help count",
+      "expect": "1400",
+      "new": "1600"
+    },
+    {
+      "block": 0,
+      "offset": "0x2342c",
+      "note": "Setting 47 menu",
+      "expect_sha256": "b25bad142c08f590f0a02a9fc1e5eed1738a3acce0e9a2fc0e57d15185c9598f",
+      "parts": [
+        {
+          "copy": "0xcd0338",
+          "length": 504
+        },
+        {
+          "hex": "6f000000cb000000000000000000000000000000000004000f0100004600000000000000000000000000000000000400"
+        }
+      ]
+    },
+    {
+      "block": 0,
+      "offset": "0xcd45a4",
+      "note": "Assignment menu pointer",
+      "expect": "5813dd7e",
+      "new": "4c44127e"
+    },
+    {
+      "block": 0,
+      "offset": "0xcd45a8",
+      "note": "Assignment menu count",
+      "expect": "1500",
+      "new": "1700"
+    },
+    {
+      "block": 0,
+      "offset": "0x23654",
+      "note": "Setting 49 values",
+      "expect_sha256": "528ff50ab05e77bbbd224a9ec86165dbb6824a9a9efb544be0a1d57d5b416457",
+      "parts": [
+        {
+          "copy": "0x4462a6",
+          "length": 52
+        },
+        {
+          "hex": "6f000f01"
+        }
+      ]
+    },
+    {
+      "block": 0,
+      "offset": "0x4478dc",
+      "note": "Assignment value list",
+      "expect": "c672547e",
+      "new": "7446127e"
+    },
+    {
+      "block": 0,
+      "offset": "0x4478e4",
+      "note": "Assignment value bytes",
+      "expect": "3400",
+      "new": "3800"
+    },
+    {
+      "block": 0,
+      "offset": "0x2368c",
+      "note": "Setting 49 labels",
+      "expect_sha256": "2a1615ba7adfe0acd685579d59b187020c09b69f653ff0c08ccb51e2161b90ac",
+      "parts": [
+        {
+          "copy": "0xcdc034",
+          "length": 624
+        },
+        {
+          "hex": "6f000000cb000000000000000000000000000000000004000f0100004600000000000000000000000000000000000400"
+        }
+      ]
+    },
+    {
+      "block": 0,
+      "offset": "0xcdd9fc",
+      "note": "Assignment labels pointer",
+      "expect": "54d0dd7e",
+      "new": "ac46127e"
+    },
+    {
+      "block": 0,
+      "offset": "0xcdd9f2",
+      "note": "Assignment labels count",
+      "expect": "1a00",
+      "new": "1c00"
+    },
+    {
+      "block": 0,
+      "offset": "0x2392c",
+      "note": "Setting 49 help",
+      "expect_sha256": "2a1615ba7adfe0acd685579d59b187020c09b69f653ff0c08ccb51e2161b90ac",
+      "parts": [
+        {
+          "copy": "0xcdc424",
+          "length": 624
+        },
+        {
+          "hex": "6f000000cb000000000000000000000000000000000004000f0100004600000000000000000000000000000000000400"
+        }
+      ]
+    },
+    {
+      "block": 0,
+      "offset": "0xcdda04",
+      "note": "Assignment help pointer",
+      "expect": "44d4dd7e",
+      "new": "4c49127e"
+    },
+    {
+      "block": 0,
+      "offset": "0xcdd9f6",
+      "note": "Assignment help count",
+      "expect": "1a00",
+      "new": "1c00"
+    },
+    {
+      "block": 0,
+      "offset": "0x23bcc",
+      "note": "Setting 49 menu",
+      "expect_sha256": "c7cb2daf2491b13bc4e1340b99b7750d6e75e766e2639c4737880e0186cc295a",
+      "parts": [
+        {
+          "copy": "0xcd0530",
+          "length": 672
+        },
+        {
+          "hex": "6f000000cb000000000000000000000000000000000004000f0100004600000000000000000000000000000000000400"
+        }
+      ]
+    },
+    {
+      "block": 0,
+      "offset": "0xcd45e0",
+      "note": "Assignment menu pointer",
+      "expect": "5015dd7e",
+      "new": "ec4b127e"
+    },
+    {
+      "block": 0,
+      "offset": "0xcd45e4",
+      "note": "Assignment menu count",
+      "expect": "1c00",
+      "new": "1e00"
+    },
+    {
+      "block": 0,
+      "offset": "0x23e9c",
+      "note": "Parent row lookup",
+      "expect_sha256": "3d6876a0146de8576eb2395a858de1213d1b92c65b779df3a331cfd5a4584546",
+      "parts": [
+        {
+          "copy": "0xcaca3c",
+          "length": 240
+        },
+        {
+          "hex": "6f000000cb0000000f01000046000000"
+        }
+      ]
+    },
+    {
+      "block": 0,
+      "offset": "0x9cddfa",
+      "note": "Parent row table",
+      "expect": "5cdada7e",
+      "new": "bc4e127e"
+    },
+    {
+      "block": 0,
+      "offset": "0x9cddff",
+      "note": "Parent row search count",
+      "expect": "1e",
+      "new": "20"
+    },
+    {
+      "block": 0,
+      "offset": "0x23f9c",
+      "note": "Parent row lookup",
+      "expect_sha256": "3d6876a0146de8576eb2395a858de1213d1b92c65b779df3a331cfd5a4584546",
+      "parts": [
+        {
+          "copy": "0xcacb2c",
+          "length": 240
+        },
+        {
+          "hex": "6f000000010000000f01000001000000"
+        }
+      ]
+    },
+    {
+      "block": 0,
+      "offset": "0x9cde0c",
+      "note": "Parent row table",
+      "expect": "4cdbda7e",
+      "new": "bc4f127e"
+    },
+    {
+      "block": 0,
+      "offset": "0x9cde11",
+      "note": "Parent row search count",
+      "expect": "1e",
+      "new": "20"
+    },
+    {
+      "block": 0,
+      "offset": "0x2409c",
+      "note": "Assignment map 0x7e5132bc",
+      "expect_sha256": "ce65609cc564ce3d8cb72d46bc44cd5495afbad7bc61b5edfa0799baa5063191",
+      "parts": [
+        {
+          "copy": "0x41229c",
+          "length": 88
+        },
+        {
+          "hex": "6f0022090f012209"
+        }
+      ]
+    },
+    {
+      "block": 0,
+      "offset": "0x412b94",
+      "note": "Assignment rule 0 map and count",
+      "expect": "bc32517e16000000",
+      "new": "bc50127e18000000"
+    },
+    {
+      "block": 0,
+      "offset": "0x240fc",
+      "note": "Assignment map 0x7e513314",
+      "expect_sha256": "ce65609cc564ce3d8cb72d46bc44cd5495afbad7bc61b5edfa0799baa5063191",
+      "parts": [
+        {
+          "copy": "0x4122f4",
+          "length": 88
+        },
+        {
+          "hex": "6f00d0070f01d007"
+        }
+      ]
+    },
+    {
+      "block": 0,
+      "offset": "0x412ba4",
+      "note": "Assignment rule 1 map and count",
+      "expect": "1433517e16000000",
+      "new": "1c51127e18000000"
+    },
+    {
+      "block": 0,
+      "offset": "0x2415c",
+      "note": "Assignment map 0x7e51336c",
+      "expect_sha256": "ce65609cc564ce3d8cb72d46bc44cd5495afbad7bc61b5edfa0799baa5063191",
+      "parts": [
+        {
+          "copy": "0x41234c",
+          "length": 88
+        },
+        {
+          "hex": "6f00d0070f01d007"
+        }
+      ]
+    },
+    {
+      "block": 0,
+      "offset": "0x412bb4",
+      "note": "Assignment rule 2 map and count",
+      "expect": "6c33517e16000000",
+      "new": "7c51127e18000000"
+    },
+    {
+      "block": 0,
+      "offset": "0x412bc4",
+      "note": "Assignment rule 3 map and count",
+      "expect": "6c33517e16000000",
+      "new": "7c51127e18000000"
+    },
+    {
+      "block": 0,
+      "offset": "0x241bc",
+      "note": "Assignment map 0x7e5133c4",
+      "expect_sha256": "ce65609cc564ce3d8cb72d46bc44cd5495afbad7bc61b5edfa0799baa5063191",
+      "parts": [
+        {
+          "copy": "0x4123a4",
+          "length": 88
+        },
+        {
+          "hex": "6f006f000f010f01"
+        }
+      ]
+    },
+    {
+      "block": 0,
+      "offset": "0x412bd4",
+      "note": "Assignment rule 4 map and count",
+      "expect": "c433517e16000000",
+      "new": "dc51127e18000000"
+    },
+    {
+      "block": 0,
+      "offset": "0x2421c",
+      "note": "Assignment map 0x7e51341c",
+      "expect_sha256": "ce65609cc564ce3d8cb72d46bc44cd5495afbad7bc61b5edfa0799baa5063191",
+      "parts": [
+        {
+          "copy": "0x4123fc",
+          "length": 88
+        },
+        {
+          "hex": "6f006f000f010f01"
+        }
+      ]
+    },
+    {
+      "block": 0,
+      "offset": "0x412be4",
+      "note": "Assignment rule 5 map and count",
+      "expect": "1c34517e16000000",
+      "new": "3c52127e18000000"
+    },
+    {
+      "block": 0,
+      "offset": "0x2427c",
+      "note": "Assignment map 0x7e513474",
+      "expect_sha256": "ce65609cc564ce3d8cb72d46bc44cd5495afbad7bc61b5edfa0799baa5063191",
+      "parts": [
+        {
+          "copy": "0x412454",
+          "length": 88
+        },
+        {
+          "hex": "6f00d0070f01d007"
+        }
+      ]
+    },
+    {
+      "block": 0,
+      "offset": "0x412bf4",
+      "note": "Assignment rule 6 map and count",
+      "expect": "7434517e16000000",
+      "new": "9c52127e18000000"
+    },
+    {
+      "block": 0,
+      "offset": "0x412c04",
+      "note": "Assignment rule 7 map and count",
+      "expect": "6c33517e16000000",
+      "new": "7c51127e18000000"
+    },
+    {
+      "block": 0,
+      "offset": "0x412c14",
+      "note": "Assignment rule 8 map and count",
+      "expect": "6c33517e16000000",
+      "new": "7c51127e18000000"
+    },
+    {
+      "block": 0,
+      "offset": "0x242dc",
+      "note": "Assignment map 0x7e5134cc",
+      "expect_sha256": "ce65609cc564ce3d8cb72d46bc44cd5495afbad7bc61b5edfa0799baa5063191",
+      "parts": [
+        {
+          "copy": "0x4124ac",
+          "length": 88
+        },
+        {
+          "hex": "6f00d0070f01d007"
+        }
+      ]
+    },
+    {
+      "block": 0,
+      "offset": "0x412c24",
+      "note": "Assignment rule 9 map and count",
+      "expect": "cc34517e16000000",
+      "new": "fc52127e18000000"
+    },
+    {
+      "block": 0,
+      "offset": "0x412c34",
+      "note": "Assignment rule 10 map and count",
+      "expect": "7434517e16000000",
+      "new": "9c52127e18000000"
+    },
+    {
+      "block": 0,
+      "offset": "0x2433c",
+      "note": "Assignment map 0x7e513524",
+      "expect_sha256": "ce65609cc564ce3d8cb72d46bc44cd5495afbad7bc61b5edfa0799baa5063191",
+      "parts": [
+        {
+          "copy": "0x412504",
+          "length": 88
+        },
+        {
+          "hex": "6f006f000f010f01"
+        }
+      ]
+    },
+    {
+      "block": 0,
+      "offset": "0x412c44",
+      "note": "Assignment rule 11 map and count",
+      "expect": "2435517e16000000",
+      "new": "5c53127e18000000"
+    },
+    {
+      "block": 0,
+      "offset": "0x412c54",
+      "note": "Assignment rule 12 map and count",
+      "expect": "2435517e16000000",
+      "new": "5c53127e18000000"
+    },
+    {
+      "block": 0,
+      "offset": "0x2439c",
+      "note": "Assignment map 0x7e51357c",
+      "expect_sha256": "ce65609cc564ce3d8cb72d46bc44cd5495afbad7bc61b5edfa0799baa5063191",
+      "parts": [
+        {
+          "copy": "0x41255c",
+          "length": 88
+        },
+        {
+          "hex": "6f006f000f010f01"
+        }
+      ]
+    },
+    {
+      "block": 0,
+      "offset": "0x412c64",
+      "note": "Assignment rule 13 map and count",
+      "expect": "7c35517e16000000",
+      "new": "bc53127e18000000"
+    },
+    {
+      "block": 0,
+      "offset": "0x243fc",
+      "note": "Assignment map 0x7e5135d4",
+      "expect_sha256": "ce65609cc564ce3d8cb72d46bc44cd5495afbad7bc61b5edfa0799baa5063191",
+      "parts": [
+        {
+          "copy": "0x4125b4",
+          "length": 88
+        },
+        {
+          "hex": "6f00d0070f01d007"
+        }
+      ]
+    },
+    {
+      "block": 0,
+      "offset": "0x412c74",
+      "note": "Assignment rule 14 map and count",
+      "expect": "d435517e16000000",
+      "new": "1c54127e18000000"
+    },
+    {
+      "block": 0,
+      "offset": "0x2445c",
+      "note": "Assignment map 0x7e51362c",
+      "expect_sha256": "ce65609cc564ce3d8cb72d46bc44cd5495afbad7bc61b5edfa0799baa5063191",
+      "parts": [
+        {
+          "copy": "0x41260c",
+          "length": 88
+        },
+        {
+          "hex": "6f006f000f010f01"
+        }
+      ]
+    },
+    {
+      "block": 0,
+      "offset": "0x412c84",
+      "note": "Assignment rule 15 map and count",
+      "expect": "2c36517e16000000",
+      "new": "7c54127e18000000"
+    },
+    {
+      "block": 0,
+      "offset": "0x412c94",
+      "note": "Assignment rule 16 map and count",
+      "expect": "2c36517e16000000",
+      "new": "7c54127e18000000"
+    },
+    {
+      "block": 0,
+      "offset": "0x412ca4",
+      "note": "Assignment rule 17 map and count",
+      "expect": "2c36517e16000000",
+      "new": "7c54127e18000000"
+    },
+    {
+      "block": 0,
+      "offset": "0x412cb4",
+      "note": "Assignment rule 18 map and count",
+      "expect": "2c36517e16000000",
+      "new": "7c54127e18000000"
+    },
+    {
+      "block": 0,
+      "offset": "0x412cc4",
+      "note": "Assignment rule 19 map and count",
+      "expect": "2c36517e16000000",
+      "new": "7c54127e18000000"
+    },
+    {
+      "block": 0,
+      "offset": "0x412cd4",
+      "note": "Assignment rule 20 map and count",
+      "expect": "2c36517e16000000",
+      "new": "7c54127e18000000"
+    },
+    {
+      "block": 0,
+      "offset": "0x412ce4",
+      "note": "Assignment rule 21 map and count",
+      "expect": "2c36517e16000000",
+      "new": "7c54127e18000000"
+    },
+    {
+      "block": 0,
+      "offset": "0x412cf4",
+      "note": "Assignment rule 22 map and count",
+      "expect": "2c36517e16000000",
+      "new": "7c54127e18000000"
+    },
+    {
+      "block": 0,
+      "offset": "0x412d04",
+      "note": "Assignment rule 23 map and count",
+      "expect": "2c36517e16000000",
+      "new": "7c54127e18000000"
+    },
+    {
+      "block": 0,
+      "offset": "0x412d14",
+      "note": "Assignment rule 24 map and count",
+      "expect": "2c36517e16000000",
+      "new": "7c54127e18000000"
+    },
+    {
+      "block": 0,
+      "offset": "0x412d24",
+      "note": "Assignment rule 25 map and count",
+      "expect": "2c36517e16000000",
+      "new": "7c54127e18000000"
+    },
+    {
+      "block": 0,
+      "offset": "0x412d34",
+      "note": "Assignment rule 26 map and count",
+      "expect": "2c36517e16000000",
+      "new": "7c54127e18000000"
+    },
+    {
+      "block": 0,
+      "offset": "0x412d44",
+      "note": "Assignment rule 27 map and count",
+      "expect": "bc32517e16000000",
+      "new": "bc50127e18000000"
+    },
+    {
+      "block": 0,
+      "offset": "0x412d54",
+      "note": "Assignment rule 28 map and count",
+      "expect": "1433517e16000000",
+      "new": "1c51127e18000000"
+    },
+    {
+      "block": 0,
+      "offset": "0x412d64",
+      "note": "Assignment rule 29 map and count",
+      "expect": "6c33517e16000000",
+      "new": "7c51127e18000000"
+    },
+    {
+      "block": 0,
+      "offset": "0x412d74",
+      "note": "Assignment rule 30 map and count",
+      "expect": "6c33517e16000000",
+      "new": "7c51127e18000000"
+    },
+    {
+      "block": 0,
+      "offset": "0x244bc",
+      "note": "Assignment map 0x7e513684",
+      "expect_sha256": "ce65609cc564ce3d8cb72d46bc44cd5495afbad7bc61b5edfa0799baa5063191",
+      "parts": [
+        {
+          "copy": "0x412664",
+          "length": 88
+        },
+        {
+          "hex": "6f006f000f010f01"
+        }
+      ]
+    },
+    {
+      "block": 0,
+      "offset": "0x412d84",
+      "note": "Assignment rule 31 map and count",
+      "expect": "8436517e16000000",
+      "new": "dc54127e18000000"
+    },
+    {
+      "block": 0,
+      "offset": "0x2451c",
+      "note": "Assignment map 0x7e5136dc",
+      "expect_sha256": "ce65609cc564ce3d8cb72d46bc44cd5495afbad7bc61b5edfa0799baa5063191",
+      "parts": [
+        {
+          "copy": "0x4126bc",
+          "length": 88
+        },
+        {
+          "hex": "6f006f000f010f01"
+        }
+      ]
+    },
+    {
+      "block": 0,
+      "offset": "0x412d94",
+      "note": "Assignment rule 32 map and count",
+      "expect": "dc36517e16000000",
+      "new": "3c55127e18000000"
+    },
+    {
+      "block": 0,
+      "offset": "0x412da4",
+      "note": "Assignment rule 33 map and count",
+      "expect": "7434517e16000000",
+      "new": "9c52127e18000000"
+    },
+    {
+      "block": 0,
+      "offset": "0x412db4",
+      "note": "Assignment rule 34 map and count",
+      "expect": "6c33517e16000000",
+      "new": "7c51127e18000000"
+    },
+    {
+      "block": 0,
+      "offset": "0x412dc4",
+      "note": "Assignment rule 35 map and count",
+      "expect": "6c33517e16000000",
+      "new": "7c51127e18000000"
+    },
+    {
+      "block": 0,
+      "offset": "0x2457c",
+      "note": "Assignment map 0x7e513734",
+      "expect_sha256": "ce65609cc564ce3d8cb72d46bc44cd5495afbad7bc61b5edfa0799baa5063191",
+      "parts": [
+        {
+          "copy": "0x412714",
+          "length": 88
+        },
+        {
+          "hex": "6f00d0070f01d007"
+        }
+      ]
+    },
+    {
+      "block": 0,
+      "offset": "0x412dd4",
+      "note": "Assignment rule 36 map and count",
+      "expect": "3437517e16000000",
+      "new": "9c55127e18000000"
+    },
+    {
+      "block": 0,
+      "offset": "0x245dc",
+      "note": "Assignment map 0x7e51378c",
+      "expect_sha256": "ce65609cc564ce3d8cb72d46bc44cd5495afbad7bc61b5edfa0799baa5063191",
+      "parts": [
+        {
+          "copy": "0x41276c",
+          "length": 88
+        },
+        {
+          "hex": "6f00d0070f01d007"
+        }
+      ]
+    },
+    {
+      "block": 0,
+      "offset": "0x412de4",
+      "note": "Assignment rule 37 map and count",
+      "expect": "8c37517e16000000",
+      "new": "fc55127e18000000"
+    },
+    {
+      "block": 0,
+      "offset": "0x2463c",
+      "note": "Assignment map 0x7e5137e4",
+      "expect_sha256": "ce65609cc564ce3d8cb72d46bc44cd5495afbad7bc61b5edfa0799baa5063191",
+      "parts": [
+        {
+          "copy": "0x4127c4",
+          "length": 88
+        },
+        {
+          "hex": "6f006f000f010f01"
+        }
+      ]
+    },
+    {
+      "block": 0,
+      "offset": "0x412df4",
+      "note": "Assignment rule 38 map and count",
+      "expect": "e437517e16000000",
+      "new": "5c56127e18000000"
+    },
+    {
+      "block": 0,
+      "offset": "0x412e04",
+      "note": "Assignment rule 39 map and count",
+      "expect": "e437517e16000000",
+      "new": "5c56127e18000000"
+    },
+    {
+      "block": 0,
+      "offset": "0x2469c",
+      "note": "Assignment map 0x7e51383c",
+      "expect_sha256": "ce65609cc564ce3d8cb72d46bc44cd5495afbad7bc61b5edfa0799baa5063191",
+      "parts": [
+        {
+          "copy": "0x41281c",
+          "length": 88
+        },
+        {
+          "hex": "6f006f000f010f01"
+        }
+      ]
+    },
+    {
+      "block": 0,
+      "offset": "0x412e14",
+      "note": "Assignment rule 40 map and count",
+      "expect": "3c38517e16000000",
+      "new": "bc56127e18000000"
+    },
+    {
+      "block": 0,
+      "offset": "0x246fc",
+      "note": "Assignment map 0x7e513894",
+      "expect_sha256": "ce65609cc564ce3d8cb72d46bc44cd5495afbad7bc61b5edfa0799baa5063191",
+      "parts": [
+        {
+          "copy": "0x412874",
+          "length": 88
+        },
+        {
+          "hex": "6f00d0070f01d007"
+        }
+      ]
+    },
+    {
+      "block": 0,
+      "offset": "0x412e24",
+      "note": "Assignment rule 41 map and count",
+      "expect": "9438517e16000000",
+      "new": "1c57127e18000000"
+    },
+    {
+      "block": 0,
+      "offset": "0x2475c",
+      "note": "Assignment map 0x7e5138ec",
+      "expect_sha256": "ce65609cc564ce3d8cb72d46bc44cd5495afbad7bc61b5edfa0799baa5063191",
+      "parts": [
+        {
+          "copy": "0x4128cc",
+          "length": 88
+        },
+        {
+          "hex": "6f006f000f010f01"
+        }
+      ]
+    },
+    {
+      "block": 0,
+      "offset": "0x412e34",
+      "note": "Assignment rule 42 map and count",
+      "expect": "ec38517e16000000",
+      "new": "7c57127e18000000"
+    },
+    {
+      "block": 0,
+      "offset": "0x412e44",
+      "note": "Assignment rule 43 map and count",
+      "expect": "ec38517e16000000",
+      "new": "7c57127e18000000"
+    },
+    {
+      "block": 0,
+      "offset": "0x412e54",
+      "note": "Assignment rule 44 map and count",
+      "expect": "ec38517e16000000",
+      "new": "7c57127e18000000"
+    },
+    {
+      "block": 0,
+      "offset": "0x412e64",
+      "note": "Assignment rule 45 map and count",
+      "expect": "ec38517e16000000",
+      "new": "7c57127e18000000"
+    },
+    {
+      "block": 0,
+      "offset": "0x412e74",
+      "note": "Assignment rule 46 map and count",
+      "expect": "ec38517e16000000",
+      "new": "7c57127e18000000"
+    },
+    {
+      "block": 0,
+      "offset": "0x412e84",
+      "note": "Assignment rule 47 map and count",
+      "expect": "ec38517e16000000",
+      "new": "7c57127e18000000"
+    },
+    {
+      "block": 0,
+      "offset": "0x412e94",
+      "note": "Assignment rule 48 map and count",
+      "expect": "ec38517e16000000",
+      "new": "7c57127e18000000"
+    },
+    {
+      "block": 0,
+      "offset": "0x412ea4",
+      "note": "Assignment rule 49 map and count",
+      "expect": "ec38517e16000000",
+      "new": "7c57127e18000000"
+    },
+    {
+      "block": 0,
+      "offset": "0x412eb4",
+      "note": "Assignment rule 50 map and count",
+      "expect": "ec38517e16000000",
+      "new": "7c57127e18000000"
+    },
+    {
+      "block": 0,
+      "offset": "0x412ec4",
+      "note": "Assignment rule 51 map and count",
+      "expect": "ec38517e16000000",
+      "new": "7c57127e18000000"
+    },
+    {
+      "block": 0,
+      "offset": "0x412ed4",
+      "note": "Assignment rule 52 map and count",
+      "expect": "ec38517e16000000",
+      "new": "7c57127e18000000"
+    },
+    {
+      "block": 0,
+      "offset": "0x412ee4",
+      "note": "Assignment rule 53 map and count",
+      "expect": "ec38517e16000000",
+      "new": "7c57127e18000000"
+    },
+    {
+      "block": 0,
+      "offset": "0x412ef4",
+      "note": "Assignment rule 54 map and count",
+      "expect": "bc32517e16000000",
+      "new": "bc50127e18000000"
+    },
+    {
+      "block": 0,
+      "offset": "0x412f04",
+      "note": "Assignment rule 55 map and count",
+      "expect": "1433517e16000000",
+      "new": "1c51127e18000000"
+    },
+    {
+      "block": 0,
+      "offset": "0x412f14",
+      "note": "Assignment rule 56 map and count",
+      "expect": "6c33517e16000000",
+      "new": "7c51127e18000000"
+    },
+    {
+      "block": 0,
+      "offset": "0x412f24",
+      "note": "Assignment rule 57 map and count",
+      "expect": "6c33517e16000000",
+      "new": "7c51127e18000000"
+    },
+    {
+      "block": 0,
+      "offset": "0x247bc",
+      "note": "Assignment map 0x7e513944",
+      "expect_sha256": "ce65609cc564ce3d8cb72d46bc44cd5495afbad7bc61b5edfa0799baa5063191",
+      "parts": [
+        {
+          "copy": "0x412924",
+          "length": 88
+        },
+        {
+          "hex": "6f006f000f010f01"
+        }
+      ]
+    },
+    {
+      "block": 0,
+      "offset": "0x412f34",
+      "note": "Assignment rule 58 map and count",
+      "expect": "4439517e16000000",
+      "new": "dc57127e18000000"
+    },
+    {
+      "block": 0,
+      "offset": "0x2481c",
+      "note": "Assignment map 0x7e51399c",
+      "expect_sha256": "ce65609cc564ce3d8cb72d46bc44cd5495afbad7bc61b5edfa0799baa5063191",
+      "parts": [
+        {
+          "copy": "0x41297c",
+          "length": 88
+        },
+        {
+          "hex": "6f006f000f010f01"
+        }
+      ]
+    },
+    {
+      "block": 0,
+      "offset": "0x412f44",
+      "note": "Assignment rule 59 map and count",
+      "expect": "9c39517e16000000",
+      "new": "3c58127e18000000"
+    },
+    {
+      "block": 0,
+      "offset": "0x412f54",
+      "note": "Assignment rule 60 map and count",
+      "expect": "7434517e16000000",
+      "new": "9c52127e18000000"
+    },
+    {
+      "block": 0,
+      "offset": "0x412f64",
+      "note": "Assignment rule 61 map and count",
+      "expect": "6c33517e16000000",
+      "new": "7c51127e18000000"
+    },
+    {
+      "block": 0,
+      "offset": "0x412f74",
+      "note": "Assignment rule 62 map and count",
+      "expect": "6c33517e16000000",
+      "new": "7c51127e18000000"
+    },
+    {
+      "block": 0,
+      "offset": "0x412f84",
+      "note": "Assignment rule 63 map and count",
+      "expect": "3437517e16000000",
+      "new": "9c55127e18000000"
+    },
+    {
+      "block": 0,
+      "offset": "0x412f94",
+      "note": "Assignment rule 64 map and count",
+      "expect": "8c37517e16000000",
+      "new": "fc55127e18000000"
+    },
+    {
+      "block": 0,
+      "offset": "0x2487c",
+      "note": "Assignment map 0x7e5139f4",
+      "expect_sha256": "ce65609cc564ce3d8cb72d46bc44cd5495afbad7bc61b5edfa0799baa5063191",
+      "parts": [
+        {
+          "copy": "0x4129d4",
+          "length": 88
+        },
+        {
+          "hex": "6f006f000f010f01"
+        }
+      ]
+    },
+    {
+      "block": 0,
+      "offset": "0x412fa4",
+      "note": "Assignment rule 65 map and count",
+      "expect": "f439517e16000000",
+      "new": "9c58127e18000000"
+    },
+    {
+      "block": 0,
+      "offset": "0x412fb4",
+      "note": "Assignment rule 66 map and count",
+      "expect": "f439517e16000000",
+      "new": "9c58127e18000000"
+    },
+    {
+      "block": 0,
+      "offset": "0x248dc",
+      "note": "Assignment map 0x7e513a4c",
+      "expect_sha256": "ce65609cc564ce3d8cb72d46bc44cd5495afbad7bc61b5edfa0799baa5063191",
+      "parts": [
+        {
+          "copy": "0x412a2c",
+          "length": 88
+        },
+        {
+          "hex": "6f006f000f010f01"
+        }
+      ]
+    },
+    {
+      "block": 0,
+      "offset": "0x412fc4",
+      "note": "Assignment rule 67 map and count",
+      "expect": "4c3a517e16000000",
+      "new": "fc58127e18000000"
+    },
+    {
+      "block": 0,
+      "offset": "0x412fd4",
+      "note": "Assignment rule 68 map and count",
+      "expect": "9438517e16000000",
+      "new": "1c57127e18000000"
+    },
+    {
+      "block": 0,
+      "offset": "0x2493c",
+      "note": "Assignment map 0x7e513aa4",
+      "expect_sha256": "ce65609cc564ce3d8cb72d46bc44cd5495afbad7bc61b5edfa0799baa5063191",
+      "parts": [
+        {
+          "copy": "0x412a84",
+          "length": 88
+        },
+        {
+          "hex": "6f006f000f010f01"
+        }
+      ]
+    },
+    {
+      "block": 0,
+      "offset": "0x412fe4",
+      "note": "Assignment rule 69 map and count",
+      "expect": "a43a517e16000000",
+      "new": "5c59127e18000000"
+    },
+    {
+      "block": 0,
+      "offset": "0x412ff4",
+      "note": "Assignment rule 70 map and count",
+      "expect": "a43a517e16000000",
+      "new": "5c59127e18000000"
+    },
+    {
+      "block": 0,
+      "offset": "0x413004",
+      "note": "Assignment rule 71 map and count",
+      "expect": "a43a517e16000000",
+      "new": "5c59127e18000000"
+    },
+    {
+      "block": 0,
+      "offset": "0x413014",
+      "note": "Assignment rule 72 map and count",
+      "expect": "a43a517e16000000",
+      "new": "5c59127e18000000"
+    },
+    {
+      "block": 0,
+      "offset": "0x413024",
+      "note": "Assignment rule 73 map and count",
+      "expect": "a43a517e16000000",
+      "new": "5c59127e18000000"
+    },
+    {
+      "block": 0,
+      "offset": "0x413034",
+      "note": "Assignment rule 74 map and count",
+      "expect": "a43a517e16000000",
+      "new": "5c59127e18000000"
+    },
+    {
+      "block": 0,
+      "offset": "0x413044",
+      "note": "Assignment rule 75 map and count",
+      "expect": "a43a517e16000000",
+      "new": "5c59127e18000000"
+    },
+    {
+      "block": 0,
+      "offset": "0x413054",
+      "note": "Assignment rule 76 map and count",
+      "expect": "a43a517e16000000",
+      "new": "5c59127e18000000"
+    },
+    {
+      "block": 0,
+      "offset": "0x413064",
+      "note": "Assignment rule 77 map and count",
+      "expect": "a43a517e16000000",
+      "new": "5c59127e18000000"
+    },
+    {
+      "block": 0,
+      "offset": "0x413074",
+      "note": "Assignment rule 78 map and count",
+      "expect": "a43a517e16000000",
+      "new": "5c59127e18000000"
+    },
+    {
+      "block": 0,
+      "offset": "0x413084",
+      "note": "Assignment rule 79 map and count",
+      "expect": "a43a517e16000000",
+      "new": "5c59127e18000000"
+    },
+    {
+      "block": 0,
+      "offset": "0x413094",
+      "note": "Assignment rule 80 map and count",
+      "expect": "a43a517e16000000",
+      "new": "5c59127e18000000"
+    },
+    {
+      "block": 0,
+      "offset": "0x2499c",
+      "note": "Assignment map 0x7e513afc",
+      "expect_sha256": "ce65609cc564ce3d8cb72d46bc44cd5495afbad7bc61b5edfa0799baa5063191",
+      "parts": [
+        {
+          "copy": "0x412adc",
+          "length": 88
+        },
+        {
+          "hex": "6f006f000f010f01"
+        }
+      ]
+    },
+    {
+      "block": 0,
+      "offset": "0x4130a4",
+      "note": "Assignment rule 81 map and count",
+      "expect": "fc3a517e16000000",
+      "new": "bc59127e18000000"
+    },
+    {
+      "block": 0,
+      "offset": "0x249fc",
+      "note": "Assignment map 0x7e513b54",
+      "expect_sha256": "ce65609cc564ce3d8cb72d46bc44cd5495afbad7bc61b5edfa0799baa5063191",
+      "parts": [
+        {
+          "copy": "0x412b34",
+          "length": 88
+        },
+        {
+          "hex": "6f006f000f010f01"
+        }
+      ]
+    },
+    {
+      "block": 0,
+      "offset": "0x4130b4",
+      "note": "Assignment rule 82 map and count",
+      "expect": "543b517e16000000",
+      "new": "1c5a127e18000000"
+    },
+    {
+      "block": 0,
+      "offset": "0x24a5c",
+      "note": "Assignment map 0x7e515088",
+      "expect_sha256": "9088fee917e5a748c2f0b4f5458c1cbdabbd696291c69be6e605bae0ef779e8f",
+      "parts": [
+        {
+          "copy": "0x414068",
+          "length": 112
+        },
+        {
+          "hex": "6f0028090f012809"
+        }
+      ]
+    },
+    {
+      "block": 0,
+      "offset": "0x414bd0",
+      "note": "Assignment rule 0 map and count",
+      "expect": "8850517e1c000000",
+      "new": "7c5a127e1e000000"
+    },
+    {
+      "block": 0,
+      "offset": "0x24ad4",
+      "note": "Assignment map 0x7e5150f8",
+      "expect_sha256": "9088fee917e5a748c2f0b4f5458c1cbdabbd696291c69be6e605bae0ef779e8f",
+      "parts": [
+        {
+          "copy": "0x4140d8",
+          "length": 112
+        },
+        {
+          "hex": "6f00d0070f01d007"
+        }
+      ]
+    },
+    {
+      "block": 0,
+      "offset": "0x414be0",
+      "note": "Assignment rule 1 map and count",
+      "expect": "f850517e1c000000",
+      "new": "f45a127e1e000000"
+    },
+    {
+      "block": 0,
+      "offset": "0x24b4c",
+      "note": "Assignment map 0x7e515168",
+      "expect_sha256": "9088fee917e5a748c2f0b4f5458c1cbdabbd696291c69be6e605bae0ef779e8f",
+      "parts": [
+        {
+          "copy": "0x414148",
+          "length": 112
+        },
+        {
+          "hex": "6f00d0070f01d007"
+        }
+      ]
+    },
+    {
+      "block": 0,
+      "offset": "0x414bf0",
+      "note": "Assignment rule 2 map and count",
+      "expect": "6851517e1c000000",
+      "new": "6c5b127e1e000000"
+    },
+    {
+      "block": 0,
+      "offset": "0x414c00",
+      "note": "Assignment rule 3 map and count",
+      "expect": "6851517e1c000000",
+      "new": "6c5b127e1e000000"
+    },
+    {
+      "block": 0,
+      "offset": "0x24bc4",
+      "note": "Assignment map 0x7e5151d8",
+      "expect_sha256": "9088fee917e5a748c2f0b4f5458c1cbdabbd696291c69be6e605bae0ef779e8f",
+      "parts": [
+        {
+          "copy": "0x4141b8",
+          "length": 112
+        },
+        {
+          "hex": "6f006f000f010f01"
+        }
+      ]
+    },
+    {
+      "block": 0,
+      "offset": "0x414c10",
+      "note": "Assignment rule 4 map and count",
+      "expect": "d851517e1c000000",
+      "new": "e45b127e1e000000"
+    },
+    {
+      "block": 0,
+      "offset": "0x24c3c",
+      "note": "Assignment map 0x7e515248",
+      "expect_sha256": "9088fee917e5a748c2f0b4f5458c1cbdabbd696291c69be6e605bae0ef779e8f",
+      "parts": [
+        {
+          "copy": "0x414228",
+          "length": 112
+        },
+        {
+          "hex": "6f006f000f010f01"
+        }
+      ]
+    },
+    {
+      "block": 0,
+      "offset": "0x414c20",
+      "note": "Assignment rule 5 map and count",
+      "expect": "4852517e1c000000",
+      "new": "5c5c127e1e000000"
+    },
+    {
+      "block": 0,
+      "offset": "0x24cb4",
+      "note": "Assignment map 0x7e5152b8",
+      "expect_sha256": "9088fee917e5a748c2f0b4f5458c1cbdabbd696291c69be6e605bae0ef779e8f",
+      "parts": [
+        {
+          "copy": "0x414298",
+          "length": 112
+        },
+        {
+          "hex": "6f00d0070f01d007"
+        }
+      ]
+    },
+    {
+      "block": 0,
+      "offset": "0x414c30",
+      "note": "Assignment rule 6 map and count",
+      "expect": "b852517e1c000000",
+      "new": "d45c127e1e000000"
+    },
+    {
+      "block": 0,
+      "offset": "0x414c40",
+      "note": "Assignment rule 7 map and count",
+      "expect": "6851517e1c000000",
+      "new": "6c5b127e1e000000"
+    },
+    {
+      "block": 0,
+      "offset": "0x414c50",
+      "note": "Assignment rule 8 map and count",
+      "expect": "6851517e1c000000",
+      "new": "6c5b127e1e000000"
+    },
+    {
+      "block": 0,
+      "offset": "0x24d2c",
+      "note": "Assignment map 0x7e515328",
+      "expect_sha256": "9088fee917e5a748c2f0b4f5458c1cbdabbd696291c69be6e605bae0ef779e8f",
+      "parts": [
+        {
+          "copy": "0x414308",
+          "length": 112
+        },
+        {
+          "hex": "6f00d0070f01d007"
+        }
+      ]
+    },
+    {
+      "block": 0,
+      "offset": "0x414c60",
+      "note": "Assignment rule 9 map and count",
+      "expect": "2853517e1c000000",
+      "new": "4c5d127e1e000000"
+    },
+    {
+      "block": 0,
+      "offset": "0x414c70",
+      "note": "Assignment rule 10 map and count",
+      "expect": "b852517e1c000000",
+      "new": "d45c127e1e000000"
+    },
+    {
+      "block": 0,
+      "offset": "0x24da4",
+      "note": "Assignment map 0x7e515398",
+      "expect_sha256": "9088fee917e5a748c2f0b4f5458c1cbdabbd696291c69be6e605bae0ef779e8f",
+      "parts": [
+        {
+          "copy": "0x414378",
+          "length": 112
+        },
+        {
+          "hex": "6f006f000f010f01"
+        }
+      ]
+    },
+    {
+      "block": 0,
+      "offset": "0x414c80",
+      "note": "Assignment rule 11 map and count",
+      "expect": "9853517e1c000000",
+      "new": "c45d127e1e000000"
+    },
+    {
+      "block": 0,
+      "offset": "0x414c90",
+      "note": "Assignment rule 12 map and count",
+      "expect": "9853517e1c000000",
+      "new": "c45d127e1e000000"
+    },
+    {
+      "block": 0,
+      "offset": "0x24e1c",
+      "note": "Assignment map 0x7e515408",
+      "expect_sha256": "9088fee917e5a748c2f0b4f5458c1cbdabbd696291c69be6e605bae0ef779e8f",
+      "parts": [
+        {
+          "copy": "0x4143e8",
+          "length": 112
+        },
+        {
+          "hex": "6f006f000f010f01"
+        }
+      ]
+    },
+    {
+      "block": 0,
+      "offset": "0x414ca0",
+      "note": "Assignment rule 13 map and count",
+      "expect": "0854517e1c000000",
+      "new": "3c5e127e1e000000"
+    },
+    {
+      "block": 0,
+      "offset": "0x24e94",
+      "note": "Assignment map 0x7e515478",
+      "expect_sha256": "9088fee917e5a748c2f0b4f5458c1cbdabbd696291c69be6e605bae0ef779e8f",
+      "parts": [
+        {
+          "copy": "0x414458",
+          "length": 112
+        },
+        {
+          "hex": "6f00d0070f01d007"
+        }
+      ]
+    },
+    {
+      "block": 0,
+      "offset": "0x414cb0",
+      "note": "Assignment rule 14 map and count",
+      "expect": "7854517e1c000000",
+      "new": "b45e127e1e000000"
+    },
+    {
+      "block": 0,
+      "offset": "0x24f0c",
+      "note": "Assignment map 0x7e5154e8",
+      "expect_sha256": "9088fee917e5a748c2f0b4f5458c1cbdabbd696291c69be6e605bae0ef779e8f",
+      "parts": [
+        {
+          "copy": "0x4144c8",
+          "length": 112
+        },
+        {
+          "hex": "6f006f000f010f01"
+        }
+      ]
+    },
+    {
+      "block": 0,
+      "offset": "0x414cc0",
+      "note": "Assignment rule 15 map and count",
+      "expect": "e854517e1c000000",
+      "new": "2c5f127e1e000000"
+    },
+    {
+      "block": 0,
+      "offset": "0x414cd0",
+      "note": "Assignment rule 16 map and count",
+      "expect": "e854517e1c000000",
+      "new": "2c5f127e1e000000"
+    },
+    {
+      "block": 0,
+      "offset": "0x414ce0",
+      "note": "Assignment rule 17 map and count",
+      "expect": "e854517e1c000000",
+      "new": "2c5f127e1e000000"
+    },
+    {
+      "block": 0,
+      "offset": "0x414cf0",
+      "note": "Assignment rule 18 map and count",
+      "expect": "e854517e1c000000",
+      "new": "2c5f127e1e000000"
+    },
+    {
+      "block": 0,
+      "offset": "0x414d00",
+      "note": "Assignment rule 19 map and count",
+      "expect": "e854517e1c000000",
+      "new": "2c5f127e1e000000"
+    },
+    {
+      "block": 0,
+      "offset": "0x414d10",
+      "note": "Assignment rule 20 map and count",
+      "expect": "e854517e1c000000",
+      "new": "2c5f127e1e000000"
+    },
+    {
+      "block": 0,
+      "offset": "0x414d20",
+      "note": "Assignment rule 21 map and count",
+      "expect": "e854517e1c000000",
+      "new": "2c5f127e1e000000"
+    },
+    {
+      "block": 0,
+      "offset": "0x414d30",
+      "note": "Assignment rule 22 map and count",
+      "expect": "e854517e1c000000",
+      "new": "2c5f127e1e000000"
+    },
+    {
+      "block": 0,
+      "offset": "0x414d40",
+      "note": "Assignment rule 23 map and count",
+      "expect": "e854517e1c000000",
+      "new": "2c5f127e1e000000"
+    },
+    {
+      "block": 0,
+      "offset": "0x414d50",
+      "note": "Assignment rule 24 map and count",
+      "expect": "e854517e1c000000",
+      "new": "2c5f127e1e000000"
+    },
+    {
+      "block": 0,
+      "offset": "0x414d60",
+      "note": "Assignment rule 25 map and count",
+      "expect": "e854517e1c000000",
+      "new": "2c5f127e1e000000"
+    },
+    {
+      "block": 0,
+      "offset": "0x414d70",
+      "note": "Assignment rule 26 map and count",
+      "expect": "e854517e1c000000",
+      "new": "2c5f127e1e000000"
+    },
+    {
+      "block": 0,
+      "offset": "0x414d80",
+      "note": "Assignment rule 27 map and count",
+      "expect": "8850517e1c000000",
+      "new": "7c5a127e1e000000"
+    },
+    {
+      "block": 0,
+      "offset": "0x414d90",
+      "note": "Assignment rule 28 map and count",
+      "expect": "f850517e1c000000",
+      "new": "f45a127e1e000000"
+    },
+    {
+      "block": 0,
+      "offset": "0x414da0",
+      "note": "Assignment rule 29 map and count",
+      "expect": "6851517e1c000000",
+      "new": "6c5b127e1e000000"
+    },
+    {
+      "block": 0,
+      "offset": "0x414db0",
+      "note": "Assignment rule 30 map and count",
+      "expect": "6851517e1c000000",
+      "new": "6c5b127e1e000000"
+    },
+    {
+      "block": 0,
+      "offset": "0x24f84",
+      "note": "Assignment map 0x7e515558",
+      "expect_sha256": "9088fee917e5a748c2f0b4f5458c1cbdabbd696291c69be6e605bae0ef779e8f",
+      "parts": [
+        {
+          "copy": "0x414538",
+          "length": 112
+        },
+        {
+          "hex": "6f006f000f010f01"
+        }
+      ]
+    },
+    {
+      "block": 0,
+      "offset": "0x414dc0",
+      "note": "Assignment rule 31 map and count",
+      "expect": "5855517e1c000000",
+      "new": "a45f127e1e000000"
+    },
+    {
+      "block": 0,
+      "offset": "0x24ffc",
+      "note": "Assignment map 0x7e5155c8",
+      "expect_sha256": "9088fee917e5a748c2f0b4f5458c1cbdabbd696291c69be6e605bae0ef779e8f",
+      "parts": [
+        {
+          "copy": "0x4145a8",
+          "length": 112
+        },
+        {
+          "hex": "6f006f000f010f01"
+        }
+      ]
+    },
+    {
+      "block": 0,
+      "offset": "0x414dd0",
+      "note": "Assignment rule 32 map and count",
+      "expect": "c855517e1c000000",
+      "new": "1c60127e1e000000"
+    },
+    {
+      "block": 0,
+      "offset": "0x414de0",
+      "note": "Assignment rule 33 map and count",
+      "expect": "b852517e1c000000",
+      "new": "d45c127e1e000000"
+    },
+    {
+      "block": 0,
+      "offset": "0x414df0",
+      "note": "Assignment rule 34 map and count",
+      "expect": "6851517e1c000000",
+      "new": "6c5b127e1e000000"
+    },
+    {
+      "block": 0,
+      "offset": "0x414e00",
+      "note": "Assignment rule 35 map and count",
+      "expect": "6851517e1c000000",
+      "new": "6c5b127e1e000000"
+    },
+    {
+      "block": 0,
+      "offset": "0x25074",
+      "note": "Assignment map 0x7e515638",
+      "expect_sha256": "9088fee917e5a748c2f0b4f5458c1cbdabbd696291c69be6e605bae0ef779e8f",
+      "parts": [
+        {
+          "copy": "0x414618",
+          "length": 112
+        },
+        {
+          "hex": "6f00d0070f01d007"
+        }
+      ]
+    },
+    {
+      "block": 0,
+      "offset": "0x414e10",
+      "note": "Assignment rule 36 map and count",
+      "expect": "3856517e1c000000",
+      "new": "9460127e1e000000"
+    },
+    {
+      "block": 0,
+      "offset": "0x250ec",
+      "note": "Assignment map 0x7e5156a8",
+      "expect_sha256": "9088fee917e5a748c2f0b4f5458c1cbdabbd696291c69be6e605bae0ef779e8f",
+      "parts": [
+        {
+          "copy": "0x414688",
+          "length": 112
+        },
+        {
+          "hex": "6f00d0070f01d007"
+        }
+      ]
+    },
+    {
+      "block": 0,
+      "offset": "0x414e20",
+      "note": "Assignment rule 37 map and count",
+      "expect": "a856517e1c000000",
+      "new": "0c61127e1e000000"
+    },
+    {
+      "block": 0,
+      "offset": "0x25164",
+      "note": "Assignment map 0x7e515718",
+      "expect_sha256": "9088fee917e5a748c2f0b4f5458c1cbdabbd696291c69be6e605bae0ef779e8f",
+      "parts": [
+        {
+          "copy": "0x4146f8",
+          "length": 112
+        },
+        {
+          "hex": "6f006f000f010f01"
+        }
+      ]
+    },
+    {
+      "block": 0,
+      "offset": "0x414e30",
+      "note": "Assignment rule 38 map and count",
+      "expect": "1857517e1c000000",
+      "new": "8461127e1e000000"
+    },
+    {
+      "block": 0,
+      "offset": "0x414e40",
+      "note": "Assignment rule 39 map and count",
+      "expect": "1857517e1c000000",
+      "new": "8461127e1e000000"
+    },
+    {
+      "block": 0,
+      "offset": "0x251dc",
+      "note": "Assignment map 0x7e515788",
+      "expect_sha256": "9088fee917e5a748c2f0b4f5458c1cbdabbd696291c69be6e605bae0ef779e8f",
+      "parts": [
+        {
+          "copy": "0x414768",
+          "length": 112
+        },
+        {
+          "hex": "6f006f000f010f01"
+        }
+      ]
+    },
+    {
+      "block": 0,
+      "offset": "0x414e50",
+      "note": "Assignment rule 40 map and count",
+      "expect": "8857517e1c000000",
+      "new": "fc61127e1e000000"
+    },
+    {
+      "block": 0,
+      "offset": "0x25254",
+      "note": "Assignment map 0x7e5157f8",
+      "expect_sha256": "9088fee917e5a748c2f0b4f5458c1cbdabbd696291c69be6e605bae0ef779e8f",
+      "parts": [
+        {
+          "copy": "0x4147d8",
+          "length": 112
+        },
+        {
+          "hex": "6f00d0070f01d007"
+        }
+      ]
+    },
+    {
+      "block": 0,
+      "offset": "0x414e60",
+      "note": "Assignment rule 41 map and count",
+      "expect": "f857517e1c000000",
+      "new": "7462127e1e000000"
+    },
+    {
+      "block": 0,
+      "offset": "0x252cc",
+      "note": "Assignment map 0x7e515868",
+      "expect_sha256": "9088fee917e5a748c2f0b4f5458c1cbdabbd696291c69be6e605bae0ef779e8f",
+      "parts": [
+        {
+          "copy": "0x414848",
+          "length": 112
+        },
+        {
+          "hex": "6f006f000f010f01"
+        }
+      ]
+    },
+    {
+      "block": 0,
+      "offset": "0x414e70",
+      "note": "Assignment rule 42 map and count",
+      "expect": "6858517e1c000000",
+      "new": "ec62127e1e000000"
+    },
+    {
+      "block": 0,
+      "offset": "0x414e80",
+      "note": "Assignment rule 43 map and count",
+      "expect": "6858517e1c000000",
+      "new": "ec62127e1e000000"
+    },
+    {
+      "block": 0,
+      "offset": "0x414e90",
+      "note": "Assignment rule 44 map and count",
+      "expect": "6858517e1c000000",
+      "new": "ec62127e1e000000"
+    },
+    {
+      "block": 0,
+      "offset": "0x414ea0",
+      "note": "Assignment rule 45 map and count",
+      "expect": "6858517e1c000000",
+      "new": "ec62127e1e000000"
+    },
+    {
+      "block": 0,
+      "offset": "0x414eb0",
+      "note": "Assignment rule 46 map and count",
+      "expect": "6858517e1c000000",
+      "new": "ec62127e1e000000"
+    },
+    {
+      "block": 0,
+      "offset": "0x414ec0",
+      "note": "Assignment rule 47 map and count",
+      "expect": "6858517e1c000000",
+      "new": "ec62127e1e000000"
+    },
+    {
+      "block": 0,
+      "offset": "0x414ed0",
+      "note": "Assignment rule 48 map and count",
+      "expect": "6858517e1c000000",
+      "new": "ec62127e1e000000"
+    },
+    {
+      "block": 0,
+      "offset": "0x414ee0",
+      "note": "Assignment rule 49 map and count",
+      "expect": "6858517e1c000000",
+      "new": "ec62127e1e000000"
+    },
+    {
+      "block": 0,
+      "offset": "0x414ef0",
+      "note": "Assignment rule 50 map and count",
+      "expect": "6858517e1c000000",
+      "new": "ec62127e1e000000"
+    },
+    {
+      "block": 0,
+      "offset": "0x414f00",
+      "note": "Assignment rule 51 map and count",
+      "expect": "6858517e1c000000",
+      "new": "ec62127e1e000000"
+    },
+    {
+      "block": 0,
+      "offset": "0x414f10",
+      "note": "Assignment rule 52 map and count",
+      "expect": "6858517e1c000000",
+      "new": "ec62127e1e000000"
+    },
+    {
+      "block": 0,
+      "offset": "0x414f20",
+      "note": "Assignment rule 53 map and count",
+      "expect": "6858517e1c000000",
+      "new": "ec62127e1e000000"
+    },
+    {
+      "block": 0,
+      "offset": "0x414f30",
+      "note": "Assignment rule 54 map and count",
+      "expect": "8850517e1c000000",
+      "new": "7c5a127e1e000000"
+    },
+    {
+      "block": 0,
+      "offset": "0x414f40",
+      "note": "Assignment rule 55 map and count",
+      "expect": "f850517e1c000000",
+      "new": "f45a127e1e000000"
+    },
+    {
+      "block": 0,
+      "offset": "0x414f50",
+      "note": "Assignment rule 56 map and count",
+      "expect": "6851517e1c000000",
+      "new": "6c5b127e1e000000"
+    },
+    {
+      "block": 0,
+      "offset": "0x414f60",
+      "note": "Assignment rule 57 map and count",
+      "expect": "6851517e1c000000",
+      "new": "6c5b127e1e000000"
+    },
+    {
+      "block": 0,
+      "offset": "0x25344",
+      "note": "Assignment map 0x7e5158d8",
+      "expect_sha256": "9088fee917e5a748c2f0b4f5458c1cbdabbd696291c69be6e605bae0ef779e8f",
+      "parts": [
+        {
+          "copy": "0x4148b8",
+          "length": 112
+        },
+        {
+          "hex": "6f006f000f010f01"
+        }
+      ]
+    },
+    {
+      "block": 0,
+      "offset": "0x414f70",
+      "note": "Assignment rule 58 map and count",
+      "expect": "d858517e1c000000",
+      "new": "6463127e1e000000"
+    },
+    {
+      "block": 0,
+      "offset": "0x253bc",
+      "note": "Assignment map 0x7e515948",
+      "expect_sha256": "9088fee917e5a748c2f0b4f5458c1cbdabbd696291c69be6e605bae0ef779e8f",
+      "parts": [
+        {
+          "copy": "0x414928",
+          "length": 112
+        },
+        {
+          "hex": "6f006f000f010f01"
+        }
+      ]
+    },
+    {
+      "block": 0,
+      "offset": "0x414f80",
+      "note": "Assignment rule 59 map and count",
+      "expect": "4859517e1c000000",
+      "new": "dc63127e1e000000"
+    },
+    {
+      "block": 0,
+      "offset": "0x414f90",
+      "note": "Assignment rule 60 map and count",
+      "expect": "b852517e1c000000",
+      "new": "d45c127e1e000000"
+    },
+    {
+      "block": 0,
+      "offset": "0x414fa0",
+      "note": "Assignment rule 61 map and count",
+      "expect": "6851517e1c000000",
+      "new": "6c5b127e1e000000"
+    },
+    {
+      "block": 0,
+      "offset": "0x414fb0",
+      "note": "Assignment rule 62 map and count",
+      "expect": "6851517e1c000000",
+      "new": "6c5b127e1e000000"
+    },
+    {
+      "block": 0,
+      "offset": "0x414fc0",
+      "note": "Assignment rule 63 map and count",
+      "expect": "3856517e1c000000",
+      "new": "9460127e1e000000"
+    },
+    {
+      "block": 0,
+      "offset": "0x414fd0",
+      "note": "Assignment rule 64 map and count",
+      "expect": "a856517e1c000000",
+      "new": "0c61127e1e000000"
+    },
+    {
+      "block": 0,
+      "offset": "0x25434",
+      "note": "Assignment map 0x7e5159b8",
+      "expect_sha256": "9088fee917e5a748c2f0b4f5458c1cbdabbd696291c69be6e605bae0ef779e8f",
+      "parts": [
+        {
+          "copy": "0x414998",
+          "length": 112
+        },
+        {
+          "hex": "6f006f000f010f01"
+        }
+      ]
+    },
+    {
+      "block": 0,
+      "offset": "0x414fe0",
+      "note": "Assignment rule 65 map and count",
+      "expect": "b859517e1c000000",
+      "new": "5464127e1e000000"
+    },
+    {
+      "block": 0,
+      "offset": "0x414ff0",
+      "note": "Assignment rule 66 map and count",
+      "expect": "b859517e1c000000",
+      "new": "5464127e1e000000"
+    },
+    {
+      "block": 0,
+      "offset": "0x254ac",
+      "note": "Assignment map 0x7e515a28",
+      "expect_sha256": "9088fee917e5a748c2f0b4f5458c1cbdabbd696291c69be6e605bae0ef779e8f",
+      "parts": [
+        {
+          "copy": "0x414a08",
+          "length": 112
+        },
+        {
+          "hex": "6f006f000f010f01"
+        }
+      ]
+    },
+    {
+      "block": 0,
+      "offset": "0x415000",
+      "note": "Assignment rule 67 map and count",
+      "expect": "285a517e1c000000",
+      "new": "cc64127e1e000000"
+    },
+    {
+      "block": 0,
+      "offset": "0x415010",
+      "note": "Assignment rule 68 map and count",
+      "expect": "f857517e1c000000",
+      "new": "7462127e1e000000"
+    },
+    {
+      "block": 0,
+      "offset": "0x25524",
+      "note": "Assignment map 0x7e515a98",
+      "expect_sha256": "9088fee917e5a748c2f0b4f5458c1cbdabbd696291c69be6e605bae0ef779e8f",
+      "parts": [
+        {
+          "copy": "0x414a78",
+          "length": 112
+        },
+        {
+          "hex": "6f006f000f010f01"
+        }
+      ]
+    },
+    {
+      "block": 0,
+      "offset": "0x415020",
+      "note": "Assignment rule 69 map and count",
+      "expect": "985a517e1c000000",
+      "new": "4465127e1e000000"
+    },
+    {
+      "block": 0,
+      "offset": "0x415030",
+      "note": "Assignment rule 70 map and count",
+      "expect": "985a517e1c000000",
+      "new": "4465127e1e000000"
+    },
+    {
+      "block": 0,
+      "offset": "0x415040",
+      "note": "Assignment rule 71 map and count",
+      "expect": "985a517e1c000000",
+      "new": "4465127e1e000000"
+    },
+    {
+      "block": 0,
+      "offset": "0x415050",
+      "note": "Assignment rule 72 map and count",
+      "expect": "985a517e1c000000",
+      "new": "4465127e1e000000"
+    },
+    {
+      "block": 0,
+      "offset": "0x415060",
+      "note": "Assignment rule 73 map and count",
+      "expect": "985a517e1c000000",
+      "new": "4465127e1e000000"
+    },
+    {
+      "block": 0,
+      "offset": "0x415070",
+      "note": "Assignment rule 74 map and count",
+      "expect": "985a517e1c000000",
+      "new": "4465127e1e000000"
+    },
+    {
+      "block": 0,
+      "offset": "0x415080",
+      "note": "Assignment rule 75 map and count",
+      "expect": "985a517e1c000000",
+      "new": "4465127e1e000000"
+    },
+    {
+      "block": 0,
+      "offset": "0x415090",
+      "note": "Assignment rule 76 map and count",
+      "expect": "985a517e1c000000",
+      "new": "4465127e1e000000"
+    },
+    {
+      "block": 0,
+      "offset": "0x4150a0",
+      "note": "Assignment rule 77 map and count",
+      "expect": "985a517e1c000000",
+      "new": "4465127e1e000000"
+    },
+    {
+      "block": 0,
+      "offset": "0x4150b0",
+      "note": "Assignment rule 78 map and count",
+      "expect": "985a517e1c000000",
+      "new": "4465127e1e000000"
+    },
+    {
+      "block": 0,
+      "offset": "0x4150c0",
+      "note": "Assignment rule 79 map and count",
+      "expect": "985a517e1c000000",
+      "new": "4465127e1e000000"
+    },
+    {
+      "block": 0,
+      "offset": "0x4150d0",
+      "note": "Assignment rule 80 map and count",
+      "expect": "985a517e1c000000",
+      "new": "4465127e1e000000"
+    },
+    {
+      "block": 0,
+      "offset": "0x2559c",
+      "note": "Assignment map 0x7e515b08",
+      "expect_sha256": "9088fee917e5a748c2f0b4f5458c1cbdabbd696291c69be6e605bae0ef779e8f",
+      "parts": [
+        {
+          "copy": "0x414ae8",
+          "length": 112
+        },
+        {
+          "hex": "6f006f000f010f01"
+        }
+      ]
+    },
+    {
+      "block": 0,
+      "offset": "0x4150e0",
+      "note": "Assignment rule 81 map and count",
+      "expect": "085b517e1c000000",
+      "new": "bc65127e1e000000"
+    },
+    {
+      "block": 0,
+      "offset": "0x25614",
+      "note": "Assignment map 0x7e515b78",
+      "expect_sha256": "9088fee917e5a748c2f0b4f5458c1cbdabbd696291c69be6e605bae0ef779e8f",
+      "parts": [
+        {
+          "copy": "0x414b58",
+          "length": 112
+        },
+        {
+          "hex": "6f006f000f010f01"
+        }
+      ]
+    },
+    {
+      "block": 0,
+      "offset": "0x4150f0",
+      "note": "Assignment rule 82 map and count",
+      "expect": "785b517e1c000000",
+      "new": "3466127e1e000000"
+    },
+    {
+      "block": 0,
+      "offset": "0x256e0",
+      "note": "Direct selectors plus Picture Mode",
+      "expect_sha256": "3d6876a0146de8576eb2395a858de1213d1b92c65b779df3a331cfd5a4584546",
+      "parts": [
+        {
+          "copy": "0xb489dc",
+          "length": 224
+        },
+        {
+          "hex": "6f0000006f000000d007000008580000d0070000d0070000d0070000d0070000"
+        }
+      ]
+    },
+    {
+      "block": 0,
+      "offset": "0x8f8c7d",
+      "expect": "82cd7686a008",
+      "new": "dc63cb72ffcb",
+      "note": "Shooting key dispatch"
+    },
+    {
+      "block": 0,
+      "offset": "0x257e0",
+      "expect": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+      "new": "82aa6fc808faca0f01c94276fcc932000001c80afcc936000001c931ddf15b0a00e010a001c021a004c11dfca8a03d5260f8e002c812fca8803d5260f8e001c807dc76348d00dc79348d00ddc9ba8c00a008dc51348d00",
+      "note": "Check event, mode dial and shutter before direct selection"
+    },
+    {
+      "block": 0,
+      "offset": "0x8fe836",
+      "expect": "fc99c47e",
+      "new": "0067127e",
+      "note": "Direct selector table"
+    },
+    {
+      "block": 0,
+      "offset": "0x8fe83c",
+      "expect": "fc99c47e",
+      "new": "0067127e",
+      "note": "Direct selector first entry"
+    },
+    {
+      "block": 0,
+      "offset": "0x8fe912",
+      "expect": "c917",
+      "new": "ca17",
+      "note": "Skip the unused preset-9 write on opening Picture Mode"
+    }
+  ]
+}

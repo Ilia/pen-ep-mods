@@ -72,7 +72,7 @@ update test.
 
 | Spec | SHA-256 | State |
 |---|---|---|
-| `builds/e-pl8-v27-crops-sd-bank-2.json` | `74e01f44aef695afe5a19e0a82dd8a38b7c7847730b7a53f2945ae5cc5655e81` | Built, [exFAT reservation revision and camera test](../releases/e-pl8-v27-sd-bank-test.md). No camera result. |
+| `builds/e-pl8-v27-crops-sd-bank-2.json` | `74e01f44aef695afe5a19e0a82dd8a38b7c7847730b7a53f2945ae5cc5655e81` | On camera, [two pairs without LOOKS](../releases/e-pl8-v27-sd-bank-test.md#camera-result-without-looks). ART2 description needs checking. Original ART5 staged. |
 | `builds/e-pl8-v27-crops-sd-bank.json` | `4288c5d397e2b98dbf108b9540c4302374f6ef64d38c39eedcf7cc09d2783bc1` | Superseded (`330d05e`): [no reads on exFAT](../releases/e-pl8-v27-sd-bank-test.md#sdxc-and-exfat). Lab only. |
 
 For revision 2, from the root with Node, om-emu and the pinned ORF

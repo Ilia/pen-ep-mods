@@ -1,6 +1,8 @@
 # E-PL8 2.7 · private SD bank camera test
 
-**Camera candidate: revision 2 (`74e01f44aef6…`).** It passed 21 native
+**On camera: revision 2 (`74e01f44aef6…`).** The first two
+[captures without LOOKS](#camera-result-without-looks) decoded.
+It passed 21 native
 guest starts: 12 FAT16 regression boots, a saved-XPN FAT16 remount,
 four SDXC/exFAT boots and four card-fault scenarios.
 A physical startup with the original ART5 file
@@ -21,7 +23,7 @@ contains six separate LUTs. Keep those off the update card.
 
 | Image | SHA-256 |
 |---|---|
-| [Revision 2](../specs/issue-207-epl8.md#private-sd-bank), pending camera test | `74e01f44aef695afe5a19e0a82dd8a38b7c7847730b7a53f2945ae5cc5655e81` |
+| [Revision 2](../specs/issue-207-epl8.md#private-sd-bank), ART5 test pending | `74e01f44aef695afe5a19e0a82dd8a38b7c7847730b7a53f2945ae5cc5655e81` |
 | Superseded first bank, lab only | `4288c5d397e2b98dbf108b9540c4302374f6ef64d38c39eedcf7cc09d2783bc1` |
 | Official 1.1 recovery: `build/epl8-recovery/stock-1.1/923aab3d8e76/card/` | `923aab3d8e761c3b4a3108bcc6059b10ff6a9055a0630e0aea8a4707c59daeeb` |
 | Working ORF revision: `build/epl8-stages/e-pl8-v27-crops-exif-2/c560da58907b/card/` | `c560da58907b56ec20bd0fd3046343fa972dc324294c9863ed130f1426596326` |
@@ -65,6 +67,30 @@ successful official 1.1 recovery procedure with no LOOKS folder.
 If all names stay built-in at a step with files, report that separately.
 It may mean the files arrived after first live view. There is no live
 reload. A stable boot alone does not prove the loader ran.
+
+## Camera result without LOOKS
+
+On 28 December the owner reported completing the initial startup and
+shooting steps. The returned LUMIX card had no LOOKS folder. The
+updater still matched revision 2. Playback and the no-card display
+were not separately described.
+
+| Pair | Effect `0x052f` in both | JPEG and ORF `ImageDescription` | SHA-256 prefixes, JPEG / ORF |
+|---|---|---|---|
+| `PC280244` | 6, 1280 | TRI-X 400 | `a8e73051febd` / `585fa626312f` |
+| `PC280245` | 1, 4352 | OLYMPUS DIGITAL CAMERA | `61c4f484131b` / `b1ddbf9b136d` |
+
+Both shots recorded 1/45 s at ISO 1600. Pillow decoded both 4608×1704
+JPEGs, monochrome then colour. LibRaw unpacked and rendered both
+4640×3472 ORFs with the centred XPN crop `(0,876,4607,2579)`.
+The second pair matches the effect ID of the earlier PRO-MIST shot
+`PC270232` but lacks the name. The effect alone does not establish the
+selected variant. Repeat ART2 I with the displayed name confirmed.
+
+After checking the files, the lab removed the verified updater and
+staged only the original `LOOKS/ART5.LUT`. Its 722 bytes matched the
+SHA-256 in step 3 on read-back. The card was safely ejected. The
+original boot-loop input still needs a normal cold start.
 
 ## SDXC and exFAT
 

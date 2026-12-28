@@ -87,7 +87,7 @@ with the [same prerequisites](issue-209-epl8.md#builds-reproduce-and-rebuild).
 
 | Spec | SHA-256 | State |
 |---|---|---|
-| `builds/e-pl8-v27-crops-sd-14-2.json` | `66db8ec6837e4261e0d31a66d7939c7a62ba316a81bdf246fb59028761a5eb52` | Built: [white pass trial](issue-209-epl8.md#revision-2-camera-test). Camera pending. |
+| `builds/e-pl8-v27-crops-sd-14-2.json` | `66db8ec6837e4261e0d31a66d7939c7a62ba316a81bdf246fb59028761a5eb52` | On camera: [ART11/12 recovered at 0.508/0.504 of stock, Vintage I named in both formats, II/III stayed stock](issue-209-epl8.md#revision-2-result). |
 | `builds/e-pl8-v27-crops-sd-14.json` | `3f4bf3600fb56269c3e556056062b2ceb0b12809faa18130be46a2c20cf23b6a` | On camera: [ART11 black, ART12 nearly black, both RAW images intact](issue-209-epl8.md#first-ordered-set). Stock fallback passed. ART13 I pending. |
 | `builds/e-pl8-v27-crops-sd-bank-4.json` | `81158031a0054f1dd7f1b8f2c5747aeb0b74ceab5cffbecb1fa7dbcbc85b4593` | [Startup loader passed](../releases/e-pl8-v27-sd-bank-test.md#revision-4-art4-control). ART2/4 metadata failed with both ratios. |
 | `builds/e-pl8-v27-crops-sd-bank-3.json` | `3c3361ac2b02b9edccc24cad0106b46b32e003d5792a20b6a184ef5a84a3b446` | On camera, [ART5 accepted but both pairs kept TRI-X 400](../releases/e-pl8-v27-sd-bank-test.md#revision-3-art5-only). |

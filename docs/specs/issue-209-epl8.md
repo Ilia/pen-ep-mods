@@ -1,15 +1,17 @@
 # E-PL8 2.7 — fourteen SD looks
 
 [Scope](https://github.com/Ilia/pen-ep-mods/issues/209): extend the
-[six-slot camera pass](issue-196-epl8.md) to the first variant of all
-14 ART families. Keep stock Fn and the nine ratios. Use **OK → Picture
+[six-slot camera pass](issue-196-epl8.md) to all 14 ART families. From
+revision 3, a valid file should override saved variants and secondary
+effects for its slot without changing the saved settings. Keep stock Fn
+and the nine ratios. Use **OK → Picture
 Mode**. No live reload: restart after changing the files.
 
 ## Builds: reproduce and rebuild
 
 | Spec | Updater SHA-256 | State |
 |---|---|---|
-| `builds/e-pl8-v27-crops-sd-14-2.json` | `66db8ec6837e4261e0d31a66d7939c7a62ba316a81bdf246fb59028761a5eb52` | Built: [revision 2 preserves the white passes](#revision-2-camera-test). Camera pending. |
+| `builds/e-pl8-v27-crops-sd-14-2.json` | `66db8ec6837e4261e0d31a66d7939c7a62ba316a81bdf246fb59028761a5eb52` | On camera: [ART11/12 recovered, Vintage I passed](#revision-2-result). II and III stayed stock. |
 | `builds/e-pl8-v27-crops-sd-14.json` | `3f4bf3600fb56269c3e556056062b2ceb0b12809faa18130be46a2c20cf23b6a` | On camera: [ART11/12 JPEG rendering failed](#camera-result). ART13 I pending. Do not use the ART11/12 files for shooting. |
 
 Local read-only copy: `build/epl8-stages/e-pl8-v27-crops-sd-14/3f4bf3600fb5/`.
@@ -271,6 +273,30 @@ Stop on a reset, hang, write error or failed playback.
    the custom curve as well as a usable JPEG and correct descriptions.
    If the native effects obscure the result, compare a second curve in
    the same slots after a normal restart.
+
+## Revision 2 result
+
+All seven pairs decoded at 4608×3456 JPEG and 4640×3472 RAW, 1/60 s,
+ISO 1600. Both descriptions matched in every pair. Stock means
+`OLYMPUS DIGITAL CAMERA`. The ratio compares median JPEG luma at matched
+RAW levels against `PC280293` over 91 shared bins.
+
+| Capture | Selection | JPEG and ORF description | Mean luma | Ratio |
+|---|---|---|---:|---:|
+| PC280293 | ART3 | SD ORANGE TEAL | 114.93 | 1 |
+| PC280294 | ART11 | SD DARK 11 | 68.59 | 0.563 |
+| PC280295 | ART12 | SD DARK 12 | 122.91 | 0.960 |
+| PC280296 | ART13 as found: II (37) | Stock | 150.15 | 1.371 |
+| PC280297 | ART13 I (36) | SD DARK 13 | 69.93 | 0.677 |
+| PC280298 | ART13 II (37) | Stock | 150.52 | 1.371 |
+| PC280299 | ART13 III (38) | Stock | 118.65 | 1.010 |
+
+Against their own no-file controls `PC280289/290`, ART11/12 measured
+0.508/0.504 over 84 shared bins. Both saved detail and applied the
+half curve. Their different ratios against ART3 show that identical
+files alone do not guarantee identical rendering. All fourteen first
+variants have now saved their names in both formats across the two
+builds. This set did not include ART14.
 
 ## Camera test
 

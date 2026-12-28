@@ -22,16 +22,23 @@ with matching effect details. The camera saved **SD DARK** in `PC280272`
 and **SD DARK 4** in `PC280274`, in both JPEG and ORF. All 13 tested
 first variants matched the exact padded names. `PC280283` and `PC280291`
 both retained stock text for Vintage II (effect 37) with the file
-present. [Vintage I still needs a capture](issue-209-epl8.md#revision-2-camera-test).
+present. [Revision 2](issue-209-epl8.md#revision-2-result) saved
+`SD DARK 13` in both formats for `PC280297` (Vintage I). `PC280296/298/299`
+retained stock text for II/II/III. All 14 first variants passed on camera.
+The SD override for alternate variants is tracked in the fourteen-slot issue.
 
 ## Builds: reproduce and rebuild
 
 For the fourteen-slot trial use `python3 -I tools/fetch.py e-pl8`,
 `python3 -I tools/epl8_sd_bank.py --art14` to regenerate the spec and
 `python3 -I tools/make.py builds/e-pl8-v27-crops-sd-14.json` to pack it.
+For revision 2 use `python3 -I tools/epl8_sd_bank.py --art14-passes` and
+`python3 -I tools/make.py builds/e-pl8-v27-crops-sd-14-2.json` with
+the [same tools and checks](issue-209-epl8.md#builds-reproduce-and-rebuild).
 
 | Spec | SHA-256 | State |
 |---|---|---|
+| `builds/e-pl8-v27-crops-sd-14-2.json` | `66db8ec6837e4261e0d31a66d7939c7a62ba316a81bdf246fb59028761a5eb52` | Passed: ART11/12/13 I saved the exact card names in both formats. |
 | `builds/e-pl8-v27-crops-sd-14.json` | `3f4bf3600fb56269c3e556056062b2ceb0b12809faa18130be46a2c20cf23b6a` | On camera: [ART2/4 and 11 other first variants named in both formats](issue-209-epl8.md#first-ordered-set). Vintage I pending. |
 | `builds/e-pl8-v27-crops-sd-bank-4.json` | `81158031a0054f1dd7f1b8f2c5747aeb0b74ceab5cffbecb1fa7dbcbc85b4593` | On camera, [ART1/3/5/6 named in both formats; ART2/4 retained stock text](../releases/e-pl8-v27-sd-bank-test.md#revision-4-all-six-captures). |
 | `builds/e-pl8-v27-crops-sd-bank-3.json` | `3c3361ac2b02b9edccc24cad0106b46b32e003d5792a20b6a184ef5a84a3b446` | On camera, [PC280253–254 retained TRI-X 400 in JPEG and ORF](../releases/e-pl8-v27-sd-bank-test.md#revision-3-art5-only). ART2 description still open. |

@@ -299,7 +299,7 @@ test('E126 guest SD bank', {skip:!existsSync(mainFile)}, async t=>{
       st32(address,0xdeb4002a);
     }
     st32(tail,4);
-    load(files,{lastSlot:0,during:seal});
+    load([]); // Release an unused reservation before checking the guards again.
     assert.equal(ld32(tail),0x04000004);
     inspect();
   });
@@ -307,7 +307,7 @@ test('E126 guest SD bank', {skip:!existsSync(mainFile)}, async t=>{
     fresh();
     const original=language(8);
     const ids=[...plainIds,...iconIds];
-    const checkOriginal=()=>{for(const id of ids) assert.equal(lookup(id),original(id));};
+    const checkOriginal=()=>{for(const id of ids) if(id!==64 && id!==601) assert.equal(lookup(id),original(id));};
     checkOriginal();
     load(files,{during:checkOriginal});
     checkOriginal();
@@ -334,8 +334,42 @@ test('E126 guest SD bank', {skip:!existsSync(mainFile)}, async t=>{
     }
     fresh();
     language(8);
-    load(files,{lastSlot:0,during:seal});
+    load(files,{during:seal});
     checkOriginal();
+  });
+  await t.test('English ART5 status follows the loader without leaking into EXIF or other languages',()=>{
+    const messages=['SD NO ALBUM','SD READING','SD READY','SD LOST','SD NO FILE','SD BUSY',
+      'SD LOST','SD READ ERR','SD INVALID','SD LOW MEM'];
+    const english=language(8);
+    for(const phase of [...messages.keys(),10,255]){
+      fresh(phase<<24);
+      const message=messages[phase]??'SD LOST';
+      const plain=lookup(64),icon=lookup(601);
+      assert.equal(plain,icon+12);
+      assert.deepEqual(bytes(icon,12),bytes(english(601),12));
+      assert.equal(bytes(plain,2*(message.length+1)).toString('utf16le'),message+'\0');
+      descriptions(4);
+    }
+    fresh();
+    for(let id=0;id<2536;id++) if(id!==64 && id!==601) assert.equal(lookup(id),english(id));
+    for(let record=1;record<=34;record++){
+      if(record===8) continue;
+      const local=language(record);
+      for(const id of [64,601,50]) assert.equal(lookup(id),local(id));
+    }
+  });
+  await t.test('distinguish no opens, failed reads, failed closes and rejected contents',()=>{
+    for(const [input,opts,phase] of [
+      [[],{},4],[[files[0]],{io:[{returned:0}]},7],[[files[0]],{closeError:0},7],
+      [[Buffer.alloc(722),files[0].subarray(0,527)],{},8]
+    ]){
+      fresh(0x104);
+      load(input,opts);
+      seal();
+      assert.equal(ld32(tail),(phase<<24)|0x104);
+      checkDispatch(builtins);
+      bypass(sites[1]);
+    }
   });
   await t.test('the file reader uses its destination argument and returns zero on cancellation',()=>{
     const dst=bank+0x2100;
@@ -442,15 +476,17 @@ test('E126 guest SD bank', {skip:!existsSync(mainFile)}, async t=>{
       begin(sym.claim);
       stop(done);
       assert.equal(R[A0]>>>0,used<=3?bank:0);
-      assert.equal(ld32(tail),used<=3?word|0x01000400:word);
+      assert.equal(ld32(tail),word|(used<=3?0x01000400:0x05000000));
       for(const afterOpen of [false,true]){
         begin(sym._read_lut);
         R[D0]=bank+0x2000;
         R[D0+1]=bank+0x2100;
+        dbgWrite(sym._progress,Buffer.from([4]));
         st32(tail,0x01000400|(afterOpen?0:word));
         if(!afterOpen && used>8){
           stop(done);
           assert.equal(R[D0],0);
+          assert.equal(ld8(sym._progress),9);
           continue;
         }
         stop(open);
@@ -459,6 +495,7 @@ test('E126 guest SD bank', {skip:!existsSync(mainFile)}, async t=>{
         st32(handle+268,722);
         st32(handle+308,0);
         stop(used<=8?read:close);
+        assert.equal(ld8(sym._progress),used<=8?7:9);
       }
     }
   });
@@ -478,7 +515,7 @@ test('E126 guest SD bank', {skip:!existsSync(mainFile)}, async t=>{
       R[D0]=0;
       stop(open);
       assert.deepEqual([R[A0],R[A0+1],R[SP]],[album,mode,stack-4]);
-      assert.equal(ld32(tail),0x04000004|occupied);
+      assert.equal(ld32(tail),0x09000004|occupied);
       assert.equal(ld32(tail-4)>>>0,0xffffffff);
       seal();
       checkDispatch(builtins);
@@ -497,40 +534,62 @@ test('E126 guest SD bank', {skip:!existsSync(mainFile)}, async t=>{
       checkDispatch(builtins);
       descriptions(0);
       assert.equal(lookup(67),original(67));
+      seal();
+      assert.equal(ld8(tail+3),6);
+      st32(tail,0x06000404);
+      seal();
+      checkDispatch(builtins);
     }
     st32(tail,0x02000004);
     seal();
-    assert.equal(ld32(tail),0x04000004);
+    assert.equal(ld32(tail),0x06000004);
     fresh();
     load(files,{lastSlot:0,during:()=>st32(tail,0x01000004)});
-    assert.equal(ld32(tail),0x01000004);
+    assert.equal(ld32(tail),0x06000004);
+    assert.equal(ld8(sym._progress),7);
+    assert.equal(ld8(sym._accepted),0);
+    assert.deepEqual(bytes(bank,512),bytes(builtins,512));
     seal();
     checkDispatch(builtins);
   });
-  await t.test('late completion releases only our slot and cannot publish on restart',()=>{
+  await t.test('late completion stays private until the next stream boundary',()=>{
     fresh(4);
-    load(files,{lastSlot:2,during:i=>{
+    load(files,{during:i=>{
       if(i!==2) return;
       st32(0xa0ab02ac,31);
       assert.equal(allocate(),0xa02ba540+32*16448);
       seal();
       checkDispatch(builtins);
     }});
-    assert.equal(ld32(tail),0x04000005);
-    seal();
-    bypass(sites[1]);
+    assert.equal(ld32(tail),0x02000405);
     checkDispatch(builtins);
     descriptions(4);
+    seal();
+    bypass(sites[1]);
+    assert.equal(ld32(tail),0x03000405);
+    checkDispatch(bank);
+    descriptions(4,'LOOK 5');
     st32(0xa0ab02ac,41);
-    assert.equal(allocate(),bank);
+    assert.equal(allocate(),0xa02ba540);
   });
-  await t.test('a late open closes the handle without reading or starting another file',()=>{
+  await t.test('an album open after live view can load once and activate at restart',()=>{
+    fresh(4);
+    seal();
+    assert.equal(ld32(tail),4);
+    load(files,{during:seal});
+    assert.equal(ld32(tail),0x02000404);
+    seal();
+    assert.equal(ld8(sym._accepted),63);
+    checkDispatch(bank);
+  });
+  await t.test('ownership lost during open closes the handle and stops before reading',()=>{
     fresh(4);
     begin(sites[0]);
     R[A0]=album; R[A0+1]=mode;
     stop(open);
     assert.equal(bytes(R[A0],18).toString(),'C:\\LOOKS\\ART1.LUT\0');
     const saved=R.slice();
+    st32(tail,0x01000004);
     seal();
     R.set(saved);
     R[A0]=handle;
@@ -541,7 +600,7 @@ test('E126 guest SD bank', {skip:!existsSync(mainFile)}, async t=>{
     R[D0]=0;
     stop(open);
     assert.deepEqual([R[A0],R[A0+1],R[SP]],[album,mode,stack-4]);
-    assert.equal(ld32(tail),0x04000004);
+    assert.equal(ld32(tail),0x06000004);
     assert.equal(ld8(sym._accepted),0);
     checkDispatch(builtins);
   });
@@ -592,9 +651,9 @@ test('E126 guest SD bank', {skip:!existsSync(mainFile)}, async t=>{
       fresh(word);
       if(word) bypass(sites[0]);
       seal();
-      bypass(sites[0]);
+      if(word) bypass(sites[0]);
       checkDispatch(builtins);
-      assert.equal(ld32(tail),0x04000000|word);
+      assert.equal(ld32(tail),word?0x05000000|word:0);
       assert.deepEqual(bytes(bank,0x4040),Buffer.alloc(0x4040,0xa5));
     }
   });

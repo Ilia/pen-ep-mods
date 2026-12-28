@@ -78,7 +78,7 @@ let bankTrial;
 if(options['trial-sd-bank']!==undefined){
   assert.ok(native,'SD bank replay requires --native');
   const {bankReplay}=await import('./sd-bank.mjs');
-  const parent=options.candidate==='e-pl8-v27-crops-sd-bank-2' ? loadFirmware('e-pl8-v27-crops-exif-2').rom : undefined;
+  const parent=options.candidate==='e-pl8-v27-crops-sd-bank-3' ? loadFirmware('e-pl8-v27-crops-exif-2').rom : undefined;
   bankTrial=bankReplay(fw.rom,options['trial-sd-bank'],parent);
 }
 if(options['trial-buffered-lut']){

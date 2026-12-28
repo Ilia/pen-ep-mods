@@ -73,18 +73,21 @@ update test.
 
 | Spec | SHA-256 | State |
 |---|---|---|
+| `builds/e-pl8-v27-crops-sd-bank-3.json` | `3c3361ac2b02b9edccc24cad0106b46b32e003d5792a20b6a184ef5a84a3b446` | Built, [late reads and English ART5 diagnostics](../releases/e-pl8-v27-sd-bank-test.md#revision-3-camera-test). Camera pending. |
 | `builds/e-pl8-v27-crops-sd-bank-2.json` | `74e01f44aef695afe5a19e0a82dd8a38b7c7847730b7a53f2945ae5cc5655e81` | On camera, ART5 boot and playback passed. [SD name and dark curve failed; ART2 description still stock](../releases/e-pl8-v27-sd-bank-test.md#camera-result-with-six-files). |
 | `builds/e-pl8-v27-crops-sd-bank.json` | `4288c5d397e2b98dbf108b9540c4302374f6ef64d38c39eedcf7cc09d2783bc1` | Superseded (`330d05e`): [no reads on exFAT](../releases/e-pl8-v27-sd-bank-test.md#sdxc-and-exfat). Lab only. |
 
-For revision 2, from the root with Node, om-emu and the pinned ORF
+For revision 3, from the root with Node, om-emu and the pinned ORF
 revision spec, skip the generator for the checked-in spec:
 
 ```sh
 python3 -I tools/fetch.py e-pl8
 python3 -I tools/epl8_sd_bank.py
-python3 -I tools/make.py builds/e-pl8-v27-crops-sd-bank-2.json
+python3 -I tools/make.py builds/e-pl8-v27-crops-sd-bank-3.json
 ```
 
+For revision 2 use `03f2ac9` for the same fetch, generator and packed
+tests, with `python3 -I tools/make.py builds/e-pl8-v27-crops-sd-bank-2.json`.
 For the first bank use `330d05e` for the same fetch, generator and
 packed tests, with `python3 -I tools/make.py builds/e-pl8-v27-crops-sd-bank.json`.
 

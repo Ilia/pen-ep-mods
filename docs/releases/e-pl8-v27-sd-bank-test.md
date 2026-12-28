@@ -1,5 +1,10 @@
 # E-PL8 2.7 · private SD bank camera test
 
+**Revision 3 passed 12 native emulator starts and is ready for the
+[camera test](#revision-3-camera-test).**
+It can select files that finish loading after live view starts. If it
+does not select them, check the English ART5 row for a diagnostic.
+
 **On camera: revision 2 (`74e01f44aef6…`).** The original ART5 file
 [no longer triggered a boot loop in this test](#camera-result-with-art5-only),
 but the camera kept the built-in name. With [all six files](#camera-result-with-six-files)
@@ -18,18 +23,20 @@ physical cause is still unknown.
 
 ## Files on the Mac mini
 
-Revision 2 is `build/epl8-stages/e-pl8-v27-crops-sd-bank-2/74e01f44aef6/`.
-Its `card/` contains just `DCOLYMP/E1269999.BIN`. Its `fixtures/LOOKS/`
-contains six separate LUTs. Keep those off the update card.
+Revision 3: `build/epl8-stages/e-pl8-v27-crops-sd-bank-3/3c3361ac2b02/`.
+Revision 2: `build/epl8-stages/e-pl8-v27-crops-sd-bank-2/74e01f44aef6/`.
+Each `card/` contains just `DCOLYMP/E1269999.BIN`. The separate
+`fixtures/LOOKS/` contains the same six LUTs for both trials.
 
 | Image | SHA-256 |
 |---|---|
+| [Revision 3](../specs/issue-207-epl8.md#private-sd-bank), diagnostic | `3c3361ac2b02b9edccc24cad0106b46b32e003d5792a20b6a184ef5a84a3b446` |
 | [Revision 2](../specs/issue-207-epl8.md#private-sd-bank), six-file check failed | `74e01f44aef695afe5a19e0a82dd8a38b7c7847730b7a53f2945ae5cc5655e81` |
 | Superseded first bank, lab only | `4288c5d397e2b98dbf108b9540c4302374f6ef64d38c39eedcf7cc09d2783bc1` |
 | Official 1.1 recovery: `build/epl8-recovery/stock-1.1/923aab3d8e76/card/` | `923aab3d8e761c3b4a3108bcc6059b10ff6a9055a0630e0aea8a4707c59daeeb` |
 | Working ORF revision: `build/epl8-stages/e-pl8-v27-crops-exif-2/c560da58907b/card/` | `c560da58907b56ec20bd0fd3046343fa972dc324294c9863ed130f1426596326` |
 
-## Camera sequence
+## Update procedure
 
 Use a charged battery, back up the card and keep the official 1.1
 recovery image available. Check the SHA-256 of `DCOLYMP/E1269999.BIN`
@@ -42,6 +49,90 @@ Only change cards or files while the camera is off.
 playback.** Record the step, whether live view appeared, the time to
 failure and any LED pattern. For a startup failure use the previously
 successful official 1.1 recovery procedure with no LOOKS folder.
+
+## Revision 3 camera test
+
+1. Use the [update procedure](#update-procedure) with revision 3 and
+   no LOOKS folder. Check normal startup without a card. Power off.
+2. Use the six verified files and **no updater**. Start normally in
+   A or M with English menus. In **OK → Picture Mode**, note the
+   exact ART5 and ART2 names. Use the first variant where offered.
+3. Return to live view, wait ten seconds and press **MENU** twice
+   to open and close the main menu. Check ART5 and ART2 again.
+   Report both readings even if the names did not change.
+4. If ART5 shows **SD TRI-X** and ART2 shows **SD DARK**, take Natural,
+   ART2 and ART5 RAW+JPEG pairs of the same scene at fixed exposure,
+   ISO and white balance. Check playback, then repeat the name check
+   after a cold start. If the names did not load, report the status
+   first. There is no need to repeat the comparison photographs.
+
+| English ART5 before selection | Meaning |
+|---|---|
+| SD NO ALBUM | No album attempt recorded yet. This can also happen if the state was cleared. |
+| SD READING | Loading is still in progress. |
+| SD READY | At least one file passed. Waiting for live view to start again. |
+| SD NO FILE | No file opened successfully. This also covers path and open errors. |
+| SD BUSY | The initial memory reservation failed. |
+| SD LOST | The ownership or state check failed. |
+| SD READ ERR | A file opened but failed the size, position, read or close checks. |
+| SD INVALID | A complete read reached validation but no file passed. |
+| SD LOW MEM | The loader skipped an open or read because there was too little free memory. |
+
+When any file passes, the selected bank supplies normal names for
+all slots. Missing or rejected slots retain built-in names. A plain
+**TRI-X 400** with the six files therefore needs the other names too.
+The diagnostic text never substitutes for a photograph's description.
+ART2's separate stock description remains under investigation.
+
+## Revision 3 verification
+
+The builder reproduced the pinned spec and checked all three decoded
+blocks. The loader occupies 2,496 bytes at MAIN `+3a400`. Revision 3
+changes 2,522 decoded MAIN bytes against the ORF revision. MAIN SHA-256:
+`a261cb494571c70044a5e46f311f7a1648c42ca4283b9e26004ce6a1fb736d0d`.
+
+In bounded replay the packed MAIN matched the separately linked image.
+The guest started live view before the album open with allocation word
+`0x104`. Another stream start during each read left built-ins selected.
+After completion the next stream start selected exactly the valid files
+in all 64 subsets of the six camera fixtures. All 384 table selections,
+768 English name lookups and 1,152 serialisations matched. The slot
+guard remained intact. The harness supplied file replies and first-variant
+shot fields. This does not verify physical SD timing or the camera's
+ART2 variant field.
+
+All 20 bounded tests passed. The seven checked loader routines ran
+204/204 instructions, with maximum CRAP 16 in the reader. The suite
+caught 178/179 instruction deletions and 11/11 targeted host mutations
+(189/190, 99.47%). The surviving deletion of `cmp 0,d0` at `+3a423`
+is equivalent: the preceding `and` already sets the zero flag tested
+by `bne`. Replaying all 2,048 allocation maps with and without the
+comparison returned identical addresses and allocator words.
+
+The packed updater passed the reset, peaking, crop, release, tone and
+EXIF gate. All eight native tests passed across twelve starts. The
+original ART5 file loaded on creation and remount. The English screen
+changed only for ART5 when comparing an empty LOOKS folder with ART5
+alone. No card, blank media, malformed files and the six size boundaries
+gave the expected selections. Each run reached the periodic watchdog
+call, processed more than 59 frames and restarted live view. No watched
+fault, CPU store to MAIN or the slot guard, or card transfer into MAIN
+was observed.
+
+| Six synthetic files on FAT16, delay per queued read | Reads | First stream | Load finished | Selected all six |
+|---|---:|---:|---:|---|
+| 1 ms | 24 | 221.73 ms | 131.79 ms | First stream |
+| 5 ms | 24 | 222.19 ms | 253.87 ms | After MENU return |
+| 50 ms | 24 | 221.92 ms | 1,323.10 ms | After MENU return |
+| 150 ms | 24 | 221.80 ms | 3,709.55 ms | After MENU return |
+
+The lab delayed completion interrupts after copying the data. In the
+three late cases the guest used built-ins during loading and while
+ready, then selected the complete bank at the next stream start.
+Revision 2 kept built-ins in all three. The owner's SDXC card and
+physical startup timing still need checking on revision 3.
+
+## Revision 2 camera sequence
 
 1. **No card.** Cold start and wait ten seconds. A no-card warning is
    expected. Check that live view stays up and MENU opens and closes.

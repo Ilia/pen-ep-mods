@@ -1,7 +1,8 @@
 /* E126 private SD bank trial. The second allocator word covers slots
    32..42. The top byte is unused by the stock bitmap operations.
    All transitions run inside the stock allocator lock (+22c7).
-   0 idle, 1 loading, 2 complete, 3 selected, 4 built-ins for this boot. */
+   0 no album yet, 1 loading, 2 ready, 3 selected. Terminal failures:
+   4 no file, 5 busy, 6 lost, 7 read error, 8 invalid, 9 low memory. */
 	.text
 	.global _load,through
 	.equ tail,0xa0ab04ac
@@ -12,8 +13,10 @@ claim:
 	mov (tail),d0
 	/* FAT16 held slot 34; exFAT held 34 and 40. Require slot 42 and
 	   state bits clear, then count use without assuming a cursor. */
-	cmp 0x3ff,d0
+	cmp 0x7ff,d0
 	bhi unavailable
+	btst 0x400,d0
+	bne busy
 	mov d0,a0
 	/* Clear up to three set bits. A fourth leaves fewer than seven
 	   spare blocks in slots 32..41 after claiming the bank. */
@@ -23,23 +26,24 @@ claim:
 	and d1,d0
 	.endr
 	cmp 0,d0
-	bne unavailable
+	bne busy
 	mov a0,d0
 	or 0x01000400,d0
 	mov d0,(tail)
 	mov bank,a0
 	ret [],0
+busy:
+	mov 5,d0
+	movbu d0,(phase)
 unavailable:
 	mov 0,a0
 	ret [],0
 
 complete:
 	mov (tail),d0
-	btst 0x400,d0
-	beq sealed
-	movbu (phase),d0
-	cmp 1,d0
-	bne discard
+	and 0xfffffc00,d0
+	cmp 0x01000400,d0
+	bne lost
 	movbu (_accepted),d0
 	cmp 0,d0
 	beq discard
@@ -47,21 +51,30 @@ complete:
 	movbu d0,(phase)
 	ret [],0
 discard:
-	mov 4,d0
+	movbu (_progress),d0
 	movbu d0,(phase)
 	mov bank,a0
 	jmp release_slot
 
 seal:
+	/* The first album open may follow live view. Leave pending reads
+	   alone. Only a stream boundary can publish a complete bank. */
 	mov (tail),d0
-	btst 0x400,d0
-	beq fallback
-	movbu (phase),d0
-	cmp 2,d0
-	bhi sealed
+	and 0xfffffc00,d0
+	cmp 0x02000400,d0
 	beq activate
-fallback:
-	mov 4,d0
+	/* Latch a missing reservation before stock can reuse the slot. */
+	movbu (phase),d0
+	cmp 0,d0
+	beq sealed
+	cmp 3,d0
+	bhi sealed
+	mov (tail),d0
+	and 0x00fffc00,d0
+	cmp 0x400,d0
+	beq sealed
+lost:
+	mov 6,d0
 	bra store
 activate:
 	mov 3,d0
@@ -95,6 +108,8 @@ _load:
 	call copy,[],0
 	/* copy exhausts the byte count in d0. */
 	movhu d0,(_started)
+	mov 4,d0
+	movbu d0,(_progress)
 	call _stage,[],0
 	mov complete,a0
 	call locked,[d2,d3,a2],16
@@ -191,7 +206,7 @@ menu_label:
 	bne menu_index
 	add d2,a0
 	selected d2
-	bne menu_original
+	bne menu_status
 	mov a0,d2
 	add -0xbfd26d68,d2
 	cmp 20,d2
@@ -222,3 +237,46 @@ menu_icon_slots:
 	.irp slot,0,1,2,3,4,5
 	.long _labels+44*\slot
 	.endr
+
+/* Diagnostic trial only: use the English ART5 row while built-ins
+   are in use. Never put diagnostic text into a photograph. */
+menu_status:
+	cmp 0xbfd26d68,a0
+	beq status_plain
+	cmp 0xbfd275cc,a0
+	bne menu_original
+	mov status_icons,a0
+	bra status_index
+status_plain:
+	mov status_names,a0
+status_index:
+	movbu (phase),d2
+	cmp 9,d2
+	bls status_known
+	mov 6,d2
+status_known:
+	asl2 d2
+	jmp menu_slot
+	.balign 4
+status_icons:
+	.irp n,0,1,2,6,4,5,6,7,8,9
+	.long status\n
+	.endr
+status_names:
+	.irp n,0,1,2,6,4,5,6,7,8,9
+	.long status\n+12
+	.endr
+	.macro status n, text
+status\n:
+	.short 64,65,48,51,57,64
+	.string16 "\text"
+	.endm
+	status 0,"SD NO ALBUM"
+	status 1,"SD READING"
+	status 2,"SD READY"
+	status 4,"SD NO FILE"
+	status 5,"SD BUSY"
+	status 6,"SD LOST"
+	status 7,"SD READ ERR"
+	status 8,"SD INVALID"
+	status 9,"SD LOW MEM"

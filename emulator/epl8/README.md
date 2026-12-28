@@ -91,7 +91,7 @@ for why avoiding direct transfers still leaves the physical reset open.
 
 Use the pinned `e-pl8-v27-crops-exif-2` updater and the local MN10300
 toolchain. `--trial-sd-bank` links the loader in memory on this parent.
-With `--candidate e-pl8-v27-crops-sd-bank-2` it instead executes the
+With `--candidate e-pl8-v27-crops-sd-bank-3` it instead executes the
 packed trial, checking its MAIN against a separately linked parent.
 Set `E126_PACKED_BANK=1` on the native test command to exercise this path.
 It accepts `0`, `1`, `5`, `50` or `150` milliseconds of delay per queued
@@ -107,8 +107,10 @@ node emulator/epl8/boot.mjs screen.png --native --candidate e-pl8-v27-crops-exif
 
 `sdBank.events` records the allocator word and the cumulative read count
 at each guest callback. Check `reads` before interpreting a delay test:
-a skipped reservation can otherwise look like a fast load. `phase` 3
-means the private tables are active, 4 means built-ins until reboot.
+a skipped reservation can otherwise look like a fast load. `phase` is
+0 before the album hook, 1 during reads, 2 when ready and 3 when active.
+Only a stream start can change 2 to 3. For states 4–9 see the
+[ART5 diagnostics](../../docs/releases/e-pl8-v27-sd-bank-test.md#revision-3-camera-test).
 `first` samples the selected tables, not the displayed image. `watchdog`
 records calls to the service routine, not hardware expiry. The test
 checks both MAIN and slot 42 guard aliases for CPU stores and uses

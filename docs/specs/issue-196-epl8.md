@@ -6,6 +6,7 @@
 
 | Spec | SHA-256 | State |
 |---|---|---|
+| `builds/e-pl8-v27-crops-sd-bank-3.json` | `3c3361ac2b02b9edccc24cad0106b46b32e003d5792a20b6a184ef5a84a3b446` | Built, [late reads and English ART5 diagnostics](../releases/e-pl8-v27-sd-bank-test.md#revision-3-camera-test). Camera pending. |
 | `builds/e-pl8-v27-crops-sd-bank-2.json` | `74e01f44aef695afe5a19e0a82dd8a38b7c7847730b7a53f2945ae5cc5655e81` | On camera, ART5 boot and playback passed. [SD name and dark curve failed](../releases/e-pl8-v27-sd-bank-test.md#camera-result-with-six-files). |
 | `builds/e-pl8-v27-crops-sd-bank.json` | `4288c5d397e2b98dbf108b9540c4302374f6ef64d38c39eedcf7cc09d2783bc1` | Superseded (`330d05e`): [no reads on exFAT](../releases/e-pl8-v27-sd-bank-test.md#sdxc-and-exfat). Lab only. |
 | `builds/e-pl8-v27-crops-sd-probe.json` | `530380c4e413e91e8e0079db21e52df69b5242d18e30202df8d8974a8ebd84ba` | Built, [read and discard, emulator only](../releases/e-pl8-v27-sd-exif-test.md#read-and-discard-control) |
@@ -14,14 +15,16 @@
 | `builds/e-pl8-v27-sd-2.json` | `b1f5ba5040aa198ed8ce729aeb39d1c111a63382c43cb4323e18028416b38865` | Built with English labels, generator `aee1d53` |
 | `builds/e-pl8-v27-integration-2.json` | `36b2e8933bed915b11a64a02a3715de0d17adf96e3cdd5cc28bb216e4006df89` | Built, [combined trial and jq command](issue-207-epl8.md) |
 
-Private bank revision 2: from the root, run `python3 -I tools/fetch.py e-pl8`,
-then `python3 -I tools/make.py builds/e-pl8-v27-crops-sd-bank-2.json`.
+Private bank revision 3: from the root, run `python3 -I tools/fetch.py e-pl8`,
+then `python3 -I tools/make.py builds/e-pl8-v27-crops-sd-bank-3.json`.
 To regenerate the spec, run `python3 -I tools/epl8_sd_bank.py` between
 those commands. It requires the pinned `builds/e-pl8-v27-crops-exif-2.json`,
 Node and `build/toolchain/bin/mn10300-elf-{as,gcc,ld,nm,objcopy}`.
 It checks both input hashes, the baseline MAIN, padding, redirect targets
 and the three decoded blocks against the linked MAIN and original resources.
 [Build checks and replay](issue-207-epl8.md#private-sd-bank).
+For revision 2 use `03f2ac9`, the same fetch and generator commands and
+`python3 -I tools/make.py builds/e-pl8-v27-crops-sd-bank-2.json`.
 For the superseded first bank use `330d05e`, the same fetch and generator
 commands and `python3 -I tools/make.py builds/e-pl8-v27-crops-sd-bank.json`.
 
@@ -52,13 +55,15 @@ node --test emulator/epl8/sd.test.mjs
 
 ### Trial results
 
-The [private bank replay](../releases/e-pl8-v27-sd-exif-test.md#guest-side-bank-selection)
+The [original private bank replay](../releases/e-pl8-v27-sd-exif-test.md#guest-side-bank-selection)
 uses the camera-tested `e-pl8-v27-crops-exif-2` image in memory. The
 guest stages buffered reads, makes one selection at first stream start
 and returns the selected pointers from the image routines. File and OS
 lock replies are supplied in this test. The state byte and the pool
 reservation are experimental. The packed trial above adds ownership
-and pool pressure checks to this design.
+and pool pressure checks to this design. Revision 3 permits an album
+open or read to finish after first live view. The next stream start
+selects a ready bank. The loader does not reread files on restart.
 
 ```sh
 node --test emulator/epl8/sd-bank.test.mjs

@@ -255,6 +255,8 @@ function shotFields({enter,until,base,stack,ctx},id) {
 const orfTrial='40b1e137add6820469f0d77cf103cf80579c4e5d34a49d115ea680e1f97cc222';
 const sdBankTrial='279ed53b6880ee0fbffb5cedfa46ec8b7ff7915dfaf8663ade6e15c369e89e5d';
 const sdBankExfat='177c544e8de8cd710d86e773e510e569f51df03ef23d5ca8af03b0dfa52d0c18';
+const sdBankRestart='a261cb494571c70044a5e46f311f7a1648c42ca4283b9e26004ce6a1fb736d0d';
+const sdBanks=[sdBankTrial,sdBankExfat,sdBankRestart];
 
 function rawDescription(machine,slot,expected) {
   const {base,ctx,stack,out,until,done}=machine;
@@ -292,7 +294,7 @@ function filmDescriptions(machine,hash) {
   const names = ['LEICA M','PRO-MIST','ORANGE & TEAL','EVERYTHING','TRI-X 400','CINE 800'];
   const input = 'OLYMPUS DIGITAL CAMERA';
   for (let slot=0;slot<6;slot++) {
-    rawDescription(machine,slot,[orfTrial,sdBankTrial,sdBankExfat].includes(hash) ? names[slot] : input);
+    rawDescription(machine,slot,hash===orfTrial || sdBanks.includes(hash) ? names[slot] : input);
     const shot = {...shotFields(machine,100+slot),input};
     const ptr = base+0x3d400+44*slot+12;
     const saved = Buffer.from(dbgRead(ptr,32));
@@ -374,7 +376,7 @@ export function replay(machine) {
   const hash = createHash('sha256').update(machine.main).digest('hex');
   // No album open in this fixture. Replay the SD trial with an empty
   // allocator bitmap; the private tables must not be consulted.
-  if ([sdBankTrial,sdBankExfat].includes(hash)) {
+  if (sdBanks.includes(hash)) {
     addRegion({base:0xa0ab0000,size:0x10000,off:DRAM_OFF+0x1320000,kind:K_RAM,name:'pool bitmap'});
   }
   const ratios=Array.from({length:9}, (_,i) => crops(machine, i+1));
@@ -425,6 +427,7 @@ export function replay(machine) {
     [orfTrial]: '0165f41db33003480f1b482d12bb6bef6515f9098ec52caf16d4c21b29d73d43',
     [sdBankTrial]: '0165f41db33003480f1b482d12bb6bef6515f9098ec52caf16d4c21b29d73d43',
     [sdBankExfat]: '0165f41db33003480f1b482d12bb6bef6515f9098ec52caf16d4c21b29d73d43',
+    [sdBankRestart]: '0165f41db33003480f1b482d12bb6bef6515f9098ec52caf16d4c21b29d73d43',
   };
   assert.equal(createHash('sha256').update(JSON.stringify(report.crops)).digest('hex'),
     cropTrials[report.hash] ?? '08b400289b8c9b9c386e0b9eca6a6838ea6a000b25334dfc5cfe1d39258455ab', 'E126 crop regression');

@@ -21,7 +21,7 @@ function link(dir){
     release_slot:base+0x266d,resume:start+6,wheel_resume:base+0x475487,
     matrix_resume:base+0x47424d,exif_resume:base+0x3d6fc,builtins,builtin_matrix:builtins+0xe20,
     builtin_labels:base+0x3d400,_curves:bank,_wheels:bank+0xc00,_matrix:bank+0xe20,
-    _labels:bank+0x1000,_started:bank+0x1ff0,_accepted:bank+0x1ff1,_files:bank+0x2100};
+    _labels:bank+0x1000,_started:bank+0x1ff0,_accepted:bank+0x1ff1,_progress:bank+0x1ff2,_files:bank+0x2100};
   writeFileSync(elf+'.ld',`SECTIONS {
     .text ${base+0x3a400} : { *(.text*) *(.rodata*) . = ALIGN(4); }
     path_rom = .;
@@ -81,7 +81,7 @@ export function installBank(main){
 }
 
 // Delay completion interrupts only. The card model has already copied the
-// data. Keep observing the guest after the decision, including late release.
+// data. Keep observing the guest through completion and stream restart.
 export function bankReplay(main,delay,parent){
   assert.match(delay,/^(0|1|5|50|150)$/,'Expected SD delay of 0, 1, 5, 50 or 150 ms');
   const sym=installBank(parent??main);

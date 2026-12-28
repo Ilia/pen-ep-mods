@@ -27,7 +27,11 @@ entry:
 	mov d0,d1
 	add -1,d1
 	and d1,d0
-	beq \skip
+	bne 1f
+	mov 9,d0
+	movbu d0,(_progress)
+	bra \skip
+1:
 	.endm
 	.endif
 _read_lut:
@@ -36,8 +40,7 @@ _read_lut:
 	mov d1,a2
 	mov d0,a0
 	.ifdef lut_phase
-	/* The private bank is useful only while the guest is still loading.
-	   A pending open may finish after the stream selected built-ins. */
+	/* Skip optional work after loss of ownership or under pressure. */
 	clr d2
 	check_space finish
 	.endif
@@ -51,6 +54,13 @@ _read_lut:
 	beq finish
 	.ifdef lut_phase
 	check_space close_lut
+	/* Remember the furthest stage even if later files are missing. */
+	movbu (_progress),d0
+	cmp 7,d0
+	bge 1f
+	mov 7,d0
+	movbu d0,(_progress)
+1:
 	/* E126 buffered read (+51e241) uses length +268 and position
 	   +308. A short read can otherwise look like a valid smaller LUT. */
 	mov (308,a3),d0
@@ -87,7 +97,21 @@ close_lut:
 	mov a3,a0
 	call fw_close,[d2,a2,a3],16
 	cmp 0,d0
+	.ifdef lut_phase
+	bne failed
+	cmp 0,d2
 	beq finish
+	mov (lut_phase-3),d0
+	and 0xfffffc00,d0
+	cmp 0x01000400,d0
+	bne failed
+	mov 8,d0
+	movbu d0,(_progress)
+	bra finish
+failed:
+	.else
+	beq finish
+	.endif
 	clr d2
 finish:
 	mov d2,d0

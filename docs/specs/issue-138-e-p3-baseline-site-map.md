@@ -240,6 +240,11 @@ restart loop or incorrect text. For recovery see section 11. A visible
 marker proves access to the string only. It does not prove execution in
 the added range or the availability of the overlay buffers.
 
+**Camera report, 2026-12-28:** The owner reported “works” after the
+second card was prepared. The updater read back from that card matched
+the P1 hash below. Confirm the exact BODY text and shooting display
+after a power cycle before treating the extended copy as verified.
+
 - Tests for scripts: `tools/test_e3_audit.py`, 13 tests, run `python3 -I tools/test_e3_audit.py`. Mutation (mutmut, scratch copy, `e3_audit.py` only): 157 mutants, 157 killed, 0 survivors. CRAP (coverage 98 % lines+branches, 100 % per function; complexity `audit` 13, `runs` 6, `pointers` 4, `kind` 4, `main` 3): max CRAP 13, threshold 30, none over. The one uncovered line is `sys.exit(main(...))` under `__main__`.
 
 ## 9. Decide before build
@@ -270,7 +275,7 @@ files and the toolchain were already in place). The firmware files stay on that 
 | `e-p3-no-ibis-portra-v18` | `builds/e-p3-no-ibis-portra-v18.json` | `8a89e5b232f7de0e714e52399157a92bfe99ffb2140efa63a2056177158dc229` | no | camera-tested 2026-12-04 (BODY 1.8); the Portra look is still being judged, so not pinned |
 | `e-p3-no-ibis-portra-v19` | `builds/e-p3-no-ibis-portra-v19.json` | `770c8ac44c19f8e418531aa3a9a38415924e4b3d0c8228ff3541c8f78a53ec2a` | no | built, never flashed |
 | `e-p3-no-ibis-films-v110` | `builds/e-p3-no-ibis-films-v110.json` | `5828f18a6067a5396cdf3d429652b3293dd572f880d0d413cb469b58dbffe820` | no | built, never flashed |
-| `e-p3-v27-loadprobe` | `builds/e-p3-v27-loadprobe.json` | `16cdbe3847e32df0dcfb70d1e4f1634b67fa42cfc2b25b386c62cc3cf6f4b60c` | no | built, emulator staging passed; no camera test |
+| `e-p3-v27-loadprobe` | `builds/e-p3-v27-loadprobe.json` | `16cdbe3847e32df0dcfb70d1e4f1634b67fa42cfc2b25b386c62cc3cf6f4b60c` | no | on camera; owner reports “works”, marker and restart confirmation pending |
 
 ### 1. Firmware from the build spec
 

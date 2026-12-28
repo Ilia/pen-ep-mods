@@ -278,12 +278,12 @@ function requests(id,variant){
   return [first,bytes(dest+4,4)];
 }
 
-function effectWord(id,variant,flags){
+function effectWord(id,variant,flags,kind=1){
   begin(base+0x44e36b,40);
   R[A0+3]=dest; R[A0+2]=dest+12; R[D0+3]=dest+20;
   st32(stack-32,dest+4); st32(stack-24,dest+11952);
-  st32(dest+11952,0x01000000+variant*65536+id);
-  st16(dest+12,variant*256+1); st16(dest+14,id);
+  st32(dest+11952,kind*0x1000000+variant*65536+id);
+  st16(dest+12,variant*256+kind); st16(dest+14,id);
   st32(dest+16,flags); st16(dest+20,0);
   stop(base+0x44e4c5);
   assert.equal(R[SP],stack-40);
@@ -304,7 +304,27 @@ function maker(id,variant){
     effect:bytes(shot+3754,2).readUInt16LE(),effectDetail:bytes(shot+3756,2).readUInt16LE()};
 }
 
-test('E126 single: both ART request builders, job effects and MakerNotes follow the accepted bit',
+test('E126 live: direct jobs normalise both copies only for accepted ART files',
+  {skip:!existsSync(mainFile)},()=>{
+  const sym=setup('live');
+  for(const state of [0x03000400,0x030007ff,0x01000400,0x03000000,0x03000c00]){
+    for(const mask of [0x3fff,0x1555,0x2aaa,0]){
+      st32(tail,state); st16(sym._accepted,mask);
+      for(const kind of [0,1,2]) for(const id of [...artIds,110,118,123]) for(const v of [0,1,2,3]){
+        const active=state===0x03000400||state===0x030007ff;
+        const index=artIds.indexOf(id);
+        const accepted=active && kind===1 && index>=0 && (mask&(1<<index));
+        const expected=accepted?1:v;
+        const word=effectWord(id,v,0x8bfc0,kind);
+        assert.deepEqual(bytes(dest+12,4),Buffer.of(kind,expected,id,0));
+        assert.equal(ld32(dest+11952),kind*0x1000000+expected*65536+id);
+        if(accepted) assert.equal(word,id===104?0x80000:0);
+      }
+    }
+  }
+});
+
+for(const version of ['single','live']) test(`E126 single: both ART request builders, job effects and MakerNotes follow the accepted bit (${version})`,
   {skip:!existsSync(mainFile)},()=>{
   const input=artIds.map((id,i)=>{
     const data=Buffer.alloc(722); data.write('LUT1'); data[6]=32;
@@ -321,7 +341,7 @@ test('E126 single: both ART request builders, job effects and MakerNotes follow 
   setup('passes');
   fresh();
   const original=cases.map(([id,v])=>capture(id,v));
-  const sym=setup('single');
+  const sym=setup(version);
   fresh();
   assert.deepEqual(cases.map(([id,v])=>capture(id,v)),original);
   // Both non-ART exceptions in the output builder take priority over a file.
@@ -369,9 +389,9 @@ function branch(from,packed,...targets){
   assert.equal(run(400),RUN_BP,`${from.toString(16)}: ${JSON.stringify(S.fault)}`);
   return R[PC]-base;
 }
-test('E126 single: bypass only the loaded Vintage and Partial Color branches',
+for(const version of ['single','live']) test(`E126 single: bypass only the loaded Vintage and Partial Color branches (${version})`,
   {skip:!existsSync(mainFile)},()=>{
-  const sym=setup('single');
+  const sym=setup(version);
   for(const state of [0x03000400,0x030007ff,0x01000400,0x03000000,0x03000c00]){
     for(const mask of [0x3fff,0x1000,0x2000,0xfff]){
       st32(tail,state); st16(sym._accepted,mask);
@@ -391,7 +411,7 @@ test('E126 single: bypass only the loaded Vintage and Partial Color branches',
   }
 });
 
-for(const version of ['passes','single']) test(`E126 Key Line and Watercolor: preserve white passes and apply the LUT to image passes (${version})`,
+for(const version of ['passes','single','live']) test(`E126 Key Line and Watercolor: preserve white passes and apply the LUT to image passes (${version})`,
   {skip:!existsSync(mainFile)},()=>{
   const sym=setup(version);
   fresh(0x104);

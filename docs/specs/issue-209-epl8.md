@@ -11,7 +11,8 @@ Mode**. No live reload: restart after changing the files.
 
 | Spec | Updater SHA-256 | State |
 |---|---|---|
-| `builds/e-pl8-v27-crops-sd-14-3.json` | `964d7394b2d64414911217f581962937b78d466da003a52a6722371aa12fb37c` | Built: [one look per valid slot](#revision-3-camera-test). Camera pending. |
+| `builds/e-pl8-v27-crops-sd-14-4.json` | `dba50ebab97b06988f271a1d9bf2adf0fe9b3467739f5b20901bfb5926c4d29f` | Built: [one look per valid slot, including direct jobs](#revision-4-camera-test). Camera pending. |
+| `builds/e-pl8-v27-crops-sd-14-3.json` | `964d7394b2d64414911217f581962937b78d466da003a52a6722371aa12fb37c` | Superseded (`a249330`): direct Picture Mode jobs bypass both shot builders. Lab only. |
 | `builds/e-pl8-v27-crops-sd-14-2.json` | `66db8ec6837e4261e0d31a66d7939c7a62ba316a81bdf246fb59028761a5eb52` | On camera: [ART11/12 recovered, Vintage I passed](#revision-2-result). II and III stayed stock. |
 | `builds/e-pl8-v27-crops-sd-14.json` | `3f4bf3600fb56269c3e556056062b2ceb0b12809faa18130be46a2c20cf23b6a` | On camera: [ART11/12 JPEG rendering failed](#camera-result). ART13 I pending. Do not use the ART11/12 files for shooting. |
 
@@ -21,6 +22,7 @@ The spec SHA-256 is `babaeaa86230572a464eb3bdc602e8ce3a4ef9fdcb4b72cb59c8f0c1d1a
 Revision 2 uses `build/epl8-stages/e-pl8-v27-crops-sd-14-2/66db8ec6837e/`
 with the same layout and identical LUTs.
 Revision 3 uses `build/epl8-stages/e-pl8-v27-crops-sd-14-3/964d7394b2d6/`
+and revision 4 uses `build/epl8-stages/e-pl8-v27-crops-sd-14-4/dba50ebab97b/`
 with the same inputs. Keep revision 2 as the camera-tested rollback.
 
 From the repo root with the pinned `third_party/om-emu` checkout, Node
@@ -28,6 +30,7 @@ on the path and the build gate's `build/node/bin/node`:
 
 ```sh
 python3 -I tools/fetch.py e-pl8
+python3 -I tools/make.py builds/e-pl8-v27-crops-sd-14-4.json
 python3 -I tools/make.py builds/e-pl8-v27-crops-sd-14-3.json
 python3 -I tools/make.py builds/e-pl8-v27-crops-sd-14-2.json
 python3 -I tools/make.py builds/e-pl8-v27-crops-sd-14.json
@@ -39,6 +42,8 @@ parent hashes, links the guest into empty MAIN padding and compares all
 three decoded blocks against the independently linked result.
 
 ```sh
+python3 -I tools/epl8_sd_bank.py --art14-live
+python3 -I tools/test_epl8_crops.py CropTrials.test_art14_live CropTrials.test_art14_single CropTrials.test_art14_passes CropTrials.test_art14 CropTrials.test_sd_bank
 python3 -I tools/epl8_sd_bank.py --art14-single
 python3 -I tools/test_epl8_crops.py CropTrials.test_art14_single CropTrials.test_art14_passes CropTrials.test_art14 CropTrials.test_sd_bank
 python3 -I tools/epl8_sd_bank.py --art14-passes
@@ -54,12 +59,41 @@ linked parent before executing the packed image.
 ```sh
 python3 -I tools/make.py builds/e-pl8-v27-crops-exif-2.json
 node --test emulator/epl8/sd-bank.test.mjs
+E126_ART_LIVE=1 node --test --test-concurrency=1 --test-name-pattern='E126 native fourteen ART: (full|mixed|empty|slow)|E126 Picture Mode: all fourteen' emulator/epl8/sd.test.mjs
 E126_ART_SINGLE=1 node --test --test-concurrency=1 --test-name-pattern='E126 native fourteen ART: (full|mixed|empty|slow)|E126 Picture Mode: all fourteen' emulator/epl8/sd.test.mjs
 E126_ART_PASSES=1 node --test --test-concurrency=1 --test-name-pattern='E126 native fourteen ART: (full|mixed|empty|slow)' emulator/epl8/sd.test.mjs
 node --test --test-concurrency=1 --test-name-pattern='E126 native fourteen|E126 Picture Mode: all fourteen' emulator/epl8/sd.test.mjs
 ```
 
 ## Verification
+
+### Revision 4
+
+Spec SHA-256 `361ae42177cc6b3ad15d8baa26ab8376c5083a66a7dfec479dc8d8f5a41bd162`.
+MAIN SHA-256 `1417e1caf5719a48c2d2649fb0ad64efdde86f714c9bbb80ce7a1aa888ad06d5`.
+With the physical card fixtures on a virtual FAT16 card, revision 3
+reached `+44e38a` once for every ART family while cycling Picture Mode.
+Neither shot builder ran. Revision 4 adds five instructions at `+3b34e`
+to set variant I in both the private job's byte at `+13` and its packed
+key at `+11952`. The original colour ID stays intact. This runs after
+the ART class, ownership and accepted-file checks. The other changes
+are relocations.
+
+The packed gate and all 30 bounded tests passed. The direct-job test
+checks 4,080 combinations of ownership, mask, class, ID and variant.
+Using all 14 archived inputs, the guest returned the expected image
+curves for 42 selections (I/II/III) and all 126 descriptions matched.
+For a further native run, the emulator injected III and effect bits
+`0xbfc0` into each copied ART job at `+44e2e6`. At `+44e4c5` all 14
+jobs had the original ID, variant I in both copies and the tested
+effects cleared. The bank mask was `0x3fff` and 641 frames ran. These
+were synthetic inputs to the real guest path, not camera captures.
+
+The revision 4 increment caught 35/35 targeted mutations: six guest,
+ten linker, ten builder/CLI, six selection and three replay changes.
+All five added instructions ran. The linker had 100% line and 96.97%
+branch coverage. The highest measured CRAP was 13.48 for the Python
+builder on the new mode alone, below 30.
 
 ### Revision 3
 
@@ -95,6 +129,11 @@ white-pass comparisons. Seven packed native starts passed. Full, slow,
 mixed and empty cards completed in 167.06, 8514.67, 164.82 and 108.19
 simulated ms (56, 56, 54 and 28 reads). The other three starts compared
 all 14 Picture Mode screens on empty, full and alternating cards.
+The archived input files passed 42 variant requests and image curve
+checks and 126 descriptions. Scoped mutation checks caught 86/86
+changes: 59 guest, eight linker, ten builder/CLI, six selection and
+three replay. All 170 added instructions ran. No changed function
+exceeded CRAP 30.
 
 The emulator does not develop a photograph. The test covers specific
 branches, not every possible native processing stage. In particular,
@@ -345,7 +384,7 @@ files alone do not guarantee identical rendering. All fourteen first
 variants have now saved their names in both formats across the two
 builds. This set did not include ART14.
 
-## Revision 3 camera test
+## Revision 4 camera test
 
 Use the archived 14 fixtures and the [update procedure](../releases/e-pl8-v27-sd-bank-test.md#update-procedure).
 Use a charged battery. Stop on a reset, hang, write error or failed

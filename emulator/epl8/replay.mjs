@@ -260,7 +260,8 @@ const sdBankComplete='92b490ec5a59ab3c29a84c1e415c22569e254216c0c476479d43b8b9e2
 const sdBank14='7a488dd167f85b523c04fbc657616132b2e3abdefaf748f74f735f5d56575ceb';
 const sdBankPasses='d1f9cbffabbb0e260c22994550f90a3ad88b587ae76762a4235b8d5239f1289d';
 const sdBankSingle='b03e9474c485600df447e56990792b3be1aa8805e7c2f8cc1ee64f37c55325e8';
-const sdBanks=[sdBankTrial,sdBankExfat,sdBankRestart,sdBankComplete,sdBank14,sdBankPasses,sdBankSingle];
+const sdBankLive='1417e1caf5719a48c2d2649fb0ad64efdde86f714c9bbb80ce7a1aa888ad06d5';
+const sdBanks=[sdBankTrial,sdBankExfat,sdBankRestart,sdBankComplete,sdBank14,sdBankPasses,sdBankSingle,sdBankLive];
 
 function rawDescription(machine,slot,expected) {
   const {base,ctx,stack,out,until,done}=machine;
@@ -438,6 +439,7 @@ export function replay(machine) {
     [sdBank14]: '0165f41db33003480f1b482d12bb6bef6515f9098ec52caf16d4c21b29d73d43',
     [sdBankPasses]: '0165f41db33003480f1b482d12bb6bef6515f9098ec52caf16d4c21b29d73d43',
     [sdBankSingle]: '0165f41db33003480f1b482d12bb6bef6515f9098ec52caf16d4c21b29d73d43',
+    [sdBankLive]: '0165f41db33003480f1b482d12bb6bef6515f9098ec52caf16d4c21b29d73d43',
   };
   assert.equal(createHash('sha256').update(JSON.stringify(report.crops)).digest('hex'),
     cropTrials[report.hash] ?? '08b400289b8c9b9c386e0b9eca6a6838ea6a000b25334dfc5cfe1d39258455ab', 'E126 crop regression');

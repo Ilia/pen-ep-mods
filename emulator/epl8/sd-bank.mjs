@@ -28,13 +28,14 @@ const resumes={
   partial_filter:0x475f92,ordinary_filter:0x47603b
 };
 
-function link(dir,wide){
+function link(dir,wide,single){
   const cwd=fileURLToPath(new URL('../../',import.meta.url));
   const tool=(name,...args)=>execFileSync('build/toolchain/bin/mn10300-elf-'+name,args,{cwd,encoding:'utf8'});
   const elf=dir+'/bank';
   const flags=wide?['--defsym','ART14=1']:[];
-  if(wide==='passes'||wide==='single') flags.push('--defsym','ART_PASSES=1');
-  if(wide==='single') flags.push('--defsym','ART_SINGLE=1');
+  if(wide==='passes'||single) flags.push('--defsym','ART_PASSES=1');
+  if(single) flags.push('--defsym','ART_SINGLE=1');
+  if(wide==='live') flags.push('--defsym','ART_LIVE=1');
   const cc=['-Os','-ffreestanding','-fno-builtin',...(wide?['-DART14']:[])];
   tool('as',...flags,'-o',elf+'.o','emulator/epl8/sd-bank.S');
   tool('as','--defsym',`lut_phase=${tail+3}`,'-o',dir+'/open.o','tools/epl8_sd.S');
@@ -45,7 +46,7 @@ function link(dir,wide){
     builtin_labels:base+0x3d400,_curves:bank,_wheels:bank+0xc00,_matrix:bank+0xe20,
     _labels:bank+0x1000,_started:bank+0x1ff0,_accepted:bank+0x1ff1,_progress:bank+0x1ff2,_files:bank+0x2100};
   const extra=[];
-  if(wide==='single') for(const [name,offset] of Object.entries(resumes)) symbols[name]=base+offset;
+  if(single) for(const [name,offset] of Object.entries(resumes)) symbols[name]=base+offset;
   if(wide){
     tool('as',...flags,'-o',dir+'/photo.o','tools/epl8_exif.S');
     tool('gcc',...cc,'-c','tools/epl8_exif.c','-o',dir+'/name.o');
@@ -84,12 +85,13 @@ export function installBank(main,wide=false){
     '40b1e137add6820469f0d77cf103cf80579c4e5d34a49d115ea680e1f97cc222');
   const dir=mkdtempSync(tmpdir()+'/e126-bank-');
   try {
-    const {code,sym}=link(dir,wide);
+    const single=wide==='single'||wide==='live';
+    const {code,sym}=link(dir,wide,single);
     assert.ok(code.length<=0x3000);
     const rom=Buffer.from(main.buffer,main.byteOffset,main.length);
     assert.deepEqual(rom.subarray(sym.claim-base,sym.claim-base+code.length),Buffer.alloc(code.length,255));
     rom.set(code,sym.claim-base);
-    if(wide==='single') for(const [site,name,original] of singleHooks){
+    if(single) for(const [site,name,original] of singleHooks){
       assert.equal(rom.subarray(site,site+original.length/2).toString('hex'),original);
       rom[site]=0xdc;
       rom.writeInt32LE(sym[name]-base-site,site+1);

@@ -356,6 +356,16 @@ job_effects:
 	mov d2,d0
 	exthu d0
 	require_file stock_effects
+	.ifdef ART_LIVE
+	/* Picture Mode also submits jobs without either shot builder.
+	   a0 points to job+11952. Keep the packed key and the private
+	   copy at job+12 in sync, leaving the submitting record alone. */
+	exthu d2
+	or 0x01010000,d2
+	mov d2,(a0)
+	mov 1,d0
+	movbu d0,(13,a3)
+	.endif
 	mov (a2),d0
 	and 0xfff7403f,d0
 	mov d0,(a2)

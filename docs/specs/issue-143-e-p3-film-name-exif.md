@@ -202,7 +202,7 @@ including altered dimensions, earlier-file hashes and strip bounds.
 | Build | Build spec | sha256 | Pinned | State |
 |---|---|---|---|---|
 | `e-p3-v27-exif`, BODY 1.E | `builds/e-p3-v27-exif.json` | `4af4a69745a3f3af64d63967a91bba674905bb353004ebb638db1d42200df59c` | no | built, emulator passed; metadata only |
-| Combined BODY 2.7 | `builds/e-p3-v27.json` | `15818364612284a2136d85222a24190acfde8838e0779fabbe89f1c5042c2790` | no | built, recorded mode hook, [combined staging passed](issue-175-e-p3-emulator-parity.md#cold-boot-comparison-2026-12-28), emulator only |
+| Combined BODY 2.7 | `builds/e-p3-v27.json` | `15818364612284a2136d85222a24190acfde8838e0779fabbe89f1c5042c2790` | yes | built, recorded mode hook, [combined staging passed](issue-175-e-p3-emulator-parity.md#cold-boot-comparison-2026-12-28), emulator only |
 
 For 2.7 use the [combined toolchain, base and checks](issue-201-e-p3-min-shutter.md#builds-reproduce-and-rebuild).
 The builder links `output.S` and checks both sections before routing the name lookup.

@@ -1,7 +1,8 @@
 # E-P3 MIN SHUTTER beside Auto ISO
 
 [MIN SHUTTER](https://github.com/Ilia/pen-ep-mods/issues/201), E085 1.6.
-The combined build is for the emulator only. No camera result yet.
+The combined build is pinned to the emulator result and held for the
+last [grouped trial](../releases/e-p3-v2.7-test.md). No camera result yet.
 
 ## Reference and scope
 
@@ -327,7 +328,8 @@ The last two **failed** the normal five-second gate. Both left warning
 state 1/5 without intervention and stayed in shooting through 8.1 s.
 This demonstrates delayed startup, not a reproduced reset loop. The
 experiment did not delay mounting or model physical watchdog expiry.
-The extended reset copy still requires the separate BODY 1.P camera test.
+The separate BODY 1.P camera test passed on 28 December. It did not
+exercise the SD reader.
 
 #### Where the card bytes went
 
@@ -366,9 +368,9 @@ The routine, boot and live-view checks accept only the stock prefix
 or that same prefix with the four-byte copy limit at `0x6E60190C`
 changed from `0x6EA6C974` to `0x6EA80000`. The latter logs the
 first-stage loader assumption. The updater does not contain this
-loader. The separate BODY 1.P test is still necessary: observing the
-guest copy all 79,500 additional bytes cannot establish which operand
-the camera sees. E-P5 has its own prefix and no such exception.
+loader. The owner confirmed that the camera displayed BODY 1.P from
+the extension and returned to live view after a restart. Only the
+emulator checked all 79,500 bytes. E-P5 has its own prefix and no such exception.
 Changing MAIN `+0x7400` and recomputing the container checksum caused
 the routine checker, boot driver and live-view lab to reject the image
 at the prefix check, before guest execution.
@@ -555,9 +557,9 @@ in the staging driver. The linked overlay trial caught 29/29 mutations.
 The guest branch trace gave a maximum C CRAP of 24 in `stage`.
 
 The RAW model supplies a strip length and an interrupt. It does not
-compress pixels. The first-stage reset copy, physical cache behaviour,
-stack headroom, card timing and exclusive use of the SDK reservation
-remain unverified. Keep this revision off the camera.
+compress pixels. Execution in the extended range, physical cache
+behaviour, stack headroom, card timing and exclusive use of the SDK
+reservation remain unverified. Keep this revision off the camera.
 
 ## Builds: reproduce and rebuild
 
@@ -568,14 +570,18 @@ remain unverified. Keep this revision off the camera.
 | `builds/e-p3-v27.json` at `eed3722` | `2428db5f9eb7a573c78dc323bb58a29627d396f67c13f1f365885ac64b8ddb5e` | no | superseded; failed three MF replays |
 | `builds/e-p3-v27.json` at `10c828c` | `66f1c9c63bc4176f13debe3147885ca46c21bd3ccfe744e1cc3a12adbfe12c43` | no | superseded; overwrites custom descriptions |
 | `builds/e-p3-v27.json` at `8f77c03` | `a4d07abc029556f5e8c093eee0d9f9ae0a930e129860d288a1691f0527ddcd20` | no | superseded; 18 replays passed, failed SD colour and bracket checks |
-| `builds/e-p3-v27.json` | `15818364612284a2136d85222a24190acfde8838e0779fabbe89f1c5042c2790` | no | built, combined staging passed, emulator only |
+| `builds/e-p3-v27.json` | `15818364612284a2136d85222a24190acfde8838e0779fabbe89f1c5042c2790` | yes | built, combined staging passed; held for the final SD reader trial |
 
 To rebuild the spec, use the MN10300 toolchain in `build/toolchain`
 and the [1.Z spec](issue-140-e-p3-focus-peaking.md#builds-reproduce-and-rebuild).
 The builder verifies the stock and base digests, relinks the menu,
 text, face, frame, Fn, description, bank and aspect hooks, checks their sites and space, rejects overlaps,
-and checks the repacked differences. The generated JSON has SHA-256
+and checks the repacked differences. The pinned JSON has SHA-256
+`afc28661e2d4f9157f093b89f2bbf66d646771a233c2f48413784c55be6e40f6`.
+Only the description and firmware pin differ from the staged JSON
 `58ff905f407cc6081f9351f444cd526edfaa514209956bcb71ae64cccbfeada0`.
+The first seven operations match the IS changes tested on BODY 1.I.
+The pin prevents build drift. It does not indicate a camera pass.
 The superseded spec at `8f77c03` has SHA-256
 `68623dba322eb5344bb261ab98d0edb5a8a300fb973361d338035c23fc90e66f`.
 The superseded spec at `10c828c` has SHA-256
@@ -602,8 +608,9 @@ python3 -I tools/make.py builds/e-p3-v27.json
 ```
 
 Staging requires 21 named replays, boot and updater checks and the
-live-view checks. The combined [camera checks](../releases/e-p3-v2.7-test.md)
-require a separate physical check of the extended reset copy first.
+live-view checks. The [data-only prerequisite](issue-138-e-p3-baseline-site-map.md#8-new-build-spec-probe-tests)
+for the combined [camera checks](../releases/e-p3-v2.7-test.md) passed.
+The combined image has no camera result.
 
 ## Camera checks
 

@@ -811,7 +811,8 @@ reset copy still need a camera check.
 | BODY 1.B | `builds/e-p3-v27-menu.json` | `3662ba5886230894f0e11381706df1bfb7d6de1ca9a5783de031202e0613bc61` | no | built, staging passed, emulator only |
 | BODY 2.7 | `builds/e-p3-v27.json` at `38cae74` | `6f1376fdb972376bf982c33379b9582fea697d1bb778b60bd7d2d64d86c16ab3` | no | superseded |
 | BODY 2.7 | `builds/e-p3-v27.json` at `eed3722` | `2428db5f9eb7a573c78dc323bb58a29627d396f67c13f1f365885ac64b8ddb5e` | no | superseded; MF displays failed |
-| BODY 2.7 | `builds/e-p3-v27.json` | `66f1c9c63bc4176f13debe3147885ca46c21bd3ccfe744e1cc3a12adbfe12c43` | no | built, emulator only |
+| BODY 2.7 | `builds/e-p3-v27.json` at `10c828c` | `66f1c9c63bc4176f13debe3147885ca46c21bd3ccfe744e1cc3a12adbfe12c43` | no | superseded |
+| BODY 2.7 | `builds/e-p3-v27.json` | `15818364612284a2136d85222a24190acfde8838e0779fabbe89f1c5042c2790` | yes | built, emulator only |
 
 For BODY 2.7 see the [combined build commands and input checks](issue-201-e-p3-min-shutter.md#builds-reproduce-and-rebuild).
 

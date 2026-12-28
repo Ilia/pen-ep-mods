@@ -51,6 +51,10 @@ class Combined(unittest.TestCase):
         builds = candidate.ROOT / "builds"
         result = candidate.build()
         self.assertEqual(result, json.loads((builds / "e-p3-v27.json").read_bytes()))
+        self.assertEqual(result["sha256"], "15818364612284a2136d85222a24190acfde8838e0779fabbe89f1c5042c2790")
+        # Skip the standalone 1.I flash only with the same seven IS edits.
+        ibis = json.loads((builds / "e-p3-v27-ibis.json").read_bytes())
+        self.assertEqual(result["ops"][:7], ibis["ops"][2:])
         base = json.loads((builds / "e-p3-v27-sa.json").read_bytes())["ops"]
         ops = result["ops"]
         # The three moved tables replace existing operations. Appending a
@@ -128,6 +132,9 @@ class Combined(unittest.TestCase):
         with patch.object(candidate, "apply", return_value=(b"", {})), \
                 patch.object(candidate, "verify", return_value=["pack"]):
             with self.assertRaisesRegex(ValueError, "pack"):
+                candidate.build()
+        with patch.object(candidate, "STAGED_SHA256", "0" * 64):
+            with self.assertRaisesRegex(ValueError, "differs from the staged candidate"):
                 candidate.build()
 
 

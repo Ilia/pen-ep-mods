@@ -251,7 +251,7 @@ extended reset copy and persistence on a camera remain unverified.
 | Build | Spec | SHA-256 pin | State |
 |---|---|---|---|
 | `e-p3-v27-fn1`, BODY 1.F | `builds/e-p3-v27-fn1.json` | not pinned | built, emulator only |
-| Direct Picture Mode, BODY 2.7 | `builds/e-p3-v27.json` | not pinned | built, emulator only; [hash and rebuild commands](issue-201-e-p3-min-shutter.md#builds-reproduce-and-rebuild) |
+| Direct Picture Mode, BODY 2.7 | `builds/e-p3-v27.json` | `15818364612284a2136d85222a24190acfde8838e0779fabbe89f1c5042c2790` | built, emulator only; [hash and rebuild commands](issue-201-e-p3-min-shutter.md#builds-reproduce-and-rebuild) |
 
 The firmware and card copy both hashed to
 `adad1fda20d930dae587ed1d7dec552eedf93d68821daa0d1ddd68afa5fc5495`.

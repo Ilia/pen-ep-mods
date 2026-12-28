@@ -2,7 +2,7 @@
   "name": "e-p3-v27",
   "stock": "OLY_E_085_1600_0000_0000.BIN",
   "stock_sha256": "1fb43cbd58ba5d16672bcf304546c4787c279a29f6eb5c5e7626351a5a2a1e13",
-  "description": "#201, #202, #146, #145, #144, #143, #147, #140 and #141: E-P3 BODY 2.7, isolated SD looks, recorded EXIF names, preserved owner descriptions, still colour refresh, MIN SHUTTER, MF Face Priority, wide review, direct Picture Mode, SCP aspects and MOV-driven aids on 1.Z. Emulator only.",
+  "description": "#201, #139, #202, #203, #142, #146, #145, #144, #143, #147, #140 and #141: E-P3 BODY 2.7 camera candidate. Selectable IS, film looks, vignette, isolated SD reader, recorded EXIF names, still colour refresh, MIN SHUTTER, MF Face Priority, wide review, direct Picture Mode, SCP aspects and MOV-driven aids on 1.Z.",
   "ops": [
     {
       "block": 0,
@@ -5525,5 +5525,6 @@
       "new": "dd72f32d000004",
       "note": "Refresh only the still CMIO record"
     }
-  ]
+  ],
+  "sha256": "15818364612284a2136d85222a24190acfde8838e0779fabbe89f1c5042c2790"
 }

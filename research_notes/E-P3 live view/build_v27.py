@@ -18,6 +18,7 @@ import build_fn
 import strip
 
 FRAME_MODE = 0x6EA6CC00
+STAGED_SHA256 = "15818364612284a2136d85222a24190acfde8838e0779fabbe89f1c5042c2790"
 
 
 def frame_mode():
@@ -96,9 +97,11 @@ def build():
     errors = verify(stock, image, edits)
     if errors:
         raise ValueError(errors)
+    if sha256(image).hexdigest() != STAGED_SHA256:
+        raise ValueError("E085 2.7 differs from the staged candidate")
     return dict(name="e-p3-v27", stock=name, stock_sha256=digest,
-                description="#201, #202, #146, #145, #144, #143, #147, #140 and #141: E-P3 BODY 2.7, isolated SD looks, recorded EXIF names, preserved owner descriptions, still colour refresh, MIN SHUTTER, MF Face Priority, wide review, direct Picture Mode, SCP aspects and MOV-driven aids on 1.Z. Emulator only.",
-                ops=ops)
+                description="#201, #139, #202, #203, #142, #146, #145, #144, #143, #147, #140 and #141: E-P3 BODY 2.7 camera candidate. Selectable IS, film looks, vignette, isolated SD reader, recorded EXIF names, still colour refresh, MIN SHUTTER, MF Face Priority, wide review, direct Picture Mode, SCP aspects and MOV-driven aids on 1.Z.",
+                ops=ops, sha256=STAGED_SHA256)
 
 
 if __name__ == "__main__":

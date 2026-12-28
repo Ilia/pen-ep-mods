@@ -18,7 +18,10 @@ write their effect pairs without inspecting the shot variant at `+18889`.
 Revision 4 requires that byte to equal 1. The captures do not expose
 its value. Stock `+49ca6d` maps zero to I in guest replay. The
 [fourteen-slot trial](issue-209-epl8.md) accepts zero for ART2/4/9
-with matching effect details. Camera verification is pending.
+with matching effect details. The camera saved **SD DARK** in `PC280272`
+and **SD DARK 4** in `PC280274`, in both JPEG and ORF. All 13 tested
+first variants matched the exact padded names. `PC280283` correctly
+retained stock text for Vintage II; Vintage I still needs a capture.
 
 ## Builds: reproduce and rebuild
 
@@ -28,7 +31,7 @@ For the fourteen-slot trial use `python3 -I tools/fetch.py e-pl8`,
 
 | Spec | SHA-256 | State |
 |---|---|---|
-| `builds/e-pl8-v27-crops-sd-14.json` | `3f4bf3600fb56269c3e556056062b2ceb0b12809faa18130be46a2c20cf23b6a` | On camera: [ART7–14 menu names confirmed](issue-209-epl8.md#camera-result). JPEG and ORF names pending. |
+| `builds/e-pl8-v27-crops-sd-14.json` | `3f4bf3600fb56269c3e556056062b2ceb0b12809faa18130be46a2c20cf23b6a` | On camera: [ART2/4 and 11 other first variants named in both formats](issue-209-epl8.md#first-ordered-set). Vintage I pending. |
 | `builds/e-pl8-v27-crops-sd-bank-4.json` | `81158031a0054f1dd7f1b8f2c5747aeb0b74ceab5cffbecb1fa7dbcbc85b4593` | On camera, [ART1/3/5/6 named in both formats; ART2/4 retained stock text](../releases/e-pl8-v27-sd-bank-test.md#revision-4-all-six-captures). |
 | `builds/e-pl8-v27-crops-sd-bank-3.json` | `3c3361ac2b02b9edccc24cad0106b46b32e003d5792a20b6a184ef5a84a3b446` | On camera, [PC280253–254 retained TRI-X 400 in JPEG and ORF](../releases/e-pl8-v27-sd-bank-test.md#revision-3-art5-only). ART2 description still open. |
 | `builds/e-pl8-v27-crops-sd-bank-2.json` | `74e01f44aef695afe5a19e0a82dd8a38b7c7847730b7a53f2945ae5cc5655e81` | On camera, [ART2 kept stock text a third time with PRO-MIST confirmed in the menu](../releases/e-pl8-v27-sd-bank-test.md#camera-result-with-six-files). ART1 and ART5 kept built-in names. |

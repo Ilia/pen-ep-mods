@@ -9,7 +9,7 @@ Mode**. No live reload: restart after changing the files.
 
 | Spec | Updater SHA-256 | State |
 |---|---|---|
-| `builds/e-pl8-v27-crops-sd-14.json` | `3f4bf3600fb56269c3e556056062b2ceb0b12809faa18130be46a2c20cf23b6a` | On camera: [ART7–14 menu names confirmed](#camera-result). Rendering and photo descriptions pending. |
+| `builds/e-pl8-v27-crops-sd-14.json` | `3f4bf3600fb56269c3e556056062b2ceb0b12809faa18130be46a2c20cf23b6a` | On camera: [ART11/12 JPEG rendering failed](#camera-result). ART13 I pending. Do not use the ART11/12 files for shooting. |
 
 Local read-only copy: `build/epl8-stages/e-pl8-v27-crops-sd-14/3f4bf3600fb5/`.
 The updater is in `card/DCOLYMP/`, the fourteen inputs in `fixtures/LOOKS/`.
@@ -124,16 +124,71 @@ normalises zero to I for processing. In the MakerNote writer at
 `+4a620e`, Soft Focus, Light Tone and Gentle Sepia have fixed effects.
 Accept zero as well as one for those three only. Require the matching
 effect pair and ART ID, or the exact cleared ART pair on ORF type 2.
-Keep user descriptions. Hardware still needs to confirm the
-[ART2 and ART4 correction](issue-199-epl8.md).
+Keep user descriptions. The [ART2 and ART4 correction](issue-199-epl8.md)
+passed in both formats on camera.
 
 ## Camera result
 
 The updater and all fourteen test files matched the archive after
 remounting the card. The owner confirmed **OK → Picture Mode** showed
 `SD DARK 7` through `SD DARK 14` in ART7–14. This confirms the eight
-new English menu names on the camera. The next check is the ordered
-4:3 RAW+JPEG set from ART1 through ART14.
+new English menu names on the camera. On return the updater and all
+fourteen fixtures still matched their pins.
+
+### First ordered set
+
+`PC280271`–`PC280284`: 1/45 s, ISO 1600, 4608×3456 JPEG, 4640×3472
+RAW and crop `(0,0,4607,3455)` throughout. Both 32-byte descriptions
+matched the padded card name exactly for all 13 first variants tested.
+The other pair used Vintage II. The ORFs retained the JPEG's effect
+pair at `0x052f` with the first ART pair cleared.
+
+| ART | Pair | Description in both | Mean JPEG luma | JPEG / ORF SHA-256 prefixes |
+|---|---|---|---:|---|
+| 1 | PC280271 | SD LEICA M | 115.38 | `084ed5bd40b2` / `0e01793600df` |
+| 2 | PC280272 | SD DARK | 55.95 | `4817cb5f59e2` / `c2c5d19fdc12` |
+| 3 | PC280273 | SD ORANGE TEAL | 112.59 | `53a7f3bb69c7` / `dec91090be63` |
+| 4 | PC280274 | SD DARK 4 | 71.78 | `06a152dbc6cb` / `88d3994637b0` |
+| 5 | PC280275 | SD TRI-X | 141.31 | `accb602baf5c` / `6bea96efcdae` |
+| 6 | PC280276 | SD CINE 800 | 92.10 | `e4b267fe3ad3` / `13c88f940d58` |
+| 7 | PC280277 | SD DARK 7 | 56.65 | `57c31ed9a668` / `5db793c9c659` |
+| 8 | PC280278 | SD DARK 8 | 57.29 | `c581d1b3bf72` / `014db4cd198d` |
+| 9 | PC280279 | SD DARK 9 | 56.18 | `e245f2f570a5` / `ce12ec09c4ab` |
+| 10 | PC280280 | SD DARK 10 | 63.34 | `a5ae84008b8b` / `4c8b7ea9bc65` |
+| 11 | PC280281 | SD DARK 11 | **0.00** | `d0f3d72bb544` / `19b3c35ab471` |
+| 12 | PC280282 | SD DARK 12 | **6.07** | `071f50eaf769` / `f731701baa9f` |
+| 13 | PC280283 | OLYMPUS DIGITAL CAMERA | 148.79 | `410aa753a3bd` / `286b1bad1b45` |
+| 14 | PC280284 | SD DARK 14 | 56.93 | `25d2f1f13589` / `c2faa5646829` |
+
+Using the [RAW matching method](../releases/e-pl8-v27-sd-bank-test.md#revision-4-art4-control)
+over the full frame, ART2 and ART4 gave 0.498 and 0.500 against
+`PC280265` and `PC280267` (83 bins). Against the full-strength ART3
+control `PC280273`, ART7/8/9/10/14 gave 0.502/0.511/0.502/0.584/0.502
+(88 bins). ART10 has a different tonal response. ART14 retained very
+little colour. A half-brightness result alone does not prove colour parity.
+
+**ART11 and ART12 failed.** Every decoded ART11 JPEG channel was zero.
+ART12 gave 0.039 of ART3 at matched RAW brightness. Both ORFs developed
+normally in rawpy, with half-size RGB percentiles 1/50/99 of 8/57/248
+and 7/57/248 respectively. Their embedded previews were also normal.
+In bounded packed replay starting at `+476f55` with `[a1]=0x501`,
+both stock paths set the byte pointed to by `[sp+4]` to 1 and return
+the constant 1023 table at `+5d3740` via `+47713f`. With the LUTs
+selected, the hook bypasses that write and returns a 6–504 curve.
+This is a lead; the actual camera pass sequence is unknown.
+
+ART13 recorded family 36 and effect 37. Stock `+4a6541` and guest
+replay map Vintage I/II/III to effects 36/37/38. Preserving the stock
+description and processing for II is expected.
+
+### No-flash control
+
+Removed the verified updater and ART7–12/14 test files. Kept ART1–6
+and ART13, mask `0x103f`. Verified the seven files after remounting;
+all 507 DCIM files retained their sizes and timestamps. Ejected the card.
+Restart normally and capture ART7–14 in order, explicitly selecting
+Vintage **I** for ART13. This checks native fallback including Key Line
+and Watercolor, and the remaining custom first variant in one set.
 
 ## Camera test
 

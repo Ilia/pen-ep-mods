@@ -1,10 +1,9 @@
 # E-PL8 2.7 · private SD bank camera test
 
 **On camera: revision 3 (`3c3361ac2b02…`).** The owner reported normal
-startup after the update. The [six-file test](#revision-3-camera-test)
-is next. Revision 3 passed 12 native emulator starts.
-It can select files that finish loading after live view starts. If it
-does not select them, check the English ART5 row for a diagnostic.
+startup after the update. With [all six files](#revision-3-six-file-result)
+ART5 showed **SD READY** and ART2 showed **PRO-MIST** on both checks.
+The camera has not shown the switch to card names seen in the emulator.
 
 **Previous camera result: revision 2 (`74e01f44aef6…`).** The original ART5 file
 [no longer triggered a boot loop in this test](#camera-result-with-art5-only),
@@ -91,8 +90,23 @@ The owner reported normal startup after the no-card test step.
 The returned LUMIX card had no LOOKS folder and the updater matched
 the revision 3 SHA-256. The updater was removed and all six archived
 LUTs matched on read-back. All 441 DCIM files retained their sizes
-and modification times. The card was safely ejected. Startup with
-these files, ART5 status and ART2 processing remain unverified.
+and modification times. The card was safely ejected.
+
+## Revision 3 six-file result
+
+The owner reached Picture Mode with the six files and reported
+**SD READY** for ART5 and **PRO-MIST** for ART2. Both names were the
+same on recheck. The report did not distinguish MENU return from
+playback return.
+
+`complete` sets phase 2 only after the ownership check passes and
+at least one file is accepted. This does not identify the accepted
+slots. `seal` at `Start_Through` must subsequently see a ready,
+owned bank to change phase 2 to 3. The displayed names do not prove
+whether that path ran or whether the menu reused an earlier lookup.
+Check an ART5 RAW+JPEG pair from this boot: the description lookup
+reads the selector independently, and this fixture changes the name
+from TRI-X 400 to SD TRI-X without changing the curve.
 
 ## Revision 3 verification
 

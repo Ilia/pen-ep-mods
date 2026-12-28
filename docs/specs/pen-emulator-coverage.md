@@ -103,7 +103,9 @@ These results describe the emulator, not camera approval.
   The [P1 probe](issue-138-e-p3-baseline-site-map.md#8-new-build-spec-probe-tests)
   verified all 79,500 extended bytes at reset and live view, then reached
   the BODY 1.P draw. It passed 10/10 boot and updater checks and 77/77
-  live checks. The physical extended reset copy still needs verification.
+  live checks. On 28 December the owner confirmed BODY 1.P and live view
+  after a power cycle. The camera check establishes that the marker is
+  readable, not that code runs in the extension.
   The [combined 2.7 image](issue-201-e-p3-min-shutter.md#combined-image-checks)
   at `eed3722` passed the Fn replay but failed three MF checks: no
   peaking or zebra, no standalone meter and no meter alongside the film

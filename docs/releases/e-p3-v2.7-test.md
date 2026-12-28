@@ -1,19 +1,45 @@
 # E-P3 2.7: combined camera checks
 
-**Emulator only.** The next camera check is the data-only probe.
-Before considering a combined image, verify the
-extended reset copy on both cold start and restart with the data-only
-[P1 probe](../specs/issue-138-e-p3-baseline-site-map.md#8-new-build-spec-probe-tests)
-(BODY **1.P**), then match the
-candidate hash to the image that passed the combined emulator checks.
-The probe cannot establish card timing, task stack headroom or cache
-visibility for the SD reader.
-No camera result is recorded here.
+## Grouped camera trials
 
-On 28 December the **unpinned** combined image passed all 21 emulator
+**Start with BODY 1.V. Hold combined 2.7.** The E-PL8 failed on camera
+after emulator passes. Separate the new SD reader from the display
+changes. An empty card alone does not skip the reader's file opens.
+
+1. **BODY 1.V — built-in looks and aspects.** With a full battery, IS OFF,
+   Natural, single drive and 4:3, confirm BODY 1.V and live view after
+   restart. Use the menus. Shoot Natural at 4:3, TRI-X 400 at 5:4 and
+   CINE 800 at 2:1. Check the frame, immediate review, playback, first
+   MENU press and save after each. Return to Natural and 4:3. This
+   version predates the direct Fn, wide review, SCP and owner-description
+   corrections. Keep the default buttons and use test photos only.
+2. **Controls and live display — proposed, not staged.** Keep the
+   custom reader disconnected while checking the corrected Fn, crops,
+   EXIF, MIN SHUTTER, Face Priority, peaking, zebra and overlays below.
+   Require a distinct BODY marker and packed checks before the card.
+3. **BODY 2.7 — add the reader last.** After the previous groups pass,
+   first start without `LOOKS`. Then try one known file, then six. Only
+   power cycles are needed to change look files. Stop on a blank screen,
+   restart loop, failed save or unresponsive controls. Record the last
+   action and filename before changing firmware.
+
+### Evidence
+
+On 28 December the owner
+confirmed BODY **1.P** and live view after a power cycle with the
+[P1 probe](../specs/issue-138-e-p3-baseline-site-map.md#8-new-build-spec-probe-tests)
+on the fixed-IS-OFF 1.7 base. This confirms the marker was readable.
+It does not establish execution in the added range, card timing, task
+stack headroom or cache visibility for the SD reader.
+The owner then reported that **1.I** worked in the IS OFF trial.
+The [1.V image](../specs/issue-203-e-p3-vignette.md#builds-reproduce-and-rebuild)
+retains those seven IS edits and has no custom SD reader or live overlays.
+
+On 28 December the combined image passed all 21 emulator
 replays, 10/10 boot and updater checks and 77/77 live checks. Its
 SHA-256 is `15818364612284a2136d85222a24190acfde8838e0779fabbe89f1c5042c2790`.
-This identifies the local emulator result. **Do not flash combined 2.7.**
+Both local copies matched that hash after the probe passed. The combined
+image remains emulator-only. **Do not flash combined 2.7.**
 
 On the camera-tested 1.7 base, the Firmware screen allocates 936 bytes
 at `0x6F0027AC` and writes the value at offset 928. The proposed `1.P1`

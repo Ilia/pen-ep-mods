@@ -69,7 +69,7 @@ fresh output checked, the tests killed all 52 targeted mutations:
 
 | Build | Spec | Firmware SHA-256 | State |
 |---|---|---|---|
-| BODY 1.V | `builds/e-p3-v27-vignette.json` | `56f4469a0234eeba4a80836ffc49fd7c3278687787569c40f8e4a16ae9c3e2af` | built, not pinned; firmware and local card copy match, emulator staging passed |
+| BODY 1.V | `builds/e-p3-v27-vignette.json` | `56f4469a0234eeba4a80836ffc49fd7c3278687787569c40f8e4a16ae9c3e2af` | built, not pinned; staged on the owner's card on 28 December, camera result pending |
 
 From the repository root, with om-emu and `build/node/bin/node`:
 
@@ -93,6 +93,13 @@ cmp build/rebuild-vignette.json builds/e-p3-v27-vignette.json
 ```
 
 ## Camera evidence needed
+
+The [first grouped trial](../releases/e-p3-v2.7-test.md) uses 1.V
+with built-ins only. The uncached card read matched the hash above.
+The seven IS edits match 1.I. The MOV wait, DISPLAY store, task 82
+termination, through-start and both reader locations match stock.
+The camera can therefore test the built-in CINE 800 vignette before
+adding either live overlays or the custom SD reader.
 
 After reset-copy verification and SD loader integration, compare flat
 fields with vignette off and strong in each slot. Check ART 2 glow and

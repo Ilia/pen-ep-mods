@@ -168,13 +168,18 @@ portrait checks against stock. A separate repacked image that cleared bit
 8 as well as bit 15 failed `checkMask` (32511 instead of 32767).
 The empty-bank boot reads OFF early, then defaults to I.S. 1. The updater
 result therefore covers the bypass path, not an installed camera with
-I.S. 1–3 committed. No camera test has been run on this build.
+I.S. 1–3 committed.
+
+**Camera, 28 December:** the owner reported “1.I is good” after the
+IS OFF trial. The returned card matched the staged hash. This is not
+evidence for I.S. 1–3 on a working stabiliser. The grouped 1.V trial
+retains the seven non-version edits byte for byte.
 
 ## Builds: reproduce and rebuild
 
 | Build | Build spec | sha256 | Pinned | State |
 |---|---|---|---|---|
-| `e-p3-v27-ibis` | `builds/e-p3-v27-ibis.json` | `9c3bf1b432687c874355a96b82878de2d7bb5f5de9f2a2d4169852eab2ff03ca` | no | built; emulator passed |
+| `e-p3-v27-ibis` | `builds/e-p3-v27-ibis.json` | `9c3bf1b432687c874355a96b82878de2d7bb5f5de9f2a2d4169852eab2ff03ca` | no | passed on camera with IS OFF, 28 December |
 
 From the repository root, with the om-emu submodule and `build/node/bin/node`:
 

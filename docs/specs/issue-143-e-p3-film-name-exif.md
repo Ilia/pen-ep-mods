@@ -95,6 +95,17 @@ Use the eventual combined build with matching films, not the metadata test image
 | C5 | Playback > RAW Data Edit of a TRI-X 400 ORF with Picture Mode LEICA M | "LEICA M" (the current Picture Mode, as on the E-PM2) |
 | C6 | `tools/photo_check.py` on all files; ORF opens in a raw converter | 0 errors |
 
+### Camera evidence: 1.V lettering trial, 29 December
+
+Both files in each of the [eight pairs](issue-145-e-p3-aspect-ratios.md#body-1v-lettering-revision)
+had the expected 32-byte IFD0 ImageDescription, including space padding
+and terminator. Natural immediately after LEICA M restored `OLYMPUS DIGITAL CAMERA`.
+For ART 1–6 the `(effect, strength)` pairs in `0x052F` were `(2,1280)`,
+`(1,2304)`, `(3,1280)`, `(4,1280)`, `(6,1280)` and `(5,2304)` in both
+outputs. JPEG `0x0529` agreed; ORF `0x0529` was zero throughout. All
+eight ORFs contained the CMIO record. This set did not exercise Cross
+Process, RAW Data Edit or the later combined naming hook.
+
 ## 7. Decide before build
 
 | # | Decision | Default |

@@ -445,7 +445,7 @@ mutations detected and maximum CRAP 23 (18 for the test).
 | `e-p3-v27-ar1` | `builds/e-p3-v27-ar1.json` | not pinned | built, emulator only |
 | `e-p3-v27-ar2`, BODY 1.W | `builds/e-p3-v27-ar2.json` | not pinned | built, emulator staging passed |
 | [First grouped trial, BODY 1.V](issue-203-e-p3-vignette.md#builds-reproduce-and-rebuild) | `builds/e-p3-v27-vignette.json` | `56f4469a0234eeba4a80836ffc49fd7c3278687787569c40f8e4a16ae9c3e2af` | on camera, not pinned; aspect behaviour passed, font mismatch |
-| BODY 1.V lettering revision | `builds/e-p3-v27-vignette-font.json` | `7673c1b96e14b9e9e4fb39cf9d1bd28a66470aa6a6efa0ae4dc777cc875090f0` | built, pinned; awaiting camera check |
+| BODY 1.V lettering revision | `builds/e-p3-v27-vignette-font.json` | `7673c1b96e14b9e9e4fb39cf9d1bd28a66470aa6a6efa0ae4dc777cc875090f0` | on camera, pinned; all four added crops passed in files, LCD lettering unconfirmed |
 | Super Control Panel and wide review, BODY 2.7 | `builds/e-p3-v27.json` | `15818364612284a2136d85222a24190acfde8838e0779fabbe89f1c5042c2790` | built, emulator only; [hash and rebuild commands](issue-201-e-p3-min-shutter.md#builds-reproduce-and-rebuild) |
 
 ### BODY 1.V camera report
@@ -511,9 +511,29 @@ the 1.V updater wrote all four blocks of the lettering revision exactly.
 The final build passed seven named replays, 10/10 boot and updater
 checks and 77/77 live checks. The uncached readback from the card
 matched the pinned file and all 34 photo hashes matched before and
-after copying. The corrected lettering still needs a camera check.
-See the
-[camera checks](../releases/e-p3-v2.7-test.md#grouped-camera-trials).
+after copying. See the [camera checks](../releases/e-p3-v2.7-test.md#grouped-camera-trials).
+
+On 29 December the owner reported stable operation and available crops.
+The card contained the pinned updater, the original 34 files with unchanged
+hashes and eight new E-P3 pairs. The owner has not confirmed how closely
+the digits match on the LCD.
+
+| Frame | Mode | Aspect | JPEG pixels | ORF crop origin |
+|---|---|---|---|---|
+| 0900 | LEICA M | 65:24 | 4032×1488 | 0,768 |
+| 0901 | Natural | 4:3 | 4032×3024 | 0,0 |
+| 0902 | LEICA M | 5:4 | 3776×3024 | 128,0 |
+| 0903 | PRO-MIST | 2:1 | 4032×2016 | 0,504 |
+| 0904 | ORANGE & TEAL | 21:9 | 4032×1728 | 0,648 |
+| 0905 | EVERYTHING | 65:24 | 4032×1488 | 0,768 |
+| 0906 | TRI-X 400 | 5:4 | 3776×3024 | 128,0 |
+| 0907 | CINE 800 | 2:1 | 4032×2016 | 0,504 |
+
+Pillow decoded each JPEG. Its frame header and EXIF dimensions agreed.
+LibRaw decoded each 4080×3040 sensor strip, including the last rows.
+Each strip ended at EOF. MakerNote `0x1112` held `[code,code]` for JPEG
+and `[code,1]` for ORF. The inclusive rectangle in `0x1113` covered the
+JPEG and matched its size centred in the ORF's 4032×3024 active area.
 
 ### BODY 1.A
 

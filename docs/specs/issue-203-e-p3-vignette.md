@@ -70,7 +70,7 @@ fresh output checked, the tests killed all 52 targeted mutations:
 | Build | Spec | Firmware SHA-256 | State |
 |---|---|---|---|
 | BODY 1.V | `builds/e-p3-v27-vignette.json` | `56f4469a0234eeba4a80836ffc49fd7c3278687787569c40f8e4a16ae9c3e2af` | on camera, not pinned; startup and aspect behaviour passed, Live Control font mismatch, looks and files pending |
-| BODY 1.V lettering revision | `builds/e-p3-v27-vignette-font.json` | `7673c1b96e14b9e9e4fb39cf9d1bd28a66470aa6a6efa0ae4dc777cc875090f0` | pinned, verified on card; [rebuild and checks](issue-145-e-p3-aspect-ratios.md#body-1v-lettering-revision) |
+| BODY 1.V lettering revision | `builds/e-p3-v27-vignette-font.json` | `7673c1b96e14b9e9e4fb39cf9d1bd28a66470aa6a6efa0ae4dc777cc875090f0` | on camera, pinned; [rebuild and eight saved pairs](issue-145-e-p3-aspect-ratios.md#body-1v-lettering-revision) |
 
 From the repository root, with om-emu and `build/node/bin/node`:
 
@@ -93,7 +93,13 @@ python3 -I "research_notes/E-P3 art vignette/build_vignette.py" build/rebuild-vi
 cmp build/rebuild-vignette.json builds/e-p3-v27-vignette.json
 ```
 
-## Camera evidence needed
+## Camera evidence
+
+On 29 December the owner reported stable operation. All six built-ins
+saved readable RAW+JPEG pairs. The two LEICA M JPEGs and TRI-X 400 were
+monochrome. TRI-X 400 showed stronger contrast and visible grain. CINE
+800 saved a 4032×2016 colour JPEG. These were ordinary scenes, so they
+cannot isolate the vignette from the lighting or lens shading.
 
 The [first grouped trial](../releases/e-p3-v2.7-test.md) uses 1.V
 with built-ins only. The uncached card read matched the hash above.

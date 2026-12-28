@@ -1,6 +1,7 @@
 # E-PL8 2.7 · private SD bank camera test
 
-**Next test: [revision 4](#revision-4-camera-test) (`81158031a005…`).**
+**On camera: [revision 4](#revision-4-initial-startup) (`81158031a005…`).**
+Normal startup passed. Automatic activation with all six looks is next.
 Revision 3 showed **SD READY** with [only ART5](#revision-3-art5-only),
 but neither capture had the custom name. Revision 4 selects the bank at
 load completion instead of waiting for another stream start.
@@ -68,6 +69,14 @@ successful official 1.1 recovery procedure with no LOOKS folder.
 4. If selection fails, record the other four names and take one ART5
    pair. For a later test with no files, expect **SD NO FILE** on the
    English ART5 row and **TRI-X 400** in the photograph.
+
+## Revision 4 initial startup
+
+The owner reported normal startup after the update. The returned LUMIX
+card had no LOOKS folder and the updater matched the revision 4 pin.
+The updater was removed, all six archived LUTs matched on read-back
+and the card was safely ejected. All 447 DCIM files retained their sizes
+and modification times. Continue at [step 2](#revision-4-camera-test).
 
 ## Revision 4 verification
 

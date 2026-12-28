@@ -84,9 +84,12 @@ to regenerate the spec and `python3 -I tools/make.py builds/e-pl8-v27-crops-sd-1
 to pack it. For revision 2 use `python3 -I tools/epl8_sd_bank.py --art14-passes`
 and `python3 -I tools/make.py builds/e-pl8-v27-crops-sd-14-2.json`
 with the [same prerequisites](issue-209-epl8.md#builds-reproduce-and-rebuild).
+For revision 3 use `python3 -I tools/epl8_sd_bank.py --art14-single`
+and `python3 -I tools/make.py builds/e-pl8-v27-crops-sd-14-3.json`.
 
 | Spec | SHA-256 | State |
 |---|---|---|
+| `builds/e-pl8-v27-crops-sd-14-3.json` | `964d7394b2d64414911217f581962937b78d466da003a52a6722371aa12fb37c` | Built: [single-look trial](issue-209-epl8.md#revision-3-camera-test). Packed replay, four builder checks, 26 bounded tests and seven native starts passed. Camera pending. |
 | `builds/e-pl8-v27-crops-sd-14-2.json` | `66db8ec6837e4261e0d31a66d7939c7a62ba316a81bdf246fb59028761a5eb52` | On camera: [ART11/12 recovered at 0.508/0.504 of stock, Vintage I named in both formats, II/III stayed stock](issue-209-epl8.md#revision-2-result). |
 | `builds/e-pl8-v27-crops-sd-14.json` | `3f4bf3600fb56269c3e556056062b2ceb0b12809faa18130be46a2c20cf23b6a` | On camera: [ART11 black, ART12 nearly black, both RAW images intact](issue-209-epl8.md#first-ordered-set). Stock fallback passed. ART13 I pending. |
 | `builds/e-pl8-v27-crops-sd-bank-4.json` | `81158031a0054f1dd7f1b8f2c5747aeb0b74ceab5cffbecb1fa7dbcbc85b4593` | [Startup loader passed](../releases/e-pl8-v27-sd-bank-test.md#revision-4-art4-control). ART2/4 metadata failed with both ratios. |

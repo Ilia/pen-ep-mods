@@ -299,6 +299,144 @@ white:
 colour_pass:
 	mov bank+512*11,a0
 	ret [d2,d3,a2,a3],24
+
+	.ifdef ART_SINGLE
+	/* d0 = colour ID. Scratch d0,d1 only. Never read a stale mask,
+	   or alias the nine non-ART IDs between Dramatic Tone and Key Line. */
+	.macro require_file miss
+	add -100,d0
+	cmp 9,d0
+	bls 1f
+	add -19,d0
+	cmp 3,d0
+	bhi \miss
+	add 10,d0
+1:	selected d1
+	bne \miss
+	movhu (_accepted),d1
+	lsr d0,d1
+	btst 1,d1
+	beq \miss
+	.endm
+
+	/* +49ca65: a0 is dead after the class store. Preserve the colour
+	   destination in d1 and the leaf routine's return register. */
+request_variant:
+	mov 1,d0
+	movbu d0,(a0)
+	mov d1,a0
+	movbu (a3),d0
+	require_file saved_variant
+	mov a0,d1
+	jmp variant_one
+saved_variant:
+	mov a0,d1
+	add 18889,a2
+	jmp variant_read
+
+	/* +4aceda: the second request builder has already handled its
+	   non-ART exceptions. Keep the later output-mode checks too. */
+output_variant:
+	mov a1,a3
+	mov d3,a0
+	movbu (a0),d0
+	require_file saved_output
+	mov 1,d0
+	jmp output_store
+saved_output:
+	mov (8,sp),a0
+	movbu (18889,a0),d0
+	jmp output_store
+
+	/* +44e38a: use the private job's effect word. Stock has just
+	   cleared bits 17/18. Remove Add Effects (6..13,15) and skip
+	   automatic focus, toy, miniature and Vintage flags. Keep the
+	   Grainy Film monochrome route and the pass-specific cleanup. */
+job_effects:
+	mov d2,d0
+	exthu d0
+	require_file stock_effects
+	mov (a2),d0
+	and 0xfff7403f,d0
+	mov d0,(a2)
+	cmp 0x01010068,d2
+	bne no_effects
+	jmp mono
+no_effects:
+	jmp cleanup
+stock_effects:
+	cmp 0x01010065,d2
+	jmp effects_resume
+
+	/* +4a620e: the MakerNote writer takes its own shot record.
+	   Normalise it before stock writes the family and effect pairs,
+	   including the pair retained by ORF. Never write parameters. */
+shot_effects:
+	mov (8,sp),a0
+	movbu (18187,a0),d0
+	require_file shot_resume
+	clr d0
+	.irp offset,18879,18880,18881,18882,18883,18884,18885,18886,18887,18888
+	movbu d0,(\offset,a0)
+	.endr
+	mov 1,d0
+	movbu d0,(18889,a0)
+shot_resume:
+	mov a0,d0
+	add 18187,d0
+	jmp shot_colour
+
+	/* These late selectors operate independently of the effect word.
+	   Only bypass the matching family, including all three types. */
+	.macro family id,bit,miss
+	cmp 0x01010000+\id,d0
+	beq 1f
+	cmp 0x01020000+\id,d0
+	beq 1f
+	cmp 0x01030000+\id,d0
+	bne \miss
+1:	selected d0
+	bne \miss
+	movhu (_accepted),d0
+	btst 1<<\bit,d0
+	beq \miss
+	.endm
+partial:
+	family 122,13,partial_stock
+	jmp partial_return
+partial_stock:
+	mov (48,a0),d0
+	cmp 0x0101007a,d0
+	jmp partial_resume
+vintage_matrix:
+	mov d3,d0
+	family 121,12,matrix_stock
+	jmp matrix_clear
+matrix_stock:
+	cmp 0x01010079,d3
+	jmp vintage_resume
+vintage_tone:
+	family 121,12,tone_stock
+	jmp ordinary_tone
+tone_stock:
+	mov (48,a0),d0
+	cmp 0x01010079,d0
+	jmp tone_resume
+partial_two:
+	cmp 0x0102007a,d0
+	bne ordinary
+	selected d0
+	bne secondary
+	movhu (_accepted),d0
+	btst 0x2000,d0
+	bne ordinary
+secondary:
+	mov (48,a0),d0
+	jmp partial_filter
+ordinary:
+	mov (48,a0),d0
+	jmp ordinary_filter
+	.endif
 	.text
 	.endif
 	.else

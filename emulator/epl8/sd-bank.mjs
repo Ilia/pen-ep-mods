@@ -10,12 +10,31 @@ export const base=0x7d971020, builtins=base+0xe5a30, bank=0xa0362fc0, tail=0xa0a
 export const open=base+0x510c65, read=base+0x510df7, close=base+0x510c6e;
 export const sites=[base+0xe0bdc8,base+0xe0d658], start=base+0x2ae82e;
 
+const singleHooks=[
+  [0x49ca65,'request_variant','fad2c9498001f050'],
+  [0x4aceda,'output_variant','5c0897fa40c949'],
+  [0x44e38a,'job_effects','fcca65000101'],
+  [0x4a620e,'shot_effects','5808fac00b47'],
+  [0x469e77,'partial','fcc87a000101'],
+  [0x4742bf,'vintage_matrix','fccb79000101'],
+  [0x475d48,'vintage_tone','fcc879000101'],
+  [0x475e7d,'partial_two','fcc87a000201']
+];
+const resumes={
+  variant_one:0x49ca73,variant_read:0x49ca6d,output_store:0x4acee1,
+  mono:0x44e3fa,cleanup:0x44e45c,effects_resume:0x44e390,shot_colour:0x4a6214,
+  partial_return:0x469e98,partial_resume:0x469e7d,matrix_clear:0x4742de,
+  vintage_resume:0x4742c5,ordinary_tone:0x475d70,tone_resume:0x475d4e,
+  partial_filter:0x475f92,ordinary_filter:0x47603b
+};
+
 function link(dir,wide){
   const cwd=fileURLToPath(new URL('../../',import.meta.url));
   const tool=(name,...args)=>execFileSync('build/toolchain/bin/mn10300-elf-'+name,args,{cwd,encoding:'utf8'});
   const elf=dir+'/bank';
   const flags=wide?['--defsym','ART14=1']:[];
-  if(wide==='passes') flags.push('--defsym','ART_PASSES=1');
+  if(wide==='passes'||wide==='single') flags.push('--defsym','ART_PASSES=1');
+  if(wide==='single') flags.push('--defsym','ART_SINGLE=1');
   const cc=['-Os','-ffreestanding','-fno-builtin',...(wide?['-DART14']:[])];
   tool('as',...flags,'-o',elf+'.o','emulator/epl8/sd-bank.S');
   tool('as','--defsym',`lut_phase=${tail+3}`,'-o',dir+'/open.o','tools/epl8_sd.S');
@@ -26,6 +45,7 @@ function link(dir,wide){
     builtin_labels:base+0x3d400,_curves:bank,_wheels:bank+0xc00,_matrix:bank+0xe20,
     _labels:bank+0x1000,_started:bank+0x1ff0,_accepted:bank+0x1ff1,_progress:bank+0x1ff2,_files:bank+0x2100};
   const extra=[];
+  if(wide==='single') for(const [name,offset] of Object.entries(resumes)) symbols[name]=base+offset;
   if(wide){
     tool('as',...flags,'-o',dir+'/photo.o','tools/epl8_exif.S');
     tool('gcc',...cc,'-c','tools/epl8_exif.c','-o',dir+'/name.o');
@@ -69,6 +89,11 @@ export function installBank(main,wide=false){
     const rom=Buffer.from(main.buffer,main.byteOffset,main.length);
     assert.deepEqual(rom.subarray(sym.claim-base,sym.claim-base+code.length),Buffer.alloc(code.length,255));
     rom.set(code,sym.claim-base);
+    if(wide==='single') for(const [site,name,original] of singleHooks){
+      assert.equal(rom.subarray(site,site+original.length/2).toString('hex'),original);
+      rom[site]=0xdc;
+      rom.writeInt32LE(sym[name]-base-site,site+1);
+    }
     for(const site of sites){
       assert.equal(rom.readInt32LE(site-base+1)+site,open);
       rom.writeInt32LE(sym.entry-site,site-base+1);

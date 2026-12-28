@@ -11,6 +11,7 @@ Mode**. No live reload: restart after changing the files.
 
 | Spec | Updater SHA-256 | State |
 |---|---|---|
+| `builds/e-pl8-v27-crops-sd-14-3.json` | `964d7394b2d64414911217f581962937b78d466da003a52a6722371aa12fb37c` | Built: [one look per valid slot](#revision-3-camera-test). Camera pending. |
 | `builds/e-pl8-v27-crops-sd-14-2.json` | `66db8ec6837e4261e0d31a66d7939c7a62ba316a81bdf246fb59028761a5eb52` | On camera: [ART11/12 recovered, Vintage I passed](#revision-2-result). II and III stayed stock. |
 | `builds/e-pl8-v27-crops-sd-14.json` | `3f4bf3600fb56269c3e556056062b2ceb0b12809faa18130be46a2c20cf23b6a` | On camera: [ART11/12 JPEG rendering failed](#camera-result). ART13 I pending. Do not use the ART11/12 files for shooting. |
 
@@ -19,12 +20,15 @@ The updater is in `card/DCOLYMP/`, the fourteen inputs in `fixtures/LOOKS/`.
 The spec SHA-256 is `babaeaa86230572a464eb3bdc602e8ce3a4ef9fdcb4b72cb59c8f0c1d1a29a26`.
 Revision 2 uses `build/epl8-stages/e-pl8-v27-crops-sd-14-2/66db8ec6837e/`
 with the same layout and identical LUTs.
+Revision 3 uses `build/epl8-stages/e-pl8-v27-crops-sd-14-3/964d7394b2d6/`
+with the same inputs. Keep revision 2 as the camera-tested rollback.
 
 From the repo root with the pinned `third_party/om-emu` checkout, Node
 on the path and the build gate's `build/node/bin/node`:
 
 ```sh
 python3 -I tools/fetch.py e-pl8
+python3 -I tools/make.py builds/e-pl8-v27-crops-sd-14-3.json
 python3 -I tools/make.py builds/e-pl8-v27-crops-sd-14-2.json
 python3 -I tools/make.py builds/e-pl8-v27-crops-sd-14.json
 ```
@@ -35,6 +39,8 @@ parent hashes, links the guest into empty MAIN padding and compares all
 three decoded blocks against the independently linked result.
 
 ```sh
+python3 -I tools/epl8_sd_bank.py --art14-single
+python3 -I tools/test_epl8_crops.py CropTrials.test_art14_single CropTrials.test_art14_passes CropTrials.test_art14 CropTrials.test_sd_bank
 python3 -I tools/epl8_sd_bank.py --art14-passes
 python3 -I tools/epl8_sd_bank.py --art14
 python3 -I tools/test_epl8_crops.py CropTrials.test_art14_passes CropTrials.test_art14 CropTrials.test_sd_bank
@@ -48,11 +54,52 @@ linked parent before executing the packed image.
 ```sh
 python3 -I tools/make.py builds/e-pl8-v27-crops-exif-2.json
 node --test emulator/epl8/sd-bank.test.mjs
+E126_ART_SINGLE=1 node --test --test-concurrency=1 --test-name-pattern='E126 native fourteen ART: (full|mixed|empty|slow)|E126 Picture Mode: all fourteen' emulator/epl8/sd.test.mjs
 E126_ART_PASSES=1 node --test --test-concurrency=1 --test-name-pattern='E126 native fourteen ART: (full|mixed|empty|slow)' emulator/epl8/sd.test.mjs
 node --test --test-concurrency=1 --test-name-pattern='E126 native fourteen|E126 Picture Mode: all fourteen' emulator/epl8/sd.test.mjs
 ```
 
 ## Verification
+
+### Revision 3
+
+Spec SHA-256 `058467a554ddbef788624d604267ea5292c7cea881f369883a08afa31e525694`.
+MAIN SHA-256 `b03e9474c485600df447e56990792b3be1aa8805e7c2f8cc1ee64f37c55325e8`.
+The revision 2 loader and white-pass handlers remain in place. The
+builder appends 619 bytes and installs eight five-byte jumps. Each
+decision requires the active ownership word and the corresponding bit in
+the accepted mask. A valid file need not have a label.
+
+* The request builders at `+49ca65` and `+4aceda` send variant I
+  with the original colour ID. Neither writes the source shot. Stock
+  output-mode exceptions still take priority.
+* The processing job at `+44e38a` has already cleared bits 17 and 18.
+  Clear bits 6–13, 15 and 19 in its private copy, skip the implicit
+  focus, toy, miniature and Vintage assignments, and rejoin stock
+  pass cleanup. ART5 still uses the stock monochrome assignment.
+* `+469e77` skips the Partial Color hue table for I/II/III. `+475e7d`
+  skips a separate type II filter. `+4742bf` clears the Vintage matrix
+  flag and `+475d48` uses the ordinary tone branch.
+* `+4a620e` sets variant I and clears the Add Effects enable and nine
+  switches in the shot before Olympus builds the MakerNotes. This keeps
+  the existing family, effect-detail and ORF checks in the description
+  writer. MakerNotes report the effective first variant, not the saved
+  setting. These hooks do not edit menu availability or write preferences.
+
+The packed build gate, four builder checks and 26 bounded tests passed.
+Replay compared both request builders, the resulting job flags and
+MakerNotes against revision 2 with full, alternating, rejected, empty
+and stale banks. It exercised all 14 IDs, the ID gap and variants
+0–3, checked names in all three output paths and repeated the 224
+white-pass comparisons. Seven packed native starts passed. Full, slow,
+mixed and empty cards completed in 167.06, 8514.67, 164.82 and 108.19
+simulated ms (56, 56, 54 and 28 reads). The other three starts compared
+all 14 Picture Mode screens on empty, full and alternating cards.
+
+The emulator does not develop a photograph. The test covers specific
+branches, not every possible native processing stage. In particular,
+Key Line and Watercolor still run their white passes. Check for residual
+processing on the camera and compare live view with the saved JPEG.
 
 ### Revision 2
 
@@ -297,6 +344,28 @@ half curve. Their different ratios against ART3 show that identical
 files alone do not guarantee identical rendering. All fourteen first
 variants have now saved their names in both formats across the two
 builds. This set did not include ART14.
+
+## Revision 3 camera test
+
+Use the archived 14 fixtures and the [update procedure](../releases/e-pl8-v27-sd-bank-test.md#update-procedure).
+Use a charged battery. Stop on a reset, hang, write error or failed
+playback. Keep 4:3 RAW+JPEG, exposure, framing, lighting and white
+balance fixed. Include red, green and blue objects and fine detail.
+
+1. Shoot ART3, then ART11 and ART12. Check for detail in both JPEGs.
+2. In **MENU → Shooting Menu 1 → Picture Mode → ART13 → RIGHT →
+   Filter Type → RIGHT**, choose I, II, III in turn. Confirm with OK
+   three times and shoot each. Repeat on ART14, changing the selected
+   hue between shots. The menu may still offer the controls. Expect a
+   consistent result within each group, full colour for ART14, and
+   `SD DARK 13` / `SD DARK 14` in both formats. Leave III selected.
+3. Shoot one other loaded slot with Add Effects off, then with a
+   conspicuous effect enabled. Record the slot and effect. Compare
+   live view, review and playback. Return the card for RAW matching.
+4. Without reflashing, remove just the tested files and restart. Verify
+   the saved variants and effects work again and an adjacent valid
+   file still loads. Repeat with a malformed file. Restore the originals
+   from the archive and restart.
 
 ## Camera test
 

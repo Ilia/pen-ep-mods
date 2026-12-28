@@ -38,6 +38,9 @@ def overlay(ops, stock, linked, wide=False):
                   new=linked[site:site+6].hex())
     loader = linked[0x3a400:0x3d400].rstrip(b'\xff')
     hooks = [(0x476f6b, 5), (0x4751d8, 5)] if wide else []
+    if wide == 'single':
+        hooks.extend((site, 5) for site in (0x49ca65, 0x4aceda, 0x44e38a, 0x4a620e,
+                                            0x469e77, 0x4742bf, 0x475d48, 0x475e7d))
     for site, size in ((0x3a400, len(loader)), (0xe0bdc9, 4), (0xe0d659, 4),
                        (0x2ae82e, 5), (0x8ee46d, 5), *hooks):
         end = site+size
@@ -60,7 +63,10 @@ def candidate(stock, parent, wide=False):
         raise ValueError('packed firmware differs from guest replay')
     spec.update(name=NAME, sha256=sha256(image).hexdigest(),
                 description='#196, #207: activate the private SD bank at load completion')
-    if wide == 'passes':
+    if wide == 'single':
+        spec.update(name='e-pl8-v27-crops-sd-14-3',
+                    description='#209, #207: override variants and secondary effects for accepted SD looks')
+    elif wide == 'passes':
         spec.update(name='e-pl8-v27-crops-sd-14-2',
                     description='#209, #207: retain Key Line and Watercolor white mask passes')
     elif wide:
@@ -70,9 +76,10 @@ def candidate(stock, parent, wide=False):
 
 
 if __name__ == '__main__':
-    if sys.argv[1:] not in ([], ['--art14'], ['--art14-passes']):
-        raise SystemExit('usage: python3 -I tools/epl8_sd_bank.py [--art14 | --art14-passes]')
-    mode = 'passes' if sys.argv[1:] == ['--art14-passes'] else bool(sys.argv[1:])
+    modes = {(): False, ('--art14',): True, ('--art14-passes',): 'passes', ('--art14-single',): 'single'}
+    if tuple(sys.argv[1:]) not in modes:
+        raise SystemExit('usage: python3 -I tools/epl8_sd_bank.py [--art14 | --art14-passes | --art14-single]')
+    mode = modes[tuple(sys.argv[1:])]
     trial = candidate((Path('firmware')/STOCK).read_bytes(), PARENT.read_bytes(), mode)
     name = trial['name']
     Path(f'builds/{name}.json').write_text(json.dumps(trial, indent=2)+'\n')

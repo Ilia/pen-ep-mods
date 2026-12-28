@@ -259,9 +259,141 @@ function descriptions(i,expected=names[i],changes={}){
     art:type===2?0:effect,effect,effectDetail,expected,...changes}));
 }
 
-test('E126 Key Line and Watercolor: preserve white passes and apply the LUT to image passes',
+const artIds=[100,101,102,103,104,105,106,107,108,109,119,120,121,122];
+const shot=handle+0x2000, dest=handle+0x1000;
+function requests(id,variant){
+  dbgWrite(shot+18187,Buffer.of(id));
+  dbgWrite(shot+18889,Buffer.of(variant));
+  begin(base+0x49ca4b,8);
+  R[A0]=dest; R[A0+1]=dest+1; R[D0]=dest+2; R[D0+1]=shot;
+  stop(done);
+  assert.equal(R[SP],stack);
+  const first=bytes(dest,4);
+  begin(base+0x4ace9b,28);
+  R[A0]=handle; R[A0+1]=dest+4;
+  st32(handle+124,shot);
+  stop(done);
+  assert.equal(R[SP],stack);
+  assert.equal(ld8(shot+18889),variant);
+  return [first,bytes(dest+4,4)];
+}
+
+function effectWord(id,variant,flags){
+  begin(base+0x44e36b,40);
+  R[A0+3]=dest; R[A0+2]=dest+12; R[D0+3]=dest+20;
+  st32(stack-32,dest+4); st32(stack-24,dest+11952);
+  st32(dest+11952,0x01000000+variant*65536+id);
+  st16(dest+12,variant*256+1); st16(dest+14,id);
+  st32(dest+16,flags); st16(dest+20,0);
+  stop(base+0x44e4c5);
+  assert.equal(R[SP],stack-40);
+  return ld32(dest+16)>>>0;
+}
+
+function maker(id,variant){
+  dbgWrite(shot,Buffer.alloc(19000));
+  dbgWrite(shot+18187,Buffer.of(id));
+  dbgWrite(shot+18878,Buffer.of(0x5a,...Array(10).fill(1),variant,0xa5));
+  begin(base+0x4a620e,40);
+  R[A0+3]=shot+3554; R[A0+2]=shot+3754; R[D0+2]=shot+3632;
+  st32(stack-32,shot);
+  dbgWrite(stack-24,Buffer.of(1));
+  stop(base+0x4a68df);
+  assert.equal(ld8(shot+18187),id);
+  return {settings:bytes(shot+18878,13),art:bytes(shot+3554,2).readUInt16LE(),
+    effect:bytes(shot+3754,2).readUInt16LE(),effectDetail:bytes(shot+3756,2).readUInt16LE()};
+}
+
+test('E126 single: both ART request builders, job effects and MakerNotes follow the accepted bit',
   {skip:!existsSync(mainFile)},()=>{
-  const sym=setup('passes');
+  const input=artIds.map((id,i)=>{
+    const data=Buffer.alloc(722); data.write('LUT1'); data[6]=32;
+    data.write(`LOOK ${i+1}`,706);
+    return data;
+  });
+  const ids=[...artIds,110,111,112,113,114,115,116,117,118,123,255];
+  const cases=ids.flatMap(id=>[0,1,2,3].map(v=>[id,v]));
+  const flags=0xfabfffff;
+  function capture(id,v){
+    const req=requests(id,v);
+    return [req,effectWord(id,req[0][1],flags),maker(id,v)];
+  }
+  setup('passes');
+  fresh();
+  const original=cases.map(([id,v])=>capture(id,v));
+  const sym=setup('single');
+  fresh();
+  assert.deepEqual(cases.map(([id,v])=>capture(id,v)),original);
+  // Both non-ART exceptions in the output builder take priority over a file.
+  st32(tail,0x03000400); st16(sym._accepted,0x3fff);
+  for(const mode of [8193,8198]){
+    st16(handle+68,mode); st16(handle+78,2);
+    assert.deepEqual(requests(121,3)[1].subarray(0,2),Buffer.of(0,0));
+  }
+  st16(handle+68,0); st16(handle+78,0);
+  for(const mask of [0x3fff,0x1555,0x2aaa,0]){
+    fresh(0x104);
+    load(input.map((file,i)=>mask&(1<<i)?file:i%2?null:Buffer.alloc(722)),{wide:true});
+    assert.equal(bytes(sym._accepted,2).readUInt16LE(),mask);
+    for(const [index,[id,v]] of cases.entries()){
+      const i=artIds.indexOf(id);
+      const actual=capture(id,v);
+      if(i<0 || !(mask&(1<<i))){
+        assert.deepEqual(actual,original[index]);
+        continue;
+      }
+      const [req,word,fields]=actual;
+      const packed=Buffer.of(1,1,id,0);
+      assert.deepEqual(req,[packed,packed]);
+      assert.equal(word,((flags&~0xebfc0)|(id===104?0x80000:0))>>>0);
+      assert.equal(effectWord(id,1,0),id===104?0x80000:0);
+      assert.deepEqual(fields.settings,Buffer.of(0x5a,...Array(10).fill(0),1,0xa5));
+      const code=[2,1,3,4,6,5,9,10,14,20,25,33,36,39][i];
+      assert.deepEqual([fields.art,fields.effect],[code,code]);
+      descriptions(i,`LOOK ${i+1}`,{variant:fields.settings[11],effect:fields.effect,effectDetail:fields.effectDetail});
+    }
+    if(mask===0x3fff){
+      for(const state of [0x01000400,0x03000000,0x03000c04]){
+        st32(tail,state);
+        assert.deepEqual(cases.map(([id,v])=>capture(id,v)),original);
+      }
+    }
+  }
+});
+
+function branch(from,packed,...targets){
+  begin(base+from);
+  R[A0]=dest; R[D0]=packed; R[D0+3]=packed;
+  st32(dest+48,packed);
+  setBreakpoints(targets.map(t=>base+t));
+  assert.equal(run(400),RUN_BP,`${from.toString(16)}: ${JSON.stringify(S.fault)}`);
+  return R[PC]-base;
+}
+test('E126 single: bypass only the loaded Vintage and Partial Color branches',
+  {skip:!existsSync(mainFile)},()=>{
+  const sym=setup('single');
+  for(const state of [0x03000400,0x030007ff,0x01000400,0x03000000,0x03000c00]){
+    for(const mask of [0x3fff,0x1000,0x2000,0xfff]){
+      st32(tail,state); st16(sym._accepted,mask);
+      const valid=state===0x03000400||state===0x030007ff;
+      for(const v of [1,2,3]) for(const id of [102,121,122]){
+        const packed=0x01000000+v*65536+id;
+        const vintage=id===121 && !(valid && mask&0x1000);
+        const partial=id===122 && !(valid && mask&0x2000);
+        st32(dest,0x12345678);
+        branch(0x4742bf,packed,0x4742e6);
+        assert.equal(ld32(dest),vintage?0x12345778:0x12345678);
+        assert.equal(branch(0x475d48,packed,0x475d6d,0x475d70),vintage?0x475d6d:0x475d70);
+        assert.equal(branch(0x469e77,packed,0x46a0bd,0x469e98),partial?0x46a0bd:0x469e98);
+        assert.equal(branch(0x475e7d,packed,0x475f92,0x47603b),partial&&v===2?0x475f92:0x47603b);
+      }
+    }
+  }
+});
+
+for(const version of ['passes','single']) test(`E126 Key Line and Watercolor: preserve white passes and apply the LUT to image passes (${version})`,
+  {skip:!existsSync(mainFile)},()=>{
+  const sym=setup(version);
   fresh(0x104);
   const files=Array.from({length:14},(_,i)=>{
     if(i!==10 && i!==11) return null;

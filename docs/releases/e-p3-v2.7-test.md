@@ -54,7 +54,8 @@ On 29 December the owner reported stable operation and available crops.
 The [1.V lettering trial](../specs/issue-145-e-p3-aspect-ratios.md#body-1v-lettering-revision)
 returned eight new RAW+JPEG pairs. All 16 files decoded. All crop codes,
 rectangles and film descriptions matched. The card also retained all 34
-earlier files byte for byte. The saved files cannot show the LCD lettering.
+earlier files byte for byte. The owner confirmed on the camera that the
+corrected crop digits match the original Olympus font.
 
 On 28 December the combined image passed all 21 emulator
 replays, 10/10 boot and updater checks and 77/77 live checks. Its

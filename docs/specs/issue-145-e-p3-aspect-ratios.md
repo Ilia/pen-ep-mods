@@ -445,7 +445,7 @@ mutations detected and maximum CRAP 23 (18 for the test).
 | `e-p3-v27-ar1` | `builds/e-p3-v27-ar1.json` | not pinned | built, emulator only |
 | `e-p3-v27-ar2`, BODY 1.W | `builds/e-p3-v27-ar2.json` | not pinned | built, emulator staging passed |
 | [First grouped trial, BODY 1.V](issue-203-e-p3-vignette.md#builds-reproduce-and-rebuild) | `builds/e-p3-v27-vignette.json` | `56f4469a0234eeba4a80836ffc49fd7c3278687787569c40f8e4a16ae9c3e2af` | on camera, not pinned; aspect behaviour passed, font mismatch |
-| BODY 1.V lettering revision | `builds/e-p3-v27-vignette-font.json` | `7673c1b96e14b9e9e4fb39cf9d1bd28a66470aa6a6efa0ae4dc777cc875090f0` | on camera, pinned; all four added crops passed in files, LCD lettering unconfirmed |
+| BODY 1.V lettering revision | `builds/e-p3-v27-vignette-font.json` | `7673c1b96e14b9e9e4fb39cf9d1bd28a66470aa6a6efa0ae4dc777cc875090f0` | pinned, camera passed: all four added crops and LCD lettering |
 | Super Control Panel and wide review, BODY 2.7 | `builds/e-p3-v27.json` | `15818364612284a2136d85222a24190acfde8838e0779fabbe89f1c5042c2790` | built, emulator only; [hash and rebuild commands](issue-201-e-p3-min-shutter.md#builds-reproduce-and-rebuild) |
 
 ### BODY 1.V camera report
@@ -515,8 +515,9 @@ after copying. See the [camera checks](../releases/e-p3-v2.7-test.md#grouped-cam
 
 On 29 December the owner reported stable operation and available crops.
 The card contained the pinned updater, the original 34 files with unchanged
-hashes and eight new E-P3 pairs. The owner has not confirmed how closely
-the digits match on the LCD.
+hashes and eight new E-P3 pairs. The owner confirmed that the corrected
+crop digits on the LCD match the original Olympus font. The separate
+Super Control Panel masks still need checking in the controls trial.
 
 | Frame | Mode | Aspect | JPEG pixels | ORF crop origin |
 |---|---|---|---|---|

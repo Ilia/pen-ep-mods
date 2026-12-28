@@ -444,7 +444,29 @@ mutations detected and maximum CRAP 23 (18 for the test).
 |---|---|---|---|
 | `e-p3-v27-ar1` | `builds/e-p3-v27-ar1.json` | not pinned | built, emulator only |
 | `e-p3-v27-ar2`, BODY 1.W | `builds/e-p3-v27-ar2.json` | not pinned | built, emulator staging passed |
-| Super Control Panel and wide review, BODY 2.7 | `builds/e-p3-v27.json` | not pinned | built, emulator only; [hash and rebuild commands](issue-201-e-p3-min-shutter.md#builds-reproduce-and-rebuild) |
+| [First grouped trial, BODY 1.V](issue-203-e-p3-vignette.md#builds-reproduce-and-rebuild) | `builds/e-p3-v27-vignette.json` | `56f4469a0234eeba4a80836ffc49fd7c3278687787569c40f8e4a16ae9c3e2af` | on camera, not pinned; aspect behaviour passed, font mismatch |
+| Super Control Panel and wide review, BODY 2.7 | `builds/e-p3-v27.json` | `15818364612284a2136d85222a24190acfde8838e0779fabbe89f1c5042c2790` | built, emulator only; [hash and rebuild commands](issue-201-e-p3-min-shutter.md#builds-reproduce-and-rebuild) |
+
+### BODY 1.V camera report
+
+On 28 December the owner reported good startup and aspect behaviour.
+The photo shows 5:4 selected, 3776×3024, IS OFF and LF + RAW. Both the
+highlighted badge on the right and the choices along the bottom use
+blocky 5×7 digits for the added ratios. Compare them with the adjacent
+6:6 and 3:4. The displayed dimensions do not verify a saved file.
+
+`research_notes/E-P3 site map/aspect_badges.py` reads the 50×38 and
+64×48 stock bitmaps separately. It retains the frames, colons, shadows,
+palette and native digits. There is no 5 in the five stock ratios, so
+it gives the 3 a flat top and left stem. Only 65:24 needs narrower
+digits. The four SCP masks retain the stock edge colours and transparent
+digit centres. The twelve bitmaps occupy `[0x6EA6E000, 0x6EA70308)`,
+after the overlay and before the menu. `install(resources, ops)` replaces
+only the combined image's bitmap data and directory. Neither 1.V nor the
+pinned 2.7 image includes this correction. Check it with the next group.
+
+With stock E085 blocks unpacked, run
+`python3 -I "research_notes/E-P3 site map/test_aspect_badges.py"`.
 
 ### BODY 1.A
 

@@ -69,7 +69,7 @@ fresh output checked, the tests killed all 52 targeted mutations:
 
 | Build | Spec | Firmware SHA-256 | State |
 |---|---|---|---|
-| BODY 1.V | `builds/e-p3-v27-vignette.json` | `56f4469a0234eeba4a80836ffc49fd7c3278687787569c40f8e4a16ae9c3e2af` | built, not pinned; staged on the owner's card on 28 December, camera result pending |
+| BODY 1.V | `builds/e-p3-v27-vignette.json` | `56f4469a0234eeba4a80836ffc49fd7c3278687787569c40f8e4a16ae9c3e2af` | on camera, not pinned; startup and aspect behaviour passed, Live Control font mismatch, looks and files pending |
 
 From the repository root, with om-emu and `build/node/bin/node`:
 

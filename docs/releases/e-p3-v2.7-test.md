@@ -16,6 +16,9 @@ changes. An empty card alone does not skip the reader's file opens.
 2. **Controls and live display — proposed, not staged.** Keep the
    custom reader disconnected while checking the corrected Fn, crops,
    EXIF, MIN SHUTTER, Face Priority, peaking, zebra and overlays below.
+   Compare 5:4 with 3:4 in the bottom strip and the right-hand badge.
+   Check all four added ratios highlighted and unhighlighted, then
+   confirm the digits are legible on the Super Control Panel.
    Require a distinct BODY marker and packed checks before the card.
 3. **BODY 2.7 — add the reader last.** After the previous groups pass,
    first start without `LOOKS`. Then try one known file, then six. Only
@@ -34,6 +37,9 @@ stack headroom or cache visibility for the SD reader.
 The owner then reported that **1.I** worked in the IS OFF trial.
 The [1.V image](../specs/issue-203-e-p3-vignette.md#builds-reproduce-and-rebuild)
 retains those seven IS edits and has no custom SD reader or live overlays.
+The owner reported good startup and aspect behaviour on 1.V. The photo
+shows a [font mismatch](../specs/issue-145-e-p3-aspect-ratios.md#body-1v-camera-report)
+in Live Control. Finish the looks, file and restart checks on 1.V.
 
 On 28 December the combined image passed all 21 emulator
 replays, 10/10 boot and updater checks and 77/77 live checks. Its

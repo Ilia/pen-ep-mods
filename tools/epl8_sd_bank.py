@@ -17,7 +17,7 @@ LINK = """
 import {readFileSync} from 'node:fs';
 import {installBank} from './emulator/epl8/sd-bank.mjs';
 const main=readFileSync(0);
-installBank(main,process.argv[1]==='--art14');
+installBank(main,JSON.parse(process.argv[1]));
 process.stdout.write(main);
 """
 
@@ -51,8 +51,8 @@ def candidate(stock, parent, wide=False):
     spec = json.loads(parent)
     original = unpack(stock)[0][0].code
     baseline = unpack(apply(stock, spec['ops'])[0])[0]
-    linked = check_output(['node', '--input-type=module', '-e', LINK, '--',
-                           '--art14' if wide else '--six'], input=baseline[0].code)
+    linked = check_output(['node', '--input-type=module', '-e', LINK, '--', json.dumps(wide)],
+                          input=baseline[0].code)
     overlay(spec['ops'], original, linked, wide)
     image, _ = apply(stock, spec['ops'])
     blocks, _ = unpack(image)
@@ -60,16 +60,20 @@ def candidate(stock, parent, wide=False):
         raise ValueError('packed firmware differs from guest replay')
     spec.update(name=NAME, sha256=sha256(image).hexdigest(),
                 description='#196, #207: activate the private SD bank at load completion')
-    if wide:
+    if wide == 'passes':
+        spec.update(name='e-pl8-v27-crops-sd-14-2',
+                    description='#209, #207: retain Key Line and Watercolor white mask passes')
+    elif wide:
         spec.update(name='e-pl8-v27-crops-sd-14',
                     description='#209, #199, #207: load fourteen ART slots and name fixed-effect shots')
     return spec
 
 
 if __name__ == '__main__':
-    if sys.argv[1:] not in ([], ['--art14']):
-        raise SystemExit('usage: python3 -I tools/epl8_sd_bank.py [--art14]')
-    trial = candidate((Path('firmware')/STOCK).read_bytes(), PARENT.read_bytes(), bool(sys.argv[1:]))
+    if sys.argv[1:] not in ([], ['--art14'], ['--art14-passes']):
+        raise SystemExit('usage: python3 -I tools/epl8_sd_bank.py [--art14 | --art14-passes]')
+    mode = 'passes' if sys.argv[1:] == ['--art14-passes'] else bool(sys.argv[1:])
+    trial = candidate((Path('firmware')/STOCK).read_bytes(), PARENT.read_bytes(), mode)
     name = trial['name']
     Path(f'builds/{name}.json').write_text(json.dumps(trial, indent=2)+'\n')
     print(name, trial['sha256'])

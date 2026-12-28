@@ -9,17 +9,21 @@ Mode**. No live reload: restart after changing the files.
 
 | Spec | Updater SHA-256 | State |
 |---|---|---|
+| `builds/e-pl8-v27-crops-sd-14-2.json` | `66db8ec6837e4261e0d31a66d7939c7a62ba316a81bdf246fb59028761a5eb52` | Built: [revision 2 preserves the white passes](#revision-2-camera-test). Camera pending. |
 | `builds/e-pl8-v27-crops-sd-14.json` | `3f4bf3600fb56269c3e556056062b2ceb0b12809faa18130be46a2c20cf23b6a` | On camera: [ART11/12 JPEG rendering failed](#camera-result). ART13 I pending. Do not use the ART11/12 files for shooting. |
 
 Local read-only copy: `build/epl8-stages/e-pl8-v27-crops-sd-14/3f4bf3600fb5/`.
 The updater is in `card/DCOLYMP/`, the fourteen inputs in `fixtures/LOOKS/`.
 The spec SHA-256 is `babaeaa86230572a464eb3bdc602e8ce3a4ef9fdcb4b72cb59c8f0c1d1a29a26`.
+Revision 2 uses `build/epl8-stages/e-pl8-v27-crops-sd-14-2/66db8ec6837e/`
+with the same layout and identical LUTs.
 
 From the repo root with the pinned `third_party/om-emu` checkout, Node
 on the path and the build gate's `build/node/bin/node`:
 
 ```sh
 python3 -I tools/fetch.py e-pl8
+python3 -I tools/make.py builds/e-pl8-v27-crops-sd-14-2.json
 python3 -I tools/make.py builds/e-pl8-v27-crops-sd-14.json
 ```
 
@@ -29,7 +33,9 @@ parent hashes, links the guest into empty MAIN padding and compares all
 three decoded blocks against the independently linked result.
 
 ```sh
+python3 -I tools/epl8_sd_bank.py --art14-passes
 python3 -I tools/epl8_sd_bank.py --art14
+python3 -I tools/test_epl8_crops.py CropTrials.test_art14_passes CropTrials.test_art14 CropTrials.test_sd_bank
 python3 -I tools/test_epl8_crops.py CropTrials.test_art14 CropTrials.test_sd_bank CropTrials.test_orf_description
 ```
 
@@ -40,10 +46,50 @@ linked parent before executing the packed image.
 ```sh
 python3 -I tools/make.py builds/e-pl8-v27-crops-exif-2.json
 node --test emulator/epl8/sd-bank.test.mjs
+E126_ART_PASSES=1 node --test --test-concurrency=1 --test-name-pattern='E126 native fourteen ART: (full|mixed|empty|slow)' emulator/epl8/sd.test.mjs
 node --test --test-concurrency=1 --test-name-pattern='E126 native fourteen|E126 Picture Mode: all fourteen' emulator/epl8/sd.test.mjs
 ```
 
 ## Verification
+
+### Revision 2
+
+Spec SHA-256 `43092758df3972489d8411da288c33e0969d33f401ce7148db7c5d79be47aa48`.
+MAIN SHA-256 `d1f9cbffabbb0e260c22994550f90a3ad88b587ae76762a4235b8d5239f1289d`.
+Only the operation at `+3a400` changes. Two nine-byte return blocks
+at `+3a879` and `+3a8aa` jump to 62 bytes at `+3b250`–`+3b28d`.
+That keeps the loader, all other slots, wheels, menu and EXIF in place.
+
+The stock routine at `+476dff` packs the request. `+476e2e` points
+`a1` at the pass code at `+12`, distinct from attributes at `+14`.
+Key Line uses the stock constant-white table and caller flag for pass
+`0x501`. Watercolor uses the custom curve for `0x601`, attribute bits
+`11:8` equal to 1 or bits `7:4` equal to 4. It uses the stock white
+path for all other cases reaching the hook. Both white paths jump to
+`+47713f` for the original flag store and return. Missing and alternate
+requests still enter the stock lookup.
+
+The bounded replay compares 224 requests with and without the files:
+two families, seven pass codes, eight attribute words and two variants.
+It checks the returned pointer, the caller's byte and adjacent guards,
+and the stack. The camera must establish which passes it actually uses
+and whether the LUT changes the saved image.
+
+All 23 bounded tests and three builder checks passed. The packed
+image passed reset, peaking, crop, release, tone and EXIF replay.
+Native full, slow, mixed and empty starts matched the original trial's
+read counts and completion times below. A native virtual card with the
+actual fourteen fixtures selected `0x3fff` and showed `SD DARK 13`.
+In that live control panel INFO did not expose the variant. Separate
+menu replay with an empty card showed the **Filter Type** selector
+and confirmed that three OK presses return to Shooting Menu 1.
+
+Targeted mutation checks caught 25 guest, 9 builder/CLI, 7 linker,
+4 boot selection and 3 packed replay changes. All 21 new executable
+instruction sites ran. The linker module had 100% line and 96.49%
+branch coverage. The pass selectors have complexity 2 and 4.
+
+### Original fourteen-slot build
 
 The packed MAIN digest is `7a488dd167f85b523c04fbc657616132b2e3abdefaf748f74f735f5d56575ceb`.
 The build gate checked the reset prefix, peaking, crops, release, tone
@@ -186,9 +232,45 @@ description and processing for II is expected.
 Removed the verified updater and ART7–12/14 test files. Kept ART1–6
 and ART13, mask `0x103f`. Verified the seven files after remounting;
 all 507 DCIM files retained their sizes and timestamps. Ejected the card.
-Restart normally and capture ART7–14 in order, explicitly selecting
-Vintage **I** for ART13. This checks native fallback including Key Line
-and Watercolor, and the remaining custom first variant in one set.
+The returned card held the same seven files, no updater and 523 DCIM
+files. All eight new pairs had `OLYMPUS DIGITAL CAMERA` in JPEG and ORF.
+
+| ART | Pair | Effect | Mean JPEG luma | JPEG / ORF SHA-256 prefixes |
+|---|---|---:|---:|---|
+| 7 | PC280285 | 9 | 112.45 | `7891e55cb54d` / `9f595ecff9b8` |
+| 8 | PC280286 | 10 | 111.16 | `f62e28bd61fa` / `919caa7d513b` |
+| 9 | PC280287 | 14 | 85.97 | `7add9c9cbcf8` / `1fa593b4a6d5` |
+| 10 | PC280288 | 20 | 125.25 | `876197c4ba50` / `af74a4cd53f1` |
+| 11 | PC280289 | 25 | 138.81 | `ec6ff8263cf3` / `e5c59887e7ab` |
+| 12 | PC280290 | 33 | 240.25 | `3f48040e2381` / `d3ed68336cda` |
+| 13 | PC280291 | 37 | 148.98 | `f340b2ca96fb` / `9a7ae9b25766` |
+| 14 | PC280292 | 39 | 115.17 | `473cd91f22c1` / `2c282b912004` |
+
+Both failed JPEGs recovered with their files removed on the same
+firmware. ART13 again recorded Vintage II, with 1.003 times the JPEG
+luma of `PC280283` at matched RAW brightness. This checks alternate
+fallback with the file present. It does not test Vintage I.
+
+## Revision 2 camera test
+
+Use the same fourteen fixtures as the first set. Keep revision 4 and
+official 1.1 available for recovery. Follow the [update procedure](../releases/e-pl8-v27-sd-bank-test.md#update-procedure)
+with a charged battery. After a normal restart, check Picture Mode.
+Stop on a reset, hang, write error or failed playback.
+
+1. In 4:3 RAW+JPEG, keep the lighting, framing and exposure fixed.
+   Shoot ART3 as the full-strength reference, then ART11 I and ART12 I.
+   Check for visible detail in both saved JPEGs.
+2. Shoot all three ART13 variants in order, I, II and III. Use
+   **MENU → Shooting Menu 1 → Picture Mode → ART13 → RIGHT →
+   Filter Type → RIGHT**. Choose with UP/DOWN, then press OK three
+   times. The shared menu label alone does not identify the variant. Check effects
+   36/37/38 and expect `SD DARK 13` only for 36.
+3. Return the card. Compare ART11/12 against the [no-flash controls](#no-flash-control)
+   and the ART3 reference at matched RAW brightness. Require evidence of
+   the custom curve as well as a usable JPEG and correct descriptions.
+   If the native effects obscure the result, compare a second curve in
+   the same slots after a normal restart.
 
 ## Camera test
 

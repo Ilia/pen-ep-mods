@@ -259,8 +259,51 @@ function descriptions(i,expected=names[i],changes={}){
     art:type===2?0:effect,effect,effectDetail,expected,...changes}));
 }
 
-test('E126 fourteen ART slots: routing, fallback and shot names',{skip:!existsSync(mainFile)},()=>{
-  const sym=setup(true);
+test('E126 Key Line and Watercolor: preserve white passes and apply the LUT to image passes',
+  {skip:!existsSync(mainFile)},()=>{
+  const sym=setup('passes');
+  fresh(0x104);
+  const files=Array.from({length:14},(_,i)=>{
+    if(i!==10 && i!==11) return null;
+    const data=Buffer.alloc(528);
+    data.write('LUT1');
+    for(let j=0;j<256;j++) data.writeUInt16LE(i+j,16+j*2);
+    return data;
+  });
+  load(files,{wide:true});
+  assert.equal(bytes(sym._accepted,2).readUInt16LE(),0xc00);
+  const ctx=handle+1024,flag=ctx+2048;
+  const white=base+0x5d3740;
+  assert.deepEqual(bytes(white,512),Buffer.alloc(512,Buffer.of(255,3)));
+  function request(id,pass,attributes,variant){
+    // Enter before the request is packed. The firmware supplies a1 itself.
+    begin(base+0x476dff,24);
+    R[A0]=ctx; R[A0+1]=flag;
+    st16(ctx+8,1+256*variant); st16(ctx+10,id);
+    st16(ctx+12,pass); st16(ctx+14,attributes);
+    dbgWrite(flag-1,Buffer.of(0xaa,0,0x55));
+    setBreakpoints([done,base+0x477172]);
+    assert.equal(run(2000),RUN_BP,JSON.stringify(S.fault));
+    assert.equal(R[SP],R[PC]===done?stack:stack-24);
+    assert.deepEqual([ld8(flag-1),ld8(flag+1)],[0xaa,0x55]);
+    return [R[PC]===done?R[A0]>>>0:R[PC],ld8(flag)];
+  }
+  for(const id of [119,120]) for(const pass of [0,0x101,0x500,0x501,0x502,0x601,0x602])
+    for(const attr of [0,0x40,0x100,0x201,0x1241,0xf1ef,0x80,0xffff]){
+      for(const variant of [1,2]){
+        st16(sym._accepted,0x1000);
+        const stock=request(id,pass,attr,variant);
+        st16(sym._accepted,0xc00);
+        const result=request(id,pass,attr,variant);
+        if(variant===2 || stock[0]===white) assert.deepEqual(result,stock);
+        else assert.deepEqual(result,[bank+512*(id-109),0]);
+        if(stock[0]===white) assert.equal(stock[1],1);
+      }
+    }
+});
+
+for(const revision of [true,'passes']) test(`E126 fourteen ART slots: routing, fallback and shot names (${revision===true?'original':'passes'})`,{skip:!existsSync(mainFile)},()=>{
+  const sym=setup(revision);
   const ids=[100,101,102,103,104,105,106,107,108,109,119,120,121,122];
   const plain=[...plainIds,61,60,63,62,1584,1849,1161,1162];
   const icons=[...iconIds,603,582,650,583,1585,1850,1163,1164];
@@ -276,7 +319,8 @@ test('E126 fourteen ART slots: routing, fallback and shot names',{skip:!existsSy
     const sp=stack+1024,ctx=sp+256;
     begin(base+(wheel?0x4751c6:0x476f55),wheel?0:24,sp);
     R[D0+1]=0x01000000+variant*65536+id;
-    R[A0]=ctx; R[A0+1]=ctx+14; R[D0+3]=ctx+128;
+    R[A0]=ctx; R[A0+1]=ctx+12; R[D0+3]=ctx+128;
+    st16(ctx+12,0x601);
     st16(ctx+14,0x100);
     const dest=wheel?base+0x475487:done;
     setBreakpoints([dest,base+0x477172,base+0x475438,base+0x47534e]);

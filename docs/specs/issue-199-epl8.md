@@ -20,8 +20,9 @@ its value. Stock `+49ca6d` maps zero to I in guest replay. The
 [fourteen-slot trial](issue-209-epl8.md) accepts zero for ART2/4/9
 with matching effect details. The camera saved **SD DARK** in `PC280272`
 and **SD DARK 4** in `PC280274`, in both JPEG and ORF. All 13 tested
-first variants matched the exact padded names. `PC280283` correctly
-retained stock text for Vintage II; Vintage I still needs a capture.
+first variants matched the exact padded names. `PC280283` and `PC280291`
+both retained stock text for Vintage II (effect 37) with the file
+present. [Vintage I still needs a capture](issue-209-epl8.md#revision-2-camera-test).
 
 ## Builds: reproduce and rebuild
 

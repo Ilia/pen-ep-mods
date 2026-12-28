@@ -206,6 +206,9 @@ builtin:
 	.ifdef ART14
 	/* Keep the packed request intact through the stock hash lookup on
 	   every miss. Only d2 (Y) or d0 (colour) is dead at these hooks. */
+	.ifndef ART_PASSES
+	.set ART_PASSES,0
+	.endif
 	.macro extra slot,id,reg,colour
 	cmp 0x01010000+\id,d1
 	bne 1f
@@ -219,6 +222,13 @@ builtin:
 	mov a1,d0
 	add 12,d0
 	jmp wheel_resume
+	.elseif ART_PASSES && (\slot == 10 || \slot == 11)
+	/* Keep each return block nine bytes long. Do not move other
+	   handlers, the loader or the album wrapper between trials. */
+	jmp pass\slot
+	.rept 4
+	nop
+	.endr
 	.else
 	mov bank+512*\slot,a0
 	ret [d2,d3,a2,a3],24
@@ -260,6 +270,37 @@ menu_label:
 original:
 	mov (d2,a0),a0
 	ret [d2],8
+
+	.if ART_PASSES
+	.section .passes,"ax"
+	/* The native +47713f branch sets the caller's bypass byte and
+	   returns a constant-white table. Preserve both for mask passes.
+	   +476e2e supplies a1 = request+12; +14 is a different field. */
+pass10:
+	movhu (a1),d2
+	cmp 0x501,d2
+	beq white
+	mov bank+512*10,a0
+	ret [d2,d3,a2,a3],24
+pass11:
+	movhu (a1),d2
+	cmp 0x601,d2
+	beq colour_pass
+	movhu (14,a0),d2
+	and 0xf00,d2
+	cmp 0x100,d2
+	beq colour_pass
+	movhu (14,a0),d2
+	and 0xf0,d2
+	cmp 0x40,d2
+	beq colour_pass
+white:
+	jmp stock_white
+colour_pass:
+	mov bank+512*11,a0
+	ret [d2,d3,a2,a3],24
+	.text
+	.endif
 	.else
 /* The baseline has already validated the shot and the user's description.
    Keep d0 (44 * slot); d1 is scratch until the first character read. */

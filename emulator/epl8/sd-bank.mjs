@@ -15,6 +15,7 @@ function link(dir,wide){
   const tool=(name,...args)=>execFileSync('build/toolchain/bin/mn10300-elf-'+name,args,{cwd,encoding:'utf8'});
   const elf=dir+'/bank';
   const flags=wide?['--defsym','ART14=1']:[];
+  if(wide==='passes') flags.push('--defsym','ART_PASSES=1');
   const cc=['-Os','-ffreestanding','-fno-builtin',...(wide?['-DART14']:[])];
   tool('as',...flags,'-o',elf+'.o','emulator/epl8/sd-bank.S');
   tool('as','--defsym',`lut_phase=${tail+3}`,'-o',dir+'/open.o','tools/epl8_sd.S');
@@ -30,13 +31,17 @@ function link(dir,wide){
     tool('gcc',...cc,'-c','tools/epl8_exif.c','-o',dir+'/name.o');
     extra.push(dir+'/photo.o',dir+'/name.o');
     Object.assign(symbols,{curve_lookup:base+0x476f71,wheel_lookup:base+0x4751df,photo_resume:base+0x4c492a,
+      stock_white:base+0x47713f,
       _ownership:tail,_builtin_labels:symbols.builtin_labels,_wheels:bank+0x1c00,
       _matrix:bank+0x1e20,_accepted:bank+0x1ff4,_labels:bank+0x2000,_files:bank+0x2400});
   }
   writeFileSync(elf+'.ld',`SECTIONS {
     .text ${base+0x3a400} : { *(.text*) *(.rodata*) . = ALIGN(4); }
     path_rom = .;
+    . += 20;
+    .passes : { *(.passes) }
     .data ${bank+(wide?0x2300:0x2000)} : AT(path_rom) { path_ram = .; *(.data*) . = ALIGN(4); }
+    ASSERT(SIZEOF(.data) == 20, "unexpected path size")
   }`);
   tool('ld','-T',elf+'.ld','-e','entry',...Object.entries(symbols).map(([k,v])=>`--defsym=${k}=${v}`),
     elf+'.o',dir+'/open.o',dir+'/stage.o',...extra,'-o',elf);
@@ -49,7 +54,8 @@ function link(dir,wide){
   const pos=sym.mode-sym.claim;
   assert.equal(code.subarray(pos,pos+3).toString(),'rd\0');
   code[pos+1]=0;
-  assert.equal(code.subarray(sym.path_rom-sym.claim).toString(),(wide?'C:\\LOOKS\\ART10.LUT':'C:\\LOOKS\\ART1.LUT').padEnd(20,'\0'));
+  const path=sym.path_rom-sym.claim;
+  assert.equal(code.subarray(path,path+20).toString(),(wide?'C:\\LOOKS\\ART10.LUT':'C:\\LOOKS\\ART1.LUT').padEnd(20,'\0'));
   return {code,sym};
 }
 

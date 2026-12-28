@@ -47,7 +47,7 @@ const baseline='e-pl8-v27-crops-exif-2';
 const bankImage=process.env.E126_PACKED_BANK==='1'?'e-pl8-v27-crops-sd-bank-4':baseline;
 const nativeBank={skip:bankImage===baseline&&!existsSync(`build/${baseline}/card/DCOLYMP/E1269999.BIN`)};
 const defaults=[0,8,12,20,4,12];
-const expanded='e-pl8-v27-crops-sd-14';
+const expanded=process.env.E126_ART_PASSES==='1'?'e-pl8-v27-crops-sd-14-2':'e-pl8-v27-crops-sd-14';
 const has14=existsSync(`build/${expanded}/card/DCOLYMP/E1269999.BIN`);
 test('E126 Picture Mode: all fourteen first-variant labels change independently',{skip:!has14},t=>{
   const keys=['--native','--trial-sd-bank','1','MENU','UP','RIGHT','DOWN','RIGHT','DOWN',

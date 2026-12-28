@@ -2,7 +2,9 @@
 
 **On camera: [revision 4](#revision-4-initial-startup) (`81158031a005…`).**
 Normal startup passed. The [six-file camera check](#revision-4-six-file-result)
-showed **SD DARK** and **SD TRI-X** in Picture Mode.
+showed **SD DARK** and **SD TRI-X** in Picture Mode. The camera applied
+the dark curve and wrote SD TRI-X to both formats. ART2 still had the
+stock description.
 Revision 3 showed **SD READY** with [only ART5](#revision-3-art5-only),
 but neither capture had the custom name. Revision 4 selects the bank at
 load completion instead of waiting for another stream start.
@@ -84,9 +86,30 @@ and modification times.
 The owner reported **SD DARK** for ART2 and **SD TRI-X** for ART5 on
 the direct Picture Mode check. Both names match their card files.
 Revision 3 showed PRO-MIST and SD READY in the same test. This confirms
-the menu selected the loaded bank for these two slots. The other four
-names, rendering, JPEG/ORF descriptions and repeat startup still need
-checking. Continue at [step 3](#revision-4-camera-test).
+the menu selected the loaded bank for these two slots.
+
+All six files still matched the archive and there was no updater.
+All three pairs decoded at 1/30 s and ISO 1600 with 4608×1704 JPEGs
+and full 4640×3472 ORFs, crop `(0,876,4607,2579)`.
+
+| Pair | Effect `0x052f` | Description in both formats | SHA-256 prefixes, JPEG / ORF |
+|---|---|---|---|
+| `_C280255` | 0, 0 | OLYMPUS DIGITAL CAMERA | `3df0c90ec9f5` / `93574caccdd7` |
+| `PC280256` | 1, 4352 | OLYMPUS DIGITAL CAMERA | `a8010fc51863` / `5a284ac6968c` |
+| `PC280257` | 6, 1280 | SD TRI-X | `8622ee92ff2a` / `39c31f6ee522` |
+
+Natural and ART2 mean JPEG luma were 88.44 and 42.60 out of 255.
+The corresponding median raw signals were 111.70 and 111.85. Using the
+[same raw matching method](#camera-result-with-six-files), ART2's median
+luma ratio was 0.487 against Natural and 0.502 against `PC280251`
+(PRO-MIST), each across 78 bins covering 13,436 ART2 blocks. Ratios
+against `PC280248` and `PC280245` were 0.504 and 0.498. This matches
+the half-value curve. ART2's missing description therefore persists
+even when the card look is active. ART5 was monochrome as expected.
+
+The card was safely ejected unchanged for a cold restart, checking
+the remaining four names and capturing their first variants. Missing
+and malformed inputs still need a physical fallback check.
 
 ## Revision 4 verification
 

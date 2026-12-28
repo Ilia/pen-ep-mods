@@ -13,7 +13,7 @@ local ORF revision and MN10300 toolchain. Card names remain emulator-only.
 
 | Spec | SHA-256 | State |
 |---|---|---|
-| `builds/e-pl8-v27-crops-sd-bank-4.json` | `81158031a0054f1dd7f1b8f2c5747aeb0b74ceab5cffbecb1fa7dbcbc85b4593` | On camera, [SD DARK and SD TRI-X displayed](../releases/e-pl8-v27-sd-bank-test.md#revision-4-six-file-result). Photo descriptions pending. |
+| `builds/e-pl8-v27-crops-sd-bank-4.json` | `81158031a0054f1dd7f1b8f2c5747aeb0b74ceab5cffbecb1fa7dbcbc85b4593` | On camera, [SD TRI-X named in both formats; SD DARK rendered but retained stock text](../releases/e-pl8-v27-sd-bank-test.md#revision-4-six-file-result). |
 | `builds/e-pl8-v27-crops-sd-bank-3.json` | `3c3361ac2b02b9edccc24cad0106b46b32e003d5792a20b6a184ef5a84a3b446` | On camera, [PC280253–254 retained TRI-X 400 in JPEG and ORF](../releases/e-pl8-v27-sd-bank-test.md#revision-3-art5-only). ART2 description still open. |
 | `builds/e-pl8-v27-crops-sd-bank-2.json` | `74e01f44aef695afe5a19e0a82dd8a38b7c7847730b7a53f2945ae5cc5655e81` | On camera, [ART2 kept stock text a third time with PRO-MIST confirmed in the menu](../releases/e-pl8-v27-sd-bank-test.md#camera-result-with-six-files). ART1 and ART5 kept built-in names. |
 | `builds/e-pl8-v27-crops-exif-2.json` | `c560da58907b56ec20bd0fd3046343fa972dc324294c9863ed130f1426596326` | On camera, [TRI-X 400, LEICA M and Natural passed in JPEG and ORF](../releases/e-pl8-v27-crops-exif-test.md#orf-revision-camera-result) |

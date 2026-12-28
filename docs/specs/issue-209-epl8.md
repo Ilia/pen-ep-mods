@@ -83,6 +83,12 @@ The packed gate and all 30 bounded tests passed. The direct-job test
 checks 4,080 combinations of ownership, mask, class, ID and variant.
 Using all 14 archived inputs, the guest returned the expected image
 curves for 42 selections (I/II/III) and all 126 descriptions matched.
+All five builder checks passed. Native full, slow, mixed and empty
+cards completed in 167.06, 8514.67, 164.82 and 108.19 simulated ms.
+The first three-card Picture Mode check hit the host `maxMs` limit
+without a guest fault. The isolated rerun through `heavy.sh` passed
+all 14 independent label comparisons with the same limits.
+
 For a further native run, the emulator injected III and effect bits
 `0xbfc0` into each copied ART job at `+44e2e6`. At `+44e4c5` all 14
 jobs had the original ID, variant I in both copies and the tested

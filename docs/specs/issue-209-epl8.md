@@ -9,7 +9,7 @@ Mode**. No live reload: restart after changing the files.
 
 | Spec | Updater SHA-256 | State |
 |---|---|---|
-| `builds/e-pl8-v27-crops-sd-14.json` | `3f4bf3600fb56269c3e556056062b2ceb0b12809faa18130be46a2c20cf23b6a` | Built, camera pending |
+| `builds/e-pl8-v27-crops-sd-14.json` | `3f4bf3600fb56269c3e556056062b2ceb0b12809faa18130be46a2c20cf23b6a` | On camera: [ART7–14 menu names confirmed](#camera-result). Rendering and photo descriptions pending. |
 
 Local read-only copy: `build/epl8-stages/e-pl8-v27-crops-sd-14/3f4bf3600fb5/`.
 The updater is in `card/DCOLYMP/`, the fourteen inputs in `fixtures/LOOKS/`.
@@ -126,6 +126,14 @@ Accept zero as well as one for those three only. Require the matching
 effect pair and ART ID, or the exact cleared ART pair on ORF type 2.
 Keep user descriptions. Hardware still needs to confirm the
 [ART2 and ART4 correction](issue-199-epl8.md).
+
+## Camera result
+
+The updater and all fourteen test files matched the archive after
+remounting the card. The owner confirmed **OK → Picture Mode** showed
+`SD DARK 7` through `SD DARK 14` in ART7–14. This confirms the eight
+new English menu names on the camera. The next check is the ordered
+4:3 RAW+JPEG set from ART1 through ART14.
 
 ## Camera test
 

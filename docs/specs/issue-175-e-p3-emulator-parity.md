@@ -56,12 +56,24 @@ The report numbers destinations (`a2+24` at `0x6EE1EAEA`, getter
 This preserves repeats and cross-task order without tying the test to
 heap addresses. It cannot detect replacing one object with another
 that receives exactly the same deliveries. `check_e085.py` checks the
-stock signature first. It allows the corresponding complete alternative
-only for that stabiliser mode.
+stock signature first. The stabiliser mode selects the alternative
+except for the two exact 1.V files below.
 The ordered API starts and posts, without timestamps, must still agree,
 as must the other report fields except the two stabiliser fault lines.
 This driver stands in for TAKE `0x19`. Only the separate live replay
 tests the real request, first matching reply, stream and frame wakes.
+
+**BODY 1.V, 28 December.** The first lettering build passed seven
+feature tests but failed the boot comparison. The selectable IS check
+expected stock or the combined trace. Replaying the camera-tested
+original 1.V and the [lettering revision](issue-145-e-p3-aspect-ratios.md#body-1v-lettering-revision)
+with the same driver gave identical reports except for host elapsed time.
+Both ran 27,652,504 and 2,967,313 instructions on the two cores and
+delivered the same 394 events to 78 destinations as 1.P (`f644e6f3…`).
+Both had zero BC transactions and zero refused accesses. The gate now
+requires this precise trace for the two file hashes, together with
+selectable IS hooks and the committed IS replay. The stock and combined
+traces fail for those files. Other images retain their original checks.
 
 The instrumented stock, 1.P and 2.7 preflight passed all four checks
 for each comparison. Changing just the first API start from `19` to

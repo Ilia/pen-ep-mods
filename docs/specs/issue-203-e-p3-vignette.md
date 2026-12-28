@@ -70,6 +70,7 @@ fresh output checked, the tests killed all 52 targeted mutations:
 | Build | Spec | Firmware SHA-256 | State |
 |---|---|---|---|
 | BODY 1.V | `builds/e-p3-v27-vignette.json` | `56f4469a0234eeba4a80836ffc49fd7c3278687787569c40f8e4a16ae9c3e2af` | on camera, not pinned; startup and aspect behaviour passed, Live Control font mismatch, looks and files pending |
+| BODY 1.V lettering revision | `builds/e-p3-v27-vignette-font.json` | `7673c1b96e14b9e9e4fb39cf9d1bd28a66470aa6a6efa0ae4dc777cc875090f0` | pinned, verified on card; [rebuild and checks](issue-145-e-p3-aspect-ratios.md#body-1v-lettering-revision) |
 
 From the repository root, with om-emu and `build/node/bin/node`:
 

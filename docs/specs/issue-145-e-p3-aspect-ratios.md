@@ -445,6 +445,7 @@ mutations detected and maximum CRAP 23 (18 for the test).
 | `e-p3-v27-ar1` | `builds/e-p3-v27-ar1.json` | not pinned | built, emulator only |
 | `e-p3-v27-ar2`, BODY 1.W | `builds/e-p3-v27-ar2.json` | not pinned | built, emulator staging passed |
 | [First grouped trial, BODY 1.V](issue-203-e-p3-vignette.md#builds-reproduce-and-rebuild) | `builds/e-p3-v27-vignette.json` | `56f4469a0234eeba4a80836ffc49fd7c3278687787569c40f8e4a16ae9c3e2af` | on camera, not pinned; aspect behaviour passed, font mismatch |
+| BODY 1.V lettering revision | `builds/e-p3-v27-vignette-font.json` | `7673c1b96e14b9e9e4fb39cf9d1bd28a66470aa6a6efa0ae4dc777cc875090f0` | built, pinned; awaiting camera check |
 | Super Control Panel and wide review, BODY 2.7 | `builds/e-p3-v27.json` | `15818364612284a2136d85222a24190acfde8838e0779fabbe89f1c5042c2790` | built, emulator only; [hash and rebuild commands](issue-201-e-p3-min-shutter.md#builds-reproduce-and-rebuild) |
 
 ### BODY 1.V camera report
@@ -462,11 +463,57 @@ it gives the 3 a flat top and left stem. Only 65:24 needs narrower
 digits. The four SCP masks retain the stock edge colours and transparent
 digit centres. The twelve bitmaps occupy `[0x6EA6E000, 0x6EA70308)`,
 after the overlay and before the menu. `install(resources, ops)` replaces
-only the combined image's bitmap data and directory. Neither 1.V nor the
-pinned 2.7 image includes this correction. Check it with the next group.
+only the combined image's bitmap data and directory. The original 1.V and
+the pinned 2.7 baseline predate the correction.
 
-With stock E085 blocks unpacked, run
-`python3 -I "research_notes/E-P3 site map/test_aspect_badges.py"`.
+### BODY 1.V lettering revision
+
+The owner requested a separate 1.V trial. The BODY line stays **1.V**.
+Only operations 392 and 395 change: the eight normal and highlighted
+bitmaps at `[0x6EA6E000, 0x6EA6FB88)` and their 32-byte directory at
+block 1 offset `0x251D4`. The original 1.V has no extra SCP masks.
+The other 505 operations, including crop geometry, the IS edits and
+all executable code, match the original. The shooting and Live Control
+tests select their RGB references by the packed bitmap digest.
+An independent comparison started with the original 1.V updater,
+restored the 4,496-byte old image area to `FF`, inserted 7,048 bytes
+at MAIN offset `0x46CBE0`, replaced the 32 directory bytes and adjusted
+the two checksums. The result matched the new firmware hash exactly.
+
+To regenerate the spec, use stock E085 1.6 and the original
+`builds/e-p3-v27-vignette.json` (SHA-256
+`a6db143ee878530f51d3535f9f4977a855751930ae4d7d63ad8cc069566463df`).
+The builder verifies both hashes, the language block, the old icon
+operations, free space, overlaps, the repack and the output pin. The
+new JSON hashes to
+`10051290bc6bb627440b6d48a677f286e092a12420231a608b15f097d90cc861`.
+The tests also need the unpacked stock blocks and the combined spec.
+
+```sh
+python3 -I tools/fetch.py e-p3
+python3 -I "research_notes/E-P3 site map/build_vignette_font.py" builds/e-p3-v27-vignette-font.json
+python3 -I "research_notes/E-P3 site map/test_aspect_badges.py"
+```
+
+To reproduce the firmware from the spec with the local Node runtime
+and om-emu submodule:
+
+```sh
+python3 -I tools/fetch.py e-p3
+python3 -I tools/make.py builds/e-p3-v27-vignette-font.json
+```
+
+The diagnostic replay selected all nine choices and wrapped to 4:3.
+Reopening each choice reproduced the entire Live Control frame.
+The two 1.V builds gave [identical boot reports](issue-175-e-p3-emulator-parity.md)
+apart from host elapsed time. With the original installed in the emulator,
+the 1.V updater wrote all four blocks of the lettering revision exactly.
+The final build passed seven named replays, 10/10 boot and updater
+checks and 77/77 live checks. The uncached readback from the card
+matched the pinned file and all 34 photo hashes matched before and
+after copying. The corrected lettering still needs a camera check.
+See the
+[camera checks](../releases/e-p3-v2.7-test.md#grouped-camera-trials).
 
 ### BODY 1.A
 

@@ -13,6 +13,13 @@ changes. An empty card alone does not skip the reader's file opens.
    MENU press and save after each. Return to Natural and 4:3. This
    version predates the direct Fn, wide review, SCP and owner-description
    corrections. Keep the default buttons and use test photos only.
+   **1.V lettering revision:** the BODY line still says 1.V. In Live
+   Control, move between 3:4 and 5:4. Compare the weight and height of
+   the digits in the bottom strip and the badge on the right. Check 2:1,
+   21:9 and 65:24, then press OK and check the shooting badge. Reopen
+   Live Control and check the same ratio is still selected. Use LF + RAW
+   for the shots above. Restart on TRI-X 400 and 5:4 to check persistence
+   before returning to Natural and 4:3.
 2. **Controls and live display — proposed, not staged.** Keep the
    custom reader disconnected while checking the corrected Fn, crops,
    EXIF, MIN SHUTTER, Face Priority, peaking, zebra and overlays below.
@@ -39,7 +46,9 @@ The [1.V image](../specs/issue-203-e-p3-vignette.md#builds-reproduce-and-rebuild
 retains those seven IS edits and has no custom SD reader or live overlays.
 The owner reported good startup and aspect behaviour on 1.V. The photo
 shows a [font mismatch](../specs/issue-145-e-p3-aspect-ratios.md#body-1v-camera-report)
-in Live Control. Finish the looks, file and restart checks on 1.V.
+in Live Control. The returned card still had 17 RAW+JPEG pairs, all
+4:3 with the default ImageDescription. None verified a new crop. The
+owner requested a separate lettering trial on the same 1.V base.
 
 On 28 December the combined image passed all 21 emulator
 replays, 10/10 boot and updater checks and 77/77 live checks. Its

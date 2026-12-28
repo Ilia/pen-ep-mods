@@ -80,7 +80,7 @@ def compose(stock, large):
     }
 
 
-def icons(resources):
+def icons(resources, *, grid=True):
     if sha256(resources).hexdigest() != "2accfc18a91a719216947f74263e14bc7be2d979dca598fbff0e9f4da1159543":
         raise ValueError("expected stock E085 language block")
     donors = [(0, "16:9"), (2, "3:2"), (3, "6:6"), (4, "3:4")]
@@ -88,9 +88,12 @@ def icons(resources):
         compose({name: bitmap(resources, first + i) for i, name in donors}, large)
         for first, large in [(477, False), (472, True)]
     ]
-    grid = {name: bytes(p if p in (4, 5, 6) else 0 for p in normal[name]) for name in LABELS}
+    entries = [(n, g) for n in LABELS for g in (normal, active)]
+    if grid:
+        masks = {name: bytes(p if p in (4, 5, 6) else 0 for p in normal[name]) for name in LABELS}
+        entries.extend((n, masks) for n in LABELS)
     data, pointers = bytearray(), bytearray()
-    for name, group in [(n, g) for n in LABELS for g in (normal, active)] + [(n, grid) for n in LABELS]:
+    for name, group in entries:
         w, h = (64, 48) if group is active else (50, 38)
         runs = encode(w, h, group[name])
         at = START + len(data)
@@ -102,10 +105,11 @@ def icons(resources):
     return bytes(data), bytes(pointers)
 
 
-def install(resources, ops):
-    """Replace the combined build's icon data and directory, never its hooks."""
-    if ops[392:396] != list(strip.resources(grid=True)):
-        raise ValueError("expected the E085 combined aspect directory")
-    data, pointers = icons(resources)
-    ops[392] = strip.insert(START, len(data), [dict(hex=data.hex())], "E085 aspect digits, highlights and SCP masks")
+def install(resources, ops, *, grid=True):
+    """Replace just the icon data and directory. BODY 1.V has no SCP masks."""
+    if ops[392:396] != list(strip.resources(grid=grid)):
+        raise ValueError("unexpected E085 aspect directory")
+    data, pointers = icons(resources, grid=grid)
+    note = "E085 aspect digits, highlights and SCP masks" if grid else "E085 aspect digits and highlights"
+    ops[392] = strip.insert(START, len(data), [dict(hex=data.hex())], note)
     ops[395]["new"] = pointers.hex()

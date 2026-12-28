@@ -15,6 +15,7 @@
 """
 import os, re, subprocess, sys, tempfile
 from difflib import unified_diff
+from hashlib import sha256
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -51,8 +52,7 @@ def body(report: str) -> list[str]:
     return keep
 
 
-# Cold no-card controls, documented in the E085 emulator spec. The fixed
-# bypass and selectable IS produce different 394-event sequences.
+# Cold no-card controls, documented in the E085 emulator spec.
 EVENTS = "application events taken: "
 DEFAULT = EVENTS + "393 across 78 destinations: d80390d949d654abd2eb624e48781c73659f83eb77f0d32f32286f9ff8c7e959"
 ALTERNATE = {
@@ -61,17 +61,30 @@ ALTERNATE = {
 }
 
 
-def boot_checks(rs: str, rp: str, mode: str) -> list[tuple[str, bool]]:
+# The two 1.V images use selectable IS but deliver the same boot events
+# as 1.P with empty settings. Require that exact order for these files.
+VIGNETTE_IMAGES = {
+    "56f4469a0234eeba4a80836ffc49fd7c3278687787569c40f8e4a16ae9c3e2af",
+    "7673c1b96e14b9e9e4fb39cf9d1bd28a66470aa6a6efa0ae4dc777cc875090f0",
+}
+
+
+def boot_checks(rs: str, rp: str, mode: str, image_sha256: str = "") -> list[tuple[str, bool]]:
     results = [("boot: stock", "STAGE 2: PASS" in rs), ("boot: patched", "STAGE 2: PASS" in rp)]
     bc_s = re.search(r"BC transactions (\d+)", rs).group(1)
     bc_p = re.search(r"BC transactions (\d+)", rp).group(1)
     stock, patched = body(rs), body(rp)
     if [line for line in stock if line.startswith(EVENTS)] != [DEFAULT]:
         raise SystemExit("unexpected stock E085 event schedule")
+    vignette = image_sha256 in VIGNETTE_IMAGES
+    if vignette and mode != "setting":
+        raise SystemExit("BODY 1.V requires selectable IS")
     if mode != "stock":
         stab = re.compile(r"\s*(?:BS\.)?\[damage info\]:(Not SUCCESS|Damage OFF) : 823c")
         stock = [line for line in stock if not stab.fullmatch(line)]
-        if ALTERNATE[mode] in patched:
+        if vignette:
+            stock[stock.index(DEFAULT)] = ALTERNATE["fixed"]
+        elif ALTERNATE[mode] in patched:
             stock[stock.index(DEFAULT)] = ALTERNATE[mode]
         results.append(("stock report and verified IS-off event schedule", stock == patched))
         results.append((f"stabiliser controller transactions {bc_s} -> {bc_p}", bc_p == "0" and bc_s != "0"))
@@ -221,7 +234,8 @@ def check_descriptions(stock: bytes, main: bytes, image: Path) -> None:
 
 def main() -> int:
     patched = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "build/e-p3-no-ibis-v17/card/DCOLYMP/E0859999.BIN"
-    sbl, pbl = unpack(STOCK.read_bytes())[0], unpack(patched.read_bytes())[0]
+    image = patched.read_bytes()
+    sbl, pbl = unpack(STOCK.read_bytes())[0], unpack(image)[0]
     mode = stabiliser_mode(sbl[0].code, pbl[0].code)
     if development_body(pbl[0].code, "IEAFWLCVSTOMBZ") and mode != "setting":
         raise SystemExit("development build missing setting-controlled stabiliser")
@@ -238,7 +252,7 @@ def main() -> int:
         })
     diffs = {s.kind: sum(x != y for x, y in zip(s.code, p.code)) for s, p in zip(sbl, pbl)}
     where = ", ".join(f"{d} in block {k:#06x}" for k, d in diffs.items() if d)
-    results = boot_checks(run("report", STOCK), run("report", patched), mode)
+    results = boot_checks(run("report", STOCK), run("report", patched), mode, sha256(image).hexdigest())
     with tempfile.TemporaryDirectory(dir=ROOT / "build") as directory:
         tmp = Path(directory)
 

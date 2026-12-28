@@ -1,5 +1,6 @@
 """Fast host tests for the E085 gate. No camera files or emulator required."""
 import contextlib, io, subprocess, sys, tempfile, unittest
+from hashlib import sha256
 from pathlib import Path
 from unittest.mock import patch
 
@@ -81,6 +82,22 @@ class Reports(unittest.TestCase):
                 self.assertFalse(gate.boot_checks(self.stock, report, "stock")[2][1])
                 extra = self.stock.replace("[damage", "new fault [damage")
                 self.assertFalse(gate.boot_checks(extra, report, mode)[2][1])
+
+    def test_1v_requires_the_exact_cold_trace_for_both_packed_images(self):
+        trace = self.patched.replace(gate.DEFAULT, gate.ALTERNATE["fixed"])
+        combined = self.patched.replace(gate.DEFAULT, gate.ALTERNATE["setting"])
+        with contextlib.redirect_stderr(io.StringIO()):
+            for digest in ("56f4469a0234eeba4a80836ffc49fd7c3278687787569c40f8e4a16ae9c3e2af",
+                           "7673c1b96e14b9e9e4fb39cf9d1bd28a66470aa6a6efa0ae4dc777cc875090f0"):
+                self.assertTrue(all(ok for _, ok in gate.boot_checks(self.stock, trace, "setting", digest)))
+                for wrong in (self.patched, combined, trace + "\n" + gate.DEFAULT, trace.replace("394", "395")):
+                    self.assertFalse(gate.boot_checks(self.stock, wrong, "setting", digest)[2][1])
+                self.assertFalse(gate.boot_checks(self.stock, trace, "setting", digest[:-1] + "1")[2][1])
+                self.assertFalse(gate.boot_checks(self.stock, trace.replace("transactions 0", "transactions 1"),
+                                                  "setting", digest)[3][1])
+                for mode in ("stock", "fixed"):
+                    with self.assertRaisesRegex(SystemExit, "selectable IS"):
+                        gate.boot_checks(self.stock, trace, mode, digest)
 
     def test_flash_count_and_kind(self):
         diffs = {0x100: 2, 0x200: 0}
@@ -364,8 +381,10 @@ class Reports(unittest.TestCase):
                     self.assertEqual(args[2:], ("--ms", 6000, "--expect", compare) if compare else ("--ms", 3000))
                     return result
 
-                with patch.object(gate, "run", driver), contextlib.redirect_stdout(io.StringIO()) as output:
+                with patch.object(gate, "run", driver), contextlib.redirect_stdout(io.StringIO()) as output, \
+                        patch.object(gate, "boot_checks", wraps=gate.boot_checks) as checks:
                     status = gate.main()
+                self.assertEqual(checks.call_args.args[3], sha256(patched.read_bytes()).hexdigest())
                 self.assertEqual(list((root / "build").iterdir()), [])
                 self.assertIsNone(next(expected, None))
                 return status, output.getvalue().splitlines()[-1]

@@ -33,6 +33,30 @@ const icons = {
   7: '5d3c5b3e1f05e9d2e59d90dff4190c3da751a56f7c323284df2090acf256efd3',
 };
 
+// The original and corrected BODY 1.V have the same display version.
+// Select exactly one set of RGB references from the packed icon bank.
+const correctedPages = {
+  ...stockPages,
+  4: 'aff0146f6f6524dc183f288a0149029c880f04bf8141fb44d1213f4eec11b5f2',
+  9: 'f59ea1cf3db2cff70ecdbe164242f62f9ca46b0514540852ea85df0153f9516d',
+  5: '6997d9dca57561009e0030b01b2c45be0e7cf7f7b9e77d60c545b1593545167f',
+  6: 'af1d7303bb17df9a3fd7309c46bc7eec154c4d996d301dc3ac841fd73f11165f',
+  8: '0eab634237851c9483453c49ce0cd0fa204ffbef292489449a622e1dfc349bd1',
+  7: '0dada55cf912ad187b3375a8c71d423b822bc71b42c8f8c1e479b945d164b155',
+};
+const correctedIcons = {
+  ...icons,
+  5: 'adc9a63cb02424f267048014635a299ad04270d0f0add8f2626dcbf1793aaaab',
+  6: '581522bae12595f5da9b73a19dfffa8a4319c598fb33a43dd17dd31b8be6ba9b',
+  8: '4fd52ef06b57e431aec1aceb897cbaf44b0171ff3bc0cde356c8838b49aef1bd',
+  7: '01f9a3c70188f2c500bb40e9d331aa013caf01fd5881cc78a1f8590778297a4f',
+};
+
+function corrected({ fw }) {
+  const data = fw.rom.subarray(0x46cbe0, 0x46e768);
+  return createHash('sha256').update(data).digest('hex') === 'cdabf7bcb93963ea6774fa12cbd01ac50b8f1993ec780e80a53248d96a2fe3f2';
+}
+
 export function checkShootingIcon(lab, code, compact = false, state = 3, snap = capture(lab)) {
   assert.deepEqual([snap.guiSuper, snap.guiState, snap.aspect], [2, state, code]);
   // Histogram and image-only hide the column. The compact shooting
@@ -47,7 +71,8 @@ export function checkShootingIcon(lab, code, compact = false, state = 3, snap = 
     hash.update(rgb.subarray((y * w + 566) * 3, (y * w + 626) * 3));
   }
   const blank = '4e4f73d944e5f67c24cb9d71777533645b22d1c6f0498a7566e43bbb00f16ceb';
-  assert.equal(hash.digest('hex'), hidden ? blank : icons[code], `shooting icon ${code}`);
+  const expected = corrected(lab) ? correctedIcons : icons;
+  assert.equal(hash.digest('hex'), hidden ? blank : expected[code], `shooting icon ${code}`);
 }
 
 export function checkAspectStrip(lab, code, extended = false) {
@@ -58,7 +83,8 @@ export function checkAspectStrip(lab, code, extended = false) {
     assert.deepEqual([row.ok, row.d0], [true, 392]);
   }
   const alias = { 5: 1, 6: 3, 7: 3, 8: 3 }[code] ?? code;
-  const expected = extended ? windowPages[code] : stockPages[alias];
+  const pages = corrected(lab) ? correctedPages : windowPages;
+  const expected = extended ? pages[code] : stockPages[alias];
   const rgb = display(lab.e, snap.pixels).rgb;
   assert.equal(createHash('sha256').update(rgb).digest('hex'), expected, `strip ${code}`);
 }

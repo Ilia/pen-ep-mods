@@ -9,6 +9,7 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import aspect_badges as badges
+import build_vignette_font as trial
 from test_strip import ROOT, decode
 
 
@@ -66,6 +67,35 @@ class Badges(unittest.TestCase):
         ops[395]["new"] = ""
         with self.assertRaisesRegex(ValueError, "directory"):
             badges.install(self.resources, ops)
+
+    def test_1v_only_changes_the_eight_bitmaps_and_their_pointers(self):
+        builds = ROOT / "builds"
+        parent = json.loads((builds / "e-p3-v27-vignette.json").read_bytes())["ops"]
+        result = trial.build()
+        self.assertEqual(result, json.loads((builds / "e-p3-v27-vignette-font.json").read_bytes()))
+        ops = result["ops"]
+        self.assertEqual([i for i, (a, b) in enumerate(zip(parent, ops, strict=True)) if a != b], [392, 395])
+        self.assertEqual(ops[395] | {"new": parent[395]["new"]}, parent[395])
+        self.assertEqual(ops[395]["new"], "00e0a66e2ce2a66ea8e6a66ebce8a66e98eca66e1cefa66eb0f3a66e84f6a66e")
+        self.assertEqual(ops[392]["offset"], "0x46cbe0")
+        data = bytes.fromhex(ops[392]["parts"][0]["hex"])
+        self.assertEqual(sha256(data).hexdigest(), "cdabf7bcb93963ea6774fa12cbd01ac50b8f1993ec780e80a53248d96a2fe3f2")
+        with self.assertRaisesRegex(ValueError, "directory"):
+            badges.install(self.resources, parent)
+
+    def test_1v_refuses_bad_inputs_and_pack(self):
+        with patch.object(Path, "read_bytes", return_value=b""):
+            with self.assertRaisesRegex(ValueError, "stock E085"):
+                trial.build()
+        with patch.object(trial, "source", return_value=[]):
+            with self.assertRaisesRegex(ValueError, "directory"):
+                trial.build()
+        with patch.object(trial, "apply", return_value=(b"", {})), patch.object(trial, "verify", return_value=["pack"]):
+            with self.assertRaisesRegex(ValueError, "pack"):
+                trial.build()
+        with patch.object(trial, "apply", return_value=(b"", {})), patch.object(trial, "verify", return_value=[]):
+            with self.assertRaisesRegex(ValueError, "did not reproduce"):
+                trial.build()
 
 
 if __name__ == "__main__":

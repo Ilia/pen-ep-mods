@@ -1,12 +1,12 @@
 # E-PL8 2.7 · private SD bank camera test
 
-**On camera: revision 2 (`74e01f44aef6…`).** The first two
-[captures without LOOKS](#camera-result-without-looks) decoded.
-It passed 21 native
+**On camera: revision 2 (`74e01f44aef6…`).** The original ART5 file
+[no longer triggered a boot loop in this test](#camera-result-with-art5-only),
+but the camera kept the built-in name. The SD loader has not passed.
+Revision 2 passed 21 native
 guest starts: 12 FAT16 regression boots, a saved-XPN FAT16 remount,
 four SDXC/exFAT boots and four card-fault scenarios.
-A physical startup with the original ART5 file
-is still required. Do not flash the first bank (`4288c5d397e2…`):
+Do not flash the first bank (`4288c5d397e2…`):
 it skipped every file on the virtual exFAT card.
 
 **One firmware update, then change only the files on the card.** This
@@ -23,7 +23,7 @@ contains six separate LUTs. Keep those off the update card.
 
 | Image | SHA-256 |
 |---|---|
-| [Revision 2](../specs/issue-207-epl8.md#private-sd-bank), ART5 test pending | `74e01f44aef695afe5a19e0a82dd8a38b7c7847730b7a53f2945ae5cc5655e81` |
+| [Revision 2](../specs/issue-207-epl8.md#private-sd-bank), six-file check pending | `74e01f44aef695afe5a19e0a82dd8a38b7c7847730b7a53f2945ae5cc5655e81` |
 | Superseded first bank, lab only | `4288c5d397e2b98dbf108b9540c4302374f6ef64d38c39eedcf7cc09d2783bc1` |
 | Official 1.1 recovery: `build/epl8-recovery/stock-1.1/923aab3d8e76/card/` | `923aab3d8e761c3b4a3108bcc6059b10ff6a9055a0630e0aea8a4707c59daeeb` |
 | Working ORF revision: `build/epl8-stages/e-pl8-v27-crops-exif-2/c560da58907b/card/` | `c560da58907b56ec20bd0fd3046343fa972dc324294c9863ed130f1426596326` |
@@ -89,8 +89,31 @@ selected variant. Repeat ART2 I with the displayed name confirmed.
 
 After checking the files, the lab removed the verified updater and
 staged only the original `LOOKS/ART5.LUT`. Its 722 bytes matched the
-SHA-256 in step 3 on read-back. The card was safely ejected. The
-original boot-loop input still needs a normal cold start.
+SHA-256 in step 3 on read-back. The card was safely ejected.
+
+## Camera result with ART5 only
+
+The owner reported no boot loop, normal playback and **TRI-X 400**
+instead of **SD TRI-X**. The returned card contained only the verified
+722-byte ART5 fixture in LOOKS and no updater.
+
+| Pair | Effect `0x052f` in both | JPEG and ORF `ImageDescription` | SHA-256 prefixes, JPEG / ORF |
+|---|---|---|---|
+| `PC280246` | 6, 1280 | TRI-X 400 | `15a1fac23900` / `dfbd08679481` |
+| `PC280247` | 2, 1280 | LEICA M | `676ed8b6e035` / `6bf5f2537c64` |
+| `PC280248` | 1, 4352 | OLYMPUS DIGITAL CAMERA | `04946f4505a9` / `842aa8845482` |
+
+All six files decoded at the same XPN dimensions and crop as the
+no-LOOKS controls. ART5 and ART1 JPEGs were monochrome; ART2 was in
+colour. ART2 retained the stock description for a second time. Stock
+MAIN `+4a6235` writes its effect ID without the `+18889` variant check
+seen for ART1 at `+4a6285`. The effect alone cannot verify that guard.
+
+ART5 uses the built-in curve, so these images cannot distinguish a
+failed read, a late or skipped load, or a name-selection problem.
+The other five archived fixtures were added, all six hashes verified
+and the card safely ejected without an updater. Check the six menu
+names and ART2's half-value curve on the next normal start.
 
 ## SDXC and exFAT
 

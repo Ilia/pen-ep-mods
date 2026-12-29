@@ -184,8 +184,10 @@ def install(main, ops, *, ten=False):
         raise ValueError("unexpected E085 bank code")
     if sha256(worker).hexdigest() != worker_pin:
         raise ValueError("unexpected E085 task 82 reader")
-    overlay = link(marks=True, bank=True)
-    if sha256(overlay).hexdigest() != "8b9d387aca1a2cbae1b17d06480bce7fed9d4f88b01bb20385c8f7d4e1d6211b":
+    overlay = link(marks=True, bank=True, live=ten)
+    overlay_pin = ("e9afa1ac61880b35fce7d94087263dee49a347003319621683dc617f4dbf70f0" if ten else
+                   "8b9d387aca1a2cbae1b17d06480bce7fed9d4f88b01bb20385c8f7d4e1d6211b")
+    if sha256(overlay).hexdigest() != overlay_pin:
         raise ValueError("unexpected bank overlay")
     if read(0x6EA7171F, 6) != bytes.fromhex("fcdc90173560"):
         raise ValueError("unexpected language directory lookup")

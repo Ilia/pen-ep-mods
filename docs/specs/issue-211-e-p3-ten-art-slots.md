@@ -51,15 +51,39 @@ active directory. The ready mask for all ten files is `0x3FF`.
 
 ## Builds: reproduce and rebuild
 
-No ten-slot camera build is pinned. The six-slot 2.7 reference is
-recorded in the [controls spec](issue-201-e-p3-min-shutter.md#builds-reproduce-and-rebuild).
-The installer tests use the decoded E085 1.6 MAIN, the 1.Z build spec and
-the MN10300 toolchain under `build/toolchain/`. From the repository root:
+| Spec | Firmware SHA-256 | State |
+|---|---|---|
+| `builds/e-p3-v27-ten.json` | `60adc1fca9e1afd7a30f9878a135e52b275365c2108cdb55d73353b547790ad0` | Built for emulator checks only. Hold for the 1.H camera result. |
+
+The older six-slot 2.7 reference is recorded in the
+[controls spec](issue-201-e-p3-min-shutter.md#builds-reproduce-and-rebuild).
+Both display 2.7. Identify the file by its hash.
+
+Rebuild the candidate from the spec:
 
 ```sh
+python3 -I tools/fetch.py e-p3
+python3 -I tools/make.py builds/e-p3-v27-ten.json
+```
+
+Recreate the spec using the stock E085 1.6 file, decoded MAIN, the
+1.Z build spec, the controls and badge sources, and the MN10300
+toolchain under `build/toolchain/`. From the repository root:
+
+```sh
+python3 -I "research_notes/E-P3 live view/build_ten.py" builds/e-p3-v27-ten.json
 python3 -I "research_notes/E-P3 live view/test_ten_slots.py"
 python3 -I "research_notes/E-P3 live view/test_v27.py"
 ```
+
+`build_ten.py` starts before the six-slot installation. It applies the
+corrected badge directory and 1.H revisions, then links the overlay with
+both the live-state check and the private name directory. The 3,092-byte
+overlay has SHA-256 `e9afa1ac61880b35fce7d94087263dee49a347003319621683dc617f4dbf70f0`.
+The builder checks source bytes, free space, linked hashes, disjoint
+operations, the repack and the firmware pin. The 660 operations produce
+MAIN `ddf028349b0a66ea0baea3e379fe9209ad5d8431f7c16e13ff2a7be0b7b2b998`.
+The language block edits and the Fn and aspect operations match 1.H.
 
 The tests check the new directories, the old gain and EXIF boundaries,
 the five additional loads, and refusal of damaged code or occupied space.

@@ -1,5 +1,6 @@
 """Guard the extra E085 ART routes against shared tables and occupied data."""
 from copy import deepcopy
+from hashlib import sha256
 import json
 from pathlib import Path
 from struct import pack, unpack
@@ -9,6 +10,7 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import build_v27
+import build_ten
 import private_bank as bank
 
 
@@ -20,6 +22,49 @@ class TenSlots(unittest.TestCase):
         build_v27.description(cls.main, cls.ops)
         cls.original = staticmethod(bank.inherited(cls.main, cls.ops))
         cls.linked = bank.assemble(cls.original, bank.EXTRA)
+
+    def test_rebuild(self):
+        spec = build_ten.build()
+        builds = bank.ROOT / "builds"
+        self.assertEqual(spec, json.loads((builds / "e-p3-v27-ten.json").read_bytes()))
+        self.assertEqual(spec["sha256"], "60adc1fca9e1afd7a30f9878a135e52b275365c2108cdb55d73353b547790ad0")
+        self.assertIn("#211", spec["description"])
+        trial = json.loads((builds / "e-p3-v27-controls-live.json").read_bytes())["ops"]
+        ops = spec["ops"]
+        read = bank.inherited(self.main, ops)
+        self.assertEqual(sha256(read(bank.E085, len(self.main))).hexdigest(),
+                         "ddf028349b0a66ea0baea3e379fe9209ad5d8431f7c16e13ff2a7be0b7b2b998")
+        self.assertEqual(read(0x6EA7F000, 10), "2.7\0\0".encode("utf-16le"))
+        self.assertEqual([o for o in ops if o["block"]], [o for o in trial if o["block"]])
+        self.assertEqual(ops[390:411], trial[390:411])
+        self.assertEqual(read(0x6EA75100, 0x10C0), bank.inherited(self.main, trial)(0x6EA75100, 0x10C0))
+        self.assertEqual(read(0x6EA6D20A, 5), bytes.fromhex("cff0f8feb4"))
+
+    def test_refuses_wrong_stock_or_repack(self):
+        with patch.object(Path, "read_bytes", return_value=b""):
+            with self.assertRaisesRegex(ValueError, "stock E085"):
+                build_ten.build()
+        with patch.object(build_v27, "unpack", return_value=([unittest.mock.Mock()] * 2, None)), \
+                patch.object(build_ten, "combine", return_value=[]), \
+                patch.object(build_v27, "apply", return_value=(b"wrong", {})), \
+                patch.object(build_v27, "verify", return_value=["bad checksum"]) as verify:
+            with self.assertRaisesRegex(ValueError, "bad checksum"):
+                build_ten.build()
+            verify.return_value = []
+            with self.assertRaisesRegex(ValueError, "differs from the ten-slot candidate"):
+                build_ten.build()
+
+    def test_refuses_overlap_with_extra_rows(self):
+        resources = (bank.ROOT / "build/OLY_E_085_1600_0000_0000/b1.bin").read_bytes()
+        install = bank.install
+
+        def collide(main, ops, *, ten):
+            install(main, ops, ten=ten)
+            ops.append(dict(block=0, offset=hex(0x6EA76200 - bank.E085), new="00"))
+
+        with patch.object(bank, "install", side_effect=collide):
+            with self.assertRaisesRegex(ValueError, "overlap"):
+                build_ten.combine(self.main, resources)
 
     def test_install(self):
         ops = deepcopy(self.ops)
@@ -73,6 +118,9 @@ class TenSlots(unittest.TestCase):
                 bank.extend_consumers(self.main, deepcopy(self.ops),
                                       lambda a, n: bytes(n) if a == pc else self.original(a, n), self.linked[0])
         symbols, code, worker = self.linked
+        with patch.object(bank, "link", return_value=b""):
+            with self.assertRaisesRegex(ValueError, "bank overlay"):
+                bank.install(self.main, deepcopy(self.ops), ten=True)
         for a, b in [(code[:-1], worker), (code, worker[:-1])]:
             with patch.object(bank, "assemble", return_value=(symbols, a, b)):
                 with self.assertRaisesRegex(ValueError, "bank code|task 82 reader"):

@@ -149,11 +149,12 @@ The emulator showed Body 1.G and the corrected SCP digits. It opened no
 LUTs with six valid files present. The physical LCD, real-light exposure,
 focus response, power-off persistence and save timing need a camera check.
 
-On 28 December the combined image passed all 21 emulator
+On 28 December the archived six-slot image passed all 21 emulator
 replays, 10/10 boot and updater checks and 77/77 live checks. Its
 SHA-256 is `15818364612284a2136d85222a24190acfde8838e0779fabbe89f1c5042c2790`.
-Both local copies matched that hash after the probe passed. The combined
-image remains emulator-only. **Do not flash combined 2.7.**
+Both local copies matched that hash after the probe passed.
+**Do not flash the six-slot image.** The [ten-slot candidate](../specs/issue-211-e-p3-ten-art-slots.md#builds-reproduce-and-rebuild)
+also displays 2.7. Hold it until the 1.H retest and combined emulator checks pass.
 
 On the camera-tested 1.7 base, the Firmware screen allocates 936 bytes
 at `0x6F0027AC` and writes the value at offset 928. The proposed `1.P1`
@@ -222,7 +223,7 @@ settings later.
    Repeat for the other eye, nearest eye, face only and Off. Compare
    S-AF+MF and C-AF with stock. Check a spare Myset saved and recalled
    in MF preserves the original eye choice on returning to AF.
-2. In A turn on FOCUS METER and PEAKING. Try Red, Yellow and White,
+2. In A turn on **Focus meter** and **Peaking**. Try Red, Yellow and White,
    then Low, Normal and High on the same detail. Check the relative bar
    and corners while focusing, then a flat wall and a crop border.
    Neither aid should remain in AF. Check native MF Assist and zoom.
@@ -230,7 +231,7 @@ settings later.
    sharp edge across the frame before touching any controls. Check
    that the marks follow the edge, the meter responds and Face Priority
    still shows OFF. Return to AF and check the saved eye and AF box.
-3. In D turn on ZEBRA, FILM NAME and BATTERY %. Move a bright detail
+3. In D turn on **Zebra**, **Film name** and **Battery %**. Move a bright detail
    through focus. Magenta takes priority over a coincident edge in MF
    and still appears in AF. Try all levels and Off. Check the percentage
    near the upper left at startup and after MENU. If a native low
@@ -238,7 +239,7 @@ settings later.
 4. Cycle INFO including Image only, open Live Control, MENU and playback,
    then return to shooting. Look for stuck marks, an obscured label or
    damage to the green or orange AF boxes. Repeat after sleep and restart.
-5. Check [MIN SHUTTER](../specs/issue-201-e-p3-min-shutter.md#camera-checks)
+5. Check [Min shutter](../specs/issue-201-e-p3-min-shutter.md#camera-checks)
    beside ISO-Auto in E. Compare A and P with stock under falling light.
    Record focal length and the Auto ISO ceiling. X-Sync stays in F. Check
    cancellation, both list ends and the saved speed after a real power-off.
@@ -255,8 +256,10 @@ settings later.
    each slot. In ART 6 release promptly once and hold HALF through the
    end of the burst once. Check review, return to live view, first MENU
    press and every file. Record save times and any missed input.
-3. Power off. Put six known [LUT1 files](../specs/issue-202-e-p3-sd-looks.md)
-   in `LOOKS/ART1.LUT` through `ART6.LUT`. Use distinctive names and
+3. Power off. Try one known file as `LOOKS/ART10.LUT`. Check Dramatic
+   Tone shows its name and a RAW + JPEG pair saves. Check ART9 still
+   shows Gentle Sepia. Power off and try [all ten files](../specs/issue-211-e-p3-ten-art-slots.md)
+   from `LOOKS/ART1.LUT` to `LOOKS/ART10.LUT`. Use distinctive names and
    matched vignette gains in 2, 5 and 6. Restart. Record whether the
    custom names appear on first entering shooting. A late reader should
    leave all built-ins selected for that boot. Record that as a missed
@@ -264,8 +267,8 @@ settings later.
    Check names, captures and corners on a flat subject at L/M/S.
    Alternate slots 2, 5 and 6
    for 20 shots. No darkened preview, stale effect or mixed-up name.
-4. Restart with ART 6 selected and its file absent. Expect CINE 800 and
-   the stored camera settings, with the other custom slots intact.
+4. Restart with ART10 selected and its file absent. Expect Dramatic Tone
+   and the stored camera settings, with the other custom slots intact.
    Check a short movie, playback, zoom and a redeveloped RAW file.
 5. On the computer check JPEG dimensions and the full-frame ORFs. For
    XPN the ORF should report `AspectRatio` 7,1 and `AspectFrame`
@@ -276,9 +279,9 @@ settings later.
    name. Test an owner description separately: it should survive both
    outputs. Include a bracket where the selected Picture Mode differs
    from the shot. Check RAW `0x052F` even if `0x0529` is clear. Compare
-   the WB, matrix, colour wheels and gains in `ImageProcessing/0x0635`
-   with the supplied look. A correct name alone can hide stale colour
-   data.
+   the supported WB, matrix and wheel fields in `ImageProcessing/0x0635`
+   with the supplied look. ART7–10 keep their native colour stages.
+   Compare brightness and corner shading in the actual images.
 
 Restore the original `LOOKS` folder. Before returning to older firmware,
 set Natural, 4:3, stock button assignments and IS OFF. Check any Mysets

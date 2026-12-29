@@ -68,9 +68,12 @@ export function liveControls(e) {
 // prepare independently of the version printed by the firmware.
 function overlayBody(e) {
   if (liveControls(e)) {
-    assert.equal(createHash('sha256').update(e.rd(0x6ea6d000, 3020)).digest('hex'),
-      '6b05f6e1fd1e666f9945c26a84cdcebfc17fc887d7665a86360b567c9410733e', 'live HSSC overlay');
-    return 'live';
+    const code = e.rd(0x6ea6d000, 3092);
+    const bank = code[0x20e] === 0xb4;
+    assert.equal(createHash('sha256').update(code.subarray(0, bank ? 3092 : 3020)).digest('hex'),
+      bank ? 'e9afa1ac61880b35fce7d94087263dee49a347003319621683dc617f4dbf70f0'
+        : '6b05f6e1fd1e666f9945c26a84cdcebfc17fc887d7665a86360b567c9410733e', 'live HSSC overlay');
+    return bank ? 'bank' : 'live';
   }
   const call = Buffer.from(e.rd(0x6ea6d003, 7)).toString('hex');
   if (call === 'dd030200000000') {

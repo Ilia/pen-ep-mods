@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { display } from './session.mjs';
+import { liveControls } from './film-text.mjs';
 
 // Inspected SCP tiles and one-row choices, in display order. Crop out
 // blinking exposure and card indicators. Include the size/name and the
@@ -53,7 +54,7 @@ const corrected = {
 
 function references({ e }) {
   const marker = Buffer.from(e.rd(0x6ea7f000, 10)).toString('utf16le');
-  return ['%X.G\0', '%X.H\0'].includes(marker) ? corrected
+  return ['%X.G\0', '%X.H\0'].includes(marker) || (marker === '2.7\0\0' && liveControls(e)) ? corrected
     : { tiles, aspects, inactive: '5af8fda6f6c6c013b67683ccbb3826fc7fd43e44b1e51a899d2f28583b44f54d' };
 }
 

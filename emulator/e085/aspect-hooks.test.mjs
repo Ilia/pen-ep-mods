@@ -4,9 +4,15 @@ import test from 'node:test';
 import { checkAspectHooks, checkExtendedBody } from './aspect-hooks.mjs';
 
 test('E085: the extended BODY label and installed serializer must agree', () => {
-  const spec = JSON.parse(readFileSync(new URL('../../builds/e-p3-v27-controls-live.json', import.meta.url)));
-  const linked = Buffer.from(spec.ops.find(op => op.block === 0 && Number(op.offset) === 0x46bbe0).new, 'hex');
-  for (const version of [...'WLCVSTOMBZGH', '2.7']) {
+  function overlayCode(suffix) {
+    const spec = JSON.parse(readFileSync(new URL(`../../builds/e-p3-v27-${suffix}.json`, import.meta.url)));
+    return Buffer.from(spec.ops.find(op => op.block === 0 && Number(op.offset) === 0x46bbe0).new, 'hex');
+  }
+  const controls = overlayCode('controls-live'), reader = overlayCode('ten');
+  for (const image of [...'WLCVSTOMBZGH', '2.7', 'ten']) {
+    const version = image === 'ten' ? '2.7' : image;
+    const revised = image === 'ten' || version === 'H';
+    const linked = image === 'ten' ? reader : controls;
     const combined = version === '2.7' || version === 'G' || version === 'H';
     const label = combined ? 'Z' : version;
     const entry = combined || label === 'W' ? '430c2c4949' : 'dca32bfaff';
@@ -18,9 +24,9 @@ test('E085: the extended BODY label and installed serializer must agree', () => 
     const wait = Buffer.from(overlay ? 'dc99201d00cbcbcbcb'
       : 'ST'.includes(label) ? 'dc99c01d00cbcbcbcb' : '004208fca4705e6060', 'hex');
     const store = Buffer.from(overlay ? 'dc51cb1d00cb' : 'fc814000909a', 'hex');
-    const prepare = version === 'H' ? linked.subarray(3, 10)
+    const prepare = revised ? linked.subarray(3, 10)
       : Buffer.from({ O: 'ddd60000000000', M: 'dd470100000000', B: 'dd030200000000', Z: 'dd030200000000' }[label] ?? '', 'hex');
-    const prologue = Buffer.from({ B: 'cff0f8fecc', G: 'cff0f8febc', Z: 'cff0f8febc', '2.7': 'cff0f8feb4' }[version] ?? '', 'hex');
+    const prologue = Buffer.from({ B: 'cff0f8fecc', G: 'cff0f8febc', Z: 'cff0f8febc', '2.7': 'cff0f8feb4' }[image] ?? '', 'hex');
     const shot = Buffer.from('TOMBZ'.includes(label) ? 'dc2c3b2e00cbcbcbcb' : '900026633af16af052', 'hex');
     const live = Buffer.from('TOMBZ'.includes(label) ? 'dc5cb01d00cbcb' : 'f852509053f178', 'hex');
     const marker = Buffer.from(version === '2.7' ? '2.7\0\0' : `%X.${version}\0`, 'utf16le');
@@ -32,13 +38,15 @@ test('E085: the extended BODY label and installed serializer must agree', () => 
         [0x6ea6d000, linked], [0x6ea6d206, prologue]]).get(a).subarray(0, n),
     };
     checkExtendedBody(e);
-    if (version === 'H') {
-      linked[3019] ^= 1;
-      assert.throws(() => checkExtendedBody(e), /live HSSC overlay/);
-      linked[3019] ^= 1;
-      marker.write('%X.G\0', 'utf16le');
+    if (revised) {
+      for (const at of [0x20e, linked.length - 1]) {
+        linked[at] ^= 1;
+        assert.throws(() => checkExtendedBody(e), /live HSSC overlay/);
+        linked[at] ^= 1;
+      }
+      marker.write(image === 'ten' ? '%X.H\0' : '%X.G\0', 'utf16le');
       assert.throws(() => checkExtendedBody(e), /film BODY marker/);
-      marker.write('%X.H\0', 'utf16le');
+      marker.write(image === 'ten' ? '2.7\0\0' : '%X.H\0', 'utf16le');
     }
     for (const field of [bytes, output, marker, prepare, prologue]) {
       for (let i = 0; i < field.length; i++) {

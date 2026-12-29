@@ -22,7 +22,8 @@ changes. An empty card alone does not skip the reader's file opens.
    before returning to Natural and 4:3.
 2. **Controls and live display.** [BODY 1.G](#body-1g-camera-sequence)
    failed. The [1.H retest](#body-1h-retest) confirmed both Fn actions.
-   Neither version includes the custom reader.
+   [BODY 1.J](#body-1j-display-trial) targets the remaining display
+   faults. All three controls trials use built-in looks only.
 3. **BODY 2.7 — add the reader last.** After the previous groups pass,
    first start without `LOOKS`. Then try one known file, then all ten. Only
    power cycles are needed to change look files. Stop on a blank screen,
@@ -31,7 +32,7 @@ changes. An empty card alone does not skip the reader's file opens.
 
 ### BODY 1.J display trial
 
-**Await emulator clearance.** Keep IS OFF. After an authorised update,
+**Ready for the camera test.** Keep IS OFF. After an authorised update,
 check BODY 1.J. Start with the shutter released and normal shooting
 information visible.
 
@@ -45,7 +46,10 @@ information visible.
    movement. Cycle INFO to clean view and back. If anything is missing,
    photograph the normal shooting screen before opening another menu.
 3. Return to AF, half-press and release. Check AF marks, the first MENU
-   press and the return to shooting. Check the saved choices on restart.
+   press and the return to shooting. Check that Face Priority returns to
+   its previous setting. Check the saved choices on restart.
+4. If still outstanding, use the [25 mm comparison](#body-1g-camera-sequence)
+   to check Min shutter below the ISO ceiling. Save a RAW + JPEG pair.
 
 ### BODY 1.H retest
 
@@ -103,7 +107,10 @@ on half-press or in playback.
 
 On 1.H the new [display checks](../specs/issue-201-e-p3-min-shutter.md#group-2-body-1j)
 reproduced the grey block and, with simulated LCD bus address readback,
-the loss of all five aids. Both passed on the 1.J probe. The emulator
+the loss of all five aids. Packed 1.J passed both checks among 23
+feature replays, 10 boot and updater checks and 77 live checks.
+Virtual updates between 1.H and 1.J matched all four flash blocks
+in both directions. The emulator
 cannot tell us which address bits the physical controller returns or
 when the LCD scans those pixels. The camera checks above cover that gap.
 

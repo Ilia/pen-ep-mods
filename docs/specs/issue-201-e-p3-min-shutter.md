@@ -628,6 +628,64 @@ gave native AF priority. **The alias case is a hypothesis.** The
 physical controller's readback, cache behaviour and scan timing have
 not been measured.
 
+A separate timing probe compared the previous img1 address with the
+new one between the img1 and img3 stores. None of the 29 img3 commits
+in the 950 ms stress window saw a different previous address. All 29
+selected a private plane and the LCD showed 21,392 pixels. This is
+inconclusive for a physical latch delay: the emulator never exercised
+a different address at that point.
+
+**Packed 1.J.** All 23 distinct named replays passed, with no skips,
+cancellations or TODOs. The ten bursts saved 48 matching files. The
+default Fn replay matched the full stock +3 ms trace at zero delay.
+The boot and updater checks passed 10/10 and live checks passed 77/77.
+Through-start at 268.3 ms had one request, one matching reply, one
+stream and 283 frame wakes. The decoded changes were 50,243 bytes in
+block `0x0100` and 484 in `0x0101`. The other two blocks matched stock.
+The load wrapper paused and resumed the run and returned 145. The
+complete TAP summaries, both gate totals and the final `make.py` pin
+were present. An independent repack from stock using the 596 edits
+matched both local and staged files byte for byte (46,596,160 bytes).
+All three matched the pin above. The decoded checks rejected 21 damaged
+copies covering the BODY marker, both selector sites, Fn callback,
+overlay code and state, and menu table.
+
+All four display builder tests and 19 packed gate tests passed.
+Virtual updates from 1.H to 1.J and back returned `BURE_FUZAI` and
+`TYPE_FIRMUP_WRITE_OK`. All four flash blocks matched the target in
+both directions. The [camera trial](../releases/e-p3-v2.7-test.md#body-1j-display-trial)
+is outstanding.
+
+The selector test executed all 19 linked instructions across seven
+transition types and four request/availability combinations. It caught
+16/16 code mutations. The LCD address test caught 11/12 C mutations.
+The survivor is equivalent: changing the mask to `0xBFFFFFFF` keeps
+bit 31, but the following OR with `0x80000000` always sets that bit.
+CRAP was 4 for the selector. Guest probes covered all mapped source
+lines in `lcd_address`, `displayed`, `prepare` and `candidate` (CRAP
+1, 5, 18 and 13 respectively).
+
+The Python checks caught 29/29 mutations in the display builder,
+overlay linker and packed replay selection. Maximum CRAP there was
+17 in `check_descriptions`. The JavaScript checks caught 19/19
+mutations in SCP references, menu layout, RAW and Firmware version
+selection and the default button timing exception. They also caught
+10/10 linked overlay identification, 4/4 menu reset and 12/12 decoded
+MAIN gate mutations. The 1.J-only coverage run missed older overlay
+branches. Running the gate across nine builds and all four marks tests
+gave CRAP 9 for `checkOverlay` and 14 for the marks threshold test.
+The two new LCD checks distinguished 5/5 selector and 10/10 widget
+mutations on the staged image. These included changing the last colour
+channel at the bottom-right corner of the photographed block.
+All six battery setup mutations were caught with the expected ADC
+value held fixed. The first mutation harness changed both the input
+and its expectation for 745; the corrected run changed only the input.
+
+Overall, the scoped checks caught **122/123 mutations (99.2%)**.
+The sole equivalent mask mutation compiled to byte-identical overlay
+code. Maximum CRAP across changed functions was 20 in the extended
+BODY test, with none above 30.
+
 ### Group 2: BODY 1.H
 
 Both Fn actions now work. The owner confirmed the five menu entries

@@ -52,8 +52,9 @@ export function observeReads({ e, cpu }, info, files, start, bank = false) {
   };
   const snapshot = (at, n) => Buffer.from(e.rd(at, n));
   const open = bank ? 0x6ea7380f : 0x6ea77034;
+  let slot = 0;
   const samples = new Map([
-    [open, () => ['open', snapshot(R[4], 18).toString(), snapshot(R[5], 2).toString()]],
+    [open, () => ['open', snapshot(R[4], ++slot === 10 ? 19 : 18).toString(), snapshot(R[5], 2).toString()]],
     [open + 7, () => ['stream', R[4] >>> 0]],
     [open + 20, () => ['read', R[4] >>> 0, R[0], R[1], R[5] >>> 0]],
     [open + 27, () => {

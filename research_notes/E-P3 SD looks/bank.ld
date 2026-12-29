@@ -7,6 +7,8 @@ native_update = 0x6e8d7b55;
 native_through = 0x6e89b159;
 delay = 0x6e6214fc;
 terminate = 0x6e621518;
+slot_index = 0x6ea7f60d;
+slot_return = 0x6ea7f63d;
 SECTIONS {
     .bank 0x6ea73800 : { *(.text*) *(.rodata*) }
     ASSERT(. <= 0x6ea74600, "bank overlaps worker")

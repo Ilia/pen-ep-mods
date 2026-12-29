@@ -8,10 +8,14 @@ import { initMemory, addRegion, DRAM_OFF, K_RAM, dbgRead, dbgWrite, ld32, st8, s
 import { resetInterp, run, setBreakpoints, setProbes, RUN_BP } from '../../third_party/om-emu/emu/src/core/interp.mjs';
 import { BASE, openLab } from './lv.mjs';
 import { callBytes } from './frames.mjs';
+import { checkExtraSlots } from './ten-slots.mjs';
 
-const image = process.env.E085_EXIF_IMAGE;
+const ten = Boolean(process.env.E085_TEN_IMAGE);
+const image = process.env.E085_TEN_IMAGE || process.env.E085_EXIF_IMAGE;
+const slots = ten ? 10 : 6, allSlots = (1 << slots) - 1;
 const active = 0xaea71900, initial = 0xaea71a00, privateDir = 0xaea71b00, fallback = 0xaea71c00;
-const collect = 0x6ea73be3, choose = 0x6ea7404f, counter = 0x98900074, mount = 0x6059c92c;
+const collect = ten ? 0x6ea73c3b : 0x6ea73be3, choose = ten ? 0x6ea740b7 : 0x6ea7404f;
+const counter = 0x98900074, mount = 0x6059c92c;
 const stack = 0x6025f000, done = stack + 0x100, ctx = 0x60200000;
 const open = 0x6e7b7518, read = 0x6e7b75d8, close = 0x6e7b7540;
 const bytes = (at, n) => Buffer.from(dbgRead(at, n));
@@ -22,17 +26,18 @@ function map(rom) {
   resetInterp();
   for (const [base, size, offset] of [[BASE, rom.length, 0], [BASE + 0x40000000, rom.length, 0],
     [ctx, 0x60000, 0x1200000], [0x60500000, 0x200000, 0x1300000], [0x98900000, 0x10000, 0x1500000],
-    [0x60300000, 0x100000, 0x1600000], [0xaff00000, 0x100000, 0x1700000]]) {
+    [0x60300000, 0x100000, 0x1600000], [0xaff00000, 0x100000, 0x1700000], [0, 0x10000, 0x1800000]]) {
     addRegion({ base, size, off: DRAM_OFF + offset, kind: K_RAM, name: 'E085 bank' });
   }
   dbgWrite(BASE, rom);
   // Neither alias of any built-in table may be used for staging.
-  const allowed = [[active, 12], [privateDir, 108], [0xaea72000, 4416], [0xaea73200, 96],
-    [0xaea73300, 24], [0xaea73340, 24], [0xaea73400, 264]];
+  const allowed = [[active, 12], [privateDir, ten ? 128 : 108], [0xaea72000, 4416], [0xaea73200, 16 * slots],
+    [0xaea73300, 4 * slots], [0xaea73340, 4 * slots], [0xaea73400, 44 * slots]];
+  if (ten) allowed.push([0xaea76200, 2944]);
   const watches = [BASE, BASE + 0x40000000].map(lo => ({ lo, hi: lo + rom.length, kind: 2 }));
-  // The next byte after the plain IDs is the first icon's '@'. Staging
-  // reads it legitimately. Only the resolver must stop before that byte.
-  setProbes([0x6ea740a7], () => assert.ok((R[5] >>> 0) < 6, 'read past six English slots'));
+  // Probe the index before the resolver reads its ID tables.
+  setProbes([ten ? 0x6ea74110 : 0x6ea740a7], () =>
+    assert.ok((R[ten ? 1 : 5] >>> 0) < slots, 'read past English slots'));
   setWatchpoints(watches, {
     log({ addr, size }) {
       assert.ok(allowed.some(([lo, n]) => addr >= lo && addr + size <= lo + n), `unexpected store ${addr.toString(16)}`);
@@ -69,7 +74,8 @@ function publish() {
 
 function service(pc, slot, data, failed) {
   if (pc === open) {
-    assert.equal(bytes(R[4], 18).toString(), `C:\\LOOKS\\ART${slot + 1}.LUT\0`);
+    const path = `C:\\LOOKS\\ART${slot + 1}.LUT\0`;
+    assert.equal(bytes(R[4], path.length).toString(), path);
     assert.equal(bytes(R[5], 2).toString(), 'r\0');
     R[4] = data ? 0x2200 + slot : 0;
     return 16;
@@ -92,14 +98,14 @@ function load(files, interrupt = () => {}, fail = -1, preemptAt) {
   for (;;) {
     const pc = until(done, open, read, close);
     if (pc === done) break;
-    assert.ok(calls.length < 18);
+    assert.ok(calls.length < 3 * slots);
     if (pc === open) slot++;
     calls.push(pc);
     R[SP] += service(pc, slot, files[slot], slot === fail);
     assert.equal(ptr(active + 8), 0, 'early ready mask');
     interrupt(slot, pc);
     R[PC] = R[MDR];
-    if (preemptAt && pc === close && slot === 5) {
+    if (preemptAt && pc === close && slot === slots - 1) {
       assert.equal(until(preemptAt, done), preemptAt);
       publish();
       assert.deepEqual([ptr(active), ptr(active + 8)], [fallback, 0]);
@@ -122,6 +128,7 @@ const routes = [
   [0x6e75766b, 6, 23], [0x6e76407c, 5, 23], [0x6e87a753, 4, 24], [0x6ea7f60e, 4, 25],
   [0x6ea7f6ab, 4, 25], [0x6ea7f6d5, 5, 25], [0x6ea77811, 5, 26], [0x6ea77867, 5, 26],
 ];
+if (ten) routes.push(...series(0x6e765744, 9, 3, 4, 27), [0x6e7657ad, 4, 30], [0x6e7657b8, 4, 31]);
 
 function checkRoutes(directory) {
   for (const [i, [pc, reg, index]] of routes.entries()) {
@@ -148,7 +155,7 @@ function fixture(i) {
   b.writeUInt16LE(64 + i, 570);
   b.writeUInt16LE(1023 - i, 572);
   for (let j = 0; j < 64; j++) b.writeUInt16LE(1024 - j * (i + 1), 574 + j * 2);
-  b.set([i - 3, i - 4, -1], 702);
+  b.set([i % 8 - 3, i % 9 - 4, -1], 702);
   b.write(`Card ${i + 1}`, 706);
   return b;
 }
@@ -176,7 +183,7 @@ function checkStill(files) {
 }
 
 // Native language getter, including the saved register and both directory
-// selectors. The six icon labels and plain labels must change together.
+// selectors. The icon labels and plain labels must change together.
 function lookup(id) {
   const stub = ctx + 0x10000;
   enter(stub);
@@ -191,7 +198,9 @@ function lookup(id) {
 
 function checkLanguage(block, mask, all = false) {
   const base = 0xaff7d000, english = 0xaff8a974;
-  const plain = [67, 68, 66, 65, 64, 69], icons = ['03F', '041', '042', '043', '044', '045'];
+  const plain = [67, 68, 66, 65, 64, 69, 61, 60, 63, 62];
+  const decorated = [597, 598, 599, 600, 601, 602, 603, 582, 650, 583];
+  const icons = ['03F', '041', '042', '043', '044', '045', '046', '047', '048', '040'];
   let found = 0;
   for (let i = 1; i <= 34; i++) {
     const start = block.readUInt32LE(16 * i) - 0x42700020;
@@ -204,7 +213,7 @@ function checkLanguage(block, mask, all = false) {
     st32(0x60351790 + 4 * (i % 2), dir);
     for (let id = 0; id < 1356; id++) {
       const result = lookup(id | 0x10000);
-      const slot = id >= 597 && id <= 602 ? id - 597 : plain.indexOf(id);
+      const slot = Math.max(decorated.indexOf(id), plain.indexOf(id));
       if (id >= 1341) assert.equal(result, 0xaea75e00 + 64 * (id - 1341));
       else if (dir === english && slot >= 0 && (mask & (1 << slot))) {
         const label = (id === plain[slot] ? '' : `@A${icons[slot]}@`) + `Card ${slot + 1}\0`;
@@ -212,10 +221,11 @@ function checkLanguage(block, mask, all = false) {
       } else assert.equal(result, data.readUInt32LE(dir - base + 4 * id), `language ${i} ID ${id}`);
     }
     assert.ok(bytes(base, data.length).equals(data));
-    if (dir === english) for (const id of [67, 597]) {
+    if (dir === english) for (const id of [...plain.slice(0, slots), ...decorated.slice(0, slots)]) {
+      const slot = Math.max(decorated.indexOf(id), plain.indexOf(id));
       const at = dir + 4 * id, old = ptr(at);
       st32(at, old + 4);
-      for (const side of [67, 597]) assert.equal(lookup(side), ptr(dir + 4 * side));
+      for (const side of [plain[slot], decorated[slot]]) assert.equal(lookup(side), ptr(dir + 4 * side));
       st32(at, old);
     }
   }
@@ -244,7 +254,7 @@ function checkWorker(reset) {
 }
 
 function interruptions(files, reset) {
-  for (const when of [open, read, close]) for (const slot of [0, 2, 5]) {
+  for (const when of [open, read, close]) for (const slot of ten ? [0, 2, 5, 6, 7, 8, 9] : [0, 2, 5]) {
     for (const interrupt of [publish, () => st16(mount, 0), () => st32(counter, (1000 - 100000) & 0x3fffffff)]) {
       reset();
       assert.equal(load(files, (i, pc) => {
@@ -268,9 +278,9 @@ function publicationRace(files, reset) {
   // Interrupt before the final cancellation check, then just before the
   // ready store. In the second case the mask can change, but no consumer
   // may switch banks, even on the next through-start.
-  for (const [pc, ready] of [[0x6ea74037, 0], [0x6ea74046, 63]]) {
+  for (const [pc, ready] of [[ten ? 0x6ea7409f : 0x6ea74037, 0], [ten ? 0x6ea740ae : 0x6ea74046, allSlots]]) {
     reset();
-    assert.equal(load(files, undefined, -1, pc), 6);
+    assert.equal(load(files, undefined, -1, pc), slots);
     assert.deepEqual([ptr(active), ptr(active + 8)], [fallback, ready]);
     publish();
     assert.equal(ptr(active), fallback);
@@ -279,15 +289,50 @@ function publicationRace(files, reset) {
   }
 }
 
-if (image) test('E085: 50 look routes, still and edit records and 27 interrupted reads', async () => {
+function lastSlot(lab, files, reset) {
+  const file = files[9];
+  const oversized = Buffer.concat([file, Buffer.alloc(1025 - file.length)]);
+  const malformed = Buffer.from(file);
+  malformed.writeUInt16LE(1024, 526);
+  for (const [data, fail, mask] of [[file, -1, 512], [file, 9, 0], [file.subarray(0, 721), -1, 0],
+    [oversized, -1, 0], [malformed, -1, 0], [null, -1, 0]]) {
+    reset();
+    const card = [...Array(9).fill(null), data];
+    assert.equal(load(card, undefined, fail), 10);
+    publish();
+    assert.deepEqual([ptr(active), ptr(active + 8)], [mask ? privateDir : fallback, mask]);
+    checkExtraSlots(lab, card, mask);
+  }
+}
+
+function toneOnly(lab, files, reset, block) {
+  reset();
+  const card = files.map(file => {
+    const curve = Buffer.from(file.subarray(0, 528));
+    curve[6] = 0;
+    return curve;
+  });
+  assert.equal(load(card), 10);
+  publish();
+  assert.deepEqual([ptr(active), ptr(active + 8)], [privateDir, 1023]);
+  checkLanguage(block, 0);
+  checkExtraSlots(lab, card, 1023);
+}
+
+const title = ten ? 'E085: 55 look routes, ten ART slots and 63 interrupted reads'
+  : 'E085: 50 look routes, still and edit records and 27 interrupted reads';
+if (image) test(title, async () => {
   const { fw } = await openLab(image, { card: null });
   assert.ok(!fw.stock);
   map(fw.rom);
   const block = Buffer.from(fw.blocks[1].data);
   const clean = bytes(active, 0x1f00);
-  const files = Array.from({ length: 6 }, (_, i) => fixture(i));
+  const files = Array.from({ length: slots }, (_, i) => fixture(i));
+  const extraRows = ten && bytes(0xaea76200, 2944);
+  const lab = { enter, until, stack, done, ctx };
   function reset() {
     dbgWrite(active, clean);
+    if (ten) dbgWrite(0xaea76200, extraRows);
     st16(mount, 1);
     st32(counter, 1000);
   }
@@ -297,16 +342,18 @@ if (image) test('E085: 50 look routes, still and edit records and 27 interrupted
     checkRoutes(initial);
     checkStill(null);
     assert.equal(load(files, (slot, pc) => {
-      if (slot === 5 && pc === close) st32(counter, (1000 - 99999) & 0x3fffffff);
-    }), 6);
+      if (slot === slots - 1 && pc === close) st32(counter, (1000 - 99999) & 0x3fffffff);
+    }), slots);
     assert.equal(ptr(active), initial);
     checkRoutes(initial);
     checkLanguage(block, 0);
+    if (ten) checkExtraSlots(lab, files, 0);
     publish();
-    assert.deepEqual([ptr(active), ptr(active + 8)], [privateDir, 63]);
+    assert.deepEqual([ptr(active), ptr(active + 8)], [privateDir, allSlots]);
     checkRoutes(privateDir);
-    checkLanguage(block, 63, true);
+    checkLanguage(block, allSlots, true);
     checkStill(files);
+    if (ten) checkExtraSlots(lab, files, allSlots);
     const published = bytes(active, clean.length);
     st16(mount, 0);
     publish();
@@ -314,8 +361,10 @@ if (image) test('E085: 50 look routes, still and edit records and 27 interrupted
     assert.deepEqual(bytes(active, clean.length), published);
     reset();
     const mixed = [files[0], null, files[2].subarray(0, 721), Buffer.concat([files[3], Buffer.alloc(303)]), files[4], files[5]];
-    assert.equal(load(mixed, undefined, 5), 6);
-    assert.equal(ptr(active + 8), 17);
+    if (ten) mixed.push(null, files[7].subarray(0, 527), Buffer.alloc(1025), files[9]);
+    const mask = ten ? 529 : 17;
+    assert.equal(load(mixed, undefined, 5), slots);
+    assert.equal(ptr(active + 8), mask);
     st16(mount, 0);
     publish();
     assert.equal(ptr(active), fallback);
@@ -323,9 +372,14 @@ if (image) test('E085: 50 look routes, still and edit records and 27 interrupted
     checkLanguage(block, 0);
     checkStill(null);
     reset();
-    assert.equal(load(mixed, undefined, 5), 6);
+    assert.equal(load(mixed, undefined, 5), slots);
     publish();
-    checkLanguage(block, 17);
+    checkLanguage(block, mask);
+    if (ten) {
+      checkExtraSlots(lab, mixed, mask);
+      lastSlot(lab, files, reset);
+      toneOnly(lab, files, reset, block);
+    }
     interruptions(files, reset);
     publicationRace(files, reset);
   } finally {

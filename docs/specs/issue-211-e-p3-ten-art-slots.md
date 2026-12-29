@@ -1,0 +1,117 @@
+# E-P3: SD looks for all ten ART slots
+
+[Extend SD looks to all ten ART slots](https://github.com/Ilia/pen-ep-mods/issues/211)
+uses the [existing LUT1 format](issue-202-e-p3-sd-looks.md#e085-16-implementation).
+The file name selects the slot, from `LOOKS/ART1.LUT` to `LOOKS/ART10.LUT`.
+Power off before changing the files. The controls-only BODY 1.H does
+not read these files.
+
+## Slot selection
+
+The first six slots retain their existing tables and optional colour
+sections. For the last four slots, the reader applies luminance, optional
+vignette, sharpness, saturation, noise filter and name. It validates the
+wheel, matrix and white balance sections but leaves those native colour
+stages alone. A LUT does not remove the camera's ART processing.
+
+| File | Built-in choice | Recorded mode | Still/live codes | Plain/icon IDs | RAW effect, strength |
+|---|---|---:|---|---|---|
+| ART7.LUT | Diorama | 106 | 86/88 | 61/603 | 9, 2304 |
+| ART8.LUT | Portra 400 | 107 | 85/87 | 60/582 | 10, 1280 |
+| ART9.LUT | Gentle Sepia | 108 | 91/93 | 63/650 | 14, 2304 |
+| ART10.LUT | Dramatic Tone | 109 | 96/97 | 62/583 | 20, 2304 |
+
+The E085 switch at `0x6E967F6C` leads to five extra table loads. Three
+serve only the first three pairs above. Dramatic Tone chooses between
+`0x6E946064` and `0x6E945E64`. Other modes use the same data, so the
+reader changes both Dramatic Tone pointers only in its private directory.
+A missing or invalid file preserves both original choices.
+
+The English resolver checks both original pointers before returning
+either replacement. The output hook uses the recorded mode and, for
+RAW, the full effect and strength. It changes only the stock 32-byte
+description in the output. A name omitted from a valid file keeps
+Portra 400 in ART8 and the stock description in ART7, ART9 and ART10.
+
+## Memory and startup
+
+Task 82 tries each file once. Its private rows stay invisible until MOV
+selects a directory at the first through-start. A missed deadline or
+lost mount discards the attempt. A late completion cannot switch the
+active directory. The ready mask for all ten files is `0x3FF`.
+
+| Address | Purpose |
+|---|---|
+| `0xAEA71A00`, `0xAEA71B00`, `0xAEA71C00` | Initial, private and final fallback directories, 32 pointers each |
+| `0x6EA71C80` | Ten default vignette pointers. The six original pointers abut the gain data. |
+| `0x6EA71CA8` | Ten RAW effect pairs. The eight original pairs abut the description guard. |
+| `0xAEA73200`, `0xAEA73300`, `0xAEA73340`, `0xAEA73400` | Private names, vignette pointers, settings and English labels |
+| `0xAEA76200` | Four additional 736-byte rows, ending before the MOV return |
+| `0x6EA78A28` | Four additional default settings rows, all bytes `0x80` (keep) |
+
+## Builds: reproduce and rebuild
+
+No ten-slot camera build is pinned. The six-slot 2.7 reference is
+recorded in the [controls spec](issue-201-e-p3-min-shutter.md#builds-reproduce-and-rebuild).
+The installer tests use the decoded E085 1.6 MAIN, the 1.Z build spec and
+the MN10300 toolchain under `build/toolchain/`. From the repository root:
+
+```sh
+python3 -I "research_notes/E-P3 live view/test_ten_slots.py"
+python3 -I "research_notes/E-P3 live view/test_v27.py"
+```
+
+The tests check the new directories, the old gain and EXIF boundaries,
+the five additional loads, and refusal of damaged code or occupied space.
+Both suites passed, including the byte-for-byte rebuild of the archived
+six-slot spec and its original firmware pin.
+
+The packed ten-slot probe passed the guest routine replay with 55
+table routes and 63 interruptions. The six-slot control passed 50
+routes and 27 interruptions. This replay intercepts open, read and
+close to interrupt them at known points. It does not measure the
+camera's card latency.
+
+The installer tests caught 29/29 mutations. Two guest mutations initially
+escaped: a jump into the operand just before the vignette return and a
+name lookup one slot past ART10. The replay now checks the exact return
+boundary and the stock description for mode 110. It caught both on
+retest, bringing the guest result to 28/28. Maximum CRAP was 13.26
+for the installer, 16 for the replay and 27 for the reader. All six
+instructions of the assembly slot guard ran.
+
+The first packed reader probe saved one Natural ORF followed by ten
+ORF/JPEG pairs on a virtual card. All 21 files passed the checks for
+recorded names, effects, colour data and unchanged earlier files.
+This probe predates the revised controls. It tests file structure and
+metadata with simulated RAW data, not sensor output.
+
+### Virtual card reads
+
+Four separate boots ran the firmware's own buffered file services
+against FAT16 images. Each checked all ten paths including the final
+NUL, stream handles, read lengths, both memory aliases, successful
+closes, sector coverage and the original files after startup.
+
+| Files present | Expected slots loaded | Observed mask |
+|---|---|---|
+| Ten different 722-byte LUTs | All ten | `0x3FF` |
+| ART10 alone, 1,024 bytes | ART10 | `0x200` |
+| Mixed sizes, with ART2 missing and ART10 one byte too long | ART1, ART3, ART7, ART9 | `0x145` |
+| ART10 alone, 2,048 bytes | None | `0x000` |
+
+The selected curves matched all 512 bytes for each slot, including
+both Dramatic Tone paths. The built-in tables stayed intact. The
+six-slot control also passed. The read checks caught 13/13 targeted
+mutations, with no survivors and maximum CRAP 9.21.
+
+### Late card reads
+
+The lab delayed the data reply by 250 ms, first for ART1 alone and
+then for ART10 alone. In the latter case the reader made nine unsuccessful
+opens before reaching the file. In both cases live view started with
+the built-ins selected. The read then returned, the file closed and
+task 82 exited. The ready mask stayed zero. Opening and closing MENU
+and half-pressing the shutter did not change the directory or private
+rows. The six-slot ART1 control also passed. The delayed-read tests
+caught 10/10 targeted mutations, with no survivors and maximum CRAP 7.

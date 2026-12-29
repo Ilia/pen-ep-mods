@@ -11,7 +11,7 @@ Mode**. No live reload: restart after changing the files.
 
 | Spec | Updater SHA-256 | State |
 |---|---|---|
-| `builds/e-pl8-v27-crops-sd-14-4.json` | `dba50ebab97b06988f271a1d9bf2adf0fe9b3467739f5b20901bfb5926c4d29f` | Built: [one look per valid slot, including direct jobs](#revision-4-camera-test). Camera pending. |
+| `builds/e-pl8-v27-crops-sd-14-4.json` | `dba50ebab97b06988f271a1d9bf2adf0fe9b3467739f5b20901bfb5926c4d29f` | On camera: [11 pairs, 22 matching descriptions](#revision-4-camera-result). Hue change and fallback pending. |
 | `builds/e-pl8-v27-crops-sd-14-3.json` | `964d7394b2d64414911217f581962937b78d466da003a52a6722371aa12fb37c` | Superseded (`a249330`): direct Picture Mode jobs bypass both shot builders. Lab only. |
 | `builds/e-pl8-v27-crops-sd-14-2.json` | `66db8ec6837e4261e0d31a66d7939c7a62ba316a81bdf246fb59028761a5eb52` | On camera: [ART11/12 recovered, Vintage I passed](#revision-2-result). II and III stayed stock. |
 | `builds/e-pl8-v27-crops-sd-14.json` | `3f4bf3600fb56269c3e556056062b2ceb0b12809faa18130be46a2c20cf23b6a` | On camera: [ART11/12 JPEG rendering failed](#camera-result). ART13 I pending. Do not use the ART11/12 files for shooting. |
@@ -513,6 +513,36 @@ balance fixed. Include red, green and blue objects and fine detail.
    the saved variants and effects work again and an adjacent valid
    file still loads. Repeat with a malformed file. Restore the originals
    from the archive and restart.
+
+## Revision 4 camera result
+
+`PC290300`–`PC290310`: all 14 files and the updater on the returned
+card matched the archive. All 22 ImageDescription fields matched the
+corresponding SD name, including padding. Every pair had crop
+`(0,0,4607,3455)` and identical 20-word `0x052f` values in both
+formats, with zeroes after the first two words. JPEG `0x0529` matched
+the first four words and ORF `0x0529` was clear as expected.
+
+| Pair(s) | Test order | Description | `0x052f` first two words |
+|---|---|---|---|
+| PC290300 | ART3 | SD ORANGE TEAL | 3, 1280 |
+| PC290301 | ART11 | SD DARK 11 | 25, 4352 |
+| PC290302 | ART12 | SD DARK 12 | 33, 4352 |
+| PC290303–305 | ART13 I/II/III | SD DARK 13 | 36, 4352 |
+| PC290306–308 | ART14 I/II/III | SD DARK 14 | 39, 4352 |
+| PC290309–310 | ART1 Add Effects off/on | SD LEICA M | 2, 1280 |
+
+The order describes the requested selections. The recorded effect is
+the effective variant, so it cannot independently prove the original
+menu choices. No deliberate hue change was reported. All shots were
+f/2.8, ISO 1600 and Auto WB. `PC290304` and `PC290310` used 1/10 s;
+the rest used 1/15 s.
+
+For the separate hue check, use **OK → Picture Mode**, highlight
+**SD DARK 14** in the live strip, then press **INFO** and turn the
+control dial. Compare two widely separated colours on a fixed scene
+with both colours present. The Filter Type submenu is a different
+control. Compare again with the ART14 file absent after a restart.
 
 ## Camera test
 

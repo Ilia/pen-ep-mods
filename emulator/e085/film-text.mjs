@@ -44,8 +44,11 @@ export function filmBody(e) {
   if (colour) assert.equal(at, 0x6ea7f000, 'film BODY marker');
   // Identify the combined installation independently of its BODY label.
   const combined = combinedBody(e);
-  if (combined) assert.equal(version, 'Z', 'combined BODY requires shooting aids');
-  assert.equal(Buffer.from(e.rd(at, 10)).toString('utf16le'), combined ? '2.7\0\0' : `%X.${version}\0`, 'film BODY marker');
+  const controls = combined && version === 'Z';
+  const marker = controls ? '%X.G\0' : combined ? '2.7\0\0' : `%X.${version}\0`;
+  if (combined) assert.ok(controls || version === 'bank', 'combined BODY requires shooting aids');
+  assert.equal(Buffer.from(e.rd(at, 10)).toString('utf16le'), marker, 'film BODY marker');
+  if (combined) return 'Z';
   return version;
 }
 
@@ -56,7 +59,8 @@ function overlayBody(e) {
   if (call === 'dd030200000000') {
     // B and Z enter prepare at the same address, with different stack frames.
     const entry = Buffer.from(e.rd(0x6ea6d206, 5)).toString('hex');
-    if (entry === (combinedBody(e) ? 'cff0f8feb4' : 'cff0f8febc')) return 'Z';
+    if (entry === 'cff0f8febc') return 'Z';
+    if (combinedBody(e) && entry === 'cff0f8feb4') return 'bank';
     assert.equal(entry, 'cff0f8fecc', 'overlay prepare prologue');
     return 'B';
   }

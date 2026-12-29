@@ -7,10 +7,12 @@ import { setProbes } from '../../third_party/om-emu/emu/src/core/interp.mjs';
 import { STOCK } from '../check_e085_lv.mjs';
 import { boot, display, plane, press } from './session.mjs';
 
-const image = process.env.E085_EXIF_IMAGE;
+const trial = process.env.E085_CONTROLS_IMAGE;
+const image = trial || process.env.E085_EXIF_IMAGE;
 const format = 0x6f0584cd, draw = 0x6f058515;
 
-async function firmwareScreen(file, modified) {
+async function firmwareScreen(file, version) {
+  const modified = version !== '1.6';
   const lab = await boot(file);
   const { e, cpu } = lab;
   const main = lab.fw.blocks.find(b => b.block.typ === 'OE' && b.block.flags === 0x100);
@@ -50,17 +52,21 @@ async function firmwareScreen(file, modified) {
   assert.ok(calls.length > 0, 'BODY version format call');
   for (let i = 0; i < calls.length; i += 2) {
     const dest = calls[i][3];
-    assert.deepEqual(calls[i], [format, body, modified ? '2.7' : '%X.%X', dest, 1, 6]);
-    assert.deepEqual(calls[i + 1], [draw, dest, modified ? '2.7\0' : '1.6\0']);
+    const fmt = { '1.6': '%X.%X', '1.G': '%X.G', '2.7': '2.7' }[version];
+    assert.deepEqual(calls[i], [format, body, fmt, dest, 1, 6]);
+    assert.deepEqual(calls[i + 1], [draw, dest, `${version}\0`]);
   }
   return createHash('sha256').update(display(e, plane(e)).rgb).digest('hex');
 }
 
-if (image) test('E085: Setup shows BODY 2.7 and preserves the other component formats', async () => {
-  const stock = await firmwareScreen(STOCK, false);
-  const candidate = await firmwareScreen(image, true);
+const [version, digest] = trial
+  ? ['1.G', '86141f352b5b810b6e962ebfe1d5f04360fd48328e38667e240bc4f860a90f20']
+  : ['2.7', '068bcdcb95507dd2948710ff6c8a0a0ac62287150c4098859a458c71d578088b'];
+if (image) test(`E085: Setup shows BODY ${version} and preserves the other component formats`, async () => {
+  const stock = await firmwareScreen(STOCK, '1.6');
+  const candidate = await firmwareScreen(image, version);
   // Inspected no-lens English Firmware screens. A blank value also
   // changes the frame, so require both complete LCD composites.
   assert.equal(stock, '2b0df41cbf950114b241bf6ad418f21650b9f73d34debaed3c30e0214de88aff', 'BODY 1.6 LCD');
-  assert.equal(candidate, '068bcdcb95507dd2948710ff6c8a0a0ac62287150c4098859a458c71d578088b', 'BODY 2.7 LCD');
+  assert.equal(candidate, digest, `BODY ${version} LCD`);
 });

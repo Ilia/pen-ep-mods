@@ -3,8 +3,8 @@ import test from 'node:test';
 import { checkAspectHooks, checkExtendedBody } from './aspect-hooks.mjs';
 
 test('E085: the extended BODY label and installed serializer must agree', () => {
-  for (const version of [...'WLCVSTOMBZ', '2.7']) {
-    const combined = version === '2.7';
+  for (const version of [...'WLCVSTOMBZG', '2.7']) {
+    const combined = version === '2.7' || version === 'G';
     const label = combined ? 'Z' : version;
     const entry = combined || label === 'W' ? '430c2c4949' : 'dca32bfaff';
     const output = Buffer.from(combined ? 'dcf926faffcb' : '5c0cf16f5b10', 'hex');
@@ -16,10 +16,10 @@ test('E085: the extended BODY label and installed serializer must agree', () => 
       : 'ST'.includes(label) ? 'dc99c01d00cbcbcbcb' : '004208fca4705e6060', 'hex');
     const store = Buffer.from(overlay ? 'dc51cb1d00cb' : 'fc814000909a', 'hex');
     const prepare = Buffer.from({ O: 'ddd60000000000', M: 'dd470100000000', B: 'dd030200000000', Z: 'dd030200000000' }[label] ?? '', 'hex');
-    const prologue = Buffer.from({ B: 'cff0f8fecc', Z: 'cff0f8febc', '2.7': 'cff0f8feb4' }[version] ?? '', 'hex');
+    const prologue = Buffer.from({ B: 'cff0f8fecc', G: 'cff0f8febc', Z: 'cff0f8febc', '2.7': 'cff0f8feb4' }[version] ?? '', 'hex');
     const shot = Buffer.from('TOMBZ'.includes(label) ? 'dc2c3b2e00cbcbcbcb' : '900026633af16af052', 'hex');
     const live = Buffer.from('TOMBZ'.includes(label) ? 'dc5cb01d00cbcb' : 'f852509053f178', 'hex');
-    const marker = Buffer.from(combined ? '2.7\0\0' : `%X.${label}\0`, 'utf16le');
+    const marker = Buffer.from(version === '2.7' ? '2.7\0\0' : `%X.${version}\0`, 'utf16le');
     const e = {
       r32: a => a === 0x6f058326 ? 0x6ea7f000 : combined && a === 0x6ee88388 ? 0x6e87a923 : 0,
       rd: (a, n) => new Map([[0x6ea7f000, marker], [0x6e8d7b5d, bytes], [0x6e8d8007, output],

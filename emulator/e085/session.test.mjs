@@ -828,7 +828,7 @@ function checkResetCopy(rom, copied, running) {
   const marker = expected.toString('utf16le', 0x6ea7f000 - extension, 0x6ea7f00a - extension);
   if (marker === '%X.B\0') menuStartup(expected, 32);
   const marks = marker === '%X.Z\0' || marker === '2.7\0\0';
-  if (marks) menuStartup(expected, 40);
+  if (marks || marker === '%X.G\0') menuStartup(expected, 40);
   if (marker === '2.7\0\0') {
     const state = 0x6ea71900 - extension;
     assert.deepEqual([0, 4, 8].map(i => expected.readUInt32LE(state + i)), [0xaea71a00, 0, 0], 'initial bank');
@@ -844,17 +844,17 @@ function checkResetCopy(rom, copied, running) {
   assert.ok(running.equals(expected), 'unexpected writes after segment-1 reset copy');
 }
 
-for (const [version, size] of [['B', 32], ['Z', 40], ['2.7', 40]]) test(`menu reset permits only native row links, five AC samples and the loader writes (${version})`, () => {
+for (const [version, size] of [['B', 32], ['Z', 40], ['G', 40], ['2.7', 40]]) test(`menu reset permits only native row links, five AC samples and expected reader writes (${version})`, () => {
   const rom = Buffer.alloc(copyEnd - BASE);
   rom.write(version === '2.7' ? '2.7\0\0' : `%X.${version}\0`, 0x6ea7f000 - BASE, 'utf16le');
   rom.fill(255, 0x6ea75000 - BASE + size, 0x6ea75000 - BASE + 41);
   if (version === '2.7') rom.writeUInt32LE(0xaea71a00, 0x6ea71900 - BASE);
-  else rom.write('C:\\LOOKS\\ART1.LUT\0', 0x6ea775e8 - BASE);
+  else if (version !== 'G') rom.write('C:\\LOOKS\\ART1.LUT\0', 0x6ea775e8 - BASE);
   const copied = Buffer.from(rom.subarray(extension - BASE)), running = Buffer.from(copied);
   if (version === '2.7') {
     running.writeUInt32LE(0xaea71c00, 0x6ea71900 - extension);
     running.writeUInt32LE(1, 0x6ea71904 - extension);
-  } else {
+  } else if (version !== 'G') {
     running[0x6ea775f4 - extension] = 54;
     running[0x6ea78810 - extension] = 1;
   }

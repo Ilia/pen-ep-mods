@@ -70,7 +70,7 @@ def review_heights(ops):
         ops[index]["new"] = stub.hex()
 
 
-def combine(main, resources):
+def before_bank(main, resources):
     base = source("e-p3-v27-sa", "a5c28344bd8f381ede2946c80a9f2ea12f434068230ecef69faea0becd7fe458")
     ops = move(main, resources, base)
     review_heights(ops)
@@ -78,6 +78,11 @@ def combine(main, resources):
     controls(ops)
     ops.extend(frame_ops(main))
     description(main, ops)
+    return ops
+
+
+def combine(main, resources):
+    ops = before_bank(main, resources)
     private_bank.install(main, ops)
     # Only the BODY line uses this private format. Keep the other
     # components' formatter, version fields and updater identity intact.

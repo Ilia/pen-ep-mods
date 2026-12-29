@@ -1,8 +1,8 @@
 # E-P3 MIN SHUTTER beside Auto ISO
 
 [MIN SHUTTER](https://github.com/Ilia/pen-ep-mods/issues/201), E085 1.6.
-The combined build is pinned to the emulator result and held for the
-last [grouped trial](../releases/e-p3-v2.7-test.md). No camera result yet.
+BODY 1.G is the [controls and live display trial](../releases/e-p3-v2.7-test.md#body-1g-camera-sequence).
+The combined six-slot build is an emulator reference. No camera result yet for either.
 
 ## Reference and scope
 
@@ -570,7 +570,64 @@ reservation remain unverified. Keep this revision off the camera.
 | `builds/e-p3-v27.json` at `eed3722` | `2428db5f9eb7a573c78dc323bb58a29627d396f67c13f1f365885ac64b8ddb5e` | no | superseded; failed three MF replays |
 | `builds/e-p3-v27.json` at `10c828c` | `66f1c9c63bc4176f13debe3147885ca46c21bd3ccfe744e1cc3a12adbfe12c43` | no | superseded; overwrites custom descriptions |
 | `builds/e-p3-v27.json` at `8f77c03` | `a4d07abc029556f5e8c093eee0d9f9ae0a930e129860d288a1691f0527ddcd20` | no | superseded; 18 replays passed, failed SD colour and bracket checks |
-| `builds/e-p3-v27.json` | `15818364612284a2136d85222a24190acfde8838e0779fabbe89f1c5042c2790` | yes | built, combined staging passed; held for the final SD reader trial |
+| `builds/e-p3-v27.json` | `15818364612284a2136d85222a24190acfde8838e0779fabbe89f1c5042c2790` | yes | built, combined staging passed; six-slot emulator reference |
+| `builds/e-p3-v27-controls.json` | `1d44fe69b74ecc91862f2f5ab81752907c7184f7f0549c130cc91fcd1bf37e57` | yes | built, BODY 1.G controls and live display, no LUT reader |
+
+### Group 2: BODY 1.G
+
+Use the same stock E085 1.6 file, 1.Z spec, MN10300 toolchain, Node
+runtime and emulator as below. Run from the repository root:
+
+```sh
+python3 -I tools/fetch.py e-p3
+python3 -I "research_notes/E-P3 live view/build_controls.py" builds/e-p3-v27-controls.json
+python3 -I "research_notes/E-P3 live view/test_controls.py"
+python3 -I tools/make.py builds/e-p3-v27-controls.json
+```
+
+The builder stops before the private bank installation. It replaces the
+old synchronous loader with the 14-byte MOV return, removes the file
+buffer and labels, and keeps the overlay's name mask zero. The task 82
+exit, through-start and still colour call remain stock. The first eight
+bitmaps match the camera-tested 1.V revision. Four additional masks
+provide the SCP tiles. The builder checks stock and source digests,
+occupied sites, overlaps, repacked differences and the firmware pin.
+The JSON SHA-256 is `e3d00d2a678738bb5a3d45c84ad7cf2a6b58e2cf792f3b7899ddcd482d551d1c`.
+
+The first staging run stopped at the default-button M-mode meter
+comparison. In the zero-delay replay, the last HALF screen and blink
+phase differed from stock. Starting the first key 3 ms later on stock
+reproduced all 14 key screens and 40 following LCD samples from 1.G.
+The meter stayed at −30 (−3.0 EV), with 11 blink transitions on each
+trace. `stock-buttons.test.mjs` checks the full stock sequences and
+requires the zero-delay 1.G replay to match the +3 ms stock trace.
+Only the packed hash above selects this comparison. At +3, +17 and
++101 ms the two firmwares matched at the same delay.
+
+The emulator updated from the camera-tested lettering revision of 1.V
+to 1.G and back. All four flash blocks matched the expected file in
+each direction. These runs used virtual cards.
+
+The packed run passed 17 distinct replays (1, 11, 2, 2, 1), with no
+failures, skips, cancellations or TODOs. Ten bursts saved 48 matching
+files. With six valid LUTs present, no `LOOKS` file opened, the six
+inputs stayed intact and the 17 Natural and ART outputs used built-in
+descriptions. Boot and updater checks passed 10/10 and live checks
+77/77. After four load pauses the wrapper returned 145. The build
+itself printed its final staging result. Both local outputs and a
+separate pack matched the pinned hash. Decoded MAIN SHA-256:
+`b51b01fb8effc426a5a3d13283850b81371e98d1fceb18899a3db16a82b30def`.
+
+The builder and gate suites passed 24 tests. The targeted checks
+caught 29 Python and 57 JavaScript mutations, with no survivors.
+Maximum CRAP was 27.80 in the Custom Menu startup replay. The packed
+routine checks also passed on stock, 1.E, 1.S, 1.T, 1.Z and the
+six-slot 2.7 reference.
+
+[Camera sequence](../releases/e-p3-v2.7-test.md#body-1g-camera-sequence).
+No camera result yet.
+
+### Combined six-slot reference
 
 To rebuild the spec, use the MN10300 toolchain in `build/toolchain`
 and the [1.Z spec](issue-140-e-p3-focus-peaking.md#builds-reproduce-and-rebuild).

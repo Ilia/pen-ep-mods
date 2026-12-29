@@ -142,8 +142,8 @@ matters because the emulator supplied the video samples.
 `E085_ZEBRA_COVERAGE_IMAGE` isolated a second problem on 1.J. With
 the entire 3:2 scene overexposed, Zebra covered only 592×408 of the
 720×480 LCD before the stock icons. Even clipping every padding sample
-only increased this to 624×408. Changing both sampling and drawing
-bounds in the emulator reached 720×480 at 3:2. Padding no longer
+only increased this to 624×408. Both checks passed on the packed
+1.K updater. Zebra reached 720×480 at 3:2 and padding no longer
 affected any of the [nine aspects](../specs/issue-201-e-p3-min-shutter.md#group-2-body-1j).
 The camera must confirm where the picture ends and any black bars start.
 

@@ -577,7 +577,7 @@ reservation remain unverified. Keep this revision off the camera.
 | `builds/e-p3-v27-controls.json` | `1d44fe69b74ecc91862f2f5ab81752907c7184f7f0549c130cc91fcd1bf37e57` | yes | on camera, BODY 1.G controls and live display failed, no LUT reader |
 | `builds/e-p3-v27-controls-live.json` | `f519d5ec977fe12cc74347b56c9fcfd9bdec19a3bf9e10def6b83ffd74079aa4` | yes | on camera, BODY 1.H Fn actions work, display failed, no LUT reader |
 | `builds/e-p3-v27-controls-display.json` | `464bbe790afae09b84916eeb2963107163f8d9a4413c6d44fbf4de3f1b080ac0` | yes | on camera, BODY 1.J overlays visible, blinking and Zebra faults, no LUT reader |
-| `builds/e-p3-v27-controls-zebra.json` | `af0923bc6cba8d647deb0b954477a9f3d091ea4b1b9eef1e3fb09d27bd6514a8` | yes | built, BODY 1.K Zebra trial, no LUT reader |
+| `builds/e-p3-v27-controls-zebra.json` | `af0923bc6cba8d647deb0b954477a9f3d091ea4b1b9eef1e3fb09d27bd6514a8` | yes | built, BODY 1.K Zebra trial, staging passed, no LUT reader, camera pending |
 
 ### Group 2: BODY 1.K
 
@@ -610,6 +610,30 @@ thresholds, widget priority, address aliases, HSSC and native AF.
 The two named regressions below are mandatory for new controls and
 combined images. See the [camera check](../releases/e-p3-v2.7-test.md#body-1k-zebra-trial)
 for physical alignment and the remaining blinking report.
+
+Staging at `adeb0c2` passed 25 distinct named replays with no failures,
+skips, cancellations or TODOs. Boot and updater passed 10/10, live
+checks 77/77. The candidate reached through-start at 268.3 ms with
+283 frame wakes. Compared with stock, 50,196 decoded bytes changed in
+block `0x0100` and 484 in `0x0101`. The local output and staged updater
+matched byte for byte. The English Setup screen showed BODY 1.K.
+
+The three builder tests and 19 packed gate tests passed. A separate
+repack from stock matched the 46,596,160-byte local output. Virtual
+updates from 1.J to 1.K and back returned `BURE_FUZAI` and
+`TYPE_FIRMUP_WRITE_OK`, with all four flash blocks matching the target
+in both directions. Five linked overlay tests passed, reaching every
+mapped instruction address for `video_x` and `draw_marks`. They caught
+31/31 C mutations including a change to each of the 18 crop insets.
+The two functions scored 1 and 8 respectively for CRAP.
+
+Both 1.J failures passed on the packed image. A grey frame stayed
+clear, highlights on both sides registered and clipping all video
+samples gave 345,600 marked pixels at 3:2. The following LCD pixel
+counts were identical with neutral and clipped padding, in code order:
+307,200; 345,600; 288,000; 230,400; 288,000; 259,200; 190,080; 218,880;
+172,800. The five-aid replay kept the same LCD coordinates with the
+test features placed at the corresponding 640-column video positions.
 
 ### Group 2: BODY 1.J
 

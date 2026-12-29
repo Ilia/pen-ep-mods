@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
+import { setProbes } from '../../third_party/om-emu/emu/src/core/interp.mjs';
 import { A, BASE, CALL, callAt, openLab, replayFor, runStart, startupChecks } from './lv.mjs';
 import { boot, capture, display, enableAid, press, selectEnglish } from './session.mjs';
 import { checkLabel } from './overlay.mjs';
@@ -13,6 +14,59 @@ import { checkMeter } from './meter.mjs';
 
 const image = process.env.E085_AIDS_IMAGE || process.env.E085_EXIF_IMAGE;
 const live = process.env.E085_LIVE_CONTROLS;
+
+// Normally the lab posts sensor completion on the LCD interrupt. Offset
+// just the sensor so the real DISPLAY task can pre-empt a MOV redraw.
+function refreshes({ e }, expected) {
+  const frame = e.onFrame, stores = [], errors = e.errLog.length;
+  let drawing = false, overlaps = 0, missing = 0;
+  setProbes([0x6ea6d000, 0x6ea6d00a, 0x6e8904c9], pc => {
+    if (pc === 0x6ea6d000) { drawing = true; return; }
+    if (pc === 0x6ea6d00a) { drawing = false; return; }
+    if (drawing) overlaps++;
+    const shown = e.store.get(0x9a900040) >>> 0;
+    stores.push(shown);
+    if (shown === (e.r32(0x6034cb18) >>> 0)) {
+      assert.ok(e.rd(shown, expected.length).every(v => !v), 'unexpected native AF');
+      missing++;
+      return;
+    }
+    assert.ok([0xaea80000, 0xaea9a400].includes(shown), 'unknown display plane');
+    assert.equal(e.store.get(0x9a900398), 0xead469, 'Zebra palette');
+    assert.ok(expected.equals(e.rd(shown, expected.length)), 'incomplete Zebra plane');
+  });
+  try {
+    for (const delay of [5, 10, 12, 13, 14, 15, 16]) {
+      e.onFrame = () => e.at(e.labMs() + delay, frame);
+      assert.equal(replayFor(e, 500).why, 'labtime');
+    }
+  } finally {
+    setProbes([], null);
+    e.onFrame = frame;
+  }
+  console.log('Zebra DISPLAY stores', stores.length, 'during MOV', overlaps, 'blank', missing);
+  assert.deepEqual(e.errLog.slice(errors), []);
+  assert.ok(stores.length >= 100 && overlaps > 0, 'must interrupt MOV during live view');
+  assert.equal(missing, 0, 'blank DISPLAY commits during steady Zebra');
+  assert.deepEqual([...new Set(stores)].sort(), [0xaea80000, 0xaea9a400], 'both planes must refresh');
+}
+
+const steady = process.env.E085_REFRESH_IMAGE;
+if (steady) test('E085: Zebra stays visible when DISPLAY interrupts a MOV redraw', async () => {
+  const lab = await liveMechanism(steady);
+  const { e } = lab;
+  enableAid(lab, 7045);
+  const frames = [0xada76300, 0xadb66300, 0xad986300];
+  for (const address of frames) e.wr(address, Buffer.alloc(1600 * 480, 255));
+  assert.equal(replayFor(e, 400).why, 'labtime');
+  assert.equal(e.r32(0x6ea75020), 0x104, '4:3 Zebra alone');
+  const row = Buffer.alloc(448).fill(6, 20, 340);
+  refreshes(lab, Buffer.alloc(240 * 448, row));
+  // A frozen last good frame would also hide a blink.
+  for (const address of frames) e.wr(address, Buffer.alloc(1600 * 480, 128));
+  assert.equal(replayFor(e, 200).why, 'labtime');
+  assert.equal(display(e, capture(lab).pixels).stats.img3, 0, 'grey scene must clear Zebra');
+});
 
 // For the virtual trial only, replace 1.B's existing overlay in flash.
 // MOV and DISPLAY must reach it through the installed jumps after reset.

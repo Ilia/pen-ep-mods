@@ -2,7 +2,7 @@
 
 ## Grouped camera trials
 
-**[BODY 1.K is the Zebra trial](#body-1k-zebra-trial). Hold combined 2.7.** The E-PL8 failed on camera
+**[BODY 1.K still blinks](#body-1k-zebra-trial). Hold combined 2.7.** The E-PL8 failed on camera
 after emulator passes. Separate the new SD reader from the display
 changes. An empty card alone does not skip the reader's file opens.
 
@@ -31,6 +31,9 @@ changes. An empty card alone does not skip the reader's file opens.
    action and filename before changing firmware.
 
 ### BODY 1.K Zebra trial
+
+Camera result: the owner confirms Zebra and the level work. The
+warning still blinks. Investigate that separately from coverage.
 
 Keep IS OFF. Confirm BODY 1.K. Start in A, Natural, 3:2, with the
 shutter released. Use normal shooting information. Turn off peaking,
@@ -132,6 +135,10 @@ Change only Min shutter to 1/180. Record both shutter speeds and ISOs
 on half-press or in playback.
 
 ### Checked on the computer, not on a camera
+
+On 1.K, `E085_REFRESH_IMAGE` reproduced 23 blank overlay updates
+in 105 commits with fixed bright video. The emulator varies sensor
+timing relative to the LCD. It cannot measure the camera's timing.
 
 On 1.J, `E085_ZEBRA_IMAGE` checks a grey 3:2 scene with dark and bright
 row padding, then highlights on both sides. Bright padding produced

@@ -5,7 +5,8 @@ BODY 1.G failed the [controls and live display trial](../releases/e-p3-v2.7-test
 BODY 1.H [restored Fn activation but failed the display checks](../releases/e-p3-v2.7-test.md#body-1h-retest).
 [BODY 1.J](#group-2-body-1j) shows the overlays but the owner reports
 blinking, incomplete Zebra coverage and a pink strip.
-[BODY 1.K](#group-2-body-1k) addresses the two Zebra findings. Hold combined 2.7.
+On [BODY 1.K](#group-2-body-1k) the owner confirms Zebra and the level
+work, but the overlay still blinks. Hold combined 2.7.
 
 ## Reference and scope
 
@@ -577,9 +578,28 @@ reservation remain unverified. Keep this revision off the camera.
 | `builds/e-p3-v27-controls.json` | `1d44fe69b74ecc91862f2f5ab81752907c7184f7f0549c130cc91fcd1bf37e57` | yes | on camera, BODY 1.G controls and live display failed, no LUT reader |
 | `builds/e-p3-v27-controls-live.json` | `f519d5ec977fe12cc74347b56c9fcfd9bdec19a3bf9e10def6b83ffd74079aa4` | yes | on camera, BODY 1.H Fn actions work, display failed, no LUT reader |
 | `builds/e-p3-v27-controls-display.json` | `464bbe790afae09b84916eeb2963107163f8d9a4413c6d44fbf4de3f1b080ac0` | yes | on camera, BODY 1.J overlays visible, blinking and Zebra faults, no LUT reader |
-| `builds/e-p3-v27-controls-zebra.json` | `af0923bc6cba8d647deb0b954477a9f3d091ea4b1b9eef1e3fb09d27bd6514a8` | yes | built, BODY 1.K Zebra trial, staging passed, no LUT reader, camera pending |
+| `builds/e-p3-v27-controls-zebra.json` | `af0923bc6cba8d647deb0b954477a9f3d091ea4b1b9eef1e3fb09d27bd6514a8` | yes | on camera, BODY 1.K Zebra and level work, still blinks, no LUT reader |
 
 ### Group 2: BODY 1.K
+
+The owner confirms Zebra and the level work. Blinking continues.
+The original checks sampled settled frames. With a fixed clipped
+scene and the normal emulator timing, all 54 DISPLAY commits in
+1.8 seconds selected a private plane. None interrupted a redraw.
+
+`E085_REFRESH_IMAGE` offsets the sensor callback from the LCD interrupt
+by 5, 10, 12, 13, 14, 15 and 16 ms for 500 ms each. The guest runs both
+tasks. On the pinned 1.K updater, all 23 DISPLAY interruptions of MOV
+out of 105 commits selected a blank native AF plane. MOV had set
+`active` to zero before drawing. DISPLAY reset the palette and left
+the screen without Zebra until a later commit. The test failed with
+`blank DISPLAY commits during steady Zebra` (23 instead of zero).
+These offsets are stress inputs, not a measurement of camera timing.
+
+```sh
+E085_REFRESH_IMAGE=build/e-p3-v27-controls-zebra/card/DCOLYMP/E0859999.BIN \
+  build/node/bin/node --test --test-reporter=tap emulator/e085/aids.test.mjs
+```
 
 Use the MN10300 toolchain in `build/toolchain`, the pinned 1.J build
 spec and the same E085 emulator as 1.J. From the repository root:

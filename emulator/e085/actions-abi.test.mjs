@@ -13,7 +13,7 @@ const info = 0x6e85e1d8, set = 0x6f0fdbc4, dial = 0x6e70fc08;
 const stack = 0x3f000, ret = 0x31000, table = 0x6ea78000;
 const stops = [setter, hook, enable, stock, ret, info, set, dial, refresh];
 
-function drive(flag, entry, key, assigned, current, [group, state, busy = 0, shutter = 0, position = 4]) {
+function drive(flag, entry, key, assigned, current, [group, state, busy = 0, shutter = 0, position = 4, program]) {
   R.fill(0);
   R[PC] = entry; R[SP] = stack; R[MDR] = ret; R[0] = key;
   R[2] = 22; R[3] = 33; R[6] = 66; R[7] = 77;
@@ -34,7 +34,7 @@ function drive(flag, entry, key, assigned, current, [group, state, busy = 0, shu
       R[SP] += 16;
     } else if (pc === info) {
       calls.push([pc, R[0]]);
-      R[0] = R[0] === 392 ? current : assigned;
+      R[0] = R[0] === 36 ? program : R[0] === 392 ? current : assigned;
       R[SP] += 16;
     } else if (pc === set) {
       calls.push([pc, R[0], R[1]]);
@@ -134,10 +134,25 @@ function dispatch() {
   assert.deepEqual([R[SP], R[0], ld32(stack)], [stack, 5, ret]);
 }
 
-function check(bytes) {
+function stationary(send, down, up, read, flags) {
+  for (const program of [0, 1, 2, 7, 9, 70, 76, 0x10003]) {
+    assert.deepEqual(send(down, 169, 1, [2, 3, 0, 0, 0, program]), [down, [[info, 36]], 0, 0]);
+  }
+  for (const program of [3, 4, 5, 6]) {
+    const context = [2, 3, 0, 0, 0, program];
+    assert.deepEqual(send(down, 169, 1, context), [0x02000004, [[info, 36], read], ...flags]);
+    assert.deepEqual(send(up), [0x02010004, [], 0, 0]);
+    assert.deepEqual(send(down, 2252, 1, context), [down, [[info, 36], read], 0, 0]);
+  }
+  assert.deepEqual(send(down, 169, 1, [2, 3, 4]), [0x02000004, [read], ...flags]);
+  assert.deepEqual(send(up), [0x02010004, [], 0, 0]);
+  assert.deepEqual(send(down, 169, 1, [2, 3, 4, 1]), [down, [], 0, 0]);
+}
+
+function check(bytes, cold) {
   const direct = bytes.length === 510;
   const update = direct || bytes.length === 351;
-  const flag = start + (direct ? 0x158 : update ? 0x15d : 0x14b);
+  const flag = start + (cold ? 0x16b : direct ? 0x158 : update ? 0x15d : 0x14b);
   if (!direct) assert.equal(bytes.length, flag + 2 - start);
   initMemory(10 << 20);
   resetInterp();
@@ -156,7 +171,10 @@ function check(bytes) {
       assert.deepEqual(send(k), [k, [], 0, 0]);
     }
     const excluded = [[1, 3], [3, 3], [4, 2], [6, 8], [2, 1], [2, 31], [2, 3, 8], [2, 3, 0, 1]];
-    for (const pos of [0, 5, 10, 42, 49, 51, 255]) excluded.push([2, 3, 0, 0, pos]);
+    if (cold) stationary(send, down, up, read, id === 72 ? [1, 0] : [0, 1]);
+    else excluded.push([2, 3, 0, 0, 0]);
+    for (const pos of [5, 10, 42, 49, 51, 255]) excluded.push([2, 3, 0, 0, pos, 3]);
+    for (const state of [1, 2, 3, 5, 6, 7, 9, 10, 11, 12, 13, 255]) excluded.push([2, 3, state]);
     for (const ctx of excluded) {
       for (const value of [169, 392]) assert.deepEqual(send(down, value, 1, ctx), [down, [], 0, 0]);
     }
@@ -200,4 +218,8 @@ function check(bytes) {
 
 if (process.env.E085_ACTIONS) test('E085: Fn actions, exclusions and paired releases on both buttons', () => {
   check(readFileSync(process.env.E085_ACTIONS));
+});
+
+if (process.env.E085_COLD_ACTIONS) test('E085: stationary Fn fallback and sampled dial priority', () => {
+  check(readFileSync(process.env.E085_COLD_ACTIONS), true);
 });

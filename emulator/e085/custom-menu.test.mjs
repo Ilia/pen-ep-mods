@@ -14,7 +14,7 @@ import { checkMeter } from './meter.mjs';
 import { checkHandoff } from './af-handoff.mjs';
 import { copyEnd, extension, resetCopy } from './reset-copy.mjs';
 import { checkBootRun } from './boot-result.mjs';
-import { filmBody } from './film-text.mjs';
+import { filmBody, liveControls } from './film-text.mjs';
 
 const image = process.env.E085_MENU_IMAGE || process.env.E085_EXIF_IMAGE;
 const probe = process.env.E085_MENU_OPS;
@@ -35,6 +35,19 @@ const screens = {
   battery: 'c688f51e3eeac6311013f4051b4ffd5deccf3fbd3cd7830d5f2a938efdb1ae89',
   zebra: 'a5c0b7117f7772bf848e8669187c00a30befc0b2e1207542690a9009ede58205',
   high: '667ecd37e50f88d50fd4b5b679f951bdc0e3103b4af59799ce923596a2e2d475',
+};
+const revised = {
+  eyeFi: screens.eyeFi,
+  peaking: 'ff927b24eb31c9069ad732c4215a62599e3ec7eb9c19bc0fdf278294ed692744',
+  help: '569c51a8fccc7525e940d43f7d2dd8624c55b408f4fac1f6305dc4b9b62e7aff',
+  colours: 'f4735c574700d862b15d4b0625c9ee1b8d91bc19fafb0619776c7f89d3599793',
+  white: '22fbba576fdec9d0ebfb977287daad18aa8637543e736ca3bd0f78c13ca5b28b',
+  sensitivity: '73c275a9ae25015fad3a0e11e6fabc4a0bcc4fece9631ad451e0fc79ccd6371e',
+  meter: 'dc5cb7a751a60fd4ea31c2684a736e1229fe32d5093a634958e04d5e9a785984',
+  film: 'a9babebec2c1e8c71435660b8c11b2d4117483e230da5fea77efef9925f6b2e2',
+  battery: '00344530482be44acdacc879487fa0e74ec2fee4bee359ac8a7f467999b67c1c',
+  zebra: 'd8c8bed24e9329bb7ebf610c7608c7cbaa5eda07ef449fed29b8a72141cf9893',
+  high: '229dbb1e37a1f795cf35f01b9b3146564edf798d87efce891913e5deac3e5ee3',
 };
 
 // The meter and switched probes share the MOV and DISPLAY jumps. Install
@@ -100,7 +113,8 @@ async function start(flashState, raw) {
   if (raw) assert.equal(e.r16(0x6ea7500c), raw, 'guest ADC sample');
   if (raw === 512) return lab;
   if (!probe) assert.ok(['B', 'Z'].includes(filmBody(e)), 'expected a packed menu image');
-  const moved = expected.toString('utf16le', 0x6ea7f000 - extension, 0x6ea7f00a - extension) === '2.7\0\0';
+  const marker = expected.toString('utf16le', 0x6ea7f000 - extension, 0x6ea7f00a - extension);
+  const moved = ['%X.G\0', '%X.H\0', '2.7\0\0'].includes(marker);
   assert.deepEqual(Array.from({ length: 10 }, (_, i) => e.r16(0x60353688 + 2 * i)),
     moved ? [14, 6, 2, 19, 10, 2, 10, 7, 3, 6] : [14, 6, 2, 19, 9, 3, 10, 7, 3, 6]);
   return lab;
@@ -123,7 +137,8 @@ function cursor({ e }, tab, row, screen) {
   assert.deepEqual([e.r16(0x603536a0), e.r16(0x603536a2)], [tab, row], 'Custom Menu cursor');
   if (screen) {
     const { rgb } = display(e, plane(e));
-    assert.equal(createHash('sha256').update(rgb).digest('hex'), screens[screen], `Custom Menu LCD: ${screen}`);
+    const refs = liveControls(e) ? revised : screens;
+    assert.equal(createHash('sha256').update(rgb).digest('hex'), refs[screen], `Custom Menu LCD: ${screen}`);
   }
 }
 

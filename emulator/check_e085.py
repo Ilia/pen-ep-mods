@@ -145,6 +145,30 @@ def combined_body(main: bytes) -> bool:
     return main[0x47DBE0:0x47DBEA] == "2.7\0\0".encode("utf-16le")
 
 
+def controls_trial(main: bytes) -> str:
+    for version in ("G", "H"):
+        if main[0x47DBE0:0x47DBEA] == f"%X.{version}\0".encode("utf-16le"):
+            return version
+    return ""
+
+
+def check_live_controls(image: Path) -> None:
+    # Only the two archived files predate the camera regression. A new
+    # image with the same display version must exercise all three cases.
+    if sha256(image.read_bytes()).hexdigest() in {
+        "1d44fe69b74ecc91862f2f5ab81752907c7184f7f0549c130cc91fcd1bf37e57",
+        "15818364612284a2136d85222a24190acfde8838e0779fabbe89f1c5042c2790",
+    }:
+        return
+    run_replays(image, "E085_COLD_IMAGE", {
+        "actions.test.mjs": "E085: both Fn shortcuts before the first dial change",
+    })
+    run_replays(image, "E085_LIVE_CONTROLS", {
+        "actions.test.mjs": "E085: both Fn actions with the native live mechanism state",
+        "aids.test.mjs": "E085: menu-enabled MF meter, peaking and zebra with the native live mechanism state",
+    })
+
+
 def check_loadprobe(stock: bytes, main: bytes, mode: str, image: Path) -> None:
     # A missing string or a short copy must not turn P1 into an ordinary
     # fixed-IS build. The selectable-IS builds have their own reset replay.
@@ -166,8 +190,8 @@ def development_body(main: bytes, versions: str) -> bool:
         at = 0x8FEDA0 if v in "IE" else 0x47DBE0
         if main[at:at+10] == f"%X.{v}\0".encode("utf-16le"):
             return True
-    # The combined candidate inherits the complete 1.Z feature set.
-    return "Z" in versions and combined_body(main)
+    # Both later builds inherit 1.Z's shooting aids. Only 2.7 has a reader.
+    return "Z" in versions and (combined_body(main) or bool(controls_trial(main)))
 
 
 def check_aspects(stock: bytes, main: bytes, image: Path) -> None:
@@ -209,7 +233,8 @@ def check_descriptions(stock: bytes, main: bytes, image: Path) -> None:
         if development_body(main, "LCVSTOMBZ"):
             tests["drive.test.mjs"] = "E085: sequential and single drive in all ten ART slots"
             tests["session.test.mjs"] = "E085: sequential capture saves each exposure in the six film slots"
-        if development_body(main, "STOMBZ"):
+        trial = controls_trial(main)
+        if not trial and development_body(main, "STOMBZ"):
             tests["looks.test.mjs"] = "E085: six LUT1 slots, named captures and fallback on restart"
             tests["lut-reads.test.mjs"] = "E085: buffered LUT reads preserve both aliases and reject oversized files"
         if development_body(main, "OMBZ"):
@@ -224,12 +249,24 @@ def check_descriptions(stock: bytes, main: bytes, image: Path) -> None:
             tests["bank-abi.test.mjs"] = "E085: 50 look routes, still and edit records and 27 interrupted reads"
             tests["raw-capture.test.mjs"] = "E085: RAW Natural and paired ART files preserve the recorded effects and colour data"
             tests["late-look.test.mjs"] = "E085: late ART data closes after through-start without changing the selected bank"
+            tests["version.test.mjs"] = "E085: Setup shows BODY 2.7 and preserves the other component formats"
+        if combined_body(main) or trial:
             tests["face.test.mjs"] = "E085: MF suppresses both face predicates and greys Face Priority without changing AF"
             tests["face-display.test.mjs"] = "E085: MF displays OFF and restores all five Face Priority choices in AF"
             tests["min-shutter.test.mjs"] = "E085: MIN SHUTTER preserves the stock popup, neighbours and saved speed"
-            tests["version.test.mjs"] = "E085: Setup shows BODY 2.7 and preserves the other component formats"
             tests["stock-buttons.test.mjs"] = "E085: default Fn assignments preserve the M-mode meter and full LCD"
         run_replays(image, "E085_EXIF_IMAGE", tests)
+        if combined_body(main) or trial:
+            check_live_controls(image)
+            run_replays(image, "E085_METERING_IMAGE", {
+                "min-shutter.test.mjs": "E085: Auto ISO responds to the menu speed before reaching its ceiling",
+            })
+        if trial:
+            variable = "E085_REVISED_IMAGE" if trial == "H" else "E085_CONTROLS_IMAGE"
+            run_replays(image, variable, {
+                "raw-capture.test.mjs": f"E085: BODY 1.{trial} ignores LUT files and saves built-in names in RAW and JPEG",
+                "version.test.mjs": f"E085: Setup shows BODY 1.{trial} and preserves the other component formats",
+            })
 
 
 def main() -> int:

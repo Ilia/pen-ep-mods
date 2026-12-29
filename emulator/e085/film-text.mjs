@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 
 export function combinedBody(e) {
   return e.r32(0x6ee88388) === 0x6e87a923;
@@ -44,19 +45,39 @@ export function filmBody(e) {
   if (colour) assert.equal(at, 0x6ea7f000, 'film BODY marker');
   // Identify the combined installation independently of its BODY label.
   const combined = combinedBody(e);
-  if (combined) assert.equal(version, 'Z', 'combined BODY requires shooting aids');
-  assert.equal(Buffer.from(e.rd(at, 10)).toString('utf16le'), combined ? '2.7\0\0' : `%X.${version}\0`, 'film BODY marker');
+  const marker = combined ? combinedMarker(version) : `%X.${version}\0`;
+  assert.equal(Buffer.from(e.rd(at, 10)).toString('utf16le'), marker, 'film BODY marker');
+  if (combined) return 'Z';
   return version;
+}
+
+function combinedMarker(version) {
+  if (version === 'bank') return '2.7\0\0';
+  if (version === 'live') return '%X.H\0';
+  assert.equal(version, 'Z', 'combined BODY requires shooting aids');
+  return '%X.G\0';
+}
+
+// The revised controls use sentence case. Select the LCD references
+// by the linked overlay, independently of the strings being tested.
+export function liveControls(e) {
+  return Buffer.from(e.rd(0x6ea6d003, 7)).toString('hex') === 'dd070200000000';
 }
 
 // The MOV and DISPLAY jumps are shared. Check the linked call to
 // prepare independently of the version printed by the firmware.
 function overlayBody(e) {
+  if (liveControls(e)) {
+    assert.equal(createHash('sha256').update(e.rd(0x6ea6d000, 3020)).digest('hex'),
+      '6b05f6e1fd1e666f9945c26a84cdcebfc17fc887d7665a86360b567c9410733e', 'live HSSC overlay');
+    return 'live';
+  }
   const call = Buffer.from(e.rd(0x6ea6d003, 7)).toString('hex');
   if (call === 'dd030200000000') {
     // B and Z enter prepare at the same address, with different stack frames.
     const entry = Buffer.from(e.rd(0x6ea6d206, 5)).toString('hex');
-    if (entry === (combinedBody(e) ? 'cff0f8feb4' : 'cff0f8febc')) return 'Z';
+    if (entry === 'cff0f8febc') return 'Z';
+    if (combinedBody(e) && entry === 'cff0f8feb4') return 'bank';
     assert.equal(entry, 'cff0f8fecc', 'overlay prepare prologue');
     return 'B';
   }

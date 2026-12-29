@@ -8,8 +8,11 @@ import { A, BASE, CALL, callAt, openLab, replayFor, runStart, startupChecks } fr
 import { boot, capture, display, enableAid, press, selectEnglish } from './session.mjs';
 import { checkLabel } from './overlay.mjs';
 import { filmBody } from './film-text.mjs';
+import { liveMechanism } from './camtop.mjs';
+import { checkMeter } from './meter.mjs';
 
 const image = process.env.E085_AIDS_IMAGE || process.env.E085_EXIF_IMAGE;
+const live = process.env.E085_LIVE_CONTROLS;
 
 // For the virtual trial only, replace 1.B's existing overlay in flash.
 // MOV and DISPLAY must reach it through the installed jumps after reset.
@@ -78,6 +81,28 @@ async function restartMF(flashState) {
     assert.deepEqual([value.ok, value.d0], [true, 1], `restored setting ${id}`);
   }
 }
+
+if (live) test('E085: menu-enabled MF meter, peaking and zebra with the native live mechanism state', async () => {
+  const lab = await liveMechanism(live);
+  const keys = s => { for (const key of s.split(' ')) press(lab, key); };
+  keys('OK DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN RIGHT RIGHT OK');
+  keys('MENU DOWN DOWN DOWN RIGHT DOWN RIGHT DOWN OK DOWN DOWN DOWN RIGHT RIGHT DOWN OK MENU LEFT UP RIGHT RIGHT');
+  keys('DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN RIGHT DOWN OK DOWN DOWN RIGHT DOWN OK');
+  keys('LEFT DOWN DOWN DOWN RIGHT DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN RIGHT UP OK HALF');
+  chart(lab);
+  const snap = capture(lab);
+  for (const [id, value] of [[35, 1], [7041, 1], [7043, 1], [7045, 3]]) {
+    const read = callAt(lab, A.info, CALL.info, { 0: id });
+    assert.deepEqual([read.ok, read.d0], [true, value], `menu setting ${id}`);
+  }
+  assert.equal(lab.e.r8(0x605aed0d), 4);
+  const lcd = display(lab.e, snap.pixels);
+  checkMeter(lcd, 0, 32);
+  for (const [x, colour] of [[300, [253, 0, 253]], [400, [254, 0, 0]]]) {
+    const at = 3 * (720 * 240 + x);
+    assert.deepEqual([...lcd.rgb.subarray(at, at + 3)], colour);
+  }
+});
 
 if (image) test('E085: shooting LCD zebra and MF peaking through Live Control and clean INFO', async () => {
   const lab = await openLab(image);

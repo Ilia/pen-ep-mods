@@ -5,11 +5,16 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { STOCK } from '../check_e085_lv.mjs';
-import { A, CALL, callAt, openLab, runStart, startupChecks, stopAtIdle } from './lv.mjs';
-import { capture, display, plane, press } from './session.mjs';
+import { A, CALL, callAt, openLab, replayFor, runStart, startupChecks, stopAtIdle } from './lv.mjs';
+import { capture, dialSample, display, plane, press } from './session.mjs';
 import { checkMetering } from './exposure.mjs';
+import { liveControls } from './film-text.mjs';
+import { exposureValues } from './photo.mjs';
+import { listFat } from '../../third_party/om-emu/emu/src/boot/e101card.mjs';
+import { checkReview, reviewTrace } from './recview.mjs';
 
-const image = process.env.E085_MIN_IMAGE || process.env.E085_EXIF_IMAGE;
+const metering = process.env.E085_METERING_IMAGE;
+const image = metering || process.env.E085_MIN_IMAGE || process.env.E085_EXIF_IMAGE;
 const probe = process.env.E085_MIN_PROBE;
 const screens = {
   stock: [
@@ -25,6 +30,13 @@ const screens = {
     'f8f37126491600b43a9cf8ed7518a3e82cda0dffd6c7978ce93461d3e5bf5fe4',
     '195b15b7d7526f4b5bc4c08584326b3e2691c90ecc6d35c87e9491253395f0c5',
     '4f99cbc8b9791ce183d25dd0a07047181eb405b5d6a1970705e331c38cabd56f',
+  ],
+  revised: [
+    'a0a88b311d736de3fc7c0b6641d957533f665730ee39c58d2c3719401c4d6153',
+    '507305c2a0242f83f9217da179d773dad7e0760847e9e5d177fb8b04802905fc',
+    '4508f7cc1aa70ea2bb351456a44e328f6387a30b286117b00b86a4d42faef8e4',
+    '6f33ab1ce81add069da12e20057e485aff4910a8699532781fea99da483c440b',
+    '2eef8a14669f353bd3356c396d5ef4494ce5c6684836d14011232b038fcb58a6',
   ],
 };
 
@@ -62,8 +74,8 @@ function values(lab) {
   });
 }
 
-function select(lab, moved) {
-  const [tab, row, refs] = moved ? [4, 48, screens.moved] : [5, 45, screens.stock];
+function openSpeed(lab, moved, digest) {
+  const [tab, row] = moved ? [4, 48] : [5, 45];
   keys(lab, 'MENU DOWN DOWN DOWN RIGHT DOWN RIGHT DOWN OK DOWN DOWN DOWN RIGHT RIGHT DOWN OK MENU LEFT UP RIGHT');
   keys(lab, 'DOWN '.repeat(tab) + 'RIGHT');
   cursor(lab, tab, moved ? 41 : 44);
@@ -72,8 +84,14 @@ function select(lab, moved) {
     cursor(lab, 4, 47);
   }
   press(lab, 'DOWN');
-  cursor(lab, tab, row, refs[0]);
+  cursor(lab, tab, row, digest);
   assert.deepEqual(values(lab), [1536, 1920, 1], 'initial speed, X-Sync and ISO-Auto');
+  return [tab, row];
+}
+
+function select(lab, moved) {
+  const refs = !moved ? screens.stock : liveControls(lab.e) ? screens.revised : screens.moved;
+  const [tab, row] = openSpeed(lab, moved, refs[0]);
   for (const [i, key] of ['INFO', 'INFO', 'RIGHT', 'UP', 'OK'].entries()) {
     press(lab, key);
     cursor(lab, tab, row, refs[[1, 0, 2, 3, 4][i]]);
@@ -84,6 +102,63 @@ function select(lab, moved) {
   assert.deepEqual(values(lab), saved, 'cancelled change');
   return saved;
 }
+
+function exposure(lab, previous, brightness, program, expected) {
+  const { e, frames } = lab;
+  frames.brightness = brightness;
+  assert.equal(replayFor(e, 1200).why, 'labtime');
+  const starts = frames.starts;
+  const trace = reviewTrace(lab);
+  try { press(lab, 'SHUTTER'); } finally { trace.stop(); }
+  checkReview(e, trace);
+  assert.equal(frames.starts, starts + 1);
+  assert.equal(e.card.unknown.size, 0);
+  const files = listFat(e.card.img).filter(f => f.path.startsWith('/DCIM/'));
+  assert.equal(files.length, previous.size + 1);
+  const digest = file => createHash('sha256').update(file.data()).digest('hex');
+  for (const [path, hash] of previous) {
+    assert.equal(digest(files.find(f => f.path === path)), hash, `previous photo changed: ${path}`);
+  }
+  const path = `/DCIM/100OLYMP/P101000${files.length}.JPG`;
+  const file = files.find(f => f.path === path);
+  assert.ok(file, path);
+  const [numerator, denominator, iso] = exposureValues(file, program);
+  assert.equal(numerator, 1);
+  assert.ok(expected.some(([d, i]) => d === denominator && i === iso),
+    `${path}: unexpected 1/${denominator} s ISO ${iso} at brightness ${brightness}`);
+  previous.set(path, digest(file));
+}
+
+// Separate cold boots keep menu position, flash defaults and the light
+// history identical. In the darker scene both settings hit the ISO ceiling.
+async function meteredPhotos(moved, speed) {
+  const lab = await start(moved);
+  const previous = new Map();
+  openSpeed(lab, moved);
+  keys(lab, speed === 1280 ? 'RIGHT UP UP UP OK' : 'RIGHT DOWN DOWN DOWN DOWN DOWN OK');
+  keys(lab, 'MENU MENU MENU MENU');
+  assert.deepEqual(values(lab), [speed, 1920, 1]);
+  // The key sequences reach different AE frames. Allow only the observed
+  // adjacent steps, never a common bright-scene result for the two speeds.
+  for (const [dial, program, fast, dim] of [
+    ['A', 3, [[200, 1000]], [[80, 1600]]],
+    ['P', 2, [[200, 1000], [200, 1250]], [[60, 1600], [80, 1600]]],
+  ]) {
+    lab.frames.brightness = 2;
+    dialSample(lab.e, dial);
+    assert.equal(replayFor(lab.e, 5000).why, 'labtime');
+    exposure(lab, previous, 2, program, speed === 1280 ? [[100, 640], [125, 640]] : fast);
+    exposure(lab, previous, 0, program, dim);
+  }
+  assert.deepEqual(values(lab), [speed, 1920, 1]);
+}
+
+if (image) test('E085: Auto ISO responds to the menu speed before reaching its ceiling', async () => {
+  for (const moved of [false, true]) {
+    await meteredPhotos(moved, 1280);
+    await meteredPhotos(moved, 1920);
+  }
+});
 
 function cycle(lab, saved) {
   const limits = [1920, ...Array.from({ length: 38 }, (_, i) => Math.trunc((22 - i) * 256 / 3))];
@@ -119,7 +194,7 @@ async function replay(moved) {
   assert.deepEqual(values(await start(moved, { flash })), saved, 'flash-only restart');
 }
 
-if (image) test('E085: MIN SHUTTER preserves the stock popup, neighbours and saved speed', async () => {
+if (image && !metering) test('E085: MIN SHUTTER preserves the stock popup, neighbours and saved speed', async () => {
   await replay(false);
   await replay(true);
   // Use fresh settings, not the bank from the popup test.

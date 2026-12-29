@@ -6,8 +6,12 @@ import { attachRawEngine } from './raw-engine.mjs';
 import { checkRawFile, checkRawFiles, descriptor, rawShot } from './raw-capture.mjs';
 import { boot, capture, press } from './session.mjs';
 import { field } from './photo.mjs';
+import { runStart } from './lv.mjs';
 
-const candidate = process.env.E085_EXIF_IMAGE;
+const revised = process.env.E085_REVISED_IMAGE;
+const controls = revised || process.env.E085_CONTROLS_IMAGE;
+const trialVersion = revised ? 'H' : 'G';
+const candidate = controls || process.env.E085_EXIF_IMAGE;
 const names = [undefined, 'Card 1', 'Card 2', 'Card 3', 'Card 4', 'Card 5', 'Card 6', undefined, 'Portra 400'];
 const shots = [
   { mode: 2, variant: 0, effect: 0, strength: 0, keys: 'OK DOWN DOWN DOWN LEFT LEFT OK' },
@@ -107,24 +111,45 @@ function damagedOrf(img, record, expected) {
   }
 }
 
-test('E085: RAW Natural and paired ART files preserve the recorded effects and colour data', async () => {
+function noReaderStart(lab) {
+  const { e, cpu } = lab;
+  lab.lookOpens = [];
+  e.hook(0x6e7b7518, 'watch file opens', () => {
+    const path = Buffer.from(e.rd(cpu.R[4], 19)).toString('latin1').split('\0')[0];
+    if (/LOOKS/i.test(path)) lab.lookOpens.push(path);
+  });
+  const obs = runStart(lab);
+  assert.equal(Buffer.from(e.rd(0x6ea7f000, 10)).toString('utf16le'), `%X.${trialVersion}\0`);
+  assert.deepEqual([...e.rd(0x6ea78810, 3)], [0, 0, 0]);
+  return obs;
+}
+
+async function captureSeries(trial) {
   const files = cardLooks();
   const { img } = buildFat16({ entries: [{ name: 'DCIM', dir: { entries: [] } },
     { name: 'LOOKS', dir: { entries: files } }] }, { sizeMiB: 192 });
-  const lab = await boot(candidate || STOCK, { card: img });
+  const lab = await boot(candidate || STOCK, { card: img, start: trial ? noReaderStart : runStart });
   const { e } = lab;
-  if (candidate) assert.deepEqual([0, 4, 8].map(i => e.r32(0xaea71900 + i)), [0xaea71b00, 1, 63]);
+  const loaded = candidate && !trial;
+  if (loaded) assert.deepEqual([0, 4, 8].map(i => e.r32(0xaea71900 + i)), [0xaea71b00, 1, 63]);
+  const builtins = [undefined, 'LEICA M', 'PRO-MIST', 'ORANGE & TEAL', 'EVERYTHING', 'TRI-X 400', 'CINE 800', undefined, 'Portra 400'];
   attachRawEngine(e);
   const previous = new Map();
   for (const [i, shot] of shots.entries()) {
-    const name = candidate ? names[i] : undefined;
+    const name = trial ? builtins[i] : loaded ? names[i] : undefined;
     for (const key of (shot.keys ?? 'OK RIGHT OK').split(' ')) press(lab, key);
     const records = rawShot(lab, shot);
     const snap = capture(lab);
     assert.deepEqual([snap.guiSuper, snap.guiState, snap.picture, snap.aspect], [2, 3, shot.mode, 1]);
-    if (candidate) for (const record of records) checkColour(record, files);
+    if (loaded) for (const record of records) checkColour(record, files);
     checkRawFiles(e.card.img, previous, i + 1, records, { ...shot, name });
     if (i === 1) damagedOrf(img, records[0], { ...shot, name });
   }
   assert.equal(previous.size, 17);
-});
+  if (trial) assert.deepEqual(lab.lookOpens, [], 'unexpected LUT opens');
+  assert.deepEqual(listFat(img).filter(f => f.path.startsWith('/LOOKS/')).map(f => Buffer.from(f.data())),
+    files.map(f => f.data));
+}
+
+if (controls) test(`E085: BODY 1.${trialVersion} ignores LUT files and saves built-in names in RAW and JPEG`, () => captureSeries(true));
+else test('E085: RAW Natural and paired ART files preserve the recorded effects and colour data', () => captureSeries(false));

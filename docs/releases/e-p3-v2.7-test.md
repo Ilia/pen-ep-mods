@@ -2,7 +2,7 @@
 
 ## Grouped camera trials
 
-**Start with BODY 1.V. Hold combined 2.7.** The E-PL8 failed on camera
+**[BODY 1.H is ready for the controls retest](#body-1h-retest). Hold combined 2.7.** The E-PL8 failed on camera
 after emulator passes. Separate the new SD reader from the display
 changes. An empty card alone does not skip the reader's file opens.
 
@@ -20,18 +20,104 @@ changes. An empty card alone does not skip the reader's file opens.
    Live Control and check the same ratio is still selected. Use LF + RAW
    for the shots above. Restart on TRI-X 400 and 5:4 to check persistence
    before returning to Natural and 4:3.
-2. **Controls and live display — proposed, not staged.** Keep the
-   custom reader disconnected while checking the corrected Fn, crops,
-   EXIF, MIN SHUTTER, Face Priority, peaking, zebra and overlays below.
-   Compare 5:4 with 3:4 in the bottom strip and the right-hand badge.
-   Check all four added ratios highlighted and unhighlighted, then
-   confirm the digits are legible on the Super Control Panel.
-   Require a distinct BODY marker and packed checks before the card.
+2. **Controls and live display.** [BODY 1.G](#body-1g-camera-sequence)
+   failed. The [1.H retest](#body-1h-retest) targets those failures.
+   Neither version includes the custom reader.
 3. **BODY 2.7 — add the reader last.** After the previous groups pass,
-   first start without `LOOKS`. Then try one known file, then six. Only
+   first start without `LOOKS`. Then try one known file, then all ten. Only
    power cycles are needed to change look files. Stop on a blank screen,
    restart loop, failed save or unresponsive controls. Record the last
    action and filename before changing firmware.
+
+### BODY 1.H retest
+
+**Emulator checks passed. Camera result pending.** Keep IS OFF on this body. Use a charged
+battery, English, P, single drive and the normal INFO display.
+
+1. Check **Setup → Firmware → Body 1.H**. Assign Picture Mode to Fn1
+   and Image Aspect to Fn2. Restart without moving the mode dial. From
+   shooting with the shutter button fully released, press Fn2 once:
+   the aspect should advance. Press Fn1 once: the Picture Mode choices
+   should open immediately. Swap the assignments and try both again.
+2. In MF, turn on **Focus meter** and **Peaking** in Custom A. Turn the
+   focus ring past a sharp edge. Check that the meter responds and
+   **Peaking level** changes how much of the edge lights up. Switch to
+   AF and check that the original Face Priority choice returns.
+3. In Custom D enable **Battery %**, **Film name** and **Zebra**.
+   Select a film and frame a bright highlight. Check the name, percentage
+   and stripes. Cycle INFO to the clean display and back. Half-press,
+   enter MENU and return. Check for stuck marks and a missed first press.
+4. Check **Min shutter** in Custom E using the [25 mm comparison](#body-1g-camera-sequence)
+   if it is still outstanding. Save a RAW + JPEG pair. Check immediate
+   review, playback and the first MENU press. Restart and check the saved
+   button assignments, aids and speed.
+
+Stop on a hang, restart, blank display or failed save. Note the last
+action and the filename if there is one.
+
+### BODY 1.G camera sequence
+
+**Result:** The owner confirmed startup and stability, crops, SCP and
+review. Both buttons worked with stock assignments but neither new
+assignment acted. Peaking, zebra and the focus meter did not appear.
+Face tracking turned off in MF. Min shutter was present but the owner
+reported no effect. Battery percentage, film name and the return to AF
+are unconfirmed. The owner requested sentence case for the new rows.
+
+**Checks on the installed 1.G, no update required:** With the shutter
+released, try both shortcuts before and after turning P → A → P. In MF
+with Focus meter on, cycle INFO back to the normal display. Check whether
+Battery % and the film name on an ART look appear there.
+
+At 25 mm and f/4 the owner saw 1/60 s at the ISO 3200 ceiling for both
+Min shutter settings. For a comparison below the ceiling, use A, f/4,
+Auto ISO, flash off, X-Sync 1/180 and the same 25 mm lens. With Min shutter
+at 1/30, find a brighter scene giving about 1/60 s at ISO 400–800.
+Change only Min shutter to 1/180. Record both shutter speeds and ISOs
+on half-press or in playback.
+
+### Checked on the computer, not on a camera
+
+The [pinned BODY 1.H build](../specs/issue-201-e-p3-min-shutter.md#group-2-body-1h)
+passed 21 feature replays, 10 boot and updater checks and 77 live checks.
+Virtual updates between 1.G and 1.H matched all four flash blocks both ways.
+
+`E085: both Fn shortcuts before the first dial change` reproduces both
+missed actions on 1.G. The earlier replay turned the dial first.
+The [live mechanism checks](../specs/issue-201-e-p3-min-shutter.md#mechanism-state-during-live-view)
+reproduce both missed actions even after a dial change, plus the missing
+meter, peaking and zebra. They run the camera's own state transition
+from a live exposure request. All three checks passed on packed 1.H.
+The physical state, lens response and LCD
+timing remain unmeasured. In the [Auto ISO comparison](../specs/issue-201-e-p3-min-shutter.md#metering-a-uniform-scene)
+the faster menu setting raised both shutter speed and ISO in A and P.
+Both settings allowed slower speeds at the ISO ceiling. The lab uses
+synthetic light, no lens and an ISO 1600 ceiling.
+
+### Original 1.G sequence
+
+Use a charged battery, English, IS OFF, Natural, 4:3, single drive and
+Large JPEG + RAW. Stop on a blank screen, a missed first MENU press,
+a hang, restart or failed save. Note the last action and filename.
+
+1. Check **Setup → Firmware → Body 1.G** and restart. Before reassigning
+   anything, try Fn1, Fn2 and a half-press in M. Check that the meter
+   responds and the display returns. Open and close MENU.
+2. In P assign **Picture Mode** to Fn1 and **Image Aspect** to Fn2.
+   With the cursor on another setting, press Fn1 once. The choices should
+   appear immediately. Check 3:4, 5:4 and the wide ratios on the Super
+   Control Panel. Swap the buttons and try again.
+3. Shoot a round object at 4:3 Natural, 21:9 TRI-X 400 and 65:24 CINE 800.
+   Compare its shape in live view, immediate review and playback. Check
+   zoom and the first MENU press after each save. Keep the pairs for
+   checking crops and names on the computer.
+4. In Custom A try **FOCUS METER** and **PEAKING** in MF. Focus on a
+   sharp edge. Face Priority should show OFF and restore your eye choice
+   in AF. In D try **ZEBRA**, **FILM NAME** and **BATTERY %**. Change
+   crop, cycle INFO, enter MENU and return. Check for stuck marks.
+5. In E set **MIN SHUTTER** beside ISO-Auto. Check A and P as light falls.
+   Restart on 5:4 and check the saved speed, buttons, framing and aids.
+   Keep IS OFF throughout on this camera.
 
 ### Evidence
 
@@ -57,6 +143,12 @@ rectangles and film descriptions matched. The card also retained all 34
 earlier files byte for byte. The owner confirmed on the camera that the
 corrected crop digits match the original Olympus font.
 
+The [1.G controls build](../specs/issue-201-e-p3-min-shutter.md#group-2-body-1g)
+passed 17 feature replays, 10 boot and updater checks and 77 live checks.
+The emulator showed Body 1.G and the corrected SCP digits. It opened no
+LUTs with six valid files present. The physical LCD, real-light exposure,
+focus response, power-off persistence and save timing need a camera check.
+
 On 28 December the combined image passed all 21 emulator
 replays, 10/10 boot and updater checks and 77/77 live checks. Its
 SHA-256 is `15818364612284a2136d85222a24190acfde8838e0779fabbe89f1c5042c2790`.
@@ -67,6 +159,8 @@ On the camera-tested 1.7 base, the Firmware screen allocates 936 bytes
 at `0x6F0027AC` and writes the value at offset 928. The proposed `1.P1`
 needs ten bytes including the UTF-16 terminator. Use `%X.P` at
 `0x6EA7F000` instead: `1.P` and `2.7` each fit in eight bytes.
+
+## Detailed checks for the final 2.7 trial
 
 Use English. Start with the standard controls, Natural, 4:3, single
 frame, IS OFF and a charged battery. Keep IS OFF on a body with a faulty

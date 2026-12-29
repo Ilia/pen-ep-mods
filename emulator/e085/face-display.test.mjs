@@ -6,6 +6,7 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { setProbes } from '../../third_party/om-emu/emu/src/core/interp.mjs';
 import { STOCK } from '../check_e085_lv.mjs';
+import { liveControls } from './film-text.mjs';
 import { A, CALL, callAt, openLab, runStart, startupChecks, stopAtIdle } from './lv.mjs';
 import { display, plane, press } from './session.mjs';
 
@@ -71,6 +72,14 @@ const screens = {
   restored: 'f4dad486f2778bfb9559852f0d26d5368ad4631515a02759b240233736732423',
 };
 
+// Only the three sentence-case labels above Face Priority differ on Custom A.
+const revisedScreens = {
+  ...screens,
+  automatic: '00878bb5ed542173de2716ec1141442baf69324ed50c98aa039168e2fa3de90f',
+  right: '64a84b0fbc61fdbb154b4247eccebec3b612279ff58f5f5854e218cf796709e1',
+  disabled: '784a6d7e15abbefabc53a2361826c21298e474a85b230aa38d0d5164fdde78b0',
+};
+
 function page(lab, sequence, screen, mode, eye = 2, cursor) {
   const { e } = lab;
   for (const key of sequence.split(' ')) press(lab, key);
@@ -82,7 +91,8 @@ function page(lab, sequence, screen, mode, eye = 2, cursor) {
   const { rgb } = display(e, plane(e));
   // After leaving Custom A the native -3.0 readout can be in either
   // blink phase. These two inspected frames differ only at that readout.
-  const expected = screen === 'closed' ? [screens.closed, screens.mf] : [screens[screen]];
+  const refs = liveControls(e) ? revisedScreens : screens;
+  const expected = screen === 'closed' ? [refs.closed, refs.mf] : [refs[screen]];
   const hash = createHash('sha256').update(rgb).digest('hex');
   assert.ok(expected.includes(hash), `Face Priority: ${screen} ${hash}`);
   assert.deepEqual([saved(lab, 35, 0xc021), saved(lab, 358, 0x9121), saved(lab, 571, 0x69f1)],

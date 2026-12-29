@@ -23,7 +23,14 @@ extern word previous;
 static int shooting(void)
 {
     if (B(0x60604754) != 1 || B(0x60604755) != 2) return 0;
-    if (W(0x60605e70) != 1000 || B(0x605aed0d) != 0) return 0;
+    if (W(0x60605e70) != 1000) return 0;
+    byte mechanism = B(0x605aed0d);
+#ifdef LIVE_CONTROLS
+    /* The normal live AE packet selects HSSC after the IDLE startup. */
+    if (mechanism != 0 && mechanism != 4) return 0;
+#else
+    if (mechanism != 0) return 0;
+#endif
     if (B(0x607147a8) != 2) return 0;
     byte state = B(0x607147a9);
     return state == 3 || state == 4;

@@ -621,6 +621,26 @@ function renderMarks(peak, level, zebra, aspect = 1, widgets = 0) {
   return bytes(plane, size);
 }
 
+if (process.env.E085_LIVE_MARKS) test('E085: HSSC permits marks but other mechanism states withdraw them', () => {
+  initMarks();
+  st8(video + 240 * 1600 + 800, 254);
+  for (const state of [1, 2, 3, 5, 6, 7, 8, 9, 10, 11, 12, 13, 16, 32, 64, 128, 255]) {
+    st8(0x605aed0d, 4);
+    assert.equal(renderMarks(1, 0, 3)[120 * 448 + 200], 6);
+    st8(0x605aed0d, state);
+    assert.equal(execute(commit), af);
+    assert.equal(execute(tick), 0);
+  }
+  st8(0x605aed0d, 4);
+  assert.ok(renderMarks(1, 0, 3));
+  st8(af, 2);
+  assert.equal(execute(commit), af);
+  st8(af, 0);
+  st8(0x607147a9, 9);
+  assert.equal(execute(commit), af);
+  assert.equal(execute(tick), 0);
+});
+
 if (marks) test('E085 marks: thresholds, colours, MF, stale frames and native AF priority', () => {
   initMarks();
   const centre = 240 * 1600 + 800, pixel = 120 * 448 + 200;

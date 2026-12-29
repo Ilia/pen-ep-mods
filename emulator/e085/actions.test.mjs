@@ -11,8 +11,11 @@ import { checkShootingIcon } from './strip.mjs';
 import { checkPhoto } from './photo.mjs';
 import { checkGrid, checkRow } from './control-panel.mjs';
 import { startWindow } from './start-window.mjs';
+import { liveMechanism } from './camtop.mjs';
 
 const image = process.env.E085_ACTIONS_IMAGE;
+const cold = process.env.E085_COLD_IMAGE;
+const live = process.env.E085_LIVE_CONTROLS;
 
 function checkInstallation({ e }) {
   assert.equal(e.r32(0x6f1e9284), 0x6ea6ca00);
@@ -291,6 +294,38 @@ function gridAspects(lab) {
   checkGrid(lab, keys(lab, 'RIGHT'), 7, 2);
   checkRow(lab, keys(lab, 'OK'), 7);
 }
+
+function firstActions(lab) {
+  const aspect = keys(lab, 'CUSTOM2');
+  press(lab, 'CUSTOM');
+  advance(lab, 2700);
+  const panel = capture(lab);
+  assert.deepEqual([aspect.aspect, panel.guiSuper, panel.guiState], [3, 4, 5]);
+  picture(lab, panel, 3);
+  press(lab, 'OK');
+  advance(lab, 2100);
+  assignments(lab, 169, 392);
+}
+
+// The original replay turns the dial before opening Button Function.
+// A first press on a stationary dial must also work in shooting mode.
+if (cold) test('E085: both Fn shortcuts before the first dial change', async () => {
+  const lab = await boot(cold);
+  checkInstallation(lab);
+  pick(lab);
+  const position = callAt(lab, 0x6e70fc08, [0xe0, 16]);
+  const mode = callAt(lab, A.info, CALL.info, { 0: 36 });
+  assert.deepEqual([position.ok, position.d0, mode.ok, mode.d0], [true, 0, true, 6]);
+  firstActions(lab);
+});
+
+if (live) test('E085: both Fn actions with the native live mechanism state', async () => {
+  const lab = await liveMechanism(live);
+  dial(lab, 'M');
+  pick(lab);
+  assert.equal(lab.e.r8(0x605aed0d), 4);
+  firstActions(lab);
+});
 
 if (image) test('E085: Fn1 and Fn2 picker wraps, shooting actions and committed assignments', async () => {
   const lab = await boot(image);

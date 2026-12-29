@@ -43,6 +43,49 @@ export function checkLcdReview({ e, cpu }, code, shoot) {
   ], `LCD review ${code}`);
 }
 
+// GUI 2/3 can also mean that the restart before review never completed.
+// Observe the existing queue hooks: another breakpoint changes IRQ timing.
+export function reviewTrace({ e, cpu }) {
+  const requests = [], replies = [];
+  const api = e.hooks.get(0x6e85ccc6), send = api.fn;
+  const result = e.hooks.get(0x6e85cd82), reply = result.fn;
+  api.fn = (...args) => {
+    const message = e.r32(cpu.R[cpu.SP] + 24);
+    if ((cpu.R[0] & 0xffff) === 113) {
+      const command = e.r32(message + 8);
+      if (command === 0x1b || command === 0x1c) requests.push([command, e.r32(message + 4)]);
+    }
+    return send(...args);
+  };
+  result.fn = (...args) => {
+    const record = cpu.R[7] >>> 0;
+    replies.push([e.r32(record + 4), e.r16(record)]);
+    return reply(...args);
+  };
+  return {
+    requests, replies,
+    stop() { api.fn = send; result.fn = reply; },
+  };
+}
+
+export function checkReview(e, { requests, replies }, pairs = 2) {
+  const ids = new Set(requests.map(([, id]) => id));
+  assert.equal(ids.size, requests.length, 'reused review event');
+  for (const [cmd, id] of requests) {
+    assert.deepEqual(replies.filter(([event]) => event === id), [[id, 0]],
+      `TAKE_FUNC ${cmd.toString(16)} event ${id.toString(16)}`);
+  }
+  // Single shots always include the separate review pause. Some stock
+  // bursts do too; use the control for this replay, not the observed count.
+  const expected = pairs === 1 ? [0x1b, 0x1c] : [0x1b, 0x1c, 0x1b, 0x1c];
+  assert.deepEqual(requests.map(([cmd]) => cmd), expected, 'exposure and review');
+  assert.deepEqual(replies.map(([id]) => id).filter(id => ids.has(id)), [...ids], 'review reply order');
+  // 6efcfcd3 saves the controller; 6efbedfa sets its active object.
+  const shooting = e.r32(e.r32(0x6067cb98) + 60);
+  assert.equal(e.r32(shooting), 0x6f110918, 'shooting object');
+  assert.equal(e.r32(shooting + 76), 0x5100, 'shooting dispatcher not ready for MENU');
+}
+
 const sites = new Map([
   [0x6e86ecea, 'pause'], [0x6e86ed32, 'resume'],
   [0x6eca233c, 'quick'], [0x6edc028d, 'decision'],

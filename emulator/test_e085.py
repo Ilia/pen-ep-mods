@@ -226,7 +226,7 @@ class Reports(unittest.TestCase):
                     self.assertEqual(run.call_args.args[2], tests)
 
     def test_combined_build_requires_stabiliser_even_if_the_entire_patch_was_removed(self):
-        for version in [*"IEAFWLCVSTOMBZ", "2.7"]:
+        for version in [*"IEAFWLCVSTOMBZG", "2.7"]:
             stock = bytes(0x8FEDAA if version in "IE" else 0x47DBEA)
             marker = "2.7\0\0" if version == "2.7" else f"%X.{version}\0"
             candidate = stock[:-10] + marker.encode("utf-16le")
@@ -244,7 +244,7 @@ class Reports(unittest.TestCase):
         def requested(marker):
             main = bytearray(stock)
             main[0x47DBE0:0x47DBEA] = marker.encode("utf-16le")
-            with patch.object(gate, "run_replays") as run:
+            with patch.object(gate, "run_replays") as run, patch.object(Path, "read_bytes", return_value=b"revised"):
                 gate.check_buttons(stock, main, image)
                 gate.check_aspects(stock, main, image)
                 gate.check_descriptions(stock, main, image)
@@ -261,8 +261,48 @@ class Reports(unittest.TestCase):
             "version.test.mjs": "E085: Setup shows BODY 2.7 and preserves the other component formats",
             "stock-buttons.test.mjs": "E085: default Fn assignments preserve the M-mode meter and full LCD",
         })
+        tests = expected[-1][2]
+        expected.append((image, "E085_COLD_IMAGE", {
+            "actions.test.mjs": "E085: both Fn shortcuts before the first dial change",
+        }))
+        expected.append((image, "E085_LIVE_CONTROLS", {
+            "actions.test.mjs": "E085: both Fn actions with the native live mechanism state",
+            "aids.test.mjs": "E085: menu-enabled MF meter, peaking and zebra with the native live mechanism state",
+        }))
+        expected.append((image, "E085_METERING_IMAGE", {
+            "min-shutter.test.mjs": "E085: Auto ISO responds to the menu speed before reaching its ceiling",
+        }))
         self.assertEqual(requested("2.7\0\0"), expected)
         self.assertEqual(requested("2.7\0X"), [])
+        for key in ("bank-abi", "late-look", "looks", "lut-reads", "raw-capture", "version"):
+            del tests[f"{key}.test.mjs"]
+        expected.append((image, "E085_CONTROLS_IMAGE", {
+            "version.test.mjs": "E085: Setup shows BODY 1.G and preserves the other component formats",
+            "raw-capture.test.mjs": "E085: BODY 1.G ignores LUT files and saves built-in names in RAW and JPEG",
+        }))
+        self.assertEqual(requested("%X.G\0"), expected)
+        self.assertEqual(requested("%X.GX"), [])
+        expected[-1] = (image, "E085_REVISED_IMAGE", {
+            "version.test.mjs": "E085: Setup shows BODY 1.H and preserves the other component formats",
+            "raw-capture.test.mjs": "E085: BODY 1.H ignores LUT files and saves built-in names in RAW and JPEG",
+        })
+        self.assertEqual(requested("%X.H\0"), expected)
+        self.assertEqual(requested("%X.HX"), [])
+
+    def test_only_archived_controls_can_skip_the_camera_regressions(self):
+        image = Path("trial.bin")
+        with patch.object(gate, "run_replays") as run, patch.object(gate, "sha256") as digest, \
+                patch.object(Path, "read_bytes", return_value=b"trial"):
+            for pin in ("1d44fe69b74ecc91862f2f5ab81752907c7184f7f0549c130cc91fcd1bf37e57",
+                        "15818364612284a2136d85222a24190acfde8838e0779fabbe89f1c5042c2790"):
+                digest.return_value.hexdigest.return_value = pin
+                gate.check_live_controls(image)
+                digest.assert_called_with(b"trial")
+                run.assert_not_called()
+                digest.return_value.hexdigest.return_value = pin[:-1] + "f"
+                gate.check_live_controls(image)
+                self.assertEqual([c.args[1] for c in run.call_args_list], ["E085_COLD_IMAGE", "E085_LIVE_CONTROLS"])
+                run.reset_mock()
 
     def test_partial_button_patch_requires_the_named_candidate_replay(self):
         stock = bytes(0xBE7E68)

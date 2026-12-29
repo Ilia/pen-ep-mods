@@ -34,6 +34,29 @@ const pictures = {
   100: '036fd16b43bf1753e6d3b14c4caae0cc6d159532e439741b48542022819118b5',
 };
 
+// Both controls trials use the 1.V lettering with four additional SCP masks.
+const corrected = {
+  tiles: [...tiles.slice(0, 5),
+    '9d6368e4286bd22e1d6ca1df2d31032fb706fb18f906fd9c9b448a7119ae4626',
+    '20949fe9403db8e5c3144aabb72c383af7e1d7fcd690c2b0df1316495fd8b667',
+    '6d3cebe4bf1c203df2d7c6a31a516af71944e2fb0f780967fbb5c53c40587078',
+    '1c467b79ca51e9a438c2196c68ac3e6d2b68ea4e03e56d919ed830142bfea8ae'],
+  inactive: 'd76afd2ba6d56654d109daa60fd218b8e993000a2184b6272208b4823799825d',
+  aspects: [...aspects.slice(0, 3),
+    'cdf61e42a6bbe494664c8d975c58a44f839c39c07aa23b2c7bcb20ba3a926928',
+    '7030a7532b02e039ce9991957689fe298d71c0884c86e59d764f4f0d967b7fea',
+    '06d1072a8a95159ba736ddd23f0089addb17862aa5efd679e4f1d66b6f94f050',
+    '054bbeb4cd7b85c4f47c1a5c804c97eeb72be5738f0139e8abe02d1af1d0a787',
+    '260bc0931c492d132367e7a9cfeecd3c20992d12fcbbf44a4bf0944ac04477a4',
+    '7502615f5849f1cd37177bdb5c490817024bfefa682118dd505e6dce0748c2d9'],
+};
+
+function references({ e }) {
+  const marker = Buffer.from(e.rd(0x6ea7f000, 10)).toString('utf16le');
+  return ['%X.G\0', '%X.H\0'].includes(marker) ? corrected
+    : { tiles, aspects, inactive: '5af8fda6f6c6c013b67683ccbb3826fc7fd43e44b1e51a899d2f28583b44f54d' };
+}
+
 function crop(lab, snap, left, top, right, bottom) {
   const { rgb, w } = display(lab.e, snap.pixels);
   const hash = createHash('sha256');
@@ -43,12 +66,13 @@ function crop(lab, snap, left, top, right, bottom) {
 
 export function checkGrid(lab, snap, code, picture, selected = true) {
   assert.deepEqual([snap.guiSuper, snap.guiState, snap.aspect, snap.picture], [4, 3, code, picture]);
-  const expected = selected ? tiles[codes.indexOf(code)] : '5af8fda6f6c6c013b67683ccbb3826fc7fd43e44b1e51a899d2f28583b44f54d';
+  const ref = references(lab);
+  const expected = selected ? ref.tiles[codes.indexOf(code)] : ref.inactive;
   assert.equal(crop(lab, snap, 290, 280, 390, 345), expected, `SCP tile ${code}`);
 }
 
 export function checkRow(lab, snap, code, picture) {
   assert.deepEqual([snap.guiSuper, snap.guiState, snap.aspect, snap.picture], [4, 5, code, picture ?? 2]);
-  const expected = picture === undefined ? aspects[codes.indexOf(code)] : pictures[picture];
+  const expected = picture === undefined ? references(lab).aspects[codes.indexOf(code)] : pictures[picture];
   assert.equal(crop(lab, snap, 100, 360, 620, 480), expected, `choices ${code}/${picture}`);
 }

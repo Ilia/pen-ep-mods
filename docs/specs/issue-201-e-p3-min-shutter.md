@@ -1,8 +1,9 @@
 # E-P3 MIN SHUTTER beside Auto ISO
 
 [MIN SHUTTER](https://github.com/Ilia/pen-ep-mods/issues/201), E085 1.6.
-The combined build is pinned to the emulator result and held for the
-last [grouped trial](../releases/e-p3-v2.7-test.md). No camera result yet.
+BODY 1.G failed the [controls and live display trial](../releases/e-p3-v2.7-test.md#body-1g-camera-sequence).
+BODY 1.H is the [revised trial](../releases/e-p3-v2.7-test.md#body-1h-retest).
+The combined six-slot build is an emulator reference.
 
 ## Reference and scope
 
@@ -570,7 +571,325 @@ reservation remain unverified. Keep this revision off the camera.
 | `builds/e-p3-v27.json` at `eed3722` | `2428db5f9eb7a573c78dc323bb58a29627d396f67c13f1f365885ac64b8ddb5e` | no | superseded; failed three MF replays |
 | `builds/e-p3-v27.json` at `10c828c` | `66f1c9c63bc4176f13debe3147885ca46c21bd3ccfe744e1cc3a12adbfe12c43` | no | superseded; overwrites custom descriptions |
 | `builds/e-p3-v27.json` at `8f77c03` | `a4d07abc029556f5e8c093eee0d9f9ae0a930e129860d288a1691f0527ddcd20` | no | superseded; 18 replays passed, failed SD colour and bracket checks |
-| `builds/e-p3-v27.json` | `15818364612284a2136d85222a24190acfde8838e0779fabbe89f1c5042c2790` | yes | built, combined staging passed; held for the final SD reader trial |
+| `builds/e-p3-v27.json` | `15818364612284a2136d85222a24190acfde8838e0779fabbe89f1c5042c2790` | yes | built, combined staging passed; six-slot emulator reference |
+| `builds/e-p3-v27-controls.json` | `1d44fe69b74ecc91862f2f5ab81752907c7184f7f0549c130cc91fcd1bf37e57` | yes | on camera, BODY 1.G controls and live display failed, no LUT reader |
+| `builds/e-p3-v27-controls-live.json` | `f519d5ec977fe12cc74347b56c9fcfd9bdec19a3bf9e10def6b83ffd74079aa4` | yes | built, BODY 1.H staging passed, awaiting camera retest, no LUT reader |
+
+### Group 2: BODY 1.H
+
+Use the stock E085 1.6 file, the 1.Z spec, MN10300 toolchain and
+emulator dependencies used for 1.G. From the repository root:
+
+```sh
+python3 -I tools/fetch.py e-p3
+python3 -I "research_notes/E-P3 live view/controls_revision.py" builds/e-p3-v27-controls-live.json
+python3 -I "research_notes/E-P3 live view/test_controls_revision.py"
+python3 -I tools/make.py builds/e-p3-v27-controls-live.json
+```
+
+The builder regenerates the pinned 1.G operations and verifies the
+original callback, overlay and labels. It checks the two replacement
+code hashes, occupied ranges, repacked differences and the new pin.
+Only the version, Fn callback, shooting overlay and two English label
+operations change. The native exposure routines and the MOV return
+without a file call are identical to 1.G.
+The build spec SHA-256 is
+`28f2cb5f9a89dcebf83f19b94779cf49662aad3670020bdd8b578cac23a0bffb`.
+
+Decoded MAIN SHA-256:
+`c9584572cd1402237f3fc4625d20f402c9d01c12220941cf3ece04a279ba6d96`.
+The emulator displayed **Body 1.H** in the English Firmware screen.
+The routine checks passed on both 1.G and 1.H. On each image they
+rejected damage to the callback, overlay, menu labels and stock task
+82 exit. See the [live mechanism findings](#mechanism-state-during-live-view)
+and [Auto ISO comparison](#metering-a-uniform-scene) below.
+
+The updater accepted 1.H from 1.G and 1.G from 1.H on virtual cards.
+Both runs reported `BURE_FUZAI` and `TYPE_FIRMUP_WRITE_OK`. All four
+flash blocks matched the target file byte for byte in each direction.
+The loader and menu checks also ran on stock, the SD, parameter, overlay,
+meter, menu and shooting-aid images, both controls trials and six-slot 2.7.
+
+The first full staging run refused 1.H on two LCD comparisons. The
+zero-delay default-button replay differed from stock at the last HALF
+screen and in the meter blink timing. It matched the 1.G sequence:
+14 screens and 40 samples from the stock +3 ms replay. Both exact
+controls pins now require that entire sequence at zero delay. No
+individual frame may be substituted.
+
+The second mismatch was the Custom A page. In all five visits to the
+automatic, right-eye and disabled screens, the same 4,308 pixels changed
+inside x=111–275, y=135–250: Peaking, Peaking level and Focus meter.
+The Face Priority row and values matched 1.G. The replay selects three
+new full-screen references by the linked overlay. On leaving Custom A,
+only the blinking −3.0 readout differed, matching the existing reference.
+The other eight frames were identical. Neither comparison required a
+firmware change.
+
+The repeat staging run passed all 21 distinct named replays, 10 boot
+and updater checks and 77 live checks. This includes the three 1.G
+regressions, all five Face Priority choices, the stock meter comparison
+and the saved Auto ISO exposures. The emulator started one live stream
+at 268.3 ms with one matching reply and 283 frame wakes. Ten bursts
+produced 48 matching files. With valid LUTs present the camera firmware
+still used built-in names in the RAW and JPEG files.
+
+The independent repack, local output and staged `card/DCOLYMP/E0859999.BIN`
+matched byte for byte (46,596,160 bytes). The 594 operations changed
+50,166 decoded bytes in block `0x0100` and 484 in `0x0101`. The other
+two blocks matched stock. The [physical retest](../releases/e-p3-v2.7-test.md#body-1h-retest)
+is outstanding.
+
+The targeted builder and gate checks caught 40/40 Python mutations.
+The JavaScript checks caught 137/137: 20 metering DMA, 15 review,
+26 saved exposure, 13 menu, 16 routine gate, 11 trial selection,
+10 BODY marker, six Firmware screen, nine default-button timing and
+11 Face Priority screen mutations. An initial survivor
+hard-coded 10/20 s in the dark-exposure assertion. A second expected
+time and a mismatched-time control caught it. Maximum measured CRAP
+was 21 in the extended BODY test. The loader check scored 64.77 with
+only the two controls images; with its stock and reader paths exercised
+it scored 9. No measured function remained above 30.
+
+### Group 2: BODY 1.G
+
+Use the same stock E085 1.6 file, 1.Z spec, MN10300 toolchain, Node
+runtime and emulator as below. Run from the repository root:
+
+```sh
+python3 -I tools/fetch.py e-p3
+python3 -I "research_notes/E-P3 live view/build_controls.py" builds/e-p3-v27-controls.json
+python3 -I "research_notes/E-P3 live view/test_controls.py"
+python3 -I tools/make.py builds/e-p3-v27-controls.json
+```
+
+The builder stops before the private bank installation. It replaces the
+old synchronous loader with the 14-byte MOV return, removes the file
+buffer and labels, and keeps the overlay's name mask zero. The task 82
+exit, through-start and still colour call remain stock. The first eight
+bitmaps match the camera-tested 1.V revision. Four additional masks
+provide the SCP tiles. The builder checks stock and source digests,
+occupied sites, overlaps, repacked differences and the firmware pin.
+The JSON SHA-256 is `e3d00d2a678738bb5a3d45c84ad7cf2a6b58e2cf792f3b7899ddcd482d551d1c`.
+
+The first staging run stopped at the default-button M-mode meter
+comparison. In the zero-delay replay, the last HALF screen and blink
+phase differed from stock. Starting the first key 3 ms later on stock
+reproduced all 14 key screens and 40 following LCD samples from 1.G.
+The meter stayed at −30 (−3.0 EV), with 11 blink transitions on each
+trace. `stock-buttons.test.mjs` checks the full stock sequences and
+requires the zero-delay 1.G replay to match the +3 ms stock trace.
+Only the packed hash above selects this comparison. At +3, +17 and
++101 ms the two firmwares matched at the same delay.
+
+The emulator updated from the camera-tested lettering revision of 1.V
+to 1.G and back. All four flash blocks matched the expected file in
+each direction. These runs used virtual cards.
+
+The packed run passed 17 distinct replays (1, 11, 2, 2, 1), with no
+failures, skips, cancellations or TODOs. Ten bursts saved 48 matching
+files. With six valid LUTs present, no `LOOKS` file opened, the six
+inputs stayed intact and the 17 Natural and ART outputs used built-in
+descriptions. Boot and updater checks passed 10/10 and live checks
+77/77. After four load pauses the wrapper returned 145. The build
+itself printed its final staging result. Both local outputs and a
+separate pack matched the pinned hash. Decoded MAIN SHA-256:
+`b51b01fb8effc426a5a3d13283850b81371e98d1fceb18899a3db16a82b30def`.
+
+The builder and gate suites passed 24 tests. The targeted checks
+caught 29 Python and 57 JavaScript mutations, with no survivors.
+Maximum CRAP was 27.80 in the Custom Menu startup replay. The packed
+routine checks also passed on stock, 1.E, 1.S, 1.T, 1.Z and the
+six-slot 2.7 reference.
+
+[Camera sequence and result](../releases/e-p3-v2.7-test.md#body-1g-camera-sequence).
+The owner confirmed startup, crops, SCP and Face Priority off in MF.
+Both new Fn assignments failed despite working stock assignments.
+Peaking, the focus meter and zebra were absent. The owner could see
+Min shutter but reported no effect. The earlier dark-frame exposure
+replay reaches ISO 1600 and saves 1/2 s at both speeds. It cannot
+establish that the shutter changes before the ISO ceiling.
+
+#### Stationary dial regression
+
+Run `E085_COLD_IMAGE=build/e-p3-v27-controls/card/DCOLYMP/E0859999.BIN build/node/bin/node --test --test-reporter=tap emulator/e085/actions.test.mjs`
+through the heavy-job wrapper. The new check, `E085: both Fn shortcuts
+before the first dial change`, assigns both actions through Button
+Function without a dial event. With the dial service returning 0 and
+setting 36 reporting M (6), 1.G kept aspect 1 and GUI 2/3 instead of
+aspect 3 and the Picture Mode choices at 4/5. Sending a P sample first
+made both actions work. This reproduces the symptom in the lab. It
+does not establish which dial value the physical camera returned.
+
+The same test passed with `controls_revision.revise` applied to the
+1.G operations in a temporary emulator image. The revised callback uses
+setting 36 only when the dial service returns zero. It accepts programs
+3 through 6 (P/A/S/M). The same probe replaces the six added overlay
+labels and Min shutter with sentence case. It does not change the
+original 1.G spec or pin. Run these commands from the repository root
+under the heavy-job wrapper to repeat the probe:
+
+```sh
+python3 -I "research_notes/E-P3 live view/test_controls_revision.py"
+python3 -I - <<'PY'
+import json, os, subprocess, sys, tempfile
+from pathlib import Path
+sys.path.insert(0, "research_notes/E-P3 live view")
+from build_controls import apply, verify
+from controls_revision import revise
+
+spec = json.loads(Path("builds/e-p3-v27-controls.json").read_bytes())
+revise(spec["ops"])
+spec["ops"][8]["new"] = "%X.H\0".encode("utf-16le").hex()
+stock = (Path("firmware") / spec["stock"]).read_bytes()
+image, edits = apply(stock, spec["ops"])
+assert not verify(stock, image, edits)
+with tempfile.TemporaryDirectory(dir="build") as folder:
+    probe = Path(folder) / "probe.bin"
+    probe.write_bytes(image)
+    subprocess.run(["build/node/bin/node", "--test", "--test-concurrency=1",
+                    "--test-reporter=tap", "emulator/e085/actions.test.mjs",
+                    "emulator/e085/aids.test.mjs"],
+                   env=dict(os.environ, E085_COLD_IMAGE=str(probe),
+                            E085_LIVE_CONTROLS=str(probe)), check=True)
+PY
+```
+
+The same cold start did not explain the display failure. With Peaking,
+Focus meter and Zebra selected by menu keys, the synthetic chart produced
+11,312 img3 pixels in MF, zero on image-only INFO and 11,312 again on
+return. The result held after switching to P, A and M and when selecting
+MF before enabling the aids. The lab uses simulated sensor buffers, a
+folded flash and no lens.
+
+#### Mechanism state during live view
+
+The lab intercepts mechanism requests at `0x6E818246`. For command 7
+the original handler at `0x6E8184C9` queues the packet at `0x6E818501`
+when offsets 36 and 32 are zero. The queue drain at `0x6E818B0B` passes
+the pointer at offset 8 to `0x6E818EAF`. This routine maps mode 1 to
+state 4 (HSSC) and calls the state writer at `0x6E818F0D`. The firmware
+names the states at `0x6E988B9A` and selects them via `0x6E988CA8`.
+The live stream request has a null mode pointer. The repeating exposure
+requests with callback `0x6E8787C1` carry mode 1. The old emulator
+returned the exposure samples without running this state transition.
+
+`emulator/e085/camtop.mjs` observes those requests, checks the pointed
+mode is still current, then runs the guest routine at idle. It does not
+write the state byte. Set `E085_LIVE_CONTROLS` to the original 1.G file
+and run the two Node test files above. Both regressions fail on 1.G:
+
+- `E085: both Fn actions with the native live mechanism state` sees
+  aspect 1 and GUI 2/3 even after a dial change.
+- `E085: menu-enabled MF meter, peaking and zebra with the native live
+  mechanism state` reads back all three choices but sees zero of the
+  expected 11,312 overlay pixels.
+
+All three regressions passed on the temporary image. The two Fn keys
+advanced the aspect and opened the actual Picture Mode choices. The
+meter, red peaking and magenta zebra appeared together. The separate
+interpreter checks exercised half-press priority, native AF handoff,
+the clean INFO screen and withdrawal on leaving HSSC.
+
+Targeted mutations caught 101/102: Python 34/34, JS 34/34, overlay
+12/12, Fn 21/22. The one equivalent Fn mutation changes the branch
+displacement at +0xC7 from 13 to 15. It skips `cmp 1` only for a
+nonzero dial result. The preceding comparison with zero gives the
+same signed less-than decision for every nonzero result. Both paths
+still check the upper bound. The Fn interpreter covered 108/108
+instructions and 50/50 branch outcomes. Maximum CRAP was 29.68 in
+the Fn interpreter test's `check`; no changed function exceeded 30.
+
+The probe accepts IDLE and HSSC only. It retains the half-press, GUI,
+display and AF checks. The lab replays one live transition. It does not
+measure how long the camera stays in HSSC or which modes a lens selects.
+
+`emulator/check_e085.py` now requires all three named replays on new
+controls and combined images. Only the exact archived 1.G and six-slot
+2.7 SHA-256 values skip them. The revision cannot skip them by retaining
+the same BODY text.
+
+#### Min shutter remains open
+
+With 1.G in A, fixed nonzero samples on the fifth statistics plane
+changed the saved exposure. A uniform 256 gave 1/13 s at ISO 1600 and
+512 gave 1/4000 s at ISO 200. Both settings (1/30 and 1/180) agreed at
+those extremes. Fixed samples do not respond to the camera's chosen
+exposure. They establish neither the brightness of a real scene nor
+what happens between the ISO limits. The probe changes only this row's
+label.
+
+On 1.G the owner first reported a speed display of `13` at f/22 and
+Auto ISO 3200. At f/4 both 1/30 and 1/180 gave a display of `60`
+(1/60 s) at ISO 3200, the confirmed high limit. At that exposure,
+holding 1/180 s would need roughly ISO 9600. This is consistent with
+the ceiling, but cannot rule out a fault. The owner confirmed a 25 mm
+lens. At a focal input of 50 (35 mm equivalent), the stock threshold
+for 1/30 is about 1/50. The exact focal input, mode, X-Sync and saved
+EXIF are unconfirmed. For a comparison below the ceiling, use the
+same 25 mm lens, A, f/4 and folded flash,
+with X-Sync at 1/180. Choose light that gives about 1/60 s at
+ISO 400–800 with 1/30 selected, then change only the minimum to 1/180.
+
+#### Metering a uniform scene
+
+`emulator/e085/frames.mjs` normally clears the fifth statistics plane
+for a dark frame. The new replay gives it a fixed scene brightness in
+stops. The mechanism packet's pointer at +4 leads to three signed Q8
+values at +2, +4 and +6, interpreted as Tv, Sv and Av. The lab uses
+`round(400 × 2^(brightness + Sv − Tv − Av))`, capped at 8191, for each
+of the 18 × 18 cells. It takes the scene brightness at submission and
+writes the active cells before the existing callback. The reference
+level and saturation point are test inputs. No shutter or ISO result
+is written by the lab.
+
+The test starts with blank settings for each speed, selects English
+and enables the Custom Menu with keys. It sets Slow Limit in F on
+stock or Min shutter in E on the trial, then uses the dial and shutter
+inputs in A and P. Each mode sees the same scene and then one two
+stops darker. The replay checks the two pause/resume pairs, matching
+replies, return to shooting, EXIF and hashes of earlier files. It uses
+the no-lens body with its default ISO 1600 ceiling. This cannot establish
+how the owner's 25 mm lens meters at f/4 with an ISO 3200 ceiling.
+
+Saved JPEG EXIF from the diagnostic replay, in seconds and ISO:
+
+| Image | Mode | 1/30, brighter | 1/180, brighter | 1/30, dimmer | 1/180, dimmer |
+|---|---|---|---|---|---|
+| Stock | A | 1/125, 640 | 1/200, 1000 | 1/80, 1600 | 1/80, 1600 |
+| Stock | P | 1/100, 640 | 1/200, 1250 | 1/80, 1600 | 1/80, 1600 |
+| 1.G | A | 1/100, 640 | 1/200, 1000 | 1/80, 1600 | 1/80, 1600 |
+| 1.G | P | 1/100, 640 | 1/200, 1000 | 1/80, 1600 | 1/60, 1600 |
+| Revised probe | A | 1/125, 640 | 1/200, 1000 | 1/80, 1600 | 1/80, 1600 |
+| Revised probe | P | 1/125, 640 | 1/200, 1000 | 1/60, 1600 | 1/80, 1600 |
+
+The first assertion expected 1/125 in both programs and failed on
+stock P. The diagnostic recorded all 24 results. Both Node runs
+completed; the load wrapper returned 145 after a pause. The packed
+check allows the observed pairs for each mode, setting and scene. No
+bright-scene pair can pass at both settings. The original dark replay
+still requires exactly 10/20 s at ISO 1600. Keep the native exposure
+program: the brighter scene shows that the menu choice changes both
+shutter speed and gain, including on the camera-tested 1.G image.
+
+The final named replay passed on stock and pinned 1.G (16 JPEGs).
+As a negative control, the lab changed `22 18` to `22 16` at
+`0x6E87410B` in a temporary flash copy of 1.G. This reads the default
+ISO field at +22 instead of the menu speed at +24. The menu still read
+1/180, but the first A exposure saved 1/125 s at ISO 640. The replay
+rejected it. To repeat the positive control:
+
+```sh
+E085_METERING_IMAGE=build/e-p3-v27-controls/card/DCOLYMP/E0859999.BIN \
+  build/node/bin/node --test --test-reporter=tap emulator/e085/min-shutter.test.mjs
+```
+
+The revised controls also have separate LCD references for Custom A,
+D and E. All seven labels fit with their picker values. The Custom
+Menu replay passed cancellation, MF Assist, flash-only restart, the
+film name, the meter and the native battery warning.
+
+### Combined six-slot reference
 
 To rebuild the spec, use the MN10300 toolchain in `build/toolchain`
 and the [1.Z spec](issue-140-e-p3-focus-peaking.md#builds-reproduce-and-rebuild).

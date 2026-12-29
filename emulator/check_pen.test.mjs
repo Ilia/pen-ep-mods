@@ -385,6 +385,8 @@ test('E108: recorded descriptions require the installed branch and intact film b
       main.copy(bad, at, at, at + 8);
       assert.match(check('108', bad, false).stderr, /E108 description branch/);
       bad.write('1.L\0', 0x26ff0, 'utf16le');
+      assert.match(check('108', bad, false).stderr, /E108 description branch/);
+      bad.write('1.Q\0', 0x26ff0, 'utf16le');
     } else bad[at] ^= 1;
     assert.match(check('108', bad, false).stderr, /E108 description (branch|code)/);
   }

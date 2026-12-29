@@ -2,7 +2,7 @@
 
 ## Grouped camera trials
 
-**Next: BODY 1.G. Hold combined 2.7.** The E-PL8 failed on camera
+**BODY 1.G failed the controls trial. Hold combined 2.7.** The E-PL8 failed on camera
 after emulator passes. Separate the new SD reader from the display
 changes. An empty card alone does not skip the reader's file opens.
 
@@ -30,6 +30,33 @@ changes. An empty card alone does not skip the reader's file opens.
    action and filename before changing firmware.
 
 ### BODY 1.G camera sequence
+
+**Result:** The owner confirmed startup and stability, crops, SCP and
+review. Both buttons worked with stock assignments but neither new
+assignment acted. Peaking, zebra and the focus meter did not appear.
+Face tracking turned off in MF. Min shutter was present but the owner
+reported no effect. Battery percentage, film name and the return to AF
+are unconfirmed. The owner requested sentence case for the new rows.
+
+**Checks on the installed 1.G, no update required:** With the shutter
+released, try both shortcuts before and after turning P → A → P. In MF
+with Focus meter on, cycle INFO back to the normal display. Check whether
+Battery % and the film name on an ART look appear there. For Min shutter,
+note the selected speed, the actual speed and ISO, and the Auto ISO limit.
+
+### Checked on the computer, not on a camera
+
+`E085: both Fn shortcuts before the first dial change` reproduces both
+missed actions on 1.G. The earlier replay turned the dial first.
+The [live mechanism checks](../specs/issue-201-e-p3-min-shutter.md#mechanism-state-during-live-view)
+reproduce both missed actions even after a dial change, plus the missing
+meter, peaking and zebra. They run the camera's own state transition
+from a live exposure request. All three checks passed on the revised
+emulator image. The physical state, lens response and LCD
+timing remain unmeasured. The dark Auto ISO check reaches the ISO ceiling,
+so it cannot show whether the speed changes before that point.
+
+### Original 1.G sequence
 
 Use a charged battery, English, IS OFF, Natural, 4:3, single drive and
 Large JPEG + RAW. Stop on a blank screen, a missed first MENU press,

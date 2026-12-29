@@ -2,7 +2,7 @@
 
 [MIN SHUTTER](https://github.com/Ilia/pen-ep-mods/issues/201), E085 1.6.
 BODY 1.G is the [controls and live display trial](../releases/e-p3-v2.7-test.md#body-1g-camera-sequence).
-The combined six-slot build is an emulator reference. No camera result yet for either.
+The controls trial failed on camera. The combined six-slot build is an emulator reference.
 
 ## Reference and scope
 
@@ -571,7 +571,7 @@ reservation remain unverified. Keep this revision off the camera.
 | `builds/e-p3-v27.json` at `10c828c` | `66f1c9c63bc4176f13debe3147885ca46c21bd3ccfe744e1cc3a12adbfe12c43` | no | superseded; overwrites custom descriptions |
 | `builds/e-p3-v27.json` at `8f77c03` | `a4d07abc029556f5e8c093eee0d9f9ae0a930e129860d288a1691f0527ddcd20` | no | superseded; 18 replays passed, failed SD colour and bracket checks |
 | `builds/e-p3-v27.json` | `15818364612284a2136d85222a24190acfde8838e0779fabbe89f1c5042c2790` | yes | built, combined staging passed; six-slot emulator reference |
-| `builds/e-p3-v27-controls.json` | `1d44fe69b74ecc91862f2f5ab81752907c7184f7f0549c130cc91fcd1bf37e57` | yes | built, BODY 1.G controls and live display, no LUT reader |
+| `builds/e-p3-v27-controls.json` | `1d44fe69b74ecc91862f2f5ab81752907c7184f7f0549c130cc91fcd1bf37e57` | yes | on camera, BODY 1.G controls and live display failed, no LUT reader |
 
 ### Group 2: BODY 1.G
 
@@ -624,8 +624,117 @@ Maximum CRAP was 27.80 in the Custom Menu startup replay. The packed
 routine checks also passed on stock, 1.E, 1.S, 1.T, 1.Z and the
 six-slot 2.7 reference.
 
-[Camera sequence](../releases/e-p3-v2.7-test.md#body-1g-camera-sequence).
-No camera result yet.
+[Camera sequence and result](../releases/e-p3-v2.7-test.md#body-1g-camera-sequence).
+The owner confirmed startup, crops, SCP and Face Priority off in MF.
+Both new Fn assignments failed despite working stock assignments.
+Peaking, the focus meter and zebra were absent. The owner could see
+Min shutter but reported no effect. The earlier dark-frame exposure
+replay reaches ISO 1600 and saves 1/2 s at both speeds. It cannot
+establish that the shutter changes before the ISO ceiling.
+
+#### Stationary dial regression
+
+Run `E085_COLD_IMAGE=build/e-p3-v27-controls/card/DCOLYMP/E0859999.BIN build/node/bin/node --test --test-reporter=tap emulator/e085/actions.test.mjs`
+through the heavy-job wrapper. The new check, `E085: both Fn shortcuts
+before the first dial change`, assigns both actions through Button
+Function without a dial event. With the dial service returning 0 and
+setting 36 reporting M (6), 1.G kept aspect 1 and GUI 2/3 instead of
+aspect 3 and the Picture Mode choices at 4/5. Sending a P sample first
+made both actions work. This reproduces the symptom in the lab. It
+does not establish which dial value the physical camera returned.
+
+The same test passed with `controls_revision.revise` applied to the
+1.G operations in a temporary emulator image. The revised callback uses
+setting 36 only when the dial service returns zero. It accepts programs
+3 through 6 (P/A/S/M). The same probe replaces the six added overlay
+labels and Min shutter with sentence case. It does not change the
+original 1.G spec or pin. Run these commands from the repository root
+under the heavy-job wrapper to repeat the probe:
+
+```sh
+python3 -I "research_notes/E-P3 live view/test_controls_revision.py"
+python3 -I - <<'PY'
+import json, os, subprocess, sys, tempfile
+from pathlib import Path
+sys.path.insert(0, "research_notes/E-P3 live view")
+from build_controls import apply, verify
+from controls_revision import revise
+
+spec = json.loads(Path("builds/e-p3-v27-controls.json").read_bytes())
+revise(spec["ops"])
+stock = (Path("firmware") / spec["stock"]).read_bytes()
+image, edits = apply(stock, spec["ops"])
+assert not verify(stock, image, edits)
+with tempfile.TemporaryDirectory(dir="build") as folder:
+    probe = Path(folder) / "probe.bin"
+    probe.write_bytes(image)
+    subprocess.run(["build/node/bin/node", "--test", "--test-concurrency=1",
+                    "--test-reporter=tap", "emulator/e085/actions.test.mjs",
+                    "emulator/e085/aids.test.mjs"],
+                   env=dict(os.environ, E085_COLD_IMAGE=str(probe),
+                            E085_LIVE_CONTROLS=str(probe)), check=True)
+PY
+```
+
+The same cold start did not explain the display failure. With Peaking,
+Focus meter and Zebra selected by menu keys, the synthetic chart produced
+11,312 img3 pixels in MF, zero on image-only INFO and 11,312 again on
+return. The result held after switching to P, A and M and when selecting
+MF before enabling the aids. The lab uses simulated sensor buffers, a
+folded flash and no lens.
+
+#### Mechanism state during live view
+
+The lab intercepts mechanism requests at `0x6E818246`. For command 7
+the original handler at `0x6E8184C9` queues the packet at `0x6E818501`
+when offsets 36 and 32 are zero. The queue drain at `0x6E818B0B` passes
+the pointer at offset 8 to `0x6E818EAF`. This routine maps mode 1 to
+state 4 (HSSC) and calls the state writer at `0x6E818F0D`. The firmware
+names the states at `0x6E988B9A` and selects them via `0x6E988CA8`.
+The live stream request has a null mode pointer. The repeating exposure
+requests with callback `0x6E8787C1` carry mode 1. The old emulator
+returned the exposure samples without running this state transition.
+
+`emulator/e085/camtop.mjs` observes those requests, checks the pointed
+mode is still current, then runs the guest routine at idle. It does not
+write the state byte. Set `E085_LIVE_CONTROLS` to the original 1.G file
+and run the two Node test files above. Both regressions fail on 1.G:
+
+- `E085: both Fn actions with the native live mechanism state` sees
+  aspect 1 and GUI 2/3 even after a dial change.
+- `E085: menu-enabled MF meter, peaking and zebra with the native live
+  mechanism state` reads back all three choices but sees zero of the
+  expected 11,312 overlay pixels.
+
+All three regressions passed on the temporary image. The two Fn keys
+advanced the aspect and opened the actual Picture Mode choices. The
+meter, red peaking and magenta zebra appeared together. The separate
+interpreter checks exercised half-press priority, native AF handoff,
+the clean INFO screen and withdrawal on leaving HSSC.
+
+Targeted mutations caught 101/102: Python 34/34, JS 34/34, overlay
+12/12, Fn 21/22. The one equivalent Fn mutation changes the branch
+displacement at +0xC7 from 13 to 15. It skips `cmp 1` only for a
+nonzero dial result. The preceding comparison with zero gives the
+same signed less-than decision for every nonzero result. Both paths
+still check the upper bound. The Fn interpreter covered 108/108
+instructions and 50/50 branch outcomes. Maximum CRAP was 29.68 in
+the Fn interpreter test's `check`; no changed function exceeded 30.
+
+The probe accepts IDLE and HSSC only. It retains the half-press, GUI,
+display and AF checks. The lab replays one live transition. It does not
+measure how long the camera stays in HSSC or which modes a lens selects.
+
+#### Min shutter remains open
+
+With 1.G in A, fixed nonzero samples on the fifth statistics plane
+changed the saved exposure. A uniform 256 gave 1/13 s at ISO 1600 and
+512 gave 1/4000 s at ISO 200. Both settings (1/30 and 1/180) agreed at
+those extremes. Fixed samples do not respond to the camera's chosen
+exposure. They establish neither the brightness of a real scene nor
+what happens between the ISO limits. The probe changes only this row's
+label. A physical example needs the selected and actual speeds, ISO,
+Auto ISO ceiling, focal length and mode.
 
 ### Combined six-slot reference
 

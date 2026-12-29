@@ -65,14 +65,29 @@ press:
 	bne pass
 ready:
 	movbu (0x605aed0d),d0
+#ifdef LIVE_CONTROLS
+	/* Normal preview AE reports HSSC. Keep the half-press check. */
+	cmp 4,d0
+	beq check_shutter
+#endif
 	cmp 0,d0
 	bne pass
+check_shutter:
 	movbu (0x60551932),d0
 	cmp 0,d0
 	bne pass
-	/* The UI_IN service maps P, A, S, M to 1..4. It returns zero
-	   before the first dial sample. Never infer a dial from the GUI. */
+	/* The UI_IN service maps P, A, S, M to 1..4. */
 	call DIAL,[d2,d3,a2],16
+#ifdef LIVE_CONTROLS
+	/* Before the first dial sample use the mode controller's active
+	   exposure program (P..M = 3..6). A sampled dial always wins. */
+	cmp 0,d0
+	bne sampled
+	mov 36,d0
+	call INFO_GET,[d2,d3],16
+	add -2,d0
+sampled:
+#endif
 	cmp 1,d0
 	blt pass
 	cmp 4,d0

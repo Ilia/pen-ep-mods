@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 
 export function combinedBody(e) {
   return e.r32(0x6ee88388) === 0x6e87a923;
@@ -56,6 +57,11 @@ export function filmBody(e) {
 // prepare independently of the version printed by the firmware.
 function overlayBody(e) {
   const call = Buffer.from(e.rd(0x6ea6d003, 7)).toString('hex');
+  if (call === 'dd070200000000') {
+    assert.equal(createHash('sha256').update(e.rd(0x6ea6d000, 3020)).digest('hex'),
+      '6b05f6e1fd1e666f9945c26a84cdcebfc17fc887d7665a86360b567c9410733e', 'live HSSC overlay');
+    return 'Z';
+  }
   if (call === 'dd030200000000') {
     // B and Z enter prepare at the same address, with different stack frames.
     const entry = Buffer.from(e.rd(0x6ea6d206, 5)).toString('hex');

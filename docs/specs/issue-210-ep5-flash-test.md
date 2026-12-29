@@ -60,6 +60,10 @@ operations; see the [foundation spec](issue-149-ep5-feasibility.md).
 
 ## Checked on the computer, not on a camera
 
+Apply the [E-P5 settings checks](../../bodies/e-p5/SETTINGS.md) to this
+test and later E-P5 builds. The label test must behave like stock at
+every matching checkpoint.
+
 The four-block round trip passed. Five text bytes and two checksum
 bytes differ. MAIN, blocks 2 and 3, all headers and the model ID match
 stock. The builder passed the E108 routine checks. Four deliberate

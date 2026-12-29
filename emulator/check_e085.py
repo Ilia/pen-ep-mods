@@ -145,8 +145,28 @@ def combined_body(main: bytes) -> bool:
     return main[0x47DBE0:0x47DBEA] == "2.7\0\0".encode("utf-16le")
 
 
-def controls_trial(main: bytes) -> bool:
-    return main[0x47DBE0:0x47DBEA] == "%X.G\0".encode("utf-16le")
+def controls_trial(main: bytes) -> str:
+    for version in ("G", "H"):
+        if main[0x47DBE0:0x47DBEA] == f"%X.{version}\0".encode("utf-16le"):
+            return version
+    return ""
+
+
+def check_live_controls(image: Path) -> None:
+    # Only the two archived files predate the camera regression. A new
+    # image with the same display version must exercise all three cases.
+    if sha256(image.read_bytes()).hexdigest() in {
+        "1d44fe69b74ecc91862f2f5ab81752907c7184f7f0549c130cc91fcd1bf37e57",
+        "15818364612284a2136d85222a24190acfde8838e0779fabbe89f1c5042c2790",
+    }:
+        return
+    run_replays(image, "E085_COLD_IMAGE", {
+        "actions.test.mjs": "E085: both Fn shortcuts before the first dial change",
+    })
+    run_replays(image, "E085_LIVE_CONTROLS", {
+        "actions.test.mjs": "E085: both Fn actions with the native live mechanism state",
+        "aids.test.mjs": "E085: menu-enabled MF meter, peaking and zebra with the native live mechanism state",
+    })
 
 
 def check_loadprobe(stock: bytes, main: bytes, mode: str, image: Path) -> None:
@@ -171,7 +191,7 @@ def development_body(main: bytes, versions: str) -> bool:
         if main[at:at+10] == f"%X.{v}\0".encode("utf-16le"):
             return True
     # Both later builds inherit 1.Z's shooting aids. Only 2.7 has a reader.
-    return "Z" in versions and (combined_body(main) or controls_trial(main))
+    return "Z" in versions and (combined_body(main) or bool(controls_trial(main)))
 
 
 def check_aspects(stock: bytes, main: bytes, image: Path) -> None:
@@ -236,10 +256,16 @@ def check_descriptions(stock: bytes, main: bytes, image: Path) -> None:
             tests["min-shutter.test.mjs"] = "E085: MIN SHUTTER preserves the stock popup, neighbours and saved speed"
             tests["stock-buttons.test.mjs"] = "E085: default Fn assignments preserve the M-mode meter and full LCD"
         run_replays(image, "E085_EXIF_IMAGE", tests)
+        if combined_body(main) or trial:
+            check_live_controls(image)
+            run_replays(image, "E085_METERING_IMAGE", {
+                "min-shutter.test.mjs": "E085: Auto ISO responds to the menu speed before reaching its ceiling",
+            })
         if trial:
-            run_replays(image, "E085_CONTROLS_IMAGE", {
-                "raw-capture.test.mjs": "E085: BODY 1.G ignores LUT files and saves built-in names in RAW and JPEG",
-                "version.test.mjs": "E085: Setup shows BODY 1.G and preserves the other component formats",
+            variable = "E085_REVISED_IMAGE" if trial == "H" else "E085_CONTROLS_IMAGE"
+            run_replays(image, variable, {
+                "raw-capture.test.mjs": f"E085: BODY 1.{trial} ignores LUT files and saves built-in names in RAW and JPEG",
+                "version.test.mjs": f"E085: Setup shows BODY 1.{trial} and preserves the other component formats",
             })
 
 

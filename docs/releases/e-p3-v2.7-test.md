@@ -20,14 +20,40 @@ changes. An empty card alone does not skip the reader's file opens.
    Live Control and check the same ratio is still selected. Use LF + RAW
    for the shots above. Restart on TRI-X 400 and 5:4 to check persistence
    before returning to Natural and 4:3.
-2. **BODY 1.G — controls and live display.** Use the [short camera
-   sequence](#body-1g-camera-sequence) below. This build has no custom
-   reader. Leave any `LOOKS` files alone.
+2. **Controls and live display.** [BODY 1.G](#body-1g-camera-sequence)
+   failed. The [1.H retest](#body-1h-retest) targets those failures.
+   Neither version includes the custom reader.
 3. **BODY 2.7 — add the reader last.** After the previous groups pass,
    first start without `LOOKS`. Then try one known file, then all ten. Only
    power cycles are needed to change look files. Stop on a blank screen,
    restart loop, failed save or unresponsive controls. Record the last
    action and filename before changing firmware.
+
+### BODY 1.H retest
+
+**Pending emulator checks.** Keep IS OFF on this body. Use a charged
+battery, English, P, single drive and the normal INFO display.
+
+1. Assign Picture Mode to Fn1 and Image Aspect to Fn2. Restart without
+   moving the mode dial. Check **Setup → Firmware → Body 1.H**. Return
+   to shooting and release the shutter button fully. Press Fn2 once:
+   the aspect should advance. Press Fn1 once: the Picture Mode choices
+   should open immediately. Swap the assignments and try both again.
+2. In MF, turn on **Focus meter** and **Peaking** in Custom A. Turn the
+   focus ring past a sharp edge. Check that the meter responds and
+   **Peaking level** changes how much of the edge lights up. Switch to
+   AF and check that the original Face Priority choice returns.
+3. In Custom D enable **Battery %**, **Film name** and **Zebra**.
+   Select a film and frame a bright highlight. Check the name, percentage
+   and stripes. Cycle INFO to the clean display and back. Half-press,
+   enter MENU and return. Check for stuck marks and a missed first press.
+4. Check **Min shutter** in Custom E using the [25 mm comparison](#body-1g-camera-sequence)
+   if it is still outstanding. Save a RAW + JPEG pair. Check immediate
+   review, playback and the first MENU press. Restart and check the saved
+   button assignments, aids and speed.
+
+Stop on a hang, restart, blank display or failed save. Note the last
+action and the filename if there is one.
 
 ### BODY 1.G camera sequence
 
@@ -41,8 +67,14 @@ are unconfirmed. The owner requested sentence case for the new rows.
 **Checks on the installed 1.G, no update required:** With the shutter
 released, try both shortcuts before and after turning P → A → P. In MF
 with Focus meter on, cycle INFO back to the normal display. Check whether
-Battery % and the film name on an ART look appear there. For Min shutter,
-note the selected speed, the actual speed and ISO, and the Auto ISO limit.
+Battery % and the film name on an ART look appear there.
+
+At 25 mm and f/4 the owner saw 1/60 s at the ISO 3200 ceiling for both
+Min shutter settings. For a comparison below the ceiling, use A, f/4,
+Auto ISO, flash off, X-Sync 1/180 and the same 25 mm lens. With Min shutter
+at 1/30, find a brighter scene giving about 1/60 s at ISO 400–800.
+Change only Min shutter to 1/180. Record both shutter speeds and ISOs
+on half-press or in playback.
 
 ### Checked on the computer, not on a camera
 
@@ -53,8 +85,10 @@ reproduce both missed actions even after a dial change, plus the missing
 meter, peaking and zebra. They run the camera's own state transition
 from a live exposure request. All three checks passed on the revised
 emulator image. The physical state, lens response and LCD
-timing remain unmeasured. The dark Auto ISO check reaches the ISO ceiling,
-so it cannot show whether the speed changes before that point.
+timing remain unmeasured. In the [Auto ISO comparison](../specs/issue-201-e-p3-min-shutter.md#metering-a-uniform-scene)
+the faster menu setting raised both shutter speed and ISO in A and P.
+Both settings allowed slower speeds at the ISO ceiling. The lab uses
+synthetic light, no lens and an ISO 1600 ceiling.
 
 ### Original 1.G sequence
 

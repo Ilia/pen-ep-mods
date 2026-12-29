@@ -8,12 +8,34 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from build_controls import ROOT
-from controls_revision import build_fn, revise
+from controls_revision import build, build_fn, revise
 
 
 class Revision(unittest.TestCase):
     def setUp(self):
         self.ops = json.loads((ROOT / "builds/e-p3-v27-controls.json").read_bytes())["ops"]
+
+    def test_rebuild_live_trial(self):
+        result = build()
+        self.assertEqual(result, json.loads((ROOT / "builds/e-p3-v27-controls-live.json").read_bytes()))
+        self.assertEqual(result["name"], "e-p3-v27-controls-live")
+        self.assertIn("#201", result["description"])
+        ops = result["ops"]
+        self.assertEqual(len(ops), len(self.ops))
+        self.assertEqual([i for i, old in enumerate(self.ops) if ops[i] != old], [8, 390, 515, 566, 578])
+        self.assertEqual(bytes.fromhex(ops[8]["new"]).decode("utf-16le"), "%X.H\0")
+
+    def test_refuses_bad_repack(self):
+        with patch("build_controls.build", return_value={"ops": self.ops, "stock": "test"}), \
+                patch.object(Path, "read_bytes", return_value=b"stock"), \
+                patch("controls_revision.revise"), \
+                patch("build_controls.apply", return_value=(b"trial", {})), \
+                patch("build_controls.verify", return_value=["bad checksum"]) as verify:
+            with self.assertRaisesRegex(ValueError, "bad checksum"):
+                build()
+            verify.return_value = []
+            with self.assertRaisesRegex(ValueError, "differs from the live controls trial"):
+                build()
 
     def test_menu_labels(self):
         before = bytes.fromhex(self.ops[566]["new"])

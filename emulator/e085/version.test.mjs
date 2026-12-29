@@ -7,8 +7,9 @@ import { setProbes } from '../../third_party/om-emu/emu/src/core/interp.mjs';
 import { STOCK } from '../check_e085_lv.mjs';
 import { boot, display, plane, press } from './session.mjs';
 
+const revised = process.env.E085_REVISED_IMAGE;
 const trial = process.env.E085_CONTROLS_IMAGE;
-const image = trial || process.env.E085_EXIF_IMAGE;
+const image = revised || trial || process.env.E085_EXIF_IMAGE;
 const format = 0x6f0584cd, draw = 0x6f058515;
 
 async function firmwareScreen(file, version) {
@@ -52,14 +53,16 @@ async function firmwareScreen(file, version) {
   assert.ok(calls.length > 0, 'BODY version format call');
   for (let i = 0; i < calls.length; i += 2) {
     const dest = calls[i][3];
-    const fmt = { '1.6': '%X.%X', '1.G': '%X.G', '2.7': '2.7' }[version];
+    const fmt = { '1.6': '%X.%X', '1.G': '%X.G', '1.H': '%X.H', '2.7': '2.7' }[version];
     assert.deepEqual(calls[i], [format, body, fmt, dest, 1, 6]);
     assert.deepEqual(calls[i + 1], [draw, dest, `${version}\0`]);
   }
   return createHash('sha256').update(display(e, plane(e)).rgb).digest('hex');
 }
 
-const [version, digest] = trial
+const [version, digest] = revised
+  ? ['1.H', '33f40b060f555f5cb405301a8832dcfdf8ef26b4f31ef90d524e04f858082c5f']
+  : trial
   ? ['1.G', '86141f352b5b810b6e962ebfe1d5f04360fd48328e38667e240bc4f860a90f20']
   : ['2.7', '068bcdcb95507dd2948710ff6c8a0a0ac62287150c4098859a458c71d578088b'];
 if (image) test(`E085: Setup shows BODY ${version} and preserves the other component formats`, async () => {

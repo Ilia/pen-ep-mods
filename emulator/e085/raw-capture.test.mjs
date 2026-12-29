@@ -8,7 +8,9 @@ import { boot, capture, press } from './session.mjs';
 import { field } from './photo.mjs';
 import { runStart } from './lv.mjs';
 
-const controls = process.env.E085_CONTROLS_IMAGE;
+const revised = process.env.E085_REVISED_IMAGE;
+const controls = revised || process.env.E085_CONTROLS_IMAGE;
+const trialVersion = revised ? 'H' : 'G';
 const candidate = controls || process.env.E085_EXIF_IMAGE;
 const names = [undefined, 'Card 1', 'Card 2', 'Card 3', 'Card 4', 'Card 5', 'Card 6', undefined, 'Portra 400'];
 const shots = [
@@ -117,7 +119,7 @@ function noReaderStart(lab) {
     if (/LOOKS/i.test(path)) lab.lookOpens.push(path);
   });
   const obs = runStart(lab);
-  assert.equal(Buffer.from(e.rd(0x6ea7f000, 10)).toString('utf16le'), '%X.G\0');
+  assert.equal(Buffer.from(e.rd(0x6ea7f000, 10)).toString('utf16le'), `%X.${trialVersion}\0`);
   assert.deepEqual([...e.rd(0x6ea78810, 3)], [0, 0, 0]);
   return obs;
 }
@@ -149,5 +151,5 @@ async function captureSeries(trial) {
     files.map(f => f.data));
 }
 
-if (controls) test('E085: BODY 1.G ignores LUT files and saves built-in names in RAW and JPEG', () => captureSeries(true));
+if (controls) test(`E085: BODY 1.${trialVersion} ignores LUT files and saves built-in names in RAW and JPEG`, () => captureSeries(true));
 else test('E085: RAW Natural and paired ART files preserve the recorded effects and colour data', () => captureSeries(false));

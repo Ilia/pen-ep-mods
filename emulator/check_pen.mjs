@@ -93,8 +93,9 @@ function checkExif(p) {
   assert.deepEqual(tiff.subarray(offset, offset + 32), marker);
 }
 
-function controlsTrial() {
-  return main.toString('utf16le', 0x47dbe0, 0x47dbea) === '%X.G\0';
+function controlsVersion() {
+  const marker = main.toString('utf16le', 0x47dbe0, 0x47dbea);
+  return marker === '%X.H\0' ? '1.H' : marker === '%X.G\0' ? '1.G' : null;
 }
 
 function checkE085Exif(p, example) {
@@ -102,7 +103,7 @@ function checkE085Exif(p, example) {
   const stockEntry = Buffer.from('430c2c4949', 'hex');
   const jump = Buffer.from('dca32bfaff', 'hex');
   const installed = !entry.equals(stockEntry);
-  if (controlsTrial() || main.toString('utf16le', 0x47dbe0, 0x47dbea) === '2.7\0\0') {
+  if (controlsVersion() || main.toString('utf16le', 0x47dbe0, 0x47dbea) === '2.7\0\0') {
     assert.deepEqual(entry, stockEntry, 'combined EXIF prologue');
     assert.equal(example, -1, 'cannot overlay a fixture on an installed EXIF hook');
     addRegion({ base: 0, size: 0x10000, kind: K_RAM, off: DRAM_OFF + 0x1400000, name: 'core ID' });
@@ -506,9 +507,11 @@ function checkMenu(installed, moved) {
   checkMenuLayout(installed, moved);
   if (!installed) return;
   for (const [start, end, digest] of [
-    [0x6ea71000, 0x6ea7172a, moved && !controlsTrial() ? '022fd6549998a8d63377af4a72aea4b90de6a9a3f5830994a4edf48bcfeba4a6'
+    [0x6ea71000, 0x6ea7172a, moved && !controlsVersion() ? '022fd6549998a8d63377af4a72aea4b90de6a9a3f5830994a4edf48bcfeba4a6'
       : 'bae304ba5bf0dce743b341c60e0f9e099bd0ec75833574ceb3576d53a2dd3e5d'],
-    [0x6ea75100, 0x6ea761c0, moved ? 'c2bdd53b4aec43ba28da0ee936f968d463fa92b2913ec0f0642e93567d226b8e'
+    [0x6ea75100, 0x6ea761c0, controlsVersion() === '1.H'
+      ? 'f08fee661e860aa906a7347cb6316ca8fcfec2646c38adacce9580828242470d'
+      : moved ? 'c2bdd53b4aec43ba28da0ee936f968d463fa92b2913ec0f0642e93567d226b8e'
       : 'bb266fe69898b45f2943f633f485c4f3280489d9e8cf3e80c19f5e2cd993577b'],
   ]) {
     const data = main.subarray(start - base, end - base);
@@ -522,6 +525,8 @@ function checkOverlay(installed, meter, menu, marks, combined) {
   if (!installed) return;
   const [length, size, digest] = combined
     ? [3088, 40, '8b9d387aca1a2cbae1b17d06480bce7fed9d4f88b01bb20385c8f7d4e1d6211b']
+    : controlsVersion() === '1.H'
+    ? [3020, 40, '6b05f6e1fd1e666f9945c26a84cdcebfc17fc887d7665a86360b567c9410733e']
     : marks
     ? [3016, 40, '4355a7b29532bea9fcd40b590f5c42e438eb744801825cea80e6b32d6f2b6a69']
     : menu ? [2410, 32, 'e69e6ed32ef0862e6bec3d3960495c62244dd3cc0cd3b3f3c4549b212bc34acf']
@@ -550,19 +555,22 @@ function checkBank() {
 }
 
 function checkNoReader() {
+  const body = controlsVersion();
   for (const [at, bytes] of [
     [0x6e70a0b3, 'dd6574f1ff0008'], [0x6e89b153, 'fccc00000008'], [0x6e794786, 'ddcf3314000004'],
     [0x6ea78810, '000000'],
-  ]) assert.equal(Buffer.from(dbgRead(at, bytes.length / 2)).toString('hex'), bytes, `1.G site ${at.toString(16)}`);
-  assert.ok(!main.includes('C:\\LOOKS\\'), '1.G contains a LUT path');
+  ]) assert.equal(Buffer.from(dbgRead(at, bytes.length / 2)).toString('hex'), bytes, `${body} site ${at.toString(16)}`);
+  assert.ok(!main.includes('C:\\LOOKS\\'), `${body} contains a LUT path`);
   for (const [at, size, digest] of [
+    [0x6ea6ca00, 510, body === '1.H' ? '6bf063c7ea8d2182c190104969e694ca25a831f9aceb1723fcf8f9c7fd362dd1'
+      : '82e8c7319a961c36d5fcf778fa5e14a1f445ee77a5c2d1531ece9dd7e4e43102'],
     [0x6ea71900, 0x2e00, 'f80cde511df9c8e429a09ebd12811dc23d6981bb6c1e07b8833f5f33c6833034'],
     [0x6ea77000, 0x800, '1d5b8b10905aad33a6ffc148657d2200fb75327a211e67a4e2a34a24ab4b3d63'],
     [0x6ea6e000, 8968, '212e1887d69b6d141bd43222d127c6a6ad8a7b42b8aeb0595c5a4f4deb4050a1'],
     [0x6e87a700, 115, '5833a3e1112bcc3b987ae3e415d6fb9433687c9b10ebd785807558d78a8792de'],
     [0x6e87a840, 94, '777304b887d90b221281b1f26135217491d43ff8ec4332685f1d2ea833e01b25'],
-  ]) assert.equal(createHash('sha256').update(dbgRead(at, size)).digest('hex'), digest, `1.G code ${at.toString(16)}`);
-  console.log('PASS E085: BODY 1.G built-ins only, MOV resume and corrected SCP badges');
+  ]) assert.equal(createHash('sha256').update(dbgRead(at, size)).digest('hex'), digest, `${body} code ${at.toString(16)}`);
+  console.log(`PASS E085: BODY ${body} built-ins only, MOV resume and corrected SCP badges`);
 }
 
 function checkLoader(installed, settings, overlay, combined) {
@@ -571,7 +579,7 @@ function checkLoader(installed, settings, overlay, combined) {
   assert.equal(call, installed ? entry : '004208fca4705e6060', 'E085 loader entry');
   if (!installed) return;
   if (combined) return checkBank();
-  if (controlsTrial()) return checkNoReader();
+  if (controlsVersion()) return checkNoReader();
   const code = main.subarray(0x475be0, 0x475be0 + (settings ? 1530 : 1474));
   const expected = settings ? '81786af45be225afbe180a3e3ad601da3cb408e37a65c9cf70d36d1b53f29767'
     : '1fd7b2c33367cebec42bbaf084f1b57a47423ea022e76fd61041e0135da0e8fe';
@@ -620,7 +628,7 @@ function checkFacePriority(combined) {
 function checkFilmHooks() {
   const marker = main.toString('utf16le', 0x47dbe0, 0x47dbea);
   const combined = marker === '2.7\0\0';
-  const controls = combined || controlsTrial();
+  const controls = combined || !!controlsVersion();
   if (controls) checkStockExposure();
   checkFacePriority(controls);
   const marks = controls || marker === '%X.Z\0';
@@ -836,8 +844,8 @@ if (code === '126') {
     checkLiveWindow({ enter, until, ctx, out }, code, choices === 9);
     const combined = main.toString('utf16le', 0x47dbe0, 0x47dbea) === '2.7\0\0';
     if (combined) addRegion({ base: 0xae601420, size: main.length, kind: K_RAM, off: DRAM_OFF, name: 'uncached MAIN' });
-    if (combined || controlsTrial()) assert.equal(choices, 9, 'combined aspect count');
-    checkReviewArea({ enter, until, ctx, out, stack, done }, code, choices === 9, combined || controlsTrial());
+    if (combined || controlsVersion()) assert.equal(choices, 9, 'combined aspect count');
+    checkReviewArea({ enter, until, ctx, out, stack, done }, code, choices === 9, combined || !!controlsVersion());
     const strict = checkE085Art(process.argv.includes('--verify-looks'));
     checkE085Exif(p, process.argv.indexOf('--exif-example'));
     console.log('PASS E085: live windows, both immediate review scalers, multi-exposure review and overrides');

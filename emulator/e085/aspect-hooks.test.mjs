@@ -1,10 +1,13 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { checkAspectHooks, checkExtendedBody } from './aspect-hooks.mjs';
 
 test('E085: the extended BODY label and installed serializer must agree', () => {
-  for (const version of [...'WLCVSTOMBZG', '2.7']) {
-    const combined = version === '2.7' || version === 'G';
+  const spec = JSON.parse(readFileSync(new URL('../../builds/e-p3-v27-controls-live.json', import.meta.url)));
+  const linked = Buffer.from(spec.ops.find(op => op.block === 0 && Number(op.offset) === 0x46bbe0).new, 'hex');
+  for (const version of [...'WLCVSTOMBZGH', '2.7']) {
+    const combined = version === '2.7' || version === 'G' || version === 'H';
     const label = combined ? 'Z' : version;
     const entry = combined || label === 'W' ? '430c2c4949' : 'dca32bfaff';
     const output = Buffer.from(combined ? 'dcf926faffcb' : '5c0cf16f5b10', 'hex');
@@ -15,7 +18,8 @@ test('E085: the extended BODY label and installed serializer must agree', () => 
     const wait = Buffer.from(overlay ? 'dc99201d00cbcbcbcb'
       : 'ST'.includes(label) ? 'dc99c01d00cbcbcbcb' : '004208fca4705e6060', 'hex');
     const store = Buffer.from(overlay ? 'dc51cb1d00cb' : 'fc814000909a', 'hex');
-    const prepare = Buffer.from({ O: 'ddd60000000000', M: 'dd470100000000', B: 'dd030200000000', Z: 'dd030200000000' }[label] ?? '', 'hex');
+    const prepare = version === 'H' ? linked.subarray(3, 10)
+      : Buffer.from({ O: 'ddd60000000000', M: 'dd470100000000', B: 'dd030200000000', Z: 'dd030200000000' }[label] ?? '', 'hex');
     const prologue = Buffer.from({ B: 'cff0f8fecc', G: 'cff0f8febc', Z: 'cff0f8febc', '2.7': 'cff0f8feb4' }[version] ?? '', 'hex');
     const shot = Buffer.from('TOMBZ'.includes(label) ? 'dc2c3b2e00cbcbcbcb' : '900026633af16af052', 'hex');
     const live = Buffer.from('TOMBZ'.includes(label) ? 'dc5cb01d00cbcb' : 'f852509053f178', 'hex');
@@ -25,9 +29,17 @@ test('E085: the extended BODY label and installed serializer must agree', () => 
       rd: (a, n) => new Map([[0x6ea7f000, marker], [0x6e8d7b5d, bytes], [0x6e8d8007, output],
         [0x6e8a1d78, blend], [0x6e79402b, site], [0x6e89af67, wait],
         [0x6e793cd4, shot], [0x6e89c7f0, live], [0x6e8904c3, store], [0x6ea6d003, prepare],
-        [0x6ea6d206, prologue]]).get(a).subarray(0, n),
+        [0x6ea6d000, linked], [0x6ea6d206, prologue]]).get(a).subarray(0, n),
     };
     checkExtendedBody(e);
+    if (version === 'H') {
+      linked[3019] ^= 1;
+      assert.throws(() => checkExtendedBody(e), /live HSSC overlay/);
+      linked[3019] ^= 1;
+      marker.write('%X.G\0', 'utf16le');
+      assert.throws(() => checkExtendedBody(e), /film BODY marker/);
+      marker.write('%X.H\0', 'utf16le');
+    }
     for (const field of [bytes, output, marker, prepare, prologue]) {
       for (let i = 0; i < field.length; i++) {
         field[i] ^= 1;

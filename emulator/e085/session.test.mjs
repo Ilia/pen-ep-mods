@@ -11,7 +11,7 @@ import { STOCK } from '../check_e085_lv.mjs';
 import { attachFrames, jmpBytes } from './frames.mjs';
 import { A, BASE, CALL, CELLS, callAt, openLab, replayFor, runStart, shootingDisplay, startupChecks, stopAtIdle } from './lv.mjs';
 import { checkBurstFiles, checkPhoto } from './photo.mjs';
-import { checkLcdReview, checkRelease, observeReview } from './recview.mjs';
+import { checkLcdReview, checkRelease, checkReview, observeReview, reviewTrace } from './recview.mjs';
 import { copyEnd, extension, resetCopy } from './reset-copy.mjs';
 import { checkAspectHooks, checkExtendedBody } from './aspect-hooks.mjs';
 import { checkAspectStrip, checkShootingIcon, checkWindow } from './strip.mjs';
@@ -495,6 +495,27 @@ test('AE refreshes only the active cells of the fifth DMA plane before completio
   }
   assert.equal(stats.commands, 4);
   assert.equal(defaults, 2, 'no duplicate mechanism completion');
+  const settings = 640;
+  stats.brightness = 0;
+  submit();
+  assert.throws(pending.shift()[1], /invalid AE request/);
+  ram.writeUInt32LE(settings, packet + 4);
+  for (const [light, tv, sv, av, value] of [
+    [0, 5, 7, 2, 400], [1, 5, 7, 2, 800], [1, 6, 7, 2, 400],
+    [1, 6, 8, 2, 800], [1, 6, 8, 3, 400], [0, -1, 1.5, 2, 566],
+    [0, 5, 3, 2, 25], [2, 5, 10, 2, 8191],
+  ]) {
+    stats.brightness = light;
+    for (const [i, v] of [tv, sv, av].entries()) ram.writeInt16LE(v * 256, settings + 2 + 2 * i);
+    data.fill(255);
+    submit();
+    stats.brightness = -10; // An in-flight frame belongs to the previous scene.
+    pending.shift()[1]();
+    for (let y = 0; y < 18; y++) {
+      for (let x = 0; x < 18; x++) expected.writeUInt32LE(value, 0x2400 + y * 128 + x * 4);
+    }
+    assert.deepEqual(posts.splice(0), [[[0x6e8787c1, packet, 0], expected]]);
+  }
   for (const [offset, invalid, reason] of [[28, 17, /grid/], [30, 19, /grid/],
     [16, 0x9ffffffc, /DRAM/], [16, 0xafffd304, /DRAM/]]) {
     if (offset === 16) ram.writeUInt32LE(invalid, descriptor + offset);
@@ -828,7 +849,7 @@ function checkResetCopy(rom, copied, running) {
   const marker = expected.toString('utf16le', 0x6ea7f000 - extension, 0x6ea7f00a - extension);
   if (marker === '%X.B\0') menuStartup(expected, 32);
   const marks = marker === '%X.Z\0' || marker === '2.7\0\0';
-  if (marks || marker === '%X.G\0') menuStartup(expected, 40);
+  if (marks || marker === '%X.G\0' || marker === '%X.H\0') menuStartup(expected, 40);
   if (marker === '2.7\0\0') {
     const state = 0x6ea71900 - extension;
     assert.deepEqual([0, 4, 8].map(i => expected.readUInt32LE(state + i)), [0xaea71a00, 0, 0], 'initial bank');
@@ -844,17 +865,17 @@ function checkResetCopy(rom, copied, running) {
   assert.ok(running.equals(expected), 'unexpected writes after segment-1 reset copy');
 }
 
-for (const [version, size] of [['B', 32], ['Z', 40], ['G', 40], ['2.7', 40]]) test(`menu reset permits only native row links, five AC samples and expected reader writes (${version})`, () => {
+for (const [version, size] of [['B', 32], ['Z', 40], ['G', 40], ['H', 40], ['2.7', 40]]) test(`menu reset permits only native row links, five AC samples and expected reader writes (${version})`, () => {
   const rom = Buffer.alloc(copyEnd - BASE);
   rom.write(version === '2.7' ? '2.7\0\0' : `%X.${version}\0`, 0x6ea7f000 - BASE, 'utf16le');
   rom.fill(255, 0x6ea75000 - BASE + size, 0x6ea75000 - BASE + 41);
   if (version === '2.7') rom.writeUInt32LE(0xaea71a00, 0x6ea71900 - BASE);
-  else if (version !== 'G') rom.write('C:\\LOOKS\\ART1.LUT\0', 0x6ea775e8 - BASE);
+  else if (version === 'B' || version === 'Z') rom.write('C:\\LOOKS\\ART1.LUT\0', 0x6ea775e8 - BASE);
   const copied = Buffer.from(rom.subarray(extension - BASE)), running = Buffer.from(copied);
   if (version === '2.7') {
     running.writeUInt32LE(0xaea71c00, 0x6ea71900 - extension);
     running.writeUInt32LE(1, 0x6ea71904 - extension);
-  } else if (version !== 'G') {
+  } else if (version === 'B' || version === 'Z') {
     running[0x6ea775f4 - extension] = 54;
     running[0x6ea78810 - extension] = 1;
   }
@@ -927,49 +948,6 @@ async function bootAspects(aspectOps, aspectImage) {
     assert.equal(Buffer.from(e.rd(0x6ea7f000, 10)).toString('utf16le'), marker);
   }
   return { lab, extended };
-}
-
-// GUI 2/3 can also mean that the restart before review never completed.
-// Observe the existing queue hooks: another breakpoint changes IRQ timing.
-function reviewTrace({ e, cpu }) {
-  const requests = [], replies = [];
-  const api = e.hooks.get(0x6e85ccc6), send = api.fn;
-  const result = e.hooks.get(0x6e85cd82), reply = result.fn;
-  api.fn = (...args) => {
-    const message = e.r32(cpu.R[cpu.SP] + 24);
-    if ((cpu.R[0] & 0xffff) === 113) {
-      const command = e.r32(message + 8);
-      if (command === 0x1b || command === 0x1c) requests.push([command, e.r32(message + 4)]);
-    }
-    return send(...args);
-  };
-  result.fn = (...args) => {
-    const record = cpu.R[7] >>> 0;
-    replies.push([e.r32(record + 4), e.r16(record)]);
-    return reply(...args);
-  };
-  return {
-    requests, replies,
-    stop() { api.fn = send; result.fn = reply; },
-  };
-}
-
-function checkReview(e, { requests, replies }, pairs = 2) {
-  const ids = new Set(requests.map(([, id]) => id));
-  assert.equal(ids.size, requests.length, 'reused review event');
-  for (const [cmd, id] of requests) {
-    assert.deepEqual(replies.filter(([event]) => event === id), [[id, 0]],
-      `TAKE_FUNC ${cmd.toString(16)} event ${id.toString(16)}`);
-  }
-  // Single shots always include the separate review pause. Some stock
-  // bursts do too; use the control for this replay, not the observed count.
-  const expected = pairs === 1 ? [0x1b, 0x1c] : [0x1b, 0x1c, 0x1b, 0x1c];
-  assert.deepEqual(requests.map(([cmd]) => cmd), expected, 'exposure and review');
-  assert.deepEqual(replies.map(([id]) => id).filter(id => ids.has(id)), [...ids], 'review reply order');
-  // 6efcfcd3 saves the controller; 6efbedfa sets its active object.
-  const shooting = e.r32(e.r32(0x6067cb98) + 60);
-  assert.equal(e.r32(shooting), 0x6f110918, 'shooting object');
-  assert.equal(e.r32(shooting + 76), 0x5100, 'shooting dispatcher not ready for MENU');
 }
 
 test('review requires both native restarts and a MENU-ready shooting object', () => {

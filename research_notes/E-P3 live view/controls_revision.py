@@ -1,11 +1,17 @@
-"""Changes for the next E085 controls trial. Keep BODY 1.G reproducible."""
+"""Build BODY 1.H from the camera-tested 1.G controls, still without a LUT reader."""
 from hashlib import sha256
+import json
+from pathlib import Path
+import sys
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import build_controls
 from build_v27 import build_fn
 from row_popup import LABELS, NAMES, label_data
 from build_overlay import E085, TICK, check_ranges, link
 
 ROWS = ("Battery %", "Focus meter", "Film name", "Peaking", "Peaking level", "Zebra")
+PIN = "f519d5ec977fe12cc74347b56c9fcfd9bdec19a3bf9e10def6b83ffd74079aa4"
 
 
 def revise(ops):
@@ -34,3 +40,26 @@ def revise(ops):
     names["new"] = label_data(ROWS + NAMES[6:]).hex()
     speed.update(new="Min shutter".encode("utf-16le").ljust(36, b"\0").hex(), note="English 136: Min shutter")
     check_ranges(ops)
+
+
+def build():
+    spec = build_controls.build()
+    ops = spec["ops"]
+    revise(ops)
+    ops[8].update(new="%X.H\0".encode("utf-16le").hex(), note="Display BODY 1.H in Setup > Firmware")
+    stock = (build_controls.ROOT / "firmware" / spec["stock"]).read_bytes()
+    image, edits = build_controls.apply(stock, ops)
+    errors = build_controls.verify(stock, image, edits)
+    if errors:
+        raise ValueError(errors)
+    if sha256(image).hexdigest() != PIN:
+        raise ValueError("BODY 1.H differs from the live controls trial")
+    spec.update(name="e-p3-v27-controls-live",
+                description="#201: E-P3 Group 2, BODY 1.H. Restore Fn before the first dial change and "
+                            "allow Fn and shooting aids during live exposure. Sentence-case menus. No LUT reader.",
+                sha256=PIN)
+    return spec
+
+
+if __name__ == "__main__":
+    Path(sys.argv[1]).write_text(json.dumps(build(), indent=2) + "\n")

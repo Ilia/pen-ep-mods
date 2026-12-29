@@ -34,7 +34,7 @@ const pictures = {
   100: '036fd16b43bf1753e6d3b14c4caae0cc6d159532e439741b48542022819118b5',
 };
 
-// BODY 1.G uses the 1.V lettering with four additional SCP masks.
+// Both controls trials use the 1.V lettering with four additional SCP masks.
 const corrected = {
   tiles: [...tiles.slice(0, 5),
     '9d6368e4286bd22e1d6ca1df2d31032fb706fb18f906fd9c9b448a7119ae4626',
@@ -52,7 +52,8 @@ const corrected = {
 };
 
 function references({ e }) {
-  return Buffer.from(e.rd(0x6ea7f000, 10)).toString('utf16le') === '%X.G\0' ? corrected
+  const marker = Buffer.from(e.rd(0x6ea7f000, 10)).toString('utf16le');
+  return ['%X.G\0', '%X.H\0'].includes(marker) ? corrected
     : { tiles, aspects, inactive: '5af8fda6f6c6c013b67683ccbb3826fc7fd43e44b1e51a899d2f28583b44f54d' };
 }
 

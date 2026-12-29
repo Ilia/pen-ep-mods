@@ -40,6 +40,47 @@ different path, `0x7E6FF72A`, calls `0x7E700496` (word +388) and
 and no restriction set bit 15 of the halfword at sp+34. Do not
 treat the restriction bits as colour channels.
 
+### Service and live job
+
+The constructor at `0x7E6A81BE` installs `0x7E902EB4`. Slot +100
+is `0x7E6AB706`, which calls `0x7E64BFF2`. Its range check at
+`0x7E64C105` accepts only 0, 1 and 2. Anything else takes the log
+path at `0x7E64C117` with a3 still zero. It can still send a request,
+but the colour field is None. `0x7E64DCF9` builds the 44-byte message
+with ID `0x4027` at +4, callback at +28, duration at +32, operation
+at +36 and colour at +40. In particular, sending 3 and 4 to the
+service cannot add red and yellow.
+
+`0x7E70202A` stores the controller colour at +388. `0x7E6FF6EE`
+builds the live job, preserving low mode bits when it sets bit 15.
+`0x7E3664B8` translates that bit to bit 14 of `0x605DE222`.
+The flag records whether peaking is active, not its colour.
+
+### ISP inputs
+
+`0x7E4F2FF0` and `0x7E4F3000` name effects 188 and 189 in their low
+bytes (`ART_EXPOSE_PEAKING_WHITE` and `ART_EXPOSE_PEAKING_BLACK`).
+`0x7E3A2482` maps 201 and 202 to these effects. Two parameter writers
+at `0x7E4072D0` and `0x7E407587` write 1 and 2 respectively for White
+and Black at parameter byte +109. The first sets bytes +97/+98
+to 14/10; the second leaves +97 alone and sets +98 to 12. Both set
++87 to 3. The blend setup at `0x7E407708` uses `0x0800` at +32 and
+calls `0x7E21474E` for +34, returning `0x0800` or `0xF800`. These
+are opposite signs if interpreted as signed 16-bit weights. They
+do not demonstrate selectable chroma. The separate lookups for
+indices 18 and 19 at `0x7E228F0B` and `0x7E228F1F` return different
+pointers but identical four-byte records within each colour pair.
+
+### Display path to check
+
+The call at `0x7E392626` passes `0xA087D0DC` as the image address
+table. Its third word, `0xA087D0E4`, goes to `0x9A900040` at
+`0x7E392B2C`. Bit 3 is enabled only with a nonzero pointer and a
+width of at least 16 at `0x9A9000BC`. `0x7E392D7F` writes the
+palette at `0x9A900380`. The current screen compositor covers
+`0x9A900044` through `0x9A90004C`, so a menu screenshot alone cannot
+establish the third image plane's contents, dimensions or ownership.
+
 ## Checks before a camera test
 
 1. Replay both native setting conversions, including disabled MF

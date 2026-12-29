@@ -146,7 +146,7 @@ def combined_body(main: bytes) -> bool:
 
 
 def controls_trial(main: bytes) -> str:
-    for version in ("G", "H", "J"):
+    for version in ("G", "H", "J", "K"):
         if main[0x47DBE0:0x47DBEA] == f"%X.{version}\0".encode("utf-16le"):
             return version
     return ""
@@ -179,6 +179,13 @@ def check_live_controls(image: Path) -> None:
         run_replays(image, "E085_WIDGETS_IMAGE", {
             "aids.test.mjs": "E085: five shooting aids with display bus address readback",
         })
+        if digest != "464bbe790afae09b84916eeb2963107163f8d9a4413c6d44fbf4de3f1b080ac0":
+            run_replays(image, "E085_ZEBRA_IMAGE", {
+                "actions.test.mjs": "E085: Zebra ignores bright row padding and keeps both real highlights at 3:2",
+            })
+            run_replays(image, "E085_ZEBRA_COVERAGE_IMAGE", {
+                "actions.test.mjs": "E085: clipped 3:2 video covers the entire LCD with Zebra regardless of row padding",
+            })
 
 
 def check_loadprobe(stock: bytes, main: bytes, mode: str, image: Path) -> None:
@@ -274,7 +281,8 @@ def check_descriptions(stock: bytes, main: bytes, image: Path) -> None:
                 "min-shutter.test.mjs": "E085: Auto ISO responds to the menu speed before reaching its ceiling",
             })
         if trial:
-            variable = {"G": "E085_CONTROLS_IMAGE", "H": "E085_REVISED_IMAGE", "J": "E085_DISPLAY_IMAGE"}[trial]
+            variable = {"G": "E085_CONTROLS_IMAGE", "H": "E085_REVISED_IMAGE",
+                        "J": "E085_DISPLAY_IMAGE", "K": "E085_ZEBRA_TRIAL"}[trial]
             run_replays(image, variable, {
                 "raw-capture.test.mjs": f"E085: BODY 1.{trial} ignores LUT files and saves built-in names in RAW and JPEG",
                 "version.test.mjs": f"E085: Setup shows BODY 1.{trial} and preserves the other component formats",

@@ -7,7 +7,7 @@ import test from 'node:test';
 import { A, BASE, CALL, callAt, openLab, replayFor, runStart, startupChecks } from './lv.mjs';
 import { boot, capture, display, enableAid, press, selectEnglish } from './session.mjs';
 import { checkLabel } from './overlay.mjs';
-import { filmBody } from './film-text.mjs';
+import { filmBody, lcdMarks } from './film-text.mjs';
 import { liveMechanism } from './camtop.mjs';
 import { checkMeter } from './meter.mjs';
 
@@ -34,8 +34,13 @@ function install(lab, file) {
 function chart({ e }, shift = 0) {
   const data = Buffer.alloc(1600 * 480, 255);
   for (let i = 0; i < data.length; i += 2) data[i] = 80;
-  data[240 * 1600 + 2 * (300 + shift)] = 250; // clipped and also an edge
-  data[240 * 1600 + 2 * (401 + shift)] = 120; // edge of exactly 40
+  // Place features in the source frame. Expected LCD positions stay
+  // fixed even when the firmware scales 640 video columns to 720.
+  const scale = lcdMarks(e) ? 640 / 720 : 1;
+  const clip = Math.floor((300 + shift) * scale);
+  const edge = Math.floor((400 + shift) * scale);
+  data[240 * 1600 + 2 * clip] = 250; // clipped and also an edge
+  data[240 * 1600 + 2 * (edge + 1)] = 120; // edge of exactly 40
   const frames = [0, 1, 2].map(i => e.r32(0x606065b0 + 16 * i) >>> 0);
   assert.deepEqual(frames, [0xada76300, 0xadb66300, 0xad986300]);
   for (const frame of frames) e.wr(frame, data);

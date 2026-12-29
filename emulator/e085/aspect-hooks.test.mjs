@@ -9,10 +9,10 @@ test('E085: the extended BODY label and installed serializer must agree', () => 
     const spec = JSON.parse(readFileSync(new URL(`../../builds/e-p3-v27-controls-${suffix}.json`, import.meta.url)));
     return Buffer.from(spec.ops.find(op => op.block === 0 && Number(op.offset) === 0x46bbe0).new, 'hex');
   };
-  const liveCode = overlayCode('live'), displayCode = overlayCode('display');
-  for (const version of [...'WLCVSTOMBZGHJ', '2.7']) {
-    const linked = version === 'J' ? displayCode : liveCode;
-    const combined = ['2.7', 'G', 'H', 'J'].includes(version);
+  const revisions = { H: overlayCode('live'), J: overlayCode('display'), K: overlayCode('zebra') };
+  for (const version of [...'WLCVSTOMBZGHJK', '2.7']) {
+    const linked = revisions[version] ?? revisions.H;
+    const combined = ['2.7', 'G', 'H', 'J', 'K'].includes(version);
     const label = combined ? 'Z' : version;
     const entry = combined || label === 'W' ? '430c2c4949' : 'dca32bfaff';
     const output = Buffer.from(combined ? 'dcf926faffcb' : '5c0cf16f5b10', 'hex');
@@ -23,7 +23,7 @@ test('E085: the extended BODY label and installed serializer must agree', () => 
     const wait = Buffer.from(overlay ? 'dc99201d00cbcbcbcb'
       : 'ST'.includes(label) ? 'dc99c01d00cbcbcbcb' : '004208fca4705e6060', 'hex');
     const store = Buffer.from(overlay ? 'dc51cb1d00cb' : 'fc814000909a', 'hex');
-    const prepare = ['H', 'J'].includes(version) ? linked.subarray(3, 10)
+    const prepare = revisions[version] ? linked.subarray(3, 10)
       : Buffer.from({ O: 'ddd60000000000', M: 'dd470100000000', B: 'dd030200000000', Z: 'dd030200000000' }[label] ?? '', 'hex');
     const prologue = Buffer.from({ B: 'cff0f8fecc', G: 'cff0f8febc', Z: 'cff0f8febc', '2.7': 'cff0f8feb4' }[version] ?? '', 'hex');
     const shot = Buffer.from('TOMBZ'.includes(label) ? 'dc2c3b2e00cbcbcbcb' : '900026633af16af052', 'hex');
@@ -37,10 +37,10 @@ test('E085: the extended BODY label and installed serializer must agree', () => 
         [0x6ea6d000, linked], [0x6ea6d206, prologue]]).get(a).subarray(0, n),
     };
     checkExtendedBody(e);
-    assert.equal(liveControls(e), version === 'H' || version === 'J');
-    if (version === 'H' || version === 'J') {
+    assert.equal(liveControls(e), ['H', 'J', 'K'].includes(version));
+    if (revisions[version]) {
       linked[linked.length - 1] ^= 1;
-      assert.throws(() => checkExtendedBody(e), version === 'J' ? /LCD bus overlay/ : /live HSSC overlay/);
+      assert.throws(() => checkExtendedBody(e), version === 'H' ? /live HSSC overlay/ : /LCD bus overlay/);
       linked[linked.length - 1] ^= 1;
       marker.write('%X.G\0', 'utf16le');
       assert.throws(() => checkExtendedBody(e), /film BODY marker/);

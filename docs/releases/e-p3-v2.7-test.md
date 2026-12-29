@@ -2,7 +2,7 @@
 
 ## Grouped camera trials
 
-**[BODY 1.H failed the display checks](#body-1h-retest). Hold combined 2.7.** The E-PL8 failed on camera
+**[BODY 1.K is the Zebra trial](#body-1k-zebra-trial). Hold combined 2.7.** The E-PL8 failed on camera
 after emulator passes. Separate the new SD reader from the display
 changes. An empty card alone does not skip the reader's file opens.
 
@@ -22,13 +22,33 @@ changes. An empty card alone does not skip the reader's file opens.
    before returning to Natural and 4:3.
 2. **Controls and live display.** [BODY 1.G](#body-1g-camera-sequence)
    failed. The [1.H retest](#body-1h-retest) confirmed both Fn actions.
-   [BODY 1.J](#body-1j-display-trial) targets the remaining display
-   faults. All three controls trials use built-in looks only.
+   [BODY 1.J](#body-1j-display-trial) restored the overlays but exposed
+   the Zebra faults. The controls trials use built-in looks only.
 3. **BODY 2.7 — add the reader last.** After the previous groups pass,
    first start without `LOOKS`. Then try one known file, then all ten. Only
    power cycles are needed to change look files. Stop on a blank screen,
    restart loop, failed save or unresponsive controls. Record the last
    action and filename before changing firmware.
+
+### BODY 1.K Zebra trial
+
+Keep IS OFF. Confirm BODY 1.K. Start in A, Natural, 3:2, with the
+shutter released. Use normal shooting information. Turn off peaking,
+focus meter, film name and battery percentage to isolate Zebra.
+
+1. Set Custom D → Zebra to High. Aim at an evenly lit midtone.
+   Check that the fixed pink strip on the right has gone.
+2. Fill the view with a white wall or sheet of paper. Increase exposure
+   until the whole centre is marked. Check whether the warning reaches
+   all four edges. Move a bright edge left and right across the picture.
+   Does the warning follow it? If a gap remains, photograph the LCD
+   with the aspect badge visible.
+3. Switch to 4:3, then 16:9. Check the warning reaches the edges of
+   the picture and leaves the black bars clear. Turn Zebra off and
+   check the marks disappear.
+
+Note any blinking with Zebra alone. This trial changes where the
+camera samples and draws marks, not when the display refreshes.
 
 ### BODY 1.J display trial
 

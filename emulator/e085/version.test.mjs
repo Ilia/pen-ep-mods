@@ -10,7 +10,8 @@ import { boot, display, plane, press } from './session.mjs';
 const revised = process.env.E085_REVISED_IMAGE;
 const trial = process.env.E085_CONTROLS_IMAGE;
 const displayTrial = process.env.E085_DISPLAY_IMAGE;
-const image = displayTrial || revised || trial || process.env.E085_EXIF_IMAGE;
+const zebraTrial = process.env.E085_ZEBRA_TRIAL;
+const image = zebraTrial || displayTrial || revised || trial || process.env.E085_EXIF_IMAGE;
 const format = 0x6f0584cd, draw = 0x6f058515;
 
 async function firmwareScreen(file, version) {
@@ -54,14 +55,16 @@ async function firmwareScreen(file, version) {
   assert.ok(calls.length > 0, 'BODY version format call');
   for (let i = 0; i < calls.length; i += 2) {
     const dest = calls[i][3];
-    const fmt = { '1.6': '%X.%X', '1.G': '%X.G', '1.H': '%X.H', '1.J': '%X.J', '2.7': '2.7' }[version];
+    const fmt = { '1.6': '%X.%X', '1.G': '%X.G', '1.H': '%X.H', '1.J': '%X.J', '1.K': '%X.K', '2.7': '2.7' }[version];
     assert.deepEqual(calls[i], [format, body, fmt, dest, 1, 6]);
     assert.deepEqual(calls[i + 1], [draw, dest, `${version}\0`]);
   }
   return createHash('sha256').update(display(e, plane(e)).rgb).digest('hex');
 }
 
-const [version, digest] = displayTrial
+const [version, digest] = zebraTrial
+  ? ['1.K', '1608a3167f0be4adeee0a41b88ddd81373d7542380af298b4033f4c047eec489']
+  : displayTrial
   ? ['1.J', 'e54b0a07afecd52a685af81ebaa974110add3d4d95500e2614aca6f7c9c00825']
   : revised
   ? ['1.H', '33f40b060f555f5cb405301a8832dcfdf8ef26b4f31ef90d524e04f858082c5f']

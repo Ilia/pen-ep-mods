@@ -53,6 +53,7 @@ export function filmBody(e) {
 
 function combinedMarker(version) {
   if (version === 'bank') return '2.7\0\0';
+  if (version === 'zebra') return '%X.K\0';
   if (version === 'display') return '%X.J\0';
   if (version === 'live') return '%X.H\0';
   assert.equal(version, 'Z', 'combined BODY requires shooting aids');
@@ -65,11 +66,19 @@ export function liveControls(e) {
   return ['dd070200000000', 'dd110200000000'].includes(Buffer.from(e.rd(0x6ea6d003, 7)).toString('hex'));
 }
 
+// 1.J and 1.K have the same prepare call. Identify the linked code
+// independently of the version string and any pixels under test.
+export function lcdMarks(e) {
+  return createHash('sha256').update(e.rd(0x6ea6d000, 2988)).digest('hex') ===
+    '3b51651a742a3e37964fc6b567d6a49d4f3a30afa53ae8e542aab7fbf74268e1';
+}
+
 // The MOV and DISPLAY jumps are shared. Check the linked call to
 // prepare independently of the version printed by the firmware.
 function overlayBody(e) {
   const call = Buffer.from(e.rd(0x6ea6d003, 7)).toString('hex');
   if (call === 'dd110200000000') {
+    if (lcdMarks(e)) return 'zebra';
     assert.equal(createHash('sha256').update(e.rd(0x6ea6d000, 3040)).digest('hex'),
       'fa1bb66e4cd81ba95ed56b90eb1e7720598a40e9f2d51348f503da7befa5fb45', 'LCD bus overlay');
     return 'display';

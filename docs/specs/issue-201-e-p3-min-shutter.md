@@ -4,7 +4,8 @@
 BODY 1.G failed the [controls and live display trial](../releases/e-p3-v2.7-test.md#body-1g-camera-sequence).
 BODY 1.H [restored Fn activation but failed the display checks](../releases/e-p3-v2.7-test.md#body-1h-retest).
 [BODY 1.J](#group-2-body-1j) shows the overlays but the owner reports
-blinking, incomplete Zebra coverage and a pink strip. Hold combined 2.7.
+blinking, incomplete Zebra coverage and a pink strip.
+[BODY 1.K](#group-2-body-1k) addresses the two Zebra findings. Hold combined 2.7.
 
 ## Reference and scope
 
@@ -576,6 +577,39 @@ reservation remain unverified. Keep this revision off the camera.
 | `builds/e-p3-v27-controls.json` | `1d44fe69b74ecc91862f2f5ab81752907c7184f7f0549c130cc91fcd1bf37e57` | yes | on camera, BODY 1.G controls and live display failed, no LUT reader |
 | `builds/e-p3-v27-controls-live.json` | `f519d5ec977fe12cc74347b56c9fcfd9bdec19a3bf9e10def6b83ffd74079aa4` | yes | on camera, BODY 1.H Fn actions work, display failed, no LUT reader |
 | `builds/e-p3-v27-controls-display.json` | `464bbe790afae09b84916eeb2963107163f8d9a4413c6d44fbf4de3f1b080ac0` | yes | on camera, BODY 1.J overlays visible, blinking and Zebra faults, no LUT reader |
+| `builds/e-p3-v27-controls-zebra.json` | `af0923bc6cba8d647deb0b954477a9f3d091ea4b1b9eef1e3fb09d27bd6514a8` | yes | built, BODY 1.K Zebra trial, no LUT reader |
+
+### Group 2: BODY 1.K
+
+Use the MN10300 toolchain in `build/toolchain`, the pinned 1.J build
+spec and the same E085 emulator as 1.J. From the repository root:
+
+```sh
+python3 -I tools/fetch.py e-p3
+python3 -I "research_notes/E-P3 live view/zebra_revision.py" builds/e-p3-v27-controls-zebra.json
+python3 -I "research_notes/E-P3 live view/test_zebra_revision.py"
+python3 -I tools/make.py builds/e-p3-v27-controls-zebra.json
+```
+
+The builder checks the parent spec and stock hashes, linked overlay,
+free space, ranges, decoded changes, repack and final pin. Of 596 edits,
+only 8 (BODY) and 515 (overlay) changed. Build spec SHA-256:
+`49f8ad1e2681ebf21de4c8f9578de7003f6da5de6e45a013399eaff013488889`.
+Decoded MAIN: `021b7307f0b9b893a6cf836f67fff099576795f5b39fcfce6e27a3c73aad26e7`.
+Overlay: 2,988 bytes, `3b51651a742a3e37964fc6b567d6a49d4f3a30afa53ae8e542aab7fbf74268e1`.
+
+`LCD_MARKS` uses the tested insets below. Each four-pixel LCD cell
+selects video column `floor(cell × 32 / 9)` using a fixed-point
+multiply. The last cell reads column 636, with 637 as its right-hand
+neighbour. Peaking and Zebra use the same sample, with Zebra taking
+priority. The overlay does not change the display handoff or cadence.
+The interpreter checked every column with alternating highlights on
+the first and last cell rows, peaking edges, all nine complete masks,
+thresholds, widget priority, address aliases, HSSC and native AF.
+
+The two named regressions below are mandatory for new controls and
+combined images. See the [camera check](../releases/e-p3-v2.7-test.md#body-1k-zebra-trial)
+for physical alignment and the remaining blinking report.
 
 ### Group 2: BODY 1.J
 

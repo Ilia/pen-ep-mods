@@ -14,6 +14,8 @@ import { initMemory, addRegion, DRAM_OFF, K_RAM, dbgWrite, dbgRead, st8, st16, s
 
 const switches = process.env.E085_SWITCHED;
 const marks = process.env.E085_SCREEN_AIDS;
+const fitted = process.env.E085_LCD_MARKS;
+const sampleX = x => fitted ? Math.floor(x * 640 / 720) : x;
 const battery = process.env.E085_BATTERY;
 const binary = battery || process.env.E085_METER || process.env.E085_OVERLAY;
 const tick = 0x6ea6d000, commit = tick + 20, loader = 0x6ea77000, resume = 0x6e8904c9;
@@ -645,7 +647,7 @@ if (process.env.E085_BUS_MARKS) test('E085: LCD aliases protect the scanned plan
 
 if (process.env.E085_LIVE_MARKS) test('E085: HSSC permits marks but other mechanism states withdraw them', () => {
   initMarks();
-  st8(video + 240 * 1600 + 800, 254);
+  st8(video + 240 * 1600 + 2 * sampleX(400), 254);
   for (const state of [1, 2, 3, 5, 6, 7, 8, 9, 10, 11, 12, 13, 16, 32, 64, 128, 255]) {
     st8(0x605aed0d, 4);
     assert.equal(renderMarks(1, 0, 3)[120 * 448 + 200], 6);
@@ -665,7 +667,7 @@ if (process.env.E085_LIVE_MARKS) test('E085: HSSC permits marks but other mechan
 
 if (marks) test('E085 marks: thresholds, colours, MF, stale frames and native AF priority', () => {
   initMarks();
-  const centre = 240 * 1600 + 800, pixel = 120 * 448 + 200;
+  const centre = 240 * 1600 + 2 * sampleX(400), pixel = 120 * 448 + 200;
   const frame = Buffer.alloc(1600 * 480, 255);
   for (let i = 0; i < frame.length; i += 2) frame[i] = 40;
   const original = bytes(0x9a900380, 32);
@@ -690,7 +692,7 @@ if (marks) test('E085 marks: thresholds, colours, MF, stale frames and native AF
     assert.equal(ld32(zebraInk), 0x808000);
   }
   for (const [choice, limit] of [[1, 250], [2, 235], [3, 220]]) {
-    for (let i = 0; i < 56; i++) st8(video + centre + 8 * i, 200 + i);
+    for (let i = 0; i < 56; i++) st8(video + 240 * 1600 + 2 * sampleX(400 + 4 * i), 200 + i);
     const ramp = renderMarks(0, 0, choice);
     for (let i = 0; i < 56; i++) assert.equal(ramp[pixel + 2 * i], 200 + i >= limit ? 6 : 0);
     assert.equal(ld32(zebraInk), 0xead469);
@@ -734,19 +736,23 @@ if (marks) test('E085 marks: nine LCD crops, widget precedence and guard cells',
   initMarks();
   dbgWrite(video, Buffer.alloc(1600 * 480, 240));
   assert.ok(renderMarks(0, 0, 1)?.equals(Buffer.alloc(size)));
-  for (const [code, left, top] of [[1, 12, 2], [2, 12, 9], [3, 12, 17], [4, 32, 2], [5, 16, 2],
-    [6, 12, 22], [7, 12, 33], [8, 12, 28], [9, 47, 2]]) {
+  const crops = fitted
+    ? [[1, 10, 0], [2, 0, 0], [3, 0, 10], [4, 30, 0], [5, 15, 0],
+       [6, 0, 15], [7, 0, 27], [8, 0, 22], [9, 45, 0]]
+    : [[1, 12, 2], [2, 12, 9], [3, 12, 17], [4, 32, 2], [5, 16, 2],
+       [6, 12, 22], [7, 12, 33], [8, 12, 28], [9, 47, 2]];
+  for (const [code, left, top] of crops) {
     const actual = renderMarks(0, 0, 2, code);
     const expected = Buffer.alloc(size);
     for (let y = 2 * top; y < 240 - 2 * top; y++)
       expected.fill(6, 448 * y + 2 * left, 448 * y + 360 - 2 * left);
     assert.ok(actual?.equals(expected), `crop ${code}`);
   }
-  // All nine stock widths are multiples of eight. Exercise the partial
-  // cell case separately: a 42-pixel margin rounds up to 11 cells.
+  // The TFT fit is independent of the old 4:3 table. On older builds
+  // a 42-pixel margin rounds up to 11 cells before the guard.
   st16(0x6e9e1e7a, 636);
   const row = renderMarks(0, 0, 2, 1).subarray(120 * 448, 120 * 448 + 360);
-  assert.deepEqual(row, Buffer.alloc(360).fill(6, 26, 334));
+  assert.deepEqual(row, Buffer.alloc(360).fill(6, fitted ? 20 : 26, fitted ? 340 : 334));
   st16(0x6e9e1e7a, 640);
   st16(source, 512);
   st16(level, 100);
@@ -756,4 +762,24 @@ if (marks) test('E085 marks: nine LCD crops, widget precedence and guard cells',
   assert.ok(plain.filter(Boolean).length === 52 * 18 + 2820 + 16 * 18);
   assert.ok(combined.every((v, i) => !plain[i] || v === plain[i]));
   assert.equal(combined[120 * 448 + 180], 6);
+});
+
+if (fitted) test('E085: all 180 Zebra columns sample the correct luma and keep peaking aligned', () => {
+  initMarks();
+  // One clipped sample and one adjacent edge per cell column. Alternate
+  // rows distinguish the final active row from the start of the next one.
+  const frame = Buffer.alloc(1600 * 480, 128);
+  const expected = Buffer.alloc(size);
+  for (let x = 0; x < 720; x += 4) {
+    const y = x % 8 ? 476 : 0;
+    const sample = Math.floor(x * 8 / 9);
+    frame[y * 1600 + 2 * sample] = 250;
+    frame[240 * 1600 + 2 * (sample + 1)] = 168;
+    for (const offset of [0, 1, 448, 449]) {
+      expected[y / 2 * 448 + x / 2 + offset] = 6;
+      expected[120 * 448 + x / 2 + offset] = 5;
+    }
+  }
+  dbgWrite(video, frame);
+  assert.ok(renderMarks(1, 0, 1, 2).equals(expected), 'clipped cells and edges');
 });

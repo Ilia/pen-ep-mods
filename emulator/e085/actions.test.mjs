@@ -12,6 +12,7 @@ import { checkPhoto } from './photo.mjs';
 import { checkGrid, checkRow } from './control-panel.mjs';
 import { startWindow } from './start-window.mjs';
 import { liveMechanism } from './camtop.mjs';
+import { lcdMarks } from './film-text.mjs';
 
 const image = process.env.E085_ACTIONS_IMAGE;
 const cold = process.env.E085_COLD_IMAGE;
@@ -186,10 +187,13 @@ function zebraCrops(lab) {
     assert.equal(e.r32(0x606065b0 + 16 * i) >>> 0, address);
     e.wr(address, white);
   }
-  // Starting at 21:9. Margins below are LCD pixels, including the
-  // two-cell guard and the inward rounding to complete cells.
-  for (const [code, x, y] of [[7, 48, 132], [1, 48, 8], [3, 48, 68], [2, 48, 36], [4, 128, 8],
-    [9, 188, 8], [5, 64, 8], [6, 48, 88], [8, 48, 112]]) {
+  // Starting at 21:9. Only archived images include the extra guard.
+  const margins = lcdMarks(e)
+    ? [[7, 0, 108], [1, 40, 0], [3, 0, 40], [2, 0, 0], [4, 120, 0],
+       [9, 180, 0], [5, 60, 0], [6, 0, 60], [8, 0, 88]]
+    : [[7, 48, 132], [1, 48, 8], [3, 48, 68], [2, 48, 36], [4, 128, 8],
+       [9, 188, 8], [5, 64, 8], [6, 48, 88], [8, 48, 112]];
+  for (const [code, x, y] of margins) {
     press(lab, 'CUSTOM2');
     checkZebraCrop(e, code, x, y);
   }

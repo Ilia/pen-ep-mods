@@ -390,6 +390,91 @@ files alone do not guarantee identical rendering. All fourteen first
 variants have now saved their names in both formats across the two
 builds. This set did not include ART14.
 
+## Stock controls for accepted files
+
+Revision 4 leaves the controls visible. The following is a reference
+for disabling controls, not a change to that build. [Asclepius
+v0.1](https://github.com/ClockworkIdiot/Asclepius_E-PL8/tree/a41b22cd624216a4f09e9182839d4c7565d1650e)
+uses the same E126 1.1 MAIN (`14c68eba…`). Its [Picture Mode
+tables](https://github.com/ClockworkIdiot/Asclepius_E-PL8/blob/a41b22cd624216a4f09e9182839d4c7565d1650e/FW_Builder/lib/epl8_plumbing.py#L219-L251)
+add separate entries based on ordinary modes. Its [tone
+hook](https://github.com/ClockworkIdiot/Asclepius_E-PL8/blob/a41b22cd624216a4f09e9182839d4c7565d1650e/FW_Builder/tools/look_engine.py#L50-L56)
+explicitly skips ART words. Its [camera test](https://github.com/ClockworkIdiot/Asclepius_E-PL8/blob/a41b22cd624216a4f09e9182839d4c7565d1650e/docs/TESTING.md)
+therefore does not establish SD loading or suppression in these slots.
+The two builds also use MAIN `+3a400` for different purposes:
+Asclepius `LUI` starts where our 4,358-byte SD code starts.
+
+Checked against decoded stock `b0.bin` (offsets below are relative to
+`0x7d971020`). The service descriptor at `+33a868` has 23 rows. Pair
+the first word of each 64-byte row at `+3331b0` with the corresponding
+32-bit GUI value at `+32adac`. Do not index the mask by GUI value or
+by colour ID directly.
+
+For **Shooting Menu 1 → Picture Mode**, controller page 3 at `+be67a8`
+points to 21 RIGHT transitions at `+be2eb4`. For each ART row, match
+its argument (`+16`) to the first word of the 24-byte records starting
+at `+cb0498`. These give controller pages 11–24 and view pages 39–52.
+Read each controller's RIGHT list (pointer/count at `+20/+24` in
+36-byte records) and cross-check the item IDs against the view rows
+at `+ce0df4` onwards. The high halfword at row `+4` identifies the
+English label: 760 and 763 resolve to Filter Type and Add Effects at
+`b1 +547ec0` and `+547f24`. IDs below are decimal.
+
+| ART | GUI | Colour | Filter Type | Add Effects |
+|---|---:|---:|---:|---:|
+| 1 | 8 | 100 | 363 | 370 |
+| 2 | 9 | 101 | — | 374 |
+| 3 | 10 | 102 | 366 | 375 |
+| 4 | 11 | 103 | — | 378 |
+| 5 | 12 | 104 | 364 | 371 |
+| 6 | 13 | 105 | 365 | 372 |
+| 7 | 14 | 106 | 595 | 379 |
+| 8 | 15 | 107 | 367 | 376 |
+| 9 | 16 | 108 | — | 377 |
+| 10 | 17 | 109 | 368 | 373 |
+| 11 | 18 | 119 | 369 | 380 |
+| 12 | 19 | 120 | 468 | 467 |
+| 13 | 26 | 121 | 658 | 659 |
+| 14 | 27 | 122 | 660 | 661 |
+
+ART5 and ART10 also have Color Filter and Monochrome Color
+(461/463 and 462/464). ART14 has a separate hue control: the [two
+INFO paths](https://github.com/ClockworkIdiot/Asclepius_E-PL8/blob/a41b22cd624216a4f09e9182839d4c7565d1650e/FW_Builder/tools/gen_caves_v43a.py#L1299-L1303)
+at `+9db4f8` and `+9db9d5` both compare GUI value 27 and check item
+662. Disabling the two menu rows alone would miss those paths.
+
+The [menu matcher](https://github.com/ClockworkIdiot/Asclepius_E-PL8/blob/a41b22cd624216a4f09e9182839d4c7565d1650e/FW_Builder/tools/gen_caves_v27e.py#L4-L13)
+at `+947eb1` stores the highlighted value, which can differ from the
+active Picture Mode. Check the row's own slot against the accepted
+mask and ownership. The [row availability example](https://github.com/ClockworkIdiot/Asclepius_E-PL8/blob/a41b22cd624216a4f09e9182839d4c7565d1650e/FW_Builder/tools/gen_caves_v35v.py#L9-L25)
+uses a mode 2 query, separate from mode 1 which writes settings.
+Stock `+26eb88` calls `+273d24`; the evaluator at `+27381b` saves the
+mode at `sp+32` before looking up the item. None of the 29 detail
+items above or item 662 appears as a primary key in the 155 stock
+rules at `+307b48`. Picture Mode itself (111) does have a rule.
+Before changing the UI, check navigation when every row would be
+disabled, MENU cancellation, both INFO paths and restoration after a
+restart with missing or invalid files.
+
+### Other rendering checks
+
+* Stock calls `+476ce1` (colour) and `+477427` (tone) back to back
+  at `+477cd9` and `+477ce0`. The [colour stage
+  notes](https://github.com/ClockworkIdiot/Asclepius_E-PL8/blob/a41b22cd624216a4f09e9182839d4c7565d1650e/FW_Builder/tools/gen_caves_v41a.py#L18-L28)
+  describe a separate upload flag. If changing a look leaves stale
+  colours, compare the final job and upload flags across transitions,
+  in addition to checking the curve returned by our lookup.
+* The [lens correction
+  check](https://github.com/ClockworkIdiot/Asclepius_E-PL8/blob/a41b22cd624216a4f09e9182839d4c7565d1650e/FW_Builder/tools/gen_caves_v40c.py#L6-L11)
+  at stock `+4501f4` reads `job+11952` independently of Add Effects.
+  Its ART allowlist is I for ART1–4 and II for ART1/3. Clearing effects
+  does not make all ART jobs identical to Natural. This is not evidence
+  that lens correction caused the observed brightness differences.
+* [RAW Data Edit](https://github.com/ClockworkIdiot/Asclepius_E-PL8/blob/a41b22cd624216a4f09e9182839d4c7565d1650e/FW_Builder/tools/gen_caves_v38c.py#L4-L15)
+  uses separate preview and save requests. Check the resulting file
+  as well as the preview if testing that path. The current capture
+  results cover the original JPEG/ORF pair.
+
 ## Revision 4 camera test
 
 Use the archived 14 fixtures and the [update procedure](../releases/e-pl8-v27-sd-bank-test.md#update-procedure).

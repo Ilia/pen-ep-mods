@@ -2,7 +2,7 @@
 
 ## Grouped camera trials
 
-**BODY 1.G failed the controls trial. Hold combined 2.7.** The E-PL8 failed on camera
+**[BODY 1.H is ready for the controls retest](#body-1h-retest). Hold combined 2.7.** The E-PL8 failed on camera
 after emulator passes. Separate the new SD reader from the display
 changes. An empty card alone does not skip the reader's file opens.
 
@@ -31,12 +31,12 @@ changes. An empty card alone does not skip the reader's file opens.
 
 ### BODY 1.H retest
 
-**Pending emulator checks.** Keep IS OFF on this body. Use a charged
+**Emulator checks passed. Camera result pending.** Keep IS OFF on this body. Use a charged
 battery, English, P, single drive and the normal INFO display.
 
-1. Assign Picture Mode to Fn1 and Image Aspect to Fn2. Restart without
-   moving the mode dial. Check **Setup → Firmware → Body 1.H**. Return
-   to shooting and release the shutter button fully. Press Fn2 once:
+1. Check **Setup → Firmware → Body 1.H**. Assign Picture Mode to Fn1
+   and Image Aspect to Fn2. Restart without moving the mode dial. From
+   shooting with the shutter button fully released, press Fn2 once:
    the aspect should advance. Press Fn1 once: the Picture Mode choices
    should open immediately. Swap the assignments and try both again.
 2. In MF, turn on **Focus meter** and **Peaking** in Custom A. Turn the
@@ -78,13 +78,17 @@ on half-press or in playback.
 
 ### Checked on the computer, not on a camera
 
+The [pinned BODY 1.H build](../specs/issue-201-e-p3-min-shutter.md#group-2-body-1h)
+passed 21 feature replays, 10 boot and updater checks and 77 live checks.
+Virtual updates between 1.G and 1.H matched all four flash blocks both ways.
+
 `E085: both Fn shortcuts before the first dial change` reproduces both
 missed actions on 1.G. The earlier replay turned the dial first.
 The [live mechanism checks](../specs/issue-201-e-p3-min-shutter.md#mechanism-state-during-live-view)
 reproduce both missed actions even after a dial change, plus the missing
 meter, peaking and zebra. They run the camera's own state transition
-from a live exposure request. All three checks passed on the revised
-emulator image. The physical state, lens response and LCD
+from a live exposure request. All three checks passed on packed 1.H.
+The physical state, lens response and LCD
 timing remain unmeasured. In the [Auto ISO comparison](../specs/issue-201-e-p3-min-shutter.md#metering-a-uniform-scene)
 the faster menu setting raised both shutter speed and ISO in A and P.
 Both settings allowed slower speeds at the ISO ceiling. The lab uses

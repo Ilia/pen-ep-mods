@@ -573,7 +573,7 @@ reservation remain unverified. Keep this revision off the camera.
 | `builds/e-p3-v27.json` at `8f77c03` | `a4d07abc029556f5e8c093eee0d9f9ae0a930e129860d288a1691f0527ddcd20` | no | superseded; 18 replays passed, failed SD colour and bracket checks |
 | `builds/e-p3-v27.json` | `15818364612284a2136d85222a24190acfde8838e0779fabbe89f1c5042c2790` | yes | built, combined staging passed; six-slot emulator reference |
 | `builds/e-p3-v27-controls.json` | `1d44fe69b74ecc91862f2f5ab81752907c7184f7f0549c130cc91fcd1bf37e57` | yes | on camera, BODY 1.G controls and live display failed, no LUT reader |
-| `builds/e-p3-v27-controls-live.json` | `f519d5ec977fe12cc74347b56c9fcfd9bdec19a3bf9e10def6b83ffd74079aa4` | yes | built for emulator checks, BODY 1.H, no LUT reader |
+| `builds/e-p3-v27-controls-live.json` | `f519d5ec977fe12cc74347b56c9fcfd9bdec19a3bf9e10def6b83ffd74079aa4` | yes | built, BODY 1.H staging passed, awaiting camera retest, no LUT reader |
 
 ### Group 2: BODY 1.H
 
@@ -625,6 +625,20 @@ new full-screen references by the linked overlay. On leaving Custom A,
 only the blinking −3.0 readout differed, matching the existing reference.
 The other eight frames were identical. Neither comparison required a
 firmware change.
+
+The repeat staging run passed all 21 distinct named replays, 10 boot
+and updater checks and 77 live checks. This includes the three 1.G
+regressions, all five Face Priority choices, the stock meter comparison
+and the saved Auto ISO exposures. The emulator started one live stream
+at 268.3 ms with one matching reply and 283 frame wakes. Ten bursts
+produced 48 matching files. With valid LUTs present the camera firmware
+still used built-in names in the RAW and JPEG files.
+
+The independent repack, local output and staged `card/DCOLYMP/E0859999.BIN`
+matched byte for byte (46,596,160 bytes). The 594 operations changed
+50,166 decoded bytes in block `0x0100` and 484 in `0x0101`. The other
+two blocks matched stock. The [physical retest](../releases/e-p3-v2.7-test.md#body-1h-retest)
+is outstanding.
 
 The targeted builder and gate checks caught 40/40 Python mutations.
 The JavaScript checks caught 137/137: 20 metering DMA, 15 review,

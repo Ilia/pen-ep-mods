@@ -452,6 +452,23 @@ Stock `+26eb88` calls `+273d24`; the evaluator at `+27381b` saves the
 mode at `sp+32` before looking up the item. None of the 29 detail
 items above or item 662 appears as a primary key in the 155 stock
 rules at `+307b48`. Picture Mode itself (111) does have a rule.
+
+**Stock emulator result:** the Asclepius mode 2 rule alone would miss
+both ART pages in this trace. With `--card blank` in menu boot, press
+`MENU RIGHT DOWN DOWN RIGHT UP UP UP UP`, then `RIGHT RIGHT MENU DOWN
+RIGHT MENU MENU DOWN RIGHT RIGHT MENU DOWN RIGHT`. No OK is needed.
+At `+947eb1`, read the controller page (`u16` at `[sp+16]+72`) and
+highlighted value (`d0`). The pairs were `3:26 → 23:658, 23:659` and
+`3:27 → 24:660, 24:661`. This identifies the highlighted slot before
+opening either detail page, without selecting the mode.
+
+The same run traced `+26eb88`, `+273d24`, `+27381b` and `+273dd6`.
+All four saw mode 2 for Picture Mode (111), but none saw mode 2 for
+658–661. Opening Filter Type reached mode 0 for 658 and 660; opening
+Add Effects did not query 659 or 661 at these sites. For a loaded
+slot, test gating the RIGHT transition separately from selection by
+OK. This result does not establish how to grey out a row.
+
 Before changing the UI, check navigation when every row would be
 disabled, MENU cancellation, both INFO paths and restoration after a
 restart with missing or invalid files.

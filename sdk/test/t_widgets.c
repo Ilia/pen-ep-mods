@@ -885,6 +885,58 @@ static void test_compositor(void)
 	      ov_layout[0].y + ov_layout[0].h <= 72 && ov_layout[2].y + ov_layout[2].h < 211, 47);   /* the battery's row, left of it, above the AF window */
 }
 
+/* ---- ink spacing on hand-made glyphs (font 3): the patterned fonts above always have fill in their first and last column ---- */
+static unsigned put_rows(const char *const *rows, unsigned w, unsigned h)    /* '.' none, 'o' outline, '#' fill, run coded */
+{
+	unsigned a = glyph_at, k = 0, pos = 0;
+#define PIX(q) (rows[(q) / w][(q) % w] == '#' ? 3u : rows[(q) / w][(q) % w] == 'o' ? 1u : 0u)
+
+	RB(a) = h - 1; RB(a + 1) = (w - 1) << 4; RB(a + 2) = 0; RB(a + 3) = 1;
+	while (pos < w * h) {
+		unsigned v = PIX(pos), n = 1, nib;
+
+		while (n < 4 && pos + n < w * h && PIX(pos + n) == v)
+			n++;
+		nib = v << 2 | (n - 1);
+		if (k & 1)
+			RB(a + 4 + k / 2) |= nib << 4;
+		else
+			RB(a + 4 + k / 2) = nib;
+		k++;
+		pos += n;
+	}
+#undef PIX
+	for (pos = 0; pos < 8; pos++)
+		RB(a + 4 + (k + 1) / 2 + pos) = 0xFF;
+	glyph_at = (a + 4 + (k + 1) / 2 + 8 + 3) & ~3u;
+	return a;
+}
+
+static void test_ink(void)
+{
+	static const char *const o[4] = {"o####o", "o#..#o", "o#..#o", "o####o"};    /* ink 0..5, its edges outline */
+	static const char *const j[4] = {"..#..", "..#..", "..#..", "..#.."};        /* ink in column 2 only */
+	static const char *const l[4] = {"#...", "#...", "#...", "#..."};            /* ink in column 0 only */
+	static const char *const e[4] = {"....", "....", "....", "...."};            /* a glyph without ink */
+	unsigned d = OSD_FONTS + 0x700, c, blank = put_rows(e, 4, 4), x = 10, y = 150;
+
+	poke32(OSD_FONTS + 8 * 3, d);
+	RB(d) = 12; RB(d + 1) = 0; RB(d + 2) = 4; RB(d + 3) = 0;
+	for (c = 0x20; c < 0x80; c++)
+		poke32(d + 4 + 4 * (c - 0x20), blank);
+	poke32(d + 4 + 4 * ('O' - 0x20), put_rows(o, 6, 4));
+	poke32(d + 4 + 4 * ('J' - 0x20), put_rows(j, 5, 4));
+	poke32(d + 4 + 4 * ('L' - 0x20), put_rows(l, 4, 4));
+	poke32(d + 4 + 4 * ('E' - 0x20), put_rows(e, 4, 4));
+	paint(9);
+	check(osd_text(x, y, 60, 4, 3, 0, "OJ") == x + 6, 160);              /* the outline counts as ink: O 0..5, J on its column 5 */
+	check(osd_text(x, y, 60, 4, 3, 0, "LO") == x + 6, 161);              /* L ends at column 0, O starts there */
+	check(osd_text(x, y, 60, 4, 3, 0, "EO") == x + 6, 162);              /* no ink: the pen stays */
+	check(osd_text(x, y, 60, 4, 3, 0, "J") == x + 1, 163);
+	check(PLANE[y * PLANE_PITCH + x] == 1 && PLANE[y * PLANE_PITCH + x + 2] == 0, 164);   /* J's one column is the box's first */
+	check(osd_text(x, y, 60, 4, 3, 0, "O") == x + 6 && PLANE[y * PLANE_PITCH + x] == PAL_OUTLINE && PLANE[(y + 1) * PLANE_PITCH + x + 1] == 1, 165);
+}
+
 /* ---- the camera-font text itself ---- */
 static unsigned osd_case(void) { return osd_text(20, 30, 190, 20, 7, 10, "AzQ9+-./:@|"); }
 
@@ -941,6 +993,7 @@ int main(void)
 {
 	fonts();
 	test_osd();
+	test_ink();
 	test_meter();
 	test_film();
 	test_holes();

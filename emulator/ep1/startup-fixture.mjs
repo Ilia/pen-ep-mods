@@ -23,6 +23,8 @@ const MARK_STORES = [0x6f3db3ab, 0x6f3ded61, 0x6f3deecc];
 // way to start it with the row ON. And every OSD job drawn in the top-right corner (x >= 280, y < 24, where the stock
 // icon is) is recorded, with its kind: 1 a glyph, 2 the copy the battery widget uses to save and restore its piece.
 export const ROWS_CMP = 0x6f335c1e, BATTERY_ROW = 7040;
+// #179: the character the FIRMWARE screen shows as the minor version digit, as the start-up left it (0xaf36da73, uncached).
+export const VERSION_DIGIT = 0xaf36da73;
 export function patchBootMarks(src) {
   const probes = '  const probes = [...points.keys()];';
   const call = '    checkpoint(pc);\n    locale?.(pc);\n';
@@ -32,11 +34,14 @@ export function patchBootMarks(src) {
   assert.equal(src.split(call).length, 2, 'unexpected boot probe callback');
   assert.equal(src.split(glyph).length, 2, 'unexpected OSD glyph job');
   assert.equal(src.split(copy).length, 2, 'unexpected OSD copy job');
+  const end = '    return {...report, status, reason, instructions';
+  assert.equal(src.split(end).length, 2, 'unexpected end of the boot report');
   const corner = kind => `      if (x >= 280 && y < 24) (out.topRight ??= []).push({kind: ${kind}, x, y, w, rows, pointer: h(pointer), instruction: cpu.S.insns});\n`;
   return src.replace(probes, `  const probes = [...points.keys(), ${MARK_STORES.join(', ')}, ${ROWS_CMP}];\n  report.batteryMarks = [];`)
     .replace(call, `${call}    if (${JSON.stringify(MARK_STORES)}.includes(pc)) report.batteryMarks.push({pc: h(pc), instruction: S.insns,
       mark: R[0] & 255, liveView: mem.ld8(0x601f79ad), livePolling: report.guiQueue?.liveAt !== undefined});
     if (pc === ${ROWS_CMP} && process.env.PEN_BATTERY_ROW === '1' && (R[3] & 0xffff) === ${BATTERY_ROW}) R[0] = 1;\n`)
+    .replace(end, `    report.versionDigit = String.fromCharCode(mem.ld8(${VERSION_DIGIT}));\n${end}`)
     .replace(glyph, glyph + corner(1))
     .replace(copy, corner(2) + copy);
 }

@@ -159,3 +159,33 @@ def test_overlays15_is_overlays14_plus_the_three_ops():
     p14, _ = make.apply(stock(), a["ops"])
     blocks15, blocks14 = unpack(patched)[0], unpack(p14)[0]
     assert len(blocks15) == len(blocks14) > 1 and all(x.code == y.code for x, y in zip(blocks15[1:], blocks14[1:]))
+
+
+# ---- #164: gaps found by the 2.7 mutation run (made() is cached before mutmut forks, so these call ops() afresh) ----
+
+def test_ops_afresh_are_the_pinned_ones_with_their_notes(tmp_path):
+    b = json.loads((ROOT / "builds/e-p1-v27-overlays15.json").read_text())
+    assert av.ops(tmp_path / "new" / "dir", stock0(), image()) == b["ops"][-3:]          # the out folder and its parent are made
+
+
+@pytest.mark.parametrize("codes, why", [((83,), "RECTAB"), ((74, 83), "RECTAB")])
+def test_art5_needs_one_record_for_both_codes_and_not_zero(tmp_path, codes, why):
+    """83 another record than 74; 74 and 83 both 0 (equal, but no record)"""
+    img = image()
+    for c in codes:
+        img = put(img, 0x6F1B3E84 + 4 * (c - 69), struct.pack("<I", 0x6F1B3A00 if len(codes) == 1 else 0))
+    with pytest.raises(AssertionError, match=why):
+        av.records(img)
+
+
+@pytest.mark.parametrize("n, ok", [(62, True), (63, False)])
+def test_the_gate_code_must_fit_the_62_byte_pocket(tmp_path, monkeypatch, n, ok):
+    lo = av.POCKET[0]
+    made = [{"block": 0, "offset": hex(a - B), "expect": "", "new": "00" * k, "note": ""} for a, k in ((lo, n), (av.SITE_S, 5), (av.SITE_G, 5))]
+    monkeypatch.setattr(av, "assemble", lambda *a: b"elf")
+    monkeypatch.setattr(av.elf_ops, "to_ops", lambda elf, s0: made)
+    if ok:
+        assert len(av.ops(tmp_path, stock0(), image())[0]["new"]) == 2 * n
+    else:
+        with pytest.raises(AssertionError):
+            av.ops(tmp_path, stock0(), image())

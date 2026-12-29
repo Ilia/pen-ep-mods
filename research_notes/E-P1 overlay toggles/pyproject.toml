@@ -3,6 +3,6 @@
 # Workers: --max-children 2 on the command line, always. mutmut 3.10 reads no worker setting from this file and defaults to
 # one worker per core, which crashed the Mac mini (10 cores, 16 GB) on 2026-12-09.
 source_paths = ["build_rows.py"]
-also_copy = ["test", "src"]
+also_copy = ["test", "src", "conftest.py"]       # conftest.py: the memory cap must run inside mutants/ too
 pytest_add_cli_args_test_selection = ["test/test_rows.py"]
 timeout_constant = 30.0

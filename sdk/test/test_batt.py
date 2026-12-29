@@ -77,7 +77,8 @@ def test_the_capture_state_is_in_data_a_and_shares_no_byte(bd):
 def test_no_other_build_writes_the_hook_and_the_rest_is_ovs_or_inside_the_shared_image(bd):
     _, _, spec = bd
     for p in sorted((REPO / "builds").glob("*.json")):
-        if p.name not in ("e-p1-v26-batt-diag.json", "e-p1-v27-overlays9.json", "e-p1-v27-overlays10.json", "e-p1-v27-overlays11.json", "e-p1-v27-overlays12.json", "e-p1-v27-overlays13.json", "e-p1-v27-overlays14.json", "e-p1-v27-overlays15.json", "e-p1-v27-overlays16.json"):   # stage A; the 2.7 alphas with stage B
+        if p.name not in ("e-p1-v26-batt-diag.json", "e-p1-v27-overlays9.json", "e-p1-v27-overlays10.json", "e-p1-v27-overlays11.json", "e-p1-v27-overlays12.json", "e-p1-v27-overlays13.json", "e-p1-v27-overlays14.json", "e-p1-v27-overlays15.json", "e-p1-v27-overlays16.json",
+                          "e-p1-v27-beta1.json", "e-p1-v27.json"):   # stage A; the 2.7 alphas with stage B, and the releases made from overlays16
             assert not ops_at(json.loads(p.read_text())["ops"], SITE, SITE + 6), p.name
     ov = json.loads((REPO / "builds/e-p1-v26-ov.json").read_text())["ops"]
     lay = E068.layout()
@@ -115,7 +116,7 @@ def test_the_icon_hooks_are_written_only_by_the_alphas_and_over_their_stock_byte
     for p in sorted((REPO / "builds").glob("*.json")):
         hit = ops_at(json.loads(p.read_text())["ops"], at, at + len(stock) // 2)
         m = re.fullmatch(r"e-p1-v27-overlays(\d+)\.json", p.name)
-        if m and int(m[1]) >= FIRST[region]:
+        if m and int(m[1]) >= FIRST[region] or p.name in ("e-p1-v27-beta1.json", "e-p1-v27.json"):     # the releases are overlays16
             assert len(hit) == 1 and hit[0]["expect"] == stock and int(hit[0]["offset"], 16) == at - BASE, p.name
         else:
             assert not hit, p.name

@@ -69,8 +69,9 @@ on the card while you flash.
 3. The screen stays black and the card lamp comes on. **Do not switch off, open the battery or card door, or remove
    the lens** while this happens. It takes a few minutes.
 4. When the lamp **blinks** (about twice a second), the update is done. Switch off, then on.
-5. **MENU → Setup → FIRMWARE** shows the version. Releases 2.6 and 2.7 show **BODY 2.6** (the digit comes from the
-   start-up self-check of 2.6); stock shows **BODY 1.4**.
+5. **MENU → Setup → FIRMWARE** shows the version: 2.7 shows **BODY 2.7**, 2.6 and 2.7 beta 1 show **BODY 2.6**, stock
+   shows **BODY 1.4**. In 2.7 a start-up self-check writes the last digit: **2.?** means the check failed and **2.5**
+   that it did not run. If you see either, flash stock (section 5) and open an issue.
 
 Take a photo in P and one in an ART mode, and check that live view and the menus work. The release notes list what
 to check for each version.

@@ -43,3 +43,21 @@ def test_the_measurement_reads_corners_centre_and_colour():
     assert abs(ratio - 0.1) < 1e-6 and spread == 0
     img.paste((220, 180, 150), (190, 142, 210, 157))
     assert vm.measure(img)[1] == 40
+
+
+# ---- #164: gaps found by the 2.7 mutation run ----
+
+def test_the_header_word_before_the_flags_is_0_and_no_name_is_16_zero_bytes():
+    b = ml.look(ml.LINEAR)
+    assert b[4:6] == bytes(2) and struct.unpack_from("<H", b, 6)[0] == 0 and b[-16:] == bytes(16)
+
+
+def test_names_of_1_and_15_characters_fit():
+    assert ml.look(ml.LINEAR, name="A")[-16:] == b"A" + bytes(15)
+    assert ml.look(ml.LINEAR, name="X" * 15)[-16:] == b"X" * 15 + bytes(1)
+
+
+def test_main_makes_a_missing_folder_and_runs_again_over_its_own_files(tmp_path):
+    out = tmp_path / "a" / "b"
+    first = ml.main(out)
+    assert ml.main(out) == first and all(p.exists() for p in first)

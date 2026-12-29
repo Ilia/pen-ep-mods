@@ -36,6 +36,34 @@ def test_a_second_build_in_another_directory_is_identical(built, tmp_path):
     assert build.build(SDK / "specs/sdk0.toml", tmp_path)["sha256"] == rep["sha256"]
 
 
+@needs_toolchain
+@needs_stock
+def test_a_digit_changes_one_byte_of_the_image_and_6_none(built, tmp_path):
+    """#179: the first weight of the canary's table; sum 2 + 2 + 3 = 7."""
+    ops = {d: json.loads((built("sdk0")[1] if d is None else tmp_path / str(d)).joinpath("e-p1-v26-sdk0.json").read_text())["ops"]
+           for d in (None, 6, 7) if d is None or build.build(SDK / "specs/sdk0.toml", tmp_path / str(d), digit=d)}
+    assert ops[6] == ops[None]
+    diff = [(a, b) for a, b in zip(ops[None], ops[7]) if a != b]
+    assert len(ops[7]) == len(ops[None]) and len(diff) == 1
+    was, now = (bytes.fromhex(o["new"]) for o in diff[0])
+    at = [i for i, (a, b) in enumerate(zip(was, now)) if a != b]
+    assert len(was) == len(now) and len(at) == 1
+    assert (was[at[0]:at[0] + 4], now[at[0]:at[0] + 4]) == (b"\x01\x01\x01\x40", b"\x02\x01\x01\x40")
+
+
+@needs_toolchain
+def test_the_c_refuses_a_digit_of_two_characters(tmp_path):
+    import hostrun
+    gen = hostrun.generate(tmp_path, "e068")
+    cc = lambda d: build.sh(f"{build.TC}gcc", f"-DSDK_DIGIT={d}", "-E", SDK / "features/canary/canary.c", "-I", SDK / "include", "-I", gen,
+                            "-o", tmp_path / "x")
+    for d in (0, 9):
+        cc(d)
+    for d in (-1, 10):
+        with pytest.raises(build.Refuse, match="SDK_DIGIT is one character"):
+            cc(d)
+
+
 def recipe_with(tmp_path, source: str, extra: str = ""):
     src = tmp_path / "bad.c"
     src.write_text(source)

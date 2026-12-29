@@ -260,6 +260,19 @@ def spec_json(spec: dict, base: dict, ops: list[dict], sha: str | None) -> str:
     return json.dumps(out, indent=1) + "\n"
 
 
+def with_digit(spec: dict, digit: int | None = None) -> dict:
+    """The recipe with its `digit` (or the caller's) as SDK_DIGIT: the FIRMWARE minor digit the start-up canary computes (#179).
+    Without one nothing is defined and the canary's own default, 6, holds."""
+    if "SDK_DIGIT" in spec.get("define", {}):
+        raise Refuse("SDK_DIGIT is not a [define]: use the recipe's top-level `digit`")
+    digit = spec.get("digit") if digit is None else digit
+    if digit is None:
+        return spec
+    if type(digit) is not int or not 0 <= digit <= 9:
+        raise Refuse(f"digit {digit!r}: the FIRMWARE screen has one character for it, 0 to 9")
+    return {**spec, "digit": digit, "define": {**spec.get("define", {}), "SDK_DIGIT": digit}}
+
+
 def generate(spec: dict, b: bodies.Body, lay: dict, table: dict, gen: Path, harness: bool = False) -> None:
     gen.mkdir(parents=True, exist_ok=True)
     for name, text in {**gen_fw.outputs(table), **bodies.outputs(b, table, lay)}.items():
@@ -306,8 +319,8 @@ def image(spec: dict, b: bodies.Body, lay: dict, table: dict, scratch: Path) -> 
     return link(objs, gen, scratch)
 
 
-def build(recipe: Path, scratch: Path, write: str | None = None) -> dict:
-    spec = tomllib.loads(recipe.read_text())
+def build(recipe: Path, scratch: Path, write: str | None = None, digit: int | None = None) -> dict:
+    spec = with_digit(tomllib.loads(recipe.read_text()), digit)
     b = body_of(spec)
     table = b.table()
     gen_fw.validate(table, b)

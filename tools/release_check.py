@@ -37,6 +37,7 @@ def check(spec_path: Path) -> tuple[str, dict]:
             return "FAIL: stock hash", {}
         patched, edits = make.apply(stock, spec["ops"])
         bad = make.verify(stock, patched, edits)   # unpack raises ValueError on a bad checksum
+        make.check_version(spec["name"], spec["stock"].split("_")[2], patched)   # #179: a final release shows its own version
     except (SystemExit, Exception) as e:          # a malformed spec is one FAIL row, not a crash mid-table
         return f"FAIL: {e}", {}
     if bad:

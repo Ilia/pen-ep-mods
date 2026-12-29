@@ -33,7 +33,7 @@ static void startup_chain(void)
 	RB(VERSION_DIGIT) = 0;
 	run_start();
 	check(LOGW[0x58 / 4] == 1, 1);                       /* re-issued the replaced call */
-	check(RB(VERSION_DIGIT) == '6', 2);                     /* first canary run: C, .rodata, .data, three windows, tables */
+	check(RB(VERSION_DIGIT) == PASS_DIGIT, 2);                     /* first canary run: C, .rodata, .data, three windows, tables */
 	regs_ok(3);
 	check(RB(SDK_CANARY_BYTE_0) == 0xFF && RB(SDK_CANARY_BYTE_1) == 0xFF && RB(SDK_CANARY_BYTE_2) == 0xFF, 5);   /* windows restored */
 	check(call0(sdk_canary) == '?', 6);                  /* the probe byte toggled back: the second run reports a fault */

@@ -1,6 +1,9 @@
 """E-P1 #50: saved on / off menu rows for the live-view overlays, and the build that carries them.
 
-    python3 -I "research_notes/E-P1 overlay toggles/build_rows.py" <ABSOLUTE scratch dir> [--write]
+    python3 -I "research_notes/E-P1 overlay toggles/build_rows.py" <ABSOLUTE scratch dir> [--write] [--final]
+
+--final makes the 2.7 release candidate, e-p1-v27 (#179): the same build with 7 as the FIRMWARE digit the start-up self-check computes,
+written without a sha256 pin (a pin means camera-tested).
 
 Compiles the compositor (sdk/specs/overlays.toml), then adds over it: the #89 menu contract with SLOW LIMIT moved to Custom E as MIN SHUTTER
 (PEAKING LVL stays under PEAKING in Custom A), one row per entry of ROWS, the three stubs of src/rows.S, and last the three #113 ops
@@ -25,6 +28,10 @@ DESCRIPTION = ("E-P1 2.7 alpha, #17 #41 #42 #49 #50 #51 on e-p1-v27-fnar (2.6 + 
                "Peaking leaves out the overlays' cells and the crop edges. #51: the picture-only INFO style hides all of it, Live Control the widgets. "
                "#113: ART 2 and ART 5 apply a look's vignette like ART 1, 3, 4 and 6 (gates at 0x6F1B3F92; a slot without one runs the stock "
                "preview call). The stock battery icon is also kept from drawing (op table 0x6F461F9C, 0x6F37FEA4: overlays15 showed it at power-on). No lens ring (#117). BODY 2.6. research_notes/E-P1 overlay toggles/, research_notes/E-P1 art vignette/.")
+FINAL = "e-p1-v27"
+FINAL_DESCRIPTION = ("E-P1 2.7 final candidate, BODY 2.7 (#164 #179): e-p1-v27-overlays16 (= e-p1-v27-beta1, camera-passed 2026-12-24) with one byte changed, "
+                     "the first weight of the start-up self-check at 0x6F33506C (1 -> 2), so FIRMWARE shows BODY 2.7. Right digit = the self-check passed, 2.? = it "
+                     "failed, 2.5 = it did not run. docs/specs/issue-179-firmware-version.md.")
 # item id = info id (src/rows.S keeps 7040-7047 in the saved array); `ids`: row, help, pop-up, value OFF, value ON (menu.py ALLOC, owner "rows");
 # `text`: an English text index whose stock record is only a WB fine-tune label of element 3142-3150, see test_the_label_texts_are_free
 ROWS = [dict(item=7041, tab="A", label="FOCUS METER", text=549, ids=range(4781, 4786)),
@@ -178,9 +185,10 @@ def marks_body(out: Path, base_ops: list[dict], stock0: bytes) -> list[dict]:
     return [*base_ops[:at], dict(new, note="#49 #163: sa_body without the cells of the overlay widgets and the crop edges (sa.S, HOLES=1)"), *base_ops[at + 1:]]
 
 
-def main(out: Path, write: bool) -> tuple[menu.Image, dict]:
+def main(out: Path, write: bool, final: bool = False) -> tuple[menu.Image, dict]:
+    name, description = (FINAL, FINAL_DESCRIPTION) if final else (NAME, DESCRIPTION)
     out.mkdir(parents=True, exist_ok=True)
-    sdk_build.build(ROOT / "sdk/specs/overlays.toml", out)
+    sdk_build.build(ROOT / "sdk/specs/overlays.toml", out, digit=7 if final else None)
     base = json.loads((out / "e-p1-v27-ovbase.json").read_text())
     stock = (ROOT / "firmware" / base["stock"]).read_bytes()
     base["ops"] = marks_body(out, base["ops"], unpack(stock)[0][0].code)
@@ -199,15 +207,16 @@ def main(out: Path, write: bool) -> tuple[menu.Image, dict]:
         want[at:at + len(new)] = new
     assert bytes(pb[0].code) == bytes(want) and bytes(pb[1].code) == bytes(img.c[1]), "the ops do not reproduce the edited image"
     digest = hashlib.sha256(patched).hexdigest()
-    spec = {"name": NAME, "description": DESCRIPTION, "stock": base["stock"], "stock_sha256": base["stock_sha256"], "sha256": digest, "ops": ops}
+    pin = {} if final else {"sha256": digest}
+    spec = {"name": name, "description": description, "stock": base["stock"], "stock_sha256": base["stock_sha256"], **pin, "ops": ops}
     text = json.dumps(spec, indent=1) + "\n"
-    (out / f"{NAME}.json").write_text(text)
+    (out / f"{name}.json").write_text(text)
     if write:
-        (ROOT / f"builds/{NAME}.json").write_text(text)
-    print(f"{NAME}: {len(ops)} ops, arena used to 0x{img.arena:08X}, sha256 {digest}")
+        (ROOT / f"builds/{name}.json").write_text(text)
+    print(f"{name}: {len(ops)} ops, arena used to 0x{img.arena:08X}, sha256 {digest}")
     return img, spec
 
 
 if __name__ == "__main__":
     a = [x for x in sys.argv[1:] if not x.startswith("--")]
-    main(Path(a[0]), "--write" in sys.argv)
+    main(Path(a[0]), "--write" in sys.argv, "--final" in sys.argv)

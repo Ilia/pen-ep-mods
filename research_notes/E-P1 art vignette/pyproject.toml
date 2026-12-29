@@ -1,0 +1,10 @@
+# mutation testing only:  nice uv run --no-project --python cpython-3.12-macos-aarch64-none --with mutmut --with pytest --with pillow mutmut run --max-children 2
+# (artvig.py: the #113 ops of the 2.7 build line; make_looks.py: the camera-test look files. vig_measure.py and js_crap.py are
+# camera / CRAP measuring aids, not build code.)
+[tool.mutmut]
+# Workers: --max-children 2 on the command line, always. mutmut 3.10 reads no worker setting from this file and defaults to
+# one worker per core, which crashed the Mac mini (10 cores, 16 GB) on 2026-12-09.
+source_paths = ["artvig.py", "make_looks.py"]
+also_copy = ["test", "src", "looks", "vig_measure.py", "js_crap.py", "conftest.py"]      # conftest.py: the memory cap must run inside mutants/ too
+pytest_add_cli_args_test_selection = ["test/test_artvig.py", "test/test_camera_tools.py"]
+timeout_constant = 30.0

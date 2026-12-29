@@ -26,7 +26,7 @@ int main(int argc, char **argv)
 		RB(wins[i]) = 0xFF;                                       /* the image's fill */
 	switch (n) {
 	case 0:
-		check(sdk_canary() == '6', 1);
+		check(sdk_canary() == PASS_DIGIT, 1);
 		check(RB(wins[0]) == 0xFF && RB(wins[1]) == 0xFF && RB(wins[2]) == 0xFF, 2);
 		check(sdk_canary() == '?', 3);                               /* the second run: the probe byte is back */
 		break;
@@ -35,7 +35,7 @@ int main(int argc, char **argv)
 	case 3: host_init_n = 0; check(sdk_canary() == '?', 1); break;
 	case 4: host_tick_n = 0; check(sdk_canary() == '?', 1); break;
 	case 23:
-		check(sdk_init() == '6', 1);                                 /* the canary's digit, then every init entry */
+		check(sdk_init() == PASS_DIGIT, 1);                                 /* the canary's digit, then every init entry */
 		check(ran_init == 1, 2);                                     /* the entry of this test, once */
 		break;
 	case 24:

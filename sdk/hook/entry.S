@@ -11,7 +11,7 @@
 	.global	s0_startup
 s0_startup:
 	call	_sdk_init,[],0
-	movbu	d0,(VERSION_DIGIT)         /* the digit the C code computed: FIRMWARE shows BODY 2.6, or 2.? if it failed */
+	movbu	d0,(VERSION_DIGIT)         /* the digit the C code computed: FIRMWARE shows BODY 2.6 (the recipe's `digit`), or 2.? if it failed */
 	call	UPDATE_CHECK_NEXT,[],4
 	ret	[],4
 	.endif

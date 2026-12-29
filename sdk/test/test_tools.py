@@ -20,6 +20,31 @@ def mutated(src, **k):
     return sorted(apply(src, m) for m in cmut.mutants(src, **k))
 
 
+# ---- cmut's oracle (#164) --------------------------------------------------------------------------------------------------
+
+@pytest.mark.parametrize("needs, rc", [(100, 0), (101, 1)])
+def test_cmut_judges_with_the_full_cycles_and_refuses_a_suite_that_kills_the_unchanged_file(monkeypatch, tmp_path, capsys, needs, rc):
+    """a fake simulator: hangs (5) below `needs` cycles, fails (101) when the file is not the original"""
+    (tmp_path / "f.c").write_text("int f(int a)\n{\n\treturn a + 1 < 3;\n}\n")
+    monkeypatch.setattr(cmut, "SDK", tmp_path)
+    monkeypatch.setattr(cmut.os, "nice", lambda n: 0)
+    monkeypatch.setitem(cmut.run_all.SUITES, "fake", {"units": [], "link": {}, "cycles": 100})
+    monkeypatch.setattr(cmut.simrun, "prepare", lambda *a: {})
+
+    def sim(p, name, swap=None, cycles=0, work=None):
+        if swap is None:
+            return 0                                    # the suite on its own passes
+        return 5 if cycles < needs else 101 if swap[1].read_text() != (tmp_path / "f.c").read_text() else 0
+    monkeypatch.setattr(cmut.simrun, "run_prepared", sim)
+    assert cmut.main("fake", "f.c", tmp_path / "s", 2, None) == rc
+    out = capsys.readouterr().out
+    if rc == 0:
+        n = len(list(cmut.mutants((tmp_path / "f.c").read_text())))
+        assert f"{n} mutants, 0 invalid, {n} valid, {n} killed (100.0%)" in out
+    else:
+        assert "the unchanged f.c does not survive fake" in out and "killed" not in out
+
+
 # ---- cmut ---------------------------------------------------------------------------------------------------------------
 
 def test_code_mask_blanks_comments_strings_and_chars_keeping_the_length():

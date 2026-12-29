@@ -374,6 +374,12 @@ class JpegTests(unittest.TestCase):
         self.assertEqual(r(self.synth(self.sof(0xC2, 400, 300), self.seg(0xCC, b"\x08\x00\x01\x00\x02"))), (400, 300))
         self.assertEqual(r(self.synth(self.sof(0xC0, 400, 300), self.seg(0xC4, b"\x08\x00\x01\x00\x02"))), (400, 300))
 
+    def test_a_frame_with_a_zero_dimension_is_not_judged_by_aspect(self):
+        # height 0 in SOF is legal JPEG (defined later by DNL): no size or aspect verdict without both dimensions
+        for w, h in ((400, 0), (0, 300)):
+            out = pc.check_jpg_file(self.synth(self.sof(0xC0, w, h)), "a.JPG")[2]
+            self.assertFalse([m for _, m in out if "aspect" in m or "sensor" in m], out)
+
     def test_large_segment_length_over_32k(self):
         d = self.synth(self.seg(0xFE, b"x" * 40000), self.sof(0xC0, 400, 300))
         self.assertEqual(pc.jpeg_structure(d)[:2], (400, 300))

@@ -48,6 +48,9 @@ def test_load_refuses_unknown_bodies_and_malformed_files(tmp_path):
         assert old in good()
         with pytest.raises(body.BodyError, match=msg):
             body.load("e999", put(tmp_path, good().replace(old, new, 1)))
+    with pytest.raises(body.BodyError) as e:                            # the message lists the fields, comma-separated
+        body.load("e999", put(tmp_path, good().replace('name = "X"\n', "", 1)))
+    assert str(e.value) == f"e999: body.toml must have exactly {', '.join(body.FIELDS)}" and "exactly code, name, " in str(e.value)
 
 
 def test_literals_header_and_include():
@@ -153,8 +156,11 @@ def test_the_command_lines_take_a_body(tmp_path, capsys):
     assert gen_fw.main([str(tmp_path), "--body", "e085"]) == 0 and gen_ld.main([str(tmp_path), "--body", "e085"]) == 0
     assert "0x6e630d6b" in (tmp_path / "fw_syms.ld").read_text() and "0x6ea6d000" in (tmp_path / "sdk.ld").read_text()
     assert gen_fw.body_arg(["x"])[1].code == "e068" and gen_fw.body_arg(["--body", "e070", "x", "--check"])[0] == ["x", "--check"]
-    with pytest.raises(body.BodyError):
+    with pytest.raises(body.BodyError, match="^no body '':"):          # --body with nothing after it asks for the body ''
         gen_fw.body_arg(["x", "--body"])
+    # --body and its code are cut out wherever they stand, the rest kept in order
+    assert gen_fw.body_arg(["a", "b", "--body", "e070", "c", "d"])[0] == ["a", "b", "c", "d"]
+    assert gen_fw.body_arg(["--body", "e070", "x", "y", "z"])[0] == ["x", "y", "z"]
 
 
 # ---- the shared sources -----------------------------------------------------------------------------------------------

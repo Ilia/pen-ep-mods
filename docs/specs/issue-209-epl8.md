@@ -11,7 +11,7 @@ Mode**. No live reload: restart after changing the files.
 
 | Spec | Updater SHA-256 | State |
 |---|---|---|
-| `builds/e-pl8-v27-crops-sd-14-4.json` | `dba50ebab97b06988f271a1d9bf2adf0fe9b3467739f5b20901bfb5926c4d29f` | On camera: [11 pairs, 22 matching descriptions](#revision-4-camera-result). Hue change and fallback pending. |
+| `builds/e-pl8-v27-crops-sd-14-4.json` | `dba50ebab97b06988f271a1d9bf2adf0fe9b3467739f5b20901bfb5926c4d29f` | On camera: [11 pairs, 22 matching descriptions](#revision-4-camera-result). [ART14 hue changed; fallback pending](#revision-4-hue-and-fallback). |
 | `builds/e-pl8-v27-crops-sd-14-3.json` | `964d7394b2d64414911217f581962937b78d466da003a52a6722371aa12fb37c` | Superseded (`a249330`): direct Picture Mode jobs bypass both shot builders. Lab only. |
 | `builds/e-pl8-v27-crops-sd-14-2.json` | `66db8ec6837e4261e0d31a66d7939c7a62ba316a81bdf246fb59028761a5eb52` | On camera: [ART11/12 recovered, Vintage I passed](#revision-2-result). II and III stayed stock. |
 | `builds/e-pl8-v27-crops-sd-14.json` | `3f4bf3600fb56269c3e556056062b2ceb0b12809faa18130be46a2c20cf23b6a` | On camera: [ART11/12 JPEG rendering failed](#camera-result). ART13 I pending. Do not use the ART11/12 files for shooting. |
@@ -538,11 +538,28 @@ menu choices. No deliberate hue change was reported. All shots were
 f/2.8, ISO 1600 and Auto WB. `PC290304` and `PC290310` used 1/10 s;
 the rest used 1/15 s.
 
-For the separate hue check, use **OK → Picture Mode**, highlight
-**SD DARK 14** in the live strip, then press **INFO** and turn the
-control dial. Compare two widely separated colours on a fixed scene
-with both colours present. The Filter Type submenu is a different
-control. Compare again with the ART14 file absent after a restart.
+### Revision 4 hue and fallback
+
+`PC290311`–`PC290314` recorded `SD LEICA M` in both formats.
+`PC290315` recorded `SD DARK 14` and effect 39 in both. The fourth
+word of `0x052f` changed from 0 on `PC290306`–`308` to 5 on `PC290315`.
+Stock `+4a6577` reads shot byte `+18192` and copies it to `+6` in
+the ART record. The owner saw no effect from changing the hue. The
+files confirm the selection changed, but they are not matched shots
+of the same exposure.
+
+With the owner's permission, renamed just `ART13.LUT` and `ART14.LUT`
+to `.OFF` for a normal restart. After a read-only remount, all 14
+files matched the archived bytes, 12 retained `.LUT` names (expected
+mask `0x0fff`), and the updater matched its pin. All 569 DCIM files
+retained their names, sizes and modification times.
+
+Start normally without holding OK. Shoot ART12, ART13 and ART14
+without changing their settings, then a second ART14 with a different
+hue. In **OK → Picture Mode**, highlight Partial Color in the live
+strip, press **INFO** and turn the control dial. Check for `SD DARK 12`,
+stock Vintage and Partial Color, the saved variants and a visible
+change in the selected colour. Keep both colours in the frame.
 
 ## Camera test
 

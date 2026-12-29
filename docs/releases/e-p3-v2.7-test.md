@@ -82,6 +82,14 @@ The [pinned BODY 1.H build](../specs/issue-201-e-p3-min-shutter.md#group-2-body-
 passed 21 feature replays, 10 boot and updater checks and 77 live checks.
 Virtual updates between 1.G and 1.H matched all four flash blocks both ways.
 
+The [ten-slot BODY 2.7 candidate](../specs/issue-211-e-p3-ten-art-slots.md#builds-reproduce-and-rebuild)
+passed 25 feature replays, 10 boot and updater checks and 77 live checks.
+The emulator saved one Natural ORF and all ten named RAW + JPEG pairs.
+With a truncated ART10 file, restart retained the selection and restored
+the stock description. Virtual updates between 1.H and 2.7 matched all
+four flash blocks both ways. The emulator cannot establish SDXC timing,
+hardware cache behaviour, real sensor output or power-off persistence.
+
 `E085: both Fn shortcuts before the first dial change` reproduces both
 missed actions on 1.G. The earlier replay turned the dial first.
 The [live mechanism checks](../specs/issue-201-e-p3-min-shutter.md#mechanism-state-during-live-view)
@@ -154,7 +162,7 @@ replays, 10/10 boot and updater checks and 77/77 live checks. Its
 SHA-256 is `15818364612284a2136d85222a24190acfde8838e0779fabbe89f1c5042c2790`.
 Both local copies matched that hash after the probe passed.
 **Do not flash the six-slot image.** The [ten-slot candidate](../specs/issue-211-e-p3-ten-art-slots.md#builds-reproduce-and-rebuild)
-also displays 2.7. Hold it until the 1.H retest and combined emulator checks pass.
+also displays 2.7. Hold it until the 1.H camera retest passes.
 
 On the camera-tested 1.7 base, the Firmware screen allocates 936 bytes
 at `0x6F0027AC` and writes the value at offset 928. The proposed `1.P1`

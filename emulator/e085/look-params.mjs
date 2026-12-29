@@ -8,12 +8,15 @@ import { dbgRead, dbgWrite } from '../../third_party/om-emu/emu/src/core/mem.mjs
 
 const table = 0x6ea78a10;
 const rows = [[-4, -5, -2], [4, 4, 1], [0, -2, 0], [1, 2, -1], [-3, 3, 1], [2, -3, -1]];
+// Packed rows from the virtual card fixture, independent of the signed
+// values expected in the live and still records. Byte four is reserved.
+const packed = Buffer.from('fcfbfe80' + '04040180' + '00fe0080' + '0102ff80' + 'fd030180'
+  + '02fdff80' + 'fe010080' + '03fc0180' + '01fefe80' + 'ff03ff80', 'hex');
 
-function expectedRecord(live, mode, keep) {
+function expectedRecord(live, mode, keep, settings) {
   const data = Buffer.alloc(live ? 96 : 48, 0xa5);
   if (live) data[80] = 255; // Saturation from the original getter.
   else data[14947 - 14910] = mode;
-  const settings = rows[mode - 100];
   if (!settings) return data;
   for (const [i, value] of settings.entries()) {
     if (keep & (1 << i)) continue;
@@ -24,11 +27,11 @@ function expectedRecord(live, mode, keep) {
   return data;
 }
 
-function replay({ enter, until, ctx, stack }, live, mode, keep) {
+function replay({ enter, until, ctx, stack }, live, mode, keep, settings) {
   const site = live ? 0x6e89c7f0 : 0x6e793cd4, end = live ? 0x6e89c7f7 : 0x6e793cdd;
   const record = live ? ctx : ctx + 14910;
   enter(site, 0);
-  const expected = expectedRecord(live, mode, keep);
+  const expected = expectedRecord(live, mode, keep, settings);
   dbgWrite(record, Buffer.alloc(expected.length, 0xa5));
   R[D0] = live ? -1 : mode;
   R[2] = live ? 123 : ctx;
@@ -48,28 +51,30 @@ function replay({ enter, until, ctx, stack }, live, mode, keep) {
   assert.deepEqual(Buffer.from(dbgRead(record, expected.length)), expected, `parameter store ${live}/${mode}/${keep}`);
 }
 
-export function checkLookParams(lab, installed, combined = false) {
+export function checkLookParams(lab, installed, combined = false, ten = false) {
   for (const [site, stock, jump] of [[0x6e793cd4, '900026633af16af052', 'dc2c3b2e00cbcbcbcb'],
     [0x6e89c7f0, 'f852509053f178', 'dc5cb01d00cbcb']]) {
     assert.equal(Buffer.from(dbgRead(site, stock.length / 2)).toString('hex'), installed ? jump : stock, 'parameter site');
   }
   if (!installed) return;
   assert.equal(createHash('sha256').update(dbgRead(0x6ea77800, 156)).digest('hex'),
-    combined ? '830dccd4bdaacac7a0e70c4a645ecbc03d97b89739eba3742c3a3d3403c710ac'
+    ten ? 'a0b66983e7c3eb917de6e3e2b14672bf97b2a832f6f3f40e6dbcb912e924c8c3'
+      : combined ? '830dccd4bdaacac7a0e70c4a645ecbc03d97b89739eba3742c3a3d3403c710ac'
       : 'cf47ef8b9dd6ac74ccedfd1f6eada41189ad94117ece62df7d2df0849c2cda53', 'parameter hooks');
-  const initial = Buffer.from(dbgRead(table, 24));
-  assert.deepEqual(initial, Buffer.alloc(24, 128), 'parameter defaults');
+  const slots = ten ? [...rows, [-2, 1, 0], [3, -4, 1], [1, -2, -2], [-1, 3, -1]] : rows;
+  const initial = Buffer.from(dbgRead(table, 4 * slots.length));
+  assert.deepEqual(initial, Buffer.alloc(4 * slots.length, 128), 'parameter defaults');
   try {
     for (let keep = 0; keep < 8; keep++) {
-      const data = rows.flatMap(row => [...row.map((v, i) => keep & (1 << i) ? 128 : v), 128]);
-      dbgWrite(table, Buffer.from(data));
-      for (let mode = keep ? 100 : 0; mode < (keep ? 106 : 256); mode++) {
-        replay(lab, false, mode, keep);
-        replay(lab, true, mode, keep);
+      const data = packed.subarray(0, initial.length).map((v, i) => keep & (1 << (i % 4)) ? 128 : v);
+      dbgWrite(table, data);
+      for (let mode = keep ? 100 : 0; mode < (keep ? 100 + slots.length : 256); mode++) {
+        replay(lab, false, mode, keep, slots[mode - 100]);
+        replay(lab, true, mode, keep, slots[mode - 100]);
       }
     }
   } finally {
     dbgWrite(table, initial);
   }
-  console.log('PASS E085: 596 live and still parameter stores');
+  console.log(`PASS E085: ${ten ? 652 : 596} live and still parameter stores`);
 }

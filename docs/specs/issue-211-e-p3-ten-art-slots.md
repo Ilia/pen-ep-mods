@@ -53,7 +53,7 @@ active directory. The ready mask for all ten files is `0x3FF`.
 
 | Spec | Firmware SHA-256 | State |
 |---|---|---|
-| `builds/e-p3-v27-ten.json` | `60adc1fca9e1afd7a30f9878a135e52b275365c2108cdb55d73353b547790ad0` | Built for emulator checks only. Hold for the 1.H camera result. |
+| `builds/e-p3-v27-ten.json` | `60adc1fca9e1afd7a30f9878a135e52b275365c2108cdb55d73353b547790ad0` | Built and staged locally. Emulator passed. Hold for the 1.H camera result. |
 
 The older six-slot 2.7 reference is recorded in the
 [controls spec](issue-201-e-p3-min-shutter.md#builds-reproduce-and-rebuild).
@@ -92,6 +92,20 @@ interruptions, RAW + JPEG capture, and delayed reads. The build and
 gate suites passed 25/25 tests. They caught all 11 targeted builder
 mutations and 15 replay-selection mutations, with maximum CRAP 21.
 
+The regenerated spec matched SHA-256
+`2090dee409418e209692a2885f6e338134cec82e3ff509c3a537f8a2a5ccf5c6`.
+The independent repack, local image and staged `card/DCOLYMP/E0859999.BIN`
+matched byte for byte (46,596,160 bytes). `tools/make.py` passed 25
+distinct named replays, 10/10 boot and updater checks and 77/77 live
+checks. These include the three 1.G camera regressions, Auto ISO,
+all nine aspects, all five reader replays and the BODY 2.7 display.
+The combined RAW replay saved one Natural ORF and ten named ORF/JPEG
+pairs, checking effect, strength, colour data and earlier files.
+
+The [camera sheet](../releases/e-p3-v2.7-test.md#grouped-camera-trials)
+keeps 1.H first. The physical card, lens, sensor, power-off sequence
+and hardware cache remain untested on the combined image.
+
 The virtual updater installed the ten-slot image over 1.H, then ran
 the reverse update from the ten-slot image to 1.H. Both runs reported
 `BURE_FUZAI` and `TYPE_FIRMUP_WRITE_OK`. All four flash blocks matched
@@ -105,6 +119,14 @@ With ten valid files on the virtual FAT16 card, task 82 entered at
 through-start at 268.32 ms. The emulator recorded one live request,
 one reply, one stream start and 283 frame wakes. These are guest
 times, not an SDXC speed guarantee.
+
+With the RAW replay's card, write watchpoints covered both aliases of
+task 82's stack (`0x6049C460` to `0x6049CC60`, upper bound excluded).
+The lowest write was `0x6049C934`: 812 of 2,048 bytes used across
+startup, the same as the six-slot reference. Writes during the worker
+reached 332 bytes below the top. All ten closes returned zero and the
+worker exited at 124.05 ms, before through-start at 268.29 ms. This
+measures writes on one successful path, not worst-case stack use.
 
 Live Control showed CUSTOM 1 through CUSTOM 10 with the matching ART
 icon highlighted. Each selection applied the expected settings to live

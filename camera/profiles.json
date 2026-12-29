@@ -1,0 +1,91 @@
+{
+  "e-p1": {
+    "stock": "E068 1.4",
+    "values": 11,
+    "id_ranges": [[0, 430], [1000, 1026]],
+    "names": {
+      "9": "ISO",
+      "71": "Fn Function",
+      "174": "Picture Mode",
+      "175": "Auto ISO High Limit",
+      "271": "Auto ISO Default",
+      "273": "Slow Limit",
+      "360": "ISO-AUTO",
+      "396": "Image Aspect",
+      "429": "Image Stabilizer"
+    }
+  },
+  "e-p2": {
+    "stock": "E070 1.3",
+    "values": 11,
+    "id_ranges": [[0, 451], [1000, 1027]],
+    "names": {
+      "9": "ISO",
+      "71": "Fn Function",
+      "175": "Picture Mode",
+      "398": "Image Aspect",
+      "431": "Image Stabilizer"
+    }
+  },
+  "e-p3": {
+    "stock": "E085 1.6",
+    "values": 5,
+    "id_ranges": [[0, 580], [1000, 1034]],
+    "names": {
+      "169": "Picture Mode",
+      "269": "Slow Limit",
+      "356": "ISO-AUTO",
+      "392": "Image Aspect",
+      "425": "Image Stabilizer"
+    }
+  },
+  "e-p5": {
+    "stock": "E108 1.8",
+    "values": 5,
+    "id_ranges": [[0, 785], [1000, 1034]],
+    "names": {
+      "111": "Picture Mode",
+      "271": "Image Aspect",
+      "570": "Peaking Settings",
+      "571": "MF Assist Peaking"
+    }
+  },
+  "e-pl8": {
+    "stock": "E126 1.1",
+    "values": 5,
+    "id_ranges": [[0, 851], [1000, 1016]],
+    "names": {
+      "47": "Fn Function",
+      "111": "Picture Mode",
+      "270": "Image Aspect",
+      "363": "ART1 Filter Type",
+      "364": "ART5 Filter Type",
+      "365": "ART6 Filter Type",
+      "366": "ART3 Filter Type",
+      "367": "ART8 Filter Type",
+      "368": "ART10 Filter Type",
+      "369": "ART11 Filter Type",
+      "370": "ART1 Add Effects",
+      "371": "ART5 Add Effects",
+      "372": "ART6 Add Effects",
+      "373": "ART10 Add Effects",
+      "374": "ART2 Add Effects",
+      "375": "ART3 Add Effects",
+      "376": "ART8 Add Effects",
+      "377": "ART9 Add Effects",
+      "378": "ART4 Add Effects",
+      "379": "ART7 Add Effects",
+      "380": "ART11 Add Effects",
+      "467": "ART12 Add Effects",
+      "468": "ART12 Filter Type",
+      "566": "Peaking Settings",
+      "567": "MF Assist Peaking",
+      "595": "ART7 Filter Type",
+      "658": "ART13 Filter Type",
+      "659": "ART13 Add Effects",
+      "660": "ART14 Filter Type",
+      "661": "ART14 Add Effects",
+      "662": "ART14 Hue"
+    }
+  }
+}

@@ -99,6 +99,8 @@ For E-P2, E-P3 and E-P5, see the [model-specific checks](docs/specs/issue-166-pe
 For E-PL8, see the [firmware emulator and candidate checks](emulator/epl8/README.md).
 Use the staged card file only after `tools/make.py` succeeds.
 
+For offline checks of saved camera settings, see [Compare PEN settings reports](docs/specs/issue-212-pen-camera.md).
+
 ## Acknowledgements
 
 Thank you to everyone whose work made this possible. None of these projects or people are connected with this one or

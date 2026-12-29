@@ -1,0 +1,5 @@
+# Run from camera/ with nice and --max-children 2.
+[tool.mutmut]
+source_paths = ["pen_camera.py"]
+also_copy = ["profiles.json", "test_pen_camera.py"]
+pytest_add_cli_args_test_selection = ["test_pen_camera.py"]

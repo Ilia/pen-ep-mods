@@ -327,6 +327,46 @@ if (live) test('E085: both Fn actions with the native live mechanism state', asy
   firstActions(lab);
 });
 
+const selector = process.env.E085_SELECTOR_IMAGE;
+if (selector) test('E085: Picture Mode leaves the flash selector background clear at 65:24', async () => {
+  const lab = await liveMechanism(selector);
+  pick(lab);
+  dial(lab, 'A');
+  for (let i = 0; i < 8; i++) press(lab, 'CUSTOM2');
+  const open = key => {
+    press(lab, key);
+    advance(lab, 2100);
+    const snap = capture(lab);
+    assert.deepEqual([snap.guiSuper, snap.guiState, snap.aspect, snap.picture], [4, 5, 7, 2]);
+    return snap;
+  };
+  const flash = display(lab.e, open('RIGHT').pixels);
+  assert.equal(flash.stats.p4b, 63538, 'stock flash background');
+  press(lab, 'HALF');
+  advance(lab, 1500);
+  const natural = open('CUSTOM');
+  checkRow(lab, natural, 7, 2);
+  for (const mode of [2, 3]) {
+    const snap = mode === 2 ? natural : keys(lab, 'RIGHT');
+    assert.equal(snap.picture, mode);
+    const lcd = display(lab.e, snap.pixels);
+    // The old row check starts at y=360. The camera photo shows the
+    // leftover Live Control background above the icon, at y=0..102.
+    for (let y = 0; y < 103; y++) {
+      const start = (y * 720 + 550) * 3;
+      assert.ok(lcd.rgb.subarray(start, start + 270).every((v, i) => v === flash.rgb[start + i]),
+        `unexpected Picture Mode background on LCD line ${y}`);
+    }
+    assert.equal(lcd.stats.p4b, flash.stats.p4b);
+  }
+  checkRow(lab, capture(lab), 7, 3);
+  press(lab, 'OK');
+  advance(lab, 2100);
+  const exit = capture(lab);
+  assert.deepEqual([exit.guiSuper, exit.guiState, exit.picture, exit.aspect], [2, 3, 3, 7]);
+  assignments(lab, 169, 392);
+});
+
 if (image) test('E085: Fn1 and Fn2 picker wraps, shooting actions and committed assignments', async () => {
   const lab = await boot(image);
   const extended = checkInstallation(lab);

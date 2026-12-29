@@ -621,6 +621,28 @@ function renderMarks(peak, level, zebra, aspect = 1, widgets = 0) {
   return bytes(plane, size);
 }
 
+if (process.env.E085_BUS_MARKS) test('E085: LCD aliases protect the scanned plane and reject a different video frame', () => {
+  initMarks();
+  for (const alias of [0, 0x40000000, 0x80000000]) {
+    st32(reg - 8, (video & 0x3fffffff) + alias);
+    for (const shown of [front, back]) {
+      st32(reg, (shown & 0x3fffffff) + alias);
+      st32(active, 0);
+      dbgWrite(shown, Buffer.alloc(size, 0x5a));
+      renderMarks(1, 0, 3);
+      assert.equal(ld32(reg) >>> 0, shown === front ? back : front);
+      assert.ok(bytes(shown, size).every(v => v === 0x5a));
+    }
+    for (const wrong of [0, 0x2db66300, 0x2da76304, 0x0da76300]) {
+      st32(reg - 8, wrong + alias);
+      assert.equal(execute(commit), af);
+      assert.equal(execute(tick), 0);
+      st32(reg - 8, (video & 0x3fffffff) + alias);
+      renderMarks(1, 0, 3);
+    }
+  }
+});
+
 if (process.env.E085_LIVE_MARKS) test('E085: HSSC permits marks but other mechanism states withdraw them', () => {
   initMarks();
   st8(video + 240 * 1600 + 800, 254);

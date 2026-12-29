@@ -9,8 +9,8 @@ import { field } from './photo.mjs';
 import { runStart } from './lv.mjs';
 
 const revised = process.env.E085_REVISED_IMAGE;
-const controls = revised || process.env.E085_CONTROLS_IMAGE;
-const trialVersion = revised ? 'H' : 'G';
+const controls = process.env.E085_DISPLAY_IMAGE || revised || process.env.E085_CONTROLS_IMAGE;
+const trialVersion = process.env.E085_DISPLAY_IMAGE ? 'J' : revised ? 'H' : 'G';
 const candidate = controls || process.env.E085_EXIF_IMAGE;
 const names = [undefined, 'Card 1', 'Card 2', 'Card 3', 'Card 4', 'Card 5', 'Card 6', undefined, 'Portra 400'];
 const shots = [

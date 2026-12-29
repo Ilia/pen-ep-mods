@@ -95,7 +95,7 @@ function checkExif(p) {
 
 function controlsVersion() {
   const marker = main.toString('utf16le', 0x47dbe0, 0x47dbea);
-  return marker === '%X.H\0' ? '1.H' : marker === '%X.G\0' ? '1.G' : null;
+  return ({ '%X.G\0': '1.G', '%X.H\0': '1.H', '%X.J\0': '1.J' })[marker] ?? null;
 }
 
 function checkE085Exif(p, example) {
@@ -509,7 +509,7 @@ function checkMenu(installed, moved) {
   for (const [start, end, digest] of [
     [0x6ea71000, 0x6ea7172a, moved && !controlsVersion() ? '022fd6549998a8d63377af4a72aea4b90de6a9a3f5830994a4edf48bcfeba4a6'
       : 'bae304ba5bf0dce743b341c60e0f9e099bd0ec75833574ceb3576d53a2dd3e5d'],
-    [0x6ea75100, 0x6ea761c0, controlsVersion() === '1.H'
+    [0x6ea75100, 0x6ea761c0, ['1.H', '1.J'].includes(controlsVersion())
       ? 'f08fee661e860aa906a7347cb6316ca8fcfec2646c38adacce9580828242470d'
       : moved ? 'c2bdd53b4aec43ba28da0ee936f968d463fa92b2913ec0f0642e93567d226b8e'
       : 'bb266fe69898b45f2943f633f485c4f3280489d9e8cf3e80c19f5e2cd993577b'],
@@ -525,6 +525,8 @@ function checkOverlay(installed, meter, menu, marks, combined) {
   if (!installed) return;
   const [length, size, digest] = combined
     ? [3088, 40, '8b9d387aca1a2cbae1b17d06480bce7fed9d4f88b01bb20385c8f7d4e1d6211b']
+    : controlsVersion() === '1.J'
+    ? [3040, 40, 'fa1bb66e4cd81ba95ed56b90eb1e7720598a40e9f2d51348f503da7befa5fb45']
     : controlsVersion() === '1.H'
     ? [3020, 40, '6b05f6e1fd1e666f9945c26a84cdcebfc17fc887d7665a86360b567c9410733e']
     : marks
@@ -556,13 +558,18 @@ function checkBank() {
 
 function checkNoReader() {
   const body = controlsVersion();
+  if (body === '1.J') {
+    assert.equal(Buffer.from(dbgRead(0x6f0703ef, 6)).toString('hex'), 'dc11c99fffcb', 'selector entry');
+    assert.equal(createHash('sha256').update(dbgRead(0x6ea6cd00, 51)).digest('hex'),
+      '30d32fb099d239362c17ee7fb59de5591c3066c7cc678b8327626388cda10c83', 'selector transition');
+  }
   for (const [at, bytes] of [
     [0x6e70a0b3, 'dd6574f1ff0008'], [0x6e89b153, 'fccc00000008'], [0x6e794786, 'ddcf3314000004'],
     [0x6ea78810, '000000'],
   ]) assert.equal(Buffer.from(dbgRead(at, bytes.length / 2)).toString('hex'), bytes, `${body} site ${at.toString(16)}`);
   assert.ok(!main.includes('C:\\LOOKS\\'), `${body} contains a LUT path`);
   for (const [at, size, digest] of [
-    [0x6ea6ca00, 510, body === '1.H' ? '6bf063c7ea8d2182c190104969e694ca25a831f9aceb1723fcf8f9c7fd362dd1'
+    [0x6ea6ca00, 510, body !== '1.G' ? '6bf063c7ea8d2182c190104969e694ca25a831f9aceb1723fcf8f9c7fd362dd1'
       : '82e8c7319a961c36d5fcf778fa5e14a1f445ee77a5c2d1531ece9dd7e4e43102'],
     [0x6ea71900, 0x2e00, 'f80cde511df9c8e429a09ebd12811dc23d6981bb6c1e07b8833f5f33c6833034'],
     [0x6ea77000, 0x800, '1d5b8b10905aad33a6ffc148657d2200fb75327a211e67a4e2a34a24ab4b3d63'],

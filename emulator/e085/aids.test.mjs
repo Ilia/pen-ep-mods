@@ -104,6 +104,65 @@ if (live) test('E085: menu-enabled MF meter, peaking and zebra with the native l
   }
 });
 
+function checkWidgets(lab, shift) {
+  const snap = capture(lab);
+  assert.deepEqual([snap.guiSuper, snap.guiState, snap.picture, snap.aspect], [2, 3, 100, 1]);
+  const lcd = display(lab.e, snap.pixels);
+  checkMeter(lcd, 0, 104 * 36 + 176 * 36 + 32);
+  for (const [x, colour] of [[300, [253, 0, 253]], [400, [254, 0, 0]]]) {
+    const at = 3 * (720 * 240 + x + shift);
+    assert.deepEqual([...lcd.rgb.subarray(at, at + 3)], colour);
+  }
+  for (const [x, y, width, digest] of [
+    [48, 12, 104, '123b374de6221f802e98228b1506c9c88ed3e9bf15f0186c1d50dd53e85dd3f4'],
+    [272, 56, 176, '328cded386ae6c0074e15895a788fe78d68498d361aef9927839d145e8a250c4'],
+  ]) {
+    const hash = createHash('sha256');
+    for (let row = y; row < y + 36; row++) {
+      const start = 3 * (720 * row + x);
+      hash.update(lcd.rgb.subarray(start, start + 3 * width));
+    }
+    assert.equal(hash.digest('hex'), digest, `LCD widget at ${x},${y}`);
+  }
+}
+
+const widgets = process.env.E085_WIDGETS_IMAGE;
+if (widgets) test('E085: five shooting aids with display bus address readback', async () => {
+  const lab = await liveMechanism(widgets, { battery: true });
+  const { e } = lab;
+  const keys = s => { for (const key of s.split(' ')) press(lab, key); };
+  keys('OK UP RIGHT RIGHT RIGHT RIGHT RIGHT OK');
+  keys('OK DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN RIGHT RIGHT OK');
+  keys('MENU DOWN DOWN DOWN RIGHT DOWN RIGHT DOWN OK DOWN DOWN DOWN RIGHT RIGHT DOWN OK MENU LEFT UP RIGHT RIGHT');
+  keys('DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN RIGHT DOWN OK DOWN DOWN RIGHT DOWN OK');
+  keys('LEFT DOWN DOWN DOWN RIGHT DOWN DOWN DOWN RIGHT DOWN OK DOWN RIGHT DOWN OK DOWN DOWN DOWN DOWN RIGHT UP OK HALF');
+  chart(lab);
+  for (const [id, value] of [[35, 1], [7040, 1], [7041, 1], [7042, 1], [7043, 1], [7045, 3]]) {
+    const read = callAt(lab, A.info, CALL.info, { 0: id });
+    assert.deepEqual([read.ok, read.d0], [true, value], `menu setting ${id}`);
+  }
+  assert.deepEqual([e.r16(A.battClass), e.r16(A.battLevel), e.r8(0x605aed0d)], [512, 100, 4]);
+  checkWidgets(lab, 0);
+  // Stress the difference between a CPU alias and the bus address of
+  // the same pixels. Only MMIO reads change; keep every guest store.
+  const dev = e.blocks.get(0x9a9).dev, read = dev.read;
+  dev.read = (a, w, dbg) => {
+    if (a === 0x9a900038 || a === 0x9a900040) return e.store.get(a) & 0x3fffffff;
+    return read(a, w, dbg);
+  };
+  try {
+    chart(lab, 32);
+    checkWidgets(lab, 32);
+    keys('INFO INFO');
+    checkLabel(e, capture(lab), null);
+    keys('INFO');
+    chart(lab, -32);
+    checkWidgets(lab, -32);
+  } finally {
+    dev.read = read;
+  }
+});
+
 if (image) test('E085: shooting LCD zebra and MF peaking through Live Control and clean INFO', async () => {
   const lab = await openLab(image);
   if (process.env.E085_SCREEN_AIDS) install(lab, process.env.E085_SCREEN_AIDS);

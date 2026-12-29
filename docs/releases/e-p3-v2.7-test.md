@@ -2,7 +2,7 @@
 
 ## Grouped camera trials
 
-**[BODY 1.H is ready for the controls retest](#body-1h-retest). Hold combined 2.7.** The E-PL8 failed on camera
+**[BODY 1.H failed the display checks](#body-1h-retest). Hold combined 2.7.** The E-PL8 failed on camera
 after emulator passes. Separate the new SD reader from the display
 changes. An empty card alone does not skip the reader's file opens.
 
@@ -21,7 +21,7 @@ changes. An empty card alone does not skip the reader's file opens.
    for the shots above. Restart on TRI-X 400 and 5:4 to check persistence
    before returning to Natural and 4:3.
 2. **Controls and live display.** [BODY 1.G](#body-1g-camera-sequence)
-   failed. The [1.H retest](#body-1h-retest) targets those failures.
+   failed. The [1.H retest](#body-1h-retest) confirmed both Fn actions.
    Neither version includes the custom reader.
 3. **BODY 2.7 — add the reader last.** After the previous groups pass,
    first start without `LOOKS`. Then try one known file, then all ten. Only
@@ -29,9 +29,32 @@ changes. An empty card alone does not skip the reader's file opens.
    restart loop, failed save or unresponsive controls. Record the last
    action and filename before changing firmware.
 
+### BODY 1.J display trial
+
+**Await emulator clearance.** Keep IS OFF. After an authorised update,
+check BODY 1.J. Start with the shutter released and normal shooting
+information visible.
+
+1. Select A, 65:24 and Natural. Compare the top right of the flash and
+   Fn Picture Mode selectors. The grey block above the icon should be
+   gone. Choose Muted with RIGHT, press OK and check that 65:24 stays.
+2. Set 4:3, MF and LEICA M. Enable Focus meter and Peaking in Custom A,
+   then Battery %, Film name and Zebra in Custom D. In normal shooting
+   check the percentage, name and meter. Frame a bright window and focus
+   through a sharp edge. Check for stripes, coloured edges and meter
+   movement. Cycle INFO to clean view and back. If anything is missing,
+   photograph the normal shooting screen before opening another menu.
+3. Return to AF, half-press and release. Check AF marks, the first MENU
+   press and the return to shooting. Check the saved choices on restart.
+
 ### BODY 1.H retest
 
-**Emulator checks passed. Camera result pending.** Keep IS OFF on this body. Use a charged
+**Camera result:** Both Fn actions work. The photo shows a grey block
+above the Picture Mode icon. Focus meter, Peaking, Zebra, Battery % and
+Film name are present in the menus but do not work in shooting. The
+below-ceiling Min shutter comparison is still outstanding.
+
+Original sequence: keep IS OFF on this body. Use a charged
 battery, English, P, single drive and the normal INFO display.
 
 1. Check **Setup → Firmware → Body 1.H**. Assign Picture Mode to Fn1
@@ -77,6 +100,12 @@ Change only Min shutter to 1/180. Record both shutter speeds and ISOs
 on half-press or in playback.
 
 ### Checked on the computer, not on a camera
+
+On 1.H the new [display checks](../specs/issue-201-e-p3-min-shutter.md#group-2-body-1j)
+reproduced the grey block and, with simulated LCD bus address readback,
+the loss of all five aids. Both passed on the 1.J probe. The emulator
+cannot tell us which address bits the physical controller returns or
+when the LCD scans those pixels. The camera checks above cover that gap.
 
 The [pinned BODY 1.H build](../specs/issue-201-e-p3-min-shutter.md#group-2-body-1h)
 passed 21 feature replays, 10 boot and updater checks and 77 live checks.

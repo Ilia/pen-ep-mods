@@ -36,10 +36,21 @@ static int shooting(void)
     return state == 3 || state == 4;
 }
 
+#ifdef DISPLAY_BUS
+/* Allow LCD readback of the low 30 DRAM address bits. Compare aliases
+   only at the register boundary. Never dereference a readback. */
+static word lcd_address(word reg)
+{
+    return (W(reg) & 0x3fffffffu) | 0x80000000u;
+}
+#else
+#define lcd_address(reg) W(reg)
+#endif
+
 static int displayed(void)
 {
     word image = W(0x6034cb10);
-    if (!image || image != W(0x9a900038)) return 0;
+    if (!image || image != lcd_address(0x9a900038)) return 0;
     for (unsigned i = 0; i < 3; i++)
         if (image == W(0x606065b0 + 16 * i)) return 1;
     return 0;
@@ -164,7 +175,7 @@ void prepare(void)
        owns the display, the last label may still be pending in DISPLAY. */
     word pending = active;
     active = 0;
-    word shown = W(0x9a900040);
+    word shown = lcd_address(0x9a900040);
     word plane = shown == FRONT || (shown != BACK && pending == FRONT) ? BACK : FRONT;
 #ifdef WITH_MARKS
     volatile word *p = (volatile word *)plane;

@@ -146,16 +146,17 @@ def combined_body(main: bytes) -> bool:
 
 
 def controls_trial(main: bytes) -> str:
-    for version in ("G", "H"):
+    for version in ("G", "H", "J"):
         if main[0x47DBE0:0x47DBEA] == f"%X.{version}\0".encode("utf-16le"):
             return version
     return ""
 
 
 def check_live_controls(image: Path) -> None:
-    # Only the two archived files predate the camera regression. A new
-    # image with the same display version must exercise all three cases.
-    if sha256(image.read_bytes()).hexdigest() in {
+    # Only these two archived files predate the 1.G camera regressions.
+    # A new image with the same display version must exercise every case.
+    digest = sha256(image.read_bytes()).hexdigest()
+    if digest in {
         "1d44fe69b74ecc91862f2f5ab81752907c7184f7f0549c130cc91fcd1bf37e57",
         "15818364612284a2136d85222a24190acfde8838e0779fabbe89f1c5042c2790",
     }:
@@ -167,6 +168,17 @@ def check_live_controls(image: Path) -> None:
         "actions.test.mjs": "E085: both Fn actions with the native live mechanism state",
         "aids.test.mjs": "E085: menu-enabled MF meter, peaking and zebra with the native live mechanism state",
     })
+    # Keep the exact 1.H and ten-slot reference images reproducible.
+    if digest not in {
+        "f519d5ec977fe12cc74347b56c9fcfd9bdec19a3bf9e10def6b83ffd74079aa4",
+        "60adc1fca9e1afd7a30f9878a135e52b275365c2108cdb55d73353b547790ad0",
+    }:
+        run_replays(image, "E085_SELECTOR_IMAGE", {
+            "actions.test.mjs": "E085: Picture Mode leaves the flash selector background clear at 65:24",
+        })
+        run_replays(image, "E085_WIDGETS_IMAGE", {
+            "aids.test.mjs": "E085: five shooting aids with display bus address readback",
+        })
 
 
 def check_loadprobe(stock: bytes, main: bytes, mode: str, image: Path) -> None:
@@ -211,7 +223,7 @@ def check_buttons(stock: bytes, main: bytes, image: Path) -> None:
     # Either picker, its mode-controller record or the constructor is
     # enough to require a replay, even if another part has gone missing.
     sites = [(0xBE7E64, 4), (0x414DE4, 16), (0x414E0C, 16), (0x46B5E0, 510),
-             (0xA6E00B, 6), (0xBB89CC, 4),
+             (0xA6E00B, 6), (0xBB89CC, 4), (0xA6EFCF, 6), (0x46B8E0, 51),
              (0x6F0CCEC8 - 0x6E601420, 4), (0x6F0CD3DA - 0x6E601420, 4)]
     if development_body(main, "FWLCVSTOMBZ") or any(main[a:a+n] != stock[a:a+n] for a, n in sites):
         run_replays(image, "E085_ACTIONS_IMAGE", {
@@ -262,7 +274,7 @@ def check_descriptions(stock: bytes, main: bytes, image: Path) -> None:
                 "min-shutter.test.mjs": "E085: Auto ISO responds to the menu speed before reaching its ceiling",
             })
         if trial:
-            variable = "E085_REVISED_IMAGE" if trial == "H" else "E085_CONTROLS_IMAGE"
+            variable = {"G": "E085_CONTROLS_IMAGE", "H": "E085_REVISED_IMAGE", "J": "E085_DISPLAY_IMAGE"}[trial]
             run_replays(image, variable, {
                 "raw-capture.test.mjs": f"E085: BODY 1.{trial} ignores LUT files and saves built-in names in RAW and JPEG",
                 "version.test.mjs": f"E085: Setup shows BODY 1.{trial} and preserves the other component formats",

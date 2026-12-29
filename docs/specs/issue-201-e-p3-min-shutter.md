@@ -2,8 +2,8 @@
 
 [MIN SHUTTER](https://github.com/Ilia/pen-ep-mods/issues/201), E085 1.6.
 BODY 1.G failed the [controls and live display trial](../releases/e-p3-v2.7-test.md#body-1g-camera-sequence).
-BODY 1.H is the [revised trial](../releases/e-p3-v2.7-test.md#body-1h-retest).
-The combined six-slot build is an emulator reference.
+BODY 1.H [restored Fn activation but failed the display checks](../releases/e-p3-v2.7-test.md#body-1h-retest).
+[BODY 1.J](#group-2-body-1j) is the display trial. Hold combined 2.7.
 
 ## Reference and scope
 
@@ -573,9 +573,70 @@ reservation remain unverified. Keep this revision off the camera.
 | `builds/e-p3-v27.json` at `8f77c03` | `a4d07abc029556f5e8c093eee0d9f9ae0a930e129860d288a1691f0527ddcd20` | no | superseded; 18 replays passed, failed SD colour and bracket checks |
 | `builds/e-p3-v27.json` | `15818364612284a2136d85222a24190acfde8838e0779fabbe89f1c5042c2790` | yes | built, combined staging passed; six-slot emulator reference |
 | `builds/e-p3-v27-controls.json` | `1d44fe69b74ecc91862f2f5ab81752907c7184f7f0549c130cc91fcd1bf37e57` | yes | on camera, BODY 1.G controls and live display failed, no LUT reader |
-| `builds/e-p3-v27-controls-live.json` | `f519d5ec977fe12cc74347b56c9fcfd9bdec19a3bf9e10def6b83ffd74079aa4` | yes | built, BODY 1.H staging passed, awaiting camera retest, no LUT reader |
+| `builds/e-p3-v27-controls-live.json` | `f519d5ec977fe12cc74347b56c9fcfd9bdec19a3bf9e10def6b83ffd74079aa4` | yes | on camera, BODY 1.H Fn actions work, display failed, no LUT reader |
+| `builds/e-p3-v27-controls-display.json` | `464bbe790afae09b84916eeb2963107163f8d9a4413c6d44fbf4de3f1b080ac0` | yes | built, BODY 1.J display trial, no LUT reader, camera untested |
+
+### Group 2: BODY 1.J
+
+Use the same stock file, base spec, toolchain and emulator as 1.H.
+Run from the repository root under the heavy-job wrapper:
+
+```sh
+python3 -I tools/fetch.py e-p3
+python3 -I "research_notes/E-P3 live view/display_revision.py" builds/e-p3-v27-controls-display.json
+python3 -I "research_notes/E-P3 live view/test_display_revision.py"
+python3 -I tools/make.py builds/e-p3-v27-controls-display.json
+```
+
+The builder regenerates 1.H, checks the Fn callback and linked overlay,
+requires the displaced instructions and free space, then checks the two
+new code hashes, edit ranges, repack and pin. Of the 596 operations,
+only the BODY string and overlay replace existing edits. The other two
+add the selector transition and its jump. Build spec SHA-256:
+`043a5b2ea33902735c5deaaea68962c08ddc389a59d6ec2fd546ded44e642933`.
+Decoded MAIN SHA-256:
+`a7b7313af3806ebb29ee607bae66383a876c86c32d208282163fe0c3e9549179`.
+
+**Picture Mode.** `E085_SELECTOR_IMAGE` runs `actions.test.mjs` in A
+at 65:24. On 1.H it failed at LCD line zero. The shooting GUI requested
+the Live Control transition before the Fn layout handler ran. Changing
+the GUI update alone left the sidebar in place. The jump at `0x6F0703EF`
+now selects the stock flash transition (3) for event `0x1006` only when
+the original transition is 1, Fn has requested Picture Mode and the
+stock predicate allows it. The pending byte remains for the existing
+layout handler. On 1.J the top right matched Flash Auto, the bottom
+choices matched Natural and Muted, and OK kept Muted and 65:24.
+
+**Five missing aids.** `E085_WIDGETS_IMAGE` runs `aids.test.mjs` with
+the guest battery classifier (ADC 745), HSSC, ART1 and MF. It enables
+the five settings with keys and reads them back. The original model
+returns all 32 bits of the last LCD address write. The stress case
+returns the low 30 bits for img1 and img3, the same DRAM address used
+by the LCD compositor. All guest stores and frame buffers remain intact.
+On 1.H this one difference lost all 21,392 pixels. MOV compared the
+register to the CPU pointer before drawing anything. DISPLAY repeated
+the comparison at commit. The LCD also reports which private plane
+must be left alone while drawing the next frame.
+
+1.J compares both register values in the uncached address range.
+Sampling still uses the original guest pointer and the three stock
+buffers. The test passed on both readbacks, including exact 100% and
+LEICA M rasters, the meter, moving peaking and zebra marks and the
+return from clean INFO. The interpreter also rejected different
+buffers, offsets and disabled video, preserved the scanned plane and
+gave native AF priority. **The alias case is a hypothesis.** The
+physical controller's readback, cache behaviour and scan timing have
+not been measured.
 
 ### Group 2: BODY 1.H
+
+Both Fn actions now work. The owner confirmed the five menu entries
+are present but Focus meter, Peaking, Zebra, Battery % and Film name
+do not work in shooting. The photo shows a grey block above the
+Picture Mode icon. At 65:24 in A, the emulator reproduced a 90 × 103
+block. Both Flash Auto and Picture Mode use GUI 4/5, but their 4-bit
+backgrounds cover 63,538 and 72,808 pixels respectively. The original
+LCD comparison started at y=360 and missed the entire block.
 
 Use the stock E085 1.6 file, the 1.Z spec, MN10300 toolchain and
 emulator dependencies used for 1.G. From the repository root:
@@ -638,7 +699,7 @@ The independent repack, local output and staged `card/DCOLYMP/E0859999.BIN`
 matched byte for byte (46,596,160 bytes). The 594 operations changed
 50,166 decoded bytes in block `0x0100` and 484 in `0x0101`. The other
 two blocks matched stock. The [physical retest](../releases/e-p3-v2.7-test.md#body-1h-retest)
-is outstanding.
+confirmed Fn activation but failed the display checks.
 
 The targeted builder and gate checks caught 40/40 Python mutations.
 The JavaScript checks caught 137/137: 20 metering DMA, 15 review,

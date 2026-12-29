@@ -114,7 +114,7 @@ async function start(flashState, raw) {
   if (raw === 512) return lab;
   if (!probe) assert.ok(['B', 'Z'].includes(filmBody(e)), 'expected a packed menu image');
   const marker = expected.toString('utf16le', 0x6ea7f000 - extension, 0x6ea7f00a - extension);
-  const moved = ['%X.G\0', '%X.H\0', '2.7\0\0'].includes(marker);
+  const moved = ['%X.G\0', '%X.H\0', '%X.J\0', '2.7\0\0'].includes(marker);
   assert.deepEqual(Array.from({ length: 10 }, (_, i) => e.r16(0x60353688 + 2 * i)),
     moved ? [14, 6, 2, 19, 10, 2, 10, 7, 3, 6] : [14, 6, 2, 19, 9, 3, 10, 7, 3, 6]);
   return lab;

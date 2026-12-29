@@ -155,8 +155,10 @@ if (image) test('E085: default Fn assignments preserve the M-mode meter and full
   const first = await boot(STOCK);
   const saved = await boot(STOCK, { flashState: first.e.flashStateDoc() });
   const { flash } = saved.e.flashStateDoc();
-  const controls = createHash('sha256').update(readFileSync(image)).digest('hex') ===
-    '1d44fe69b74ecc91862f2f5ab81752907c7184f7f0549c130cc91fcd1bf37e57';
+  const controls = [
+    '1d44fe69b74ecc91862f2f5ab81752907c7184f7f0549c130cc91fcd1bf37e57',
+    'f519d5ec977fe12cc74347b56c9fcfd9bdec19a3bf9e10def6b83ffd74079aa4',
+  ].includes(createHash('sha256').update(readFileSync(image)).digest('hex'));
   let adjacent;
   for (const delay of [0, 3, 17, 101]) {
     const stock = delay === 3 && adjacent ? adjacent : await replay(STOCK, flash, delay);

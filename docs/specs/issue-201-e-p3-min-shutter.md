@@ -610,10 +610,27 @@ flash blocks matched the target file byte for byte in each direction.
 The loader and menu checks also ran on stock, the SD, parameter, overlay,
 meter, menu and shooting-aid images, both controls trials and six-slot 2.7.
 
+The first full staging run refused 1.H on two LCD comparisons. The
+zero-delay default-button replay differed from stock at the last HALF
+screen and in the meter blink timing. It matched the 1.G sequence:
+14 screens and 40 samples from the stock +3 ms replay. Both exact
+controls pins now require that entire sequence at zero delay. No
+individual frame may be substituted.
+
+The second mismatch was the Custom A page. In all five visits to the
+automatic, right-eye and disabled screens, the same 4,308 pixels changed
+inside x=111–275, y=135–250: Peaking, Peaking level and Focus meter.
+The Face Priority row and values matched 1.G. The replay selects three
+new full-screen references by the linked overlay. On leaving Custom A,
+only the blinking −3.0 readout differed, matching the existing reference.
+The other eight frames were identical. Neither comparison required a
+firmware change.
+
 The targeted builder and gate checks caught 40/40 Python mutations.
-The JavaScript checks caught 117/117: 20 metering DMA, 15 review,
+The JavaScript checks caught 137/137: 20 metering DMA, 15 review,
 26 saved exposure, 13 menu, 16 routine gate, 11 trial selection,
-10 BODY marker and six Firmware screen mutations. An initial survivor
+10 BODY marker, six Firmware screen, nine default-button timing and
+11 Face Priority screen mutations. An initial survivor
 hard-coded 10/20 s in the dark-exposure assertion. A second expected
 time and a mismatched-time control caught it. Maximum measured CRAP
 was 21 in the extended BODY test. The loader check scored 64.77 with

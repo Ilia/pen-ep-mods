@@ -53,3 +53,55 @@ Only after this control is checked, restart normally in A and repeat
 with one brief turn at `CW` and one at `CCW` as viewed from behind.
 Stop if focus moves during a turn. Compare changed-byte masks and
 `CW CC` with the control. A candidate bit still needs decoding.
+
+## Offline settings comparison — 2026-12-30
+
+**Passed in the emulator.** All 17 matching checkpoints produced byte-identical
+reports on `e-p1-v27-beta1` and `e-p1-v27-ringprobe29`. The E068 firmware
+formatter at `0x6F379680` emitted all 458 rows with 11 values each. The
+shared reader checked all 34 reports. No physical camera reports were used.
+
+| Action from the same initial state | Expected from beta 1 and observed on both images |
+|---|---|
+| Read twice at idle | No differences in any scenario |
+| Cancel the near half-press sequence with full contact, then run 480 comparison passes | No changes at cancel or completion. Probe reached `DONE`, `MOV=8`, `KEY=1`. Aperture 4 stayed 768, FOCUS RING 55 stayed 1, Fn 71 stayed 362 and Picture Mode 174 stayed 2. |
+| Fn assigned to Picture Mode (71 = 174), open and back out without moving | No changes |
+| Fn → Right → OK; separately Fn → Right → Back | Only 174 changed. Both current and user values went 2 → 3. Back after moving **keeps** the selection on beta 1. |
+| Clear current 4, 55, 71 and 174 in emulator RAM, then run the firmware's user-to-current reload at `0x6F34CD05` | All four scenarios returned to their respective post-action reports with no differences |
+
+The reviewed Picture Mode transition, in report order, was
+`[2,2,1,1,0,0,0,2,2,1,1]` → `[3,3,2,2,0,0,0,3,3,2,2]`.
+The replay also checked current and user getters for 20 IDs, including
+neighbours 3/5, 54/56, 70/72 and 173/175, ISO, Auto ISO, aspect and IS.
+
+### Reproduce
+
+Use the two existing pinned images in `build/`, Node 24+ and a main checkout
+with the shared reader (`53700a4` here) and `build/ep1-lab` (Nostalgia-OM
+`8ca4f8f`, om-emu `9d0c5c6`). From this worktree:
+
+```sh
+PEN_MAIN=../firmware ../firmware/build/node/bin/node 'research_notes/E-P1 lens ring/test/settings29.mjs'
+```
+
+The first line names a fresh local results directory (`build/ring29-settings-sscJ3k`
+for this run). The test runs `snapshot e-p1` on each guest output, then
+`check` between matching builds and between checkpoints. For example, with
+`D` set to that directory:
+
+```sh
+python3 -I ../firmware/camera/pen_camera.py check "$D/beta1-passive-after.json" "$D/ringprobe29-passive-after.json"
+python3 -I ../firmware/camera/pen_camera.py check "$D/ringprobe29-ok-before.json" "$D/ringprobe29-ok-after.json" --expect "$D/picture-mode.json"
+```
+
+**Scope.** Function-level replay, English, A, plain S-AF, seeded parameter
+storage and an empty virtual looks directory. The first picker entry populates
+extra report columns, so both runs open and close it once before the measured
+Fn actions. The ring case supplies simulated replies directly to the observer
+and models the compositor. The dispatcher and LCD checks remain separate.
+Reload checks the RAM copy only. A real power cycle, saved assignments, lens
+response, AF, exposure, image files, startup and recovery still need their
+existing checks. No hardware run was made for this comparison.
+
+Test quality: 14/14 targeted mutations detected (100%, no survivors).
+Maximum CRAP 9 (`compare`), none above 30, from V8 coverage and branch counts.

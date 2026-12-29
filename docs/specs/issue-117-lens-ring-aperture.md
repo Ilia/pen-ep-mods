@@ -524,6 +524,36 @@ Use the focus-by-wire ring of a native electronic MFT lens as a virtual aperture
 | AC5 | Default, reset, unsupported lens, feature off = stock ring behaviour; tested lens list published | B-stage tests; lens list in README |
 | AC6 | Screen aperture, real exposure and EXIF agree; full RAW/JPEG decode; film burst guard kept | A17: `tools/photo_check.py` 0 errors, EXIF FNumber = screen |
 | AC7 | Hashes, hooks, event evidence, results recorded; recovery and regression gates pass | `bodies/e-p1/NOTES.md` test log; `docs/camera-checklist.md` rows 1-13 |
+| AC8 | Settings regression check for each probe, fix and integrated build before staging or merging | Compare the exact candidate with the accepted baseline as below. Record all differences, including unknown IDs. |
+
+### Settings validation for every E-P1 ring test
+
+Use the latest accepted E-P1 2.7 beta as the control. Record both pins,
+mode, starting settings and inputs. Define the expected changes before
+running the candidate. Take two idle readings, then compare before, action,
+cancel and reload or restart on both images. Match the same checkpoints
+across builds. For an active ring, verify the intended aperture step and
+reverse, no step at rest, during AF alone or at the limit, and no stale
+step after wake. For a passive observer expect no settings changes.
+
+Check current and user values for aperture 4, FOCUS RING 55, Fn 71,
+Picture Mode 174 and their neighbours. Include focus mode 36, S-AF+MF
+115, ISO 9, Auto ISO 175/271/273, aspect 396 and IS 429. Exercise Fn
+with Picture Mode and verify back without moving, back after moving and
+confirmation separately. When assignments are configurable, test saving,
+cancelling and restarting in each supported mode with the other modes
+unchanged. Retain all physical lens, capture, startup and recovery checks.
+
+Use `camera/pen_camera.py snapshot e-p1` and `check` from the main
+checkout. Require an exact reviewed transition for every value of every
+row. If complete reports are unavailable, assert the actual emulator
+getters or bank reads and list the IDs, results and gaps in the test notes.
+Never supply missing rows or infer flash persistence from a user value.
+
+**2026-12-30:** `e-p1-v27-beta1` (`077f4fb7…`) vs `e-p1-v27-ringprobe29`
+(`8254164f…`): 17/17 matching emulator checkpoints, no passive changes,
+only 174 changed on a picker move, and RAM reload matched. Hardware restart
+is unverified. [Commands, exact transitions and limits](../releases/e-p1-v2.7-ringprobe29-test.md#offline-settings-comparison--2026-12-30).
 
 Non-goals (issue): physical aperture-ring lenses, lens firmware changes, manual lenses, other bodies, movie, LUT editing. Not in v1: shutter in S, program shift in P, aperture in M, Fn toggle (section 8).
 

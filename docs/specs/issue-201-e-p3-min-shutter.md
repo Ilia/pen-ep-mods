@@ -625,7 +625,7 @@ at the shared offline reader in the main checkout or its worktree.
 
 ```sh
 ../.pen-heavy-tools/heavy.sh env \
-  PEN_CAMERA=../firmware-212/camera/pen_camera.py \
+  PEN_CAMERA=../firmware/camera/pen_camera.py \
   E085_SETTINGS_BASELINE=build/e-p3-v27-controls-zebra/card/DCOLYMP/E0859999.BIN \
   E085_MENU_IMAGE=build/e-p3-v27-controls-steady/OLY_E_085_1600_0000_0000.BIN \
   build/node/bin/node --test --test-reporter=tap --test-name-pattern='Zebra settings match' emulator/e085/custom-menu.test.mjs

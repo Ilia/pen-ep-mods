@@ -272,10 +272,21 @@ class Reports(unittest.TestCase):
         expected.append((image, "E085_METERING_IMAGE", {
             "min-shutter.test.mjs": "E085: Auto ISO responds to the menu speed before reaching its ceiling",
         }))
-        self.assertEqual(requested("2.7\0\0"), expected)
+        with patch.object(gate, "sha256") as digest:
+            digest.return_value.hexdigest.return_value = "15818364612284a2136d85222a24190acfde8838e0779fabbe89f1c5042c2790"
+            self.assertEqual(requested("2.7\0\0"), [*expected[:3], expected[-1]])
         self.assertEqual(requested("2.7\0X"), [])
-        for key in ("bank-abi", "late-look", "looks", "lut-reads", "raw-capture", "version"):
+        for key in ("bank-abi", "late-look", "looks", "lut-reads", "raw-capture"):
             del tests[f"{key}.test.mjs"]
+        ten = (image, "E085_TEN_IMAGE", {
+            "looks.test.mjs": "E085: ten LUT1 slots, named captures and ART10 fallback on restart",
+            "lut-reads.test.mjs": "E085: buffered ART1–10 reads, ART10 alone and per-slot fallback",
+            "bank-abi.test.mjs": "E085: 55 look routes, ten ART slots and 63 interrupted reads",
+            "raw-capture.test.mjs": "E085: Natural RAW and all ten ART pairs preserve names, effects and colour data",
+            "late-look.test.mjs": "E085: late ART1 and ART10 reads close without replacing built-ins",
+        })
+        self.assertEqual(requested("2.7\0\0"), [*expected[:3], ten, *expected[3:]])
+        del tests["version.test.mjs"]
         expected.append((image, "E085_CONTROLS_IMAGE", {
             "version.test.mjs": "E085: Setup shows BODY 1.G and preserves the other component formats",
             "raw-capture.test.mjs": "E085: BODY 1.G ignores LUT files and saves built-in names in RAW and JPEG",

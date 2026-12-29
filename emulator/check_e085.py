@@ -23,6 +23,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 from oe import unpack
 NODE, DRIVER = ROOT / "build/node/bin/node", ROOT / "emulator/boot-e085.mjs"
 STOCK = ROOT / "firmware/OLY_E_085_1600_0000_0000.BIN"
+SIX_SLOT_IMAGE = "15818364612284a2136d85222a24190acfde8838e0779fabbe89f1c5042c2790"
 
 
 def packed_env() -> dict[str, str]:
@@ -157,7 +158,7 @@ def check_live_controls(image: Path) -> None:
     # image with the same display version must exercise all three cases.
     if sha256(image.read_bytes()).hexdigest() in {
         "1d44fe69b74ecc91862f2f5ab81752907c7184f7f0549c130cc91fcd1bf37e57",
-        "15818364612284a2136d85222a24190acfde8838e0779fabbe89f1c5042c2790",
+        SIX_SLOT_IMAGE,
     }:
         return
     run_replays(image, "E085_COLD_IMAGE", {
@@ -219,6 +220,28 @@ def check_buttons(stock: bytes, main: bytes, image: Path) -> None:
         })
 
 
+def reader_tests(ten: bool, combined: bool) -> dict[str, str]:
+    if ten:
+        return {
+            "looks.test.mjs": "E085: ten LUT1 slots, named captures and ART10 fallback on restart",
+            "lut-reads.test.mjs": "E085: buffered ART1–10 reads, ART10 alone and per-slot fallback",
+            "bank-abi.test.mjs": "E085: 55 look routes, ten ART slots and 63 interrupted reads",
+            "raw-capture.test.mjs": "E085: Natural RAW and all ten ART pairs preserve names, effects and colour data",
+            "late-look.test.mjs": "E085: late ART1 and ART10 reads close without replacing built-ins",
+        }
+    tests = {
+        "looks.test.mjs": "E085: six LUT1 slots, named captures and fallback on restart",
+        "lut-reads.test.mjs": "E085: buffered LUT reads preserve both aliases and reject oversized files",
+    }
+    if combined:
+        tests.update({
+            "bank-abi.test.mjs": "E085: 50 look routes, still and edit records and 27 interrupted reads",
+            "raw-capture.test.mjs": "E085: RAW Natural and paired ART files preserve the recorded effects and colour data",
+            "late-look.test.mjs": "E085: late ART data closes after through-start without changing the selected bank",
+        })
+    return tests
+
+
 def check_descriptions(stock: bytes, main: bytes, image: Path) -> None:
     # Refuse partial installations, including a build with the table but
     # no jump, or a BODY 1.E marker with the entire name hook removed.
@@ -234,9 +257,10 @@ def check_descriptions(stock: bytes, main: bytes, image: Path) -> None:
             tests["drive.test.mjs"] = "E085: sequential and single drive in all ten ART slots"
             tests["session.test.mjs"] = "E085: sequential capture saves each exposure in the six film slots"
         trial = controls_trial(main)
-        if not trial and development_body(main, "STOMBZ"):
-            tests["looks.test.mjs"] = "E085: six LUT1 slots, named captures and fallback on restart"
-            tests["lut-reads.test.mjs"] = "E085: buffered LUT reads preserve both aliases and reject oversized files"
+        combined = combined_body(main)
+        ten = combined and sha256(image.read_bytes()).hexdigest() != SIX_SLOT_IMAGE
+        if not trial and not ten and development_body(main, "STOMBZ"):
+            tests.update(reader_tests(False, combined))
         if development_body(main, "OMBZ"):
             tests["overlay.test.mjs"] = "E085: film label yields to native AF, clean INFO, MENU and Live Control"
         if development_body(main, "MBZ"):
@@ -245,18 +269,17 @@ def check_descriptions(stock: bytes, main: bytes, image: Path) -> None:
             tests["custom-menu.test.mjs"] = "E085: six Custom Menu rows, stock MF Assist, wrap, cancel and flash-only restart"
         if development_body(main, "Z"):
             tests["aids.test.mjs"] = "E085: shooting LCD zebra and MF peaking through Live Control and clean INFO"
-        if combined_body(main):
-            tests["bank-abi.test.mjs"] = "E085: 50 look routes, still and edit records and 27 interrupted reads"
-            tests["raw-capture.test.mjs"] = "E085: RAW Natural and paired ART files preserve the recorded effects and colour data"
-            tests["late-look.test.mjs"] = "E085: late ART data closes after through-start without changing the selected bank"
+        if combined:
             tests["version.test.mjs"] = "E085: Setup shows BODY 2.7 and preserves the other component formats"
-        if combined_body(main) or trial:
+        if combined or trial:
             tests["face.test.mjs"] = "E085: MF suppresses both face predicates and greys Face Priority without changing AF"
             tests["face-display.test.mjs"] = "E085: MF displays OFF and restores all five Face Priority choices in AF"
             tests["min-shutter.test.mjs"] = "E085: MIN SHUTTER preserves the stock popup, neighbours and saved speed"
             tests["stock-buttons.test.mjs"] = "E085: default Fn assignments preserve the M-mode meter and full LCD"
         run_replays(image, "E085_EXIF_IMAGE", tests)
-        if combined_body(main) or trial:
+        if ten:
+            run_replays(image, "E085_TEN_IMAGE", reader_tests(True, combined))
+        if combined or trial:
             check_live_controls(image)
             run_replays(image, "E085_METERING_IMAGE", {
                 "min-shutter.test.mjs": "E085: Auto ISO responds to the menu speed before reaching its ceiling",

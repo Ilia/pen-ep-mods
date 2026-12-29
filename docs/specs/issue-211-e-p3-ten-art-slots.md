@@ -85,6 +85,13 @@ operations, the repack and the firmware pin. The 660 operations produce
 MAIN `ddf028349b0a66ea0baea3e379fe9209ad5d8431f7c16e13ff2a7be0b7b2b998`.
 The language block edits and the Fn and aspect operations match 1.H.
 
+The packed checks recognise the archived six-slot 2.7 by its full
+firmware hash. Every other 2.7 must pass five named ten-slot replays:
+Live Control and restart, buffered reads, guest table routes and
+interruptions, RAW + JPEG capture, and delayed reads. The build and
+gate suites passed 25/25 tests. They caught all 11 targeted builder
+mutations and 15 replay-selection mutations, with maximum CRAP 21.
+
 The virtual updater installed the ten-slot image over 1.H, then ran
 the reverse update from the ten-slot image to 1.H. Both runs reported
 `BURE_FUZAI` and `TYPE_FIRMUP_WRITE_OK`. All four flash blocks matched

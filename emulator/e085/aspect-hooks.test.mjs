@@ -9,10 +9,10 @@ test('E085: the extended BODY label and installed serializer must agree', () => 
     const spec = JSON.parse(readFileSync(new URL(`../../builds/e-p3-v27-controls-${suffix}.json`, import.meta.url)));
     return Buffer.from(spec.ops.find(op => op.block === 0 && Number(op.offset) === 0x46bbe0).new, 'hex');
   };
-  const revisions = { H: overlayCode('live'), J: overlayCode('display'), K: overlayCode('zebra') };
-  for (const version of [...'WLCVSTOMBZGHJK', '2.7']) {
+  const revisions = { H: overlayCode('live'), J: overlayCode('display'), K: overlayCode('zebra'), N: overlayCode('steady') };
+  for (const version of [...'WLCVSTOMBZGHJKN', '2.7']) {
     const linked = revisions[version] ?? revisions.H;
-    const combined = ['2.7', 'G', 'H', 'J', 'K'].includes(version);
+    const combined = ['2.7', 'G', 'H', 'J', 'K', 'N'].includes(version);
     const label = combined ? 'Z' : version;
     const entry = combined || label === 'W' ? '430c2c4949' : 'dca32bfaff';
     const output = Buffer.from(combined ? 'dcf926faffcb' : '5c0cf16f5b10', 'hex');
@@ -37,7 +37,7 @@ test('E085: the extended BODY label and installed serializer must agree', () => 
         [0x6ea6d000, linked], [0x6ea6d206, prologue]]).get(a).subarray(0, n),
     };
     checkExtendedBody(e);
-    assert.equal(liveControls(e), ['H', 'J', 'K'].includes(version));
+    assert.equal(liveControls(e), ['H', 'J', 'K', 'N'].includes(version));
     if (revisions[version]) {
       linked[linked.length - 1] ^= 1;
       assert.throws(() => checkExtendedBody(e), version === 'H' ? /live HSSC overlay/ : /LCD bus overlay/);

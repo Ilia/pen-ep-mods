@@ -6,7 +6,8 @@ BODY 1.H [restored Fn activation but failed the display checks](../releases/e-p3
 [BODY 1.J](#group-2-body-1j) shows the overlays but the owner reports
 blinking, incomplete Zebra coverage and a pink strip.
 On [BODY 1.K](#group-2-body-1k) the owner confirms Zebra and the level
-work, but the overlay still blinks. Hold combined 2.7.
+work, but the overlay still blinks. [BODY 1.N](#group-2-body-1n)
+tests the redraw handoff. Hold combined 2.7.
 
 ## Reference and scope
 
@@ -579,6 +580,65 @@ reservation remain unverified. Keep this revision off the camera.
 | `builds/e-p3-v27-controls-live.json` | `f519d5ec977fe12cc74347b56c9fcfd9bdec19a3bf9e10def6b83ffd74079aa4` | yes | on camera, BODY 1.H Fn actions work, display failed, no LUT reader |
 | `builds/e-p3-v27-controls-display.json` | `464bbe790afae09b84916eeb2963107163f8d9a4413c6d44fbf4de3f1b080ac0` | yes | on camera, BODY 1.J overlays visible, blinking and Zebra faults, no LUT reader |
 | `builds/e-p3-v27-controls-zebra.json` | `af0923bc6cba8d647deb0b954477a9f3d091ea4b1b9eef1e3fb09d27bd6514a8` | yes | on camera, BODY 1.K Zebra and level work, still blinks, no LUT reader |
+| `builds/e-p3-v27-controls-steady.json` | `3bf5adf8480a843255f80d025d1306f60bac9cb3f6c0be559340150c91044e9a` | yes | built, BODY 1.N overlay refresh trial, no LUT reader, camera pending |
+
+### Group 2: BODY 1.N
+
+Use the MN10300 toolchain in `build/toolchain`, stock E085 1.6, the
+pinned 1.K spec and the same emulator as 1.K. From the repository root:
+
+```sh
+python3 -I tools/fetch.py e-p3
+python3 -I "research_notes/E-P3 live view/zebra_revision.py" --steady builds/e-p3-v27-controls-steady.json
+python3 -I "research_notes/E-P3 live view/test_zebra_revision.py"
+python3 -I tools/make.py builds/e-p3-v27-controls-steady.json
+```
+
+The builder checks the parent and stock hashes, linked overlay, free
+space, ranges, decoded changes, repack and final pin. The only changes
+among the 596 operations are the version (8) and overlay (515).
+Spec SHA-256: `7045c4654533af115fc071c03ea39b4b09825b61194c014f800b08011a6abc06`.
+MAIN: `5587381661748e01bf25095f2972dfa021e8aaa173c5592c6efefe7dc9a1abc6`.
+Overlay: 3,016 bytes, `27ce977e9b99841a6362eb2404996b6ea0e7dfa898d8acd1d328a858612210ae`.
+
+With `STEADY_MARKS`, MOV keeps the previous complete plane available
+until the new one is ready. If the LCD is scanning one plane and the
+other is awaiting DISPLAY, MOV leaves both alone and retries on its
+next tick. A changed marks configuration invalidates the previous
+plane. Native AF still takes priority. Older builds retain their
+original handoff.
+
+The original timing sweep below exposed the 1.K blink. With 1.N the
+first sweep had no interruptions, so `E085_REFRESH_IMAGE` now adds
+three 500 ms windows at 14, 15 and 16 ms, omitting every eleventh
+sensor wake in each. The replay requires an actual interruption,
+both buffers, complete 4:3 masks and the Zebra colour on every commit,
+then a clear screen after switching to grey. The expanded replay
+failed on 1.K with 43 blank commits out of 150.
+See the [camera check](../releases/e-p3-v2.7-test.md#body-1n-blinking).
+
+#### Compare settings on 1.K and 1.N
+
+Run the following separately from the timing replay. The extra time spent
+printing settings would change the timing under test. Point `PEN_CAMERA`
+at the shared offline reader in the main checkout or its worktree.
+
+```sh
+../.pen-heavy-tools/heavy.sh env \
+  PEN_CAMERA=../firmware-212/camera/pen_camera.py \
+  E085_SETTINGS_BASELINE=build/e-p3-v27-controls-zebra/card/DCOLYMP/E0859999.BIN \
+  E085_MENU_IMAGE=build/e-p3-v27-controls-steady/OLY_E_085_1600_0000_0000.BIN \
+  build/node/bin/node --test --test-reporter=tap --test-name-pattern='Zebra settings match' emulator/e085/custom-menu.test.mjs
+```
+
+`custom-menu.test.mjs` runs E085's formatter at `0x6E8568E5` at idle,
+with a five-million-instruction bound. It checks the guest returns
+without writing to the virtual card. The shared reader validates each
+report, then compares all columns at idle, repeat idle, Zebra off,
+cancel, High, live view and flash-only restart. It also compares off
+with cancel and High on each build. The six private settings have no
+formatter rows, so the test calls the info getter for them, including
+all four Zebra choices. A user value alone cannot prove a flash save.
 
 ### Group 2: BODY 1.K
 

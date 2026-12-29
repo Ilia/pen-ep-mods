@@ -29,6 +29,29 @@ ZEBRA, FOCUS METER; Custom Menu D ends with FILM NAME, BATTERY %; Custom Menu E 
 Custom Menu F). The film looks, Fn, aspects, face detection in MF and the stabiliser have no row, as on the E-P1 2.7: they are always
 on, and you leave one unused by keeping its stock setting.
 
+## Settings check for each change (emulator)
+
+For each affected feature, record the baseline and candidate hashes and
+run both with the same starting banks, language, mode, keys and card
+contents. Capture idle twice, the selection, MENU cancellation, OK and
+a fresh boot from committed flash where applicable. Compare the same
+point across images and each transition within an image. Record the
+expected values, every other changed ID and any gaps with that feature.
+An unexplained difference needs investigation before camera testing.
+
+Use the shared `camera/pen_camera.py` in the main checkout. Run
+`python3 -I camera/pen_camera.py snapshot e-p2 before.txt > before.json`
+for each complete `@S` to `@E` response, then
+`python3 -I camera/pen_camera.py diff before.json after.json`.
+E070 has 480 rows with 11 values each. Compare every column, including
+unnamed settings. Check Fn (71), Picture Mode (175), Image Aspect (398)
+and IS (431) independently. Use the firmware getters for private rows
+such as Battery % (7040). If a report is incomplete, record getter
+results and the gap instead of filling in the missing rows.
+
+Keep the LCD, saved image and physical checks below. The emulator's
+bank save does not verify physical power-off.
+
 ## Before you start
 
 1. **Camera language: English** (MENU > Setup). Other languages can crash with film looks (#178), as on the E-P1.

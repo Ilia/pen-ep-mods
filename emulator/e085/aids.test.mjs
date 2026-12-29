@@ -40,13 +40,20 @@ function refreshes({ e }, expected) {
       e.onFrame = () => e.at(e.labMs() + delay, frame);
       assert.equal(replayFor(e, 500).why, 'labtime');
     }
+    // MOV can settle into drawing just after each LCD update. Miss
+    // occasional sensor wakes to exercise the opposite phase as well.
+    for (const delay of [14, 15, 16]) {
+      let tick = 0;
+      e.onFrame = () => { if (++tick % 11) e.at(e.labMs() + delay, frame); };
+      assert.equal(replayFor(e, 500).why, 'labtime');
+    }
   } finally {
     setProbes([], null);
     e.onFrame = frame;
   }
   console.log('Zebra DISPLAY stores', stores.length, 'during MOV', overlaps, 'blank', missing);
   assert.deepEqual(e.errLog.slice(errors), []);
-  assert.ok(stores.length >= 100 && overlaps > 0, 'must interrupt MOV during live view');
+  assert.ok(stores.length >= 145 && overlaps > 0, 'must interrupt MOV during live view');
   assert.equal(missing, 0, 'blank DISPLAY commits during steady Zebra');
   assert.deepEqual([...new Set(stores)].sort(), [0xaea80000, 0xaea9a400], 'both planes must refresh');
 }

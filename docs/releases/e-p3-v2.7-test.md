@@ -2,7 +2,7 @@
 
 ## Grouped camera trials
 
-**[BODY 1.K still blinks](#body-1k-zebra-trial). Hold combined 2.7.** The E-PL8 failed on camera
+**[BODY 1.N tests blinking](#body-1n-blinking). Hold combined 2.7.** The E-PL8 failed on camera
 after emulator passes. Separate the new SD reader from the display
 changes. An empty card alone does not skip the reader's file opens.
 
@@ -29,6 +29,39 @@ changes. An empty card alone does not skip the reader's file opens.
    power cycles are needed to change look files. Stop on a blank screen,
    restart loop, failed save or unresponsive controls. Record the last
    action and filename before changing firmware.
+
+### Settings check for each change (emulator)
+
+For each affected feature, run the same scenario on the pinned baseline
+and candidate. Match the starting banks, mode, language, scene, card
+and keys. Record both pins, expected values and results with the feature.
+Compare idle twice, the selection, MENU cancellation, OK and a fresh
+boot from committed flash when applicable. Compare each transition and
+each matching point across builds. Investigate any unexpected change,
+including unnamed IDs and differences outside the current-value column.
+
+Use `camera/pen_camera.py snapshot e-p3` and `diff` from the main checkout
+on complete `@S` to `@E` responses (616 rows, five values each). Check
+Picture Mode (169), Slow Limit (269), ISO-AUTO (356), Image Aspect (392)
+and IS (425) as relevant. Read 7040–7045 with the guest info getter:
+the formatter omits those rows. If the full report is unavailable,
+record actual getter assertions and the gap. Never invent report rows.
+Keep the LCD, saved image and camera checks for each group.
+
+### BODY 1.N blinking
+
+Confirm BODY 1.N. Keep IS OFF. Use the same Zebra level and scene
+that blinked on 1.K, with the other aids off and the shutter released.
+
+1. Hold a large, clearly overexposed patch steady for ten seconds
+   in daylight. Does the whole warning drop out, even briefly?
+2. Pan to a darker area and back. Check that the marks follow the
+   bright area, disappear in the dark and return without blinking.
+3. Half-press for AF, then release. The native AF box should take
+   priority. Check that Zebra returns when the box clears.
+
+If it still blinks, note whether the entire warning disappears at
+once or just the edges change. A short phone video would help.
 
 ### BODY 1.K Zebra trial
 
@@ -137,7 +170,8 @@ on half-press or in playback.
 ### Checked on the computer, not on a camera
 
 On 1.K, `E085_REFRESH_IMAGE` reproduced 23 blank overlay updates
-in 105 commits with fixed bright video. The emulator varies sensor
+in 105 commits with fixed bright video. Adding missed sensor wakes
+raised the total to 43 blanks in 150 commits. The emulator varies sensor
 timing relative to the LCD. It cannot measure the camera's timing.
 
 On 1.J, `E085_ZEBRA_IMAGE` checks a grey 3:2 scene with dark and bright

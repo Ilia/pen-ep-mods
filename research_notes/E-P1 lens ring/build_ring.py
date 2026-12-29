@@ -29,6 +29,7 @@ BASE = build_s0.BASE
 NAME = "e-p1-v27-ringprobe"
 # The probes use the same places (the #117 claim); each replaces the others: they are alternatives, never flashed together.
 VARIANTS = {
+    "ringprobe26": dict(name=NAME + "26", ring="ring26.c", ld="ring26.ld", s0c=HOME / "src/s0mf.c", asm=("ringcmd", "receive", "av", "table"), pin=True, extra=(".rxhook",)),
     "ringprobe25": dict(name=NAME + "25", ring="ring25.c", ld="ring7.ld", s0c=HOME / "src/s0mf.c", asm=("capability",), pin=True, extra=(".caphook",)),
     "ringprobe24": dict(name=NAME + "24", ring="ring24.c", ld="ring7.ld", s0c=HOME / "src/s0mf.c", asm=("capability", "timer", "receive", "av", "table"), pin=True, extra=(".caphook", ".timerhook", ".rxhook")),
     "ringprobe23": dict(name=NAME + "23", ring="ring23.c", ld="ring7.ld", s0c=HOME / "src/s0mf.c", asm=("capability", "timer", "receive", "av", "table"), pin=True, extra=(".caphook", ".timerhook", ".rxhook")),
@@ -182,6 +183,7 @@ def check_digit(ops: list[dict], s0: dict) -> None:
 
 
 DESCRIPTIONS = {
+    "ringprobe26": "E-P1 #117 ringprobe26 on v26-s0. Any native lens, A plain S-AF. Stock MF ring-on; focus movement selects stock aperture steps. FOCUS MOVES with the ring, half-press refocuses. BODY 2.6. sha256 {sha}",
     "ringprobe25": "E-P1 #117 ringprobe25 on v26-s0. Any native lens, A plain S-AF. Read-only C1 02 capability and C1 00 0600 private status. No enable, focus or ring command. BODY 2.6. sha256 {sha}",
     "ringprobe24": "E-P1 #117 ringprobe24 on v26-s0. Original 17mm f/1.8 v1.1, P to A plain S-AF. Continuous clean windows; half-press and release after live view returns. BODY 2.6. sha256 {sha}",
     "ringprobe23": "E-P1 #117 ringprobe23 on v26-s0. Original 17mm f/1.8 v1.1, P to A plain S-AF. Recheck after shutter release and 16 stable A passes. BODY 2.6. sha256 {sha}",

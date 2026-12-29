@@ -87,6 +87,34 @@ ok 2 - candidate
             with patch.object(gate, "STOCK", image), self.assertRaisesRegex(ValueError, "stock"):
                 gate.replay(image)
 
+    def test_shortcuts_are_additive(self):
+        tests = {"prior": ("boot", ["stock", "candidate"])}
+        report = self.report.replace(" - ", " - E108: ")
+        titles = gate.BUTTONS[1]
+        self.assertEqual(len(set(titles)), 12)
+        self.assertEqual(len(titles), 12)
+        with tempfile.TemporaryDirectory() as root, patch.object(gate, "GROUPS", tests), \
+                patch.object(gate.subprocess, "run") as run, patch("builtins.print"), \
+                patch.object(gate, "STOCK", Path(root) / "stock"), \
+                patch.object(gate, "STOCK_SHA256", sha256(b"stock").hexdigest()):
+            gate.STOCK.write_bytes(b"stock")
+            image = Path(root) / "candidate"
+            image.write_bytes(b"shortcuts")
+            run.return_value = subprocess.CompletedProcess([], 0, report)
+            # A correct stills report repeated for the buttons must fail.
+            with self.assertRaisesRegex(ValueError, "TAP"):
+                gate.replay(image, shortcuts=True)
+            self.assertEqual(run.call_count, 2)
+            self.assertEqual(list(tests), ["prior"])
+            first, second = run.call_args_list
+            self.assertEqual(first.args[0][-1].name, "boot.test.mjs")
+            self.assertEqual([p.stem for p in second.args[0][5:]], [
+                "fn-picker.test", "fn-dispatch.test", "fn-row.test", "fn-default.test",
+                "fn-assign.test", "fn-selector.test"])
+            for call in (first, second):
+                for name in ("PICKER", "ACTIONS", "SELECTOR", "DESCRIPTION", "STILLS"):
+                    self.assertEqual(call.kwargs["env"][f"E108_{name}_IMAGE"], str(image))
+
 
 if __name__ == "__main__":
     unittest.main()

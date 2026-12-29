@@ -1,16 +1,17 @@
-"""Replay the packed E-P5 stills integration. This is not the full 2.7 gate."""
+"""Replay E-P5 stills, optionally with both shortcuts. Not the full 2.7 gate."""
+import argparse
 from hashlib import sha256
 import os
 from pathlib import Path
 import re
 import subprocess
-import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 NODE = ROOT / "build/node/bin/node"
 STOCK = ROOT / "firmware/OLY_E_108_1800_0000_0000.BIN"
 STOCK_SHA256 = "cc59a4e13b3bf6c46405bd396975cb9c93a7634b7a4a36822259b1fc498b5cfd"
 IMAGES = "FILM TONE SOFT BLEND PREVIEW DRIVE ASPECT DESCRIPTION STILLS".split()
+BUTTON_IMAGES = ["PICKER", "ACTIONS", "SELECTOR"]
 
 # Node counts a file with no matching tests as a pass. Require each
 # intended replay by name, including the unmodified firmware controls.
@@ -75,6 +76,21 @@ GROUPS = {
     ]),
 }
 
+BUTTONS = ("fn-picker fn-dispatch fn-row fn-default fn-assign fn-selector", [
+    "stock button rules and labels exclude both shortcuts",
+    "two new button choices preserve the Movie picker and forced assignments",
+    "native direct actions include Aspect but omit Picture Mode",
+    "only idle P/A/S/M Fn and Magnify open the two direct actions",
+    "stock direct GUI mode 10 always selects Image Aspect",
+    "direct GUI chooses the assigned row only for Fn and Magnify",
+    "stock Fn, Magnify and OK open three distinct panels",
+    "unchanged button assignments retain their stock panels",
+    "Fn Picture Mode and Magnify Image Aspect persist independently",
+    "Fn Image Aspect and Magnify Picture Mode persist independently",
+    "Fn reopens Picture Mode after flash restore, Aspect and ART 2 capture",
+    "Magnify reopens Picture Mode after flash restore, Aspect and ART 2 capture",
+])
+
 
 def verify(report, names):
     n = len(names)
@@ -96,12 +112,16 @@ def packed_env(image):
     return env
 
 
-def replay(image):
+def replay(image, *, shortcuts=False):
     if sha256(STOCK.read_bytes()).hexdigest() != STOCK_SHA256:
         raise ValueError("unexpected E108 stock image")
     digest = sha256(image.read_bytes()).hexdigest()
     env = packed_env(image)
-    for group, (files, titles) in GROUPS.items():
+    groups = GROUPS.copy()
+    if shortcuts:
+        env.update({f"E108_{name}_IMAGE": str(image) for name in BUTTON_IMAGES})
+        groups["buttons"] = BUTTONS
+    for group, (files, titles) in groups.items():
         names = [f"E108: {title}" for title in titles]
         pattern = "|".join(map(re.escape, names))
         command = [NODE, "--test", "--test-concurrency=1", "--test-reporter=tap", f"--test-name-pattern=^({pattern})$",
@@ -112,8 +132,12 @@ def replay(image):
         verify(result.stdout, names)
         if sha256(image.read_bytes()).hexdigest() != digest:
             raise ValueError(f"E108 image changed during {group}")
-    print(f"E108 stills replays passed: {digest}")
+    print(f"E108 {'stills and shortcuts' if shortcuts else 'stills'} replays passed: {digest}")
 
 
 if __name__ == "__main__":
-    replay(Path(sys.argv[1]).resolve(strict=True))
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("image", type=Path)
+    parser.add_argument("--shortcuts", action="store_true", help="also require Fn and Magnify replays")
+    args = parser.parse_args()
+    replay(args.image.resolve(strict=True), shortcuts=args.shortcuts)

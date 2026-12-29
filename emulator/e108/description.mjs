@@ -162,7 +162,7 @@ function controls(lab, record, raw) {
 
 export function checkDescription(lab) {
   const installed = read(site, 8);
-  const promised = ['1.E\0', '1.L\0'].includes(read(0x7e128010, 8).toString('utf16le'));
+  const promised = ['1.E\0', '1.L\0', '1.Q\0'].includes(read(0x7e128010, 8).toString('utf16le'));
   if (!promised && installed.equals(native)) return;
   assert.deepEqual(installed, jump, 'E108 description branch');
   assert.equal(createHash('sha256').update(read(entry, 426)).digest('hex'),

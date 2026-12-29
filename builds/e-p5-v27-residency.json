@@ -1,0 +1,12 @@
+{
+  "name": "e-p5-v27-residency",
+  "description": "#149: E-P5 reset-copy probe on stock 1.8. Only the BODY formatter points at a private 1.R string in the first native reset transfer. Emulator only.",
+  "stock": "OLY_E_108_1800_0000_0000.BIN",
+  "stock_sha256": "cc59a4e13b3bf6c46405bd396975cb9c93a7634b7a4a36822259b1fc498b5cfd",
+  "ops": [
+    {"block": 0, "offset": "0x26FF0", "expect": "ffffffffffffffff", "new": "31002e0052000000",
+     "note": "0x7E128010: UTF-16LE 1.R and terminator, within the 0xB1800-byte reset copy"},
+    {"block": 0, "offset": "0x9C76DE", "expect": "26d3d97e", "new": "1080127e",
+     "note": "0x7EAC86FE: first format pointer (component 1) only; keep the other three on %X.%X"}
+  ]
+}

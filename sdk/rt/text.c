@@ -20,3 +20,21 @@ void sdk_text(unsigned x, unsigned y, unsigned scale, unsigned colour, const cha
 							PLANE[(y + row * scale + dy) * PLANE_W + x + col * scale + dx] = colour;
 	}
 }
+
+unsigned sdk_text_solid(unsigned x, unsigned y, unsigned scale, const char *s)
+{
+	for (; *s; s++, x += 6 * scale) {
+		const char *p = FONT_CHARS;
+		unsigned g = 0, row, col;
+
+		while (*p && *p != *s)
+			p++, g++;
+		for (row = 0; row < 7 * scale; row++) {
+			unsigned bits = *p ? font5x7[g][row / scale] << 1 : 0;     /* the gap column is bit 0 */
+
+			for (col = 0; col < 6 * scale; col++)
+				PLANE[(y + row) * PLANE_W + x + col] = bits >> (5 - col / scale) & 1;
+		}
+	}
+	return x;
+}

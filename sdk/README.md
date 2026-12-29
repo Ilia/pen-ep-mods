@@ -30,11 +30,11 @@ result that `make.apply` + `make.verify` do not prove.
 |---|---|
 | `fw_api.toml` | the stock-function table: address, register list, frame, callers, signature bytes, argument mapping, constants, status (`camera` seen working, `spec` from reading code, `probe` not yet seen) |
 | `gen_fw.py` | table -> `fw_thunks.S` (one thunk per row), `fw_gen.h`, `fw_syms.ld`, the simulator fakes and the host fakes; `check_stock` scans block 0 for the callers |
-| `layout.toml`, `gen_ld.py` | the regions an sdk build may write (core code, data windows, the two hook sites), `keep_out` ranges of other builds, the three canary bytes; link script and `layout_gen.h` |
+| `layout.toml`, `gen_ld.py` | the regions an sdk build may write (core code, data windows, the hook sites: start-up, live view, #42 battery check), `keep_out` ranges of other builds, the three canary bytes; link script and `layout_gen.h` |
 | `build.py`, `VERSIONS`, `specs/*.toml` | the builder, the pinned versions, one recipe per build |
 | `hook/` | `entry.S` (start-up stub and the live-view chain), `tick.c` (registry walk) |
 | `rt/` | `memcpy`/`memset`/`memcmp`/`strlen`, 5x7 text |
-| `features/` | `canary` (start-up self test), `demo` (stage 0's "2.6"), `ov` (#49 compositor) |
+| `features/` | `canary` (start-up self test), `demo` (stage 0's "2.6"), `ov` (#49 compositor), `batt` (#42 capture hook and BATT widget, with `OV_WITH_BATT`) |
 | `include/` | `fw.h` (addresses, `RB`/`RW`, `SDK_PRE_TICK`, `SDK_INIT`), `sdk.h` |
 | `ref/s0/` | the frozen stage-0 sources the reproduction gate builds |
 | `test/` | simulator and host suites, pytest, the fake generator driver |
@@ -67,7 +67,7 @@ site`/`replay`, `[expect] sha256`/`ops`/`refs`, `[link] registry owner post text
 
 ## Tests
 
-* `test/run_all.py`: simulator suites (`abi rt tick tick0 tickdef sdk0 ov`, `mn10300-elf-run`, fakes entered the stock way
+* `test/run_all.py`: simulator suites (`abi rt tick tick0 tickdef sdk0 ov batt`, `mn10300-elf-run`, fakes entered the stock way
   that clobber what a stock callee may and log every argument) and host suites (`h_*`, the same sources under cc with a RAM
   model, for gcov and for the failure paths the simulator cannot reach, such as a RAM window that does not hold).
 * pytest: `test_gen_fw.py` (T1-T4), `test_gen_ld.py` (T5), `test_build.py` (T6, T9), `test_repro.py` (T7 reproduction gate
@@ -89,6 +89,7 @@ site`/`replay`, `[expect] sha256`/`ops`/`refs`, `[link] registry owner post text
 | Reproduction | `s0-repro.toml`: 195 ops, sha256 `ed100c41c38efd3d96bccc6136d2e7ccbb5c721135d5b03af452bcff3aa7601f` = `e-p1-v26-s0` |
 | `e-p1-v26-sdk0` | sha256 `6027e513a29815b30aa173598df7e4d74a3ad25baa7fe481322852d792d04653`, 195 ops; `.startup` 23 B, `.lvhook` 9 B, `.text` 1184 B (budget 0xA00), `.data` 4 B |
 | `e-p1-v26-ov` | sha256 `9827bd6d07ade9f2f11290343d9277dd6da626fcaef25cc92bb794956bd01c5e`, 235 ops (merged over `e-p1-v26-sa-both2`); `.text` 1764 B (budget 0xC00), `.data` 6 B |
+| `e-p1-v26-batt-diag` | sha256 `809e3987b74030cd076369e339747f9e4070bd532456ca19d8e1ce6b8ce27653`, 236 ops (ov + the #42 hook `.battcap` 6 B at 0x6F1E0FA5); `.text` 2220 B (budget 0xC00), `.data` 32 B; API table sha256 `60ff1eb2b92c786c2a1709188af1c4ae32641582d9f64abc8195f557cfaf5c07` (2 `[[sym]]` + 1 `[[data]]` row added) |
 
 `core_cold` (0x6F336200-0x6F3367FF, README row #84) is not declared in `layout.toml`: row #92 (0x6F336400-0x6F3366FF) lies
 inside it. No sdk build writes it until the owner says who gives way.

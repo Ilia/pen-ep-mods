@@ -83,6 +83,50 @@ def test_cli_round_trip(tmp_path, capsys):
     assert json.loads(capsys.readouterr().out) == []
 
 
+def test_check_requires_the_exact_reviewed_transition(tmp_path, capsys):
+    def save(filename, rows):
+        path = tmp_path / filename
+        path.write_text(json.dumps(pen.snapshot("e-p3", report_for("e-p3", rows))))
+        return str(path)
+
+    start = save("start", {169: "2,2,2,2,0"})
+    end = save("end", {169: "100,100,2,2,0"})
+    extra = save("extra", {169: "100,100,2,2,0", 500: "1,0,0,0,0"})
+    expected = tmp_path / "reviewed.json"
+    change = {"before": [2, 2, 2, 2, 0], "after": [100, 100, 2, 2, 0],
+              "id": 169, "name": "Picture Mode"}
+    expected.write_text(json.dumps([change]))
+    option = ["--expect", str(expected)]
+    assert pen.main(["check", start, end, *option]) == 0
+    assert json.loads(capsys.readouterr().out) == [change]
+    assert pen.main(["check", start, extra, *option]) == 1
+    assert json.loads(capsys.readouterr().out)[1]["id"] == 500
+    assert pen.main(["check", start, start, *option]) == 1
+    assert pen.main(["check", end, start, *option]) == 1
+    assert pen.main(["check", start, end]) == 1
+    assert pen.main(["check", start, start]) == 0
+    change["after"][-1] = False
+    expected.write_text(json.dumps([change]))
+    assert pen.main(["check", start, end, *option]) == 1
+    expected.write_text('[{"id":1,"id":2}]')
+    with pytest.raises(SystemExit):
+        pen.main(["check", start, end, *option])
+    assert "duplicate key: id" in capsys.readouterr().err
+    expected.write_text("{}")
+    with pytest.raises(SystemExit) as exc:
+        pen.main(["check", start, end, *option])
+    assert exc.value.code == 2
+    assert capsys.readouterr().err.endswith("error: expected a JSON array of changes\n")
+
+
+def test_check_help(capsys):
+    with pytest.raises(SystemExit) as exc:
+        pen.main(["check", "--help"])
+    assert exc.value.code == 0
+    help_text = " ".join(capsys.readouterr().out.split())
+    assert help_text.endswith("--expect EXPECT reviewed diff JSON; default: no changes")
+
+
 GOOD = "@D169,100,100,2,0,0"
 
 

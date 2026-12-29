@@ -1,5 +1,23 @@
 # pen-ep-mods
 
+## Settings regression check in every firmware test phase
+
+For new features, fixes and combined builds on E-P1, E-P2, E-P3, E-P5 and E-PL8, run this
+before staging and before merging. See [Compare PEN settings reports](docs/specs/issue-212-pen-camera.md).
+
+1. Define the expected changes first. Replay the same inputs from the same initial state on
+   stock or the last accepted build and on the exact candidate. Check the intended setting
+   and unrelated settings, including cancel and restart when relevant.
+2. Where the emulator can export a full report, run `camera/pen_camera.py snapshot` at each
+   checkpoint, then `check` against the reviewed transition. Fail on missing changes, extra
+   changes, wrong values or invalid reports. Never generate the expectation from the candidate.
+3. Where export is unavailable, assert actual current and stored values through the body's
+   emulator getters or bank reads. Record the exact coverage gap. Never fill missing rows,
+   count synthetic data as a device result or mark an unobserved behaviour passed.
+4. Record the baseline, candidate, commands, expected and observed differences and remaining
+   hardware checks in the feature spec and test results. Keep the image, startup and recovery
+   checks. Resolve unexpected changes before staging or merging.
+
 ## Keep the board in sync
 
 Board: https://github.com/users/Ilia/projects/5 ("Pen EP Mods"). Every issue you work on has a card there.

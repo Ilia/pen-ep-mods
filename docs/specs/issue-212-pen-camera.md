@@ -84,3 +84,43 @@ The tests generate synthetic reports with stock row counts. For an emulator
 check, compare two captures of the same idle state first. Then change one
 menu selection, compare again and inspect every changed row, including
 unknown IDs. Check the final file separately for image-processing changes.
+
+## Test a feature
+
+Run this for fixes, new features and integrated builds. Use the same mode,
+card, language and starting settings for the baseline and the candidate.
+Record the exact build IDs and checkpoint names with the results. Keep each
+report local under `build/`.
+
+1. Define what should change. For existing behaviour, inspect `diff` from a
+   known-good baseline and save its reviewed JSON array as `expected.json`.
+   For a new behaviour, specify the intended transition independently of the
+   candidate. Keep the array in numeric ID order. Include every column of
+   `before` and `after`. An unknown ID has `"name": null`.
+2. Record full reports before and after the same action on the candidate.
+   Convert them with `snapshot` as above. Repeat for cancel and restart if
+   applicable. Use the matching checkpoint from the control run.
+3. Run the appropriate assertion:
+
+```sh
+# The feature must produce exactly the reviewed transition.
+python3 -I camera/pen_camera.py check before.json after.json --expect expected.json
+# Cancelling must leave settings unchanged in this scenario.
+python3 -I camera/pen_camera.py check before.json cancelled.json
+```
+
+`check` prints the observed changes. Exit **0** means an exact match, **1**
+means a mismatch and **2** means a file, argument or report error. Only 0
+passes. Missing changes, extra rows, reversed changes and an unexpected
+bank value all fail. Do not replace the expectation with failed output.
+
+If a full report is unavailable, use the model's emulator assertions on the
+actual getters or saved banks. Record which rows and checkpoints they
+cover and what remains unobserved. A partial report cannot pass `snapshot`.
+
+| Body | Checks to include when relevant |
+|---|---|
+| E-P1 / E-P2 | Fn assignment, Picture Mode and Image Aspect; cancel the picker and check unrelated ISO settings. |
+| E-P3 | Check Picture Mode, aspect and IS across startup, ART selection and fallback with a missing look. |
+| E-P5 | Check saved and live Picture Mode, variant and aspect after a restart from flash alone. Check native peaking colour and enable separately. |
+| E-PL8 | Check saved Filter Type, Add Effects and ART14 hue with a valid look and after fallback. Check the JPEG and ORF separately. |

@@ -87,6 +87,17 @@ def diff(before, after):
             }
 
 
+def check(changes, expected):
+    """Compare the complete transition, including unknown rows and every column."""
+    reference = []
+    if expected is not None:
+        reference = json.loads(expected.read_text(), object_pairs_hook=unique)
+        if not isinstance(reference, list):
+            raise ValueError("expected a JSON array of changes")
+    # JSON distinguishes booleans and floats from integers; Python equality does not.
+    return json.dumps(changes, sort_keys=True) == json.dumps(reference, sort_keys=True)
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     actions = parser.add_subparsers(required=True, dest="action")
@@ -94,10 +105,13 @@ def main(argv=None):
     capture = actions.add_parser("snapshot")
     capture.add_argument("body", choices=PROFILES)
     capture.add_argument("report", type=Path)
-    compare = actions.add_parser("diff")
-    compare.add_argument("before", type=Path)
-    compare.add_argument("after", type=Path)
+    verify = actions.add_parser("check")
+    verify.add_argument("--expect", type=Path, help="reviewed diff JSON; default: no changes")
+    for compare in (actions.add_parser("diff"), verify):
+        compare.add_argument("before", type=Path)
+        compare.add_argument("after", type=Path)
     args = parser.parse_args(argv)
+    failed = False
     try:
         if args.action == "info":
             output = PROFILES[args.body]
@@ -105,10 +119,11 @@ def main(argv=None):
             output = snapshot(args.body, args.report.read_text())
         else:
             output = list(diff(load(args.before), load(args.after)))
+            failed = not check(output, args.expect) if args.action == "check" else bool(output)
     except (OSError, ValueError) as error:
         parser.error(str(error))
     print(json.dumps(output, indent=2))
-    return int(args.action == "diff" and bool(output))
+    return int(failed)
 
 
 if __name__ == "__main__":

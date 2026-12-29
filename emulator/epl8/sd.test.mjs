@@ -32,7 +32,7 @@ function session(t,trial,files,keys=[],config) {
   t.after(()=>rmSync(dir,{recursive:true,force:true}));
   const img = Array.isArray(files)?join(dir,'card.img'):files;
   if(Array.isArray(files)) writeFileSync(img,card(files,config));
-  const result = spawnSync(process.execPath,[boot,join(dir,'screen.png'),'--candidate',trial,
+  const result = spawnSync(process.execPath,[boot,join(dir,'screen.png'),...(trial?['--candidate',trial]:[]),
     ...(/integration-[45]$/.test(trial) ? ['--assume-patched-head'] : []),
     ...(img?['--card',img]:[]),...keys],{encoding:'utf8',timeout:180000});
   assert.ifError(result.error);
@@ -51,6 +51,33 @@ const expanded=process.env.E126_ART_LIVE==='1'?'e-pl8-v27-crops-sd-14-4':
   process.env.E126_ART_SINGLE==='1'?'e-pl8-v27-crops-sd-14-3':
   process.env.E126_ART_PASSES==='1'?'e-pl8-v27-crops-sd-14-2':'e-pl8-v27-crops-sd-14';
 const has14=existsSync(`build/${expanded}/card/DCOLYMP/E1269999.BIN`);
+// The shared CLI checks all rows, including unlabelled settings and bank values.
+function settingsChecks(t){
+  const dir=mkdtempSync('build/epl8-settings-');
+  t.after(()=>rmSync(dir,{recursive:true,force:true}));
+  const reader=process.env.PEN_CAMERA ?? 'camera/pen_camera.py';
+  function cli(...args){
+    const r=spawnSync('python3',['-I',reader,...args],{encoding:'utf8'});
+    assert.ifError(r.error);
+    assert.equal(r.status,0,`${args.join(' ')}\n${r.stderr || r.stdout}`);
+    return r.stdout;
+  }
+  function capture(name,frames){
+    return frames.filter(f=>f.key==='REPORT').map(({report,keyEvents},i)=>{
+      assert.deepEqual(keyEvents,[]);
+      const path=join(dir,`${name}-${i}`);
+      writeFileSync(path+'.txt',report);
+      writeFileSync(path+'.json',cli('snapshot','e-pl8',path+'.txt'));
+      return path+'.json';
+    });
+  }
+  function check(before,after,expected){
+    const path=join(dir,'expected.json');
+    if(expected) writeFileSync(path,JSON.stringify(expected));
+    cli('check',before,after,...(expected?['--expect',path]:[]));
+  }
+  return {dir,capture,check};
+}
 test('E126 Picture Mode: all fourteen first-variant labels change independently',{skip:!has14},t=>{
   const keys=['--native','--trial-sd-bank','1','MENU','UP','RIGHT','DOWN','RIGHT','DOWN',
     'OK','MENU','OK','UP',...Array(20).fill('RIGHT')];

@@ -68,6 +68,29 @@ before the guest calculates the initial still and movie rectangles. The
 menu-only lab restores it at the first simulated TAKE 25 reply. Neither
 path emulates flash persistence or the power-off sequence.
 
+### Compare settings before staging or merging
+
+For each E-PL8 change, replay the same actions on stock or the last accepted
+build and the pinned candidate. Use the same starting banks, virtual card,
+language and boot mode. Include two idle reads, preview and cancel, confirm
+and restart with the saved banks where applicable. For SD looks, repeat with
+accepted, missing and malformed files. Check saved Filter Type, Add Effects
+and ART14 hue independently of the private rendering job.
+
+`REPORT` runs the guest's `getmodeinfo` formatter (MAIN `+291007`) and
+returns the text in the frame's `report` field. It sends no key contact.
+Keep the complete output local. Use the shared `camera/pen_camera.py` to
+validate each report with `snapshot e-pl8`, then `check` all 869 rows and
+five values per row. Use `--expect` only for independently reviewed changes,
+including any changes to unnamed rows. For corresponding checkpoints with
+no expected differences, omit `--expect`. See the
+[settings test procedure](../../docs/specs/issue-212-pen-camera.md#test-a-feature).
+
+Record the builds, commands, expected and observed differences in the test
+notes. If a report cannot be captured, assert actual guest getter or bank
+values and list unobserved settings and checkpoints. Never fill in rows.
+Keep the separate startup, display, image, recovery and camera checks.
+
 ### Trace SD reads into MAIN
 
 When the card model transfers data into the loaded MAIN image, `sd.mainTransfers`

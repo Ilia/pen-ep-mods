@@ -9,7 +9,7 @@ import { MODELS } from '../../third_party/om-emu/emu/src/fw/models.mjs';
 import { FACTS, PORTS } from '../../third_party/om-emu/emu/src/fw/ports.mjs';
 import { traceCardWrites, trialBufferedLut } from './sd-read.mjs';
 
-const keys={MENU:0x89,OK:4,UP:5,DOWN:6,LEFT:7,RIGHT:8,INFO:0x1205,FN:11,WAIT:null};
+const keys={MENU:0x89,OK:4,UP:5,DOWN:6,LEFT:7,RIGHT:8,INFO:0x1205,FN:11,WAIT:null,REPORT:null};
 const {values:options,positionals:[output,...args]}=parseArgs({allowPositionals:true,options:{
   interactive:{type:'boolean'},native:{type:'boolean'},card:{type:'string'},'save-card':{type:'string'},
   settings:{type:'string'},'save-settings':{type:'string'},candidate:{type:'string'},
@@ -469,11 +469,39 @@ function frame(){
   return {w,h,rgb};
 }
 
+// Queue writes fail in interrupt context. Reserve a return slot at the next
+// idle stop, run the guest call, then restore SP and jump back to idle.
+function atIdle(pad,call,ms){
+  const halt=base+0x4895b, idle=e.hooks.get(halt).fn;
+  e.wr(pad,[0xf8,0xfe,0xfc,...call,0xf8,0xfe,4,0xfc,0xdc,0x7b,0x99,0x9b,0x7d,0xf0,0xf4]);
+  e.hook(halt,'inject',()=>{
+    if(e.onCpu1 || S.irqReq) return idle();
+    e.hook(halt,'halt',idle);
+    R[PC]=pad;
+  });
+  advance(ms);
+  assert.equal(e.hooks.get(halt).fn,idle,'Timed out waiting for idle');
+}
+// Run E126's getmodeinfo, intercepting only its four print calls.
+// The guest reads the settings and formats every row, including the bank fields.
+function settingsReport(){
+  const pad=0x11840, delta=base+0x291007-(pad+3);
+  const print=base+0x1eb9, callers=[0x291028,0x29108d,0x2910d3,0x2910e8];
+  let text='';
+  e.hook(print,'settings output',()=>{
+    if(!callers.includes(R[MDR]-base)) return;
+    text+=e.cstr(R[A0],120);
+    e.ret(0);
+  });
+  atIdle(pad,[0xdd,delta,delta>>>8,delta>>>16,delta>>>24,0xf0,64],400);
+  e.unhook(print);
+  assert.ok(text.endsWith('@E\n'),'Incomplete E126 settings report');
+  return text;
+}
 function press(name){
+  if(name==='REPORT') return settingsReport();
   // Let a pending display update finish without sending another contact.
   if(name==='WAIT') return advance(400);
-  // Queue writes fail in interrupt context. At the next idle stop, reserve
-  // a private return slot, call UI_IN, restore SP and jump back to idle.
   const sequence=name==='FULL' ? [['HALF',0],['FULL',0],['FULL',1],['HALF',1]] : [[name,0],[name,1]];
   for(const [key,release] of sequence){
     assert.equal(pressed.has(keys[key]),Boolean(release),`Unmatched ${key} contact`);
@@ -482,23 +510,15 @@ function press(name){
     const pad=0x11800+release*32;
     const event=0x02000000|(release<<16)|keys[key];
     const delta=0x7dabc4eb-(pad+11);
-    e.wr(pad,[0xf8,0xfe,0xfc,0xfc,0xcc,event,event>>>8,event>>>16,2,0x85,0,
-      0xdd,delta,delta>>>8,delta>>>16,delta>>>24,0xf0,24,0xf8,0xfe,4,0xfc,0xdc,0x7b,0x99,0x9b,0x7d,0xf0,0xf4]);
-    const halt=base+0x4895b, idle=e.hooks.get(halt).fn;
-    e.hook(halt,'inject',()=>{
-      if(e.onCpu1 || S.irqReq) return idle();
-      e.hook(halt,'halt',idle);
-      R[PC]=pad;
-    });
-    advance(release?250:80);
-    assert.equal(e.hooks.get(halt).fn,idle,`Timed out delivering ${name}`);
+    atIdle(pad,[0xfc,0xcc,event,event>>>8,event>>>16,2,0x85,0,
+      0xdd,delta,delta>>>8,delta>>>16,delta>>>24,0xf0,24],release?250:80);
   }
 }
-function snapshot(key){
+function snapshot(key,report){
   assert.deepEqual(e.draw.log,[],'Unsupported OSD command: '+e.draw.log.join('; '));
   const image=frame();
   writePng(output,image);
-  console.log(JSON.stringify({key,keyEvents:keyEvents.splice(0),ms:Math.floor(e.labMs()),commands:e.draw.cmds,
+  console.log(JSON.stringify({key,report,keyEvents:keyEvents.splice(0),ms:Math.floor(e.labMs()),commands:e.draw.cmds,
     sdBank:bankTrial?.snapshot(),
     trialCropIcons:options['trial-crop-icons'],
     aspectBanks:[e.r8(bankStart+0x1001b),e.r8(bankStart+0x2075c)],
@@ -520,10 +540,7 @@ assert.ok([1,2].every(i=>cores.ctx[i].started) && serial.includes('Pr5') &&
   marks.includes('MIE') && (native?live.completed.length===2:replies===2) && e.vsc.inten && paletteBank && e.draw.cmds>100,
   `Shooting display not ready: ${serial.slice(-300)}`);
 snapshot('START');
-for(const name of args){
-  press(name);
-  snapshot(name);
-}
+for(const name of args) snapshot(name,press(name));
 if(interactive){
   console.error(`Keys: ${Object.keys(keys).join(' ')} or QUIT. Each line updates ${output}.`);
   const lines=createInterface({input:process.stdin});
@@ -534,8 +551,7 @@ if(interactive){
       console.error(`Unknown key: ${key}`);
       continue;
     }
-    press(key);
-    snapshot(key);
+    snapshot(key,press(key));
   }
 }
 if(options['save-card']) writeFileSync(options['save-card'],e.card.img,{flag:'wx'});

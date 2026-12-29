@@ -11,7 +11,7 @@ Mode**. No live reload: restart after changing the files.
 
 | Spec | Updater SHA-256 | State |
 |---|---|---|
-| `builds/e-pl8-v27-crops-sd-14-4.json` | `dba50ebab97b06988f271a1d9bf2adf0fe9b3467739f5b20901bfb5926c4d29f` | On camera: [11 pairs, 22 matching descriptions](#revision-4-camera-result). [ART14 hue changed; fallback pending](#revision-4-hue-and-fallback). |
+| `builds/e-pl8-v27-crops-sd-14-4.json` | `dba50ebab97b06988f271a1d9bf2adf0fe9b3467739f5b20901bfb5926c4d29f` | On camera: [11 pairs, 22 matching descriptions](#revision-4-camera-result). [Owner confirmed fallback](#revision-4-hue-and-fallback). [Rendering differences remain](#revision-4-rendering). |
 | `builds/e-pl8-v27-crops-sd-14-3.json` | `964d7394b2d64414911217f581962937b78d466da003a52a6722371aa12fb37c` | Superseded (`a249330`): direct Picture Mode jobs bypass both shot builders. Lab only. |
 | `builds/e-pl8-v27-crops-sd-14-2.json` | `66db8ec6837e4261e0d31a66d7939c7a62ba316a81bdf246fb59028761a5eb52` | On camera: [ART11/12 recovered, Vintage I passed](#revision-2-result). II and III stayed stock. |
 | `builds/e-pl8-v27-crops-sd-14.json` | `3f4bf3600fb56269c3e556056062b2ceb0b12809faa18130be46a2c20cf23b6a` | On camera: [ART11/12 JPEG rendering failed](#camera-result). ART13 I pending. Do not use the ART11/12 files for shooting. |
@@ -538,6 +538,39 @@ menu choices. No deliberate hue change was reported. All shots were
 f/2.8, ISO 1600 and Auto WB. `PC290304` and `PC290310` used 1/10 s;
 the rest used 1/15 s.
 
+### Revision 4 rendering
+
+All 16 pairs `PC290300`–`PC290315` decoded: 4608×3456 JPEG and
+4640×3472 Bayer array. Used the [RAW matching method](../releases/e-pl8-v27-sd-bank-test.md#revision-4-art4-control)
+over the whole 4:3 JPEG, starting at the ORF crop origin `(8,8)`.
+The ratio is the median of the JPEG luma ratios at matched RAW levels.
+
+| Comparison in test order | Pair suffixes | Shared bins | Ratio |
+|---|---|---:|---:|
+| ART13 II / I | 304 / 303 | 79 | 1.00034 |
+| ART13 III / I | 305 / 303 | 78 | 0.99745 |
+| ART14 II / I | 307 / 306 | 78 | 0.99426 |
+| ART14 III / I | 308 / 306 | 77 | 0.99795 |
+| ART1 on / off | 310 / 309 | 80 | 0.99875 |
+
+Within each group, the results support one effective look. Both ART1
+JPEGs were monochrome. The files do not identify which Add Effect was
+selected. For a separate colour check, grouped the same blocks by
+RAW brightness (bin index divided by three, rounded down) and both
+white-balanced R/Y and B/Y in steps of 0.1. For groups with at least
+15 blocks per image, compared median JPEG `(R-Y,G-Y,B-Y)` by the largest
+absolute channel difference. The median difference for the four variant
+comparisons was 0.57, 0.62, 0.37 and 0.30 levels respectively out of 255.
+
+**The same LUT still renders differently across families.** ART11–14
+have identical half-strength curves and wheels. Their first shots gave
+0.595, 1.461, 0.716 and 0.480 times ART3 at matched RAW brightness.
+ART11 retained pronounced outlines and ART12 was very flat (1st/50th/99th
+JPEG luma percentiles 109/123/126). ART13 had strong blue shadows;
+ART14 retained mainly warm colours. ART14 / ART13 measured 0.622 over
+79 bins, with a median colour difference of 23.85 levels across 147
+groups. Variant consistency does not establish neutral rendering.
+
 ### Revision 4 hue and fallback
 
 `PC290311`–`PC290314` recorded `SD LEICA M` in both formats.
@@ -545,8 +578,9 @@ the rest used 1/15 s.
 word of `0x052f` changed from 0 on `PC290306`–`308` to 5 on `PC290315`.
 Stock `+4a6577` reads shot byte `+18192` and copies it to `+6` in
 the ART record. The owner saw no effect from changing the hue. The
-files confirm the selection changed, but they are not matched shots
-of the same exposure.
+files confirm the selection changed. `315 / 306` measured 1.027 over
+82 bins and a median colour difference of 0.94 across 104 groups, but
+the scenes and exposure differed. This does not prove full colour.
 
 With the owner's permission, renamed just `ART13.LUT` and `ART14.LUT`
 to `.OFF` for a normal restart. After a read-only remount, all 14
@@ -560,6 +594,10 @@ hue. In **OK → Picture Mode**, highlight Partial Color in the live
 strip, press **INFO** and turn the control dial. Check for `SD DARK 12`,
 stock Vintage and Partial Color, the saved variants and a visible
 change in the selected colour. Keep both colours in the frame.
+
+The owner confirmed the stock effects returned. The four fallback
+pairs still need checking for the saved variants, hue and neighbouring
+ART12 name. This test covered absent files, not malformed ones.
 
 ## Camera test
 

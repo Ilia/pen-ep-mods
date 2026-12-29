@@ -85,6 +85,41 @@ operations, the repack and the firmware pin. The 660 operations produce
 MAIN `ddf028349b0a66ea0baea3e379fe9209ad5d8431f7c16e13ff2a7be0b7b2b998`.
 The language block edits and the Fn and aspect operations match 1.H.
 
+The virtual updater installed the ten-slot image over 1.H, then ran
+the reverse update from the ten-slot image to 1.H. Both runs reported
+`BURE_FUZAI` and `TYPE_FIRMUP_WRITE_OK`. All four flash blocks matched
+the target file byte for byte in each direction. This checks the update
+path, not the physical camera's startup with an SD card.
+
+### Combined image: Live Control and restart
+
+With ten valid files on the virtual FAT16 card, task 82 entered at
+31.03 ms and returned from the last close at 124.12 ms. MOV reached
+through-start at 268.32 ms. The emulator recorded one live request,
+one reply, one stream start and 283 frame wakes. These are guest
+times, not an SDXC speed guarantee.
+
+Live Control showed CUSTOM 1 through CUSTOM 10 with the matching ART
+icon highlighted. Each selection applied the expected settings to live
+view and the next shot, saved a 4032×3024 JPEG with the correct name,
+and left the stored settings unchanged. The reader did not run again.
+
+After committing the settings banks, the emulator booted from flash
+pages alone with a different card. Only ART4 was valid. ART10 was one
+byte short (721 bytes). Mode 109 stayed selected, the custom label
+disappeared and the next shot used the camera's stored settings and
+the stock `OLYMPUS DIGITAL CAMERA` description. This checks a fresh
+boot from saved settings, not the physical power-off sequence.
+
+The checks initially missed two mutations: reading a seventh built-in
+gain table and using a different valid English directory entry for ART10.
+They now check the six-table boundary and the original English pointers.
+The rerun caught 41/41 mutations: 17 slot checks, four LCD strip
+substitutions, 11 restart checks and nine card and capture checks.
+Maximum CRAP was 17.06 for the capture test.
+
+### Installer and reader probe
+
 The tests check the new directories, the old gain and EXIF boundaries,
 the five additional loads, and refusal of damaged code or occupied space.
 Both suites passed, including the byte-for-byte rebuild of the archived

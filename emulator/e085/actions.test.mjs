@@ -257,6 +257,45 @@ if (zebra) test('E085: Zebra ignores bright row padding and keeps both real high
   assert.ok(middle.subarray(360).every(v => !v), 'ink in img3 padding');
 });
 
+// The old crop replay checks the margins the renderer already uses.
+// Here the reference is the LCD: a 3:2 picture fits 720×480 exactly.
+// Measure img3 before the stock icons obscure it, with no other aids.
+function clippedZebra(lab, code, width) {
+  const { e } = lab;
+  const row = Buffer.alloc(1600, 128);
+  for (let x = 0; x < width; x++) row[2 * x] = 255;
+  const frame = Buffer.alloc(480 * row.length, row);
+  for (const addr of [0xada76300, 0xadb66300, 0xad986300]) e.wr(addr, frame);
+  advance(lab, 400);
+  const snap = capture(lab);
+  assert.deepEqual([snap.guiSuper, snap.guiState, snap.aspect, e.r32(0x6ea75020)], [2, 3, code, (code << 8) | 4]);
+  const address = e.store.get(0x9a900040) >>> 0;
+  assert.ok([0xaea80000, 0xaea9a400].includes(address));
+  const mask = Buffer.from(e.rd(address, 448 * 240));
+  const count = mask.filter(v => v === 6).length * 4;
+  assert.ok(count > 0);
+  assert.equal(display(e, snap.pixels).stats.img3, count, 'only visible Zebra ink');
+  return count;
+}
+
+const coverage = process.env.E085_ZEBRA_COVERAGE_IMAGE;
+if (coverage) test('E085: clipped 3:2 video covers the entire LCD with Zebra regardless of row padding', async () => {
+  const lab = await liveMechanism(coverage);
+  pick(lab);
+  dial(lab, 'A');
+  enableAid(lab, 7045);
+  const counts = {};
+  for (const code of [1, 3, 2, 4, 9, 5, 6, 8, 7]) {
+    if (code !== 1) press(lab, 'CUSTOM2');
+    counts[code] = [clippedZebra(lab, code, 640), clippedZebra(lab, code, 800)];
+  }
+  console.log('Zebra LCD pixels by aspect code [neutral padding, bright padding]', counts);
+  assert.deepEqual(counts[2], [720 * 480, 720 * 480], 'full 3:2 picture');
+  for (const [code, [neutral, bright]] of Object.entries(counts)) {
+    assert.equal(neutral, bright, `padding changed coverage for aspect ${code}`);
+  }
+});
+
 async function reversed() {
   const lab = await boot(image);
   dial(lab, 'M');

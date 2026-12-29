@@ -694,6 +694,54 @@ The regression caught 15/15 source mutations and six damaged display
 buffers. Maximum CRAP was 7. The next camera check is to turn only
 Zebra off on 1.J and see whether the strip disappears.
 
+**Zebra coverage on 1.J.** A separate replay in A selects all nine
+aspects with Fn2. With only Zebra Low enabled, all three live buffers
+have luma 255 in columns 0–639 and neutral chroma. The last 160 columns
+alternate between luma 128 and 255. Counts are LCD pixels on the
+displayed Zebra layer before stock icons cover it. They measure the
+overlay, not the camera's actual video behind it.
+
+```sh
+E085_ZEBRA_COVERAGE_IMAGE=build/e-p3-v27-controls-display/card/DCOLYMP/E0859999.BIN \
+  build/node/bin/node --test --test-reporter=tap emulator/e085/actions.test.mjs
+```
+
+| Aspect | Marked area, neutral padding | Marked area, bright padding |
+|---|---|---|
+| 4:3 | 592×464 | 624×464 |
+| 16:9 | 592×344 | 624×344 |
+| 3:2 | 592×408 | 624×408 |
+| 6:6 | 464×464 | 464×464 |
+| 3:4 | 344×464 | 344×464 |
+| 5:4 | 576×464 | 592×464 |
+| 2:1 | 592×304 | 624×304 |
+| 21:9 | 592×256 | 624×256 |
+| 65:24 | 592×216 | 624×216 |
+
+The full 3:2 check failed: 241,536 and 254,592 pixels against 345,600.
+With neutral padding the unmarked margins were 48 left, 80 right and
+36 above and below. Bright padding added the same 13,056 pixels as
+the pink strip. Even with every source sample clipped, `draw_marks`
+centres the 640×426 table entry directly on the 720×480 LCD, rounds
+inwards and excludes two more cells per edge. Changing the sample
+coordinates alone cannot remove those margins. Other ratios should
+cover the picture and leave any bars clear.
+
+A temporary 3,064-byte overlay in virtual flash paired the horizontal
+sample conversion with centred LCD bounds. With Zebra alone, both
+replays passed. The 3:2 count rose to 345,600 with either padding value.
+A grey scene stayed clear and both edge highlights registered. All
+nine counts were independent of padding. The experiment used these
+insets in four-pixel cells, in aspect code order 1–9:
+
+- Left and right: `10, 0, 0, 30, 15, 0, 0, 0, 45`.
+- Top and bottom: `0, 0, 10, 0, 0, 15, 27, 22, 0`.
+
+The experiment establishes that the two changes can work together
+for the supplied frames. It does not locate the edges of real camera
+video, test peaking alongside Zebra or measure blinking. No updater
+was built from this probe.
+
 The selector test executed all 19 linked instructions across seven
 transition types and four request/availability combinations. It caught
 16/16 code mutations. The LCD address test caught 11/12 C mutations.

@@ -119,6 +119,14 @@ a pink strip in the emulator. An emulator-only change to the horizontal
 sampling removed the strip and kept both highlights. The camera check
 matters because the emulator supplied the video samples.
 
+`E085_ZEBRA_COVERAGE_IMAGE` isolated a second problem on 1.J. With
+the entire 3:2 scene overexposed, Zebra covered only 592×408 of the
+720×480 LCD before the stock icons. Even clipping every padding sample
+only increased this to 624×408. Changing both sampling and drawing
+bounds in the emulator reached 720×480 at 3:2. Padding no longer
+affected any of the [nine aspects](../specs/issue-201-e-p3-min-shutter.md#group-2-body-1j).
+The camera must confirm where the picture ends and any black bars start.
+
 On 1.H the new [display checks](../specs/issue-201-e-p3-min-shutter.md#group-2-body-1j)
 reproduced the grey block and, with simulated LCD bus address readback,
 the loss of all five aids. Packed 1.J passed both checks among 23

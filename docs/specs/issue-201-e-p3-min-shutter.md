@@ -3,7 +3,8 @@
 [MIN SHUTTER](https://github.com/Ilia/pen-ep-mods/issues/201), E085 1.6.
 BODY 1.G failed the [controls and live display trial](../releases/e-p3-v2.7-test.md#body-1g-camera-sequence).
 BODY 1.H [restored Fn activation but failed the display checks](../releases/e-p3-v2.7-test.md#body-1h-retest).
-[BODY 1.J](#group-2-body-1j) is the display trial. Hold combined 2.7.
+[BODY 1.J](#group-2-body-1j) shows the overlays but the owner reports
+blinking, incomplete Zebra coverage and a pink strip. Hold combined 2.7.
 
 ## Reference and scope
 
@@ -574,7 +575,7 @@ reservation remain unverified. Keep this revision off the camera.
 | `builds/e-p3-v27.json` | `15818364612284a2136d85222a24190acfde8838e0779fabbe89f1c5042c2790` | yes | built, combined staging passed; six-slot emulator reference |
 | `builds/e-p3-v27-controls.json` | `1d44fe69b74ecc91862f2f5ab81752907c7184f7f0549c130cc91fcd1bf37e57` | yes | on camera, BODY 1.G controls and live display failed, no LUT reader |
 | `builds/e-p3-v27-controls-live.json` | `f519d5ec977fe12cc74347b56c9fcfd9bdec19a3bf9e10def6b83ffd74079aa4` | yes | on camera, BODY 1.H Fn actions work, display failed, no LUT reader |
-| `builds/e-p3-v27-controls-display.json` | `464bbe790afae09b84916eeb2963107163f8d9a4413c6d44fbf4de3f1b080ac0` | yes | built, BODY 1.J display trial, no LUT reader, camera untested |
+| `builds/e-p3-v27-controls-display.json` | `464bbe790afae09b84916eeb2963107163f8d9a4413c6d44fbf4de3f1b080ac0` | yes | on camera, BODY 1.J overlays visible, blinking and Zebra faults, no LUT reader |
 
 ### Group 2: BODY 1.J
 
@@ -654,7 +655,44 @@ All four display builder tests and 19 packed gate tests passed.
 Virtual updates from 1.H to 1.J and back returned `BURE_FUZAI` and
 `TYPE_FIRMUP_WRITE_OK`. All four flash blocks matched the target in
 both directions. The [camera trial](../releases/e-p3-v2.7-test.md#body-1j-display-trial)
-is outstanding.
+shows 100%, PRO-MIST, the REL meter and yellow edge marks together.
+The owner reports blinking, incomplete Zebra coverage and a pink
+strip on the right. The still photo cannot establish display cadence.
+
+**Zebra isolation on the installed image.** The original `zebraCrops`
+test fills all 800 pixels per row with clipped luma. It checks the
+destination mask but cannot detect a read from the end of a source row.
+The E085 guest sets the low half of `0x9A9000A4` to 640 and `0x9A9000AC`
+to 480 across all nine ratios. The 3:2 entry in the live window table
+is 640×426 at (0, 27). The overlay uses a 720×480 coordinate grid.
+It reads the luma at the LCD x coordinate without converting it.
+
+With only Zebra Low enabled, the 3:2 mask starts at x=48, y=36 and
+ends at x=671, y=443. For a 640-pixel active row, the last eight
+four-pixel cells read beyond the image. Bright padding next to flat
+grey reproduced a 32×408 pink strip, 13,056 LCD pixels, at the right.
+The photo is consistent with this geometry. The physical aspect,
+active row layout and luma range have not been measured.
+
+The following opt-in regression failed on the exact 1.J pin at
+`pink LCD pixels from row padding` (13,056 instead of zero). Only
+the luma outside the proposed active width changed between the two
+grey frames. Both had neutral chroma.
+
+```sh
+E085_ZEBRA_IMAGE=build/e-p3-v27-controls-display/card/DCOLYMP/E0859999.BIN \
+  build/node/bin/node --test --test-reporter=tap emulator/e085/actions.test.mjs
+```
+
+In a temporary emulator run, mapping the Zebra sample at LCD column
+`x` to video column `floor(x * 640 / 720)` removed all 13,056 false
+pixels. Both 64-pixel highlights still registered and changing the
+padding left the highlight mask identical. This only tested the source
+mapping. The crop margins were unchanged, so the result does not
+establish full coverage. No camera build contains this experiment.
+The regression caught 15/15 source mutations and six damaged display
+buffers. Maximum CRAP was 7. The next camera check is to turn only
+Zebra off on 1.J and see whether the strip disappears.
 
 The selector test executed all 19 linked instructions across seven
 transition types and four request/availability combinations. It caught

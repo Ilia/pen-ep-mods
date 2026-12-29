@@ -32,9 +32,17 @@ changes. An empty card alone does not skip the reader's file opens.
 
 ### BODY 1.J display trial
 
-**Ready for the camera test.** Keep IS OFF. After an authorised update,
-check BODY 1.J. Start with the shutter released and normal shooting
-information visible.
+**Camera result:** The shooting photo shows 100%, PRO-MIST, the REL
+meter, yellow edge marks and a vertical pink strip near the right edge.
+The owner reports incomplete Zebra coverage and blinking overlays.
+Picture Mode is unconfirmed. Hold the combined build.
+
+**First isolation check on 1.J:** With the same scene and settings,
+turn only Zebra off in Custom D. Return to shooting, with the shutter
+released. Does the pink strip disappear?
+
+Original sequence: keep IS OFF. Start with the shutter released and
+normal shooting information visible.
 
 1. Select A, 65:24 and Natural. Compare the top right of the flash and
    Fn Picture Mode selectors. The grey block above the icon should be
@@ -104,6 +112,12 @@ Change only Min shutter to 1/180. Record both shutter speeds and ISOs
 on half-press or in playback.
 
 ### Checked on the computer, not on a camera
+
+On 1.J, `E085_ZEBRA_IMAGE` checks a grey 3:2 scene with dark and bright
+row padding, then highlights on both sides. Bright padding produced
+a pink strip in the emulator. An emulator-only change to the horizontal
+sampling removed the strip and kept both highlights. The camera check
+matters because the emulator supplied the video samples.
 
 On 1.H the new [display checks](../specs/issue-201-e-p3-min-shutter.md#group-2-body-1j)
 reproduced the grey block and, with simulated LCD bus address readback,

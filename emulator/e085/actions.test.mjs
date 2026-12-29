@@ -215,6 +215,48 @@ function checkZebraCrop(e, code, x, y) {
   assert.deepEqual([...rgb.subarray(centre, centre + 3)], [253, 0, 253], `LCD zebra ${code}`);
 }
 
+// A uniformly bright 800-pixel stride hides reads beyond the 640-pixel
+// live image. Keep chroma neutral and vary only the luma in each region.
+function zebraFrame(lab, padding, highlights) {
+  const { e } = lab;
+  const row = Buffer.alloc(1600, 128);
+  for (let x = 0; x < 640; x++) {
+    if (highlights && (x < 64 || x >= 576)) row[2 * x] = 255;
+  }
+  for (let x = 640; x < 800; x++) row[2 * x] = padding;
+  const frame = Buffer.alloc(480 * row.length, row);
+  for (const addr of [0xada76300, 0xadb66300, 0xad986300]) e.wr(addr, frame);
+  advance(lab, 400);
+  assert.equal(e.r32(0x6ea75020), 0x204, '3:2, Zebra Low only');
+  const address = e.store.get(0x9a900040) >>> 0;
+  assert.ok([0xaea80000, 0xaea9a400].includes(address), 'private plane displayed');
+  const mask = Buffer.from(e.rd(address, 448 * 240));
+  const { stats } = display(e, plane(e));
+  assert.equal(stats.img3, mask.filter(v => v === 6).length * 4, 'visible Zebra cells');
+  return mask;
+}
+
+const zebra = process.env.E085_ZEBRA_IMAGE;
+if (zebra) test('E085: Zebra ignores bright row padding and keeps both real highlights at 3:2', async () => {
+  const lab = await liveMechanism(zebra);
+  pick(lab);
+  dial(lab, 'A');
+  assert.equal(keys(lab, 'CUSTOM2 CUSTOM2').aspect, 2);
+  enableAid(lab, 7045);
+  const grey = zebraFrame(lab, 0, false);
+  assert.ok(grey.every(v => v === 0), 'grey scene');
+  const brightTail = zebraFrame(lab, 255, false);
+  assert.equal(brightTail.filter(Boolean).length * 4, 0, 'pink LCD pixels from row padding');
+  const edges = zebraFrame(lab, 0, true);
+  assert.ok(edges.equals(zebraFrame(lab, 255, true)), 'padding changed the highlights');
+  // The 64-pixel highlights occupy the outer tenths of the video.
+  // Require ink inside both, clear midtones and untouched plane padding.
+  const middle = edges.subarray(120 * 448, 121 * 448);
+  for (const x of [56, 660]) assert.equal(middle[x / 2], 6, `missing highlight at LCD x=${x}`);
+  assert.ok(middle.subarray(44, 316).every(v => !v), 'Zebra spilled into midtones');
+  assert.ok(middle.subarray(360).every(v => !v), 'ink in img3 padding');
+});
+
 async function reversed() {
   const lab = await boot(image);
   dial(lab, 'M');

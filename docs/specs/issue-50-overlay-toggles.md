@@ -5,6 +5,29 @@ Related: #41 meter, #42 battery, #17 film name, #51 clean view. Date 2026-12-08.
 Labels: **V** read from the bytes (address given) or from a verified note, **I** inferred, **U** needs a camera measurement.
 Block 0 runtime base 0x6F191420; block-0 offset = address - 0x6F191420. "v25 op N" = index N in `builds/e-p1-v25.json`.
 
+## 0. Update 2026-12-10: menu rows on our own storage (supersedes the Fn ring of sections 3-6)
+
+Owner, 2026-12-10: one **Custom Menu row per overlay** instead of the Fn "SCREEN AIDS" ring. Static research (Opus, 2026-12-10, nothing built). Labels as below.
+
+**Verdict: feasible, design H.** Table edits alone cannot map new info ids into spare 0x85D4 entries: every id 0-430 and 1000-1026 already has a tag (V, tables 0x6F3E4850, 0x6F3E4F0C); the tag-only ranges have index 0 (V).
+Design H: a reserved info-id range **7040-7047** (no immediate of 7040-7047 anywhere in block 0; highest stock item id 2215, V) read and written by two 5-byte entry hooks:
+
+| Patch | Address / block-0 offset | Stock -> new |
+|---|---|---|
+| Info getter hook | 0x6F34CA1E / 0x1BB5FE | `83 1f 2d 70 17` -> `jmp <stub>`; stub: `id - 7040 < 8` -> `prm_get(0x85D4, 4928 + k)` (0x6F1C0401), `ret [d2,d3],12`; else replay, `jmp 0x6F34CA23` |
+| Info setter hook | 0x6F34CA65 / 0x1BB645 | `87 82 1e aa 09` -> `jmp <stub>`; stub: same test -> `prm_set(0x85D4, 4928 + k, value)` (0x6F1C044E), `ret [d2,d3,a2],16`; else replay, `jmp 0x6F34CA6A` |
+
+- How a row reads / writes (V): value lookup 0x6F394668 falls back to the raw getter 0x6F34CA1E(item) when the item has no value record and no runtime handler; the setter path 0x6F3946E0 -> 0x6F39524F -> 0x6F394645 writes the bank copy only for ids <= 430, then calls the info setter 0x6F34CA65.
+- Storage: raw u32 values at tag 0x85D4 indices **4928-4935** (amends #92's claim of 4936-4999; the rest of 4310-4935 stays free), saved like #92's store (camera-passed: power-off and battery pull). Entry hooks keep the info reset / default (0x6F34CAB4, which resets by whole tag) a no-op for our ids: hooking the id-to-tag helpers instead would let a reset wipe the whole 0x85D4 array (V).
+- ALL RESET, CUSTOM RESET, Reset1/2 and Myset cover ids 0-430 only: the toggles survive them and are not part of a Myset (V; consistent with #92 D4).
+- Rows: the #89 builder gains `add_row` (op-52 entry `{1,0,eOFF},{1,1,eON}`, item pair, group insert, state tables, about 3 elements per row; element ids from 4780-4807). Labels: no free text space; re-point 4 of texts 549-557 (unreferenced, I) to new English records in the seg A tail ("BATTERY %", "FOCUS METER", "FILM NAME", "CLEAN VIEW"); OFF / ON reuse stock texts.
+- Rows per Custom Menu now: A 9, B 10, C 2, D 12, E 11, F 5, G 8, H 6 (12 rows is a stock case).
+- The compositor (#49) reads `ov_effective` bits from getter(7040 + k).
+- U (camera): a 0/1 row with no value record (left / right cycling and wrap); 13+ rows in one menu; label pixel width.
+- Alternative (b), forwarding to `cfg_get` / `cfg_set` field F0: needs C on the UI task and breaks #92's one-writer rule; not chosen unless the owner wants one CRC-protected record.
+- **Decisions 2026-12-10:** labels English only, "BATTERY %", "FOCUS METER", "FILM NAME" (owner). Placement and CLEAN VIEW taken at the proposed defaults (owner answered the labels only; can be changed before the build): FOCUS METER in Custom A (10 rows), BATTERY % and FILM NAME in Custom F (7 rows); CLEAN VIEW gets no saved row (#51 keeps it in RAM).
+- Camera steps: (1) canary: hooks + one row; OFF / ON, wrap, power-off, battery pull, ALL RESET, Myset recall, flash to stock and back; (2) all rows wired to the overlays + regression.
+
 ## 1. Goal and acceptance (from the issue)
 
 Let the owner switch each implemented overlay on and off on its own, from the menu and optionally from an assignable action; respect a persistent default and safe contexts; keep stock behaviour and stored settings when not used.

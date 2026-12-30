@@ -1168,14 +1168,14 @@ function burst(lab, previous, name, expected, halfUpMs) {
 
 const burstImage = process.env.E085_EXIF_IMAGE || process.env.E085_BURST_IMAGE;
 if (burstImage || !integration.skip) test('E085: sequential capture saves each exposure in the six film slots', async () => {
-  // Hold FULL for 300 ms. HALF up at 850 ms can straddle the end of
-  // capture on fast PRO-MIST and ART 6. Require both release paths with
-  // the same lead-in before checking the contact at the boundary.
+  // Scrolling to ART 3 previews PRO-MIST. Its timer shifts the first
+  // pause and can fit one more exposure into the following ART 4 burst.
+  // Check both sides of HALF up, then the exact 850 ms path for each timer.
   const names = ['LEICA M', 'PRO-MIST', 'ORANGE & TEAL', 'EVERYTHING', 'TRI-X 400', 'CINE 800'];
   for (const [start, lastUp, firstPairs, lastPairs] of [
     [0, 770, 1, 1], [0, 1050, 1, 2], [0, 850, 1, 2],
-    [2, 850, 1, 2], [4, 1050, 2, 2],
-    [4, 770, 2, 1], [4, 850, 2, burstImage ? 'boundary' : 2],
+    [2, 770, 1, 1], [2, 1050, 1, 2], [2, 850, 1, 2],
+    [4, 770, 2, 1], [4, 1050, 2, 2], [4, 850, 2, burstImage ? 'boundary' : 2],
   ]) {
     const lab = await boot(burstImage || STOCK);
     const fastMist = lab.e.r32(0x6e9e36d4) === 0x6e8a194b;
@@ -1196,7 +1196,7 @@ if (burstImage || !integration.skip) test('E085: sequential capture saves each e
       const drive = callAt(lab, A.info, CALL.info, { 0: 50 });
       assert.deepEqual([drive.ok, drive.d0], [true, 1]);
       const up = i === start ? 850 : lastUp;
-      const expected = i === 1 && fastMist && up === 850 ? 'boundary' : lastPairs;
+      const expected = fastMist && start !== 4 && lastUp === 850 ? 1 : lastPairs;
       const { hashes, pairs } = burst(lab, previous, burstImage ? names[i] : 'OLYMPUS DIGITAL CAMERA',
         i === start ? firstPairs : expected, up);
       console.log(`ART ${i + 1}: ${hashes.length - previous.length} exposures and matching files, HALF up ${up} ms, ${pairs} pause/resume pair(s)`);

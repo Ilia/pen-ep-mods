@@ -651,13 +651,46 @@ decision moved across the 850 ms HALF release:
 | 850 ms | 808.214 ms, held | 874.535 ms, released |
 | 1,050 ms | 808.214 ms, held | 874.223 ms, held |
 
-The revised burst test requires one pause/resume pair at 770 ms and
-two at 1,050 ms. At 850 ms on fast PRO-MIST only, the sampled HALF
-contact predicts the required event sequence and reply count, as on
-ART 6. Both paths must preserve the previous files, save one file per
+Both paths must preserve the previous files, save one file per
 exposure, show five seconds of review and return to the shooting
-dispatcher. The original images still require two pairs at 850 ms
-on ART 2.
+dispatcher. The sampled HALF contact must agree with the native
+branch, pause/resume requests and replies.
+
+At 850 ms the first ART 2 exposure request also moved. Relative to
+FULL down, preparation started at 0.535 ms on 1.N and 0.533 ms on
+1.R. The firmware paused live view at 56.867 and 123.599 ms and
+requested the first exposure at 74.006 and 141.006 ms respectively.
+The four requests retained the same 34, 34 and 133 ms spacing.
+ART 1 took 142.433 ms to the first request on both builds.
+`frames.mjs` supplies the preparation callback one simulated display
+tick after the pause reply. These are guest request times, not
+measurements of the mechanical shutter.
+
+In a separate sweep, select ART 1, shoot, select ART 2, wait 0, 17,
+33, 50, 67 or 83 ms before HALF, then press FULL at 400 ms. Use a
+fresh boot per offset and omit the Drive getter used in the packed
+test. In single drive, 1.N requested the exposure after 106.09–156.92 ms
+(mean 131.19); 1.R after 89.02–140.87 ms (mean 114.93). Each saved
+one PRO-MIST JPEG per offset. The single-drive results do not show a
+consistent extra delay.
+
+The second packed run passed all three ART 2 trials and the default
+Fn comparison. It stopped on ART 4 after ART 3, again at the 850 ms
+release. The test stopped before checking the ART 4 files.
+
+Scrolling to ART 3 passes through ART 2. A probe at `0x6E89D1CF`
+saw 30 calls with code 69 during that selection. In guest RAM only,
+swap the timer entry while selecting ART 3, then restore it before
+either burst. With the slow entry on 1.R, ART 4 took six exposures
+and sampled HALF held at 813.22 ms. With the fast entry on 1.N,
+it took seven and sampled HALF released at 875.94 ms. Both runs
+retained the seven ART 3 files and saved every ART 4 exposure.
+
+The test now checks 770, 1,050 and 850 ms for each pair of slots.
+ART 2 and ART 4 must take the released path at 770 ms and the held
+path at 1,050 ms. At 850 ms both must take the held path with the
+original timer and the released path with the fast timer. Only the
+existing ART 6 boundary case can follow either sampled contact.
 
 #### Compare settings on 1.N and 1.R
 

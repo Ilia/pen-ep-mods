@@ -581,9 +581,20 @@ reservation remain unverified. Keep this revision off the camera.
 | `builds/e-p3-v27-controls-display.json` | `464bbe790afae09b84916eeb2963107163f8d9a4413c6d44fbf4de3f1b080ac0` | yes | on camera, BODY 1.J overlays visible, blinking and Zebra faults, no LUT reader |
 | `builds/e-p3-v27-controls-zebra.json` | `af0923bc6cba8d647deb0b954477a9f3d091ea4b1b9eef1e3fb09d27bd6514a8` | yes | on camera, BODY 1.K Zebra and level work, still blinks, no LUT reader |
 | `builds/e-p3-v27-controls-steady.json` | `3bf5adf8480a843255f80d025d1306f60bac9cb3f6c0be559340150c91044e9a` | yes | on camera, BODY 1.N stopped blinking, PRO-MIST preview slow, no LUT reader |
-| `builds/e-p3-v27-controls-mist.json` | `98798ac5781609182c1a940e6e132ec313787f0a2b7031082cc772c2189c95af` | yes | built, BODY 1.R, PRO-MIST preview, no LUT reader |
+| `builds/e-p3-v27-controls-mist.json` | `98798ac5781609182c1a940e6e132ec313787f0a2b7031082cc772c2189c95af` | yes | built, BODY 1.R, emulator passed, awaiting camera, no LUT reader |
 
 ### Group 2: BODY 1.R
+
+**Ready for the [camera trial](../releases/e-p3-v2.7-test.md#body-1r-pro-mist-preview).**
+The final packed run with the burst checks at `59aca69` passed 27
+distinct replays with no skips, 10/10 boot and updater checks and
+77/77 live checks. All 18 bursts saved one file per exposure (96
+files). Zebra had no blanks across 150 updates, including four
+interrupted redraws. The load wrapper returned 145 after a pause;
+the complete test output and staged updater were verified separately.
+The local `card/DCOLYMP/E0859999.BIN` matched the independently
+repacked container byte for byte (46,596,160 bytes) and matched the
+pin above. This is local staging only.
 
 The [1.N camera finding and failing replay](#group-2-body-1n) concern
 ART 2. In A mode, MOV calls `0x6E8A18B9` at `0x6E89D1CF` with

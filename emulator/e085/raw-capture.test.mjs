@@ -12,8 +12,9 @@ const revised = process.env.E085_REVISED_IMAGE;
 const zebraTrial = process.env.E085_ZEBRA_TRIAL;
 const steadyTrial = process.env.E085_STEADY_TRIAL;
 const mistTrial = process.env.E085_MIST_TRIAL;
-const controls = mistTrial || steadyTrial || zebraTrial || process.env.E085_DISPLAY_IMAGE || revised || process.env.E085_CONTROLS_IMAGE;
-const trialVersion = mistTrial ? 'R' : steadyTrial ? 'N' : zebraTrial ? 'K' : process.env.E085_DISPLAY_IMAGE ? 'J' : revised ? 'H' : 'G';
+const previewTrial = process.env.E085_PREVIEW_TRIAL;
+const controls = previewTrial || mistTrial || steadyTrial || zebraTrial || process.env.E085_DISPLAY_IMAGE || revised || process.env.E085_CONTROLS_IMAGE;
+const trialVersion = previewTrial ? 'U' : mistTrial ? 'R' : steadyTrial ? 'N' : zebraTrial ? 'K' : process.env.E085_DISPLAY_IMAGE ? 'J' : revised ? 'H' : 'G';
 const candidate = controls || process.env.E085_EXIF_IMAGE;
 const names = [undefined, 'Card 1', 'Card 2', 'Card 3', 'Card 4', 'Card 5', 'Card 6', undefined, 'Portra 400'];
 const shots = [
@@ -27,6 +28,10 @@ const shots = [
   { mode: 106, variant: 0, effect: 9, strength: 2304 },
   { mode: 107, variant: 0, effect: 10, strength: 1280 },
 ];
+if (previewTrial) shots.push(
+  { mode: 108, variant: 0, effect: 14, strength: 2304 },
+  { mode: 109, variant: 0, effect: 20, strength: 2304 },
+);
 
 function cardLooks() {
   return Array.from({ length: 6 }, (_, i) => {
@@ -130,7 +135,7 @@ function noReaderStart(lab) {
 async function captureSeries(trial) {
   const files = cardLooks();
   const { img } = buildFat16({ entries: [{ name: 'DCIM', dir: { entries: [] } },
-    { name: 'LOOKS', dir: { entries: files } }] }, { sizeMiB: 192 });
+    { name: 'LOOKS', dir: { entries: files } }] }, { sizeMiB: previewTrial ? 256 : 192 });
   const lab = await boot(candidate || STOCK, { card: img, start: trial ? noReaderStart : runStart });
   const { e } = lab;
   const loaded = candidate && !trial;
@@ -148,7 +153,7 @@ async function captureSeries(trial) {
     checkRawFiles(e.card.img, previous, i + 1, records, { ...shot, name });
     if (i === 1) damagedOrf(img, records[0], { ...shot, name });
   }
-  assert.equal(previous.size, 17);
+  assert.equal(previous.size, previewTrial ? 21 : 17);
   if (trial) assert.deepEqual(lab.lookOpens, [], 'unexpected LUT opens');
   assert.deepEqual(listFat(img).filter(f => f.path.startsWith('/LOOKS/')).map(f => Buffer.from(f.data())),
     files.map(f => f.data));

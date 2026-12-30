@@ -11,9 +11,10 @@ test('E085: the extended BODY label and installed serializer must agree', () => 
   };
   const revisions = { H: overlayCode('live'), J: overlayCode('display'), K: overlayCode('zebra'), N: overlayCode('steady') };
   revisions.R = revisions.N;
-  for (const version of [...'WLCVSTOMBZGHJKNR', '2.7']) {
+  revisions.U = revisions.N;
+  for (const version of [...'WLCVSTOMBZGHJKNRU', '2.7']) {
     const linked = revisions[version] ?? revisions.H;
-    const combined = ['2.7', 'G', 'H', 'J', 'K', 'N', 'R'].includes(version);
+    const combined = ['2.7', 'G', 'H', 'J', 'K', 'N', 'R', 'U'].includes(version);
     const label = combined ? 'Z' : version;
     const entry = combined || label === 'W' ? '430c2c4949' : 'dca32bfaff';
     const output = Buffer.from(combined ? 'dcf926faffcb' : '5c0cf16f5b10', 'hex');
@@ -31,7 +32,8 @@ test('E085: the extended BODY label and installed serializer must agree', () => 
     const live = Buffer.from('TOMBZ'.includes(label) ? 'dc5cb01d00cbcb' : 'f852509053f178', 'hex');
     const marker = Buffer.from(version === '2.7' ? '2.7\0\0' : `%X.${version}\0`, 'utf16le');
     const e = {
-      r32: a => a === 0x6e9e36d4 && version === 'R' ? 0x6e8a194b
+      r32: a => a === 0x6e9e36d4 && ['R', 'U'].includes(version) ? 0x6e8a194b
+        : a === 0x6e9e36e8 && version === 'U' ? 0x6e8a194b
         : a === 0x6f058326 ? 0x6ea7f000 : combined && a === 0x6ee88388 ? 0x6e87a923 : 0,
       rd: (a, n) => new Map([[0x6ea7f000, marker], [0x6e8d7b5d, bytes], [0x6e8d8007, output],
         [0x6e8a1d78, blend], [0x6e79402b, site], [0x6e89af67, wait],
@@ -39,7 +41,7 @@ test('E085: the extended BODY label and installed serializer must agree', () => 
         [0x6ea6d000, linked], [0x6ea6d206, prologue]]).get(a).subarray(0, n),
     };
     checkExtendedBody(e);
-    assert.equal(liveControls(e), ['H', 'J', 'K', 'N', 'R'].includes(version));
+    assert.equal(liveControls(e), ['H', 'J', 'K', 'N', 'R', 'U'].includes(version));
     if (revisions[version]) {
       linked[linked.length - 1] ^= 1;
       assert.throws(() => checkExtendedBody(e), version === 'H' ? /live HSSC overlay/ : /LCD bus overlay/);

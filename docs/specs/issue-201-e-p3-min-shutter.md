@@ -621,6 +621,45 @@ The independent image made from the pinned 1.R file differs in exactly
 nine payload bytes and the MAIN checksum. Eight bytes are in the six
 timer entries. The ninth is the BODY letter at `0x6EA7F006`. All ten
 main codes now use the ART 1 timer. All four blocks decoded correctly.
+Virtual updates from 1.R to 1.U and back both reached `BURE_FUZAI`
+and `TYPE_FIRMUP_WRITE_OK`. All four flash blocks matched the target
+file in each direction. The other three decoded blocks and the tail
+were identical across builds.
+
+**ART dial, separate from A-mode Live Control.** In English, turn to
+ART, wait five seconds and confirm GUI 3/7. Press OK for ART 1.
+For each next slot press OK, wait one second, press DOWN, wait 500 ms
+and press OK. After 1.8 s require shooting GUI 2/3 and Picture Mode
+100–109 in order. Sample img1 and the LCD register on MOV wakes for
+one second per slot. On 1.R, ART 5, 6, 8 and 9 updated every four
+ticks at most, and ART 7 and 10 every six. On 1.U all ten changed
+buffers every tick, with 60 wakes, 171–172 live requests and all
+three buffers rotating in each window. The longest gap was 17.128 ms.
+ART 1, 3 and 4 used the direct path on both builds. The other seven
+slots made 420 native dispatches on 1.U, all with zero timer delay
+and successful returns. No new errors or denied accesses appeared.
+
+The first ART 5 probe read `0x606062A8`, a Soft Focus job field that
+was zero on ART 5 and 8. Check the actual MOV effect at `0x60605FA0`,
+loaded at `0x6E89D1C9`, and retain the job field check for PRO-MIST.
+
+**A-mode Live Control.** The new `E085_PREVIEW_IMAGE` replay rejected
+the exact 1.R file at ART 5 (`Picture Mode 104 timer`, 50 rather than
+0 ms). The same check passed ART 1–10 and the return to Natural on
+1.U. Each one-second window had 60 wakes and 171–172 requests. The
+maximum gap across all slots was 17.129 ms, rounded up.
+
+**Delayed timers.** In A, change the fourth timer and every ninth
+thereafter to 55 ms at `0x6E89D232` for 1.5 seconds per slot. Each of
+ART 5–10 had 90 wakes, eight delays, 23 skips and 67 successful jobs.
+No overlap, new error or denied access occurred. All three buffers
+rotated. A preliminary check sampled at the start of MOV, one tick
+too early. On unmodified 1.R Diorama, all 50 jobs over five seconds
+showed the same order: dispatch at wake N, publication at `0x6E89B987`
+and changed img1 at `0x6E89D214` at N+1, then the next wake sample
+sees the change at N+2. After the initial frame, every publication
+and sampled buffer change followed that order on 1.U, including when
+the next job was skipped.
 
 #### Compare settings on 1.R and 1.U
 

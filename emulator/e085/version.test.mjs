@@ -13,7 +13,8 @@ const displayTrial = process.env.E085_DISPLAY_IMAGE;
 const zebraTrial = process.env.E085_ZEBRA_TRIAL;
 const steadyTrial = process.env.E085_STEADY_TRIAL;
 const mistTrial = process.env.E085_MIST_TRIAL;
-const image = mistTrial || steadyTrial || zebraTrial || displayTrial || revised || trial || process.env.E085_EXIF_IMAGE;
+const previewTrial = process.env.E085_PREVIEW_TRIAL;
+const image = previewTrial || mistTrial || steadyTrial || zebraTrial || displayTrial || revised || trial || process.env.E085_EXIF_IMAGE;
 const format = 0x6f0584cd, draw = 0x6f058515;
 
 async function firmwareScreen(file, version) {
@@ -64,7 +65,9 @@ async function firmwareScreen(file, version) {
   return createHash('sha256').update(display(e, plane(e)).rgb).digest('hex');
 }
 
-const [version, digest] = mistTrial
+const [version, digest] = previewTrial
+  ? ['1.U', '53642dead89779bf72ba97b23890cc41141acda088b207c183d63da226898c6a']
+  : mistTrial
   ? ['1.R', '532efd08c2f34a02549f2b9ffa4d90c7bb80a461c1533df952bc8980e410eb8b']
   : steadyTrial
   ? ['1.N', '5b9375c03e993afc598e79afc6edd25537c301204cc5e07c04cc682fdd553620']

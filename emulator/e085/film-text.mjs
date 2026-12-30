@@ -53,6 +53,7 @@ export function filmBody(e) {
 
 function combinedMarker(version) {
   if (version === 'bank') return '2.7\0\0';
+  if (version === 'preview') return '%X.U\0';
   if (version === 'mist') return '%X.R\0';
   if (version === 'steady') return '%X.N\0';
   if (version === 'zebra') return '%X.K\0';
@@ -73,6 +74,7 @@ export function liveControls(e) {
 function lcdRevision(e) {
   const digest = n => createHash('sha256').update(e.rd(0x6ea6d000, n)).digest('hex');
   if (digest(3016) === '27ce977e9b99841a6362eb2404996b6ea0e7dfa898d8acd1d328a858612210ae') {
+    if (e.r32(0x6e9e36e8) === 0x6e8a194b) return 'preview';
     return e.r32(0x6e9e36d4) === 0x6e8a194b ? 'mist' : 'steady';
   }
   if (digest(2988) === '3b51651a742a3e37964fc6b567d6a49d4f3a30afa53ae8e542aab7fbf74268e1') return 'zebra';

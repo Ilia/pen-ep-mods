@@ -90,7 +90,9 @@ function checkMist(lab) {
   }
 }
 
-const mist = process.env.E085_MIST_IMAGE;
+const preview = process.env.E085_PREVIEW_IMAGE;
+const previewTable = '875f8538f1aa87707b59a1457801c78ff09cecc5d966cf1019dc36db21d11b43';
+const mist = process.env.E085_MIST_IMAGE || preview;
 if (mist) test('E085: PRO-MIST updates as often as ART 1 in A mode', async () => {
   const lab = await liveMechanism(mist);
   selectEnglish(lab);
@@ -104,10 +106,57 @@ if (mist) test('E085: PRO-MIST updates as often as ART 1 in A mode', async () =>
   }
   // All 29 entries, including the alternate Soft Focus code 78.
   assert.equal(createHash('sha256').update(lab.e.rd(0x6e9e36d4, 116)).digest('hex'),
-    'ec8cb6901310f7f58dace6cf8b56db38e08538d76429e5ce4b7c803e567d387e');
+    preview ? previewTable : 'ec8cb6901310f7f58dace6cf8b56db38e08538d76429e5ce4b7c803e567d387e');
   for (const key of ['OK', 'LEFT', 'OK']) press(lab, key);
   checkDrive(lab, 100, 0);
   checkPreview(lab, 100);
+});
+
+// A rotating display alone does not prove that MOV kept the selected
+// effect. Check the timer, native dispatch and its return on each wake.
+function checkEffect(lab, mode, code) {
+  const { e, cpu } = lab;
+  let timers = 0, sent = 0, done = 0;
+  setProbes([0x6e89d232, 0x6e89d24d, 0x6e89d252], pc => {
+    if (pc === 0x6e89d232) {
+      assert.equal(cpu.R[1], 0, `Picture Mode ${mode} timer`);
+      timers++;
+    } else if (pc === 0x6e89d24d) {
+      // MOV reads this byte at 0x6E89D1C9. The Soft Focus job's
+      // own byte at 0x606062A8 is not populated by every effect.
+      assert.equal(e.r8(0x60605fa0), code, `Picture Mode ${mode} effect`);
+      assert.equal(sent, done, 'outstanding preview dispatch');
+      sent++;
+    } else {
+      assert.equal(cpu.R[0], 0, 'preview dispatch failed');
+      done++;
+    }
+  });
+  try {
+    const wakes = checkPreview(lab, mode, 1);
+    // ART 1, 3 and 4 use the native direct path, without a MOV timer.
+    const jobs = [100, 102, 103].includes(mode) ? 0 : wakes;
+    assert.deepEqual([timers, sent, done], [jobs, jobs, jobs], `Picture Mode ${mode} jobs`);
+  } finally {
+    setProbes([], null);
+  }
+}
+
+if (preview) test('E085: all ten ART previews refresh on every display tick in A mode', async () => {
+  const lab = await liveMechanism(preview);
+  selectEnglish(lab);
+  dialSample(lab.e, 'A');
+  assert.equal(replayFor(lab.e, 5000).why, 'labtime');
+  for (const [i, code] of [70, 69, 71, 72, 74, 73, 86, 85, 91, 96].entries()) {
+    const keys = i === 0 ? 'OK UP RIGHT RIGHT RIGHT RIGHT RIGHT OK' : 'OK RIGHT OK';
+    for (const key of keys.split(' ')) press(lab, key);
+    checkDrive(lab, 100 + i, 0);
+    assert.equal(replayFor(lab.e, 350).why, 'labtime');
+    checkEffect(lab, 100 + i, code);
+  }
+  for (const key of 'OK RIGHT RIGHT RIGHT OK'.split(' ')) press(lab, key);
+  checkDrive(lab, 2, 0);
+  checkPreview(lab, 2);
 });
 
 // Apply the same Natural preview limits with Zebra enabled. Keep the

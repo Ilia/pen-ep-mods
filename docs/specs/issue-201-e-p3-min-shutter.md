@@ -624,6 +624,41 @@ timer entry differ from 1.N. Spec SHA-256:
 `ae87d3bf8c95cec17fa5bd231248755a554c36a59a5ad107c603afc0073140f3`.
 MAIN: `c0ee94d749b9fc1e2a0d2d231f4f10d559106360b09dc557c069a155f2c313da`.
 
+An independent repack from stock matched the local build byte for byte.
+The four decoded blocks differed from 1.N in just three MAIN bytes:
+`0x6E9E36D4–5` (`D8 18` → `4B 19`) and `0x6EA7F006` (`N` → `R`).
+Virtual 1.N → 1.R and 1.R → 1.N updates both logged `BURE_FUZAI`
+and `TYPE_FIRMUP_WRITE_OK`. All four blocks matched each target.
+
+The first packed run stopped before staging. At 850 ms, the ART 2
+burst took the released HALF path rather than the held path. The
+default Fn comparison used the combined timing reference because the
+controls list lacked the 1.R digest. The revised check uses the same
+complete stock +3 ms trace as 1.N for the opening sequence.
+
+The focused packed replay passed the default Fn comparison and the
+new PRO-MIST check. The largest img1 gaps on ART 1 → ART 2 → ART 1
+were 17.10 → 17.13 → 17.11 ms, with 60 wakes each and 172, 172 and
+171 requests. On 1.N the corresponding ART 2 gap was 100.18 ms.
+
+With the same ART 1 lead-in and FULL held from 400 to 700 ms, both
+versions saved seven ART 1 and four ART 2 files per run. The ART 2
+decision moved across the 850 ms HALF release:
+
+| HALF up | 1.N decision | 1.R decision |
+|---|---|---|
+| 770 ms | 808.470 ms, released | 874.479 ms, released |
+| 850 ms | 808.214 ms, held | 874.535 ms, released |
+| 1,050 ms | 808.214 ms, held | 874.223 ms, held |
+
+The revised burst test requires one pause/resume pair at 770 ms and
+two at 1,050 ms. At 850 ms on fast PRO-MIST only, the sampled HALF
+contact predicts the required event sequence and reply count, as on
+ART 6. Both paths must preserve the previous files, save one file per
+exposure, show five seconds of review and return to the shooting
+dispatcher. The original images still require two pairs at 850 ms
+on ART 2.
+
 #### Compare settings on 1.N and 1.R
 
 ```sh
@@ -642,6 +677,12 @@ alone returns 169 to Natural, resets 383 and 426 and changes the first
 value of 1012 from 1 to 0. The emulator does not reproduce a normal
 power-off save. `mist-settings.test.mjs` specifies all five columns
 and separately reads private IDs 7040–7045.
+
+**Result: passed** with the main reader at `53700a4`. Twelve complete
+616-row reports matched at all six corresponding points. All ten
+within-build comparisons matched the reviewed transitions, including
+the return to Natural after flash-only restart on both builds. The six
+private getters returned zero at every checkpoint. Aspect stayed 4:3.
 
 See the [camera check](../releases/e-p3-v2.7-test.md#body-1r-pro-mist-preview).
 

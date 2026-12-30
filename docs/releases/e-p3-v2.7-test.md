@@ -60,6 +60,11 @@ checks buffer changes and blend jobs. Only the camera can show whether
 the processor keeps up, the soft effect looks right and the LCD stays
 smooth while panning.
 
+The [settings comparison](../specs/issue-201-e-p3-min-shutter.md#compare-settings-on-1n-and-1r)
+matched 1.N at all six checkpoints. Both builds returned to Natural
+when the emulator restarted from flash alone. It does not simulate
+the normal power-off save.
+
 1. Confirm BODY 1.R. Keep IS OFF. In A, 4:3, single drive, leave Zebra
    and the other aids off. In daylight, pan past the same detailed edge
    in Natural, ART 1, PRO-MIST and ART 1 again. Keep the shutter released.
@@ -67,7 +72,6 @@ smooth while panning.
    release, then shoot one RAW+JPEG pair. Check review, save, return to
    live view and the first MENU press.
 3. Power off normally and restart. Note the selected Picture Mode.
-   [Settings comparison and restart limits](../specs/issue-201-e-p3-min-shutter.md#compare-settings-on-1n-and-1r).
 
 ### BODY 1.N blinking
 

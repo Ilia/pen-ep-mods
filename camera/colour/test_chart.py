@@ -1,6 +1,6 @@
 import numpy as np
 import pytest
-from PIL import Image
+from PIL import Image, UnidentifiedImageError
 
 from chart import errors, mosaic, sample
 
@@ -53,6 +53,20 @@ def test_registered_interiors_and_bounds(tmp_path):
     Image.new("L", (4, 4)).save(path)
     with pytest.raises(ValueError, match="^need an RGB JPEG and registered patches$"):
         sample(path, {"grey": (0, 0, 4)})
+
+
+def test_off_centre_patch_on_a_gradient_and_wrong_container(tmp_path):
+    path = tmp_path / "gradient.jpg"
+    y, x = np.indices((64, 64))
+    pixels = np.stack([3 * x, 3 * y, x + y], axis=-1).astype(np.uint8)
+    image = Image.fromarray(pixels)
+    image.save(path, quality=100, subsampling=0)
+    boxes = {"offset": (24, 8, 20)}
+    # The centre is halfway between columns 33 and 34 and rows 17 and 18.
+    assert sample(path, boxes)["offset"] == pytest.approx([100.5, 52.5, 51], abs=1)
+    image.save(path, format="PNG")
+    with pytest.raises(UnidentifiedImageError):
+        sample(path, boxes)
 
 
 def test_patch_order_and_known_delta_e():

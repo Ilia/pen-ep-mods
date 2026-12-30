@@ -690,7 +690,16 @@ test('E085 film name: outlined text below the battery clears the stock AF icon',
       const store = new Map([[reg, ld32(reg) >>> 0], [reg - 16, 8], [0x9a900384, 0x8080fe], [0x9a900390, 0x808000]]);
       const lcd = display({ store, rd: (a, n) => bytes(a + 0x40000000, n) }, Buffer.alloc(720 * 480));
       assert.equal(checkFilmRow(lcd.rgb, label, true), lcd.stats.img3);
-      lcd.rgb[3 * (86 * 720 + 30)] ^= 1;
+      const at = x => 3 * (111 * 720 + x);
+      lcd.rgb.fill(0, at(26), at(62));
+      for (const x of [25, 62]) {
+        if (lcd.rgb[at(x)] === 40) lcd.rgb.fill(18, at(x), at(x + 1));
+      }
+      assert.equal(checkFilmRow(lcd.rgb, label, true), lcd.stats.img3);
+      lcd.rgb[at(37)] ^= 1;
+      assert.throws(() => checkFilmRow(lcd.rgb, label, true), /AF icon/);
+      lcd.rgb[at(37)] ^= 1;
+      lcd.rgb[3 * (90 * 720 + 30)] ^= 1;
       assert.throws(() => checkFilmRow(lcd.rgb, label, true), /on LCD/);
     }
     const white = [];
@@ -698,7 +707,7 @@ test('E085 film name: outlined text below the battery clears the stock AF icon',
       assert.equal(both[i], ink || battery[i]);
       if (!ink) continue;
       const x = i % 448, y = Math.floor(i / 448);
-      assert.ok(x >= 12 && x < 178 && y >= 42 && y < 54, 'film name outside second row');
+      assert.ok(x >= 12 && x < 178 && y >= 44 && y < 56, 'film name outside second row');
       if (ink === 1) white.push(i);
       else {
         assert.equal(ink, 4);
@@ -706,8 +715,8 @@ test('E085 film name: outlined text below the battery clears the stock AF icon',
       }
     }
     assert.equal(Math.min(...white.map(i => i % 448)), 13);
-    assert.equal(Math.floor(white[0] / 448), 43);
-    assert.equal(Math.floor(white.at(-1) / 448), 52);
+    assert.equal(Math.floor(white[0] / 448), 45);
+    assert.equal(Math.floor(white.at(-1) / 448), 54);
     assert.ok(draw(1, 0).equals(battery), 'film switch left stale pixels');
   }
 });
@@ -723,7 +732,7 @@ test('E085 focus frame: four sides close and reopen without disturbing the film 
     return display({ store, rd: (a, n) => bytes(a + 0x40000000, n) }, Buffer.alloc(720 * 480));
   };
   const original = draw(0, 1);
-  const rows = lcd => lcd.rgb.subarray(84 * 2160, 108 * 2160);
+  const rows = lcd => lcd.rgb.subarray(88 * 2160, 112 * 2160);
   const labelPixels = checkFilmRow(original.rgb, 'ABCDEFGHIJKLMNO', true);
   assert.equal(original.stats.img3, labelPixels);
   // After the peak, 1470 / 1483 is just below full. Keep a gap on

@@ -81,7 +81,7 @@ static void label(word plane, const byte *name)
 {
     if (!name) return;
     /* Keep this row fixed even when the percentage is hidden. */
-    volatile byte *out = (volatile byte *)plane + 42 * PITCH + 12;
+    volatile byte *out = (volatile byte *)plane + 44 * PITCH + 12;
     for (unsigned i = 0; i < 15 && name[i]; i++) {
         unsigned c = name[i];
         if (c >= 'a' && c <= 'z') c -= 'a' - 'A';

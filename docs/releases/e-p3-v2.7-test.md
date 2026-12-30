@@ -81,9 +81,9 @@ the joins at peak, settings changes and a 15-character film name.
 The battery test rejected the old panel and checked all 100 readings
 for a clear background and a thin outline. The film label test rejected
 the old top-centre panel and checked all seven named looks, including
-with Battery % off. See the [settings comparison](../specs/issue-201-e-p3-min-shutter.md#compare-settings-on-1u-and-1x).
-Real lens response, motion
-and readability against a moving scene need the camera.
+with Battery % off. [Settings matched 1.U at 16 checkpoints](../specs/issue-201-e-p3-min-shutter.md#compare-settings-on-1u-and-1x),
+including MENU cancellation, OK and restart for each of the three aids.
+Real lens response, motion and readability against a moving scene need the camera.
 
 ### BODY 1.U all ten ART previews
 

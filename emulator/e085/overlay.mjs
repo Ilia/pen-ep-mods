@@ -34,14 +34,32 @@ const outlined = {
   'ABCDEFGHIJKLMNO': [4628, '04f632ae52494377f54a349775973af97f5c825c778df7bedf5f369fdaafcb71'],
 };
 
+// The stock AF icon starts on the last row of the doubled black outline.
+// Its two anti-aliased corners darken the scene but never cover white ink.
+function filmBottom(top, bottom) {
+  if (bottom.equals(top)) return bottom;
+  const icon = Buffer.from(top);
+  icon.fill(0, 3 * 2, 3 * 38);
+  for (const x of [1, 38]) {
+    const i = 3 * x;
+    icon.fill(top[i] === 0 ? 0 : 18, i, i + 3);
+  }
+  assert.ok(bottom.equals(icon), 'unexpected AF icon over film name on LCD');
+  return top;
+}
+
 export function checkFilmRow(rgb, name, small) {
   const width = small ? 360 : 24 * name.length + 8;
   const left = small ? 24 : (720 - width) / 2;
   const [pixels, digest] = small ? outlined[name.toUpperCase()] : [width * 36, labels[name.toUpperCase()]];
   const hash = createHash('sha256');
-  for (let y = small ? 84 : 56; y < (small ? 108 : 92); y++) {
+  for (let y = small ? 88 : 56; y < (small ? 112 : 92); y++) {
     const start = 3 * (y * 720 + left);
-    hash.update(rgb.subarray(start, start + 3 * width));
+    const row = rgb.subarray(start, start + 3 * width);
+    if (small && y === 111) {
+      const above = start - 3 * 720;
+      hash.update(filmBottom(rgb.subarray(above, above + 3 * width), Buffer.from(row)));
+    } else hash.update(row);
   }
   assert.equal(hash.digest('hex'), digest, `${name} on LCD`);
   return pixels;

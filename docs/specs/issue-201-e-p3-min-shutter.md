@@ -589,7 +589,8 @@ reservation remain unverified. Keep this revision off the camera.
 | `builds/e-p3-v27-controls-compact.json` at `d04187b` | `055472920819854bea2c8134c1e466fff1390b7ad460ad644176d94b49b1b125` | yes | superseded, BODY 1.Y, compact REL bar, never on camera |
 | `builds/e-p3-v27-controls-frame.json` at `7e97b08` | `06142b17f5f11f191e2a843873a773c3c294552b38c8e9b599b519e0c5dba3bb` | yes | superseded, BODY 1.X, frame only, never on camera |
 | `builds/e-p3-v27-controls-frame.json` at `eab7ab0` | `b6c13c820873fbb686534f2ad4b10da01ac286ca516d7a9d87af349b3a0f7178` | yes | superseded, BODY 1.X, closing frame and transparent Battery %, never on camera |
-| `builds/e-p3-v27-controls-frame.json` | `389779b82d123c055020903d1d1a7bbbb7b8fadf01f52ddfd1b4e99f0114f1de` | yes | built, BODY 1.X, closing frame and stacked Battery % and Film name, validation in progress |
+| `builds/e-p3-v27-controls-frame.json` at `7ed5014` | `389779b82d123c055020903d1d1a7bbbb7b8fadf01f52ddfd1b4e99f0114f1de` | yes | superseded, BODY 1.X, first stacked layout, never on camera |
+| `builds/e-p3-v27-controls-frame.json` | `26ba988944b90f2156046d6259498540983a57ad2424688b6b9c1eb094b97b98` | yes | built, BODY 1.X, lower Film name, validation in progress |
 
 ### Group 2: BODY 1.X
 
@@ -634,16 +635,37 @@ checked all 100 percentages. The five-widget LCD replay passed with a
 The owner then asked for Film name below Battery %. The second-row
 check failed on `eab7ab0` because the old name still occupied the
 top centre. The current `caption.h` shares the outlined type between
-the two rows. Ink starts at x=26 and occupies y=58–77 and y=86–105,
-leaving four clear rows between the outlines and space for the stock
-AF icon below. Either row can be hidden without moving the other.
+the two rows. The initial layout put the name at y=86–105. The owner
+asked to move it five pixels lower. Each img3 row fills two LCD rows,
+so the nearest positions are four and six pixels down. The stock AF
+icon starts at y=111. Moving four pixels puts the white lettering at
+y=90–109, above that icon. Both lines start at x=26 and have 20 pixels
+of ink. Battery % stays at y=58–77. Either row can be hidden without
+moving the other.
+
+The first S-AF replay failed the neutral-background comparison. The
+stock focus-area icon shares y=111 with the bottom black outline. On
+LEICA M, all ten differing pixels were on that row. The LCD check accepts
+only the doubled outline or its exact composite with the icon, including
+the two shaded ends. Changing a single colour channel fails the check.
+
 The linked checks cover all seven built-in labels, case conversion,
 15-character names, both switches and the moving focus frame. The
 packed five-widget LCD also passed with the bus address alias.
 
-The overlay takes 3,592 of
-4,096 bytes. An independent comparison of all 46,596,160 bytes against
-1.U found only the overlay, BODY letter and MAIN checksum changed.
+The overlay takes 3,592 of 4,096 bytes. An independent comparison of all
+46,596,160 bytes against 1.U found only the overlay, BODY letter and
+MAIN checksum changed. Only two position bytes and the checksum differ
+from `7ed5014`.
+
+**Alternative placement, preview only.** Between the touch button and
+the shooting mode, x=12–311, y=363–418 was clear in normal P, A, S and M
+views and during an M half-press. The histogram starts at x=187, y=340
+and extends through y=401 in the INFO replay. The 218-pixel Menlo Bold
+preview of ORANGE & TEAL would overlap it by 43 pixels at x=12, y=378.
+The [shooting display diagram](https://www.manualslib.com/manual/114050/Olympus-E-P3.html?page=24)
+also places Myset and AE Lock in this area. Their exact bounds were
+not measured. The pinned image uses the upper-left layout.
 
 ```sh
 python3 -I tools/fetch.py e-p3
@@ -654,14 +676,14 @@ python3 -I tools/make.py builds/e-p3-v27-controls-frame.json
 
 #### Compare settings on 1.U and 1.X
 
-The battery-only revision matched at 13 paired checkpoints: idle twice,
-off/cancel/on for Focus meter and Battery % separately, off/cancel/high
-for Zebra, live view and flash-only restart. `pen_camera.py` checked 26 complete 616-row reports
-with five values per row. The guest getters checked 7040–7045 separately.
-MENU kept each widget off, OK turned it on and both stayed on at restart.
-Neither widget changed a native row. The setup changes were limited to
-410, 413, 580 and 1012 as on 1.U. The stacked revision adds off, MENU
-and OK for Film name. The full reports run separately from
+The stacked revision matched 1.U at 16 paired checkpoints: idle twice,
+off/cancel/on for Focus meter, Film name and Battery % separately,
+off/cancel/high for Zebra, live view and flash-only restart.
+`pen_camera.py` checked 32 complete 616-row reports with five values
+per row. The guest getters checked 7040–7045 separately. MENU kept
+each widget off, OK turned it on and all three stayed on at restart.
+None changed a native row. The setup changes were limited to 410, 413,
+580 and 1012 as on 1.U. The full reports run separately from
 the timing checks. Use the pinned files from the table above:
 
 ```sh

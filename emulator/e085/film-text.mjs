@@ -74,7 +74,7 @@ export function liveControls(e) {
 // independently of the version string and any pixels under test.
 function lcdRevision(e) {
   const digest = n => createHash('sha256').update(e.rd(0x6ea6d000, n)).digest('hex');
-  if (digest(3592) === 'deb437a599f5c4a3ba77ee8fb9571263d08fda806f4d0ab7e97f7c12c04080ea') return 'frame';
+  if (digest(3592) === 'd6cca53318eab3e76f58e0ffc49bff747402a34bc4f855d8b72c0a4c11486ef3') return 'frame';
   if (digest(3016) === '27ce977e9b99841a6362eb2404996b6ea0e7dfa898d8acd1d328a858612210ae') {
     if (e.r32(0x6e9e36e8) === 0x6e8a194b) return 'preview';
     return e.r32(0x6e9e36d4) === 0x6e8a194b ? 'mist' : 'steady';

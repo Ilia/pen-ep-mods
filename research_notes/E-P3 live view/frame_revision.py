@@ -9,8 +9,8 @@ from build_overlay import BODIES, ROOT, TICK, apply, check_ranges, link, source,
 from custom_rows import checked
 
 PARENT = "c15c7899e6546801d9b579e25d16facf8df345570e0aae5240f14c2e55a2b297"
-OVERLAY = "deb437a599f5c4a3ba77ee8fb9571263d08fda806f4d0ab7e97f7c12c04080ea"
-PIN = "389779b82d123c055020903d1d1a7bbbb7b8fadf01f52ddfd1b4e99f0114f1de"
+OVERLAY = "d6cca53318eab3e76f58e0ffc49bff747402a34bc4f855d8b72c0a4c11486ef3"
+PIN = "26ba988944b90f2156046d6259498540983a57ad2424688b6b9c1eb094b97b98"
 
 
 def build():

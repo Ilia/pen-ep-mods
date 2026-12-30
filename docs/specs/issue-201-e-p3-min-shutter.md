@@ -661,6 +661,50 @@ sees the change at N+2. After the initial frame, every publication
 and sampled buffer change followed that order on 1.U, including when
 the next job was skipped.
 
+**Capture and version.** With `E085_PREVIEW_TRIAL` set to the pinned
+1.U image, `raw-capture.test.mjs` saved one Natural ORF and ten ART
+ORF+JPEG pairs on a 256 MiB virtual card. All 21 files matched their
+shot records, including effect and strength, crop and RAW colour data.
+Earlier file hashes stayed intact. The camera made no `LOOKS` opens
+and preserved the test LUT files. `version.test.mjs` checked the
+native formatter, BODY text and full LCD against stock 1.6 and the
+inspected 1.U reference. The updater identity remained `0x1600`.
+
+#### ART 5 and 6 burst timing
+
+The first packed run refused staging on ART 5. It expected HALF held
+at 850 ms, as on 1.R, but sampled the contact released. To reproduce,
+boot each image in English and use the same Live Control and Drive
+getter sequence as `session.test.mjs`. Hold FULL from 400 to 700 ms
+after HALF down. Shoot ART 5 then ART 6, starting each pair from a
+fresh boot. At `0x6EDC028D` the firmware sampled HALF at these times
+in milliseconds from HALF down:
+
+| HALF up ART 5 / ART 6 | 1.R decisions | 1.U decisions |
+|---|---|---|
+| 770 / 850 | 811.337 released / 860.403 released | 878.334 released / 860.469 released |
+| 850 / 850 | 811.077 held / 781.217 held | 878.336 released / 860.472 released |
+| 1,050 / 850 | 811.077 held / 810.214 held | 878.077 held / 843.152 held |
+
+On 1.U with ART 5 HALF up at 850 ms, ART 6 also took the released
+path at 770 ms and the held path at 1,050 ms. All five pairs on 1.U
+saved four files per burst. On 1.R with both releases at 850 ms,
+ART 6 saved three; all other bursts saved four. All 63 exposures
+matched their files across the eight pairs. Previous hashes, native
+branches, pause/resume requests, ordered replies, review (4.958–5.043 s)
+and return to shooting passed.
+
+With both releases at 850 ms, the first ART 5 exposure request moved
+from 77.870 to 144.413 ms after FULL. The first ART 6 request moved
+from 176.006 to 126.006 ms. These are simulated requests. Compare
+physical shutter response on the camera.
+
+The packed replay keeps the original 18 bursts and adds two ART 5/6
+pairs with early and late ART 5 releases when its timer is fast. It
+requires the exact HALF path for both slots and four matching files
+per burst on 1.U. The earlier ART 6 boundary exception applies only
+to modified builds with the original ART 5 timer.
+
 #### Compare settings on 1.R and 1.U
 
 In a separate `liveMechanism` replay use English, A, single drive and
@@ -673,7 +717,8 @@ returning to the same choice, not a MENU cancellation.
 
 All 14 corresponding reports matched across the two builds, including
 all five values in each of 616 rows. Private IDs 7040–7045 read zero
-at every checkpoint. The 26 within-build transitions matched as well:
+at every checkpoint. `pen_camera.py check --expect` verified all
+26 within-build transitions against these reviewed changes:
 
 - Picture Mode (169) went from 2 to 100–109. Cursor rows 383 and 426
   moved to 169 on the first selection. Row 512 was 1 for ART 1, 3, 5

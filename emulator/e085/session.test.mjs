@@ -1166,19 +1166,47 @@ function burst(lab, previous, name, expected, halfUpMs) {
   return { hashes: checkBurstFiles(files, previous, exposures, name), pairs };
 }
 
+// Select expectations before shooting. Scrolling through PRO-MIST shifts
+// the ART 4 burst. Holding HALF longer on ART 5 also shifts ART 6.
+function burstCases(e, modified) {
+  const mist = e.r32(0x6e9e36d4) === 0x6e8a194b;
+  const triX = e.r32(0x6e9e36e8) === 0x6e8a194b;
+  const cine = triX ? 1 : modified ? 'boundary' : 2;
+  // First slot (zero-based), HALF up for each shot, then the two
+  // expected pause/resume counts: 1 means released, 2 means held.
+  const cases = [
+    [0, 850, 770, 1, 1], [0, 850, 1050, 1, 2], [0, 850, 850, 1, mist ? 1 : 2],
+    [2, 850, 770, 1, 1], [2, 850, 1050, 1, 2], [2, 850, 850, 1, mist ? 1 : 2],
+    [4, 850, 770, triX ? 1 : 2, 1], [4, 850, 1050, triX ? 1 : 2, 2], [4, 850, 850, triX ? 1 : 2, cine],
+  ];
+  if (triX) cases.push([4, 770, 850, 1, 1], [4, 1050, 850, 2, 2]);
+  return cases;
+}
+
+test('burst release controls distinguish the two preview timers and the ART 5 lead-in', () => {
+  const cases = (addresses, modified = true) => burstCases({
+    r32: at => addresses.includes(at) ? 0x6e8a194b : 0,
+  }, modified);
+  const paths = rows => rows.map(([, , , first, last]) => `${first}${last}`);
+  assert.deepEqual(paths(cases([], false)), ['11', '12', '12', '11', '12', '12', '21', '22', '22']);
+  assert.deepEqual(paths(cases([0x6e9e36d4])), ['11', '12', '11', '11', '12', '11', '21', '22', '2boundary']);
+  const preview = cases([0x6e9e36d4, 0x6e9e36e8]);
+  assert.deepEqual(paths(preview), ['11', '12', '11', '11', '12', '11', '11', '12', '11', '11', '22']);
+  for (const slot of [0, 2, 4]) {
+    const times = preview.filter(([start]) => start === slot).map(([, a, b]) => [a, b]);
+    const expected = [[850, 770], [850, 1050], [850, 850]];
+    if (slot === 4) expected.push([770, 850], [1050, 850]);
+    assert.deepEqual(times, expected);
+  }
+});
+
 const burstImage = process.env.E085_EXIF_IMAGE || process.env.E085_BURST_IMAGE;
 if (burstImage || !integration.skip) test('E085: sequential capture saves each exposure in the six film slots', async () => {
-  // Scrolling to ART 3 previews PRO-MIST. Its timer shifts the first
-  // pause and can fit one more exposure into the following ART 4 burst.
-  // Check both sides of HALF up, then the exact 850 ms path for each timer.
   const names = ['LEICA M', 'PRO-MIST', 'ORANGE & TEAL', 'EVERYTHING', 'TRI-X 400', 'CINE 800'];
-  for (const [start, lastUp, firstPairs, lastPairs] of [
-    [0, 770, 1, 1], [0, 1050, 1, 2], [0, 850, 1, 2],
-    [2, 770, 1, 1], [2, 1050, 1, 2], [2, 850, 1, 2],
-    [4, 770, 2, 1], [4, 1050, 2, 2], [4, 850, 2, burstImage ? 'boundary' : 2],
-  ]) {
-    const lab = await boot(burstImage || STOCK);
-    const fastMist = lab.e.r32(0x6e9e36d4) === 0x6e8a194b;
+  let lab = await boot(burstImage || STOCK);
+  const cases = burstCases(lab.e, Boolean(burstImage));
+  for (const [start, firstUp, lastUp, firstPairs, lastPairs] of cases) {
+    lab ??= await boot(burstImage || STOCK);
     selectEnglish(lab);
     let previous = [];
     for (let i = start; i < start + 2; i++) {
@@ -1195,13 +1223,16 @@ if (burstImage || !integration.skip) test('E085: sequential capture saves each e
       assert.deepEqual([s.guiSuper, s.guiState, s.picture], [2, 3, 100 + i]);
       const drive = callAt(lab, A.info, CALL.info, { 0: 50 });
       assert.deepEqual([drive.ok, drive.d0], [true, 1]);
-      const up = i === start ? 850 : lastUp;
-      const expected = fastMist && start !== 4 && lastUp === 850 ? 1 : lastPairs;
+      const up = i === start ? firstUp : lastUp;
       const { hashes, pairs } = burst(lab, previous, burstImage ? names[i] : 'OLYMPUS DIGITAL CAMERA',
-        i === start ? firstPairs : expected, up);
+        i === start ? firstPairs : lastPairs, up);
+      if (start === 4 && lab.e.r32(0x6e9e36e8) === 0x6e8a194b) {
+        assert.equal(hashes.length - previous.length, 4, `ART ${i + 1} exposures`);
+      }
       console.log(`ART ${i + 1}: ${hashes.length - previous.length} exposures and matching files, HALF up ${up} ms, ${pairs} pause/resume pair(s)`);
       previous = hashes;
     }
+    lab = null;
   }
 });
 

@@ -71,8 +71,10 @@ Both returned to Natural after that restart.
 2. On ART 5–10, half-press, take one RAW+JPEG pair and check immediate
    review and playback. Check that the saved effect matches the preview.
    Report any delay or missing file with the slot and filename.
-3. Compare the first shot of a short burst on ART 1, PRO-MIST and the
-   slowest-feeling slot from step 1. Check that MENU responds after review.
+3. Compare the first shot of a short burst on ART 1, PRO-MIST, TRI-X 400
+   and CINE 800. The [emulator timing comparison](../specs/issue-201-e-p3-min-shutter.md#art-5-and-6-burst-timing)
+   found a later first request on TRI-X 400 and an earlier one on CINE 800.
+   Note any noticeable shutter delay. Check that MENU responds after review.
    Return to single drive and Natural, then restart and check live view.
 
 ### BODY 1.R PRO-MIST preview

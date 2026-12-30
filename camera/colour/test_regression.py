@@ -113,6 +113,8 @@ def test_bad_patches(pair):
         compare(control | {"limits": {}}, run)
     with pytest.raises(ValueError, match="^group limits differ$"):
         compare(control | {"limits": [1, 2]}, run)
+    with pytest.raises(ValueError, match="Out of range float"):
+        compare(control, run | {"patches": [rows[0] | {"spread": float("nan")}, *rows[1:]]})
     for code in [-1, 256, True, float("nan")]:
         rows[0]["rgb"][0] = code
         with pytest.raises((ValueError, ValidationError)):

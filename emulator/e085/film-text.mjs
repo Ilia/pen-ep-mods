@@ -67,14 +67,14 @@ function combinedMarker(version) {
 // The revised controls use sentence case. Select the LCD references
 // by the linked overlay, independently of the strings being tested.
 export function liveControls(e) {
-  return ['dd070200000000', 'dd110200000000'].includes(Buffer.from(e.rd(0x6ea6d003, 7)).toString('hex'));
+  return ['dd070200000000', 'dd110200000000', 'dd3d0200000000'].includes(Buffer.from(e.rd(0x6ea6d003, 7)).toString('hex'));
 }
 
-// 1.J onwards have the same prepare call. Identify the linked code
+// Several trials have the same prepare call. Identify the linked code
 // independently of the version string and any pixels under test.
 function lcdRevision(e) {
   const digest = n => createHash('sha256').update(e.rd(0x6ea6d000, n)).digest('hex');
-  if (digest(2940) === 'd42c59269005cfac5f4c60807ba859d51a622990bcd4ecc8e195bb433c9c6593') return 'frame';
+  if (digest(3292) === '6c3b069d83b7b44162b28045d6e7a4060030d534d6735a2d51e45b3216aed73c') return 'frame';
   if (digest(3016) === '27ce977e9b99841a6362eb2404996b6ea0e7dfa898d8acd1d328a858612210ae') {
     if (e.r32(0x6e9e36e8) === 0x6e8a194b) return 'preview';
     return e.r32(0x6e9e36d4) === 0x6e8a194b ? 'mist' : 'steady';
@@ -95,7 +95,7 @@ export function frameMeter(e) {
 // prepare independently of the version printed by the firmware.
 function overlayBody(e) {
   const call = Buffer.from(e.rd(0x6ea6d003, 7)).toString('hex');
-  if (call === 'dd110200000000') {
+  if (call === 'dd110200000000' || call === 'dd3d0200000000') {
     const revision = lcdRevision(e);
     if (revision) return revision;
     assert.equal(createHash('sha256').update(e.rd(0x6ea6d000, 3040)).digest('hex'),

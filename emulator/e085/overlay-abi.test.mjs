@@ -6,6 +6,7 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { checkLabel } from './overlay.mjs';
 import { checkMeter } from './meter.mjs';
+import { checkBattery } from './percentage.mjs';
 import { display } from './screen.mjs';
 import { callBytes } from './frames.mjs';
 import { R, S, PC, SP, MDR } from '../../third_party/om-emu/emu/src/core/cpu.mjs';
@@ -618,10 +619,59 @@ function initMarks(image = marks, ops) {
   for (let i = 0; i < 8; i++) st32(0x9a900380 + 4 * i, 0x808000 + i);
 }
 
-test('E085 focus frame: four sides close and reopen without disturbing the film name', () => {
+function initFrame() {
   const spec = JSON.parse(readFileSync(new URL('../../builds/e-p3-v27-controls-frame.json', import.meta.url)));
   const ops = spec.ops.filter(op => op.block === 0).map(op => ({ ...op, at: 0x6e601420 + Number(op.offset) }));
   initMarks(Buffer.from(ops.find(op => op.at === tick).new, 'hex'), ops);
+}
+
+test('E085 battery: small outlined percentages leave the scene visible', () => {
+  initFrame();
+  st16(source, 512);
+  st16(level, 100);
+  const rasters = new Set();
+  for (let value = 100; value >= 1; value--) {
+    const raw = 552 + Math.ceil((value - 1) * 193 / 99);
+    let plane;
+    for (let i = 0; i < 3; i++) {
+      sample(raw, value === 100 && !i);
+      plane = execute(tick, 2, af, undefined, [1, 0, 0, 0, 0, 0, 1]);
+      assert.equal(execute(commit), plane);
+    }
+    assert.equal(ld32(active + 4) >>> 24, value);
+    const data = bytes(plane, size);
+    if (value === 100 || value === 50) {
+      const store = new Map([[reg, plane], [reg - 16, 8], [0x9a900384, 0x8080fe], [0x9a900390, 0x808000]]);
+      const lcd = display({ store, rd: (a, n) => bytes(a + 0x40000000, n) }, Buffer.alloc(720 * 480));
+      assert.equal(checkBattery(lcd.rgb, value, true), lcd.stats.img3);
+      lcd.rgb[3 * (64 * 720 + 30)] ^= 1;
+      assert.throws(() => checkBattery(lcd.rgb, value, true), /% on LCD/);
+    }
+    const white = [];
+    for (const [i, ink] of data.entries()) {
+      if (!ink) continue;
+      const x = i % 448, y = Math.floor(i / 448);
+      assert.ok(x >= 12 && x < 48 && y >= 31 && y < 43, 'battery outside the upper-left label');
+      if (ink === 1) white.push(i);
+      else {
+        assert.equal(ink, 4);
+        assert.ok([-448, -1, 1, 448].some(d => data[i + d] === 1), 'solid battery background');
+      }
+    }
+    assert.equal(Math.min(...white.map(i => i % 448)), 13);
+    const digits = String(value);
+    const advance = [...digits].reduce((n, c) => n + (c === '1' ? 5 : 8), 0);
+    assert.equal(Math.max(...white.map(i => i % 448)), 13 + advance + 9, `${value}% width`);
+    assert.equal(Math.floor(white[0] / 448), 32);
+    assert.equal(Math.floor(white.at(-1) / 448), 41);
+    for (const i of white) for (const d of [-448, -1, 1, 448]) assert.ok(data[i + d], 'missing outline');
+    rasters.add(white.join(','));
+  }
+  assert.equal(rasters.size, 100);
+});
+
+test('E085 focus frame: four sides close and reopen without disturbing the film name', () => {
+  initFrame();
   dbgWrite(name, Buffer.from('ABCDEFGHIJKLMNO\0'));
   const store = new Map([[reg - 16, 8], [0x9a900384, 0x8080fe], [0x9a900390, 0x808000]]);
   const draw = (gauge, film) => {
@@ -859,8 +909,8 @@ if (marks) test('E085 marks: nine LCD crops, widget precedence and guard cells',
   sample(745, true);
   const plain = renderMarks(0, 0, 0, 1, 1);
   const combined = renderMarks(1, 0, 2, 1, 1);
-  const meterPixels = process.env.E085_FRAME_MARKS ? 300 : 2820;
-  assert.equal(plain.filter(Boolean).length, 52 * 18 + meterPixels + 16 * 18);
+  const widgets = process.env.E085_FRAME_MARKS ? 272 + 300 : 52 * 18 + 2820;
+  assert.equal(plain.filter(Boolean).length, widgets + 16 * 18);
   assert.ok(combined.every((v, i) => !plain[i] || v === plain[i]));
   assert.equal(combined[120 * 448 + 180], 6);
 });

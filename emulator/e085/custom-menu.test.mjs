@@ -17,6 +17,7 @@ import { checkHandoff } from './af-handoff.mjs';
 import { copyEnd, extension, resetCopy } from './reset-copy.mjs';
 import { checkBootRun } from './boot-result.mjs';
 import { filmBody, frameMeter, liveControls } from './film-text.mjs';
+import { checkBattery } from './percentage.mjs';
 
 const image = process.env.E085_MENU_IMAGE || process.env.E085_EXIF_IMAGE;
 const probe = process.env.E085_MENU_OPS;
@@ -150,7 +151,7 @@ function choose(lab, expected, id, direction, value) {
   assert.deepEqual(values(lab), expected, `setting ${id} → ${value}`);
 }
 
-function toZebra(lab, expected) {
+function toZebra(lab, expected, prefix) {
   // Setup: select English and enable the Custom Menu. Enter tab A.
   keys(lab, 'MENU DOWN DOWN DOWN RIGHT DOWN RIGHT DOWN OK DOWN DOWN DOWN RIGHT RIGHT DOWN OK MENU LEFT UP RIGHT RIGHT');
   cursor(lab, 0, 0);
@@ -176,7 +177,7 @@ function toZebra(lab, expected) {
   choose(lab, expected, 7044, 'DOWN', 2);
   keys(lab, 'DOWN RIGHT');
   cursor(lab, 0, 10, 'meter');
-  choose(lab, expected, 7041, 'DOWN', 1);
+  enableWidget(lab, expected, 7041, prefix);
   keys(lab, 'UP UP UP RIGHT');
   cursor(lab, 0, 7);
   choose(lab, expected, 413, 'DOWN', 1);
@@ -185,9 +186,20 @@ function toZebra(lab, expected) {
   choose(lab, expected, 7042, 'DOWN', 1);
   keys(lab, 'DOWN RIGHT');
   cursor(lab, 3, 26, 'battery');
-  choose(lab, expected, 7040, 'DOWN', 1);
+  enableWidget(lab, expected, 7040, prefix);
   keys(lab, 'DOWN DOWN DOWN DOWN RIGHT');
   cursor(lab, 3, 30, 'zebra');
+}
+
+function enableWidget(lab, expected, id, prefix) {
+  if (prefix) {
+    snapshot(lab, expected, `${prefix}-${id}-off`);
+    keys(lab, 'DOWN MENU');
+    snapshot(lab, expected, `${prefix}-${id}-cancel`);
+    press(lab, 'RIGHT');
+  }
+  choose(lab, expected, id, 'DOWN', 1);
+  if (prefix) snapshot(lab, expected, `${prefix}-${id}-on`);
 }
 
 function firstPass(lab, expected) {
@@ -216,7 +228,7 @@ async function zebraSettings(file, prefix) {
   const expected = Array(7).fill(0);
   snapshot(lab, expected, `${prefix}-idle`);
   snapshot(lab, expected, `${prefix}-repeat`);
-  toZebra(lab, expected);
+  toZebra(lab, expected, prefix);
   press(lab, 'MENU');
   snapshot(lab, expected, `${prefix}-off`);
   keys(lab, 'RIGHT UP MENU');
@@ -255,6 +267,13 @@ if (baseline) test('E085: Zebra settings match the baseline through cancellation
       const prefix = join(dir, name);
       await zebraSettings(file, prefix);
       compare(`${prefix}-idle`, `${prefix}-repeat`);
+      for (const id of [7041, 7040]) {
+        compare(`${prefix}-${id}-off`, `${prefix}-${id}-cancel`);
+        compare(`${prefix}-${id}-off`, `${prefix}-${id}-on`);
+        for (const point of ['off', 'cancel', 'on']) {
+          if (name === 'trial') compare(join(dir, `base-${id}-${point}`), `${prefix}-${id}-${point}`);
+        }
+      }
       compare(`${prefix}-idle`, `${prefix}-off`, '--expect', setup);
       compare(`${prefix}-off`, `${prefix}-cancel`);
       compare(`${prefix}-off`, `${prefix}-high`);
@@ -345,17 +364,7 @@ function checkPercentage(lab, group, state, value, icon) {
   const result = callAt(lab, A.battState, CALL.battState);
   assert.deepEqual([result.ok, result.d0], [true, icon], 'native battery icon');
   assert.equal(lab.e.r8(0x6ea7501c), Number(Boolean(value)));
-  assert.equal(stats.img3, value ? 104 * 36 : 0, 'battery footprint');
-  if (!value) return;
-  const hash = createHash('sha256');
-  for (let y = 12; y < 48; y++) {
-    const start = 3 * (y * 720 + 48);
-    hash.update(rgb.subarray(start, start + 104 * 3));
-  }
-  assert.equal(hash.digest('hex'), {
-    100: '123b374de6221f802e98228b1506c9c88ed3e9bf15f0186c1d50dd53e85dd3f4',
-    50: '03fa6dab1cf314b5b241397e8730df71000d073f8ddc331945a8089929c08b65',
-  }[value], `${value}% on LCD`);
+  assert.equal(stats.img3, value ? checkBattery(rgb, value, frameMeter(lab.e)) : 0, 'battery footprint');
 }
 
 async function batteryReplay(flash) {

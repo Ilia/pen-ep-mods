@@ -53,6 +53,49 @@ static unsigned percentage(void)
     return battery.percent;
 }
 
+#ifdef FRAME_METER
+/* E085 format-9 numerals, reduced to ten rows and adjusted for the
+   doubled TFT pixels. Bit zero is the left edge. Keep the 1 narrow. */
+static const unsigned short figures[11][10] = {
+    { 30, 51, 33, 33, 33, 33, 33, 33, 51, 30 },
+    { 4, 6, 7, 4, 4, 4, 4, 4, 4, 4 },
+    { 30, 51, 33, 32, 16, 24, 12, 6, 3, 63 },
+    { 30, 51, 32, 16, 28, 16, 32, 33, 51, 30 },
+    { 16, 24, 28, 20, 18, 17, 63, 16, 16, 16 },
+    { 63, 1, 1, 15, 31, 48, 32, 33, 51, 30 },
+    { 30, 51, 1, 13, 31, 51, 33, 33, 51, 30 },
+    { 63, 32, 16, 16, 8, 8, 4, 4, 2, 2 },
+    { 30, 51, 33, 51, 30, 51, 33, 33, 51, 30 },
+    { 30, 51, 33, 33, 51, 62, 44, 32, 51, 30 },
+    { 262, 137, 73, 73, 38, 400, 584, 584, 580, 386 },
+};
+
+static volatile byte *figure(volatile byte *out, unsigned digit)
+{
+    unsigned above = 0, row = 0;
+    for (unsigned y = 0; y < 12; y++) {
+        unsigned below = y < 10 ? figures[digit][y] << 1 : 0;
+        unsigned edge = above | below | (row << 1) | (row >> 1);
+        for (unsigned x = 0; x < 12; x++) {
+            unsigned bit = 1u << x;
+            if ((row | edge) & bit) out[y * PITCH + x] = row & bit ? 1 : 4;
+        }
+        above = row;
+        row = below;
+    }
+    return out + (digit == 1 ? 5 : 8);
+}
+
+static void draw_percent(word plane, unsigned value)
+{
+    /* Align the ink with MF and ISO, below any lingering stock icon. */
+    volatile byte *out = (volatile byte *)plane + 31 * PITCH + 12;
+    if (value == 100) out = figure(out, 1);
+    if (value >= 10) out = figure(out, value / 10 % 10);
+    out = figure(out, value % 10);
+    figure(out, 10);
+}
+#else
 static void draw_percent(word plane, unsigned value)
 {
 #ifdef WITH_MENU
@@ -70,3 +113,4 @@ static void draw_percent(word plane, unsigned value)
     letter(out + 24, '0' + value % 10);
     letter(out + 36, '%');
 }
+#endif

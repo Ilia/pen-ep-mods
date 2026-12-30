@@ -60,7 +60,10 @@ The rectangle indicates the highest recent contrast in the centre,
 so use a fixed subject and keep the camera still.
 
 1. Confirm **BODY 1.X**. Keep IS OFF. Select 3:2, MF and **Focus meter**
-   in Custom A. Start with peaking and Zebra off.
+   in Custom A. Start with peaking and Zebra off. Turn on **Battery %**
+   in Custom D. Look above MF for small white digits with an outline.
+   Pan between light and dark areas. Check readability and that the
+   scene shows through the digits without a black panel.
 2. Aim at printed text. Focus slowly through sharp detail and back.
    Look for all four sides growing from the corners, meeting without
    gaps, then reopening as detail softens. Report a jump, delay or
@@ -73,7 +76,11 @@ so use a fixed subject and keep the camera still.
 **Checked on the computer:** The new LCD check rejected the old 1.U bar.
 The 1.X overlay test checks both directions, a gap just below peak,
 the joins at peak, settings changes and a 15-character film name.
-Real lens response and how the motion looks on the LCD need the camera.
+The battery test rejected the old panel and checked all 100 readings
+for a clear background and a thin outline. [Settings matched 1.U](../specs/issue-201-e-p3-min-shutter.md#compare-settings-on-1u-and-1x)
+at 13 checkpoints, including cancelling and saving each widget and
+restarting with both enabled. Real lens response, motion
+and readability against a moving scene need the camera.
 
 ### BODY 1.U all ten ART previews
 

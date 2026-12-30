@@ -18,9 +18,9 @@ function focus(lab, value) {
   checkLabel(lab.e, snap, null);
 }
 
-// DISPLAY may still be showing the preceding sample while MOV has
-// published the next one. Only allow that one-step lag during decay.
-function screen(lab, group, state, expected, preceding = expected) {
+// When both planes are busy, MOV can have sampled once since publishing.
+// DISPLAY can be one more step behind the published key during decay.
+function screen(lab, group, state, expected, preceding = expected, older = preceding) {
   const { e } = lab;
   const snap = capture(lab);
   assert.deepEqual([snap.guiSuper, snap.guiState, snap.picture], [group, state, 2]);
@@ -31,7 +31,10 @@ function screen(lab, group, state, expected, preceding = expected) {
   assert.ok([0xaea80000, 0xaea9a400].includes(shown));
   if (expected === preceding) assert.equal(shown, active);
   assert.equal(e.r8(0x6ea7500a), expected);
-  checkMeter(display(e, snap.pixels), shown === active ? expected : preceding, 0,
+  const published = e.r8(0x6ea75006) - 1;
+  assert.ok(published === expected || (frameMeter(e) && published === preceding), 'stale MOV plane');
+  const last = published === expected ? preceding : older;
+  checkMeter(display(e, snap.pixels), shown === active ? published : last, 0,
     Boolean(process.env.E085_FRAME_IMAGE) || frameMeter(e));
 }
 
@@ -77,7 +80,8 @@ if (image) test('E085: Live Control MF drives the relative meter on the shooting
   for (let i = 0; i < 7; i++) decay.push(decay.at(-1) - (decay.at(-1) >> 5));
   const sample = decay.indexOf(e.r16(0x6ea75008));
   assert.ok(sample >= 5, `expected 5–7 updates after 200 ms, got ${sample}`);
-  screen(lab, 2, 3, Math.floor(720 * 96 / decay[sample]), Math.floor(720 * 96 / decay[sample - 1]));
+  const reading = i => Math.floor(720 * 96 / decay[i]);
+  screen(lab, 2, 3, reading(sample), reading(sample - 1), reading(sample - 2));
   chart(lab, 255);
   for (const [key, group, state, level] of [
     ['INFO', 2, 4, 96], ['INFO', 2, 9, null], ['INFO', 2, 3, 96],

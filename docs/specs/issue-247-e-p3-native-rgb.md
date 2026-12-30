@@ -19,6 +19,14 @@ The [site map](issue-138-e-p3-baseline-site-map.md) and [earlier port](../../too
 
 ## Investigation and design
 
+**Host check, 31 December 2026.** From the checkout root run `python3 -m pytest -q camera/rgb/test_e085.py`.
+For the stock file verified above, pass `oe.unpack(data)[0][0].code` to `camera/rgb/e085.py`'s `cross_process`.
+It verified all 24 pointers against the independent interleaving rule: row stride 18, first red at 8,
+second red at 11, then green and blue. SHA-256 of the full 72-table region:
+`39eac44bde3ed4edde976f5bb683da475890b0b20ee41a1a53fa4ef572c1adcd`.
+The tests check all samples, channel swaps, aliases and truncation. This is a stock data check;
+actual guest selection, settings, capture and recovery remain open.
+
 1. Freeze stock and the exact combined baseline selected for #126/#148. Compare records, targets and bytes against **both**: earlier Portra conversions may already replace tables. Derive an independent expected map from each baseline before constructing a probe.
 2. Trace actual callers in stills, live view and RAW edit separately. Log stored mode, effect code, variant, column inputs, all three resolved pointers and uploaded bytes. Exercise every selector branch including 71/80, 72/81, 85/87, 102/103 and default. Cover all eight columns, bypass and invalid-code fallback in the routine harness. Record combinations not seen in a running guest.
 3. Use ART 8 as a laboratory control only after proving its actual route. Start with copies identical to the selected baseline column. Then alter one channel at a time with a smooth midtone bend, preserving endpoints, range and monotonicity where present. Preserve native base gamma; a straight ramp is not the identity for this test. Keep Y, wheel, WB, gain and region inputs fixed.

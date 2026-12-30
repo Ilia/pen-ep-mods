@@ -1,6 +1,6 @@
 """Offline RAW Data Edit controls. Matching patch errors alone cannot qualify a camera."""
 
-from hashlib import file_digest
+from hashlib import file_digest, sha256
 from math import isfinite
 
 from chart import errors
@@ -11,7 +11,7 @@ def originals(orf, jpeg):
     fingerprints = []
     for path in (orf, jpeg):
         with path.open("rb") as stream:
-            fingerprints.append(file_digest(stream, "sha256").hexdigest())
+            fingerprints.append(file_digest(stream, sha256).hexdigest())
     return tuple(fingerprints)
 
 

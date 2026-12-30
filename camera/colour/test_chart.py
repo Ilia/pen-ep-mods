@@ -69,6 +69,21 @@ def test_off_centre_patch_on_a_gradient_and_wrong_container(tmp_path):
         sample(path, boxes)
 
 
+def test_smallest_patch_excludes_its_border(tmp_path):
+    path = tmp_path / "border.jpg"
+    pixels = np.zeros((4, 4, 3), np.uint8)
+    pixels[1:3, 1:3] = 240
+    Image.fromarray(pixels).save(path, quality=100, subsampling=0)
+    assert sample(path, {"white": (0, 0, 4)})["white"] == pytest.approx([240] * 3, abs=2)
+
+
+def test_incomplete_metric_output_cannot_silently_drop_a_patch(monkeypatch):
+    pair = {"black": [0] * 3, "white": [255] * 3}
+    monkeypatch.setattr("chart.deltaE_ciede2000", lambda a, b: np.array([0.0]))
+    with pytest.raises(ValueError, match="shorter"):
+        errors(pair, pair)
+
+
 def test_patch_order_and_known_delta_e():
     ref = {"neutral": [121.5] * 3, "primary": [255, 0, 0], "white": [255] * 3}
     reading = {"white": [0] * 3, "primary": [0, 255, 0], "neutral": [121.5] * 3}

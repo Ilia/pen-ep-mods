@@ -7,7 +7,9 @@ BODY 1.H [restored Fn activation but failed the display checks](../releases/e-p3
 blinking, incomplete Zebra coverage and a pink strip.
 On [BODY 1.K](#group-2-body-1k) the owner confirms Zebra and the level
 work, but the overlay still blinks. [BODY 1.N](#group-2-body-1n)
-stopped the blinking on camera. PRO-MIST has a slow preview. Hold combined 2.7.
+stopped the blinking on camera. [BODY 1.R](#group-2-body-1r)
+fixed the slow PRO-MIST preview on camera. Hold combined 2.7 for the
+remaining controls checks.
 
 ## Reference and scope
 
@@ -581,11 +583,76 @@ reservation remain unverified. Keep this revision off the camera.
 | `builds/e-p3-v27-controls-display.json` | `464bbe790afae09b84916eeb2963107163f8d9a4413c6d44fbf4de3f1b080ac0` | yes | on camera, BODY 1.J overlays visible, blinking and Zebra faults, no LUT reader |
 | `builds/e-p3-v27-controls-zebra.json` | `af0923bc6cba8d647deb0b954477a9f3d091ea4b1b9eef1e3fb09d27bd6514a8` | yes | on camera, BODY 1.K Zebra and level work, still blinks, no LUT reader |
 | `builds/e-p3-v27-controls-steady.json` | `3bf5adf8480a843255f80d025d1306f60bac9cb3f6c0be559340150c91044e9a` | yes | on camera, BODY 1.N stopped blinking, PRO-MIST preview slow, no LUT reader |
-| `builds/e-p3-v27-controls-mist.json` | `98798ac5781609182c1a940e6e132ec313787f0a2b7031082cc772c2189c95af` | yes | built, BODY 1.R, emulator passed, awaiting camera, no LUT reader |
+| `builds/e-p3-v27-controls-mist.json` | `98798ac5781609182c1a940e6e132ec313787f0a2b7031082cc772c2189c95af` | yes | on camera, BODY 1.R, PRO-MIST preview passed, no LUT reader |
+| `builds/e-p3-v27-controls-preview.json` | `d82eddbf45001f0dedefb47703a120d0000fd9324008dc5d9ad94c82e427e375` | yes | built, BODY 1.U, ART 5–10 preview, validation pending, no LUT reader |
+
+### Group 2: BODY 1.U
+
+The [1.R timer comparison](#all-ten-art-previews-on-1r) isolated the
+remaining preview delays. Redirect only the six main entries for ART
+5–10 to `0x6E8A194B`, the same timer tail as ART 1–4. Keep the native
+busy checks, callbacks, effect dispatch and all alternate entries.
+The only other change from 1.R is the BODY letter. The controls trial
+uses built-in looks. [Camera sheet](../releases/e-p3-v2.7-test.md#body-1u-all-ten-art-previews).
+
+Use stock E085 1.6, the pinned 1.R spec, Python and the repository's
+Node emulator. No assembly is needed. The builder verifies the parent
+and stock digests, all six original timer words, non-overlap, the
+decoded edits and the output pin. From the repository root:
+
+```sh
+python3 -I tools/fetch.py e-p3
+python3 -I "research_notes/E-P3 live view/preview_revision.py" builds/e-p3-v27-controls-preview.json
+python3 -I "research_notes/E-P3 live view/test_preview_revision.py"
+python3 -I tools/make.py builds/e-p3-v27-controls-preview.json
+```
+
+The builder reproduced the independent image's SHA-256 from stock.
+Spec SHA-256: `c15c7899e6546801d9b579e25d16facf8df345570e0aae5240f14c2e55a2b297`.
+MAIN: `27ea6f33e13607344af914cad03b45cb389320b4074698542cfa3c045fa83234`.
+All 29 timer entries: `875f8538f1aa87707b59a1457801c78ff09cecc5d966cf1019dc36db21d11b43`.
+The packed replay checks the timer, selected effect, dispatch status
+and actual display buffer changes for each slot, then returns to
+Natural. The separate PRO-MIST replay checks the 218/38 blend and
+return to ART 1. Only the exact 1.R pin retains the older timer table
+in that replay.
+
+The independent image made from the pinned 1.R file differs in exactly
+nine payload bytes and the MAIN checksum. Eight bytes are in the six
+timer entries. The ninth is the BODY letter at `0x6EA7F006`. All ten
+main codes now use the ART 1 timer. All four blocks decoded correctly.
+
+#### Compare settings on 1.R and 1.U
+
+In a separate `liveMechanism` replay use English, A, single drive and
+4:3. Use `snapshot` and `aperture` from `emulator/e085/mist-settings.test.mjs`
+with `PEN_CAMERA=../firmware/camera/pen_camera.py`. Record Natural twice,
+then `OK UP RIGHT RIGHT RIGHT RIGHT RIGHT OK` to ART 1. Record each
+selection after `OK RIGHT OK` through ART 10. Record `OK LEFT RIGHT OK`
+and a fresh boot in A with only the committed flash. The reversal tests
+returning to the same choice, not a MENU cancellation.
+
+All 14 corresponding reports matched across the two builds, including
+all five values in each of 616 rows. Private IDs 7040–7045 read zero
+at every checkpoint. The 26 within-build transitions matched as well:
+
+- Picture Mode (169) went from 2 to 100–109. Cursor rows 383 and 426
+  moved to 169 on the first selection. Row 512 was 1 for ART 1, 3, 5
+  and 6, and 0 for the others, in the first two columns.
+- Unnamed row 153 changed from `[1,1,1,1,0]` to `[0,1,1,1,0]` only
+  on Diorama. It returned to the original value on ART 8 on both builds.
+- Repeating idle and reversing on ART 10 changed nothing. Flash-only
+  restart restored Natural, reset the two cursors and changed the first
+  value of 1012 from 1 to 0. No other row changed. This does not test
+  a normal camera power-off save.
 
 ### Group 2: BODY 1.R
 
-**Ready for the [camera trial](../releases/e-p3-v2.7-test.md#body-1r-pro-mist-preview).**
+**[Camera result](../releases/e-p3-v2.7-test.md#body-1r-pro-mist-preview):**
+the owner confirmed that PRO-MIST is smooth on 1.R. This confirms the
+preview only. The updater on the card matched the pin on uncached
+read-back, and all 66 DCIM files retained their sizes and hashes.
+
 The final packed run with the burst checks at `59aca69` passed 27
 distinct replays with no skips, 10/10 boot and updater checks and
 77/77 live checks. All 18 bursts saved one file per exposure (96
@@ -594,7 +661,7 @@ interrupted redraws. The load wrapper returned 145 after a pause;
 the complete test output and staged updater were verified separately.
 The local `card/DCOLYMP/E0859999.BIN` matched the independently
 repacked container byte for byte (46,596,160 bytes) and matched the
-pin above. This is local staging only.
+pin above.
 
 The [1.N camera finding and failing replay](#group-2-body-1n) concern
 ART 2. In A mode, MOV calls `0x6E8A18B9` at `0x6E89D1CF` with
@@ -767,6 +834,51 @@ fixture read from the supplied plane left only the production guard
 to reject it. No survivors remained. Maximum measured CRAP was
 22.93 (`checkMenuLayout`); none exceeded 30. These are focused
 source and fixture checks, separate from the guest replays.
+
+#### All ten ART previews on 1.R
+
+The camera result above covers ART 2. To check the remaining slots,
+compare the ten bytes at `0x6EA15360` and the 29 timer entries at
+`0x6E9E36D4` in stock E085 1.6, 1.N and 1.R. All ten main codes
+match. Stock and 1.N have identical timer tables; 1.R changes only
+code 69. The six other delayed slots inherit the stock limits.
+
+| ART | English label on 1.R | Code | Timer entry address | 1.R delay |
+|---:|---|---:|---|---:|
+| 1 | LEICA M | 70 | `0x6E9E36D8` | 0 ms |
+| 2 | PRO-MIST | 69 | `0x6E9E36D4` | 0 ms |
+| 3 | ORANGE & TEAL | 71 | `0x6E9E36DC` | 0 ms |
+| 4 | EVERYTHING | 72 | `0x6E9E36E0` | 0 ms |
+| 5 | TRI-X 400 | 74 | `0x6E9E36E8` | 50 ms |
+| 6 | CINE 800 | 73 | `0x6E9E36E4` | 50 ms |
+| 7 | Diorama | 86 | `0x6E9E3718` | 85 ms |
+| 8 | Portra 400 | 85 | `0x6E9E3714` | 50 ms |
+| 9 | Gentle Sepia | 91 | `0x6E9E372C` | 50 ms |
+| 10 | Dramatic Tone | 96 | `0x6E9E3740` | 85 ms |
+
+**Isolated timer check, emulator RAM only.** On 1.R in A, select each
+slot through Live Control. With the same selection, measure the original
+entry, redirect only its word to `0x6E8A194B`, then restore it. Check
+all 116 table bytes after each restoration. Allow 350 ms to settle
+before each one-second sample. Measure the gaps between successive
+changes to the LCD img1 address at MOV wake, excluding the initial
+address because it may be partway through a frame. Count calls and
+returns at `0x6E89D24D` / `0x6E89D252`.
+
+| ART | Longest gap, 1.R → zero delay → restored (ms) | Completed jobs per second |
+|---|---|---|
+| 5 | 66.921 → 16.954 → 66.837 | 15 → 60 → 15 |
+| 6 | 66.811 → 17.033 → 66.743 | 15 → 60 → 15 |
+| 7 | 100.277 → 17.123 → 100.111 | 10 → 60 → 10 |
+| 8 | 66.735 → 17.069 → 67.038 | 15 → 60 → 15 |
+| 9 | 66.735 → 16.870 → 66.755 | 15 → 60 → 15 |
+| 10 | 100.101 → 17.107 → 100.100 | 10 → 60 → 10 |
+
+All 18 windows had 60 wakes, 171–172 command 7 submissions, three
+rotating buffers, the expected effect code and zero return status
+for every dispatch. The original limits and job counts returned on
+restoration. This tests the guest scheduler, not effect rendering or
+the throughput of the camera's image processor.
 
 #### Compare settings on 1.N and 1.R
 

@@ -2,7 +2,7 @@
 
 ## Grouped camera trials
 
-**[BODY 1.N stopped blinking](#body-1n-blinking). Check [PRO-MIST on 1.R](#body-1r-pro-mist-preview) before combined 2.7.** The E-PL8 failed on camera
+**[BODY 1.N stopped blinking](#body-1n-blinking) and [1.R fixed the PRO-MIST preview](#body-1r-pro-mist-preview) on camera.** The E-PL8 failed on camera
 after emulator passes. Separate the new SD reader from the display
 changes. An empty card alone does not skip the reader's file opens.
 
@@ -52,7 +52,33 @@ the formatter omits those rows. If the full report is unavailable,
 record actual getter assertions and the gap. Never invent report rows.
 Keep the LCD, saved image and camera checks for each group.
 
+### BODY 1.U all ten ART previews
+
+This trial changes the preview timers for ART 5–10. Use the built-in
+looks. The emulator can check firmware scheduling but cannot measure
+the camera's image processing time, LCD smoothness or shutter response.
+
+[Settings comparison](../specs/issue-201-e-p3-min-shutter.md#compare-settings-on-1r-and-1u):
+1.R and 1.U matched at 14 checkpoints across all ten slots, a reversed
+selection and a flash-only restart (616 rows plus six private getters).
+Both returned to Natural after that restart.
+
+1. Confirm BODY 1.U. Keep IS OFF. Use A, 4:3, single drive and the same
+   scene with Zebra and peaking off. Pan past a vertical edge in Natural,
+   then select ART 1 through 10 in order with OK. Pan after each selection.
+   Compare motion with ART 1. Note the slot if the picture stalls, tears
+   or loses its effect. Pay particular attention to Diorama and Dramatic Tone.
+2. On ART 5–10, half-press, take one RAW+JPEG pair and check immediate
+   review and playback. Check that the saved effect matches the preview.
+   Report any delay or missing file with the slot and filename.
+3. Compare the first shot of a short burst on ART 1, PRO-MIST and the
+   slowest-feeling slot from step 1. Check that MENU responds after review.
+   Return to single drive and Natural, then restart and check live view.
+
 ### BODY 1.R PRO-MIST preview
+
+Camera result: the owner confirmed the preview slowdown is fixed.
+The first-shot comparison and the remaining controls are unconfirmed.
 
 On 1.N, ART 1 was smooth and PRO-MIST was slow even with Zebra off.
 The [preview replay](../specs/issue-201-e-p3-min-shutter.md#group-2-body-1r)

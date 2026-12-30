@@ -17,6 +17,31 @@ Only 12 of 24 corresponding 85/87 slices match E-P3 (#247). These numbers are ch
 
 ## Proposed test boundary
 
+**Host check, 31 December 2026.** From the checkout root run `python3 -m pytest -q camera/rgb`.
+The independent `expected` function in `camera/rgb/e108.py` returns three pointers and all 768
+samples for a given row, branch and variant. Tests exercise all 96 indices, including the shared
+channels and truncated final table. To repeat the stock comparison, use the verified files above:
+
+```python
+from pathlib import Path
+import sys
+sys.path[:0] = ["tools", "camera/rgb"]
+import oe, e085, e108
+
+def main(code):
+    data = next(Path("firmware").glob(f"OLY_E_{code}_*.BIN")).read_bytes()
+    return oe.unpack(data)[0][0].code
+
+ep5 = main("108")
+for i, ep3 in enumerate(e085.cross_process(main("085"))):
+    triple = e108.expected(ep5, i // 2, 8, i % 2)
+    print(i, [max(abs(x-y) for x,y in zip(a,b)) for a,(_,b) in zip(ep3,triple)])
+```
+
+Maximum absolute differences in R/G/B order: column 1 `233/168/256`, 3 `285/206/313`,
+4 `246/184/269`, 7 `73/53/81`. All other columns matched exactly. This comparison covers
+stock bytes only; the guest replay, settings checks and physical tests below remain open.
+
 1. Reproduce the existing test on stock and the chosen accepted film image. Set `E108_TONE_IMAGE` explicitly for the candidate; the test otherwise exercises stock only. Verify the file digest and that the candidate case ran. Retain the historical 1.G replay as a control, not a release pin.
 2. Exercise all 256 codes × flags `0, 0x80, 7, 4` × second index `0,1` × alternate/bypass pairs `(0,0), (1,0), (1,1)` = 6,144 calls per image. Confirm both callers return to the expected PC and stack. Do not infer that both cover every bypass combination. Trace any additional reachable combinations separately.
 3. Use the baseline oracle: row stride 24; for first index 8 or 16 select `first + 3 × second + channel` within the row. Shared paths use `first + second` for every channel. Check each pointer **and** its 256 samples. Compare bypass and non-target entries byte for byte.

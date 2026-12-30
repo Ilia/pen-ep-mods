@@ -591,9 +591,19 @@ reservation remain unverified. Keep this revision off the camera.
 | `builds/e-p3-v27-controls-frame.json` at `eab7ab0` | `b6c13c820873fbb686534f2ad4b10da01ac286ca516d7a9d87af349b3a0f7178` | yes | superseded, BODY 1.X, closing frame and transparent Battery %, never on camera |
 | `builds/e-p3-v27-controls-frame.json` at `7ed5014` | `389779b82d123c055020903d1d1a7bbbb7b8fadf01f52ddfd1b4e99f0114f1de` | yes | superseded, BODY 1.X, first stacked layout, never on camera |
 | `builds/e-p3-v27-controls-frame.json` at `d12d197` | `26ba988944b90f2156046d6259498540983a57ad2424688b6b9c1eb094b97b98` | yes | superseded, BODY 1.X, lower stacked name, never on camera |
-| `builds/e-p3-v27-controls-frame.json` | `ef36071ae02b659c412d2c0b4f549979115862f66bc8c761185251d3847045dd` | yes | built, BODY 1.X, Menlo Bold and automatic placement, validation in progress |
+| `builds/e-p3-v27-controls-frame.json` | `ef36071ae02b659c412d2c0b4f549979115862f66bc8c761185251d3847045dd` | yes | built, BODY 1.X, emulator passed, awaiting camera test |
 
 ### Group 2: BODY 1.X
+
+**31 December 2026: ready for the [camera check](../releases/e-p3-v2.7-test.md#body-1x-closing-focus-frame).**
+The final run passed 28 distinct packed replays without skips, 10/10 boot
+and updater checks and 77/77 live checks. All 22 bursts saved one file
+per exposure (115 files). Zebra stayed visible through 150 DISPLAY stores,
+including four during redraw. All 46,596,160 bytes in the locally staged
+`build/e-p3-v27-controls-frame/card/DCOLYMP/E0859999.BIN` matched the
+independently checked image used for the 1.U settings comparison.
+The three targeted mutation runs below caught 175/175 executable changes
+with no survivors. The highest measured CRAP was 21.008 in `prepare`.
 
 The owner chose a frame that closes on all four sides instead of a
 separate meter. On the camera-tested 1.U, running `meter.test.mjs`

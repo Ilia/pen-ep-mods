@@ -23,7 +23,9 @@ changes. An empty card alone does not skip the reader's file opens.
 2. **Controls and live display.** [BODY 1.G](#body-1g-camera-sequence)
    failed. The [1.H retest](#body-1h-retest) confirmed both Fn actions.
    [BODY 1.J](#body-1j-display-trial) restored the overlays but exposed
-   the Zebra faults. The controls trials use built-in looks only.
+   the Zebra faults. [BODY 1.X](#body-1x-closing-focus-frame) passed
+   emulator validation and is next on camera. The controls trials use
+   built-in looks only.
 3. **BODY 2.7 — add the reader last.** After the previous groups pass,
    first start without `LOOKS`. Then try one known file, then all ten. Only
    power cycles are needed to change look files. Stop on a blank screen,
@@ -78,7 +80,9 @@ so use a fixed subject and keep the camera still.
    Return to AF.
    Check that the frame clears and Face Priority returns.
 
-**Checked on the computer:** The new LCD check rejected the old 1.U bar.
+**Checked on the computer:** The pinned 1.X passed all 28 replays,
+10 boot and updater checks and 77 live checks. The new LCD check rejected
+the old 1.U bar.
 The 1.X overlay test checks both directions, a gap just below peak,
 the joins at peak, settings changes and a 15-character film name.
 The battery test rejected the old panel and checked all 100 readings

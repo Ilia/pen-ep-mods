@@ -163,7 +163,7 @@ if (image) test('E085: default Fn assignments preserve the M-mode meter and full
     '3bf5adf8480a843255f80d025d1306f60bac9cb3f6c0be559340150c91044e9a',
     '98798ac5781609182c1a940e6e132ec313787f0a2b7031082cc772c2189c95af',
     'd82eddbf45001f0dedefb47703a120d0000fd9324008dc5d9ad94c82e427e375',
-    '055472920819854bea2c8134c1e466fff1390b7ad460ad644176d94b49b1b125',
+    '06142b17f5f11f191e2a843873a773c3c294552b38c8e9b599b519e0c5dba3bb',
   ].includes(createHash('sha256').update(readFileSync(image)).digest('hex'));
   let adjacent;
   for (const delay of [0, 3, 17, 101]) {

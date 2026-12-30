@@ -196,12 +196,7 @@ void prepare(void)
     marks.config = config;
 #endif
 #ifdef WITH_METER
-#ifdef COMPACT_METER
-    /* Move the name below the meter only when both are visible. */
-    label(plane + (gauge ? 10 * PITCH : 0), slot == 10 ? 0 : name + 16 * slot);
-#else
     label(plane, slot == 10 ? 0 : name + 16 * slot);
-#endif
     if (gauge) draw_meter(plane, gauge - 1);
 #ifdef WITH_BATTERY
     if (percent) draw_percent(plane, percent);

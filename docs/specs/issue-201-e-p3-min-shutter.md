@@ -10,7 +10,7 @@ work, but the overlay still blinks. [BODY 1.N](#group-2-body-1n)
 stopped the blinking on camera. [BODY 1.R](#group-2-body-1r)
 fixed the slow PRO-MIST preview on camera. The owner reports that
 [BODY 1.U](#group-2-body-1u) works and confirmed Zebra. Hold combined
-2.7 for the `REL` label correction and remaining controls checks.
+2.7 for the [closing focus frame](#group-2-body-1x) and remaining controls checks.
 
 ## Reference and scope
 
@@ -586,7 +586,42 @@ reservation remain unverified. Keep this revision off the camera.
 | `builds/e-p3-v27-controls-steady.json` | `3bf5adf8480a843255f80d025d1306f60bac9cb3f6c0be559340150c91044e9a` | yes | on camera, BODY 1.N stopped blinking, PRO-MIST preview slow, no LUT reader |
 | `builds/e-p3-v27-controls-mist.json` | `98798ac5781609182c1a940e6e132ec313787f0a2b7031082cc772c2189c95af` | yes | on camera, BODY 1.R, PRO-MIST preview passed, no LUT reader |
 | `builds/e-p3-v27-controls-preview.json` | `d82eddbf45001f0dedefb47703a120d0000fd9324008dc5d9ad94c82e427e375` | yes | on camera, BODY 1.U, Zebra and peaking passed, meter responds, REL font and position need correction, no LUT reader |
-| `builds/e-p3-v27-controls-compact.json` | `055472920819854bea2c8134c1e466fff1390b7ad460ad644176d94b49b1b125` | yes | superseded, BODY 1.Y, compact REL bar, never on camera |
+| `builds/e-p3-v27-controls-compact.json` at `d04187b` | `055472920819854bea2c8134c1e466fff1390b7ad460ad644176d94b49b1b125` | yes | superseded, BODY 1.Y, compact REL bar, never on camera |
+| `builds/e-p3-v27-controls-frame.json` | `06142b17f5f11f191e2a843873a773c3c294552b38c8e9b599b519e0c5dba3bb` | yes | superseded, BODY 1.X, frame only, never on camera |
+
+### Group 2: BODY 1.X
+
+The owner chose a frame that closes on all four sides instead of a
+separate meter. On the camera-tested 1.U, running `meter.test.mjs`
+with `E085_FRAME_IMAGE` failed at zero contrast: 11,280 LCD pixels,
+not the 1,200 in the four corners. That check covers the final LCD
+composite. `overlay-abi.test.mjs` also runs the linked MOV and DISPLAY
+hooks with a changing contrast chart and checks the intervening steps.
+
+The centre sample stays at (232, 144) through (487, 335). From each
+corner the horizontal arm grows from 28 to 128 LCD pixels and the
+vertical arm from 28 to 96. The black caps disappear only at 96/96,
+so the white strokes meet at the four midpoints. Travel is limited
+to 16 units per contrast sample in either direction. A full transition
+takes six samples, about 200 ms at 60 MOV wakes/s. The reference is
+the existing decaying peak, not an absolute focus measurement.
+
+The MN10300 toolchain under `build/toolchain` links the overlay with
+`FRAME_METER` and the 1.U display options. The builder checks the 1.U
+spec digest, stock, overlay, free space, ranges, repack and final pin.
+Of 603 operations only the overlay and BODY label change.
+
+The first 1.X image passed the linked frame check and the seven-point
+settings comparison with 1.U. The packed decay replay saw 3,360 pixels
+instead of 3,456. The owner also requested smaller battery lettering
+without a black box. Hold staging for the combined revision.
+
+```sh
+python3 -I tools/fetch.py e-p3
+python3 -I "research_notes/E-P3 live view/frame_revision.py" builds/e-p3-v27-controls-frame.json
+python3 -I "research_notes/E-P3 live view/test_frame_revision.py"
+python3 -I tools/make.py builds/e-p3-v27-controls-frame.json
+```
 
 ### Group 2: BODY 1.Y (superseded)
 
@@ -629,8 +664,8 @@ The remaining meter complaint concerns the font and position of `REL`.
 `letter` in `overlay.c` enlarges a 5×7 bitmap. The existing checks
 in `emulator/e085/meter.mjs` and `overlay-abi.test.mjs` pin this
 appearance. They do not compare it with Olympus lettering or check
-the owner's preferred position. Establish the target with the owner
-and reproduce the mismatch on 1.U before changing the overlay.
+the owner's preferred position. The owner chose to replace the whole
+bar with the [closing frame](#group-2-body-1x).
 
 The [1.R timer comparison](#all-ten-art-previews-on-1r) isolated the
 remaining preview delays. Redirect only the six main entries for ART

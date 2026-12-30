@@ -13,8 +13,8 @@ const displayTrial = process.env.E085_DISPLAY_IMAGE;
 const zebraTrial = process.env.E085_ZEBRA_TRIAL;
 const steadyTrial = process.env.E085_STEADY_TRIAL;
 const mistTrial = process.env.E085_MIST_TRIAL;
-const compactTrial = process.env.E085_COMPACT_TRIAL;
-const previewTrial = compactTrial || process.env.E085_PREVIEW_TRIAL;
+const frameTrial = process.env.E085_FRAME_TRIAL;
+const previewTrial = frameTrial || process.env.E085_PREVIEW_TRIAL;
 const image = previewTrial || mistTrial || steadyTrial || zebraTrial || displayTrial || revised || trial || process.env.E085_EXIF_IMAGE;
 const format = 0x6f0584cd, draw = 0x6f058515;
 
@@ -66,8 +66,8 @@ async function firmwareScreen(file, version) {
   return createHash('sha256').update(display(e, plane(e)).rgb).digest('hex');
 }
 
-const [version, digest] = compactTrial
-  ? ['1.Y', 'c5fe029ad008ef1d53c5103e95861db46ee35e9b7953c42ef7bc1111b513bf59']
+const [version, digest] = frameTrial
+  ? ['1.X', '4593e39ceec8e793dec401127c147a33c3c909510f3d2f89ab813fef3044287a']
   : previewTrial
   ? ['1.U', '53642dead89779bf72ba97b23890cc41141acda088b207c183d63da226898c6a']
   : mistTrial

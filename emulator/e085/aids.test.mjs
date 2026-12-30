@@ -8,7 +8,7 @@ import { setProbes } from '../../third_party/om-emu/emu/src/core/interp.mjs';
 import { A, BASE, CALL, callAt, openLab, replayFor, runStart, startupChecks } from './lv.mjs';
 import { boot, capture, display, enableAid, press, selectEnglish } from './session.mjs';
 import { checkLabel } from './overlay.mjs';
-import { compactMeter, filmBody, lcdMarks } from './film-text.mjs';
+import { filmBody, frameMeter, lcdMarks } from './film-text.mjs';
 import { liveMechanism } from './camtop.mjs';
 import { checkMeter } from './meter.mjs';
 
@@ -163,7 +163,7 @@ if (live) test('E085: menu-enabled MF meter, peaking and zebra with the native l
   }
   assert.equal(lab.e.r8(0x605aed0d), 4);
   const lcd = display(lab.e, snap.pixels);
-  checkMeter(lcd, 0, 32, compactMeter(lab.e));
+  checkMeter(lcd, 0, 32, frameMeter(lab.e));
   for (const [x, colour] of [[300, [253, 0, 253]], [400, [254, 0, 0]]]) {
     const at = 3 * (720 * 240 + x);
     assert.deepEqual([...lcd.rgb.subarray(at, at + 3)], colour);
@@ -174,15 +174,14 @@ function checkWidgets(lab, shift) {
   const snap = capture(lab);
   assert.deepEqual([snap.guiSuper, snap.guiState, snap.picture, snap.aspect], [2, 3, 100, 1]);
   const lcd = display(lab.e, snap.pixels);
-  const compact = compactMeter(lab.e);
-  checkMeter(lcd, 0, 104 * 36 + 176 * 36 + 32, compact);
+  checkMeter(lcd, 0, 104 * 36 + 176 * 36 + 32, frameMeter(lab.e));
   for (const [x, colour] of [[300, [253, 0, 253]], [400, [254, 0, 0]]]) {
     const at = 3 * (720 * 240 + x + shift);
     assert.deepEqual([...lcd.rgb.subarray(at, at + 3)], colour);
   }
   for (const [x, y, width, digest] of [
     [48, 12, 104, '123b374de6221f802e98228b1506c9c88ed3e9bf15f0186c1d50dd53e85dd3f4'],
-    [272, compact ? 76 : 56, 176, '328cded386ae6c0074e15895a788fe78d68498d361aef9927839d145e8a250c4'],
+    [272, 56, 176, '328cded386ae6c0074e15895a788fe78d68498d361aef9927839d145e8a250c4'],
   ]) {
     const hash = createHash('sha256');
     for (let row = y; row < y + 36; row++) {

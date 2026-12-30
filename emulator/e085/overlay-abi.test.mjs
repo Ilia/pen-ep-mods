@@ -618,8 +618,8 @@ function initMarks(image = marks, ops) {
   for (let i = 0; i < 8; i++) st32(0x9a900380 + 4 * i, 0x808000 + i);
 }
 
-test('E085 compact meter: REL, bar, brackets and the longest film label share the LCD', () => {
-  const spec = JSON.parse(readFileSync(new URL('../../builds/e-p3-v27-controls-compact.json', import.meta.url)));
+test('E085 focus frame: four sides close and reopen without disturbing the film name', () => {
+  const spec = JSON.parse(readFileSync(new URL('../../builds/e-p3-v27-controls-frame.json', import.meta.url)));
   const ops = spec.ops.filter(op => op.block === 0).map(op => ({ ...op, at: 0x6e601420 + Number(op.offset) }));
   initMarks(Buffer.from(ops.find(op => op.at === tick).new, 'hex'), ops);
   dbgWrite(name, Buffer.from('ABCDEFGHIJKLMNO\0'));
@@ -631,22 +631,30 @@ test('E085 compact meter: REL, bar, brackets and the longest film label share th
     return display({ store, rd: (a, n) => bytes(a + 0x40000000, n) }, Buffer.alloc(720 * 480));
   };
   const original = draw(0, 1);
-  const rows = (lcd, y) => lcd.rgb.subarray(y * 2160, (y + 36) * 2160);
+  const rows = lcd => lcd.rgb.subarray(56 * 2160, 92 * 2160);
   assert.equal(original.stats.img3, 368 * 36);
-  for (const [contrast, expected] of [[0, 0], [255, 96], [100, 38]]) {
+  // After the peak, 1470 / 1483 is just below full. Keep a gap on
+  // every side until the next peak, even at the penultimate level.
+  for (const [contrast, levels] of [[0, [0]], [255, [16, 32, 48, 64, 80, 96]],
+    [245, [95]], [255, [96]], [0, [80, 64, 48, 32, 16, 0]]]) {
     dbgWrite(video, chart(0, contrast, contrast));
-    draw(1, 0); // The meter samples every other tick.
-    const lcd = draw(1, 1);
-    checkMeter(lcd, expected, 368 * 36, true);
-    assert.ok(Buffer.from(rows(lcd, 76)).equals(rows(original, 56)), 'film name beyond the bar');
-    for (const [x, y, error] of [[236, 50, /REL/], [487, 71, /bar row/], [232, 144, /corner/]]) {
-      const at = 3 * (720 * y + x);
-      lcd.rgb[at] ^= 1;
-      assert.throws(() => checkMeter(lcd, expected, 368 * 36, true), error);
-      lcd.rgb[at] ^= 1;
+    for (const expected of levels) {
+      const lcd = draw(1, 1);
+      checkMeter(lcd, expected, 368 * 36, true);
+      assert.ok(Buffer.from(rows(lcd)).equals(rows(original)), 'film name moved');
+      assert.ok(Buffer.from(draw(1, 1).rgb).equals(lcd.rgb), 'skipped sample changed the frame');
+      if (expected === 96) for (const [x, y] of [[359, 146], [360, 333], [234, 239], [485, 240]]) {
+        const at = 3 * (720 * y + x);
+        lcd.rgb[at] ^= 1;
+        assert.throws(() => checkMeter(lcd, expected, 368 * 36, true), /focus frame/);
+        lcd.rgb[at] ^= 1;
+      }
     }
   }
+  dbgWrite(video, chart(0, 255, 255));
+  checkMeter(draw(1, 0), 16, 0, true);
   assert.ok(Buffer.from(draw(0, 1).rgb).equals(original.rgb), 'meter off restores the name');
+  checkMeter(draw(1, 0), 16, 0, true);
 });
 
 function renderMarks(peak, level, zebra, aspect = 1, widgets = 0) {
@@ -851,7 +859,7 @@ if (marks) test('E085 marks: nine LCD crops, widget precedence and guard cells',
   sample(745, true);
   const plain = renderMarks(0, 0, 0, 1, 1);
   const combined = renderMarks(1, 0, 2, 1, 1);
-  const meterPixels = process.env.E085_COMPACT_MARKS ? 1836 : 2820;
+  const meterPixels = process.env.E085_FRAME_MARKS ? 300 : 2820;
   assert.equal(plain.filter(Boolean).length, 52 * 18 + meterPixels + 16 * 18);
   assert.ok(combined.every((v, i) => !plain[i] || v === plain[i]));
   assert.equal(combined[120 * 448 + 180], 6);

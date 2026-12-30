@@ -96,7 +96,7 @@ function checkExif(p) {
 function controlsVersion() {
   const marker = main.toString('utf16le', 0x47dbe0, 0x47dbea);
   return ({ '%X.G\0': '1.G', '%X.H\0': '1.H', '%X.J\0': '1.J', '%X.K\0': '1.K',
-    '%X.N\0': '1.N', '%X.R\0': '1.R', '%X.U\0': '1.U', '%X.Y\0': '1.Y' })[marker] ?? null;
+    '%X.N\0': '1.N', '%X.R\0': '1.R', '%X.U\0': '1.U', '%X.X\0': '1.X' })[marker] ?? null;
 }
 
 function checkE085Exif(p, example) {
@@ -510,7 +510,7 @@ function checkMenu(installed, moved) {
   for (const [start, end, digest] of [
     [0x6ea71000, 0x6ea7172a, moved && !controlsVersion() ? '022fd6549998a8d63377af4a72aea4b90de6a9a3f5830994a4edf48bcfeba4a6'
       : 'bae304ba5bf0dce743b341c60e0f9e099bd0ec75833574ceb3576d53a2dd3e5d'],
-    [0x6ea75100, 0x6ea761c0, ['1.H', '1.J', '1.K', '1.N', '1.R', '1.U', '1.Y'].includes(controlsVersion())
+    [0x6ea75100, 0x6ea761c0, ['1.H', '1.J', '1.K', '1.N', '1.R', '1.U', '1.X'].includes(controlsVersion())
       ? 'f08fee661e860aa906a7347cb6316ca8fcfec2646c38adacce9580828242470d'
       : moved ? 'c2bdd53b4aec43ba28da0ee936f968d463fa92b2913ec0f0642e93567d226b8e'
       : 'bb266fe69898b45f2943f633f485c4f3280489d9e8cf3e80c19f5e2cd993577b'],
@@ -526,8 +526,8 @@ function checkOverlay(installed, meter, menu, marks, combined) {
   if (!installed) return;
   const [length, size, digest] = combined
     ? [3088, 40, '8b9d387aca1a2cbae1b17d06480bce7fed9d4f88b01bb20385c8f7d4e1d6211b']
-    : controlsVersion() === '1.Y'
-    ? [3100, 40, '157d9a652769c60cc3bcece8fc62a8d9630ddac165fa7cb5917ec5e15a717605']
+    : controlsVersion() === '1.X'
+    ? [2940, 40, 'd42c59269005cfac5f4c60807ba859d51a622990bcd4ecc8e195bb433c9c6593']
     : ['1.N', '1.R', '1.U'].includes(controlsVersion())
     ? [3016, 40, '27ce977e9b99841a6362eb2404996b6ea0e7dfa898d8acd1d328a858612210ae']
     : controlsVersion() === '1.K'
@@ -565,7 +565,7 @@ function checkBank() {
 
 function checkNoReader() {
   const body = controlsVersion();
-  if (['1.J', '1.K', '1.N', '1.R', '1.U', '1.Y'].includes(body)) {
+  if (['1.J', '1.K', '1.N', '1.R', '1.U', '1.X'].includes(body)) {
     assert.equal(Buffer.from(dbgRead(0x6f0703ef, 6)).toString('hex'), 'dc11c99fffcb', 'selector entry');
     assert.equal(createHash('sha256').update(dbgRead(0x6ea6cd00, 51)).digest('hex'),
       '30d32fb099d239362c17ee7fb59de5591c3066c7cc678b8327626388cda10c83', 'selector transition');

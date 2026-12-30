@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { A, CALL, callAt, readCells, replayFor } from './lv.mjs';
 import { boot, capture, display, enableAid, press, selectEnglish } from './session.mjs';
-import { compactMeter, filmBody } from './film-text.mjs';
+import { frameMeter, filmBody } from './film-text.mjs';
 import { checkLabel } from './overlay.mjs';
 import { checkMeter } from './meter.mjs';
 
@@ -32,7 +32,7 @@ function screen(lab, group, state, expected, preceding = expected) {
   if (expected === preceding) assert.equal(shown, active);
   assert.equal(e.r8(0x6ea7500a), expected);
   checkMeter(display(e, snap.pixels), shown === active ? expected : preceding, 0,
-    Boolean(process.env.E085_COMPACT_IMAGE) || compactMeter(e));
+    Boolean(process.env.E085_FRAME_IMAGE) || frameMeter(e));
 }
 
 // Supply luma inputs only. Neither the focus flag nor the meter record
@@ -45,10 +45,11 @@ function chart({ e }, contrast) {
     for (let x = 232; x < 488; x += 4) data[1600 * y + 2 * x] = 0;
   }
   for (const address of frames) e.wr(address, data);
-  assert.equal(replayFor(e, 200).why, 'labtime');
+  // Give the closing frame six contrast samples to travel its full range.
+  assert.equal(replayFor(e, frameMeter(e) && contrast === 255 ? 300 : 200).why, 'labtime');
 }
 
-const image = process.env.E085_COMPACT_IMAGE || process.env.E085_EXIF_IMAGE;
+const image = process.env.E085_FRAME_IMAGE || process.env.E085_EXIF_IMAGE;
 if (image) test('E085: Live Control MF drives the relative meter on the shooting LCD', async () => {
   const lab = await boot(image);
   const { e } = lab;

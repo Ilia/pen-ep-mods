@@ -52,6 +52,29 @@ the formatter omits those rows. If the full report is unavailable,
 record actual getter assertions and the gap. Never invent report rows.
 Keep the LCD, saved image and camera checks for each group.
 
+### BODY 1.X closing focus frame
+
+The owner found the 1.U `REL` label too large and too close to the
+subject. 1.X uses the four corners as the meter. The centre stays clear.
+The rectangle indicates the highest recent contrast in the centre,
+so use a fixed subject and keep the camera still.
+
+1. Confirm **BODY 1.X**. Keep IS OFF. Select 3:2, MF and **Focus meter**
+   in Custom A. Start with peaking and Zebra off.
+2. Aim at printed text. Focus slowly through sharp detail and back.
+   Look for all four sides growing from the corners, meeting without
+   gaps, then reopening as detail softens. Report a jump, delay or
+   flicker. There should be no `REL` text or separate bar.
+3. Turn peaking and Zebra back on. With Film name enabled, select a
+   named look. Check that the name stays put and the frame remains
+   readable. Cycle INFO to clean view and back, then return to AF.
+   Check that the frame clears and Face Priority returns.
+
+**Checked on the computer:** The new LCD check rejected the old 1.U bar.
+The 1.X overlay test checks both directions, a gap just below peak,
+the joins at peak, settings changes and a 15-character film name.
+Real lens response and how the motion looks on the LCD need the camera.
+
 ### BODY 1.U all ten ART previews
 
 **Camera result:** The owner confirmed Zebra, peaking, peaking colours,
@@ -85,9 +108,8 @@ Both returned to Natural after that restart.
 
 #### Remaining controls on 1.U
 
-1. Keep IS OFF. With the focus meter visible in MF, photograph the
-   whole LCD so the `REL` label can be compared with the camera text.
-   Note whether the label alone or the whole bar needs moving.
+1. Keep IS OFF. The owner supplied the 1.U photo. Use the
+   [closing frame check](#body-1x-closing-focus-frame) for its replacement.
 2. Cycle INFO to clean view and back. Switch back to AF and check
    Face Priority returns to its original setting. Half-press and release,
    then check that MENU opens on the first press.

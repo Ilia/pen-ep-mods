@@ -46,12 +46,43 @@ static unsigned sample_meter(word frame)
         unsigned best = meter.best - (meter.best >> 5);
         if (best < raw) best = raw;
         if (best < METER_FLOOR) best = METER_FLOOR;
+#ifdef FRAME_METER
+        /* Limit travel on sudden changes. A new peak would otherwise
+           close all four sides in one sample. Reset after MF is hidden. */
+        unsigned previous = meter.best ? meter.level : 0;
+        unsigned target = raw * METER_BAR / best;
+        if (target > previous + 16) target = previous + 16;
+        if (target + 16 < previous) target = previous - 16;
+        meter.level = target;
+        meter.best = best;
+#else
         meter.best = best;
         meter.level = raw * METER_BAR / best;
+#endif
     }
     return 1 + meter.level;
 }
 
+#ifdef FRAME_METER
+static void draw_meter(word plane, unsigned level)
+{
+    /* One quadrant mirrored across both axes. Keep the black end caps
+       until the two white strokes meet at each side's midpoint. */
+    unsigned width = METER_ARM + (64 - METER_ARM) * level / METER_BAR;
+    unsigned height = METER_ARM + (48 - METER_ARM) * level / METER_BAR;
+    unsigned cap = level != METER_BAR;
+    for (unsigned y = 0; y < height; y++) {
+        volatile byte *top = (volatile byte *)plane + (72 + y) * PITCH;
+        volatile byte *bottom = (volatile byte *)plane + (167 - y) * PITCH;
+        for (unsigned x = 0; x < (y < 3 ? width : 3); x++) {
+            byte ink = (x == 1 && y && y < height - cap) ||
+                       (y == 1 && x && x < width - cap) ? 1 : 4;
+            unsigned l = 116 + x, r = 243 - x;
+            top[l] = top[r] = bottom[l] = bottom[r] = ink;
+        }
+    }
+}
+#else
 static void corners(volatile byte *plane)
 {
     for (unsigned y = 0; y < METER_ARM; y++) {
@@ -70,25 +101,6 @@ static void draw_meter(word plane, unsigned level)
 {
     volatile byte *out = (volatile byte *)plane;
     corners(out);
-#ifdef COMPACT_METER
-    /* E085 format-9 R, E and L sampled offline. Each bit
-       covers two LCD columns. Keep the full 96 steps of the bar. */
-    static const word rel[] = {
-        0xf87e30, 0xcc6030, 0xc66030, 0xc66030, 0xfc7e30,
-        0xfc7e30, 0xc86030, 0xcc6030, 0xc46030, 0xc67f3f
-    };
-    volatile byte *start = out + 24 * PITCH + 116;
-    for (unsigned y = 0; y < 12; y++) {
-        volatile byte *row = start + y * PITCH;
-        for (unsigned x = 0; x < 128; x++) row[x] = 4;
-        if (y == 0 || y == 11) continue;
-        for (unsigned x = 0; x < 24; x++)
-            if (rel[y - 1] & (0x800000u >> x)) row[2 + x] = 1;
-        if (y == 1 || y == 10) continue;
-        for (unsigned x = 0; x < METER_BAR + 2; x++)
-            if (y == 2 || y == 9 || x <= level || x == METER_BAR + 1) row[28 + x] = 1;
-    }
-#else
     /* Above the measuring window, below the name, clear of the histogram. */
     volatile byte *start = out + 50 * PITCH + 110;
     for (unsigned y = 0; y < 18; y++) {
@@ -99,5 +111,5 @@ static void draw_meter(word plane, unsigned level)
             if (y == 2 || y == 15 || x <= level || x == METER_BAR + 1) row[40 + x] = 1;
     }
     for (unsigned i = 0; i < 3; i++) letter(start + 2 * PITCH + 3 + 12 * i, "REL"[i]);
-#endif
 }
+#endif

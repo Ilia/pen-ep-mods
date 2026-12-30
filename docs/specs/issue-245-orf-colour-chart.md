@@ -16,7 +16,31 @@ uv run --no-project --python 3.12 --with numpy --with pillow --with scikit-image
 
 `chart.sample(path, {"patch-id": (x, y, side)})` reads a registered, axis-aligned RGB JPEG using stored pixel coordinates, not EXIF display orientation. Supply integer bounds and a side divisible by four. `chart.errors(reference, reading)` compares corresponding sRGB patch medians by ID. Convert inputs to sRGB D65 first. This initial API expects trusted, pre-registered measurements, not arbitrary external reports.
 
-Tests cover all four Bayer phases, odd pitch, non-square layouts, black/white limits, JPEG interiors, clipping bounds, mismatched IDs and known ΔE00 values. No firmware changes or camera measurements. Donor validation, ORF encoding and independent decoding, registration, full chart groups and the interchange report are still outstanding. Do not put the bare mosaic on a card.
+Tests cover all four Bayer phases, odd pitch, non-square layouts, black/white limits, JPEG interiors, clipping bounds, mismatched IDs and known ΔE00 values. Do not put the bare mosaic on a card.
+
+## Reference strip round trip, 31 December 2026
+
+`orf_strip.assemble` requires a reviewed donor digest and two verified TIFF entry positions.
+It accepts one final little-endian strip, preserves its seven-byte prefix and replaces the byte count.
+`verify` decodes the completed ORF with LibRaw and checks every sample against the intended mosaic.
+Run from `camera/colour` with the local EPM2Mod checkout at `1a491e2a341a667bee605d041252389e422f36c3`:
+
+```sh
+EPM2MOD=/path/to/EPM2Mod uv run --no-project --python 3.12 --with rawpy --with numpy --with numba --with scikit-image --with pillow --with pytest python -B -m pytest -q test_reference_orf.py test_orf_strip.py
+```
+
+On Apple silicon use native `cpython-3.12-macos-aarch64-none` for the Numba wheels.
+With rawpy 0.28.0, Numba 0.68.1 and NumPy 2.5.5, both E-PM2 reference charts
+matched all 16,110,080 samples. No image was saved or sent to a camera.
+
+| Fixture | Bytes | SHA-256 |
+|---|---:|---|
+| A, both runs | 13,584,444 | `07a7c5958850539ef4527c8db60caab99f7490702a7ccf34ba6be4285ed35adb` |
+| B, blue field | 13,583,583 | `002a171eba3b542cc8c34621cc18a75bc0d62510ec776f629b2ce56b65a0bc48` |
+
+The test uses the reference project's encoder and original file. Its tag positions and levels are
+fixture-specific. Verify the E-P1 donor layout separately before encoding. Physical playback, chart
+registration, exposure groups and the interchange report remain open.
 
 ## What transfers
 

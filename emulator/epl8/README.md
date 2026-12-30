@@ -86,6 +86,15 @@ including any changes to unnamed rows. For corresponding checkpoints with
 no expected differences, omit `--expect`. See the
 [settings test procedure](../../docs/specs/issue-212-pen-camera.md#test-a-feature).
 
+For the [fourteen-slot regression](../../docs/specs/issue-209-epl8.md#revision-4-settings-regression),
+run from the repository root. Set `PEN_CAMERA=../firmware/camera/pen_camera.py`
+if the shared reader is in the neighbouring main checkout.
+
+```sh
+E126_ART_LIVE=1 UV_THREADPOOL_SIZE=1 node --test --test-concurrency=1 \
+  --test-name-pattern='E126 settings:' emulator/epl8/sd.test.mjs
+```
+
 Record the builds, commands, expected and observed differences in the test
 notes. If a report cannot be captured, assert actual guest getter or bank
 values and list unobserved settings and checkpoints. Never fill in rows.

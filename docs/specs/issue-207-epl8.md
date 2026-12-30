@@ -396,6 +396,12 @@ must give the same size and geometry digest as the four-crop build.
 
 ## Emulator and camera checks
 
+* Before staging and merging each E-PL8 change, [compare settings](../../emulator/epl8/README.md#compare-settings-before-staging-or-merging)
+  against stock or the last accepted build. Include cancel, confirm,
+  restart and fallback where relevant. [Revision 4 matched stock at
+  all 14 checkpoints](issue-209-epl8.md#revision-4-settings-regression)
+  including saved ART variants, Add Effects and hue. Repeat on the
+  integrated candidate alongside image, startup and recovery tests.
 * Assign Fn in Custom B. Both banks must show IDs 1, 3, 2, 4, 9, 5, 6,
   8, 7, 1, 3. The four new ratios produce identical shooting HUD pixels,
   so a screenshot alone cannot establish that the selection changed.

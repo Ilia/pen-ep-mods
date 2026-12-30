@@ -101,6 +101,51 @@ All five added instructions ran. The linker had 100% line and 96.97%
 branch coverage. The highest measured CRAP was 13.48 for the Python
 builder on the new mode alone, below 30.
 
+### Revision 4 settings regression
+
+Stock E126 1.1 and pinned `e-pl8-v27-crops-sd-14-4` matched at **14/14
+checkpoints** on 14 native boots in total. The emulator called MAIN
+`+291007` at idle and captured the guest's formatted text at `+1eb9`.
+All 28 reports passed `snapshot e-pl8`: IDs 0–851 and 1000–1016, five
+values each. The shared reader at `53700a4` passed all 40 `check`
+comparisons, including the 14 direct stock/candidate comparisons.
+
+Run from this worktree with the [shared reader](../../emulator/epl8/README.md#compare-settings-before-staging-or-merging)
+in the main checkout, the stock container, packed revision 4 and its
+`e-pl8-v27-crops-exif-2` parent available:
+
+```sh
+../.pen-heavy-tools/heavy.sh env PEN_CAMERA=../firmware/camera/pen_camera.py E126_ART_LIVE=1 UV_THREADPOOL_SIZE=1 node --test --test-concurrency=1 --test-name-pattern='E126 settings:' emulator/epl8/sd.test.mjs
+```
+
+The test uses the same Japanese M-mode starting state, menu contacts
+and FAT16 fixtures on each build. The following transitions were reviewed
+on stock before testing the candidate. Each change below affected **both
+current and user values**. All other rows and the remaining three values
+of each changed row stayed identical. Unnamed settings are listed by ID.
+
+| Checkpoint | Expected and observed |
+|---|---|
+| Idle twice, highlight ART14 II, MENU out of Filter Type | No change |
+| Confirm ART14 II and the first Add Effect | Picture Mode 2→122, 362 0→2, 394 and 397 0→1, Filter Type 1→2, Add Effects 0→1 |
+| OK → UP → INFO → RIGHT | 262 6→111, 294 9→111, ART14 hue 0→1 |
+| OK, then restart with all looks | No further change |
+| Confirm ART13 III and the first Add Effect | Picture Mode 122→121, 362 2→3, ART13 Filter Type 1→3, Add Effects 0→1; ART14 choices retained |
+| Restart on ART13 with all looks | No change |
+| Restart separately on ART13 and ART14 with both files absent | No change; mask `0x0fff` |
+| Restart on ART13 with bad magic, or ART14 with a truncated file | No change; masks `0x2fff` and `0x1fff` respectively |
+
+The full mask was `0x3fff`. Restarts used the emulator's saved 192 KiB
+RAM banks. This checks settings independently of the effective job
+variant. It cannot establish a physical power-off save, full rendering
+parity or the [four fallback JPEG/ORF pairs](#revision-4-hue-and-fallback).
+
+The first coverage run hit the host's 180 s session timeout. Allowing
+45 s per extra `REPORT` let the instrumented run finish. The settings,
+remount, shooting display and native TAKE regressions all passed.
+Targeted mutation testing caught 12/12 emulator and 6/6 regression
+changes, with no survivors. Maximum CRAP was 7 from V8 line coverage.
+
 ### Revision 3
 
 Spec SHA-256 `058467a554ddbef788624d604267ea5292c7cea881f369883a08afa31e525694`.

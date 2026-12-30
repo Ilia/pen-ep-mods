@@ -32,9 +32,10 @@ function session(t,trial,files,keys=[],config) {
   t.after(()=>rmSync(dir,{recursive:true,force:true}));
   const img = Array.isArray(files)?join(dir,'card.img'):files;
   if(Array.isArray(files)) writeFileSync(img,card(files,config));
+  const timeout=180000+keys.filter(k=>k==='REPORT').length*45000;
   const result = spawnSync(process.execPath,[boot,join(dir,'screen.png'),...(trial?['--candidate',trial]:[]),
     ...(/integration-[45]$/.test(trial) ? ['--assume-patched-head'] : []),
-    ...(img?['--card',img]:[]),...keys],{encoding:'utf8',timeout:180000});
+    ...(img?['--card',img]:[]),...keys],{encoding:'utf8',timeout});
   assert.ifError(result.error);
   assert.equal(result.status,0,result.stderr);
   const frames = result.stdout.trim().split('\n').map(line=>JSON.parse(line));
@@ -47,10 +48,12 @@ const baseline='e-pl8-v27-crops-exif-2';
 const bankImage=process.env.E126_PACKED_BANK==='1'?'e-pl8-v27-crops-sd-bank-4':baseline;
 const nativeBank={skip:bankImage===baseline&&!existsSync(`build/${baseline}/card/DCOLYMP/E1269999.BIN`)};
 const defaults=[0,8,12,20,4,12];
-const expanded=process.env.E126_ART_LIVE==='1'?'e-pl8-v27-crops-sd-14-4':
+const artLive='e-pl8-v27-crops-sd-14-4';
+const expanded=process.env.E126_ART_LIVE==='1'?artLive:
   process.env.E126_ART_SINGLE==='1'?'e-pl8-v27-crops-sd-14-3':
   process.env.E126_ART_PASSES==='1'?'e-pl8-v27-crops-sd-14-2':'e-pl8-v27-crops-sd-14';
 const has14=existsSync(`build/${expanded}/card/DCOLYMP/E1269999.BIN`);
+
 // The shared CLI checks all rows, including unlabelled settings and bank values.
 function settingsChecks(t){
   const dir=mkdtempSync('build/epl8-settings-');
@@ -78,6 +81,76 @@ function settingsChecks(t){
   }
   return {dir,capture,check};
 }
+
+// Reviewed on E126 1.1. Only current and user values changed. Include the
+// unnamed companion settings; the last three fields must stay identical.
+const art14Changes=[
+  {id:111,name:'Picture Mode',before:[2,2,2,2,0],after:[122,122,2,2,0]},
+  {id:362,name:null,before:[0,0,0,0,0],after:[2,2,0,0,0]},
+  {id:394,name:null,before:[0,0,0,0,0],after:[1,1,0,0,0]},
+  {id:397,name:null,before:[0,0,0,0,0],after:[1,1,0,0,0]},
+  {id:660,name:'ART14 Filter Type',before:[1,1,1,1,0],after:[2,2,1,1,0]},
+  {id:661,name:'ART14 Add Effects',before:[0,0,0,0,0],after:[1,1,0,0,0]},
+];
+const hueChanges=[
+  {id:262,name:null,before:[6,6,6,6,0],after:[111,111,6,6,0]},
+  {id:294,name:null,before:[9,9,9,9,0],after:[111,111,9,9,0]},
+  {id:662,name:'ART14 Hue',before:[0,0,0,0,0],after:[1,1,0,0,0]},
+];
+const art13Changes=[
+  {id:111,name:'Picture Mode',before:[122,122,2,2,0],after:[121,121,2,2,0]},
+  {id:362,name:null,before:[2,2,0,0,0],after:[3,3,0,0,0]},
+  {id:658,name:'ART13 Filter Type',before:[1,1,1,1,0],after:[3,3,1,1,0]},
+  {id:659,name:'ART13 Add Effects',before:[0,0,0,0,0],after:[1,1,0,0,0]},
+];
+test('E126 settings: preserve ART preferences across SD override, cancel and fallback',
+  {skip:process.env.E126_ART_LIVE!=='1'&&!existsSync(`build/${artLive}/card/DCOLYMP/E1269999.BIN`)},t=>{
+    const {dir,capture,check}=settingsChecks(t);
+    const full=Array.from({length:14},(_,i)=>lut(i));
+    const menu=['MENU','RIGHT','DOWN','DOWN','RIGHT'];
+    const effect=['OK','DOWN','RIGHT','DOWN','OK','OK','OK','MENU','REPORT'];
+    const img=join(dir,'card.img');
+    function replay(trial){
+      const label=trial??'stock';
+      const options=trial?['--native','--trial-sd-bank','1']:['--native'];
+      const banks14=join(dir,label+'-14'), banks13=join(dir,label+'-13');
+      function run(name,files,mask,keys){
+        writeFileSync(img,card(files));
+        const frames=session(t,trial,img,[...options,...keys]);
+        if(trial) for(const f of frames.filter(f=>f.key==='REPORT')) assert.equal(f.sdBank.mask,mask);
+        return capture(`${label}-${name}`,frames);
+      }
+      const first=run('select',full,0x3fff,['--save-settings',banks14,'REPORT','REPORT',
+        ...menu,'UP','UP','UP','RIGHT','RIGHT','DOWN','REPORT','MENU','REPORT',
+        'RIGHT','DOWN',...effect,'WAIT','OK','UP','INFO','RIGHT','REPORT','OK','REPORT']);
+      const [idle,repeat,preview,cancel,selected,hue,confirmed]=first;
+      for(const same of [repeat,preview,cancel]) check(idle,same);
+      check(cancel,selected,art14Changes);
+      check(selected,hue,hueChanges);
+      check(hue,confirmed);
+      const second=run('restart',full,0x3fff,['--settings',banks14,'--save-settings',banks13,
+        'REPORT',...menu,'UP','RIGHT','RIGHT','DOWN','DOWN',...effect]);
+      check(confirmed,second[0]);
+      check(second[0],second[1],art13Changes);
+      const results=[...first,...second];
+      for(const [name,files,mask,banks,previous] of [
+        ['both',full,0x3fff,banks13,second[1]],
+        ['missing13',full.slice(0,12),0xfff,banks13,second[1]],
+        ['missing14',full.slice(0,12),0xfff,banks14,confirmed],
+        ['invalid13',[...full.slice(0,12),Buffer.alloc(722),full[13]],0x2fff,banks13,second[1]],
+        ['invalid14',[...full.slice(0,13),full[13].subarray(0,721)],0x1fff,banks14,confirmed],
+      ]){
+        const [restored]=run(name,files,mask,['--settings',banks,'REPORT']);
+        check(previous,restored);
+        results.push(restored);
+      }
+      return results;
+    }
+    const stock=replay(),candidate=replay(artLive);
+    assert.equal(stock.length,14);
+    assert.equal(candidate.length,14);
+    stock.forEach((before,i)=>check(before,candidate[i]));
+  });
 test('E126 Picture Mode: all fourteen first-variant labels change independently',{skip:!has14},t=>{
   const keys=['--native','--trial-sd-bank','1','MENU','UP','RIGHT','DOWN','RIGHT','DOWN',
     'OK','MENU','OK','UP',...Array(20).fill('RIGHT')];

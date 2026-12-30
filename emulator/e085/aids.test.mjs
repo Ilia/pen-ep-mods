@@ -7,7 +7,7 @@ import test from 'node:test';
 import { setProbes } from '../../third_party/om-emu/emu/src/core/interp.mjs';
 import { A, BASE, CALL, callAt, openLab, replayFor, runStart, startupChecks } from './lv.mjs';
 import { boot, capture, display, enableAid, press, selectEnglish } from './session.mjs';
-import { checkLabel } from './overlay.mjs';
+import { checkFilmRow, checkLabel } from './overlay.mjs';
 import { filmBody, frameMeter, lcdMarks } from './film-text.mjs';
 import { checkBattery } from './percentage.mjs';
 import { liveMechanism } from './camtop.mjs';
@@ -177,17 +177,12 @@ function checkWidgets(lab, shift) {
   const lcd = display(lab.e, snap.pixels);
   const frame = frameMeter(lab.e);
   const battery = checkBattery(lcd.rgb, 100, frame);
-  checkMeter(lcd, 0, battery + 176 * 36 + 32, frame);
+  const film = checkFilmRow(lcd.rgb, 'LEICA M', frame);
+  checkMeter(lcd, 0, battery + film + 32, frame);
   for (const [x, colour] of [[300, [253, 0, 253]], [400, [254, 0, 0]]]) {
     const at = 3 * (720 * 240 + x + shift);
     assert.deepEqual([...lcd.rgb.subarray(at, at + 3)], colour);
   }
-  const hash = createHash('sha256');
-  for (let row = 56; row < 92; row++) {
-    const start = 3 * (720 * row + 272);
-    hash.update(lcd.rgb.subarray(start, start + 3 * 176));
-  }
-  assert.equal(hash.digest('hex'), '328cded386ae6c0074e15895a788fe78d68498d361aef9927839d145e8a250c4', 'film name');
 }
 
 const widgets = process.env.E085_WIDGETS_IMAGE;

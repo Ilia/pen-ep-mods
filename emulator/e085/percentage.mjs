@@ -13,7 +13,7 @@ const boxed = {
 };
 
 export function checkBattery(rgb, value, small) {
-  const [x, y, w, h] = small ? [24, 62, 72, 24] : [48, 12, 104, 36];
+  const [x, y, w, h] = small ? [24, 56, 72, 24] : [48, 12, 104, 36];
   const [pixels, digest] = (small ? outlined : boxed)[value];
   const hash = createHash('sha256');
   for (let row = y; row < y + h; row++) {

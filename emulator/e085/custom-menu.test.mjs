@@ -11,7 +11,7 @@ import { STOCK } from '../check_e085_lv.mjs';
 import { A, BASE, CALL, callAt, openLab, replayFor, runStart, startupChecks, stopAtIdle } from './lv.mjs';
 import { jmpBytes } from './frames.mjs';
 import { capture, display, plane, press } from './session.mjs';
-import { checkLabel } from './overlay.mjs';
+import { checkFilmRow, checkLabel } from './overlay.mjs';
 import { checkMeter } from './meter.mjs';
 import { checkHandoff } from './af-handoff.mjs';
 import { copyEnd, extension, resetCopy } from './reset-copy.mjs';
@@ -183,7 +183,7 @@ function toZebra(lab, expected, prefix) {
   choose(lab, expected, 413, 'DOWN', 1);
   keys(lab, 'LEFT DOWN DOWN DOWN RIGHT DOWN DOWN DOWN RIGHT');
   cursor(lab, 3, 25, 'film');
-  choose(lab, expected, 7042, 'DOWN', 1);
+  enableWidget(lab, expected, 7042, prefix);
   keys(lab, 'DOWN RIGHT');
   cursor(lab, 3, 26, 'battery');
   enableWidget(lab, expected, 7040, prefix);
@@ -267,7 +267,7 @@ if (baseline) test('E085: Zebra settings match the baseline through cancellation
       const prefix = join(dir, name);
       await zebraSettings(file, prefix);
       compare(`${prefix}-idle`, `${prefix}-repeat`);
-      for (const id of [7041, 7040]) {
+      for (const id of [7041, 7042, 7040]) {
         compare(`${prefix}-${id}-off`, `${prefix}-${id}-cancel`);
         compare(`${prefix}-${id}-off`, `${prefix}-${id}-on`);
         for (const point of ['off', 'cancel', 'on']) {
@@ -347,12 +347,9 @@ function shootingAids(lab, enabled) {
   assert.deepEqual([focus.ok, focus.d0], [true, 1]);
   if (!enabled) return checkLabel(e, snap, null);
   const lcd = display(e, snap.pixels);
-  checkMeter(lcd, 0, before.stats.img3, frameMeter(e));
-  for (let y = 56; y < 92; y++) {
-    const offset = (y * 720 + 272) * 3;
-    assert.deepEqual(lcd.rgb.subarray(offset, offset + 176 * 3),
-      before.rgb.subarray(offset, offset + 176 * 3), `film name under MF, row ${y}`);
-  }
+  const frame = frameMeter(e);
+  checkMeter(lcd, 0, before.stats.img3, frame);
+  assert.equal(checkFilmRow(lcd.rgb, 'LEICA M', frame), before.stats.img3);
 }
 
 // Crops of the unobstructed 100% and 50% glyphs. A stock icon can

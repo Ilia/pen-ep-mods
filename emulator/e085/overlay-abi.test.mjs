@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { checkLabel } from './overlay.mjs';
+import { checkFilmRow, checkLabel } from './overlay.mjs';
 import { checkMeter } from './meter.mjs';
 import { checkBattery } from './percentage.mjs';
 import { display } from './screen.mjs';
@@ -243,7 +243,7 @@ if (binary) test('E085 overlay: compare the final pixels, including damage from 
   init();
   const store = new Map([[reg - 16, 9], [0x9a900384, 0x8080fe], [0x9a900390, 0x808000],
     [0x9a900404, 0x0f80807f]]);
-  const e = { r32: ld32, store, rd: (a, n) => bytes(a === 0x40000000 + af ? af : a + 0x40000000, n) };
+  const e = { r32: ld32, store, rd: (a, n) => bytes(a === tick ? tick : a === 0x40000000 + af ? af : a + 0x40000000, n) };
   const snap = { pixels: Buffer.alloc(720 * 480) };
   const names = ['LEICA M', 'PRO-MIST', 'ORANGE & TEAL', 'EVERYTHING', 'TRI-X 400', 'CINE 800', null, 'Portra 400'];
   for (const [i, label] of [...names, ...Array.from({ length: 6 }, (_, j) => `CUSTOM ${j + 1}`)].entries()) {
@@ -651,7 +651,7 @@ test('E085 battery: small outlined percentages leave the scene visible', () => {
     for (const [i, ink] of data.entries()) {
       if (!ink) continue;
       const x = i % 448, y = Math.floor(i / 448);
-      assert.ok(x >= 12 && x < 48 && y >= 31 && y < 43, 'battery outside the upper-left label');
+      assert.ok(x >= 12 && x < 48 && y >= 28 && y < 40, 'battery outside the upper-left label');
       if (ink === 1) white.push(i);
       else {
         assert.equal(ink, 4);
@@ -662,12 +662,54 @@ test('E085 battery: small outlined percentages leave the scene visible', () => {
     const digits = String(value);
     const advance = [...digits].reduce((n, c) => n + (c === '1' ? 5 : 8), 0);
     assert.equal(Math.max(...white.map(i => i % 448)), 13 + advance + 9, `${value}% width`);
-    assert.equal(Math.floor(white[0] / 448), 32);
-    assert.equal(Math.floor(white.at(-1) / 448), 41);
+    assert.equal(Math.floor(white[0] / 448), 29);
+    assert.equal(Math.floor(white.at(-1) / 448), 38);
     for (const i of white) for (const d of [-448, -1, 1, 448]) assert.ok(data[i + d], 'missing outline');
     rasters.add(white.join(','));
   }
   assert.equal(rasters.size, 100);
+});
+
+test('E085 film name: outlined text below the battery clears the stock AF icon', () => {
+  initFrame();
+  st16(source, 512);
+  st16(level, 100);
+  sample(745, true);
+  const draw = (percent, film) => {
+    const plane = execute(tick, 100, af, undefined, [percent, 0, film, 0, 0, 0, 1]);
+    assert.equal(execute(commit), plane);
+    return bytes(plane, size);
+  };
+  const battery = draw(1, 0);
+  for (const label of ['LEICA M', 'PRO-MIST', 'ORANGE & TEAL', 'EVERYTHING', 'TRI-X 400', 'CINE 800',
+    'Portra 400', 'MMMMMMMMMMMMMMM']) {
+    dbgWrite(name, Buffer.from(label + '\0'));
+    const both = draw(1, 1);
+    const film = draw(0, 1);
+    if (label.length < 15) {
+      const store = new Map([[reg, ld32(reg) >>> 0], [reg - 16, 8], [0x9a900384, 0x8080fe], [0x9a900390, 0x808000]]);
+      const lcd = display({ store, rd: (a, n) => bytes(a + 0x40000000, n) }, Buffer.alloc(720 * 480));
+      assert.equal(checkFilmRow(lcd.rgb, label, true), lcd.stats.img3);
+      lcd.rgb[3 * (86 * 720 + 30)] ^= 1;
+      assert.throws(() => checkFilmRow(lcd.rgb, label, true), /on LCD/);
+    }
+    const white = [];
+    for (const [i, ink] of film.entries()) {
+      assert.equal(both[i], ink || battery[i]);
+      if (!ink) continue;
+      const x = i % 448, y = Math.floor(i / 448);
+      assert.ok(x >= 12 && x < 178 && y >= 42 && y < 54, 'film name outside second row');
+      if (ink === 1) white.push(i);
+      else {
+        assert.equal(ink, 4);
+        assert.ok([-448, -1, 1, 448].some(d => film[i + d] === 1), 'black film panel');
+      }
+    }
+    assert.equal(Math.min(...white.map(i => i % 448)), 13);
+    assert.equal(Math.floor(white[0] / 448), 43);
+    assert.equal(Math.floor(white.at(-1) / 448), 52);
+    assert.ok(draw(1, 0).equals(battery), 'film switch left stale pixels');
+  }
 });
 
 test('E085 focus frame: four sides close and reopen without disturbing the film name', () => {
@@ -681,8 +723,9 @@ test('E085 focus frame: four sides close and reopen without disturbing the film 
     return display({ store, rd: (a, n) => bytes(a + 0x40000000, n) }, Buffer.alloc(720 * 480));
   };
   const original = draw(0, 1);
-  const rows = lcd => lcd.rgb.subarray(56 * 2160, 92 * 2160);
-  assert.equal(original.stats.img3, 368 * 36);
+  const rows = lcd => lcd.rgb.subarray(84 * 2160, 108 * 2160);
+  const labelPixels = checkFilmRow(original.rgb, 'ABCDEFGHIJKLMNO', true);
+  assert.equal(original.stats.img3, labelPixels);
   // After the peak, 1470 / 1483 is just below full. Keep a gap on
   // every side until the next peak, even at the penultimate level.
   for (const [contrast, levels] of [[0, [0]], [255, [16, 32, 48, 64, 80, 96]],
@@ -690,13 +733,13 @@ test('E085 focus frame: four sides close and reopen without disturbing the film 
     dbgWrite(video, chart(0, contrast, contrast));
     for (const expected of levels) {
       const lcd = draw(1, 1);
-      checkMeter(lcd, expected, 368 * 36, true);
+      checkMeter(lcd, expected, labelPixels, true);
       assert.ok(Buffer.from(rows(lcd)).equals(rows(original)), 'film name moved');
       assert.ok(Buffer.from(draw(1, 1).rgb).equals(lcd.rgb), 'skipped sample changed the frame');
       if (expected === 96) for (const [x, y] of [[359, 146], [360, 333], [234, 239], [485, 240]]) {
         const at = 3 * (720 * y + x);
         lcd.rgb[at] ^= 1;
-        assert.throws(() => checkMeter(lcd, expected, 368 * 36, true), /focus frame/);
+        assert.throws(() => checkMeter(lcd, expected, labelPixels, true), /focus frame/);
         lcd.rgb[at] ^= 1;
       }
     }
@@ -909,8 +952,8 @@ if (marks) test('E085 marks: nine LCD crops, widget precedence and guard cells',
   sample(745, true);
   const plain = renderMarks(0, 0, 0, 1, 1);
   const combined = renderMarks(1, 0, 2, 1, 1);
-  const widgets = process.env.E085_FRAME_MARKS ? 272 + 300 : 52 * 18 + 2820;
-  assert.equal(plain.filter(Boolean).length, widgets + 16 * 18);
+  const widgets = process.env.E085_FRAME_MARKS ? 272 + 300 + 74 : 52 * 18 + 2820 + 16 * 18;
+  assert.equal(plain.filter(Boolean).length, widgets);
   assert.ok(combined.every((v, i) => !plain[i] || v === plain[i]));
   assert.equal(combined[120 * 448 + 180], 6);
 });

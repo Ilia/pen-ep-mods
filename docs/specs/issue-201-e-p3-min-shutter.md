@@ -588,7 +588,8 @@ reservation remain unverified. Keep this revision off the camera.
 | `builds/e-p3-v27-controls-preview.json` | `d82eddbf45001f0dedefb47703a120d0000fd9324008dc5d9ad94c82e427e375` | yes | on camera, BODY 1.U, Zebra and peaking passed, meter responds, REL font and position need correction, no LUT reader |
 | `builds/e-p3-v27-controls-compact.json` at `d04187b` | `055472920819854bea2c8134c1e466fff1390b7ad460ad644176d94b49b1b125` | yes | superseded, BODY 1.Y, compact REL bar, never on camera |
 | `builds/e-p3-v27-controls-frame.json` at `7e97b08` | `06142b17f5f11f191e2a843873a773c3c294552b38c8e9b599b519e0c5dba3bb` | yes | superseded, BODY 1.X, frame only, never on camera |
-| `builds/e-p3-v27-controls-frame.json` | `b6c13c820873fbb686534f2ad4b10da01ac286ca516d7a9d87af349b3a0f7178` | yes | superseded, BODY 1.X, closing frame and transparent Battery %, never on camera |
+| `builds/e-p3-v27-controls-frame.json` at `eab7ab0` | `b6c13c820873fbb686534f2ad4b10da01ac286ca516d7a9d87af349b3a0f7178` | yes | superseded, BODY 1.X, closing frame and transparent Battery %, never on camera |
+| `builds/e-p3-v27-controls-frame.json` | `389779b82d123c055020903d1d1a7bbbb7b8fadf01f52ddfd1b4e99f0114f1de` | yes | built, BODY 1.X, closing frame and stacked Battery % and Film name, validation in progress |
 
 ### Group 2: BODY 1.X
 
@@ -623,12 +624,24 @@ frame-only image passed the corrected replay.
 The owner also requested smaller battery lettering without a black box.
 The linked test rejected the old panel on the frame-only image. The
 revised 1.X uses ten rows of numerals based on the E085 format-9 font,
-adjusted for the doubled pixels. White ink starts at LCD (26, 64) in
-line with MF and ISO, below the native icon. Its height drops from 28
+adjusted for the doubled pixels. White ink aligns with MF and ISO,
+below the native icon. Its height drops from 28
 to 20 pixels. Only the four neighbours of each stroke get black ink;
 the remaining pixels retain the scene or shooting marks. The linked test
 checked all 100 percentages. The five-widget LCD replay passed with a
-1,088-pixel 100% reading, down from 3,744. The overlay takes 3,292 of
+1,088-pixel 100% reading, down from 3,744.
+
+The owner then asked for Film name below Battery %. The second-row
+check failed on `eab7ab0` because the old name still occupied the
+top centre. The current `caption.h` shares the outlined type between
+the two rows. Ink starts at x=26 and occupies y=58–77 and y=86–105,
+leaving four clear rows between the outlines and space for the stock
+AF icon below. Either row can be hidden without moving the other.
+The linked checks cover all seven built-in labels, case conversion,
+15-character names, both switches and the moving focus frame. The
+packed five-widget LCD also passed with the bus address alias.
+
+The overlay takes 3,592 of
 4,096 bytes. An independent comparison of all 46,596,160 bytes against
 1.U found only the overlay, BODY letter and MAIN checksum changed.
 
@@ -641,13 +654,14 @@ python3 -I tools/make.py builds/e-p3-v27-controls-frame.json
 
 #### Compare settings on 1.U and 1.X
 
-All 13 paired checkpoints matched: idle twice, off/cancel/on for Focus
-meter and Battery % separately, off/cancel/high for Zebra, live view and
-flash-only restart. `pen_camera.py` checked 26 complete 616-row reports
+The battery-only revision matched at 13 paired checkpoints: idle twice,
+off/cancel/on for Focus meter and Battery % separately, off/cancel/high
+for Zebra, live view and flash-only restart. `pen_camera.py` checked 26 complete 616-row reports
 with five values per row. The guest getters checked 7040–7045 separately.
 MENU kept each widget off, OK turned it on and both stayed on at restart.
 Neither widget changed a native row. The setup changes were limited to
-410, 413, 580 and 1012 as on 1.U. The full reports run separately from
+410, 413, 580 and 1012 as on 1.U. The stacked revision adds off, MENU
+and OK for Film name. The full reports run separately from
 the timing checks. Use the pinned files from the table above:
 
 ```sh

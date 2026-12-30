@@ -68,18 +68,21 @@ so use a fixed subject and keep the camera still.
    Look for all four sides growing from the corners, meeting without
    gaps, then reopening as detail softens. Report a jump, delay or
    flicker. There should be no `REL` text or separate bar.
-3. Turn peaking and Zebra back on. With Film name enabled, select a
-   named look. Check that the name stays put and the frame remains
-   readable. Cycle INFO to clean view and back, then return to AF.
+3. Turn peaking and Zebra back on. Enable **Film name** in Custom D
+   and select ORANGE & TEAL. Check the name directly under the
+   percentage against a bright and a dark scene. It should have no
+   panel. Check that the frame stays readable.
+   Cycle INFO to clean view and back, then return to AF.
    Check that the frame clears and Face Priority returns.
 
 **Checked on the computer:** The new LCD check rejected the old 1.U bar.
 The 1.X overlay test checks both directions, a gap just below peak,
 the joins at peak, settings changes and a 15-character film name.
 The battery test rejected the old panel and checked all 100 readings
-for a clear background and a thin outline. [Settings matched 1.U](../specs/issue-201-e-p3-min-shutter.md#compare-settings-on-1u-and-1x)
-at 13 checkpoints, including cancelling and saving each widget and
-restarting with both enabled. Real lens response, motion
+for a clear background and a thin outline. The film label test rejected
+the old top-centre panel and checked all seven named looks, including
+with Battery % off. See the [settings comparison](../specs/issue-201-e-p3-min-shutter.md#compare-settings-on-1u-and-1x).
+Real lens response, motion
 and readability against a moving scene need the camera.
 
 ### BODY 1.U all ten ART previews

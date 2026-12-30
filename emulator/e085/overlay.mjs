@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { display } from './screen.mjs';
+import { frameMeter } from './film-text.mjs';
 
 // Independent raster of the SDK 5x7 glyphs at 4x LCD scale. Check the
 // final composite: an intact img3 can be covered by a higher stock layer.
@@ -20,6 +21,32 @@ const labels = {
   'CUSTOM 6': '2d66a96f52f1d94ae779212d6d31a7b656c942f3b53bcf13193fa89188ecd070',
 };
 
+// Independently rasterised on neutral video. Include the spaces and
+// transparent surround to catch a panel or a higher stock layer.
+const outlined = {
+  'LEICA M': [1688, 'f45630cc1e90961e6335e2211304809c2d888f682c1a41b9be8f7d360a531338'],
+  'PRO-MIST': [2176, '6b0469a7c8bca2d82935b31f69fcc5ed0f76bf06e98869d779dbffc33b0f4772'],
+  'ORANGE & TEAL': [3376, 'dbd88d680ebf74d0746816b8679c3e2def7303c8edecb6f304446185df87cffa'],
+  'EVERYTHING': [2980, '6a433ff49098f1d8803c9aeae5113db82dea0f09073a260984b3f0cb3fc0d65f'],
+  'TRI-X 400': [1916, '7784e15ffaa7f4b201e1c8cc078c977c2bfd9dc9273a0fd7cd514e4e6e04849b'],
+  'CINE 800': [2016, '767bd9a9db0f9c4f2000cfa3539af22e1bbf1199b309df35b865bd71355b5a82'],
+  'PORTRA 400': [2640, 'a90a4b2ac4512b190c38756e7f4c6beb0ab8aaf2f8e1d249974f756676933867'],
+  'ABCDEFGHIJKLMNO': [4628, '04f632ae52494377f54a349775973af97f5c825c778df7bedf5f369fdaafcb71'],
+};
+
+export function checkFilmRow(rgb, name, small) {
+  const width = small ? 360 : 24 * name.length + 8;
+  const left = small ? 24 : (720 - width) / 2;
+  const [pixels, digest] = small ? outlined[name.toUpperCase()] : [width * 36, labels[name.toUpperCase()]];
+  const hash = createHash('sha256');
+  for (let y = small ? 84 : 56; y < (small ? 108 : 92); y++) {
+    const start = 3 * (y * 720 + left);
+    hash.update(rgb.subarray(start, start + 3 * width));
+  }
+  assert.equal(hash.digest('hex'), digest, `${name} on LCD`);
+  return pixels;
+}
+
 export function checkLabel(e, snap, name) {
   const active = e.r32(0x6ea75000) >>> 0;
   const address = e.store.get(0x9a900040) >>> 0;
@@ -33,12 +60,5 @@ export function checkLabel(e, snap, name) {
   }
   assert.ok(buffers.includes(active), `no plane for ${name}`);
   assert.equal(address, active, 'LCD is not showing the published plane');
-  const width = 24 * name.length + 8, left = (720 - width) / 2;
-  assert.equal(stats.img3, width * 36, 'label area');
-  const hash = createHash('sha256');
-  for (let y = 56; y < 92; y++) {
-    const start = 3 * (y * 720 + left);
-    hash.update(rgb.subarray(start, start + 3 * width));
-  }
-  assert.equal(hash.digest('hex'), labels[name.toUpperCase()], `${name} on LCD`);
+  assert.equal(stats.img3, checkFilmRow(rgb, name, frameMeter(e)), 'label area');
 }

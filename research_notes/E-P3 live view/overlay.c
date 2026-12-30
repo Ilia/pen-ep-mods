@@ -57,6 +57,9 @@ static int displayed(void)
 }
 
 /* Stock white (1), black (4). Never borrow green or orange. */
+#ifdef FRAME_METER
+#include "caption.h"
+#else
 static void letter(volatile byte *out, unsigned c)
 {
     if (c >= 'a' && c <= 'z') c -= 'a' - 'A';
@@ -74,6 +77,8 @@ static void letter(volatile byte *out, unsigned c)
     }
 }
 
+#endif
+
 #ifdef WITH_METER
 #include "meter.h"
 #endif
@@ -84,6 +89,7 @@ static void letter(volatile byte *out, unsigned c)
 #include "marks.h"
 #endif
 
+#ifndef FRAME_METER
 static void label(word plane, const byte *name)
 {
 #ifndef WITH_MARKS
@@ -101,6 +107,7 @@ static void label(word plane, const byte *name)
         for (unsigned x = 0; x < 12 * n + 4; x++) start[y * PITCH + x] = 4;
     for (unsigned i = 0; i < n; i++) letter(start + 2 * PITCH + 3 + 12 * i, name[i]);
 }
+#endif
 
 void prepare(void)
 {

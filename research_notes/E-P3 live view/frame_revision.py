@@ -9,8 +9,8 @@ from build_overlay import BODIES, ROOT, TICK, apply, check_ranges, link, source,
 from custom_rows import checked
 
 PARENT = "c15c7899e6546801d9b579e25d16facf8df345570e0aae5240f14c2e55a2b297"
-OVERLAY = "6c3b069d83b7b44162b28045d6e7a4060030d534d6735a2d51e45b3216aed73c"
-PIN = "b6c13c820873fbb686534f2ad4b10da01ac286ca516d7a9d87af349b3a0f7178"
+OVERLAY = "deb437a599f5c4a3ba77ee8fb9571263d08fda806f4d0ab7e97f7c12c04080ea"
+PIN = "389779b82d123c055020903d1d1a7bbbb7b8fadf01f52ddfd1b4e99f0114f1de"
 
 
 def build():
@@ -23,7 +23,7 @@ def build():
     if sha256(code).hexdigest() != OVERLAY:
         raise ValueError("unexpected focus frame overlay")
     ops[515] = checked(unpack(stock)[0][0].code, TICK, b"\xff" * len(code), code,
-                       "Close all four MF sides as contrast rises and outline smaller battery digits over video")
+                       "Close all four MF sides and draw the film name below Battery % with transparent lettering")
     ops[8].update(new="%X.X\0".encode("utf-16le").hex(), note="Display BODY 1.X in Setup > Firmware")
     check_ranges(ops)
     image, edits = apply(stock, ops)
@@ -33,7 +33,7 @@ def build():
     if sha256(image).hexdigest() != PIN:
         raise ValueError("BODY 1.X differs from the focus frame trial")
     return dict(name="e-p3-v27-controls-frame", stock=name, stock_sha256=digest, ops=ops, sha256=PIN,
-                description="#201: E-P3 Group 2, BODY 1.X. Closing MF focus frame and transparent battery percentage. No LUT reader.")
+                description="#201: E-P3 Group 2, BODY 1.X. Closing MF frame, outlined Battery % and Film name. No LUT reader.")
 
 
 if __name__ == "__main__":

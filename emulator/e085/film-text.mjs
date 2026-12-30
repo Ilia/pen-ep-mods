@@ -53,6 +53,7 @@ export function filmBody(e) {
 
 function combinedMarker(version) {
   if (version === 'bank') return '2.7\0\0';
+  if (version === 'mist') return '%X.R\0';
   if (version === 'steady') return '%X.N\0';
   if (version === 'zebra') return '%X.K\0';
   if (version === 'display') return '%X.J\0';
@@ -67,11 +68,13 @@ export function liveControls(e) {
   return ['dd070200000000', 'dd110200000000'].includes(Buffer.from(e.rd(0x6ea6d003, 7)).toString('hex'));
 }
 
-// 1.J, 1.K and 1.N have the same prepare call. Identify the linked code
+// 1.J onwards have the same prepare call. Identify the linked code
 // independently of the version string and any pixels under test.
 function lcdRevision(e) {
   const digest = n => createHash('sha256').update(e.rd(0x6ea6d000, n)).digest('hex');
-  if (digest(3016) === '27ce977e9b99841a6362eb2404996b6ea0e7dfa898d8acd1d328a858612210ae') return 'steady';
+  if (digest(3016) === '27ce977e9b99841a6362eb2404996b6ea0e7dfa898d8acd1d328a858612210ae') {
+    return e.r32(0x6e9e36d4) === 0x6e8a194b ? 'mist' : 'steady';
+  }
   if (digest(2988) === '3b51651a742a3e37964fc6b567d6a49d4f3a30afa53ae8e542aab7fbf74268e1') return 'zebra';
   return null;
 }

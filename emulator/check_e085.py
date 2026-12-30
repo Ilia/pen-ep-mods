@@ -146,7 +146,7 @@ def combined_body(main: bytes) -> bool:
 
 
 def controls_trial(main: bytes) -> str:
-    for version in ("G", "H", "J", "K", "N"):
+    for version in ("G", "H", "J", "K", "N", "R"):
         if main[0x47DBE0:0x47DBEA] == f"%X.{version}\0".encode("utf-16le"):
             return version
     return ""
@@ -190,6 +190,10 @@ def check_live_controls(image: Path) -> None:
                 run_replays(image, "E085_REFRESH_IMAGE", {
                     "aids.test.mjs": "E085: Zebra stays visible when DISPLAY interrupts a MOV redraw",
                 })
+                if digest != "3bf5adf8480a843255f80d025d1306f60bac9cb3f6c0be559340150c91044e9a":
+                    run_replays(image, "E085_MIST_IMAGE", {
+                        "drive.test.mjs": "E085: PRO-MIST updates as often as ART 1 in A mode",
+                    })
 
 
 def check_loadprobe(stock: bytes, main: bytes, mode: str, image: Path) -> None:
@@ -286,7 +290,8 @@ def check_descriptions(stock: bytes, main: bytes, image: Path) -> None:
             })
         if trial:
             variable = {"G": "E085_CONTROLS_IMAGE", "H": "E085_REVISED_IMAGE",
-                        "J": "E085_DISPLAY_IMAGE", "K": "E085_ZEBRA_TRIAL", "N": "E085_STEADY_TRIAL"}[trial]
+                        "J": "E085_DISPLAY_IMAGE", "K": "E085_ZEBRA_TRIAL", "N": "E085_STEADY_TRIAL",
+                        "R": "E085_MIST_TRIAL"}[trial]
             run_replays(image, variable, {
                 "raw-capture.test.mjs": f"E085: BODY 1.{trial} ignores LUT files and saves built-in names in RAW and JPEG",
                 "version.test.mjs": f"E085: Setup shows BODY 1.{trial} and preserves the other component formats",

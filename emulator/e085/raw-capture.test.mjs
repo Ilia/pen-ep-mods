@@ -11,8 +11,9 @@ import { runStart } from './lv.mjs';
 const revised = process.env.E085_REVISED_IMAGE;
 const zebraTrial = process.env.E085_ZEBRA_TRIAL;
 const steadyTrial = process.env.E085_STEADY_TRIAL;
-const controls = steadyTrial || zebraTrial || process.env.E085_DISPLAY_IMAGE || revised || process.env.E085_CONTROLS_IMAGE;
-const trialVersion = steadyTrial ? 'N' : zebraTrial ? 'K' : process.env.E085_DISPLAY_IMAGE ? 'J' : revised ? 'H' : 'G';
+const mistTrial = process.env.E085_MIST_TRIAL;
+const controls = mistTrial || steadyTrial || zebraTrial || process.env.E085_DISPLAY_IMAGE || revised || process.env.E085_CONTROLS_IMAGE;
+const trialVersion = mistTrial ? 'R' : steadyTrial ? 'N' : zebraTrial ? 'K' : process.env.E085_DISPLAY_IMAGE ? 'J' : revised ? 'H' : 'G';
 const candidate = controls || process.env.E085_EXIF_IMAGE;
 const names = [undefined, 'Card 1', 'Card 2', 'Card 3', 'Card 4', 'Card 5', 'Card 6', undefined, 'Portra 400'];
 const shots = [

@@ -1,7 +1,9 @@
 // Exercise both Drive directions through Live Control. The GUI setter
 // alone accepts values even when the menu would skip them.
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import test from 'node:test';
+import { setProbes } from '../../third_party/om-emu/emu/src/core/interp.mjs';
 import { STOCK } from '../check_e085_lv.mjs';
 import { A, CALL, CELLS, callAt, replayFor } from './lv.mjs';
 import { boot, capture, dialSample, enableAid, press, selectEnglish } from './session.mjs';
@@ -61,6 +63,31 @@ function checkPreview({ e, cpu, frames }, mode, ticks = stockTicks[mode] ?? 1) {
   assert.ok(e.labMs() - start >= 1000 && wakes >= 59 && frames.commands - commands >= 170,
     `Picture Mode ${mode}: ${wakes} wakes, ${frames.commands - commands} command 7 submissions`);
   assert.ok(longest <= ticks * 16.683 + 2, `Picture Mode ${mode}: ${longest} ms between img1 updates`);
+  return wakes;
+}
+
+// A direct preview bypass could rotate img1 while dropping the soft layer.
+// Watch the native submission AND return, not just the colour hook.
+function checkMist(lab) {
+  const { e, cpu } = lab;
+  let sent = 0, done = 0;
+  setProbes([0x6e8a1dd9, 0x6e8a1de0], pc => {
+    if (pc === 0x6e8a1dd9) {
+      assert.equal(sent, done, 'previous blend still outstanding');
+      const job = cpu.R[6] >>> 0;
+      assert.deepEqual([e.r8(0x606062a8), e.r16(job + 32), e.r16(job + 34)], [69, 218, 38]);
+      sent++;
+    } else {
+      assert.equal(cpu.R[0], 0, 'blend failed');
+      done++;
+    }
+  });
+  try {
+    const wakes = checkPreview(lab, 101, 1);
+    assert.ok(Math.abs(done - wakes) <= 1 && Math.abs(sent - wakes) <= 1, `${sent}/${done} blends for ${wakes} wakes`);
+  } finally {
+    setProbes([], null);
+  }
 }
 
 const mist = process.env.E085_MIST_IMAGE;
@@ -72,8 +99,15 @@ if (mist) test('E085: PRO-MIST updates as often as ART 1 in A mode', async () =>
   for (const [mode, keys] of [[100, 'OK UP RIGHT RIGHT RIGHT RIGHT RIGHT OK'], [101, 'OK RIGHT OK']]) {
     for (const key of keys.split(' ')) press(lab, key);
     checkDrive(lab, mode, 0);
-    checkPreview(lab, mode, 1);
+    if (mode === 100) checkPreview(lab, mode, 1);
+    else checkMist(lab);
   }
+  // All 29 entries, including the alternate Soft Focus code 78.
+  assert.equal(createHash('sha256').update(lab.e.rd(0x6e9e36d4, 116)).digest('hex'),
+    'ec8cb6901310f7f58dace6cf8b56db38e08538d76429e5ce4b7c803e567d387e');
+  for (const key of ['OK', 'LEFT', 'OK']) press(lab, key);
+  checkDrive(lab, 100, 0);
+  checkPreview(lab, 100);
 });
 
 // Apply the same Natural preview limits with Zebra enabled. Keep the

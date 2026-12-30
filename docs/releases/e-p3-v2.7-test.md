@@ -2,7 +2,7 @@
 
 ## Grouped camera trials
 
-**[BODY 1.N stopped blinking](#body-1n-blinking). Check PRO-MIST before combined 2.7.** The E-PL8 failed on camera
+**[BODY 1.N stopped blinking](#body-1n-blinking). Check [PRO-MIST on 1.R](#body-1r-pro-mist-preview) before combined 2.7.** The E-PL8 failed on camera
 after emulator passes. Separate the new SD reader from the display
 changes. An empty card alone does not skip the reader's file opens.
 
@@ -51,6 +51,23 @@ and IS (425) as relevant. Read 7040–7045 with the guest info getter:
 the formatter omits those rows. If the full report is unavailable,
 record actual getter assertions and the gap. Never invent report rows.
 Keep the LCD, saved image and camera checks for each group.
+
+### BODY 1.R PRO-MIST preview
+
+On 1.N, ART 1 was smooth and PRO-MIST was slow even with Zebra off.
+The [preview replay](../specs/issue-201-e-p3-min-shutter.md#group-2-body-1r)
+checks buffer changes and blend jobs. Only the camera can show whether
+the processor keeps up, the soft effect looks right and the LCD stays
+smooth while panning.
+
+1. Confirm BODY 1.R. Keep IS OFF. In A, 4:3, single drive, leave Zebra
+   and the other aids off. In daylight, pan past the same detailed edge
+   in Natural, ART 1, PRO-MIST and ART 1 again. Keep the shutter released.
+2. On PRO-MIST, check that bright edges still look soft. Half-press,
+   release, then shoot one RAW+JPEG pair. Check review, save, return to
+   live view and the first MENU press.
+3. Power off normally and restart. Note the selected Picture Mode.
+   [Settings comparison and restart limits](../specs/issue-201-e-p3-min-shutter.md#compare-settings-on-1n-and-1r).
 
 ### BODY 1.N blinking
 

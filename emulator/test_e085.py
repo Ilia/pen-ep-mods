@@ -226,7 +226,7 @@ class Reports(unittest.TestCase):
                     self.assertEqual(run.call_args.args[2], tests)
 
     def test_combined_build_requires_stabiliser_even_if_the_entire_patch_was_removed(self):
-        for version in [*"IEAFWLCVSTOMBZGHJKN", "2.7"]:
+        for version in [*"IEAFWLCVSTOMBZGHJKNR", "2.7"]:
             stock = bytes(0x8FEDAA if version in "IE" else 0x47DBEA)
             marker = "2.7\0\0" if version == "2.7" else f"%X.{version}\0"
             candidate = stock[:-10] + marker.encode("utf-16le")
@@ -284,6 +284,9 @@ class Reports(unittest.TestCase):
         expected.append((image, "E085_REFRESH_IMAGE", {
             "aids.test.mjs": "E085: Zebra stays visible when DISPLAY interrupts a MOV redraw",
         }))
+        expected.append((image, "E085_MIST_IMAGE", {
+            "drive.test.mjs": "E085: PRO-MIST updates as often as ART 1 in A mode",
+        }))
         expected.append((image, "E085_METERING_IMAGE", {
             "min-shutter.test.mjs": "E085: Auto ISO responds to the menu speed before reaching its ceiling",
         }))
@@ -321,6 +324,12 @@ class Reports(unittest.TestCase):
         })
         self.assertEqual(requested("%X.N\0"), expected)
         self.assertEqual(requested("%X.NX"), [])
+        expected[-1] = (image, "E085_MIST_TRIAL", {
+            "version.test.mjs": "E085: Setup shows BODY 1.R and preserves the other component formats",
+            "raw-capture.test.mjs": "E085: BODY 1.R ignores LUT files and saves built-in names in RAW and JPEG",
+        })
+        self.assertEqual(requested("%X.R\0"), expected)
+        self.assertEqual(requested("%X.RX"), [])
 
     def test_only_archived_controls_can_skip_the_camera_regressions(self):
         image = Path("trial.bin")
@@ -336,6 +345,7 @@ class Reports(unittest.TestCase):
                 ("60adc1fca9e1afd7a30f9878a135e52b275365c2108cdb55d73353b547790ad0", live),
                 ("464bbe790afae09b84916eeb2963107163f8d9a4413c6d44fbf4de3f1b080ac0", display),
                 ("af0923bc6cba8d647deb0b954477a9f3d091ea4b1b9eef1e3fb09d27bd6514a8", zebra),
+                ("3bf5adf8480a843255f80d025d1306f60bac9cb3f6c0be559340150c91044e9a", zebra + ["E085_REFRESH_IMAGE"]),
             ]:
                 digest.return_value.hexdigest.return_value = pin
                 gate.check_live_controls(image)
@@ -345,7 +355,7 @@ class Reports(unittest.TestCase):
                 digest.return_value.hexdigest.return_value = pin[:-1] + "f"
                 gate.check_live_controls(image)
                 self.assertEqual([c.args[1] for c in run.call_args_list],
-                                 zebra + ["E085_REFRESH_IMAGE"])
+                                 zebra + ["E085_REFRESH_IMAGE", "E085_MIST_IMAGE"])
                 run.reset_mock()
 
     def test_partial_button_patch_requires_the_named_candidate_replay(self):

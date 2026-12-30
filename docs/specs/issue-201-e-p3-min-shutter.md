@@ -580,7 +580,70 @@ reservation remain unverified. Keep this revision off the camera.
 | `builds/e-p3-v27-controls-live.json` | `f519d5ec977fe12cc74347b56c9fcfd9bdec19a3bf9e10def6b83ffd74079aa4` | yes | on camera, BODY 1.H Fn actions work, display failed, no LUT reader |
 | `builds/e-p3-v27-controls-display.json` | `464bbe790afae09b84916eeb2963107163f8d9a4413c6d44fbf4de3f1b080ac0` | yes | on camera, BODY 1.J overlays visible, blinking and Zebra faults, no LUT reader |
 | `builds/e-p3-v27-controls-zebra.json` | `af0923bc6cba8d647deb0b954477a9f3d091ea4b1b9eef1e3fb09d27bd6514a8` | yes | on camera, BODY 1.K Zebra and level work, still blinks, no LUT reader |
-| `builds/e-p3-v27-controls-steady.json` | `3bf5adf8480a843255f80d025d1306f60bac9cb3f6c0be559340150c91044e9a` | yes | on camera, BODY 1.N stopped blinking, live view less smooth, no LUT reader |
+| `builds/e-p3-v27-controls-steady.json` | `3bf5adf8480a843255f80d025d1306f60bac9cb3f6c0be559340150c91044e9a` | yes | on camera, BODY 1.N stopped blinking, PRO-MIST preview slow, no LUT reader |
+| `builds/e-p3-v27-controls-mist.json` | `98798ac5781609182c1a940e6e132ec313787f0a2b7031082cc772c2189c95af` | yes | built, BODY 1.R, PRO-MIST preview, no LUT reader |
+
+### Group 2: BODY 1.R
+
+The [1.N camera finding and failing replay](#group-2-body-1n) concern
+ART 2. In A mode, MOV calls `0x6E8A18B9` at `0x6E89D1CF` with
+`d0=5, d1=69` on each wake. Code 69 returns 85 ms. With that delay,
+only ten of 60 wakes reached `0x6E89D24D` and the Soft Focus blend
+in a one-second replay. ART 1 (70) returns zero. The alternate code
+78 did not run in this case.
+
+Change only the word at `0x6E9E36D4` from `0x6E8A18D8` to
+`0x6E8A194B`, the native zero-delay entry. This keeps the common tail
+and the timer callback. The timer service at `0x6E640381` schedules
+`floor(delay / 10) + 1` ticks, so zero still schedules a callback.
+The native check at `0x6E89D209` and the job submission path remain
+in place. The in-memory replay kept code 69, rotated all three buffers
+and completed 60 jobs with the 218/38 blend. The longest gap was
+17.04 ms. The simulator cannot time the real blur and blend hardware.
+
+`E085_MIST_IMAGE` checks the actual img1 gap against one display tick
+plus 2 ms, native jobs at `0x6E8A1DD9` and their results at
+`0x6E8A1DE0`, the complete 29-entry table and the return to ART 1.
+The packed gate keeps the exact 1.N pin reproducible. The original
+ten-slot Drive check still covers the other slots. The still blend
+and live codes 69 and 78 have separate guest checks in `check_pen.mjs`.
+
+Use stock E085 1.6, the pinned 1.N JSON, Python and the repository's
+Node emulator. This revision needs no new assembly. From the repo root:
+
+```sh
+python3 -I tools/fetch.py e-p3
+python3 -I "research_notes/E-P3 live view/mist_revision.py" builds/e-p3-v27-controls-mist.json
+python3 -I "research_notes/E-P3 live view/test_mist_revision.py"
+python3 -I tools/make.py builds/e-p3-v27-controls-mist.json
+```
+
+The builder checks the parent and stock digests, original table word,
+non-overlap, decoded changes and final pin. Only the BODY label and
+timer entry differ from 1.N. Spec SHA-256:
+`ae87d3bf8c95cec17fa5bd231248755a554c36a59a5ad107c603afc0073140f3`.
+MAIN: `c0ee94d749b9fc1e2a0d2d231f4f10d559106360b09dc557c069a155f2c313da`.
+
+#### Compare settings on 1.N and 1.R
+
+```sh
+../.pen-heavy-tools/heavy.sh env \
+  E085_SETTINGS_BASELINE=build/e-p3-v27-controls-steady/card/DCOLYMP/E0859999.BIN \
+  E085_MIST_TRIAL=build/e-p3-v27-controls-mist/OLY_E_085_1600_0000_0000.BIN \
+  PEN_CAMERA=../firmware/camera/pen_camera.py \
+  build/node/bin/node --test --test-reporter=tap emulator/e085/mist-settings.test.mjs
+```
+
+Reviewed on 1.N before comparing the candidate: idle twice in A, ART 1,
+ART 2, RIGHT then LEFT and OK, then a flash-only restart. The first
+selection changes 169, 383, 426 and 512. ART 2 changes only 169 and
+512. Reversing the selection keeps the complete ART 2 report. Flash
+alone returns 169 to Natural, resets 383 and 426 and changes the first
+value of 1012 from 1 to 0. The emulator does not reproduce a normal
+power-off save. `mist-settings.test.mjs` specifies all five columns
+and separately reads private IDs 7040–7045.
+
+See the [camera check](../releases/e-p3-v2.7-test.md#body-1r-pro-mist-preview).
 
 ### Group 2: BODY 1.N
 

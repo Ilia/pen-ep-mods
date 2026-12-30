@@ -17,6 +17,9 @@ def test_interior_rotated_skew_and_check_point():
     assert (xs.min(), xs.max(), ys.min(), ys.max()) == (27, 51, 13, 45)
     assert {(51, 15), (49, 45), (27, 39), (33, 13)} <= set(zip(xs, ys))
     assert interior(BOX, [8, 8], 17, 17)[1] == 0
+    # Unsigned detector coordinates must not wrap on a leftward edge.
+    unsigned = np.array(BOX + [[8, 8]], dtype=np.uint16)
+    assert interior(unsigned[:4], unsigned[4], 17, 17)[1] == 0
     assert interior(BOX, [9.99, 8], 17, 17)[1] < .125
     with pytest.raises(ValueError, match="^registration error at least one eighth$"):
         interior(BOX, [10, 8], 17, 17)
@@ -64,6 +67,9 @@ def test_jpeg_ids_medians_spread_and_clipping(tmp_path):
     manifest = {"p": ("colour", "test"), "w": ("grey", "test"), "b": ("grey", "test")}
     markers = {k: (np.array(BOX) + [x, 8], [x + 8, 16]) for k, x in [("b", 72), ("p", 8), ("w", 40)]}
     patches, stats = measure(path, "A", "A", manifest, markers)
+    small = ([[0, 0], [3, 0], [3, 3], [0, 3]], [1.5, 1.5])
+    minimum, _ = measure(path, "A", "A", {"p": manifest["p"]}, {"p": small})
+    assert minimum[0]["pixels"] == 4
     with Image.open(path) as image:
         data = np.asarray(image)[12:21, 12:21]
     expected = data.std(axis=(0, 1))

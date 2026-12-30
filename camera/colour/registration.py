@@ -27,7 +27,7 @@ def interior(corners, check, width, height):
         raise ValueError("registration error at least one eighth")
     # Bilinear weights at (1/4, 1/4), (3/4, 1/4), (3/4, 3/4), (1/4, 3/4).
     inner = np.array([[9, 3, 1, 3], [3, 9, 3, 1], [1, 3, 9, 3], [3, 1, 3, 9]]) @ quad / 16
-    return polygon(inner[:, 1], inner[:, 0]), float(residual)
+    return polygon(inner[:, 1], inner[:, 0], shape=(height, width)), float(residual)
 
 
 def measure(path, chart_id, observed_id, manifest, markers):

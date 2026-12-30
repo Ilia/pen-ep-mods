@@ -40,7 +40,50 @@ for i, ep3 in enumerate(e085.cross_process(main("085"))):
 
 Maximum absolute differences in R/G/B order: column 1 `233/168/256`, 3 `285/206/313`,
 4 `246/184/269`, 7 `73/53/81`. All other columns matched exactly. This comparison covers
-stock bytes only; the guest replay, settings checks and physical tests below remain open.
+stock bytes only.
+
+## Emulator results, 31 December 2026
+
+I used the linked `06f7ba8` checkout and its pinned `om-emu` revision
+`291b4ab96180655dbcd89f1fb5f1491a1bc18c8e`. The existing BODY 1.G file
+matched `5fe05b5fe224618e2e99ca73b86ed148c322244781ca929cce3cf8a07257e72f`.
+Both tests ran. Stock and BODY 1.G each passed 6,144 selector calls. All
+six route mutations were detected, including the unrelated 147 and 150.
+
+```sh
+E108_TONE_IMAGE=/path/to/e-p5-v27-tones/card/DCOLYMP/E1089999.BIN \
+  node --test --test-reporter=tap emulator/e108/tones.test.mjs
+```
+
+I also used that test's `load`, `slot` and `select` functions on stock only.
+For each column `k` and channel `c`, redirect the pointer at
+`0x7E479408 + 32c + 4k` to a separate 512-byte emulator buffer. Start
+with its original samples. As in the [E085 replay](issue-247-e-p3-native-rgb.md),
+add `round(s × x × (1 − x))` to interior samples, with x normalised to the
+two endpoints. Compare all three pointers and all samples for each input.
+Only 85/87 with bypass clear should see private buffers.
+
+| Pass | Changed samples R / G / B |
+|---|---|
+| Stock, private identity, restored stock | 0 / 0 / 0 |
+| Red only, s = 48 | 1,213 / 0 / 0 |
+| Green only, s = 48 | 0 / 1,307 / 0 |
+| Blue only, s = 48 | 0 / 0 / 752 |
+| Mixed, s = 48 / −24 / 16 | 1,213 / 1,036 / 621 |
+
+All seven passes returned correctly across 6,144 inputs each. The 32 calls
+using those records per pass cover **both** 85 and 87, so a record edit
+cannot isolate one of those codes. All 96 original curves stayed intact.
+Restored MAIN matched stock byte for byte. Harness buffers do not establish
+camera RAM availability. No new build or physical measurement.
+
+Expected setting differences: none. No E108 settings export or stored-bank
+observation in this routine-only replay. The host `snapshot e-p3` and `check`
+smoke test on the archived E085 report gave `[]` against main `efc5a6a`;
+it gives no E108 device coverage. Repeat on the integrated guest, including
+cancel and restart, before any candidate is staged.
+
+## Integrated follow-up
 
 1. Reproduce the existing test on stock and the chosen accepted film image. Set `E108_TONE_IMAGE` explicitly for the candidate; the test otherwise exercises stock only. Verify the file digest and that the candidate case ran. Retain the historical 1.G replay as a control, not a release pin.
 2. Exercise all 256 codes × flags `0, 0x80, 7, 4` × second index `0,1` × alternate/bypass pairs `(0,0), (1,0), (1,1)` = 6,144 calls per image. Confirm both callers return to the expected PC and stack. Do not infer that both cover every bypass combination. Trace any additional reachable combinations separately.

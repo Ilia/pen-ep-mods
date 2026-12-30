@@ -2,7 +2,7 @@
 
 ## Grouped camera trials
 
-**[BODY 1.H is ready for the controls retest](#body-1h-retest). Hold combined 2.7.** The E-PL8 failed on camera
+**[BODY 1.N tests blinking](#body-1n-blinking). Hold combined 2.7.** The E-PL8 failed on camera
 after emulator passes. Separate the new SD reader from the display
 changes. An empty card alone does not skip the reader's file opens.
 
@@ -21,17 +21,118 @@ changes. An empty card alone does not skip the reader's file opens.
    for the shots above. Restart on TRI-X 400 and 5:4 to check persistence
    before returning to Natural and 4:3.
 2. **Controls and live display.** [BODY 1.G](#body-1g-camera-sequence)
-   failed. The [1.H retest](#body-1h-retest) targets those failures.
-   Neither version includes the custom reader.
+   failed. The [1.H retest](#body-1h-retest) confirmed both Fn actions.
+   [BODY 1.J](#body-1j-display-trial) restored the overlays but exposed
+   the Zebra faults. The controls trials use built-in looks only.
 3. **BODY 2.7 — add the reader last.** After the previous groups pass,
    first start without `LOOKS`. Then try one known file, then all ten. Only
    power cycles are needed to change look files. Stop on a blank screen,
    restart loop, failed save or unresponsive controls. Record the last
    action and filename before changing firmware.
 
+### Settings check for each change (emulator)
+
+For each affected feature, run the same scenario on the pinned baseline
+and candidate. Match the starting banks, mode, language, scene, card
+and keys. Record both pins, expected values and results with the feature.
+Compare idle twice, the selection, MENU cancellation, OK and a fresh
+boot from committed flash when applicable. Compare each transition and
+each matching point across builds. Investigate any unexpected change,
+including unnamed IDs and differences outside the current-value column.
+
+From this worktree use `python3 -I ../firmware/camera/pen_camera.py`
+with `snapshot e-p3` on complete `@S` to `@E` responses (616 rows,
+five values each). Run `check before.json after.json` for no change.
+For an intended change, add `--expect reviewed.json` with the exact
+transition defined before testing the candidate. Use `diff` to investigate
+mismatches. Check
+Picture Mode (169), Slow Limit (269), ISO-AUTO (356), Image Aspect (392)
+and IS (425) as relevant. Read 7040–7045 with the guest info getter:
+the formatter omits those rows. If the full report is unavailable,
+record actual getter assertions and the gap. Never invent report rows.
+Keep the LCD, saved image and camera checks for each group.
+
+### BODY 1.N blinking
+
+[Settings comparison](../specs/issue-201-e-p3-min-shutter.md#compare-settings-on-1k-and-1n):
+1.K and 1.N matched across all 616 rows at seven checkpoints. Cancelling
+High left Zebra off. Selecting High and restarting from flash kept High
+and the other five overlay settings. The emulator checked these six
+private values separately through the firmware getters.
+
+Confirm BODY 1.N. Keep IS OFF. Use the same Zebra level and scene
+that blinked on 1.K, with the other aids off and the shutter released.
+
+1. Hold a large, clearly overexposed patch steady for ten seconds
+   in daylight. Does the whole warning drop out, even briefly?
+2. Pan to a darker area and back. Check that the marks follow the
+   bright area, disappear in the dark and return without blinking.
+3. Half-press for AF, then release. The native AF box should take
+   priority. Check that Zebra returns when the box clears.
+
+If it still blinks, note whether the entire warning disappears at
+once or just the edges change. A short phone video would help.
+
+### BODY 1.K Zebra trial
+
+Camera result: the owner confirms Zebra and the level work. The
+warning still blinks. Investigate that separately from coverage.
+
+Keep IS OFF. Confirm BODY 1.K. Start in A, Natural, 3:2, with the
+shutter released. Use normal shooting information. Turn off peaking,
+focus meter, film name and battery percentage to isolate Zebra.
+
+1. Set Custom D → Zebra to High. Aim at an evenly lit midtone.
+   Check that the fixed pink strip on the right has gone.
+2. Fill the view with a white wall or sheet of paper. Increase exposure
+   until the whole centre is marked. Check whether the warning reaches
+   all four edges. Move a bright edge left and right across the picture.
+   Does the warning follow it? If a gap remains, photograph the LCD
+   with the aspect badge visible.
+3. Switch to 4:3, then 16:9. Check the warning reaches the edges of
+   the picture and leaves the black bars clear. Turn Zebra off and
+   check the marks disappear.
+
+Note any blinking with Zebra alone. This trial changes where the
+camera samples and draws marks, not when the display refreshes.
+
+### BODY 1.J display trial
+
+**Camera result:** The shooting photo shows 100%, PRO-MIST, the REL
+meter, yellow edge marks and a vertical pink strip near the right edge.
+The owner reports incomplete Zebra coverage and blinking overlays.
+Picture Mode is unconfirmed. Hold the combined build.
+
+**First isolation check on 1.J:** With the same scene and settings,
+turn only Zebra off in Custom D. Return to shooting, with the shutter
+released. Does the pink strip disappear?
+
+Original sequence: keep IS OFF. Start with the shutter released and
+normal shooting information visible.
+
+1. Select A, 65:24 and Natural. Compare the top right of the flash and
+   Fn Picture Mode selectors. The grey block above the icon should be
+   gone. Choose Muted with RIGHT, press OK and check that 65:24 stays.
+2. Set 4:3, MF and LEICA M. Enable Focus meter and Peaking in Custom A,
+   then Battery %, Film name and Zebra in Custom D. In normal shooting
+   check the percentage, name and meter. Frame a bright window and focus
+   through a sharp edge. Check for stripes, coloured edges and meter
+   movement. Cycle INFO to clean view and back. If anything is missing,
+   photograph the normal shooting screen before opening another menu.
+3. Return to AF, half-press and release. Check AF marks, the first MENU
+   press and the return to shooting. Check that Face Priority returns to
+   its previous setting. Check the saved choices on restart.
+4. If still outstanding, use the [25 mm comparison](#body-1g-camera-sequence)
+   to check Min shutter below the ISO ceiling. Save a RAW + JPEG pair.
+
 ### BODY 1.H retest
 
-**Emulator checks passed. Camera result pending.** Keep IS OFF on this body. Use a charged
+**Camera result:** Both Fn actions work. The photo shows a grey block
+above the Picture Mode icon. Focus meter, Peaking, Zebra, Battery % and
+Film name are present in the menus but do not work in shooting. The
+below-ceiling Min shutter comparison is still outstanding.
+
+Original sequence: keep IS OFF on this body. Use a charged
 battery, English, P, single drive and the normal INFO display.
 
 1. Check **Setup → Firmware → Body 1.H**. Assign Picture Mode to Fn1
@@ -77,6 +178,37 @@ Change only Min shutter to 1/180. Record both shutter speeds and ISOs
 on half-press or in playback.
 
 ### Checked on the computer, not on a camera
+
+On 1.K, `E085_REFRESH_IMAGE` reproduced 23 blank overlay updates
+in 105 commits with fixed bright video. Adding missed sensor wakes
+raised the total to 43 blanks in 150 commits. The same replay on 1.N
+interrupted four redraws and showed **zero blanks in 150 commits**.
+Both buffers refreshed and the warning cleared on grey. The emulator
+varies sensor timing relative to the LCD. It cannot measure the
+camera's timing.
+
+On 1.J, `E085_ZEBRA_IMAGE` checks a grey 3:2 scene with dark and bright
+row padding, then highlights on both sides. Bright padding produced
+a pink strip in the emulator. An emulator-only change to the horizontal
+sampling removed the strip and kept both highlights. The camera check
+matters because the emulator supplied the video samples.
+
+`E085_ZEBRA_COVERAGE_IMAGE` isolated a second problem on 1.J. With
+the entire 3:2 scene overexposed, Zebra covered only 592×408 of the
+720×480 LCD before the stock icons. Even clipping every padding sample
+only increased this to 624×408. Both checks passed on the packed
+1.K updater. Zebra reached 720×480 at 3:2 and padding no longer
+affected any of the [nine aspects](../specs/issue-201-e-p3-min-shutter.md#group-2-body-1j).
+The camera must confirm where the picture ends and any black bars start.
+
+On 1.H the new [display checks](../specs/issue-201-e-p3-min-shutter.md#group-2-body-1j)
+reproduced the grey block and, with simulated LCD bus address readback,
+the loss of all five aids. Packed 1.J passed both checks among 23
+feature replays, 10 boot and updater checks and 77 live checks.
+Virtual updates between 1.H and 1.J matched all four flash blocks
+in both directions. The emulator
+cannot tell us which address bits the physical controller returns or
+when the LCD scans those pixels. The camera checks above cover that gap.
 
 The [pinned BODY 1.H build](../specs/issue-201-e-p3-min-shutter.md#group-2-body-1h)
 passed 21 feature replays, 10 boot and updater checks and 77 live checks.

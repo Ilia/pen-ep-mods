@@ -36,9 +36,9 @@ test('direct battery probes use the guest, then restore the supply before the ne
     r8: () => 0, r16: a => cells.get(a), r32: a => cells.get(a) ?? 0,
     w16: (a, v) => cells.set(a, v), w32: (a, v) => cells.set(a, v),
     wr(at, bytes) { target = at + Buffer.from(bytes).readInt32LE(1); },
-    run() {
+    run({ maxInsns }) {
       if (target === A.battCheck) {
-        reads.push([cpu.R[0], cpu.R[1], hooks.has(target)]);
+        reads.push([cpu.R[0], cpu.R[1], hooks.has(target), maxInsns]);
         cells.set(A.battClass, 0x200);
         cells.set(A.battLevel, 1);
         cpu.R[0] = 512;
@@ -48,7 +48,8 @@ test('direct battery probes use the guest, then restore the supply before the ne
   };
   e.hook(A.battCheck, 'power supply', () => 0x100);
   const p = probes({ e, cpu });
-  assert.deepEqual(reads, [[700, 1, false], [700, 0, false]]);
+  // The longer settings report allowance must not extend ordinary probes.
+  assert.deepEqual(reads, [[700, 1, false, 2_000_000], [700, 0, false, 2_000_000]]);
   assert.ok(p.restored);
   assert.deepEqual([e.r16(A.battClass), e.r16(A.battLevel), e.r32(A.movTimeout)], [0x100, 75, 1000]);
   assert.equal(hooks.get(A.battCheck)?.fn?.(), 0x100);

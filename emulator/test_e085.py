@@ -226,7 +226,7 @@ class Reports(unittest.TestCase):
                     self.assertEqual(run.call_args.args[2], tests)
 
     def test_combined_build_requires_stabiliser_even_if_the_entire_patch_was_removed(self):
-        for version in [*"IEAFWLCVSTOMBZG", "2.7"]:
+        for version in [*"IEAFWLCVSTOMBZGHJKN", "2.7"]:
             stock = bytes(0x8FEDAA if version in "IE" else 0x47DBEA)
             marker = "2.7\0\0" if version == "2.7" else f"%X.{version}\0"
             candidate = stock[:-10] + marker.encode("utf-16le")
@@ -269,6 +269,21 @@ class Reports(unittest.TestCase):
             "actions.test.mjs": "E085: both Fn actions with the native live mechanism state",
             "aids.test.mjs": "E085: menu-enabled MF meter, peaking and zebra with the native live mechanism state",
         }))
+        expected.append((image, "E085_SELECTOR_IMAGE", {
+            "actions.test.mjs": "E085: Picture Mode leaves the flash selector background clear at 65:24",
+        }))
+        expected.append((image, "E085_WIDGETS_IMAGE", {
+            "aids.test.mjs": "E085: five shooting aids with display bus address readback",
+        }))
+        expected.append((image, "E085_ZEBRA_IMAGE", {
+            "actions.test.mjs": "E085: Zebra ignores bright row padding and keeps both real highlights at 3:2",
+        }))
+        expected.append((image, "E085_ZEBRA_COVERAGE_IMAGE", {
+            "actions.test.mjs": "E085: clipped 3:2 video covers the entire LCD with Zebra regardless of row padding",
+        }))
+        expected.append((image, "E085_REFRESH_IMAGE", {
+            "aids.test.mjs": "E085: Zebra stays visible when DISPLAY interrupts a MOV redraw",
+        }))
         expected.append((image, "E085_METERING_IMAGE", {
             "min-shutter.test.mjs": "E085: Auto ISO responds to the menu speed before reaching its ceiling",
         }))
@@ -288,20 +303,49 @@ class Reports(unittest.TestCase):
         })
         self.assertEqual(requested("%X.H\0"), expected)
         self.assertEqual(requested("%X.HX"), [])
+        expected[-1] = (image, "E085_DISPLAY_IMAGE", {
+            "version.test.mjs": "E085: Setup shows BODY 1.J and preserves the other component formats",
+            "raw-capture.test.mjs": "E085: BODY 1.J ignores LUT files and saves built-in names in RAW and JPEG",
+        })
+        self.assertEqual(requested("%X.J\0"), expected)
+        self.assertEqual(requested("%X.JX"), [])
+        expected[-1] = (image, "E085_ZEBRA_TRIAL", {
+            "version.test.mjs": "E085: Setup shows BODY 1.K and preserves the other component formats",
+            "raw-capture.test.mjs": "E085: BODY 1.K ignores LUT files and saves built-in names in RAW and JPEG",
+        })
+        self.assertEqual(requested("%X.K\0"), expected)
+        self.assertEqual(requested("%X.KX"), [])
+        expected[-1] = (image, "E085_STEADY_TRIAL", {
+            "version.test.mjs": "E085: Setup shows BODY 1.N and preserves the other component formats",
+            "raw-capture.test.mjs": "E085: BODY 1.N ignores LUT files and saves built-in names in RAW and JPEG",
+        })
+        self.assertEqual(requested("%X.N\0"), expected)
+        self.assertEqual(requested("%X.NX"), [])
 
     def test_only_archived_controls_can_skip_the_camera_regressions(self):
         image = Path("trial.bin")
         with patch.object(gate, "run_replays") as run, patch.object(gate, "sha256") as digest, \
                 patch.object(Path, "read_bytes", return_value=b"trial"):
-            for pin in ("1d44fe69b74ecc91862f2f5ab81752907c7184f7f0549c130cc91fcd1bf37e57",
-                        "15818364612284a2136d85222a24190acfde8838e0779fabbe89f1c5042c2790"):
+            live = ["E085_COLD_IMAGE", "E085_LIVE_CONTROLS"]
+            display = live + ["E085_SELECTOR_IMAGE", "E085_WIDGETS_IMAGE"]
+            zebra = display + ["E085_ZEBRA_IMAGE", "E085_ZEBRA_COVERAGE_IMAGE"]
+            for pin, checks in [
+                ("1d44fe69b74ecc91862f2f5ab81752907c7184f7f0549c130cc91fcd1bf37e57", []),
+                ("15818364612284a2136d85222a24190acfde8838e0779fabbe89f1c5042c2790", []),
+                ("f519d5ec977fe12cc74347b56c9fcfd9bdec19a3bf9e10def6b83ffd74079aa4", live),
+                ("60adc1fca9e1afd7a30f9878a135e52b275365c2108cdb55d73353b547790ad0", live),
+                ("464bbe790afae09b84916eeb2963107163f8d9a4413c6d44fbf4de3f1b080ac0", display),
+                ("af0923bc6cba8d647deb0b954477a9f3d091ea4b1b9eef1e3fb09d27bd6514a8", zebra),
+            ]:
                 digest.return_value.hexdigest.return_value = pin
                 gate.check_live_controls(image)
                 digest.assert_called_with(b"trial")
-                run.assert_not_called()
+                self.assertEqual([c.args[1] for c in run.call_args_list], checks)
+                run.reset_mock()
                 digest.return_value.hexdigest.return_value = pin[:-1] + "f"
                 gate.check_live_controls(image)
-                self.assertEqual([c.args[1] for c in run.call_args_list], ["E085_COLD_IMAGE", "E085_LIVE_CONTROLS"])
+                self.assertEqual([c.args[1] for c in run.call_args_list],
+                                 zebra + ["E085_REFRESH_IMAGE"])
                 run.reset_mock()
 
     def test_partial_button_patch_requires_the_named_candidate_replay(self):
@@ -311,7 +355,7 @@ class Reports(unittest.TestCase):
             gate.check_buttons(stock, stock, image)
             run.assert_not_called()
             for offset, length in [(0xBE7E64, 4), (0x414DE4, 16), (0x414E0C, 16), (0x46B5E0, 510),
-                                   (0xA6E00B, 6), (0xBB89CC, 4),
+                                   (0xA6E00B, 6), (0xBB89CC, 4), (0xA6EFCF, 6), (0x46B8E0, 51),
                                    (0xACBAA8, 4), (0xACBFBA, 4)]:
                 for site in (offset, offset + length - 1):
                     main = bytearray(stock)

@@ -1,8 +1,10 @@
 // Apply the six-row probe to the emulator's flash before the guest
 // copies MAIN. The only setting changes in this replay come from keys.
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import test from 'node:test';
 import { setProbes } from '../../third_party/om-emu/emu/src/core/interp.mjs';
 import { STOCK } from '../check_e085_lv.mjs';
@@ -89,8 +91,8 @@ function batteryStart(lab, raw) {
   }
 }
 
-async function start(flashState, raw) {
-  const lab = await openLab(image, { flashState });
+async function start(flashState, raw, file = image) {
+  const lab = await openLab(file, { flashState });
   const { e, fw } = lab;
   const expected = Buffer.from(fw.rom.subarray(extension - BASE, copyEnd - BASE));
   if (probe) {
@@ -114,7 +116,7 @@ async function start(flashState, raw) {
   if (raw === 512) return lab;
   if (!probe) assert.ok(['B', 'Z'].includes(filmBody(e)), 'expected a packed menu image');
   const marker = expected.toString('utf16le', 0x6ea7f000 - extension, 0x6ea7f00a - extension);
-  const moved = ['%X.G\0', '%X.H\0', '2.7\0\0'].includes(marker);
+  const moved = ['%X.G\0', '%X.H\0', '%X.J\0', '%X.K\0', '%X.N\0', '2.7\0\0'].includes(marker);
   assert.deepEqual(Array.from({ length: 10 }, (_, i) => e.r16(0x60353688 + 2 * i)),
     moved ? [14, 6, 2, 19, 10, 2, 10, 7, 3, 6] : [14, 6, 2, 19, 9, 3, 10, 7, 3, 6]);
   return lab;
@@ -148,7 +150,7 @@ function choose(lab, expected, id, direction, value) {
   assert.deepEqual(values(lab), expected, `setting ${id} → ${value}`);
 }
 
-function firstPass(lab, expected) {
+function toZebra(lab, expected) {
   // Setup: select English and enable the Custom Menu. Enter tab A.
   keys(lab, 'MENU DOWN DOWN DOWN RIGHT DOWN RIGHT DOWN OK DOWN DOWN DOWN RIGHT RIGHT DOWN OK MENU LEFT UP RIGHT RIGHT');
   cursor(lab, 0, 0);
@@ -186,9 +188,86 @@ function firstPass(lab, expected) {
   choose(lab, expected, 7040, 'DOWN', 1);
   keys(lab, 'DOWN DOWN DOWN DOWN RIGHT');
   cursor(lab, 3, 30, 'zebra');
+}
+
+function firstPass(lab, expected) {
+  toZebra(lab, expected);
   choose(lab, expected, 7045, 'UP', 3);
   cursor(lab, 3, 30, 'high');
 }
+
+// The native formatter ends at 1034. Read the six private rows through
+// the guest's info getter as well, without adding them to the report.
+function snapshot(lab, expected, path) {
+  assert.deepEqual(values(lab), expected, path);
+  const { e } = lab, offset = e.console.length, writes = e.card.writes;
+  const result = callAt(lab, 0x6e8568e5, [0xf0, 64], {}, 5_000_000);
+  assert.ok(result.ok, `${path}: ${result.why}`);
+  assert.equal(e.card.writes, writes);
+  writeFileSync(`${path}.txt`, e.console.slice(offset), { flag: 'wx' });
+  const data = execFileSync('python3', ['-I', process.env.PEN_CAMERA, 'snapshot', 'e-p3', `${path}.txt`]);
+  writeFileSync(path, data, { flag: 'wx' });
+  const { settings } = JSON.parse(data);
+  assert.deepEqual([169, 392, 413].map(id => settings[id][0]), [2, 1, expected[0]]);
+}
+
+async function zebraSettings(file, prefix) {
+  let lab = await start(undefined, undefined, file);
+  const expected = Array(7).fill(0);
+  snapshot(lab, expected, `${prefix}-idle`);
+  snapshot(lab, expected, `${prefix}-repeat`);
+  toZebra(lab, expected);
+  press(lab, 'MENU');
+  snapshot(lab, expected, `${prefix}-off`);
+  keys(lab, 'RIGHT UP MENU');
+  snapshot(lab, expected, `${prefix}-cancel`);
+  press(lab, 'RIGHT');
+  choose(lab, expected, 7045, 'UP', 3);
+  snapshot(lab, expected, `${prefix}-high`);
+  cycle(lab, expected, 7045, [0, 1, 2, 3]);
+  keys(lab, 'MENU MENU MENU MENU');
+  assert.deepEqual(expected, [1, 1, 1, 1, 3, 2, 3]);
+  snapshot(lab, expected, `${prefix}-live`);
+  lab = await start(lab.e.flashStateDoc(), undefined, file);
+  assert.deepEqual(values(lab), expected, 'committed settings');
+  const { flash } = lab.e.flashStateDoc();
+  assert.ok(flash.length);
+  lab = await start({ flash }, undefined, file);
+  snapshot(lab, expected, `${prefix}-restart`);
+}
+
+const baseline = process.env.E085_SETTINGS_BASELINE;
+if (baseline) test('E085: Zebra settings match the baseline through cancellation and restart', async () => {
+  assert.ok(image && image !== baseline && process.env.PEN_CAMERA && !probe && !switched);
+  const dir = mkdtempSync('build/e085-settings-');
+  const compare = (a, b, ...args) => execFileSync('python3', ['-I', process.env.PEN_CAMERA, 'check', a, b, ...args]);
+  try {
+    // Reviewed on 1.K before changing Zebra. The reader leaves these
+    // IDs unnamed, so retain all five values including the bank fields.
+    const setup = join(dir, 'setup.json');
+    writeFileSync(setup, JSON.stringify([
+      { id: 410, name: null, before: [0, 0, 0, 0, 0], after: [1, 1, 0, 0, 0] },
+      { id: 413, name: null, before: [0, 0, 0, 0, 0], after: [1, 1, 0, 0, 0] },
+      { id: 580, name: null, before: [1, 1, 1, 1, 0], after: [0, 0, 1, 1, 0] },
+      { id: 1012, name: null, before: [0, 0, 0, 0, 0], after: [1, 0, 0, 0, 0] },
+    ]));
+    for (const [name, file] of [['base', baseline], ['trial', image]]) {
+      const prefix = join(dir, name);
+      await zebraSettings(file, prefix);
+      compare(`${prefix}-idle`, `${prefix}-repeat`);
+      compare(`${prefix}-idle`, `${prefix}-off`, '--expect', setup);
+      compare(`${prefix}-off`, `${prefix}-cancel`);
+      compare(`${prefix}-off`, `${prefix}-high`);
+      compare(`${prefix}-high`, `${prefix}-live`);
+      compare(`${prefix}-live`, `${prefix}-restart`);
+    }
+    for (const point of ['idle', 'repeat', 'off', 'cancel', 'high', 'live', 'restart']) {
+      compare(join(dir, `base-${point}`), join(dir, `trial-${point}`));
+    }
+  } finally {
+    rmSync(dir, { recursive: true });
+  }
+});
 
 function cycle(lab, expected, id, order) {
   for (const value of order) {

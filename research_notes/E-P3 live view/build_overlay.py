@@ -17,7 +17,8 @@ WAIT, STORE = 0x6E89AF67, 0x6E8904C3
 IMAGE = "9d2dd76aa5745c9782243f6212e98cc4876b9cb8116c1d078f5a4a3f17c9e7b3"
 
 
-def link(*, meter=False, battery=False, menu=False, marks=False, bank=False, live=False):
+def link(*, meter=False, battery=False, menu=False, marks=False, bank=False, live=False, bus=False, lcd=False,
+         steady=False):
     menu = menu or marks
     with TemporaryDirectory(dir=ROOT / "build") as tmp:
         elf, raw = Path(tmp) / "overlay.elf", Path(tmp) / "overlay.bin"
@@ -28,6 +29,9 @@ def link(*, meter=False, battery=False, menu=False, marks=False, bank=False, liv
              *(["-DWITH_MARKS"] if marks else []),
              *(["-DPRIVATE_BANK"] if bank else []),
              *(["-DLIVE_CONTROLS"] if live else []),
+             *(["-DDISPLAY_BUS"] if bus else []),
+             *(["-DLCD_MARKS"] if lcd else []),
+             *(["-DSTEADY_MARKS"] if steady else []),
              f"-Wl,--no-relax,-T,{HERE / 'overlay.ld'}", HERE / "overlay.S", HERE / "overlay.c", "-o", elf],
             check=True)
         run([PREFIX + "objcopy", "-O", "binary", "-j", ".overlay", elf, raw], check=True)

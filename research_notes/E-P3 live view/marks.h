@@ -31,23 +31,49 @@ static int reuse(word key, word config)
     return marks.skip;
 }
 
-/* Starting at the first complete 4x4 cell inside the crop, leave two
-   more cells clear on each side. The LCD and AF tables round separately. */
+#ifdef LCD_MARKS
+/* A cell spans four LCD pixels. The TFT stretches 640 video samples
+   across 720 pixels. This equals floor(cell * 32 / 9) for cells 0..179
+   without a division in the inner loop. The last sample is column 636. */
+static unsigned video_x(unsigned cell)
+{
+    return (cell * 14564u) >> 12;
+}
+#endif
+
 static void draw_marks(word plane, word frame, word config)
 {
     static const byte clip[] = {0, 250, 235, 220};
     static const byte edge[] = {40, 64, 24};
     unsigned zebra = clip[(config >> 2) & 3];
     unsigned peak = (config & 3) ? edge[(config >> 4) & 3] : 0;
+#ifdef LCD_MARKS
+    /* Insets in complete 4x4 cells on the 3:2 TFT, not the 4:3 crop
+       table. Round inwards so letterbox and pillarbox bars stay clear.
+       Codes: 4:3, 3:2, 16:9, square, 5:4, 2:1, 65:24, 21:9, 3:4. */
+    static const byte margin_x[] = {10, 0, 0, 30, 15, 0, 0, 0, 45};
+    static const byte margin_y[] = {0, 0, 10, 0, 0, 15, 27, 22, 0};
+    unsigned index = (config >> 8) - 1; /* validated by options */
+    unsigned left = margin_x[index], top = margin_y[index];
+#else
+    /* Archived builds leave two additional cells clear at each edge. */
     word rect = 0x6e9e1e78 + 10 * ((config >> 8) - 1);
     unsigned w = H(rect + 2), h = H(rect + 4);
     if (!w || w > 640 || !h || h > 480) return;
     unsigned left = ((720 - w) / 2 + 3) / 4 + 2;
     unsigned top = ((480 - h) / 2 + 3) / 4 + 2;
+#endif
     for (unsigned y = top; y < 120 - top; y++) {
+#ifndef LCD_MARKS
         const volatile byte *p = (const volatile byte *)(frame + y * 6400 + left * 8);
+#endif
         volatile unsigned short *out = (volatile unsigned short *)(plane + y * 2 * PITCH + left * 2);
+#ifdef LCD_MARKS
+        for (unsigned x = left; x < 180 - left; x++, out++) {
+            const volatile byte *p = (const volatile byte *)(frame + y * 6400 + 2 * video_x(x));
+#else
         for (unsigned x = left; x < 180 - left; x++, p += 8, out++) {
+#endif
             unsigned value = p[0];
             unsigned ink;
             if (zebra && value >= zebra) ink = 0x0606;

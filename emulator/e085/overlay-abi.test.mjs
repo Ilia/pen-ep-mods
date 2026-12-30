@@ -14,6 +14,8 @@ import { initMemory, addRegion, DRAM_OFF, K_RAM, dbgWrite, dbgRead, st8, st16, s
 
 const switches = process.env.E085_SWITCHED;
 const marks = process.env.E085_SCREEN_AIDS;
+const fitted = process.env.E085_LCD_MARKS;
+const sampleX = x => fitted ? Math.floor(x * 640 / 720) : x;
 const battery = process.env.E085_BATTERY;
 const binary = battery || process.env.E085_METER || process.env.E085_OVERLAY;
 const tick = 0x6ea6d000, commit = tick + 20, loader = 0x6ea77000, resume = 0x6e8904c9;
@@ -64,7 +66,7 @@ function execute(pc, mode, stock = af, duringScan, settings) {
   S.limit = settings?.length === 7 ? 3e6 : 1e6;
   const end = pc === tick ? loader : resume;
   setBreakpoints([getter, end]);
-  if (duringScan) {
+  if (pc === commit && duringScan) {
     assert.equal(run(10000), RUN_LIMIT);
     duringScan();
   }
@@ -72,7 +74,7 @@ function execute(pc, mode, stock = af, duringScan, settings) {
   step();
   if (mode !== undefined) {
     assert.deepEqual([R[PC], R[0], R[1], R[4]], [getter, 0x9481, 0, 0]);
-    if (settings) readSettings(step, mode, settings);
+    if (settings) readSettings(step, mode, settings, duringScan);
     else {
       R[PC] = R[MDR];
       R[SP] += 12;
@@ -90,14 +92,19 @@ function execute(pc, mode, stock = af, duringScan, settings) {
 
 // Run the actual row getter, including its bounds checks. Only the
 // underlying parameter service returns fixture values.
-function readSettings(step, mode, settings) {
+function readSettings(step, mode, settings, duringDraw) {
   const seen = [];
   const aspect = 0x6e85e1dd;
-  function reply(value) {
+  function reply(value, interrupt) {
     R[0] = value;
     setBreakpoints([R[MDR]]);
     step();
     setBreakpoints([getter, loader, aspect]);
+    if (interrupt) {
+      // After the last getter, stop inside the plane clear.
+      assert.equal(run(10000), RUN_LIMIT);
+      interrupt();
+    }
     step();
   }
   reply(mode);
@@ -106,7 +113,7 @@ function readSettings(step, mode, settings) {
       assert.equal(R[3], 392);
       assert.ok(!seen.includes(6));
       seen.push(6);
-      reply(settings[6]);
+      reply(settings[6], duringDraw);
       continue;
     }
     const index = R[1] - 10728;
@@ -621,9 +628,88 @@ function renderMarks(peak, level, zebra, aspect = 1, widgets = 0) {
   return bytes(plane, size);
 }
 
+if (process.env.E085_BUS_MARKS) test('E085: LCD aliases protect the scanned plane and reject a different video frame', () => {
+  initMarks();
+  for (const alias of [0, 0x40000000, 0x80000000]) {
+    st32(reg - 8, (video & 0x3fffffff) + alias);
+    for (const shown of [front, back]) {
+      st32(reg, (shown & 0x3fffffff) + alias);
+      st32(active, 0);
+      dbgWrite(shown, Buffer.alloc(size, 0x5a));
+      renderMarks(1, 0, 3);
+      assert.equal(ld32(reg) >>> 0, shown === front ? back : front);
+      assert.ok(bytes(shown, size).every(v => v === 0x5a));
+    }
+    for (const wrong of [0, 0x2db66300, 0x2da76304, 0x0da76300]) {
+      st32(reg - 8, wrong + alias);
+      assert.equal(execute(commit), af);
+      assert.equal(execute(tick), 0);
+      st32(reg - 8, (video & 0x3fffffff) + alias);
+      renderMarks(1, 0, 3);
+    }
+  }
+});
+
+if (process.env.E085_STEADY_MARKS) test('E085: only compatible complete planes stay published during a redraw', () => {
+  initMarks();
+  dbgWrite(video, Buffer.alloc(1600 * 480, 255));
+  const original = renderMarks(0, 0, 1, 2);
+  renderMarks(0, 0, 1, 2); // skipped pass
+  for (const [aspect, expected] of [[2, front], [1, 0]]) {
+    const current = ld32(reg) >>> 0, next = current === front ? back : front;
+    let stopped = false;
+    const result = execute(tick, 100, af, () => {
+      stopped = true;
+      assert.equal(ld32(active) >>> 0, expected);
+      assert.ok(bytes(current, size).equals(original));
+      assert.equal(bytes(next, 1)[0], 0);
+      assert.notEqual(bytes(next + 239 * 448, 1)[0], 0, 'clear has not finished');
+    }, [0, 0, 0, 0, 0, 1, aspect]);
+    assert.ok(stopped);
+    assert.equal(result, next);
+    assert.equal(execute(commit), next);
+  }
+});
+
+if (process.env.E085_STEADY_MARKS) test('E085: a late DISPLAY protects both planes and MOV retries after the flip', () => {
+  initMarks();
+  const draw = () => execute(tick, 100, af, undefined, [0, 0, 0, 0, 0, 1, 2]);
+  const frame = Buffer.alloc(1600 * 480, 128);
+  dbgWrite(video, frame);
+  for (const [current, next] of [[front, back], [back, front]]) {
+    assert.equal(draw(), current);
+    assert.equal(execute(commit), current);
+    const grey = bytes(current, size);
+    assert.ok(grey.every(v => !v));
+    st32(reg, current & 0x3fffffff);
+    st8(video, 255);
+    assert.equal(draw(), current, 'ordinary skipped pass');
+    assert.equal(draw(), next);
+    const clipped = bytes(next, size);
+    assert.equal(clipped[0], 6);
+    st8(video, 128);
+    assert.equal(draw(), next);
+    assert.equal(draw(), next, 'no free plane');
+    assert.ok(bytes(current, size).equals(grey), 'scanned plane changed');
+    assert.ok(bytes(next, size).equals(clipped), 'pending plane changed');
+    assert.equal(execute(commit), next);
+    assert.equal(draw(), current, 'retry immediately after the flip');
+    assert.ok(bytes(current, size).equals(grey));
+    assert.equal(execute(commit), current);
+    st8(af, 2);
+    assert.equal(execute(commit), af);
+    assert.equal(draw(), current);
+    assert.equal(draw(), next, 'AF visible, keep the pending plane intact');
+    st8(af, 0);
+    assert.equal(execute(commit), next);
+    // Reset the skip phase with a different threshold.
+    renderMarks(0, 0, 2, 2);
+  }
+});
+
 if (process.env.E085_LIVE_MARKS) test('E085: HSSC permits marks but other mechanism states withdraw them', () => {
   initMarks();
-  st8(video + 240 * 1600 + 800, 254);
+  st8(video + 240 * 1600 + 2 * sampleX(400), 254);
   for (const state of [1, 2, 3, 5, 6, 7, 8, 9, 10, 11, 12, 13, 16, 32, 64, 128, 255]) {
     st8(0x605aed0d, 4);
     assert.equal(renderMarks(1, 0, 3)[120 * 448 + 200], 6);
@@ -643,7 +729,7 @@ if (process.env.E085_LIVE_MARKS) test('E085: HSSC permits marks but other mechan
 
 if (marks) test('E085 marks: thresholds, colours, MF, stale frames and native AF priority', () => {
   initMarks();
-  const centre = 240 * 1600 + 800, pixel = 120 * 448 + 200;
+  const centre = 240 * 1600 + 2 * sampleX(400), pixel = 120 * 448 + 200;
   const frame = Buffer.alloc(1600 * 480, 255);
   for (let i = 0; i < frame.length; i += 2) frame[i] = 40;
   const original = bytes(0x9a900380, 32);
@@ -668,7 +754,7 @@ if (marks) test('E085 marks: thresholds, colours, MF, stale frames and native AF
     assert.equal(ld32(zebraInk), 0x808000);
   }
   for (const [choice, limit] of [[1, 250], [2, 235], [3, 220]]) {
-    for (let i = 0; i < 56; i++) st8(video + centre + 8 * i, 200 + i);
+    for (let i = 0; i < 56; i++) st8(video + 240 * 1600 + 2 * sampleX(400 + 4 * i), 200 + i);
     const ramp = renderMarks(0, 0, choice);
     for (let i = 0; i < 56; i++) assert.equal(ramp[pixel + 2 * i], 200 + i >= limit ? 6 : 0);
     assert.equal(ld32(zebraInk), 0xead469);
@@ -712,19 +798,23 @@ if (marks) test('E085 marks: nine LCD crops, widget precedence and guard cells',
   initMarks();
   dbgWrite(video, Buffer.alloc(1600 * 480, 240));
   assert.ok(renderMarks(0, 0, 1)?.equals(Buffer.alloc(size)));
-  for (const [code, left, top] of [[1, 12, 2], [2, 12, 9], [3, 12, 17], [4, 32, 2], [5, 16, 2],
-    [6, 12, 22], [7, 12, 33], [8, 12, 28], [9, 47, 2]]) {
+  const crops = fitted
+    ? [[1, 10, 0], [2, 0, 0], [3, 0, 10], [4, 30, 0], [5, 15, 0],
+       [6, 0, 15], [7, 0, 27], [8, 0, 22], [9, 45, 0]]
+    : [[1, 12, 2], [2, 12, 9], [3, 12, 17], [4, 32, 2], [5, 16, 2],
+       [6, 12, 22], [7, 12, 33], [8, 12, 28], [9, 47, 2]];
+  for (const [code, left, top] of crops) {
     const actual = renderMarks(0, 0, 2, code);
     const expected = Buffer.alloc(size);
     for (let y = 2 * top; y < 240 - 2 * top; y++)
       expected.fill(6, 448 * y + 2 * left, 448 * y + 360 - 2 * left);
     assert.ok(actual?.equals(expected), `crop ${code}`);
   }
-  // All nine stock widths are multiples of eight. Exercise the partial
-  // cell case separately: a 42-pixel margin rounds up to 11 cells.
+  // The TFT fit is independent of the old 4:3 table. On older builds
+  // a 42-pixel margin rounds up to 11 cells before the guard.
   st16(0x6e9e1e7a, 636);
   const row = renderMarks(0, 0, 2, 1).subarray(120 * 448, 120 * 448 + 360);
-  assert.deepEqual(row, Buffer.alloc(360).fill(6, 26, 334));
+  assert.deepEqual(row, Buffer.alloc(360).fill(6, fitted ? 20 : 26, fitted ? 340 : 334));
   st16(0x6e9e1e7a, 640);
   st16(source, 512);
   st16(level, 100);
@@ -734,4 +824,24 @@ if (marks) test('E085 marks: nine LCD crops, widget precedence and guard cells',
   assert.ok(plain.filter(Boolean).length === 52 * 18 + 2820 + 16 * 18);
   assert.ok(combined.every((v, i) => !plain[i] || v === plain[i]));
   assert.equal(combined[120 * 448 + 180], 6);
+});
+
+if (fitted) test('E085: all 180 Zebra columns sample the correct luma and keep peaking aligned', () => {
+  initMarks();
+  // One clipped sample and one adjacent edge per cell column. Alternate
+  // rows distinguish the final active row from the start of the next one.
+  const frame = Buffer.alloc(1600 * 480, 128);
+  const expected = Buffer.alloc(size);
+  for (let x = 0; x < 720; x += 4) {
+    const y = x % 8 ? 476 : 0;
+    const sample = Math.floor(x * 8 / 9);
+    frame[y * 1600 + 2 * sample] = 250;
+    frame[240 * 1600 + 2 * (sample + 1)] = 168;
+    for (const offset of [0, 1, 448, 449]) {
+      expected[y / 2 * 448 + x / 2 + offset] = 6;
+      expected[120 * 448 + x / 2 + offset] = 5;
+    }
+  }
+  dbgWrite(video, frame);
+  assert.ok(renderMarks(1, 0, 1, 2).equals(expected), 'clipped cells and edges');
 });

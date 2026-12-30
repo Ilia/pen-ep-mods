@@ -2,8 +2,12 @@
 
 [MIN SHUTTER](https://github.com/Ilia/pen-ep-mods/issues/201), E085 1.6.
 BODY 1.G failed the [controls and live display trial](../releases/e-p3-v2.7-test.md#body-1g-camera-sequence).
-BODY 1.H is the [revised trial](../releases/e-p3-v2.7-test.md#body-1h-retest).
-The combined six-slot build is an emulator reference.
+BODY 1.H [restored Fn activation but failed the display checks](../releases/e-p3-v2.7-test.md#body-1h-retest).
+[BODY 1.J](#group-2-body-1j) shows the overlays but the owner reports
+blinking, incomplete Zebra coverage and a pink strip.
+On [BODY 1.K](#group-2-body-1k) the owner confirms Zebra and the level
+work, but the overlay still blinks. [BODY 1.N](#group-2-body-1n)
+tests the redraw handoff. Hold combined 2.7.
 
 ## Reference and scope
 
@@ -573,9 +577,401 @@ reservation remain unverified. Keep this revision off the camera.
 | `builds/e-p3-v27.json` at `8f77c03` | `a4d07abc029556f5e8c093eee0d9f9ae0a930e129860d288a1691f0527ddcd20` | no | superseded; 18 replays passed, failed SD colour and bracket checks |
 | `builds/e-p3-v27.json` | `15818364612284a2136d85222a24190acfde8838e0779fabbe89f1c5042c2790` | yes | built, combined staging passed; six-slot emulator reference |
 | `builds/e-p3-v27-controls.json` | `1d44fe69b74ecc91862f2f5ab81752907c7184f7f0549c130cc91fcd1bf37e57` | yes | on camera, BODY 1.G controls and live display failed, no LUT reader |
-| `builds/e-p3-v27-controls-live.json` | `f519d5ec977fe12cc74347b56c9fcfd9bdec19a3bf9e10def6b83ffd74079aa4` | yes | built, BODY 1.H staging passed, awaiting camera retest, no LUT reader |
+| `builds/e-p3-v27-controls-live.json` | `f519d5ec977fe12cc74347b56c9fcfd9bdec19a3bf9e10def6b83ffd74079aa4` | yes | on camera, BODY 1.H Fn actions work, display failed, no LUT reader |
+| `builds/e-p3-v27-controls-display.json` | `464bbe790afae09b84916eeb2963107163f8d9a4413c6d44fbf4de3f1b080ac0` | yes | on camera, BODY 1.J overlays visible, blinking and Zebra faults, no LUT reader |
+| `builds/e-p3-v27-controls-zebra.json` | `af0923bc6cba8d647deb0b954477a9f3d091ea4b1b9eef1e3fb09d27bd6514a8` | yes | on camera, BODY 1.K Zebra and level work, still blinks, no LUT reader |
+| `builds/e-p3-v27-controls-steady.json` | `3bf5adf8480a843255f80d025d1306f60bac9cb3f6c0be559340150c91044e9a` | yes | built, BODY 1.N overlay refresh trial, no LUT reader, camera pending |
+
+### Group 2: BODY 1.N
+
+Use the MN10300 toolchain in `build/toolchain`, stock E085 1.6, the
+pinned 1.K spec and the same emulator as 1.K. From the repository root:
+
+```sh
+python3 -I tools/fetch.py e-p3
+python3 -I "research_notes/E-P3 live view/zebra_revision.py" --steady builds/e-p3-v27-controls-steady.json
+python3 -I "research_notes/E-P3 live view/test_zebra_revision.py"
+python3 -I tools/make.py builds/e-p3-v27-controls-steady.json
+```
+
+The builder checks the parent and stock hashes, linked overlay, free
+space, ranges, decoded changes, repack and final pin. The only changes
+among the 596 operations are the version (8) and overlay (515).
+Spec SHA-256: `7045c4654533af115fc071c03ea39b4b09825b61194c014f800b08011a6abc06`.
+MAIN: `5587381661748e01bf25095f2972dfa021e8aaa173c5592c6efefe7dc9a1abc6`.
+Overlay: 3,016 bytes, `27ce977e9b99841a6362eb2404996b6ea0e7dfa898d8acd1d328a858612210ae`.
+
+With `STEADY_MARKS`, MOV keeps the previous complete plane available
+until the new one is ready. If the LCD is scanning one plane and the
+other is awaiting DISPLAY, MOV leaves both alone and retries on its
+next tick. A changed marks configuration invalidates the previous
+plane. Native AF still takes priority. Older builds retain their
+original handoff.
+
+The original timing sweep below exposed the 1.K blink. With 1.N the
+first sweep had no interruptions, so `E085_REFRESH_IMAGE` now adds
+three 500 ms windows at 14, 15 and 16 ms, omitting every eleventh
+sensor wake in each. The replay requires an actual interruption,
+both buffers, complete 4:3 masks and the Zebra colour on every commit,
+then a clear screen after switching to grey. The expanded replay
+failed on 1.K with 43 blank commits out of 150. On 1.N the same
+replay saw 150 commits, four during a redraw and none blank. Both
+planes appeared and the grey scene cleared Zebra. This demonstrates
+the handoff under the tested timing, not the camera's sensor phase.
+
+The packed 1.N image passed 26 distinct named replays, 10/10 boot and
+updater checks and 77/77 live checks. The staged updater, local output
+and independent repack from stock matched byte for byte. Virtual
+updates from 1.K to 1.N and back returned `BURE_FUZAI` and
+`TYPE_FIRMUP_WRITE_OK`. All four flash blocks matched each target.
+The E085 settings comparison runs separately before camera review.
+
+The 19 gate tests, five builder tests and seven linked overlay tests
+passed. The Python checks caught 34/34 targeted changes, including
+incorrect pins, missing camera regressions and incorrect overlay code.
+The highest Python CRAP score was 17 (threshold 30).
+The refresh checks caught 17/17 targeted changes. Three initially
+survived because an invalid address or blank frame also failed the
+later two-buffer check. Requiring the specific error caught all three.
+The revision checks rejected eight damaged MAIN images, recognised
+ten overlay revisions and caught 19/19 mutations. Their highest CRAP
+score was 22.93 for `checkMenuLayout`.
+
+The linked overlay checks caught 17/17 compiled C mutations covering
+plane ownership, publication, retry, crop changes and drawing on both
+planes. `prepare` reached all 38 mapped source lines (CRAP 20).
+One additional variant that indexed the crop table with a zero
+configuration failed compilation and is excluded from the score.
+
+The settings checks caught 16/16 probe and snapshot mutations and
+10/10 comparison mutations. A change to the default instruction limit
+initially survived. The battery probe test now checks that ordinary
+calls still get two million instructions. Across all groups:
+113/113 targeted mutation checks passed, no survivors and no measured
+changed function above CRAP 30.
+See the [camera check](../releases/e-p3-v2.7-test.md#body-1n-blinking).
+
+#### Compare settings on 1.K and 1.N
+
+Run the following separately from the timing replay. The extra time spent
+printing settings would change the timing under test. Point `PEN_CAMERA`
+at the shared offline reader in the main checkout.
+
+```sh
+../.pen-heavy-tools/heavy.sh env \
+  PEN_CAMERA=../firmware/camera/pen_camera.py \
+  E085_SETTINGS_BASELINE=build/e-p3-v27-controls-zebra/card/DCOLYMP/E0859999.BIN \
+  E085_MENU_IMAGE=build/e-p3-v27-controls-steady/OLY_E_085_1600_0000_0000.BIN \
+  build/node/bin/node --test --test-reporter=tap --test-name-pattern='Zebra settings match' emulator/e085/custom-menu.test.mjs
+```
+
+`custom-menu.test.mjs` runs E085's formatter at `0x6E8568E5` at idle,
+with a five-million-instruction bound. It checks the guest returns
+without writing to the virtual card. The shared reader validates each
+report with `snapshot e-p3`. `check` requires no difference between
+builds in any column at idle, repeat idle, Zebra off,
+cancel, High, live view and flash-only restart. On each build it also
+checks the setup transition against the 1.K reference, then requires
+no change from off to cancel or High, High to live view, or live view
+to restart. The six private settings have no
+formatter rows, so the test calls the info getter for them, including
+all four Zebra choices. A user value alone cannot prove a flash save.
+
+**Result: passed on 1.K and 1.N with the main reader at `53700a4`.**
+The change affects display timing only. All 14 reports contained 616
+rows of five values. All seven matching checkpoints and twelve
+within-build checks passed. On both images, setting up the Custom
+Menu changed only IDs 410, 413, 580 and 1012.
+`custom-menu.test.mjs` records all five fields before and after each
+change; the rest of the report must stay identical.
+Picture Mode stayed Natural (2) and Image Aspect stayed 4:3 (1).
+MF Assist changed from 0 to 1 during setup on both builds.
+
+The private Zebra getter (7045) stayed at 0 after cancelling High.
+OK selected 3, and cycling returned 0, 1, 2, 3. The six private
+getters (7040–7045) read `1, 1, 1, 3, 2, 3` in live view, after
+committing MODE/EEROM and after booting from flash alone. Physical
+power-off and LCD timing still need the camera check.
+
+### Group 2: BODY 1.K
+
+The owner confirms Zebra and the level work. Blinking continues.
+The original checks sampled settled frames. With a fixed clipped
+scene and the normal emulator timing, all 54 DISPLAY commits in
+1.8 seconds selected a private plane. None interrupted a redraw.
+
+`E085_REFRESH_IMAGE` offsets the sensor callback from the LCD interrupt
+by 5, 10, 12, 13, 14, 15 and 16 ms for 500 ms each. The guest runs both
+tasks. On the pinned 1.K updater, all 23 DISPLAY interruptions of MOV
+out of 105 commits selected a blank native AF plane. MOV had set
+`active` to zero before drawing. DISPLAY reset the palette and left
+the screen without Zebra until a later commit. The test failed with
+`blank DISPLAY commits during steady Zebra` (23 instead of zero).
+These offsets are stress inputs, not a measurement of camera timing.
+
+```sh
+E085_REFRESH_IMAGE=build/e-p3-v27-controls-zebra/card/DCOLYMP/E0859999.BIN \
+  build/node/bin/node --test --test-reporter=tap emulator/e085/aids.test.mjs
+```
+
+Use the MN10300 toolchain in `build/toolchain`, the pinned 1.J build
+spec and the same E085 emulator as 1.J. From the repository root:
+
+```sh
+python3 -I tools/fetch.py e-p3
+python3 -I "research_notes/E-P3 live view/zebra_revision.py" builds/e-p3-v27-controls-zebra.json
+python3 -I "research_notes/E-P3 live view/test_zebra_revision.py"
+python3 -I tools/make.py builds/e-p3-v27-controls-zebra.json
+```
+
+The builder checks the parent spec and stock hashes, linked overlay,
+free space, ranges, decoded changes, repack and final pin. Of 596 edits,
+only 8 (BODY) and 515 (overlay) changed. Build spec SHA-256:
+`49f8ad1e2681ebf21de4c8f9578de7003f6da5de6e45a013399eaff013488889`.
+Decoded MAIN: `021b7307f0b9b893a6cf836f67fff099576795f5b39fcfce6e27a3c73aad26e7`.
+Overlay: 2,988 bytes, `3b51651a742a3e37964fc6b567d6a49d4f3a30afa53ae8e542aab7fbf74268e1`.
+
+`LCD_MARKS` uses the tested insets below. Each four-pixel LCD cell
+selects video column `floor(cell × 32 / 9)` using a fixed-point
+multiply. The last cell reads column 636, with 637 as its right-hand
+neighbour. Peaking and Zebra use the same sample, with Zebra taking
+priority. The overlay does not change the display handoff or cadence.
+The interpreter checked every column with alternating highlights on
+the first and last cell rows, peaking edges, all nine complete masks,
+thresholds, widget priority, address aliases, HSSC and native AF.
+
+The two named regressions below are mandatory for new controls and
+combined images. See the [camera check](../releases/e-p3-v2.7-test.md#body-1k-zebra-trial)
+for physical alignment and the remaining blinking report.
+
+Staging at `adeb0c2` passed 25 distinct named replays with no failures,
+skips, cancellations or TODOs. Boot and updater passed 10/10, live
+checks 77/77. The candidate reached through-start at 268.3 ms with
+283 frame wakes. Compared with stock, 50,196 decoded bytes changed in
+block `0x0100` and 484 in `0x0101`. The local output and staged updater
+matched byte for byte. The English Setup screen showed BODY 1.K.
+
+The three builder tests and 19 packed gate tests passed. A separate
+repack from stock matched the 46,596,160-byte local output. Virtual
+updates from 1.J to 1.K and back returned `BURE_FUZAI` and
+`TYPE_FIRMUP_WRITE_OK`, with all four flash blocks matching the target
+in both directions. Five linked overlay tests passed, reaching every
+mapped instruction address for `video_x` and `draw_marks`. They caught
+31/31 C mutations including a change to each of the 18 crop insets.
+The two functions scored 1 and 8 respectively for CRAP.
+
+Both 1.J failures passed on the packed image. A grey frame stayed
+clear, highlights on both sides registered and clipping all video
+samples gave 345,600 marked pixels at 3:2. The following LCD pixel
+counts were identical with neutral and clipped padding, in code order:
+307,200; 345,600; 288,000; 230,400; 288,000; 259,200; 190,080; 218,880;
+172,800. The five-aid replay kept the same LCD coordinates with the
+test features placed at the corresponding 640-column video positions.
+
+### Group 2: BODY 1.J
+
+Use the same stock file, base spec, toolchain and emulator as 1.H.
+Run from the repository root under the heavy-job wrapper:
+
+```sh
+python3 -I tools/fetch.py e-p3
+python3 -I "research_notes/E-P3 live view/display_revision.py" builds/e-p3-v27-controls-display.json
+python3 -I "research_notes/E-P3 live view/test_display_revision.py"
+python3 -I tools/make.py builds/e-p3-v27-controls-display.json
+```
+
+The builder regenerates 1.H, checks the Fn callback and linked overlay,
+requires the displaced instructions and free space, then checks the two
+new code hashes, edit ranges, repack and pin. Of the 596 operations,
+only the BODY string and overlay replace existing edits. The other two
+add the selector transition and its jump. Build spec SHA-256:
+`043a5b2ea33902735c5deaaea68962c08ddc389a59d6ec2fd546ded44e642933`.
+Decoded MAIN SHA-256:
+`a7b7313af3806ebb29ee607bae66383a876c86c32d208282163fe0c3e9549179`.
+
+**Picture Mode.** `E085_SELECTOR_IMAGE` runs `actions.test.mjs` in A
+at 65:24. On 1.H it failed at LCD line zero. The shooting GUI requested
+the Live Control transition before the Fn layout handler ran. Changing
+the GUI update alone left the sidebar in place. The jump at `0x6F0703EF`
+now selects the stock flash transition (3) for event `0x1006` only when
+the original transition is 1, Fn has requested Picture Mode and the
+stock predicate allows it. The pending byte remains for the existing
+layout handler. On 1.J the top right matched Flash Auto, the bottom
+choices matched Natural and Muted, and OK kept Muted and 65:24.
+
+**Five missing aids.** `E085_WIDGETS_IMAGE` runs `aids.test.mjs` with
+the guest battery classifier (ADC 745), HSSC, ART1 and MF. It enables
+the five settings with keys and reads them back. The original model
+returns all 32 bits of the last LCD address write. The stress case
+returns the low 30 bits for img1 and img3, the same DRAM address used
+by the LCD compositor. All guest stores and frame buffers remain intact.
+On 1.H this one difference lost all 21,392 pixels. MOV compared the
+register to the CPU pointer before drawing anything. DISPLAY repeated
+the comparison at commit. The LCD also reports which private plane
+must be left alone while drawing the next frame.
+
+1.J compares both register values in the uncached address range.
+Sampling still uses the original guest pointer and the three stock
+buffers. The test passed on both readbacks, including exact 100% and
+LEICA M rasters, the meter, moving peaking and zebra marks and the
+return from clean INFO. The interpreter also rejected different
+buffers, offsets and disabled video, preserved the scanned plane and
+gave native AF priority. **The alias case is a hypothesis.** The
+physical controller's readback, cache behaviour and scan timing have
+not been measured.
+
+A separate timing probe compared the previous img1 address with the
+new one between the img1 and img3 stores. None of the 29 img3 commits
+in the 950 ms stress window saw a different previous address. All 29
+selected a private plane and the LCD showed 21,392 pixels. This is
+inconclusive for a physical latch delay: the emulator never exercised
+a different address at that point.
+
+**Packed 1.J.** All 23 distinct named replays passed, with no skips,
+cancellations or TODOs. The ten bursts saved 48 matching files. The
+default Fn replay matched the full stock +3 ms trace at zero delay.
+The boot and updater checks passed 10/10 and live checks passed 77/77.
+Through-start at 268.3 ms had one request, one matching reply, one
+stream and 283 frame wakes. The decoded changes were 50,243 bytes in
+block `0x0100` and 484 in `0x0101`. The other two blocks matched stock.
+The load wrapper paused and resumed the run and returned 145. The
+complete TAP summaries, both gate totals and the final `make.py` pin
+were present. An independent repack from stock using the 596 edits
+matched both local and staged files byte for byte (46,596,160 bytes).
+All three matched the pin above. The decoded checks rejected 21 damaged
+copies covering the BODY marker, both selector sites, Fn callback,
+overlay code and state, and menu table.
+
+All four display builder tests and 19 packed gate tests passed.
+Virtual updates from 1.H to 1.J and back returned `BURE_FUZAI` and
+`TYPE_FIRMUP_WRITE_OK`. All four flash blocks matched the target in
+both directions. The [camera trial](../releases/e-p3-v2.7-test.md#body-1j-display-trial)
+shows 100%, PRO-MIST, the REL meter and yellow edge marks together.
+The owner reports blinking, incomplete Zebra coverage and a pink
+strip on the right. The still photo cannot establish display cadence.
+
+**Zebra isolation on the installed image.** The original `zebraCrops`
+test fills all 800 pixels per row with clipped luma. It checks the
+destination mask but cannot detect a read from the end of a source row.
+The E085 guest sets the low half of `0x9A9000A4` to 640 and `0x9A9000AC`
+to 480 across all nine ratios. The 3:2 entry in the live window table
+is 640×426 at (0, 27). The overlay uses a 720×480 coordinate grid.
+It reads the luma at the LCD x coordinate without converting it.
+
+With only Zebra Low enabled, the 3:2 mask starts at x=48, y=36 and
+ends at x=671, y=443. For a 640-pixel active row, the last eight
+four-pixel cells read beyond the image. Bright padding next to flat
+grey reproduced a 32×408 pink strip, 13,056 LCD pixels, at the right.
+The photo is consistent with this geometry. The physical aspect,
+active row layout and luma range have not been measured.
+
+The following opt-in regression failed on the exact 1.J pin at
+`pink LCD pixels from row padding` (13,056 instead of zero). Only
+the luma outside the proposed active width changed between the two
+grey frames. Both had neutral chroma.
+
+```sh
+E085_ZEBRA_IMAGE=build/e-p3-v27-controls-display/card/DCOLYMP/E0859999.BIN \
+  build/node/bin/node --test --test-reporter=tap emulator/e085/actions.test.mjs
+```
+
+In a temporary emulator run, mapping the Zebra sample at LCD column
+`x` to video column `floor(x * 640 / 720)` removed all 13,056 false
+pixels. Both 64-pixel highlights still registered and changing the
+padding left the highlight mask identical. This only tested the source
+mapping. The crop margins were unchanged, so the result does not
+establish full coverage. No camera build contains this experiment.
+The regression caught 15/15 source mutations and six damaged display
+buffers. Maximum CRAP was 7. The next camera check is to turn only
+Zebra off on 1.J and see whether the strip disappears.
+
+**Zebra coverage on 1.J.** A separate replay in A selects all nine
+aspects with Fn2. With only Zebra Low enabled, all three live buffers
+have luma 255 in columns 0–639 and neutral chroma. The last 160 columns
+alternate between luma 128 and 255. Counts are LCD pixels on the
+displayed Zebra layer before stock icons cover it. They measure the
+overlay, not the camera's actual video behind it.
+
+```sh
+E085_ZEBRA_COVERAGE_IMAGE=build/e-p3-v27-controls-display/card/DCOLYMP/E0859999.BIN \
+  build/node/bin/node --test --test-reporter=tap emulator/e085/actions.test.mjs
+```
+
+| Aspect | Marked area, neutral padding | Marked area, bright padding |
+|---|---|---|
+| 4:3 | 592×464 | 624×464 |
+| 16:9 | 592×344 | 624×344 |
+| 3:2 | 592×408 | 624×408 |
+| 6:6 | 464×464 | 464×464 |
+| 3:4 | 344×464 | 344×464 |
+| 5:4 | 576×464 | 592×464 |
+| 2:1 | 592×304 | 624×304 |
+| 21:9 | 592×256 | 624×256 |
+| 65:24 | 592×216 | 624×216 |
+
+The full 3:2 check failed: 241,536 and 254,592 pixels against 345,600.
+With neutral padding the unmarked margins were 48 left, 80 right and
+36 above and below. Bright padding added the same 13,056 pixels as
+the pink strip. Even with every source sample clipped, `draw_marks`
+centres the 640×426 table entry directly on the 720×480 LCD, rounds
+inwards and excludes two more cells per edge. Changing the sample
+coordinates alone cannot remove those margins. Other ratios should
+cover the picture and leave any bars clear.
+
+A temporary 3,064-byte overlay in virtual flash paired the horizontal
+sample conversion with centred LCD bounds. With Zebra alone, both
+replays passed. The 3:2 count rose to 345,600 with either padding value.
+A grey scene stayed clear and both edge highlights registered. All
+nine counts were independent of padding. The experiment used these
+insets in four-pixel cells, in aspect code order 1–9:
+
+- Left and right: `10, 0, 0, 30, 15, 0, 0, 0, 45`.
+- Top and bottom: `0, 0, 10, 0, 0, 15, 27, 22, 0`.
+
+The experiment establishes that the two changes can work together
+for the supplied frames. It does not locate the edges of real camera
+video, test peaking alongside Zebra or measure blinking. No updater
+was built from this probe.
+
+The selector test executed all 19 linked instructions across seven
+transition types and four request/availability combinations. It caught
+16/16 code mutations. The LCD address test caught 11/12 C mutations.
+The survivor is equivalent: changing the mask to `0xBFFFFFFF` keeps
+bit 31, but the following OR with `0x80000000` always sets that bit.
+CRAP was 4 for the selector. Guest probes covered all mapped source
+lines in `lcd_address`, `displayed`, `prepare` and `candidate` (CRAP
+1, 5, 18 and 13 respectively).
+
+The Python checks caught 29/29 mutations in the display builder,
+overlay linker and packed replay selection. Maximum CRAP there was
+17 in `check_descriptions`. The JavaScript checks caught 19/19
+mutations in SCP references, menu layout, RAW and Firmware version
+selection and the default button timing exception. They also caught
+10/10 linked overlay identification, 4/4 menu reset and 12/12 decoded
+MAIN gate mutations. The 1.J-only coverage run missed older overlay
+branches. Running the gate across nine builds and all four marks tests
+gave CRAP 9 for `checkOverlay` and 14 for the marks threshold test.
+The two new LCD checks distinguished 5/5 selector and 10/10 widget
+mutations on the staged image. These included changing the last colour
+channel at the bottom-right corner of the photographed block.
+All six battery setup mutations were caught with the expected ADC
+value held fixed. The first mutation harness changed both the input
+and its expectation for 745; the corrected run changed only the input.
+
+Overall, the scoped checks caught **122/123 mutations (99.2%)**.
+The sole equivalent mask mutation compiled to byte-identical overlay
+code. Maximum CRAP across changed functions was 20 in the extended
+BODY test, with none above 30.
 
 ### Group 2: BODY 1.H
+
+Both Fn actions now work. The owner confirmed the five menu entries
+are present but Focus meter, Peaking, Zebra, Battery % and Film name
+do not work in shooting. The photo shows a grey block above the
+Picture Mode icon. At 65:24 in A, the emulator reproduced a 90 × 103
+block. Both Flash Auto and Picture Mode use GUI 4/5, but their 4-bit
+backgrounds cover 63,538 and 72,808 pixels respectively. The original
+LCD comparison started at y=360 and missed the entire block.
 
 Use the stock E085 1.6 file, the 1.Z spec, MN10300 toolchain and
 emulator dependencies used for 1.G. From the repository root:
@@ -638,7 +1034,7 @@ The independent repack, local output and staged `card/DCOLYMP/E0859999.BIN`
 matched byte for byte (46,596,160 bytes). The 594 operations changed
 50,166 decoded bytes in block `0x0100` and 484 in `0x0101`. The other
 two blocks matched stock. The [physical retest](../releases/e-p3-v2.7-test.md#body-1h-retest)
-is outstanding.
+confirmed Fn activation but failed the display checks.
 
 The targeted builder and gate checks caught 40/40 Python mutations.
 The JavaScript checks caught 137/137: 20 metering DMA, 15 review,

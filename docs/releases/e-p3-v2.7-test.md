@@ -54,8 +54,9 @@ Keep the LCD, saved image and camera checks for each group.
 
 ### BODY 1.U all ten ART previews
 
-**Camera result:** The owner reports that 1.U works and confirmed
-Zebra. Both new ART 10 RAW+JPEG pairs (0916 and 0917) have matching
+**Camera result:** The owner confirmed Zebra, peaking, peaking colours,
+peaking levels and a responsive focus meter. The `REL` label's font
+and position need correction. Both ART 10 RAW+JPEG pairs (0916 and 0917) have matching
 effect and crop metadata. Continue on 1.U with the [focus and controls checks](#remaining-controls-on-1u).
 Only repeat a preview or capture step below if it was missed.
 
@@ -84,11 +85,9 @@ Both returned to Natural after that restart.
 
 #### Remaining controls on 1.U
 
-1. Use an AF lens and keep IS OFF. In A, 4:3, turn Zebra off and note the current Face
-   Priority setting in AF. Switch to MF. Enable **Focus meter** and
-   **Peaking** in Custom A. Focus slowly through printed text. Check
-   that the meter responds, marks follow sharp edges and **Peaking
-   level** changes how many edges light up.
+1. Keep IS OFF. With the focus meter visible in MF, photograph the
+   whole LCD so the `REL` label can be compared with the camera text.
+   Note whether the label alone or the whole bar needs moving.
 2. Cycle INFO to clean view and back. Switch back to AF and check
    Face Priority returns to its original setting. Half-press and release,
    then check that MENU opens on the first press.

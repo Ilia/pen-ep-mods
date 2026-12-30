@@ -10,7 +10,7 @@ work, but the overlay still blinks. [BODY 1.N](#group-2-body-1n)
 stopped the blinking on camera. [BODY 1.R](#group-2-body-1r)
 fixed the slow PRO-MIST preview on camera. The owner reports that
 [BODY 1.U](#group-2-body-1u) works and confirmed Zebra. Hold combined
-2.7 for the remaining controls checks.
+2.7 for the `REL` label correction and remaining controls checks.
 
 ## Reference and scope
 
@@ -585,7 +585,7 @@ reservation remain unverified. Keep this revision off the camera.
 | `builds/e-p3-v27-controls-zebra.json` | `af0923bc6cba8d647deb0b954477a9f3d091ea4b1b9eef1e3fb09d27bd6514a8` | yes | on camera, BODY 1.K Zebra and level work, still blinks, no LUT reader |
 | `builds/e-p3-v27-controls-steady.json` | `3bf5adf8480a843255f80d025d1306f60bac9cb3f6c0be559340150c91044e9a` | yes | on camera, BODY 1.N stopped blinking, PRO-MIST preview slow, no LUT reader |
 | `builds/e-p3-v27-controls-mist.json` | `98798ac5781609182c1a940e6e132ec313787f0a2b7031082cc772c2189c95af` | yes | on camera, BODY 1.R, PRO-MIST preview passed, no LUT reader |
-| `builds/e-p3-v27-controls-preview.json` | `d82eddbf45001f0dedefb47703a120d0000fd9324008dc5d9ad94c82e427e375` | yes | on camera, BODY 1.U works and Zebra passed, remaining controls under review, no LUT reader |
+| `builds/e-p3-v27-controls-preview.json` | `d82eddbf45001f0dedefb47703a120d0000fd9324008dc5d9ad94c82e427e375` | yes | on camera, BODY 1.U, Zebra and peaking passed, meter responds, REL font and position need correction, no LUT reader |
 
 ### Group 2: BODY 1.U
 
@@ -596,8 +596,18 @@ record ART 10, Dramatic Tone, at 3:2. In each pair, `0x052F` recorded
 in ORF. The 4032×2688 JPEG matches the centred RAW crop at y=168.
 Both ORFs have a CMIO record and a strip ending at the file boundary.
 Both shots were 1/13 s at ISO 1600. They do not establish first-shot
-timing or Min shutter behaviour. Check focus aids, AF restoration,
-the Picture Mode selector, saved settings and Min shutter on this build.
+timing or Min shutter behaviour. Check AF restoration, the Picture
+Mode selector, saved settings and Min shutter on this build.
+
+The owner confirmed peaking, colours, level changes and meter response.
+The remaining meter complaint concerns the font and position of `REL`.
+`draw_meter` in `research_notes/E-P3 live view/meter.h` fixes the
+280×36 LCD panel at (220, 100), just above the centre brackets.
+`letter` in `overlay.c` enlarges a 5×7 bitmap. The existing checks
+in `emulator/e085/meter.mjs` and `overlay-abi.test.mjs` pin this
+appearance. They do not compare it with Olympus lettering or check
+the owner's preferred position. Establish the target with the owner
+and reproduce the mismatch on 1.U before changing the overlay.
 
 The [1.R timer comparison](#all-ten-art-previews-on-1r) isolated the
 remaining preview delays. Redirect only the six main entries for ART

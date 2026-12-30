@@ -636,6 +636,19 @@ later two-buffer check. Requiring the specific error caught all three.
 The revision checks rejected eight damaged MAIN images, recognised
 ten overlay revisions and caught 19/19 mutations. Their highest CRAP
 score was 22.93 for `checkMenuLayout`.
+
+The linked overlay checks caught 17/17 compiled C mutations covering
+plane ownership, publication, retry, crop changes and drawing on both
+planes. `prepare` reached all 38 mapped source lines (CRAP 20).
+One additional variant that indexed the crop table with a zero
+configuration failed compilation and is excluded from the score.
+
+The settings checks caught 16/16 probe and snapshot mutations and
+10/10 comparison mutations. A change to the default instruction limit
+initially survived. The battery probe test now checks that ordinary
+calls still get two million instructions. Across all groups:
+113/113 targeted mutation checks passed, no survivors and no measured
+changed function above CRAP 30.
 See the [camera check](../releases/e-p3-v2.7-test.md#body-1n-blinking).
 
 #### Compare settings on 1.K and 1.N

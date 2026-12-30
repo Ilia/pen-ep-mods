@@ -31,3 +31,17 @@ def test_sensor_endpoints_and_background_pair():
 def test_bad_sensor_range(low, high):
     with pytest.raises(ValueError, match="^invalid sensor range$"):
         targets(low, high)
+
+
+def test_exposure_brackets_keep_black_and_clip_before_conversion():
+    for ev, mid, top in [(-2, 576, 1024), (-1, 1088, 1984), (0, 2112, 3904),
+                         (1, 3904, 3904), (2, 3904, 3904)]:
+        a = targets(64, 3904, ev=ev)
+        b = targets(64, 3904, ev=ev, sky=True)
+        assert a[0, [0, 8, 15], 0].tolist() == [64, mid, top]
+        assert a[1, 1].tolist() == [64 + 256 * 2**ev, 64, 64]
+        np.testing.assert_array_equal(a[:4], b[:4])
+    assert targets(100, 130, ev=2)[10, 1].tolist() == [108, 104, 104]
+    for bad in (-3, 3, True, 1.0):
+        with pytest.raises(ValueError, match=r"^expected an integer exposure from -2 to \+2$"):
+            targets(64, 3904, ev=bad)

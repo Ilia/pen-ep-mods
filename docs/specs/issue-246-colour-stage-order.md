@@ -2,6 +2,16 @@
 
 [Issue #246](https://github.com/Ilia/pen-ep-mods/issues/246) · P0 · Research specification, 30 December 2026. No firmware change. The output is an evidence table, including unresolved comparisons, for the [recipe contract](issue-114-recipe-contract.md).
 
+## First host build: paired scene comparison
+
+From `camera/colour` run `uv run --no-project --python 3.12 --with scipy --with pytest python -m pytest -q test_stage_order.py`.
+
+`stage_order.compare(left, right, repeat_noise)` takes two dictionaries keyed by independent scene ID. Each value is a dictionary of patch ID to ΔE00 against the same measured output, as returned by `chart.errors` in #245. Aggregate repeats within each scene first. Freeze a non-negative repeat noise threshold from controls, independently of either model.
+
+The comparison weights each scene equally, regardless of its patch count. It computes right minus left mean error for each scene and a two-sided paired Student t interval at 95% confidence. It requires three or more matching scenes and identical patch membership within a scene. Only a complete interval outside the repeat noise band selects a model. Zero variance gives a point interval. This first diagnostic assumes independent, approximately normal scene differences; three scenes are a mechanical minimum, not proof of a camera order. Confirm with the independent resampling and untouched test scenes below before adopting a transform.
+
+The tests exercise unequal patch counts, reference t intervals, direction, ties, noise boundaries and incomplete or invalid measurements. No PEN camera has been assigned a stage order.
+
 ## Why measurement is necessary
 
 The E-PM2 [stage list and regional experiments](https://github.com/cfu288/EPM2Mod/blob/1a491e2a341a667bee605d041252389e422f36c3/docs/dev/colour-pipeline.md) distinguish RGB base tone from a later Y curve. Despite the numbered list, its regional probe places the region test **after tone and before the look curve**; ordering relative to saturation is uncertain. Its film route disables the regions. Neither a table's position in memory nor list order establishes the PEN processing order.

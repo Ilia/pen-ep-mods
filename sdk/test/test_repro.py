@@ -20,7 +20,7 @@ def test_the_sdk_rebuilds_the_camera_passed_stage_zero_byte_for_byte(built):
 
 @needs_toolchain
 @needs_stock
-@pytest.mark.parametrize("recipe", ["sdk0", "ov"])
+@pytest.mark.parametrize("recipe", ["sdk0", "ov", "battdiag"])
 def test_each_build_is_the_one_pinned_in_builds(built, recipe):
     rep, scratch = built(recipe)
     spec = tomllib.loads((SDK / "specs" / f"{recipe}.toml").read_text())

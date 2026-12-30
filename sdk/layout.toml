@@ -44,3 +44,8 @@ origin = 0x6F52FB4E
 length = 9                 # entry of the mov task wait wrapper: 9 bytes of whole instructions
 kind = "hook"
 
+[region.battcap]
+origin = 0x6F1E0FA5
+length = 6                 # #42: entry of the battery check, `mov d0,d2; extbu d1; cmp 1,d1; bne` (6 bytes of whole instructions)
+kind = "hook"
+

@@ -60,6 +60,10 @@ operations; see the [foundation spec](issue-149-ep5-feasibility.md).
 
 ## Checked on the computer, not on a camera
 
+Apply the [E-P5 settings checks](../../bodies/e-p5/SETTINGS.md) to this
+test and later E-P5 builds. The label test must behave like stock at
+every matching checkpoint.
+
 The four-block round trip passed. Five text bytes and two checksum
 bytes differ. MAIN, blocks 2 and 3, all headers and the model ID match
 stock. The builder passed the E108 routine checks. Four deliberate
@@ -82,3 +86,61 @@ panels differed in 1,614 pixels, all within x=128–299, y=279–302 on
 the label. Both displayed 4:3. Exiting the menu restored matching
 shooting screens. The emulator cannot establish actual lamp timing,
 physical card writes, battery health or real sensor and lens behaviour.
+
+### Settings regression — 30 December 2026
+
+**Passed in the emulator.** The two pinned files above produced byte-identical
+reports at all eight matching checkpoints. Each of the 16 native reports
+passed `snapshot` (821 rows, five fields per ID). All eight `check` calls
+returned `[]` and exit 0 without exceptions or ignored rows. This is an
+exact equality requirement for the label change, including unmapped IDs.
+
+The lab above started each image with the same blank virtual card, fixed
+clock and default settings. The [capture procedure](../../bodies/e-p5/SETTINGS.md)
+ran the guest formatter at idle without additional virtual card writes.
+The English menu hashes matched the earlier stock and test images
+respectively. Both popups changed on DOWN and returned to their original
+menu row on cancellation.
+
+| Checkpoint | Input or start state | Changes from previous stock checkpoint, reproduced by the candidate |
+|---|---|---|
+| `idle` | Fast start, Natural, 4:3 | Baseline |
+| `repeat` | No input | None |
+| `english` | `MENU UP RIGHT DOWN RIGHT DOWN OK MENU MENU MENU` | 1009, first field 0 → 1 |
+| `art5` | `OK UP`, nine RIGHT presses, `OK` | First two fields: 111 Natural 2 → ART 5 104, 262 6 → 111, 295 9 → 111, 363 0 → 1 |
+| `cancel` | `MENU RIGHT UP UP RIGHT DOWN MENU MENU` | None across all 821 rows |
+| `confirm` | `MENU RIGHT UP UP RIGHT DOWN OK MENU` | Only 271: `[1,1,1,1,0]` → `[3,3,1,1,0]` (16:9) |
+| `fast` | Flash only, fast start, compared with `confirm` | Third field only: 111 2 → 104, 271 1 → 3 |
+| `ordinary` | Same flash pages, ordinary start, compared with `confirm` | None |
+
+After `confirm`, a writer boot received both complete banks once. Each
+restart used a new machine with a separate copy of the resulting flash
+pages and no RAM input. Compare like startup paths: the third-field
+difference is present on stock too. No assumption about its physical
+persistence is needed.
+
+Saved and live (Picture Mode, variant) were both `(2,0)` through
+`english` and `(104,1)` from `art5` through both restarts. The aspect
+byte stayed 1 through cancel and was 3 after confirmation and both
+restarts. Read the variant directly: row 363 alone does not establish
+which variant is active. ISO (6), 110/112, 270/272, 364–370, 472,
+602, Peaking Settings (570, White) and MF Assist Peaking (571, Off)
+never changed.
+
+From the code directory, use `reader=firmware/camera/pen_camera.py`
+(`53700a4`) and `d=firmware-210/build/settings-e108-1.8`. Reports and
+reviewed stock differences stay local. For each checkpoint `s` and
+transition `a` → `b`, the commands were:
+
+```sh
+python3 -I "$reader" snapshot e-p5 "$d/stock-$s.txt" > "$d/stock-$s.json"
+python3 -I "$reader" snapshot e-p5 "$d/label-$s.txt" > "$d/label-$s.json"
+python3 -I "$reader" check "$d/stock-$s.json" "$d/label-$s.json"
+python3 -I "$reader" diff "$d/stock-$a.json" "$d/stock-$b.json" > "$d/stock-$a-$b.diff.json"
+```
+
+After reviewing each stock diff, run `check` on `label-$a.json` and
+`label-$b.json` with `--expect "$d/stock-$a-$b.diff.json"` for changes,
+or without `--expect` for equality. All seven transitions passed. As a
+negative control, `check` without an expectation rejected `cancel` →
+`confirm` (exit 1). The camera checks above are still pending.

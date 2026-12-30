@@ -41,3 +41,13 @@ def test_even_a_valid_pointer_to_another_channel_fails(column, channel):
 def test_truncated_pointer():
     with pytest.raises(struct.error):
         cross_process(fixture()[:0x366453])
+
+
+def test_corrupt_words_are_reported_as_unsigned():
+    data = fixture()
+    struct.pack_into("<H", data, 0x6E93D730 - 0x6E601420, 0xFFFF)
+    assert cross_process(data)[0][0][0] == 65535
+    struct.pack_into("<I", data, 0x3663F4, 0xFFFFFFFF)
+    with pytest.raises(ValueError) as exc:
+        cross_process(data)
+    assert exc.value.args == ((0, 0, 4294967295),)

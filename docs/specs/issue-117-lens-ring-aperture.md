@@ -771,7 +771,8 @@ files and the toolchain were already in place). The firmware files stay on that 
 | `e-p1-v27-ringprobe28` | `builds/e-p1-v27-ringprobe28.json` | `fe290ed290d0074ead2efb8c2a201f70a39b0a9044e15e92f30fd1b93edaa3ae` | yes | on camera, [25mm RETRY after GO A](../releases/e-p1-v2.7-ringprobe28-test.md), superseded; spec at `d6b86ac` |
 | `e-p1-v27-ringprobe29` | `builds/e-p1-v27-ringprobe29.json` | `8254164f73d6794e11e1017b21eae5393becc72d900f391b1630babceb9c9a64` | yes | built, [25mm A-only control](../releases/e-p1-v2.7-ringprobe29-test.md) |
 
-Ringprobe29 (checked 2026-12-27): MN10300 in `build/toolchain/bin`,
+Ringprobe29 (rebuilt and [checked offline on 2026-12-30](../releases/e-p1-v2.7-ringprobe29-test.md#local-rebuild-and-offline-validation--2026-12-30)):
+MN10300 in `build/toolchain/bin`,
 `builds/e-p1-v27-beta1.json` from `e-p1-v2.7-beta1`, `ring29.c`,
 `private.h`, `observe.S` without `LEGACY`, `ring27.ld` and stage-0
 declarations and font. Checks stock and beta hashes, call site,

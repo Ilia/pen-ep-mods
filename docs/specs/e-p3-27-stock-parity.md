@@ -105,7 +105,8 @@ the exposure algorithm. The following E085 reads revise the assumption in [basel
 that a new automatic-exposure hook is necessary:
 
 1. Custom F row 45 at `0x6F1DAD7C` → setting 269, node 146, text 136/help 458, tag `0x9ABA`.
-   `0x6EA16CA4` points at 39 signed 16-bit values at `0x6EA15690` (1920 down to −1280).
+   The record at `0x6EA16CA4` contains setting 269. Its pointer at `0x6EA16CA8` leads to
+   39 signed 16-bit values at `0x6EA15690` (1920 down to −1280).
    Keep that range and saved value; E-P1’s list is shorter.
 2. `0x6E77A281` calls the mode-block fill `0x6E77A303`; `0x6E77A535/574/589/59E` read X-Sync,
    ISO high, ISO default and Slow Limit into +16/+20/+22/+24. `0x6E77A2D0` calls still exposure
@@ -123,6 +124,9 @@ accurate help label. **UNKNOWN:** actual P/A transition for each lens and ISO ce
 exposure outputs with flash off, short focal length, X-Sync 1/180 and Slow Limit 1/30 vs 1/180 across a
 brightness sweep, below and at the ISO ceiling. The threshold is not a hard shutter lock. No evidence here
 justifies changing metering or extending speeds.
+
+**Follow-up:** the [E-P3 control tests](https://github.com/Ilia/pen-ep-mods/blob/199e16e8bfaab56fe23f97a24f93b17d5251c9ee/docs/specs/issue-201-e-p3-min-shutter.md)
+record later exposure and menu replays. The comparison above describes stock firmware.
 
 ### IBIS follows IS — PARTIAL
 

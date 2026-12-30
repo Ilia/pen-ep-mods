@@ -4,13 +4,40 @@
 
 ## First host build: paired scene comparison
 
-From `camera/colour` run `uv run --no-project --python 3.12 --with scipy --with pytest python -m pytest -q test_stage_order.py`.
+From `camera/colour` run `uv run --no-project --python 3.12 --with scipy --with scikit-image --with pillow --with pytest python -m pytest -q test_stage_order.py`.
 
 `stage_order.compare(left, right, repeat_noise)` takes two dictionaries keyed by independent scene ID. Each value is a dictionary of patch ID to ΔE00 against the same measured output, as returned by `chart.errors` in #245. Aggregate repeats within each scene first. Freeze a non-negative repeat noise threshold from controls, independently of either model.
 
 The comparison weights each scene equally, regardless of its patch count. It computes right minus left mean error for each scene and a two-sided paired Student t interval at 95% confidence. It requires three or more matching scenes and identical patch membership within a scene. Only a complete interval outside the repeat noise band selects a model. Zero variance gives a point interval. This first diagnostic assumes independent, approximately normal scene differences; three scenes are a mechanical minimum, not proof of a camera order. Confirm with the independent resampling and untouched test scenes below before adopting a transform.
 
 The tests exercise unequal patch counts, reference t intervals, direction, ties, noise boundaries and incomplete or invalid measurements. No PEN camera has been assigned a stage order.
+
+### Automatic decision for a frozen pair
+
+`select_order(observed, xy, yx, repeat_noise)` accepts three matching maps
+of scene → patch → sRGB triple on the selection split. X and Y must be
+defined before the run. `xy` predicts X followed by Y; `yx` reverses them.
+For example, use predictions for a curve followed by the wheel and the
+wheel followed by the curve. Keep training and final test scenes separate.
+
+The routine computes ΔE00 and resamples the paired scene differences
+10,000 times with replacement (NumPy seed 246). It returns both the paired
+t result and the 2.5th and 97.5th percentiles of resampled means. The
+decision is `XY` or `YX` only when both intervals clear the independently
+chosen repeat threshold in the same direction. Otherwise `order` is null.
+Check `order`, not the t result alone. Use one predeclared pair per
+experiment; these intervals do not adjust for searching many hypotheses.
+
+The synthetic control swaps red and blue and halves red. The two orders
+agree when the stage is disabled; the test also exercises the opposite
+case, where applying the gain before the swap changes blue instead of red.
+The supplied predictions and scene independence still need external review.
+
+Expected settings changes: none. The archived E085 stock report
+`d18369e762f83074821cfe71d6e34902409a37e8a65479205d6be2110e213b8c` gave
+`[]` for `python3 -I camera/pen_camera.py snapshot e-p3 REPORT` on `efc5a6a`
+and the stage comparison branch followed by `python3 -I camera/pen_camera.py check BEFORE AFTER`.
+Host reader only; no guest or camera paths were exercised.
 
 ## Why measurement is necessary
 

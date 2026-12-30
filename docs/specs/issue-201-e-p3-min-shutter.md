@@ -691,6 +691,22 @@ The Menlo overlay uses 3,372 of 4,096 bytes. The independent 46,596,160-byte
 comparison with 1.U matched after replacing only the overlay, BODY letter
 and MAIN checksum. All three builder tests passed.
 
+On the packed image, the ORANGE & TEAL label occupied 3,532 LCD pixels
+above M, moved to the upper row for histogram INFO, cleared in clean
+view and returned above M. It matched the lower raster at 120 and
+420 ms into HALF and after release. Battery % was off in this replay.
+
+The first staging run stopped at the default Fn comparison after 22
+bursts with 115 matching files. At zero delay the last HALF screen and
+the blink timing differed from the stock +3 ms reference used for 1.G
+through 1.U. All 14 key screens and 40 meter samples matched stock at
+zero delay. Removing 1.X from the earlier builds' exception list makes
+it require the exact same-delay stock trace. The firmware did not change.
+The corrected Fn replay passed at 0, 3, 17 and 101 ms. The trace selection
+and comparison checks caught 12/12 mutations with no survivors. The Node
+coverage report excluded the test file, so the callback was measured
+separately with replay fixtures: 11/11 V8 ranges executed, CRAP 7.
+
 All 11 linked checks passed. One deliberate fault went undetected when
 only the first slot switched between normal and histogram views. Moving
 the placement bit into the slot number could leave a cached name in the

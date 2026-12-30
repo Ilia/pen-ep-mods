@@ -79,9 +79,9 @@ function compare(stock, candidate, delay) {
   for (const [i, tick] of a.changes.entries()) assert.ok(Math.abs(tick - b.changes[i]) <= 1, 'blink phase');
 }
 
-// With the reader removed, the last HALF release can land one blink
-// sample earlier. Require the complete +3 ms stock trace, including all
-// 14 key screens. Keep the original comparison for every other binary.
+// On 1.G through 1.U the last HALF release lands one blink sample
+// earlier. Require the complete +3 ms stock trace, including all 14 key
+// screens. The 1.X frame build matches stock at zero delay.
 function controlsOpening(stock, adjacent, candidate) {
   compare(stock, adjacent, 3);
   const phases = seq => Array.from(seq, i => [-30, shooting[i]]);
@@ -155,7 +155,7 @@ if (image) test('E085: default Fn assignments preserve the M-mode meter and full
   const first = await boot(STOCK);
   const saved = await boot(STOCK, { flashState: first.e.flashStateDoc() });
   const { flash } = saved.e.flashStateDoc();
-  const controls = [
+  const earlyBlink = [
     '1d44fe69b74ecc91862f2f5ab81752907c7184f7f0549c130cc91fcd1bf37e57',
     'f519d5ec977fe12cc74347b56c9fcfd9bdec19a3bf9e10def6b83ffd74079aa4',
     '464bbe790afae09b84916eeb2963107163f8d9a4413c6d44fbf4de3f1b080ac0',
@@ -163,13 +163,12 @@ if (image) test('E085: default Fn assignments preserve the M-mode meter and full
     '3bf5adf8480a843255f80d025d1306f60bac9cb3f6c0be559340150c91044e9a',
     '98798ac5781609182c1a940e6e132ec313787f0a2b7031082cc772c2189c95af',
     'd82eddbf45001f0dedefb47703a120d0000fd9324008dc5d9ad94c82e427e375',
-    'ef36071ae02b659c412d2c0b4f549979115862f66bc8c761185251d3847045dd',
   ].includes(createHash('sha256').update(readFileSync(image)).digest('hex'));
   let adjacent;
   for (const delay of [0, 3, 17, 101]) {
     const stock = delay === 3 && adjacent ? adjacent : await replay(STOCK, flash, delay);
     const candidate = await replay(image, flash, delay);
-    if (controls && delay === 0) {
+    if (earlyBlink && delay === 0) {
       adjacent = await replay(STOCK, flash, 3);
       controlsOpening(stock, adjacent, candidate);
     } else if (delay === 101) compareOpening(stock, await replay(STOCK, flash, 102), candidate);

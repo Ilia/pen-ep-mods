@@ -584,7 +584,7 @@ reservation remain unverified. Keep this revision off the camera.
 | `builds/e-p3-v27-controls-zebra.json` | `af0923bc6cba8d647deb0b954477a9f3d091ea4b1b9eef1e3fb09d27bd6514a8` | yes | on camera, BODY 1.K Zebra and level work, still blinks, no LUT reader |
 | `builds/e-p3-v27-controls-steady.json` | `3bf5adf8480a843255f80d025d1306f60bac9cb3f6c0be559340150c91044e9a` | yes | on camera, BODY 1.N stopped blinking, PRO-MIST preview slow, no LUT reader |
 | `builds/e-p3-v27-controls-mist.json` | `98798ac5781609182c1a940e6e132ec313787f0a2b7031082cc772c2189c95af` | yes | on camera, BODY 1.R, PRO-MIST preview passed, no LUT reader |
-| `builds/e-p3-v27-controls-preview.json` | `d82eddbf45001f0dedefb47703a120d0000fd9324008dc5d9ad94c82e427e375` | yes | built, BODY 1.U, ART 5–10 preview, validation pending, no LUT reader |
+| `builds/e-p3-v27-controls-preview.json` | `d82eddbf45001f0dedefb47703a120d0000fd9324008dc5d9ad94c82e427e375` | yes | built, BODY 1.U, ART 5–10 preview, emulator passed, awaiting camera, no LUT reader |
 
 ### Group 2: BODY 1.U
 
@@ -616,6 +616,21 @@ and actual display buffer changes for each slot, then returns to
 Natural. The separate PRO-MIST replay checks the 218/38 blend and
 return to ART 1. Only the exact 1.R pin retains the older timer table
 in that replay.
+
+The packed build passed 28 distinct replays without skips, 10/10
+boot and updater checks and 77/77 live checks. All 22 bursts saved
+one matching file per exposure (115 files). After a load pause the
+outer wrapper returned 145. The complete test summaries and the
+staged file were checked independently. The 46,596,160 bytes in
+`build/e-p3-v27-controls-preview/card/DCOLYMP/E0859999.BIN` matched
+the rebuilt image and the independent 1.U pin above.
+
+All 23 Python builder and gate tests passed. The completed JavaScript
+mutation run caught 60/60 changes after adding an overlapping dispatch
+case. The owner cancelled the queued Python and additional burst
+mutation runs before they started. Maximum measured CRAP was 17 for
+Python and 26.16 for JavaScript (22.29 for the burst fixture). No
+measured function exceeded 30.
 
 The independent image made from the pinned 1.R file differs in exactly
 nine payload bytes and the MAIN checksum. Eight bytes are in the six
@@ -698,6 +713,11 @@ With both releases at 850 ms, the first ART 5 exposure request moved
 from 77.870 to 144.413 ms after FULL. The first ART 6 request moved
 from 176.006 to 126.006 ms. These are simulated requests. Compare
 physical shutter response on the camera.
+
+Changing only the ART 5 timer at `0x6E9E36E8` in emulator RAM
+reproduced both results. The fast timer on 1.R gave 878.336 ms
+and the original timer on 1.U gave 811.077 ms. Each saved four
+files and returned to shooting after review.
 
 The packed replay keeps the original 18 bursts and adds two ART 5/6
 pairs with early and late ART 5 releases when its timer is fast. It

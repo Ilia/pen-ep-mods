@@ -33,6 +33,7 @@ def test_locked_sequence_and_non_discriminating_control():
     assert result["patchComparison"] == "within tolerance"
     assert result["maxErrors"] == {"firstA": 0, "editB": 0, "lastA": 0, "repeatA": 0}
     assert 19 < result["separation"] < 21
+    assert compare_edits(FILES, FILES, A, B, A, B, A, 8)["patchComparison"] == "within tolerance"
     assert compare_edits(FILES, FILES, A, B, A, B, A, result["separation"] / 2)["patchComparison"] == "inconclusive"
     assert compare_edits(FILES, FILES, A, A, A, B, A, 1)["patchComparison"] == "inconclusive"
 

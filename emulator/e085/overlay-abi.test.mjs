@@ -66,7 +66,7 @@ function execute(pc, mode, stock = af, duringScan, settings) {
   S.limit = settings?.length === 7 ? 3e6 : 1e6;
   const end = pc === tick ? loader : resume;
   setBreakpoints([getter, end]);
-  if (duringScan) {
+  if (pc === commit && duringScan) {
     assert.equal(run(10000), RUN_LIMIT);
     duringScan();
   }
@@ -74,7 +74,7 @@ function execute(pc, mode, stock = af, duringScan, settings) {
   step();
   if (mode !== undefined) {
     assert.deepEqual([R[PC], R[0], R[1], R[4]], [getter, 0x9481, 0, 0]);
-    if (settings) readSettings(step, mode, settings);
+    if (settings) readSettings(step, mode, settings, duringScan);
     else {
       R[PC] = R[MDR];
       R[SP] += 12;
@@ -92,14 +92,19 @@ function execute(pc, mode, stock = af, duringScan, settings) {
 
 // Run the actual row getter, including its bounds checks. Only the
 // underlying parameter service returns fixture values.
-function readSettings(step, mode, settings) {
+function readSettings(step, mode, settings, duringDraw) {
   const seen = [];
   const aspect = 0x6e85e1dd;
-  function reply(value) {
+  function reply(value, interrupt) {
     R[0] = value;
     setBreakpoints([R[MDR]]);
     step();
     setBreakpoints([getter, loader, aspect]);
+    if (interrupt) {
+      // After the last getter, stop inside the plane clear.
+      assert.equal(run(10000), RUN_LIMIT);
+      interrupt();
+    }
     step();
   }
   reply(mode);
@@ -108,7 +113,7 @@ function readSettings(step, mode, settings) {
       assert.equal(R[3], 392);
       assert.ok(!seen.includes(6));
       seen.push(6);
-      reply(settings[6]);
+      reply(settings[6], duringDraw);
       continue;
     }
     const index = R[1] - 10728;
@@ -642,6 +647,63 @@ if (process.env.E085_BUS_MARKS) test('E085: LCD aliases protect the scanned plan
       st32(reg - 8, (video & 0x3fffffff) + alias);
       renderMarks(1, 0, 3);
     }
+  }
+});
+
+if (process.env.E085_STEADY_MARKS) test('E085: only compatible complete planes stay published during a redraw', () => {
+  initMarks();
+  dbgWrite(video, Buffer.alloc(1600 * 480, 255));
+  const original = renderMarks(0, 0, 1, 2);
+  renderMarks(0, 0, 1, 2); // skipped pass
+  for (const [aspect, expected] of [[2, front], [1, 0]]) {
+    const current = ld32(reg) >>> 0, next = current === front ? back : front;
+    let stopped = false;
+    const result = execute(tick, 100, af, () => {
+      stopped = true;
+      assert.equal(ld32(active) >>> 0, expected);
+      assert.ok(bytes(current, size).equals(original));
+      assert.equal(bytes(next, 1)[0], 0);
+      assert.notEqual(bytes(next + 239 * 448, 1)[0], 0, 'clear has not finished');
+    }, [0, 0, 0, 0, 0, 1, aspect]);
+    assert.ok(stopped);
+    assert.equal(result, next);
+    assert.equal(execute(commit), next);
+  }
+});
+
+if (process.env.E085_STEADY_MARKS) test('E085: a late DISPLAY protects both planes and MOV retries after the flip', () => {
+  initMarks();
+  const draw = () => execute(tick, 100, af, undefined, [0, 0, 0, 0, 0, 1, 2]);
+  const frame = Buffer.alloc(1600 * 480, 128);
+  dbgWrite(video, frame);
+  for (const [current, next] of [[front, back], [back, front]]) {
+    assert.equal(draw(), current);
+    assert.equal(execute(commit), current);
+    const grey = bytes(current, size);
+    assert.ok(grey.every(v => !v));
+    st32(reg, current & 0x3fffffff);
+    st8(video, 255);
+    assert.equal(draw(), current, 'ordinary skipped pass');
+    assert.equal(draw(), next);
+    const clipped = bytes(next, size);
+    assert.equal(clipped[0], 6);
+    st8(video, 128);
+    assert.equal(draw(), next);
+    assert.equal(draw(), next, 'no free plane');
+    assert.ok(bytes(current, size).equals(grey), 'scanned plane changed');
+    assert.ok(bytes(next, size).equals(clipped), 'pending plane changed');
+    assert.equal(execute(commit), next);
+    assert.equal(draw(), current, 'retry immediately after the flip');
+    assert.ok(bytes(current, size).equals(grey));
+    assert.equal(execute(commit), current);
+    st8(af, 2);
+    assert.equal(execute(commit), af);
+    assert.equal(draw(), current);
+    assert.equal(draw(), next, 'AF visible, keep the pending plane intact');
+    st8(af, 0);
+    assert.equal(execute(commit), next);
+    // Reset the skip phase with a different threshold.
+    renderMarks(0, 0, 2, 2);
   }
 });
 

@@ -11,6 +11,25 @@ import zebra_revision as trial
 
 
 class Zebra(unittest.TestCase):
+    def test_steady_rebuild(self):
+        spec = trial.build(steady=True)
+        builds = trial.ROOT / "builds"
+        self.assertEqual(spec, json.loads((builds / "e-p3-v27-controls-steady.json").read_bytes()))
+        old = json.loads((builds / "e-p3-v27-controls-zebra.json").read_bytes())
+        self.assertEqual(len(spec["ops"]), len(old["ops"]))
+        self.assertEqual([i for i, op in enumerate(spec["ops"]) if op != old["ops"][i]], [8, 515])
+        self.assertEqual(bytes.fromhex(spec["ops"][8]["new"]).decode("utf-16le"), "%X.N\0")
+        self.assertEqual(sha256(bytes.fromhex(spec["ops"][515]["new"])).hexdigest(), trial.STEADY_OVERLAY)
+
+    def test_steady_pins(self):
+        for key, message in [("STEADY_PARENT", "unexpected source"), ("STEADY_OVERLAY", "LCD marks overlay")]:
+            with patch.object(trial, key, "0" * 64), self.assertRaisesRegex(ValueError, message):
+                trial.build(steady=True)
+        with patch.object(trial, "apply", return_value=(b"damaged", {})), \
+                patch.object(trial, "verify", return_value=[]), \
+                self.assertRaisesRegex(ValueError, "BODY 1.N differs"):
+            trial.build(steady=True)
+
     def test_rebuild(self):
         spec = trial.build()
         builds = trial.ROOT / "builds"

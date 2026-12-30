@@ -53,6 +53,7 @@ export function filmBody(e) {
 
 function combinedMarker(version) {
   if (version === 'bank') return '2.7\0\0';
+  if (version === 'steady') return '%X.N\0';
   if (version === 'zebra') return '%X.K\0';
   if (version === 'display') return '%X.J\0';
   if (version === 'live') return '%X.H\0';
@@ -66,11 +67,17 @@ export function liveControls(e) {
   return ['dd070200000000', 'dd110200000000'].includes(Buffer.from(e.rd(0x6ea6d003, 7)).toString('hex'));
 }
 
-// 1.J and 1.K have the same prepare call. Identify the linked code
+// 1.J, 1.K and 1.N have the same prepare call. Identify the linked code
 // independently of the version string and any pixels under test.
+function lcdRevision(e) {
+  const digest = n => createHash('sha256').update(e.rd(0x6ea6d000, n)).digest('hex');
+  if (digest(3016) === '27ce977e9b99841a6362eb2404996b6ea0e7dfa898d8acd1d328a858612210ae') return 'steady';
+  if (digest(2988) === '3b51651a742a3e37964fc6b567d6a49d4f3a30afa53ae8e542aab7fbf74268e1') return 'zebra';
+  return null;
+}
+
 export function lcdMarks(e) {
-  return createHash('sha256').update(e.rd(0x6ea6d000, 2988)).digest('hex') ===
-    '3b51651a742a3e37964fc6b567d6a49d4f3a30afa53ae8e542aab7fbf74268e1';
+  return lcdRevision(e) !== null;
 }
 
 // The MOV and DISPLAY jumps are shared. Check the linked call to
@@ -78,7 +85,8 @@ export function lcdMarks(e) {
 function overlayBody(e) {
   const call = Buffer.from(e.rd(0x6ea6d003, 7)).toString('hex');
   if (call === 'dd110200000000') {
-    if (lcdMarks(e)) return 'zebra';
+    const revision = lcdRevision(e);
+    if (revision) return revision;
     assert.equal(createHash('sha256').update(e.rd(0x6ea6d000, 3040)).digest('hex'),
       'fa1bb66e4cd81ba95ed56b90eb1e7720598a40e9f2d51348f503da7befa5fb45', 'LCD bus overlay');
     return 'display';

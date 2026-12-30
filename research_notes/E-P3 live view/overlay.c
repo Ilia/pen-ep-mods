@@ -171,12 +171,24 @@ void prepare(void)
 #else
     if (active && previous == key) return;
 #endif
-    /* Withdraw the old publication before reading the register. If AF
-       owns the display, the last label may still be pending in DISPLAY. */
     word pending = active;
+#ifdef STEADY_MARKS
+    /* DISPLAY can interrupt this draw. Keep the last complete plane
+       available unless its palette or crop would now be wrong. */
+    if (marks.config != config) active = 0;
+#else
     active = 0;
+#endif
     word shown = lcd_address(0x9a900040);
     word plane = shown == FRONT || (shown != BACK && pending == FRONT) ? BACK : FRONT;
+#ifdef STEADY_MARKS
+    /* If one plane is scanned and the other awaits DISPLAY, neither
+       is writable. Retry on the next MOV tick instead of skipping two. */
+    if (plane == active) {
+        marks.skip = 1;
+        return;
+    }
+#endif
 #ifdef WITH_MARKS
     volatile word *p = (volatile word *)plane;
     for (unsigned i = 0; i < PITCH * HEIGHT / 4; i++) p[i] = 0;

@@ -40,7 +40,38 @@ matched all 16,110,080 samples. No image was saved or sent to a camera.
 
 The test uses the reference project's encoder and original file. Its tag positions and levels are
 fixture-specific. Verify the E-P1 donor layout separately before encoding. Physical playback, chart
-registration, exposure groups and the interchange report remain open.
+automatic marker detection and the full interchange report remain open.
+
+## Bracket and registered reader, 31 December 2026
+
+`targets(black, white, sky=False, ev=0)` accepts −2 through +2 whole stops.
+Each stop doubles the signal above black, clips at white and rounds only once.
+Leave `ev` at zero for the reference test above. These are sensor-domain
+probes, not predictions of the JPEG brightness.
+
+`registration.measure(path, chart_id, observed_id, manifest, markers)` expects
+encoded sRGB JPEG pixels, an expected and observed chart ID, a frozen mapping
+of patch IDs to `(group, split)` and observed markers keyed by those IDs.
+Use stored pixel coordinates after crop. For each patch supply four corners
+clockwise from the **chart's** top left, plus an independent observed centre.
+This step requires labelled points. It does not locate or decode markers.
+
+The reader maps the central half of each patch with bilinear interpolation
+and rasterises it without resampling the JPEG. It rejects non-convex or
+mirrored cells, overlapping interiors and centre error of at least 1/8 of
+the shortest edge. It returns `pen-colour/1` patch rows and separate
+diagnostics. `spread` is the largest population standard deviation among
+the three channels. `clipped` flags any interior sample at 0 or 255.
+
+```sh
+uv run --no-project --python 3.12 --with numpy --with pillow --with scikit-image --with pytest python -m pytest -q test_registration.py test_probes.py
+```
+
+Expected settings changes: none. The archived E085 report
+`d18369e762f83074821cfe71d6e34902409a37e8a65479205d6be2110e213b8c` produced
+`[]` comparing `python3 -I camera/pen_camera.py snapshot e-p3 REPORT` on
+`efc5a6a` and this branch with `python3 -I camera/pen_camera.py check BEFORE AFTER`.
+Host reader only; no camera state, restart, capture or recovery observed.
 
 ## What transfers
 

@@ -116,28 +116,42 @@ if (mist) test('E085: PRO-MIST updates as often as ART 1 in A mode', async () =>
 // effect. Check the timer, native dispatch and its return on each wake.
 function checkEffect(lab, mode, code) {
   const { e, cpu } = lab;
-  let timers = 0, sent = 0, done = 0;
+  // The 350 ms settling period can end between a dispatch and its
+  // return. Trace from the idle readback and group events by MOV wake.
+  const hook = e.hooks.get(A.lvWaitRet), original = hook.fn;
+  const cycles = [];
+  hook.fn = (...args) => {
+    if (cpu.R[0] & 1) cycles.push([]);
+    return original(...args);
+  };
   setProbes([0x6e89d232, 0x6e89d24d, 0x6e89d252], pc => {
+    const cycle = cycles.at(-1);
+    assert.ok(cycle, 'preview activity before first MOV wake');
     if (pc === 0x6e89d232) {
       assert.equal(cpu.R[1], 0, `Picture Mode ${mode} timer`);
-      timers++;
+      cycle.push('timer');
     } else if (pc === 0x6e89d24d) {
       // MOV reads this byte at 0x6E89D1C9. The Soft Focus job's
       // own byte at 0x606062A8 is not populated by every effect.
       assert.equal(e.r8(0x60605fa0), code, `Picture Mode ${mode} effect`);
-      assert.equal(sent, done, 'outstanding preview dispatch');
-      sent++;
+      cycle.push('dispatch');
     } else {
       assert.equal(cpu.R[0], 0, 'preview dispatch failed');
-      done++;
+      cycle.push('return');
     }
   });
   try {
+    assert.equal(replayFor(e, 350).why, 'labtime');
+    const settled = cycles.length;
     const wakes = checkPreview(lab, mode, 1);
+    assert.equal(cycles.length, settled + wakes, 'preview wake count');
     // ART 1, 3 and 4 use the native direct path, without a MOV timer.
-    const jobs = [100, 102, 103].includes(mode) ? 0 : wakes;
-    assert.deepEqual([timers, sent, done], [jobs, jobs, jobs], `Picture Mode ${mode} jobs`);
+    const expected = [100, 102, 103].includes(mode) ? [] : ['timer', 'dispatch', 'return'];
+    for (const [i, cycle] of cycles.entries()) {
+      assert.deepEqual(cycle, expected, `Picture Mode ${mode} wake ${i + 1}`);
+    }
   } finally {
+    hook.fn = original;
     setProbes([], null);
   }
 }
@@ -151,7 +165,6 @@ if (preview) test('E085: all ten ART previews refresh on every display tick in A
     const keys = i === 0 ? 'OK UP RIGHT RIGHT RIGHT RIGHT RIGHT OK' : 'OK RIGHT OK';
     for (const key of keys.split(' ')) press(lab, key);
     checkDrive(lab, 100 + i, 0);
-    assert.equal(replayFor(lab.e, 350).why, 'labtime');
     checkEffect(lab, 100 + i, code);
   }
   for (const key of 'OK RIGHT RIGHT RIGHT OK'.split(' ')) press(lab, key);

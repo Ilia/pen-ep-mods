@@ -707,6 +707,36 @@ and comparison checks caught 12/12 mutations with no survivors. The Node
 coverage report excluded the test file, so the callback was measured
 separately with replay fixtures: 11/11 V8 ranges executed, CRAP 7.
 
+The second staging run reached ART 7 before reporting an outstanding
+preview dispatch. With the same keys and timing, the last settling
+wake occurred at 349.495 ms. The job started at 349.539 ms, the probe
+started counting at 350.032 ms and the job returned successfully at
+350.297 ms. The next wake was at 366.177 ms. This was one job across
+the boundary. The trace recorded 21 submissions and 20 returns before
+the boundary and 80 of each by the end, including 59 measured wakes.
+
+`drive.test.mjs` now starts tracing from the idle readback, before
+settling. It checks each wake separately, including the settling wakes.
+ART 1, 3 and 4 must use the direct path. Every other slot must run a
+zero-delay timer, dispatch the selected effect once and return success,
+in order. The one-second LCD measurement and its limits are unchanged.
+The fixture rejected missing, extra, overlapping and reordered jobs.
+It caught 28/28 executable mutations after adding checks for forwarding
+the wake arguments and result. One additional substitution changed only
+a comment. With all V8 ranges covered on the fixture, CRAP was 3 for
+`checkEffect`, 2 for the wake hook and 3 for the dispatch probe.
+
+Both pinned images passed all ten ART previews and the return to
+Natural in A mode. The longest interval between displayed buffers was
+17.321 ms on 1.X and 17.129 ms on 1.U, below the 18.683 ms limit.
+ART 7 on 1.X had 59 wakes and 172 requests in the one-second sample.
+The other nine slots had 60 wakes each. For each image run:
+
+```sh
+E085_PREVIEW_IMAGE="$image" build/node/bin/node --test --test-reporter=tap \
+  --test-name-pattern='all ten ART previews' emulator/e085/drive.test.mjs
+```
+
 All 11 linked checks passed. One deliberate fault went undetected when
 only the first slot switched between normal and histogram views. Moving
 the placement bit into the slot number could leave a cached name in the

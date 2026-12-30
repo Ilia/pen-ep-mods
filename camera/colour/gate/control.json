@@ -1,0 +1,18 @@
+{
+  "candidate": {"runId":"test-b","firmwareSha256":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","lookSha256":null},
+  "limits": {"primary":87,"neutral":1},
+  "reference": {
+    "schema":"pen-colour/1","runId":"test-a","kind":"fixture","path":"capture","body":"e-p1","slot":"ART1","variant":"I","source":"stock","lookSha256":null,
+    "firmwareSha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "settingsSha256":"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+    "chartSha256":"dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+    "referenceId":"known-1","sceneId":"chart-a","repeat":1,
+    "tools":{"generator":"test-1","reader":"test-1","decoder":"test-1"},
+    "colourSpace":"sRGB-D65","evidence":{},"exclusions":{"edge":"border"},
+    "patches":[
+      {"id":"red","group":"primary","split":"test","rgb":[255,0,0],"spread":0,"pixels":64,"clipped":true},
+      {"id":"blue","group":"primary","split":"test","rgb":[0,0,255],"spread":0,"pixels":64,"clipped":true},
+      {"id":"grey","group":"neutral","split":"test","rgb":[128,128,128],"spread":0,"pixels":64,"clipped":false}
+    ]
+  }
+}

@@ -1,0 +1,53 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema","runId","kind","path","body","firmwareSha256","slot","variant","source","lookSha256","chartSha256","settingsSha256","referenceId","sceneId","repeat","tools","colourSpace","patches","exclusions","evidence"],
+  "properties": {
+    "schema": {"const":"pen-colour/1"},
+    "runId": {"$ref":"#/definitions/id"},
+    "kind": {"enum":["fixture","camera"]},
+    "path": {"enum":["capture","raw-edit","live"]},
+    "body": {"enum":["e-p1","e-p2","e-p3","e-p5","e-pl8"]},
+    "firmwareSha256": {"$ref":"#/definitions/hash"},
+    "slot": {"type":"string","pattern":"^(Natural|ART([1-9]|1[0-4]))$"},
+    "variant": {"$ref":"#/definitions/id"},
+    "source": {"enum":["stock","built-in","sd"]},
+    "lookSha256": {"anyOf":[{"type":"null"},{"$ref":"#/definitions/hash"}]},
+    "chartSha256": {"$ref":"#/definitions/hash"},
+    "settingsSha256": {"$ref":"#/definitions/hash"},
+    "referenceId": {"$ref":"#/definitions/id"},
+    "sceneId": {"$ref":"#/definitions/id"},
+    "repeat": {"type":"integer","minimum":1},
+    "tools": {
+      "type":"object","additionalProperties":false,"required":["generator","reader","decoder"],
+      "properties":{"generator":{"$ref":"#/definitions/id"},"reader":{"$ref":"#/definitions/id"},"decoder":{"$ref":"#/definitions/id"}}
+    },
+    "colourSpace": {"const":"sRGB-D65"},
+    "patches": {"type":"array","minItems":1,"items":{"$ref":"#/definitions/patch"}},
+    "exclusions": {"type":"object","propertyNames":{"$ref":"#/definitions/id"},"additionalProperties":{"$ref":"#/definitions/id"}},
+    "evidence": {
+      "type":"object","additionalProperties":false,
+      "properties":{"image":{"$ref":"#/definitions/hash"},"routing":{"$ref":"#/definitions/hash"},"settings":{"$ref":"#/definitions/hash"}}
+    }
+  },
+  "allOf": [
+    {"if":{"properties":{"source":{"const":"sd"}}},"then":{"properties":{"lookSha256":{"$ref":"#/definitions/hash"}}},"else":{"properties":{"lookSha256":{"type":"null"}}}},
+    {"if":{"properties":{"kind":{"const":"camera"}}},"then":{"properties":{"evidence":{"type":"object","required":["image","settings"]}}},"else":{"properties":{"evidence":{"maxProperties":0,"type":"object"}}}}
+  ],
+  "definitions": {
+    "id": {"type":"string","pattern":"^[A-Za-z0-9][A-Za-z0-9_.-]{0,95}$"},
+    "hash": {"type":"string","pattern":"^[0-9a-f]{64}$","maxLength":64},
+    "patch": {
+      "type":"object","additionalProperties":false,
+      "required":["id","group","split","rgb","spread","pixels","clipped"],
+      "properties":{
+        "id":{"$ref":"#/definitions/id"},"group":{"$ref":"#/definitions/id"},
+        "split":{"enum":["train","validation","test"]},
+        "rgb":{"type":"array","minItems":3,"maxItems":3,"items":{"type":"number","minimum":0,"maximum":255}},
+        "spread":{"type":"number","minimum":0,"maximum":255},
+        "pixels":{"type":"integer","minimum":1},"clipped":{"type":"boolean"}
+      }
+    }
+  }
+}

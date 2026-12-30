@@ -2,7 +2,7 @@ import math
 
 import pytest
 
-from stage_order import compare
+from stage_order import _agreement, compare, select_order
 
 
 def scenes(*values):
@@ -50,3 +50,44 @@ def test_missing_data_is_not_a_tie():
         compare(a, {**a, 1: {"red": 2}}, 0)
     with pytest.raises(ValueError, match="^expected finite non-negative patch errors$"):
         compare({**a, 1: {}}, {**a, 1: {}}, 0)
+
+
+def test_only_select_with_both_intervals_clear():
+    assert _agreement("left", [1.01, 2], 1) == "XY"
+    assert _agreement("left", [1, 2], 1) is None
+    assert _agreement("right", [-2, -1.01], 1) == "YX"
+    assert _agreement("right", [-2, -1], 1) is None
+    for bounds in [[-2, -1], [1, 2]]:
+        assert _agreement("unresolved", bounds, 0) is None
+
+
+def test_fixed_scene_resampling_with_unequal_patch_counts(monkeypatch):
+    # Isolate the interval from RGB conversion. Each scene contributes one
+    # difference i²/100 even though the last scene has 32 times as many patches.
+    monkeypatch.setattr("stage_order.errors", lambda reference, prediction: prediction)
+    left = {i: dict.fromkeys(range(i+1), 0) for i in reversed(range(32))}
+    right = {i: dict.fromkeys(row, i*i/100) for i, row in left.items()}
+    report = select_order(left, left, right, 1)
+    assert report["bootstrap95"] == pytest.approx([2.264328125, 4.2843828125], abs=1e-8)
+    assert report["paired"]["meanDifference"] == pytest.approx(3.255)
+    assert report["order"] == "XY"
+
+
+def test_noncommuting_orders_and_negative_controls():
+    # X swaps red and blue, Y halves red. In reverse, Y affects blue instead.
+    rgb = [[160, 100, 100], [200, 140, 80], [220, 200, 140], [160, 80, 150], [192, 100, 132]]
+    xy = {i: {"p": [b/2, g, r]} for i, (r, g, b) in enumerate(rgb)}
+    yx = {i: {"p": [b, g, r/2]} for i, (r, g, b) in enumerate(rgb)}
+    report = select_order(xy, xy, yx, .1)
+    assert report["order"] == "XY" and report["paired"]["winner"] == "left"
+    assert report["bootstrap95"][0] > 10
+    assert report["bootstrap95"][1] > report["bootstrap95"][0]
+    assert select_order(dict(reversed(xy.items())), xy, yx, .1) == report
+    assert select_order(yx, xy, yx, .1)["order"] == "YX"
+    assert select_order(xy, xy, xy, 0)["order"] is None
+    assert select_order(xy, xy, yx, 100)["order"] is None
+    for a, b in [(xy, {}), ({}, yx)]:
+        with pytest.raises(ValueError, match="^different selection scenes$"):
+            select_order(xy, a, b, .1)
+    with pytest.raises(ValueError, match="matching patch IDs"):
+        select_order(xy, xy, {**yx, 0: {"other": [0, 0, 0]}}, .1)

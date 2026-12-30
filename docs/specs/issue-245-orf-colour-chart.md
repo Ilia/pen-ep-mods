@@ -26,7 +26,7 @@ It accepts one final little-endian strip, preserves its seven-byte prefix and re
 Run from `camera/colour` with the local EPM2Mod checkout at `1a491e2a341a667bee605d041252389e422f36c3`:
 
 ```sh
-EPM2MOD=/path/to/EPM2Mod uv run --no-project --python 3.12 --with rawpy --with numpy --with numba --with scikit-image --with pillow --with pytest python -B -m pytest -q test_reference_orf.py test_orf_strip.py
+EPM2MOD=/path/to/EPM2Mod uv run --no-project --python 3.12 --with rawpy --with numpy --with numba --with scikit-image --with opencv-python-headless --with pillow --with pytest python -B -m pytest -q test_reference_orf.py test_orf_strip.py
 ```
 
 On Apple silicon use native `cpython-3.12-macos-aarch64-none` for the Numba wheels.
@@ -72,6 +72,50 @@ Expected settings changes: none. The archived E085 report
 `[]` comparing `python3 -I camera/pen_camera.py snapshot e-p3 REPORT` on
 `efc5a6a` and this branch with `python3 -I camera/pen_camera.py check BEFORE AFTER`.
 Host reader only; no camera state, restart, capture or recovery observed.
+
+## Automatic registration trial
+
+From `camera/colour`, run:
+
+```sh
+uv run --no-project --python 3.12 --with numpy --with pillow --with scikit-image --with opencv-python-headless --with pytest python -m pytest -q test_markers.py
+```
+
+`markers.marked_targets(black, white, sky=False, ev=0)` returns the version 1
+grid of 397 × 397 absolute RGB triples. For a sensor tile pass that grid
+to `chart.mosaic` with a measured phase and even pitch. Six samples per
+bit gives a 2,382-square tile. Eight gives 3,176, too tall for the E-P1's
+3,024-pixel output. Verify that the chosen tile fits the active
+area with room for crop and optical correction. This optional grid changes
+the scene, so use it for both arms of a comparison. The earlier reference
+ORFs have no markers.
+
+`markers.read_chart(path, expected, manifest)` expects a stored sRGB JPEG,
+a scene and exposure label (`A:-2` through `A:+2` or `B:-2` through `B:+2`,
+including `A:+0` and `B:+0`) and all 256 entries `r00c00` through `r15c15`
+mapped to `(group, split)`. The label identifies the probe and exposure,
+not a body, build, donor or run. Check those separately.
+
+The 5×5 ArUco dictionary with 1,000 entries supplies 561 grid markers
+in row order and one scene/exposure marker on the left edge. The even
+columns are patch corners. Odd columns check the top and bottom edges
+independently; their midpoint estimates the centre without using the
+corner fit. It is not a direct observation of the centre pixel. The
+colour sample stays clear of the markers. Missing, duplicate or unknown
+markers, a different exposure or scene, or an edge error of at least
+one eighth of its length invalidate the chart. The usual geometry and
+interior checks still apply. Review the diagnostics before using results.
+
+In the host tests, both a rotated, cropped, perspective-warped A at −2 EV
+and B at +2 EV returned 256 patches. The largest centre residual was below
+2.5% of the shortest edge. All medians were within three JPEG codes of the
+synthetic reference. The separate 3,176-square tile on the pinned E-PM2
+fixture passed the full LibRaw sample comparison after ORF assembly.
+These are reader and codec checks. No target camera has accepted this chart.
+
+Expected settings changes: none. The archived E085 report above again
+gave `[]` against `efc5a6a` with the marker changes. No guest or camera
+settings were exercised by these host-only tests.
 
 ## What transfers
 

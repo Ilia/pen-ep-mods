@@ -41,3 +41,12 @@ def test_finished_reference_orfs(tmp_path, monkeypatch):
     first = render(False)
     assert render(True) != first
     assert render(False) == first
+
+    # Separate from the original A/B/A control. The larger chart must fit
+    # without leaving a border of the previous probe in the sensor area.
+    from markers import marked_targets
+    tile = mosaic(marked_targets(255, 4095), "RGGB", 8)
+    image[148:3324, 732:3908] = tile
+    marked = assemble(donor, digest, 106, 154, orfcodec.encode(image).tobytes())
+    verify(marked, image)
+    assert sha256(marked).hexdigest() != first

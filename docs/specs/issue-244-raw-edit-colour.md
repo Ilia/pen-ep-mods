@@ -4,6 +4,14 @@
 
 **Decision to make:** can a JPEG developed in playback substitute for a fresh capture when measuring a custom look? Decide separately for each body, build, slot, variant and source (built-in or SD). A menu selection, changed file name or matching description does not answer this.
 
+## First host build: file integrity and patch comparison
+
+From `camera/colour` run `uv run --no-project --python 3.12 --with numpy --with pillow --with scikit-image --with pytest python -m pytest -q test_raw_edit.py`. Requires the chart reader from #245.
+
+Call `raw_edit.originals(orf, jpeg)` with the original paths before playback and after every save. Retain the two SHA-256 digests in order. Use the same accepted source and registered sRGB D65 patches for the sequence below. Pass the before/after fingerprints, direct A and B patch dictionaries, the three edit dictionaries in A/B/A order and the independently frozen ΔE00 repeat limit to `raw_edit.compare_edits`.
+
+The routine rejects a changed original and invalid or mismatched samples. It reports the maximum error for each direct/edit pair and between the A repeats. A separation no greater than twice the error limit is inconclusive. A result within tolerance applies to these patches only; it does not verify metadata, source selection, camera settings or the playback path. Those checks and all four physical trials remain open.
+
 ## Evidence and test order
 
 Use the existing [E-P1 procedure](issue-105-raw-redevelopment.md) for that body. It identifies the shared context builder, but the actual playback path needs testing. Start the other bodies with an ordinary RAW from the same camera. Synthetic ORFs belong to #245 and are not a prerequisite.

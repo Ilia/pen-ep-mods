@@ -52,6 +52,7 @@ export function filmBody(e) {
 }
 
 function combinedMarker(version) {
+  if (version === 'compact') return '%X.Y\0';
   if (version === 'bank') return '2.7\0\0';
   if (version === 'preview') return '%X.U\0';
   if (version === 'mist') return '%X.R\0';
@@ -73,6 +74,7 @@ export function liveControls(e) {
 // independently of the version string and any pixels under test.
 function lcdRevision(e) {
   const digest = n => createHash('sha256').update(e.rd(0x6ea6d000, n)).digest('hex');
+  if (digest(3100) === '157d9a652769c60cc3bcece8fc62a8d9630ddac165fa7cb5917ec5e15a717605') return 'compact';
   if (digest(3016) === '27ce977e9b99841a6362eb2404996b6ea0e7dfa898d8acd1d328a858612210ae') {
     if (e.r32(0x6e9e36e8) === 0x6e8a194b) return 'preview';
     return e.r32(0x6e9e36d4) === 0x6e8a194b ? 'mist' : 'steady';
@@ -83,6 +85,10 @@ function lcdRevision(e) {
 
 export function lcdMarks(e) {
   return lcdRevision(e) !== null;
+}
+
+export function compactMeter(e) {
+  return lcdRevision(e) === 'compact';
 }
 
 // The MOV and DISPLAY jumps are shared. Check the linked call to

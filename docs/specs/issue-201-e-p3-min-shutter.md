@@ -586,6 +586,29 @@ reservation remain unverified. Keep this revision off the camera.
 | `builds/e-p3-v27-controls-steady.json` | `3bf5adf8480a843255f80d025d1306f60bac9cb3f6c0be559340150c91044e9a` | yes | on camera, BODY 1.N stopped blinking, PRO-MIST preview slow, no LUT reader |
 | `builds/e-p3-v27-controls-mist.json` | `98798ac5781609182c1a940e6e132ec313787f0a2b7031082cc772c2189c95af` | yes | on camera, BODY 1.R, PRO-MIST preview passed, no LUT reader |
 | `builds/e-p3-v27-controls-preview.json` | `d82eddbf45001f0dedefb47703a120d0000fd9324008dc5d9ad94c82e427e375` | yes | on camera, BODY 1.U, Zebra and peaking passed, meter responds, REL font and position need correction, no LUT reader |
+| `builds/e-p3-v27-controls-compact.json` | `055472920819854bea2c8134c1e466fff1390b7ad460ad644176d94b49b1b125` | yes | superseded, BODY 1.Y, compact REL bar, never on camera |
+
+### Group 2: BODY 1.Y (superseded)
+
+The 1.U camera photo showed large `REL` text beside the bar above
+the brackets. `E085_COMPACT_IMAGE` rejected the 1.U meter (11,280 LCD
+pixels instead of 7,344). The 1.Y test image passed the meter, stacked
+film name, five-widget and 15-character label checks with 20-pixel
+letters sampled from the E085 font. All 14 settings reports matched
+across seven points on 1.U and 1.Y, including cancellation and restart.
+The owner chose moving brackets instead. Stopped the full gate before
+staging. Do not flash this trial.
+
+The builder needs the pinned 1.U spec and `build/toolchain` MN10300
+tools. It checks the overlay, stock, ranges, repacked image and pin.
+The first three commands passed. The last was interrupted.
+
+```sh
+python3 -I tools/fetch.py e-p3
+python3 -I "research_notes/E-P3 live view/compact_revision.py" builds/e-p3-v27-controls-compact.json
+python3 -I "research_notes/E-P3 live view/test_compact_revision.py"
+python3 -I tools/make.py builds/e-p3-v27-controls-compact.json
+```
 
 ### Group 2: BODY 1.U
 

@@ -226,7 +226,7 @@ class Reports(unittest.TestCase):
                     self.assertEqual(run.call_args.args[2], tests)
 
     def test_combined_build_requires_stabiliser_even_if_the_entire_patch_was_removed(self):
-        for version in [*"IEAFWLCVSTOMBZGHJKNRU", "2.7"]:
+        for version in [*"IEAFWLCVSTOMBZGHJKNRUY", "2.7"]:
             stock = bytes(0x8FEDAA if version in "IE" else 0x47DBEA)
             marker = "2.7\0\0" if version == "2.7" else f"%X.{version}\0"
             candidate = stock[:-10] + marker.encode("utf-16le")
@@ -339,6 +339,12 @@ class Reports(unittest.TestCase):
         })
         self.assertEqual(requested("%X.U\0"), expected)
         self.assertEqual(requested("%X.UX"), [])
+        expected[-1] = (image, "E085_COMPACT_TRIAL", {
+            "version.test.mjs": "E085: Setup shows BODY 1.Y and preserves the other component formats",
+            "raw-capture.test.mjs": "E085: BODY 1.Y ignores LUT files and saves built-in names in RAW and JPEG",
+        })
+        self.assertEqual(requested("%X.Y\0"), expected)
+        self.assertEqual(requested("%X.YX"), [])
 
     def test_only_archived_controls_can_skip_the_camera_regressions(self):
         image = Path("trial.bin")

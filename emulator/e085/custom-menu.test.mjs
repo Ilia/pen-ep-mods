@@ -16,7 +16,7 @@ import { checkMeter } from './meter.mjs';
 import { checkHandoff } from './af-handoff.mjs';
 import { copyEnd, extension, resetCopy } from './reset-copy.mjs';
 import { checkBootRun } from './boot-result.mjs';
-import { filmBody, liveControls } from './film-text.mjs';
+import { compactMeter, filmBody, liveControls } from './film-text.mjs';
 
 const image = process.env.E085_MENU_IMAGE || process.env.E085_EXIF_IMAGE;
 const probe = process.env.E085_MENU_OPS;
@@ -116,7 +116,7 @@ async function start(flashState, raw, file = image) {
   if (raw === 512) return lab;
   if (!probe) assert.ok(['B', 'Z'].includes(filmBody(e)), 'expected a packed menu image');
   const marker = expected.toString('utf16le', 0x6ea7f000 - extension, 0x6ea7f00a - extension);
-  const moved = ['%X.G\0', '%X.H\0', '%X.J\0', '%X.K\0', '%X.N\0', '%X.R\0', '%X.U\0', '2.7\0\0'].includes(marker);
+  const moved = ['%X.G\0', '%X.H\0', '%X.J\0', '%X.K\0', '%X.N\0', '%X.R\0', '%X.U\0', '%X.Y\0', '2.7\0\0'].includes(marker);
   assert.deepEqual(Array.from({ length: 10 }, (_, i) => e.r16(0x60353688 + 2 * i)),
     moved ? [14, 6, 2, 19, 10, 2, 10, 7, 3, 6] : [14, 6, 2, 19, 9, 3, 10, 7, 3, 6]);
   return lab;
@@ -328,10 +328,12 @@ function shootingAids(lab, enabled) {
   assert.deepEqual([focus.ok, focus.d0], [true, 1]);
   if (!enabled) return checkLabel(e, snap, null);
   const lcd = display(e, snap.pixels);
-  checkMeter(lcd, 0, before.stats.img3);
+  const compact = compactMeter(e);
+  checkMeter(lcd, 0, before.stats.img3, compact);
   for (let y = 56; y < 92; y++) {
     const offset = (y * 720 + 272) * 3;
-    assert.deepEqual(lcd.rgb.subarray(offset, offset + 176 * 3),
+    const moved = offset + (compact ? 20 * 720 * 3 : 0);
+    assert.deepEqual(lcd.rgb.subarray(moved, moved + 176 * 3),
       before.rgb.subarray(offset, offset + 176 * 3), `film name under MF, row ${y}`);
   }
 }

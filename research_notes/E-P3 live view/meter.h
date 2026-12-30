@@ -70,6 +70,25 @@ static void draw_meter(word plane, unsigned level)
 {
     volatile byte *out = (volatile byte *)plane;
     corners(out);
+#ifdef COMPACT_METER
+    /* E085 format-9 R, E and L sampled offline. Each bit
+       covers two LCD columns. Keep the full 96 steps of the bar. */
+    static const word rel[] = {
+        0xf87e30, 0xcc6030, 0xc66030, 0xc66030, 0xfc7e30,
+        0xfc7e30, 0xc86030, 0xcc6030, 0xc46030, 0xc67f3f
+    };
+    volatile byte *start = out + 24 * PITCH + 116;
+    for (unsigned y = 0; y < 12; y++) {
+        volatile byte *row = start + y * PITCH;
+        for (unsigned x = 0; x < 128; x++) row[x] = 4;
+        if (y == 0 || y == 11) continue;
+        for (unsigned x = 0; x < 24; x++)
+            if (rel[y - 1] & (0x800000u >> x)) row[2 + x] = 1;
+        if (y == 1 || y == 10) continue;
+        for (unsigned x = 0; x < METER_BAR + 2; x++)
+            if (y == 2 || y == 9 || x <= level || x == METER_BAR + 1) row[28 + x] = 1;
+    }
+#else
     /* Above the measuring window, below the name, clear of the histogram. */
     volatile byte *start = out + 50 * PITCH + 110;
     for (unsigned y = 0; y < 18; y++) {
@@ -80,4 +99,5 @@ static void draw_meter(word plane, unsigned level)
             if (y == 2 || y == 15 || x <= level || x == METER_BAR + 1) row[40 + x] = 1;
     }
     for (unsigned i = 0; i < 3; i++) letter(start + 2 * PITCH + 3 + 12 * i, "REL"[i]);
+#endif
 }

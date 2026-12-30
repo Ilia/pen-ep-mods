@@ -3,21 +3,26 @@ import { createHash } from 'node:crypto';
 
 // Check the final 720x480 composite, including both pixels of every
 // doubled sample. A foreground icon can obscure an intact img3.
-export function checkMeter({ rgb, stats }, level, labelPixels = 0) {
-  assert.equal(stats.img3, 11280 + labelPixels, 'meter footprint');
+export function checkMeter({ rgb, stats }, level, labelPixels = 0, compact = false) {
+  assert.equal(stats.img3, (compact ? 7344 : 11280) + labelPixels, 'meter footprint');
   assert.ok(Number.isInteger(level) && level >= 0 && level <= 96, 'meter level');
+  const [left, top, height, width] = compact ? [232, 48, 24, 56] : [220, 100, 36, 80];
   const caption = createHash('sha256');
-  for (let y = 100; y < 136; y++) {
-    const at = 3 * (720 * y + 220);
-    caption.update(rgb.subarray(at, at + 240));
+  for (let y = 0; y < height; y++) {
+    const at = 3 * (720 * (top + y) + left);
+    const bar = at + width * 3;
+    caption.update(rgb.subarray(at, bar));
     const row = Buffer.alloc(200 * 3);
-    if (y >= 104 && y < 132) {
-      row.fill(254, 0, 6 * (y < 106 || y >= 130 ? 98 : 1 + level));
+    if (y >= 4 && y < height - 4) {
+      row.fill(254, 0, 6 * (y < 6 || y >= height - 6 ? 98 : 1 + level));
       row.fill(254, 97 * 6, 98 * 6);
     }
-    assert.ok(row.equals(rgb.subarray(at + 240, at + 840)), `meter bar row ${y}`);
+    assert.ok(row.equals(rgb.subarray(bar, bar + row.length)), `meter bar row ${top + y}`);
   }
-  assert.equal(caption.digest('hex'), 'f511349037e278356314529618fa3869d265a15a8cf0f6d65fac9ca519c5fb72', 'REL on LCD');
+  // Compact reference: the stock E085 R, E and L masks sampled at img3 resolution.
+  assert.equal(caption.digest('hex'), compact
+    ? 'afb769d39ffbb19505287d15cc62a80a6e6bd8c775efae0e2aee0905f23da806'
+    : 'f511349037e278356314529618fa3869d265a15a8cf0f6d65fac9ca519c5fb72', 'REL on LCD');
   for (const x of [232, 487]) for (const y of [144, 335]) checkCorner(rgb, x, y);
 }
 

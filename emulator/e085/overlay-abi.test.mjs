@@ -33,7 +33,7 @@ function init(image = binary) {
   addRegion({ base: 0xad900000, size: 0x400000, kind: K_RAM, name: 'video', off: DRAM_OFF + 0x900000 });
   addRegion({ base: 0x6e700000, size: 0x100000, kind: K_RAM, name: 'power', off: DRAM_OFF + 0xd00000 });
   addRegion({ base: 0x6eb00000, size: 0x100000, kind: K_RAM, name: 'status', off: DRAM_OFF + 0xe00000 });
-  dbgWrite(tick, readFileSync(image));
+  dbgWrite(tick, Buffer.isBuffer(image) ? image : readFileSync(image));
   dbgWrite(active, Buffer.alloc(32));
   st32(0x6055f46c, 0);
   st32(0x60575e04, 0);
@@ -548,11 +548,10 @@ if (battery) test('E085 battery: ADC boundaries and simultaneous label, meter an
   icon(false);
 });
 
-function initRows(image) {
+function initRows(image, ops = JSON.parse(readFileSync(process.env.E085_MENU_OPS))) {
   init(image);
   addRegion({ base: 0x6e600000, size: 0x100000, kind: K_RAM, name: 'parameters', off: DRAM_OFF + 0xf00000 });
   dbgWrite(getter, Buffer.from([0xdf, 0xc0, 12]));
-  const ops = JSON.parse(readFileSync(process.env.E085_MENU_OPS));
   for (const at of [0x6e85e1d8, 0x6ea71000])
     dbgWrite(at, Buffer.from(ops.find(op => op.at === at).new, 'hex'));
 }
@@ -604,8 +603,8 @@ if (switches) test('E085 menu: independently switch battery, MF meter and film n
   assert.equal(execute(commit), af);
 });
 
-function initMarks() {
-  initRows(marks);
+function initMarks(image = marks, ops) {
+  initRows(image, ops);
   dbgWrite(active + 32, Buffer.alloc(8));
   dbgWrite(0x6e85e1dd, Buffer.from([0xdf, 0xc0, 16]));
   addRegion({ base: 0x6e900000, size: 0x100000, kind: K_RAM, name: 'LCD tables', off: DRAM_OFF + 0x1000000 });
@@ -618,6 +617,37 @@ function initMarks() {
   st8(mf, 1);
   for (let i = 0; i < 8; i++) st32(0x9a900380 + 4 * i, 0x808000 + i);
 }
+
+test('E085 compact meter: REL, bar, brackets and the longest film label share the LCD', () => {
+  const spec = JSON.parse(readFileSync(new URL('../../builds/e-p3-v27-controls-compact.json', import.meta.url)));
+  const ops = spec.ops.filter(op => op.block === 0).map(op => ({ ...op, at: 0x6e601420 + Number(op.offset) }));
+  initMarks(Buffer.from(ops.find(op => op.at === tick).new, 'hex'), ops);
+  dbgWrite(name, Buffer.from('ABCDEFGHIJKLMNO\0'));
+  const store = new Map([[reg - 16, 8], [0x9a900384, 0x8080fe], [0x9a900390, 0x808000]]);
+  const draw = (gauge, film) => {
+    const plane = execute(tick, 100, af, undefined, [0, gauge, film, 0, 0, 0, 2]);
+    assert.equal(execute(commit), plane);
+    store.set(reg, plane);
+    return display({ store, rd: (a, n) => bytes(a + 0x40000000, n) }, Buffer.alloc(720 * 480));
+  };
+  const original = draw(0, 1);
+  const rows = (lcd, y) => lcd.rgb.subarray(y * 2160, (y + 36) * 2160);
+  assert.equal(original.stats.img3, 368 * 36);
+  for (const [contrast, expected] of [[0, 0], [255, 96], [100, 38]]) {
+    dbgWrite(video, chart(0, contrast, contrast));
+    draw(1, 0); // The meter samples every other tick.
+    const lcd = draw(1, 1);
+    checkMeter(lcd, expected, 368 * 36, true);
+    assert.ok(Buffer.from(rows(lcd, 76)).equals(rows(original, 56)), 'film name beyond the bar');
+    for (const [x, y, error] of [[236, 50, /REL/], [487, 71, /bar row/], [232, 144, /corner/]]) {
+      const at = 3 * (720 * y + x);
+      lcd.rgb[at] ^= 1;
+      assert.throws(() => checkMeter(lcd, expected, 368 * 36, true), error);
+      lcd.rgb[at] ^= 1;
+    }
+  }
+  assert.ok(Buffer.from(draw(0, 1).rgb).equals(original.rgb), 'meter off restores the name');
+});
 
 function renderMarks(peak, level, zebra, aspect = 1, widgets = 0) {
   const values = [widgets, widgets, widgets, peak, level, zebra, aspect];
@@ -821,7 +851,8 @@ if (marks) test('E085 marks: nine LCD crops, widget precedence and guard cells',
   sample(745, true);
   const plain = renderMarks(0, 0, 0, 1, 1);
   const combined = renderMarks(1, 0, 2, 1, 1);
-  assert.ok(plain.filter(Boolean).length === 52 * 18 + 2820 + 16 * 18);
+  const meterPixels = process.env.E085_COMPACT_MARKS ? 1836 : 2820;
+  assert.equal(plain.filter(Boolean).length, 52 * 18 + meterPixels + 16 * 18);
   assert.ok(combined.every((v, i) => !plain[i] || v === plain[i]));
   assert.equal(combined[120 * 448 + 180], 6);
 });

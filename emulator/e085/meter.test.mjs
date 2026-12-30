@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { A, CALL, callAt, readCells, replayFor } from './lv.mjs';
 import { boot, capture, display, enableAid, press, selectEnglish } from './session.mjs';
-import { filmBody } from './film-text.mjs';
+import { compactMeter, filmBody } from './film-text.mjs';
 import { checkLabel } from './overlay.mjs';
 import { checkMeter } from './meter.mjs';
 
@@ -31,7 +31,8 @@ function screen(lab, group, state, expected, preceding = expected) {
   assert.ok([0xaea80000, 0xaea9a400].includes(shown));
   if (expected === preceding) assert.equal(shown, active);
   assert.equal(e.r8(0x6ea7500a), expected);
-  checkMeter(display(e, snap.pixels), shown === active ? expected : preceding);
+  checkMeter(display(e, snap.pixels), shown === active ? expected : preceding, 0,
+    Boolean(process.env.E085_COMPACT_IMAGE) || compactMeter(e));
 }
 
 // Supply luma inputs only. Neither the focus flag nor the meter record
@@ -47,7 +48,7 @@ function chart({ e }, contrast) {
   assert.equal(replayFor(e, 200).why, 'labtime');
 }
 
-const image = process.env.E085_EXIF_IMAGE;
+const image = process.env.E085_COMPACT_IMAGE || process.env.E085_EXIF_IMAGE;
 if (image) test('E085: Live Control MF drives the relative meter on the shooting LCD', async () => {
   const lab = await boot(image);
   const { e } = lab;

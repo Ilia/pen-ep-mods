@@ -24,14 +24,14 @@ const labels = {
 // Independently rasterised on neutral video. Include the spaces and
 // transparent surround to catch a panel or a higher stock layer.
 const outlined = {
-  'LEICA M': [1688, 'f45630cc1e90961e6335e2211304809c2d888f682c1a41b9be8f7d360a531338'],
-  'PRO-MIST': [2176, '6b0469a7c8bca2d82935b31f69fcc5ed0f76bf06e98869d779dbffc33b0f4772'],
-  'ORANGE & TEAL': [3376, 'dbd88d680ebf74d0746816b8679c3e2def7303c8edecb6f304446185df87cffa'],
-  'EVERYTHING': [2980, '6a433ff49098f1d8803c9aeae5113db82dea0f09073a260984b3f0cb3fc0d65f'],
-  'TRI-X 400': [1916, '7784e15ffaa7f4b201e1c8cc078c977c2bfd9dc9273a0fd7cd514e4e6e04849b'],
-  'CINE 800': [2016, '767bd9a9db0f9c4f2000cfa3539af22e1bbf1199b309df35b865bd71355b5a82'],
-  'PORTRA 400': [2640, 'a90a4b2ac4512b190c38756e7f4c6beb0ab8aaf2f8e1d249974f756676933867'],
-  'ABCDEFGHIJKLMNO': [4628, '04f632ae52494377f54a349775973af97f5c825c778df7bedf5f369fdaafcb71'],
+  'LEICA M': [1804, '6c5026aca84fcc4f73334a31e01a6c0734a0fd7b4faa8a2cdf21afc2c87d664f'],
+  'PRO-MIST': [2316, 'f6061074cead31e62bbfdca078233c3584ae8346f379134268e81db4827f2fbd'],
+  'ORANGE & TEAL': [3532, 'a178eb1e0f0719c9a395a7fc30c7140e8dc9010cc442fba0ee39f7ba6e006a84'],
+  'EVERYTHING': [3188, 'eca2b8d7f34a850f2dd73cbecf6c18ac696821937f106605a4ff8220aa0d77d6'],
+  'TRI-X 400': [2220, '27a6ce96f113f29b07abb5d1523d08cdbd8677dd8399d5aeeeb8bcf136610ea2'],
+  'CINE 800': [2224, 'c81c8d8a0eed2584cd665f33a5bc209724089160245babb0c21f8e72ba7fb054'],
+  'PORTRA 400': [2836, '4b11871a55d1e608ea343eaaa85a6cb0541de50f4d36bb88e0f68198283ac96e'],
+  'ABCDEFGHIJKLMNO': [4780, '408b63002960e988d9e26187d9e93ed8297ea4768f58651dbc0391d0bdc7e47c'],
 };
 
 // The stock AF icon starts on the last row of the doubled black outline.
@@ -48,15 +48,16 @@ function filmBottom(top, bottom) {
   return top;
 }
 
-export function checkFilmRow(rgb, name, small) {
-  const width = small ? 360 : 24 * name.length + 8;
-  const left = small ? 24 : (720 - width) / 2;
+export function checkFilmRow(rgb, name, small, fallback = false) {
+  const width = small ? 300 : 24 * name.length + 8;
+  const [left, first, height] = !small ? [(720 - width) / 2, 56, 36]
+    : fallback ? [24, 88, 24] : [12, 378, 24];
   const [pixels, digest] = small ? outlined[name.toUpperCase()] : [width * 36, labels[name.toUpperCase()]];
   const hash = createHash('sha256');
-  for (let y = small ? 88 : 56; y < (small ? 112 : 92); y++) {
+  for (let y = first; y < first + height; y++) {
     const start = 3 * (y * 720 + left);
     const row = rgb.subarray(start, start + 3 * width);
-    if (small && y === 111) {
+    if (y === 111) {
       const above = start - 3 * 720;
       hash.update(filmBottom(rgb.subarray(above, above + 3 * width), Buffer.from(row)));
     } else hash.update(row);
@@ -78,5 +79,5 @@ export function checkLabel(e, snap, name) {
   }
   assert.ok(buffers.includes(active), `no plane for ${name}`);
   assert.equal(address, active, 'LCD is not showing the published plane');
-  assert.equal(stats.img3, checkFilmRow(rgb, name, frameMeter(e)), 'label area');
+  assert.equal(stats.img3, checkFilmRow(rgb, name, frameMeter(e), snap.guiState === 4), 'label area');
 }

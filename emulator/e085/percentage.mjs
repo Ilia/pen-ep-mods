@@ -4,8 +4,8 @@ import { createHash } from 'node:crypto';
 // Composite over the same neutral video as the shooting replay. The crop
 // includes transparent pixels and can catch a lingering native icon.
 const outlined = {
-  100: [1088, 'c3792e29c139e8759294fced14c0658348b7e9642f34b66d9b19b7d92d68ca12'],
-  50: [952, 'd81c674126eb629c2b4878e063f9b7689590e3c2c744ac48434202cd47b4e776'],
+  100: [1236, '9e342d5eb92dce68b18c1c4a142874dbe0d9c3bb5ba3c6fad4845b4f085a427b'],
+  50: [984, '762e4c97c6708af82604ddd8e2286991cf5d0b135fb2f878434c2a135a7c3572'],
 };
 const boxed = {
   100: [3744, '123b374de6221f802e98228b1506c9c88ed3e9bf15f0186c1d50dd53e85dd3f4'],

@@ -26,7 +26,7 @@ const img1 = 0x6034cb10, img3 = img1 + 8, video = 0xada76300, reg = 0x9a900040;
 const bytes = (a, n) => Buffer.from(dbgRead(a, n));
 
 function init(image = binary) {
-  initMemory(17 << 20);
+  initMemory(20 << 20);
   resetInterp();
   const pages = [0, 0x60300000, 0x60500000, 0x60600000, 0x60700000, 0x6e800000, 0x6ea00000, 0x9a900000, 0xaea00000];
   for (const [i, base] of pages.entries())
@@ -660,8 +660,8 @@ test('E085 battery: small outlined percentages leave the scene visible', () => {
     }
     assert.equal(Math.min(...white.map(i => i % 448)), 13);
     const digits = String(value);
-    const advance = [...digits].reduce((n, c) => n + (c === '1' ? 5 : 8), 0);
-    assert.equal(Math.max(...white.map(i => i % 448)), 13 + advance + 9, `${value}% width`);
+    const advance = [...digits].reduce((n, c) => n + ('469'.includes(c) ? 9 : 8), 0);
+    assert.equal(Math.max(...white.map(i => i % 448)), 13 + advance + 7, `${value}% width`);
     assert.equal(Math.floor(white[0] / 448), 29);
     assert.equal(Math.floor(white.at(-1) / 448), 38);
     for (const i of white) for (const d of [-448, -1, 1, 448]) assert.ok(data[i + d], 'missing outline');
@@ -670,7 +670,56 @@ test('E085 battery: small outlined percentages leave the scene visible', () => {
   assert.equal(rasters.size, 100);
 });
 
-test('E085 film name: outlined text below the battery clears the stock AF icon', () => {
+test('E085 film name: use the gap above the mode and yield to histogram INFO', () => {
+  initFrame();
+  dbgWrite(name, Buffer.from('ORANGE & TEAL\0'));
+  const draw = state => {
+    st8(0x607147a9, state);
+    const plane = state === 9 ? execute(tick) : execute(tick, 100, af, undefined, [0, 0, 1, 0, 0, 0, 1]);
+    assert.equal(execute(commit), plane || af);
+    return plane && bytes(plane, size);
+  };
+  const normal = draw(3);
+  assert.ok(normal.subarray(189 * 448, 201 * 448).some(Boolean), 'no name above mode');
+  const histogram = draw(4);
+  assert.ok(!histogram.subarray(189 * 448, 201 * 448).some(Boolean), 'name over histogram');
+  assert.ok(histogram.subarray(44 * 448, 56 * 448).some(Boolean));
+  assert.ok(draw(3).equals(normal));
+  assert.equal(draw(9), 0);
+  assert.ok(draw(3).equals(normal));
+
+  // Only the stock layers change. An unchanged name must still move
+  // immediately, even on a static scene with Zebra and peaking off.
+  addRegion({ base: 0xae300000, size: 0x300000, kind: K_RAM, name: 'stock LCD', off: DRAM_OFF + 0x1100000 });
+  for (const [bit, addr, pair, pitch, clear] of [
+    [1, reg + 12, [0xae3d4600, 0xae457a00], 896, 255],
+    [2, reg + 8, [0xae4dae00, 0xae51c800], 448, 255],
+    [4, reg + 4, [0xae55e200, 0xae59fc00], 448, 119],
+  ]) {
+    for (const base of pair) {
+      const start = base + 378 * pitch;
+      dbgWrite(start, Buffer.alloc(24 * pitch, clear));
+      st32(reg - 16, bit);
+      for (const alias of [0, 0x40000000, 0x80000000]) {
+        st32(addr, (base & 0x3fffffff) + alias);
+        assert.ok(draw(3).equals(normal), `clear layer ${bit}, alias ${alias}`);
+        for (const offset of [pitch === 896 ? 12 : 4, 11 * pitch + 45, 23 * pitch + (pitch === 896 ? 311 : 155)]) {
+          st8(start + offset, 0);
+          assert.ok(draw(3).equals(histogram), `occupied layer ${bit}, offset ${offset}`);
+          assert.equal(bytes(start + offset, 1)[0], 0, 'stock pixels modified');
+          st8(start + offset, clear);
+          assert.ok(draw(3).equals(normal), 'name did not return after icon cleared');
+        }
+      }
+      st32(addr, 0xdeadbeef);
+      assert.ok(draw(3).equals(histogram), 'unknown stock address');
+      st32(reg - 16, 0);
+      assert.ok(draw(3).equals(normal), 'disabled layer');
+    }
+  }
+});
+
+test('E085 film name: outlined text in both positions clears native icons', () => {
   initFrame();
   st16(source, 512);
   st16(level, 100);
@@ -682,41 +731,49 @@ test('E085 film name: outlined text below the battery clears the stock AF icon',
   };
   const battery = draw(1, 0);
   for (const label of ['LEICA M', 'PRO-MIST', 'ORANGE & TEAL', 'EVERYTHING', 'TRI-X 400', 'CINE 800',
-    'Portra 400', 'MMMMMMMMMMMMMMM']) {
+    'Portra 400', 'WWWWWWWWWWWWWWW']) {
+    st8(0x607147a9, 3);
     dbgWrite(name, Buffer.from(label + '\0'));
     const both = draw(1, 1);
     const film = draw(0, 1);
     if (label.length < 15) {
       const store = new Map([[reg, ld32(reg) >>> 0], [reg - 16, 8], [0x9a900384, 0x8080fe], [0x9a900390, 0x808000]]);
-      const lcd = display({ store, rd: (a, n) => bytes(a + 0x40000000, n) }, Buffer.alloc(720 * 480));
-      assert.equal(checkFilmRow(lcd.rgb, label, true), lcd.stats.img3);
+      const screen = () => display({ store, rd: (a, n) => bytes(a + 0x40000000, n) }, Buffer.alloc(720 * 480));
+      const lower = screen();
+      assert.equal(checkFilmRow(lower.rgb, label, true), lower.stats.img3);
+      st8(0x607147a9, 4);
+      draw(0, 1);
+      store.set(reg, ld32(reg) >>> 0);
+      const lcd = screen();
+      assert.equal(checkFilmRow(lcd.rgb, label, true, true), lcd.stats.img3);
       const at = x => 3 * (111 * 720 + x);
       lcd.rgb.fill(0, at(26), at(62));
       for (const x of [25, 62]) {
         if (lcd.rgb[at(x)] === 40) lcd.rgb.fill(18, at(x), at(x + 1));
       }
-      assert.equal(checkFilmRow(lcd.rgb, label, true), lcd.stats.img3);
+      assert.equal(checkFilmRow(lcd.rgb, label, true, true), lcd.stats.img3);
       lcd.rgb[at(37)] ^= 1;
-      assert.throws(() => checkFilmRow(lcd.rgb, label, true), /AF icon/);
+      assert.throws(() => checkFilmRow(lcd.rgb, label, true, true), /AF icon/);
       lcd.rgb[at(37)] ^= 1;
       lcd.rgb[3 * (90 * 720 + 30)] ^= 1;
-      assert.throws(() => checkFilmRow(lcd.rgb, label, true), /on LCD/);
+      assert.throws(() => checkFilmRow(lcd.rgb, label, true, true), /on LCD/);
     }
     const white = [];
     for (const [i, ink] of film.entries()) {
       assert.equal(both[i], ink || battery[i]);
       if (!ink) continue;
       const x = i % 448, y = Math.floor(i / 448);
-      assert.ok(x >= 12 && x < 178 && y >= 44 && y < 56, 'film name outside second row');
+      assert.ok(x >= 6 && x < 156 && y >= 189 && y < 201, 'film name outside mode gap');
       if (ink === 1) white.push(i);
       else {
         assert.equal(ink, 4);
         assert.ok([-448, -1, 1, 448].some(d => film[i + d] === 1), 'black film panel');
       }
     }
-    assert.equal(Math.min(...white.map(i => i % 448)), 13);
-    assert.equal(Math.floor(white[0] / 448), 45);
-    assert.equal(Math.floor(white.at(-1) / 448), 54);
+    assert.equal(Math.min(...white.map(i => i % 448)), 7);
+    if (label.length === 15) assert.equal(Math.max(...white.map(i => i % 448)), 154);
+    assert.equal(Math.floor(white[0] / 448), 190);
+    assert.equal(Math.floor(white.at(-1) / 448), 199);
     assert.ok(draw(1, 0).equals(battery), 'film switch left stale pixels');
   }
 });
@@ -732,7 +789,7 @@ test('E085 focus frame: four sides close and reopen without disturbing the film 
     return display({ store, rd: (a, n) => bytes(a + 0x40000000, n) }, Buffer.alloc(720 * 480));
   };
   const original = draw(0, 1);
-  const rows = lcd => lcd.rgb.subarray(88 * 2160, 112 * 2160);
+  const rows = lcd => lcd.rgb.subarray(378 * 2160, 402 * 2160);
   const labelPixels = checkFilmRow(original.rgb, 'ABCDEFGHIJKLMNO', true);
   assert.equal(original.stats.img3, labelPixels);
   // After the peak, 1470 / 1483 is just below full. Keep a gap on
@@ -961,7 +1018,7 @@ if (marks) test('E085 marks: nine LCD crops, widget precedence and guard cells',
   sample(745, true);
   const plain = renderMarks(0, 0, 0, 1, 1);
   const combined = renderMarks(1, 0, 2, 1, 1);
-  const widgets = process.env.E085_FRAME_MARKS ? 272 + 300 + 74 : 52 * 18 + 2820 + 16 * 18;
+  const widgets = process.env.E085_FRAME_MARKS ? 309 + 300 + 78 : 52 * 18 + 2820 + 16 * 18;
   assert.equal(plain.filter(Boolean).length, widgets);
   assert.ok(combined.every((v, i) => !plain[i] || v === plain[i]));
   assert.equal(combined[120 * 448 + 180], 6);

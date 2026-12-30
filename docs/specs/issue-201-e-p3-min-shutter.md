@@ -590,7 +590,8 @@ reservation remain unverified. Keep this revision off the camera.
 | `builds/e-p3-v27-controls-frame.json` at `7e97b08` | `06142b17f5f11f191e2a843873a773c3c294552b38c8e9b599b519e0c5dba3bb` | yes | superseded, BODY 1.X, frame only, never on camera |
 | `builds/e-p3-v27-controls-frame.json` at `eab7ab0` | `b6c13c820873fbb686534f2ad4b10da01ac286ca516d7a9d87af349b3a0f7178` | yes | superseded, BODY 1.X, closing frame and transparent Battery %, never on camera |
 | `builds/e-p3-v27-controls-frame.json` at `7ed5014` | `389779b82d123c055020903d1d1a7bbbb7b8fadf01f52ddfd1b4e99f0114f1de` | yes | superseded, BODY 1.X, first stacked layout, never on camera |
-| `builds/e-p3-v27-controls-frame.json` | `26ba988944b90f2156046d6259498540983a57ad2424688b6b9c1eb094b97b98` | yes | built, BODY 1.X, lower Film name, validation in progress |
+| `builds/e-p3-v27-controls-frame.json` at `d12d197` | `26ba988944b90f2156046d6259498540983a57ad2424688b6b9c1eb094b97b98` | yes | superseded, BODY 1.X, lower stacked name, never on camera |
+| `builds/e-p3-v27-controls-frame.json` | `ef36071ae02b659c412d2c0b4f549979115862f66bc8c761185251d3847045dd` | yes | built, BODY 1.X, Menlo Bold and automatic placement, validation in progress |
 
 ### Group 2: BODY 1.X
 
@@ -624,7 +625,7 @@ frame-only image passed the corrected replay.
 
 The owner also requested smaller battery lettering without a black box.
 The linked test rejected the old panel on the frame-only image. The
-revised 1.X uses ten rows of numerals based on the E085 format-9 font,
+initial battery trial used ten rows of numerals based on the E085 format-9 font,
 adjusted for the doubled pixels. White ink aligns with MF and ISO,
 below the native icon. Its height drops from 28
 to 20 pixels. Only the four neighbours of each stroke get black ink;
@@ -653,19 +654,42 @@ The linked checks cover all seven built-in labels, case conversion,
 15-character names, both switches and the moving focus frame. The
 packed five-widget LCD also passed with the bus address alias.
 
-The overlay takes 3,592 of 4,096 bytes. An independent comparison of all
+The last stacked overlay took 3,592 of 4,096 bytes. An independent comparison of all
 46,596,160 bytes against 1.U found only the overlay, BODY letter and
 MAIN checksum changed. Only two position bytes and the checksum differ
 from `7ed5014`.
 
-**Alternative placement, preview only.** Between the touch button and
+#### Menlo Bold above the shooting mode
+
+The owner selected the Menlo Bold preview. Between the touch button and
 the shooting mode, x=12–311, y=363–418 was clear in normal P, A, S and M
 views and during an M half-press. The histogram starts at x=187, y=340
 and extends through y=401 in the INFO replay. The 218-pixel Menlo Bold
 preview of ORANGE & TEAL would overlap it by 43 pixels at x=12, y=378.
 The [shooting display diagram](https://www.manualslib.com/manual/114050/Olympus-E-P3.html?page=24)
 also places Myset and AE Lock in this area. Their exact bounds were
-not measured. The pinned image uses the upper-left layout.
+not measured. The previous build failed the new placement check with
+`no name above mode`.
+
+Both labels now use ten bitmap rows, adjusted for doubled pixels. The
+percentage stays at the top. Film name starts at (12, 378), including
+its outline. Fifteen wide letters take 300 × 24 pixels. During histogram
+INFO or when a stock layer occupies the lower area, the name moves to
+(24, 88), even with Battery % off. Clean INFO hides both.
+
+MOV checks the enabled stock layers before reusing a plane. It accepts
+only the two observed addresses per layer after LCD alias normalisation.
+The two 4-bit layers use pitch 448 with clear nibbles 7 and 15; the
+8-bit layer uses pitch 896 with clear byte 255. An unexpected address
+selects the upper row without reading it. The placement bit in the
+cache key forces a redraw even when the subject and look stay the same.
+The linked test inserts and removes stock pixels near both ends and in
+the middle of each buffer through three LCD aliases. It checks that the
+name moves back and that stock bytes survive.
+
+The Menlo overlay uses 3,372 of 4,096 bytes. The independent 46,596,160-byte
+comparison with 1.U matched after replacing only the overlay, BODY letter
+and MAIN checksum. All three builder tests passed.
 
 ```sh
 python3 -I tools/fetch.py e-p3
@@ -676,7 +700,7 @@ python3 -I tools/make.py builds/e-p3-v27-controls-frame.json
 
 #### Compare settings on 1.U and 1.X
 
-The stacked revision matched 1.U at 16 paired checkpoints: idle twice,
+The Menlo revision matched 1.U at 16 paired checkpoints: idle twice,
 off/cancel/on for Focus meter, Film name and Battery % separately,
 off/cancel/high for Zebra, live view and flash-only restart.
 `pen_camera.py` checked 32 complete 616-row reports with five values

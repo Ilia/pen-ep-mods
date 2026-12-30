@@ -69,10 +69,13 @@ so use a fixed subject and keep the camera still.
    gaps, then reopening as detail softens. Report a jump, delay or
    flicker. There should be no `REL` text or separate bar.
 3. Turn peaking and Zebra back on. Enable **Film name** in Custom D
-   and select ORANGE & TEAL. Check the name directly under the
-   percentage against a bright and a dark scene. It should have no
-   panel. Check that the frame stays readable.
-   Cycle INFO to clean view and back, then return to AF.
+   and select ORANGE & TEAL. Look above the shooting mode letter,
+   below the touch button. Check that the whole name is readable
+   against a bright and a dark scene, with no panel or flicker.
+   Cycle INFO. The name should move under the percentage for the
+   histogram, disappear in clean view and return above the mode.
+   If Myset or AE Lock appears there, check that neither is covered.
+   Return to AF.
    Check that the frame clears and Face Priority returns.
 
 **Checked on the computer:** The new LCD check rejected the old 1.U bar.
@@ -81,7 +84,10 @@ the joins at peak, settings changes and a 15-character film name.
 The battery test rejected the old panel and checked all 100 readings
 for a clear background and a thin outline. The film label test rejected
 the old top-centre panel and checked all seven named looks, including
-with Battery % off. [Settings matched 1.U at 16 checkpoints](../specs/issue-201-e-p3-min-shutter.md#compare-settings-on-1u-and-1x),
+with Battery % off. The previous stacked layout failed the above-mode
+check. The emulator tested the histogram and injected stock pixels on
+all three display layers. Actual Myset and AE Lock positions need the
+camera. [Settings matched 1.U at 16 checkpoints](../specs/issue-201-e-p3-min-shutter.md#compare-settings-on-1u-and-1x),
 including MENU cancellation, OK and restart for each of the three aids.
 Real lens response, motion and readability against a moving scene need the camera.
 

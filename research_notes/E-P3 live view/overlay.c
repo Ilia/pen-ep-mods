@@ -173,6 +173,11 @@ void prepare(void)
 #ifdef WITH_BATTERY
     key |= percent << 24;
 #endif
+#ifdef FRAME_METER
+    /* Invalidate a cached name even if only the stock display changed. */
+    int top = slot != 10 && use_top();
+    key |= (word)top << 15;
+#endif
 #ifdef WITH_MARKS
     if (reuse(key, config)) return;
 #else
@@ -203,7 +208,11 @@ void prepare(void)
     marks.config = config;
 #endif
 #ifdef WITH_METER
+#ifdef FRAME_METER
+    label(plane, slot == 10 ? 0 : name + 16 * slot, top);
+#else
     label(plane, slot == 10 ? 0 : name + 16 * slot);
+#endif
     if (gauge) draw_meter(plane, gauge - 1);
 #ifdef WITH_BATTERY
     if (percent) draw_percent(plane, percent);

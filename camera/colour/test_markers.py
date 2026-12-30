@@ -1,6 +1,6 @@
 import cv2
 import numpy as np
-from PIL import Image
+from PIL import Image, UnidentifiedImageError
 import pytest
 
 from markers import cells, check_edge, locate, marked_targets, read_chart
@@ -32,6 +32,9 @@ def test_grid():
     assert np.all(grid[2, 2:11] == 4064) and np.all(grid[10, 2:11] == 4064)
     assert np.all(grid[3:10, 3] == 64) and np.all(grid[3:10, 9] == 64)
     assert np.all(grid[3, 3:10] == 64) and np.all(grid[9, 3:10] == 64)
+    # One cell outside each side of an interior marker stays chart colour.
+    np.testing.assert_array_equal(grid[[25, 35, 30, 30], [30, 30, 25, 35]],
+                                  targets(64, 4064)[[0, 1, 1, 1], [1, 1, 0, 1]])
     np.testing.assert_equal(grid[6:390, 6:390].reshape(16, 24, 16, 24, 3)[:, 6:18, :, 6:18],
                             np.broadcast_to(targets(64, 4064)[:, None, :, None], (16, 12, 16, 12, 3)))
 
@@ -47,6 +50,24 @@ def test_unrecognised_label_and_no_marker(tmp_path):
             locate(path)
     Image.new("RGB", (100, 100)).save(path)
     with pytest.raises(ValueError, match="^wrong marker count$"):
+        locate(path)
+    Image.new("RGB", (100, 100)).save(path, format="PNG")
+    with pytest.raises(UnidentifiedImageError):
+        locate(path)
+
+
+def test_detector_sees_luminance_not_swapped_red_and_blue(tmp_path, monkeypatch):
+    path = tmp_path / "red.jpg"
+    Image.new("RGB", (16, 16), (255, 0, 0)).save(path, quality=100)
+
+    class Detector:
+        def detectMarkers(self, plane):
+            assert plane.shape == (16, 16)
+            assert plane.mean() == pytest.approx(76, abs=1)
+            return [], None, []
+
+    monkeypatch.setattr(cv2.aruco, "ArucoDetector", lambda dictionary: Detector())
+    with pytest.raises(ValueError, match="wrong marker count"):
         locate(path)
 
 
@@ -101,5 +122,9 @@ def test_edge_bound_and_last_midpoint():
     np.testing.assert_equal(corners, np.array([[300, 300], [320, 300], [320, 320], [300, 320]]))
     np.testing.assert_equal(centre, [310, 311])
     points[-3, 1] += 1
+    with pytest.raises(ValueError, match="misplaced edge marker"):
+        cells(points)
+    points[-3, 1] -= 3
+    points[-5, 1] += 3
     with pytest.raises(ValueError, match="misplaced edge marker"):
         cells(points)

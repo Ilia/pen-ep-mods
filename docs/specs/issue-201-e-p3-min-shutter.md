@@ -7,7 +7,8 @@ BODY 1.H [restored Fn activation but failed the display checks](../releases/e-p3
 blinking, incomplete Zebra coverage and a pink strip.
 On [BODY 1.K](#group-2-body-1k) the owner confirms Zebra and the level
 work, but the overlay still blinks. [BODY 1.N](#group-2-body-1n)
-tests the redraw handoff. Hold combined 2.7.
+stopped the blinking on camera. The owner reports less smooth live
+view. Hold combined 2.7.
 
 ## Reference and scope
 
@@ -580,9 +581,29 @@ reservation remain unverified. Keep this revision off the camera.
 | `builds/e-p3-v27-controls-live.json` | `f519d5ec977fe12cc74347b56c9fcfd9bdec19a3bf9e10def6b83ffd74079aa4` | yes | on camera, BODY 1.H Fn actions work, display failed, no LUT reader |
 | `builds/e-p3-v27-controls-display.json` | `464bbe790afae09b84916eeb2963107163f8d9a4413c6d44fbf4de3f1b080ac0` | yes | on camera, BODY 1.J overlays visible, blinking and Zebra faults, no LUT reader |
 | `builds/e-p3-v27-controls-zebra.json` | `af0923bc6cba8d647deb0b954477a9f3d091ea4b1b9eef1e3fb09d27bd6514a8` | yes | on camera, BODY 1.K Zebra and level work, still blinks, no LUT reader |
-| `builds/e-p3-v27-controls-steady.json` | `3bf5adf8480a843255f80d025d1306f60bac9cb3f6c0be559340150c91044e9a` | yes | built, BODY 1.N overlay refresh trial, no LUT reader, camera pending |
+| `builds/e-p3-v27-controls-steady.json` | `3bf5adf8480a843255f80d025d1306f60bac9cb3f6c0be559340150c91044e9a` | yes | on camera, BODY 1.N stopped blinking, live view less smooth, no LUT reader |
 
 ### Group 2: BODY 1.N
+
+**Camera result:** Zebra stays steady. The owner reports less smooth
+live view. The previous preview test used Natural with Zebra off.
+`drive.test.mjs` now applies the same limits with Zebra enabled on
+grey and clipped scenes, including shifted sensor completion.
+
+```sh
+../.pen-heavy-tools/heavy.sh env \
+  E085_CADENCE_IMAGE=build/e-p3-v27-controls-steady/card/DCOLYMP/E0859999.BIN \
+  build/node/bin/node --test --test-reporter=tap emulator/e085/drive.test.mjs
+```
+
+The one-second diagnostic measured 172 command 7 requests on stock
+and on 1.N with Zebra off, 168 on grey and 169 on clipped video with
+Zebra on. All four windows had 60 MOV wakes with changing img1 buffers.
+In a separate sweep with the sensor 1 and 5 ms late, the longest
+clipped-scene img1 gaps reached 19.14 and 18.99 ms. The existing
+limits are at least 170 requests and at most 18.683 ms between
+Natural updates. This shows extra work and uneven timing. The lab
+does not model physical memory contention or measure the LCD rate.
 
 Use the MN10300 toolchain in `build/toolchain`, stock E085 1.6, the
 pinned 1.K spec and the same emulator as 1.K. From the repository root:

@@ -2,7 +2,7 @@
 
 ## Grouped camera trials
 
-**[BODY 1.N tests blinking](#body-1n-blinking). Hold combined 2.7.** The E-PL8 failed on camera
+**[BODY 1.N stopped blinking](#body-1n-blinking). Check live view before combined 2.7.** The E-PL8 failed on camera
 after emulator passes. Separate the new SD reader from the display
 changes. An empty card alone does not skip the reader's file opens.
 
@@ -53,6 +53,11 @@ record actual getter assertions and the gap. Never invent report rows.
 Keep the LCD, saved image and camera checks for each group.
 
 ### BODY 1.N blinking
+
+Camera result: Zebra now stays steady. The owner reports less smooth
+live view. Keep IS OFF. In Natural, pan across the same bright edge
+with Zebra on, then off. Keep the light, exposure and other aids the
+same. Does the picture itself stutter, or only the pink warning?
 
 [Settings comparison](../specs/issue-201-e-p3-min-shutter.md#compare-settings-on-1k-and-1n):
 1.K and 1.N matched across all 616 rows at seven checkpoints. Cancelling

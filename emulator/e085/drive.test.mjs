@@ -4,7 +4,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { STOCK } from '../check_e085_lv.mjs';
 import { A, CALL, CELLS, callAt, replayFor } from './lv.mjs';
-import { boot, capture, press, selectEnglish } from './session.mjs';
+import { boot, capture, enableAid, press, selectEnglish } from './session.mjs';
+import { liveMechanism } from './camtop.mjs';
 import { filmBody } from './film-text.mjs';
 
 function checkDrive(lab, mode, sequential, row) {
@@ -56,10 +57,41 @@ function checkPreview({ e, cpu, frames }, mode) {
   longest = Math.max(longest, e.labMs() - last);
   assert.deepEqual(e.errLog.slice(errors), []);
   assert.deepEqual(e.denied, []);
+  if (cadence) console.log('Natural: wakes', wakes, 'requests', frames.commands - commands, 'longest img1 gap (ms)', longest);
   assert.ok(e.labMs() - start >= 1000 && wakes >= 59 && frames.commands - commands >= 170,
     `Picture Mode ${mode}: ${wakes} wakes, ${frames.commands - commands} command 7 submissions`);
   assert.ok(longest <= ticks * 16.683 + 2, `Picture Mode ${mode}: ${longest} ms between img1 updates`);
 }
+
+// Apply the same Natural preview limits with Zebra enabled. Keep the
+// video input constant so a quiet scene cannot hide the cost of drawing.
+const cadence = process.env.E085_CADENCE_IMAGE;
+if (cadence) test('E085: Natural maintains live preview cadence with Zebra off, grey and clipped', async () => {
+  const lab = await liveMechanism(cadence);
+  const { e } = lab;
+  assert.equal(capture(lab).picture, 2);
+  for (const [scene, luma, ink] of [['off', 128, 0], ['grey', 128, 0], ['clipped', 255, 6]]) {
+    if (scene === 'grey') enableAid(lab, 7045);
+    for (const addr of [0xada76300, 0xadb66300, 0xad986300]) e.wr(addr, Buffer.alloc(1600 * 480, luma));
+    assert.equal(replayFor(e, 300).why, 'labtime');
+    assert.equal(e.r32(0x6ea75020), scene === 'off' ? 0 : 0x104, scene);
+    checkPreview(lab, 2);
+    const plane = e.store.get(0x9a900040);
+    if (scene !== 'off') assert.ok([0xaea80000, 0xaea9a400].includes(plane), scene);
+    assert.equal(e.r8(plane + 120 * 448 + 180), ink, scene);
+  }
+  // Sensor completion need not coincide with the LCD interrupt.
+  const frame = e.onFrame;
+  try {
+    for (const delay of [1, 5]) {
+      e.onFrame = () => e.at(e.labMs() + delay, frame);
+      assert.equal(replayFor(e, 250).why, 'labtime');
+      checkPreview(lab, 2);
+    }
+  } finally {
+    e.onFrame = frame;
+  }
+});
 
 const image = process.env.E085_EXIF_IMAGE;
 if (image || process.env.E085_LV_INTEGRATION === '1') test('E085: sequential and single drive in all ten ART slots', async () => {

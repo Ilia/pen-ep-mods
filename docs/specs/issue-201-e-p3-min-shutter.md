@@ -7,8 +7,7 @@ BODY 1.H [restored Fn activation but failed the display checks](../releases/e-p3
 blinking, incomplete Zebra coverage and a pink strip.
 On [BODY 1.K](#group-2-body-1k) the owner confirms Zebra and the level
 work, but the overlay still blinks. [BODY 1.N](#group-2-body-1n)
-stopped the blinking on camera. The owner reports less smooth live
-view. Hold combined 2.7.
+stopped the blinking on camera. PRO-MIST has a slow preview. Hold combined 2.7.
 
 ## Reference and scope
 
@@ -585,8 +584,28 @@ reservation remain unverified. Keep this revision off the camera.
 
 ### Group 2: BODY 1.N
 
-**Camera result:** Zebra stays steady. The owner reports less smooth
-live view. The previous preview test used Natural with Zebra off.
+**Camera result:** Zebra stays steady. Turning Zebra off did not help
+the slow preview. The owner isolated that to PRO-MIST (ART 2); ART 1
+is smooth.
+
+With Zebra off, stock, 1.V and 1.N all showed the same pattern across
+the ten ART slots. The longest gaps on 1.N were 16.71 ms for ART 1 and
+100.10 ms for ART 2. Both had 60 MOV wakes and 171 requests in one
+second. Only 10 changes of the video buffer followed the first sample
+for ART 2, compared with 59 for ART 1.
+
+The focused `E085_MIST_IMAGE` regression uses the A dial and OK to
+select ART 1 and then ART 2. The exact camera updater fails the
+single-tick test on ART 2 (100.18 ms versus ART 1's 17.10 ms,
+60 wakes and 172 requests on each). Reproduce before making changes:
+
+```sh
+../.pen-heavy-tools/heavy.sh env \
+  E085_MIST_IMAGE=build/e-p3-v27-controls-steady/card/DCOLYMP/E0859999.BIN \
+  build/node/bin/node --test --test-reporter=tap emulator/e085/drive.test.mjs
+```
+
+**Separate Zebra diagnostic.** The previous preview test used Natural with Zebra off.
 `drive.test.mjs` now applies the same limits with Zebra enabled on
 grey and clipped scenes, including shifted sensor completion.
 

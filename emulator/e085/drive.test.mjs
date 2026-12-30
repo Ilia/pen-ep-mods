@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { STOCK } from '../check_e085_lv.mjs';
 import { A, CALL, CELLS, callAt, replayFor } from './lv.mjs';
-import { boot, capture, enableAid, press, selectEnglish } from './session.mjs';
+import { boot, capture, dialSample, enableAid, press, selectEnglish } from './session.mjs';
 import { liveMechanism } from './camtop.mjs';
 import { filmBody } from './film-text.mjs';
 
@@ -24,8 +24,8 @@ function checkDrive(lab, mode, sequential, row) {
 
 // On stock, MOV wakes every display tick but some effects republish
 // img1 only every fourth or sixth tick. A wake alone is not a refresh.
-function checkPreview({ e, cpu, frames }, mode) {
-  const ticks = { 101: 6, 104: 4, 105: 4, 106: 6, 107: 4, 108: 4, 109: 6 }[mode] ?? 1;
+const stockTicks = { 101: 6, 104: 4, 105: 4, 106: 6, 107: 4, 108: 4, 109: 6 };
+function checkPreview({ e, cpu, frames }, mode, ticks = stockTicks[mode] ?? 1) {
   const hook = e.hooks.get(A.lvWaitRet), original = hook.fn;
   const commands = frames.commands, errors = e.errLog.length;
   const buffers = [0, 1, 2].map(i => e.r32(0x606065b0 + i * 16));
@@ -57,11 +57,24 @@ function checkPreview({ e, cpu, frames }, mode) {
   longest = Math.max(longest, e.labMs() - last);
   assert.deepEqual(e.errLog.slice(errors), []);
   assert.deepEqual(e.denied, []);
-  if (cadence) console.log('Natural: wakes', wakes, 'requests', frames.commands - commands, 'longest img1 gap (ms)', longest);
+  if (cadence || mist) console.log('Picture Mode', mode, 'wakes', wakes, 'requests', frames.commands - commands, 'longest img1 gap (ms)', longest);
   assert.ok(e.labMs() - start >= 1000 && wakes >= 59 && frames.commands - commands >= 170,
     `Picture Mode ${mode}: ${wakes} wakes, ${frames.commands - commands} command 7 submissions`);
   assert.ok(longest <= ticks * 16.683 + 2, `Picture Mode ${mode}: ${longest} ms between img1 updates`);
 }
+
+const mist = process.env.E085_MIST_IMAGE;
+if (mist) test('E085: PRO-MIST updates as often as ART 1 in A mode', async () => {
+  const lab = await liveMechanism(mist);
+  selectEnglish(lab);
+  dialSample(lab.e, 'A');
+  assert.equal(replayFor(lab.e, 5000).why, 'labtime');
+  for (const [mode, keys] of [[100, 'OK UP RIGHT RIGHT RIGHT RIGHT RIGHT OK'], [101, 'OK RIGHT OK']]) {
+    for (const key of keys.split(' ')) press(lab, key);
+    checkDrive(lab, mode, 0);
+    checkPreview(lab, mode, 1);
+  }
+});
 
 // Apply the same Natural preview limits with Zebra enabled. Keep the
 // video input constant so a quiet scene cannot hide the cost of drawing.

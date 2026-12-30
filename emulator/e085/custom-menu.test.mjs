@@ -240,14 +240,26 @@ const baseline = process.env.E085_SETTINGS_BASELINE;
 if (baseline) test('E085: Zebra settings match the baseline through cancellation and restart', async () => {
   assert.ok(image && image !== baseline && process.env.PEN_CAMERA && !probe && !switched);
   const dir = mkdtempSync('build/e085-settings-');
-  const compare = (a, b) => execFileSync('python3', ['-I', process.env.PEN_CAMERA, 'diff', a, b]);
+  const compare = (a, b, ...args) => execFileSync('python3', ['-I', process.env.PEN_CAMERA, 'check', a, b, ...args]);
   try {
+    // Reviewed on 1.K before changing Zebra. The reader leaves these
+    // IDs unnamed, so retain all five values including the bank fields.
+    const setup = join(dir, 'setup.json');
+    writeFileSync(setup, JSON.stringify([
+      { id: 410, name: null, before: [0, 0, 0, 0, 0], after: [1, 1, 0, 0, 0] },
+      { id: 413, name: null, before: [0, 0, 0, 0, 0], after: [1, 1, 0, 0, 0] },
+      { id: 580, name: null, before: [1, 1, 1, 1, 0], after: [0, 0, 1, 1, 0] },
+      { id: 1012, name: null, before: [0, 0, 0, 0, 0], after: [1, 0, 0, 0, 0] },
+    ]));
     for (const [name, file] of [['base', baseline], ['trial', image]]) {
       const prefix = join(dir, name);
       await zebraSettings(file, prefix);
       compare(`${prefix}-idle`, `${prefix}-repeat`);
+      compare(`${prefix}-idle`, `${prefix}-off`, '--expect', setup);
       compare(`${prefix}-off`, `${prefix}-cancel`);
       compare(`${prefix}-off`, `${prefix}-high`);
+      compare(`${prefix}-high`, `${prefix}-live`);
+      compare(`${prefix}-live`, `${prefix}-restart`);
     }
     for (const point of ['idle', 'repeat', 'off', 'cancel', 'high', 'live', 'restart']) {
       compare(join(dir, `base-${point}`), join(dir, `trial-${point}`));

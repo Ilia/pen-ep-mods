@@ -39,10 +39,18 @@ point across images and each transition within an image. Record the
 expected values, every other changed ID and any gaps with that feature.
 An unexplained difference needs investigation before camera testing.
 
-Use the shared `camera/pen_camera.py` in the main checkout. Run
-`python3 -I camera/pen_camera.py snapshot e-p2 before.txt > before.json`
-for each complete `@S` to `@E` response, then
-`python3 -I camera/pen_camera.py diff before.json after.json`.
+From this worktree use the shared reader in the main checkout:
+
+```sh
+reader=../firmware/camera/pen_camera.py
+python3 -I "$reader" snapshot e-p2 before.txt > before.json
+python3 -I "$reader" snapshot e-p2 after.txt > after.json
+python3 -I "$reader" check before.json after.json --expect reviewed.json
+```
+
+Use complete `@S` to `@E` responses. Define `reviewed.json` from the
+expected transition before testing the candidate. Omit `--expect` when
+no differences are expected. Use `diff` to investigate mismatches.
 E070 has 480 rows with 11 values each. Compare every column, including
 unnamed settings. Check Fn (71), Picture Mode (175), Image Aspect (398)
 and IS (431) independently. Use the firmware getters for private rows
@@ -51,6 +59,69 @@ results and the gap instead of filling in the missing rows.
 
 Keep the LCD, saved image and physical checks below. The emulator's
 bank save does not verify physical power-off.
+
+### 2.7 candidate to beta 1: settings comparison
+
+Compare the first 2.7 candidate
+(`4ba1020ed84c611fc7f5dc81ec746b7ce97018c0393b985ce5d9427f7eb3598c`)
+with the beta 1 pin above. Both say BODY 2.7. Verify the hashes first:
+the `e-p2-v27` folder in the beta build worktree also contains beta 1.
+
+Use `emulator/ep2/live.mjs` at `eb807b7`, English, P, an empty virtual
+card and fresh banks. At idle call `0x6F3A190B` with `[0xf0, 88]` and
+give only its console output to `snapshot e-p2`. Expect no differences
+between the two builds in any of the 480 native rows.
+
+- **Image Aspect:** In Live Control, open the aspect row with OK and
+  three DOWN presses. Compare RIGHT, MENU, reopening, confirming with
+  OK and a flash-only restart. Check ISO (9), Fn (71), Picture Mode
+  (175) and IS (431) alongside Image Aspect (398).
+- **Battery %:** Starting fresh, exercise ON, OFF and the retired RAW
+  value through the emulator's info setter. Compare getter 7040 with
+  stored tag `0x85D4`, index 4928. Expect ON and OFF on both builds.
+  A stored 2 should read as RAW (2) on the first candidate and OFF (0)
+  on beta 1. Check 7041 and 7042 for unintended writes.
+
+**Emulator evidence, 30 December:** The first candidate came from
+`../firmware-ep2-27m/build/e-p2-v27/` and beta 1 from
+`../firmware-ep2-27/build/e-p2-v27-beta1/`. The shared reader at
+`53700a4` accepted all 42 reports. `check` found no difference between
+builds at any of 21 matching checkpoints. Local reports are in
+`build/e070-settings-27/` (`base-*` and `trial-*`). For example:
+
+```sh
+python3 -I ../firmware/camera/pen_camera.py check \
+  build/e070-settings-27/base-confirmed.json build/e070-settings-27/trial-confirmed.json
+```
+
+From inside Live Control,
+RIGHT changed only 398 on both images. The exact transition passed
+`check --expect`: `[1,1,1,1,1,1,0,1,1,1,1]` to
+`[3,3,3,3,1,1,0,1,1,1,1]`. ISO stayed 0, Fn 364, Picture Mode 2
+and IS 0. Compare from inside the picker: opening it changed fields
+in 175 rows on both builds.
+
+**MENU was not a cancellation.** It opened the main menu (layout 1)
+and kept aspect 3. Columns 8–11 of 398 changed from 1 to 3, and
+columns 1–4 of unnamed ID 417 changed from 0 to 1 on both builds.
+The next OK stayed in MENU. Do not count this sequence as a save
+or cancellation test.
+
+**Separate OK replay:** OK returned to shooting (layout 5) without
+changing the preview report. Getter 398 and parameter `0x3081` both
+read 3 after OK and after MODE/EEROM restoration. Both returned 1
+after booting from flash pages alone, on both builds. The full report
+then matched initial idle. RIGHT then LEFT restored the entire original
+picker report and OK kept 1. This checks reversing a choice; a distinct
+cancel action and power-off persistence remain unverified.
+
+**Battery %:** No native report row changed during ON, OFF or RAW.
+Getters 7041 and 7042 stayed 0. Both stored 1 then 0 then 2.
+With 2 stored, 7040 returned 2 on the first candidate and 0 on beta 1,
+including after MODE/EEROM restoration. A fresh boot from the eight
+flash pages alone returned stored 0 on both. This does not establish
+that the old selection survives physical power-off. The test bypassed
+the popup, so the menu and icon checks still apply.
 
 ## Before you start
 

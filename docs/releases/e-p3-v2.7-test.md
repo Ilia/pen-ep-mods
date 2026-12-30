@@ -40,8 +40,12 @@ boot from committed flash when applicable. Compare each transition and
 each matching point across builds. Investigate any unexpected change,
 including unnamed IDs and differences outside the current-value column.
 
-Use `camera/pen_camera.py snapshot e-p3` and `diff` from the main checkout
-on complete `@S` to `@E` responses (616 rows, five values each). Check
+From this worktree use `python3 -I ../firmware/camera/pen_camera.py`
+with `snapshot e-p3` on complete `@S` to `@E` responses (616 rows,
+five values each). Run `check before.json after.json` for no change.
+For an intended change, add `--expect reviewed.json` with the exact
+transition defined before testing the candidate. Use `diff` to investigate
+mismatches. Check
 Picture Mode (169), Slow Limit (269), ISO-AUTO (356), Image Aspect (392)
 and IS (425) as relevant. Read 7040–7045 with the guest info getter:
 the formatter omits those rows. If the full report is unavailable,
@@ -49,6 +53,12 @@ record actual getter assertions and the gap. Never invent report rows.
 Keep the LCD, saved image and camera checks for each group.
 
 ### BODY 1.N blinking
+
+[Settings comparison](../specs/issue-201-e-p3-min-shutter.md#compare-settings-on-1k-and-1n):
+1.K and 1.N matched across all 616 rows at seven checkpoints. Cancelling
+High left Zebra off. Selecting High and restarting from flash kept High
+and the other five overlay settings. The emulator checked these six
+private values separately through the firmware getters.
 
 Confirm BODY 1.N. Keep IS OFF. Use the same Zebra level and scene
 that blinked on 1.K, with the other aids off and the shutter released.
@@ -171,8 +181,11 @@ on half-press or in playback.
 
 On 1.K, `E085_REFRESH_IMAGE` reproduced 23 blank overlay updates
 in 105 commits with fixed bright video. Adding missed sensor wakes
-raised the total to 43 blanks in 150 commits. The emulator varies sensor
-timing relative to the LCD. It cannot measure the camera's timing.
+raised the total to 43 blanks in 150 commits. The same replay on 1.N
+interrupted four redraws and showed **zero blanks in 150 commits**.
+Both buffers refreshed and the warning cleared on grey. The emulator
+varies sensor timing relative to the LCD. It cannot measure the
+camera's timing.
 
 On 1.J, `E085_ZEBRA_IMAGE` checks a grey 3:2 scene with dark and bright
 row padding, then highlights on both sides. Bright padding produced

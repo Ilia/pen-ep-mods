@@ -614,14 +614,48 @@ three 500 ms windows at 14, 15 and 16 ms, omitting every eleventh
 sensor wake in each. The replay requires an actual interruption,
 both buffers, complete 4:3 masks and the Zebra colour on every commit,
 then a clear screen after switching to grey. The expanded replay
-failed on 1.K with 43 blank commits out of 150.
+failed on 1.K with 43 blank commits out of 150. On 1.N the same
+replay saw 150 commits, four during a redraw and none blank. Both
+planes appeared and the grey scene cleared Zebra. This demonstrates
+the handoff under the tested timing, not the camera's sensor phase.
+
+The packed 1.N image passed 26 distinct named replays, 10/10 boot and
+updater checks and 77/77 live checks. The staged updater, local output
+and independent repack from stock matched byte for byte. Virtual
+updates from 1.K to 1.N and back returned `BURE_FUZAI` and
+`TYPE_FIRMUP_WRITE_OK`. All four flash blocks matched each target.
+The E085 settings comparison runs separately before camera review.
+
+The 19 gate tests, five builder tests and seven linked overlay tests
+passed. The Python checks caught 34/34 targeted changes, including
+incorrect pins, missing camera regressions and incorrect overlay code.
+The highest Python CRAP score was 17 (threshold 30).
+The refresh checks caught 17/17 targeted changes. Three initially
+survived because an invalid address or blank frame also failed the
+later two-buffer check. Requiring the specific error caught all three.
+The revision checks rejected eight damaged MAIN images, recognised
+ten overlay revisions and caught 19/19 mutations. Their highest CRAP
+score was 22.93 for `checkMenuLayout`.
+
+The linked overlay checks caught 17/17 compiled C mutations covering
+plane ownership, publication, retry, crop changes and drawing on both
+planes. `prepare` reached all 38 mapped source lines (CRAP 20).
+One additional variant that indexed the crop table with a zero
+configuration failed compilation and is excluded from the score.
+
+The settings checks caught 16/16 probe and snapshot mutations and
+10/10 comparison mutations. A change to the default instruction limit
+initially survived. The battery probe test now checks that ordinary
+calls still get two million instructions. Across all groups:
+113/113 targeted mutation checks passed, no survivors and no measured
+changed function above CRAP 30.
 See the [camera check](../releases/e-p3-v2.7-test.md#body-1n-blinking).
 
 #### Compare settings on 1.K and 1.N
 
 Run the following separately from the timing replay. The extra time spent
 printing settings would change the timing under test. Point `PEN_CAMERA`
-at the shared offline reader in the main checkout or its worktree.
+at the shared offline reader in the main checkout.
 
 ```sh
 ../.pen-heavy-tools/heavy.sh env \
@@ -634,11 +668,30 @@ at the shared offline reader in the main checkout or its worktree.
 `custom-menu.test.mjs` runs E085's formatter at `0x6E8568E5` at idle,
 with a five-million-instruction bound. It checks the guest returns
 without writing to the virtual card. The shared reader validates each
-report, then compares all columns at idle, repeat idle, Zebra off,
-cancel, High, live view and flash-only restart. It also compares off
-with cancel and High on each build. The six private settings have no
+report with `snapshot e-p3`. `check` requires no difference between
+builds in any column at idle, repeat idle, Zebra off,
+cancel, High, live view and flash-only restart. On each build it also
+checks the setup transition against the 1.K reference, then requires
+no change from off to cancel or High, High to live view, or live view
+to restart. The six private settings have no
 formatter rows, so the test calls the info getter for them, including
 all four Zebra choices. A user value alone cannot prove a flash save.
+
+**Result: passed on 1.K and 1.N with the main reader at `53700a4`.**
+The change affects display timing only. All 14 reports contained 616
+rows of five values. All seven matching checkpoints and twelve
+within-build checks passed. On both images, setting up the Custom
+Menu changed only IDs 410, 413, 580 and 1012.
+`custom-menu.test.mjs` records all five fields before and after each
+change; the rest of the report must stay identical.
+Picture Mode stayed Natural (2) and Image Aspect stayed 4:3 (1).
+MF Assist changed from 0 to 1 during setup on both builds.
+
+The private Zebra getter (7045) stayed at 0 after cancelling High.
+OK selected 3, and cycling returned 0, 1, 2, 3. The six private
+getters (7040–7045) read `1, 1, 1, 3, 2, 3` in live view, after
+committing MODE/EEROM and after booting from flash alone. Physical
+power-off and LCD timing still need the camera check.
 
 ### Group 2: BODY 1.K
 

@@ -4,6 +4,20 @@
 
 **Deliverable:** an offline generator, independent validator and JPEG reader. Start with E068, then qualify E070, E085, E108 and E126 separately. A successful decoder round trip qualifies only the fixture. Camera use requires #105 or #244 and a physical comparison with a direct capture.
 
+## First host build: sensor samples and registered patches
+
+From `camera/colour` run:
+
+```sh
+uv run --no-project --python 3.12 --with numpy --with pillow --with scikit-image --with pytest python -m pytest -q test_chart.py test_probes.py
+```
+
+`probes.targets(64, 4064)` gives a deterministic 16 × 16 grid of absolute 12-bit test codes. The first four rows are grey, red, green and blue ramps. Pass `sky=True` to replace the remaining rows with a blue field while keeping those same patches. `chart.mosaic(grid, "RGGB", 32)` expands each patch to 32 × 32 samples. The phase and levels here are fixture inputs, **not** measured E-P1 settings.
+
+`chart.sample(path, {"patch-id": (x, y, side)})` reads a registered, axis-aligned RGB JPEG using stored pixel coordinates, not EXIF display orientation. Supply integer bounds and a side divisible by four. `chart.errors(reference, reading)` compares corresponding sRGB patch medians by ID. Convert inputs to sRGB D65 first. This initial API expects trusted, pre-registered measurements, not arbitrary external reports.
+
+Tests cover all four Bayer phases, odd pitch, non-square layouts, black/white limits, JPEG interiors, clipping bounds, mismatched IDs and known ΔE00 values. No firmware changes or camera measurements. Donor validation, ORF encoding and independent decoding, registration, full chart groups and the interchange report are still outstanding. Do not put the bare mosaic on a card.
+
 ## What transfers
 
 The pinned E-PM2 [generator](https://github.com/cfu288/EPM2Mod/blob/1a491e2a341a667bee605d041252389e422f36c3/experiments/2026-11-09-film-portra/make_mock2.py) uses a donor header, one final strip, seven donor prefix bytes and an explicit Bayer layout. It verifies its codec before replacing the prefix. Its [reader](https://github.com/cfu288/EPM2Mod/blob/1a491e2a341a667bee605d041252389e422f36c3/experiments/2026-11-09-film-portra/read_mock.py) registers distorted coordinates, samples medians and reads applied WB and matrix from EXIF. Reuse the experiment, not the assumed offsets, dimensions, gains or colour space.

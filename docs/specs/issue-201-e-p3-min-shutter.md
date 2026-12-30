@@ -691,6 +691,18 @@ The Menlo overlay uses 3,372 of 4,096 bytes. The independent 46,596,160-byte
 comparison with 1.U matched after replacing only the overlay, BODY letter
 and MAIN checksum. All three builder tests passed.
 
+All 11 linked checks passed. One deliberate fault went undetected when
+only the first slot switched between normal and histogram views. Moving
+the placement bit into the slot number could leave a cached name in the
+wrong position. The regression now gives all ten slots the same test
+name and switches views in each. The installed code passed and all four
+overlapping bit positions failed, first at ART 2, 3, 5 and 9 respectively.
+This exercises the display hook, not SD reads.
+
+The targeted mutation score was 135/135 after that addition (74 C,
+44 JavaScript, 17 Python), with no survivors. Maximum measured CRAP was
+21.008 in `prepare`, below 30.
+
 ```sh
 python3 -I tools/fetch.py e-p3
 python3 -I "research_notes/E-P3 live view/frame_revision.py" builds/e-p3-v27-controls-frame.json

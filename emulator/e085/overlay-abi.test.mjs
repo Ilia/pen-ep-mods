@@ -672,10 +672,10 @@ test('E085 battery: small outlined percentages leave the scene visible', () => {
 
 test('E085 film name: use the gap above the mode and yield to histogram INFO', () => {
   initFrame();
-  dbgWrite(name, Buffer.from('ORANGE & TEAL\0'));
-  const draw = state => {
+  for (let slot = 0; slot < 10; slot++) dbgWrite(name + 16 * slot, Buffer.from('ORANGE & TEAL\0'));
+  const draw = (state, mode = 100) => {
     st8(0x607147a9, state);
-    const plane = state === 9 ? execute(tick) : execute(tick, 100, af, undefined, [0, 0, 1, 0, 0, 0, 1]);
+    const plane = state === 9 ? execute(tick) : execute(tick, mode, af, undefined, [0, 0, 1, 0, 0, 0, 1]);
     assert.equal(execute(commit), plane || af);
     return plane && bytes(plane, size);
   };
@@ -687,6 +687,14 @@ test('E085 film name: use the gap above the mode and yield to histogram INFO', (
   assert.ok(draw(3).equals(normal));
   assert.equal(draw(9), 0);
   assert.ok(draw(3).equals(normal));
+
+  // Keep the text constant to isolate collisions between slot and position
+  // in the redraw key, including slot indices with the low bit already set.
+  for (let mode = 100; mode < 110; mode++) {
+    assert.ok(draw(3, mode).equals(normal), `normal view for ${mode}`);
+    assert.ok(draw(4, mode).equals(histogram), `histogram fallback for ${mode}`);
+    assert.ok(draw(3, mode).equals(normal), `restored view for ${mode}`);
+  }
 
   // Only the stock layers change. An unchanged name must still move
   // immediately, even on a static scene with Zebra and peaking off.

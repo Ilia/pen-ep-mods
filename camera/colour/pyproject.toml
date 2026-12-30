@@ -1,5 +1,5 @@
 # Run from camera/colour: nice -n 15 uv run --no-project ... mutmut run --max-children 2
 [tool.mutmut]
-source_paths = ["chart.py", "probes.py", "raw_edit.py"]
-also_copy = ["test_chart.py", "test_probes.py", "test_raw_edit.py"]
-pytest_add_cli_args_test_selection = ["test_chart.py", "test_probes.py", "test_raw_edit.py"]
+source_paths = ["chart.py", "probes.py", "raw_edit.py", "stage_order.py"]
+also_copy = ["test_chart.py", "test_probes.py", "test_raw_edit.py", "test_stage_order.py"]
+pytest_add_cli_args_test_selection = ["test_chart.py", "test_probes.py", "test_raw_edit.py", "test_stage_order.py"]

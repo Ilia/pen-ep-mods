@@ -34,19 +34,19 @@ def test_weak_or_inconsistent_evidence():
 @pytest.mark.parametrize("bad", [-0.01, math.inf, math.nan, True, "1"])
 def test_invalid_measurement_or_threshold(bad):
     base = scenes(0, 1.2, 2)
-    with pytest.raises(ValueError, match="invalid repeat noise"):
+    with pytest.raises(ValueError, match="^invalid repeat noise$"):
         compare(base, base, bad)
-    with pytest.raises(ValueError, match="expected finite non-negative patch errors"):
+    with pytest.raises(ValueError, match="^expected finite non-negative patch errors$"):
         compare(base, scenes(0, 1, bad), 0)
 
 
 def test_missing_data_is_not_a_tie():
     a = scenes(1, 2, 3)
-    with pytest.raises(ValueError, match="need at least three matched scenes"):
+    with pytest.raises(ValueError, match="^need at least three matched scenes$"):
         compare(a, scenes(1, 2, 3, 4), 0)
-    with pytest.raises(ValueError, match="need at least three matched scenes"):
+    with pytest.raises(ValueError, match="^need at least three matched scenes$"):
         compare(scenes(1, 2), scenes(1, 2), 0)
-    with pytest.raises(ValueError, match="different patch sets"):
+    with pytest.raises(ValueError, match="^different patch sets$"):
         compare(a, {**a, 1: {"red": 2}}, 0)
-    with pytest.raises(ValueError, match="expected finite non-negative patch errors"):
+    with pytest.raises(ValueError, match="^expected finite non-negative patch errors$"):
         compare({**a, 1: {}}, {**a, 1: {}}, 0)

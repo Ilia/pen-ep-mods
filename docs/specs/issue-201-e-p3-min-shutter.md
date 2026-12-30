@@ -641,6 +641,17 @@ new PRO-MIST check. The largest img1 gaps on ART 1 → ART 2 → ART 1
 were 17.10 → 17.13 → 17.11 ms, with 60 wakes each and 172, 172 and
 171 requests. On 1.N the corresponding ART 2 gap was 100.18 ms.
 
+In a separate 1.5 s replay, set `d1` to 55 ms at `0x6E89D232`
+on every ninth timer submission starting with the fourth. Across
+90 wakes, eight delayed timers caused 23 skips. All 67 submissions
+returned successfully without overlap or a new firmware error.
+An initial diagnostic incorrectly expected no display change during
+a pending timer. The display publishes the preceding blend **before**
+testing the gate for new work. Probing `0x6E89B987` showed one initial
+publication plus one on the wake after each completed blend. The LCD
+address at `0x6E89D214` held after each skipped submission. This
+exercises timer back-pressure, not a stalled physical image processor.
+
 With the same ART 1 lead-in and FULL held from 400 to 700 ms, both
 versions saved seven ART 1 and four ART 2 files per run. The ART 2
 decision moved across the 850 ms HALF release:
@@ -674,6 +685,33 @@ test. In single drive, 1.N requested the exposure after 106.09–156.92 ms
 one PRO-MIST JPEG per offset. The single-drive results do not show a
 consistent extra delay.
 
+In sequential drive the first PRO-MIST request was later on 1.R at
+all six offsets. Times from FULL down, in milliseconds:
+
+| Offset | 0 | 17 | 33 | 50 | 67 | 83 | Mean |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 1.N | 74.94 | 74.02 | 75.02 | 74.02 | 74.02 | 75.02 | 74.51 |
+| 1.R | 141.94 | 124.02 | 125.02 | 108.02 | 141.02 | 125.94 | 127.66 |
+
+Each burst saved four files and preserved the seven ART 1 files.
+The first script completed the 1.N burst sweep, then wrongly expected
+seven ART 1 files in single drive. The corrected script required one
+in single drive, checked both builds in that mode and completed the
+1.R burst sweep. All 18 rows and three means were present despite
+the load wrapper returning 145 after a pause.
+
+At zero offset, both submitted preparation at +1.436 ms and stopped
+the stream at +1.662 / +1.655 ms. On 1.R the last blend returned
+8.733 ms **before** FULL and its timer ended 7.241 ms before FULL.
+The difference was between stream stop and the pause reply
+(+57.802 / +124.534 ms), not an outstanding blend. As a control,
+after the first ART 1 burst, use OK, LEFT, RIGHT, OK to reselect
+ART 1 without crossing ART 2. All exposure request times matched
+between builds to 0.001 ms, with 8, 8, 7, 7, 6 and 6 files and a
+mean of 133.86 ms to the first request. This distinguishes the
+PRO-MIST change from a general burst slowdown. Only the camera can
+establish whether the difference is perceptible.
+
 The second packed run passed all three ART 2 trials and the default
 Fn comparison. It stopped on ART 4 after ART 3, again at the 850 ms
 release. The test stopped before checking the ART 4 files.
@@ -686,11 +724,38 @@ and sampled HALF held at 813.22 ms. With the fast entry on 1.N,
 it took seven and sampled HALF released at 875.94 ms. Both runs
 retained the seven ART 3 files and saved every ART 4 exposure.
 
+The unmodified images gave the converse result at 850 ms: 1.N
+sampled HALF held at 813.22 ms; 1.R sampled it released at 875.94 ms.
+At 770 and 1,050 ms both took the released and held paths respectively.
+At all three timings the first ART 4 request came 175 ms after FULL
+on 1.N and 142 ms after FULL on 1.R. Each run saved six and seven
+ART 4 files respectively and retained all seven ART 3 files.
+
 The test now checks 770, 1,050 and 850 ms for each pair of slots.
 ART 2 and ART 4 must take the released path at 770 ms and the held
 path at 1,050 ms. At 850 ms both must take the held path with the
 original timer and the released path with the fast timer. Only the
 existing ART 6 boundary case can follow either sampled contact.
+
+At 850 ms, going RIGHT through ART 2 to ART 5 then shooting ART 6
+gave four ART 6 exposures on 1.N and three on 1.R. The first request
+was 142.43 vs 176.01 ms after FULL; both saved every exposure.
+Waiting 17, 33, 50, 67 or 83 ms before HALF gave four at every
+offset on both builds. Approaching ART 5 with eight LEFT presses
+instead, without crossing PRO-MIST, gave identical ART 5 and ART 6
+packet times on both builds and four files per slot. This is a
+timing difference in a fixed 300 ms press; it does not establish
+the camera's continuous shooting rate.
+
+The final targeted mutation runs caught 122/122 changes: 20 builder
+and gate, 28 preview, 14 controls, one Fn pin, 26 settings, five
+reset and aspect, ten RAW and BODY, and 18 burst schedule changes.
+The initial invalid-plane mutant survived because a second address
+assertion in the fixture also rejected that input. Letting the
+fixture read from the supplied plane left only the production guard
+to reject it. No survivors remained. Maximum measured CRAP was
+22.93 (`checkMenuLayout`); none exceeded 30. These are focused
+source and fixture checks, separate from the guest replays.
 
 #### Compare settings on 1.N and 1.R
 

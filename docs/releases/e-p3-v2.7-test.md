@@ -71,7 +71,11 @@ the normal power-off save.
 2. On PRO-MIST, check that bright edges still look soft. Half-press,
    release, then shoot one RAW+JPEG pair. Check review, save, return to
    live view and the first MENU press.
-3. Power off normally and restart. Note the selected Picture Mode.
+3. Compare a short sequential burst on ART 1 and PRO-MIST. Does the
+   first shot feel slower on PRO-MIST? The emulator measured a longer
+   wait than on 1.N for that burst, but a similar wait to ART 1.
+   Return to single drive.
+4. Power off normally and restart. Note the selected Picture Mode.
 
 ### BODY 1.N blinking
 

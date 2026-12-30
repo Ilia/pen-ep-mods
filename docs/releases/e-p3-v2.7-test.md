@@ -54,6 +54,11 @@ Keep the LCD, saved image and camera checks for each group.
 
 ### BODY 1.U all ten ART previews
 
+**Camera result:** The owner reports that 1.U works and confirmed
+Zebra. Both new ART 10 RAW+JPEG pairs (0916 and 0917) have matching
+effect and crop metadata. Continue on 1.U with the [focus and controls checks](#remaining-controls-on-1u).
+Only repeat a preview or capture step below if it was missed.
+
 This trial changes the preview timers for ART 5–10. Use the built-in
 looks. The emulator can check firmware scheduling but cannot measure
 the camera's image processing time, LCD smoothness or shutter response.
@@ -76,6 +81,22 @@ Both returned to Natural after that restart.
    found a later first request on TRI-X 400 and an earlier one on CINE 800.
    Note any noticeable shutter delay. Check that MENU responds after review.
    Return to single drive and Natural, then restart and check live view.
+
+#### Remaining controls on 1.U
+
+1. Use an AF lens and keep IS OFF. In A, 4:3, turn Zebra off and note the current Face
+   Priority setting in AF. Switch to MF. Enable **Focus meter** and
+   **Peaking** in Custom A. Focus slowly through printed text. Check
+   that the meter responds, marks follow sharp edges and **Peaking
+   level** changes how many edges light up.
+2. Cycle INFO to clean view and back. Switch back to AF and check
+   Face Priority returns to its original setting. Half-press and release,
+   then check that MENU opens on the first press.
+3. At 65:24, open Picture Mode via Fn. Check for a grey block above
+   the icon, select Muted and confirm the aspect stays at 65:24.
+   Restart normally and check the saved Fn assignments and aid settings.
+4. Run the [25 mm Min shutter comparison](#body-1g-camera-sequence)
+   below the ISO ceiling. Record both shutter speeds and ISO values.
 
 ### BODY 1.R PRO-MIST preview
 

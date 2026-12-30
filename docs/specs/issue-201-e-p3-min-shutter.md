@@ -8,8 +8,9 @@ blinking, incomplete Zebra coverage and a pink strip.
 On [BODY 1.K](#group-2-body-1k) the owner confirms Zebra and the level
 work, but the overlay still blinks. [BODY 1.N](#group-2-body-1n)
 stopped the blinking on camera. [BODY 1.R](#group-2-body-1r)
-fixed the slow PRO-MIST preview on camera. Hold combined 2.7 for the
-remaining controls checks.
+fixed the slow PRO-MIST preview on camera. The owner reports that
+[BODY 1.U](#group-2-body-1u) works and confirmed Zebra. Hold combined
+2.7 for the remaining controls checks.
 
 ## Reference and scope
 
@@ -584,9 +585,19 @@ reservation remain unverified. Keep this revision off the camera.
 | `builds/e-p3-v27-controls-zebra.json` | `af0923bc6cba8d647deb0b954477a9f3d091ea4b1b9eef1e3fb09d27bd6514a8` | yes | on camera, BODY 1.K Zebra and level work, still blinks, no LUT reader |
 | `builds/e-p3-v27-controls-steady.json` | `3bf5adf8480a843255f80d025d1306f60bac9cb3f6c0be559340150c91044e9a` | yes | on camera, BODY 1.N stopped blinking, PRO-MIST preview slow, no LUT reader |
 | `builds/e-p3-v27-controls-mist.json` | `98798ac5781609182c1a940e6e132ec313787f0a2b7031082cc772c2189c95af` | yes | on camera, BODY 1.R, PRO-MIST preview passed, no LUT reader |
-| `builds/e-p3-v27-controls-preview.json` | `d82eddbf45001f0dedefb47703a120d0000fd9324008dc5d9ad94c82e427e375` | yes | built, BODY 1.U, ART 5–10 preview, emulator passed, awaiting camera, no LUT reader |
+| `builds/e-p3-v27-controls-preview.json` | `d82eddbf45001f0dedefb47703a120d0000fd9324008dc5d9ad94c82e427e375` | yes | on camera, BODY 1.U works and Zebra passed, remaining controls under review, no LUT reader |
 
 ### Group 2: BODY 1.U
+
+Camera result: the owner reports that 1.U works and explicitly
+confirmed Zebra. The two new RAW+JPEG pairs (0916 and 0917) both
+record ART 10, Dramatic Tone, at 3:2. In each pair, `0x052F` recorded
+20/2304 in both files and `0x0529` recorded 20/2304 in JPEG and 0/0
+in ORF. The 4032×2688 JPEG matches the centred RAW crop at y=168.
+Both ORFs have a CMIO record and a strip ending at the file boundary.
+Both shots were 1/13 s at ISO 1600. They do not establish first-shot
+timing or Min shutter behaviour. Check focus aids, AF restoration,
+the Picture Mode selector, saved settings and Min shutter on this build.
 
 The [1.R timer comparison](#all-ten-art-previews-on-1r) isolated the
 remaining preview delays. Redirect only the six main entries for ART

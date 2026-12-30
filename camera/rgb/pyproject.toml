@@ -1,5 +1,5 @@
 # Run niced with mutmut run --max-children 2.
 [tool.mutmut]
-source_paths = ["e085.py"]
-also_copy = ["test_e085.py"]
-pytest_add_cli_args_test_selection = ["test_e085.py"]
+source_paths = ["e085.py", "e108.py"]
+also_copy = ["test_e085.py", "test_e108.py"]
+pytest_add_cli_args_test_selection = ["test_e085.py", "test_e108.py"]

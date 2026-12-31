@@ -25,9 +25,9 @@ changes. An empty card alone does not skip the reader's file opens.
    [BODY 1.J](#body-1j-display-trial) restored the overlays but exposed
    the Zebra faults. [BODY 1.X](#body-1x-closing-focus-frame) showed
    a second set of brackets and occasional flicker on camera.
-   The latest [BODY 1.D](#body-1d-smooth-focus-frame) is in validation
-   after correcting peaking and Zebra colours during half-press. The controls trials use
-   built-in looks only.
+   [BODY 1.D](#body-1d-smooth-focus-frame) passed emulator validation
+   and is ready for the camera check. The controls trials use built-in
+   looks only.
 3. **BODY 2.7 — add the reader last.** After the previous groups pass,
    first start without `LOOKS`. Then try one known file, then all ten. Only
    power cycles are needed to change look files. Stop on a blank screen,
@@ -58,6 +58,8 @@ Keep the LCD, saved image and camera checks for each group.
 
 ### BODY 1.D smooth focus frame
 
+Use the [validated build](../specs/issue-201-e-p3-min-shutter.md#group-2-body-1d)
+with SHA-256 starting `b854ef9a`. Earlier trials share the BODY letter.
 Confirm **BODY 1.D**. Keep IS **OFF**. Use M, 3:2 and manual focus.
 Start with peaking and Zebra off.
 
@@ -71,7 +73,9 @@ Start with peaking and Zebra off.
    across a bright edge. Check that both colours stay visible as the
    edge moves. Check the labels as in the
    [1.X display checks](#body-1x-closing-focus-frame) on 1.D. Return to AF and
-   check the native target, target selection and Face Priority.
+    check the native target, target selection and Face Priority.
+4. Power off and back on. Check that Focus meter, peaking and Zebra
+   kept their settings.
 
 **Checked on the computer, not on a camera:** The new centre check
 found 154 stock pixels on 1.X. Its frame opened on a contrast change

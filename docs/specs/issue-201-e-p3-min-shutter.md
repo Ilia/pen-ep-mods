@@ -595,9 +595,19 @@ reservation remain unverified. Keep this revision off the camera.
 | `builds/e-p3-v27-controls-frame.json` | `ef36071ae02b659c412d2c0b4f549979115862f66bc8c761185251d3847045dd` | yes | on camera, BODY 1.X: duplicate MF brackets and intermittent flicker |
 | `builds/e-p3-v27-controls-smooth.json` at `d7aa9c9` | `7596ecbf70a83a8f5b37fb185ea69ab17435a847f5dbf42d3e1f01476132db2a` | yes | superseded, initial BODY 1.D, frame disappeared during HALF, never on camera |
 | `builds/e-p3-v27-controls-smooth.json` at `970fae1` | `e460e2817000544847faa6f2729fc9224bec6060584cc63565d58985ab2db9d6` | yes | superseded, BODY 1.D retained the frame but lost peaking colour during HALF, never on camera |
-| `builds/e-p3-v27-controls-smooth.json` | `b854ef9a87cf29c0072e5c41b24f481d76df88e6d8f5ee2027bf655e059efd03` | yes | built, BODY 1.D with HALF palette restoration, validation in progress |
+| `builds/e-p3-v27-controls-smooth.json` | `b854ef9a87cf29c0072e5c41b24f481d76df88e6d8f5ee2027bf655e059efd03` | yes | built, BODY 1.D with HALF palette restoration, emulator passed, awaiting camera test |
 
 ### Group 2: BODY 1.D
+
+**Camera candidate `f5a5d78`:** `tools/make.py` passed 28 distinct
+packed replays without skips, 10/10 startup and updater checks and
+77/77 live checks. All ten ART previews refreshed on every display
+tick. Across 22 bursts in the six film slots, 115 exposures produced
+115 matching files. Zebra stayed visible for all 150 updates, including
+five during redraw. The local updater matched the independent rebuild
+in all 46,596,160 bytes. This trial uses built-in looks only.
+The [camera checks](../releases/e-p3-v2.7-test.md#body-1d-smooth-focus-frame)
+cover the remaining real lens, LCD and power-off behaviour.
 
 **Palette revision:** `held_frame` now applies the published peaking
 and Zebra colours after rechecking the private plane. This is the
@@ -636,6 +646,15 @@ caught 25/25. `heldWidgets`, `halfPress` and `withdrawnTarget` each
 scored 4 on CRAP. The packed checker rejected 20 damaged images,
 including changes to both palette stores, and caught 11/11 checker
 mutations plus two paired missing-guard cases.
+
+For `f5a5d78`, all five builder tests, four linked and version checks
+and 15 historical overlay versions passed. The final targeted run
+caught **175/175 mutations**, with no survivors: 25 in `held_frame`,
+34 in the linked HALF code, 17 in the bracket hook, 14 in overlay
+recognition, 3 in Fn selection, 23 in the builder, 3 in the trial
+gate, 11 in the packed checker and 45 in the two replay fixtures.
+The image corruptions above are separate. The highest measured CRAP
+in this set was 18.08 in `held_frame`, below 30.
 
 **Earlier image, `970fae1`:** The full `tools/make.py` run passed all
 28 distinct packed replays without skips, 10/10 boot and updater checks

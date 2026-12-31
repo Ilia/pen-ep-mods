@@ -12,6 +12,9 @@ appeared on the E-P5 after the 1.W update and that live view visibly
 changed while scrolling through the looks. Uppercase is a label choice;
 the stock English resources use mixed case. **Saved rendering failed
 in Manual.** The two monochrome looks saved in colour.
+The owner confirmed the dial was on M for the chart series and
+reported that Leica M looked black and white after switching to P.
+This supports the dial diagnosis. No Program JPEG was supplied.
 
 ## Camera evidence · 1.W
 
@@ -101,7 +104,7 @@ the same Manual selections and return to Natural.
 |---|---|---|
 | `builds/e-p5-v27-neutral-effects.json` | `47b494cab25c412b7139b85d1b9c1b0dd50a87ba7364db00b476c966787f40f1` | 1.V passed on camera for stills |
 | `builds/e-p5-v27-bank.json` at `d9e0355` | not pinned (`028fc830ef1ef4ae34a4cb83868230acc598013ec8a0b9142571f96c63ca56a4`) | Superseded, emulator only. The bypass branches at `7e2304dc` and `7e2304e4` target the interior of the matrix patch. |
-| `builds/e-p5-v27-bank.json` at `977cfe5` | `9c42f8116534b2a4b9a9d549da50e19ff2a881d60dd6a0237ca9a12513cc0047` | Failed on camera in Manual. All twelve names present. Live view changes with selection. Matrix entry moved to `7e2304cf`. |
+| `builds/e-p5-v27-bank.json` at `977cfe5` | `9c42f8116534b2a4b9a9d549da50e19ff2a881d60dd6a0237ca9a12513cc0047` | Failed on camera in Manual. Leica M looked monochrome in Program. All twelve names present. Live view changes with selection. Matrix entry moved to `7e2304cf`. |
 | `builds/e-p5-v27-bank-pasm.json` | `798e318249f90d8ca4b9451668fc7bc1eff17fa119a8de2a0537efc2afb6a5a2` | BODY 1.X, lab only. Added Manual paired-capture regression and P/A/S/M selector checks. Mixed-case English labels. |
 
 Run from the repository root with Python 3 and `build/toolchain/bin/mn10300-elf-{as,ld,nm,objcopy}`.

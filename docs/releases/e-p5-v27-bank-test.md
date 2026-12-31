@@ -13,10 +13,9 @@ On 1.X the replay shows both colour gains at zero on Leica M and
 TRI-X 400 and restored on Natural. Only the camera can show whether
 they produce the intended pixels.
 
-**Quick check on 1.W before updating:** aim at a coloured subject,
-select ART 1 and compare **P** and **M** in live view and playback.
-The diagnosis predicts monochrome in P but colour in M. If both save
-in colour, report that before installing another image.
+**1.W comparison:** the owner confirmed Leica M looked monochrome in P.
+The JPEG from M was in colour. On 1.X check Leica M in M first, in
+both live view and the saved JPEG.
 
 ## Before installation
 

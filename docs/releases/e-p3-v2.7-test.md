@@ -23,8 +23,9 @@ changes. An empty card alone does not skip the reader's file opens.
 2. **Controls and live display.** [BODY 1.G](#body-1g-camera-sequence)
    failed. The [1.H retest](#body-1h-retest) confirmed both Fn actions.
    [BODY 1.J](#body-1j-display-trial) restored the overlays but exposed
-   the Zebra faults. [BODY 1.X](#body-1x-closing-focus-frame) passed
-   emulator validation and is next on camera. The controls trials use
+   the Zebra faults. [BODY 1.X](#body-1x-closing-focus-frame) showed
+   a second set of brackets and occasional flicker on camera.
+   [BODY 1.D](#body-1d-smooth-focus-frame) is under test. The controls trials use
    built-in looks only.
 3. **BODY 2.7 — add the reader last.** After the previous groups pass,
    first start without `LOOKS`. Then try one known file, then all ten. Only
@@ -54,10 +55,32 @@ the formatter omits those rows. If the full report is unavailable,
 record actual getter assertions and the gap. Never invent report rows.
 Keep the LCD, saved image and camera checks for each group.
 
+### BODY 1.D smooth focus frame
+
+Keep IS **OFF**. Use M, 3:2 and manual focus. Start with peaking and
+Zebra off.
+
+1. Turn **Focus meter** off, then on. The faint inner brackets should
+   give way to just the white corners. Check normal and histogram INFO.
+2. Aim at printed text. Turn the ring slowly through focus and back.
+   Then hold still near the sharpest point and half-press. Check whether
+   the line ends flutter or the whole frame disappears. If the whole
+   frame goes, note whether Battery % and Film name also go.
+3. Repeat with peaking and Zebra on. Check the labels as in the
+   [1.X display checks](#body-1x-closing-focus-frame). Return to AF and
+   check the native target, target selection and Face Priority.
+
+**Checked on the computer, not on a camera:** The new centre check
+found 154 stock pixels on 1.X. Its frame opened on a contrast change
+from 255 to 245. The linked 1.D test holds the closed frame across that
+sequence and one blank sample. Real lens response, moving highlights
+and the timing of the physical LCD still need the camera.
+
 ### BODY 1.X closing focus frame
 
 The owner found the 1.U `REL` label too large and too close to the
-subject. 1.X uses the four corners as the meter. The centre stays clear.
+subject. 1.X uses the four corners as the meter. The owner saw a second
+set of faint brackets inside them and intermittent blinking.
 The rectangle indicates the highest recent contrast in the centre,
 so use a fixed subject and keep the camera still.
 

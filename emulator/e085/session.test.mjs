@@ -848,6 +848,7 @@ function checkResetCopy(rom, copied, running) {
   // keeps the paths read-only and selects the built-ins once.
   const marker = expected.toString('utf16le', 0x6ea7f000 - extension, 0x6ea7f00a - extension);
   if (marker === '%X.B\0') menuStartup(expected, 32);
+  if (marker === '%X.D\0') menuStartup(expected, 44);
   const marks = marker === '%X.Z\0' || marker === '2.7\0\0';
   if (marks || ['%X.G\0', '%X.H\0', '%X.J\0', '%X.K\0', '%X.N\0', '%X.R\0', '%X.U\0', '%X.X\0'].includes(marker)) menuStartup(expected, 40);
   if (marker === '2.7\0\0') {
@@ -865,10 +866,10 @@ function checkResetCopy(rom, copied, running) {
   assert.ok(running.equals(expected), 'unexpected writes after segment-1 reset copy');
 }
 
-for (const [version, size] of [['B', 32], ['Z', 40], ['G', 40], ['H', 40], ['J', 40], ['K', 40], ['N', 40], ['R', 40], ['U', 40], ['X', 40], ['2.7', 40]]) test(`menu reset permits only native row links, five AC samples and expected reader writes (${version})`, () => {
+for (const [version, size] of [['B', 32], ['Z', 40], ['G', 40], ['H', 40], ['J', 40], ['K', 40], ['N', 40], ['R', 40], ['U', 40], ['X', 40], ['D', 44], ['2.7', 40]]) test(`menu reset permits only native row links, five AC samples and expected reader writes (${version})`, () => {
   const rom = Buffer.alloc(copyEnd - BASE);
   rom.write(version === '2.7' ? '2.7\0\0' : `%X.${version}\0`, 0x6ea7f000 - BASE, 'utf16le');
-  rom.fill(255, 0x6ea75000 - BASE + size, 0x6ea75000 - BASE + 41);
+  rom.fill(255, 0x6ea75000 - BASE + size, 0x6ea75000 - BASE + 45);
   if (version === '2.7') rom.writeUInt32LE(0xaea71a00, 0x6ea71900 - BASE);
   else if (version === 'B' || version === 'Z') rom.write('C:\\LOOKS\\ART1.LUT\0', 0x6ea775e8 - BASE);
   const copied = Buffer.from(rom.subarray(extension - BASE)), running = Buffer.from(copied);

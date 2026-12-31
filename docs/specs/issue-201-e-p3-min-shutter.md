@@ -591,11 +591,56 @@ reservation remain unverified. Keep this revision off the camera.
 | `builds/e-p3-v27-controls-frame.json` at `eab7ab0` | `b6c13c820873fbb686534f2ad4b10da01ac286ca516d7a9d87af349b3a0f7178` | yes | superseded, BODY 1.X, closing frame and transparent Battery %, never on camera |
 | `builds/e-p3-v27-controls-frame.json` at `7ed5014` | `389779b82d123c055020903d1d1a7bbbb7b8fadf01f52ddfd1b4e99f0114f1de` | yes | superseded, BODY 1.X, first stacked layout, never on camera |
 | `builds/e-p3-v27-controls-frame.json` at `d12d197` | `26ba988944b90f2156046d6259498540983a57ad2424688b6b9c1eb094b97b98` | yes | superseded, BODY 1.X, lower stacked name, never on camera |
-| `builds/e-p3-v27-controls-frame.json` | `ef36071ae02b659c412d2c0b4f549979115862f66bc8c761185251d3847045dd` | yes | built, BODY 1.X, emulator passed, awaiting camera test |
+| `builds/e-p3-v27-controls-frame.json` | `ef36071ae02b659c412d2c0b4f549979115862f66bc8c761185251d3847045dd` | yes | on camera, BODY 1.X: duplicate MF brackets and intermittent flicker |
+| `builds/e-p3-v27-controls-smooth.json` | `7596ecbf70a83a8f5b37fb185ea69ab17435a847f5dbf42d3e1f01476132db2a` | yes | built, BODY 1.D, validation in progress |
+
+### Group 2: BODY 1.D
+
+On 1.X the owner saw faint brackets inside the new frame and occasional
+blinking. `meter.test.mjs` with `E085_SMOOTH_IMAGE` set to the 1.X file
+failed on 154 pixels in the interior. The earlier test checked the
+outline alone. The 4-bit OSD layer at `0x9A900048` contained 80 pixels
+of index 5 and 74 of index 6. The guest submitted bitmap 1452 from
+`0xAFCBB3E0` at (286, 203). It remained visible at half-press.
+
+The new call at `0x6F013471` skips that directory entry only for the
+three shooting layouts, focus mode MF and Focus meter on. The first draw
+can precede MOV, so the GUI reads setting 7041 rather than checking for
+a published plane. The target picker uses a separate layout. The hook
+leaves the bitmaps, stock buffers and palettes intact. The linked test
+checks 31 combinations of layout, graphic, focus mode and switch,
+including corrupt values, a missing focus record and the native arguments.
+
+On 1.X the linked `hold the closed frame` check failed when the chart
+changed from 255 to 245. The four gaps appeared at 95/96 and disappeared
+again at the next peak. 1.D takes the median of three readings before
+updating the decaying peak. It ignores changes of up to two units except
+when going to zero or full scale. Travel falls from 16 to 12 units per
+sample. A sustained full-range change takes eight steps plus one sample
+for the median, about 300 ms at 60 MOV wakes/s. Entering MF seeds both
+previous readings from the new scene. This addresses movement at the
+joins. The owner has not confirmed whether the entire frame also vanishes.
+
+The MN10300 builder uses the pinned 1.X spec, checks stock, the linked
+overlay, the displaced call and free space, checks ranges, repacks and
+checks the output hash. The overlay occupies 3,666 of 4,096 bytes. The
+two history values use four bytes at `0x6EA75028`. Independently applying
+the overlay, that initial state, the call, BODY letter and checksum to
+1.X reproduced the pinned digest over all 46,596,160 bytes.
+
+```sh
+python3 -I tools/fetch.py e-p3
+python3 -I "research_notes/E-P3 live view/smooth_revision.py" builds/e-p3-v27-controls-smooth.json
+python3 -I "research_notes/E-P3 live view/test_frame_revision.py"
+build/node/bin/node --test --test-reporter=tap --test-name-pattern='E085 focus:' emulator/e085/overlay-abi.test.mjs
+python3 -I tools/make.py builds/e-p3-v27-controls-smooth.json
+```
+
+[Camera checks](../releases/e-p3-v2.7-test.md#body-1d-smooth-focus-frame)
 
 ### Group 2: BODY 1.X
 
-**31 December 2026: ready for the [camera check](../releases/e-p3-v2.7-test.md#body-1x-closing-focus-frame).**
+**31 December 2026: [camera check](../releases/e-p3-v2.7-test.md#body-1x-closing-focus-frame) found duplicate brackets and flicker.**
 The final run passed 28 distinct packed replays without skips, 10/10 boot
 and updater checks and 77/77 live checks. All 22 bursts saved one file
 per exposure (115 files). Zebra stayed visible through 150 DISPLAY stores,

@@ -619,10 +619,11 @@ function initMarks(image = marks, ops) {
   for (let i = 0; i < 8; i++) st32(0x9a900380 + 4 * i, 0x808000 + i);
 }
 
-function initFrame() {
-  const spec = JSON.parse(readFileSync(new URL('../../builds/e-p3-v27-controls-frame.json', import.meta.url)));
+function initFrame(revision = 'frame') {
+  const spec = JSON.parse(readFileSync(new URL(`../../builds/e-p3-v27-controls-${revision}.json`, import.meta.url)));
   const ops = spec.ops.filter(op => op.block === 0).map(op => ({ ...op, at: 0x6e601420 + Number(op.offset) }));
   initMarks(Buffer.from(ops.find(op => op.at === tick).new, 'hex'), ops);
+  return ops;
 }
 
 test('E085 battery: small outlined percentages leave the scene visible', () => {
@@ -822,6 +823,76 @@ test('E085 focus frame: four sides close and reopen without disturbing the film 
   checkMeter(draw(1, 0), 16, 0, true);
   assert.ok(Buffer.from(draw(0, 1).rgb).equals(original.rgb), 'meter off restores the name');
   checkMeter(draw(1, 0), 16, 0, true);
+});
+
+test('E085 focus: skip only the shooting target with MF and the meter both enabled', () => {
+  const ops = initFrame('smooth');
+  const draw = 0x6f013471, native = 0x6efe31f0, target = 0xaf989e5c;
+  addRegion({ base: 0x6f000000, size: 0x100000, kind: K_RAM, name: 'draw', off: DRAM_OFF + 0x1100000 });
+  dbgWrite(draw, Buffer.from(ops.find(op => op.at === draw).new, 'hex'));
+  const check = (layout, id, focus, setting, omit) => {
+    st32(stack + 36, 0x50000);
+    st32(0x50000, layout);
+    st32(0x60575e04, focus === null ? 0 : mf - 5);
+    st8(mf, focus ?? 1);
+    const args = [7, 9, 23, 24, 0x54321, id, 29, 31];
+    R.set(args);
+    R[SP] = stack;
+    R[PC] = draw;
+    S.insns = 0;
+    S.limit = 500;
+    S.fault = null;
+    setBreakpoints([getter, native, draw + 7]);
+    assert.equal(run(500), RUN_BP);
+    if (setting !== null) {
+      assert.deepEqual([R[PC], R[0], R[1], R[4]], [getter, 0x85d4, 10729, 0]);
+      R[0] = setting;
+      R[1] = R[4] = R[5] = 0;
+      setBreakpoints([native, draw + 7]);
+      assert.equal(run(500), RUN_BP);
+    }
+    if (omit) {
+      assert.deepEqual([R[PC], R[SP], R[2], R[3], R[6], R[7]], [draw + 7, stack, 23, 24, 29, 31]);
+    } else {
+      assert.deepEqual([R[PC], R[SP], R[0], R[1], R[4], R[5] >>> 0], [native, stack - 40, 7, 9, args[4], id]);
+      assert.equal(ld32(stack) >>> 0, draw + 7);
+    }
+  };
+  for (const layout of [0x6f16dc40, 0x6f176f5c, 0x6f17ba48]) {
+    for (const setting of [0, 1, 2, 255]) check(layout, target, 1, setting, setting === 1);
+    for (const focus of [null, 0, 2]) check(layout, target, focus, null, false);
+    for (const id of [0, target - 4, target + 4]) check(layout, id, 1, null, false);
+  }
+  check(0x6f132e4c, target, 1, null, false);
+});
+
+test('E085 focus: hold the closed frame through near-peak chatter and a dropped sample', () => {
+  initFrame(process.env.E085_FOCUS_REFERENCE || 'smooth');
+  const step = contrast => {
+    dbgWrite(video, chart(0, contrast, contrast));
+    for (let i = 0; i < 2; i++) {
+      const plane = execute(tick, 2, af, undefined, [0, 1, 0, 0, 0, 0, 1]);
+      assert.ok(plane === front || plane === back);
+      assert.equal(execute(commit), plane);
+      assert.equal(bytes(plane + 73 * 448 + 117, 1)[0], 1, 'corner blinked off');
+    }
+    return bytes(ld32(reg) >>> 0, size);
+  };
+  for (let i = 0; i < 8; i++) step(255);
+  const full = step(255);
+  assert.equal(full[73 * 448 + 179], 1);
+  for (const c of [245, 245, 255, 245, 255, 0, 255, 255])
+    assert.ok(step(c).equals(full), `frame reopened at ${c}`);
+  for (const expected of [96, 84, 72, 60, 48, 36, 24, 12, 0]) {
+    step(0);
+    assert.equal(bytes(meter + 2, 1)[0], expected);
+  }
+  step(255);
+  assert.equal(bytes(meter + 2, 1)[0], 0, 'false peak');
+  for (const expected of [12, 24, 36, 48, 60, 72, 84, 96]) {
+    step(255);
+    assert.equal(bytes(meter + 2, 1)[0], expected);
+  }
 });
 
 function renderMarks(peak, level, zebra, aspect = 1, widgets = 0) {

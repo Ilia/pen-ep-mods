@@ -345,6 +345,12 @@ class Reports(unittest.TestCase):
         })
         self.assertEqual(requested("%X.X\0"), expected)
         self.assertEqual(requested("%X.XX"), [])
+        expected[-1] = (image, "E085_SMOOTH_TRIAL", {
+            "version.test.mjs": "E085: Setup shows BODY 1.D and preserves the other component formats",
+            "raw-capture.test.mjs": "E085: BODY 1.D ignores LUT files and saves built-in names in RAW and JPEG",
+        })
+        self.assertEqual(requested("%X.D\0"), expected)
+        self.assertEqual(requested("%X.DX"), [])
 
     def test_only_archived_controls_can_skip_the_camera_regressions(self):
         image = Path("trial.bin")

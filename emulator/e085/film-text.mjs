@@ -52,6 +52,7 @@ export function filmBody(e) {
 }
 
 function combinedMarker(version) {
+  if (version === 'smooth') return '%X.D\0';
   if (version === 'frame') return '%X.X\0';
   if (version === 'bank') return '2.7\0\0';
   if (version === 'preview') return '%X.U\0';
@@ -74,6 +75,10 @@ export function liveControls(e) {
 // independently of the version string and any pixels under test.
 function lcdRevision(e) {
   const digest = n => createHash('sha256').update(e.rd(0x6ea6d000, n)).digest('hex');
+  if (digest(3666) === 'b932b2d5da34208a6d6294989ae554646913f3191eeb0bd76e91ce284b3ec163') {
+    assert.equal(Buffer.from(e.rd(0x6f013471, 7)).toString('hex'), 'dd8fa9a5fff028', 'MF bracket call');
+    return 'smooth';
+  }
   if (digest(3372) === '37eeaba83c446a54c9593be0867dd662f0ba2526cb5c0064943847f63bdaaf24') return 'frame';
   if (digest(3016) === '27ce977e9b99841a6362eb2404996b6ea0e7dfa898d8acd1d328a858612210ae') {
     if (e.r32(0x6e9e36e8) === 0x6e8a194b) return 'preview';
@@ -88,7 +93,11 @@ export function lcdMarks(e) {
 }
 
 export function frameMeter(e) {
-  return lcdRevision(e) === 'frame';
+  return ['frame', 'smooth'].includes(lcdRevision(e));
+}
+
+export function smoothMeter(e) {
+  return lcdRevision(e) === 'smooth';
 }
 
 // The MOV and DISPLAY jumps are shared. Check the linked call to

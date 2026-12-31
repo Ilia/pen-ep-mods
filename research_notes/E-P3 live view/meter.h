@@ -28,7 +28,34 @@ static unsigned contrast(word frame)
     return sum >> 10;
 }
 
-/* Return zero for hidden. A visible empty bar has key 1. */
+#ifdef SMOOTH_METER
+extern unsigned short history[2];
+static unsigned median(unsigned, unsigned, unsigned);
+
+/* Reject an isolated bright or blank sample before it can move the
+   reference. Seed both taps on entry so an old scene cannot leak in. */
+static unsigned filtered(unsigned raw)
+{
+    if (!meter.best) history[0] = history[1] = raw;
+    unsigned value = median(history[0], history[1], raw);
+    history[0] = history[1];
+    history[1] = raw;
+    return value;
+}
+
+static unsigned travel(unsigned target)
+{
+    unsigned last = meter.best ? meter.level : 0;
+    /* The end caps are especially conspicuous at 95/96. Allow the
+       strokes to meet, but require a real drop before opening them. */
+    if (target && target != METER_BAR && gap(last, target) <= 2) return last;
+    if (target > last + 12) return last + 12;
+    if (target + 12 < last) return last - 12;
+    return target;
+}
+#endif
+
+/* Return zero for hidden. A visible minimum reading has key 1. */
 static unsigned sample_meter(word frame)
 {
     word focus = W(0x60575e04);
@@ -43,10 +70,16 @@ static unsigned sample_meter(word frame)
     meter.skip ^= 1;
     if (meter.skip) {
         unsigned raw = contrast(frame);
+#ifdef SMOOTH_METER
+        raw = filtered(raw);
+#endif
         unsigned best = meter.best - (meter.best >> 5);
         if (best < raw) best = raw;
         if (best < METER_FLOOR) best = METER_FLOOR;
-#ifdef FRAME_METER
+#ifdef SMOOTH_METER
+        meter.level = travel(raw * METER_BAR / best);
+        meter.best = best;
+#elif defined(FRAME_METER)
         /* Limit travel on sudden changes. A new peak would otherwise
            close all four sides in one sample. Reset after MF is hidden. */
         unsigned previous = meter.best ? meter.level : 0;

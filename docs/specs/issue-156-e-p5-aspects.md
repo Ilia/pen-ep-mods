@@ -217,7 +217,7 @@ fields changed. The emulator displayed BODY 1.S in Setup. Stock installed
 1.S, a damaged update was refused before firmware writes, and the stock
 rollback restored all four regions. Natural shooting passed for all
 nine choices and wrap. The four new ART 5 pairs passed against four
-native controls. The camera has not run this build.
+native controls. See the subsequent camera results below.
 
 Eight Python tests passed. A two-worker AST mutation run on the builder
 changed integer constants, truncated literals and flipped comparisons.
@@ -229,6 +229,71 @@ three recording heights with divisor 3457. The endian result is host
 specific. Coverage.py branch and line data with Radon complexity gave
 maximum function CRAP 12 (`recording`), 5 for `panel`, none over 30.
 
+### BODY 1.S on the E-P5, 31 December 2026
+
+The updater on the read-only card matched the 1.S digest below. The
+owner's Live Control photograph shows 21:9 and 4608×1976, but thin,
+angular digits on the new badges. The JPEG software tag still says
+Version 1.8. It does not identify the trial.
+
+Five pairs had matching capture times. Pillow decoded all five JPEGs;
+LibRaw via rawpy unpacked every ORF at 4640×3472 with a 4608×3456
+active area. The Olympus aspect fields and inclusive rectangles agreed
+with the expected crops. JPEG coordinates start at (0,0).
+
+| Pair | Ratio | JPEG | ORF bounds relative to active area |
+|---|---|---|---|
+| `_C310140` | 3:2 | 4608×3072 | 0,192,4607,3263 |
+| `_C310141` | 5:4 | 4320×3456 | 144,0,4463,3455 |
+| `_C310142` | 2:1 | 4608×2304 | 0,576,4607,2879 |
+| `_C310143` | 21:9 | 4608×1976 | 0,740,4607,2715 |
+| `_C310144` | 65:24 | 4608×1704 | 0,876,4607,2579 |
+
+Half-resolution SIFT matches and a robust affine fit placed the JPEG
+centres within 2.64 pixels horizontally and 1.98 vertically of the
+active RAW centre at full scale. Inliers covered 50–63% of frame width;
+this does not prove corner geometry or what appeared during review.
+
+## BODY 1.T: Live Control lettering
+
+Only four of the 181 operations differ from 1.S: the version marker,
+the bitmap pointers and two bitmap areas. The 30,920 guarded destinations
+do not overlap. The last area now ends at `0x7E12FDD8` (exclusive).
+Relocate before combining with film changes. The standalone builder
+checks the exact 1.S spec and stock resource block, then recomposes
+the normal and highlighted images from their respective 4:3, 16:9 and
+3:2 artwork. The 5 uses the lower curve of the 3 with a new stem and top.
+65:24 retains full height with narrower characters. The grid uses
+transparent digits. [Comparison and camera checks](../releases/e-p5-v27-aspects-scp-test.md).
+
+Both native 21:9 stroke tests failed on 1.S and passed on 1.T. Setup
+showed 1.T. Checked the shooting display, all nine Live Control choices
+and wrap, both grid states, the direct OK badge and a flash-only restart.
+The frozen shutter test expects old 5:4 screens. Compared both replays:
+after OK and after cancellation the only changed pixels were inside the
+45×29 badge at (654,261). The intervening menus were identical. Use the
+two reviewed hashes below in a disposable copy of that test.
+
+The packed image passed the four-block round-trip, expanded routine
+checks, damaged-update rejection, stock installation and rollback, both
+full-frame writers, all nine JPEG choices and wrap, and the four ART 5
+pairs. With the same stock baseline, inputs and expectations as above,
+all 87 settings comparisons passed, including English and ART 5 on
+both images. All 58 complete snapshots matched their corresponding
+1.S-run snapshots byte for byte. There was no new setting, variant,
+cancel or restart difference. No 1.T hardware result yet.
+
+Two niced workers mutated numbers and operators in the JavaScript
+builder. Tests caught 166/180 (92.2%), including both allocation checks
+after adding exact-fit and overflow cases. All 14 survivors produced
+the same spec with the pinned inputs: three extra blank rows, one
+extra blank column on the highlighted 9, two equivalent nonzero ink
+values, one pixel already inked, one out-of-range sample with no ink,
+four extensions into the transparent mask border and two one-byte
+increases to limits with spare capacity. Istanbul statement and branch
+coverage with decision counts gave maximum function CRAP 6 (`badge`),
+none over 30. The mutation scope excludes the CLI wrapper.
+
 ## Builds: reproduce and rebuild
 
 | Build spec | Firmware SHA-256 | Pinned | State |
@@ -236,7 +301,8 @@ maximum function CRAP 12 (`recording`), 5 for `panel`, none over 30.
 | `builds/e-p5-v27-aspects.json` (BODY 1.A) | `ae1e108d403b60f3fb76404f614fc7b546032a3d79b0ca23096f8358e2f139f4` | no | superseded, `942951c` |
 | `builds/e-p5-v27-aspects.json` (BODY 1.B) | `1570c55d9702744059f4ba63880da5a033e32fc6f0d5910de23a192e7283333c` | no | superseded, `16bc145`, full-frame failure |
 | `builds/e-p5-v27-aspects.json` (BODY 1.C) | `b7cd789f8aff870b848c15f5abbe8ca914dbb2e917ae938e6afb19e5b9754d21` | no | superseded, `baee561`; SCP showed 4:3 and OK badge was blank |
-| `builds/e-p5-v27-aspects-scp.json` (BODY 1.S) | `c1bc69098ee828fe6bba322624dc7d73cdc8c6272ae5cafc181bf2bcc19aa983` | yes | separate grid and OK lookups, [camera test pending](../releases/e-p5-v27-aspects-scp-test.md) |
+| `builds/e-p5-v27-aspects-scp.json` (BODY 1.S) | `c1bc69098ee828fe6bba322624dc7d73cdc8c6272ae5cafc181bf2bcc19aa983` | yes | on camera, five pairs checked; lettering superseded, `a190caf` |
+| `builds/e-p5-v27-aspects-type.json` (BODY 1.T) | `ad95ba7c8449eb7dd59d7bb25ff1abe4d322093076543785f36c2b67f795267b` | yes | built, [camera test pending](../releases/e-p5-v27-aspects-scp-test.md) |
 
 From the repository root with Python 3, the pinned om-emu submodule and
 Node under `build/node/bin`:
@@ -286,5 +352,43 @@ diffs stay under `firmware-156-display/build/settings-scp/`.
 testfile='firmware-156-display/research_notes/E-P5 aspects/settings.test.mjs'
 firmware/build/node/bin/node "$testfile"
 E108_ASPECT_IMAGE=firmware-156-display/build/e-p5-v27-aspects-scp/card/DCOLYMP/E1089999.BIN \
+  firmware/build/node/bin/node "$testfile"
+```
+
+### BODY 1.T
+
+Use Node 26 and the same pinned submodule and isolated lab as above.
+The spec SHA-256 is `6020758ac345639636a2708e94c024c0794a77cd55d6186717f36fe4cea318b3`.
+To pack the checked-in spec, only fetch and make are required. To
+regenerate it, include the unpack and builder commands:
+
+```sh
+python3 -I tools/fetch.py e-p5
+python3 -I tools/oe.py unpack firmware/OLY_E_108_1800_0000_0000.BIN
+notes='research_notes/E-P5 aspects'
+build/node/bin/node "$notes/build_badges.mjs" builds/e-p5-v27-aspects-type.json
+python3 -I tools/make.py builds/e-p5-v27-aspects-type.json
+image="$PWD/build/e-p5-v27-aspects-type/card/DCOLYMP/E1089999.BIN"
+python3 -I tools/oe.py check "$image"
+python3 -I tools/oe.py unpack "$image"
+build/node/bin/node build/lab/emulator/check_pen.mjs 108 < build/E1089999/b0.bin
+E108_TYPE_TEST=1 E108_ASPECT_IMAGE="$image" build/node/bin/node --test --test-concurrency=1 \
+  "$notes"/{build_badges,badges,panel,lettering}.test.mjs
+E108_STILLS_IMAGE="$image" E108_ASPECT_IMAGE="$image" build/node/bin/node --test --test-concurrency=1 \
+  --test-name-pattern='stock installs the candidate|nine packed choices|centre all nine packed crops|ART 5 pairs save' \
+  build/lab/emulator/e108/{boot,full-frame,shutter}.test.mjs "$notes/pairs.test.mjs"
+sed -e 's/4d60457a2bf65898803c248d52a76701e425b2793eae49e6aee5a62b9456d26a/f39d835de9834dbc6026d5b73b2819af05073ebc55ad1e58e8b8824a5fa3c0c7/' \
+    -e 's/4f50495e968bb0f13cab2a1f0fea0d9643a7e752c56a1534e3d8ba51273bee07/7c1020ad03be0cfda4d1099066df1370ccb3a05f172e1f5a9826020f8a5df1e8/' \
+    build/lab/emulator/e108/shutter.test.mjs > build/lab/emulator/e108/shutter-type.test.mjs
+E108_ASPECT_IMAGE="$image" build/node/bin/node --test --test-name-pattern='Live Control commits' \
+  build/lab/emulator/e108/shutter-type.test.mjs
+```
+
+From the code directory, write separate evidence to `build/settings-type/`:
+
+```sh
+testfile='firmware-156-display/research_notes/E-P5 aspects/settings.test.mjs'
+E108_TYPE_TEST=1 firmware/build/node/bin/node "$testfile"
+E108_TYPE_TEST=1 E108_ASPECT_IMAGE="$PWD/firmware-156-display/build/e-p5-v27-aspects-type/card/DCOLYMP/E1089999.BIN" \
   firmware/build/node/bin/node "$testfile"
 ```

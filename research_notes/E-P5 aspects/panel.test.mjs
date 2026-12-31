@@ -17,6 +17,13 @@ const badges = {
   8: ['02de3feebf366c105e385af0', 'd64b3a2e89a16aa55c9537d4', '8cab9ddcc2f207510167efde'],
   7: ['c9d08149a235e19a60910a91', '3d479fee7e716a2088469bc3', '2d4f8c681866c767a8f2b747'],
 };
+const revised = {
+  ...badges,
+  5: ['67bd0d02c20d8fd21c5f0a27', '611f477848446db4518d3e6b', 'e6598a4de66c4cd07594e99d'],
+  6: ['0edc1d073a5dc58c957a7d7f', '6d1b06dd3f7ae99b6b4fc101', '840c93dc942d9434796ae0b6'],
+  8: ['327b6096c246b81a2765b1ef', '5b0b51adbb26790585dd994a', 'e4fabf1b36465570f421ec83'],
+  7: ['1b48c5e60c5c36683cde0669', 'f84b022c51294f427a2a2ed7', 'a6966af479265db8235a7b0f'],
+};
 
 function region(e, x, y, w, h) {
   const rgb = panelPixels(e);
@@ -30,6 +37,7 @@ function region(e, x, y, w, h) {
 
 test('E108: SCP tile, unfocused tile and direct OK badge follow Image Aspect', () => {
   const file = process.env.E108_ASPECT_IMAGE;
+  const expected = process.env.E108_TYPE_TEST === '1' ? revised : badges;
   const lab = start({ file });
   checkLive(lab, true);
   const key = k => press(lab, k);
@@ -47,7 +55,7 @@ test('E108: SCP tile, unfocused tile and direct OK badge follow Image Aspect', (
     key('DOWN');
     assert.equal(region(e, 335, 280, 90, 40), focused);
     key('OK');
-    assert.deepEqual([focused, plain, region(e, 647, 250, 58, 50)], badges[id], `SCP aspect ${id}`);
+    assert.deepEqual([focused, plain, region(e, 647, 250, 58, 50)], expected[id], `SCP aspect ${id}`);
     key('LEFT');
     key('OK');
     key('OK');

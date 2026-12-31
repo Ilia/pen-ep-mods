@@ -8,7 +8,8 @@ import { callBytes } from '../../build/lab/emulator/e085/frames.mjs';
 import { start, checkWindow, checkLive } from '../../build/lab/emulator/e108/live.mjs';
 import { press } from '../../build/lab/emulator/e108/menu.mjs';
 
-const output = fileURLToPath(new URL('../../build/settings-scp/', import.meta.url));
+const output = fileURLToPath(new URL(process.env.E108_TYPE_TEST === '1'
+  ? '../../build/settings-type/' : '../../build/settings-scp/', import.meta.url));
 const reader = 'firmware/camera/pen_camera.py';
 const file = process.env.E108_ASPECT_IMAGE;
 const image = file ? 'candidate' : 'stock';

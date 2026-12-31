@@ -53,11 +53,19 @@ active directory. The ready mask for all ten files is `0x3FF`.
 
 | Spec | Firmware SHA-256 | State |
 |---|---|---|
-| `builds/e-p3-v27-ten-position.json` | `42ff492d3be0972fc2f0197577e4c8514d05f18df945f0d035b89ce0e8cd3683` | Built, emulator passed. Awaiting camera review. |
-| `builds/e-p3-v27-ten-count.json` | `7d67e18a563ea34c76b31ba8ac91b9e1862cf8886ff085699b1bc4a8b1dbdec8` | On camera without LOOKS. ART stability and peaking position after aspect changes block release. |
+| `builds/e-p3-v27-ten-position.json` | `42ff492d3be0972fc2f0197577e4c8514d05f18df945f0d035b89ce0e8cd3683` | Camera trial: peaking alignment passed. ART stability and SD looks pending. |
+| `builds/e-p3-v27-ten-count.json` | `7d67e18a563ea34c76b31ba8ac91b9e1862cf8886ff085699b1bc4a8b1dbdec8` | Earlier camera trial without LOOKS: ART instability and displaced peaking after aspect changes. |
 | `builds/e-p3-v27-ten.json` | `60adc1fca9e1afd7a30f9878a135e52b275365c2108cdb55d73353b547790ad0` | Emulator passed. Superseded (`89776df`), 1.H controls. |
 
 ### Positioned aids and ART timer
+
+The authorised card transfer replaced `7d67e18a` with `42ff492d`
+without `LOOKS`. Uncached readback matched the pin and all 90 DCIM
+files retained their hashes. The owner confirmed the peaking alignment
+fault is fixed after changing Image Aspect. The individual ratios and
+lens were not reported. Battery % and Film name still look jagged.
+The [camera sheet](../releases/e-p3-v2.7-test.md) tracks the remaining
+checks, including ART stability over time.
 
 Use the same stock E085 1.6 and MN10300 toolchain as below. The builder
 checks the installed `e-p3-v27-ten-count.json` spec, the linked code,

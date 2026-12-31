@@ -2,26 +2,21 @@
 
 ## Grouped camera trials
 
-**Ready for camera review: BODY 2.7** with [positioned aids and the ART timer correction](../specs/issue-211-e-p3-ten-art-slots.md#positioned-aids-and-art-timer).
-The local updater is `42ff492d`. The camera still has `7d67e18a`,
-without `LOOKS`. Both display 2.7. Keep IS OFF, English and RAW + JPEG.
+**Camera trial: BODY 2.7** with [positioned aids and the ART timer correction](../specs/issue-211-e-p3-ten-art-slots.md#positioned-aids-and-art-timer).
+The card received `42ff492d` without `LOOKS`. The previous build
+`7d67e18a` also displays 2.7. Keep IS OFF, English and RAW + JPEG.
 
 **Camera results:** Both Fn buttons, Zebra, peaking levels, peaking
-colours, Battery % and Film name work as expected. The owner reports
-that peaking moves off the subject when changing Image Aspect and
-that ART filters become unstable over time. Both findings block release.
+colours, Battery % and Film name work. The owner confirmed that peaking
+now stays aligned after Image Aspect changes. The Battery % and Film
+name lettering still looks jagged. ART stability over time remains open.
 If ART becomes unstable, note the slot, elapsed time, last action and
 whether only the picture stops or the buttons stop responding too.
 If it recovers, note roughly how long that takes.
 
-For peaking, keep a sharp vertical and horizontal edge at the centre
-of the screen in MF. Compare 3:2, 16:9 and 3:4, then return to 3:2.
-Note the lens, Picture Mode and whether the marks move up, down,
-left or right relative to the edge.
-
 **Checked on the computer, not on a camera:** The new updater passed
 38 firmware replays, 10/10 boot and updater checks and 77/77 live-view
-checks. On the installed image, an early timer
+checks. On `7d67e18a`, an early timer
 callback in the PRO-MIST replay stopped preview updates for about
 4.25 seconds while camera requests continued. The positioned TFT test
 also displaced peaking and Zebra. In the portrait padding test the
@@ -37,9 +32,9 @@ timing and the actual lens path still need confirmation.
 For the corrected build, start without `LOOKS`. Repeat the ART setup
 that became unstable, for at least as long as it took to show the
 fault. If the setup is unknown, try PRO-MIST with a moving subject,
-half-press, take one picture and check the return from review. Repeat
-the edge comparison above with peaking and then Zebra on a bright
-edge. At 3:4, check that moving detail outside the frame does not
+half-press, take one picture and check the return from review. Check
+Zebra on a bright edge at 3:2, 16:9 and 3:4, then return to 3:2.
+At 3:4, check that moving detail outside the frame does not
 close the focus rectangle on a blank subject.
 
 1. Without `LOOKS`, use A, 3:2 and ORANGE & TEAL for any remaining
@@ -58,7 +53,7 @@ close the focus rectangle on a blank subject.
 Stop on a blank display, restart loop, unresponsive controls or failed
 save. Note the last action, file name and which looks were present.
 
-**Earlier comparison:** The installed `7d67e18a` updater
+**Earlier comparison:** The `7d67e18a` updater
 passed 32 firmware replays, 10/10 boot and updater checks and 77/77
 live-view checks. [The stored settings matched 1.Q](../specs/issue-211-e-p3-ten-art-slots.md#settings-1q-versus-the-combined-build)
 at 16 checkpoints without look files and 14 more with all ten files.

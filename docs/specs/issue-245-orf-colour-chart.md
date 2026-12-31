@@ -40,7 +40,35 @@ matched all 16,110,080 samples. No image was saved or sent to a camera.
 
 The test uses the reference project's encoder and original file. Its tag positions and levels are
 fixture-specific. Verify the E-P1 donor layout separately before encoding. Physical playback, chart
-automatic marker detection and the full interchange report remain open.
+acceptance and the full interchange report remain open.
+
+## Inspect the private donor before choosing a chart
+
+From `camera/colour`:
+
+```sh
+uv run --no-project --python 3.12 --with rawpy python -c 'import json,sys; from pathlib import Path; from donor import inspect_donor; print(json.dumps(inspect_donor(Path(sys.argv[1]).read_bytes(), sys.argv[2])))' /private/source.ORF E-P1
+```
+
+`inspect_donor` reads a single unchained IIRO directory and requires one
+final strip. It checks the Olympus make, explicit model, declared dimensions
+against the decoded mosaic and the 12-bit range. It reports the directory
+and strip entry positions, byte extent, declared bits and compression,
+LibRaw version, phase, black codes in Bayer order, white code, visible
+rectangle and crop (left, top, width, height). Keep the hash and report
+private. Review the origin, masked borders, codec and metadata references
+before using `assemble`. A successful read alone cannot establish packing,
+the seven-byte prefix or acceptance by the camera.
+
+The pinned E-PM2 donor reports TIFF bits 16 and compression 1, yet LibRaw
+0.22.2 decodes RGGB with four black codes of 255 and white 4095. Its visible
+rectangle is `[0,0,4640,3472]`, crop `[8,8,4608,3456]`. The reader found
+offset/count entries 106/154 and a 12,174,324-byte strip at 1,458,176.
+These values are fixture observations only. The E-P1 pair is still needed.
+
+Expected settings changes: none. With the donor reader the archived E085
+report again gave `[]` against `efc5a6a` using the snapshot/check commands
+below. This only checks the host reader. No camera, boot or save was involved.
 
 ## Bracket and registered reader, 31 December 2026
 

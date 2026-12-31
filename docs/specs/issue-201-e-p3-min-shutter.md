@@ -598,7 +598,7 @@ reservation remain unverified. Keep this revision off the camera.
 | `builds/e-p3-v27-controls-smooth.json` at `d7aa9c9` | `7596ecbf70a83a8f5b37fb185ea69ab17435a847f5dbf42d3e1f01476132db2a` | yes | superseded, initial BODY 1.D, frame disappeared during HALF, never on camera |
 | `builds/e-p3-v27-controls-smooth.json` at `970fae1` | `e460e2817000544847faa6f2729fc9224bec6060584cc63565d58985ab2db9d6` | yes | superseded, BODY 1.D retained the frame but lost peaking colour during HALF, never on camera |
 | `builds/e-p3-v27-controls-smooth.json` | `b854ef9a87cf29c0072e5c41b24f481d76df88e6d8f5ee2027bf655e059efd03` | yes | on camera, BODY 1.D with HALF palette restoration; owner reported lettering and histogram placement issues |
-| `builds/e-p3-v27-controls-count.json` | `650530d33ede5703eb5ea66a365c96527dd84ddac55506514e5ffe5983646fbc` | yes | built, BODY 1.Q, counter-style labels, built-in looks only |
+| `builds/e-p3-v27-controls-count.json` | `650530d33ede5703eb5ea66a365c96527dd84ddac55506514e5ffe5983646fbc` | yes | built, BODY 1.Q, emulator passed, ready for camera test, built-in looks only |
 
 ### Group 2: BODY 1.Q
 
@@ -663,6 +663,36 @@ but had no entry for 1.Q. Both versions must now show exactly five AC
 samples and the same six menu links, with every other byte of the
 reset copy intact. The menu reset test corrupts each state and link byte
 individually to check that any additional write still fails.
+
+The nine-aspect replay then passed, as did all 14 reset checks. The
+full rerun on the same pin passed 28 distinct packed replays without
+skips, boot and updater 10/10 and live view 77/77. The staged updater
+matched the independent reconstruction from the 1.D image byte for byte.
+The M-mode Fn opening matched the complete stock +3 ms trace, as on 1.D.
+All ten ART previews passed; 22 bursts produced 115 matching files.
+The five-aid test retained the white corners and both colours on all
+113 HALF updates, including 14 without a native buffer. None of 150
+Zebra display updates went blank.
+
+Seven builder tests and 19 host gate tests passed. The overlay checks
+accepted all 15 build specs and rejected a damaged copy of each. Targeted
+mutation checks caught 170/170 changes (86 C, 22 Python, 53 JavaScript
+and nine reset checks), with no survivors. The host C fixture exercised
+all 60 branch outcomes in the four caption functions, including
+unsupported characters, both buffers of each layer and the scan edges.
+The maximum measured CRAP score was 17 (`link` and `check_descriptions`),
+below 30. The 12 linked display and version tests passed, including
+the 85/86-column wrap boundary, 15 wide letters, independent switches,
+stock layer aliases, AF handoff and a withdrawn native frame during HALF.
+
+With both labels on, the paired A-mode replay showed ORANGE & TEAL
+moving under Battery % on 1.D. On 1.Q the same 172 × 28 crop above A
+and 72 × 28 battery crop matched the independent rasters in normal view,
+histogram INFO, 400 ms into HALF, 850 ms after release and normal view
+again. Each composite had 4,988 overlay pixels. Clean INFO had zero.
+All six 720 × 480 images matched 1.D outside the two label areas.
+The local `1D-*.png` and `1Q-*.png` comparisons are in
+`build/e-p3-v27-controls-count/`.
 
 ### Group 2: BODY 1.D
 

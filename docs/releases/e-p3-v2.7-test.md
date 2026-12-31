@@ -79,6 +79,13 @@ built-in film labels and no SD reader. The display doubles the
 overlay pixels, so the edges differ from the native counter. The camera
 check covers how the lettering looks and whether it stays steady.
 
+The packed build passed all 28 replays, boot and updater 10/10 and
+live view 77/77. All 113 five-aid updates kept the focus corners and
+colours during HALF, including 14 without a native frame buffer.
+In A mode, ORANGE & TEAL and 100% stayed pixel-identical through
+histogram INFO, HALF and release. Clean INFO cleared both. No other
+part of the six comparison screens changed from 1.D.
+
 **Settings:** [1.D and 1.Q matched at 16 checkpoints](../specs/issue-201-e-p3-min-shutter.md#compare-settings-on-1d-and-1q),
 including separate cancellation and confirmation for Battery % and
 Film name. Both choices survived restart from the emulator's saved flash.

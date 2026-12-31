@@ -15,6 +15,7 @@ from probes import targets
 @pytest.mark.skipif("EPM2MOD" not in os.environ, reason="requires the pinned E-PM2 reference")
 def test_finished_reference_orfs(tmp_path, monkeypatch):
     import rawpy
+    from donor import inspect_donor
     from orf_strip import assemble, verify
 
     root = Path(os.environ["EPM2MOD"])
@@ -27,6 +28,12 @@ def test_finished_reference_orfs(tmp_path, monkeypatch):
     donor = (root / "emulator/testraw/PB130001.ORF").read_bytes()
     digest = "11ffbe414de2448fc2b8d408eb083a230188159d2613ef62e9aae685c08bcf77"
     assert sha256(donor).hexdigest() == digest
+    report = inspect_donor(donor, "E-PM2")
+    assert report["layout"] == dict(ifd=8, offsetEntry=106, countEntry=154, start=1458176,
+                                    length=12174324, width=4640, height=3472, compression=1, bits=16)
+    assert report["crop"] == [8, 8, 4608, 3456]
+    assert report["black"] == [255] * 4 and report["white"] == 4095
+    assert report["phase"] == "RGGB" and report["sha256"] == digest
     with rawpy.imread(BytesIO(donor)) as original:
         image = original.raw_image.astype(np.int32)
         assert image.shape == (3472, 4640)

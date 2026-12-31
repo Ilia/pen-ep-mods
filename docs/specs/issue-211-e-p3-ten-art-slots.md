@@ -137,6 +137,12 @@ files. Giving each change a distinct module URL and checking it actually
 loaded caught all three. The Python replay checks used the real module
 namespace so the test doubles intercepted guest launches.
 
+Maximum CRAP was 20.05 for Python (`link`) and 21.08 for JavaScript
+(`checkOverlay`). No measured function exceeded 30. The separate V8
+coverage run on the staged updater also passed both RAW checks, including
+all 21 virtual files. The highest CRAP in that capture path was 12.89
+(`captureSeries`). Physical files still need checking after the trial.
+
 #### Settings: 1.Q versus the combined build
 
 With no look files, `7d67e18a` matched the [1.Q baseline](issue-201-e-p3-min-shutter.md#group-2-body-1q)

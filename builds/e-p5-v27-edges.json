@@ -1,0 +1,194 @@
+{
+  "name": "e-p5-v27-edges",
+  "description": "#322: BODY 1.Z, E-P5 live peaking mask and level experiment. Emulator only.",
+  "stock": "OLY_E_108_1800_0000_0000.BIN",
+  "stock_sha256": "cc59a4e13b3bf6c46405bd396975cb9c93a7634b7a4a36822259b1fc498b5cfd",
+  "ops": [
+    {
+      "block": 0,
+      "offset": "0x26FF0",
+      "expect": "ffffffffffffffff",
+      "new": "31002e005a000000",
+      "note": "BODY 1.Z"
+    },
+    {
+      "block": 0,
+      "offset": "0x9C76DE",
+      "expect": "26d3d97e",
+      "new": "1080127e",
+      "note": "0x7EAC86FE: first format pointer (component 1) only; keep the other three on %X.%X"
+    },
+    {
+      "block": 0,
+      "offset": "0x260e0",
+      "note": "Peaking colour and level names",
+      "expect": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+      "new": "2871127e3071127e3e71127e5271127e6671127e7671127e8c71127ea271127eb871127eca71127e5200650064000000590065006c006c006f00770000005700680069007400650020004c006f007700000042006c00610063006b0020004c006f007700000052006500640020004c006f0077000000590065006c006c006f00770020004c006f00770000005700680069007400650020004800690067006800000042006c00610063006b00200048006900670068000000520065006400200048006900670068000000590065006c006c006f007700200048006900670068000000"
+    },
+    {
+      "block": 0,
+      "offset": "0x259e0",
+      "note": "Peaking values",
+      "expect_sha256": "8688d249e9d047b4fc2fb89ce05afe9ec89252ffccdd969de6eef260dd7ffb21",
+      "parts": [
+        {
+          "copy": "0x446e09",
+          "length": 2
+        },
+        {
+          "hex": "030405060708090a0b0c"
+        }
+      ]
+    },
+    {
+      "block": 0,
+      "offset": "0x449768",
+      "note": "Peaking value list",
+      "expect": "297e547e",
+      "new": "006a127e"
+    },
+    {
+      "block": 0,
+      "offset": "0x449770",
+      "note": "Peaking count",
+      "expect": "0200",
+      "new": "0c00"
+    },
+    {
+      "block": 0,
+      "offset": "0xca09c6",
+      "note": "Peaking count",
+      "expect": "0200",
+      "new": "0c00"
+    },
+    {
+      "block": 0,
+      "offset": "0xce0e48",
+      "note": "Peaking count",
+      "expect": "0200",
+      "new": "0c00"
+    },
+    {
+      "block": 0,
+      "offset": "0x259ec",
+      "note": "Peaking choices",
+      "expect_sha256": "c49fd3b652e068233b78f7300696e2201ddf3932072b8b303de297e7d0354827",
+      "parts": [
+        {
+          "copy": "0xc9cdfc",
+          "length": 48
+        },
+        {
+          "hex": "0300000000700000000000000000000000000000000004000400000001700000000000000000000000000000000004000500000002700000000000000000000000000000000004000600000003700000000000000000000000000000000004000700000004700000000000000000000000000000000004000800000005700000000000000000000000000000000004000900000006700000000000000000000000000000000004000a00000007700000000000000000000000000000000004000b00000008700000000000000000000000000000000004000c0000000970000000000000000000000000000000000400"
+        }
+      ]
+    },
+    {
+      "block": 0,
+      "offset": "0xca09f4",
+      "note": "Peaking list pointer",
+      "expect": "1cded97e",
+      "new": "0c6a127e"
+    },
+    {
+      "block": 0,
+      "offset": "0x25b0c",
+      "note": "Peaking choices",
+      "expect_sha256": "c49fd3b652e068233b78f7300696e2201ddf3932072b8b303de297e7d0354827",
+      "parts": [
+        {
+          "copy": "0xce085c",
+          "length": 48
+        },
+        {
+          "hex": "0300000000700000000000000000000000000000000004000400000001700000000000000000000000000000000004000500000002700000000000000000000000000000000004000600000003700000000000000000000000000000000004000700000004700000000000000000000000000000000004000800000005700000000000000000000000000000000004000900000006700000000000000000000000000000000004000a00000007700000000000000000000000000000000004000b00000008700000000000000000000000000000000004000c0000000970000000000000000000000000000000000400"
+        }
+      ]
+    },
+    {
+      "block": 0,
+      "offset": "0xce0e4c",
+      "note": "Peaking list pointer",
+      "expect": "7c18de7e",
+      "new": "2c6b127e"
+    },
+    {
+      "block": 0,
+      "offset": "0x25c2c",
+      "note": "Peaking choices",
+      "expect_sha256": "c49fd3b652e068233b78f7300696e2201ddf3932072b8b303de297e7d0354827",
+      "parts": [
+        {
+          "copy": "0xce088c",
+          "length": 48
+        },
+        {
+          "hex": "0300000000700000000000000000000000000000000004000400000001700000000000000000000000000000000004000500000002700000000000000000000000000000000004000600000003700000000000000000000000000000000004000700000004700000000000000000000000000000000004000800000005700000000000000000000000000000000004000900000006700000000000000000000000000000000004000a00000007700000000000000000000000000000000004000b00000008700000000000000000000000000000000004000c0000000970000000000000000000000000000000000400"
+        }
+      ]
+    },
+    {
+      "block": 0,
+      "offset": "0xce0e50",
+      "note": "Peaking list pointer",
+      "expect": "ac18de7e",
+      "new": "4c6c127e"
+    },
+    {
+      "block": 0,
+      "offset": "0x25ee0",
+      "note": "Peaking hooks",
+      "expect": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+      "new": "a001c01aa00cc116f8e003a002c80fca02fcdca87cc47edc72528d00dc7a528d00a001c016a00cc112f8e003a002c80bca029a02dc18068e009a01dc11068e00fa26ac05fad00054fcd9c000457ec80afcd9c002457ec922fca8cde44260a005c018a00cc114a009c00afcd1407bcdffca08fcd14077cdffdc32ce0e00f062fac8bc00c805cca000fca8cde4426028fda009c705cc9100f8ec02c805cc8900f82304fcd8007f8ab5c97d77fcc90014a3b5c974f80708fcc90014a3b5c969f80714fcc980028002c95ef80718fcc9e0018002c953f8071cfcc98002e001c948f80720fcc900080008c93df80724fac91003c934fccdff0000fff8ec01c808fccdffff00fffcdd003f9db5f040a000c812f84801a8c90cf84802a8c90670f2046050b4c9e87b9cfccc9592557edc4f072e00fcca00c00100c010fcca28c00100c208fcdc00b1107ef388df8008"
+    },
+    {
+      "block": 0,
+      "offset": "0x8fb15f",
+      "note": "button",
+      "expect": "a001c915fcdca87cc47e",
+      "new": "dc81ad72ffcbcbcbcbcb"
+    },
+    {
+      "block": 0,
+      "offset": "0x906524",
+      "note": "assist",
+      "expect": "9a02a001c8049a01",
+      "new": "dcddf971ffcbcbcb"
+    },
+    {
+      "block": 0,
+      "offset": "0x112d82",
+      "note": "curve",
+      "expect": "fa26ac05fad00054",
+      "new": "dc9e31f1ffcbcbcb"
+    },
+    {
+      "block": 0,
+      "offset": "0x306754",
+      "note": "colour",
+      "expect": "9cfccc9592557e",
+      "new": "dc09f8d1ffcbcb"
+    },
+    {
+      "block": 0,
+      "offset": "0x9228d3",
+      "note": "label",
+      "expect": "f388df8008",
+      "new": "dc3e3770ff"
+    },
+    {
+      "block": 0,
+      "offset": "0x267e0",
+      "note": "Peaking mask response",
+      "expect": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+      "new": "000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000110022003200430054006500750086009700a800b800c900da00eb00fc000c011d012e013f014f016001710182019201a301b401c501d601e601f7010802190229023a024b025c026d027d028e029f02b002c002d102e202f302030314032503360347035703680379038a039a03ab03bc03cd03dd03ee03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ee03dd03cd03bc03ab039a038a0379036803570347033603250314030303f302e202d102c002b0029f028e027d026d025c024b023a02290219020802f701e601d601c501b401a30192018201710160014f013f012e011d010c01fc00eb00da00c900b800a800970086007500650054004300320022001100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+    },
+    {
+      "block": 0,
+      "offset": "0x26be0",
+      "note": "Peaking mask response",
+      "expect": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+      "new": "00000000000000000000000000000000000000000000000000000000000000000000110022003200430054006500750086009700a800b800c900da00eb00fc000c011d012e013f014f016001710182019201a301b401c501d601e601f7010802190229023a024b025c026d027d028e029f02b002c002d102e202f302030314032503360347035703680379038a039a03ab03bc03cd03dd03ee03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ee03dd03cd03bc03ab039a038a0379036803570347033603250314030303f302e202d102c002b0029f028e027d026d025c024b023a02290219020802f701e601d601c501b401a30192018201710160014f013f012e011d010c01fc00eb00da00c900b800a80097008600750065005400430032002200110000000000000000000000000000000000000000000000000000000000000000000000"
+    }
+  ]
+}

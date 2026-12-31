@@ -53,6 +53,17 @@ static unsigned percentage(void)
     return battery.percent;
 }
 
+#ifdef FRAME_METER
+static void draw_percent(word plane, unsigned value)
+{
+    /* Align the ink with MF and ISO, below any lingering stock icon. */
+    volatile byte *out = (volatile byte *)plane + 28 * PITCH + 12;
+    if (value == 100) out = figure(out, 1);
+    if (value >= 10) out = figure(out, value / 10 % 10);
+    out = figure(out, value % 10);
+    figure(out, 10);
+}
+#else
 static void draw_percent(word plane, unsigned value)
 {
 #ifdef WITH_MENU
@@ -70,3 +81,4 @@ static void draw_percent(word plane, unsigned value)
     letter(out + 24, '0' + value % 10);
     letter(out + 36, '%');
 }
+#endif

@@ -52,7 +52,15 @@ export function filmBody(e) {
 }
 
 function combinedMarker(version) {
+  if (version === 'count') return '%X.Q\0';
+  if (version === 'smooth') return '%X.D\0';
+  if (version === 'frame') return '%X.X\0';
   if (version === 'bank') return '2.7\0\0';
+  if (version === 'preview') return '%X.U\0';
+  if (version === 'mist') return '%X.R\0';
+  if (version === 'steady') return '%X.N\0';
+  if (version === 'zebra') return '%X.K\0';
+  if (version === 'display') return '%X.J\0';
   if (version === 'live') return '%X.H\0';
   assert.equal(version, 'Z', 'combined BODY requires shooting aids');
   return '%X.G\0';
@@ -61,13 +69,63 @@ function combinedMarker(version) {
 // The revised controls use sentence case. Select the LCD references
 // by the linked overlay, independently of the strings being tested.
 export function liveControls(e) {
-  return Buffer.from(e.rd(0x6ea6d003, 7)).toString('hex') === 'dd070200000000';
+  return ['dd070200000000', 'dd110200000000', 'dd930200000000', 'dd950200000000', 'dd970200000000'].includes(Buffer.from(e.rd(0x6ea6d003, 7)).toString('hex'));
+}
+
+// Several trials have the same prepare call. Identify the linked code
+// independently of the version string and any pixels under test.
+function lcdRevision(e) {
+  const digest = n => createHash('sha256').update(e.rd(0x6ea6d000, n)).digest('hex');
+  const count = digest(4049) === '6e9ffed95472ce3b4045cf974405a32413cd3da538f2c9127bb99422c752b0a9'
+    || digest(4030) === '9faf220e12aaf38caa1cf27f2899a8500e3d49f7d148ce1d7149ccca0a7bc006';
+  if (count || digest(3998) === 'efbeaa5243d11a11ed5cf99a88895d373212171a6fba05834ed45d2ef988b5f9') {
+    assert.equal(Buffer.from(e.rd(0x6f013471, 7)).toString('hex'), 'dd8fa9a5fff028', 'MF bracket call');
+    assert.equal(Buffer.from(e.rd(0x6e8904be, 5)).toString('hex'), 'dca2d91d00', 'MF layer branch');
+    return count ? 'count' : 'smooth';
+  }
+  if (digest(3372) === '37eeaba83c446a54c9593be0867dd662f0ba2526cb5c0064943847f63bdaaf24') return 'frame';
+  if (digest(3016) === '27ce977e9b99841a6362eb2404996b6ea0e7dfa898d8acd1d328a858612210ae') {
+    if (e.r32(0x6e9e36e8) === 0x6e8a194b) return 'preview';
+    return e.r32(0x6e9e36d4) === 0x6e8a194b ? 'mist' : 'steady';
+  }
+  if (digest(2988) === '3b51651a742a3e37964fc6b567d6a49d4f3a30afa53ae8e542aab7fbf74268e1') return 'zebra';
+  return null;
+}
+
+export function lcdMarks(e) {
+  return lcdRevision(e) !== null;
+}
+
+export function frameMeter(e) {
+  return ['frame', 'smooth', 'count'].includes(lcdRevision(e));
+}
+
+export function smoothMeter(e) {
+  return ['smooth', 'count'].includes(lcdRevision(e));
+}
+
+export function labelStyle(e) {
+  const revision = lcdRevision(e);
+  if (revision === 'count') return 'count';
+  return ['frame', 'smooth'].includes(revision) ? 'outlined' : 'boxed';
 }
 
 // The MOV and DISPLAY jumps are shared. Check the linked call to
 // prepare independently of the version printed by the firmware.
 function overlayBody(e) {
-  if (liveControls(e)) {
+  const call = Buffer.from(e.rd(0x6ea6d003, 7)).toString('hex');
+  if (call === 'dd930200000000') {
+    assert.equal(lcdRevision(e), 'count', 'banked count overlay');
+    return 'bank';
+  }
+  if (call === 'dd110200000000' || call === 'dd950200000000' || call === 'dd970200000000') {
+    const revision = lcdRevision(e);
+    if (revision) return revision;
+    assert.equal(createHash('sha256').update(e.rd(0x6ea6d000, 3040)).digest('hex'),
+      'fa1bb66e4cd81ba95ed56b90eb1e7720598a40e9f2d51348f503da7befa5fb45', 'LCD bus overlay');
+    return 'display';
+  }
+  if (call === 'dd070200000000') {
     const code = e.rd(0x6ea6d000, 3092);
     const bank = code[0x20e] === 0xb4;
     assert.equal(createHash('sha256').update(code.subarray(0, bank ? 3092 : 3020)).digest('hex'),
@@ -75,7 +133,6 @@ function overlayBody(e) {
         : '6b05f6e1fd1e666f9945c26a84cdcebfc17fc887d7665a86360b567c9410733e', 'live HSSC overlay');
     return bank ? 'bank' : 'live';
   }
-  const call = Buffer.from(e.rd(0x6ea6d003, 7)).toString('hex');
   if (call === 'dd030200000000') {
     // B and Z enter prepare at the same address, with different stack frames.
     const entry = Buffer.from(e.rd(0x6ea6d206, 5)).toString('hex');

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { boot, capture, enableAid, press, selectEnglish } from './session.mjs';
 import { checkHandoff } from './af-handoff.mjs';
-import { filmBody } from './film-text.mjs';
+import { filmBody, labelStyle } from './film-text.mjs';
 import { checkLabel } from './overlay.mjs';
 
 const image = process.env.E085_EXIF_IMAGE;
@@ -27,6 +27,15 @@ if (image) test('E085: film label yields to native AF, clean INFO, MENU and Live
     checkLabel(e, snap, name);
   }
   checkHandoff(lab, capture(lab));
+  if (labelStyle(e) === 'count') {
+    for (const key of ['OK', 'RIGHT', 'RIGHT', 'OK']) press(lab, key);
+    for (const [i, state] of [3, 4, 9, 3].entries()) {
+      if (i) press(lab, 'INFO');
+      const snap = capture(lab);
+      assert.deepEqual([snap.guiSuper, snap.guiState, snap.picture], [2, state, 102]);
+      checkLabel(e, snap, state === 9 ? null : 'ORANGE & TEAL');
+    }
+  }
   assert.deepEqual(e.denied, []);
   assert.ok(e.errLog.every(line => line.includes('0x2a001001')));
 });

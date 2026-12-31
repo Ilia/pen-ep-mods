@@ -9,7 +9,15 @@ import { boot, display, plane, press } from './session.mjs';
 
 const revised = process.env.E085_REVISED_IMAGE;
 const trial = process.env.E085_CONTROLS_IMAGE;
-const image = revised || trial || process.env.E085_EXIF_IMAGE;
+const displayTrial = process.env.E085_DISPLAY_IMAGE;
+const zebraTrial = process.env.E085_ZEBRA_TRIAL;
+const steadyTrial = process.env.E085_STEADY_TRIAL;
+const mistTrial = process.env.E085_MIST_TRIAL;
+const countTrial = process.env.E085_COUNT_TRIAL;
+const smoothTrial = countTrial || process.env.E085_SMOOTH_TRIAL;
+const frameTrial = smoothTrial || process.env.E085_FRAME_TRIAL;
+const previewTrial = frameTrial || process.env.E085_PREVIEW_TRIAL;
+const image = previewTrial || mistTrial || steadyTrial || zebraTrial || displayTrial || revised || trial || process.env.E085_EXIF_IMAGE;
 const format = 0x6f0584cd, draw = 0x6f058515;
 
 async function firmwareScreen(file, version) {
@@ -53,14 +61,30 @@ async function firmwareScreen(file, version) {
   assert.ok(calls.length > 0, 'BODY version format call');
   for (let i = 0; i < calls.length; i += 2) {
     const dest = calls[i][3];
-    const fmt = { '1.6': '%X.%X', '1.G': '%X.G', '1.H': '%X.H', '2.7': '2.7' }[version];
+    const fmt = { '1.6': '%X.%X', '2.7': '2.7' }[version] ?? `%X.${version.slice(2)}`;
     assert.deepEqual(calls[i], [format, body, fmt, dest, 1, 6]);
     assert.deepEqual(calls[i + 1], [draw, dest, `${version}\0`]);
   }
   return createHash('sha256').update(display(e, plane(e)).rgb).digest('hex');
 }
 
-const [version, digest] = revised
+const [version, digest] = countTrial
+  ? ['1.Q', 'd7da5ba521e3544fa8c976d203b4b5cc2be5d8d0c736210a1d93bf537ee6a90f']
+  : smoothTrial
+  ? ['1.D', '32570296c886f89ab108debee4240c4ed68cb323db963c813f2c3ec25390a9a6']
+  : frameTrial
+  ? ['1.X', '4593e39ceec8e793dec401127c147a33c3c909510f3d2f89ab813fef3044287a']
+  : previewTrial
+  ? ['1.U', '53642dead89779bf72ba97b23890cc41141acda088b207c183d63da226898c6a']
+  : mistTrial
+  ? ['1.R', '532efd08c2f34a02549f2b9ffa4d90c7bb80a461c1533df952bc8980e410eb8b']
+  : steadyTrial
+  ? ['1.N', '5b9375c03e993afc598e79afc6edd25537c301204cc5e07c04cc682fdd553620']
+  : zebraTrial
+  ? ['1.K', '1608a3167f0be4adeee0a41b88ddd81373d7542380af298b4033f4c047eec489']
+  : displayTrial
+  ? ['1.J', 'e54b0a07afecd52a685af81ebaa974110add3d4d95500e2614aca6f7c9c00825']
+  : revised
   ? ['1.H', '33f40b060f555f5cb405301a8832dcfdf8ef26b4f31ef90d524e04f858082c5f']
   : trial
   ? ['1.G', '86141f352b5b810b6e962ebfe1d5f04360fd48328e38667e240bc4f860a90f20']

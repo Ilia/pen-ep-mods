@@ -223,3 +223,37 @@ if (process.env.E085_ACTIONS) test('E085: Fn actions, exclusions and paired rele
 if (process.env.E085_COLD_ACTIONS) test('E085: stationary Fn fallback and sampled dial priority', () => {
   check(readFileSync(process.env.E085_COLD_ACTIONS), true);
 });
+
+test('E085: only an available Fn Picture Mode request changes the opening animation', () => {
+  const spec = JSON.parse(readFileSync(new URL('../../builds/e-p3-v27-controls-display.json', import.meta.url)));
+  initMemory(4 << 20);
+  resetInterp();
+  for (const [i, base] of [0, 0x6ea00000, 0x6eb00000, 0x6f000000].entries()) {
+    addRegion({ base, size: 0x100000, kind: K_RAM, off: DRAM_OFF + i * 0x100000, name: 'transition' });
+  }
+  for (const addr of [0x6f0703ef, 0x6ea6cd00]) {
+    const op = spec.ops.find(o => !o.block && Number(o.offset) === addr - 0x6e601420);
+    dbgWrite(addr, Buffer.from(op.new, 'hex'));
+  }
+  for (const layout of [0, 1, 2, 3, 4, 12, 255]) {
+    for (const [request, allowed] of [[0, 1], [1, 0], [1, 1], [2, 1]]) {
+      enter(0x6f0703ef);
+      st8(stack + 38, layout);
+      st8(pending, request);
+      const picture = request === 1 && layout === 1;
+      if (picture) {
+        stop(0x6eb87f8a);
+        R[4] = table;
+        st32(table, table + 4);
+        st32(table + 4, table + 8);
+        dbgWrite(table + 8, Uint8Array.from([0x80, allowed, 0xf0, 0xfc]));
+        resume(4);
+        stop(table + 8);
+        assert.deepEqual([R[0], R[4], R[SP]], [169, table, stack]);
+      }
+      stop(0x6f0703f5);
+      assert.deepEqual([R[5], R[6], R[SP], ld8(pending), ld8(stack + 38)],
+        [picture && allowed ? 3 : layout, stack, stack, request, layout]);
+    }
+  }
+});

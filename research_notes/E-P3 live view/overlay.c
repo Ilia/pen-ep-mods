@@ -36,16 +36,30 @@ static int shooting(void)
     return state == 3 || state == 4;
 }
 
+#ifdef DISPLAY_BUS
+/* Allow LCD readback of the low 30 DRAM address bits. Compare aliases
+   only at the register boundary. Never dereference a readback. */
+static word lcd_address(word reg)
+{
+    return (W(reg) & 0x3fffffffu) | 0x80000000u;
+}
+#else
+#define lcd_address(reg) W(reg)
+#endif
+
 static int displayed(void)
 {
     word image = W(0x6034cb10);
-    if (!image || image != W(0x9a900038)) return 0;
+    if (!image || image != lcd_address(0x9a900038)) return 0;
     for (unsigned i = 0; i < 3; i++)
         if (image == W(0x606065b0 + 16 * i)) return 1;
     return 0;
 }
 
 /* Stock white (1), black (4). Never borrow green or orange. */
+#ifdef FRAME_METER
+#include "caption.h"
+#else
 static void letter(volatile byte *out, unsigned c)
 {
     if (c >= 'a' && c <= 'z') c -= 'a' - 'A';
@@ -63,6 +77,8 @@ static void letter(volatile byte *out, unsigned c)
     }
 }
 
+#endif
+
 #ifdef WITH_METER
 #include "meter.h"
 #endif
@@ -73,6 +89,7 @@ static void letter(volatile byte *out, unsigned c)
 #include "marks.h"
 #endif
 
+#ifndef FRAME_METER
 static void label(word plane, const byte *name)
 {
 #ifndef WITH_MARKS
@@ -90,6 +107,7 @@ static void label(word plane, const byte *name)
         for (unsigned x = 0; x < 12 * n + 4; x++) start[y * PITCH + x] = 4;
     for (unsigned i = 0; i < n; i++) letter(start + 2 * PITCH + 3 + 12 * i, name[i]);
 }
+#endif
 
 void prepare(void)
 {
@@ -155,17 +173,34 @@ void prepare(void)
 #ifdef WITH_BATTERY
     key |= percent << 24;
 #endif
+#ifdef FRAME_METER
+    /* Invalidate a cached name even if only the stock display changed. */
+    int blocked = slot != 10 && obstructed();
+    key |= (word)blocked << 15;
+#endif
 #ifdef WITH_MARKS
     if (reuse(key, config)) return;
 #else
     if (active && previous == key) return;
 #endif
-    /* Withdraw the old publication before reading the register. If AF
-       owns the display, the last label may still be pending in DISPLAY. */
     word pending = active;
+#ifdef STEADY_MARKS
+    /* DISPLAY can interrupt this draw. Keep the last complete plane
+       available unless its palette or crop would now be wrong. */
+    if (marks.config != config) active = 0;
+#else
     active = 0;
-    word shown = W(0x9a900040);
+#endif
+    word shown = lcd_address(0x9a900040);
     word plane = shown == FRONT || (shown != BACK && pending == FRONT) ? BACK : FRONT;
+#ifdef STEADY_MARKS
+    /* If one plane is scanned and the other awaits DISPLAY, neither
+       is writable. Retry on the next MOV tick instead of skipping two. */
+    if (plane == active) {
+        marks.skip = 1;
+        return;
+    }
+#endif
 #ifdef WITH_MARKS
     volatile word *p = (volatile word *)plane;
     for (unsigned i = 0; i < PITCH * HEIGHT / 4; i++) p[i] = 0;
@@ -173,7 +208,11 @@ void prepare(void)
     marks.config = config;
 #endif
 #ifdef WITH_METER
+#ifdef FRAME_METER
+    label(plane, slot == 10 ? 0 : name + 16 * slot, blocked);
+#else
     label(plane, slot == 10 ? 0 : name + 16 * slot);
+#endif
     if (gauge) draw_meter(plane, gauge - 1);
 #ifdef WITH_BATTERY
     if (percent) draw_percent(plane, percent);
@@ -204,6 +243,30 @@ word choose(word stock)
             if (row[x]) return stock;
     return active == plane ? plane : stock;
 }
+
+#ifdef SMOOTH_METER
+/* During HALF the GUI can remove the AF buffer entirely. Keep an
+   already visible MF frame only while MOV still publishes a meter.
+   Let DISPLAY perform its normal size and enable checks. */
+__attribute__((section(".held"))) word held_frame(void)
+{
+    word plane = active;
+    if (plane != FRONT && plane != BACK) return 0;
+    if (B(0x60551932) != 1 || W(0x6034cb18)) return 0;
+    word focus = W(0x60575e04);
+    if (!focus || B(focus + 5) != 1) return 0;
+    unsigned gauge = (previous >> 16) & 255;
+    if (!gauge || gauge > METER_BAR + 1) return 0;
+    if (!shooting() || !displayed() || H(0x6067c59a) != 360) return 0;
+    word shown = lcd_address(0x9a900040);
+    if (shown != FRONT && shown != BACK) return 0;
+    if (active != plane) return 0;
+    /* A null native buffer bypasses choose(). The LCD can already
+       have restored the two mark colours to black on this update. */
+    palette(marks.config);
+    return plane;
+}
+#endif
 
 #ifdef WITH_BATTERY
 word choose(word stock)

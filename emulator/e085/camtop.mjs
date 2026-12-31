@@ -1,13 +1,17 @@
 // S-CAM intercepts command 7 before the native queue drains at
 // 6e818b0b. Retain the live request's mode pointer for an idle replay.
 import assert from 'node:assert/strict';
-import { callAt, runStart, stopAtIdle } from './lv.mjs';
+import { A, callAt, runStart, stopAtIdle } from './lv.mjs';
 import { boot } from './session.mjs';
 
-export async function liveMechanism(image) {
+export async function liveMechanism(image, { battery = false, card } = {}) {
   const modes = [];
-  const lab = await boot(image, { start(lab) {
+  const lab = await boot(image, { card, start(lab) {
     const { e, cpu } = lab;
+    if (battery) {
+      e.unhook(A.battCheck);
+      e.adc[0] = 745;
+    }
     const cam = e.hooks.get(0x6e818246), submit = cam.fn;
     cam.fn = (...args) => {
       const packet = cpu.R[4] >>> 0;

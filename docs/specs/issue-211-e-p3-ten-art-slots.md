@@ -53,7 +53,57 @@ active directory. The ready mask for all ten files is `0x3FF`.
 
 | Spec | Firmware SHA-256 | State |
 |---|---|---|
-| `builds/e-p3-v27-ten.json` | `60adc1fca9e1afd7a30f9878a135e52b275365c2108cdb55d73353b547790ad0` | Built and staged locally. Emulator passed. Hold for the 1.H camera result. |
+| `builds/e-p3-v27-ten-count.json` | `7d67e18a563ea34c76b31ba8ac91b9e1862cf8886ff085699b1bc4a8b1dbdec8` | Built. Combined 1.Q controls and ten-slot reader. Validation pending. |
+| `builds/e-p3-v27-ten.json` | `60adc1fca9e1afd7a30f9878a135e52b275365c2108cdb55d73353b547790ad0` | Emulator passed. Superseded (`89776df`), 1.H controls. |
+
+### Combined 1.Q controls and ten-slot reader
+
+Use stock E085 1.6, the MN10300 toolchain under `build/toolchain/` and
+the pinned `e-p3-v27-ten.json` and `e-p3-v27-controls-count.json` specs.
+Omit the middle command when building from the checked-in spec.
+
+```sh
+python3 -I tools/fetch.py e-p3
+python3 -I "research_notes/E-P3 live view/ten_count.py" builds/e-p3-v27-ten-count.json
+python3 -I tools/make.py builds/e-p3-v27-ten-count.json
+```
+
+The 671 operations retain the ten-slot reader, replace the overlay and
+its 44-byte state, and add 1.Q's Fn selector, preview timers and two
+focus hooks. The first link overran the fixed bracket entry by 72 bytes.
+Disabling branch prediction guesses and dominator optimisations only
+for the banked count overlay keeps that entry at `0x6EA6DE00`. The
+4,030-byte overlay ends before the badges at `0x6EA6E000`. Its SHA-256
+is `9faf220e12aaf38caa1cf27f2899a8500e3d49f7d148ce1d7149ccca0a7bc006`.
+The builder checks both input specs, stock, the overlay, operation
+ranges, repack and image hash. Decoded MAIN
+`3134d938abf79db354df4e73e5876bf8b0157ef5534ce8a3f909ee413b882665`
+passed the routine checks including 652 parameter stores, 28 whole
+TIFF comparisons, 18 bracket and 72 RAW Data Edit selections.
+The virtual updater installed this candidate over the last camera build
+(1.D, `b854ef9a`) and then installed that same 1.D over the candidate.
+Both directions reported `BURE_FUZAI` and `TYPE_FIRMUP_WRITE_OK`, and
+every flash block matched the expected image.
+
+#### Settings: 1.Q versus the combined build
+
+With no look files, `7d67e18a` matched the [1.Q baseline](issue-201-e-p3-min-shutter.md#group-2-body-1q)
+at 16 checkpoints. The reader compared all five values in each of 616
+rows on 32 reports. Focus meter, Film name and Battery % each had
+separate off, cancel and on checks. Zebra had off, cancel and High.
+Both builds matched at idle twice, in live view and after a restart
+from flash alone. The only expected setup changes were 410, 413, 580
+and 1012. The six private getters (7040–7045) returned `1,1,1,3,2,3`
+after restart. Real power-off persistence still needs the camera.
+
+```sh
+PEN_CAMERA=../firmware/camera/pen_camera.py \
+E085_SETTINGS_BASELINE=../firmware-201/build/e-p3-v27-controls-count/card/DCOLYMP/E0859999.BIN \
+E085_MENU_IMAGE=build/e-p3-v27-ten-count/card/DCOLYMP/E0859999.BIN \
+build/node/bin/node --test --test-reporter=tap --test-name-pattern='Zebra settings match' emulator/e085/custom-menu.test.mjs
+```
+
+### Archived ten-slot build with 1.H controls
 
 The older six-slot 2.7 reference is recorded in the
 [controls spec](issue-201-e-p3-min-shutter.md#builds-reproduce-and-rebuild).
@@ -102,9 +152,8 @@ all nine aspects, all five reader replays and the BODY 2.7 display.
 The combined RAW replay saved one Natural ORF and ten named ORF/JPEG
 pairs, checking effect, strength, colour data and earlier files.
 
-The [camera sheet](../releases/e-p3-v2.7-test.md#grouped-camera-trials)
-keeps 1.H first. The physical card, lens, sensor, power-off sequence
-and hardware cache remain untested on the combined image.
+The physical card, lens, sensor, power-off sequence and hardware cache
+remain untested on the combined image.
 
 The virtual updater installed the ten-slot image over 1.H, then ran
 the reverse update from the ten-slot image to 1.H. Both runs reported

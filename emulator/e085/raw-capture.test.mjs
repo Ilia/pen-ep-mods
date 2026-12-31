@@ -9,10 +9,18 @@ import { field } from './photo.mjs';
 import { runStart } from './lv.mjs';
 
 const revised = process.env.E085_REVISED_IMAGE;
-const controls = revised || process.env.E085_CONTROLS_IMAGE;
-const trialVersion = revised ? 'H' : 'G';
 const ten = process.env.E085_TEN_IMAGE;
+const zebraTrial = process.env.E085_ZEBRA_TRIAL;
+const steadyTrial = process.env.E085_STEADY_TRIAL;
+const mistTrial = process.env.E085_MIST_TRIAL;
+const countTrial = process.env.E085_COUNT_TRIAL;
+const smoothTrial = countTrial || process.env.E085_SMOOTH_TRIAL;
+const frameTrial = smoothTrial || process.env.E085_FRAME_TRIAL;
+const previewTrial = frameTrial || process.env.E085_PREVIEW_TRIAL;
+const controls = previewTrial || mistTrial || steadyTrial || zebraTrial || process.env.E085_DISPLAY_IMAGE || revised || process.env.E085_CONTROLS_IMAGE;
+const trialVersion = countTrial ? 'Q' : smoothTrial ? 'D' : frameTrial ? 'X' : previewTrial ? 'U' : mistTrial ? 'R' : steadyTrial ? 'N' : zebraTrial ? 'K' : process.env.E085_DISPLAY_IMAGE ? 'J' : revised ? 'H' : 'G';
 const candidate = controls || ten || process.env.E085_EXIF_IMAGE;
+const allSlots = ten || previewTrial;
 const names = [undefined, 'Card 1', 'Card 2', 'Card 3', 'Card 4', 'Card 5', 'Card 6', undefined, 'Portra 400'];
 const shots = [
   { mode: 2, variant: 0, effect: 0, strength: 0, keys: 'OK DOWN DOWN DOWN LEFT LEFT OK' },
@@ -129,7 +137,7 @@ function noReaderStart(lab) {
 
 async function startSeries(trial, files) {
   const { img } = buildFat16({ entries: [{ name: 'DCIM', dir: { entries: [] } },
-    { name: 'LOOKS', dir: { entries: files } }] }, { sizeMiB: ten ? 256 : 192 });
+    { name: 'LOOKS', dir: { entries: files } }] }, { sizeMiB: allSlots ? 256 : 192 });
   const lab = await boot(candidate || STOCK, { card: img, start: trial ? noReaderStart : runStart });
   if (candidate && !trial) {
     assert.deepEqual([0, 4, 8].map(i => lab.e.r32(0xaea71900 + i)), [0xaea71b00, 1, ten ? 1023 : 63]);
@@ -149,7 +157,7 @@ async function captureSeries(trial) {
   const files = cardLooks();
   const { lab, img } = await startSeries(trial, files);
   const previous = new Map();
-  for (const [i, shot] of shots.slice(0, ten ? 11 : 9).entries()) {
+  for (const [i, shot] of shots.slice(0, allSlots ? 11 : 9).entries()) {
     const name = expectedName(i, trial);
     for (const key of (shot.keys ?? 'OK RIGHT OK').split(' ')) press(lab, key);
     const records = rawShot(lab, shot);
@@ -159,7 +167,7 @@ async function captureSeries(trial) {
     checkRawFiles(lab.e.card.img, previous, i + 1, records, { ...shot, name });
     if (i === 1) damagedOrf(img, records[0], { ...shot, name });
   }
-  assert.equal(previous.size, ten ? 21 : 17);
+  assert.equal(previous.size, allSlots ? 21 : 17);
   if (trial) assert.deepEqual(lab.lookOpens, [], 'unexpected LUT opens');
   assert.deepEqual(listFat(img).filter(f => f.path.startsWith('/LOOKS/')).map(f => Buffer.from(f.data())),
     files.map(f => f.data));

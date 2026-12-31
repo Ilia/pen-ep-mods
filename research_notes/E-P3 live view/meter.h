@@ -28,7 +28,34 @@ static unsigned contrast(word frame)
     return sum >> 10;
 }
 
-/* Return zero for hidden. A visible empty bar has key 1. */
+#ifdef SMOOTH_METER
+extern unsigned short history[2];
+static unsigned median(unsigned, unsigned, unsigned);
+
+/* Reject an isolated bright or blank sample before it can move the
+   reference. Seed both taps on entry so an old scene cannot leak in. */
+static unsigned filtered(unsigned raw)
+{
+    if (!meter.best) history[0] = history[1] = raw;
+    unsigned value = median(history[0], history[1], raw);
+    history[0] = history[1];
+    history[1] = raw;
+    return value;
+}
+
+static unsigned travel(unsigned target)
+{
+    unsigned last = meter.best ? meter.level : 0;
+    /* The end caps are especially conspicuous at 95/96. Allow the
+       strokes to meet, but require a real drop before opening them. */
+    if (target && target != METER_BAR && gap(last, target) <= 2) return last;
+    if (target > last + 12) return last + 12;
+    if (target + 12 < last) return last - 12;
+    return target;
+}
+#endif
+
+/* Return zero for hidden. A visible minimum reading has key 1. */
 static unsigned sample_meter(word frame)
 {
     word focus = W(0x60575e04);
@@ -43,15 +70,52 @@ static unsigned sample_meter(word frame)
     meter.skip ^= 1;
     if (meter.skip) {
         unsigned raw = contrast(frame);
+#ifdef SMOOTH_METER
+        raw = filtered(raw);
+#endif
         unsigned best = meter.best - (meter.best >> 5);
         if (best < raw) best = raw;
         if (best < METER_FLOOR) best = METER_FLOOR;
+#ifdef SMOOTH_METER
+        meter.level = travel(raw * METER_BAR / best);
+        meter.best = best;
+#elif defined(FRAME_METER)
+        /* Limit travel on sudden changes. A new peak would otherwise
+           close all four sides in one sample. Reset after MF is hidden. */
+        unsigned previous = meter.best ? meter.level : 0;
+        unsigned target = raw * METER_BAR / best;
+        if (target > previous + 16) target = previous + 16;
+        if (target + 16 < previous) target = previous - 16;
+        meter.level = target;
+        meter.best = best;
+#else
         meter.best = best;
         meter.level = raw * METER_BAR / best;
+#endif
     }
     return 1 + meter.level;
 }
 
+#ifdef FRAME_METER
+static void draw_meter(word plane, unsigned level)
+{
+    /* One quadrant mirrored across both axes. Keep the black end caps
+       until the two white strokes meet at each side's midpoint. */
+    unsigned width = METER_ARM + (64 - METER_ARM) * level / METER_BAR;
+    unsigned height = METER_ARM + (48 - METER_ARM) * level / METER_BAR;
+    unsigned cap = level != METER_BAR;
+    for (unsigned y = 0; y < height; y++) {
+        volatile byte *top = (volatile byte *)plane + (72 + y) * PITCH;
+        volatile byte *bottom = (volatile byte *)plane + (167 - y) * PITCH;
+        for (unsigned x = 0; x < (y < 3 ? width : 3); x++) {
+            byte ink = (x == 1 && y && y < height - cap) ||
+                       (y == 1 && x && x < width - cap) ? 1 : 4;
+            unsigned l = 116 + x, r = 243 - x;
+            top[l] = top[r] = bottom[l] = bottom[r] = ink;
+        }
+    }
+}
+#else
 static void corners(volatile byte *plane)
 {
     for (unsigned y = 0; y < METER_ARM; y++) {
@@ -81,3 +145,4 @@ static void draw_meter(word plane, unsigned level)
     }
     for (unsigned i = 0; i < 3; i++) letter(start + 2 * PITCH + 3 + 12 * i, "REL"[i]);
 }
+#endif

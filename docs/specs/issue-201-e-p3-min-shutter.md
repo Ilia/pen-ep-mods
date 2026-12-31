@@ -644,6 +644,14 @@ retraced those steps, then closed again. All four corners remained
 visible. Histogram, clean INFO, MENU, return to shooting and the switch
 out of MF passed in this replay.
 
+The sweep samples `0x6E89056B`, after the layer-enable write, so a
+disabled layer cannot pass on the strength of a valid buffer address.
+All 36 commits had bit 3 set. A second boot with Focus meter off
+confirmed 154 native pixels in normal and histogram views and zero in
+clean view. The centre and sweep fixtures caught 18/18 mutations,
+including a disabled layer and missing corners. The highest measured
+CRAP in `meter.test.mjs` was 13.77 in `screen`.
+
 The next staging attempt stopped at the default Fn replay. This test
 uses the stock **exposure** meter in M with the focus frame off. At
 zero delay, the last HALF screen and the 40 samples followed the
@@ -673,6 +681,20 @@ reports. Only the expected setup changes to 410, 413, 580 and 1012
 occurred. The guest info getter checked 7040–7045 separately. Cancelling
 kept Focus meter off, confirming turned it on and restart retained it.
 The final six values were `1, 1, 1, 3, 2, 3` on both images.
+
+With Focus meter **off**, a separate paired Live Control replay changed
+setting 35 from 0 to 1 (MF) to 2. All 616 native rows matched at each
+of the three checkpoints. On the way into MF, rows 35, 62, 253, 383,
+420 and 426 changed. On the way out, rows 35, 62, 99, 253 and 420
+changed. The seven complete 720 × 480 composites also matched byte
+for byte: normal, histogram, clean, normal again, 400 ms into HALF,
+850 ms after release and back in AF. Both images showed 154 bracket
+pixels in MF except in clean view.
+
+With Focus meter **on**, the same sequence on 1.X exposed a separate
+loss of the white frame. Its 1,200 pixels in normal MF fell to zero
+400 ms into HALF. The 154 native pixels remained. A sweep without a
+half-press does not cover that transition.
 
 ```sh
 PEN_CAMERA=../firmware/camera/pen_camera.py \

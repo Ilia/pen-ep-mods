@@ -19,6 +19,17 @@ function focus(lab, value) {
   checkLabel(lab.e, snap, null);
 }
 
+// This replay uses a neutral background. The native shooting brackets
+// occupy a different layer from the meter, so check the final composite.
+function checkCentre(rgb, expected) {
+  let ink = 0;
+  for (let y = 160; y < 320; y++) for (let x = 250; x < 470; x++) {
+    const at = 3 * (720 * y + x);
+    if (rgb[at] !== 40 || rgb[at + 1] !== 40 || rgb[at + 2] !== 40) ink++;
+  }
+  assert.equal(ink, expected, 'stock bracket pixels inside the MF frame');
+}
+
 // When both planes are busy, MOV can have sampled once since publishing.
 // DISPLAY can be one more step behind the published key during decay.
 function screen(lab, group, state, expected, preceding = expected, older = preceding) {
@@ -36,14 +47,7 @@ function screen(lab, group, state, expected, preceding = expected, older = prece
   assert.ok(published === expected || (frameMeter(e) && published === preceding), 'stale MOV plane');
   const last = published === expected && expected !== preceding ? preceding : older;
   const lcd = display(e, snap.pixels);
-  if (process.env.E085_SMOOTH_IMAGE || smoothMeter(e)) {
-    let extra = 0;
-    for (let y = 160; y < 320; y++) for (let x = 250; x < 470; x++) {
-      const at = 3 * (720 * y + x);
-      if (lcd.rgb[at] !== 40 || lcd.rgb[at + 1] !== 40 || lcd.rgb[at + 2] !== 40) extra++;
-    }
-    assert.equal(extra, 0, 'stock bracket pixels inside the MF frame');
-  }
+  if (process.env.E085_SMOOTH_IMAGE || smoothMeter(e)) checkCentre(lcd.rgb, 0);
   checkMeter(lcd, shown === active ? published : last, 0,
     Boolean(process.env.E085_FRAME_IMAGE) || frameMeter(e));
 }
@@ -54,7 +58,10 @@ function sweep(lab) {
   const { e } = lab;
   let count = 0;
   const levels = [];
-  setProbes([0x6e8904c9], () => {
+  // Sample after the layer-enable store, since the controller can keep
+  // a valid plane address even when it stops showing that plane.
+  setProbes([0x6e89056b], () => {
+    assert.ok(e.store.get(0x9a900030) & 8, 'MF layer disabled');
     const plane = e.store.get(0x9a900040) >>> 0;
     assert.ok([0xaea80000, 0xaea9a400].includes(plane), 'missing MF plane');
     for (const y of [73, 166]) for (const x of [117, 242])
@@ -92,6 +99,24 @@ function chart({ e }, contrast) {
 }
 
 const image = process.env.E085_SMOOTH_IMAGE || process.env.E085_FRAME_IMAGE || process.env.E085_EXIF_IMAGE;
+
+async function nativeTarget() {
+  const lab = await boot(image);
+  const { e } = lab;
+  selectEnglish(lab);
+  const setting = callAt(lab, A.info, CALL.info, { 0: 7041 });
+  assert.deepEqual([setting.ok, setting.d0], [true, 0]);
+  for (const key of ['OK', ...Array(8).fill('DOWN'), 'RIGHT', 'RIGHT', 'OK']) press(lab, key);
+  for (const state of [3, 4, 9]) {
+    if (state !== 3) press(lab, 'INFO');
+    const snap = capture(lab);
+    assert.deepEqual([snap.guiSuper, snap.guiState, readCells(e).mf], [2, state, 1]);
+    checkLabel(e, snap, null);
+    checkCentre(display(e, snap.pixels).rgb, state === 9 ? 0 : 154);
+  }
+  assert.deepEqual(e.denied, []);
+}
+
 if (image) test('E085: Live Control MF drives the relative meter on the shooting LCD', async () => {
   const lab = await boot(image);
   const { e } = lab;
@@ -140,4 +165,5 @@ if (image) test('E085: Live Control MF drives the relative meter on the shooting
   screen(lab, 2, 3, null);
   assert.deepEqual(e.denied, []);
   assert.ok(e.errLog.every(line => line.includes('0x2a001001')));
+  if (smooth) await nativeTarget();
 });

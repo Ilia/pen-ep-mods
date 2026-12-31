@@ -336,8 +336,10 @@ menu both read the expected mixed-case names. In Program the single
 JPEG run reached the twelve original recipe addresses in order.
 
 The Manual replay failed on 1.W at the first Leica M wheel read.
-All 32 paired captures passed on 1.X in Manual, including first and
-repeated exposures for each film and all eight Natural controls. The
+All 64 paired captures passed on 1.X: 32 in Manual and 32 in Program.
+Each dial position included first and repeated exposures for all
+twelve films and eight Natural controls. The Program trace digests
+matched the original 1.W Program run for every slot. The
 test now distinguishes preparation from the interval **between** the
 ORF and JPEG writers. For the eleven single-pass recipes it requires
 both the dial-specific matrix job and the matching Y load in this

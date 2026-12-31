@@ -281,7 +281,14 @@ pairs. With the same stock baseline, inputs and expectations as above,
 all 87 settings comparisons passed, including English and ART 5 on
 both images. All 58 complete snapshots matched their corresponding
 1.S-run snapshots byte for byte. There was no new setting, variant,
-cancel or restart difference. No 1.T hardware result yet.
+cancel or restart difference.
+
+### BODY 1.T camera result, 31 December 2026
+
+The owner confirmed the crop test passed after the 1.T update card was
+verified byte for byte on a read-only remount. The five decoded pairs
+above came from 1.S. The owner did not report separate 1.T results for
+lettering, first-frame behaviour, immediate review, ART 5 or sleep/wake.
 
 Two niced workers mutated numbers and operators in the JavaScript
 builder. Tests caught 166/180 (92.2%), including both allocation checks
@@ -302,7 +309,7 @@ none over 30. The mutation scope excludes the CLI wrapper.
 | `builds/e-p5-v27-aspects.json` (BODY 1.B) | `1570c55d9702744059f4ba63880da5a033e32fc6f0d5910de23a192e7283333c` | no | superseded, `16bc145`, full-frame failure |
 | `builds/e-p5-v27-aspects.json` (BODY 1.C) | `b7cd789f8aff870b848c15f5abbe8ca914dbb2e917ae938e6afb19e5b9754d21` | no | superseded, `baee561`; SCP showed 4:3 and OK badge was blank |
 | `builds/e-p5-v27-aspects-scp.json` (BODY 1.S) | `c1bc69098ee828fe6bba322624dc7d73cdc8c6272ae5cafc181bf2bcc19aa983` | yes | on camera, five pairs checked; lettering superseded, `a190caf` |
-| `builds/e-p5-v27-aspects-type.json` (BODY 1.T) | `ad95ba7c8449eb7dd59d7bb25ff1abe4d322093076543785f36c2b67f795267b` | yes | built, [camera test pending](../releases/e-p5-v27-aspects-scp-test.md) |
+| `builds/e-p5-v27-aspects-type.json` (BODY 1.T) | `ad95ba7c8449eb7dd59d7bb25ff1abe4d322093076543785f36c2b67f795267b` | yes | owner confirmed crops on camera, [test sheet](../releases/e-p5-v27-aspects-scp-test.md) |
 
 From the repository root with Python 3, the pinned om-emu submodule and
 Node under `build/node/bin`:

@@ -74,7 +74,8 @@ and a phone video of the screen from shutter release through review.
 
 The [aspect spec](../specs/issue-156-e-p5-aspects.md) records the five
 1.S camera pairs. They confirm saved dimensions and crop metadata.
-The 1.T displays have only been checked in the emulator.
+The owner confirmed the 1.T crop test on 31 December 2026. The individual
+display and restart checks above have no separate camera results.
 The emulator models video, sensor statistics and encoders. Its native
 file writers can prove metadata, but cannot show the real first frame,
 optical crop, decoded pixels, physical LCD scaling, lamp timing, playback

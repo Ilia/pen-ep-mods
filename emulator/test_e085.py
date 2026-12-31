@@ -17,6 +17,38 @@ class Reports(unittest.TestCase):
     stock = f"STAGE 2: PASS\nI2C | BC transactions 11\n[damage info]:Damage OFF : 823c\n{gate.DEFAULT}\nready"
     patched = f"STAGE 2: PASS\nI2C | BC transactions 0\n{gate.DEFAULT}\nready"
 
+    def test_camera_faults_use_decoded_candidate_then_the_whole_image(self):
+        main = bytearray(0x47DBEA)
+        main[-10:] = "2.7\0\0".encode("utf-16le")
+        with tempfile.TemporaryDirectory() as directory:
+            image = Path(directory) / "candidate.BIN"
+            image.write_bytes(b"packed")
+            calls = []
+
+            def record(path, variable, tests):
+                calls.append((variable, path.read_bytes(), next(iter(tests.values()))))
+
+            with patch.object(gate, "run_replays", side_effect=record), patch.object(gate, "sha256") as digest:
+                for pin in (gate.SIX_SLOT_IMAGE,
+                            "60adc1fca9e1afd7a30f9878a135e52b275365c2108cdb55d73353b547790ad0",
+                            "7d67e18a563ea34c76b31ba8ac91b9e1862cf8886ff085699b1bc4a8b1dbdec8"):
+                    digest.return_value.hexdigest.return_value = pin
+                    gate.check_camera_faults(main, image)
+                digest.return_value.hexdigest.return_value = "unknown"
+                gate.check_camera_faults(bytes(len(main)), image)
+                self.assertEqual(calls, [])
+                gate.check_camera_faults(main, image)
+            self.assertEqual([name for _, _, name in calls], [
+                "E085: peaking follows the positioned TFT image through all nine aspects",
+                "E085: portrait padding cannot close the focus frame",
+                "E085: discard stale marks on a flip and restore full-buffer sampling",
+                "E085 focus: a null native frame during HALF must not hide the MF meter",
+                "E085: ART cannot lose expiry when MOV restores interrupts",
+                "E085: ART, Image Aspect and shutter review with all five aids",
+            ])
+            self.assertEqual([(var, data) for var, data, _ in calls],
+                             [("E085_POSITION_MAIN", main)] * 5 + [("E085_ART_TRIAL_IMAGE", b"packed")])
+
     def test_stabiliser_hooks_cannot_be_mixed_with_a_fixed_bypass(self):
         stock = bytearray(0x280000)
         stock[0x10ADEE] = 1

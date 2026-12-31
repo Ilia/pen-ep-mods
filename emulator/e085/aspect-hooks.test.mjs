@@ -18,8 +18,12 @@ test('E085: the extended BODY label and installed serializer must agree', () => 
   revisions.Q = overlayCode('count');
   revisions.ten = overlayCode('ten');
   revisions.latest = overlayCode('ten-count');
-  for (const image of [...'WLCVSTOMBZGHJKNRUXDQ', '2.7', 'ten', 'latest']) {
-    const version = image === 'ten' || image === 'latest' ? '2.7' : image;
+  revisions.position = overlayCode('ten-position');
+  for (const image of [...'WLCVSTOMBZGHJKNRUXDQ', '2.7', 'ten', 'latest', 'position']) checkRevision(image);
+
+  function checkRevision(image) {
+    const bankedCount = ['latest', 'position'].includes(image);
+    const version = image === 'ten' || bankedCount ? '2.7' : image;
     const linked = revisions[image] ?? revisions.H;
     const combined = ['2.7', 'G', 'H', 'J', 'K', 'N', 'R', 'U', 'X', 'D', 'Q'].includes(version);
     const label = combined ? 'Z' : version;
@@ -38,7 +42,7 @@ test('E085: the extended BODY label and installed serializer must agree', () => 
     const shot = Buffer.from('TOMBZ'.includes(label) ? 'dc2c3b2e00cbcbcbcb' : '900026633af16af052', 'hex');
     const live = Buffer.from('TOMBZ'.includes(label) ? 'dc5cb01d00cbcb' : 'f852509053f178', 'hex');
     const marker = Buffer.from(version === '2.7' ? '2.7\0\0' : `%X.${version}\0`, 'utf16le');
-    const smooth = version === 'D' || version === 'Q' || image === 'latest';
+    const smooth = version === 'D' || version === 'Q' || bankedCount;
     const bracket = Buffer.from(smooth ? 'dd8fa9a5fff028' : 'dd7ffdfcfff028', 'hex');
     const frameInput = Buffer.from(smooth ? 'dca2d91d00' : '70a000c819', 'hex');
     const e = {
@@ -54,7 +58,7 @@ test('E085: the extended BODY label and installed serializer must agree', () => 
     assert.equal(liveControls(e), !!revisions[image]);
     assert.equal(frameMeter(e), version === 'X' || smooth);
     assert.equal(smoothMeter(e), smooth);
-    assert.equal(labelStyle(e), version === 'Q' || image === 'latest' ? 'count' : ['X', 'D'].includes(version) ? 'outlined' : 'boxed');
+    assert.equal(labelStyle(e), style(version, bankedCount));
     if (smooth) {
       bracket[1] ^= 1;
       assert.throws(() => checkExtendedBody(e), /MF bracket call/);
@@ -63,17 +67,28 @@ test('E085: the extended BODY label and installed serializer must agree', () => 
       assert.throws(() => checkExtendedBody(e), /MF layer branch/);
       frameInput[1] ^= 1;
     }
-    if (revisions[image]) {
-      for (const at of [0x20e, linked.length - 1]) {
-        linked[at] ^= 1;
-        assert.throws(() => checkExtendedBody(e), /overlay/);
-        linked[at] ^= 1;
-      }
-      marker.write(image === 'latest' ? '%X.Q\0' : image === 'ten' ? '%X.H\0' : '%X.G\0', 'utf16le');
-      assert.throws(() => checkExtendedBody(e), /film BODY marker/);
-      marker.write(version === '2.7' ? '2.7\0\0' : `%X.${version}\0`, 'utf16le');
+    if (revisions[image]) checkLinked(e, linked, marker, image, bankedCount, version);
+    rejectChanges(e, [bytes, output, marker, prepare, prologue]);
+  }
+
+  function style(version, bankedCount) {
+    if (version === 'Q' || bankedCount) return 'count';
+    return ['X', 'D'].includes(version) ? 'outlined' : 'boxed';
+  }
+
+  function checkLinked(e, linked, marker, image, bankedCount, version) {
+    for (const at of [0x20e, linked.length - 1]) {
+      linked[at] ^= 1;
+      assert.throws(() => checkExtendedBody(e), /overlay/);
+      linked[at] ^= 1;
     }
-    for (const field of [bytes, output, marker, prepare, prologue]) {
+    marker.write(bankedCount ? '%X.Q\0' : image === 'ten' ? '%X.H\0' : '%X.G\0', 'utf16le');
+    assert.throws(() => checkExtendedBody(e), /film BODY marker/);
+    marker.write(version === '2.7' ? '2.7\0\0' : `%X.${version}\0`, 'utf16le');
+  }
+
+  function rejectChanges(e, fields) {
+    for (const field of fields) {
       for (let i = 0; i < field.length; i++) {
         field[i] ^= 1;
         assert.throws(() => checkExtendedBody(e), { code: 'ERR_ASSERTION' });

@@ -7,6 +7,10 @@ static const byte advance[] __attribute__((section(".widths"))) = {
     8,8,4,8,7,4,8,4,6,6,4,4,8,
     4  /* Space or unsupported character, including the shared edge. */
 };
+#ifdef TFT_ORIGIN
+/* Use the gap after the Fn selector so the MOV and AF entries stay fixed. */
+__attribute__((section(".figures")))
+#endif
 static const byte figures[][12] = {
     {12,30,51,51,51,51,51,51,51,51,30,12},
     {12,12,14,15,15,12,12,12,12,12,12,12},

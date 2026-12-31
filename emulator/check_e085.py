@@ -146,6 +146,33 @@ def combined_body(main: bytes) -> bool:
     return main[0x47DBE0:0x47DBEA] == "2.7\0\0".encode("utf-16le")
 
 
+def check_camera_faults(main: bytes, image: Path) -> None:
+    # Only the exact six-slot, first ten-slot and on-camera images predate
+    # these checks. A broken hook must not select the archived test set.
+    if not combined_body(main) or sha256(image.read_bytes()).hexdigest() in {
+        SIX_SLOT_IMAGE,
+        "60adc1fca9e1afd7a30f9878a135e52b275365c2108cdb55d73353b547790ad0",
+        "7d67e18a563ea34c76b31ba8ac91b9e1862cf8886ff085699b1bc4a8b1dbdec8",
+    }:
+        return
+    with tempfile.NamedTemporaryFile(dir=ROOT / "build") as data:
+        data.write(main)
+        data.flush()
+        for name in ("peaking follows the positioned TFT image through all nine aspects",
+                     "portrait padding cannot close the focus frame",
+                     "discard stale marks on a flip and restore full-buffer sampling"):
+            run_replays(Path(data.name), "E085_POSITION_MAIN", {"overlay-abi.test.mjs": "E085: " + name})
+        run_replays(Path(data.name), "E085_POSITION_MAIN", {
+            "overlay-abi.test.mjs": "E085 focus: a null native frame during HALF must not hide the MF meter",
+        })
+        run_replays(Path(data.name), "E085_POSITION_MAIN", {
+            "preview-timer.test.mjs": "E085: ART cannot lose expiry when MOV restores interrupts",
+        })
+    run_replays(image, "E085_ART_TRIAL_IMAGE", {
+        "actions.test.mjs": "E085: ART, Image Aspect and shutter review with all five aids",
+    })
+
+
 def controls_trial(main: bytes) -> str:
     for version in ("G", "H", "J", "K", "N", "R", "U", "X", "D", "Q"):
         if main[0x47DBE0:0x47DBEA] == f"%X.{version}\0".encode("utf-16le"):
@@ -340,6 +367,7 @@ def main() -> int:
     if development_body(pbl[0].code, "IEAFWLCVSTOMBZ") and mode != "setting":
         raise SystemExit("development build missing setting-controlled stabiliser")
     check_loadprobe(sbl[0].code, pbl[0].code, mode, patched)
+    check_camera_faults(pbl[0].code, patched)
     check_buttons(sbl[0].code, pbl[0].code, patched)
     check_descriptions(sbl[0].code, pbl[0].code, patched)
     check_aspects(sbl[0].code, pbl[0].code, patched)

@@ -21,6 +21,8 @@ get_source = 0x6e734fcb;
 get_class = 0x6e86b820;
 after_mark = 0x6ebc88cb;
 SECTIONS {
+    .figures 0x6ea6cd80 : { *(.figures) }
+    ASSERT(SIZEOF(.figures) <= 0x280, "E085 digits overlap the MOV hook")
     . = 0x6ea6d000;
     .overlay : { *(.text*) *(.rodata*) }
     ASSERT(. <= 0x6ea71000, "E085 overlay overlaps the menu hooks")

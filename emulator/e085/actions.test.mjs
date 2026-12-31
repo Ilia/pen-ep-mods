@@ -13,6 +13,7 @@ import { checkGrid, checkRow } from './control-panel.mjs';
 import { startWindow } from './start-window.mjs';
 import { liveMechanism } from './camtop.mjs';
 import { lcdMarks } from './film-text.mjs';
+import { checkReview, reviewTrace } from './recview.mjs';
 
 const image = process.env.E085_ACTIONS_IMAGE;
 const cold = process.env.E085_COLD_IMAGE;
@@ -106,6 +107,86 @@ function pick(lab) {
   keys(lab, 'UP OK', '957d645fecb8b8bb2af8009e71be459f1d3156977573b7f8bf76a009a7494d1e');
   assignments(lab, 169, 392);
   press(lab, 'HALF');
+}
+
+// The individual preview checks start with the aids off. Exercise the
+// same live stream across changes to both Fn selections and shot review.
+const trial = process.env.E085_ART_TRIAL_IMAGE;
+if (trial) test('E085: ART, Image Aspect and shutter review with all five aids', async () => {
+  const lab = await liveMechanism(trial, { battery: true });
+  const { e } = lab;
+  pick(lab);
+  dial(lab, 'A');
+  for (const id of [7040, 7041, 7042, 7043, 7045]) enableAid(lab, id);
+  keys(lab, 'OK DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN RIGHT RIGHT OK');
+  const scene = Buffer.alloc(1600 * 480, 128);
+  for (let y = 0; y < 480; y++) {
+    for (let x = 0; x < 640; x++) scene[y * 1600 + 2 * x] = x < 320 ? 252 : (y % 2 ? 200 : 64);
+  }
+  let shots = 0;
+  for (const [i, aspect] of [1, 3, 2, 4, 9, 5, 6, 8, 7, 1, 1].entries()) {
+    const mode = i === 10 ? 2 : 100 + i;
+    if (i > 0 && i < 10) press(lab, 'CUSTOM2');
+    press(lab, 'CUSTOM');
+    advance(lab, 2100);
+    const steps = i === 0 ? 5 : i === 10 ? 3 : 1;
+    for (let j = 0; j < steps; j++) press(lab, 'RIGHT');
+    press(lab, 'OK');
+    advance(lab, 2100);
+    press(lab, 'HALF');
+    for (const frame of [0xada76300, 0xadb66300, 0xad986300]) e.wr(frame, scene);
+    advance(lab, 350);
+    checkTrial(lab, mode, aspect);
+    if ([101, 106, 109].includes(mode)) {
+      const trace = reviewTrace(lab);
+      try { press(lab, 'SHUTTER'); } finally { trace.stop(); }
+      checkReview(e, trace);
+      const files = listFat(e.card.img).filter(f => f.path.startsWith('/DCIM/'));
+      assert.equal(files.length, ++shots);
+      const [w, h, name] = mode === 101 ? [4032, 2272, 'PRO-MIST']
+        : mode === 106 ? [4032, 2016] : [4032, 3024];
+      checkPhoto(files.find(f => f.path.endsWith(`000${shots}.JPG`)), w, h, name);
+      checkTrial(lab, mode, aspect);
+    }
+  }
+  assignments(lab, 169, 392);
+});
+
+function checkTrial(lab, mode, aspect) {
+  const { e, cpu, frames } = lab;
+  const hook = e.hooks.get(A.lvWaitRet), original = hook.fn;
+  const start = frames.commands;
+  let previous, last = e.labMs(), longest = 0, changes = 0;
+  hook.fn = (...args) => {
+    if (cpu.R[0] & 1) {
+      const frame = e.r32(0x6034cb10);
+      assert.equal(e.store.get(0x9a900038), frame);
+      assert.ok(e.store.get(0x9a900030) & 32);
+      if (previous !== frame) {
+        longest = Math.max(longest, e.labMs() - last);
+        last = e.labMs();
+        previous = frame;
+        changes++;
+      }
+    }
+    return original(...args);
+  };
+  try { advance(lab, 2000); } finally { hook.fn = original; }
+  longest = Math.max(longest, e.labMs() - last);
+  const s = capture(lab);
+  assert.deepEqual([s.guiSuper, s.guiState, s.picture, s.aspect], [2, 3, mode, aspect]);
+  for (const id of [35, 7040, 7041, 7042, 7043, 7044, 7045]) {
+    const value = callAt(lab, A.info, CALL.info, { 0: id });
+    assert.deepEqual([value.ok, value.d0], [true, Number(id !== 7044)], `setting ${id}`);
+  }
+  const plane = e.store.get(0x9a900040);
+  assert.ok([0xaea80000, 0xaea9a400].includes(plane) && (e.store.get(0x9a900030) & 8));
+  const data = e.rd(plane, 448 * 240);
+  assert.ok(data.includes(5) && data.includes(6), 'peaking and Zebra must both be drawing');
+  assert.equal(e.r32(0x6ea75020), (aspect << 8) | 5);
+  assert.equal(frames.requests, frames.replies);
+  console.log({ mode, aspect, changes, longest, commands: frames.commands - start });
+  assert.ok(changes >= 100 && longest < 40 && frames.commands - start >= 300, 'live preview stalled');
 }
 
 function combined({ e }) {

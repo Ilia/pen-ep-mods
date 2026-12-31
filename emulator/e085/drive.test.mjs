@@ -124,10 +124,12 @@ function checkEffect(lab, mode, code) {
     if (cpu.R[0] & 1) cycles.push([]);
     return original(...args);
   };
-  setProbes([0x6e89d232, 0x6e89d24d, 0x6e89d252], pc => {
+  const timer = e.r8(0x6e89d232) === 0xfc ? 0x6e89d238 : 0x6e89d232;
+  setProbes([timer, 0x6e89d24d, 0x6e89d252], pc => {
     const cycle = cycles.at(-1);
     assert.ok(cycle, 'preview activity before first MOV wake');
-    if (pc === 0x6e89d232) {
+    if (pc === timer) {
+      if (timer === 0x6e89d238) assert.equal(e.r8(0x60605fae), 1, 'busy before arming the timer');
       assert.equal(cpu.R[1], 0, `Picture Mode ${mode} timer`);
       cycle.push('timer');
     } else if (pc === 0x6e89d24d) {

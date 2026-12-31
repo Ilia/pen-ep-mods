@@ -48,7 +48,7 @@ function lookCard() {
 }
 
 function checkReader({ e }, file) {
-  if (file === base) assert.deepEqual([...e.rd(0x6ea78810, 3)], [0, 0, 0]);
+  if (file === base && !process.env.E085_TEN_BASELINE) assert.deepEqual([...e.rd(0x6ea78810, 3)], [0, 0, 0]);
   else assert.deepEqual([0, 4, 8].map(i => e.r32(0xaea71900 + i)), [0xaea71b00, 1, 1023]);
 }
 

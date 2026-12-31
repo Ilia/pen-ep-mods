@@ -852,7 +852,7 @@ function checkResetCopy(rom, copied, running) {
   const marks = marker === '%X.Z\0';
   if (marker === '2.7\0\0') {
     const call = expected.toString('hex', 0x6ea6d003 - extension, 0x6ea6d00a - extension);
-    menuStartup(expected, call === 'dd930200000000' ? 44 : 40);
+    menuStartup(expected, ['dd930200000000', 'ddc30200000000'].includes(call) ? 44 : 40);
   }
   if (marks || ['%X.G\0', '%X.H\0', '%X.J\0', '%X.K\0', '%X.N\0', '%X.R\0', '%X.U\0', '%X.X\0'].includes(marker)) menuStartup(expected, 40);
   if (marker === '2.7\0\0') {
@@ -870,9 +870,12 @@ function checkResetCopy(rom, copied, running) {
   assert.ok(running.equals(expected), 'unexpected writes after segment-1 reset copy');
 }
 
-for (const [version, size] of [['B', 32], ['Z', 40], ['G', 40], ['H', 40], ['J', 40], ['K', 40], ['N', 40], ['R', 40], ['U', 40], ['X', 40], ['D', 44], ['Q', 44], ['2.7', 40], ['2.7', 44]]) test(`menu reset permits only native row links, five AC samples and expected reader writes (${version}, ${size} bytes)`, () => {
+for (const [version, size, call] of [
+  ['B', 32], ['Z', 40], ['G', 40], ['H', 40], ['J', 40], ['K', 40], ['N', 40], ['R', 40],
+  ['U', 40], ['X', 40], ['D', 44], ['Q', 44], ['2.7', 40], ['2.7', 44, 'dd930200000000'], ['2.7', 44, 'ddc30200000000'],
+]) test(`menu reset permits only native row links, five AC samples and expected reader writes (${version}, ${size} bytes${call ? ', ' + call : ''})`, () => {
   const rom = Buffer.alloc(copyEnd - BASE);
-  if (version === '2.7' && size === 44) rom.write('dd930200000000', 0x6ea6d003 - BASE, 'hex');
+  if (call) rom.write(call, 0x6ea6d003 - BASE, 'hex');
   rom.write(version === '2.7' ? '2.7\0\0' : `%X.${version}\0`, 0x6ea7f000 - BASE, 'utf16le');
   rom.fill(255, 0x6ea75000 - BASE + size, 0x6ea75000 - BASE + 45);
   if (version === '2.7') rom.writeUInt32LE(0xaea71a00, 0x6ea71900 - BASE);

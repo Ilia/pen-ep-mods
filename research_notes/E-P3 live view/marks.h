@@ -5,7 +5,20 @@ extern struct marks_state {
     byte skip, coloured;
 } marks;
 
+#ifdef TFT_ORIGIN
+/* Bit 7 distinguishes positioned frames from full-buffer frames with
+   the same aspect. Reject a late flip, including on the HALF path. */
+static int current_origin(void)
+{
+    word config = marks.config;
+    if (!config) return 1;
+    return ORIGIN == (config & 0x80 ? origins[config >> 8] : 0);
+}
+
+static word options(word frame, unsigned aspect)
+#else
 static word options(word frame)
+#endif
 {
     if (frame != 0xada76300 && frame != 0xadb66300 && frame != 0xad986300) return 0;
     word focus = W(0x60575e04);
@@ -13,7 +26,11 @@ static word options(word frame)
     unsigned zebra = setting(7045);
     if (!colour && !zebra) return 0;
     unsigned level = colour ? setting(7044) : 0;
+#ifdef TFT_ORIGIN
+    if (!aspect) aspect = setting(392);
+#else
     unsigned aspect = setting(392);
+#endif
     if (aspect < 1 || aspect > 9) return 0;
     return colour | (zebra << 2) | (level << 4) | (aspect << 8);
 }
@@ -55,6 +72,10 @@ static void draw_marks(word plane, word frame, word config)
     static const byte margin_y[] = {0, 0, 10, 0, 0, 15, 27, 22, 0};
     unsigned index = (config >> 8) - 1; /* validated by options */
     unsigned left = margin_x[index], top = margin_y[index];
+#ifdef TFT_ORIGIN
+    /* Cell 10 samples column 35, one before the 4:3 origin. */
+    if (!index && (config & 0x80)) left = 11;
+#endif
 #else
     /* Archived builds leave two additional cells clear at each edge. */
     word rect = 0x6e9e1e78 + 10 * ((config >> 8) - 1);

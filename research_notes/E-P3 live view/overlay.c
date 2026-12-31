@@ -80,6 +80,19 @@ static void letter(volatile byte *out, unsigned c)
 #endif
 
 #ifdef WITH_METER
+#ifdef TFT_ORIGIN
+/* MOV writes the scaled image at (0, 0). DISPLAY centres it later.
+   The two halfwords are in video columns and full LCD rows. */
+#define ORIGIN W(0x6034cb7c)
+static const word origins[] = {
+    0, 36, 0, 38u << 16, 106, 50, 60u << 16, 108u << 16, 86u << 16, 160
+};
+
+static word displacement(word origin)
+{
+    return 2 * (origin & 65535) + 1600 * (origin >> 16);
+}
+#endif
 #include "meter.h"
 #endif
 #ifdef WITH_BATTERY
@@ -142,9 +155,23 @@ void prepare(void)
     }
 #else
     word frame = W(0x6034cb10);
+#ifdef TFT_ORIGIN
+    /* Take one snapshot for both samplers. A nonzero offset belonging
+       to the previous aspect must never become a frame address. */
+    word origin = ORIGIN;
+    unsigned aspect = origin ? setting(392) : 0;
+    if (origin && (aspect > 9 || origins[aspect] != origin)) {
+        active = 0;
+        return;
+    }
+    unsigned gauge = sample_meter(frame, origin);
+    word config = options(frame, aspect);
+    if (config && origin) config |= 0x80;
+#else
     unsigned gauge = sample_meter(frame);
 #ifdef WITH_MARKS
     word config = options(frame);
+#endif
 #endif
     if (slot >= 10 || !name[16 * slot]) {
 #ifdef WITH_MARKS
@@ -204,6 +231,9 @@ void prepare(void)
 #ifdef WITH_MARKS
     volatile word *p = (volatile word *)plane;
     for (unsigned i = 0; i < PITCH * HEIGHT / 4; i++) p[i] = 0;
+#ifdef TFT_ORIGIN
+    frame -= displacement(origin);
+#endif
     if (config) draw_marks(plane, frame, config);
     marks.config = config;
 #endif
@@ -235,6 +265,9 @@ word choose(word stock)
     word plane = active;
     if (plane != FRONT && plane != BACK) return stock;
     if (!shooting() || !displayed()) return stock;
+#ifdef TFT_ORIGIN
+    if (!current_origin()) return stock;
+#endif
     if (H(0x6067c59a) != 360 || stock != W(0x6034cb18)) return stock;
     if (!stock || (stock & 3)) return stock;
     const volatile word *row = (const volatile word *)stock;
@@ -258,6 +291,9 @@ __attribute__((section(".held"))) word held_frame(void)
     unsigned gauge = (previous >> 16) & 255;
     if (!gauge || gauge > METER_BAR + 1) return 0;
     if (!shooting() || !displayed() || H(0x6067c59a) != 360) return 0;
+#ifdef TFT_ORIGIN
+    if (!current_origin()) return 0;
+#endif
     word shown = lcd_address(0x9a900040);
     if (shown != FRONT && shown != BACK) return 0;
     if (active != plane) return 0;

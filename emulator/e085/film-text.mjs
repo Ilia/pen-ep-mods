@@ -68,8 +68,10 @@ function combinedMarker(version) {
 
 // The revised controls use sentence case. Select the LCD references
 // by the linked overlay, independently of the strings being tested.
+const bankCalls = ['dd930200000000', 'ddc30200000000'];
+
 export function liveControls(e) {
-  return ['dd070200000000', 'dd110200000000', 'dd930200000000', 'dd950200000000', 'dd970200000000'].includes(Buffer.from(e.rd(0x6ea6d003, 7)).toString('hex'));
+  return ['dd070200000000', 'dd110200000000', ...bankCalls, 'dd950200000000', 'dd970200000000'].includes(Buffer.from(e.rd(0x6ea6d003, 7)).toString('hex'));
 }
 
 // Several trials have the same prepare call. Identify the linked code
@@ -77,6 +79,7 @@ export function liveControls(e) {
 function lcdRevision(e) {
   const digest = n => createHash('sha256').update(e.rd(0x6ea6d000, n)).digest('hex');
   const count = digest(4049) === '6e9ffed95472ce3b4045cf974405a32413cd3da538f2c9127bb99422c752b0a9'
+    || digest(4044) === '15c8d8797ac8104070083cbda5896b20adcca1221dfb8e670f60a0990053acc1'
     || digest(4030) === '9faf220e12aaf38caa1cf27f2899a8500e3d49f7d148ce1d7149ccca0a7bc006';
   if (count || digest(3998) === 'efbeaa5243d11a11ed5cf99a88895d373212171a6fba05834ed45d2ef988b5f9') {
     assert.equal(Buffer.from(e.rd(0x6f013471, 7)).toString('hex'), 'dd8fa9a5fff028', 'MF bracket call');
@@ -114,7 +117,7 @@ export function labelStyle(e) {
 // prepare independently of the version printed by the firmware.
 function overlayBody(e) {
   const call = Buffer.from(e.rd(0x6ea6d003, 7)).toString('hex');
-  if (call === 'dd930200000000') {
+  if (bankCalls.includes(call)) {
     assert.equal(lcdRevision(e), 'count', 'banked count overlay');
     return 'bank';
   }

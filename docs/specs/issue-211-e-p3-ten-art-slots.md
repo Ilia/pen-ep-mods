@@ -53,8 +53,182 @@ active directory. The ready mask for all ten files is `0x3FF`.
 
 | Spec | Firmware SHA-256 | State |
 |---|---|---|
+| `builds/e-p3-v27-ten-position.json` | `42ff492d3be0972fc2f0197577e4c8514d05f18df945f0d035b89ce0e8cd3683` | Built, emulator passed. Awaiting camera review. |
 | `builds/e-p3-v27-ten-count.json` | `7d67e18a563ea34c76b31ba8ac91b9e1862cf8886ff085699b1bc4a8b1dbdec8` | On camera without LOOKS. ART stability and peaking position after aspect changes block release. |
 | `builds/e-p3-v27-ten.json` | `60adc1fca9e1afd7a30f9878a135e52b275365c2108cdb55d73353b547790ad0` | Emulator passed. Superseded (`89776df`), 1.H controls. |
+
+### Positioned aids and ART timer
+
+Use the same stock E085 1.6 and MN10300 toolchain as below. The builder
+checks the installed `e-p3-v27-ten-count.json` spec, the linked code,
+the stock bytes at every edit, overlap, the repack and the image pin.
+All three commands were checked. The last ran after the
+[settings comparison](#settings-contract-for-the-camera-corrections).
+
+```sh
+python3 -I tools/fetch.py e-p3
+python3 -I "research_notes/E-P3 live view/ten_position.py" builds/e-p3-v27-ten-position.json
+python3 -I tools/make.py builds/e-p3-v27-ten-position.json
+```
+
+Of 673 operations, 670 are identical to the installed image. The
+overlay uses the DISPLAY origin for peaking, Zebra and the meter.
+The glyphs now sit at `0x6EA6CD80`, between the Fn selector and MOV.
+The last edit reorders 23 bytes at `0x6E89D232`. MOV sets the busy
+byte before arming the timer, so a callback that already cleared it
+cannot be overwritten. Disassembly of the decoded candidate shows
+the calls at `0x6E89D238` and `0x6E89D240` still reach `0x6E64006D`
+and `0x6E623B40`. The dispatch at `0x6E89D24D` is unchanged.
+
+The [camera sheet](../releases/e-p3-v2.7-test.md) covers the reported
+faults. The new `preview-timer.test.mjs` reproduces a lost expiry on
+the installed image. The positioned TFT, portrait padding and late
+flip checks in `overlay-abi.test.mjs` exercise the sampling correction.
+
+The independently applied spec (SHA-256
+`d0f3d2e10a8cb98ef749ba0edd964d56fe8c9652a4b449b386c596486be724f1`)
+matched the pin. Decoded MAIN
+`0529a995e32476d840b2fd022c40120cbc737693ce6e2e4b00f2868c288bedc1`
+matched the installed MAIN with only the linked overlay and timer
+bytes substituted. The linked span at `0x6EA6CD80` is 4,684 bytes,
+including 640 bytes of glyphs and alignment. The original 1.Q/ten
+overlay still rebuilds to `9faf220e`. The builder tests passed on
+both revisions, as did 20 gate tests.
+
+The virtual updater installed `7d67e18a` → `42ff492d` and then
+`42ff492d` → `7d67e18a`. Both images display BODY 2.7. Both directions
+reported `TYPE_FIRMUP_WRITE_OK` and every flash block matched the
+destination image. This checks the guest updater with IS off, not a
+physical update.
+
+The all-five-aid replay passed on `42ff492d`: 1,678 frame changes in
+14 two-second samples, 4,716 command 7 requests and a maximum gap
+of 18.28 ms or less. PRO-MIST, Diorama and Dramatic Tone saved,
+reviewed and returned to shooting. The separate MAIN checks passed
+on both images, including 652 parameter stores, 28 full TIFF comparisons,
+18 brackets and 72 RAW Data Edit selections.
+
+The first packed run stopped on the default Fn test in M. The final
+HALF screen and the 40 samples followed the [stock +3 ms sequence](issue-201-e-p3-min-shutter.md)
+used for 1.D and 1.Q. All readings stayed at −3.0. Only the exact
+`42ff492d` pin joins that group. The test requires the full stock
+sequence, including all 14 key screens. The installed `7d67e18a`
+and unknown builds still require the zero-delay reference.
+
+The dedicated Fn replay passed at 0, 3, 17 and 101 ms. The complete
+rerun passed all 38 distinct replays with no skips, 10/10 boot and
+updater checks and 77/77 live-view checks. The load wrapper returned
+145 after a pause and resume. The inner runner checked the build's
+successful exit and image hash before printing its summary. The
+saved `build/e-p3-v27-ten-position/validation.log` independently
+confirmed the results. The local updater
+`build/e-p3-v27-ten-position/card/DCOLYMP/E0859999.BIN`, repacked file
+and private candidate all matched the pin. The [camera sheet](../releases/e-p3-v2.7-test.md)
+covers the remaining physical checks.
+
+#### ART timer expiry
+
+ART2 and ART5–10 still submit native processing jobs. These effects
+request zero delay, which the firmware schedules for **one** 10 ms
+tick. ART1, ART3 and ART4 do not use this timer. With `7d67e18a`,
+MOV registered its callback, restored interrupts, then wrote 1 to
+`0x60605FAE`. If the callback ran at the return from the restore,
+it cleared that byte before the write. There was then no timer left
+to clear it. MOV skipped dispatch until the byte at `0x60605FB4`
+wrapped, losing 255 updates.
+
+The test runs the guest timer service at `0x6E640428` with its own
+stack, once immediately on return from interrupt restore and, in a
+separate run, just before dispatch. It exercises the native counter
+and two timer ticks per skipped wake. The 50 and 85 ms controls
+skipped three and four wakes respectively with either ordering, on
+both images. With zero delay and early expiry the installed code
+skipped 255 and `42ff492d` skipped zero. With later expiry neither
+skipped a wake.
+
+In a separate live A-mode PRO-MIST replay, the same early tick on
+`7d67e18a` left only one dispatch in 60 wakes. Command 7 still ran
+172 times. The video gap spanned the end of that one-second sample
+(955 ms) and the start of the next (3,303 ms). Stock 1.6 kept its
+usual roughly 100 ms refresh. `42ff492d` dispatched, returned and
+changed the displayed buffer on all 60 wakes and on all 239 in the
+next four seconds. Its longest gap was 17.14 ms or less. No new error
+was logged. This reproduces a temporary freeze, not a confirmed cause
+of any longer lock-up, reboot or other instability on hardware.
+
+Two Live Control cycles through all ten slots and Natural changed
+the displayed buffer on 5,755/5,755 wakes over 96 sampled seconds.
+The longest gap was 17.38 ms or less. The longest single sample was
+eight seconds. Separately, at 0, 3, 10, 19, 32 and then 0 ms of
+simulated latency per IMG job, PRO-MIST's longest gaps were 17.07,
+17.11, 42.55, 78.12, 130.47 and 16.97 ms. All six samples kept
+Picture Mode 101 and GUI 2/3, without new errors or outstanding jobs.
+
+#### Positioned images
+
+The [positioning evidence](#which-rectangle-does-peaking-sample)
+distinguishes two legitimate layouts. With zero offsets keep the
+old sampling grid. For nonzero offsets, match the two DISPLAY
+halfwords to the selected aspect before translating an address.
+Invalidate cached marks on layout change and recheck placement at
+DISPLAY, including HALF. The 4:3 left edge starts at cell 11 on a
+positioned image: cell 10 would sample one column before the frame.
+
+Both peaking and Zebra missed the two targets or lit padding at all
+eight nonzero placements on `7d67e18a`. The meter reached 96/96 with
+a flat 3:4 subject and textured unused columns. On `42ff492d` each
+aid found both targets without marking padding through nine ratios
+and the return to 4:3. The meter stayed at zero on padding alone.
+The stale-placement check, three focus checks and five lettering
+checks passed. Image processing and timing on a real lens remain
+camera checks.
+
+For each ratio and each of the three video buffers, instruction
+probes recorded the addresses read by the meter (`0x6EA6D51B`,
+`0x6EA6D51D`, `0x6EA6D52B`) and marks (`0x6EA6D8DD`, `0x6EA6D8EE`,
+`0x6EA6D900`). All 1,540,512 luma reads, including right and lower
+neighbours, stayed inside the scaler output. The test used a flat
+scene so Zebra did not short-circuit the peaking comparisons.
+
+On the simulated lens path, the same centred 16×16 target produced
+80 peaking pixels with mean LCD position **(362, 240)** at every
+one of the ten Fn2 stops, including the return to 4:3. This matched
+the 3:2 control within one four-pixel cell of the target centre.
+On the installed image the mean moved to (186, 240) at 3:4 and
+(362, 132) at 65:24.
+
+To repeat the regressions, set `main` to MAIN decoded from the
+verified updater. The gate supplies the decoded bytes itself. The
+HALF check uses the native DISPLAY branch with no AF buffer and
+rejects the old marks plane if DISPLAY changes origin before commit.
+
+```sh
+E085_POSITION_MAIN="$main" build/node/bin/node --test --test-concurrency=1 --test-reporter=tap \
+  --test-name-pattern='positioned TFT image|portrait padding|discard stale marks|null native frame|cannot lose expiry' \
+  emulator/e085/overlay-abi.test.mjs emulator/e085/preview-timer.test.mjs
+python3 -I "research_notes/E-P3 live view/test_ten_position.py"
+python3 -I emulator/test_e085.py
+```
+
+#### Correction test quality
+
+The targeted runs caught 29/29 changes to the overlay C code, 6/6
+to glyph placement and linking, and 41/41 to the Python builders and
+gate. None survived. The C tests ran each changed binary in the guest
+against the positioned targets, portrait padding, late flips and HALF.
+The glyph checks used both link layouts. Maximum CRAP was 27.25 for C
+(`prepare`, 40 of 43 mapped source lines executed) and 20 for Python
+(`link`). Both were below 30.
+
+The JavaScript checks caught 153/153 targeted changes: 44 in the
+five-aid replay, 45 in the positioned-target fixture, 40 in the
+firmware checks, reader and timer replays, 18 in reset and revision
+recognition and six in stock timing selection. The timing fixture
+also rejected a mixed trace, an unknown build using the early blink
+and the installed build using the candidate's reference.
+Maximum JavaScript CRAP was 26 (`checkRevision`). Overall, 229/229
+targeted mutations were caught, with zero survivors and no measured
+function above 30.
 
 ### Combined 1.Q controls and ten-slot reader
 
@@ -147,6 +321,182 @@ Maximum CRAP was 20.05 for Python (`link`) and 21.08 for JavaScript
 coverage run on the staged updater also passed both RAW checks, including
 all 21 virtual files. The highest CRAP in that capture path was 12.89
 (`captureSeries`). Physical files still need checking after the trial.
+
+#### Camera follow-up: ART and Image Aspect
+
+On the installed `7d67e18a` build, the following replay uses a blank
+virtual card, A, MF and all five shooting aids. Fn1 selects ART1–10
+in turn and returns to Natural. Fn2 cycles all nine aspects and returns
+to 4:3. The replay half-presses after each selection. It takes single
+shots in PRO-MIST at 16:9, Diorama at 2:1 and Dramatic Tone at 4:3.
+
+```sh
+E085_ART_TRIAL_IMAGE=build/e-p3-v27-ten-count/card/DCOLYMP/E0859999.BIN \
+  build/node/bin/node --test --test-reporter=tap \
+  --test-name-pattern='ART, Image Aspect' emulator/e085/actions.test.mjs
+```
+
+For the control, repeat with `E085_ART_TRIAL_IMAGE` set to
+`../firmware-201/build/e-p3-v27-controls-count/card/DCOLYMP/E0859999.BIN`.
+Both builds produced three files with the expected dimensions and
+descriptions. Each exposure and review finished and the shooting
+controls returned. The following figures cover 14 two-second samples
+per image: 11 selections and three returns from review.
+
+| Image | Video buffer changes | Longest gap | Command 7 requests |
+|---|---:|---:|---:|
+| 1.Q (`650530d3`) | 1,680 | 20.52 ms | 4,712 |
+| 2.7 (`7d67e18a`) | 1,679 | 18.07 ms | 4,716 |
+
+Node reported one pass per image with no failures or skips. The load
+wrapper returned 145 after pausing and resuming the 2.7 run.
+
+In a separate Live Control comparison at 4:3 with the aids off, each
+image cycled twice through ART1–10 and Natural. Each cycle sampled
+PRO-MIST, Diorama and Dramatic Tone for eight seconds each and the
+other modes for three seconds each. HALF and MENU worked between
+cycles. Across 96 sampled seconds per image, the displayed buffer
+changed on all 5,755 MOV wakes on each build, with no mismatched
+video address or new error. The longest gaps were 17.32 ms on 1.Q
+and 17.27 ms on 2.7. Neither run spent more than eight seconds
+continuously measuring one effect.
+
+The five-aid replay checks Picture Mode, Image Aspect, focus mode, all six
+private aid getters, the displayed marks and the two Fn assignments.
+It does not compare a full settings report or measure continuous
+uptime. The emulator normally completes image processing immediately
+and does not render the sensor image. This run did not reproduce the
+camera instability. Seeing both peaking and Zebra in the overlay
+does not establish alignment with the scene.
+
+#### PRO-MIST with delayed image processing
+
+A separate probe compared stock 1.6 (`1fb43cbd`) and `7d67e18a`
+in A, Picture Mode 101, no look files and no aids. For each nonzero
+delay the probe let the native wait at `0x6E740BBD` run. It supplied
+result zero at request +104 and posted completion bit 2 through
+`0x6E62105F` after the stated delay **per IMG job**. At zero delay
+it used the lab's normal immediate completion. Each row covers
+1.5 seconds of preview, followed by 0.5 seconds to drain the jobs
+and a half-press between samples.
+
+| Delay per job | Stock buffer changes | Stock longest gap | 2.7 buffer changes | 2.7 longest gap |
+|---:|---:|---:|---:|---:|
+| 0 ms | 15 | 100.15 ms | 90 | 17.05 ms |
+| 3 ms | 15 | 100.10 ms | 90 | 17.06 ms |
+| 10 ms | 15 | 116.78 ms | 36 | 42.47 ms |
+| 19 ms | 16 | 150.15 ms | 20 | 78.55 ms |
+| 32 ms | 11 | 325.96 ms | 12 | 130.12 ms |
+| 0 ms again | 15 | 100.10 ms | 90 | 17.02 ms |
+
+With immediate completion the 2.7 guest entered the wait 360 times
+for 90 preview changes (270 type 0 and 90 type 5), compared with 60
+waits for 15 changes on stock. Both slowed under delay and recovered
+when it was removed. No injected completion remained after the drain,
+no new error was logged and both stayed in shooting with mode 101.
+This checks recovery from short, uniform delays. It does not measure
+the camera's processing time or exclude a longer-term stall.
+
+#### Which rectangle does peaking sample?
+
+The no-lens chart replay matched 1.Q at all ten stops (nine aspects
+and the return to 4:3): the same sampled registers, working windows,
+mark positions and pixel counts. Texture outside the rectangles at
+`0x6E9E1E78` lit peaking in five wide aspects on both builds. Those
+rectangles were the wrong reference for the LCD. For instance, 3:2
+has a 640×426 working window at (0, 27), but
+its output fills the 640×480 TFT grid. Some of that texture would
+be visible on the LCD.
+
+In the live trace, MOV at `0x6E8AD020` calculated the following sizes
+at job offsets 156 and 158. The two preceding halfwords were zero.
+At `0x6E8AD1D1` MOV passed the offsets separately to the flip setter.
+
+| Image Aspect | Scaler output | Flip x, y |
+|---|---:|---:|
+| 4:3 | 568×480 | 36, 0 |
+| 3:2 | 640×480 | 0, 0 |
+| 16:9 | 640×404 | 0, 38 |
+| 6:6 | 426×480 | 106, 0 |
+| 5:4 | 540×480 | 50, 0 |
+| 2:1 | 640×360 | 0, 60 |
+| 65:24 | 640×264 | 0, 108 |
+| 21:9 | 640×308 | 0, 86 |
+| 3:4 | 320×480 | 160, 0 |
+
+The no-lens replay also reached `0x6E89E18F`, which submitted zero
+offsets. At `0x6E888A5D` the trace saw only zero offsets. The scaler
+calculation alone therefore cannot establish the position of the
+image on the owner's camera.
+
+To exercise the other path on `7d67e18a`, a diagnostic probe at
+`0x6E89DD02` substituted 1 for the lens service result byte at
+`sp + 264` only when that byte and `sp + 221` were both zero.
+This selected processing at `0x6E89E130` instead of the zero-offset
+fallback. The probe did not set any dimensions, flip entries or
+LCD registers. The firmware passed the offsets above to DISPLAY for
+all nine ratios and returned to (36, 0) at 4:3.
+
+For every stop, `0x6034CB7C/7E` held x and y. The high half of
+`0x9A9000A4` was 122 + x, both halves of `0x9A9000A8` were 38 + y,
+and the scan dimensions were 640 − x by 480 − y. The offsets move
+the image on screen; they do not move its first sample in memory.
+Ignoring them predicts marks **above** the subject by 38 rows at
+16:9 or 108 at 65:24, and **left** by 180 LCD pixels at 3:4.
+3:2 is the zero-offset control. The lens result was simulated. These
+are predictions for that path, not measurements of the owner's LCD.
+
+On the same path a 16×16 synthetic target centred at LCD (360, 240)
+gave mean peaking coordinates (362, 240) at 3:2, (362, 204) at 16:9,
+(362, 132) at 65:24 and (186, 240) at 3:4. At 3:4 only 48 of the
+usual 80 overlay pixels remained inside the mask. At 4:3 the mean
+was (322, 240), both before and after cycling through the other ratios.
+This reproduces displacement with the installed code. The test supplied
+the image pixels because the lab does not implement the image engine.
+
+#### Settings contract for the camera corrections
+
+Compare the exact candidate with the installed `7d67e18a` from identical
+flash and card inputs. Expect **no differences between builds** in any
+of the five columns of the 616 report rows or in getters 7040–7045.
+Repeat the two comparisons below with the installed image as baseline.
+Both builds must select all ten files on both boots in the SD case.
+Keep the reviewed menu and ART transitions, including cancellation,
+reversal and flash-only restart. Run the reports separately from the
+timing measurements. The positioned-target fixture runs isolated guest
+routines with supplied settings; it cannot export a settings report.
+
+**Result:** `42ff492d` matched `7d67e18a` at all 30 paired checkpoints.
+The two replays produced 60 complete reports with no unexpected
+differences in the 616 rows or six private getters. Without look files
+all 16 pairs passed, including cancellation and restart. With ten files
+the reader published mask `0x3ff` on both boots of both images. All
+14 pairs and 26 within-build transitions passed, including reversing
+the last selection and restarting from saved flash. The expected
+changes are listed in the [earlier comparison](#settings-1q-versus-the-combined-build).
+
+```sh
+export PEN_CAMERA=../firmware/camera/pen_camera.py
+export E085_SETTINGS_BASELINE=build/e-p3-v27-ten-count/card/DCOLYMP/E0859999.BIN
+E085_MENU_IMAGE="$candidate" build/node/bin/node --test --test-reporter=tap \
+  --test-name-pattern='Zebra settings match' emulator/e085/custom-menu.test.mjs
+E085_TEN_BASELINE=1 E085_TEN_IMAGE="$candidate" build/node/bin/node --test --test-reporter=tap \
+  --test-name-pattern='all ten SD looks preserve' emulator/e085/mist-settings.test.mjs
+```
+
+Here `candidate` is the private copy of `42ff492d` from applying the
+verified spec before staging. For the additional Fn2 comparison use A,
+Natural, MF, Peaking on, the other private settings off and no look
+files. Check 4:3 → 16:9 → 3:2 → 6:6 → 3:4 → 5:4 → 2:1 → 21:9 →
+65:24 → 4:3. The installed baseline changed only Image Aspect (392)
+on each of its nine transitions. The five values changed from
+`[old, old, 1, 1, 0]` to `[new, new, 1, 1, 0]` in the code sequence
+`1, 3, 2, 4, 9, 5, 6, 8, 7, 1`. The candidate matched all nine
+transitions and all ten paired reports byte for byte. The SHA-256 of
+the ten concatenated `pen_camera.py snapshot` outputs in that order
+was `29953461e78df2ec70c4caa0e52c2d53c7b36d7987861c81fad169e972a85c35`
+on each build. The six private getters stayed `0,0,0,1,0,0`.
+Together the three scenarios covered 40 pairs and 80 complete reports.
 
 #### Settings: 1.Q versus the combined build
 

@@ -56,7 +56,11 @@ static unsigned travel(unsigned target)
 #endif
 
 /* Return zero for hidden. A visible minimum reading has key 1. */
+#ifdef TFT_ORIGIN
+static unsigned sample_meter(word frame, word origin)
+#else
 static unsigned sample_meter(word frame)
+#endif
 {
     word focus = W(0x60575e04);
     if (!focus || B(focus + 5) != 1 ||
@@ -69,6 +73,12 @@ static unsigned sample_meter(word frame)
     }
     meter.skip ^= 1;
     if (meter.skip) {
+#ifdef TFT_ORIGIN
+        /* Centre the same 256-column window at video column 320
+           before undoing DISPLAY's translation. Keep the original
+           sampling grid when MOV supplies the full buffer. */
+        if (origin) frame -= displacement(origin) + 2 * 40;
+#endif
         unsigned raw = contrast(frame);
 #ifdef SMOOTH_METER
         raw = filtered(raw);

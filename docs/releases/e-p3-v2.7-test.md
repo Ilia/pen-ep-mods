@@ -2,16 +2,45 @@
 
 ## Grouped camera trials
 
-**Camera trial in progress: BODY 2.7** with [1.Q controls and ten SD slots](../specs/issue-211-e-p3-ten-art-slots.md#combined-1q-controls-and-ten-slot-reader).
-The installed build is `7d67e18a`, without `LOOKS`. The earlier ten-slot
-image also displays 2.7. Keep IS OFF, English and RAW + JPEG.
+**Ready for camera review: BODY 2.7** with [positioned aids and the ART timer correction](../specs/issue-211-e-p3-ten-art-slots.md#positioned-aids-and-art-timer).
+The local updater is `42ff492d`. The camera still has `7d67e18a`,
+without `LOOKS`. Both display 2.7. Keep IS OFF, English and RAW + JPEG.
 
 **Camera results:** Both Fn buttons, Zebra, peaking levels, peaking
 colours, Battery % and Film name work as expected. The owner reports
 that peaking moves off the subject when changing Image Aspect and
 that ART filters become unstable over time. Both findings block release.
-If either recurs, note the two ratios or the ART slot, elapsed time,
-symptom and last action.
+If ART becomes unstable, note the slot, elapsed time, last action and
+whether only the picture stops or the buttons stop responding too.
+If it recovers, note roughly how long that takes.
+
+For peaking, keep a sharp vertical and horizontal edge at the centre
+of the screen in MF. Compare 3:2, 16:9 and 3:4, then return to 3:2.
+Note the lens, Picture Mode and whether the marks move up, down,
+left or right relative to the edge.
+
+**Checked on the computer, not on a camera:** The new updater passed
+38 firmware replays, 10/10 boot and updater checks and 77/77 live-view
+checks. On the installed image, an early timer
+callback in the PRO-MIST replay stopped preview updates for about
+4.25 seconds while camera requests continued. The positioned TFT test
+also displaced peaking and Zebra. In the portrait padding test the
+focus frame closed on a blank subject. Under the same forced timing
+`42ff492d` refreshed on all 299 wakes. It passed the two-target test
+at all nine ratios, ignored the unused columns and [matched the installed
+settings](../specs/issue-211-e-p3-ten-art-slots.md#settings-contract-for-the-camera-corrections)
+at 40 paired checkpoints, including all nine Fn2 transitions. The
+simulated lens replay kept the same target at (362, 240) throughout.
+The emulator controls the timer phase and supplies pixels. Physical
+timing and the actual lens path still need confirmation.
+
+For the corrected build, start without `LOOKS`. Repeat the ART setup
+that became unstable, for at least as long as it took to show the
+fault. If the setup is unknown, try PRO-MIST with a moving subject,
+half-press, take one picture and check the return from review. Repeat
+the edge comparison above with peaking and then Zebra on a bright
+edge. At 3:4, check that moving detail outside the frame does not
+close the focus rectangle on a blank subject.
 
 1. Without `LOOKS`, use A, 3:2 and ORANGE & TEAL for any remaining
    [focus checks](#body-1d-smooth-focus-frame). Check Face Priority
@@ -29,15 +58,21 @@ symptom and last action.
 Stop on a blank display, restart loop, unresponsive controls or failed
 save. Note the last action, file name and which looks were present.
 
-**Checked on the computer, not on a camera:** The combined updater
+**Earlier comparison:** The installed `7d67e18a` updater
 passed 32 firmware replays, 10/10 boot and updater checks and 77/77
 live-view checks. [The stored settings matched 1.Q](../specs/issue-211-e-p3-ten-art-slots.md#settings-1q-versus-the-combined-build)
 at 16 checkpoints without look files and 14 more with all ten files.
-Both runs included a restart from saved flash. The emulator cannot
+Both runs included a restart from saved flash. The [combined ART and
+Image Aspect replay](../specs/issue-211-e-p3-ten-art-slots.md#camera-follow-up-art-and-image-aspect)
+also returned to shooting after three saves with all five aids on.
+It did not reproduce the instability. With simulated delays, PRO-MIST
+slowed and recovered on both stock and 2.7. The emulator cannot
 measure the physical card's timing or the time the camera takes to
 process an ART frame. The LCD replay draws the overlays on a flat
 background, so a passing crop mask does not establish that peaking
-lines up with the subject.
+lines up with the subject. [The lens-processing path](../specs/issue-211-e-p3-ten-art-slots.md#which-rectangle-does-peaking-sample)
+uses different display offsets from the no-lens replay. A simulated
+lens result cannot confirm which path the camera takes.
 
 ### Earlier trials
 

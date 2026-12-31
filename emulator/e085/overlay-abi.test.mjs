@@ -9,6 +9,7 @@ import { checkMeter } from './meter.mjs';
 import { checkBattery } from './percentage.mjs';
 import { display } from './screen.mjs';
 import { callBytes } from './frames.mjs';
+import { BASE, ROM_LEN } from './lv.mjs';
 import { R, S, PC, SP, MDR } from '../../third_party/om-emu/emu/src/core/cpu.mjs';
 import { resetInterp, run, setBreakpoints, RUN_BP, RUN_LIMIT } from '../../third_party/om-emu/emu/src/core/interp.mjs';
 import { initMemory, addRegion, DRAM_OFF, K_RAM, dbgWrite, dbgRead, st8, st16, st32, ld32 } from '../../third_party/om-emu/emu/src/core/mem.mjs';
@@ -125,6 +126,12 @@ function readSettings(step, mode, settings, duringDraw) {
   }
   if (settings.length === 3) assert.deepEqual(seen.sort(), [0, 1, 2]);
   else {
+    if (seen.length === 3 && seen.includes(6)) {
+      assert.deepEqual(seen, [0, 2, 6], 'invalid position');
+      assert.equal(ld32(active), 0);
+      assert.notEqual(ld32(0x6034cb7c), 0);
+      return;
+    }
     const known = [video, 0xadb66300, 0xad986300].includes(ld32(img1) >>> 0);
     assert.equal(seen.includes(5), known, 'read zebra only for known video buffers');
     for (const index of [0, 2]) assert.ok(seen.includes(index));
@@ -620,11 +627,13 @@ function initMarks(image = marks, ops) {
 }
 
 function initFrame(revision = 'frame') {
-  const build = revision === 'ten-count' ? revision : `controls-${revision}`;
+  const build = revision.startsWith('ten-') ? revision : `controls-${revision}`;
   const spec = JSON.parse(readFileSync(new URL(`../../builds/e-p3-v27-${build}.json`, import.meta.url)));
   const ops = spec.ops.filter(op => op.block === 0).map(op => ({ ...op, at: 0x6e601420 + Number(op.offset) }));
   initMarks(Buffer.from(ops.find(op => op.at === tick).new, 'hex'), ops);
-  if (revision === 'ten-count') {
+  if (revision.startsWith('ten-')) {
+    const figures = ops.find(op => op.at === 0x6ea6cd80);
+    if (figures) dbgWrite(figures.at, Buffer.from(figures.new, 'hex'));
     for (const at of [0x6ea71900, 0x6ea71a00, 0x6ea71b00, 0x6ea71c00, 0x6ea73200])
       dbgWrite(at + 0x40000000, Buffer.from(ops.find(op => op.at === at).new, 'hex'));
   }
@@ -682,7 +691,7 @@ function countScreen() {
 }
 
 test('E085 ten-slot labels: publish the selected name even when Picture Mode has not changed', () => {
-  initFrame('ten-count');
+  initFrame(process.env.E085_TFT_REFERENCE || 'ten-count');
   const draw = (mode, text, state) => {
     st8(0x607147a9, state);
     const plane = execute(tick, mode, af, undefined, [0, 0, 1, 0, 0, 0, 1]);
@@ -784,7 +793,7 @@ test('E085 count labels: INFO keeps the full filter name above the mode and left
 function initCustomLabel() {
   const revision = process.env.E085_COUNT_REFERENCE || 'count';
   initFrame(revision);
-  if (revision !== 'ten-count') return name;
+  if (!revision.startsWith('ten-')) return name;
   // Exercise the published SD name, leaving the built-in slot untouched.
   st32(0xaea71900, 0xaea71b00);
   return 0xaea73200;
@@ -1061,14 +1070,19 @@ test('E085 focus: skip only the shooting target with MF and the meter both enabl
 });
 
 test('E085 focus: a null native frame during HALF must not hide the MF meter', () => {
-  const ops = initFrame(process.env.E085_FOCUS_REFERENCE || 'smooth');
   const entry = 0x6e8904be, skip = 0x6e8904da, half = 0x60551932;
   // Replay the actual null check ahead of the DISPLAY store. Entering
   // commit directly would miss the branch that bypassed the entire hook.
-  dbgWrite(entry, Buffer.from('70a000c819fc814000909a', 'hex'));
-  for (const op of ops) if (op.at === entry || op.at === entry + 5)
-    dbgWrite(op.at, Buffer.from(op.new, 'hex'));
-  const plane = execute(tick, 2, af, undefined, [0, 1, 0, 0, 0, 0, 1]);
+  if (positionedMain) {
+    initWindows();
+    positionWindow(1, 568, 480, 36, 0);
+  } else {
+    const ops = initFrame(process.env.E085_FOCUS_REFERENCE || 'smooth');
+    dbgWrite(entry, Buffer.from('70a000c819fc814000909a', 'hex'));
+    for (const op of ops) if (op.at === entry || op.at === entry + 5)
+      dbgWrite(op.at, Buffer.from(op.new, 'hex'));
+  }
+  const plane = execute(tick, 2, af, undefined, [0, 1, 0, positionedMain ? 1 : 0, 0, 0, 1]);
   assert.ok([front, back].includes(plane));
   const select = (native, expected, shown = plane, shadow = native) => {
     st32(img3, shadow);
@@ -1125,6 +1139,13 @@ test('E085 focus: a null native frame during HALF must not hide the MF meter', (
   st8(0x607147a9, 4);
   st8(active + 6, 97);
   select(0, plane);
+  if (positionedMain) {
+    assert.equal(ld32(active + 32), 0x181);
+    select(0, plane);
+    st32(0x6034cb7c, 0);
+    select(0, 0);
+    st32(active + 32, 0);
+  }
 
   // The native palette can reset while the AF buffer is withdrawn.
   // Restore the two marks for a held meter, then yield them to AF.
@@ -1191,6 +1212,162 @@ function renderMarks(peak, level, zebra, aspect = 1, widgets = 0) {
   assert.ok(plane === front || plane === back);
   return bytes(plane, size);
 }
+
+// MOV's positioned output at 6e8ad1d1, not the intermediate 4:3
+// working rectangles at 6e9e1e78. Check the guest's own TFT registers.
+const tftWindows = [
+  // aspect, width, height, display x, display y
+  [1, 568, 480, 36, 0], [3, 640, 404, 0, 38], [2, 640, 480, 0, 0],
+  [4, 426, 480, 106, 0], [9, 320, 480, 160, 0], [5, 540, 480, 50, 0],
+  [6, 640, 360, 0, 60], [8, 640, 308, 0, 86], [7, 640, 264, 0, 108],
+];
+
+function runWindow(start, end, regs = []) {
+  R.fill(0);
+  R.set(regs);
+  R[SP] = stack;
+  R[PC] = start;
+  S.insns = 0;
+  S.fault = null;
+  S.limit = 10000;
+  setBreakpoints([end]);
+  assert.equal(run(S.limit), RUN_BP, `TFT at ${R[PC].toString(16)}: ${JSON.stringify(S.fault)}`);
+  assert.equal(R[PC], end);
+}
+
+const positionedMain = process.env.E085_POSITION_MAIN;
+function initWindows() {
+  const main = readFileSync(positionedMain);
+  assert.equal(main.length, ROM_LEN);
+  const at = (start, end) => main.subarray(start - BASE, end - BASE);
+  const rows = [[0x6e85e1d8, 0x6e85e1dd], [0x6ea71000, 0x6ea7115c]];
+  initMarks(at(tick, tick + 4096), rows.map(([start, end]) => ({ at: start, new: at(start, end).toString('hex') })));
+  for (const [start, end] of [[0x6e888900, 0x6e8ad1f0], [0x6e9d5000, 0x6e9e9050], [0x6ea6cd80, tick]])
+    dbgWrite(start, at(start, end));
+  dbgWrite(0xaea71900, at(0x6ea71900, 0x6ea71d00));
+  runWindow(0x6e88ebcc, 0x6e88ebfc); // DISPLAY record pointers
+  st8(0x60604756, 1);
+  st8(0x6034cbec, 1); // TFT scans full rows, not interlaced fields.
+  st32(0x606065d0, 0); // MOV will publish video in flip entry zero.
+}
+
+function positionWindow(code, w, h, x, y) {
+  const job = 0x40000, panel = 0x41000;
+  st32(panel, 3 | (2 << 16)); // 3:2 TFT
+  st32(panel + 4, 1);
+  st32(job + 16, video);
+  st32(job + 96, 0x42000);
+  st16(job + 142, 800);
+  st16(job + 144, 600);
+  st32(job + 152, -1);
+  st32(job + 156, 640 | (480 << 16));
+  runWindow(0x6e8acccb, 0x6e8accd0, [code - 1, 0, 0, 0, job, panel]);
+  assert.deepEqual([ld32(job + 152), ld32(job + 156)], [0, w | (h << 16)], `scaler ${code}`);
+  assert.deepEqual([ld32(0x606065b0) >>> 0, ld32(0x606065b4), ld32(0x606065b8)], [video, x, y]);
+  // Follow MOV's flip through DISPLAY up to the end of img1 setup.
+  runWindow(0x6e8a8715, 0x6e88f1ae);
+  const horizontal = ld32(0x9a9000a4), vertical = ld32(0x9a9000a8);
+  assert.equal(ld32(0x6034cb7c), x | (y << 16));
+  assert.deepEqual([ld32(img1) >>> 0, horizontal >>> 16, vertical & 65535, horizontal & 65535, ld32(0x9a9000ac)],
+    [video, 122 + x, 38 + y, 640 - x, 480 - y]);
+}
+
+function edgeChart(w, h) {
+  // Textured padding should never light up. Two small targets sit at
+  // equal distances from the centre, independent of aspect ratio.
+  const frame = Buffer.alloc(1600 * 480, 128);
+  for (let y = 0; y < 480; y++) {
+    for (let x = 0; x < 800; x++) {
+      const dx = x - w / 2, dy = y - h / 2;
+      const target = Math.abs(Math.abs(dx) - 64) < 8 && Math.abs(dy) < 8;
+      if (x >= w || y >= h || target) frame[1600 * y + 2 * x] = (x + y) % 2 ? 255 : 48;
+    }
+  }
+  return frame;
+}
+
+if (positionedMain) test('E085: peaking follows the positioned TFT image through all nine aspects', () => {
+  initWindows();
+  const failures = [];
+  for (const [code, w, h, x, y] of [...tftWindows, tftWindows[0]]) {
+    positionWindow(code, w, h, x, y);
+    dbgWrite(video, edgeChart(w, h));
+    for (const [peak, zebra, ink] of [[1, 0, 5], [0, 1, 6]]) {
+      const data = renderMarks(peak, 0, zebra, code);
+      assert.ok(data, `no marks plane for aspect ${code}, ink ${ink}`);
+      assert.equal(ld32(active + 32), (code << 8) | (x || y ? 0x80 : 0) | (zebra << 2) | peak);
+      const counts = targetCounts(data, ink);
+      if (!counts.left || !counts.right || counts.outside) failures.push({ code, ink, ...counts });
+    }
+  }
+  assert.deepEqual(failures, [], 'misplaced or missing peaking or Zebra targets');
+});
+
+function targetCounts(data, colour) {
+  let left = 0, right = 0, outside = 0;
+  // The targets are 72 LCD pixels either side of centre. Allow one
+  // four-pixel cell for rounding and adjacent edge samples.
+  for (const [i, ink] of data.entries()) {
+    if (ink !== colour) continue;
+    const px = i % 448 * 2, py = Math.floor(i / 448) * 2;
+    if (Math.abs(py - 240) > 12) outside++;
+    else if (Math.abs(px - 288) <= 14) left++;
+    else if (Math.abs(px - 432) <= 14) right++;
+    else outside++;
+  }
+  return { left, right, outside };
+}
+
+if (positionedMain) test('E085: portrait padding cannot close the focus frame', () => {
+  initWindows();
+  positionWindow(9, 320, 480, 160, 0);
+  const padding = edgeChart(320, 480), subject = Buffer.alloc(1600 * 480, 128);
+  for (let row = 0; row < 480; row++) {
+    padding.fill(128, row * 1600, row * 1600 + 640);
+    // The leftmost 32 columns of the centred sampling window. A
+    // centre based on 720 unscaled pixels would miss all of them.
+    subject.fill(row % 2 ? 255 : 0, row * 1600 + 64, row * 1600 + 128);
+  }
+  const sample = () => {
+    // Allow one median-filter sample, then eight steps of 12.
+    for (let i = 0; i < 18; i++) {
+      const plane = execute(tick, 2, af, undefined, [0, 1, 0, 0, 0, 0, 9]);
+      assert.equal(execute(commit), plane);
+    }
+    return bytes(meter + 2, 1)[0];
+  };
+  dbgWrite(video, padding);
+  assert.equal(sample(), 0, 'contrast in the unused columns');
+  dbgWrite(video, subject);
+  assert.equal(sample(), 96, 'contrast in the subject');
+});
+
+if (positionedMain) test('E085: discard stale marks on a flip and restore full-buffer sampling', () => {
+  initWindows();
+  const origin = 0x6034cb7c;
+  positionWindow(1, 568, 480, 36, 0);
+  dbgWrite(video, Buffer.alloc(1600 * 480, 128));
+  st8(video + 240 * 1600 + 2 * 284, 255);
+  const centre = 120 * 448 + 180;
+  assert.equal(renderMarks(0, 0, 1, 1)?.[centre], 6);
+  st32(origin, 0);
+  assert.equal(execute(commit), af, 'DISPLAY changed before publication');
+  st8(video + 240 * 1600 + 2 * 284, 128);
+  st8(video + 240 * 1600 + 2 * 320, 255);
+  assert.equal(renderMarks(0, 0, 1, 1)?.[centre], 6, 'same aspect, new placement');
+  for (const invalid of [160, 38 << 16, 36 | (38 << 16), 65535, -1]) {
+    st32(origin, invalid);
+    assert.equal(renderMarks(1, 0, 1, 1), null);
+  }
+  st32(origin, 36);
+  for (const code of [0, 2, 10, 65535]) assert.equal(renderMarks(1, 0, 1, code), null);
+  st8(video + 240 * 1600 + 2 * 319, 255);
+  st8(video - 2, 255); // Column 35 minus the 4:3 offset would underflow.
+  st8(video + 6, 255);
+  const restored = renderMarks(0, 0, 1, 1);
+  assert.equal(restored?.[centre + 20], 6);
+  assert.deepEqual([...restored.subarray(20, 24)], [0, 0, 6, 6]);
+});
 
 if (process.env.E085_BUS_MARKS) test('E085: LCD aliases protect the scanned plane and reject a different video frame', () => {
   initMarks();

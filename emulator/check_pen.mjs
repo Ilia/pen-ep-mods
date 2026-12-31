@@ -522,10 +522,21 @@ function checkMenu(installed, moved, ten) {
   }
 }
 
+function checkPositionedOverlay() {
+  const base = 0x6e601420;
+  assert.equal(main.toString('hex', 0x6e89d232 - base, 0x6e89d249 - base),
+    'fc82ae5f6060dd352edaff800888dd0069d8ff00008001', 'MOV timer publication');
+  const linked = main.subarray(0x6ea6cd80 - base, 0x6ea6d000 - base + 4044);
+  assert.equal(createHash('sha256').update(linked).digest('hex'),
+    '15fdd8b825c4dd997ad8ddc50187ddb7d8828cdc671d1aadc29a305cec765077', 'E085 positioned overlay and figures');
+}
+
 function checkOverlay(installed, meter, menu, marks, combined, ten) {
   const store = main.toString('hex', 0x28f0a3, 0x28f0a9);
   assert.equal(store, installed ? 'dc51cb1d00cb' : 'fc814000909a', 'E085 overlay store');
-  const bankedCount = ten && main.toString('hex', 0x46bbe3, 0x46bbea) === 'dd930200000000';
+  const prepare = main.toString('hex', 0x46bbe3, 0x46bbea);
+  const positioned = ten && prepare === 'ddc30200000000';
+  const bankedCount = positioned || (ten && prepare === 'dd930200000000');
   const smooth = bankedCount || ['1.D', '1.Q'].includes(controlsVersion());
   assert.equal(main.toString('hex', 0x28f09e, 0x28f0a3),
     smooth ? 'dca2d91d00' : '70a000c819', 'E085 native frame input');
@@ -533,6 +544,15 @@ function checkOverlay(installed, meter, menu, marks, combined, ten) {
     smooth ? 'dd8fa9a5fff028' : 'dd7ffdfcfff028', 'E085 shooting target draw');
   if (!installed) return;
   if (bankedCount) checkSelector();
+  if (positioned) {
+    checkPositionedOverlay();
+    assert.deepEqual(main.subarray(0x473be0, 0x473be0 + 44), Buffer.alloc(44), 'E085 overlay state');
+    return;
+  }
+  checkEarlierOverlay(meter, menu, marks, combined, ten, bankedCount, smooth);
+}
+
+function checkEarlierOverlay(meter, menu, marks, combined, ten, bankedCount, smooth) {
   const [length, size, digest] = bankedCount
     ? [4030, 44, '9faf220e12aaf38caa1cf27f2899a8500e3d49f7d148ce1d7149ccca0a7bc006']
     : ten

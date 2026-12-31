@@ -37,7 +37,7 @@ at 41.2 ms, before the second 7015 media event. The caller uses
 | Spec | SHA-256 | State |
 |---|---|---|
 | `builds/e-p5-v27-bank-pasm.json` | `798e318249f90d8ca4b9451668fc7bc1eff17fa119a8de2a0537efc2afb6a5a2` | 1.X on camera. Manual Leica M confirmed. Parent manifest copied verbatim from `9a2b828`. |
-| `builds/e-p5-v27-sd.json` | `daeaeae72051ed1db70b1316d066f516790484a2a547d695a7f6bccb8db10717` | 1.Y on camera. Replacement and missing-file fallback passed for names and saved output across two starts, seven RAW+JPEG pairs. [Camera checks](../releases/e-p5-v27-sd-test.md). |
+| `builds/e-p5-v27-sd.json` | `daeaeae72051ed1db70b1316d066f516790484a2a547d695a7f6bccb8db10717` | 1.Y on camera. Replacement and missing-file fallback passed for names and saved output across two starts, seven RAW+JPEG pairs. Truncated ART 2 displayed Pro-Mist. [Camera checks](../releases/e-p5-v27-sd-test.md). |
 
 From the repo root, build the updater from the committed manifest:
 
@@ -244,7 +244,16 @@ Both Pro-Mist exposures showed median residuals of +10 on the dark
 side and −7 on the light side. All five other pairs, including SD
 Leica M in ART 2 before the restart, measured 0 on both sides. This
 supports restored diffusion without measuring the exact blend weights.
-Malformed-file fallback has passed in the emulator only.
+
+### Truncated ART 2
+
+The third layout restores SD Gold in ART 1 and SD TRI-X in ART 12.
+`ART2.LUT` is the first 527 bytes of SD Leica M, one byte below the
+minimum length (SHA-256 `189b5d6fdc3d788f1cf4f1d566ffa69d36c58aa156a14781e1ad21e5a814438a`).
+The full recipe remains in `ART2.BAK`. A read-only remount confirmed
+all four files. The owner saw **Pro-Mist** in ART 2 as expected. This
+name alone cannot distinguish rejection of one recipe from skipping
+the whole bank. Check both SD names, saved output and a second startup.
 
 ## Quality
 

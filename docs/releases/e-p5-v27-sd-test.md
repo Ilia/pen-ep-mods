@@ -9,8 +9,12 @@ colour. [Photo measurements](../specs/issue-205-e-p5-sd.md#camera-results).
 ART 12 and both other files set aside, the owner confirmed Leica M,
 Pro-Mist and SD Gold in ART 1, 2 and 12. Four RAW+JPEG pairs confirmed
 monochrome, colour with diffusion (twice) and warm colour respectively.
-No firmware update was needed. The [mixed-file check](#check-fallback-without-reflashing)
-with a deliberately truncated recipe remains an emulator-only result.
+No firmware update was needed.
+
+**Mixed-file check in progress.** The owner confirmed Pro-Mist for
+the truncated ART 2. Check that ART 1 still shows SD Gold and ART 12
+shows SD TRI-X, then confirm saved output and repeat the name check
+after a normal restart.
 
 ## Prepare
 

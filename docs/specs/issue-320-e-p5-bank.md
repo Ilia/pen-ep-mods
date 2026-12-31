@@ -8,9 +8,10 @@ PRO 400H, KODACHROME 64, VELVIA 50, METROPOLIS.
 
 [Camera check and shooting order](../releases/e-p5-v27-bank-test.md).
 On 31 December 2026 the owner confirmed that all twelve film names
-appeared on the E-P5 after the 1.W update. Uppercase is a label choice;
-the stock English resources use mixed case. Camera rendering and
-settings checks are still pending.
+appeared on the E-P5 after the 1.W update and that live view visibly
+changed while scrolling through the looks. Uppercase is a label choice;
+the stock English resources use mixed case. Saved JPEG rendering,
+preview agreement and settings checks are still pending.
 
 ## Expected results before replay
 
@@ -40,7 +41,7 @@ including across a slot switch. The lab does not render pixels.
 |---|---|---|
 | `builds/e-p5-v27-neutral-effects.json` | `47b494cab25c412b7139b85d1b9c1b0dd50a87ba7364db00b476c966787f40f1` | 1.V passed on camera for stills |
 | `builds/e-p5-v27-bank.json` at `d9e0355` | not pinned (`028fc830ef1ef4ae34a4cb83868230acc598013ec8a0b9142571f96c63ca56a4`) | Superseded, emulator only. The bypass branches at `7e2304dc` and `7e2304e4` target the interior of the matrix patch. |
-| `builds/e-p5-v27-bank.json` | `9c42f8116534b2a4b9a9d549da50e19ff2a881d60dd6a0237ca9a12513cc0047` | On camera. All twelve names present. Matrix entry moved to `7e2304cf`. |
+| `builds/e-p5-v27-bank.json` | `9c42f8116534b2a4b9a9d549da50e19ff2a881d60dd6a0237ca9a12513cc0047` | On camera. All twelve names present. Live view changes with selection. Matrix entry moved to `7e2304cf`. |
 
 Run from the repository root with Python 3 and `build/toolchain/bin/mn10300-elf-{as,ld,nm,objcopy}`.
 The builder checks both decoded blocks, the two source manifests and the
@@ -226,7 +227,7 @@ single job and observes the native processing calls. All twelve
 selected their own curve, wheel, gain and matrix and invalidated the
 cache. Eleven used the CPU 1 copy at `a087ac8c`; PRO-MIST used
 `605e8c18` and the following local blend. This test ends at submission
-or blend. It proves routing only. Physical preview, JPEG pixels,
+or blend. It proves routing only. Preview agreement with JPEGs,
 AF accuracy, playback, sleep/wake and actual restart remain camera
 checks. No hardware settings report was available for 1.W.
 

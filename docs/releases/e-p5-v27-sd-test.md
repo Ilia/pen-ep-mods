@@ -5,9 +5,11 @@ The three new RAW+JPEG pairs confirmed warm colour in ART 1 and
 monochrome in ART 2 and ART 12 in Manual. The raw mosaics retained
 colour. [Photo measurements](../specs/issue-205-e-p5-sd.md#camera-results).
 
-**Next: no further firmware update.** Check the live image and use
-the [fallback test](#check-fallback-without-reflashing) to confirm that
-the recipes follow the card after a normal restart.
+**Restart passed for the names.** With SD Gold moved to ART 12 and
+both other files set aside, the owner confirmed Leica M, Pro-Mist and
+SD Gold in ART 1, 2 and 12. No firmware update was needed.
+Check the live image and saved photos for that order: monochrome,
+colour with diffusion, then warm colour.
 
 ## Prepare
 

@@ -37,7 +37,7 @@ at 41.2 ms, before the second 7015 media event. The caller uses
 | Spec | SHA-256 | State |
 |---|---|---|
 | `builds/e-p5-v27-bank-pasm.json` | `798e318249f90d8ca4b9451668fc7bc1eff17fa119a8de2a0537efc2afb6a5a2` | 1.X on camera. Manual Leica M confirmed. Parent manifest copied verbatim from `9a2b828`. |
-| `builds/e-p5-v27-sd.json` | `daeaeae72051ed1db70b1316d066f516790484a2a547d695a7f6bccb8db10717` | 1.Y on camera. SD names and three Manual JPEG results confirmed. [Restart and fallback checks pending](../releases/e-p5-v27-sd-test.md). |
+| `builds/e-p5-v27-sd.json` | `daeaeae72051ed1db70b1316d066f516790484a2a547d695a7f6bccb8db10717` | 1.Y on camera. Three Manual JPEGs confirmed. Replacement and missing-file names passed after restart. [Camera checks](../releases/e-p5-v27-sd-test.md). |
 
 From the repo root, build the updater from the committed manifest:
 
@@ -206,8 +206,23 @@ half-size camera-WB development produced colour in all three.
 
 This verifies colour versus monochrome switching, not an exact match
 to each tone curve, absence of subtle diffusion or the live display.
-Card changes across a power cycle and malformed-file fallback still
-need a camera check.
+
+### Restart with one replacement
+
+On the same card, `ART12.LUT` and `ART2.LUT` became `ART12.BAK` and
+`ART2.BAK`. The original `ART1.LUT` became `ART12.LUT`. A read-only
+remount confirmed all three contents. After normal startup without
+reflashing, the owner confirmed ART 1 Leica M and ART 2 Pro-Mist, and
+rechecked ART 12 as **SD Gold**. This confirms two missing-file
+fallbacks and a replacement in the menu. The initial report of
+Metropolis was corrected by the owner.
+
+Fast and ordinary synthetic exFAT replays with those filenames and
+contents, in opposite directory orders, enabled only slot 12. Both
+matched the Gold 200 record byte for byte, consumed the SD Gold label
+in the English picker and stamped live mode 120 with tag `b678`.
+The second set of photos and physical malformed-file fallback have
+not yet been checked.
 
 ## Quality
 

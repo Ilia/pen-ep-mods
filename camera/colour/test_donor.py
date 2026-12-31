@@ -1,4 +1,5 @@
 from hashlib import sha256
+from mmap import mmap
 from struct import pack
 from types import SimpleNamespace
 from unittest.mock import MagicMock
@@ -49,6 +50,14 @@ def test_independent_measurements_and_offsets(raw):
     assert rawpy.imread.call_args.args[0].read() == data
     moved = fixture(first=20, make=b"OLYMPUS CORPORATION\0", model=b"E-P3  \0")
     assert inspect_donor(moved, "E-P3")["layout"]["offsetEntry"] == 94
+
+
+def test_directory_offsets_are_unsigned():
+    # Reserve virtual address space only. Touch just the header and the empty directory.
+    first = 1 << 31
+    with mmap(-1, first + 6) as data:
+        data[:8] = b"IIRO" + pack("<I", first)
+        assert _directory(data) == (first, first + 6, {})
 
 
 def test_invalid_directory_or_strip(raw):

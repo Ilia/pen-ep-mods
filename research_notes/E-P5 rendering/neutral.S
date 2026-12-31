@@ -22,7 +22,7 @@ preview:
 	movbu d2,(a3)
 3:	jmp preview_return
 
-	.org 48
+	.org 64
 display:
 	mov 3,a1
 	add a3,a1
@@ -30,14 +30,14 @@ display:
 	route d0,2f
 2:	jmp display_return
 
-	.org 96
+	.org 128
 interval:
 	movbu (3,a0),d0
 	route d0,2f
 2:	mov d3,(20,sp)
 	jmp interval_return
 
-	.org 144
+	.org 192
 balance:
 	movbu (3,a3),d1
 	route d1,2f
@@ -48,7 +48,7 @@ balance:
 	movbu (5,a3),d1
 3:	jmp balance_return
 
-	.org 192
+	.org 256
 colour:
 	movbu (a0),d0
 	route d0,2f
@@ -56,7 +56,7 @@ colour:
 	movbu d0,(a2)
 	jmp colour_return
 
-	.org 240
+	.org 320
 capture:
 	/* Work on the exposure's own copy, after the Custom mode lookup.
 	   Use the original variant on the non-ART path. */
@@ -66,6 +66,25 @@ capture:
 	route d0,2f
 	movbu d0,(17471,a0)
 	clr d0
+	/* Add Effects enable and five components. These are copied
+	   to the second processing packet at 0x7E2725A1. */
+	movbu d0,(18139,a0)
+	movhu d0,(18140,a0)
+	movhu d0,(18142,a0)
+	movbu d0,(18144,a0)
 	movbu d0,(18147,a0)
 2:	movbu (18147,a0),d0
 	jmp capture_return
+
+	.org 384
+effects:
+	/* The current preview copy carries four components. Preserve
+	   the variant between the enable byte and the first component. */
+	movbu (0x605ea1e3),d0
+	route d0,2f
+	clr d0
+	movbu d0,(0x605ea1e4)
+	movhu d0,(0x605ea1e6)
+	movhu d0,(0x605ea1e8)
+2:	mov 58177,d0
+	jmp effects_return

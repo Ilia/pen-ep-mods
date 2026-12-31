@@ -7,7 +7,7 @@ import unittest
 from unittest.mock import patch
 
 HERE = Path(__file__).resolve().parent
-ROOT = next(p for p in HERE.parents if (p / "builds/e-p5-v27-neutral.json").is_file())
+ROOT = next(p for p in HERE.parents if (p / "builds/e-p5-v27-neutral-effects.json").is_file())
 sys.path.insert(0, str(HERE))
 import build_neutral as builder
 
@@ -15,7 +15,7 @@ import build_neutral as builder
 class Neutral(unittest.TestCase):
     def setUp(self):
         self.main = (ROOT / "build/OLY_E_108_1800_0000_0000/b0.bin").read_bytes()
-        self.expected = json.loads((ROOT / "builds/e-p5-v27-neutral.json").read_text())
+        self.expected = json.loads((ROOT / "builds/e-p5-v27-neutral-effects.json").read_text())
         self.code = bytes.fromhex(self.expected["ops"][2]["new"])
 
     def test_rebuild(self):

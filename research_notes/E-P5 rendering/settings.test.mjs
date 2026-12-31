@@ -8,6 +8,7 @@ import { callBytes } from '../../build/lab/emulator/e085/frames.mjs';
 import { start, checkWindow, checkLive } from '../../build/lab/emulator/e108/live.mjs';
 import { press } from '../../build/lab/emulator/e108/menu.mjs';
 import { attachStill } from '../../build/lab/emulator/e108/still.mjs';
+import { shutter } from '../../build/lab/emulator/e108/shutter.mjs';
 import { stockJobs } from './stock-jobs.mjs';
 
 const output = fileURLToPath(new URL('../../build/reports/', import.meta.url));
@@ -63,20 +64,47 @@ function report({ e, cpu: { R, SP, PC, PSW } }) {
   }
 }
 
-function snapshot(lab, name, slot, aspect = 1) {
-  const { e } = lab, mode = [modes[slot],variants[slot]];
+function snapshot(lab, name, slot, aspect = 1, variant = variants[slot]) {
+  const { e } = lab, mode = [modes[slot],variant];
   assert.deepEqual([e.r8(0x6042e294),e.r8(0x6041d7df),e.r8(0x605ea1e3),e.r8(0x605ea1e5),
     e.r8(e.r32(0x603b9f2c+8*0x308)),e.r8(0xa087d195)],
     [...mode,...mode,aspect,file ? 2 : selectors[slot]], name);
   const stem = prefix + name;
   writeFileSync(stem+'.txt', report(lab));
   writeFileSync(stem+'.json', reader('snapshot','e-p5',stem+'.txt'));
-  if (slot) {
+  if (slot && variant === variants[slot]) {
     writeFileSync(stem+'.expect',JSON.stringify(expectations(slot,aspect,name === 'fast')));
     reader('check',prefix+'idle.json',stem+'.json','--expect',stem+'.expect');
   }
   if (file) reader('check',output+'stock-'+name+'.json',stem+'.json');
   console.log(name,...mode,aspect);
+}
+
+function softFocus() {
+  const lab = start({file});
+  const {e,cpu:{R,SP}} = lab;
+  checkLive(lab,true);
+  attachStill(lab);
+  // Pop Art II, then Add Effects -> Soft Focus. Confirm both submenus.
+  const path = 'MENU RIGHT DOWN DOWN RIGHT DOWN DOWN DOWN DOWN DOWN RIGHT ' +
+    'RIGHT DOWN OK DOWN RIGHT DOWN OK OK OK MENU';
+  for (const key of path.split(' ')) press(lab,key);
+  snapshot(lab,'soft',1,1,2);
+  const tag = id => e.r8(e.r32(0x603b9f2c + 8*(id >>> 4)));
+  assert.deepEqual([tag(0x6201),tag(0x61c1)], [1,1]);
+  const curves = [], records = [];
+  let blends = 0;
+  const trace = shutter(lab,new Map([
+    [0x7e402936, () => blends++],
+    [0x7e232c1c, () => curves.push([e.r8(R[SP]+8),R[4]])],
+    [0x7e3e6e29, () => records.push([17471,18147,18139,18140].map(i => e.r8(R[4]+i)))],
+  ]));
+  assert.deepEqual(records, file ? [[2,0,0,0]] : [[100,2,1,1]]);
+  assert.deepEqual(curves, file ? Array(3).fill([3,0x7e448ac0]) : [[3,0x7e448ac0],[102,0x7e44ccc0]]);
+  assert.equal(blends === 0, Boolean(file));
+  assert.deepEqual(trace.recording.at(-1), [file ? '88/13' : '88/10',0]);
+  assert.deepEqual([tag(0x6201),tag(0x61c1),tag(0x44c1),tag(0x9481)], [1,1,2,100]);
+  console.log('Soft Focus blends',blends);
 }
 
 function restart(state) {
@@ -92,28 +120,33 @@ function restart(state) {
   }
 }
 
-mkdirSync(output,{recursive:true});
-const lab = start({file});
-checkLive(lab,true);
-attachStill(lab);
-if (!file) stockJobs(lab);
-const keys = path => path.split(' ').forEach(k => press(lab,k));
-snapshot(lab,'idle',0);
-keys('OK UP RIGHT RIGHT RIGHT RIGHT RIGHT OK');
-for (let slot = 1; slot <= 12; slot++) {
-  if (slot > 1) keys('OK RIGHT OK');
-  snapshot(lab,'art'+slot,slot);
-  if (slot === 5) {
-    keys('MENU RIGHT DOWN DOWN RIGHT DOWN MENU MENU');
-    snapshot(lab,'cancel',5);
-    reader('check',prefix+'art5.json',prefix+'cancel.json');
-    keys('MENU RIGHT UP UP RIGHT UP OK MENU');
-    snapshot(lab,'portrait',5,9);
-    const state = lab.e.flashStateDoc();
-    keys('MENU RIGHT UP UP RIGHT DOWN OK MENU');
-    snapshot(lab,'return',5);
-    reader('check',prefix+'art5.json',prefix+'return.json');
-    lab.saved = state;
+function defaults() {
+  const lab = start({file});
+  checkLive(lab,true);
+  attachStill(lab);
+  if (!file) stockJobs(lab);
+  const keys = path => path.split(' ').forEach(k => press(lab,k));
+  snapshot(lab,'idle',0);
+  keys('OK UP RIGHT RIGHT RIGHT RIGHT RIGHT OK');
+  let saved;
+  for (let slot = 1; slot <= 12; slot++) {
+    if (slot > 1) keys('OK RIGHT OK');
+    snapshot(lab,'art'+slot,slot);
+    if (slot === 5) {
+      keys('MENU RIGHT DOWN DOWN RIGHT DOWN MENU MENU');
+      snapshot(lab,'cancel',5);
+      reader('check',prefix+'art5.json',prefix+'cancel.json');
+      keys('MENU RIGHT UP UP RIGHT UP OK MENU');
+      snapshot(lab,'portrait',5,9);
+      saved = lab.e.flashStateDoc();
+      keys('MENU RIGHT UP UP RIGHT DOWN OK MENU');
+      snapshot(lab,'return',5);
+      reader('check',prefix+'art5.json',prefix+'return.json');
+    }
   }
+  restart(saved);
 }
-restart(lab.saved);
+
+mkdirSync(output,{recursive:true});
+if (process.argv.includes('--soft')) softFocus();
+else defaults();

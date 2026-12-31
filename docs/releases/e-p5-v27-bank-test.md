@@ -4,7 +4,7 @@
 view and the saved JPEG. This trial uses the five Olympus aspect ratios
 and stock Fn controls. All recipes are built in. No look files are needed.
 
-## Checked on the computer, not on a camera
+## Manual mode check
 
 On 1.W both monochrome looks saved in colour in Manual. The earlier
 replay used Program. The new Manual RAW+JPEG test reproduces the fault:
@@ -13,9 +13,9 @@ On 1.X the replay shows both colour gains at zero on Leica M and
 TRI-X 400 and restored on Natural. Only the camera can show whether
 they produce the intended pixels.
 
-**1.W comparison:** the owner confirmed Leica M looked monochrome in P.
-The JPEG from M was in colour. On 1.X check Leica M in M first, in
-both live view and the saved JPEG.
+**Camera result:** on 1.W Leica M looked monochrome in P but saved in
+colour in M. On 1.X the owner confirmed monochrome in M in both live
+view and playback. Continue with [the chart series](#one-fixed-scene).
 
 ## Before installation
 

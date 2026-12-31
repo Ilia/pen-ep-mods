@@ -7,6 +7,17 @@ ORANGE & TEAL, EVERYTHING, TRI-X 400, CINE 800, PORTRA 400, GOLD 200,
 PRO 400H, KODACHROME 64, VELVIA 50, METROPOLIS.
 
 [Camera check and shooting order](../releases/e-p5-v27-bank-test.md).
+
+## Camera evidence · 1.X
+
+The owner confirmed that Leica M is monochrome in Manual in live
+view and playback on BODY 1.X. This passes the specific check that
+failed on 1.W. The authorised updater matched the pinned image byte
+for byte after a read-only remount. The full 1.X chart series is
+still needed to measure all twelve saved looks against Natural.
+
+## Camera evidence · 1.W
+
 On 31 December 2026 the owner confirmed that all twelve film names
 appeared on the E-P5 after the 1.W update and that live view visibly
 changed while scrolling through the looks. Uppercase is a label choice;
@@ -15,8 +26,6 @@ in Manual.** The two monochrome looks saved in colour.
 The owner confirmed the dial was on M for the chart series and
 reported that Leica M looked black and white after switching to P.
 This supports the dial diagnosis. No Program JPEG was supplied.
-
-## Camera evidence · 1.W
 
 The owner supplied `PC310167`–`PC310181` on 31 December 2026. The
 read-only card matched the pinned 1.W updater. All 15 JPEGs (4608×3072),
@@ -105,7 +114,7 @@ the same Manual selections and return to Natural.
 | `builds/e-p5-v27-neutral-effects.json` | `47b494cab25c412b7139b85d1b9c1b0dd50a87ba7364db00b476c966787f40f1` | 1.V passed on camera for stills |
 | `builds/e-p5-v27-bank.json` at `d9e0355` | not pinned (`028fc830ef1ef4ae34a4cb83868230acc598013ec8a0b9142571f96c63ca56a4`) | Superseded, emulator only. The bypass branches at `7e2304dc` and `7e2304e4` target the interior of the matrix patch. |
 | `builds/e-p5-v27-bank.json` at `977cfe5` | `9c42f8116534b2a4b9a9d549da50e19ff2a881d60dd6a0237ca9a12513cc0047` | Failed on camera in Manual. Leica M looked monochrome in Program. All twelve names present. Live view changes with selection. Matrix entry moved to `7e2304cf`. |
-| `builds/e-p5-v27-bank-pasm.json` | `798e318249f90d8ca4b9451668fc7bc1eff17fa119a8de2a0537efc2afb6a5a2` | BODY 1.X, lab only. Added Manual paired-capture regression and P/A/S/M selector checks. Mixed-case English labels. |
+| `builds/e-p5-v27-bank-pasm.json` | `798e318249f90d8ca4b9451668fc7bc1eff17fa119a8de2a0537efc2afb6a5a2` | BODY 1.X on camera. Leica M passed in Manual in live view and playback. Full chart comparison pending. Added Manual paired-capture regression and P/A/S/M selector checks. Mixed-case English labels. |
 
 Run from the repository root with Python 3 and `build/toolchain/bin/mn10300-elf-{as,ld,nm,objcopy}`.
 The builder checks both decoded blocks, the two source manifests and the
@@ -364,8 +373,9 @@ gave the following last writes before the JPEG writer:
 | M | TRI-X 400 | 0, 0 | Between writers |
 | M | Natural | 158, 200 | Before ORF |
 
-These are firmware outputs to the image processor. Actual JPEG pixels
-and agreement with live view still require the physical camera.
+These are firmware outputs to the image processor. The owner confirmed
+the Leica M result visually in Manual. The values above are not pixel
+measurements from the camera.
 
 All 15 supplementary sensor jobs passed: the twelve films in M,
 Leica M in A, TRI-X 400 in S and Metropolis in P. Each used its own

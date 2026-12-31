@@ -781,8 +781,17 @@ test('E085 count labels: INFO keeps the full filter name above the mode and left
   }
 });
 
+function initCustomLabel() {
+  const revision = process.env.E085_COUNT_REFERENCE || 'count';
+  initFrame(revision);
+  if (revision !== 'ten-count') return name;
+  // Exercise the published SD name, leaving the built-in slot untouched.
+  st32(0xaea71900, 0xaea71b00);
+  return 0xaea73200;
+}
+
 test('E085 count labels: toggles stay independent on both sides of the wrap boundary', () => {
-  initFrame('count');
+  const slot = initCustomLabel();
   st16(source, 512);
   st16(level, 100);
   sample(745, true);
@@ -794,7 +803,7 @@ test('E085 count labels: toggles stay independent on both sides of the wrap boun
   const batteryOnly = draw(1, 0);
   assert.ok(batteryOnly.some(Boolean));
   for (const [text, first, last] of [['DRAMATIC TONE', 189, 202], ['AAAAAAAAAAAW', 182, 208]]) {
-    dbgWrite(name, Buffer.from(text + '\0'));
+    dbgWrite(slot, Buffer.from(text + '\0'));
     for (const state of [3, 4]) {
       st8(0x607147a9, state);
       const film = draw(0, 1);
@@ -808,8 +817,8 @@ test('E085 count labels: toggles stay independent on both sides of the wrap boun
 });
 
 test('E085 count labels: long names wrap and real stock icons take priority', () => {
-  initFrame('count');
-  dbgWrite(name, Buffer.from('W'.repeat(16))); // Ignore byte 16 even without a terminator.
+  const slot = initCustomLabel();
+  dbgWrite(slot, Buffer.from('W'.repeat(16))); // Ignore byte 16 even without a terminator.
   st8(0x607147a9, 4);
   const draw = () => {
     const plane = execute(tick, 100, af, undefined, [0, 0, 1, 0, 0, 0, 1]);

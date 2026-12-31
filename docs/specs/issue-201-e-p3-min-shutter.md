@@ -598,7 +598,12 @@ reservation remain unverified. Keep this revision off the camera.
 | `builds/e-p3-v27-controls-smooth.json` at `d7aa9c9` | `7596ecbf70a83a8f5b37fb185ea69ab17435a847f5dbf42d3e1f01476132db2a` | yes | superseded, initial BODY 1.D, frame disappeared during HALF, never on camera |
 | `builds/e-p3-v27-controls-smooth.json` at `970fae1` | `e460e2817000544847faa6f2729fc9224bec6060584cc63565d58985ab2db9d6` | yes | superseded, BODY 1.D retained the frame but lost peaking colour during HALF, never on camera |
 | `builds/e-p3-v27-controls-smooth.json` | `b854ef9a87cf29c0072e5c41b24f481d76df88e6d8f5ee2027bf655e059efd03` | yes | on camera, BODY 1.D with HALF palette restoration; owner reported lettering and histogram placement issues |
-| `builds/e-p3-v27-controls-count.json` | `650530d33ede5703eb5ea66a365c96527dd84ddac55506514e5ffe5983646fbc` | yes | built, BODY 1.Q, emulator passed, ready for camera test, built-in looks only |
+| `builds/e-p3-v27-controls-count.json` | `650530d33ede5703eb5ea66a365c96527dd84ddac55506514e5ffe5983646fbc` | yes | built, BODY 1.Q, emulator passed, superseded for camera testing (`570c5c3`), built-in looks only |
+| `builds/e-p3-v27-ten-count.json` | `7d67e18a563ea34c76b31ba8ac91b9e1862cf8886ff085699b1bc4a8b1dbdec8` | yes | built, BODY 2.7, emulator passed, ready for the combined camera test |
+
+The [combined build instructions and results](issue-211-e-p3-ten-art-slots.md#combined-1q-controls-and-ten-slot-reader)
+cover the 1.Q controls and ten SD slots together. Use one camera update
+for both. The two builds matched at 30 settings checkpoints.
 
 ### Group 2: BODY 1.Q
 

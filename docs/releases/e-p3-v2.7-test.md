@@ -3,7 +3,7 @@
 ## Grouped camera trials
 
 **Next trial: one BODY 2.7 update** with [1.Q controls and ten SD slots](../specs/issue-211-e-p3-ten-art-slots.md#combined-1q-controls-and-ten-slot-reader).
-Use the `7d67e18a` build only after validation. The earlier ten-slot
+Use the validated `7d67e18a` build. The earlier ten-slot
 image also displays 2.7. Keep IS OFF, English and RAW + JPEG.
 
 1. Start without `LOOKS`. Confirm BODY 2.7 and live view. The firmware
@@ -23,7 +23,9 @@ image also displays 2.7. Keep IS OFF, English and RAW + JPEG.
 Stop on a blank display, restart loop, unresponsive controls or failed
 save. Note the last action, file name and which looks were present.
 
-**Checked on the computer, not on a camera:** [The stored settings matched 1.Q](../specs/issue-211-e-p3-ten-art-slots.md#settings-1q-versus-the-combined-build)
+**Checked on the computer, not on a camera:** The combined updater
+passed 32 firmware replays, 10/10 boot and updater checks and 77/77
+live-view checks. [The stored settings matched 1.Q](../specs/issue-211-e-p3-ten-art-slots.md#settings-1q-versus-the-combined-build)
 at 16 checkpoints without look files and 14 more with all ten files.
 Both runs included a restart from saved flash. The emulator cannot
 measure the physical card's timing.

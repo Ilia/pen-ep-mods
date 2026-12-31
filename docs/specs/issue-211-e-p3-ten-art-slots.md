@@ -53,7 +53,7 @@ active directory. The ready mask for all ten files is `0x3FF`.
 
 | Spec | Firmware SHA-256 | State |
 |---|---|---|
-| `builds/e-p3-v27-ten-count.json` | `7d67e18a563ea34c76b31ba8ac91b9e1862cf8886ff085699b1bc4a8b1dbdec8` | Built. Combined 1.Q controls and ten-slot reader. Validation pending. |
+| `builds/e-p3-v27-ten-count.json` | `7d67e18a563ea34c76b31ba8ac91b9e1862cf8886ff085699b1bc4a8b1dbdec8` | Built. Emulator passed. Ready for the combined camera test. |
 | `builds/e-p3-v27-ten.json` | `60adc1fca9e1afd7a30f9878a135e52b275365c2108cdb55d73353b547790ad0` | Emulator passed. Superseded (`89776df`), 1.H controls. |
 
 ### Combined 1.Q controls and ten-slot reader
@@ -84,6 +84,44 @@ The virtual updater installed this candidate over the last camera build
 (1.D, `b854ef9a`) and then installed that same 1.D over the candidate.
 Both directions reported `BURE_FUZAI` and `TYPE_FIRMUP_WRITE_OK`, and
 every flash block matched the expected image.
+
+#### Combined validation
+
+The regenerated spec matched SHA-256
+`5815aa9ef2b5e649a320b44792a863618ef5b88f8f18f204aaa479be44e08b5c`.
+The independently assembled image, rebuilt file and staged updater
+`build/e-p3-v27-ten-count/card/DCOLYMP/E0859999.BIN` matched byte for
+byte. The [camera test](../releases/e-p3-v2.7-test.md#grouped-camera-trials)
+uses that updater.
+
+`tools/make.py` passed 32 distinct firmware replays with no skips,
+10/10 boot and updater checks and 77/77 live-view checks. The local
+log is `build/e-p3-v27-ten-count/7d67e18a-validation.log`.
+
+- All ten ART previews refreshed on every display tick. The 22 burst
+  sequences produced 115 matching files. The separate RAW test checked
+  one Natural ORF and all ten named ART ORF/JPEG pairs.
+- The reader passed 55 routes, 63 interrupted reads, ART10 alone, late
+  completions and per-slot fallback. The default Fn replay matched stock
+  without a new timing exception.
+- With all five aids enabled, 113 half-press updates kept the focus
+  corners and colours, including six without a native buffer. Zebra
+  remained visible through all 150 display updates.
+
+Three builder tests and 19 gate tests passed. The 23 linked and host
+checks below cover the version, reset copy, focus, percentages, name
+publication without changing Picture Mode, histogram and clean INFO.
+The wrap and switch tests also passed on 1.Q and the published SD
+directory separately.
+
+```sh
+python3 -I "research_notes/E-P3 live view/test_ten_count.py"
+python3 -I emulator/test_e085.py
+E085_FOCUS_REFERENCE=ten-count E085_COUNT_REFERENCE=ten-count \
+build/node/bin/node --test --test-concurrency=1 --test-reporter=tap \
+  --test-name-pattern='E085 ten-slot labels|E085 count labels|E085 focus:|extended BODY label|menu reset permits' \
+  emulator/e085/overlay-abi.test.mjs emulator/e085/aspect-hooks.test.mjs emulator/e085/session.test.mjs
+```
 
 #### Settings: 1.Q versus the combined build
 

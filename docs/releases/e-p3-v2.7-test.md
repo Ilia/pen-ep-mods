@@ -57,8 +57,8 @@ Keep the LCD, saved image and camera checks for each group.
 
 ### BODY 1.D smooth focus frame
 
-Keep IS **OFF**. Use M, 3:2 and manual focus. Start with peaking and
-Zebra off.
+Confirm **BODY 1.D**. Keep IS **OFF**. Use M, 3:2 and manual focus.
+Start with peaking and Zebra off.
 
 1. Turn **Focus meter** off, then on. The faint inner brackets should
    give way to just the white corners. Check normal and histogram INFO.
@@ -67,14 +67,21 @@ Zebra off.
    the line ends flutter or the whole frame disappears. If the whole
    frame goes, note whether Battery % and Film name also go.
 3. Repeat with peaking and Zebra on. Check the labels as in the
-   [1.X display checks](#body-1x-closing-focus-frame). Return to AF and
+   [1.X display checks](#body-1x-closing-focus-frame) on 1.D. Return to AF and
    check the native target, target selection and Face Priority.
 
 **Checked on the computer, not on a camera:** The new centre check
 found 154 stock pixels on 1.X. Its frame opened on a contrast change
 from 255 to 245. The linked 1.D test holds the closed frame across that
-sequence and one blank sample. Real lens response, moving highlights
-and the timing of the physical LCD still need the camera.
+sequence and one blank sample. On the packed 1.D image, the extra
+pixels fell to zero. All four corners remained visible over 36 display
+updates as the frame closed, opened and closed again. Real lens response,
+moving highlights and the timing of the physical LCD still need the camera.
+
+**Settings:** [1.X and 1.D matched at 16 checkpoints](../specs/issue-201-e-p3-min-shutter.md#compare-settings-on-1x-and-1d).
+MENU kept Focus meter off, OK turned it on and a restart from saved
+flash kept it on. The comparison covered 616 native rows and all six
+private settings. Physical power-off persistence still needs the camera.
 
 ### BODY 1.X closing focus frame
 

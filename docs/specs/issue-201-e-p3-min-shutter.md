@@ -9,8 +9,9 @@ On [BODY 1.K](#group-2-body-1k) the owner confirms Zebra and the level
 work, but the overlay still blinks. [BODY 1.N](#group-2-body-1n)
 stopped the blinking on camera. [BODY 1.R](#group-2-body-1r)
 fixed the slow PRO-MIST preview on camera. The owner reports that
-[BODY 1.U](#group-2-body-1u) works and confirmed Zebra. Hold combined
-2.7 for the [closing focus frame](#group-2-body-1x) and remaining controls checks.
+[BODY 1.U](#group-2-body-1u) works and confirmed Zebra. The owner saw
+duplicate brackets and flicker on [1.X](#group-2-body-1x). Hold combined
+2.7 for the [1.D focus frame](#group-2-body-1d) and remaining controls checks.
 
 ## Reference and scope
 
@@ -636,12 +637,49 @@ the corrected review geometry, menus, selector and absence of an SD
 reader. It also verifies the seven-byte draw call, 44 initial state
 bytes and linked overlay digest. The image did not change.
 
+The packed 1.D replay found no extra pixels inside the frame. Over
+1.2 seconds the guest committed 36 displays. The white horizontal arms
+grew from 12 to 63 plane pixels through 18, 24, 30, 37, 43, 49 and 55,
+retraced those steps, then closed again. All four corners remained
+visible. Histogram, clean INFO, MENU, return to shooting and the switch
+out of MF passed in this replay.
+
+The next staging attempt stopped at the default Fn replay. This test
+uses the stock **exposure** meter in M with the focus frame off. At
+zero delay, the last HALF screen and the 40 samples followed the
+stock +3 ms sequence used for 1.G through 1.U. All 40 readings stayed
+at −3.0. Only the pinned 1.D image joins that group. The comparison
+requires a complete match to the stock replay, including all 14 key
+screens. It still requires the zero-delay stock trace for 1.X.
+The 1.D replay passed at 0, 3, 17 and 101 ms. Both images retained
+their expected trace selection in the fixture, which caught 3/3
+mutations. The replay callback executed all 10 V8 ranges (CRAP 7).
+
 ```sh
 python3 -I tools/fetch.py e-p3
 python3 -I "research_notes/E-P3 live view/smooth_revision.py" builds/e-p3-v27-controls-smooth.json
 python3 -I "research_notes/E-P3 live view/test_frame_revision.py"
 build/node/bin/node --test --test-reporter=tap --test-name-pattern='E085 focus:' emulator/e085/overlay-abi.test.mjs
 python3 -I tools/make.py builds/e-p3-v27-controls-smooth.json
+```
+
+#### Compare settings on 1.X and 1.D
+
+The two pinned images matched at all 16 paired checkpoints: two idle
+reads, off/cancel/on for Focus meter, Film name and Battery % separately,
+off/cancel/high for Zebra, live view and a flash-only restart. The
+reader compared all five fields in each of 616 native rows across 32
+reports. Only the expected setup changes to 410, 413, 580 and 1012
+occurred. The guest info getter checked 7040–7045 separately. Cancelling
+kept Focus meter off, confirming turned it on and restart retained it.
+The final six values were `1, 1, 1, 3, 2, 3` on both images.
+
+```sh
+PEN_CAMERA=../firmware/camera/pen_camera.py \
+E085_SETTINGS_BASELINE=build/e-p3-v27-controls-frame/card/DCOLYMP/E0859999.BIN \
+E085_MENU_IMAGE=build/e-p3-v27-controls-smooth/OLY_E_085_1600_0000_0000.BIN \
+  build/node/bin/node --test --test-reporter=tap \
+  --test-name-pattern='Zebra settings match' emulator/e085/custom-menu.test.mjs
 ```
 
 [Camera checks](../releases/e-p3-v2.7-test.md#body-1d-smooth-focus-frame)

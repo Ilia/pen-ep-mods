@@ -79,7 +79,7 @@ function compare(stock, candidate, delay) {
   for (const [i, tick] of a.changes.entries()) assert.ok(Math.abs(tick - b.changes[i]) <= 1, 'blink phase');
 }
 
-// On 1.G through 1.U the last HALF release lands one blink sample
+// On 1.G through 1.U and 1.D the last HALF release lands one blink sample
 // earlier. Require the complete +3 ms stock trace, including all 14 key
 // screens. The 1.X frame build matches stock at zero delay.
 function controlsOpening(stock, adjacent, candidate) {
@@ -163,6 +163,7 @@ if (image) test('E085: default Fn assignments preserve the M-mode meter and full
     '3bf5adf8480a843255f80d025d1306f60bac9cb3f6c0be559340150c91044e9a',
     '98798ac5781609182c1a940e6e132ec313787f0a2b7031082cc772c2189c95af',
     'd82eddbf45001f0dedefb47703a120d0000fd9324008dc5d9ad94c82e427e375',
+    '7596ecbf70a83a8f5b37fb185ea69ab17435a847f5dbf42d3e1f01476132db2a',
   ].includes(createHash('sha256').update(readFileSync(image)).digest('hex'));
   let adjacent;
   for (const delay of [0, 3, 17, 101]) {

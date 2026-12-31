@@ -13,15 +13,24 @@ function fixture() {
     },
   };
   const e = { m: { devices: { intc } }, store: new Map(), blocks: new Map([[0x9c0, {}]]),
+    block(base, name, dev) {
+      assert.equal(base, 0x9e000000);
+      assert.ok(name);
+      this.blocks.set(base >>> 20, { dev });
+    },
     at: (time, fn) => timers.push([time, fn]), labMs: () => 101.5 };
   const counts = attachImage(e);
   assert.deepEqual([...raised.keys()], [105, 107]);
-  const dev = e.blocks.get(0x9c0).dev;
-  const get = offset => dev.read(0x9c000000 + offset) ?? e.store.get(0x9c000000 + offset);
-  const put = (offset, value, width = 4) => {
-    const a = 0x9c000000 + offset;
-    if (!dev.write(a, value, width)) e.store.set(a, value);
-  };
+  function window(base) {
+    const { dev } = e.blocks.get(base >>> 20);
+    return {
+      get: offset => dev.read(base + offset, 4) ?? e.store.get(base + offset),
+      put(offset, value, width = 4) {
+        if (!dev.write(base + offset, value, width)) e.store.set(base + offset, value);
+      },
+    };
+  }
+  const { get, put } = window(0x9c000000);
   function finish() {
     assert.ok(timers.length);
     const [when, fn] = timers.shift();
@@ -29,8 +38,61 @@ function fixture() {
     fn();
   }
   const state = () => [get(0x48), get(0x4424), raised.get(107), counts.started, counts.finished];
-  return { put, get, state, finish, raised, store: e.store };
+  return { put, get, state, finish, raised, store: e.store, second: () => window(0x9e000000) };
 }
+
+test('E108: core 1 peaking and core 0 MOV acknowledge their own outputs on IRQ 107', () => {
+  const first = fixture(), second = first.second();
+  const mov = 0x04000000;
+  for (const bank of [first, second]) {
+    bank.put(0x70, mov);
+    bank.put(0x4420, 0x1a40003);
+    bank.put(0x40, mov);
+    assert.throws(() => bank.put(0x40, mov), /overlapping/);
+  }
+  assert.deepEqual(first.state(), [0, 0, false, 2, 0]);
+  first.finish();
+  assert.deepEqual(first.state(), [mov, 1, true, 2, 1]);
+  assert.deepEqual([second.get(0x48), second.get(0x4424)], [0, 0]);
+  first.finish();
+  assert.equal(second.get(0x40), undefined, 'start is a strobe, not stored configuration');
+  second.put(0x70, 0);
+  assert.equal(first.raised.get(107), true);
+  second.put(0x70, mov);
+  first.put(0x48, mov);
+  first.put(0x4424, 1);
+  assert.deepEqual(first.state(), [0, 0, true, 2, 2]);
+  assert.equal(first.raised.get(105), false, 'core 1 cannot assert the menu IRQ');
+  assert.deepEqual([second.get(0x48), second.get(0x4424)], [mov, 1]);
+  second.put(0x70, 1);
+  assert.equal(first.raised.get(107), false);
+  second.put(0x70, mov);
+  assert.equal(first.raised.get(107), true);
+  second.put(0x48, mov);
+  assert.equal(first.raised.get(107), false);
+  assert.equal(second.get(0x4424), 1);
+  second.put(0x4424, 1);
+  assert.equal(second.get(0x4424), 0);
+});
+
+test('E108: peaking uses a separate mask, and core 1 cannot start a recording or menu job', () => {
+  const first = fixture(), second = first.second();
+  first.store.set(0x99404000, 203);
+  first.store.set(0x99404004, 17);
+  for (const command of [0x01000000, 0x41000200, 0x01000240, 0x04000001]) {
+    assert.throws(() => second.put(0x40, command), /unsupported/);
+  }
+  assert.throws(() => second.put(0x40, 0x04000000, 2), /unsupported/);
+  second.put(4, 0x167c0000);
+  assert.equal(second.get(4), 0x167c0000);
+  assert.equal(first.get(4), undefined);
+  first.put(0x4420, 1);
+  second.put(0x70, 0x04000000);
+  second.put(0x40, 0x04000000);
+  first.finish();
+  assert.deepEqual(first.state(), [0, 0, false, 1, 1]);
+  assert.deepEqual([second.get(0x48), second.get(0x4424)], [0, 1]);
+});
 
 test('E108: the recording pipeline needs JPEG setup and signals the enabled image output', () => {
   const { put, get, state, finish, raised, store } = fixture();
@@ -131,10 +193,13 @@ test('E108: other IMG registers and invalid jobs cannot complete paint', () => {
 });
 
 test('E108: face IRQ follows enable, completion and acknowledgement, and reset cancels a job', () => {
-  let raised = false, dev;
+  let raised = false, driven = false, dev;
   const timers = [];
   const intc = {
-    drive: id => assert.equal(id, 110),
+    drive(id) {
+      assert.equal(id, 110);
+      driven = true;
+    },
     setLine(id, high) {
       assert.equal(id, 110);
       raised = high;
@@ -144,6 +209,7 @@ test('E108: face IRQ follows enable, completion and acknowledgement, and reset c
     m: { devices: { intc } }, labMs: () => 51,
     block(base, name, device) {
       assert.equal(base, 0x99600000);
+      assert.ok(driven && name);
       dev = device;
     },
     at(time, fn) {
@@ -152,12 +218,15 @@ test('E108: face IRQ follows enable, completion and acknowledgement, and reset c
     },
   });
   const state = () => [raised, dev.read(0x99600008), timers.length];
+  assert.deepEqual(state(), [false, 0, 0]);
   dev.write(0x99600010, 1);
   dev.write(0x99600004, 0);
   assert.deepEqual(state(), [false, 0, 0]);
   dev.write(0x99600004, 1);
   assert.deepEqual(state(), [false, 0, 1]);
   timers.shift()();
+  assert.deepEqual(state(), [false, 1, 0]);
+  dev.write(0x99600010, 1);
   assert.deepEqual(state(), [false, 1, 0]);
   dev.write(0x9960000c, 2);
   assert.deepEqual(state(), [false, 1, 0]);

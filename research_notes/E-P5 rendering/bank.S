@@ -239,6 +239,11 @@ gains:
 	jmp gains_return
 
 matrix:
+	/* Enter before the two bypass branches. Both target the original
+	   cmp at 0x7e2304e9, which must remain executable. */
+	mov 20,a0
+	add a3,a0
+	mov (a0),d1
 	save
 	mov a3,a0
 	call lookup,[],0
@@ -250,8 +255,6 @@ matrix:
 	mov d3,a0
 	jmp multiply
 1:	restore
-	movbu (87,a3),d0
-	cmp 70,d0
 	jmp matrix_return
 
 /* The stock cache knows only the translated mode. Reject a hit when

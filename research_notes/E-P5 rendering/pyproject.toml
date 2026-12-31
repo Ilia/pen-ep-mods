@@ -1,0 +1,5 @@
+# nice uv run --no-project --python cpython-3.12-macos-aarch64-none --with mutmut --with pytest mutmut run --max-children 2
+[tool.mutmut]
+source_paths = ["build_bank.py"]
+also_copy = ["bank.S", "penluts.json", "test_bank.py", "conftest.py"]
+pytest_add_cli_args_test_selection = ["test_bank.py"]

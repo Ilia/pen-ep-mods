@@ -18,7 +18,7 @@ SITES = {
     "live_mode": (0x7E3A8909, 6), "display_mode": (0x7E3A247C, 6),
     "balance": (0x7E23F6E8, 5), "weight": (0x7E402924, 7),
     "y_curve": (0x7E232C17, 5), "wheel": (0x7E2310EC, 5),
-    "gains": (0x7E231AB5, 6), "matrix": (0x7E2304E6, 5),
+    "gains": (0x7E231AB5, 6), "matrix": (0x7E2304CF, 5),
     "cache": (0x7E22E3CB, 6), "y_key": (0x7E232B00, 7),
     "wheel_key": (0x7E231069, 7), "gain_key": (0x7E231C56, 7),
 }
@@ -164,8 +164,8 @@ def spec():
     for pc, data, note in [(CODE, code, "Film routing"), (TABLE, table, "Twelve recipes"), *drive(main)]:
         ops.append(edit(0, main, pc-BASE, data, note))
     ops.extend(labels(text))
-    parent.pop("sha256")
-    parent.update(name=NAME, description="#320: E-P5 BODY 1.W, twelve built-in ART recipes.", ops=ops)
+    parent.update(name=NAME, description="#320: E-P5 BODY 1.W, twelve built-in ART recipes.", ops=ops,
+                  sha256="9c42f8116534b2a4b9a9d549da50e19ff2a881d60dd6a0237ca9a12513cc0047")
     return parent
 
 

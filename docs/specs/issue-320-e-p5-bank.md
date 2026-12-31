@@ -6,6 +6,9 @@ is a separate trial. The English menu order is LEICA M, PRO-MIST,
 ORANGE & TEAL, EVERYTHING, TRI-X 400, CINE 800, PORTRA 400, GOLD 200,
 PRO 400H, KODACHROME 64, VELVIA 50, METROPOLIS.
 
+[Camera check and shooting order](../releases/e-p5-v27-bank-test.md).
+The camera is still on BODY 1.V. The new image has only run in the lab.
+
 ## Expected results before replay
 
 Use the same key sequences and initial flash as stock 1.8. Require
@@ -33,7 +36,8 @@ including across a slot switch. The lab does not render pixels.
 | Spec | SHA-256 | State |
 |---|---|---|
 | `builds/e-p5-v27-neutral-effects.json` | `47b494cab25c412b7139b85d1b9c1b0dd50a87ba7364db00b476c966787f40f1` | 1.V passed on camera for stills |
-| `builds/e-p5-v27-bank.json` | not pinned (`028fc830ef1ef4ae34a4cb83868230acc598013ec8a0b9142571f96c63ca56a4`) | First 1.W, emulator only. Reject: the bypass branches at `7e2304dc` and `7e2304e4` target the interior of the matrix patch. |
+| `builds/e-p5-v27-bank.json` at `d9e0355` | not pinned (`028fc830ef1ef4ae34a4cb83868230acc598013ec8a0b9142571f96c63ca56a4`) | Superseded, emulator only. The bypass branches at `7e2304dc` and `7e2304e4` target the interior of the matrix patch. |
+| `builds/e-p5-v27-bank.json` | `9c42f8116534b2a4b9a9d549da50e19ff2a881d60dd6a0237ca9a12513cc0047` | Built and pinned. Matrix entry moved to `7e2304cf`. |
 
 Run from the repository root with Python 3 and `build/toolchain/bin/mn10300-elf-{as,ld,nm,objcopy}`.
 The builder checks both decoded blocks, the two source manifests and the
@@ -46,3 +50,209 @@ python3 -I tools/oe.py unpack firmware/OLY_E_108_1800_0000_0000.BIN
 python3 -I 'research_notes/E-P5 rendering/build_bank.py'
 python3 -I tools/make.py builds/e-p5-v27-bank.json
 ```
+
+For a manifest-only rebuild the fetch and make commands suffice. The
+standalone 1.V control builds with `python3 -I tools/make.py
+builds/e-p5-v27-neutral-effects.json`; its original builder and tests
+are at `3a996cd`. No shared emulator or camera tool is changed.
+
+## What travels with a photograph
+
+`research_notes/E-P5 rendering/bank.S` tags the exposure before the
+secondary packet copy. Bytes 18145 and 18146 hold the original mode
+and `b5`. The first follows the six cleared effect bytes. The next
+byte, 18147, is the processing variant. A reused shot loses the tag
+before a new selection is tested. These fields survived both native
+file writers in the replay. Their use outside the tested paths is
+unverified. The private maker selector at 9080 alone is ambiguous
+for some variants. No still hook reads the live mode to select a recipe.
+
+The live context is 112 bytes. Its last two bytes carry the same tag
+to the second core. The WB hook distinguishes the live caller from
+three exposure callers. Only Picture Modes 100–109, 119 and 120 qualify.
+All use Natural with the processing variant cleared except PRO-MIST,
+which needs the native Soft Focus two-input job for the 218:38 mix.
+The live and saved menu choices stay intact. Both native matrix
+bypasses remain executable. Cache comparisons for Y, wheel and gain
+miss on film jobs; the native invalid selector 255 forces Natural
+to reload when leaving a film.
+
+| Address | Data |
+|---|---|
+| `7e120100` | 976 bytes of routing code |
+| `7e121000` | Twelve 576-byte records in menu order |
+| `7e123000` | 7,380 bytes of Drive maps, rules and dependencies |
+| `7e12fe00` | Camera-tested 1.V control routines |
+
+The record is little-endian: 256 ten-bit Y samples in halfwords,
+six signed saturation and six hue values, Cb/Cr gains, red/blue WB
+gains, a signed 3×3 matrix and 14 reserved bytes. Gains and matrix use
+256 for unity. The first six come from `e-p1-no-ibis-peaking-films-v21`
+in row order 1,0,2,3,5,4. Both monochromes suppress chroma. LEICA M
+also uses its E-P1 matrix. The last six match the CC0 defaults from
+PENluts `33bec3cbfaa528377dc52713201a3f5c7f302eba`, revisions
+3,2,2,3,3,2. For each slug in `penluts.json` load
+`resources/looks/defaults/<slug>.json` and call `bake({...neutralLook(),
+...look})` from `resources/js/core/{bake,look}.ts`. Compared every
+integer with this output. Preview-only grain, glow, halation and
+separate sharpness settings are outside the table.
+
+To reproduce the checked-in `penluts.json` input with the sibling
+checkout at that revision, redirect the following Node output to a
+scratch file instead of piping it to `shasum`. The verified digest
+is `70f2b0c58417c4c056ca2c5f1c1ac32c6334793cb155600c3340612e23483e7f`.
+
+```sh
+build/node/bin/node --input-type=module <<'JS' | shasum -a 256
+import {registerHooks} from 'node:module';
+import {readFileSync} from 'node:fs';
+registerHooks({
+  resolve(s,c,next) { return next(s.startsWith('.') && !/\.(json|ts)$/.test(s) ? s+'.ts' : s,c); },
+  load(u,c,next) { return next(u,u.endsWith('.json') ? {...c,importAttributes:{type:'json'}} : c); }
+});
+const {bake}=await import('../penluts/resources/js/core/bake.ts');
+const {neutralLook}=await import('../penluts/resources/js/core/look.ts');
+const slugs=['portra-400','gold-200','pro-400h','kodachrome-64','velvia-50','lomochrome-metropolis'];
+const rows=slugs.map(slug=>{
+  const {revision,licence,look}=JSON.parse(readFileSync(`../penluts/resources/looks/defaults/${slug}.json`));
+  return '  '+JSON.stringify({slug,revision,licence,...bake({...neutralLook(),...look})});
+});
+console.log('[\n'+rows.join(',\n')+'\n]');
+JS
+```
+
+The English directory reuses the original ART string groups. Both
+plain and icon-prefixed labels changed. All other 2,293 directory
+entries decoded identically. Other languages keep their stock names.
+
+## Replay
+
+Use Node 26 with `third_party/om-emu` at
+`291b4ab96180655dbcd89f1fb5f1491a1bc18c8e`. Export the isolated
+fixtures into an empty lab. `build/node` and `build/toolchain` are
+local links to the existing tool installations.
+
+```sh
+mkdir -p build/lab/{third_party,build}
+git archive 06f7ba8908b91ff85e997a0575091fb0a2b32682 emulator tools | tar -xf - -C build/lab
+ln -s "$PWD/third_party/om-emu" build/lab/third_party/om-emu
+ln -s "$PWD/firmware" build/lab/firmware
+(cd build/lab && python3 -I emulator/gen_e108.py)
+notes='research_notes/E-P5 rendering'
+image=build/e-p5-v27-bank/card/DCOLYMP/E1089999.BIN
+python3 -I tools/oe.py unpack "$image"
+build/node/bin/node build/lab/emulator/check_pen.mjs 108 < build/E1089999/b0.bin
+E108_STILLS_IMAGE="$image" nice build/node/bin/node --test --test-name-pattern='stock installs' build/lab/emulator/e108/boot.test.mjs
+nice build/node/bin/node "$notes/control.test.mjs"
+nice build/node/bin/node "$notes/capture.test.mjs"
+E108_NEUTRAL="$image" nice build/node/bin/node "$notes/routes.test.mjs"
+E108_NEUTRAL="$image" nice build/node/bin/node "$notes/drive.test.mjs"
+E108_NEUTRAL="$image" nice build/node/bin/node "$notes/preview.test.mjs"
+E108_NEUTRAL="$image" nice build/node/bin/node "$notes/control.test.mjs"
+E108_NEUTRAL="$image" nice build/node/bin/node "$notes/capture.test.mjs"
+```
+
+From the parent `code` directory, use the shared reader in `firmware`
+to compare genuine `getmodeinfo` reports. The replay calls the body
+formatter at `7e34ce45`, then `python3 -I firmware/camera/pen_camera.py
+snapshot e-p5` and `check` for each stock/candidate pair.
+
+```sh
+t='firmware-320/research_notes/E-P5 rendering/settings.test.mjs'
+image=firmware-320/build/e-p5-v27-bank/card/DCOLYMP/E1089999.BIN
+nice firmware/build/node/bin/node "$t"
+nice firmware/build/node/bin/node "$t" --soft
+nice firmware/build/node/bin/node "$t" --drive
+nice firmware/build/node/bin/node "$t" --explicit
+E108_NEUTRAL="$image" nice firmware/build/node/bin/node "$t"
+E108_NEUTRAL="$image" nice firmware/build/node/bin/node "$t" --soft
+E108_NEUTRAL="$image" nice firmware/build/node/bin/node "$t" --drive
+```
+
+### Results
+
+The pinned image changed 16,094 bytes in two blocks and 16,102
+container bytes. The packer, frozen MAIN checks, install over stock,
+rejection of a damaged update before writes and four-block rollback
+passed. The packed routing replay compared all 256 mode bytes and
+variants 0,1,2,3,255. A different live selection after the shot tag
+did not change the shot's processing. The special Pop Art II case
+retained its two effect settings but called no blend and selected
+the LEICA M curve three times.
+
+All 28 report pairs contained 821 rows of five fields. The 19 standard
+checks and six Drive checkpoints were identical to stock. Three Drive
+checkpoints differed as follows:
+
+* High then film: only the first fields of rows 35, 644, 650 and 717
+  changed. Low then film: the same except 650 was already zero. The
+  original expectation incorrectly assumed that forcing single would
+  erase the saved burst. The effective setting changes and the saved
+  choice persists. Both returns to Natural exactly matched stock.
+* Film then one step right: stock chose high, 1.W chose the 12-second
+  timer. Rows 0, 35, 87, 644, 650, 684 and 717 changed. The initially
+  unexpected first-field change on 684 also occurred on an independent
+  stock selection of the 12-second timer. That complete stock report
+  matched 1.W. Returning to single matched the stock return report.
+* The rule replay checked 55 native rules and fallback across 24 modes,
+  four variants and all twelve Drive codes per image. Both forced HDR
+  maps stayed stock. There is no variant dependency: all variants of a
+  film have the same restriction.
+
+The menu replay observed all twelve plain label reads and all twelve
+icon-prefixed reads. The single-JPEG control saw the twelve original
+selectors on stock. On 1.W all twelve selected their own Y data, with
+three selections per exposure except two on PRO-MIST. Natural used
+`7e448ac0`. The no-lens lab exercises display changes, not sensor pixels.
+
+Four cold paired-capture runs each started and finished with Natural
+and took two consecutive RAW+JPEG pairs in each of three film slots.
+All 32 pairs passed. Both writers retained each film tag. Each film
+used its own Y, saturation, hue, gain, matrix and WB addresses. The
+two captures agreed on processing events and saved colour fields.
+Only PRO-MIST blended, once per still. Its live matrix events were
+checked separately because the number of frames around review varies.
+Natural after each group matched the **first** stock trace, including
+the fresh Y load. An immediate stock repeat can skip that load.
+
+Normal no-lens replay checked the display interval, WB, tags, job
+counts, PRO-MIST weights and return from review. It does not provide
+the sensor payload. In a separate, explicitly forced exercise,
+`preview.test.mjs` clears the no-payload flag at `602adcc0` for a
+single job and observes the native processing calls. All twelve
+selected their own curve, wheel, gain and matrix and invalidated the
+cache. Eleven used the CPU 1 copy at `a087ac8c`; PRO-MIST used
+`605e8c18` and the following local blend. This test ends at submission
+or blend. It proves routing only. Physical preview, JPEG pixels,
+AF accuracy, playback, sleep/wake and actual restart remain camera
+checks. No hardware settings report was available for 1.W.
+
+### Mutation and coverage
+
+```sh
+python3 -I "$notes/test_bank.py"
+build/node/bin/node --test --experimental-test-coverage --test-coverage-include='**/stock-jobs.mjs' "$notes/stock-jobs.test.mjs"
+cd "$notes"
+nice uv run --no-project --python cpython-3.12-macos-aarch64-none --with mutmut --with pytest mutmut run --max-children 2
+nice uv run --no-project --python cpython-3.12-macos-aarch64-none --with coverage --with radon coverage run --branch --source=build_bank -m unittest test_bank
+```
+
+* Builder: 780/795 killed (98.1%), no timeout. Fifteen equivalent
+  survivors: `recipes` 23/41/125 and `drive` 25/45/60/91/106/123/143/
+  161/186/195 swap signed and unsigned formats. The pinned values
+  fit both formats and produce identical bytes. `labels` 51 and
+  `spec` 110 change only the case of the UTF-16LE codec name. Tests
+  caught the filename-case and source-stride mutations after checking
+  the actual directory entries and native rule alignment.
+* The packed test killed 78/78 changes to mode bounds, caller checks,
+  table addresses, selection, blending and cache decisions. The stock
+  IMG fixture killed 13/13 and had full Node line, branch and function
+  coverage. Five additional Drive corruptions failed as expected.
+* CRAP threshold 30. Using Radon complexity and coverage.py function
+  and branch coverage, the builder peaked at 8 (all nine functions
+  covered). For the assembly, count conditional branches plus one in
+  each linked routine, grouping the shared lookup and its local labels.
+  Execution probes on the unmutated routing cases gave a maximum of
+  15 for the lookup (46/46 instructions). The Y return fixture starts
+  after the native call (22/23 instructions); actual captures exercise
+  the call. No routine exceeded 30.

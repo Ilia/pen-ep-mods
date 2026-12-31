@@ -1,0 +1,111 @@
+// Exercise the MOV processing route separately from the normal no-lens
+// replay. Request a populated sensor job; leave its ISP arguments alone.
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { start, checkLive } from '../../build/lab/emulator/e108/live.mjs';
+import { press } from '../../build/lab/emulator/e108/menu.mjs';
+import { setProbes } from '../../build/lab/third_party/om-emu/emu/src/core/interp.mjs';
+import { setWatchpoints } from '../../build/lab/third_party/om-emu/emu/src/core/mem.mjs';
+
+const names = ['LEICA M','PRO-MIST','ORANGE & TEAL','EVERYTHING','TRI-X 400','CINE 800',
+  'PORTRA 400','GOLD 200','PRO 400H','KODACHROME 64','VELVIA 50','METROPOLIS'];
+const plain = [67,68,66,65,64,69,61,60,63,62,1452,1717];
+const icon = [597,598,599,600,601,602,603,582,650,583,1453,1718];
+const glyph = ['03F','041','042','043','044','045','046','047','048','040','072','077'];
+const directory = 0xbff44784;
+const image = process.env.E108_NEUTRAL;
+const keys = (lab,path) => path.split(' ').forEach(k=>press(lab,k));
+
+function labels(e) {
+  for (const [i,name] of names.entries()) {
+    for (const [id,prefix] of [[plain[i],''],[icon[i],`@A${glyph[i]}@`]]) {
+      const bytes = Buffer.from(prefix+name+'\0','utf16le');
+      assert.deepEqual(Buffer.from(e.rd(e.r32(directory+4*id),bytes.length)),bytes);
+    }
+  }
+}
+function render(lab,key) {
+  const seen = new Set();
+  const ranges = [...plain,...icon].flatMap(id=>[directory,directory-0x40000000].map(base=>{
+    const lo = base+id*4;
+    return {lo,hi:lo+4,kind:1,id};
+  }));
+  setWatchpoints(ranges,{log({id,pc}) {
+    assert.equal(pc,0x7ea238f3);
+    seen.add(id);
+  }});
+  try {
+    press(lab,key);
+    return seen;
+  } finally { setWatchpoints([],null); }
+}
+test('English live picker and scrolling Picture Mode list',()=>{
+  const lab=start({file:image});
+  checkLive(lab,true);
+  keys(lab,'MENU UP RIGHT DOWN RIGHT DOWN OK MENU OK UP RIGHT RIGHT RIGHT RIGHT');
+  labels(lab.e);
+  for (const id of plain) assert.deepEqual(render(lab,'RIGHT'),new Set([id]));
+  const list=start({file:image});
+  checkLive(list,true);
+  keys(list,'MENU UP RIGHT DOWN RIGHT DOWN OK MENU MENU RIGHT DOWN DOWN RIGHT');
+  const rows = new Set();
+  for (let i=0;i<20 && rows.size<12;i++) {
+    for (const id of render(list,'DOWN')) if (icon.includes(id)) rows.add(id);
+  }
+  assert.deepEqual(rows,new Set(icon));
+});
+
+function dispatch({e,cpu:{R,SP}},slot) {
+  const at=0x7e121000+(slot-1)*576;
+  const seen=new Set();
+  const jobs = new Map([
+    [0x7e3a4586,()=>{
+      // The frozen no-lens fixture normally reports no sensor payload.
+      assert.equal(e.r32(R[7]+96),0x605e8c18);
+      e.w16(0x602adcc0,0);
+    }],
+    [0x7e2305a8,()=>assert.equal(R[5],at+544)],
+    [0x7e23171c,()=>assert.deepEqual([R[7],R[6]],[at+512,at+524])],
+    [0x7e231bbd,()=>assert.equal(R[7],at+536)],
+    [0x7e232c1c,()=>{
+      assert.equal(e.r32(R[SP]+44),slot===2 ? 0x605e8c18 : 0xa087ac8c);
+      assert.equal(R[4],at);
+    }],
+    [0x7e22e3d1,()=>assert.equal(e.r8(R[7]+170),255)],
+  ]);
+  // Stop at CPU 1 submission or, for the local PRO-MIST job, the
+  // following blend. Discard the machine after each observation.
+  const submitted = new Error('sensor processing boundary');
+  if (slot===2) jobs.set(0x7e402936,()=>{
+    assert.deepEqual([e.r16(R[6]+32),e.r16(R[6]+34)],[218,38]);
+    throw submitted;
+  });
+  e.block(0x9e000000,'sensor job boundary',{
+    write(a,v,w) {
+      if (a !== 0x9e000040 || !v) return false;
+      assert.notEqual(slot,2);
+      assert.deepEqual([v,w],[0x04000000,4]);
+      throw submitted;
+    },
+  });
+  setProbes([...jobs.keys()],pc=>{
+    seen.add(pc);
+    jobs.get(pc)();
+  });
+  try {
+    assert.throws(()=>e.run({maxLabMs:120,maxMs:30000}),err=>{
+      if (err!==submitted) throw err;
+      return true;
+    });
+  } finally { setProbes([],null); }
+  assert.deepEqual(seen,new Set(jobs.keys()),`sensor slot ${slot}`);
+  console.log('sensor slot',slot);
+}
+test('supplementary sensor jobs on CPU 1 and local PRO-MIST pass',()=>{
+  for (let slot=1;slot<=12;slot++) {
+    const lab=start({file:image});
+    checkLive(lab,true);
+    keys(lab,'OK UP '+'RIGHT '.repeat(slot+4)+'OK');
+    dispatch(lab,slot);
+  }
+});

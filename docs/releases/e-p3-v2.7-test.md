@@ -25,8 +25,8 @@ changes. An empty card alone does not skip the reader's file opens.
    [BODY 1.J](#body-1j-display-trial) restored the overlays but exposed
    the Zebra faults. [BODY 1.X](#body-1x-closing-focus-frame) showed
    a second set of brackets and occasional flicker on camera.
-   The revised [BODY 1.D](#body-1d-smooth-focus-frame) is in emulator
-   validation after a half-press failure. The controls trials use
+   The latest [BODY 1.D](#body-1d-smooth-focus-frame) is in validation
+   after correcting peaking and Zebra colours during half-press. The controls trials use
    built-in looks only.
 3. **BODY 2.7 — add the reader last.** After the previous groups pass,
    first start without `LOOKS`. Then try one known file, then all ten. Only
@@ -67,7 +67,9 @@ Start with peaking and Zebra off.
    Then hold still near the sharpest point and half-press. Check whether
    the line ends flutter or the whole frame disappears. If the whole
    frame goes, note whether Battery % and Film name also go.
-3. Repeat with peaking and Zebra on. Check the labels as in the
+3. Repeat with peaking and Zebra on. Hold the shutter halfway and pan
+   across a bright edge. Check that both colours stay visible as the
+   edge moves. Check the labels as in the
    [1.X display checks](#body-1x-closing-focus-frame) on 1.D. Return to AF and
    check the native target, target selection and Face Priority.
 
@@ -82,7 +84,11 @@ eight display updates. Ordinary key presses also triggered the loss
 in nine of twelve holds on the first 1.D. On the same twelve timings
 the revised 1.D kept all four corners visible through all 449 updates,
 including 58 without a native buffer. `withdrawnTarget` checks that
-case on the packed image after cycling INFO. Real lens response,
+case on the packed image after cycling INFO. A separate five-aid test
+on the preceding revision found both red peaking and magenta Zebra
+turned black for three updates as the subject moved. The latest 1.D
+passed `heldWidgets` with both colours intact on all 113 updates,
+including six without a native buffer. Real lens response,
 moving highlights and the timing of the physical LCD still need the camera.
 
 **Settings:** [1.X and 1.D matched at 16 checkpoints](../specs/issue-201-e-p3-min-shutter.md#compare-settings-on-1x-and-1d).

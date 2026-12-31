@@ -260,7 +260,11 @@ __attribute__((section(".held"))) word held_frame(void)
     if (!shooting() || !displayed() || H(0x6067c59a) != 360) return 0;
     word shown = lcd_address(0x9a900040);
     if (shown != FRONT && shown != BACK) return 0;
-    return active == plane ? plane : 0;
+    if (active != plane) return 0;
+    /* A null native buffer bypasses choose(). The LCD can already
+       have restored the two mark colours to black on this update. */
+    palette(marks.config);
+    return plane;
 }
 #endif
 

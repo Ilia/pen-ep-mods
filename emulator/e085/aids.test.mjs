@@ -6,9 +6,9 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { setProbes } from '../../third_party/om-emu/emu/src/core/interp.mjs';
 import { A, BASE, CALL, callAt, openLab, replayFor, runStart, startupChecks } from './lv.mjs';
-import { boot, capture, display, enableAid, press, selectEnglish } from './session.mjs';
+import { boot, capture, display, enableAid, keyEvent, press, selectEnglish } from './session.mjs';
 import { checkFilmRow, checkLabel } from './overlay.mjs';
-import { filmBody, frameMeter, lcdMarks } from './film-text.mjs';
+import { filmBody, frameMeter, lcdMarks, smoothMeter } from './film-text.mjs';
 import { checkBattery } from './percentage.mjs';
 import { liveMechanism } from './camtop.mjs';
 import { checkMeter } from './meter.mjs';
@@ -185,6 +185,44 @@ function checkWidgets(lab, shift) {
   }
 }
 
+// The stock palette can change during HALF even when the frame stays
+// enabled. Check each commit, then move the targets under the held key.
+function heldWidgets(lab) {
+  const { e } = lab;
+  let commits = 0, withdrawn = 0;
+  setProbes([0x6e89056b], () => {
+    commits++;
+    if (!e.r32(0x6034cb18) && e.r8(0x60551932) === 1) withdrawn++;
+    const shown = e.store.get(0x9a900040) >>> 0;
+    assert.ok(e.store.get(0x9a900030) & 8, 'held MF layer disabled');
+    assert.ok([0xaea80000, 0xaea9a400].includes(shown), 'missing private plane');
+    for (const y of [73, 166]) for (const x of [117, 242])
+      assert.equal(e.r8(shown + 448 * y + x), 1, 'missing white corner');
+    assert.equal(e.store.get(0x9a900394), 0xff544c, 'held red peaking');
+    assert.equal(e.store.get(0x9a900398), 0xead469, 'held magenta Zebra');
+  });
+  try {
+    for (const delay of [22, 0, 4]) {
+      if (delay) assert.equal(replayFor(e, delay).why, 'labtime');
+      keyEvent(e, 'HALF', false);
+      assert.equal(replayFor(e, 200).why, 'labtime');
+      assert.equal(e.r8(0x60551932), 1, 'HALF must be held');
+      checkWidgets(lab, -32);
+      chart(lab, 32);
+      checkWidgets(lab, 32);
+      keyEvent(e, 'HALF', true);
+      assert.equal(replayFor(e, 650).why, 'labtime');
+      assert.equal(e.r8(0x60551932), 0, 'HALF must be released');
+      chart(lab, -32);
+      checkWidgets(lab, -32);
+    }
+  } finally {
+    setProbes([], null);
+  }
+  console.log('Five aids HALF commits', commits, 'without native buffer', withdrawn);
+  assert.ok(commits >= 110 && withdrawn > 0, 'exercise native frame withdrawal');
+}
+
 const widgets = process.env.E085_WIDGETS_IMAGE;
 if (widgets) test('E085: five shooting aids with display bus address readback', async () => {
   const lab = await liveMechanism(widgets, { battery: true });
@@ -217,6 +255,7 @@ if (widgets) test('E085: five shooting aids with display bus address readback', 
     keys('INFO');
     chart(lab, -32);
     checkWidgets(lab, -32);
+    if (smoothMeter(e)) heldWidgets(lab);
   } finally {
     dev.read = read;
   }

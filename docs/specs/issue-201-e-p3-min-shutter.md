@@ -594,9 +594,73 @@ reservation remain unverified. Keep this revision off the camera.
 | `builds/e-p3-v27-controls-frame.json` at `d12d197` | `26ba988944b90f2156046d6259498540983a57ad2424688b6b9c1eb094b97b98` | yes | superseded, BODY 1.X, lower stacked name, never on camera |
 | `builds/e-p3-v27-controls-frame.json` | `ef36071ae02b659c412d2c0b4f549979115862f66bc8c761185251d3847045dd` | yes | on camera, BODY 1.X: duplicate MF brackets and intermittent flicker |
 | `builds/e-p3-v27-controls-smooth.json` at `d7aa9c9` | `7596ecbf70a83a8f5b37fb185ea69ab17435a847f5dbf42d3e1f01476132db2a` | yes | superseded, initial BODY 1.D, frame disappeared during HALF, never on camera |
-| `builds/e-p3-v27-controls-smooth.json` | `e460e2817000544847faa6f2729fc9224bec6060584cc63565d58985ab2db9d6` | yes | built, revised BODY 1.D, half-press validation in progress |
+| `builds/e-p3-v27-controls-smooth.json` at `970fae1` | `e460e2817000544847faa6f2729fc9224bec6060584cc63565d58985ab2db9d6` | yes | superseded, BODY 1.D retained the frame but lost peaking colour during HALF, never on camera |
+| `builds/e-p3-v27-controls-smooth.json` | `b854ef9a87cf29c0072e5c41b24f481d76df88e6d8f5ee2027bf655e059efd03` | yes | built, BODY 1.D with HALF palette restoration, validation in progress |
 
 ### Group 2: BODY 1.D
+
+**Palette revision:** `held_frame` now applies the published peaking
+and Zebra colours after rechecking the private plane. This is the
+same palette function that runs during a normal DISPLAY update. It
+leaves the stock entries alone when no marks are active or need
+clearing. Inlining keeps the MOV and normal DISPLAY code byte-identical
+to `970fae1`. The first change is at overlay offset `0xEA0`.
+Only operation 515 changed. The overlay occupies 3,998 of 4,096 bytes.
+The JSON SHA-256 is `9a81ff6f2f4b2f0f343cb1cf79cbf3048dd683cd177d0a23926477d9d4aa7c5d`.
+Applying only this overlay to the preceding image and adjusting its
+MAIN checksum produced the same digest as the builder from stock.
+
+The palette revision retained all four corners for 449/449 updates
+across the twelve half-press timings, including all 58 with no native
+buffer. In the separate settings-report replay all 37 updates stayed
+enabled, including the eight without a native buffer. The held LCD
+showed 1,200 frame pixels and no inner brackets with the meter on,
+or just the 154 native pixels with it off. Both sets of seven LCD
+composites matched `970fae1` byte for byte. The delayed sensor replay
+also matched its twelve composites and kept the corners visible for
+210 updates, including 21 during redraw. This replay uses a stationary
+target during HALF; `heldWidgets` also moves it during the hold.
+On the palette revision all 113 updates of `heldWidgets` kept the
+four corners, red peaking and magenta Zebra, including the six updates
+without a native buffer. All nine composites passed the checks for
+the frame, battery, film name and moving targets. The linked tests
+also passed the disabled-mark and native AF handoff cases.
+With either meter setting, all 616 native rows matched 1.X in AF,
+in MF and on returning to AF. Row 35 followed 0 → 1 → 2.
+
+The first colour fixture missed a wrong HALF address because it
+returned a corner pixel for an unrelated read. The revised fixture
+rejects unexpected addresses and the replay checks both press and
+release. It caught 20/20 mutations. The separate frame replay fixture
+caught 25/25. `heldWidgets`, `halfPress` and `withdrawnTarget` each
+scored 4 on CRAP. The packed checker rejected 20 damaged images,
+including changes to both palette stores, and caught 11/11 checker
+mutations plus two paired missing-guard cases.
+
+**Earlier image, `970fae1`:** The full `tools/make.py` run passed all
+28 distinct packed replays without skips, 10/10 boot and updater checks
+and 77/77 live checks. The emulator rejected a damaged update and kept
+the installed firmware intact. All ten ART previews refreshed at the
+expected rate. Across 22 bursts in the six film slots, 115 exposures
+produced 115 matching files. Zebra stayed visible on all 150 updates,
+including five during redraw. The local updater matched the independent
+image in all 46,596,160 bytes. This revision never went on camera.
+
+**Why `970fae1` was superseded.** The original five-aid replay
+checked a moving target and LCD aliases but did not hold HALF over the
+change. With live AE, Battery %, Film name, Focus meter, red peaking and
+Zebra enabled, the layer stayed on and the corners remained visible
+but entry 5 read `0x808000` (black) instead of `0xFF544C` (red).
+The first of three holds withdrew the native pointer at 161 ms on
+the replay clock. At 245 ms the stock writer at `0x6E8906F6` reset
+both entries 5 and 6 to black while the published configuration
+remained `0x10D`. The moving peaking and Zebra targets at (432, 240)
+and (332, 240) both rendered RGB (0, 0, 0) on updates 8–10. The
+normal DISPLAY path restored both colours at 362 ms. In total, three
+of 113 updates lost colour, all during the six without a native buffer.
+`heldWidgets` now checks entries 5 and 6 on each DISPLAY update during
+HALF and release. The linked test starts the two entries at black and
+checks all three peaking colours, Zebra, disabled marks and AF handoff.
 
 On 1.X the owner saw faint brackets inside the new frame and occasional
 blinking. `meter.test.mjs` with `E085_SMOOTH_IMAGE` set to the 1.X file
@@ -630,15 +694,15 @@ LLVM recorded both outcomes of every measured branch in `travel`,
 
 The MN10300 builder uses the pinned 1.X spec, checks stock, the linked
 overlay, the displaced call, frame input and free space, checks ranges,
-repacks and checks the output hash. The revised overlay occupies 3,899
-of 4,096 bytes, up from 3,666 on the first revision. The
+repacks and checks the output hash. The overlay at `970fae1` occupied
+3,899 of 4,096 bytes, up from 3,666 on the first revision. The
 two history values use four bytes at `0x6EA75028`. Independently applying
 the overlay, that initial state, the call, BODY letter and checksum to
 1.X reproduced the first revision's digest over all 46,596,160 bytes.
 Repeating the reconstruction with the new overlay and five-byte frame
 input jump reproduced the revised image byte for byte. Compared with the
 first revision only the jump, overlay extension and MAIN checksum changed.
-The revised JSON SHA-256 is `6647ad0ee9d9dd806986e094e40d6c0acb7209f49025879caf1eed028607c0dc`.
+The JSON SHA-256 at `970fae1` was `6647ad0ee9d9dd806986e094e40d6c0acb7209f49025879caf1eed028607c0dc`.
 
 The first staging attempt stopped at 65:24 immediate review. The
 emulator did not recognise the new BODY letter and required the early
@@ -684,11 +748,12 @@ python3 -I tools/make.py builds/e-p3-v27-controls-smooth.json
 
 #### Compare settings on 1.X and 1.D
 
-1.X and the first 1.D matched at all 16 paired checkpoints: two idle
+Each of the three 1.D revisions, including the palette revision, matched
+1.X at all 16 paired checkpoints: two idle
 reads, off/cancel/on for Focus meter, Film name and Battery % separately,
 off/cancel/high for Zebra, live view and a flash-only restart. The
 reader compared all five fields in each of 616 native rows across 32
-reports. Only the expected setup changes to 410, 413, 580 and 1012
+reports per comparison. Only the expected setup changes to 410, 413, 580 and 1012
 occurred. The guest info getter checked 7040–7045 separately. Cancelling
 kept Focus meter off, confirming turned it on and restart retained it.
 The final six values were `1, 1, 1, 3, 2, 3` on both images.
@@ -729,6 +794,11 @@ after printing settings reports. A two-second hold without reports
 passed 86 updates and a getter-only run passed 38. The high-contrast
 sweep followed by HALF also passed 38. The owner has not confirmed
 whether the on-camera blink happens during a half-press.
+
+On `970fae1` the identical report sequence again withdrew the native
+buffer for eight commits, but all 37 commits kept the frame enabled.
+The LCD showed all 1,200 frame pixels at 400 ms and after release.
+The three 616-row reports matched 1.X with Focus meter enabled.
 
 Ordinary keys also reproduced the loss on the first 1.D without any
 settings report. After the three INFO presses, delay HALF by 22 ms,

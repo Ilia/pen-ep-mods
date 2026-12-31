@@ -75,7 +75,7 @@ export function liveControls(e) {
 // independently of the version string and any pixels under test.
 function lcdRevision(e) {
   const digest = n => createHash('sha256').update(e.rd(0x6ea6d000, n)).digest('hex');
-  if (digest(3899) === 'bb327dcd9a87ac4ca432d1b55c033c21eb3240bb76ea07133df24a85ba125943') {
+  if (digest(3998) === 'efbeaa5243d11a11ed5cf99a88895d373212171a6fba05834ed45d2ef988b5f9') {
     assert.equal(Buffer.from(e.rd(0x6f013471, 7)).toString('hex'), 'dd8fa9a5fff028', 'MF bracket call');
     assert.equal(Buffer.from(e.rd(0x6e8904be, 5)).toString('hex'), 'dca2d91d00', 'MF layer branch');
     return 'smooth';

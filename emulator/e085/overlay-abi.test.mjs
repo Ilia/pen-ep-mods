@@ -931,6 +931,33 @@ test('E085 focus: a null native frame during HALF must not hide the MF meter', (
   st8(0x607147a9, 4);
   st8(active + 6, 97);
   select(0, plane);
+
+  // The native palette can reset while the AF buffer is withdrawn.
+  // Restore the two marks for a held meter, then yield them to AF.
+  const peak = 0x9a900394, zebra = 0x9a900398, black = 0x808000;
+  const palette = () => [ld32(peak), ld32(zebra)];
+  for (const [colour, ink] of [[1, 0xff544c], [2, 0x9400e1], [3, 0x8080ff], [0, black]]) {
+    for (const limit of [3, 0]) {
+      st32(active + 32, colour || limit ? 0x100 | colour | limit << 2 : 0);
+      st32(peak, black);
+      st32(zebra, black);
+      st8(half, 0);
+      select(0, 0);
+      assert.deepEqual(palette(), [black, black]);
+      st8(half, 1);
+      select(0, plane);
+      assert.deepEqual(palette(), [ink, limit ? 0xead469 : black], 'held MF colours');
+      st8(af, 2);
+      select(af, af);
+      assert.deepEqual(palette(), [black, black], 'native AF colours');
+      st8(af, 0);
+    }
+  }
+  // An uncoloured meter must leave unrelated palette entries alone.
+  st32(peak, 0x808005);
+  st32(zebra, 0x808006);
+  select(0, plane);
+  assert.deepEqual(palette(), [0x808005, 0x808006]);
 });
 
 test('E085 focus: hold the closed frame through near-peak chatter and a dropped sample', () => {

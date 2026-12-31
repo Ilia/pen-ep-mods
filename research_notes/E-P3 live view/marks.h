@@ -86,7 +86,13 @@ static void draw_marks(word plane, word frame, word config)
 
 /* The stock img3 writer packs Y, Cb, Cr at 0x6e8906f6. Entries 5 and 6
    start black. Restore them when DISPLAY returns to a native plane. */
+#ifdef SMOOTH_METER
+/* Keep the extra HALF path in its own section so the existing MOV
+   and normal DISPLAY code retain their original addresses. */
+__attribute__((always_inline)) static inline void palette(word config)
+#else
 static void palette(word config)
+#endif
 {
     static const word colours[] = {0x808000, 0xff544c, 0x9400e1, 0x8080ff};
     if (!config && !marks.coloured) return;

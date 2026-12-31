@@ -532,7 +532,7 @@ function checkOverlay(installed, meter, menu, marks, combined) {
   const [length, size, digest] = combined
     ? [3088, 40, '8b9d387aca1a2cbae1b17d06480bce7fed9d4f88b01bb20385c8f7d4e1d6211b']
     : smooth
-    ? [3899, 44, 'bb327dcd9a87ac4ca432d1b55c033c21eb3240bb76ea07133df24a85ba125943']
+    ? [3998, 44, 'efbeaa5243d11a11ed5cf99a88895d373212171a6fba05834ed45d2ef988b5f9']
     : controlsVersion() === '1.X'
     ? [3372, 40, '37eeaba83c446a54c9593be0867dd662f0ba2526cb5c0064943847f63bdaaf24']
     : ['1.N', '1.R', '1.U'].includes(controlsVersion())

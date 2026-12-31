@@ -37,7 +37,7 @@ at 41.2 ms, before the second 7015 media event. The caller uses
 | Spec | SHA-256 | State |
 |---|---|---|
 | `builds/e-p5-v27-bank-pasm.json` | `798e318249f90d8ca4b9451668fc7bc1eff17fa119a8de2a0537efc2afb6a5a2` | 1.X on camera. Manual Leica M confirmed. Parent manifest copied verbatim from `9a2b828`. |
-| `builds/e-p5-v27-sd.json` | `daeaeae72051ed1db70b1316d066f516790484a2a547d695a7f6bccb8db10717` | 1.Y on camera. Three Manual JPEGs confirmed. Replacement and missing-file names passed after restart. [Camera checks](../releases/e-p5-v27-sd-test.md). |
+| `builds/e-p5-v27-sd.json` | `daeaeae72051ed1db70b1316d066f516790484a2a547d695a7f6bccb8db10717` | 1.Y on camera. Replacement and missing-file fallback passed for names and saved output across two starts, seven RAW+JPEG pairs. [Camera checks](../releases/e-p5-v27-sd-test.md). |
 
 From the repo root, build the updater from the committed manifest:
 
@@ -221,8 +221,30 @@ Fast and ordinary synthetic exFAT replays with those filenames and
 contents, in opposite directory orders, enabled only slot 12. Both
 matched the Gold 200 record byte for byte, consumed the SD Gold label
 in the English picker and stamped live mode 120 with tag `b678`.
-The second set of photos and physical malformed-file fallback have
-not yet been checked.
+
+The returned card still matched the updater, Gold and both backup
+hashes. All four new RAW+JPEG pairs decoded, including their embedded
+previews. Each pair agreed on time and private selector. All used
+1/15 s, f/2.8, ISO 250, 20 mm, Auto WB and 3:2. All four RAW mosaics
+developed in colour.
+
+| Pair | Selector | Recipe | Saved result |
+|---|---:|---|---|
+| PC310185 | 69 | ART 2 · Pro-Mist | Colour with diffusion |
+| PC310186 | 70 | ART 1 · Leica M | Equal RGB at every JPEG and embedded preview pixel |
+| PC310187 | 69 | ART 2 · Pro-Mist | Colour with diffusion |
+| PC310188 | 181 | ART 12 · SD Gold | Warm colour, median red minus blue shift +22 over 10,925 samples, compared with +20 in ART 1 |
+
+To check diffusion, use the same cropped, resized preview and JPEG
+as above. Subtract preview luma from JPEG luma, then subtract the
+median difference at each preview luma to account for tone changes.
+At preview luma 20–235, compare pixels whose surroundings (Gaussian
+blur radius 4) are at least 40 codes brighter or darker than the pixel.
+Both Pro-Mist exposures showed median residuals of +10 on the dark
+side and −7 on the light side. All five other pairs, including SD
+Leica M in ART 2 before the restart, measured 0 on both sides. This
+supports restored diffusion without measuring the exact blend weights.
+Malformed-file fallback has passed in the emulator only.
 
 ## Quality
 

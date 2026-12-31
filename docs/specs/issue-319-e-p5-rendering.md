@@ -1,15 +1,16 @@
 # E-P5: a common rendering path for twelve ART slots
 
-**Use 1.V for the camera comparison.** The twelve defaults matched in 1.U,
-but ART 1 II with added Soft Focus still produced a blend and selector
-255 on capture. This ruled out the earlier image.
+**BODY 1.V: all twelve ART slots agree in the camera series.** The
+Natural references used Adobe RGB, while all ART frames used sRGB.
+Check Natural in sRGB on the same build before claiming parity with
+Natural. The earlier 1.U produced a blend and selector 255 with added
+Soft Focus, so it was never used for this test.
 
 BODY 1.V is a control for the [twelve-slot rendering investigation](https://github.com/Ilia/pen-ep-mods/issues/319).
 It keeps the native slot list and asks for Natural processing in every
-slot. The emulator can compare the jobs the firmware submits, but cannot
-tell whether the real image processor produces matching pixels. Run the
-[camera comparison](../releases/e-p5-v27-neutral-test.md) before introducing
-different recipes. The firmware bank comes first, then independent SD
+slot. The emulator can compare the jobs the firmware submits. The
+[camera comparison](../releases/e-p5-v27-neutral-test.md) checks the
+actual images. The firmware bank comes first, then independent SD
 overrides. Neither bank is part of this control.
 
 ## Why change the route?
@@ -47,7 +48,7 @@ stock-based build. It does not combine the overlapping crop and film data.
 
 | Spec | SHA-256 of `E1089999.BIN` | State |
 |---|---|---|
-| `builds/e-p5-v27-neutral-effects.json` | `47b494cab25c412b7139b85d1b9c1b0dd50a87ba7364db00b476c966787f40f1` | 1.V built, emulator passed, camera pending |
+| `builds/e-p5-v27-neutral-effects.json` | `47b494cab25c412b7139b85d1b9c1b0dd50a87ba7364db00b476c966787f40f1` | 1.V on camera; twelve-slot comparison passed, sRGB Natural and additional checks pending |
 | `builds/e-p5-v27-neutral.json` | `e1f781c6e8043b5b818110b4bb29a66666eba9b77f8c375a00d1bcbf5b25ea32` | 1.U built, superseded at `aa66bd9`; see that commit for its builder and commands |
 
 From `board/319` with the pinned om-emu submodule initialised, Node
@@ -188,3 +189,88 @@ were exercised, maximum CRAP 6 (four bounds and the optional output).
 The extra stock peripheral fixture caught 13/13 targeted changes,
 with 100% Node branch and line coverage and maximum CRAP 5. No function
 exceeded 30.
+
+## Camera evidence — 31 December 2026
+
+The authorised 1.V updater matched the pinned image after a read-only
+remount and again when the card returned. All 30 local copies matched
+the card by SHA-256. The card was read-only during the review and was
+ejected. No change to firmware or settings was needed for the analysis.
+
+All 15 pairs matched by capture time. Pillow decoded every 4608×3072
+JPEG. LibRaw via rawpy unpacked all 4640×3472 mosaics, including the
+last row, with a 4608×3456 crop at (8,8). All 3200×2400 embedded
+previews decoded. Exposure was manual, 1/60 s, f/1.7, ISO 1600, 20 mm.
+The actual series used 3:2 and Auto WB. Framing and sharpness varied.
+
+The public Picture Mode pair is `[2,2]` and tags `0529` and `052F`
+are zero throughout both file types. A separate byte in the Olympus
+MakerNote, directory `2050`, tag `0212`, payload offset 2160, matches
+the stock ART selector sequence in **both** files, with a repeat of
+Light Tone. This is evidence of selection, not of an effect applied.
+The control byte was 6 at both ends; do not use it as the live mode ID.
+The four CMIO regions compared by the emulator were identical in all
+15 ORFs.
+
+| File stem | Selection | Byte | Median luma difference from ART group (8-bit) |
+|---|---|---:|---:|
+| `_C310147` | Natural, Adobe RGB | 6 | −2.360 |
+| `PC310148` | Pop Art | 70 | +0.011 |
+| `PC310149` | Soft Focus | 69 | +0.018 |
+| `PC310150` | Pale&Light Color | 71 | +0.014 |
+| `PC310151` | Light Tone | 72 | −0.045 |
+| `PC310152` | Light Tone again | 72 | 0.000 |
+| `PC310153` | Grainy Film | 74 | 0.000 |
+| `PC310154` | Pin Hole | 73 | 0.000 |
+| `PC310155` | Diorama | 86 | 0.000 |
+| `PC310156` | Cross Process | 85 | 0.000 |
+| `PC310157` | Gentle Sepia | 91 | 0.000 |
+| `PC310158` | Dramatic Tone | 96 | −0.017 |
+| `PC310159` | Key Line | 163 | −0.021 |
+| `PC310160` | Watercolor | 181 | 0.000 |
+| `_C310161` | Natural, Adobe RGB | 6 | −2.417 |
+
+### How to interpret the comparison
+
+* Register each JPEG to its own RAW. Subtract black 255 from the
+  central 3:2 mosaic, average the two greens, reduce both images to
+  1152×768 and fit radial distortion and translation from tracked
+  features. Median feature residuals were 0.23–0.31 reduced pixels.
+  Apply the recorded WB gains to RAW. Convert the two R03 Adobe RGB
+  JPEGs to sRGB for the table; all 13 ART files were R98 sRGB. The
+  camera also recorded different colour matrices for the two groups.
+* Compare 8×8 reduced patches with standard deviation of square-root
+  RAW green below 1.5, mean RAW channels between 30 and 2400 and mean
+  output channels between 20 and 235. Match each opening reference
+  patch to its nearest neighbour in each exposure using natural logs
+  of RAW RGB and 0.2 times squared radius in half-width units. Retain
+  the 7,715 anchors within Euclidean distance 0.045 in every frame.
+  These are matched signals, not independent repeats of a test chart.
+* Subtract the per-anchor median ART luma (encoded Rec.709 weights)
+  before taking each frame's median. The table measures systematic
+  shifts, not maximum pixel error. Median absolute differences between
+  the two Light Tone frames, Pop Art and Key Line, and Pop Art and
+  Watercolor were 0.38, 0.39 and 0.38 respectively. The two Natural
+  frames differed by 0.34. ART median channel offsets stayed within
+  0.13 codes, and outer-minus-inner luma residuals within 0.03.
+* Across ART frames, the median normalised central edge step in JPEG
+  relative to square-root RAW green was 1.080–1.090 (11-sample
+  profiles). Fine detail relative to other ART frames was 0.973–1.020
+  using the high-frequency JPEG/RAW ratio against six nearest patches
+  matched on RAW green, local variation, gradient and high-frequency
+  content. Median full-size JPEG grey high-pass magnitude in matched
+  flat areas was 1.000–1.027. No strong slot-specific grain, softening,
+  outlines, tint or vignetting was evident. Embedded preview and JPEG
+  luma correlated at 0.99989 or higher after matching crop and scale.
+  This does not measure live-view latency.
+* After colour conversion ART was 2.28–2.43 codes brighter than the
+  two-reference mean by median signed difference. The shift was common
+  to the group and largest in shadows. Comparing unconverted code
+  values hides it. This series cannot separate the effect of the
+  colour space from a shared ART processing difference. Use the short
+  sRGB sequence on 1.V; no reason to repeat all twelve slots.
+
+The owner did not perform the extra Add Effects or restart checks.
+Cancellation, wake, preview behaviour, AF and playback were not
+independently confirmed on the camera. No device settings report was
+provided. The 19 complete report pairs above are emulator evidence only.

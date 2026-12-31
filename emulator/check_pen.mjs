@@ -96,7 +96,8 @@ function checkExif(p) {
 function controlsVersion() {
   const marker = main.toString('utf16le', 0x47dbe0, 0x47dbea);
   return ({ '%X.G\0': '1.G', '%X.H\0': '1.H', '%X.J\0': '1.J', '%X.K\0': '1.K',
-    '%X.N\0': '1.N', '%X.R\0': '1.R', '%X.U\0': '1.U', '%X.X\0': '1.X', '%X.D\0': '1.D' })[marker] ?? null;
+    '%X.N\0': '1.N', '%X.R\0': '1.R', '%X.U\0': '1.U', '%X.X\0': '1.X', '%X.D\0': '1.D',
+    '%X.Q\0': '1.Q' })[marker] ?? null;
 }
 
 function checkE085Exif(p, example) {
@@ -510,7 +511,7 @@ function checkMenu(installed, moved) {
   for (const [start, end, digest] of [
     [0x6ea71000, 0x6ea7172a, moved && !controlsVersion() ? '022fd6549998a8d63377af4a72aea4b90de6a9a3f5830994a4edf48bcfeba4a6'
       : 'bae304ba5bf0dce743b341c60e0f9e099bd0ec75833574ceb3576d53a2dd3e5d'],
-    [0x6ea75100, 0x6ea761c0, ['1.H', '1.J', '1.K', '1.N', '1.R', '1.U', '1.X', '1.D'].includes(controlsVersion())
+    [0x6ea75100, 0x6ea761c0, ['1.H', '1.J', '1.K', '1.N', '1.R', '1.U', '1.X', '1.D', '1.Q'].includes(controlsVersion())
       ? 'f08fee661e860aa906a7347cb6316ca8fcfec2646c38adacce9580828242470d'
       : moved ? 'c2bdd53b4aec43ba28da0ee936f968d463fa92b2913ec0f0642e93567d226b8e'
       : 'bb266fe69898b45f2943f633f485c4f3280489d9e8cf3e80c19f5e2cd993577b'],
@@ -523,7 +524,7 @@ function checkMenu(installed, moved) {
 function checkOverlay(installed, meter, menu, marks, combined) {
   const store = main.toString('hex', 0x28f0a3, 0x28f0a9);
   assert.equal(store, installed ? 'dc51cb1d00cb' : 'fc814000909a', 'E085 overlay store');
-  const smooth = controlsVersion() === '1.D';
+  const smooth = ['1.D', '1.Q'].includes(controlsVersion());
   assert.equal(main.toString('hex', 0x28f09e, 0x28f0a3),
     smooth ? 'dca2d91d00' : '70a000c819', 'E085 native frame input');
   assert.equal(main.toString('hex', 0xa12051, 0xa12058),
@@ -531,6 +532,8 @@ function checkOverlay(installed, meter, menu, marks, combined) {
   if (!installed) return;
   const [length, size, digest] = combined
     ? [3088, 40, '8b9d387aca1a2cbae1b17d06480bce7fed9d4f88b01bb20385c8f7d4e1d6211b']
+    : controlsVersion() === '1.Q'
+    ? [4049, 44, '6e9ffed95472ce3b4045cf974405a32413cd3da538f2c9127bb99422c752b0a9']
     : smooth
     ? [3998, 44, 'efbeaa5243d11a11ed5cf99a88895d373212171a6fba05834ed45d2ef988b5f9']
     : controlsVersion() === '1.X'
@@ -572,7 +575,7 @@ function checkBank() {
 
 function checkNoReader() {
   const body = controlsVersion();
-  if (['1.J', '1.K', '1.N', '1.R', '1.U', '1.X', '1.D'].includes(body)) {
+  if (['1.J', '1.K', '1.N', '1.R', '1.U', '1.X', '1.D', '1.Q'].includes(body)) {
     assert.equal(Buffer.from(dbgRead(0x6f0703ef, 6)).toString('hex'), 'dc11c99fffcb', 'selector entry');
     assert.equal(createHash('sha256').update(dbgRead(0x6ea6cd00, 51)).digest('hex'),
       '30d32fb099d239362c17ee7fb59de5591c3066c7cc678b8327626388cda10c83', 'selector transition');

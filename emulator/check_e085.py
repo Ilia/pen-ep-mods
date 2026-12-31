@@ -146,7 +146,7 @@ def combined_body(main: bytes) -> bool:
 
 
 def controls_trial(main: bytes) -> str:
-    for version in ("G", "H", "J", "K", "N", "R", "U", "X", "D"):
+    for version in ("G", "H", "J", "K", "N", "R", "U", "X", "D", "Q"):
         if main[0x47DBE0:0x47DBEA] == f"%X.{version}\0".encode("utf-16le"):
             return version
     return ""
@@ -302,7 +302,7 @@ def check_descriptions(stock: bytes, main: bytes, image: Path) -> None:
             variable = {"G": "E085_CONTROLS_IMAGE", "H": "E085_REVISED_IMAGE",
                         "J": "E085_DISPLAY_IMAGE", "K": "E085_ZEBRA_TRIAL", "N": "E085_STEADY_TRIAL",
                         "R": "E085_MIST_TRIAL", "U": "E085_PREVIEW_TRIAL", "X": "E085_FRAME_TRIAL",
-                        "D": "E085_SMOOTH_TRIAL"}[trial]
+                        "D": "E085_SMOOTH_TRIAL", "Q": "E085_COUNT_TRIAL"}[trial]
             run_replays(image, variable, {
                 "raw-capture.test.mjs": f"E085: BODY 1.{trial} ignores LUT files and saves built-in names in RAW and JPEG",
                 "version.test.mjs": f"E085: Setup shows BODY 1.{trial} and preserves the other component formats",

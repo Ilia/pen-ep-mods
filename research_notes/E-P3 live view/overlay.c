@@ -175,8 +175,8 @@ void prepare(void)
 #endif
 #ifdef FRAME_METER
     /* Invalidate a cached name even if only the stock display changed. */
-    int top = slot != 10 && use_top();
-    key |= (word)top << 15;
+    int blocked = slot != 10 && obstructed();
+    key |= (word)blocked << 15;
 #endif
 #ifdef WITH_MARKS
     if (reuse(key, config)) return;
@@ -209,7 +209,7 @@ void prepare(void)
 #endif
 #ifdef WITH_METER
 #ifdef FRAME_METER
-    label(plane, slot == 10 ? 0 : name + 16 * slot, top);
+    label(plane, slot == 10 ? 0 : name + 16 * slot, blocked);
 #else
     label(plane, slot == 10 ? 0 : name + 16 * slot);
 #endif

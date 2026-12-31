@@ -16,7 +16,7 @@ import { checkMeter } from './meter.mjs';
 import { checkHandoff } from './af-handoff.mjs';
 import { copyEnd, extension, resetCopy } from './reset-copy.mjs';
 import { checkBootRun } from './boot-result.mjs';
-import { filmBody, frameMeter, liveControls } from './film-text.mjs';
+import { filmBody, frameMeter, labelStyle, liveControls } from './film-text.mjs';
 import { checkBattery } from './percentage.mjs';
 
 const image = process.env.E085_MENU_IMAGE || process.env.E085_EXIF_IMAGE;
@@ -117,7 +117,7 @@ async function start(flashState, raw, file = image) {
   if (raw === 512) return lab;
   if (!probe) assert.ok(['B', 'Z'].includes(filmBody(e)), 'expected a packed menu image');
   const marker = expected.toString('utf16le', 0x6ea7f000 - extension, 0x6ea7f00a - extension);
-  const moved = ['%X.G\0', '%X.H\0', '%X.J\0', '%X.K\0', '%X.N\0', '%X.R\0', '%X.U\0', '%X.X\0', '%X.D\0', '2.7\0\0'].includes(marker);
+  const moved = ['%X.G\0', '%X.H\0', '%X.J\0', '%X.K\0', '%X.N\0', '%X.R\0', '%X.U\0', '%X.X\0', '%X.D\0', '%X.Q\0', '2.7\0\0'].includes(marker);
   assert.deepEqual(Array.from({ length: 10 }, (_, i) => e.r16(0x60353688 + 2 * i)),
     moved ? [14, 6, 2, 19, 10, 2, 10, 7, 3, 6] : [14, 6, 2, 19, 9, 3, 10, 7, 3, 6]);
   return lab;
@@ -349,7 +349,7 @@ function shootingAids(lab, enabled) {
   const lcd = display(e, snap.pixels);
   const frame = frameMeter(e);
   checkMeter(lcd, 0, before.stats.img3, frame);
-  assert.equal(checkFilmRow(lcd.rgb, 'LEICA M', frame), before.stats.img3);
+  assert.equal(checkFilmRow(lcd.rgb, 'LEICA M', labelStyle(e)), before.stats.img3);
 }
 
 // Crops of the unobstructed 100% and 50% glyphs. A stock icon can
@@ -361,7 +361,7 @@ function checkPercentage(lab, group, state, value, icon) {
   const result = callAt(lab, A.battState, CALL.battState);
   assert.deepEqual([result.ok, result.d0], [true, icon], 'native battery icon');
   assert.equal(lab.e.r8(0x6ea7501c), Number(Boolean(value)));
-  assert.equal(stats.img3, value ? checkBattery(rgb, value, frameMeter(lab.e)) : 0, 'battery footprint');
+  assert.equal(stats.img3, value ? checkBattery(rgb, value, labelStyle(lab.e)) : 0, 'battery footprint');
 }
 
 async function batteryReplay(flash) {

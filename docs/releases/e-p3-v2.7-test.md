@@ -25,9 +25,10 @@ changes. An empty card alone does not skip the reader's file opens.
    [BODY 1.J](#body-1j-display-trial) restored the overlays but exposed
    the Zebra faults. [BODY 1.X](#body-1x-closing-focus-frame) showed
    a second set of brackets and occasional flicker on camera.
-   [BODY 1.D](#body-1d-smooth-focus-frame) passed emulator validation
-   and is ready for the camera check. The controls trials use built-in
-   looks only.
+   On [BODY 1.D](#body-1d-smooth-focus-frame) the owner requested
+   different lettering and reported Film name moving on INFO.
+   [BODY 1.Q](#body-1q-counter-style-labels) addresses both. The
+   controls trials use built-in looks only.
 3. **BODY 2.7 — add the reader last.** After the previous groups pass,
    first start without `LOOKS`. Then try one known file, then all ten. Only
    power cycles are needed to change look files. Stop on a blank screen,
@@ -55,6 +56,32 @@ and IS (425) as relevant. Read 7040–7045 with the guest info getter:
 the formatter omits those rows. If the full report is unavailable,
 record actual getter assertions and the gap. Never invent report rows.
 Keep the LCD, saved image and camera checks for each group.
+
+### BODY 1.Q counter-style labels
+
+Confirm **BODY 1.Q**. Keep IS **OFF**. Use A and 3:2. Turn on
+**Battery %** and **Film name**.
+
+1. Select **ORANGE & TEAL**. Compare both labels with the remaining-shot
+   count at bottom right. Check readability over a light and a dark scene.
+2. Press INFO for the histogram. The entire name should stay above **A**,
+   clear of the graph. Half-press and release. Check for any jump or blink.
+   Clean INFO should hide both labels. The next INFO should restore them.
+3. On this same build, complete any outstanding [focus checks](#body-1d-smooth-focus-frame)
+   including HALF, colour, AF restoration and restart. Use the new label
+   positions above throughout.
+
+**Checked on the computer, not on a camera:** On 1.D the linked tests
+reproduced the jump with LEICA M and the shorter percentage. On
+[1.Q](../specs/issue-201-e-p3-min-shutter.md#group-2-body-1q) the tests
+cover ten sample names and percentages 1–100. This trial has seven
+built-in film labels and no SD reader. The display doubles the
+overlay pixels, so the edges differ from the native counter. The camera
+check covers how the lettering looks and whether it stays steady.
+
+**Settings:** [1.D and 1.Q matched at 16 checkpoints](../specs/issue-201-e-p3-min-shutter.md#compare-settings-on-1d-and-1q),
+including separate cancellation and confirmation for Battery % and
+Film name. Both choices survived restart from the emulator's saved flash.
 
 ### BODY 1.D smooth focus frame
 

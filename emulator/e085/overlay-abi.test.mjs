@@ -644,9 +644,9 @@ test('E085 battery: small outlined percentages leave the scene visible', () => {
     if (value === 100 || value === 50) {
       const store = new Map([[reg, plane], [reg - 16, 8], [0x9a900384, 0x8080fe], [0x9a900390, 0x808000]]);
       const lcd = display({ store, rd: (a, n) => bytes(a + 0x40000000, n) }, Buffer.alloc(720 * 480));
-      assert.equal(checkBattery(lcd.rgb, value, true), lcd.stats.img3);
+      assert.equal(checkBattery(lcd.rgb, value, 'outlined'), lcd.stats.img3);
       lcd.rgb[3 * (64 * 720 + 30)] ^= 1;
-      assert.throws(() => checkBattery(lcd.rgb, value, true), /% on LCD/);
+      assert.throws(() => checkBattery(lcd.rgb, value, 'outlined'), /% on LCD/);
     }
     const white = [];
     for (const [i, ink] of data.entries()) {
@@ -669,6 +669,160 @@ test('E085 battery: small outlined percentages leave the scene visible', () => {
     rasters.add(white.join(','));
   }
   assert.equal(rasters.size, 100);
+});
+
+function countScreen() {
+  const store = new Map([[reg, ld32(reg) >>> 0], [reg - 16, 8], [0x9a900384, 0x8080fe], [0x9a900390, 0x808000]]);
+  return display({ store, rd: (a, n) => bytes(a + 0x40000000, n) }, Buffer.alloc(720 * 480));
+}
+
+test('E085 count labels: percentage follows the remaining-shot numerals', () => {
+  initFrame(process.env.E085_COUNT_REFERENCE || 'count');
+  st16(source, 512);
+  st16(level, 100);
+  const seen = new Set();
+  for (let value = 100; value >= 1; value--) {
+    let plane;
+    for (let i = 0; i < 3; i++) {
+      sample(552 + Math.ceil((value - 1) * 193 / 99), value === 100 && !i);
+      plane = execute(tick, 2, af, undefined, [1, 0, 0, 0, 0, 0, 1]);
+      assert.equal(execute(commit), plane);
+    }
+    assert.equal(ld32(active + 4) >>> 24, value);
+    const data = bytes(plane, size);
+    const white = [];
+    for (const [i, ink] of data.entries()) {
+      if (!ink) continue;
+      const x = i % 448, y = Math.floor(i / 448);
+      assert.ok(x >= 12 && x < 48 && y >= 28 && y < 42, 'percentage outside battery gap');
+      if (ink === 1) white.push(i);
+      else {
+        assert.equal(ink, 4);
+        assert.ok([-448, -1, 1, 448].some(d => data[i + d] === 1), 'opaque background');
+      }
+    }
+    assert.equal(Math.min(...white.map(i => i % 448)), 13);
+    assert.equal(Math.floor(white[0] / 448), 29);
+    assert.equal(Math.floor(white.at(-1) / 448), 40, 'use 12 doubled rows like the remaining-shot count');
+    if (value === 100 || value === 50) {
+      const { rgb, stats } = countScreen();
+      assert.equal(checkBattery(rgb, value, 'count'), stats.img3);
+      rgb[3 * (81 * 720 + 26)] ^= 1;
+      assert.throws(() => checkBattery(rgb, value, 'count'), /% on LCD/);
+    }
+    seen.add(white.join(','));
+  }
+  assert.equal(seen.size, 100);
+});
+
+test('E085 count labels: INFO keeps the full filter name above the mode and left of the histogram', () => {
+  initFrame(process.env.E085_COUNT_REFERENCE || 'count');
+  // Supply all ten names for layout testing. The controls-only build
+  // leaves the three native effects without a film label.
+  const labels = ['LEICA M', 'PRO-MIST', 'ORANGE & TEAL', 'EVERYTHING', 'TRI-X 400',
+    'CINE 800', 'Diorama', 'Portra 400', 'Gentle Sepia', 'Dramatic Tone'];
+  const draw = (slot, state) => {
+    st8(0x607147a9, state);
+    const plane = state === 9 ? execute(tick) : execute(tick, 100 + slot, af, undefined, [0, 0, 1, 0, 0, 0, 1]);
+    assert.equal(execute(commit), plane || af);
+    return plane && bytes(plane, size);
+  };
+  for (const [slot, text] of labels.entries()) {
+    dbgWrite(name + 16 * slot, Buffer.from(text + '\0'));
+    const normal = draw(slot, 3);
+    assert.ok(draw(slot, 4).equals(normal), `${text} moved when INFO showed the histogram`);
+    assert.equal(draw(slot, 9), 0);
+    assert.ok(draw(slot, 3).equals(normal), `${text} did not return after clean INFO`);
+    const ink = [];
+    for (const [i, pixel] of normal.entries()) {
+      if (!pixel) continue;
+      const x = i % 448, y = Math.floor(i / 448);
+      assert.ok(x >= 6 && x < 92 && y >= 189 && y < 203, `${text} outside the single line beside histogram`);
+      if (pixel === 1) ink.push(i);
+    }
+    assert.equal(Math.min(...ink.map(i => i % 448)), 7);
+    assert.equal(Math.floor(ink[0] / 448), 190);
+    assert.equal(Math.floor(ink.at(-1) / 448), 201);
+    const { rgb, stats } = countScreen();
+    assert.equal(checkFilmRow(rgb, text, 'count'), stats.img3);
+    rgb[3 * (400 * 720 + 183)] ^= 1;
+    assert.throws(() => checkFilmRow(rgb, text, 'count'), /on LCD/);
+  }
+});
+
+test('E085 count labels: toggles stay independent on both sides of the wrap boundary', () => {
+  initFrame('count');
+  st16(source, 512);
+  st16(level, 100);
+  sample(745, true);
+  const draw = (percent, film) => {
+    const plane = execute(tick, 100, af, undefined, [percent, 0, film, 0, 0, 0, 1]);
+    assert.equal(execute(commit), plane || af);
+    return plane ? bytes(plane, size) : Buffer.alloc(size);
+  };
+  const batteryOnly = draw(1, 0);
+  assert.ok(batteryOnly.some(Boolean));
+  for (const [text, first, last] of [['DRAMATIC TONE', 189, 202], ['AAAAAAAAAAAW', 182, 208]]) {
+    dbgWrite(name, Buffer.from(text + '\0'));
+    for (const state of [3, 4]) {
+      st8(0x607147a9, state);
+      const film = draw(0, 1);
+      assert.equal(Math.floor(film.findIndex(Boolean) / 448), first);
+      assert.equal(Math.floor(film.findLastIndex(Boolean) / 448), last);
+      assert.ok(draw(1, 1).equals(film.map((ink, i) => ink || batteryOnly[i])));
+      assert.ok(draw(1, 0).equals(batteryOnly));
+      assert.ok(!draw(0, 0).some(Boolean));
+    }
+  }
+});
+
+test('E085 count labels: long names wrap and real stock icons take priority', () => {
+  initFrame('count');
+  dbgWrite(name, Buffer.from('W'.repeat(16))); // Ignore byte 16 even without a terminator.
+  st8(0x607147a9, 4);
+  const draw = () => {
+    const plane = execute(tick, 100, af, undefined, [0, 0, 1, 0, 0, 0, 1]);
+    assert.equal(execute(commit), plane);
+    return bytes(plane, size);
+  };
+  const wrapped = draw();
+  const white = [];
+  for (const [i, ink] of wrapped.entries()) {
+    if (!ink) continue;
+    const x = i % 448, y = Math.floor(i / 448);
+    assert.ok(x >= 6 && x < 92 && y >= 182 && y < 209);
+    if (ink === 1) white.push(i);
+  }
+  for (const [row, n] of [[183, 8], [196, 7]]) {
+    const xs = white.filter(i => Math.floor(i / 448) === row).map(i => i % 448);
+    assert.deepEqual(xs, Array.from({ length: n }, (_, i) => [7, 8, 13, 14].map(x => x + 9 * i)).flat());
+  }
+  addRegion({ base: 0xae300000, size: 0x300000, kind: K_RAM, name: 'stock LCD', off: DRAM_OFF + 0x1100000 });
+  for (const [bit, addr, base, pitch, clear] of [
+    [1, reg + 12, 0xae3d4600, 896, 255],
+    [2, reg + 8, 0xae51c800, 448, 255],
+    [4, reg + 4, 0xae55e200, 448, 119],
+  ]) {
+    const start = base + 364 * pitch;
+    dbgWrite(start, Buffer.alloc(54 * pitch, clear));
+    st32(reg - 16, bit);
+    st8(start + 16 * pitch + Math.floor(187 * pitch / 896), 0);
+    for (const alias of [0, 0x40000000, 0x80000000]) {
+      st32(addr, (base & 0x3fffffff) + alias);
+      assert.ok(draw().equals(wrapped), 'histogram edge disturbed the name');
+    }
+    for (const offset of [pitch === 896 ? 8 : 4, 53 * pitch + (pitch === 896 ? 183 : 91)]) {
+      st8(start + offset, 0);
+      assert.ok(!draw().some(Boolean), 'stock icon must hide the name without moving it');
+      assert.equal(bytes(start + offset, 1)[0], 0);
+      st8(start + offset, clear);
+      assert.ok(draw().equals(wrapped), 'stale name cache');
+    }
+    st32(addr, 0xdeadbeef);
+    assert.ok(!draw().some(Boolean), 'unknown LCD address');
+    st32(reg - 16, 0);
+    assert.ok(draw().equals(wrapped));
+  }
 });
 
 test('E085 film name: use the gap above the mode and yield to histogram INFO', () => {
@@ -749,23 +903,23 @@ test('E085 film name: outlined text in both positions clears native icons', () =
       const store = new Map([[reg, ld32(reg) >>> 0], [reg - 16, 8], [0x9a900384, 0x8080fe], [0x9a900390, 0x808000]]);
       const screen = () => display({ store, rd: (a, n) => bytes(a + 0x40000000, n) }, Buffer.alloc(720 * 480));
       const lower = screen();
-      assert.equal(checkFilmRow(lower.rgb, label, true), lower.stats.img3);
+      assert.equal(checkFilmRow(lower.rgb, label, 'outlined'), lower.stats.img3);
       st8(0x607147a9, 4);
       draw(0, 1);
       store.set(reg, ld32(reg) >>> 0);
       const lcd = screen();
-      assert.equal(checkFilmRow(lcd.rgb, label, true, true), lcd.stats.img3);
+      assert.equal(checkFilmRow(lcd.rgb, label, 'outlined', true), lcd.stats.img3);
       const at = x => 3 * (111 * 720 + x);
       lcd.rgb.fill(0, at(26), at(62));
       for (const x of [25, 62]) {
         if (lcd.rgb[at(x)] === 40) lcd.rgb.fill(18, at(x), at(x + 1));
       }
-      assert.equal(checkFilmRow(lcd.rgb, label, true, true), lcd.stats.img3);
+      assert.equal(checkFilmRow(lcd.rgb, label, 'outlined', true), lcd.stats.img3);
       lcd.rgb[at(37)] ^= 1;
-      assert.throws(() => checkFilmRow(lcd.rgb, label, true, true), /AF icon/);
+      assert.throws(() => checkFilmRow(lcd.rgb, label, 'outlined', true), /AF icon/);
       lcd.rgb[at(37)] ^= 1;
       lcd.rgb[3 * (90 * 720 + 30)] ^= 1;
-      assert.throws(() => checkFilmRow(lcd.rgb, label, true, true), /on LCD/);
+      assert.throws(() => checkFilmRow(lcd.rgb, label, 'outlined', true), /on LCD/);
     }
     const white = [];
     for (const [i, ink] of film.entries()) {
@@ -799,7 +953,7 @@ test('E085 focus frame: four sides close and reopen without disturbing the film 
   };
   const original = draw(0, 1);
   const rows = lcd => lcd.rgb.subarray(378 * 2160, 402 * 2160);
-  const labelPixels = checkFilmRow(original.rgb, 'ABCDEFGHIJKLMNO', true);
+  const labelPixels = checkFilmRow(original.rgb, 'ABCDEFGHIJKLMNO', 'outlined');
   assert.equal(original.stats.img3, labelPixels);
   // After the peak, 1470 / 1483 is just below full. Keep a gap on
   // every side until the next peak, even at the penultimate level.
@@ -826,7 +980,7 @@ test('E085 focus frame: four sides close and reopen without disturbing the film 
 });
 
 test('E085 focus: skip only the shooting target with MF and the meter both enabled', () => {
-  const ops = initFrame('smooth');
+  const ops = initFrame(process.env.E085_FOCUS_REFERENCE || 'smooth');
   const draw = 0x6f013471, native = 0x6efe31f0, target = 0xaf989e5c;
   addRegion({ base: 0x6f000000, size: 0x100000, kind: K_RAM, name: 'draw', off: DRAM_OFF + 0x1100000 });
   dbgWrite(draw, Buffer.from(ops.find(op => op.at === draw).new, 'hex'));
@@ -867,7 +1021,7 @@ test('E085 focus: skip only the shooting target with MF and the meter both enabl
 });
 
 test('E085 focus: a null native frame during HALF must not hide the MF meter', () => {
-  const ops = initFrame('smooth');
+  const ops = initFrame(process.env.E085_FOCUS_REFERENCE || 'smooth');
   const entry = 0x6e8904be, skip = 0x6e8904da, half = 0x60551932;
   // Replay the actual null check ahead of the DISPLAY store. Entering
   // commit directly would miss the branch that bypassed the entire hook.

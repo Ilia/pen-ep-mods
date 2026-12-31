@@ -52,6 +52,7 @@ export function filmBody(e) {
 }
 
 function combinedMarker(version) {
+  if (version === 'count') return '%X.Q\0';
   if (version === 'smooth') return '%X.D\0';
   if (version === 'frame') return '%X.X\0';
   if (version === 'bank') return '2.7\0\0';
@@ -68,17 +69,18 @@ function combinedMarker(version) {
 // The revised controls use sentence case. Select the LCD references
 // by the linked overlay, independently of the strings being tested.
 export function liveControls(e) {
-  return ['dd070200000000', 'dd110200000000', 'dd950200000000'].includes(Buffer.from(e.rd(0x6ea6d003, 7)).toString('hex'));
+  return ['dd070200000000', 'dd110200000000', 'dd950200000000', 'dd970200000000'].includes(Buffer.from(e.rd(0x6ea6d003, 7)).toString('hex'));
 }
 
 // Several trials have the same prepare call. Identify the linked code
 // independently of the version string and any pixels under test.
 function lcdRevision(e) {
   const digest = n => createHash('sha256').update(e.rd(0x6ea6d000, n)).digest('hex');
-  if (digest(3998) === 'efbeaa5243d11a11ed5cf99a88895d373212171a6fba05834ed45d2ef988b5f9') {
+  const count = digest(4049) === '6e9ffed95472ce3b4045cf974405a32413cd3da538f2c9127bb99422c752b0a9';
+  if (count || digest(3998) === 'efbeaa5243d11a11ed5cf99a88895d373212171a6fba05834ed45d2ef988b5f9') {
     assert.equal(Buffer.from(e.rd(0x6f013471, 7)).toString('hex'), 'dd8fa9a5fff028', 'MF bracket call');
     assert.equal(Buffer.from(e.rd(0x6e8904be, 5)).toString('hex'), 'dca2d91d00', 'MF layer branch');
-    return 'smooth';
+    return count ? 'count' : 'smooth';
   }
   if (digest(3372) === '37eeaba83c446a54c9593be0867dd662f0ba2526cb5c0064943847f63bdaaf24') return 'frame';
   if (digest(3016) === '27ce977e9b99841a6362eb2404996b6ea0e7dfa898d8acd1d328a858612210ae') {
@@ -94,18 +96,24 @@ export function lcdMarks(e) {
 }
 
 export function frameMeter(e) {
-  return ['frame', 'smooth'].includes(lcdRevision(e));
+  return ['frame', 'smooth', 'count'].includes(lcdRevision(e));
 }
 
 export function smoothMeter(e) {
-  return lcdRevision(e) === 'smooth';
+  return ['smooth', 'count'].includes(lcdRevision(e));
+}
+
+export function labelStyle(e) {
+  const revision = lcdRevision(e);
+  if (revision === 'count') return 'count';
+  return ['frame', 'smooth'].includes(revision) ? 'outlined' : 'boxed';
 }
 
 // The MOV and DISPLAY jumps are shared. Check the linked call to
 // prepare independently of the version printed by the firmware.
 function overlayBody(e) {
   const call = Buffer.from(e.rd(0x6ea6d003, 7)).toString('hex');
-  if (call === 'dd110200000000' || call === 'dd950200000000') {
+  if (call === 'dd110200000000' || call === 'dd950200000000' || call === 'dd970200000000') {
     const revision = lcdRevision(e);
     if (revision) return revision;
     assert.equal(createHash('sha256').update(e.rd(0x6ea6d000, 3040)).digest('hex'),

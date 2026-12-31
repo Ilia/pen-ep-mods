@@ -8,7 +8,7 @@ import { setProbes } from '../../third_party/om-emu/emu/src/core/interp.mjs';
 import { A, BASE, CALL, callAt, openLab, replayFor, runStart, startupChecks } from './lv.mjs';
 import { boot, capture, display, enableAid, keyEvent, press, selectEnglish } from './session.mjs';
 import { checkFilmRow, checkLabel } from './overlay.mjs';
-import { filmBody, frameMeter, lcdMarks, smoothMeter } from './film-text.mjs';
+import { filmBody, frameMeter, labelStyle, lcdMarks, smoothMeter } from './film-text.mjs';
 import { checkBattery } from './percentage.mjs';
 import { liveMechanism } from './camtop.mjs';
 import { checkMeter } from './meter.mjs';
@@ -176,8 +176,9 @@ function checkWidgets(lab, shift) {
   assert.deepEqual([snap.guiSuper, snap.guiState, snap.picture, snap.aspect], [2, 3, 100, 1]);
   const lcd = display(lab.e, snap.pixels);
   const frame = frameMeter(lab.e);
-  const battery = checkBattery(lcd.rgb, 100, frame);
-  const film = checkFilmRow(lcd.rgb, 'LEICA M', frame);
+  const style = labelStyle(lab.e);
+  const battery = checkBattery(lcd.rgb, 100, style);
+  const film = checkFilmRow(lcd.rgb, 'LEICA M', style);
   checkMeter(lcd, 0, battery + film + 32, frame);
   for (const [x, colour] of [[300, [253, 0, 253]], [400, [254, 0, 0]]]) {
     const at = 3 * (720 * 240 + x + shift);

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { display } from './screen.mjs';
-import { frameMeter } from './film-text.mjs';
+import { labelStyle } from './film-text.mjs';
 
 // Independent raster of the SDK 5x7 glyphs at 4x LCD scale. Check the
 // final composite: an intact img3 can be covered by a higher stock layer.
@@ -34,6 +34,21 @@ const outlined = {
   'ABCDEFGHIJKLMNO': [4780, '408b63002960e988d9e26187d9e93ed8297ea4768f58651dbc0391d0bdc7e47c'],
 };
 
+// Fixed 172 × 28 crop. A misplaced name, missing end or extra panel
+// changes the composite even if the private buffer is still published.
+const count = {
+  'LEICA M': [1944, '64df441c5ef6889ae3f46bb58dcb59b058801a94f3f7d6c199678600b51a6650'],
+  'PRO-MIST': [2372, '777e553da5b1d5af2fcf8621b060c71ab50b11610705172c3a1d979c6857e2a3'],
+  'ORANGE & TEAL': [3740, 'c1a688e4a00e8cd990a81d00f65391cb928008e290650ff0ab365a98aae5d143'],
+  'EVERYTHING': [3276, '2fafee02ae595e237b3047c6c7573f2b1ddc692771f4f3c4bccae050c1b18503'],
+  'TRI-X 400': [2224, 'cb42aaca797e78056762d4c78fa2898810bb3c129d7652240df5d12a5a67281c'],
+  'CINE 800': [2256, '1eda113c053781ca7ff23f26ee5dc145f38a251faee7c3949af67c01a1740baa'],
+  'DIORAMA': [2396, 'ee27b8fbca7f1e82b37e7c790386e18eacafda6c7b81053bf6b39a2a66aa8287'],
+  'PORTRA 400': [3020, '99aadf0356cc1f473e3e1574020786313832e38dac4c7566e1726eb7506f6e93'],
+  'GENTLE SEPIA': [3512, '7301d5604c602c0256812064cfbd612b35c8145cd939797755a0033ebda3b886'],
+  'DRAMATIC TONE': [4000, '7c43eec3ee45e51865127fadbd57304226b0c9e4f543b5e1555c2a2cf705d7f5'],
+};
+
 // The stock AF icon starts on the last row of the doubled black outline.
 // Its two anti-aliased corners darken the scene but never cover white ink.
 function filmBottom(top, bottom) {
@@ -48,11 +63,15 @@ function filmBottom(top, bottom) {
   return top;
 }
 
-export function checkFilmRow(rgb, name, small, fallback = false) {
-  const width = small ? 300 : 24 * name.length + 8;
-  const [left, first, height] = !small ? [(720 - width) / 2, 56, 36]
-    : fallback ? [24, 88, 24] : [12, 378, 24];
-  const [pixels, digest] = small ? outlined[name.toUpperCase()] : [width * 36, labels[name.toUpperCase()]];
+export function checkFilmRow(rgb, name, style, histogram = false) {
+  const box = 24 * name.length + 8;
+  const [left, first, width, height, reference] = {
+    count: [12, 378, 172, 28, count],
+    outlined: histogram ? [24, 88, 300, 24, outlined] : [12, 378, 300, 24, outlined],
+    boxed: [(720 - box) / 2, 56, box, 36, null],
+  }[style];
+  const key = name.toUpperCase();
+  const [pixels, digest] = reference ? reference[key] : [width * height, labels[key]];
   const hash = createHash('sha256');
   for (let y = first; y < first + height; y++) {
     const start = 3 * (y * 720 + left);
@@ -79,5 +98,5 @@ export function checkLabel(e, snap, name) {
   }
   assert.ok(buffers.includes(active), `no plane for ${name}`);
   assert.equal(address, active, 'LCD is not showing the published plane');
-  assert.equal(stats.img3, checkFilmRow(rgb, name, frameMeter(e), snap.guiState === 4), 'label area');
+  assert.equal(stats.img3, checkFilmRow(rgb, name, labelStyle(e), snap.guiState === 4), 'label area');
 }

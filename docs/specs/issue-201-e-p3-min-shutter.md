@@ -10,8 +10,10 @@ work, but the overlay still blinks. [BODY 1.N](#group-2-body-1n)
 stopped the blinking on camera. [BODY 1.R](#group-2-body-1r)
 fixed the slow PRO-MIST preview on camera. The owner reports that
 [BODY 1.U](#group-2-body-1u) works and confirmed Zebra. The owner saw
-duplicate brackets and flicker on [1.X](#group-2-body-1x). Hold combined
-2.7 for the [1.D focus frame](#group-2-body-1d) and remaining controls checks.
+duplicate brackets and flicker on [1.X](#group-2-body-1x). On [1.D](#group-2-body-1d)
+the owner requested lettering like the remaining-shot counter and a fixed
+Film name position. Hold combined 2.7 for the [1.Q display check](#group-2-body-1q)
+and remaining controls checks.
 
 ## Reference and scope
 
@@ -595,7 +597,72 @@ reservation remain unverified. Keep this revision off the camera.
 | `builds/e-p3-v27-controls-frame.json` | `ef36071ae02b659c412d2c0b4f549979115862f66bc8c761185251d3847045dd` | yes | on camera, BODY 1.X: duplicate MF brackets and intermittent flicker |
 | `builds/e-p3-v27-controls-smooth.json` at `d7aa9c9` | `7596ecbf70a83a8f5b37fb185ea69ab17435a847f5dbf42d3e1f01476132db2a` | yes | superseded, initial BODY 1.D, frame disappeared during HALF, never on camera |
 | `builds/e-p3-v27-controls-smooth.json` at `970fae1` | `e460e2817000544847faa6f2729fc9224bec6060584cc63565d58985ab2db9d6` | yes | superseded, BODY 1.D retained the frame but lost peaking colour during HALF, never on camera |
-| `builds/e-p3-v27-controls-smooth.json` | `b854ef9a87cf29c0072e5c41b24f481d76df88e6d8f5ee2027bf655e059efd03` | yes | built, BODY 1.D with HALF palette restoration, emulator passed, awaiting camera test |
+| `builds/e-p3-v27-controls-smooth.json` | `b854ef9a87cf29c0072e5c41b24f481d76df88e6d8f5ee2027bf655e059efd03` | yes | on camera, BODY 1.D with HALF palette restoration; owner reported lettering and histogram placement issues |
+| `builds/e-p3-v27-controls-count.json` | `650530d33ede5703eb5ea66a365c96527dd84ddac55506514e5ffe5983646fbc` | yes | built, BODY 1.Q, counter-style labels, built-in looks only |
+
+### Group 2: BODY 1.Q
+
+On 1.D the owner saw Film name move from above A to below Battery %
+on histogram INFO. The linked `E085 count labels` tests first failed on
+1.D: even LEICA M moved, and the percentage ended at private row 38
+instead of 40. The original check forced the upper position in GUI state
+4, and its 300-pixel scan also intersected the histogram.
+
+The native `21` on the 1.D LCD matched bitmaps 702 and 701 at (597,443)
+and (614,443) including all seven grey levels. The counter uses individual
+digit images. `count.h` adapts those shapes to the overlay's 2×2 samples,
+with matching narrow capitals and a transparent surround. The white ink
+is 24 LCD pixels high, against 23 for the native antialiased digits.
+Battery % starts at (26,58); Film name starts at (14,380). All ten
+English names fit one row including the outline, ending no later than
+x=183. The linked test supplies names for all ten slots. The 1.Q
+build uses the seven film names from 1.D; ART 7, 9 and 10 retain their
+stock behaviour. The histogram starts at x=187. Wider custom names split after
+eight characters. Both rows fit between the touch button and mode tile.
+If a stock icon occupies this area or an enabled layer has an unknown
+address, hide the name until the area clears. Never move it up to Battery %.
+
+Rebuild using stock E085 1.6, the pinned 1.D JSON and the MN10300
+toolchain in `build/toolchain/bin`. The builder checks the input hashes,
+linked overlay, expected free bytes, edit ranges, repacked image and
+output pin. Only the BODY marker and overlay change. The 4,049-byte
+overlay ends before the aspect badges at `0x6EA6E000`.
+
+```sh
+python3 -I tools/fetch.py e-p3
+python3 -I "research_notes/E-P3 live view/count_revision.py" builds/e-p3-v27-controls-count.json
+python3 -I tools/make.py builds/e-p3-v27-controls-count.json
+```
+
+The [camera sheet](../releases/e-p3-v2.7-test.md#body-1q-counter-style-labels)
+keeps the physical focus checks open. The owner's lettering report did
+not confirm smooth motion or continuity during HALF.
+
+#### Compare settings on 1.D and 1.Q
+
+The two pins above matched at all 16 checkpoints. The reader compared
+32 full reports (616 rows × five fields each): two idle reads,
+off/cancel/on separately for Focus meter, Film name and Battery %,
+off/cancel/high for Zebra, live view and restart from flash alone.
+Only the reviewed setup changes to 410, 413, 580 and 1012 occurred.
+The guest getters for 7040–7045 ended at `1, 1, 1, 3, 2, 3` on both
+images. The first comparison stopped because the emulator still expected
+the old position for Min shutter on 1.Q. Selecting the same menu layout
+as 1.D allowed the full comparison to run.
+
+```sh
+PEN_CAMERA=../firmware/camera/pen_camera.py \
+E085_SETTINGS_BASELINE=build/e-p3-v27-controls-smooth/card/DCOLYMP/E0859999.BIN \
+E085_MENU_IMAGE=build/e-p3-v27-controls-count/card/DCOLYMP/E0859999.BIN \
+build/node/bin/node --test --test-reporter=tap --test-name-pattern='Zebra settings match' emulator/e085/custom-menu.test.mjs
+```
+
+The first staging run passed 26 packed replays before the aspect test
+rejected the startup writes. The test recognised 1.D's 44-byte state
+but had no entry for 1.Q. Both versions must now show exactly five AC
+samples and the same six menu links, with every other byte of the
+reset copy intact. The menu reset test corrupts each state and link byte
+individually to check that any additional write still fails.
 
 ### Group 2: BODY 1.D
 

@@ -53,7 +53,7 @@ const corrected = {
 
 function references({ e }) {
   const marker = Buffer.from(e.rd(0x6ea7f000, 10)).toString('utf16le');
-  return ['%X.G\0', '%X.H\0', '%X.J\0', '%X.K\0', '%X.N\0', '%X.R\0', '%X.U\0', '%X.X\0', '%X.D\0'].includes(marker) ? corrected
+  return ['%X.G\0', '%X.H\0', '%X.J\0', '%X.K\0', '%X.N\0', '%X.R\0', '%X.U\0', '%X.X\0', '%X.D\0', '%X.Q\0'].includes(marker) ? corrected
     : { tiles, aspects, inactive: '5af8fda6f6c6c013b67683ccbb3826fc7fd43e44b1e51a899d2f28583b44f54d' };
 }
 

@@ -24,7 +24,7 @@ SECTIONS {
     . = 0x6ea6d000;
     .overlay : { *(.text*) *(.rodata*) }
     ASSERT(. <= 0x6ea71000, "E085 overlay overlaps the menu hooks")
-    .bracket 0x6ea6de00 : { *(.bracket) *(.held) }
+    .bracket 0x6ea6de00 : { *(.bracket) *(.held) *(.widths) }
     ASSERT(SIZEOF(.bracket) <= 0x200, "E085 bracket hook overlaps aspect icons")
     .mutable : { *(.data*) *(.bss*) *(COMMON) }
     ASSERT(SIZEOF(.mutable) == 0, "unexpected overlay state")

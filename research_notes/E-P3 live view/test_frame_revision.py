@@ -9,9 +9,35 @@ from unittest.mock import patch
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import frame_revision as trial
 import smooth_revision as smooth
+import count_revision as count
 
 
 class Frame(unittest.TestCase):
+    def test_count(self):
+        spec = count.build()
+        builds = count.ROOT / "builds"
+        self.assertEqual(spec, json.loads((builds / "e-p3-v27-controls-count.json").read_bytes()))
+        parent = json.loads((builds / "e-p3-v27-controls-smooth.json").read_bytes())["ops"]
+        self.assertEqual([i for i, pair in enumerate(zip(parent, spec["ops"], strict=True))
+                          if pair[0] != pair[1]], [8, 515])
+        self.assertEqual(bytes.fromhex(spec["ops"][8]["new"]).decode("utf-16le"), "%X.Q\0")
+        self.assertLessEqual(len(bytes.fromhex(spec["ops"][515]["new"])), 4096)
+
+    def test_count_inputs(self):
+        for key, message in [("PARENT", "unexpected source"), ("OVERLAY", "count overlay")]:
+            with patch.object(count, key, "0" * 64), self.assertRaisesRegex(ValueError, message):
+                count.build()
+        with patch.dict(count.BODIES, {"e-p3": (0, count.BODIES["e-p3"][1], "")}), \
+                self.assertRaisesRegex(ValueError, "stock 1.6"):
+            count.build()
+        with patch.object(count, "apply", return_value=(b"bad", {})), \
+                patch.object(count, "verify", return_value=["trailer"]) as verify:
+            with self.assertRaisesRegex(ValueError, "trailer"):
+                count.build()
+            verify.return_value = []
+            with self.assertRaisesRegex(ValueError, "BODY 1.Q differs"):
+                count.build()
+
     def test_smooth(self):
         spec = smooth.build()
         builds = smooth.ROOT / "builds"

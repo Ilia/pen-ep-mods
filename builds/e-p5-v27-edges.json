@@ -138,8 +138,8 @@
       "block": 0,
       "offset": "0x25ee0",
       "note": "Peaking hooks",
-      "expect": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
-      "new": "a001c01aa00cc116f8e003a002c80fca02fcdca87cc47edc72528d00dc7a528d00a001c016a00cc112f8e003a002c80bca029a02dc18068e009a01dc11068e00fa26ac05fad00054fcd9c000457ec80afcd9c002457ec922fca8cde44260a005c018a00cc114a009c00afcd1407bcdffca08fcd14077cdffdc32ce0e00f062fac8bc00c805cca000fca8cde4426028fda009c705cc9100f8ec02c805cc8900f82304fcd8007f8ab5c97d77fcc90014a3b5c974f80708fcc90014a3b5c969f80714fcc980028002c95ef80718fcc9e0018002c953f8071cfcc98002e001c948f80720fcc900080008c93df80724fac91003c934fccdff0000fff8ec01c808fccdffff00fffcdd003f9db5f040a000c812f84801a8c90cf84802a8c90670f2046050b4c9e87b9cfccc9592557edc4f072e00fcca00c00100c010fcca28c00100c208fcdc00b1107ef388df8008"
+      "expect": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+      "new": "a001c01aa00cc116f8e003a002c80fca02fcdca87cc47edc72528d00dc7a528d00a001c016a00cc112f8e003a002c80bca029a02dc18068e009a01dc11068e0014a001c017a00cc113f8e003a002c80cca022cc900dcbd3628002cca00dcb5362800fa26ac05fad00054fcd9c000457ec80afcd9c002457ec922fca8cde44260a005c018a00cc114a009c00afcd1407bcdffca08fcd14077cdffdc10ce0e00f062fac8bc00c805ccb400fca8cde4426028fda009c705cca500f8ec02c805cc9d00f82304fcd8007f8ab5c805cc8f0077fcc90014a3b5c805cc8300f80708fcc90014a3b5c977f8070ca502c970f80710a500c969f80714fcc980028002c95ef80718fcc9e0018002c953f8071cfcc98002e001c948f80720fcc900080008c93df80724fac91003c934fccdff0000fff8ec01c808fccdffff00fffcdd003f9db5f040a000c812f84801a8c90cf84802a8c90670f2046050b4c9e87b9cfccc9592557edc19072e00fcca00c00100c010fcca28c00100c208fcdc00b1107ef388df8008"
     },
     {
       "block": 0,
@@ -157,24 +157,31 @@
     },
     {
       "block": 0,
+      "offset": "0x2a95e5",
+      "note": "live",
+      "expect": "14a001c9072cc900ca052cca00",
+      "new": "dc3bc9d7ffcbcbcbcbcbcbcbcb"
+    },
+    {
+      "block": 0,
       "offset": "0x112d82",
       "note": "curve",
       "expect": "fa26ac05fad00054",
-      "new": "dc9e31f1ffcbcbcb"
+      "new": "dcc031f1ffcbcbcb"
     },
     {
       "block": 0,
       "offset": "0x306754",
       "note": "colour",
       "expect": "9cfccc9592557e",
-      "new": "dc09f8d1ffcbcb"
+      "new": "dc2bf8d1ffcbcb"
     },
     {
       "block": 0,
       "offset": "0x9228d3",
       "note": "label",
       "expect": "f388df8008",
-      "new": "dc3e3770ff"
+      "new": "dc743770ff"
     },
     {
       "block": 0,

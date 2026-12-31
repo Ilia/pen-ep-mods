@@ -628,6 +628,14 @@ two history values use four bytes at `0x6EA75028`. Independently applying
 the overlay, that initial state, the call, BODY letter and checksum to
 1.X reproduced the pinned digest over all 46,596,160 bytes.
 
+The first staging attempt stopped at 65:24 immediate review. The
+emulator did not recognise the new BODY letter and required the early
+probe's 640 × 240 result. The firmware produced 640 × 236, as on 1.X.
+`check_pen.mjs` now selects the controls checks for 1.D, including
+the corrected review geometry, menus, selector and absence of an SD
+reader. It also verifies the seven-byte draw call, 44 initial state
+bytes and linked overlay digest. The image did not change.
+
 ```sh
 python3 -I tools/fetch.py e-p3
 python3 -I "research_notes/E-P3 live view/smooth_revision.py" builds/e-p3-v27-controls-smooth.json

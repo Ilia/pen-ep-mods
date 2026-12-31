@@ -96,7 +96,7 @@ function checkExif(p) {
 function controlsVersion() {
   const marker = main.toString('utf16le', 0x47dbe0, 0x47dbea);
   return ({ '%X.G\0': '1.G', '%X.H\0': '1.H', '%X.J\0': '1.J', '%X.K\0': '1.K',
-    '%X.N\0': '1.N', '%X.R\0': '1.R', '%X.U\0': '1.U', '%X.X\0': '1.X' })[marker] ?? null;
+    '%X.N\0': '1.N', '%X.R\0': '1.R', '%X.U\0': '1.U', '%X.X\0': '1.X', '%X.D\0': '1.D' })[marker] ?? null;
 }
 
 function checkE085Exif(p, example) {
@@ -510,7 +510,7 @@ function checkMenu(installed, moved) {
   for (const [start, end, digest] of [
     [0x6ea71000, 0x6ea7172a, moved && !controlsVersion() ? '022fd6549998a8d63377af4a72aea4b90de6a9a3f5830994a4edf48bcfeba4a6'
       : 'bae304ba5bf0dce743b341c60e0f9e099bd0ec75833574ceb3576d53a2dd3e5d'],
-    [0x6ea75100, 0x6ea761c0, ['1.H', '1.J', '1.K', '1.N', '1.R', '1.U', '1.X'].includes(controlsVersion())
+    [0x6ea75100, 0x6ea761c0, ['1.H', '1.J', '1.K', '1.N', '1.R', '1.U', '1.X', '1.D'].includes(controlsVersion())
       ? 'f08fee661e860aa906a7347cb6316ca8fcfec2646c38adacce9580828242470d'
       : moved ? 'c2bdd53b4aec43ba28da0ee936f968d463fa92b2913ec0f0642e93567d226b8e'
       : 'bb266fe69898b45f2943f633f485c4f3280489d9e8cf3e80c19f5e2cd993577b'],
@@ -523,9 +523,14 @@ function checkMenu(installed, moved) {
 function checkOverlay(installed, meter, menu, marks, combined) {
   const store = main.toString('hex', 0x28f0a3, 0x28f0a9);
   assert.equal(store, installed ? 'dc51cb1d00cb' : 'fc814000909a', 'E085 overlay store');
+  const smooth = controlsVersion() === '1.D';
+  assert.equal(main.toString('hex', 0xa12051, 0xa12058),
+    smooth ? 'dd8fa9a5fff028' : 'dd7ffdfcfff028', 'E085 shooting target draw');
   if (!installed) return;
   const [length, size, digest] = combined
     ? [3088, 40, '8b9d387aca1a2cbae1b17d06480bce7fed9d4f88b01bb20385c8f7d4e1d6211b']
+    : smooth
+    ? [3666, 44, 'b932b2d5da34208a6d6294989ae554646913f3191eeb0bd76e91ce284b3ec163']
     : controlsVersion() === '1.X'
     ? [3372, 40, '37eeaba83c446a54c9593be0867dd662f0ba2526cb5c0064943847f63bdaaf24']
     : ['1.N', '1.R', '1.U'].includes(controlsVersion())
@@ -565,7 +570,7 @@ function checkBank() {
 
 function checkNoReader() {
   const body = controlsVersion();
-  if (['1.J', '1.K', '1.N', '1.R', '1.U', '1.X'].includes(body)) {
+  if (['1.J', '1.K', '1.N', '1.R', '1.U', '1.X', '1.D'].includes(body)) {
     assert.equal(Buffer.from(dbgRead(0x6f0703ef, 6)).toString('hex'), 'dc11c99fffcb', 'selector entry');
     assert.equal(createHash('sha256').update(dbgRead(0x6ea6cd00, 51)).digest('hex'),
       '30d32fb099d239362c17ee7fb59de5591c3066c7cc678b8327626388cda10c83', 'selector transition');

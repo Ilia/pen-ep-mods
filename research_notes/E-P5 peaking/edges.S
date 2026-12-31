@@ -57,76 +57,99 @@ curve:
 2:	add low_delta,a1
 4:	jmp upload
 
-/* Test the second buffer as an edge mask. Only touch the
-   observed 640x480 additive live job, before the blend submission.
-   RGBX is a test hypothesis. Leave non-grey and fourth bytes alone. */
+/* Pass 13 submits asynchronously. Wait for the normal completion path,
+   before it clears the line YC and live YC pointers. Do not interpret
+   or write the four-byte intermediate used by the blend. */
 colour:
-	movhu (a2),d0
+	mov 32,a2
+	add d3,a2
+	mov (a3),d0
+	cmp 0x80002,d0
+	bne resume
+	movhu (6,a3),d0
 	cmp 188,d0
 	bne resume
+	mov d3,a1
+	mov (12,a1),d0
+	cmp 0x07ffffff,d0
+	bne resume
+	mov (36,a1),d0
+	cmp 0xb5e08880,d0
+	bne resume
+	mov (0xa087d1b0),d1
+	cmp d0,d1
+	bne resume
+	mov (a2),a0
+	mov (a0),d1
+	cmp d0,d1
+	bne resume
+	mov (8,a0),d1
+	cmp d0,d1
+	bne resume
+	mov d0,a1
+	mov (12,a0),d0
+	cmp 0xb5bba900,d0
+	bne resume
+	mov (0x605e919c),d1
+	cmp d0,d1
+	bne resume
+	mov 0x01e00280,d1
+	mov (24,a0),d0
+	cmp d1,d0
+	bne resume
+	mov (28,a0),d0
+	cmp d1,d0
+	bne resume
+	mov (36,a0),d0
+	cmp d1,d0
+	bne resume
+	mov (40,a0),d0
+	cmp d1,d0
+	beq tint
+resume:
+	movhu (a3),d0
+	mov (a2),a0
+	jmp cleanup
+tint:
 	movbu (0x6042e4cd),d0
 	add -3,d0
 	cmp 9,d0
 	bhi resume
 	btst 2,d0
 	bne resume
-	mov (4,a3),a0
-	cmp 0xb58a7f00,a0
-	bne resume
-	mov (a3),d1
-	cmp 0xb5a31400,d1
-	bne resume
-	mov (8,a3),d1
-	cmp 0xb5a31400,d1
-	bne resume
-	mov (12,a3),d1
-	cmp 2,d1
-	bne resume
-	mov (16,a3),d1
-	cmp 0,d1
-	bne resume
-	mov (20,a3),d1
-	cmp 0x02800280,d1
-	bne resume
-	mov (24,a3),d1
-	cmp 0x028001e0,d1
-	bne resume
-	mov (28,a3),d1
-	cmp 0x01e00280,d1
-	bne resume
-	mov (32,a3),d1
-	cmp 0x08000800,d1
-	bne resume
-	mov (36,a3),d1
-	cmp 0x310,d1
-	bne resume
-	mov 0xff0000ff,d1
+	/* Y0 Cb Y1 Cr, from the stock RGB fill at 0x7e3baa9e. */
+	mov 0xff4c544c,d1
 	btst 1,d0
 	beq 1f
-	mov 0xff00ffff,d1
-1:	mov 0xb59d3f00,a1
-pixel:
-	movbu (a0),d0
-	cmp 0,d0
-	beq next
-	movbu (1,a0),d2
-	cmp d2,d0
-	bne next
-	movbu (2,a0),d2
-	cmp d2,d0
-	bne next
+	mov 0x94e100e1,d1
+	/* Add 256 minus the curve onset to each isolated luma byte.
+	   Either carry selects the pair, which shares its chroma. */
+1:	mov 0x00e100e1,d2
+	cmp 4,d0
+	blt 2f
+	mov 0x00d300d3,d2
+	cmp 8,d0
+	blt 2f
+	mov 0x00ef00ef,d2
+2:	mov (12,a0),a0
+	mov 0xb5e9e880,a2
+pair:
 	mov (a0),d0
-	and d1,d0
-	mov d0,(a0)
+	and 0x00ff00ff,d0
+	add d2,d0
+	btst 0x01000100,d0
+	beq next
+	mov d1,(a1)
 next:
 	inc4 a0
-	cmp a1,a0
-	bne pixel
-	mov (a3),d2
-resume:
-	mov a3,a0
-	mov 0x7e559295,d0
-	jmp submit
+	inc4 a1
+	cmp a2,a1
+	bne pair
+	mov a3,d2
+	add 2,d2
+	mov 32,a2
+	add d3,a2
+	jmp resume
 
 /* Private IDs are used only by the ten added menu choices. */
 label:

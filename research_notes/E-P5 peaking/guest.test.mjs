@@ -1,5 +1,5 @@
 // Run the installed MN10300 instructions. The image device does not
-// generate pixels, so supply a mask explicitly at the blend boundary.
+// generate pixels, so supply line YC and live YC at completion.
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync, unlinkSync } from 'node:fs';
@@ -16,10 +16,13 @@ const build = fileURLToPath(new URL('../../build/lab/build/', import.meta.url));
 const file = build + 'e-p5-v27-edges/card/DCOLYMP/E1089999.BIN';
 const main = readBin(file, 'E108').rom;
 const base = 0x7e101020, setting = 0x6042e4cd, job = 0x60202000, mode = job + 128;
-const mask = 0xb58a7f00, length = 640 * 480 * 4, output = 0xb5a31400, sp = job + 1024;
+const line = 0xb5bba900, length = 640 * 480 * 2, output = 0xb5e08880, sp = job + 1024;
+const task = job + 256;
 const values = [3, 4, 1, 2, 5, 6, 7, 8, 9, 10, 11, 12, 0, 13, 255];
 const positive = new Set([1, 3, 4, 5, 7, 8, 9, 11, 12]);
-const layout = [output, mask, output, 2, 0, 0x2800280, 0x28001e0, 0x1e00280, 0x8000800, 0x310];
+const fields = [[mode, 0x80002], [task + 12, 0x7ffffff], [task + 36, output],
+  [0xa087d1b0, output], [job, output], [job + 8, output], [job + 12, line],
+  [0x605e919c, line], ...[24, 28, 36, 40].map(offset => [job + offset, 0x1e00280])];
 
 function begin(pc, value) {
   R.fill(0);
@@ -93,46 +96,68 @@ function labels() {
   }
 }
 
-function blend(v, effect, damaged = -1) {
-  const data = Buffer.alloc(length + 8);
-  for (const [at, word] of [[0, 0x99999999], [4, 0xc0555555], [8, 0x11070707],
-    [12, 0x55331122], [16, 0x88224444], [length, 0xffffffff], [length+4, 0x77777777]]) {
-    data.writeUInt32LE(word, at);
-  }
-  begin(0x7e407774, v);
-  dbgWrite(mask - 4, data);
-  st16(mode, effect);
-  R[6] = mode;
-  R[7] = job;
-  R[2] = output;
-  layout.forEach((word, i) => st32(job + i*4, i === damaged ? word + 4 : word));
-  const before = dbgRead(job, 40);
-  stop(0x7e40777b);
-  assert.deepEqual([R[0], R[2] >>> 0, R[4], R[6], R[7], R[SP]], [0x7e559295, output, job, mode, job, sp]);
-  assert.deepEqual(dbgRead(job, 40), before);
+// Execute the firmware's own RGB fill up to (but excluding) allocation.
+function nativePair(green) {
+  begin(0x7e3baa9e, 1);
+  R[4] = mode;
+  dbgWrite(mode + 16, Buffer.from([255, green, 0]));
+  stop(0x7e3bab0d);
+  return R[2] >>> 0;
+}
+
+const source = Buffer.alloc(length + 8, 0x80);
+// All 65,536 pairs of lumas, interleaved with varying chroma.
+for (let i = 0; i < length / 4; i++) {
+  source.writeUInt32LE(((i & 255) | ((i & 0xff00) << 8) | ((i * 0x10100) & 0xff00ff00)) >>> 0, 4+i*4);
+}
+source.writeUInt32LE(0xffffffff, length);
+
+function render(v, effect, damaged = -1) {
+  const data = Buffer.alloc(length + 8, Buffer.from([34, 140, 63, 113]));
+  begin(0x7e407b94, v);
+  dbgWrite(line - 4, source);
+  dbgWrite(output - 4, data);
+  st16(mode + 6, effect);
+  R[2] = mode + 2;
+  R[3] = task;
+  R[7] = mode;
+  st32(task + 32, job);
+  fields.forEach(([addr, word], i) => st32(addr, i === damaged ? word + 4 : word));
+  const before = Buffer.from(dbgRead(job, 320));
+  stop(0x7e407b9c);
+  assert.deepEqual([R[0], R[2], R[3], R[4], R[6], R[7], R[SP]],
+    [damaged === 0 ? 6 : 2, mode + 2, task, job, task + 32, mode, sp]);
+  assert.ok(before.equals(dbgRead(job, 320)));
+  assert.ok(source.equals(dbgRead(line - 4, source.length)));
   if (effect === 188 && damaged < 0 && [3, 4, 7, 8, 11, 12].includes(v)) {
-    for (const at of [4, 8, length]) data.fill(0, at + (v % 2 ? 1 : 2), at + 3);
+    const pair = nativePair(v % 2 ? 0 : 255);
+    const threshold = [31, 45, 17][(v-1) >> 2];
+    for (let at = 4; at <= length; at += 4) {
+      if (Math.max(source[at], source[at+2]) >= threshold) data.writeUInt32LE(pair, at);
+    }
   }
-  assert.ok(data.equals(dbgRead(mask - 4, data.length)), `mask ${v}/${effect}/${damaged}`);
+  assert.ok(data.equals(dbgRead(output - 4, data.length)), `YC ${v}/${effect}/${damaged}`);
 }
 
 function rendering() {
-  for (const v of values) blend(v, 188);
-  for (const id of [187, 189, 190]) blend(3, id);
-  for (let i = 0; i < layout.length; i++) blend(4, 188, i);
+  assert.deepEqual([nativePair(0), nativePair(255)], [0xff4c544c, 0x94e100e1]);
+  for (const v of values) render(v, 188);
+  for (const id of [187, 189, 190]) render(3, id);
+  for (let i = 0; i < fields.length; i++) render(4, 188, i);
 }
 
 function load() {
   initMemory(32 << 20);
   resetInterp();
   for (const [addr, size, offset] of [[base, main.length, 0], [0x60200000, 0x300000, 0x1000000],
-    [mask - 4, length + 8, 0x1400000]]) {
+    [0x605e9000, 4096, 0x1300000], [0xa087d000, 4096, 0x1310000],
+    [line - 4, length + 8, 0x1400000], [output - 4, length + 8, 0x1500000]]) {
     addRegion({ base: addr, size, off: DRAM_OFF + offset, kind: K_RAM });
   }
   dbgWrite(base, main);
 }
 
-test('packed peaking hooks: native activation, pass 12, names, complete masks and guard words', () => {
+test('packed peaking hooks: activation, pass 12, names, native RGB fill and complete YC frames', () => {
   load();
   activation();
   curves();
@@ -161,20 +186,20 @@ if (process.env.MUTATE_EDGES) test('invert each linked conditional branch indivi
   setProbes([], null);
   console.log('linked instruction coverage', total - missed.size, '/', total);
   assert.deepEqual([...missed].map(x => x.toString(16)), []);
-  const invert = { blt: 0xc2, bge: 0xc0, bgt: 0xc3, bls: 0xc5, beq: 0xc9, bne: 0xc8 };
+  const invert = { blt: 0xc2, bge: 0xc0, bgt: 0xc3, bhi: 0xc7, beq: 0xc9, bne: 0xc8 };
   const survivors = [];
   let count = 0;
   for (const [, hex, op] of text.matchAll(/^([0-9a-f]+):.*?\s(b\w+)\s+0x/gm)) {
     if (op === 'bra') continue;
     assert.ok(op in invert, op);
     const pc = parseInt(hex, 16);
-    const check = pc < 0x7e126f62 ? activation : pc < 0x7e126f9f ? curves : pc < 0x7e127067 ? rendering : labels;
+    const check = pc < 0x7e126f62 ? activation : pc < 0x7e126f9f ? curves : pc < 0x7e127084 ? rendering : labels;
     count++;
     st8(pc, invert[op]);
     try { check(); survivors.push(hex); }
     catch (e) { if (!(e instanceof assert.AssertionError)) throw e; }
     finally { st8(pc, main[pc - base]); }
   }
-  assert.equal(count, 34);
+  assert.equal(count, 36);
   assert.deepEqual(survivors, []);
 });

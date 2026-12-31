@@ -16,9 +16,9 @@ NAME = "e-p5-v27-edges"
 CODE, LABELS, LOW, HIGH = 0x7E126F00, 0x7E127100, 0x7E127800, 0x7E127C00
 WHITE = 0x7E4500C0
 SITES = dict(button=(0x7E9FC17F, 10), assist=(0x7EA07544, 8), live=(0x7E3AA605, 13),
-             curve=(0x7E213DA2, 8), colour=(0x7E407774, 7), label=(0x7EA238F3, 5))
+             curve=(0x7E213DA2, 8), colour=(0x7E407B94, 8), label=(0x7EA238F3, 5))
 LINK = dict(button_white=0x7E9FC189, button_black=0x7E9FC196, assist_done=0x7EA0754C,
-            effect=0x7E3AA612, upload=0x7E213DAA, submit=0x7E40777B, labels=LABELS,
+            effect=0x7E3AA612, upload=0x7E213DAA, cleanup=0x7E407B9C, labels=LABELS,
             low_delta=LOW-WHITE, high_delta=HIGH-WHITE)
 
 
@@ -63,7 +63,7 @@ def spec(main, parent):
     if sha256(parent).hexdigest() != "84b679e5130f1698d37327e34ca141f365cc1b556828b0a42318f739d8a11781":
         raise ValueError("expected BODY 1.R")
     image = json.loads(parent)
-    image.update(name=NAME, description="#322: BODY 1.Z, E-P5 live peaking mask and level experiment. Emulator only.")
+    image.update(name=NAME, description="#322: BODY 1.Z, E-P5 line YC peaking and level experiment. Emulator only.")
     image["ops"][0].update(new="1.Z\0".encode("utf-16le").hex(), note="BODY 1.Z")
     t = Tables(main, image["ops"])
     profiles(t)

@@ -149,11 +149,66 @@ function reverse(file, image, count) {
   compare(reports + image + '-assigned.json', restored, []);
 }
 
+// Supply the same line YC and finished YC to all three images, at the
+// respective IRQ acknowledgements. The image engine does not draw them.
+function livePixels(e, value, candidate) {
+  const line = 0xb5bba900, output = 0xb5e08880, last = 640*480*2 - 4;
+  const tint = candidate && [3, 4, 7, 8, 11, 12].includes(value);
+  const pair = value % 2 ? 0xff4c544c : 0x94e100e1;
+  const threshold = [31, 45, 17][(value-1) >> 2];
+  const neutral = 0x713f8c22;
+  const samples = [0, 16, 17, 30, 31, 44, 45, 255];
+  const dense = Buffer.alloc(last + 4, 255);
+  let state = 'idle', frames = 0, startTime, elapsed = 0;
+  return {
+    irq(addr) {
+      if (addr === 0x9e004424) {
+        assert.equal(state, 'idle');
+        assert.equal(e.store.get(0x9e004600), line);
+        if (frames === 1) e.wr(line, dense);
+        if (frames === 2) e.wr(line, Buffer.alloc(last + 4));
+        samples.forEach((y, i) => e.w32(line + 4*i, (0xff00ff00 | (y << (i % 2 ? 16 : 0))) >>> 0));
+        e.w32(line + last, 0x80ff8000);
+        state = 'line';
+      } else if (addr === 0x9c004024 && state === 'submitted') {
+        assert.equal(e.store.get(0x9c004200), output);
+        assert.equal(e.store.get(0x9c003cd0), 1280);
+        for (const at of [last, ...samples.map((_, i) => i*4)]) e.w32(output + at, neutral);
+        state = 'ready';
+      }
+    },
+    step(pc) {
+      if (pc === 0x7e407625) {
+        assert.equal(state, 'line');
+        assert.equal(e.r32(line + 16), 0xff00ff1f);
+      } else if (pc === 0x7e407956) {
+        assert.equal(state, 'line');
+        state = 'submitted';
+      } else if (pc === 0x7e407b94) {
+        assert.equal(state, 'ready');
+        startTime = e.labMs();
+      } else if (pc === 0x7e407b9c) {
+        assert.equal(state, 'ready');
+        elapsed = Math.max(elapsed, e.labMs() - startTime);
+        samples.forEach((y, i) => assert.equal(e.r32(output + i*4), tint && y >= threshold ? pair : neutral));
+        assert.equal(e.r32(output + last), tint ? pair : neutral);
+        assert.equal(e.r32(line + last), 0x80ff8000);
+        if (frames === 1 && tint) assert.equal(e.r32(output + 300000), pair);
+        frames++;
+        state = 'idle';
+      }
+    },
+    result() {
+      assert.equal(state, 'idle');
+      return { frames, elapsed };
+    },
+  };
+}
+
 function toggle({ e, cpu: { R } }, value, candidate) {
   const errors = new Map(e.errSeen), requests = [], video = [], curves = [];
   const black = candidate ? [2, 6, 10].includes(value) : value !== 1;
-  const tint = candidate && [3, 4, 7, 8, 11, 12].includes(value);
-  const expected = tint ? (value % 2 ? 0xc0000066 : 0xc0006666) : 0xc0666666;
+  const pixels = livePixels(e, value, candidate);
   const mask = 0xb58a7f00;
   const curve = [0x7e4500c0, 0x7e127800, 0x7e127c00][(value-1) >> 2] + (black ? 512 : 0);
   const shift = [0, -14, 14][(value-1) >> 2];
@@ -162,8 +217,10 @@ function toggle({ e, cpu: { R } }, value, candidate) {
     return e.r16(0x7e4500c0 + 2*index);
   });
   let table = null, uploads = 0;
-  let blends = 0, completed = 0, startTime, elapsed = 0;
-  setProbes([0x7e70202a, 0x7e407774, 0x7e40777b, 0x7e213daa], pc => {
+  let blends = 0, completed = 0;
+  setProbes([0x7e70202a, 0x7e407774, 0x7e40777b, 0x7e213daa,
+    0x7e407625, 0x7e407956, 0x7e407b94, 0x7e407b9c], pc => {
+    pixels.step(pc);
     if (pc === 0x7e70202a) requests.push(R[0]);
     if (pc === 0x7e213daa) {
       curves.push(R[5]);
@@ -174,11 +231,9 @@ function toggle({ e, cpu: { R } }, value, candidate) {
       assert.equal(e.r32(R[7] + 4), mask);
       assert.equal(e.r32(R[7] + 32), black ? 0xf8000800 : 0x08000800);
       e.w32(mask, 0xc0666666);
-      startTime = e.labMs();
     }
     if (pc === 0x7e40777b) {
-      assert.equal(e.r32(mask), expected);
-      elapsed = Math.max(elapsed, e.labMs() - startTime);
+      assert.equal(e.r32(mask), 0xc0666666);
       blends++;
     }
   });
@@ -186,6 +241,7 @@ function toggle({ e, cpu: { R } }, value, candidate) {
     if ((flags & 0x21) === 0x21) video.push(e.store.get(0x9a900038));
   });
   e.mmioLog = (dir, addr, width, word) => {
+    if (dir === 'w' && word === 1) pixels.irq(addr);
     if (table && dir === 'w' && addr >= 0x9c005400 && addr < 0x9c005800) {
       assert.deepEqual([addr, width], [0x9c005400 + table.length*4, 4]);
       table.push(word);
@@ -220,7 +276,9 @@ function toggle({ e, cpu: { R } }, value, candidate) {
   assert.equal(uploads, blends);
   assert.equal(curves.filter(x => x === curve).length, blends);
   assert.equal(curves.filter(x => x === (black ? 0x7e44fac0 : 0x7e44f8c0)).length, blends);
-  console.log({ value, blends, completed, elapsed });
+  const { frames, elapsed } = pixels.result();
+  assert.equal(frames, blends);
+  console.log({ value, blends, completed, frames, elapsed });
 }
 
 function button(file, image, count) {
@@ -241,6 +299,80 @@ function button(file, image, count) {
     }
     restored.e.w8(0x6042e4cd, 1);
     checkpoint(restored, image, path + '-off', 1, 0, before);
+  }
+}
+
+// The default lab skips the final video scaler. Supply the missing
+// response byte at the service return, not a scaler or display request.
+function videoPath({ e, cpu: { R, SP } }, expected) {
+  const yc = 0xb5e08880, line = 0xb5bba900, grey = 0x80408040;
+  const banks = new Set(), errors = new Map(e.errSeen);
+  let ready = 0, scaled = 0, submitted = 0, shown = 0, pending = 0;
+  setProbes([0x7e3a3e7c, 0x7e407625, 0x7e407b94, 0x7e3a554d], pc => {
+    if (pc === 0x7e3a3e7c && [188, 189].includes(e.r8(0x605e8a20))) {
+      assert.deepEqual([251, 320].map(offset => e.r8(R[SP] + offset)), [0, 0]);
+      e.w8(R[SP] + 320, 1);
+    }
+    if (pc === 0x7e407625) {
+      e.w32(line, 0x80ff8000);
+      e.w32(line + 4, 0x80008000);
+    }
+    if (pc === 0x7e407b94) {
+      e.w32(yc, grey);
+      e.w32(yc + 4, grey);
+      ready++;
+    }
+    if (pc === 0x7e3a554d) {
+      const job = R[4];
+      assert.equal(ready, scaled + 1);
+      assert.deepEqual([e.r8(job + 194), e.r32(job), e.r16(job + 108), e.r16(job + 110)],
+        [20, yc, 640, 480]);
+      assert.deepEqual([e.r32(yc), e.r32(yc + 4)], [expected, grey]);
+      assert.equal(pending, 0);
+      pending = e.r32(job + 16);
+      scaled++;
+    }
+  });
+  e.mmioLog = (dir, addr, width, word) => {
+    if (dir !== 'w' || !pending) return;
+    if (addr === 0x9c004424 && word === 1) {
+      assert.equal(e.store.get(0x9c00449c), yc);
+      assert.equal(e.store.get(0x9c004600), pending);
+      submitted++;
+    }
+    if (addr === 0x9a900038 && word === pending) {
+      assert.equal(submitted, shown + 1);
+      banks.add(word);
+      shown++;
+      pending = 0;
+    }
+  };
+  try {
+    for (let i = 0; i < 2; i++) {
+      e.pins.set(0x31, 0);
+      e.at(e.labMs() + 100, () => e.pins.set(0x31, 1));
+      checkRun(e, e.run({ maxLabMs: 700, maxInsns: 400e6, maxMs: 60000 }));
+      assert.deepEqual(e.errSeen, errors);
+    }
+  } finally {
+    e.mmioLog = null;
+    setProbes([], null);
+  }
+  assert.deepEqual([ready, scaled, submitted, shown], [7, 7, 7, 7]);
+  assert.deepEqual(banks, new Set([0xbd40e000, 0xbd58e000, 0xbd70e000]));
+}
+
+function display(file, image, count) {
+  for (const steps of [2, 3]) {
+    const lab = boot(file);
+    keys(lab, english);
+    keys(lab, `MENU UP UP RIGHT DOWN RIGHT RIGHT RIGHT ${down(8)}OK MENU MENU`);
+    keys(lab, `DOWN DOWN RIGHT ${down(12)}RIGHT ${down(steps)}OK MENU MENU`);
+    const value = steps % count + 1, baseline = steps % 2 + 1;
+    const before = checkpoint(lab, image, `video${steps}`, value, 0, reports + image + '-assigned.json',
+      value === 1 ? [] : [pick(1, value)], baseline);
+    videoPath(lab, image === 'edges' ? (steps === 2 ? 0xff4c544c : 0x94e100e1) : 0x80408040);
+    checkpoint(lab, image, `video${steps}-off`, value, 0, before, [], baseline);
   }
 }
 
@@ -283,16 +415,18 @@ function capture(file, image) {
   assert.deepEqual(e.errSeen, errors);
   const files = listFat(e.card.img).filter(f => /\.(JPG|ORF)$/.test(f.path));
   assert.deepEqual(files.map(f => f.path.slice(-3)), ['ORF', 'JPG']);
-  console.log(image, files.map((f, i) => checkFile(f, records[i], 0, false)));
+  assert.deepEqual(files.map((f, i) => checkFile(f, records[i], 0, false)), [
+    'd9961d30946b2ce35e06859ec66c57a39b9c1a26b1b8b1279fadefd39393b060',
+    'ef2731b943b52949432d9b58a7373b070d68b1ebfa5dc44917ecc5a113fbf384']);
   checkpoint(lab, image, 'shot', value, 0, active, [], 1);
 }
 
 for (const [image, file, count, digest] of [
   ['stock', stock, 2, 'cc59a4e13b3bf6c46405bd396975cb9c93a7634b7a4a36822259b1fc498b5cfd'],
   ['colours', packed('colours'), 4, 'fd9999ba2ceca801b3bf5ccdbdd419fc997a2a117a12438f931ca71a196c2799'],
-  ['edges', packed('edges'), 12, '37bf60e36983375cdf19e5cc7ecbb8d9fefafffb477ce1efb1bff131c22e0a38'],
+  ['edges', packed('edges'), 12, '3926b6535321ad2ccbb0f7eabf9ee5486768c2618cfdd14237ab48ddada9b545'],
 ]) {
-  for (const replay of [settings, button, reverse, capture]) test(`${image} ${replay.name}`, () => {
+  for (const replay of [settings, button, reverse, capture, display]) test(`${image} ${replay.name}`, () => {
     mkdirSync(reports, { recursive: true });
     assert.equal(createHash('sha256').update(readFileSync(file)).digest('hex'), digest);
     replay(file, image, count);

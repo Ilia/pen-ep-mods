@@ -1,4 +1,4 @@
-/* E108 BODY 1.W. A record is 512 bytes of Y and 64 bytes of colour.
+/* E108 BODY 1.X. A record is 512 bytes of Y and 64 bytes of colour.
    The mode tag travels in the last two bytes of the 112-byte preview
    context, or between the six effect bytes and variant in the shot. */
 	.text
@@ -97,8 +97,12 @@ lookup:
 	btst 0x30000,d0
 	bne none
 	movbu (87,a0),d0
+	/* A translated Natural job retains the shooting programme:
+	   3=P, 4=A, 5=S, 6=M. The RAW preparation can still use 3. */
 	cmp 3,d0
-	beq 1f
+	blt none
+	cmp 6,d0
+	ble 1f
 	cmp 69,d0
 	bne none
 1:	cmp 0x605e8c18,a0

@@ -3,12 +3,13 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { start, checkLive } from '../../build/lab/emulator/e108/live.mjs';
+import { checkRun } from '../../build/lab/emulator/e108/boot.mjs';
 import { press } from '../../build/lab/emulator/e108/menu.mjs';
 import { setProbes } from '../../build/lab/third_party/om-emu/emu/src/core/interp.mjs';
 import { setWatchpoints } from '../../build/lab/third_party/om-emu/emu/src/core/mem.mjs';
 
-const names = ['LEICA M','PRO-MIST','ORANGE & TEAL','EVERYTHING','TRI-X 400','CINE 800',
-  'PORTRA 400','GOLD 200','PRO 400H','KODACHROME 64','VELVIA 50','METROPOLIS'];
+const names = ['Leica M','Pro-Mist','Orange & Teal','Everything','TRI-X 400','Cine 800',
+  'Portra 400','Gold 200','PRO 400H','Kodachrome 64','Velvia 50','Metropolis'];
 const plain = [67,68,66,65,64,69,61,60,63,62,1452,1717];
 const icon = [597,598,599,600,601,602,603,582,650,583,1453,1718];
 const glyph = ['03F','041','042','043','044','045','046','047','048','040','072','077'];
@@ -78,6 +79,9 @@ function dispatch({e,cpu:{R,SP}},slot) {
   const submitted = new Error('sensor processing boundary');
   if (slot===2) jobs.set(0x7e402936,()=>{
     assert.deepEqual([e.r16(R[6]+32),e.r16(R[6]+34)],[218,38]);
+    // The picker can return halfway through a previous video frame.
+    // Wait for the blend following the requested sensor job.
+    if (!seen.has(0x7e3a4586)) return;
     throw submitted;
   });
   e.block(0x9e000000,'sensor job boundary',{
@@ -102,10 +106,20 @@ function dispatch({e,cpu:{R,SP}},slot) {
   console.log('sensor slot',slot);
 }
 test('supplementary sensor jobs on CPU 1 and local PRO-MIST pass',()=>{
-  for (let slot=1;slot<=12;slot++) {
+  for (const [adc,exposure,slot] of [
+    ...Array.from({length:12},(_,i)=>[80,6,i+1]),
+    [40,4,1],[8,5,5],[512,3,12],
+  ]) {
     const lab=start({file:image});
     checkLive(lab,true);
+    const {e}=lab;
+    e.adc[4]=adc;
+    e.post(0x7e1cde3b,0x7e4236b4);
+    checkRun(e,e.run({maxLabMs:5000,maxMs:60000}));
     keys(lab,'OK UP '+'RIGHT '.repeat(slot+4)+'OK');
+    assert.equal(e.r8(0x605ea1e2),exposure);
+    assert.equal(e.r8(0x605ea1e3),slot<=10 ? slot+99 : slot+108);
+    assert.equal(e.r8(0x605e8c18+87),slot===2 ? 69 : exposure);
     dispatch(lab,slot);
   }
 });

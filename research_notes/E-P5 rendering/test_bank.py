@@ -13,7 +13,7 @@ ROOT = next(p for p in HERE.parents if (p/"builds/e-p5-v27-bank.json").exists())
 sys.path.insert(0, str(HERE))
 import build_bank as bank
 
-EXPECTED = json.loads((ROOT/"builds/e-p5-v27-bank.json").read_text())
+EXPECTED = json.loads((ROOT/"builds/e-p5-v27-bank-pasm.json").read_text())
 STOCK = ROOT/"build/OLY_E_108_1800_0000_0000"
 TEXT = (STOCK/"b1.bin").read_bytes()
 
@@ -32,7 +32,7 @@ class Bank(unittest.TestCase):
         with patch.object(bank, "ROOT", ROOT), patch.object(bank, "checked", checked):
             result = bank.spec()
         self.assertEqual(result, EXPECTED)
-        self.assertEqual(result["sha256"], "9c42f8116534b2a4b9a9d549da50e19ff2a881d60dd6a0237ca9a12513cc0047")
+        self.assertEqual(result["sha256"], "798e318249f90d8ca4b9451668fc7bc1eff17fa119a8de2a0537efc2afb6a5a2")
         payload = {op["note"]: bytes.fromhex(op["new"]) for op in result["ops"]}
         data = payload["Twelve recipes"]
         self.assertEqual(len(data), 6912)
@@ -86,7 +86,7 @@ class Bank(unittest.TestCase):
                 patch.object(bank,"check_output",symbols), patch.object(Path,"read_bytes",read_exact):
             code, addresses = bank.assemble()
         self.assertEqual(code.hex(),next(o["new"] for o in EXPECTED["ops"] if o["note"]=="Film routing"))
-        self.assertEqual(addresses["matrix"],0x7e1203a7)
+        self.assertEqual(addresses["matrix"],0x7e1203ab)
         self.assertEqual(addresses["matrix_return"],0x7e2304d4)
 
     def test_drive_sources(self):

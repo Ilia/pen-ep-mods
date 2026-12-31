@@ -141,9 +141,14 @@ function matrix(ctx, mode, flags=0, selector=3) {
   R[3]=ram+256;
   st32(ctx+20,flags);
   st8(ctx+87,selector);
-  const film=art.has(mode) && !(flags&0x30000) && [3,69].includes(selector);
+  const film=art.has(mode) && !(flags&0x30000) && [3,4,5,6,69].includes(selector);
   const target=stop(0x7e2305a8,0x7e2305af);
-  assert.equal(target, film ? 0x7e2305a8 : 0x7e2305af);
+  // Other selectors can legitimately request a native multiplication.
+  if (selector===70) {
+    assert.deepEqual([target,R[5]],[0x7e2305a8,0x7e456eda]);
+    return;
+  }
+  assert.equal(target, film ? 0x7e2305a8 : 0x7e2305af,`matrix mode ${mode} selector ${selector}`);
   if (film) assert.deepEqual([R[4],R[5]],[ram+256,row(mode)+544]);
 }
 function checkCache(ctx, mode) {
@@ -164,7 +169,7 @@ function checkCache(ctx, mode) {
 function curve(ctx,mode) {
   for (const stock of [0x7e4488c0,0x7e448ac0,0x7e44b6c0,0x7e4482c0]) {
     // Resume at the native selector's return with each relevant table.
-    enter(0x7e1202db);
+    enter(0x7e1202df);
     st32(stack+44,ctx);
     R[4]=stock;
     stop(0x7e232c1c);
@@ -205,9 +210,13 @@ function switches() {
     tag(mode);
     preview(mode);
     for (const ctx of [ram,video,copy]) {
-      matrix(ctx,mode);
-      checkCache(ctx,mode);
-      curve(ctx,mode);
+      for (const selector of [2,7,68,70,145]) matrix(ctx,mode,0,selector);
+      for (const selector of [6,5,4,69,3]) {
+        matrix(ctx,mode,0,selector);
+        checkCache(ctx,mode);
+        curve(ctx,mode);
+        if (ctx===ram) colours(ctx,mode);
+      }
     }
     enter(0x7e23f6e8);
     R[4]=ram+256;
@@ -230,10 +239,9 @@ test('independent shot, live and CPU 1 records, bypasses and cache misses', () =
   switches();
   const changes = [
     0x10c,0x11e,0x122,0x126,0x12a,0x132,0x13c,0x161,0x178,0x18e,0x192,0x199,0x19d,
-    0x1c0,0x1c4,0x1c8,0x1cc,0x1e3,0x1eb,0x1ef,0x1f4,0x1fc,0x21a,0x229,0x245,0x247,
-    0x24a,0x24f,0x254,0x26e,0x276,0x27e,0x286,0x298,0x2ac,0x2dd,0x2e5,0x2ed,0x306,
-    0x334,0x36b,0x37f,0x39e,0x3c4,0x3ff,
-    0x42c,0x469,0x4a6,
+    0x1c0,0x1c4,0x1c8,0x1cc,0x1e3,0x1eb,0x1ec,0x1ef,0x1f0,0x1f3,0x1f8,0x200,0x21e,
+    0x22d,0x249,0x24b,0x24e,0x253,0x258,0x272,0x27a,0x282,0x28a,0x29c,0x2b0,0x2e1,
+    0x2e9,0x2f1,0x30a,0x338,0x36f,0x383,0x3a2,0x3c8,0x403,0x430,0x46d,0x4aa,
   ];
   for (const offset of changes) {
     const at=0x7e120000+offset, old=dbgRead(at,1)[0];

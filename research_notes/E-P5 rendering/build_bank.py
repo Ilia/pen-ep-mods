@@ -1,4 +1,4 @@
-"""Build BODY 1.W from the camera-tested 1.V control and stock E108 blocks."""
+"""Build BODY 1.X from the camera-tested 1.V control and stock E108 blocks."""
 from hashlib import sha256
 import json
 from pathlib import Path
@@ -9,10 +9,10 @@ from tempfile import TemporaryDirectory
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 BASE, CODE, TABLE, DRIVE = 0x7E101020, 0x7E120100, 0x7E121000, 0x7E123000
-NAME = "e-p5-v27-bank"
+NAME = "e-p5-v27-bank-pasm"
 MODES = (*range(100, 110), 119, 120)
-NAMES = ("LEICA M", "PRO-MIST", "ORANGE & TEAL", "EVERYTHING", "TRI-X 400", "CINE 800",
-         "PORTRA 400", "GOLD 200", "PRO 400H", "KODACHROME 64", "VELVIA 50", "METROPOLIS")
+NAMES = ("Leica M", "Pro-Mist", "Orange & Teal", "Everything", "TRI-X 400", "Cine 800",
+         "Portra 400", "Gold 200", "PRO 400H", "Kodachrome 64", "Velvia 50", "Metropolis")
 SITES = {
     "exposure": (0x7E2713F4, 6), "live_tag": (0x7E3A242E, 6),
     "live_mode": (0x7E3A8909, 6), "display_mode": (0x7E3A247C, 6),
@@ -157,15 +157,15 @@ def spec():
     table = b"".join(recipes(ep1, defaults))
     code, symbols = assemble()
     ops = [o for o in parent["ops"] if o["note"] not in ("preview", "display", "capture")]
-    ops[0].update(note="BODY 1.W", new="1.W\0".encode("utf-16le").hex())
+    ops[0].update(note="BODY 1.X", new="1.X\0".encode("utf-16le").hex())
     for key, (pc, size) in SITES.items():
         branch = pack("<Bi", 0xDC, symbols[key]-pc).ljust(size, b"\xcb")
         ops.append(edit(0, main, pc-BASE, branch, key))
     for pc, data, note in [(CODE, code, "Film routing"), (TABLE, table, "Twelve recipes"), *drive(main)]:
         ops.append(edit(0, main, pc-BASE, data, note))
     ops.extend(labels(text))
-    parent.update(name=NAME, description="#320: E-P5 BODY 1.W, twelve built-in ART recipes.", ops=ops,
-                  sha256="9c42f8116534b2a4b9a9d549da50e19ff2a881d60dd6a0237ca9a12513cc0047")
+    parent.update(name=NAME, description="#320: E-P5 BODY 1.X, twelve built-in ART recipes in P/A/S/M.", ops=ops,
+                  sha256="798e318249f90d8ca4b9451668fc7bc1eff17fa119a8de2a0537efc2afb6a5a2")
     return parent
 
 

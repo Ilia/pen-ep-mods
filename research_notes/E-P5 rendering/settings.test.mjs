@@ -183,6 +183,36 @@ function restart(state) {
   }
 }
 
+function manual() {
+  const lab=start({file});
+  checkLive(lab,true);
+  attachStill(lab);
+  if (!file) stockJobs(lab);
+  const {e}=lab;
+  const keys = path => path.split(' ').forEach(k => press(lab,k));
+  e.adc[4]=80;
+  e.post(0x7e1cde3b,0x7e4236b4);
+  // Let the mode dial overlay expire before opening the picker.
+  assert.equal(e.run({maxLabMs:5000,maxMs:60000}).why,'labtime');
+  function observe(name,slot) {
+    assert.deepEqual([e.r8(0x60523a54),e.r8(0x605ea1e2)], [2,6]);
+    snapshot(lab,name,slot,1,variants[slot],true);
+    if (slot) {
+      writeFileSync(prefix+name+'.expect',JSON.stringify(expectations(slot,1,false)));
+      reader('check',prefix+'manual.json',prefix+name+'.json','--expect',prefix+name+'.expect');
+    }
+    if (file) reader('check',output+'stock-'+name+'.json',prefix+name+'.json');
+    console.log(name,modes[slot],variants[slot]);
+  }
+  observe('manual',0);
+  for (let slot=1;slot<=12;slot++) {
+    keys(slot===1 ? 'OK UP RIGHT RIGHT RIGHT RIGHT RIGHT OK' : 'OK RIGHT OK');
+    observe('manual'+slot,slot);
+  }
+  keys('OK '+'LEFT '.repeat(16)+'OK');
+  observe('manualReturn',0);
+}
+
 function defaults() {
   const lab = start({file});
   checkLive(lab,true);
@@ -212,6 +242,7 @@ function defaults() {
 
 mkdirSync(output,{recursive:true});
 if (process.argv.includes('--soft')) softFocus();
+else if (process.argv.includes('--manual')) manual();
 else if (process.argv.includes('--explicit')) stockTimer();
 else if (process.argv.includes('--drive')) drives();
 else defaults();

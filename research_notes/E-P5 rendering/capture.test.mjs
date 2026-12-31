@@ -15,9 +15,14 @@ import { setProbes } from '../../build/lab/third_party/om-emu/emu/src/core/inter
 const file = process.env.E108_NEUTRAL;
 const digest = bytes => createHash('sha256').update(bytes).digest('hex');
 const modes = [2,100,101,102,103,104,105,106,107,108,109,119,120];
-const reference = 'build/natural.json';
+// ADC 4 feeds the dial's own debounce task. Don't force an ISP selector:
+// the RAW preparation and finished JPEG can use different ones.
+const dial = process.env.E108_DIAL ?? 'P';
+const [adc,position,exposure] = {P:[512,8,3], A:[40,1,4], S:[8,0,5], M:[80,2,6]}[dial];
+const reference = `build/natural-${dial}.json`;
 const keys = (lab, path) => path.split(' ').forEach(k => press(lab, k));
 const recipe = slot => 0x7e121000 + (slot-1)*576;
+// Compare with the original, independently pinned recipe bytes from 1.W.
 const bank = file && Buffer.from(JSON.parse(readFileSync('builds/e-p5-v27-bank.json'))
   .ops.find(o => o.note === 'Twelve recipes').new, 'hex');
 const mist = slot => slot === 2 ? 2 : 0;
@@ -53,7 +58,7 @@ function preview({ e, cpu: { R, SP }, frames }, slot) {
   assert.equal(e.r8(0x605ea1e3), modes[slot]);
   assert.ok(ticks.length >= 14 && wb.length >= 14);
   for (const tick of ticks) assert.deepEqual(tick, [mist(slot) ? 69 : 2,0]);
-  for (const tuple of wb) assert.deepEqual(tuple, [3,2,0]);
+  for (const tuple of wb) assert.deepEqual(tuple, [exposure,2,0]);
   const jobs = frames.image.started - started;
   if (file) assert.equal(e.r16(0x605e8c18+110),slot ? 0xb500+modes[slot] : 0);
   if (mist(slot)) assert.ok(blends >= 13, `only ${blends} blends`);
@@ -119,8 +124,16 @@ function capture(lab, slot) {
     }
     const curves = events.filter(v => v[0]==='Y');
     assert.ok(curves.length >= 2);
+    const writers = events.flatMap((v,i) => v[0] === 'TIFF' ? [i] : []);
+    assert.deepEqual(writers.map(i => events[i][1]),[2,0]);
+    const jpeg = events.slice(writers[0]+1,writers[1]);
+    if (slot !== 2) {
+      assert.ok(jpeg.some(v => v[0]==='matrix' && v[1]===exposure),`${dial} JPEG selector`);
+      assert.ok(jpeg.some(v => v[0]==='Y' && v[1]===exposure && v[2]===at),
+        `${dial} ART ${slot} missing recipe between ORF and JPEG writers: ${JSON.stringify(jpeg)}`);
+    }
     for (const [,mode,ptr,hash] of curves) {
-      assert.ok(mode===3 || (mode===69 && slot===2));
+      assert.ok(mode===3 || mode===exposure || (mode===69 && slot===2));
       assert.equal(ptr,at);
       assert.equal(hash,digest(bank.subarray((slot-1)*576,(slot-1)*576+512)));
     }
@@ -139,6 +152,14 @@ test('stock Natural and independent live and paired recording jobs', () => {
     attachStill(lab);
     attachRawEngine(lab.e);
     keys(lab, 'OK DOWN DOWN DOWN LEFT LEFT LEFT LEFT LEFT OK OK UP UP UP UP OK');
+    const {e} = lab;
+    if (dial !== 'P') {
+      e.adc[4] = adc;
+      e.post(0x7e1cde3b,0x7e4236b4);
+      checkRun(e,e.run({maxLabMs:1500,maxMs:30000}));
+    }
+    assert.deepEqual([e.r8(0x60523a54),e.r8(0x605ea1e2),e.r8(0x605e8c18+87)],
+      [position,exposure,exposure],dial);
     for (const slot of [0, ...(file ? [first,first+1,first+2] : [0])]) {
       if (slot) keys(lab, 'OK ' + 'RIGHT '.repeat(slot === first ? first+4 : 1) + 'OK');
       const run = capture(lab, slot);
@@ -163,4 +184,37 @@ test('stock Natural and independent live and paired recording jobs', () => {
     }
   }
   if (!file) writeFileSync(reference, JSON.stringify(runs, null, 2));
+});
+
+// Check the combined Cb/Cr value after native scaling and clamping, not
+// just the source pointer. Natural may reuse the preceding pass.
+test('monochrome JPEG chroma after a dial change', {skip:!file}, () => {
+  const lab=start({file,sizeMiB:240});
+  const {e,cpu:{R,SP}}=lab;
+  checkLive(lab,true);
+  attachStill(lab);
+  attachRawEngine(e);
+  keys(lab,'OK DOWN DOWN DOWN LEFT LEFT LEFT LEFT LEFT OK OK UP UP UP UP OK');
+  for (const [sample,programme,slot] of [[80,6,0],[80,6,1],[40,4,1],[8,5,5],[512,3,5],[80,6,5],[80,6,0]]) {
+    e.adc[4]=sample;
+    e.post(0x7e1cde3b,0x7e4236b4);
+    checkRun(e,e.run({maxLabMs:5000,maxMs:60000}));
+    if (slot===1 && programme===6) keys(lab,'OK RIGHT RIGHT RIGHT RIGHT RIGHT OK');
+    if (slot===5 && programme===5) keys(lab,'OK RIGHT RIGHT RIGHT RIGHT OK');
+    if (!slot && e.r8(0x605ea1e3)===104) keys(lab,'OK '+'LEFT '.repeat(9)+'OK');
+    assert.deepEqual([e.r8(0x605ea1e2),e.r8(0x605ea1e3)],[programme,modes[slot]]);
+    const writers=[],gains=[];
+    const {records}=rawShot(lab,2,false,new Map([
+      [0x7e3e6e29,()=>writers.push(e.r16(R[4]+17376))],
+      [0x7e231d62,()=>{
+        if (writers.length<2) gains.push([writers.length,e.r8(R[SP]+30),R[1]>>>0]);
+      }],
+    ]));
+    assert.deepEqual(writers,[2,0]);
+    assert.equal(records[1].readUInt16LE(17448),programme);
+    assert.equal(records[1].readUInt16LE(18145),slot ? 0xb500+modes[slot] : 0);
+    console.log('JPEG chroma',programme,slot,gains);
+    // Stock Natural uses 282/256 of the native 144 and 182 base gains.
+    assert.deepEqual(gains.at(-1),[slot ? 1 : 0,programme,slot ? 0 : 0x00c8009e]);
+  }
 });

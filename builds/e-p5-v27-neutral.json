@@ -1,0 +1,72 @@
+{
+  "name": "e-p5-v27-neutral",
+  "description": "#319: E-P5 BODY 1.U, Natural control for all twelve ART slots.",
+  "stock": "OLY_E_108_1800_0000_0000.BIN",
+  "stock_sha256": "cc59a4e13b3bf6c46405bd396975cb9c93a7634b7a4a36822259b1fc498b5cfd",
+  "sha256": "e1f781c6e8043b5b818110b4bb29a66666eba9b77f8c375a00d1bcbf5b25ea32",
+  "ops": [
+    {
+      "block": 0,
+      "offset": "0x26ff0",
+      "expect": "ffffffffffffffff",
+      "new": "31002e0055000000",
+      "note": "BODY 1.U"
+    },
+    {
+      "block": 0,
+      "offset": "0x9c76de",
+      "expect": "26d3d97e",
+      "new": "1080127e",
+      "note": "BODY format pointer"
+    },
+    {
+      "block": 0,
+      "offset": "0x2ede0",
+      "expect": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+      "new": "aa64c010aa6dc30aaa77c008aa78c1048a02bf00c804f05bdcf78a2700000000000000000000000000000000000000009503f17df041a064c010a06dc30aa077c008a078c1048002dc3a26270000000000000000000000000000000000000000f84003a064c010a06dc30aa077c008a078c10480024e14dcd7f826000000000000000000000000000000000000000000f84703a564c017a56dc30aa577c00fa578c10b8502fa97aa0104ca09fa97aa01f84705dc8d1f27000000000000000000f040a064c010a06dc30aa077c008a078c1048002225bf052dcea23270000000000000000000000000000000000000000f1e8fa50e346fa403f44a064c019a06dc30aa077c011a078c10d8002fa503f4400fa50e346fa40e346dce1141400",
+      "note": "Natural processing for twelve ART slots"
+    },
+    {
+      "block": 0,
+      "offset": "0x2a78e9",
+      "expect": "bf00c804f05b",
+      "new": "dcf774d8ffcb",
+      "note": "preview"
+    },
+    {
+      "block": 0,
+      "offset": "0x2a145c",
+      "expect": "9503f17df041",
+      "new": "dcb4d9d8ffcb",
+      "note": "display"
+    },
+    {
+      "block": 0,
+      "offset": "0x29e729",
+      "expect": "f840034e14",
+      "new": "dc1707d9ff",
+      "note": "interval"
+    },
+    {
+      "block": 0,
+      "offset": "0x2a0e16",
+      "expect": "f84703fa97aa01f84705",
+      "new": "dc5ae0d8ffcbcbcbcbcb",
+      "note": "balance"
+    },
+    {
+      "block": 0,
+      "offset": "0x2a129c",
+      "expect": "f040225bf052",
+      "new": "dc04dcd8ffcb",
+      "note": "colour"
+    },
+    {
+      "block": 0,
+      "offset": "0x1703d4",
+      "expect": "f1e8fa50e346",
+      "new": "dcfceaebffcb",
+      "note": "capture"
+    }
+  ]
+}

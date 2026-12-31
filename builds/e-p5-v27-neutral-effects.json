@@ -1,0 +1,79 @@
+{
+  "name": "e-p5-v27-neutral-effects",
+  "description": "#319: E-P5 BODY 1.V, Natural control including Add Effects.",
+  "stock": "OLY_E_108_1800_0000_0000.BIN",
+  "stock_sha256": "cc59a4e13b3bf6c46405bd396975cb9c93a7634b7a4a36822259b1fc498b5cfd",
+  "sha256": "47b494cab25c412b7139b85d1b9c1b0dd50a87ba7364db00b476c966787f40f1",
+  "ops": [
+    {
+      "block": 0,
+      "offset": "0x26ff0",
+      "expect": "ffffffffffffffff",
+      "new": "31002e0056000000",
+      "note": "BODY 1.V"
+    },
+    {
+      "block": 0,
+      "offset": "0x9c76de",
+      "expect": "26d3d97e",
+      "new": "1080127e",
+      "note": "BODY format pointer"
+    },
+    {
+      "block": 0,
+      "offset": "0x2ede0",
+      "expect": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+      "new": "aa64c010aa6dc30aaa77c008aa78c1048a02bf00c804f05bdcf78a270000000000000000000000000000000000000000000000000000000000000000000000009503f17df041a064c010a06dc30aa077c008a078c1048002dc2a2627000000000000000000000000000000000000000000000000000000000000000000000000f84003a064c010a06dc30aa077c008a078c10480024e14dcb7f82600000000000000000000000000000000000000000000000000000000000000000000000000f84703a564c017a56dc30aa577c00fa578c10b8502fa97aa0104ca09fa97aa01f84705dc5d1f2700000000000000000000000000000000000000000000000000f040a064c010a06dc30aa077c008a078c1048002225bf052dcaa2327000000000000000000000000000000000000000000000000000000000000000000000000f1e8fa50e346fa403f44a064c029a06dc30aa077c021a078c11d8002fa503f4400fa50db46fa70dc46fa70de46fa50e046fa50e346fa40e346dc811414000000fca8e3a15e60a064c023a06dc30aa077c01ba078c117800200fc82e4a15e60fc83e6a15e60fc83e8a15e60fccc41e30000dcbba32900",
+      "note": "Natural processing for twelve ART slots"
+    },
+    {
+      "block": 0,
+      "offset": "0x2a78e9",
+      "expect": "bf00c804f05b",
+      "new": "dcf774d8ffcb",
+      "note": "preview"
+    },
+    {
+      "block": 0,
+      "offset": "0x2a145c",
+      "expect": "9503f17df041",
+      "new": "dcc4d9d8ffcb",
+      "note": "display"
+    },
+    {
+      "block": 0,
+      "offset": "0x29e729",
+      "expect": "f840034e14",
+      "new": "dc3707d9ff",
+      "note": "interval"
+    },
+    {
+      "block": 0,
+      "offset": "0x2a0e16",
+      "expect": "f84703fa97aa01f84705",
+      "new": "dc8ae0d8ffcbcbcbcbcb",
+      "note": "balance"
+    },
+    {
+      "block": 0,
+      "offset": "0x2a129c",
+      "expect": "f040225bf052",
+      "new": "dc44dcd8ffcb",
+      "note": "colour"
+    },
+    {
+      "block": 0,
+      "offset": "0x1703d4",
+      "expect": "f1e8fa50e346",
+      "new": "dc4cebebffcb",
+      "note": "capture"
+    },
+    {
+      "block": 0,
+      "offset": "0x2c9346",
+      "expect": "fccc41e30000",
+      "new": "dc1a5cd6ffcb",
+      "note": "effects"
+    }
+  ]
+}

@@ -2,14 +2,20 @@
 
 ## Grouped camera trials
 
-**Next trial: one BODY 2.7 update** with [1.Q controls and ten SD slots](../specs/issue-211-e-p3-ten-art-slots.md#combined-1q-controls-and-ten-slot-reader).
-Use the validated `7d67e18a` build. The earlier ten-slot
+**Camera trial in progress: BODY 2.7** with [1.Q controls and ten SD slots](../specs/issue-211-e-p3-ten-art-slots.md#combined-1q-controls-and-ten-slot-reader).
+The installed build is `7d67e18a`, without `LOOKS`. The earlier ten-slot
 image also displays 2.7. Keep IS OFF, English and RAW + JPEG.
 
-1. Start without `LOOKS`. Confirm BODY 2.7 and live view. The firmware
-   still tries to open the ten files. In A, 3:2, use ORANGE & TEAL for
-   the [lettering and focus checks](#body-1q-counter-style-labels).
-   Use this same build throughout. Check Face Priority returns in AF.
+**Camera results:** Both Fn buttons, Zebra, peaking levels, peaking
+colours, Battery % and Film name work as expected. The owner reports
+that peaking moves off the subject when changing Image Aspect and
+that ART filters become unstable over time. Both findings block release.
+If either recurs, note the two ratios or the ART slot, elapsed time,
+symptom and last action.
+
+1. Without `LOOKS`, use A, 3:2 and ORANGE & TEAL for any remaining
+   [focus checks](#body-1d-smooth-focus-frame). Check Face Priority
+   returns in AF.
 2. At 65:24 open Picture Mode via Fn, check for the grey block, select
    Muted and check the aspect. Restart and check both Fn assignments and
    aid settings. Compare [Min shutter below the ISO limit](#body-1g-camera-sequence).
@@ -28,7 +34,10 @@ passed 32 firmware replays, 10/10 boot and updater checks and 77/77
 live-view checks. [The stored settings matched 1.Q](../specs/issue-211-e-p3-ten-art-slots.md#settings-1q-versus-the-combined-build)
 at 16 checkpoints without look files and 14 more with all ten files.
 Both runs included a restart from saved flash. The emulator cannot
-measure the physical card's timing.
+measure the physical card's timing or the time the camera takes to
+process an ART frame. The LCD replay draws the overlays on a flat
+background, so a passing crop mask does not establish that peaking
+lines up with the subject.
 
 ### Earlier trials
 
@@ -79,6 +88,9 @@ record actual getter assertions and the gap. Never invent report rows.
 Keep the LCD, saved image and camera checks for each group.
 
 ### BODY 1.Q counter-style labels
+
+**Camera result on combined BODY 2.7:** The owner confirmed Battery %
+and Film name work as expected.
 
 On the combined build confirm **BODY 2.7**. Keep IS **OFF**. Use A and 3:2. Turn on
 **Battery %** and **Film name**.

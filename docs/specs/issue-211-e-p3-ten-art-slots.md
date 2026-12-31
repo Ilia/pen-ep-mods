@@ -53,7 +53,7 @@ active directory. The ready mask for all ten files is `0x3FF`.
 
 | Spec | Firmware SHA-256 | State |
 |---|---|---|
-| `builds/e-p3-v27-ten-count.json` | `7d67e18a563ea34c76b31ba8ac91b9e1862cf8886ff085699b1bc4a8b1dbdec8` | Emulator passed. Copied to SD without LOOKS. Awaiting camera result. |
+| `builds/e-p3-v27-ten-count.json` | `7d67e18a563ea34c76b31ba8ac91b9e1862cf8886ff085699b1bc4a8b1dbdec8` | On camera without LOOKS. ART stability and peaking position after aspect changes block release. |
 | `builds/e-p3-v27-ten.json` | `60adc1fca9e1afd7a30f9878a135e52b275365c2108cdb55d73353b547790ad0` | Emulator passed. Superseded (`89776df`), 1.H controls. |
 
 ### Combined 1.Q controls and ten-slot reader
@@ -97,6 +97,11 @@ uses that updater.
 The first authorised transfer replaced the 1.D updater on the E-P3
 card. The uncached readback matched the pin, all 72 DCIM file hashes
 matched before and after, and the card was ejected without `LOOKS`.
+
+On this build the owner confirmed both Fn buttons, Zebra, peaking
+levels, peaking colours, Battery % and Film name. The owner reported
+instability over time with ART filters and misplaced peaking after
+changing Image Aspect. These observations precede the custom file trials.
 
 `tools/make.py` passed 32 distinct firmware replays with no skips,
 10/10 boot and updater checks and 77/77 live-view checks. The local

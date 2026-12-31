@@ -53,7 +53,7 @@ active directory. The ready mask for all ten files is `0x3FF`.
 
 | Spec | Firmware SHA-256 | State |
 |---|---|---|
-| `builds/e-p3-v27-ten-count.json` | `7d67e18a563ea34c76b31ba8ac91b9e1862cf8886ff085699b1bc4a8b1dbdec8` | Built. Emulator passed. Ready for the combined camera test. |
+| `builds/e-p3-v27-ten-count.json` | `7d67e18a563ea34c76b31ba8ac91b9e1862cf8886ff085699b1bc4a8b1dbdec8` | Emulator passed. Copied to SD without LOOKS. Awaiting camera result. |
 | `builds/e-p3-v27-ten.json` | `60adc1fca9e1afd7a30f9878a135e52b275365c2108cdb55d73353b547790ad0` | Emulator passed. Superseded (`89776df`), 1.H controls. |
 
 ### Combined 1.Q controls and ten-slot reader
@@ -94,6 +94,10 @@ The independently assembled image, rebuilt file and staged updater
 byte. The [camera test](../releases/e-p3-v2.7-test.md#grouped-camera-trials)
 uses that updater.
 
+The first authorised transfer replaced the 1.D updater on the E-P3
+card. The uncached readback matched the pin, all 72 DCIM file hashes
+matched before and after, and the card was ejected without `LOOKS`.
+
 `tools/make.py` passed 32 distinct firmware replays with no skips,
 10/10 boot and updater checks and 77/77 live-view checks. The local
 log is `build/e-p3-v27-ten-count/7d67e18a-validation.log`.
@@ -122,6 +126,16 @@ build/node/bin/node --test --test-concurrency=1 --test-reporter=tap \
   --test-name-pattern='E085 ten-slot labels|E085 count labels|E085 focus:|extended BODY label|menu reset permits' \
   emulator/e085/overlay-abi.test.mjs emulator/e085/aspect-hooks.test.mjs emulator/e085/session.test.mjs
 ```
+
+The integration tests caught 110/110 targeted mutations, with no
+survivors. These included 18 builder changes, four compiler changes,
+nine replay-selection changes and 79 JavaScript changes. The last
+group covers image recognition, reset, settings, card selection and
+each custom label's pixel count and digest. The first mutation run
+reused the unmodified JavaScript module for the first change in three
+files. Giving each change a distinct module URL and checking it actually
+loaded caught all three. The Python replay checks used the real module
+namespace so the test doubles intercepted guest launches.
 
 #### Settings: 1.Q versus the combined build
 

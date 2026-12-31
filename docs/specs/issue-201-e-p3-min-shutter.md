@@ -593,7 +593,8 @@ reservation remain unverified. Keep this revision off the camera.
 | `builds/e-p3-v27-controls-frame.json` at `7ed5014` | `389779b82d123c055020903d1d1a7bbbb7b8fadf01f52ddfd1b4e99f0114f1de` | yes | superseded, BODY 1.X, first stacked layout, never on camera |
 | `builds/e-p3-v27-controls-frame.json` at `d12d197` | `26ba988944b90f2156046d6259498540983a57ad2424688b6b9c1eb094b97b98` | yes | superseded, BODY 1.X, lower stacked name, never on camera |
 | `builds/e-p3-v27-controls-frame.json` | `ef36071ae02b659c412d2c0b4f549979115862f66bc8c761185251d3847045dd` | yes | on camera, BODY 1.X: duplicate MF brackets and intermittent flicker |
-| `builds/e-p3-v27-controls-smooth.json` | `7596ecbf70a83a8f5b37fb185ea69ab17435a847f5dbf42d3e1f01476132db2a` | yes | built, BODY 1.D, validation in progress |
+| `builds/e-p3-v27-controls-smooth.json` at `d7aa9c9` | `7596ecbf70a83a8f5b37fb185ea69ab17435a847f5dbf42d3e1f01476132db2a` | yes | superseded, initial BODY 1.D, frame disappeared during HALF, never on camera |
+| `builds/e-p3-v27-controls-smooth.json` | `e460e2817000544847faa6f2729fc9224bec6060584cc63565d58985ab2db9d6` | yes | built, revised BODY 1.D, half-press validation in progress |
 
 ### Group 2: BODY 1.D
 
@@ -620,14 +621,19 @@ when going to zero or full scale. Travel falls from 16 to 12 units per
 sample. A sustained full-range change takes eight steps plus one sample
 for the median, about 300 ms at 60 MOV wakes/s. Entering MF seeds both
 previous readings from the new scene. This addresses movement at the
-joins. The owner has not confirmed whether the entire frame also vanishes.
+joins. The paired HALF replay below also reproduced whole-frame loss.
 
 The MN10300 builder uses the pinned 1.X spec, checks stock, the linked
-overlay, the displaced call and free space, checks ranges, repacks and
-checks the output hash. The overlay occupies 3,666 of 4,096 bytes. The
+overlay, the displaced call, frame input and free space, checks ranges,
+repacks and checks the output hash. The revised overlay occupies 3,899
+of 4,096 bytes, up from 3,666 on the first revision. The
 two history values use four bytes at `0x6EA75028`. Independently applying
 the overlay, that initial state, the call, BODY letter and checksum to
-1.X reproduced the pinned digest over all 46,596,160 bytes.
+1.X reproduced the first revision's digest over all 46,596,160 bytes.
+Repeating the reconstruction with the new overlay and five-byte frame
+input jump reproduced the revised image byte for byte. Compared with the
+first revision only the jump, overlay extension and MAIN checksum changed.
+The revised JSON SHA-256 is `6647ad0ee9d9dd806986e094e40d6c0acb7209f49025879caf1eed028607c0dc`.
 
 The first staging attempt stopped at 65:24 immediate review. The
 emulator did not recognise the new BODY letter and required the early
@@ -637,7 +643,7 @@ the corrected review geometry, menus, selector and absence of an SD
 reader. It also verifies the seven-byte draw call, 44 initial state
 bytes and linked overlay digest. The image did not change.
 
-The packed 1.D replay found no extra pixels inside the frame. Over
+The initial packed 1.D replay found no extra pixels inside the frame. Over
 1.2 seconds the guest committed 36 displays. The white horizontal arms
 grew from 12 to 63 plane pixels through 18, 24, 30, 37, 43, 49 and 55,
 retraced those steps, then closed again. All four corners remained
@@ -673,7 +679,7 @@ python3 -I tools/make.py builds/e-p3-v27-controls-smooth.json
 
 #### Compare settings on 1.X and 1.D
 
-The two pinned images matched at all 16 paired checkpoints: two idle
+1.X and the first 1.D matched at all 16 paired checkpoints: two idle
 reads, off/cancel/on for Focus meter, Film name and Battery % separately,
 off/cancel/high for Zebra, live view and a flash-only restart. The
 reader compared all five fields in each of 616 native rows across 32
@@ -682,7 +688,8 @@ occurred. The guest info getter checked 7040–7045 separately. Cancelling
 kept Focus meter off, confirming turned it on and restart retained it.
 The final six values were `1, 1, 1, 3, 2, 3` on both images.
 
-With Focus meter **off**, a separate paired Live Control replay changed
+With Focus meter **off**, a separate paired Live Control replay on
+1.X and the first 1.D changed
 setting 35 from 0 to 1 (MF) to 2. All 616 native rows matched at each
 of the three checkpoints. On the way into MF, rows 35, 62, 253, 383,
 420 and 426 changed. On the way out, rows 35, 62, 99, 253 and 420
@@ -693,8 +700,65 @@ pixels in MF except in clean view.
 
 With Focus meter **on**, the same sequence on 1.X exposed a separate
 loss of the white frame. Its 1,200 pixels in normal MF fell to zero
-400 ms into HALF. The 154 native pixels remained. A sweep without a
-half-press does not cover that transition.
+400 ms into HALF. The 154 native pixels remained. The first 1.D revision
+removed those 154 pixels but also lost its frame. The 616 native rows
+matched at all three checkpoints with either meter setting on both
+images (12 reports). The failure was in the display path.
+
+On each image, 8 of 37 DISPLAY commits had bit 3 of `0x9A900030`
+clear. The first was 153 ms into HALF. The layer returned at 420 ms,
+20 ms after release. Both images retained the same address in
+`0x9A900040`, a published frame, MF, 360-pixel width, shooting state
+2/3 and valid live video. The sweep without a half-press never entered
+this state. `halfPress` now checks the layer enable and the held LCD.
+
+The eight missing commits all read a zero `img3` shadow at
+`0x6034CB18`. The branch at `0x6E8904C1` then skipped the store at
+`0x6E8904C3` and the stock layer-enable decision. The size register
+stayed at `0x007A0280`. The existing DISPLAY hook never ran. The linked
+regression starts at `0x6E8904BE` to cover that branch. This occurred
+after printing settings reports. A two-second hold without reports
+passed 86 updates and a getter-only run passed 38. The high-contrast
+sweep followed by HALF also passed 38. The owner has not confirmed
+whether the on-camera blink happens during a half-press.
+
+Ordinary keys also reproduced the loss on the first 1.D without any
+settings report. After the three INFO presses, delay HALF by 22 ms,
+hold for 400 ms and allow 850 ms after release. The first missing
+update was at 155 ms. Six updates were blank. Repeating the hold and
+release with successive delays of 0, 4, 8, 12, 16, 20, 24, 28, 32,
+100 and 350 ms gave nine affected holds out of twelve in total.
+`withdrawnTarget` repeats the first delay and requires the camera to
+withdraw the native buffer during HALF, so an unaffected phase cannot
+pass as evidence for the correction.
+
+The revised build redirects the five bytes at `0x6E8904BE` to
+`0x6EA6DE60`. A nonzero pointer still takes the original path through
+the AF priority check. For a null input, `held_frame` requires a null
+shadow, HALF held, MF, an already selected private buffer, a published
+meter key in 1–97, a valid shooting screen, known live video and a
+360-pixel frame plane. It rechecks publication before returning. The
+stock size check and layer-enable write still run. All other null
+inputs follow the original skip. No native buffer or shadow is written.
+
+The linked test failed on the first 1.D at `0x6E8904DA` (skip) instead
+of `0x6E8904C9` (size check). It passed with the new branch, including
+native AF priority, bus aliases, invalid inputs and register preservation.
+All five builder tests passed. The checker accepted all 15 historical
+overlay versions and rejected 18 damaged images, including a change
+to any of the five jump bytes. Targeted mutations caught 22/22 in
+`held_frame` and 22/22 in the linked half-press path. `held_frame`
+scored 18.08 on CRAP. The builder scored 5 and the overlay checker
+scored 15 across all 29 V8 ranges.
+
+The first INFO press after seven seconds of deliberately delayed and
+dropped sensor wakes left both images in basic view. Further presses
+reached histogram, clean, normal and histogram in the same order on
+both. With ART 1, peaking and Zebra, 1.X and initial 1.D each committed
+210 planes without a missing corner, including 24 and 21 during MOV
+redraw respectively. In this sequence, HALF was in histogram view.
+The two clean composites matched exactly. Each of the ten other
+composites differed only at the 154 bracket pixels.
 
 ```sh
 PEN_CAMERA=../firmware/camera/pen_camera.py \

@@ -10,9 +10,10 @@ from build_overlay import BODIES, ROOT, STATE, TICK, apply, check_ranges, link, 
 from custom_rows import checked
 
 PARENT = "222989934342496a95b47a2be1acdb978171cc60895a111102d26f7885147e69"
-OVERLAY = "b932b2d5da34208a6d6294989ae554646913f3191eeb0bd76e91ce284b3ec163"
-PIN = "7596ecbf70a83a8f5b37fb185ea69ab17435a847f5dbf42d3e1f01476132db2a"
+OVERLAY = "bb327dcd9a87ac4ca432d1b55c033c21eb3240bb76ea07133df24a85ba125943"
+PIN = "e460e2817000544847faa6f2729fc9224bec6060584cc63565d58985ab2db9d6"
 DRAW = 0x6F013471
+FRAME_INPUT = 0x6E8904BE
 
 
 def build():
@@ -31,6 +32,9 @@ def build():
     call = pack("<BiBB", 0xDD, 0x6EA6DE00 - DRAW, 0xF0, 40)
     ops.append(checked(main, DRAW, bytes.fromhex("dd7ffdfcfff028"), call,
                        "Skip only the shooting bracket in MF with Focus meter enabled"))
+    ops.append(checked(main, FRAME_INPUT, bytes.fromhex("70a000c819"),
+                       pack("<Bi", 0xDC, 0x6EA6DE60 - FRAME_INPUT),
+                       "Keep a published MF meter during HALF when the native frame pointer clears"))
     check_ranges(ops)
     image, edits = apply(stock, ops)
     errors = verify(stock, image, edits)

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { setProbes } from '../../third_party/om-emu/emu/src/core/interp.mjs';
 import { A, CALL, callAt, readCells, replayFor } from './lv.mjs';
-import { boot, capture, display, enableAid, press, selectEnglish } from './session.mjs';
+import { boot, capture, display, enableAid, keyEvent, press, selectEnglish } from './session.mjs';
 import { frameMeter, filmBody, smoothMeter } from './film-text.mjs';
 import { checkLabel } from './overlay.mjs';
 import { checkMeter } from './meter.mjs';
@@ -117,6 +117,56 @@ async function nativeTarget() {
   assert.deepEqual(e.denied, []);
 }
 
+// The stock controller can leave a valid address behind while withdrawing
+// the layer. Check every commit during HALF and after returning to idle.
+function halfPress(lab, level, expectWithdrawal = false) {
+  const { e } = lab;
+  const updates = [];
+  const start = e.labMs();
+  setProbes([0x6e89056b], () => {
+    const shown = e.store.get(0x9a900040) >>> 0;
+    const on = Boolean(e.store.get(0x9a900030) & 8);
+    updates.push([Math.round(e.labMs() - start), on, shown, e.r32(0x6034cb18) >>> 0, e.r8(0x60551932)]);
+  });
+  try {
+    keyEvent(e, 'HALF', false);
+    assert.equal(replayFor(e, 400).why, 'labtime');
+    assert.equal(e.r8(0x60551932), 1);
+    const held = display(e, capture(lab).pixels);
+    keyEvent(e, 'HALF', true);
+    assert.equal(replayFor(e, 850).why, 'labtime');
+    assert.equal(e.r8(0x60551932), 0);
+    assert.ok(updates.length >= 36 && updates.length <= 39, 'DISPLAY cadence across HALF');
+    const missing = updates.filter(([, on, shown]) => !on || ![0xaea80000, 0xaea9a400].includes(shown));
+    assert.deepEqual(missing, [], 'MF layer disappeared during HALF');
+    const withdrawn = updates.filter(([, , , native, half]) => !native && half === 1);
+    console.log('MF HALF commits', updates.length, 'without native buffer', withdrawn.length);
+    if (expectWithdrawal) assert.ok(withdrawn.length > 0, 'native frame never withdrawn during HALF');
+    checkCentre(held.rgb, 0);
+    checkMeter(held, level, 0, true);
+    screen(lab, 2, 3, level);
+  } finally {
+    setProbes([], null);
+  }
+}
+
+// On the first 1.D a 22 ms delay after returning to basic INFO
+// lost six commits. Use only ordinary keys on an untouched scene.
+async function withdrawnTarget() {
+  const lab = await boot(image);
+  const { e } = lab;
+  selectEnglish(lab);
+  enableAid(lab, 7041);
+  for (const key of ['OK', ...Array(8).fill('DOWN'), 'RIGHT', 'RIGHT', 'OK']) press(lab, key);
+  for (const state of [4, 9, 3]) {
+    press(lab, 'INFO');
+    screen(lab, 2, state, state === 9 ? null : 0);
+  }
+  assert.equal(replayFor(e, 22).why, 'labtime');
+  halfPress(lab, 0, true);
+  assert.deepEqual(e.denied, []);
+}
+
 if (image) test('E085: Live Control MF drives the relative meter on the shooting LCD', async () => {
   const lab = await boot(image);
   const { e } = lab;
@@ -157,6 +207,7 @@ if (image) test('E085: Live Control MF drives the relative meter on the shooting
   ]) {
     press(lab, key);
     screen(lab, group, state, level);
+    if (smooth && key === 'INFO' && state === 3) halfPress(lab, 96);
   }
   press(lab, 'OK');
   press(lab, 'LEFT');
@@ -165,5 +216,8 @@ if (image) test('E085: Live Control MF drives the relative meter on the shooting
   screen(lab, 2, 3, null);
   assert.deepEqual(e.denied, []);
   assert.ok(e.errLog.every(line => line.includes('0x2a001001')));
-  if (smooth) await nativeTarget();
+  if (smooth) {
+    await nativeTarget();
+    await withdrawnTarget();
+  }
 });

@@ -866,6 +866,73 @@ test('E085 focus: skip only the shooting target with MF and the meter both enabl
   check(0x6f132e4c, target, 1, null, false);
 });
 
+test('E085 focus: a null native frame during HALF must not hide the MF meter', () => {
+  const ops = initFrame('smooth');
+  const entry = 0x6e8904be, skip = 0x6e8904da, half = 0x60551932;
+  // Replay the actual null check ahead of the DISPLAY store. Entering
+  // commit directly would miss the branch that bypassed the entire hook.
+  dbgWrite(entry, Buffer.from('70a000c819fc814000909a', 'hex'));
+  for (const op of ops) if (op.at === entry || op.at === entry + 5)
+    dbgWrite(op.at, Buffer.from(op.new, 'hex'));
+  const plane = execute(tick, 2, af, undefined, [0, 1, 0, 0, 0, 0, 1]);
+  assert.ok([front, back].includes(plane));
+  const select = (native, expected, shown = plane, shadow = native) => {
+    st32(img3, shadow);
+    const input = native === shadow ? img3 : 0x40000;
+    st32(input, native);
+    st32(reg, shown);
+    R.fill(0);
+    R[PC] = entry;
+    R[SP] = stack;
+    R[MDR] = 1234;
+    R.set([0, 11, 32, 33, input, 55, 66, 77]);
+    S.insns = 0;
+    S.limit = 1e6;
+    S.fault = null;
+    setBreakpoints([resume, skip, getter]);
+    assert.equal(run(S.limit), RUN_BP);
+    assert.equal(R[PC], expected ? resume : skip, 'DISPLAY branch');
+    assert.deepEqual([R[SP], R[MDR], ...R.slice(1, 8)], [stack, 1234, 11, 32, 33, input, 55, 66, 77]);
+    assert.equal(ld32(reg) >>> 0, expected || shown);
+    assert.equal(ld32(img3) >>> 0, shadow, 'native pointer altered');
+  };
+  st8(half, 1);
+  select(0, plane);
+  select(0, 0, plane, af);
+  select(0, 0, af);
+  select(0, 0, 0);
+  for (const pending of [front, back]) {
+    st32(active, pending);
+    for (const shown of [front, back]) {
+      select(0, pending, shown);
+      select(0, pending, shown & 0x3fffffff);
+    }
+  }
+  st32(active, plane);
+  select(af, plane);
+  st8(af, 2);
+  select(af, af);
+  st8(af, 0);
+  for (const [address, value] of [[half, 0], [half, 2], [mf, 0], [mf, 2],
+    [active + 6, 0], [active + 6, 98], [0x607147a9, 9], [0x607147a8, 4],
+    [0x605aed0d, 8], [0x60604755, 1], [0x6067c59a, 0]]) {
+    const saved = bytes(address, 1)[0];
+    st8(address, value);
+    select(0, 0);
+    st8(address, saved);
+  }
+  for (const [address, value] of [[active, 0], [active, af], [0x60575e04, 0], [reg - 8, video + 4]]) {
+    const saved = ld32(address);
+    st32(address, value);
+    select(0, 0);
+    st32(address, saved);
+  }
+  st8(0x605aed0d, 4);
+  st8(0x607147a9, 4);
+  st8(active + 6, 97);
+  select(0, plane);
+});
+
 test('E085 focus: hold the closed frame through near-peak chatter and a dropped sample', () => {
   initFrame(process.env.E085_FOCUS_REFERENCE || 'smooth');
   const step = contrast => {

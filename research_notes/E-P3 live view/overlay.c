@@ -244,6 +244,26 @@ word choose(word stock)
     return active == plane ? plane : stock;
 }
 
+#ifdef SMOOTH_METER
+/* During HALF the GUI can remove the AF buffer entirely. Keep an
+   already visible MF frame only while MOV still publishes a meter.
+   Let DISPLAY perform its normal size and enable checks. */
+__attribute__((section(".held"))) word held_frame(void)
+{
+    word plane = active;
+    if (plane != FRONT && plane != BACK) return 0;
+    if (B(0x60551932) != 1 || W(0x6034cb18)) return 0;
+    word focus = W(0x60575e04);
+    if (!focus || B(focus + 5) != 1) return 0;
+    unsigned gauge = (previous >> 16) & 255;
+    if (!gauge || gauge > METER_BAR + 1) return 0;
+    if (!shooting() || !displayed() || H(0x6067c59a) != 360) return 0;
+    word shown = lcd_address(0x9a900040);
+    if (shown != FRONT && shown != BACK) return 0;
+    return active == plane ? plane : 0;
+}
+#endif
+
 #ifdef WITH_BATTERY
 word choose(word stock)
 {

@@ -18,13 +18,15 @@ class Frame(unittest.TestCase):
         self.assertEqual(spec, json.loads((builds / "e-p3-v27-controls-smooth.json").read_bytes()))
         parent = json.loads((builds / "e-p3-v27-controls-frame.json").read_bytes())["ops"]
         ops = spec["ops"]
-        self.assertEqual([i for i, pair in enumerate(zip(parent, ops[:-1], strict=True))
+        self.assertEqual([i for i, pair in enumerate(zip(parent, ops[:-2], strict=True))
                           if pair[0] != pair[1]], [8, 515, 516])
         self.assertEqual(bytes.fromhex(ops[8]["new"]).decode("utf-16le"), "%X.D\0")
         self.assertLessEqual(len(bytes.fromhex(ops[515]["new"])), 4096)
         self.assertEqual(bytes.fromhex(ops[516]["new"]), bytes(44))
-        self.assertEqual(int(ops[-1]["offset"], 16) + 0x6e601420, 0x6f013471)
-        self.assertEqual(ops[-1]["new"], "dd8fa9a5fff028")
+        self.assertEqual(int(ops[-2]["offset"], 16) + 0x6e601420, 0x6f013471)
+        self.assertEqual(ops[-2]["new"], "dd8fa9a5fff028")
+        self.assertEqual(int(ops[-1]["offset"], 16) + 0x6e601420, 0x6e8904be)
+        self.assertEqual(ops[-1]["new"], "dca2d91d00")
 
     def test_smooth_inputs(self):
         for key, message in [("PARENT", "unexpected source"), ("OVERLAY", "smooth overlay")]:

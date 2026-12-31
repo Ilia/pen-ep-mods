@@ -25,7 +25,8 @@ changes. An empty card alone does not skip the reader's file opens.
    [BODY 1.J](#body-1j-display-trial) restored the overlays but exposed
    the Zebra faults. [BODY 1.X](#body-1x-closing-focus-frame) showed
    a second set of brackets and occasional flicker on camera.
-   [BODY 1.D](#body-1d-smooth-focus-frame) is under test. The controls trials use
+   The revised [BODY 1.D](#body-1d-smooth-focus-frame) is in emulator
+   validation after a half-press failure. The controls trials use
    built-in looks only.
 3. **BODY 2.7 — add the reader last.** After the previous groups pass,
    first start without `LOOKS`. Then try one known file, then all ten. Only
@@ -75,7 +76,12 @@ found 154 stock pixels on 1.X. Its frame opened on a contrast change
 from 255 to 245. The linked 1.D test holds the closed frame across that
 sequence and one blank sample. On the packed 1.D image, the extra
 pixels fell to zero. All four corners remained visible over 36 display
-updates as the frame closed, opened and closed again. Real lens response,
+updates as the frame closed, opened and closed again. A separate 400 ms
+half-press on 1.X and the first 1.D revision hid the entire frame for
+eight display updates. Ordinary key presses also triggered the loss
+in nine of twelve holds on the first 1.D. The revised code passed
+the linked test for a missing native buffer. `withdrawnTarget` checks
+that case on the packed image after cycling INFO. Real lens response,
 moving highlights and the timing of the physical LCD still need the camera.
 
 **Settings:** [1.X and 1.D matched at 16 checkpoints](../specs/issue-201-e-p3-min-shutter.md#compare-settings-on-1x-and-1d).

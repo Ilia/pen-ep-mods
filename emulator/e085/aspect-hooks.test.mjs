@@ -34,6 +34,7 @@ test('E085: the extended BODY label and installed serializer must agree', () => 
     const live = Buffer.from('TOMBZ'.includes(label) ? 'dc5cb01d00cbcb' : 'f852509053f178', 'hex');
     const marker = Buffer.from(version === '2.7' ? '2.7\0\0' : `%X.${version}\0`, 'utf16le');
     const bracket = Buffer.from(version === 'D' ? 'dd8fa9a5fff028' : 'dd7ffdfcfff028', 'hex');
+    const frameInput = Buffer.from(version === 'D' ? 'dca2d91d00' : '70a000c819', 'hex');
     const e = {
       r32: a => a === 0x6e9e36d4 && ['R', 'U', 'X'].includes(version) ? 0x6e8a194b
         : a === 0x6e9e36e8 && ['U', 'X'].includes(version) ? 0x6e8a194b
@@ -41,7 +42,7 @@ test('E085: the extended BODY label and installed serializer must agree', () => 
       rd: (a, n) => new Map([[0x6ea7f000, marker], [0x6e8d7b5d, bytes], [0x6e8d8007, output],
         [0x6e8a1d78, blend], [0x6e79402b, site], [0x6e89af67, wait],
         [0x6e793cd4, shot], [0x6e89c7f0, live], [0x6e8904c3, store], [0x6ea6d003, prepare],
-        [0x6f013471, bracket], [0x6ea6d000, linked], [0x6ea6d206, prologue]]).get(a).subarray(0, n),
+        [0x6f013471, bracket], [0x6e8904be, frameInput], [0x6ea6d000, linked], [0x6ea6d206, prologue]]).get(a).subarray(0, n),
     };
     checkExtendedBody(e);
     assert.equal(liveControls(e), ['H', 'J', 'K', 'N', 'R', 'U', 'X', 'D'].includes(version));
@@ -51,6 +52,9 @@ test('E085: the extended BODY label and installed serializer must agree', () => 
       bracket[1] ^= 1;
       assert.throws(() => checkExtendedBody(e), /MF bracket call/);
       bracket[1] ^= 1;
+      frameInput[1] ^= 1;
+      assert.throws(() => checkExtendedBody(e), /MF layer branch/);
+      frameInput[1] ^= 1;
     }
     if (revisions[version]) {
       linked[linked.length - 1] ^= 1;

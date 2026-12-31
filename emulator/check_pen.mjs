@@ -524,13 +524,15 @@ function checkOverlay(installed, meter, menu, marks, combined) {
   const store = main.toString('hex', 0x28f0a3, 0x28f0a9);
   assert.equal(store, installed ? 'dc51cb1d00cb' : 'fc814000909a', 'E085 overlay store');
   const smooth = controlsVersion() === '1.D';
+  assert.equal(main.toString('hex', 0x28f09e, 0x28f0a3),
+    smooth ? 'dca2d91d00' : '70a000c819', 'E085 native frame input');
   assert.equal(main.toString('hex', 0xa12051, 0xa12058),
     smooth ? 'dd8fa9a5fff028' : 'dd7ffdfcfff028', 'E085 shooting target draw');
   if (!installed) return;
   const [length, size, digest] = combined
     ? [3088, 40, '8b9d387aca1a2cbae1b17d06480bce7fed9d4f88b01bb20385c8f7d4e1d6211b']
     : smooth
-    ? [3666, 44, 'b932b2d5da34208a6d6294989ae554646913f3191eeb0bd76e91ce284b3ec163']
+    ? [3899, 44, 'bb327dcd9a87ac4ca432d1b55c033c21eb3240bb76ea07133df24a85ba125943']
     : controlsVersion() === '1.X'
     ? [3372, 40, '37eeaba83c446a54c9593be0867dd662f0ba2526cb5c0064943847f63bdaaf24']
     : ['1.N', '1.R', '1.U'].includes(controlsVersion())

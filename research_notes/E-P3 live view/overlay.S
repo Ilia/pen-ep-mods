@@ -90,4 +90,32 @@ native_draw:
 	jmp stock_bitmap
 omit_bracket:
 	ret [d2,d3,a2,a3],40
+
+	/* The stock null test at 6e8904be skips commit and the layer
+	   enable together. Keep its normal path for every native buffer. */
+	.org 0x60,0xff
+	mov (a0),d0
+	cmp 0,d0
+	beq no_native
+	jmp native_store
+no_native:
+	add -28,sp
+	mov d1,(12,sp)
+	mov a0,(16,sp)
+	mov a1,(20,sp)
+	mov mdr,d1
+	mov d1,(24,sp)
+	call _held_frame,[],0
+	mov (24,sp),d1
+	mov d1,mdr
+	mov (20,sp),a1
+	mov (16,sp),a0
+	mov (12,sp),d1
+	add 28,sp
+	cmp 0,d0
+	beq withdrawn
+	mov d0,(0x9a900040)
+	jmp resume
+withdrawn:
+	jmp skip_frame
 #endif

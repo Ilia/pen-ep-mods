@@ -37,7 +37,7 @@ at 41.2 ms, before the second 7015 media event. The caller uses
 | Spec | SHA-256 | State |
 |---|---|---|
 | `builds/e-p5-v27-bank-pasm.json` | `798e318249f90d8ca4b9451668fc7bc1eff17fa119a8de2a0537efc2afb6a5a2` | 1.X on camera. Manual Leica M confirmed. Parent manifest copied verbatim from `9a2b828`. |
-| `builds/e-p5-v27-sd.json` | `daeaeae72051ed1db70b1316d066f516790484a2a547d695a7f6bccb8db10717` | 1.Y built. [Camera checks pending](../releases/e-p5-v27-sd-test.md). |
+| `builds/e-p5-v27-sd.json` | `daeaeae72051ed1db70b1316d066f516790484a2a547d695a7f6bccb8db10717` | 1.Y on camera. SD names and three Manual JPEG results confirmed. [Restart and fallback checks pending](../releases/e-p5-v27-sd-test.md). |
 
 From the repo root, build the updater from the committed manifest:
 
@@ -176,6 +176,38 @@ or Manual, and each 1.Y report against its 1.X counterpart.
   The lab checks arguments, metadata and file writers, not rendered pixels.
 - Frozen MAIN, direct 1.X upgrade, stock install, damaged update rejection
   and stock rollback passed. All four installed blocks matched.
+
+## Camera results
+
+On 31 December 2026 the owner saw the SD prefixes on the E-P5. The
+returned exFAT card, mounted read-only, matched the pinned updater
+and all three sample file hashes. It contained **three new exposures
+in total**, one per SD slot. Each JPEG and ORF had the same capture
+time and Olympus private selector (`2050/0212` byte +2160). All three
+used Manual, 1/15 s, f/2.8, 20 mm, Auto WB and 3:2. Standard EXIF
+reports the base Version 1.8 and Picture Mode `[2,2]`, so the slot
+identification uses the private selector and the card's recipe names.
+
+| Pair | Selector | Recipe | ISO | Saved result |
+|---|---:|---|---:|---|
+| PC310182 | 70 | ART 1 · SD Gold | 500 | Warm colour in place of built-in monochrome Leica M |
+| PC310183 | 69 | ART 2 · SD Leica M | 160 | Monochrome in place of colour Pro-Mist |
+| PC310184 | 181 | ART 12 · SD TRI-X | 200 | Monochrome in place of colour Metropolis |
+
+Pillow decoded every 4608×3072 JPEG and 3200×2400 embedded ORF preview.
+In both monochrome pairs every pixel had equal red, green and blue
+channels in both images. For SD Gold the JPEG's mean per-pixel RGB
+range was 12.79 codes. Crop the preview to rows 133–2266 and box-resize
+both images to 576×384. For the 4,999 preview samples with RGB range
+below 10 and luma 96–191, the median increase in red minus blue in the
+JPEG was 20 codes. That is consistent with the recipe's red/blue gains
+of 281/234. LibRaw via rawpy decoded all three 4640×3472 visible mosaics;
+half-size camera-WB development produced colour in all three.
+
+This verifies colour versus monochrome switching, not an exact match
+to each tone curve, absence of subtle diffusion or the live display.
+Card changes across a power cycle and malformed-file fallback still
+need a camera check.
 
 ## Quality
 

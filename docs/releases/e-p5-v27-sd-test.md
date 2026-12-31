@@ -1,9 +1,13 @@
 # E-P5 BODY 1.Y · SD recipe camera check
 
-**Pending.** The E-P5 currently runs 1.X. This check needs one firmware
-update. After that, changing a file needs only a normal power cycle.
-The purpose is to see whether the name, live view and saved photo change
-together. A full chart series is unnecessary.
+**Camera result, 31 December 2026:** the owner saw the SD prefixes.
+The three new RAW+JPEG pairs confirmed warm colour in ART 1 and
+monochrome in ART 2 and ART 12 in Manual. The raw mosaics retained
+colour. [Photo measurements](../specs/issue-205-e-p5-sd.md#camera-results).
+
+**Next: no further firmware update.** Check the live image and use
+the [fallback test](#check-fallback-without-reflashing) to confirm that
+the recipes follow the card after a normal restart.
 
 ## Prepare
 

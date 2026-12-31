@@ -112,7 +112,7 @@ for (let i = 0; i < length / 4; i++) {
 }
 source.writeUInt32LE(0xffffffff, length);
 
-function render(v, effect, damaged = -1) {
+function render(v, effect, damaged = -1, invalid = null) {
   const data = Buffer.alloc(length + 8, Buffer.from([34, 140, 63, 113]));
   begin(0x7e407b94, v);
   dbgWrite(line - 4, source);
@@ -123,13 +123,22 @@ function render(v, effect, damaged = -1) {
   R[7] = mode;
   st32(task + 32, job);
   fields.forEach(([addr, word], i) => st32(addr, i === damaged ? word + 4 : word));
+  for (const ptr of [line, output]) {
+    st32(ptr - 64, 0x12345678);
+    st32(ptr - 40, ptr);
+    st16(ptr - 34, ptr === line ? 2 : 11);
+    st16(ptr - 32, 1);
+  }
+  if (invalid) invalid();
+  const headers = [line, output].map(p => Buffer.from(dbgRead(p - 64, 64)));
   const before = Buffer.from(dbgRead(job, 320));
   stop(0x7e407b9c);
   assert.deepEqual([R[0], R[2], R[3], R[4], R[6], R[7], R[SP]],
     [damaged === 0 ? 6 : 2, mode + 2, task, job, task + 32, mode, sp]);
   assert.ok(before.equals(dbgRead(job, 320)));
+  assert.ok(headers.every((h, i) => h.equals(dbgRead([line, output][i] - 64, 64))));
   assert.ok(source.equals(dbgRead(line - 4, source.length)));
-  if (effect === 188 && damaged < 0 && [3, 4, 7, 8, 11, 12].includes(v)) {
+  if (!invalid && effect === 188 && damaged < 0 && [3, 4, 7, 8, 11, 12].includes(v)) {
     const pair = nativePair(v % 2 ? 0 : 255);
     const threshold = [31, 45, 17][(v-1) >> 2];
     for (let at = 4; at <= length; at += 4) {
@@ -144,6 +153,20 @@ function rendering() {
   for (const v of values) render(v, 188);
   for (const id of [187, 189, 190]) render(3, id);
   for (let i = 0; i < fields.length; i++) render(4, 188, i);
+  for (const ptr of [line, output]) {
+    for (const corrupt of [
+      () => st32(ptr - 64, 0),
+      () => st32(ptr - 40, ptr + 64),
+      () => st16(ptr - 34, 1),
+      () => st16(ptr - 32, 0),
+    ]) render(3, 188, -1, corrupt);
+    const other = ptr === line ? output : line;
+    for (const addr of [0, 0xb3118200, 0xb6149d00, 0xffffffc0, ptr + 4, other, other - length, other + length]) {
+      render(4, 188, -1, () => {
+        for (const [field, value] of fields) if (value === ptr) st32(field, addr);
+      });
+    }
+  }
 }
 
 function load() {
@@ -151,7 +174,7 @@ function load() {
   resetInterp();
   for (const [addr, size, offset] of [[base, main.length, 0], [0x60200000, 0x300000, 0x1000000],
     [0x605e9000, 4096, 0x1300000], [0xa087d000, 4096, 0x1310000],
-    [line - 4, length + 8, 0x1400000], [output - 4, length + 8, 0x1500000]]) {
+    [line - 64, length + 68, 0x1400000], [output - 64, length + 68, 0x1500000]]) {
     addRegion({ base: addr, size, off: DRAM_OFF + offset, kind: K_RAM });
   }
   dbgWrite(base, main);
@@ -186,20 +209,20 @@ if (process.env.MUTATE_EDGES) test('invert each linked conditional branch indivi
   setProbes([], null);
   console.log('linked instruction coverage', total - missed.size, '/', total);
   assert.deepEqual([...missed].map(x => x.toString(16)), []);
-  const invert = { blt: 0xc2, bge: 0xc0, bgt: 0xc3, bhi: 0xc7, beq: 0xc9, bne: 0xc8 };
+  const invert = { blt: 0xc2, bge: 0xc0, bgt: 0xc3, bhi: 0xc7, bls: 0xc5, beq: 0xc9, bne: 0xc8 };
   const survivors = [];
   let count = 0;
   for (const [, hex, op] of text.matchAll(/^([0-9a-f]+):.*?\s(b\w+)\s+0x/gm)) {
     if (op === 'bra') continue;
     assert.ok(op in invert, op);
     const pc = parseInt(hex, 16);
-    const check = pc < 0x7e126f62 ? activation : pc < 0x7e126f9f ? curves : pc < 0x7e127084 ? rendering : labels;
+    const check = pc < 0x7e126f62 ? activation : pc < 0x7e126f9f ? curves : pc < 0x7e1270c9 ? rendering : labels;
     count++;
     st8(pc, invert[op]);
     try { check(); survivors.push(hex); }
     catch (e) { if (!(e instanceof assert.AssertionError)) throw e; }
     finally { st8(pc, main[pc - base]); }
   }
-  assert.equal(count, 36);
+  assert.equal(count, 42);
   assert.deepEqual(survivors, []);
 });

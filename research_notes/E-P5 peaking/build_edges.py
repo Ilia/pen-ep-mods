@@ -1,4 +1,4 @@
-"""Build the E108 live mask experiment in the frozen peaking lab."""
+"""Build the E108 live peaking camera trial in the frozen lab."""
 from hashlib import sha256
 import json
 from pathlib import Path
@@ -63,7 +63,8 @@ def spec(main, parent):
     if sha256(parent).hexdigest() != "84b679e5130f1698d37327e34ca141f365cc1b556828b0a42318f739d8a11781":
         raise ValueError("expected BODY 1.R")
     image = json.loads(parent)
-    image.update(name=NAME, description="#322: BODY 1.Z, E-P5 line YC peaking and level experiment. Emulator only.")
+    image.update(name=NAME, description="#322: BODY 1.Z, E-P5 live peaking colour and sensitivity camera trial.",
+                 sha256="c5325966cfdb58675ecb1d89cf9a1e428d2c97f34f0f92b430df7ec9de439943")
     image["ops"][0].update(new="1.Z\0".encode("utf-16le").hex(), note="BODY 1.Z")
     t = Tables(main, image["ops"])
     profiles(t)

@@ -74,8 +74,6 @@ colour:
 	cmp 0x07ffffff,d0
 	bne resume
 	mov (36,a1),d0
-	cmp 0xb5e08880,d0
-	bne resume
 	mov (0xa087d1b0),d1
 	cmp d0,d1
 	bne resume
@@ -88,8 +86,6 @@ colour:
 	bne resume
 	mov d0,a1
 	mov (12,a0),d0
-	cmp 0xb5bba900,d0
-	bne resume
 	mov (0x605e919c),d1
 	cmp d0,d1
 	bne resume
@@ -105,11 +101,50 @@ colour:
 	bne resume
 	mov (40,a0),d0
 	cmp d1,d0
-	beq tint
+	beq buffers
 resume:
+	mov 32,a2
+	add d3,a2
 	movhu (a3),d0
 	mov (a2),a0
 	jmp cleanup
+buffers:
+	/* Include the 64-byte heap header in the non-overlap check.
+	   Reject distances from -0x9603f to +0x9603f, inclusive. */
+	mov (12,a0),d0
+	mov a1,d1
+	sub d0,d1
+	add 0x9603f,d1
+	cmp 0x12c07e,d1
+	bls resume
+	/* Check the line allocation, then the output. Bound the entire
+	   span in the observed MOV pool before reading either header. */
+allocation:
+	mov d0,d1
+	sub 0xb3118240,d1
+	cmp 0x3031a80,d1
+	bhi resume
+	btst 63,d0
+	bne resume
+	mov d0,a2
+	add -64,a2
+	mov (a2),d1
+	cmp 0x12345678,d1
+	bne resume
+	mov (24,a2),d1
+	cmp d0,d1
+	bne resume
+	movhu (30,a2),d1
+	cmp 2,d1
+	blt resume
+	movhu (32,a2),d1
+	cmp 1,d1
+	bne resume
+	mov a1,d1
+	cmp d1,d0
+	beq tint
+	mov a1,d0
+	bra allocation
 tint:
 	movbu (0x6042e4cd),d0
 	add -3,d0
@@ -132,7 +167,8 @@ tint:
 	blt 2f
 	mov 0x00ef00ef,d2
 2:	mov (12,a0),a0
-	mov 0xb5e9e880,a2
+	mov a1,a2
+	add 0x96000,a2
 pair:
 	mov (a0),d0
 	and 0x00ff00ff,d0
@@ -147,8 +183,6 @@ next:
 	bne pair
 	mov a3,d2
 	add 2,d2
-	mov 32,a2
-	add d3,a2
 	jmp resume
 
 /* Private IDs are used only by the ten added menu choices. */

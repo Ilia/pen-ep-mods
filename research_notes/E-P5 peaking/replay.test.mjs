@@ -6,7 +6,7 @@ import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { callBytes } from '../../build/lab/emulator/e085/frames.mjs';
 import { checkRun, stock } from '../../build/lab/emulator/e108/boot.mjs';
-import { checkLive, start } from '../../build/lab/emulator/e108/live.mjs';
+import { checkLive, checkWindow, start } from '../../build/lab/emulator/e108/live.mjs';
 import { press } from '../../build/lab/emulator/e108/menu.mjs';
 import { attachStill } from '../../build/lab/emulator/e108/still.mjs';
 import { attachRawEngine } from '../../build/lab/emulator/e108/raw-engine.mjs';
@@ -67,16 +67,24 @@ function compare(before, after, expected) {
   reader('check', before, after, '--expect', path);
 }
 
+function snapshot(lab, path, mode, variant, aspect) {
+  const { e } = lab;
+  assert.equal(e.r8(e.r32(0x603b9f2c + 8*0x308)), aspect);
+  assert.deepEqual([0x6042e294, 0x6041d7df, 0x605ea1e3, 0x605ea1e5].map(a => e.r8(a)),
+    [mode, variant, mode, variant]);
+  writeFileSync(path + '.txt', report(lab));
+  const json = reader('snapshot', 'e-p5', path + '.txt');
+  writeFileSync(path + '.json', json);
+  const { settings } = JSON.parse(json);
+  assert.equal(Object.keys(settings).length, 821);
+  return settings;
+}
+
 function checkpoint(lab, image, name, value, assist, before, expected = [], baseline = value) {
   const { e } = lab;
-  assert.deepEqual([0xe34, 0xe35, 0x308].map(i => e.r8(e.r32(0x603b9f2c + 8*i))), [value, assist, 1]);
-  assert.deepEqual([0x6042e294, 0x6041d7df, 0x605ea1e3, 0x605ea1e5].map(a => e.r8(a)), [2, 0, 2, 0]);
+  assert.deepEqual([0xe34, 0xe35].map(i => e.r8(e.r32(0x603b9f2c + 8*i))), [value, assist]);
   const path = reports + image + '-' + name;
-  writeFileSync(path + '.txt', report(lab));
-  const snapshot = reader('snapshot', 'e-p5', path + '.txt');
-  writeFileSync(path + '.json', snapshot);
-  const { settings } = JSON.parse(snapshot);
-  assert.equal(Object.keys(settings).length, 821);
+  const settings = snapshot(lab, path, 2, 0, 1);
   assert.deepEqual(settings[570], colour(value, name === 'fast'));
   if (before) compare(before, path + '.json', expected);
   if (image !== 'stock') compare(reports + 'stock-' + name + '.json', path + '.json',
@@ -304,16 +312,23 @@ function button(file, image, count) {
 
 // The default lab skips the final video scaler. Supply the missing
 // response byte at the service return, not a scaler or display request.
-function videoPath({ e, cpu: { R, SP } }, expected) {
-  const yc = 0xb5e08880, line = 0xb5bba900, grey = 0x80408040;
+function videoPath({ e, cpu: { R, SP } }, expected, extra) {
+  const yc = 0xb5e08880 - extra, line = 0xb5bba900 - 2*extra, grey = 0x80408040;
   const banks = new Set(), errors = new Map(e.errSeen);
   let ready = 0, scaled = 0, submitted = 0, shown = 0, pending = 0;
-  setProbes([0x7e3a3e7c, 0x7e407625, 0x7e407b94, 0x7e3a554d], pc => {
+  setProbes([0x7e3a2a3e, 0x7e3a9e76, 0x7e3a3e7c, 0x7e407625, 0x7e407b94, 0x7e3a554d], pc => {
+    // Increase just the requested sizes. Let the camera allocator
+    // choose the new addresses and initialise the actual headers.
+    if (pc === 0x7e3a2a3e || pc === 0x7e3a9e76) {
+      assert.equal(R[0], pc === 0x7e3a2a3e ? 0x3f4800 : 0x96000);
+      R[0] += extra;
+    }
     if (pc === 0x7e3a3e7c && [188, 189].includes(e.r8(0x605e8a20))) {
       assert.deepEqual([251, 320].map(offset => e.r8(R[SP] + offset)), [0, 0]);
       e.w8(R[SP] + 320, 1);
     }
     if (pc === 0x7e407625) {
+      assert.deepEqual([e.r32(0xa087d1b0), e.r32(0x605e919c)], [yc, line]);
       e.w32(line, 0x80ff8000);
       e.w32(line + 4, 0x80008000);
     }
@@ -362,18 +377,24 @@ function videoPath({ e, cpu: { R, SP } }, expected) {
   assert.deepEqual(banks, new Set([0xbd40e000, 0xbd58e000, 0xbd70e000]));
 }
 
-function display(file, image, count) {
+function display(file, image, count, relocate = false) {
   for (const steps of [2, 3]) {
     const lab = boot(file);
     keys(lab, english);
     keys(lab, `MENU UP UP RIGHT DOWN RIGHT RIGHT RIGHT ${down(8)}OK MENU MENU`);
     keys(lab, `DOWN DOWN RIGHT ${down(12)}RIGHT ${down(steps)}OK MENU MENU`);
     const value = steps % count + 1, baseline = steps % 2 + 1;
-    const before = checkpoint(lab, image, `video${steps}`, value, 0, reports + image + '-assigned.json',
+    const name = (relocate ? 'relocated' : 'video') + steps;
+    const before = checkpoint(lab, image, name, value, 0, reports + image + '-assigned.json',
       value === 1 ? [] : [pick(1, value)], baseline);
-    videoPath(lab, image === 'edges' ? (steps === 2 ? 0xff4c544c : 0x94e100e1) : 0x80408040);
-    checkpoint(lab, image, `video${steps}-off`, value, 0, before, [], baseline);
+    videoPath(lab, image === 'edges' ? (steps === 2 ? 0xff4c544c : 0x94e100e1) : 0x80408040,
+      relocate ? (steps - 1) * 0xc4a80 : 0);
+    checkpoint(lab, image, name + '-off', value, 0, before, [], baseline);
   }
+}
+
+function relocated(file, image, count) {
+  display(file, image, count, true);
 }
 
 function capture(file, image) {
@@ -421,14 +442,42 @@ function capture(file, image) {
   checkpoint(lab, image, 'shot', value, 0, active, [], 1);
 }
 
+const candidateDigest = 'c5325966cfdb58675ecb1d89cf9a1e428d2c97f34f0f92b430df7ec9de439943';
 for (const [image, file, count, digest] of [
   ['stock', stock, 2, 'cc59a4e13b3bf6c46405bd396975cb9c93a7634b7a4a36822259b1fc498b5cfd'],
   ['colours', packed('colours'), 4, 'fd9999ba2ceca801b3bf5ccdbdd419fc997a2a117a12438f931ca71a196c2799'],
-  ['edges', packed('edges'), 12, '3926b6535321ad2ccbb0f7eabf9ee5486768c2618cfdd14237ab48ddada9b545'],
+  ['edges', packed('edges'), 12, candidateDigest],
 ]) {
-  for (const replay of [settings, button, reverse, capture, display]) test(`${image} ${replay.name}`, () => {
+  for (const replay of [settings, button, reverse, capture, display, relocated]) test(`${image} ${replay.name}`, () => {
     mkdirSync(reports, { recursive: true });
     assert.equal(createHash('sha256').update(readFileSync(file)).digest('hex'), digest);
     replay(file, image, count);
   });
 }
+
+// The owner's current firmware has a different ART bank. Keep the
+// stored selection, not its processing recipe, through the upgrade.
+const prior = process.env.E108_PRIOR;
+if (prior) test('BODY 1.Y flash: retain ART 1, variant and portrait framing', () => {
+  assert.equal(createHash('sha256').update(readFileSync(prior)).digest('hex'),
+    'daeaeae72051ed1db70b1316d066f516790484a2a547d695a7f6bccb8db10717');
+  assert.equal(createHash('sha256').update(readFileSync(packed('edges'))).digest('hex'), candidateDigest);
+  mkdirSync(reports, { recursive: true });
+  const lab = boot(prior);
+  keys(lab, english);
+  keys(lab, `MENU UP UP RIGHT DOWN RIGHT RIGHT RIGHT ${down(8)}OK MENU MENU MENU`);
+  keys(lab, 'OK UP RIGHT RIGHT RIGHT RIGHT RIGHT OK OK DOWN DOWN DOWN LEFT OK');
+  const flash = commit(prior, lab);
+  for (const fast of [true, false]) {
+    const prefix = reports + (fast ? 'fast-' : 'ordinary-');
+    for (const [name, file] of [['prior', prior], ['edges', packed('edges')]]) {
+      const restored = boot(file, { flash: structuredClone(flash) }, fast);
+      checkWindow(restored, [9, 140, 0]);
+      assert.equal(restored.e.r16(0x6042bb98), 572);
+      const rows = snapshot(restored, prefix + name, 100, 1, 9);
+      assert.deepEqual(rows[570], colour(1));
+      assert.deepEqual(rows[571], off);
+      if (name === 'edges') compare(prefix + 'prior.json', prefix + 'edges.json', []);
+    }
+  }
+});

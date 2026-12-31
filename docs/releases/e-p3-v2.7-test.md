@@ -16,13 +16,17 @@ image also displays 2.7. Keep IS OFF, English and RAW + JPEG.
 3. Power off before changing files. Try ART10 alone, then all ten,
    then remove ART10 and check fallback. Follow [Looks and files](#looks-and-files)
    for the remaining shots. No further firmware update is needed.
+   The local test files show **CUSTOM 1** through **CUSTOM 10**. With
+   ART10 removed, expect **Dramatic Tone** in the picker and no film
+   label above the mode for that slot. CUSTOM 9 should still work.
 
 Stop on a blank display, restart loop, unresponsive controls or failed
 save. Note the last action, file name and which looks were present.
 
-**Checked on the computer, not on a camera:** [All 16 settings checkpoints](../specs/issue-211-e-p3-ten-art-slots.md#settings-1q-versus-the-combined-build)
-matched 1.Q without look files, including cancellation and restart from
-saved flash. The emulator cannot measure the physical card's timing.
+**Checked on the computer, not on a camera:** [The stored settings matched 1.Q](../specs/issue-211-e-p3-ten-art-slots.md#settings-1q-versus-the-combined-build)
+at 16 checkpoints without look files and 14 more with all ten files.
+Both runs included a restart from saved flash. The emulator cannot
+measure the physical card's timing.
 
 ### Earlier trials
 
@@ -507,8 +511,8 @@ On 28 December the archived six-slot image passed all 21 emulator
 replays, 10/10 boot and updater checks and 77/77 live checks. Its
 SHA-256 is `15818364612284a2136d85222a24190acfde8838e0779fabbe89f1c5042c2790`.
 Both local copies matched that hash after the probe passed.
-**Do not flash the six-slot image.** The [ten-slot candidate](../specs/issue-211-e-p3-ten-art-slots.md#builds-reproduce-and-rebuild)
-also displays 2.7. Hold it until the 1.H camera retest passes.
+The six-slot and first ten-slot builds also display 2.7. Both are
+superseded. Use the [combined build](#grouped-camera-trials) for this trial.
 
 On the camera-tested 1.7 base, the Firmware screen allocates 936 bytes
 at `0x6F0027AC` and writes the value at offset 928. The proposed `1.P1`
@@ -578,8 +582,8 @@ settings later.
    S-AF+MF and C-AF with stock. Check a spare Myset saved and recalled
    in MF preserves the original eye choice on returning to AF.
 2. In A turn on **Focus meter** and **Peaking**. Try Red, Yellow and White,
-   then Low, Normal and High on the same detail. Check the relative bar
-   and corners while focusing, then a flat wall and a crop border.
+   then Low, Normal and High on the same detail. Check that the corners
+   grow into a rectangle as focus improves. Try a flat wall and a crop border.
    Neither aid should remain in AF. Check native MF Assist and zoom.
    Power off in MF with peaking enabled. After a cold start, move a
    sharp edge across the frame before touching any controls. Check
@@ -610,17 +614,19 @@ settings later.
    each slot. In ART 6 release promptly once and hold HALF through the
    end of the burst once. Check review, return to live view, first MENU
    press and every file. Record save times and any missed input.
-3. Power off. Try one known file as `LOOKS/ART10.LUT`. Check Dramatic
-   Tone shows its name and a RAW + JPEG pair saves. Check ART9 still
+3. Power off. Try just the prepared `LOOKS/ART10.LUT`. Check the slot
+   shows **CUSTOM 10** and a RAW + JPEG pair saves. Check ART9 still
    shows Gentle Sepia. Power off and try [all ten files](../specs/issue-211-e-p3-ten-art-slots.md)
    from `LOOKS/ART1.LUT` to `LOOKS/ART10.LUT`. Use distinctive names and
    matched vignette gains in 2, 5 and 6. Restart. Record whether the
    custom names appear on first entering shooting. A late reader should
    leave all built-ins selected for that boot. Record that as a missed
    load. Names must not change when reopening MENU or after HALF.
-   Check names, captures and corners on a flat subject at L/M/S.
-   Alternate slots 2, 5 and 6
-   for 20 shots. No darkened preview, stale effect or mixed-up name.
+   Save one RAW + JPEG pair per slot. Check names, captures and corners
+   on a flat subject at L/M/S. Alternate slots 2, 5 and 6 for 20 shots.
+   The test files deliberately darken the corners in those three slots.
+   Compare preview and saved shading. Check for progressive darkening,
+   stale effects or mixed-up names.
 4. Restart with ART10 selected and its file absent. Expect Dramatic Tone
    and the stored camera settings, with the other custom slots intact.
    Check a short movie, playback, zoom and a redeveloped RAW file.

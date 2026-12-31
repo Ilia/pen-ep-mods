@@ -103,6 +103,42 @@ E085_MENU_IMAGE=build/e-p3-v27-ten-count/card/DCOLYMP/E0859999.BIN \
 build/node/bin/node --test --test-reporter=tap --test-name-pattern='Zebra settings match' emulator/e085/custom-menu.test.mjs
 ```
 
+With ten valid LUT1 files on identical virtual cards, the same pins
+matched at 14 further checkpoints: idle twice, ART1–10, reversing the
+last selection and restarting from flash. Both boots of 2.7 selected
+the private directory with mask `0x3ff`. The 1.Q control kept its
+reader flags clear. The 28 complete reports passed the 26 within-build
+transition checks and 14 cross-build comparisons. Only Picture Mode,
+its cursors, the variant, the Diorama row and the restart flag changed
+as [previously measured](issue-201-e-p3-min-shutter.md#compare-settings-on-1r-and-1u).
+All six private settings stayed off. The load wrapper returned 145 after
+a pause and resume. Node reported one pass, no failures or skips. V8
+coverage independently recorded all 28 snapshots and 68 reader calls.
+
+```sh
+PEN_CAMERA=../firmware/camera/pen_camera.py \
+E085_SETTINGS_BASELINE=../firmware-201/build/e-p3-v27-controls-count/card/DCOLYMP/E0859999.BIN \
+E085_TEN_IMAGE=build/e-p3-v27-ten-count/card/DCOLYMP/E0859999.BIN \
+build/node/bin/node --test --test-reporter=tap emulator/e085/mist-settings.test.mjs
+```
+
+#### Files prepared for the combined camera trial
+
+The local `build/e-p3-v27-ten-count/test-looks/LOOKS/` contains ten
+722-byte LUT1 files. Verify them from `test-looks` with
+`shasum -a 256 -c SHA256SUMS`. The manifest SHA-256 is
+`0574130b7b68f2bf57cc77e43bf52a31fef6d994f62ed1c2fb8be00e8ef4eaaa`.
+For slot `i` (1–10) the name is `CUSTOM i`, flags `0x38`, luminance
+sample `j` is `round(1023 * (j/255)**(0.70 + 0.06*i))` and the signed
+settings are `i%7-3, 3-i%7, -1`. Centre-first gain `k` is
+`1024 - round(512 * (k/63)**2)` in slots 2, 5 and 6, and 1024 elsewhere.
+
+The exact files passed three virtual boots: ART10 alone (`0x200`), all
+ten (`0x3ff`) and ART1–9 (`0x1ff`). Every loaded slot's selected curve,
+gains, parameters and name matched the corresponding file. CUSTOM 10
+appeared in normal and histogram views, cleared on clean INFO and
+returned on the next INFO. With ART10 absent there was no stale name.
+
 ### Archived ten-slot build with 1.H controls
 
 The older six-slot 2.7 reference is recorded in the

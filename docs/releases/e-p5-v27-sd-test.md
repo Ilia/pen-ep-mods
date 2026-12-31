@@ -11,10 +11,10 @@ Pro-Mist and SD Gold in ART 1, 2 and 12. Four RAW+JPEG pairs confirmed
 monochrome, colour with diffusion (twice) and warm colour respectively.
 No firmware update was needed.
 
-**Mixed-file check in progress.** The owner confirmed Pro-Mist for
-the truncated ART 2. Check that ART 1 still shows SD Gold and ART 12
-shows SD TRI-X, then confirm saved output and repeat the name check
-after a normal restart.
+**Mixed-file check passed.** The owner saw Pro-Mist for the truncated
+ART 2. PC310189–PC310191 confirmed warm SD Gold in ART 1, colour with
+Pro-Mist diffusion in ART 2 and monochrome SD TRI-X in ART 12. Only
+the broken recipe fell back. The full SD Leica M file is in `ART2.BAK`.
 
 ## Prepare
 

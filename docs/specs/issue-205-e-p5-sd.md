@@ -37,7 +37,7 @@ at 41.2 ms, before the second 7015 media event. The caller uses
 | Spec | SHA-256 | State |
 |---|---|---|
 | `builds/e-p5-v27-bank-pasm.json` | `798e318249f90d8ca4b9451668fc7bc1eff17fa119a8de2a0537efc2afb6a5a2` | 1.X on camera. Manual Leica M confirmed. Parent manifest copied verbatim from `9a2b828`. |
-| `builds/e-p5-v27-sd.json` | `daeaeae72051ed1db70b1316d066f516790484a2a547d695a7f6bccb8db10717` | 1.Y on camera. Replacement and missing-file fallback passed for names and saved output across two starts, seven RAW+JPEG pairs. Truncated ART 2 displayed Pro-Mist. [Camera checks](../releases/e-p5-v27-sd-test.md). |
+| `builds/e-p5-v27-sd.json` | `daeaeae72051ed1db70b1316d066f516790484a2a547d695a7f6bccb8db10717` | 1.Y camera pass: ten RAW+JPEG pairs across three card layouts. Custom names, restart, replacement and independent fallback for missing and truncated files. [Camera checks](../releases/e-p5-v27-sd-test.md). |
 
 From the repo root, build the updater from the committed manifest:
 
@@ -251,9 +251,25 @@ The third layout restores SD Gold in ART 1 and SD TRI-X in ART 12.
 `ART2.LUT` is the first 527 bytes of SD Leica M, one byte below the
 minimum length (SHA-256 `189b5d6fdc3d788f1cf4f1d566ffa69d36c58aa156a14781e1ad21e5a814438a`).
 The full recipe remains in `ART2.BAK`. A read-only remount confirmed
-all four files. The owner saw **Pro-Mist** in ART 2 as expected. This
-name alone cannot distinguish rejection of one recipe from skipping
-the whole bank. Check both SD names, saved output and a second startup.
+all four files. The owner saw **Pro-Mist** in ART 2 as expected.
+
+On return the same four files and the pinned updater matched their
+hashes. The three new pairs agreed on capture time and private selector
+within each pair. All used 1/15 s, f/2.8, ISO 800, 20 mm, Auto WB and
+3:2. All three RAW mosaics developed in colour.
+
+| Pair | Selector | Recipe | Saved result |
+|---|---:|---|---|
+| PC310189 | 70 | ART 1 · SD Gold | Warm colour, median red minus blue shift +22 over 12,297 samples |
+| PC310190 | 69 | ART 2 · Pro-Mist | Colour and diffusion, median dark/light edge residuals +9/−7 |
+| PC310191 | 181 | ART 12 · SD TRI-X | Equal RGB at every pixel in the JPEG and embedded preview |
+
+The two valid slots had edge residuals of 0/0. Their colour and
+monochrome results are opposite to their built-in defaults. This
+confirms that rejecting ART 2 did not disable the other overrides.
+The preceding layout change verified restart; no separate repeat
+of the third layout's menu check was reported. Physical captures
+cover ART 1, 2 and 12. All twelve slots were exercised in the emulator.
 
 ## Quality
 

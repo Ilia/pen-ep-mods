@@ -79,9 +79,10 @@ pixels fell to zero. All four corners remained visible over 36 display
 updates as the frame closed, opened and closed again. A separate 400 ms
 half-press on 1.X and the first 1.D revision hid the entire frame for
 eight display updates. Ordinary key presses also triggered the loss
-in nine of twelve holds on the first 1.D. The revised code passed
-the linked test for a missing native buffer. `withdrawnTarget` checks
-that case on the packed image after cycling INFO. Real lens response,
+in nine of twelve holds on the first 1.D. On the same twelve timings
+the revised 1.D kept all four corners visible through all 449 updates,
+including 58 without a native buffer. `withdrawnTarget` checks that
+case on the packed image after cycling INFO. Real lens response,
 moving highlights and the timing of the physical LCD still need the camera.
 
 **Settings:** [1.X and 1.D matched at 16 checkpoints](../specs/issue-201-e-p3-min-shutter.md#compare-settings-on-1x-and-1d).

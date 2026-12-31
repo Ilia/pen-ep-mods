@@ -622,6 +622,11 @@ sample. A sustained full-range change takes eight steps plus one sample
 for the median, about 300 ms at 60 MOV wakes/s. Entering MF seeds both
 previous readings from the new scene. This addresses movement at the
 joins. The paired HALF replay below also reproduced whole-frame loss.
+The host C fixture checked all 9,409 pairs of start and target levels
+and 1,331 triples of contrast readings. It caught 26/26 mutations.
+LLVM recorded both outcomes of every measured branch in `travel`,
+`filtered`, `median` and `sample_meter`. Their CRAP scores were 7, 2,
+4 and 10 respectively.
 
 The MN10300 builder uses the pinned 1.X spec, checks stock, the linked
 overlay, the displaced call, frame input and free space, checks ranges,
@@ -697,6 +702,9 @@ changed. The seven complete 720 × 480 composites also matched byte
 for byte: normal, histogram, clean, normal again, 400 ms into HALF,
 850 ms after release and back in AF. Both images showed 154 bracket
 pixels in MF except in clean view.
+The revised 1.D repeated the meter-off comparison against 1.X. All
+seven composites and all 616 rows matched again at each applicable
+checkpoint. The first two fields of row 35 both followed 0 → 1 → 2.
 
 With Focus meter **on**, the same sequence on 1.X exposed a separate
 loss of the white frame. Its 1,200 pixels in normal MF fell to zero
@@ -732,6 +740,19 @@ release with successive delays of 0, 4, 8, 12, 16, 20, 24, 28, 32,
 withdraw the native buffer during HALF, so an unaffected phase cannot
 pass as evidence for the correction.
 
+On the same twelve timings each revision had 449 DISPLAY updates,
+58 without a native buffer. The first 1.D lost the layer on all 58.
+The revised 1.D kept the layer enabled and all four white corners
+visible on **449/449** updates. The 22 ms case alone covered 37
+updates, six without a native buffer.
+
+The packed meter test at `970fae1` also passed. The contrast sweep
+repeated all 36 updates and the same 12–63 pixel progression. The
+high-contrast hold passed 38 updates with a native buffer. The
+separate basic INFO hold passed 37, including six without one.
+The default Fn replay matched the stock M-mode exposure meter and
+full LCD sequence on the revised image.
+
 The revised build redirects the five bytes at `0x6E8904BE` to
 `0x6EA6DE60`. A nonzero pointer still takes the original path through
 the AF priority check. For a null input, `held_frame` requires a null
@@ -759,6 +780,11 @@ both. With ART 1, peaking and Zebra, 1.X and initial 1.D each committed
 redraw respectively. In this sequence, HALF was in histogram view.
 The two clean composites matched exactly. Each of the ten other
 composites differed only at the 154 bracket pixels.
+On the revised 1.D the same stress replay checked the layer *after*
+the enable write. All 210 updates passed, with 191 buffer selections
+including the first one and 21 updates during redraw. The two clean
+composites matched 1.X and all ten others differed at exactly the
+same 154 bracket coordinates.
 
 ```sh
 PEN_CAMERA=../firmware/camera/pen_camera.py \

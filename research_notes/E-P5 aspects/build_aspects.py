@@ -101,9 +101,9 @@ def badges(p):
     # Keep the entire native pointer directory, including the null entry.
     alias = 0x40000000
     p.ops.append(dict(block=1, offset="0x7f0", expect="e4857ebf", new=word(DIRECTORY + alias).hex(),
-                      note="OSD bitmap directory including the eight new badges"))
+                      note="OSD bitmap directory including the twelve new badges"))
     directory, images = bytearray(), bytearray()
-    start = DIRECTORY + 4 * (FIRST + 8)
+    start = DIRECTORY + 4 * (FIRST + 12)
     for label in LABELS.values():
         for active in (False, True):
             w, h, image = pixels(label, active)
@@ -115,11 +115,45 @@ def badges(p):
             directory.extend(word(address))
             images.extend(struct.pack("<4H4I", 14, w, h, 8, 0, len(data), address + 24, 0))
             images.extend(data)
+    # The SCP recolours opaque pixels. The digits must be transparent.
+    tiles = bytearray()
+    for label in LABELS.values():
+        w, h, image = pixels(label, False)
+        data = encode(w, h, bytes(22 if pixel == 4 else 0 for pixel in image))
+        address = 0x7E12DC40 + len(tiles) + alias
+        directory.extend(word(address))
+        tiles.extend(struct.pack("<4H4I", 14, w, h, 8, 0, len(data), address + 24, 0))
+        tiles.extend(data)
+    p.at(0x7E12DC40, tiles, "Super Control Panel aspect masks")
     p.ops.append(dict(block=0, offset=hex(DIRECTORY - BASE),
                       expect_sha256=hashlib.sha256(b"\xff" * (start - DIRECTORY)).hexdigest(),
                       parts=[dict(source_block=1, copy="0x28d9c4", length=FIRST*4), dict(hex=directory.hex())],
                       note="Keep all stock bitmaps before the new aspect badges"))
     p.at(start, images, "Normal and highlighted aspect bitmaps")
+
+
+def panel(p):
+    # The tile subtracts two from the display code. The picker opened
+    # with OK instead uses a one-based index and 16-byte mapping records.
+    grid, direct = 0x7E12DA00, 0x7E12DA50
+    rows = b"".join(struct.pack("<II", code, index) for index, code in enumerate(LABELS, 7))
+    p.ops.append(dict(block=0, offset=hex(grid-BASE), note="SCP aspect display codes",
+                      expect_sha256=hashlib.sha256(b"\xff" * 72).hexdigest(),
+                      parts=[dict(copy="0xcac74c", length=40), dict(hex=rows.hex())]))
+    p.at(0x7EACE780, word(grid) + bytes([0x85, 9]), "SCP aspect lookup and count")
+    rows = b"".join(struct.pack("<4I", code, index, 0, 0) for index, code in enumerate(LABELS, 6))
+    p.ops.append(dict(block=0, offset=hex(direct-BASE), note="Direct selector aspect indices",
+                      expect_sha256=hashlib.sha256(b"\xff" * 144).hexdigest(),
+                      parts=[dict(copy="0xcaffcc", length=80), dict(hex=rows.hex())]))
+    p.at(0x7EDB15FC, word(9) + word(direct), "Direct selector lookup and count")
+    for pointer, table, first, stride in [(0x7ED2F37C, 0x7E12DAE0, FIRST+8, 1),
+                                         (0x7ED60DA0, 0x7E12DB84, FIRST, 2)]:
+        source = struct.unpack_from("<I", p.main, pointer-BASE)[0]
+        icons = b"".join(struct.pack("<4I", 65535, 7, 7, first + i*stride) for i in range(4))
+        p.ops.append(dict(block=0, offset=hex(table-BASE), note="SCP icons and colours",
+                          expect_sha256=hashlib.sha256(b"\xff" * 162).hexdigest(),
+                          parts=[dict(copy=hex(source-BASE), length=80), dict(hex=(icons + bytes(18)).hex())]))
+        p.at(pointer - 3, bytes([9, 0, 0]) + word(table) + word(table + 144), "Nine SCP icons")
 
 
 def shooting(p):
@@ -241,21 +275,23 @@ def recording(p):
 
 def spec(main):
     p = Edits(main)
-    p.at(0x7E128010, "1.C\0".encode("utf-16le"), "BODY 1.C")
+    p.at(0x7E128010, "1.S\0".encode("utf-16le"), "BODY 1.S")
     p.at(0x7EAC86FE, word(0x7E128010), "BODY format pointer")
     p.at(CHOICES, bytes(ORDER), "Keep all five native choices before the four additions")
     p.at(0x7E54984C, word(CHOICES), "Image Aspect setting 271")
     p.at(0x7E549854, half(len(ORDER)), "Image Aspect count")
     menu(p)
     badges(p)
+    panel(p)
     shooting(p)
     control_sizes(p)
     live(p)
     review(p)
     recording(p)
-    return dict(name="e-p5-v27-aspects", description="#156: E-P5 BODY 1.C, nine aspect choices. Emulator only.",
+    return dict(name="e-p5-v27-aspects-scp", description="#156: E-P5 BODY 1.S, nine aspect choices including Live SCP.",
                 stock="OLY_E_108_1800_0000_0000.BIN",
-                stock_sha256="cc59a4e13b3bf6c46405bd396975cb9c93a7634b7a4a36822259b1fc498b5cfd", ops=p.ops)
+                stock_sha256="cc59a4e13b3bf6c46405bd396975cb9c93a7634b7a4a36822259b1fc498b5cfd",
+                sha256="c1bc69098ee828fe6bba322624dc7d73cdc8c6272ae5cafc181bf2bcc19aa983", ops=p.ops)
 
 
 if __name__ == "__main__":

@@ -25,14 +25,21 @@ class Aspects(unittest.TestCase):
         cls.resources = blocks[1].code
 
     def test_rebuild(self):
-        self.assertEqual(self.build, json.loads((ROOT / "builds/e-p5-v27-aspects.json").read_bytes()))
+        self.assertEqual(self.build, json.loads((ROOT / "builds/e-p5-v27-aspects-scp.json").read_bytes()))
         with self.assertRaisesRegex(ValueError, "1.8 MAIN"):
             spec(self.stock[:-1] + bytes([self.stock[-1] ^ 1]))
         for address in (0x7E10101F, 0x7E101020 + len(self.stock) - 1):
-            with self.assertRaisesRegex(ValueError, "outside MAIN"):
+            with self.assertRaisesRegex(ValueError, f"^outside MAIN: {address:#x}$"):
                 Edits(self.stock).at(address, b"ab", "bad span")
         with self.assertRaisesRegex(ValueError, "outside MAIN"):
             Edits(self.stock).at(0x7E10101F, b"", "invalid starting address")
+
+        edits = Edits(self.stock)
+        for size in (48, 49):
+            data = bytes(b ^ 1 for b in self.stock[:size])
+            edits.at(0x7E101020, data, "first byte")
+        self.assertEqual(edits.ops[0]["expect"], self.stock[:48].hex())
+        self.assertIn("expect_sha256", edits.ops[1])
 
     def test_badges(self):
         directory = struct.unpack_from("<I", self.resources, 0x7F0)[0] - 0xBE101020
@@ -68,6 +75,30 @@ class Aspects(unittest.TestCase):
                 added = [struct.unpack_from("<IH16xH", self.main, after + i*24) for i in range(5, 9)]
                 self.assertEqual(added, [(5, 3328+active, 3), (6, 3330+active, 3),
                                          (8, 3332+active, 3), (7, 3334+active, 3)])
+
+    def test_panel_paths(self):
+        def read(address, fmt):
+            return struct.unpack_from("<" + fmt, self.main, address - 0x7E101020)
+
+        grid, move, count = read(0x7EACE780, "IBB")
+        self.assertEqual((move, count), (0x85, 9))
+        count, direct = read(0x7EDB15FC, "II")
+        self.assertEqual(count, 9)
+        for pointer, table, stride, start, expected in [
+                (0x7ED2F37C, grid, 8, 2, [2399, 2398, 2400, 2713, 2401, 3336, 3337, 3338, 3339]),
+                (0x7ED60DA0, direct, 16, 1, [477, 476, 478, 2504, 479, 3328, 3330, 3332, 3334])]:
+            count, icons, colours = read(pointer - 3, "B2xII")
+            self.assertEqual((count, colours, read(colours, "9H")), (9, icons + 144, (0,) * 9))
+            for i, code in enumerate((1, 3, 2, 4, 9, 5, 6, 8, 7)):
+                key, index = read(table + i * stride, "II")
+                self.assertEqual(key, code)
+                self.assertEqual(read(icons + (index-start)*16, "4I"), (65535, 7, 7, expected[i]))
+        for i in range(3336, 3340):
+            address, = read(0x7E129000 + 4*i, "I")
+            header = read(address - 0x40000000, "4H4I")
+            self.assertEqual(header[:5], (14, 50, 38, 8, 0))
+            self.assertEqual(header[6:], (address + 24, 0))
+            self.assertLessEqual(address + 24 + header[5], 0xBE130000)
 
     def test_control_sizes(self):
         def pointer(address):

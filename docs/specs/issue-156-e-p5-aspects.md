@@ -129,40 +129,162 @@ all eight rounded live rectangles unchanged. Using 3457 instead of 3456
 as the recording-grid divisor still gives 42, 31 and 36 for heights
 2304, 1704 and 1976. The resulting spec bytes were identical.
 
+## BODY 1.S: both Super Control Panel displays
+
+The [E-PL8 trials](../releases/e-pl8-v27-crops-test.md) exposed two
+different faults after the shooting badge and Live Control worked.
+`panel.test.mjs` reproduced both on the packed E-P5 1.C. All four new
+ratios showed 4:3 on the grid, focused or unfocused. Pressing OK
+showed an empty black badge despite the correct size and highlight.
+The three regions yielded only 5, 5 and 6 distinct images for 9 choices.
+The sixth direct image was the same empty rectangle for all four additions.
+
+CPU read watchpoints located the two paths:
+
+* The tile reads setting 271 at `0x7EACE773`. It searched five pairs
+  at `0x7EDAD76C`. Its icon descriptor at `0x7ED2F37C` takes display
+  code minus two. Extend both lists, with codes 7–10 and four masks
+  with transparent digits so the guest can apply the focus colour.
+* OK uses the mapping at `0x7EDB15FC` and reads the one-based icon
+  index at `0x7EACA063`. Extend this separate 16-byte record list and
+  its descriptor at `0x7ED60DA0`. Reuse the four normal badges. Preserve
+  the different native order of each table.
+
+The similar lookup at `0x7EAD2CFE` did not run in the tested Live SCP
+sequence. Its consumer is unknown. Do not assume a second layout uses
+the same icon descriptor. This is a standalone build: `0x7E12DA00`
+through `0x7E12E22F` overlaps the film curves and other changes on the
+stills integration. Relocate before combining and rerun the panel tests.
+
+There are 181 guarded operations (155 literal, 26 SHA-256) and 24,948
+non-overlapping destinations. Only MAIN and the resource directory
+pointer change. The separate replay checks the live windows, AF
+geometry, both review scalers, the Natural JPEG handoff and both
+full-frame writers. The ART 5 paired replay checks the guest ORF and
+JPEG files, both aspect fields, centred inclusive bounds, unchanged
+descriptions and resumed video. The hardware sheet retains the check
+for final ART framing. A 5:4 live window uses 608×480 with x=16;
+the primary immediate review is 600×480. Check real framing against
+the grid rather than inferring it from either rectangle.
+
+### Settings: stock 1.8 and the exact standalone image
+
+Use the `getmodeinfo` formatter at `0x7E34CE45` (mask `0xF0`, frame
+64), at CPU 0 idle, with a private stack, normal return and unchanged
+virtual card write count. Save the actual console segment. The shared
+reader must accept every report and check all 821 rows, five fields
+each. Expectations below use the stock control and the menu order;
+no candidate values supply expectations.
+
+* Identical idle and repeat. English changes only field one of 1009
+  from 0 to 1. ART 5 variant 1 changes the first two fields of 111
+  (2→104), 262 (6→111), 295 (9→111) and 363 (0→1). Check both live
+  and stored mode and variant, and the actual aspect byte.
+* From 4:3, four successive UP steps in Shooting Menu 1 select stock
+  IDs 9, 4, 2, 3 versus 7, 8, 6, 5 on the trial. Before each commit
+  move the highlight and cancel; require the previous setting. Only
+  271 changes on confirmation: `[id,id,1,1,0]`. Four DOWN steps from
+  the fourth selection restore 4:3 on both images.
+* For each selection and the return, let the guest write complete
+  MODE and EEROM once, then start two fresh machines from flash alone.
+  Ordinary startup matches the commit. Fast startup also has 104 and
+  the chosen ID in the third fields of 111 and 271 respectively.
+  Compare like paths. Require the right origin before first video.
+* Natural and Live SCP use a fresh machine. Relative to English, the
+  first two fields of 251, 262, 295 and 332 change to 1, 271, 271
+  and 2 on stock. Require the same on the trial. Four LEFT commits
+  change only 271. On stock, MENU from the direct picker **keeps**
+  the next choice and opens Shooting Menu 1. It is not the cancellation
+  used above. The fifth LEFT gives 4:3 on stock and 3:4 on the trial.
+* No other changes allowed, including 570 White (1), 571 Off (0),
+  adjacent settings and all other variants.
+
+The frozen `checkLive` assumes every non-stock MAIN accelerates ART 5.
+It raises `missing image jobs` here. `settings.test.mjs` requires
+that exact failure and independently checks stock cadence, rotation,
+intervals, freshness and the remaining OSD/error assertions. The writer
+and fast starts produced 201 MOV wakes, 102 IMG completions, 112 display
+commits and 44 changes; ordinary starts produced 192, 96, 102 and 46.
+The generic check is unchanged.
+
+### Results, 31 December 2026
+
+The stock and 1.S replays produced 29 complete reports each: 4 setup,
+8 cancel/commit, 1 return, 10 flash-only starts and 6 Live SCP. All
+29 corresponding comparisons and all within-image expectations above
+passed, including both fifth LEFT destinations. No unexpected rows or
+fields changed. The emulator displayed BODY 1.S in Setup. Stock installed
+1.S, a damaged update was refused before firmware writes, and the stock
+rollback restored all four regions. Natural shooting passed for all
+nine choices and wrap. The four new ART 5 pairs passed against four
+native controls. The camera has not run this build.
+
+Eight Python tests passed. A two-worker AST mutation run on the builder
+changed integer constants, truncated literals and flipped comparisons.
+The rebuild and guard test caught 451/457 (98.7%). All six survivors
+generated identical specs: native packing on this little-endian host,
+the unused final highlight colour, a slice past the end of a size row,
+two one-pixel changes removed by integer centring and the unchanged
+three recording heights with divisor 3457. The endian result is host
+specific. Coverage.py branch and line data with Radon complexity gave
+maximum function CRAP 12 (`recording`), 5 for `panel`, none over 30.
+
 ## Builds: reproduce and rebuild
 
 | Build spec | Firmware SHA-256 | Pinned | State |
 |---|---|---|---|
 | `builds/e-p5-v27-aspects.json` (BODY 1.A) | `ae1e108d403b60f3fb76404f614fc7b546032a3d79b0ca23096f8358e2f139f4` | no | superseded, `942951c` |
 | `builds/e-p5-v27-aspects.json` (BODY 1.B) | `1570c55d9702744059f4ba63880da5a033e32fc6f0d5910de23a192e7283333c` | no | superseded, `16bc145`, full-frame failure |
-| `builds/e-p5-v27-aspects.json` (BODY 1.C) | `b7cd789f8aff870b848c15f5abbe8ca914dbb2e917ae938e6afb19e5b9754d21` | no | built, emulator only, no camera test |
+| `builds/e-p5-v27-aspects.json` (BODY 1.C) | `b7cd789f8aff870b848c15f5abbe8ca914dbb2e917ae938e6afb19e5b9754d21` | no | superseded, `baee561`; SCP showed 4:3 and OK badge was blank |
+| `builds/e-p5-v27-aspects-scp.json` (BODY 1.S) | `c1bc69098ee828fe6bba322624dc7d73cdc8c6272ae5cafc181bf2bcc19aa983` | yes | separate grid and OK lookups, [camera test pending](../releases/e-p5-v27-aspects-scp-test.md) |
 
 From the repository root with Python 3, the pinned om-emu submodule and
 Node under `build/node/bin`:
 
 ```sh
 python3 -I tools/fetch.py e-p5
-python3 -I tools/make.py builds/e-p5-v27-aspects.json
+python3 -I tools/make.py builds/e-p5-v27-aspects-scp.json
+python3 -I tools/oe.py check build/e-p5-v27-aspects-scp/card/DCOLYMP/E1089999.BIN
 ```
 
 To regenerate the spec from the local stock file after fetching it:
 
 ```sh
 python3 -I tools/oe.py unpack firmware/OLY_E_108_1800_0000_0000.BIN
-python3 -I 'research_notes/E-P5 aspects/build_aspects.py' builds/e-p5-v27-aspects.json
+python3 -I 'research_notes/E-P5 aspects/build_aspects.py' builds/e-p5-v27-aspects-scp.json
 python3 -I 'research_notes/E-P5 aspects/test_aspects.py'
 ```
 
 The builder checks the decoded 1.8 MAIN digest and emits guarded edits.
-The packer checks the stock file, repacks it and runs the guest routines,
-including the choice list, both live windows and both review scalers.
-The local card copy is for the emulator only.
-
-For the packed screens, shooting and full-frame metadata checks:
+The packer checks the stock file, repacks it and runs the main branch's
+routine checks. The pinned spec SHA-256 is
+`252ad39bf6ab0d0e64609509a263b5a3a1521b9cb742c8900926c5bba2edce48`.
+The more extensive E108 replay is an isolated export, with om-emu
+`291b4ab96180655dbcd89f1fb5f1491a1bc18c8e`. Use a fresh `build/lab`.
 
 ```sh
-python3 -I emulator/gen_e108.py
-E108_ASPECT_IMAGE=build/e-p5-v27-aspects/card/DCOLYMP/E1089999.BIN \
+mkdir -p build/lab/{third_party,build}
+git archive 1f0949a671ce0e2047337358d1ecd4f8ceb39665 emulator tools | tar -xf - -C build/lab
+ln -s "$PWD/third_party/om-emu" build/lab/third_party/om-emu
+ln -s "$PWD/firmware" build/lab/firmware
+(cd build/lab && python3 -I emulator/gen_e108.py)
+image="$PWD/build/e-p5-v27-aspects-scp/card/DCOLYMP/E1089999.BIN"
+python3 -I tools/oe.py unpack "$image"
+build/node/bin/node build/lab/emulator/check_pen.mjs 108 < build/E1089999/b0.bin
+notes='research_notes/E-P5 aspects'
+build/node/bin/node --test --test-concurrency=1 "$notes"/{panel,pairs}.test.mjs
+E108_ASPECT_IMAGE="$image" E108_STILLS_IMAGE="$image" \
   build/node/bin/node --test --test-concurrency=1 --test-reporter=tap \
-  emulator/e108/aspects.test.mjs emulator/e108/shutter.test.mjs emulator/e108/full-frame.test.mjs
+  build/lab/emulator/e108/{aspects,boot,shutter,full-frame}.test.mjs "$notes"/{panel,pairs}.test.mjs
+```
+
+Run the settings replay from the code directory, stock first, with
+`firmware/camera/pen_camera.py` on main. The raw text, JSON and expected
+diffs stay under `firmware-156-display/build/settings-scp/`.
+
+```sh
+testfile='firmware-156-display/research_notes/E-P5 aspects/settings.test.mjs'
+firmware/build/node/bin/node "$testfile"
+E108_ASPECT_IMAGE=firmware-156-display/build/e-p5-v27-aspects-scp/card/DCOLYMP/E1089999.BIN \
+  firmware/build/node/bin/node "$testfile"
 ```

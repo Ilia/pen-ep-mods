@@ -1,9 +1,9 @@
 # E-P5: a common rendering path for twelve ART slots
 
-**BODY 1.V: all twelve ART slots agree in the camera series.** The
-Natural references used Adobe RGB, while all ART frames used sRGB.
-Check Natural in sRGB on the same build before claiming parity with
-Natural. The earlier 1.U produced a blend and selector 255 with added
+**BODY 1.V passed the still-image comparison.** All twelve ART slots
+agreed in the first series. With Natural also in sRGB, Key Line and
+both Pop Art tests tracked Natural, including the owner's added Soft
+Focus shot. The earlier 1.U produced a blend and selector 255 with added
 Soft Focus, so it was never used for this test.
 
 BODY 1.V is a control for the [twelve-slot rendering investigation](https://github.com/Ilia/pen-ep-mods/issues/319).
@@ -48,7 +48,7 @@ stock-based build. It does not combine the overlapping crop and film data.
 
 | Spec | SHA-256 of `E1089999.BIN` | State |
 |---|---|---|
-| `builds/e-p5-v27-neutral-effects.json` | `47b494cab25c412b7139b85d1b9c1b0dd50a87ba7364db00b476c966787f40f1` | 1.V on camera; twelve-slot comparison passed, sRGB Natural and additional checks pending |
+| `builds/e-p5-v27-neutral-effects.json` | `47b494cab25c412b7139b85d1b9c1b0dd50a87ba7364db00b476c966787f40f1` | 1.V passed on camera for stills: twelve slots, sRGB Natural and added Soft Focus |
 | `builds/e-p5-v27-neutral.json` | `e1f781c6e8043b5b818110b4bb29a66666eba9b77f8c375a00d1bcbf5b25ea32` | 1.U built, superseded at `aa66bd9`; see that commit for its builder and commands |
 
 From `board/319` with the pinned om-emu submodule initialised, Node
@@ -267,10 +267,51 @@ The four CMIO regions compared by the emulator were identical in all
   two-reference mean by median signed difference. The shift was common
   to the group and largest in shadows. Comparing unconverted code
   values hides it. This series cannot separate the effect of the
-  colour space from a shared ART processing difference. Use the short
-  sRGB sequence on 1.V; no reason to repeat all twelve slots.
+  colour space from a shared ART processing difference. The follow-up
+  below compares like colour spaces on the same build.
 
-The owner did not perform the extra Add Effects or restart checks.
-Cancellation, wake, preview behaviour, AF and playback were not
-independently confirmed on the camera. No device settings report was
-provided. The 19 complete report pairs above are emulator evidence only.
+### Same-colour-space follow-up — 31 December 2026
+
+The updater on the returned card still matched the pinned 1.V hash.
+All ten copies matched the read-only card by SHA-256. All five pairs
+matched by time and decoded at the same dimensions as before, including
+the embedded previews. All used sRGB (R98), one colour matrix and the
+same four CMIO regions. The private byte in both files read `6, 163,
+70, 70, 6`. It distinguishes Key Line from Pop Art, but not the two
+Pop Art settings. Their order comes from the owner. The normal ART
+and effect tags were zero throughout, as intended.
+
+The camera kept 1/60 s, f/1.7 and 20 mm, but ISO changed and Auto WB
+was active. Use the first Natural at ISO 1250 for the next two frames
+and the final Natural at ISO 1000 for the added-effect shot. Repeat the
+RAW registration and patch comparison above with each matching Natural
+as anchor. Median registration residuals were 0.29–0.33 reduced pixels.
+The signed luma differences below are in 8-bit codes. The edge step
+compares each JPEG to its own RAW, using the same 11-sample profiles.
+
+| File | Selection | ISO | Matched patches | Median luma difference | Edge step |
+|---|---|---:|---:|---:|---:|
+| `PC310162` | Natural | 1250 | — | reference | 1.0999 |
+| `PC310163` | Key Line | 1250 | 9,079 | −0.024 | 1.0990 |
+| `PC310164` | Pop Art standard | 1250 | 9,079 | +0.024 | 1.0956 |
+| `PC310165` | Pop Art II with added Soft Focus | 1000 | 9,569 | +0.083 | 1.0925 |
+| `PC310166` | Natural | 1000 | — | reference | 1.0930 |
+
+The earlier 2.28–2.43 code offset did not recur. The two Pop Art
+exposures also differed by only +0.006 codes in median luma across
+6,678 matched patches. The book came into focus and the lens behind
+it softened in the **RAW** of `PC310165` as well as the JPEG.
+
+For texture, compare the JPEG/RAW high-pass ratio to the nearest
+same-ISO Natural patch in log RAW green, local variation, gradient
+and high-pass magnitude (distance below 0.15). Median ratios relative
+to Natural were 1.007 for Key Line (1,095 matches), 0.990 for standard
+Pop Art (1,068) and 0.992 for the added-effect shot (455). The last
+shot's median edge step was within 0.05% of its control. There is no
+evidence of a residual Soft Focus blend or Key Line outlines in these
+photos. This is a comparison of rendering, not pixel identity.
+
+Physical cancellation, restart, sleep/wake, live-view behaviour, AF
+and playback remain unconfirmed. Carry those checks into the next
+camera trial. No device settings report was supplied. The 19 complete
+report pairs above are emulator evidence only.

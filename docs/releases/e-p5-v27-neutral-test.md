@@ -5,7 +5,11 @@ but all twelve previews and photographs look like Natural. Keep the
 original ORF and JPEG files together and note the file numbers. This
 diagnostic uses the five stock aspect ratios and stock ART names.
 
-## Follow-up on the installed 1.V
+## Follow-up on the installed 1.V — completed
+
+The [camera results](../specs/issue-319-e-p5-rendering.md#same-colour-space-follow-up--31-december-2026)
+include a standard Pop Art control before the added-effect shot. Both
+tracked Natural. No repeat of this series is needed.
 
 The first series covered every slot. The controls used Adobe RGB and the
 ART frames used sRGB. Keep 1.V installed. With **Natural** selected,

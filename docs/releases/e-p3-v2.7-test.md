@@ -77,8 +77,10 @@ cancelled changes, all ten virtual SD looks and a restart. All 616
 reported settings and six private shooting aids matched.
 
 `9f615516` passed 44 firmware replays, 10/10 boot and updater checks
-and 77/77 live-view checks. The physical LCD still needs to confirm
-the palette, legibility and redraw timing.
+and 77/77 live-view checks. The virtual update and rollback matched
+all four flash blocks each way. The actual trial files passed all
+three virtual card layouts. The camera must confirm real card timing,
+saved corner shading, LCD colours, legibility and redraw timing.
 
 The previous `42ff492d` updater passed
 38 firmware replays, 10/10 boot and updater checks and 77/77 live-view

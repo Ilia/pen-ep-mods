@@ -146,6 +146,20 @@ also checked 652 parameter stores, 28 whole TIFFs, 18 brackets and
 `build/e-p3-v27-ten-native/card/DCOLYMP/` matched the independently
 packed and tested image byte for byte.
 
+The virtual updater installed `9f615516` over `42ff492d` and then
+restored `42ff492d` over `9f615516`. Both runs reported `BURE_FUZAI`
+and `TYPE_FIRMUP_WRITE_OK`. All four flash blocks matched their
+destination files in both directions. Both builds display BODY 2.7.
+
+The [prepared camera files](#files-prepared-for-the-combined-camera-trial)
+matched their manifest. On `9f615516` three independent virtual boots
+loaded ART10 alone (`0x200`), all ten (`0x3FF`) and ART1–9 (`0x1FF`).
+The guest selected the expected curves, vignette gains, settings and
+names. The replay compared ART6 with the file's darkened corners
+rather than the flat gain in the generic test fixture. CUSTOM 10
+appeared on normal and histogram INFO, cleared on clean INFO and
+returned on normal INFO. Without ART10 there was no stale label.
+
 The linked guest checks caught 48/48 targeted changes, including
 redirecting the timeout read to the adjacent timer word, moving the
 one-line limits and losing the per-buffer wrap state. Maximum guest

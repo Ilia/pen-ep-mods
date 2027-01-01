@@ -26,7 +26,7 @@ class Reports(unittest.TestCase):
             calls = []
 
             def record(path, variable, tests):
-                calls.append((variable, path.read_bytes(), next(iter(tests.values()))))
+                calls.append((variable, sha256(path.read_bytes()).hexdigest(), next(iter(tests.values()))))
 
             with patch.object(gate, "run_replays", side_effect=record), patch.object(gate, "sha256") as digest:
                 for pin in (gate.SIX_SLOT_IMAGE,
@@ -41,9 +41,15 @@ class Reports(unittest.TestCase):
                 gate.check_camera_faults(main, image)
                 previous = calls.copy()
                 calls.clear()
+                digest.return_value.hexdigest.return_value = "e8cd7464036b393ec98955e6a94c0114cb7cd8ad5f21881c66827fecaa7827d3"
+                gate.check_camera_faults(main, image)
+                native = calls.copy()
+                calls.clear()
                 digest.return_value.hexdigest.return_value = "unknown"
                 gate.check_camera_faults(main, image)
-            self.assertEqual(previous, calls[:5] + [calls[-2]])
+            self.assertEqual((len(previous), len(native), len(calls)), (6, 9, 12))
+            self.assertEqual(previous, calls[:5] + [calls[9]])
+            self.assertEqual(native, calls[:7] + calls[9:11])
             self.assertEqual([name for _, _, name in calls], [
                 "E085: peaking follows the positioned TFT image through all nine aspects",
                 "E085: portrait padding cannot close the focus frame",
@@ -52,12 +58,17 @@ class Reports(unittest.TestCase):
                 "E085: ART cannot lose expiry when MOV restores interrupts",
                 "E085 native OSD: counter values, independent switches and stock priority on both buffers",
                 "E085 native OSD: all ten built-ins and SD names match the LCD beside the histogram",
+                "E085: 21:9 ORANGE & TEAL ignores redraws outside its single line",
+                "E085: blank shooting OSD withdraws both labels without a new INFO state",
                 "E085: ART, Image Aspect and shutter review with all five aids",
                 "E085: Battery % and Film name have native resolution and shaded edges",
+                "E085: ORANGE & TEAL at 21:9 follows the shooting icons through review",
             ])
+            packed = sha256(b"packed").hexdigest()
             self.assertEqual([(var, data) for var, data, _ in calls],
-                             [("E085_POSITION_MAIN", main)] * 7 + [("E085_ART_TRIAL_IMAGE", b"packed"),
-                                                                  ("E085_NATIVE_LABELS", b"packed")])
+                             [("E085_POSITION_MAIN", sha256(main).hexdigest())] * 9
+                             + [("E085_ART_TRIAL_IMAGE", packed), ("E085_NATIVE_LABELS", packed),
+                                ("E085_LABEL_TRIAL", packed)])
 
     def test_stabiliser_hooks_cannot_be_mixed_with_a_fixed_bypass(self):
         stock = bytearray(0x280000)

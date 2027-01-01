@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import test from 'node:test';
+import { setProbes } from '../../third_party/om-emu/emu/src/core/interp.mjs';
 import { listFat } from '../../third_party/om-emu/emu/src/boot/e101card.mjs';
 import { A, CALL, callAt, replayFor } from './lv.mjs';
 import { boot, capture, dialSample, display, enableAid, keyEvent, plane, press } from './session.mjs';
@@ -108,6 +109,103 @@ function pick(lab) {
   assignments(lab, 169, 392);
   press(lab, 'HALF');
 }
+
+// Inspect completed DISPLAY updates, not arbitrary points inside the
+// GUI redraw. A still image at the end of the replay can miss a blink.
+function watchLabels(lab, ms) {
+  const { e } = lab;
+  const frames = [];
+  setProbes([0x6e890693], () => {
+    const layers = e.store.get(0x9a900030);
+    const p8 = e.store.get(0x9a90004c) >>> 0;
+    const img3 = e.store.get(0x9a900040) >>> 0;
+    assert.equal(layers & 0x21, 0x21, 'live video and shooting OSD must stay enabled');
+    const legacy = (layers & 8) && [0xaea80000, 0xaea9a400].includes(img3);
+    // No marks are enabled. On the installed build the two labels are
+    // the only nonzero pixels on the private half-size layer.
+    function ink(x, y, w, h) {
+      let n = 0;
+      for (let row = y; row < y + h; row++) {
+        for (const v of e.rd(p8 + 896 * row + x, w))
+          if (v >= 248 && v <= 253) n++;
+        if (legacy && !(row & 1)) for (const v of e.rd(img3 + 224 * row + x / 2, w / 2))
+          if (v) n++;
+      }
+      return n;
+    }
+    const mode = e.rd(p8 + 430 * 896 + 16, 24).includes(4);
+    const film = ink(12, 364, 172, 54), battery = ink(24, 54, 72, 30);
+    // A palette reset can make both labels invisible without changing
+    // a single pixel index. Compare against the live counter palette.
+    if ((film || battery) && e.r8(0x6e89068d) === 0xdc) {
+      for (const [i, source] of [4, 5, 6, 16, 17, 18].entries()) {
+        const colour = e.store.get(0x9a900400 + source * 4);
+        assert.notEqual(colour, undefined);
+        assert.equal(e.store.get(0x9a9007e0 + i * 4), colour, 'lost label palette');
+      }
+    }
+    frames.push([film, battery, mode]);
+  });
+  try { advance(lab, ms); } finally { setProbes([], null); }
+  assert.ok(frames.length >= ms / 40, 'too few DISPLAY commits');
+  return frames;
+}
+
+function checkSteadyLabels(frames) {
+  const [film, battery] = frames[0];
+  assert.ok(frames.every(([, , mode]) => mode), 'native mode tile missing');
+  assert.ok(film && battery, `missing ORANGE & TEAL or Battery %: ${film}, ${battery}`);
+  assert.deepEqual([...new Set(frames.map(([n]) => n))], [film], '21:9 film name blink');
+  assert.deepEqual([...new Set(frames.map(([, n]) => n))], [battery], '21:9 percentage blink');
+}
+
+function checkLabelTimeout(frames, normal) {
+  // The GUI posts the timeout and repaints on separate tasks. Allow
+  // one tenth of a second for the stock OSD flip, not a second timeout.
+  const hidden = frames.findIndex(([, , mode]) => !mode);
+  assert.ok(hidden > 0 && hidden < frames.length - 25, 'missing stock icon transition');
+  assert.ok(frames.slice(hidden).every(([, , mode]) => !mode), 'mode tile returned without input');
+  // Locate the first missing name, then require the battery to make
+  // exactly the same transition on every sampled frame.
+  const cleared = frames.findIndex(([film]) => !film);
+  assert.ok(cleared > 0, `stale film and battery ink: ${frames.at(-1)}`);
+  assert.ok(Math.abs(hidden - cleared) <= 6, `stock and custom timeout frames: ${hidden}, ${cleared}`);
+  for (const [i, [film, battery]] of frames.entries())
+    assert.deepEqual([film, battery], i < cleared ? normal.slice(0, 2) : [0, 0], 'partial withdrawal or blink');
+}
+
+const labelTrial = process.env.E085_LABEL_TRIAL;
+if (labelTrial) test('E085: ORANGE & TEAL at 21:9 follows the shooting icons through review', async () => {
+  const lab = await liveMechanism(labelTrial, { battery: true });
+  pick(lab);
+  dial(lab, 'A');
+  for (const id of [7040, 7042]) enableAid(lab, id);
+  for (let i = 0; i < 7; i++) press(lab, 'CUSTOM2');
+  press(lab, 'CUSTOM');
+  advance(lab, 2100);
+  keys(lab, 'RIGHT RIGHT RIGHT RIGHT RIGHT RIGHT RIGHT OK');
+  advance(lab, 2100);
+  press(lab, 'HALF');
+  const snap = capture(lab);
+  assert.deepEqual([snap.guiSuper, snap.guiState, snap.aspect, snap.picture], [2, 3, 8, 102]);
+  const normal = watchLabels(lab, 1800);
+  const trace = reviewTrace(lab);
+  try { press(lab, 'SHUTTER'); } finally { trace.stop(); }
+  checkReview(lab.e, trace);
+  advance(lab, 7500);
+  const idle = watchLabels(lab, 4500);
+  assert.deepEqual([lab.e.r8(0x607147a9), lab.e.r32(0x6067ca54), lab.e.r8(0x60681aad)], [3, 1, 0],
+    'native idle timeout without a change of INFO layout');
+  press(lab, 'HALF');
+  assert.equal(lab.e.r32(0x6067ca54), 0, 'HALF did not wake the shooting display');
+  const wake = watchLabels(lab, 1800);
+  press(lab, 'INFO');
+  assert.equal(capture(lab).guiState, 4);
+  const histogram = watchLabels(lab, 1800);
+  for (const frames of [normal, wake, histogram]) checkSteadyLabels(frames);
+  assert.deepEqual(wake[0], normal[0], 'same name and percentage after review');
+  checkLabelTimeout(idle, normal[0]);
+});
 
 // The individual preview checks start with the aids off. Exercise the
 // same live stream across changes to both Fn selections and shot review.

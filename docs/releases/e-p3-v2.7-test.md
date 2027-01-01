@@ -2,9 +2,48 @@
 
 ## Grouped camera trials
 
-**Camera trial: BODY 2.7** with [positioned aids and the ART timer correction](../specs/issue-211-e-p3-ten-art-slots.md#positioned-aids-and-art-timer).
-The card received `42ff492d` without `LOOKS`. The previous build
-`7d67e18a` also displays 2.7. Keep IS OFF, English and RAW + JPEG.
+**Next trial: BODY 2.7, `9f615516`** with [full-resolution labels and the shooting icon timeout](../specs/issue-211-e-p3-ten-art-slots.md#orange--teal-at-219-and-post-shot-idle).
+The local updater passed the firmware gate. The installed build `42ff492d` also displays
+2.7. Start without `LOOKS`. Keep IS OFF, English and RAW + JPEG.
+
+1. **Lettering:** Turn on Battery % and Film name. At 21:9 select
+   **ORANGE & TEAL**. Compare both labels with the remaining shots
+   on a light and a dark subject. Look for smooth curves, a thin dark
+   edge and a transparent background.
+2. **Blink:** Watch the name on normal and histogram INFO while the
+   shooting icons are visible. It should stay steady above the mode
+   letter, clear of the graph. Both labels should disappear on clean
+   INFO and return together. If the name blinks, note the INFO layout
+   and whether the percentage blinks too.
+3. **After a shot:** Return to normal INFO, take one photo and leave
+   the display on after review. Wait for the shooting icons to clear.
+   Both labels should disappear with them. Half-press and release to
+   bring them back. Watch for trails or colour changes when opening
+   MENU and switching filters.
+4. **Crops and controls:** Check Zebra on a bright edge at 3:2, 16:9
+   and 3:4. At 3:4, check that moving detail outside the frame does
+   not close the focus rectangle on a blank subject. At 65:24 open
+   Picture Mode via Fn, check for the grey block, select Muted and
+   check the aspect. Restart and check both Fn assignments and aid
+   settings.
+5. **Min shutter:** In A with the 25 mm lens, f/4, Auto ISO, flash off
+   and X-Sync 1/180, set Min shutter to 1/30. Find a scene giving
+   about 1/60 at ISO 400–800. Change only Min shutter to 1/180.
+   Record both shutter speeds and ISOs. The earlier comparison hit
+   the ISO 3200 ceiling.
+
+**Later card trials:** Power off before changing files. Try ART10
+alone, then all ten, then remove ART10 and check fallback. No further
+firmware update is needed. Expect **CUSTOM 1** through **CUSTOM 10**
+with all files present. With ART10 removed, expect **Dramatic Tone**
+in the picker and no film label for that slot. CUSTOM 9 should still
+work. See [Looks and files](#looks-and-files) for captures, first-shot
+timing, movie, playback and RAW Data Edit.
+
+Stop on a blank display, restart loop, unresponsive controls or failed
+save. Note the last action, file name and which looks were present.
+
+### Evidence for the next trial
 
 **Camera results:** Both Fn buttons, Zebra, peaking levels, peaking
 colours, Battery % and Film name work. On `42ff492d` the owner confirmed
@@ -20,26 +59,24 @@ If ART becomes unstable, note the slot, elapsed time, last action and
 whether only the picture stops or the buttons stop responding too.
 If it recovers, note roughly how long that takes.
 
-**Full-resolution lettering trial:** The [local build](../specs/issue-211-e-p3-ten-art-slots.md#full-resolution-battery-and-film-name)
-is `e8cd7464`. It also displays BODY 2.7. Keep this build on hold
-while the two new display faults are investigated. For the next
-camera trial, start without `LOOKS` and check:
-
-1. Compare the percentage and **ORANGE & TEAL** against the remaining
-   shots on a light and a dark subject. Look for smooth curves, a thin
-   dark edge and a transparent background. Report missing or oddly
-   coloured text, including after a half-press.
-2. Cycle INFO. The name should stay above the mode letter beside the
-   histogram. Both labels should disappear on clean INFO and return
-   together. Watch for trails or flashes when opening MENU, selecting
-   another filter, taking a photo and returning from review.
-
 **Checked on the computer, not on a camera:** On `42ff492d` the native
 label test found doubled pixels and only three tones including the scene.
-On `e8cd7464` the same emulator crops show seven tones. The build passed
-41 firmware replays, 10/10 boot and updater checks, 77/77 live-view
-checks and 30 paired settings comparisons against `42ff492d`. The
-physical LCD still needs to confirm the palette, legibility and redraw timing.
+After review, both `42ff492d` and `e8cd7464` kept the labels after
+the native mode tile cleared. On `9f615516` both labels cleared
+together and returned on HALF. A simulated stock redraw outside the
+name made ORANGE & TEAL vanish on both earlier builds. The new one
+kept the name steady on all three GUI layers and respected overlapping
+icons. The emulator did not reproduce the spontaneous blink, so the
+physical 21:9 check is still needed.
+
+`9f615516` [matched the installed settings](../specs/issue-211-e-p3-ten-art-slots.md#settings-full-resolution-labels-versus-the-installed-build)
+at all 33 paired checkpoints, including the shot, timeout, half-press,
+cancelled changes, all ten virtual SD looks and a restart. All 616
+reported settings and six private shooting aids matched.
+
+`9f615516` passed 44 firmware replays, 10/10 boot and updater checks
+and 77/77 live-view checks. The physical LCD still needs to confirm
+the palette, legibility and redraw timing.
 
 The previous `42ff492d` updater passed
 38 firmware replays, 10/10 boot and updater checks and 77/77 live-view
@@ -55,27 +92,6 @@ at 40 paired checkpoints, including all nine Fn2 transitions. The
 simulated lens replay kept the same target at (362, 240) throughout.
 The emulator controls the timer phase and supplies pixels. Physical
 timing and the actual lens path still need confirmation.
-
-For the next display trial, start without `LOOKS`. Check
-Zebra on a bright edge at 3:2, 16:9 and 3:4, then return to 3:2.
-At 3:4, check that moving detail outside the frame does not
-close the focus rectangle on a blank subject.
-
-1. At 21:9 select **ORANGE & TEAL** and watch the name while the other icons are visible.
-   Take one photo and leave the display on after review. Both labels
-   should disappear with the shooting icons and return when they return.
-2. At 65:24 open Picture Mode via Fn, check for the grey block, select
-   Muted and check the aspect. Restart and check both Fn assignments and
-   aid settings. Compare [Min shutter below the ISO limit](#body-1g-camera-sequence).
-3. Power off before changing files. Try ART10 alone, then all ten,
-   then remove ART10 and check fallback. Follow [Looks and files](#looks-and-files)
-   for the remaining shots. No further firmware update is needed.
-   The local test files show **CUSTOM 1** through **CUSTOM 10**. With
-   ART10 removed, expect **Dramatic Tone** in the picker and no film
-   label above the mode for that slot. CUSTOM 9 should still work.
-
-Stop on a blank display, restart loop, unresponsive controls or failed
-save. Note the last action, file name and which looks were present.
 
 **Earlier comparison:** The `7d67e18a` updater
 passed 32 firmware replays, 10/10 boot and updater checks and 77/77

@@ -53,11 +53,108 @@ active directory. The ready mask for all ten files is `0x3FF`.
 
 | Spec | Firmware SHA-256 | State |
 |---|---|---|
-| `builds/e-p3-v27-ten-native.json` | `e8cd7464036b393ec98955e6a94c0114cb7cd8ad5f21881c66827fecaa7827d3` | Built and staged locally. Passed the original emulator checks. On hold for the 21:9 blink and post-shot fade reports. |
+| `builds/e-p3-v27-ten-native.json` | `9f615516c8f720e74eac2f66eb1eafc786cbac49ef155b4230b3763bcf289f0f` | Built and staged locally. Passed the firmware gate, post-shot timeout and controlled 21:9 redraw checks. Camera test pending. |
+| `builds/e-p3-v27-ten-native.json` at `c3c846c` | `e8cd7464036b393ec98955e6a94c0114cb7cd8ad5f21881c66827fecaa7827d3` | Superseded. Failed the post-shot and controlled 21:9 checks. |
 | `builds/e-p3-v27-ten-native.json` at `3d85524` | `cdeb06eb79930c5d50f46834a751115594af7be117a0297db1b9627a1945c5c1` | Superseded. Rejected by the M-mode timing check. |
 | `builds/e-p3-v27-ten-position.json` | `42ff492d3be0972fc2f0197577e4c8514d05f18df945f0d035b89ce0e8cd3683` | Camera stable. Focus meter, peaking alignment and Face Priority passed. Film name blinks at 21:9 and both labels remain after the shooting icons fade. SD looks pending. |
 | `builds/e-p3-v27-ten-count.json` | `7d67e18a563ea34c76b31ba8ac91b9e1862cf8886ff085699b1bc4a8b1dbdec8` | Earlier camera trial without LOOKS: ART instability and displaced peaking after aspect changes. |
 | `builds/e-p3-v27-ten.json` | `60adc1fca9e1afd7a30f9878a135e52b275365c2108cdb55d73353b547790ad0` | Emulator passed. Superseded (`89776df`), 1.H controls. |
+
+### ORANGE & TEAL at 21:9 and post-shot idle
+
+The camera report is for `42ff492d`, without custom files. The
+`E085_LABEL_TRIAL` replay in `emulator/e085/actions.test.mjs` selects
+ORANGE & TEAL (102) at 21:9 (8) in A, takes a photo, checks the
+review replies and returns to shooting. It samples the label areas at
+the end of DISPLAY, after publication, and checks normal and histogram
+INFO. It checks the mode tile separately so a delay alone cannot count
+as evidence of automatic icon withdrawal.
+
+The first uninterrupted replay did not show the blink. Both builds
+still showed the mode tile and shooting icons eight seconds after
+returning from review. In a separate controlled replay with the 21:9
+origin, a stock pixel on row 364 hid the name even though it did not
+overlap a single letter. The installed build went from 935 to zero
+film pixels on img3, and `e8cd7464` from 3,015 to zero on the full-size
+OSD. `overlay-abi.test.mjs` checks this condition on each overlay layer.
+That test supplies the interfering pixel. The exact trigger on the
+physical LCD is unknown.
+
+With a longer observation in A and M, the stock icons disappeared
+about nine seconds after review. The LCD kept showing live video.
+The shooting GUI stayed at 2/3, but the mode tile cleared, the
+aspect item at `0x60681AAD` changed from 10 to zero and the stock
+idle word at `0x6067CA54` changed from zero to one. The stock getter
+at `0x6EFC1E14` reads that word. `startInfoOffSubAppModuleInfoOff`
+sets it at `0x6EFC1EF5`. `startInfoOffTimerSubAppModuleInfoOff`
+clears it at `0x6EFC1E96` when restarting the timer. The adjacent
+word at `0x6067CA50` indicates a running timer, not hidden icons.
+The aspect item alone is insufficient: on the separate default Fn
+replay it cleared at sample 24 while the mode tile stayed visible.
+The stock and installed LCDs matched at all eight sampled points
+across that shorter fade.
+
+The installed build failed the timeout check with 935 film pixels
+and 312 battery pixels on img3. On `e8cd7464` all 4,352 label pixels
+remained alongside the 38,400 border pixels. HALF restored the icons
+and cleared the idle word. Both labels stayed behind again at the
+next timeout.
+
+DISPLAY now reads the idle word at publication, even if MOV has not
+prepared a fresh frame. It withdraws the labels and restores the
+palette while the icons are hidden. It can reuse the prepared tiles
+on wake. For a single line it checks and writes only rows 377–404.
+Wrapped names use rows 364–417. Each OSD buffer records whether its
+previous name used two lines so that switching to one clears both
+margins without erasing new stock pixels.
+
+The replay samples 4.5 seconds across the transition. It requires
+live video and the OSD to stay enabled, checks the six palette
+entries against the counter while the labels are present and requires
+both labels to clear on the same update. It allows six DISPLAY
+updates between the stock and custom transitions. After HALF the
+two ink counts must match their pre-shot values.
+
+`9f615516` passed the timeout, HALF wake, normal INFO and histogram
+checks. All three GUI layers passed the controlled obstruction test
+on rows 364, 376, 377, 380, 404, 405 and 417, including both edges
+of the one-line area. The test switches from a wrapped SD name to
+ORANGE & TEAL on both buffers. The isolated timeout test also checks
+withdrawal and palette restoration without a MOV update.
+
+The 1,699-byte DISPLAY routine ends at `0x6EA776C2`. Only the call
+displacement at `0x6EA6D7F2` changed in the 3,993-byte MOV overlay.
+These two edits account for all changes to the 678 operations from
+`c3c846c`. The spec SHA-256 is `7f6ab9d9c459411c405181cd1e3f5be8dbdd89d0a7cce1cedb4ef05af7f617a4`.
+The decoded MAIN SHA-256 is `ddb431f354976f9118b137f12ea59d71f131f40841b8af4ac1b91c8161b20c97`.
+The zero-delay M-mode run again matched the full stock +1.75 ms
+trace: all 14 key screens and all 40 LCD and exposure samples.
+Only the exact `9f615516` image selects that reference in this revision.
+
+`tools/make.py` passed 44 distinct firmware replays without skips,
+10/10 boot and updater checks and 77/77 live-view checks. The
+all-five-aid replay recorded 1,679 frame changes and 4,714 commands
+in 14 two-second windows. The longest gap was 18.29 ms. The gate
+also checked 652 parameter stores, 28 whole TIFFs, 18 brackets and
+72 RAW Data Edit selections. The 46,596,160-byte updater under
+`build/e-p3-v27-ten-native/card/DCOLYMP/` matched the independently
+packed and tested image byte for byte.
+
+The linked guest checks caught 48/48 targeted changes, including
+redirecting the timeout read to the adjacent timer word, moving the
+one-line limits and losing the per-buffer wrap state. Maximum guest
+CRAP was 24.02 in `publish_labels` (96.6% instruction coverage).
+The display observer caught 26/26 changes, the replay selector 14/14
+and the stock timing comparison 10/10. An earlier change from “both
+absent” to “either absent” was equivalent: the subsequent frame
+comparison rejected every partial withdrawal in either case. The
+observer now finds the first missing name and independently checks
+that the battery disappears on that same frame.
+
+Builder and font checks caught 28/28 mutations; LCD and integrity
+checks caught another 28/28. The final targeted runs caught 154/154
+with no survivors. Maximum CRAP was 22.48 for Python and 16.13 for
+JavaScript. No function exceeded 30. All 20 Python gate tests passed.
 
 ### Full-resolution Battery % and Film name
 
@@ -79,8 +176,9 @@ python3 -I "research_notes/E-P3 live view/ten_native.py" builds/e-p3-v27-ten-nat
 The builder checks stock, the parent spec, the language block and the
 font headers. It checks the unused bytes and the displaced instruction,
 rejects overlap, verifies the repack and checks the image hash. The
-spec SHA-256 is `7196c1c5aca911f8df25bf9b02c5d3df0e2a9feaadc396aa49d1e45a34921ec5`.
-The decoded MAIN SHA-256 is `25e323d3f58b023f5c24f3cc704c2ec54932e4f1e93c4e0b4090bd2b86fdf377`.
+same commands at `c3c846c` reproduce the previous trial. Its
+spec SHA-256 was `7196c1c5aca911f8df25bf9b02c5d3df0e2a9feaadc396aa49d1e45a34921ec5`.
+Its decoded MAIN SHA-256 was `25e323d3f58b023f5c24f3cc704c2ec54932e4f1e93c4e0b4090bd2b86fdf377`.
 
 `native_font.py` reads the unscaled 17 × 28 counter images 700–707,
 726 and 728 and the English format-9 font in resource 42. It fits
@@ -124,7 +222,7 @@ on the seventh key screen. No whole-millisecond stock replay at 0–17 ms matche
 the complete sequence. The check rejected this build. It did not go
 to the camera.
 
-#### Idle DISPLAY path
+#### Previous trial: idle DISPLAY path
 
 The first trial entered the compositor even with a blank display
 plane and no previous labels. The new `overlay-abi.test.mjs` check
@@ -139,8 +237,8 @@ On stock, delaying the first key by 1.75 ms reproduced the whole
 zero-delay sequence of `e8cd7464`. The native-label comparison runs
 stock again with this delay and checks all 14 key screens and all
 40 samples together, including the exposure reading. The other three
-delays use the existing tests. Only the exact `e8cd7464` image can
-select this reference.
+delays use the existing tests. At `c3c846c` only the exact `e8cd7464`
+image selected this reference.
 
 `tools/make.py` passed all 41 distinct replays without skips, 10/10
 boot and updater checks and 77/77 live-view checks. With all five aids
@@ -177,21 +275,30 @@ for JavaScript. No function exceeded 30.
 
 #### Settings: full-resolution labels versus the installed build
 
-Both `e8cd7464` and `cdeb06eb` matched `42ff492d` at all 30 paired
+`9f615516`, `e8cd7464` and `cdeb06eb` each matched `42ff492d` at all 30 paired
 checkpoints. For each comparison the reader checked all five values
 in 616 rows on 60 reports. Getters 7040–7045
 also matched. Without `LOOKS` the 16 pairs covered switching the aids
 individually, cancellation and a flash-only restart. With all ten files
 the 14 pairs covered every slot, reversing a selection and restarting
-from flash. Both builds selected mask `0x3FF` on both boots. The
+from flash. Each build selected mask `0x3FF` on both boots. The
 [expected changes within each run](#settings-1q-versus-the-combined-build)
 remained the same. The LCD tests run separately because printing a
 report changes emulator timing.
 
+For `9f615516` a separate run of the 21:9 ORANGE & TEAL sequence
+added three pairs: before the shot, after the InfoOff timeout and
+after HALF wake. Each used the guest formatter at `0x6E8568E5` and
+`pen_camera.py snapshot e-p3`. All 616 rows matched across builds
+and stayed unchanged across those three points within each build.
+Picture Mode was 102 and Image Aspect was 8. Getters 7040–7045
+returned `1, 0, 1, 0, 0, 0` throughout. Together the runs compared
+66 complete reports at 33 paired checkpoints.
+
 ```sh
 export PEN_CAMERA=../firmware/camera/pen_camera.py
 export E085_SETTINGS_BASELINE=build/e-p3-v27-ten-position/card/DCOLYMP/E0859999.BIN
-candidate=build/labels-idle.bin  # local repack matching the full firmware hash above
+candidate=build/follow.bin  # local repack matching the 9f615516 firmware hash above
 E085_MENU_IMAGE="$candidate" E085_TEN_BASELINE=1 E085_TEN_IMAGE="$candidate" \
   build/node/bin/node --test --test-concurrency=1 --test-reporter=tap \
   --test-name-pattern='Zebra settings match|all ten SD looks preserve' \

@@ -330,7 +330,7 @@ test('E085: native label checks reject missing code, glyphs, stale ownership and
   const [main] = filmBlocks('ten-native');
   assert.match(check('085', main, true).stdout, /652 live and still parameter stores/);
   for (const address of [0x6e89068d, 0x6e890692, 0x6ea6cd80, 0x6ea6d204, 0x6ea74700, 0x6ea74fcf,
-    0x6ea75030, 0x6ea7503b, 0x6ea77020, 0x6ea7762b, 0x6ea7c800, 0x6ea7dde3, 0x6e89d232]) {
+    0x6ea75030, 0x6ea7503b, 0x6ea77020, 0x6ea775a9, 0x6ea776c2, 0x6ea7c800, 0x6ea7dde3, 0x6e89d232]) {
     const broken = Buffer.from(main);
     broken[address - 0x6e601420] ^= 1;
     assert.match(check('085', broken, false).stderr, /E085 OSD|MOV timer publication/);

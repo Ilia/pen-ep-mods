@@ -530,10 +530,10 @@ function checkPositionedOverlay(native) {
     assert.equal(main.toString('hex', 0x28f26d, 0x28f273), 'dc93691e00cb', 'E085 OSD commit');
     assert.deepEqual(main.subarray(0x473c10, 0x473c1c), Buffer.alloc(12), 'E085 OSD state');
     for (const [pc, size, digest] of [
-      [0x6ea6cd80, 640 + 3993, 'fc5fe82174f712c920d2dabfb3c13f259de036bdb53d0f86716077107985c827'],
+      [0x6ea6cd80, 640 + 3993, '93518b33437d027d2dcec173e51afb386b2637bb792c22f74c47f79f4583c27b'],
       [0x6ea74700, 2256, 'bd2dc8c533a8d8fa73c3d4643eefa599e9e65a55efa8dd29be7ce4e1d279059d'],
       [0x6ea7c800, 5604, 'f028e9d9439f1d0b2e70d9a34059e9220ff22963ca71ec7cb92bae72f59121fe'],
-      [0x6ea77020, 1548, '28dd07068fceb1686350501fc554f1489f486f01835c49ff5e4042e9d5389864'],
+      [0x6ea77020, 1699, '1e5075b8fc8646d62c158ff0b765485cbd5d9ffe7c0a8b1b3ff15c31a86f64ae'],
     ]) assert.equal(createHash('sha256').update(main.subarray(pc - base, pc - base + size)).digest('hex'),
       digest, `E085 OSD code or glyphs ${pc.toString(16)}`);
     return;

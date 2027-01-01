@@ -6,6 +6,7 @@
 #define CLEAR 0xffffffffu
 #define PERCENT_SIZE (72 * 28)
 #define NAME_SIZE (172 * 54)
+#define WRAPPED 0x400u
 extern volatile byte percent_visible;
 
 struct glyph { unsigned short offset, width; };
@@ -41,7 +42,7 @@ static OSD byte *stamp(byte *out, unsigned pitch, unsigned index)
     return out;
 }
 
-static OSD void film_tile(byte *out, const byte *name)
+static OSD word film_tile(byte *out, const byte *name)
 {
     byte indices[15];
     unsigned length = 0, width = 0;
@@ -59,13 +60,14 @@ static OSD void film_tile(byte *out, const byte *name)
         if (width > 172 && i == 8) pen = out + 26 * 172;
         pen = stamp(pen, 172, indices[i]);
     }
+    return width > 172 ? WRAPPED : 0;
 }
 
 static OSD void prepare_labels(word plane, word key, const byte *name)
 {
     unsigned i = plane == BACK;
     key = (key & 0xff0001ff) | 0x200;
-    if (STATE.key[i] == key) return;
+    if ((STATE.key[i] & ~WRAPPED) == key) return;
     struct tiles *tiles = TILES(i);
     for (unsigned n = 0; n < PERCENT_SIZE / 4; n++) tiles->percent[n] = CLEAR;
     for (unsigned n = 0; n < NAME_SIZE / 4; n++) tiles->film[n] = CLEAR;
@@ -77,7 +79,7 @@ static OSD void prepare_labels(word plane, word key, const byte *name)
         pen = stamp(pen, 72, percent % 10);
         stamp(pen, 72, 10);
     }
-    if (name) film_tile((byte *)tiles->film, name);
+    if (name) key |= film_tile((byte *)tiles->film, name);
     STATE.key[i] = key;
 }
 
@@ -144,6 +146,19 @@ static OSD int colours(int enable)
     return 1;
 }
 
+/* A single-line name must not blink when a stock widget repaints in
+   the unused margins. Withdraw the previous two-line tile once per
+   LCD buffer before shrinking the area we check and write. */
+static OSD void paint_name(word layers, word address, const word *tile, int wrapped, int was_wrapped)
+{
+    volatile word *row = (volatile word *)(address + 364 * OSD_PITCH + 12);
+    if (!wrapped && was_wrapped) paint(row, 0, 43, 54);
+    unsigned inset = wrapped ? 0 : 13;
+    unsigned height = wrapped ? 54 : 28;
+    if (tile && blocked(layers, 8, 364 + inset, 176, height)) tile = 0;
+    paint(row + inset * (OSD_PITCH / 4), tile ? tile + inset * 43 : 0, 43, height);
+}
+
 OSD void publish_labels(void)
 {
     word layers = W(0x9a900030), address = lcd_address(0x9a90004c);
@@ -154,10 +169,14 @@ OSD void publish_labels(void)
         if (STATE.coloured) colours(0);
         return;
     }
-    word key = (layers & 8) && (i || plane == FRONT) ? STATE.key[i] : 0;
+    /* The shooting icons time out without changing the INFO layout.
+       Use the stock idle flag (getter 0x6efc1e14) at the display flip,
+       including when MOV still holds the previous frame. */
+    word key = !W(0x6067ca54) && (layers & 8) && (i || plane == FRONT) ? STATE.key[i] : 0;
     unsigned want = key && (key & 255) < 10 ? 2 : 0;
     if (key >> 24) want |= 1;
-    unsigned update = want | STATE.dirty[buffer];
+    unsigned dirty = STATE.dirty[buffer];
+    unsigned update = want | dirty;
     if (!update && !STATE.coloured) return;
     if (!colours(want != 0)) return;
     struct tiles *tiles = TILES(i);
@@ -167,9 +186,8 @@ OSD void publish_labels(void)
                                 show ? tiles->percent : 0, 18, 28);
     }
     if (update & 2) {
-        int show = (want & 2) && !blocked(layers, 8, 364, 176, 54);
-        paint((volatile word *)(address + 364 * OSD_PITCH + 12),
-              show ? tiles->film : 0, 43, 54);
+        if (key & WRAPPED) want |= 4;
+        paint_name(layers, address, (want & 2) ? tiles->film : 0, want & 4, dirty & 4);
     }
     STATE.dirty[buffer] = want;
 }

@@ -159,6 +159,8 @@ def check_camera_faults(main: bytes, image: Path) -> None:
     }:
         return
     native = digest != "42ff492d3be0972fc2f0197577e4c8514d05f18df945f0d035b89ce0e8cd3683"
+    # The first native text build predates the 21:9 and idle reports.
+    follow_icons = native and digest != "e8cd7464036b393ec98955e6a94c0114cb7cd8ad5f21881c66827fecaa7827d3"
     with tempfile.NamedTemporaryFile(dir=ROOT / "build") as data:
         data.write(main)
         data.flush()
@@ -178,12 +180,23 @@ def check_camera_faults(main: bytes, image: Path) -> None:
                 run_replays(Path(data.name), "E085_POSITION_MAIN", {
                     "overlay-abi.test.mjs": "E085 native OSD: " + name,
                 })
+        if follow_icons:
+            run_replays(Path(data.name), "E085_POSITION_MAIN", {
+                "overlay-abi.test.mjs": "E085: 21:9 ORANGE & TEAL ignores redraws outside its single line",
+            })
+            run_replays(Path(data.name), "E085_POSITION_MAIN", {
+                "overlay-abi.test.mjs": "E085: blank shooting OSD withdraws both labels without a new INFO state",
+            })
     run_replays(image, "E085_ART_TRIAL_IMAGE", {
         "actions.test.mjs": "E085: ART, Image Aspect and shutter review with all five aids",
     })
     if native:
         run_replays(image, "E085_NATIVE_LABELS", {
             "native-labels.test.mjs": "E085: Battery % and Film name have native resolution and shaded edges",
+        })
+    if follow_icons:
+        run_replays(image, "E085_LABEL_TRIAL", {
+            "actions.test.mjs": "E085: ORANGE & TEAL at 21:9 follows the shooting icons through review",
         })
 
 

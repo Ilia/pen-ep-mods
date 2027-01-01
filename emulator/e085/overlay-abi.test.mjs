@@ -1259,6 +1259,9 @@ function nativeCanvas() {
   addRegion({ base: 0xae300000, size: 0x300000, kind: K_RAM, name: 'stock LCD', off: DRAM_OFF + 0x1100000 });
   const first = 0xae3d4600, second = 0xae457a00;
   dbgWrite(first, Buffer.alloc(896 * 600 * 2, 255));
+  // The shooting mode tile below the film name is present in both
+  // normal and histogram INFO. Model the GUI independently of MOV.
+  for (const base of [first, second]) dbgWrite(base + 430 * 896 + 16, Buffer.alloc(24, 4));
   dbgWrite(0xae4dae00, Buffer.alloc(448 * 600 * 2, 255));
   dbgWrite(0xae55e200, Buffer.alloc(448 * 600 * 2, 119));
   st32(reg + 4, 0xae55e200);
@@ -1302,6 +1305,81 @@ function nativeLCD(base, colours) {
 }
 
 const osdTests = positionedMain && readFileSync(positionedMain)[0x28f26d] === 0xdc;
+if (positionedMain) test('E085: blank shooting OSD withdraws both labels without a new INFO state', () => {
+  const { first, second, palette, publish } = nativeCanvas();
+  st32(0xaea71900, 0xaea71a00);
+  function update(address, visible) {
+    st32(reg + 12, address);
+    st32(0x6067ca54, +!visible);
+    dbgWrite(address + 430 * 896 + 16, Buffer.alloc(24, visible ? 4 : 255));
+    const plane = execute(tick, 102, af, undefined, [1, 0, 1, 0, 0, 0, 8]);
+    assert.equal(execute(commit), plane || af);
+    const colours = osdTests && publish();
+    const shown = (y, w, h) => osdTests
+      ? tile(address, 12, y, w, h).some(v => v >= 248 && v <= 253)
+      : !!plane && bytes(plane + 448 * (y / 2), 224 * h).some(Boolean);
+    assert.deepEqual([shown(364, 172, 54), shown(54, 88, 30)], [visible, visible],
+      `stock shooting OSD ${visible ? 'visible' : 'blank'}`);
+    if (osdTests) {
+      assert.deepEqual(colours, visible ? palette : Array(6).fill(0x808001), 'stock shooting OSD palette');
+      assert.equal(bytes(0x6ea7501c, 1)[0], +visible);
+    }
+  }
+  for (const visible of [true, false, true])
+    for (const address of [first, second]) update(address, visible);
+  // Timeout must also take effect if MOV hasn't prepared a new frame.
+  if (osdTests) {
+    st32(0x6067ca54, 1);
+    assert.deepEqual(publish(), Array(6).fill(0x808001));
+    assert.equal(bytes(0x6ea7501c, 1)[0], 0);
+    st32(0x6067ca54, 0);
+    assert.deepEqual(publish(), palette);
+  }
+});
+// A single-line name has spare space above and below the letters.
+// Alternate a stock pixel in that margin, then put it on the lettering.
+// This is a controlled collision, not a recording of the owner's LCD.
+if (positionedMain) test('E085: 21:9 ORANGE & TEAL ignores redraws outside its single line', () => {
+  const { first, second, table, publish } = nativeCanvas();
+  st32(0xaea71900, 0xaea71a00);
+  st32(0x6034cb7c, 86 << 16);
+  function redraw() {
+    const plane = execute(tick, 102, af, undefined, [1, 0, 1, 0, 0, 0, 8]);
+    assert.equal(execute(commit), plane);
+    if (osdTests) {
+      publish();
+      return tile(first, 12, 377, 172, 28).filter(v => v >= 248 && v <= 253);
+    }
+    return bytes(plane + 189 * 448, 14 * 448).filter(Boolean);
+  }
+  const reference = redraw();
+  assert.ok(reference.length > 0);
+  for (const [base, pitch, x, blank] of [[first, 896, 18, 255],
+    [0xae4dae00, 448, 9, 255], [0xae55e200, 448, 9, 119]]) {
+    for (const y of [364, 376, 405, 417, 377, 380, 404]) {
+      const addr = base + y * pitch + x;
+      st8(addr, 4);
+      const ink = redraw();
+      assert.equal(bytes(addr, 1)[0], 4, 'stock ink was erased');
+      if (y >= 377 && y < 405) assert.equal(ink.length, 0, 'stock icon must take priority');
+      else assert.equal(ink.length, reference.length, `21:9 name blink on row ${y}`);
+      st8(addr, blank);
+      assert.ok(redraw().equals(reference));
+    }
+  }
+  if (!osdTests) return;
+  dbgWrite(table + 32, Buffer.from('W'.repeat(15) + '\0'));
+  for (const [bank, wrapped] of [[0xaea71b00, true], [0xaea71a00, false]]) {
+    st32(0xaea71900, bank);
+    for (const address of [first, second]) {
+      st32(reg + 12, address);
+      redraw();
+      for (const y of [364, 405])
+        assert.equal(tile(address, 12, y, 172, 13).some(v => v !== 255), wrapped, 'stale wrapped name');
+    }
+  }
+});
+
 if (osdTests) test('E085 native OSD: counter values, independent switches and stock priority on both buffers', () => {
   const { first, second, draw, publish, table, palette } = nativeCanvas();
   dbgWrite(table, Buffer.from('W'.repeat(16)));

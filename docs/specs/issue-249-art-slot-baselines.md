@@ -23,6 +23,34 @@ Freeze the firmware digest, chart, WB, exposure, focal length, aspect, ISO, pict
 
 Start with E-PL8 ART 11–14, then 7–10 and 1–6. Include two saved hues for Partial Color and all available I/II/III selections. Repeat E-P3 7–10 on the correct build. Cover 1–6 on E-P1, E-P2, E-P3 and E-P5, separating built-ins from SD. Where no loader is qualified, mark B–F unobserved rather than simulating successful loading.
 
+## Host comparison, 31 December 2026
+
+From `camera/colour` run:
+
+```sh
+uv run --no-project --python 3.12 --with pytest --with numpy --with scikit-image --with jsonschema --with pillow python -m pytest -q test_art.py
+```
+
+`art.response(control, reading, before_bins, after_bins, floor)` uses the
+[frozen case](issue-251-colour-regression.md) with one build, slot, source,
+variant and settings digest. Use B against D (SD) or A against the restored
+no-file state. Each bin map assigns one independently measured RAW exposure
+bin to each patch ID. Supply the predeclared common set: a mismatch invalidates
+the pair. Ratios use encoded Rec.709 luma in 8-bit units and omit clipped
+patches and controls at or below the floor. An empty ratio map gives no
+brightness result. Signed Lab shifts and group ΔE00 retain every patch.
+
+Use `classify(outsideNoise, accepted, routed)` only with a deliberately visible
+probe, reviewed repeat limits and independent loader and table evidence.
+Contradictory or absent evidence stays unknown. A failed restoration is a
+regression to investigate, not proof of its cause. Synthetic tests cover
+different starting brightness, ignored controls, stale output after removal
+and wrong variants. Spatial effects and the physical matrix are unobserved.
+
+Settings expectation: no change. The archived E085 report and `snapshot` /
+`check` commands in the linked frozen case produced `[]` here against main
+`efc5a6a`. This is a host check only. No build, guest restart or camera test.
+
 ## Interpretation
 
 - Capture the input hash, accepted-file mask if observable, selected mode, effect code, variant, resolved table bytes, output attributes and actual JPEG measurements independently. A menu name or EXIF label proves neither acceptance of a specific section nor colour rendering.

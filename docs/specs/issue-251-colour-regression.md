@@ -22,6 +22,34 @@ Proposed `pen-colour/1` interchange, UTF-8 JSON. Required fields:
 
 Validate exact field types, duplicate JSON keys, finite ranges, known bodies, expected patch membership and consistent dimensions. Require positive pixel counts and non-negative finite spread. Join on immutable case and patch IDs, never array position. Missing, duplicate or unexpectedly excluded patches invalidate the comparison. A profile with unknown primaries or transfer function cannot be scored.
 
+## Single-repeat host check, 31 December 2026
+
+Run from `camera/colour`:
+
+```sh
+uv run --no-project --python 3.12 --with numpy --with scikit-image --with jsonschema --with pillow python regression.py gate/control.json gate/reading.json
+```
+
+The [control](../../camera/colour/gate/control.json) freezes the reference run,
+candidate ID and file digests, exclusions and maximum ΔE00 per group. The
+[reading](../../camera/colour/gate/reading.json) deliberately changes red to
+green and one grey channel by one code. Expected maxima: 86.60823745 and
+0.96930336. The demonstration limits are for the fixture only. The chart
+and gate now use the same D65 matrix, including for RAW edit comparisons.
+
+The [schema](../../camera/colour/gate/run.schema.json) covers pixel comparisons.
+Only held-out patches enter this check. Ties report the lexically last ID.
+Camera inputs require settings and distinct image digests. The checker validates
+the declarations, not the private files. Routing-only traces cannot enter this
+scorer. The release check still needs independent evidence verification, repeat
+envelopes, route comparisons and expected-direction checks.
+
+Settings expectation: no changes, no new firmware. Compared the archived E085
+stock report (`d18369e762f83074821cfe71d6e34902409a37e8a65479205d6be2110e213b8c`)
+through the snapshot and check commands below on main `efc5a6a` and this branch:
+`[]`. That checks the host reader only. No new device state, cancel or restart
+was observed.
+
 ## Execution
 
 1. Select stock or last accepted build. Reproduce camera state, card contents, controls, ISO, WB and lighting. Use the same inputs on the candidate. Take boot, selection, cancel, capture, bad-file fallback and restart checkpoints. Exercise the target, a neighbour and an unrelated mode.

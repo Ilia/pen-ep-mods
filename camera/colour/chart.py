@@ -2,7 +2,7 @@
 
 import numpy as np
 from PIL import Image
-from skimage.color import deltaE_ciede2000, rgb2lab
+from skimage.color import deltaE_ciede2000
 
 
 def mosaic(grid, cfa, pitch):
@@ -42,6 +42,18 @@ def sample(path, boxes):
         return result
 
 
+def lab(rgb):
+    """Convert a list of encoded RGB triples using the shared D65 matrix."""
+    v = np.asarray(rgb) / 255
+    linear = np.where(v <= 0.04045, v / 12.92, ((v + 0.055) / 1.055) ** 2.4)
+    xyz = linear @ np.array([[0.4124564, 0.3575761, 0.1804375],
+                             [0.2126729, 0.7151522, 0.0721750],
+                             [0.0193339, 0.1191920, 0.9503041]]).T
+    t = xyz / [0.95047, 1, 1.08883]
+    x, y, z = np.where(t > 216 / 24389, np.cbrt(t), (24389 / 27 * t + 16) / 116).T
+    return np.column_stack([116 * y - 16, 500 * (x - y), 200 * (y - z)])
+
+
 def errors(reference, measured):
     """Per-patch ΔE00. Both sets must be registered, encoded sRGB (D65)."""
     if not reference or reference.keys() != measured.keys():
@@ -51,5 +63,4 @@ def errors(reference, measured):
         raise ValueError("expected numeric RGB triples")
     if not np.isfinite(rgb).all() or rgb.min() < 0 or rgb.max() > 255:
         raise ValueError("invalid sRGB code")
-    lab = rgb2lab(rgb / 255)
-    return dict(zip(reference, deltaE_ciede2000(*lab).tolist(), strict=True))
+    return dict(zip(reference, deltaE_ciede2000(lab(rgb[0]), lab(rgb[1])).tolist(), strict=True))

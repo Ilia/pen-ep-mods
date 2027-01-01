@@ -8,9 +8,14 @@ The card received `42ff492d` without `LOOKS`. The previous build
 
 **Camera results:** Both Fn buttons, Zebra, peaking levels, peaking
 colours, Battery % and Film name work. On `42ff492d` the owner confirmed
-that Focus meter works and peaking stays aligned after Image Aspect changes.
-The Battery % and Film name lettering still looks jagged.
-ART stability over time remains open.
+that Focus meter works, peaking stays aligned after Image Aspect changes
+and Face Priority switches off in MF and returns in AF. The owner also
+confirmed the camera is now stable.
+
+**Open display faults on `42ff492d`:** The Battery % and Film name
+lettering looks jagged. At 21:9 the film name blinks. After a photo,
+both labels remain when the other shooting information disappears
+with the LCD still on.
 If ART becomes unstable, note the slot, elapsed time, last action and
 whether only the picture stops or the buttons stop responding too.
 If it recovers, note roughly how long that takes.
@@ -50,16 +55,14 @@ simulated lens replay kept the same target at (362, 240) throughout.
 The emulator controls the timer phase and supplies pixels. Physical
 timing and the actual lens path still need confirmation.
 
-For the corrected build, start without `LOOKS`. Repeat the ART setup
-that became unstable, for at least as long as it took to show the
-fault. If the setup is unknown, try PRO-MIST with a moving subject,
-half-press, take one picture and check the return from review. Check
+For the next display trial, start without `LOOKS`. Check
 Zebra on a bright edge at 3:2, 16:9 and 3:4, then return to 3:2.
 At 3:4, check that moving detail outside the frame does not
 close the focus rectangle on a blank subject.
 
-1. Without `LOOKS`, switch from MF to AF and check that Face Priority
-   returns to its original setting.
+1. At 21:9 watch the film name while the other icons are visible.
+   Take one photo and leave the display on after review. Both labels
+   should disappear with the shooting icons and return when they return.
 2. At 65:24 open Picture Mode via Fn, check for the grey block, select
    Muted and check the aspect. Restart and check both Fn assignments and
    aid settings. Compare [Min shutter below the ISO limit](#body-1g-camera-sequence).

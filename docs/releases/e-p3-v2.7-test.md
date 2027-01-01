@@ -21,8 +21,9 @@ whether only the picture stops or the buttons stop responding too.
 If it recovers, note roughly how long that takes.
 
 **Full-resolution lettering trial:** The [local build](../specs/issue-211-e-p3-ten-art-slots.md#full-resolution-battery-and-film-name)
-is `e8cd7464`. It also displays BODY 2.7. After installation, start
-without `LOOKS` and check these points during the ART trial:
+is `e8cd7464`. It also displays BODY 2.7. Keep this build on hold
+while the two new display faults are investigated. For the next
+camera trial, start without `LOOKS` and check:
 
 1. Compare the percentage and **ORANGE & TEAL** against the remaining
    shots on a light and a dark subject. Look for smooth curves, a thin

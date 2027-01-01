@@ -53,7 +53,7 @@ active directory. The ready mask for all ten files is `0x3FF`.
 
 | Spec | Firmware SHA-256 | State |
 |---|---|---|
-| `builds/e-p3-v27-ten-native.json` | `e8cd7464036b393ec98955e6a94c0114cb7cd8ad5f21881c66827fecaa7827d3` | Built and staged locally. Full-resolution labels passed the emulator. Camera trial pending. |
+| `builds/e-p3-v27-ten-native.json` | `e8cd7464036b393ec98955e6a94c0114cb7cd8ad5f21881c66827fecaa7827d3` | Built and staged locally. Passed the original emulator checks. On hold for the 21:9 blink and post-shot fade reports. |
 | `builds/e-p3-v27-ten-native.json` at `3d85524` | `cdeb06eb79930c5d50f46834a751115594af7be117a0297db1b9627a1945c5c1` | Superseded. Rejected by the M-mode timing check. |
 | `builds/e-p3-v27-ten-position.json` | `42ff492d3be0972fc2f0197577e4c8514d05f18df945f0d035b89ce0e8cd3683` | Camera stable. Focus meter, peaking alignment and Face Priority passed. Film name blinks at 21:9 and both labels remain after the shooting icons fade. SD looks pending. |
 | `builds/e-p3-v27-ten-count.json` | `7d67e18a563ea34c76b31ba8ac91b9e1862cf8886ff085699b1bc4a8b1dbdec8` | Earlier camera trial without LOOKS: ART instability and displaced peaking after aspect changes. |
@@ -164,6 +164,16 @@ pixel initially escaped the width check. Comparing the entire wrapped
 tile caught it on the rerun. Maximum C source CRAP was 25.21 in
 `prepare` (40 of 43 mapped lines). All mapped lines in the new
 label routines executed.
+
+The host checks caught 28/28 builder and font changes, 28/28 LCD and
+integrity changes, 10/10 timing changes and 7/7 replay selection
+changes. A synthetic 64-pixel run exercises the sixth length bit that
+the stock capitals never use. The builder test now exercises the
+mutated linker rather than its original imported reference. The timing
+test rejects a mixed sequence even when the stock reference is also
+changed. Across guest and host checks, 109/109 targeted mutations were
+caught on the final runs. Maximum CRAP was 22.48 for Python and 16.13
+for JavaScript. No function exceeded 30.
 
 #### Settings: full-resolution labels versus the installed build
 

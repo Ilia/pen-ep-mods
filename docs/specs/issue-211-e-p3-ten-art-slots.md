@@ -53,7 +53,8 @@ active directory. The ready mask for all ten files is `0x3FF`.
 
 | Spec | Firmware SHA-256 | State |
 |---|---|---|
-| `builds/e-p3-v27-ten-native.json` | `cdeb06eb79930c5d50f46834a751115594af7be117a0297db1b9627a1945c5c1` | Local full-resolution label trial. Rejected by the M-mode timing check. |
+| `builds/e-p3-v27-ten-native.json` | `e8cd7464036b393ec98955e6a94c0114cb7cd8ad5f21881c66827fecaa7827d3` | Built and staged locally. Full-resolution labels passed the emulator. Camera trial pending. |
+| `builds/e-p3-v27-ten-native.json` at `3d85524` | `cdeb06eb79930c5d50f46834a751115594af7be117a0297db1b9627a1945c5c1` | Superseded. Rejected by the M-mode timing check. |
 | `builds/e-p3-v27-ten-position.json` | `42ff492d3be0972fc2f0197577e4c8514d05f18df945f0d035b89ce0e8cd3683` | Camera trial: Focus meter and peaking alignment passed. ART stability and SD looks pending. |
 | `builds/e-p3-v27-ten-count.json` | `7d67e18a563ea34c76b31ba8ac91b9e1862cf8886ff085699b1bc4a8b1dbdec8` | Earlier camera trial without LOOKS: ART instability and displaced peaking after aspect changes. |
 | `builds/e-p3-v27-ten.json` | `60adc1fca9e1afd7a30f9878a135e52b275365c2108cdb55d73353b547790ad0` | Emulator passed. Superseded (`89776df`), 1.H controls. |
@@ -78,8 +79,8 @@ python3 -I "research_notes/E-P3 live view/ten_native.py" builds/e-p3-v27-ten-nat
 The builder checks stock, the parent spec, the language block and the
 font headers. It checks the unused bytes and the displaced instruction,
 rejects overlap, verifies the repack and checks the image hash. The
-spec SHA-256 is `69fde7555be75b751048ba074e5e855e1762d460c894fd1ae2826b2c87d990e8`.
-The decoded MAIN SHA-256 is `e0f37ff455ada82b8926f822ab43decb094d7dc1d1e2b0d209bc78928fca0edd`.
+spec SHA-256 is `7196c1c5aca911f8df25bf9b02c5d3df0e2a9feaadc396aa49d1e45a34921ec5`.
+The decoded MAIN SHA-256 is `25e323d3f58b023f5c24f3cc704c2ec54932e4f1e93c4e0b4090bd2b86fdf377`.
 
 `native_font.py` reads the unscaled 17 × 28 counter images 700–707,
 726 and 728 and the English format-9 font in resource 42. It fits
@@ -108,6 +109,10 @@ cache behaviour or the time available before scan-out.
 
 #### First trial: idle DISPLAY timing
 
+Use the same commands at `3d85524` to reproduce the first trial.
+Its spec SHA-256 was `69fde7555be75b751048ba074e5e855e1762d460c894fd1ae2826b2c87d990e8`.
+The decoded MAIN SHA-256 was `e0f37ff455ada82b8926f822ab43decb094d7dc1d1e2b0d209bc78928fca0edd`.
+
 On `cdeb06eb` the all-aid test followed ten ART slots, three saves
 and the return to Natural. It saw 1,679 frame changes in 14 two-second
 windows. The longest interval was 18.49 ms. The staging run then
@@ -115,14 +120,56 @@ stopped on default Fn assignments in M, with both labels off. At zero
 delay all 14 key screens and all 40 exposure readings matched stock.
 The icons faded at sample 26 instead of 24 (100 ms intervals, counting
 from zero). Stock at +17 ms matched those later samples but differed
-on the seventh key screen. No single stock replay at 0–17 ms matched
+on the seventh key screen. No whole-millisecond stock replay at 0–17 ms matched
 the complete sequence. The check rejected this build. It did not go
 to the camera.
 
+#### Idle DISPLAY path
+
+The first trial entered the compositor even with a blank display
+plane and no previous labels. The new `overlay-abi.test.mjs` check
+filled the unused stack below the DISPLAY caller with a known pattern.
+`cdeb06eb` changed it. The revised entry skips the call when no
+private plane is active and both dirty flags and palette ownership
+are clear. It preserves the pattern, the return address and the
+displaced load. One byte in the MOV hook changes to point to the
+relocated tile preparation routine.
+
+On stock, delaying the first key by 1.75 ms reproduced the whole
+zero-delay sequence of `e8cd7464`. The native-label comparison runs
+stock again with this delay and checks all 14 key screens and all
+40 samples together, including the exposure reading. The other three
+delays use the existing tests. Only the exact `e8cd7464` image can
+select this reference.
+
+`tools/make.py` passed all 41 distinct replays without skips, 10/10
+boot and updater checks and 77/77 live-view checks. With all five aids
+enabled the emulator saw 1,679 frame changes over 28 sampled seconds
+and a longest gap of 18.49 ms. The checks included all ten ART previews,
+ART10 fallback, RAW + JPEG pairs and 72 RAW Data Edit selections.
+The load-control wrapper returned 145 after pausing and resuming the job.
+The builder itself returned zero. The staged 46,596,160-byte updater
+matched the independently packed image byte for byte and had the pinned
+SHA-256 above.
+
+The isolated guest tests compare all 100 percentages in order, both
+full-size buffers, both lower layers, AF priority, stock obstructions
+and palette withdrawal. They check seven default labels, three empty
+defaults, ten SD names and a 15-character name wrapped across two
+lines. They supply the settings and execute the firmware getters;
+the full settings reports come from the separate booted tests below.
+
+The tests caught 36/36 guest mutations. Moving the second line one
+pixel initially escaped the width check. Comparing the entire wrapped
+tile caught it on the rerun. Maximum C source CRAP was 25.21 in
+`prepare` (40 of 43 mapped lines). All mapped lines in the new
+label routines executed.
+
 #### Settings: full-resolution labels versus the installed build
 
-`cdeb06eb` matched `42ff492d` at all 30 paired checkpoints. The reader
-compared all five values in 616 rows on 60 reports. Getters 7040–7045
+Both `e8cd7464` and `cdeb06eb` matched `42ff492d` at all 30 paired
+checkpoints. For each comparison the reader checked all five values
+in 616 rows on 60 reports. Getters 7040–7045
 also matched. Without `LOOKS` the 16 pairs covered switching the aids
 individually, cancellation and a flash-only restart. With all ten files
 the 14 pairs covered every slot, reversing a selection and restarting
@@ -134,7 +181,7 @@ report changes emulator timing.
 ```sh
 export PEN_CAMERA=../firmware/camera/pen_camera.py
 export E085_SETTINGS_BASELINE=build/e-p3-v27-ten-position/card/DCOLYMP/E0859999.BIN
-candidate=build/labels-trial.bin  # local repack matching the full firmware hash above
+candidate=build/labels-idle.bin  # local repack matching the full firmware hash above
 E085_MENU_IMAGE="$candidate" E085_TEN_BASELINE=1 E085_TEN_IMAGE="$candidate" \
   build/node/bin/node --test --test-concurrency=1 --test-reporter=tap \
   --test-name-pattern='Zebra settings match|all ten SD looks preserve' \

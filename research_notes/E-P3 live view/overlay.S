@@ -124,6 +124,15 @@ withdrawn:
 	/* After the stock palette upload, before DISPLAY releases its hold.
 	   The caller returns with retf. Restore its MDR and displaced load. */
 	.section .osd_entry,"ax"
+	/* Avoid a call on the stock path. After the last active frame,
+	   still service dirty[0..1] and the palette until both are clear. */
+	mov (_active),d0
+	cmp 0,d0
+	bne labels_active
+	mov (0x6ea75038),d0
+	cmp 0,d0
+	beq labels_done
+labels_active:
 	add -16,sp
 	mov mdr,d0
 	mov d0,(12,sp)
@@ -131,6 +140,7 @@ withdrawn:
 	mov (12,sp),d0
 	mov d0,mdr
 	add 16,sp
+labels_done:
 	mov (0x6034cbe8),d0
 	jmp after_labels
 #endif

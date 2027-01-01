@@ -15,7 +15,27 @@ If ART becomes unstable, note the slot, elapsed time, last action and
 whether only the picture stops or the buttons stop responding too.
 If it recovers, note roughly how long that takes.
 
-**Checked on the computer, not on a camera:** The new updater passed
+**Full-resolution lettering trial:** The [local build](../specs/issue-211-e-p3-ten-art-slots.md#full-resolution-battery-and-film-name)
+is `e8cd7464`. It also displays BODY 2.7. After installation, start
+without `LOOKS` and check these points during the ART trial:
+
+1. Compare the percentage and **ORANGE & TEAL** against the remaining
+   shots on a light and a dark subject. Look for smooth curves, a thin
+   dark edge and a transparent background. Report missing or oddly
+   coloured text, including after a half-press.
+2. Cycle INFO. The name should stay above the mode letter beside the
+   histogram. Both labels should disappear on clean INFO and return
+   together. Watch for trails or flashes when opening MENU, selecting
+   another filter, taking a photo and returning from review.
+
+**Checked on the computer, not on a camera:** On `42ff492d` the native
+label test found doubled pixels and only three tones including the scene.
+On `e8cd7464` the same emulator crops show seven tones. The build passed
+41 firmware replays, 10/10 boot and updater checks, 77/77 live-view
+checks and 30 paired settings comparisons against `42ff492d`. The
+physical LCD still needs to confirm the palette, legibility and redraw timing.
+
+The previous `42ff492d` updater passed
 38 firmware replays, 10/10 boot and updater checks and 77/77 live-view
 checks. On `7d67e18a`, an early timer
 callback in the PRO-MIST replay stopped preview updates for about

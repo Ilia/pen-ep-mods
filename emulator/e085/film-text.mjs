@@ -68,7 +68,8 @@ function combinedMarker(version) {
 
 // The revised controls use sentence case. Select the LCD references
 // by the linked overlay, independently of the strings being tested.
-const bankCalls = ['dd930200000000', 'ddc30200000000'];
+const nativeCall = 'ddd00100000000';
+const bankCalls = ['dd930200000000', 'ddc30200000000', nativeCall];
 
 export function liveControls(e) {
   return ['dd070200000000', 'dd110200000000', ...bankCalls, 'dd950200000000', 'dd970200000000'].includes(Buffer.from(e.rd(0x6ea6d003, 7)).toString('hex'));
@@ -81,10 +82,11 @@ function lcdRevision(e) {
   const count = digest(4049) === '6e9ffed95472ce3b4045cf974405a32413cd3da538f2c9127bb99422c752b0a9'
     || digest(4044) === '15c8d8797ac8104070083cbda5896b20adcca1221dfb8e670f60a0990053acc1'
     || digest(4030) === '9faf220e12aaf38caa1cf27f2899a8500e3d49f7d148ce1d7149ccca0a7bc006';
-  if (count || digest(3998) === 'efbeaa5243d11a11ed5cf99a88895d373212171a6fba05834ed45d2ef988b5f9') {
+  const native = digest(3993) === 'c1c4ca080cb6a539639cff6ba7239ac12095e9550013ff7a6233680f95d0809e';
+  if (native || count || digest(3998) === 'efbeaa5243d11a11ed5cf99a88895d373212171a6fba05834ed45d2ef988b5f9') {
     assert.equal(Buffer.from(e.rd(0x6f013471, 7)).toString('hex'), 'dd8fa9a5fff028', 'MF bracket call');
     assert.equal(Buffer.from(e.rd(0x6e8904be, 5)).toString('hex'), 'dca2d91d00', 'MF layer branch');
-    return count ? 'count' : 'smooth';
+    return native ? 'native' : count ? 'count' : 'smooth';
   }
   if (digest(3372) === '37eeaba83c446a54c9593be0867dd662f0ba2526cb5c0064943847f63bdaaf24') return 'frame';
   if (digest(3016) === '27ce977e9b99841a6362eb2404996b6ea0e7dfa898d8acd1d328a858612210ae') {
@@ -100,16 +102,16 @@ export function lcdMarks(e) {
 }
 
 export function frameMeter(e) {
-  return ['frame', 'smooth', 'count'].includes(lcdRevision(e));
+  return ['frame', 'smooth', 'count', 'native'].includes(lcdRevision(e));
 }
 
 export function smoothMeter(e) {
-  return ['smooth', 'count'].includes(lcdRevision(e));
+  return ['smooth', 'count', 'native'].includes(lcdRevision(e));
 }
 
 export function labelStyle(e) {
   const revision = lcdRevision(e);
-  if (revision === 'count') return 'count';
+  if (revision === 'count' || revision === 'native') return revision;
   return ['frame', 'smooth'].includes(revision) ? 'outlined' : 'boxed';
 }
 
@@ -118,7 +120,7 @@ export function labelStyle(e) {
 function overlayBody(e) {
   const call = Buffer.from(e.rd(0x6ea6d003, 7)).toString('hex');
   if (bankCalls.includes(call)) {
-    assert.equal(lcdRevision(e), 'count', 'banked count overlay');
+    assert.equal(lcdRevision(e), call === nativeCall ? 'native' : 'count', 'banked label overlay');
     return 'bank';
   }
   if (call === 'dd110200000000' || call === 'dd950200000000' || call === 'dd970200000000') {

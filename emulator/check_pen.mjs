@@ -522,10 +522,22 @@ function checkMenu(installed, moved, ten) {
   }
 }
 
-function checkPositionedOverlay() {
+function checkPositionedOverlay(native) {
   const base = 0x6e601420;
   assert.equal(main.toString('hex', 0x6e89d232 - base, 0x6e89d249 - base),
     'fc82ae5f6060dd352edaff800888dd0069d8ff00008001', 'MOV timer publication');
+  if (native) {
+    assert.equal(main.toString('hex', 0x28f26d, 0x28f273), 'dc93691e00cb', 'E085 OSD commit');
+    assert.deepEqual(main.subarray(0x473c10, 0x473c1c), Buffer.alloc(12), 'E085 OSD state');
+    for (const [pc, size, digest] of [
+      [0x6ea6cd80, 640 + 3993, 'fc5fe82174f712c920d2dabfb3c13f259de036bdb53d0f86716077107985c827'],
+      [0x6ea74700, 2256, 'bd2dc8c533a8d8fa73c3d4643eefa599e9e65a55efa8dd29be7ce4e1d279059d'],
+      [0x6ea7c800, 5604, 'f028e9d9439f1d0b2e70d9a34059e9220ff22963ca71ec7cb92bae72f59121fe'],
+      [0x6ea77020, 1548, '28dd07068fceb1686350501fc554f1489f486f01835c49ff5e4042e9d5389864'],
+    ]) assert.equal(createHash('sha256').update(main.subarray(pc - base, pc - base + size)).digest('hex'),
+      digest, `E085 OSD code or glyphs ${pc.toString(16)}`);
+    return;
+  }
   const linked = main.subarray(0x6ea6cd80 - base, 0x6ea6d000 - base + 4044);
   assert.equal(createHash('sha256').update(linked).digest('hex'),
     '15fdd8b825c4dd997ad8ddc50187ddb7d8828cdc671d1aadc29a305cec765077', 'E085 positioned overlay and figures');
@@ -535,7 +547,8 @@ function checkOverlay(installed, meter, menu, marks, combined, ten) {
   const store = main.toString('hex', 0x28f0a3, 0x28f0a9);
   assert.equal(store, installed ? 'dc51cb1d00cb' : 'fc814000909a', 'E085 overlay store');
   const prepare = main.toString('hex', 0x46bbe3, 0x46bbea);
-  const positioned = ten && prepare === 'ddc30200000000';
+  const native = ten && prepare === 'ddd00100000000';
+  const positioned = native || (ten && prepare === 'ddc30200000000');
   const bankedCount = positioned || (ten && prepare === 'dd930200000000');
   const smooth = bankedCount || ['1.D', '1.Q'].includes(controlsVersion());
   assert.equal(main.toString('hex', 0x28f09e, 0x28f0a3),
@@ -545,7 +558,7 @@ function checkOverlay(installed, meter, menu, marks, combined, ten) {
   if (!installed) return;
   if (bankedCount) checkSelector();
   if (positioned) {
-    checkPositionedOverlay();
+    checkPositionedOverlay(native);
     assert.deepEqual(main.subarray(0x473be0, 0x473be0 + 44), Buffer.alloc(44), 'E085 overlay state');
     return;
   }

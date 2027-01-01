@@ -19,10 +19,11 @@ test('E085: the extended BODY label and installed serializer must agree', () => 
   revisions.ten = overlayCode('ten');
   revisions.latest = overlayCode('ten-count');
   revisions.position = overlayCode('ten-position');
-  for (const image of [...'WLCVSTOMBZGHJKNRUXDQ', '2.7', 'ten', 'latest', 'position']) checkRevision(image);
+  revisions.native = overlayCode('ten-native');
+  for (const image of [...'WLCVSTOMBZGHJKNRUXDQ', '2.7', 'ten', 'latest', 'position', 'native']) checkRevision(image);
 
   function checkRevision(image) {
-    const bankedCount = ['latest', 'position'].includes(image);
+    const bankedCount = ['latest', 'position', 'native'].includes(image);
     const version = image === 'ten' || bankedCount ? '2.7' : image;
     const linked = revisions[image] ?? revisions.H;
     const combined = ['2.7', 'G', 'H', 'J', 'K', 'N', 'R', 'U', 'X', 'D', 'Q'].includes(version);
@@ -58,7 +59,7 @@ test('E085: the extended BODY label and installed serializer must agree', () => 
     assert.equal(liveControls(e), !!revisions[image]);
     assert.equal(frameMeter(e), version === 'X' || smooth);
     assert.equal(smoothMeter(e), smooth);
-    assert.equal(labelStyle(e), style(version, bankedCount));
+    assert.equal(labelStyle(e), image === 'native' ? 'native' : style(version, bankedCount));
     if (smooth) {
       bracket[1] ^= 1;
       assert.throws(() => checkExtendedBody(e), /MF bracket call/);

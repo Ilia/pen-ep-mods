@@ -92,6 +92,28 @@ function controlsOpening(stock, adjacent, candidate) {
   assert.deepEqual(candidate, adjacent);
 }
 
+// The native-label build keeps the same 14 key screens. On stock,
+// starting 1.75 ms later moves the icon fade by two 100 ms samples.
+// Require that entire stock run, including the meter under the icons.
+function nativeOpening(stock, adjacent, candidate) {
+  const phases = seq => Array.from(seq, i => [-30, shooting[i]]);
+  assert.deepEqual(stock.samples, phases('0001110000111000111100013332223333222333'));
+  assert.deepEqual(adjacent.screens, stock.screens);
+  assert.deepEqual(adjacent.samples, phases('0001110000111000111100011133222333222233'));
+  assert.deepEqual(candidate, adjacent);
+}
+
+test('E085: reject a mixed M-mode trace even when it matches a changed reference', () => {
+  const samples = phases => Array.from(phases, i => [-30, shooting[i]]);
+  const stock = { screens: [...shooting], samples: samples('0001110000111000111100013332223333222333') };
+  const adjacent = { ...stock, samples: samples('0001110000111000111100011133222333222233') };
+  const mixed = structuredClone(adjacent);
+  mixed.samples[24] = stock.samples[24];
+  nativeOpening(stock, adjacent, structuredClone(adjacent));
+  assert.throws(() => nativeOpening(stock, adjacent, mixed), { code: 'ERR_ASSERTION' });
+  assert.throws(() => nativeOpening(stock, mixed, mixed), { code: 'ERR_ASSERTION' });
+});
+
 function replayKey(lab, events, [key, group, state]) {
   const { e } = lab;
   events.length = 0;
@@ -155,6 +177,8 @@ if (image) test('E085: default Fn assignments preserve the M-mode meter and full
   const first = await boot(STOCK);
   const saved = await boot(STOCK, { flashState: first.e.flashStateDoc() });
   const { flash } = saved.e.flashStateDoc();
+  const digest = createHash('sha256').update(readFileSync(image)).digest('hex');
+  const nativeLabels = digest === 'e8cd7464036b393ec98955e6a94c0114cb7cd8ad5f21881c66827fecaa7827d3';
   const earlyBlink = [
     '1d44fe69b74ecc91862f2f5ab81752907c7184f7f0549c130cc91fcd1bf37e57',
     'f519d5ec977fe12cc74347b56c9fcfd9bdec19a3bf9e10def6b83ffd74079aa4',
@@ -166,12 +190,14 @@ if (image) test('E085: default Fn assignments preserve the M-mode meter and full
     'b854ef9a87cf29c0072e5c41b24f481d76df88e6d8f5ee2027bf655e059efd03',
     '650530d33ede5703eb5ea66a365c96527dd84ddac55506514e5ffe5983646fbc',
     '42ff492d3be0972fc2f0197577e4c8514d05f18df945f0d035b89ce0e8cd3683',
-  ].includes(createHash('sha256').update(readFileSync(image)).digest('hex'));
+  ].includes(digest);
   let adjacent;
   for (const delay of [0, 3, 17, 101]) {
     const stock = delay === 3 && adjacent ? adjacent : await replay(STOCK, flash, delay);
     const candidate = await replay(image, flash, delay);
-    if (earlyBlink && delay === 0) {
+    if (nativeLabels && delay === 0) {
+      nativeOpening(stock, await replay(STOCK, flash, 1.75), candidate);
+    } else if (earlyBlink && delay === 0) {
       adjacent = await replay(STOCK, flash, 3);
       controlsOpening(stock, adjacent, candidate);
     } else if (delay === 101) compareOpening(stock, await replay(STOCK, flash, 102), candidate);

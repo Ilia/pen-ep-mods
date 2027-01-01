@@ -1222,14 +1222,14 @@ const tftWindows = [
   [6, 640, 360, 0, 60], [8, 640, 308, 0, 86], [7, 640, 264, 0, 108],
 ];
 
-function runWindow(start, end, regs = []) {
+function runWindow(start, end, regs = [], limit = 10000) {
   R.fill(0);
   R.set(regs);
   R[SP] = stack;
   R[PC] = start;
   S.insns = 0;
   S.fault = null;
-  S.limit = 10000;
+  S.limit = limit;
   setBreakpoints([end]);
   assert.equal(run(S.limit), RUN_BP, `TFT at ${R[PC].toString(16)}: ${JSON.stringify(S.fault)}`);
   assert.equal(R[PC], end);
@@ -1242,14 +1242,193 @@ function initWindows() {
   const at = (start, end) => main.subarray(start - BASE, end - BASE);
   const rows = [[0x6e85e1d8, 0x6e85e1dd], [0x6ea71000, 0x6ea7115c]];
   initMarks(at(tick, tick + 4096), rows.map(([start, end]) => ({ at: start, new: at(start, end).toString('hex') })));
-  for (const [start, end] of [[0x6e888900, 0x6e8ad1f0], [0x6e9d5000, 0x6e9e9050], [0x6ea6cd80, tick]])
+  for (const [start, end] of [[0x6e888900, 0x6e8ad1f0], [0x6e9d5000, 0x6e9e9050], [0x6ea6cd80, tick],
+    [0x6ea74700, 0x6ea7503c], [0x6ea77020, 0x6ea77800], [0x6ea7c800, 0x6ea7e000]])
     dbgWrite(start, at(start, end));
   dbgWrite(0xaea71900, at(0x6ea71900, 0x6ea71d00));
+  dbgWrite(name, at(name, name + 160));
   runWindow(0x6e88ebcc, 0x6e88ebfc); // DISPLAY record pointers
   st8(0x60604756, 1);
   st8(0x6034cbec, 1); // TFT scans full rows, not interlaced fields.
   st32(0x606065d0, 0); // MOV will publish video in flip entry zero.
 }
+
+function nativeCanvas() {
+  initWindows();
+  st32(0x606065d0, video);
+  addRegion({ base: 0xae300000, size: 0x300000, kind: K_RAM, name: 'stock LCD', off: DRAM_OFF + 0x1100000 });
+  const first = 0xae3d4600, second = 0xae457a00;
+  dbgWrite(first, Buffer.alloc(896 * 600 * 2, 255));
+  dbgWrite(0xae4dae00, Buffer.alloc(448 * 600 * 2, 255));
+  dbgWrite(0xae55e200, Buffer.alloc(448 * 600 * 2, 119));
+  st32(reg + 4, 0xae55e200);
+  st32(reg + 8, 0xae4dae00);
+  st32(reg + 12, first);
+  st32(reg - 16, 15);
+  const palette = [0xf8080cb, 0xf808099, 0xf80804d, 0xf808000, 0x8808000, 0x4808000];
+  for (const [i, v] of palette.entries()) {
+    st32(0x9a900400 + 4 * [4, 5, 6, 16, 17, 18][i], v);
+    st32(0x9a9007e0 + i * 4, 0x808001);
+  }
+  st16(source, 512);
+  st16(level, 100);
+  sample(745, true);
+  const table = 0xaea73200;
+  st32(0xaea71900, 0xaea71b00);
+  const draw = (mode, percent, film) => {
+    const plane = execute(tick, mode, af, undefined, [percent, 0, film, 0, 0, 0, 2]);
+    assert.equal(execute(commit), plane || af);
+    if (plane) assert.ok(!bytes(plane, size).some(Boolean), 'text on doubled layer');
+  };
+  const publish = () => {
+    const regs = [0, 0, 32, 33, 0, 0, 66, 77];
+    regs[MDR] = 0x12345678;
+    st32(0x6034cbe8, 0x18273645);
+    runWindow(0x6e89068d, 0x6e890693, regs, 500000);
+    assert.deepEqual([R[SP], R[MDR], R[0], R[2], R[3], R[6], R[7]],
+      [stack, 0x12345678, 0x18273645, 32, 33, 66, 77]);
+    return Array.from({ length: 6 }, (_, i) => ld32(0x9a9007e0 + i * 4));
+  };
+  return { first, second, draw, publish, table, palette };
+}
+
+function tile(base, x, y, width, height) {
+  return Buffer.concat(Array.from({ length: height }, (_, row) => bytes(base + (y + row) * 896 + x, width)));
+}
+
+function nativeLCD(base, colours) {
+  const store = new Map([[reg - 16, 1], ...colours.map((v, j) => [0x9a9007e0 + j * 4, v])]);
+  return display({ store }, tile(base, 0, 0, 720, 480)).rgb;
+}
+
+const osdTests = positionedMain && readFileSync(positionedMain)[0x28f26d] === 0xdc;
+if (osdTests) test('E085 native OSD: counter values, independent switches and stock priority on both buffers', () => {
+  const { first, second, draw, publish, table, palette } = nativeCanvas();
+  dbgWrite(table, Buffer.from('W'.repeat(16)));
+  const battery = base => tile(base, 24, 55, 72, 28);
+  const film = base => tile(base, 12, 364, 172, 54);
+  const clear = buf => buf.every(v => v === 255);
+  // With nothing to draw or withdraw, replay the displaced DISPLAY
+  // load without entering the compositor or allocating a call frame.
+  const sentinel = Buffer.alloc(96, 0x55);
+  dbgWrite(stack - sentinel.length, sentinel);
+  assert.deepEqual(publish(), Array(6).fill(0x808001));
+  assert.ok(bytes(stack - sentinel.length, sentinel.length).equals(sentinel), 'idle display hook');
+  draw(100, 1, 1);
+  assert.deepEqual(publish(), palette);
+  const wrapped = film(first), full = battery(first);
+  assert.ok(!clear(full));
+  // A one-row shift can leave both lines readable but clip the outline.
+  // Compare the whole tile against the 8 + 7 resource glyphs.
+  assert.equal(createHash('sha256').update(wrapped).digest('hex'),
+    'e8ba9e9a541569c57338b4cab07da883d7c569386a59aa369bd84ba3fdea1322');
+  for (const [line, n] of [[0, 8], [26, 7]]) {
+    const row = wrapped.subarray((line + 6) * 172, (line + 7) * 172);
+    assert.ok(!clear(row.subarray(19 * (n - 1))) && clear(row.subarray(19 * n)));
+  }
+  st32(reg + 12, second & 0x3fffffff);
+  st32(reg + 8, 0xae4dae00 + 448 * 600);
+  st32(reg + 4, 0xae55e200 + 448 * 600);
+  publish();
+  assert.ok(film(second).equals(wrapped) && battery(second).equals(full));
+  st32(reg + 8, 0xae4dae00);
+  st32(reg + 4, 0xae55e200);
+  for (const [addr, blank] of [[second + 380 * 896 + 19, 255], [0xae4dae00 + 364 * 448 + 4, 255],
+    [0xae55e200 + 417 * 448 + 91, 119]]) {
+    for (const value of [0, 254]) {
+      st8(addr, value);
+      publish();
+      assert.equal(bytes(addr, 1)[0], value);
+      assert.ok(!film(second).some(v => v >= 248 && v <= 253));
+      assert.ok(battery(second).equals(full));
+      st8(addr, blank);
+      publish();
+      assert.ok(film(second).equals(wrapped));
+    }
+  }
+  st32(reg + 12, 0xdeadbeef);
+  assert.deepEqual(publish(), Array(6).fill(0x808001));
+  st32(reg + 12, first);
+  draw(100, 0, 1);
+  publish();
+  assert.ok(clear(battery(first)) && film(first).equals(wrapped));
+  draw(100, 1, 0);
+  publish();
+  assert.ok(clear(film(first)) && battery(first).equals(full));
+  st8(af, 2);
+  assert.equal(execute(commit), af);
+  assert.deepEqual(publish(), Array(6).fill(0x808001));
+  assert.ok(clear(battery(first)));
+  st8(af, 0);
+  draw(100, 0, 0);
+  st32(reg + 12, second);
+  publish();
+  assert.ok(clear(battery(second)) && clear(film(second)));
+  st32(0x9a9007e0, 0x0f123456);
+  draw(100, 1, 1);
+  assert.equal(publish()[0], 0x0f123456);
+  assert.ok(clear(battery(second)) && clear(film(second)), 'occupied palette');
+  st32(0x9a9007e0, 0x808001);
+  st32(reg + 8, 0xdeadbeef);
+  publish();
+  assert.ok(clear(battery(second)) && clear(film(second)), 'unknown lower layer');
+  st32(reg + 8, 0xae4dae00);
+  // Concatenated stock digit images, percent sign and transparent
+  // padding, independently assembled row by row for 100% through 1%.
+  const values = createHash('sha256');
+  for (let value = 100; value; value--) {
+    for (let j = 0; j < 3; j++) {
+      sample(552 + Math.ceil((value - 1) * 193 / 99), false);
+      draw(100, 1, 0);
+    }
+    const colours = publish();
+    assert.equal(ld32(active + 4) >>> 24, value);
+    values.update(battery(second));
+    if (value === 100 || value === 50)
+      assert.equal(checkBattery(nativeLCD(second, colours), value, 'native'), 0);
+  }
+  assert.equal(values.digest('hex'), '1ebf6972fa32e6d03ce78af93510e225622d785f8821b59fc7c1ec9ed3227fe8');
+});
+
+if (osdTests) test('E085 native OSD: all ten built-ins and SD names match the LCD beside the histogram', () => {
+  const { first, draw, publish, table } = nativeCanvas();
+  st8(0x607147a9, 4);
+  const names = ['LEICA M', 'PRO-MIST', 'ORANGE & TEAL', 'EVERYTHING', 'TRI-X 400', 'CINE 800',
+    'Diorama', 'Portra 400', 'Gentle Sepia', 'Dramatic Tone'];
+  st8(first + 400 * 896 + 187, 4);
+  function check(i, label) {
+    draw(100 + i, 0, 1);
+    const colours = publish();
+    assert.equal(bytes(first + 400 * 896 + 187, 1)[0], 4);
+    if (!label) return assert.ok(tile(first, 12, 364, 172, 54).every(v => v === 255));
+    const rgb = nativeLCD(first, colours);
+    assert.equal(checkFilmRow(rgb, label, 'native'), 0);
+    rgb[3 * (380 * 720 + 14)] ^= 1;
+    assert.throws(() => checkFilmRow(rgb, label, 'native'), /on LCD/);
+  }
+  // Three stock effects have picker names but no default shooting label.
+  st32(0xaea71900, 0xaea71a00);
+  for (const [i, label] of names.entries()) check(i, [6, 8, 9].includes(i) ? null : label);
+  check(0, names[0]);
+  st32(0xaea71900, 0xaea71b00);
+  for (const [i, label] of names.entries()) {
+    dbgWrite(table + 16 * i, Buffer.from(`CUSTOM ${i + 1}\0`));
+    check(i, `CUSTOM ${i + 1}`);
+  }
+  // Also fit the three longer picker names when supplied in a LUT.
+  for (const i of [6, 8, 9]) {
+    dbgWrite(table + 16 * i, Buffer.from(names[i] + '\0'));
+    check(i, names[i]);
+  }
+  st32(0xaea71900, 0xaea71c00);
+  check(9, null);
+  check(0, names[0]);
+  st8(0x607147a9, 9);
+  assert.equal(execute(tick), 0);
+  assert.equal(execute(commit), af);
+  assert.deepEqual(publish(), Array(6).fill(0x808001));
+  assert.ok(tile(first, 12, 364, 172, 54).every(v => v === 255));
+});
 
 function positionWindow(code, w, h, x, y) {
   const job = 0x40000, panel = 0x41000;

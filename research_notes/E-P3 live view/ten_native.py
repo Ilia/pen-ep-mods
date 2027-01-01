@@ -11,7 +11,7 @@ from custom_rows import checked
 from native_font import glyphs
 
 PARENT = "d0f3d2e10a8cb98ef749ba0edd964d56fe8c9652a4b449b386c596486be724f1"
-PIN = "cdeb06eb79930c5d50f46834a751115594af7be117a0297db1b9627a1945c5c1"
+PIN = "e8cd7464036b393ec98955e6a94c0114cb7cd8ad5f21881c66827fecaa7827d3"
 COMMIT, OSD = 0x6E89068D, 0x6EA77020
 
 

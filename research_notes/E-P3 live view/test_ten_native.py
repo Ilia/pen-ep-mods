@@ -2,7 +2,7 @@
 from hashlib import sha256
 import json
 from pathlib import Path
-from struct import unpack_from
+from struct import pack_into, unpack_from
 import sys
 import unittest
 from unittest.mock import patch
@@ -29,6 +29,15 @@ class Native(unittest.TestCase):
         self.assertEqual(len(ops), len(parent) + 5)
         self.assertEqual(ops[-1]["expect"], "fca4e8cb3460")
         self.assertEqual(ops[-1]["new"], "dc93691e00cb")
+
+    def test_full_length_runs(self):
+        # The stock capitals use short runs. Exercise the sixth count
+        # bit with a four-column cell, half clear and half solid.
+        base = 0x7D3DE0
+        resource = bytearray(base + 0x2900)
+        pack_into("<HHI", resource, base + 0x28F4, 4, 32, 0xAFF21000)
+        pack_into("<IBB", resource, base, 0x0900301F, 0x3F, 0xFF)
+        self.assertEqual(font.font_cell(resource, " "), [[0] * 4] * 16 + [[3] * 4] * 16)
 
     def test_shapes(self):
         index, tables = font.glyphs(self.resources)

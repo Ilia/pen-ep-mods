@@ -63,6 +63,31 @@ const count = {
   'CUSTOM 10': [2688, 'fd89386fbadff38b0adde7cbbce5724f3ce34af7ad1f1d6a2be8f76090c7c608'],
 };
 
+// The native text is on the 720-wide OSD. Its contribution to the
+// separate 360-wide img3 footprint is zero, including with all aids on.
+const native = {
+  'LEICA M': [0, '7a4e6a963a399d5479a6b05d55cabebe91ce9f7feee7e078bf17871ea96eb05c'],
+  'PRO-MIST': [0, '01983ba0a826c3fab910dff5313c2bd8fefc38b9ceb768f31deade24c572c935'],
+  'ORANGE & TEAL': [0, '6b6c1ca3cf1a3be8f289ee54c34967332c60b851235250907c2823f531c126c6'],
+  'EVERYTHING': [0, '9548d291e5a4cbd11b4fcdc5fef68d652b3c700cc9f2d8be1f5b6091ccc2b316'],
+  'TRI-X 400': [0, '1f398926a271d2fbc4035c25ca2eb9bac6c386d8d186135c7362c66622152702'],
+  'CINE 800': [0, '92d1f8e95cfdd56046e82a9cb310e2aa2137e440cbb21e6398f045796072d599'],
+  DIORAMA: [0, '58da7f5e73829ae69098ef2bb94c7159c68d3ff1ff0c1b489500a7dd5fbc46f0'],
+  'PORTRA 400': [0, '35f448c1e2a6eeed5a95a5487697735b4fc91a251c4f8b6026c345981465a3ce'],
+  'GENTLE SEPIA': [0, 'd7070ad9c327e952ecf0880325eb3435f9d206f4c1d4b04a7d13fac7142374a9'],
+  'DRAMATIC TONE': [0, 'fb9b6d5bae7bedf87c5259014bafcb95435e4ff2d6fdce05c2766df077fb2b2a'],
+  'CUSTOM 1': [0, 'eb8ca33496b90831b66c9aa8655a15400b626683e2fe1c880c3a5475b85cc014'],
+  'CUSTOM 2': [0, 'c40671295740d76e7ef767171bad85f37bd60ca29b1a9d71ec3ef31d3d75349f'],
+  'CUSTOM 3': [0, 'e98b9cdf676bc99d5174f0ab85fc88806131802c85db7508cfb07d678af4e214'],
+  'CUSTOM 4': [0, '2c68b723464583d9683ebc33f5336ea305acdc8857b472c08159c9ab689a4b89'],
+  'CUSTOM 5': [0, 'f536c67a764c45c7ae099a9f49711b95a8abb6d027b826a33f6111b02dca0b93'],
+  'CUSTOM 6': [0, 'd904fd563316674f5cbee67727e122bd5196390e4b0547076b71cbd8102cfcfb'],
+  'CUSTOM 7': [0, 'f1fe3ade398e0c18701a38881088307d5de76aa35a74d06044703acaadbf8606'],
+  'CUSTOM 8': [0, '447738ba7b217001b39bb8c670f25c8945704cb04714ea42481f78c2e6348a05'],
+  'CUSTOM 9': [0, '2cb05e035dd7d2a4dd03adc3924988a26c57cae2cc7dc092dca79c4928cd10c9'],
+  'CUSTOM 10': [0, '22e9e8220ee3b4cc5fae50a40157a0b30d948e9730b8c0a6f21246cfcc6ed395'],
+};
+
 // The stock AF icon starts on the last row of the doubled black outline.
 // Its two anti-aliased corners darken the scene but never cover white ink.
 function filmBottom(top, bottom) {
@@ -80,6 +105,7 @@ function filmBottom(top, bottom) {
 export function checkFilmRow(rgb, name, style, histogram = false) {
   const box = 24 * name.length + 8;
   const [left, first, width, height, reference] = {
+    native: [12, 377, 172, 28, native],
     count: [12, 378, 172, 28, count],
     outlined: histogram ? [24, 88, 300, 24, outlined] : [12, 378, 300, 24, outlined],
     boxed: [(720 - box) / 2, 56, box, 36, null],
@@ -108,6 +134,8 @@ export function checkLabel(e, snap, name) {
   if (!name) {
     assert.equal(active, 0, 'label still published');
     assert.ok(!(e.store.get(0x9a900030) & 8) || !buffers.includes(address), 'stale label');
+    if (labelStyle(e) === 'native')
+      assert.ok(!snap.pixels.some(v => v >= 248 && v <= 253), 'stale native label');
     return;
   }
   assert.ok(buffers.includes(active), `no plane for ${name}`);

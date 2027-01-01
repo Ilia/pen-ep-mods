@@ -27,7 +27,7 @@ if (image) test('E085: film label yields to native AF, clean INFO, MENU and Live
     checkLabel(e, snap, name);
   }
   checkHandoff(lab, capture(lab));
-  if (labelStyle(e) === 'count') {
+  if (['count', 'native'].includes(labelStyle(e))) {
     for (const key of ['OK', 'RIGHT', 'RIGHT', 'OK']) press(lab, key);
     for (const [i, state] of [3, 4, 9, 3].entries()) {
       if (i) press(lab, 'INFO');

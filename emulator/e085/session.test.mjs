@@ -852,7 +852,11 @@ function checkResetCopy(rom, copied, running) {
   const marks = marker === '%X.Z\0';
   if (marker === '2.7\0\0') {
     const call = expected.toString('hex', 0x6ea6d003 - extension, 0x6ea6d00a - extension);
-    menuStartup(expected, ['dd930200000000', 'ddc30200000000'].includes(call) ? 44 : 40);
+    menuStartup(expected, ['dd930200000000', 'ddc30200000000', 'ddd00100000000'].includes(call) ? 44 : 40);
+    if (call === 'ddd00100000000') {
+      const state = 0x6ea75030 - extension;
+      assert.ok(expected.subarray(state, state + 12).equals(Buffer.alloc(12)), 'initial label state');
+    }
   }
   if (marks || ['%X.G\0', '%X.H\0', '%X.J\0', '%X.K\0', '%X.N\0', '%X.R\0', '%X.U\0', '%X.X\0'].includes(marker)) menuStartup(expected, 40);
   if (marker === '2.7\0\0') {
@@ -873,6 +877,7 @@ function checkResetCopy(rom, copied, running) {
 for (const [version, size, call] of [
   ['B', 32], ['Z', 40], ['G', 40], ['H', 40], ['J', 40], ['K', 40], ['N', 40], ['R', 40],
   ['U', 40], ['X', 40], ['D', 44], ['Q', 44], ['2.7', 40], ['2.7', 44, 'dd930200000000'], ['2.7', 44, 'ddc30200000000'],
+  ['2.7', 44, 'ddd00100000000'],
 ]) test(`menu reset permits only native row links, five AC samples and expected reader writes (${version}, ${size} bytes${call ? ', ' + call : ''})`, () => {
   const rom = Buffer.alloc(copyEnd - BASE);
   if (call) rom.write(call, 0x6ea6d003 - BASE, 'hex');
@@ -894,6 +899,7 @@ for (const [version, size, call] of [
   checkResetCopy(rom, copied, running);
   assert.throws(() => checkResetCopy(rom, running, running), /segment-1 reset copy/);
   const ranges = [[0x6ea75000, size, /initial overlay/], [0x6ea75b00, 48, /initial menu/]];
+  if (call === 'ddd00100000000') ranges.push([0x6ea75030, 12, /initial label/]);
   if (version === '2.7') ranges.push([0x6ea71900, 12, /initial bank/]);
   for (const [address, count, reason] of ranges) {
     for (let i = 0; i < count; i++) {

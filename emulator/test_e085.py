@@ -37,17 +37,27 @@ class Reports(unittest.TestCase):
                 digest.return_value.hexdigest.return_value = "unknown"
                 gate.check_camera_faults(bytes(len(main)), image)
                 self.assertEqual(calls, [])
+                digest.return_value.hexdigest.return_value = "42ff492d3be0972fc2f0197577e4c8514d05f18df945f0d035b89ce0e8cd3683"
                 gate.check_camera_faults(main, image)
+                previous = calls.copy()
+                calls.clear()
+                digest.return_value.hexdigest.return_value = "unknown"
+                gate.check_camera_faults(main, image)
+            self.assertEqual(previous, calls[:5] + [calls[-2]])
             self.assertEqual([name for _, _, name in calls], [
                 "E085: peaking follows the positioned TFT image through all nine aspects",
                 "E085: portrait padding cannot close the focus frame",
                 "E085: discard stale marks on a flip and restore full-buffer sampling",
                 "E085 focus: a null native frame during HALF must not hide the MF meter",
                 "E085: ART cannot lose expiry when MOV restores interrupts",
+                "E085 native OSD: counter values, independent switches and stock priority on both buffers",
+                "E085 native OSD: all ten built-ins and SD names match the LCD beside the histogram",
                 "E085: ART, Image Aspect and shutter review with all five aids",
+                "E085: Battery % and Film name have native resolution and shaded edges",
             ])
             self.assertEqual([(var, data) for var, data, _ in calls],
-                             [("E085_POSITION_MAIN", main)] * 5 + [("E085_ART_TRIAL_IMAGE", b"packed")])
+                             [("E085_POSITION_MAIN", main)] * 7 + [("E085_ART_TRIAL_IMAGE", b"packed"),
+                                                                  ("E085_NATIVE_LABELS", b"packed")])
 
     def test_stabiliser_hooks_cannot_be_mixed_with_a_fixed_bypass(self):
         stock = bytearray(0x280000)

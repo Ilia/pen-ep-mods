@@ -149,12 +149,16 @@ def combined_body(main: bytes) -> bool:
 def check_camera_faults(main: bytes, image: Path) -> None:
     # Only the exact six-slot, first ten-slot and on-camera images predate
     # these checks. A broken hook must not select the archived test set.
-    if not combined_body(main) or sha256(image.read_bytes()).hexdigest() in {
+    if not combined_body(main):
+        return
+    digest = sha256(image.read_bytes()).hexdigest()
+    if digest in {
         SIX_SLOT_IMAGE,
         "60adc1fca9e1afd7a30f9878a135e52b275365c2108cdb55d73353b547790ad0",
         "7d67e18a563ea34c76b31ba8ac91b9e1862cf8886ff085699b1bc4a8b1dbdec8",
     }:
         return
+    native = digest != "42ff492d3be0972fc2f0197577e4c8514d05f18df945f0d035b89ce0e8cd3683"
     with tempfile.NamedTemporaryFile(dir=ROOT / "build") as data:
         data.write(main)
         data.flush()
@@ -168,9 +172,19 @@ def check_camera_faults(main: bytes, image: Path) -> None:
         run_replays(Path(data.name), "E085_POSITION_MAIN", {
             "preview-timer.test.mjs": "E085: ART cannot lose expiry when MOV restores interrupts",
         })
+        if native:
+            for name in ("counter values, independent switches and stock priority on both buffers",
+                         "all ten built-ins and SD names match the LCD beside the histogram"):
+                run_replays(Path(data.name), "E085_POSITION_MAIN", {
+                    "overlay-abi.test.mjs": "E085 native OSD: " + name,
+                })
     run_replays(image, "E085_ART_TRIAL_IMAGE", {
         "actions.test.mjs": "E085: ART, Image Aspect and shutter review with all five aids",
     })
+    if native:
+        run_replays(image, "E085_NATIVE_LABELS", {
+            "native-labels.test.mjs": "E085: Battery % and Film name have native resolution and shaded edges",
+        })
 
 
 def controls_trial(main: bytes) -> str:

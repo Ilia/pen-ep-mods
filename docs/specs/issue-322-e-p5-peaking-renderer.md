@@ -1,11 +1,11 @@
 # E-P5 live peaking: colour and sensitivity
 
-**Pinned for a [camera check](../releases/e-p5-v27-peaking-test.md).
-No camera result yet.** BODY 1.Z uses the camera's
-separate line image to colour pairs in the completed live image. This
-avoids interpreting the undocumented four-byte blend format. The E108
-emulator completes image jobs without producing their pixels. It cannot
-establish the real line values, LCD result or hardware timing.
+**BODY 1.Z camera result:** the owner confirmed the colours and Low,
+but reported slower live view than White and missing outline help.
+**BODY 2.A** reduces the colour pass by 518,400 instructions per frame
+and supplies the missing sentences. The [camera check](../releases/e-p5-v27-peaking-test.md)
+compares motion and help text. The emulator completes image jobs
+without producing their pixels or modelling real memory latency.
 
 The first attempt failed at the live effect selector.
 Setting Red High (11) requested White (2) at `0x7E70202A`, but the
@@ -22,7 +22,8 @@ independently of the button and MF Assist.
 | `builds/e-p5-v27-edges.json` at `b58ed04` | `05e48972ed2b1f54f032e3808a71362d2b5de6b1bb71eda036ef281cd80ce8f5` | Unpinned, superseded; failed live routing |
 | `builds/e-p5-v27-edges.json` at `8b6f5dc` | `37bf60e36983375cdf19e5cc7ecbb8d9fefafffb477ce1efb1bff131c22e0a38` | Unpinned, superseded; assumed RGBX |
 | `builds/e-p5-v27-edges.json` at `1622639` | `3926b6535321ad2ccbb0f7eabf9ee5486768c2618cfdd14237ab48ddada9b545` | Unpinned, superseded; required two fixed buffer addresses |
-| `builds/e-p5-v27-edges.json` on `board/322` | `c5325966cfdb58675ecb1d89cf9a1e428d2c97f34f0f92b430df7ec9de439943` | Built and pinned; checks both live allocations |
+| `builds/e-p5-v27-edges.json` at `f1a287b` | `c5325966cfdb58675ecb1d89cf9a1e428d2c97f34f0f92b430df7ec9de439943` | Pinned 1.Z on camera; colours and Low work, slow colour pass and missing help |
+| `builds/e-p5-v27-edges.json` on `board/322` | `b595c4f09541c4d4226725df737265ef478d80cb82e9dcccbb26dab4d87ca348` | Built and pinned 2.A; eight-pair loop and colour-specific help |
 
 Use the [second image window lab](https://github.com/Ilia/pen-ep-mods/blob/13db04c/docs/specs/issue-321-e-p5-second-image.md).
 From this worktree, with an empty `build/lab`, the local MN10300 tools,
@@ -52,9 +53,38 @@ python3 -I '../../research_notes/E-P5 peaking/test_edges.py'
 Skip the builder when reproducing firmware from a saved manifest.
 The builder checks the full MAIN and BODY 1.R manifest digests, links
 the hooks and checks their space before emitting the spec. The current
-spec hashes to `c0c5e62c8087836e1e61feed9185914d3ac2122ddb9742a18c7ced3e0acadcb6`.
+spec hashes to `5f0c026ca91b36b2926ca82bd40fba1ed83a085c62e80491ea2f8ab413c705db`.
 All four BODY 1.Z builds have the same display label. Identify them by
-digest. None contains the BODY 1.Y film bank or SD loader.
+digest. Neither trial includes the BODY 1.Y film bank or SD loader.
+For the 1.Z control, use `git show f1a287b:builds/e-p5-v27-edges.json`
+to save its spec, build that first and keep its output as
+`build/e-p5-v27-edges-1Z-f1a287b` in the worktree before building 2.A.
+
+### Camera findings reproduced on 1.Z
+
+Run the new `guest.test.mjs` on the old packed trial from the code
+directory with `E108_EDGES_IMAGE` set to its absolute path and
+`--test-name-pattern='Peaking Settings|colour pass'`. The help test
+failed on Red: the label and help both used ID `0x7000`. The colour
+pass exceeded the budget of six guest instructions per pair plus
+one per write. Both checks passed on the pinned 2.A image.
+
+* The pointer at `0x7EDE1E70` addresses the help table. It now uses
+  native IDs 2107/2108 for White/Black at every level and private IDs
+  `0x700A`/`0x700B` for the Red/Yellow help. The two English strings
+  follow the original CRLF after “appear”. The packed test reads all
+  twelve help rows and executes the lookup for both new strings.
+  In a separate menu replay the rendered 720×480 panel on 1.Z
+  repeated “Red” below the picker. On 2.A the Red and Yellow panels
+  both showed the complete sentence on two lines without clipping.
+* `paint` checks eight adjacent YC pairs per iteration instead of one.
+  Each row takes 40 iterations and each frame takes 19,200. Both
+  buffers still advance by 614,400 bytes. The colour pass reads every
+  pair, tests both lumas and only stores matching pairs. On flat data
+  the guest count fell from 1,382,519 to 864,119 (37.5%). On solid
+  edge data it fell from 1,536,119 to 1,017,719 (33.7%). These counts
+  include the guards. They measure work in this hook, not a frame-rate
+  increase. White still avoids the scan.
 
 ## Native job and patch
 
@@ -71,7 +101,7 @@ own controls. No spare setting or extra persistent bank is required.
 | `0x7E3AA605` | Live view maps the same groups to 201/202 and hence effects 188/189. |
 | `0x7E213DA2` | Substitute only the two pass-12 pointers during upload, after the cache. The original pointers remain intact. |
 | `0x7E407B94` | After final image completion, check the live packet, effect, task, buffer ownership, geometry and selection before writing colour. |
-| `0x7EA238F3` | Resolve private IDs `0x7000–0x7009`; other labels follow the native lookup. |
+| `0x7EA238F3` | Resolve private IDs `0x7000–0x700B`; other labels follow the native lookup. |
 
 In the observed 640×480 job, the base pass reads `0xB5E08880` and
 writes `0xB5A31400`. Its White and Black curves at `0x7E44F8C0`
@@ -155,10 +185,9 @@ Run from the parent code directory with the lab present:
 ```sh
 MUTATE_EDGES=1 .pen-heavy-tools/heavy.sh firmware/build/node/bin/node --test \
   'firmware-322/research_notes/E-P5 peaking/guest.test.mjs'
-.pen-heavy-tools/heavy.sh firmware/build/node/bin/node --test \
-  'firmware-322/research_notes/E-P5 peaking/replay.test.mjs'
 E108_PRIOR="$PWD/firmware-205/build/e-p5-v27-sd/card/DCOLYMP/E1089999.BIN" \
-  .pen-heavy-tools/heavy.sh firmware/build/node/bin/node --test --test-name-pattern='BODY 1.Y flash' \
+  E108_TRIAL="$PWD/firmware-322/build/e-p5-v27-edges-1Z-f1a287b/card/DCOLYMP/E1089999.BIN" \
+  .pen-heavy-tools/heavy.sh firmware/build/node/bin/node --test \
   'firmware-322/research_notes/E-P5 peaking/replay.test.mjs'
 ```
 
@@ -167,10 +196,12 @@ baselines. Each image starts from defaults and uses the same inputs.
 The test calls the
 native idle `getmodeinfo` formatter and uses `python3 -I
 firmware/camera/pen_camera.py snapshot e-p5` then `check --expect`.
-All 118 reports had 821 rows. The three-image replay produced 114
+All 126 reports had 821 rows. The three-image replay produced 114
 reports: 76 comparisons with stock and 111 within-image checks
-matched. The other four reports compared BODY 1.Y with 1.Z on two
-startup paths. Expected and observed:
+matched. The 38 `edges-*.json` reports also matched their archived
+1.Z counterparts using `pen_camera.py check` with no allowed changes.
+Four more reports cover the 1.Y upgrade and eight cover the 1.Z
+upgrade. Expected and observed:
 
 * English idle and cancelling each picker changed nothing. Enabling
   assist first changed only the first two fields of 571 and 572
@@ -179,8 +210,9 @@ startup paths. Expected and observed:
   and 572 from 0 to 1 in those two fields.
 * Eleven confirmations affected only the first two fields of 570,
   wrapping at 2 on stock and 4 on the menu draft, reaching 12 on
-  this build. In the opposite order all ten new label pointers were
-  read. Returning to White and Off restored the assigned baseline.
+  this build. In the opposite order all ten new label pointers and
+  both new help pointers were read. Returning to White and Off
+  restored the assigned baseline.
 * One writer boot received full banks. Two fresh machines received
   only its flash pages. Ordinary startup retained the confirmed rows.
   Fast startup also copied the selections into field three of 570
@@ -195,7 +227,8 @@ startup paths. Expected and observed:
   and finished YC at the last type 15 acknowledgement. It checked
   lumas 0, 16, 17, 30, 31, 44, 45 and 255, both lanes, the final
   pair and a near-solid frame. The maximum over seven frames per
-  Red/Yellow run ranged from 6.26 to 7.62 ms of emulator time.
+  Red/Yellow run ranged from 4.14 to 4.78 ms of emulator time
+  (previously 6.26–7.62 ms).
   This is not a hardware timing estimate.
 * The isolated guest test compared the entire output against the
   firmware's own colour conversion for both colours at all three
@@ -238,11 +271,17 @@ startup paths. Expected and observed:
   (`daeaeae72051ed1db70b1316d066f516790484a2a547d695a7f6bccb8db10717`).
   It assigned Fn to Peaking, selected ART 1, variant 1 and 3:4, then
   committed those settings to emulated flash. Fresh machines running
-  1.Y and 1.Z received only those flash pages. On each startup path
+  1.Y and 2.A received only those flash pages. On each startup path
   the two reports matched exactly, including rows 47, 111, 271, 363,
   570 and 571. Both saved and live selectors were 100/1 and all
   startup windows were `[9,140,0]`. This checks the saved selection.
-  The standalone 1.Z uses the original ART processing.
+  The standalone 2.A uses the original ART processing.
+* The 1.Z upgrade replay assigned Fn and selected Yellow High in
+  the menu before saving flash. Both 1.Z and 2.A restored setting
+  570 to 12, kept MF Assist off and retained Fn on both startup paths.
+  Fn On/Off left every row unchanged. Each old/new pair matched.
+  The slowest colour pass in seven frames dropped from 6.91 to 4.29
+  ms on fast start and 6.77 to 4.21 ms on ordinary start in the lab.
 
 From `build/lab`, the 14 stock image, frame and peaking tests passed.
 The four peaking routines also passed against the exact packed image
@@ -250,13 +289,13 @@ with the expanded request expectations. MF Assist supplies getter
 returns at native call boundaries; no physical lens ring was simulated.
 The checks include all four restriction bits, disabled assist, adjacent
 effects, reset and recording. The recovery test started from stock
-and separately from BODY 1.Y. Both rejected the damaged update before
-writing firmware and installed the intact 1.Z. The reverse updates
-from 1.Z restored all four blocks of stock and 1.Y respectively.
+and separately from BODY 1.Z. Both rejected the damaged update before
+writing firmware and installed the intact 2.A. The reverse updates
+from 2.A restored all four blocks of stock and 1.Z respectively.
 
 ```sh
 export E108_STILLS_IMAGE="$PWD/build/e-p5-v27-edges/card/DCOLYMP/E1089999.BIN"
-export E108_PRIOR="$PWD/../../../firmware-205/build/e-p5-v27-sd/card/DCOLYMP/E1089999.BIN"
+export E108_PRIOR="$PWD/../e-p5-v27-edges-1Z-f1a287b/card/DCOLYMP/E1089999.BIN"
 python3 -I - <<'PY'
 from pathlib import Path
 p = Path('emulator/e108/peaking.test.mjs')
@@ -285,12 +324,12 @@ From `research_notes/E-P5 peaking`, use the niced two-worker command
 in `pyproject.toml` under `../../../.pen-heavy-tools/heavy.sh`. Use
 the same uv environment for `coverage run --branch --source=build_edges
 -m unittest test_edges` and `coverage json`. The Python builder killed
-405/416. All 11 survivors are equivalent for the hash-locked inputs:
+425/436. All 11 survivors are equivalent for the hash-locked inputs:
 
-* `profiles` 44, 96, 114, 131, 149 and 174 and `spec` 98 and 128
+* `profiles` 50, 102, 120, 157, 169 and 194 and `spec` 98 and 128
   change signedness. The addresses, IDs, counts and ten-bit samples
   fit both types and have identical bytes.
-* `profiles` 51 and `spec` 41 change only codec name case.
+* `profiles` 57 and `spec` 41 change only codec name case.
 * `spec` 113 clamps to index 1 instead of 0. Both stock entries are zero.
 
 An early mutation run corrupted its own scratch assembler source and
@@ -298,26 +337,19 @@ was discarded. The test now rejects unsafe assembler arguments and
 checks case-sensitive names before running the tools. All builder
 functions had 100% coverage. Maximum Python CRAP was 6 counting the
 five branch sites in `spec` recorded by coverage.py. The packed guest
-test executed 170/170 linked instructions and killed 42/42 individual
-conditional branch inversions. Maximum CRAP was 27 in `colour`
-(26 decisions). Combined: 447/458 (97.6%). No function exceeded 30.
+test executed 214/214 linked instructions and killed 49/49 individual
+conditional branch inversions. Maximum CRAP was 25 in `colour`
+(24 decisions). The `paint` loop scored 10. Combined mutation score:
+474/485 (97.7%). No function exceeded 30.
 
 ## Remaining evidence
 
-The native allocator, fill and scaler establish a stronger case for
-YC pairs than for the old RGBX interpretation. The emulator cannot
-show whether the hardware produces the expected luma range on the
-line plane, whether CPU and DMA see the same data in time, or whether
-the camera uses the observed pool and geometry.
-The smallest useful physical check is Red Normal on a
-flat field and a single sharp edge, then Yellow on the same edge.
-Look for a clean background, correct colour and responsive Fn Off
-before continuing. If the result stays White, check real buffer
-addresses and line values before changing thresholds.
+Compare the same pan in White, Red and Yellow over a blank margin
+and fine print. Check the help for complete words in both lines.
+The first trial established visible colour and Low, but the emulator
+cannot establish physical cadence, text clipping or lens behaviour.
 
-For a later authorised camera test compare stock White/Black Normal
-and each colour on a fixed chart, then Low/Normal/High with exposure
-and focus locked. Check weak edges, noise, flat fields, crop boundaries,
-magnification, Fn, real MF Assist, half-press, release, playback and
-power-cycle retention. Inspect RAW and JPEG for marks and verify
-responsive live view. No camera trial or SD deployment has occurred.
+If still outstanding, compare levels with focus and exposure locked,
+then check crop boundaries, magnification, Fn, MF Assist, half-press,
+release, playback and restart. Inspect RAW and JPEG for marks. The
+2.A build has not been written to the card or tested on the camera.

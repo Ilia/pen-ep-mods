@@ -13,7 +13,7 @@ sys.path.insert(0, str(LAB / "research_notes/E-P5 button functions"))
 from build_picker import BASE, Tables
 
 NAME = "e-p5-v27-edges"
-CODE, LABELS, LOW, HIGH = 0x7E126F00, 0x7E127100, 0x7E127800, 0x7E127C00
+CODE, LABELS, LOW, HIGH = 0x7E126F00, 0x7E127200, 0x7E127800, 0x7E127C00
 WHITE = 0x7E4500C0
 SITES = dict(button=(0x7E9FC17F, 10), assist=(0x7EA07544, 8), live=(0x7E3AA605, 13),
              curve=(0x7E213DA2, 8), colour=(0x7E407B94, 8), label=(0x7EA238F3, 5))
@@ -40,6 +40,8 @@ def profiles(t):
     # both dimensions in one byte rather than reusing an unrelated row.
     names = ["Red", "Yellow"] + [f"{c} {level}" for level in ("Low", "High")
                                  for c in ("White", "Black", "Red", "Yellow")]
+    names += [f"The subject outline will appear\r\n{colour} when peaking is running."
+              for colour in ("red", "yellow")]
     labels = bytearray(4 * len(names))
     for i, name in enumerate(names):
         labels[i*4:i*4+4] = pack("<I", LABELS + len(labels))
@@ -50,8 +52,12 @@ def profiles(t):
     t.edit(0x7E54A788, pack("<I", values), "Peaking value list")
     for addr in (0x7E54A790, 0x7EDA19E6, 0x7EDE1E68):
         t.edit(addr, pack("<H", 12), "Peaking count")
-    rows = b"".join(pack("<IH16xH", i+3, 0x7000+i, 4) for i in range(10))
-    for addr in (0x7EDA1A14, 0x7EDE1E6C, 0x7EDE1E70):
+    # The third list supplies help, not the picker label. Reuse the
+    # native White/Black translations at both additional sensitivities.
+    help_ids = (0x700A, 0x700B, 2107, 2108) * 2 + (0x700A, 0x700B)
+    label_ids = range(0x7000, 0x700A)
+    for addr, ids in ((0x7EDA1A14, label_ids), (0x7EDE1E6C, label_ids), (0x7EDE1E70, help_ids)):
+        rows = b"".join(pack("<IH16xH", i+3, text, 4) for i, text in enumerate(ids))
         source, = t.read(addr, "I")
         target = t.extend(source, 48, rows, "Peaking choices")
         t.edit(addr, pack("<I", target), "Peaking list pointer")
@@ -63,9 +69,9 @@ def spec(main, parent):
     if sha256(parent).hexdigest() != "84b679e5130f1698d37327e34ca141f365cc1b556828b0a42318f739d8a11781":
         raise ValueError("expected BODY 1.R")
     image = json.loads(parent)
-    image.update(name=NAME, description="#322: BODY 1.Z, E-P5 live peaking colour and sensitivity camera trial.",
-                 sha256="c5325966cfdb58675ecb1d89cf9a1e428d2c97f34f0f92b430df7ec9de439943")
-    image["ops"][0].update(new="1.Z\0".encode("utf-16le").hex(), note="BODY 1.Z")
+    image.update(name=NAME, description="#322: BODY 2.A, E-P5 faster peaking colour pass and outline help.",
+                 sha256="b595c4f09541c4d4226725df737265ef478d80cb82e9dcccbb26dab4d87ca348")
+    image["ops"][0].update(new="2.A\0".encode("utf-16le").hex(), note="BODY 2.A")
     t = Tables(main, image["ops"])
     profiles(t)
     code, symbols = assemble()

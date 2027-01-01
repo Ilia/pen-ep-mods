@@ -137,13 +137,13 @@ function reverse(file, image, count) {
   keys(lab, `MENU UP UP RIGHT DOWN RIGHT RIGHT RIGHT ${down(8)}OK MENU MENU`);
   keys(lab, `DOWN DOWN RIGHT ${down(12)}`.trim());
   const labels = new Set();
-  setWatchpoints([{ lo: 0x7e127100, hi: 0x7e127128, kind: 1, id: 0 }], {
+  setWatchpoints([{ lo: 0x7e127200, hi: 0x7e127230, kind: 1, id: 0 }], {
     log({ addr }) { labels.add(addr); },
   });
   try {
     keys(lab, `RIGHT ${down(11)}OK`);
   } finally { setWatchpoints([], null); }
-  if (image === 'edges') assert.deepEqual(labels, new Set(Array.from({ length: 10 }, (_, i) => 0x7e127100 + i*4)));
+  if (image === 'edges') assert.deepEqual(labels, new Set(Array.from({ length: 12 }, (_, i) => 0x7e127200 + i*4)));
   const picked = checkpoint(lab, image, 'first-colour', count, 0, reports + image + '-assigned.json',
     [pick(1, count)], 2);
   keys(lab, `MENU UP UP UP RIGHT ${down(6)}RIGHT DOWN RIGHT DOWN OK`);
@@ -442,7 +442,7 @@ function capture(file, image) {
   checkpoint(lab, image, 'shot', value, 0, active, [], 1);
 }
 
-const candidateDigest = 'c5325966cfdb58675ecb1d89cf9a1e428d2c97f34f0f92b430df7ec9de439943';
+const candidateDigest = 'b595c4f09541c4d4226725df737265ef478d80cb82e9dcccbb26dab4d87ca348';
 for (const [image, file, count, digest] of [
   ['stock', stock, 2, 'cc59a4e13b3bf6c46405bd396975cb9c93a7634b7a4a36822259b1fc498b5cfd'],
   ['colours', packed('colours'), 4, 'fd9999ba2ceca801b3bf5ccdbdd419fc997a2a117a12438f931ca71a196c2799'],
@@ -478,6 +478,36 @@ if (prior) test('BODY 1.Y flash: retain ART 1, variant and portrait framing', ()
       assert.deepEqual(rows[570], colour(1));
       assert.deepEqual(rows[571], off);
       if (name === 'edges') compare(prefix + 'prior.json', prefix + 'edges.json', []);
+    }
+  }
+});
+
+const trial = process.env.E108_TRIAL;
+if (trial) test('BODY 1.Z flash: Yellow High and Fn survive the help and speed update', () => {
+  assert.equal(createHash('sha256').update(readFileSync(trial)).digest('hex'),
+    'c5325966cfdb58675ecb1d89cf9a1e428d2c97f34f0f92b430df7ec9de439943');
+  assert.equal(createHash('sha256').update(readFileSync(packed('edges'))).digest('hex'), candidateDigest);
+  mkdirSync(reports, { recursive: true });
+  const lab = boot(trial);
+  keys(lab, english);
+  keys(lab, `MENU UP UP RIGHT DOWN RIGHT RIGHT RIGHT ${down(8)}OK MENU MENU`);
+  keys(lab, `DOWN DOWN RIGHT ${down(12)}RIGHT ${down(11)}OK MENU MENU`);
+  const flash = commit(trial, lab);
+  for (const fast of [true, false]) {
+    const prefix = reports + (fast ? 'trial-fast-' : 'trial-ordinary-');
+    for (const [name, file] of [['old', trial], ['new', packed('edges')]]) {
+      const restored = boot(file, { flash: structuredClone(flash) }, fast);
+      assert.equal(restored.e.r16(0x6042bb98), 572);
+      const path = prefix + name;
+      const rows = snapshot(restored, path, 2, 0, 1);
+      assert.deepEqual(rows[570], colour(12, fast));
+      assert.deepEqual(rows[571], off);
+      toggle(restored, 12, true);
+      snapshot(restored, path + '-off', 2, 0, 1);
+      compare(path + '.json', path + '-off.json', []);
+      if (name === 'new') {
+        for (const end of ['.json', '-off.json']) compare(prefix + 'old' + end, path + end, []);
+      }
     }
   }
 });

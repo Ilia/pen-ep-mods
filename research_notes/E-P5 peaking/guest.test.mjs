@@ -13,8 +13,8 @@ import { initMemory, addRegion, DRAM_OFF, K_RAM, dbgWrite, dbgRead, st8, st16, s
   from '../../build/lab/third_party/om-emu/emu/src/core/mem.mjs';
 
 const build = fileURLToPath(new URL('../../build/lab/build/', import.meta.url));
-const file = build + 'e-p5-v27-edges/card/DCOLYMP/E1089999.BIN';
-const main = readBin(file, 'E108').rom;
+const file = process.env.E108_EDGES_IMAGE || build + 'e-p5-v27-edges/card/DCOLYMP/E1089999.BIN';
+const main = Buffer.from(readBin(file, 'E108').rom);
 const base = 0x7e101020, setting = 0x6042e4cd, job = 0x60202000, mode = job + 128;
 const line = 0xb5bba900, length = 640 * 480 * 2, output = 0xb5e08880, sp = job + 1024;
 const task = job + 256;
@@ -80,8 +80,10 @@ function curves() {
 
 function labels() {
   const names = ['Red', 'Yellow', 'White Low', 'Black Low', 'Red Low', 'Yellow Low',
-    'White High', 'Black High', 'Red High', 'Yellow High'];
-  for (let i = -1; i <= 10; i++) {
+    'White High', 'Black High', 'Red High', 'Yellow High',
+    'The subject outline will appear\r\nred when peaking is running.',
+    'The subject outline will appear\r\nyellow when peaking is running.'];
+  for (let i = -1; i <= names.length; i++) {
     begin(0x7ea238f3, 1);
     R[SP] -= 8;
     R[2] = 0x1c000 + i*4;
@@ -90,11 +92,34 @@ function labels() {
     stop(job);
     if (names[i]) {
       const name = Buffer.from(names[i] + '\0', 'utf16le');
-      assert.ok(R[4] >= 0x7e127128 && R[4] + name.length <= 0x7e1271e2);
+      assert.ok(R[4] >= 0x7e127230 && R[4] + name.length <= 0x7e1273e8);
       assert.ok(name.equals(dbgRead(R[4], name.length)));
     } else assert.equal(R[4], 0x12345678);
   }
 }
+
+test('Peaking Settings: each choice has its own colour help, separate from the name', () => {
+  load();
+  const table = addr => main.readUInt32LE(addr - base) - base;
+  const help = table(0x7ede1e70);
+  for (let i = 0; i < 12; i++) {
+    const id = main.readUInt16LE(help + i*24 + 4);
+    assert.equal(main.readUInt32LE(help + i*24), i+1);
+    assert.notEqual(id, main.readUInt16LE(table(0x7ede1e6c) + i*24 + 4));
+    if (i % 4 < 2) {
+      assert.equal(id, 2107 + i%4); // retain the localised Olympus strings
+      continue;
+    }
+    const colour = i%4 === 2 ? 'red' : 'yellow';
+    begin(0x7ea238f3, 1);
+    R[SP] -= 8;
+    R[2] = id*4;
+    R[4] = job;
+    stop(job);
+    const text = `The subject outline will appear\r\n${colour} when peaking is running.\0`;
+    assert.equal(Buffer.from(dbgRead(R[4], text.length*2)).toString('utf16le'), text);
+  }
+});
 
 // Execute the firmware's own RGB fill up to (but excluding) allocation.
 function nativePair(green) {
@@ -133,6 +158,7 @@ function render(v, effect, damaged = -1, invalid = null) {
   const headers = [line, output].map(p => Buffer.from(dbgRead(p - 64, 64)));
   const before = Buffer.from(dbgRead(job, 320));
   stop(0x7e407b9c);
+  const cost = S.insns;
   assert.deepEqual([R[0], R[2], R[3], R[4], R[6], R[7], R[SP]],
     [damaged === 0 ? 6 : 2, mode + 2, task, job, task + 32, mode, sp]);
   assert.ok(before.equals(dbgRead(job, 320)));
@@ -146,7 +172,23 @@ function render(v, effect, damaged = -1, invalid = null) {
     }
   }
   assert.ok(data.equals(dbgRead(output - 4, data.length)), `YC ${v}/${effect}/${damaged}`);
+  return cost;
 }
+
+test('colour pass: average under six instructions per pair plus actual writes', () => {
+  load();
+  const saved = Buffer.from(source);
+  const counts = [];
+  try {
+    for (const fill of [0, 255]) {
+      source.fill(fill, 4, length + 4);
+      counts.push(render(3, 188));
+    }
+  } finally { saved.copy(source); }
+  console.log('flat/dense guest instructions', counts);
+  assert.ok(counts[0] < 6*length/4);
+  assert.ok(counts[1] < 7*length/4);
+});
 
 function rendering() {
   assert.deepEqual([nativePair(0), nativePair(255)], [0xff4c544c, 0x94e100e1]);
@@ -216,13 +258,14 @@ if (process.env.MUTATE_EDGES) test('invert each linked conditional branch indivi
     if (op === 'bra') continue;
     assert.ok(op in invert, op);
     const pc = parseInt(hex, 16);
-    const check = pc < 0x7e126f62 ? activation : pc < 0x7e126f9f ? curves : pc < 0x7e1270c9 ? rendering : labels;
+    const check = pc < 0x7e126f62 ? activation : pc < 0x7e126f9f ? curves :
+      pc >= 0x7e1270ae && pc < 0x7e1270c9 ? labels : rendering;
     count++;
     st8(pc, invert[op]);
     try { check(); survivors.push(hex); }
     catch (e) { if (!(e instanceof assert.AssertionError)) throw e; }
     finally { st8(pc, main[pc - base]); }
   }
-  assert.equal(count, 42);
+  assert.equal(count, 49);
   assert.deepEqual(survivors, []);
 });

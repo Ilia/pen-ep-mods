@@ -1,9 +1,14 @@
-# E-P5 BODY 1.Z · focus peaking camera check
+# E-P5 BODY 2.A · peaking speed and help check
 
-**One update, one target.** Start with Red on a plain surface next to
-sharp black text. Stop if the whole picture changes colour, edges stay
-white, the image stalls or Fn cannot turn peaking off. Report what you
-see before trying another build.
+**BODY 1.Z camera result:** the owner confirmed the colours and Low.
+Red/Yellow live view was slower than White. The new choices lacked
+the outline explanation. BODY 2.A targets these two findings.
+
+**Checked on the computer, not on a camera:** the help records now
+resolve to the full sentences. The colour pass executes 518,400 fewer
+CPU instructions per frame with the same output on test data. The
+emulator cannot measure real display cadence or check text clipping
+on the camera.
 
 This is a standalone peaking trial. It uses the original Olympus ART
 effects. The BODY 1.Y films and `LOOKS` overrides will be unavailable
@@ -14,19 +19,19 @@ during the trial. Leave the recipe files alone.
 1. Charge the battery. Note the current settings, Fn assignment and
    MF Assist state. Choose Natural, 4:3, single shot and RAW+JPEG.
    Check playback, live view and autofocus.
-2. In Custom Menu B → Button Function assign Peaking to Fn. In D →
-   Peaking Settings, compare White and Black on the same text and
-   blank margin. Leave White selected and peaking off. If possible
-   take a phone photo of the display for comparison.
+2. Keep Peaking assigned to Fn (Custom Menu B → Button Function).
+   Before updating, pan slowly across a page of text using plain
+   White, then plain Red. If possible, film the screen with a phone
+   so you can compare the same movement after updating.
 3. Only after the owner authorises the SD write, use
    `build/e-p5-v27-edges/card/DCOLYMP/E1089999.BIN` as
    `DCOLYMP/E1089999.BIN`. Check existing files first, verify the
-   updater after a read-only remount and eject. Older experiments
-   also display 1.Z. Use the digest to identify the file.
+   updater after a read-only remount and eject.
 
 | Updater | SHA-256 |
 |---|---|
-| Peaking trial 1.Z | `c5325966cfdb58675ecb1d89cf9a1e428d2c97f34f0f92b430df7ec9de439943` |
+| Peaking update 2.A | `b595c4f09541c4d4226725df737265ef478d80cb82e9dcccbb26dab4d87ca348` |
+| Previous peaking trial 1.Z | `c5325966cfdb58675ecb1d89cf9a1e428d2c97f34f0f92b430df7ec9de439943` |
 | Previous 1.Y | `daeaeae72051ed1db70b1316d066f516790484a2a547d695a7f6bccb8db10717` |
 | Olympus 1.8 | `cc59a4e13b3bf6c46405bd396975cb9c93a7634b7a4a36822259b1fc498b5cfd` |
 
@@ -34,19 +39,24 @@ Insert the card with power off. Hold OK and switch on. Wait for the
 steady front lamp followed by the regular completion blink. If the
 blink is rapid or completion is unclear, keep power connected and
 report the pattern. After completion, switch off, wait five seconds,
-release OK and start normally. Check BODY **1.Z**, retained settings,
+release OK and start normally. Check BODY **2.A**, retained settings,
 Fn, autofocus, live view and playback.
 
-## First check: does the colour reach the screen?
+## Two checks on the same page of text
 
-Use manual focus and fixed exposure. Keep the camera still. In D →
-Peaking Settings select **Red** (plain names mean Normal). Press Fn,
-focus through the text and press Fn again. Look for red outlines that
-follow focus, a clear blank margin and an immediate return to live
-view. Repeat with **Yellow**. A short phone video of this check is
-more useful than a saved photo for diagnosing a display problem.
+1. In Custom Menu D → Peaking Settings, show the help as you did
+   for White. Highlight **Red**, **Yellow Low** and **Red High**.
+   Check for “The subject outline will appear red when peaking is
+   running.” or the corresponding yellow sentence. Check for a
+   missing last word or clipped letters. White and Black should
+   still have their original help.
+2. Use manual focus and fixed exposure. Compare the same slow pan
+   using plain White, Red and Yellow. Try both the blank margin and
+   dense text. Is colour as smooth as White, better than 1.Z but still
+   slower, or unchanged? Check that outlines follow focus and that
+   Fn turns them off promptly. Stop if the camera stalls.
 
-## If both colours work
+## Remaining checks if not already done
 
 1. Keep focus and exposure fixed. Include fine print or fabric and
    a faint edge. Compare Low → Normal → High for Red, Yellow, White

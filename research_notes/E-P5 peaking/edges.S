@@ -169,29 +169,38 @@ tint:
 2:	mov (12,a0),a0
 	mov a1,a2
 	add 0x96000,a2
-pair:
-	mov (a0),d0
-	and 0x00ff00ff,d0
-	add d2,d0
-	btst 0x01000100,d0
-	beq next
-	mov d1,(a1)
-next:
-	inc4 a0
-	inc4 a1
-	cmp a2,a1
-	bne pair
-	mov a3,d2
-	add 2,d2
-	jmp resume
+	jmp paint
 
-/* Private IDs are used only by the ten added menu choices. */
+/* Private IDs cover ten menu names and the two new help strings. */
 label:
 	cmp 0x1c000,d2
 	blt original
-	cmp 0x1c028,d2
+	cmp 0x1c030,d2
 	bge original
 	mov labels-0x1c000,a0
 original:
 	mov (d2,a0),a0
 	ret [d2],8
+
+/* Tail routine. A 640-pixel row has exactly 40 groups. Keep every
+   luma test and only write the pairs that meet the threshold. */
+paint:
+pair:
+	.irp offset,0,4,8,12,16,20,24,28
+	mov (\offset,a0),d0
+	and 0x00ff00ff,d0
+	add d2,d0
+	btst 0x01000100,d0
+	beq 1f
+	mov d1,(\offset,a1)
+1:
+	.endr
+	add 32,a0
+	add 32,a1
+	cmp a2,a1
+	beq 2f
+	jmp pair
+2:
+	mov a3,d2
+	add 2,d2
+	jmp resume

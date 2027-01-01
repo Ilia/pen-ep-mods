@@ -7,9 +7,10 @@ The card received `42ff492d` without `LOOKS`. The previous build
 `7d67e18a` also displays 2.7. Keep IS OFF, English and RAW + JPEG.
 
 **Camera results:** Both Fn buttons, Zebra, peaking levels, peaking
-colours, Battery % and Film name work. The owner confirmed that peaking
-now stays aligned after Image Aspect changes. The Battery % and Film
-name lettering still looks jagged. ART stability over time remains open.
+colours, Battery % and Film name work. On `42ff492d` the owner confirmed
+that Focus meter works and peaking stays aligned after Image Aspect changes.
+The Battery % and Film name lettering still looks jagged.
+ART stability over time remains open.
 If ART becomes unstable, note the slot, elapsed time, last action and
 whether only the picture stops or the buttons stop responding too.
 If it recovers, note roughly how long that takes.
@@ -37,9 +38,8 @@ Zebra on a bright edge at 3:2, 16:9 and 3:4, then return to 3:2.
 At 3:4, check that moving detail outside the frame does not
 close the focus rectangle on a blank subject.
 
-1. Without `LOOKS`, use A, 3:2 and ORANGE & TEAL for any remaining
-   [focus checks](#body-1d-smooth-focus-frame). Check Face Priority
-   returns in AF.
+1. Without `LOOKS`, switch from MF to AF and check that Face Priority
+   returns to its original setting.
 2. At 65:24 open Picture Mode via Fn, check for the grey block, select
    Muted and check the aspect. Restart and check both Fn assignments and
    aid settings. Compare [Min shutter below the ISO limit](#body-1g-camera-sequence).

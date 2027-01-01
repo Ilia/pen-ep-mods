@@ -53,7 +53,9 @@ static unsigned percentage(void)
     return battery.percent;
 }
 
-#ifdef FRAME_METER
+#ifdef NATIVE_LABELS
+/* DISPLAY publishes percent_visible after checking the full-size OSD. */
+#elif defined(FRAME_METER)
 static void draw_percent(word plane, unsigned value)
 {
     /* Align the ink with MF and ISO, below any lingering stock icon. */

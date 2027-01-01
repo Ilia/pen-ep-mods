@@ -53,9 +53,93 @@ active directory. The ready mask for all ten files is `0x3FF`.
 
 | Spec | Firmware SHA-256 | State |
 |---|---|---|
+| `builds/e-p3-v27-ten-native.json` | `cdeb06eb79930c5d50f46834a751115594af7be117a0297db1b9627a1945c5c1` | Local full-resolution label trial. Rejected by the M-mode timing check. |
 | `builds/e-p3-v27-ten-position.json` | `42ff492d3be0972fc2f0197577e4c8514d05f18df945f0d035b89ce0e8cd3683` | Camera trial: peaking alignment passed. ART stability and SD looks pending. |
 | `builds/e-p3-v27-ten-count.json` | `7d67e18a563ea34c76b31ba8ac91b9e1862cf8886ff085699b1bc4a8b1dbdec8` | Earlier camera trial without LOOKS: ART instability and displaced peaking after aspect changes. |
 | `builds/e-p3-v27-ten.json` | `60adc1fca9e1afd7a30f9878a135e52b275365c2108cdb55d73353b547790ad0` | Emulator passed. Superseded (`89776df`), 1.H controls. |
+
+### Full-resolution Battery % and Film name
+
+The owner saw jagged text on `42ff492d`. `emulator/e085/native-labels.test.mjs`
+reproduced it: 100% and LEICA M each had only three tones over neutral
+video. The same LCD crops now have seven, including the scene. The
+[camera sheet](../releases/e-p3-v2.7-test.md#grouped-camera-trials)
+covers the real LCD colours, shape and timing.
+
+Use stock E085 1.6, the MN10300 toolchain under `build/toolchain`, the
+installed `e-p3-v27-ten-position.json` spec and the local emulator:
+
+```sh
+python3 -I tools/fetch.py e-p3
+python3 -I "research_notes/E-P3 live view/ten_native.py" builds/e-p3-v27-ten-native.json
+../.pen-heavy-tools/heavy.sh python3 -I tools/make.py builds/e-p3-v27-ten-native.json
+```
+
+The builder checks stock, the parent spec, the language block and the
+font headers. It checks the unused bytes and the displaced instruction,
+rejects overlap, verifies the repack and checks the image hash. The
+spec SHA-256 is `69fde7555be75b751048ba074e5e855e1762d460c894fd1ae2826b2c87d990e8`.
+The decoded MAIN SHA-256 is `e0f37ff455ada82b8926f822ab43decb094d7dc1d1e2b0d209bc78928fca0edd`.
+
+`native_font.py` reads the unscaled 17 × 28 counter images 700–707,
+726 and 728 and the English format-9 font in resource 42. It fits
+the letters and percent sign to the counter height and adds a narrow
+outline. It packs three bits per pixel into three words per column.
+The index occupies `0x6EA6CD80`, digits and % start at `0x6EA74700`
+after the reader and letters at `0x6EA7C800` after the Fn directory.
+All ten picker names fit beside the histogram. Diorama, Gentle Sepia
+and Dramatic Tone still have no shooting label unless a file supplies
+one. Wider names split after eight characters. The SD name limit is
+still 15.
+
+MOV prepares a pair of tiles per marks buffer in `0x6EAB4800–0x6EABA04F`.
+Each pair holds 72 × 28 pixels for the percentage and 172 × 54 for
+the film name. The tiles take 22,608 bytes in total.
+Peaking, Zebra and the meter stay on img3. At `0x6E89068D` DISPLAY
+runs the label hook at `0x6EA77020` after uploading the native palette
+and before releasing its hold. It replays the load of `0x6034CBE8`
+and resumes at `0x6E890693`. The displayed img3 buffer selects the
+matching tiles. The hook checks both lower GUI layers and the full-size
+896-byte-pitch OSD. The counter's entries 4–6 and 16–18 are mirrored
+in normally transparent entries 248–253 so it can erase its own ink
+without clearing a new stock icon. Only the two known OSD buffers are
+eligible. The emulator cannot establish hardware palette readback,
+cache behaviour or the time available before scan-out.
+
+#### First trial: idle DISPLAY timing
+
+On `cdeb06eb` the all-aid test followed ten ART slots, three saves
+and the return to Natural. It saw 1,679 frame changes in 14 two-second
+windows. The longest interval was 18.49 ms. The staging run then
+stopped on default Fn assignments in M, with both labels off. At zero
+delay all 14 key screens and all 40 exposure readings matched stock.
+The icons faded at sample 26 instead of 24 (100 ms intervals, counting
+from zero). Stock at +17 ms matched those later samples but differed
+on the seventh key screen. No single stock replay at 0–17 ms matched
+the complete sequence. The check rejected this build. It did not go
+to the camera.
+
+#### Settings: full-resolution labels versus the installed build
+
+`cdeb06eb` matched `42ff492d` at all 30 paired checkpoints. The reader
+compared all five values in 616 rows on 60 reports. Getters 7040–7045
+also matched. Without `LOOKS` the 16 pairs covered switching the aids
+individually, cancellation and a flash-only restart. With all ten files
+the 14 pairs covered every slot, reversing a selection and restarting
+from flash. Both builds selected mask `0x3FF` on both boots. The
+[expected changes within each run](#settings-1q-versus-the-combined-build)
+remained the same. The LCD tests run separately because printing a
+report changes emulator timing.
+
+```sh
+export PEN_CAMERA=../firmware/camera/pen_camera.py
+export E085_SETTINGS_BASELINE=build/e-p3-v27-ten-position/card/DCOLYMP/E0859999.BIN
+candidate=build/labels-trial.bin  # local repack matching the full firmware hash above
+E085_MENU_IMAGE="$candidate" E085_TEN_BASELINE=1 E085_TEN_IMAGE="$candidate" \
+  build/node/bin/node --test --test-concurrency=1 --test-reporter=tap \
+  --test-name-pattern='Zebra settings match|all ten SD looks preserve' \
+  emulator/e085/custom-menu.test.mjs emulator/e085/mist-settings.test.mjs
+```
 
 ### Positioned aids and ART timer
 

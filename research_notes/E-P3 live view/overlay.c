@@ -57,7 +57,9 @@ static int displayed(void)
 }
 
 /* Stock white (1), black (4). Never borrow green or orange. */
-#ifdef FRAME_METER
+#ifdef NATIVE_LABELS
+#include "native_labels.h"
+#elif defined(FRAME_METER)
 #include "caption.h"
 #else
 static void letter(volatile byte *out, unsigned c)
@@ -200,7 +202,7 @@ void prepare(void)
 #ifdef WITH_BATTERY
     key |= percent << 24;
 #endif
-#ifdef FRAME_METER
+#if defined(FRAME_METER) && !defined(NATIVE_LABELS)
     /* Invalidate a cached name even if only the stock display changed. */
     int blocked = slot != 10 && obstructed();
     key |= (word)blocked << 15;
@@ -238,13 +240,15 @@ void prepare(void)
     marks.config = config;
 #endif
 #ifdef WITH_METER
-#ifdef FRAME_METER
+#ifdef NATIVE_LABELS
+    prepare_labels(plane, key, slot == 10 ? 0 : name + 16 * slot);
+#elif defined(FRAME_METER)
     label(plane, slot == 10 ? 0 : name + 16 * slot, blocked);
 #else
     label(plane, slot == 10 ? 0 : name + 16 * slot);
 #endif
     if (gauge) draw_meter(plane, gauge - 1);
-#ifdef WITH_BATTERY
+#if defined(WITH_BATTERY) && !defined(NATIVE_LABELS)
     if (percent) draw_percent(plane, percent);
 #endif
 #else
@@ -311,7 +315,9 @@ word choose(word stock)
 #ifdef WITH_MARKS
     palette(out == stock ? 0 : marks.config);
 #endif
+#ifndef NATIVE_LABELS
     percent_visible = out != stock && (previous >> 24) != 0;
+#endif
     return out;
 }
 #endif

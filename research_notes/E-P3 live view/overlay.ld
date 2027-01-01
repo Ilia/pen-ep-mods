@@ -20,6 +20,7 @@ after_tick = 0x6e734376;
 get_source = 0x6e734fcb;
 get_class = 0x6e86b820;
 after_mark = 0x6ebc88cb;
+after_labels = 0x6e890693;
 SECTIONS {
     .figures 0x6ea6cd80 : { *(.figures) }
     ASSERT(SIZEOF(.figures) <= 0x280, "E085 digits overlap the MOV hook")
@@ -28,6 +29,8 @@ SECTIONS {
     ASSERT(. <= 0x6ea71000, "E085 overlay overlaps the menu hooks")
     .bracket 0x6ea6de00 : { *(.bracket) *(.held) *(.widths) }
     ASSERT(SIZEOF(.bracket) <= 0x200, "E085 bracket hook overlaps aspect icons")
+    .osd 0x6ea77020 : { *(.osd_entry) *(.osd) }
+    ASSERT(SIZEOF(.osd) <= 0x7e0, "E085 labels overlap film parameters")
     .mutable : { *(.data*) *(.bss*) *(COMMON) }
     ASSERT(SIZEOF(.mutable) == 0, "unexpected overlay state")
 }

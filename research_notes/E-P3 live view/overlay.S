@@ -119,3 +119,18 @@ no_native:
 withdrawn:
 	jmp skip_frame
 #endif
+
+#ifdef NATIVE_LABELS
+	/* After the stock palette upload, before DISPLAY releases its hold.
+	   The caller returns with retf. Restore its MDR and displaced load. */
+	.section .osd_entry,"ax"
+	add -16,sp
+	mov mdr,d0
+	mov d0,(12,sp)
+	call _publish_labels,[],0
+	mov (12,sp),d0
+	mov d0,mdr
+	add 16,sp
+	mov (0x6034cbe8),d0
+	jmp after_labels
+#endif

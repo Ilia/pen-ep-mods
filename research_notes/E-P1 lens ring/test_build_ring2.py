@@ -104,7 +104,7 @@ def test_new_bytes_are_ff_in_stock_and_v25_and_no_other_build_writes_them(built)
             n = len(o["new"]) // 2 if "new" in o else sum(len(x["hex"]) // 2 if "hex" in x else x["length"] for x in o["parts"])
             if o["block"] == 0 and off(o) < claim.stop and off(o) + n > claim.start:
                 writers.setdefault(p.stem, []).append(o)
-    assert set(writers) == {"e-p1-v27-ringprobe", "e-p1-v27-probe1", "e-p1-v27-ringprobe3", "e-p1-v27-ringprobe5", "e-p1-v27-ringprobe5b"}          # the same probe (probe1 = ringprobe + memprobe, probes 3 and 5 = this one's successors): nobody else
+    assert set(writers) == B.FAMILY - {"e-p1-v27-ringprobe2"}
     v1ring = [o for o in V1["ops"] if off(o) in (RING_OFF, 0x1AC3A0)]
     assert writers["e-p1-v27-ringprobe"] == v1ring and all(o in v1ring for o in writers["e-p1-v27-probe1"])
 
@@ -116,7 +116,9 @@ def test_check_places_lets_only_the_family_share_the_claim(built):
     for name in ("e-p1-v26-fl08.json", "e-p1-v27-ringprobe4.json", "x.json"):
         with pytest.raises(AssertionError, match="writes in the #117 claim"):
             B.check_places(ops, {name: other})
-    assert B.FAMILY == {"e-p1-v27-ringprobe", "e-p1-v27-ringprobe2", "e-p1-v27-ringprobe3", "e-p1-v27-ringprobe5", "e-p1-v27-ringprobe5b", "e-p1-v27-probe1"}
+    assert B.FAMILY == {"e-p1-v27-ringprobe", "e-p1-v27-ringprobe2", "e-p1-v27-ringprobe3",
+                        "e-p1-v27-ringprobe5b", "e-p1-v27-probe1", "e-p1-v27-ringprobe27", "e-p1-v27-ringprobe28", "e-p1-v27-ringprobe29",
+                        *(f"e-p1-v27-ringprobe{n}" for n in range(5, 26))}
 
 
 def test_merge_ops_shift(built):
@@ -129,7 +131,7 @@ def test_merge_ops_shift(built):
 
 
 def test_variants_table():
-    assert set(B.VARIANTS) == {"ringprobe", "ringprobe2", "ringprobe3", "ringprobe5"}
+    assert set(B.VARIANTS) == {"ringprobe", "ringprobe2", "ringprobe3", "ringprobe27", "ringprobe28", "ringprobe29", *(f"ringprobe{n}" for n in range(5, 26))}
     v1, v2 = B.VARIANTS["ringprobe"], B.VARIANTS["ringprobe2"]
     assert (v1["name"], v1["pin"], v1["asm"], v1["ring"], v1["ld"]) == ("e-p1-v27-ringprobe", False, (), "ring.c", "ring.ld")
     assert (v2["name"], v2["pin"], v2["asm"], v2["ring"], v2["ld"]) == ("e-p1-v27-ringprobe2", True, ("ringcmd",), "ring2.c", "ring2.ld")

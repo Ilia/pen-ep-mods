@@ -1,11 +1,467 @@
 # Spec: issue #117 (CT-11) lens focus-by-wire ring as aperture control, builds `e-p1-v26-ringprobe` then `e-p1-v26-ringav`
 
-Issue: https://github.com/Ilia/pen-ep-mods/issues/117 (CT-11). Written 2026-12-08 from static research. Nothing here is built or camera-tested.
+Issue: https://github.com/Ilia/pen-ep-mods/issues/117 (CT-11). Original proposal 2026-12-08; see build table for results.
 Labels: **V** read from the bytes (address given) or from a verified repo note (cited), **I** inferred, **U** needs a camera measurement or an owner choice.
 Block 0 runtime base 0x6F191420; block-0 offset = address - 0x6F191420. Stock = `firmware/OLY_E_068_1402_0000_0000.BIN`.
 "Decide before build" items (section 9) are open choices, not guesses: the implementer settles each one with the owner first.
 
-## Parked 2026-12-10: no way to read the ring in AF without the lens moving focus
+## 2026-12-20 — programmable rings across lenses
+
+**Owner goal:** assign the focus ring on any focus-by-wire lens to other
+camera functions. The first example is turning one way to open the aperture
+and the other to close it. Configure this on the body through FOCUS RING
+per P/A/S/M mode, with direction and optional magnification. Preserve AF
+and normal MF / S-AF+MF. Focus must stay put throughout an exposure turn.
+
+**The original 17mm 1.1 changed aperture both ways while staying in focus.**
+The [single-step trials](../releases/e-p1-v2.7-ringprobe16-test.md#camera-results--2026-12-20)
+led to [live turns after a pause](../releases/e-p1-v2.7-ringprobe19-test.md#camera-results--2026-12-20)
+and [48 calls across two windows in one boot](../releases/e-p1-v2.7-ringprobe20-test.md#camera-results--2026-12-20).
+After sleep, [P → A restored control without a power cycle](../releases/e-p1-v2.7-ringprobe22-test.md#camera-observations--2026-12-20).
+[Probe 23 recovered automatically](../releases/e-p1-v2.7-ringprobe23-test.md#camera-observation--2026-12-22)
+after a half-press and after each of two photographs in A.
+A common solution must work on a lens without
+a clutch or the 17mm's private capabilities. Neither lens exposed direction
+in ordinary S-AF status. The E-M1 distinguishes a focus-movement notification,
+an MF clutch setting and a conditional signed dial sample. Only the last
+has direction; it was absent in passive tests but appeared in the
+[active 17mm trial](../releases/e-p1-v2.7-ringprobe13-test.md#clockwise-from-p-through-a). See
+[research §21](../../research_notes/E-P1%20lens%20ring/README.md#21-programmable-rings-across-lenses-2026-12-20).
+Require opposite signed turns with stationary optics, plus rest and AF-only
+controls, on both lens types before claiming a common path. A lens-specific
+result would establish only that lens's support.
+
+### Offline lens firmware findings
+
+[Original 17mm and 45mm f/1.8 v1.2 images, research §22](../../research_notes/E-P1%20lens%20ring/README.md#22-inside-the-two-lens-images-2026-12-20):
+the 17mm has a separate private setting for the same encoder used by
+manual focus. MF registers a focus callback on channel 2; the private
+counter uses channel 7 without that callback. Probes 8 and 9 only polled.
+Even when enabled, a zero count appears to omit the field. Verify the
+setting and its removal before a motion trial; absence alone cannot
+confirm that reporting was enabled or disabled.
+
+The 45mm uses a signed counter internally but lacks the matching setting
+in the normal handler examined. Both images have paired diagnostic
+operations that sample the encoder and then stop measurement. These
+are not established live-view controls. The non-clutch requirement
+remains open.
+
+## 2026-12-27 — ringprobe29: direct A start
+
+[Camera check](../releases/e-p1-v2.7-ringprobe29-test.md). The owner's
+25mm photos confirmed `GO A` in P on probe 28, then `RETRY` in A with
+all four counts zero. Probe 29 waits for near half-press and release
+in A instead. `WHY AT` shows the current readiness check, then the
+reason and phase of a stop. First check near-to-far AF without turning.
+
+## 2026-12-27 — ringprobe28: protect the reply dispatcher and verify AF
+
+[Camera checks](../releases/e-p1-v2.7-ringprobe28-test.md). The owner
+reported that the 25mm live-view and near-to-far S-AF check worked on
+unmodified E-P1 2.7 beta 1. Probe 28 is now on camera. The first 25mm
+photo shows focus differences before the AF check. A clean no-turn
+control at `DONE` is still needed before comparing turns.
+It reserves 12 bytes around each observer call, records the shutter
+contacts and waits for a half-press before counting down the AF prompt.
+Check AF without touching the ring first. Then compare one brief turn
+each way with the no-turn result. No added lens requests or exposure steps.
+
+## 2026-12-26 — ringprobe27: common status on E-P1 2.7 beta 1
+
+[Camera test](../releases/e-p1-v2.7-ringprobe27-test.md) ·
+[research §42](../../research_notes/E-P1%20lens%20ring/README.md#42-ringprobe27-on-e-p1-27-beta-1-2026-12-26).
+**Withdrawn 2026-12-27.** With the overlay visible, the owner reported
+that live view freezes after about 10–15 seconds of turning the Olympus
+25mm f/1.8 ring in either direction. The camera then shuts down and
+restarts normally. Do not retry on this or another lens. The bench
+reproduced corruption of the callback queue pointer. Whether this
+caused the shutdown is unconfirmed.
+
+The probe compares separate rest, clockwise, anticlockwise and
+AF-only windows in plain S-AF. No new lens requests, MF activation or
+aperture stepping. Use the latest published beta for camera trials;
+the earlier stage-0 probes are historical builds. Probe 26 remains
+paused because it moves focus.
+
+First [25mm camera observation](../releases/e-p1-v2.7-ringprobe27-test.md#camera-observation--25mm-f18-first-run-2026-12-26):
+installed firmware 1.0, 140 replies per turn, no changes from rest.
+The AF window was also flat. Without a confirmed AF control, this does
+not settle whether the standard status path can report rotation.
+
+## 2026-12-26 — compatibility beyond the original 17mm
+
+[Research §40](../../research_notes/E-P1%20lens%20ring/README.md#40-ring-reporting-beyond-the-original-17mm-2026-12-26)
+traces the 60mm f/2.8 Macro's separate signed reader to the MF encoder.
+It is the strongest new non-clutch candidate. Five more models advertise
+the dial bit and conditionally append a signed value. None has passed
+the camera checks above. The 25mm f/1.8's only advertised bit selects
+optical performance data on the E-M1. The 25mm and 45mm **f/1.2 PRO**
+findings do not apply to the f/1.8 pair.
+
+Probe 25 was for the original f/1.8 pair. It rejects two-word replies
+from the 20mm f/1.4 and 12–200mm before polling. For those layouts,
+account for both status words before reading any signed sample. Keep
+identity checks separate: two different lenses can return identical
+capability pages.
+
+## 2026-12-22 — ringprobe25: read-only status on the 45mm and 25mm
+
+[Camera test](../releases/e-p1-v2.7-ringprobe25-test.md) ·
+[research §39.1](../../research_notes/E-P1%20lens%20ring/README.md#391-what-probe-25-can-measure-2026-12-26).
+No lens whitelist or `60 01` enable. The probe asks `C1 02 00 00`.
+Only a single nonzero function word qualifies for `C1 00 00 06`.
+The 45mm v1.2 code predicts an empty reply list (`ST 6`, `LN 2`).
+The 25mm v1.1 code predicts `LN 23` including checksum, too short for
+the signed field even if the status word changes. Check those predictions
+on the mounted lenses. A negative result covers these requests only.
+Probe 25 adds no aperture or focus commands.
+
+## 2026-12-22 — ringprobe24: continuous renewal and wake in A
+
+[Camera test](../releases/e-p1-v2.7-ringprobe24-test.md) ·
+[research §37](../../research_notes/E-P1%20lens%20ring/README.md#37-ringprobe24--continuous-renewal-and-wake-2026-12-22).
+No cumulative window limit. Keep the per-window read, pass and
+cleanup checks. After a clean `FG 2` stop in READY at matching focus,
+require a physical half-press in restored live view, full release,
+16 stable passes and both capability pages on the original serial.
+Verify wake in A, no movement at rest, both directions after `WN 4`
+and normal capture recovery. Manual P → A remains available.
+
+## 2026-12-20 — ringprobe23: automatic return after a shot
+
+[Camera test](../releases/e-p1-v2.7-ringprobe23-test.md) ·
+[research §36](../../research_notes/E-P1%20lens%20ring/README.md#36-ringprobe23--return-after-release-2026-12-20).
+Only an active `RS 2`, `FG 9` stop at matching focus qualifies.
+After verified cleanup, require the same lens, both shutter contacts
+released, idle A/plain S-AF, shooting UI and 16 consecutive passes
+at one focus value. Recheck both pages and discard pre-shot motion.
+Check the physical keys again at dispatch and before stepping. Sleep
+remains a manual restart. Camera acceptance: two captures in A with
+normal AF, no steps at rest and both directions working afterwards.
+[Camera results](../releases/e-p1-v2.7-ringprobe23-test.md#camera-observation--2026-12-22):
+brief `E`, then ready at `7`, one completed window and no errors.
+Four windows completed (`8`, `WN 4`, clear acknowledged). The owner
+confirmed automatic `7 → 9 → 7` on half-press and release in A.
+The owner then confirmed both aperture directions after each of two
+photographs without leaving A. Automatic recovery passed. The separate
+20-cycle AF-only check and EXIF comparison remain open.
+After extended sleep, `FG 2`, `FS = C0 = 0745`, `WN 3`, acknowledged
+clear and no errors. The owner confirmed P → A restored `7`.
+
+## 2026-12-20 — ringprobe22: manual restart after sleep
+
+[Camera test](../releases/e-p1-v2.7-ringprobe22-test.md) ·
+[research §35](../../research_notes/E-P1%20lens%20ring/README.md#35-ringprobe22--manual-restart-2026-12-20).
+Record the failed shooting check and focus at interruption. After an
+acknowledged stop on live-view loss, AF/release or mode change, or
+four completed windows, allow a deliberate P → A restart on the same
+lens with both capability pages rechecked. [Wake photo](../releases/e-p1-v2.7-ringprobe22-test.md#camera-observations--2026-12-20):
+live view stopped, focus matched at stop, clear acknowledged. The
+owner confirmed `F` in P, then `7` and renewed aperture control in A
+without powering off. Manual restart after sleep passed.
+After [one photo in A](../releases/e-p1-v2.7-ringprobe22-test.md#follow-up-normal-shooting),
+the LCD stayed at `9`, `RS 2`, `FG 9` (release execution), `FS = C0 = 0287`,
+later `C6 04DE`, `CH 0`, `OFF 02`, no errors. Probe 22 needs P → A here.
+
+## 2026-12-20 — ringprobe21: beyond 48 steps
+
+[Camera test](../releases/e-p1-v2.7-ringprobe21-test.md) ·
+[research §34](../../research_notes/E-P1%20lens%20ring/README.md#34-ringprobe21--beyond-48-steps-2026-12-20).
+Use the cumulative counts for diagnostics only. Check both
+directions after 48 successful calls. Four guarded windows per boot.
+The [first attempt](../releases/e-p1-v2.7-ringprobe21-test.md#camera-observations--2026-12-20)
+showed manual focus in S-AF+MF with the probe still in state `0`.
+The retry stopped at `RS 2` after 27 calls, with a possible shutter
+touch. The owner then reported normal operation while awake, with
+`9` at sleep. The total on the successful run remains unverified.
+
+## 2026-12-20 — ringprobe20: renew after the first window
+
+[Camera test](../releases/e-p1-v2.7-ringprobe20-test.md) ·
+[research §33](../../research_notes/E-P1%20lens%20ring/README.md#33-ringprobe20--window-timing-2026-12-20).
+Allow 1,536 LV passes per window. Verify that after `WN 1` the
+ring responds again without leaving A or changing focus.
+
+[Camera result](../releases/e-p1-v2.7-ringprobe20-test.md#camera-results--2026-12-20):
+renewal passed. The last anticlockwise call was in window two,
+matching focus and zero changes. The 48-call cap ended the session
+before sleep. The owner confirmed normal wake, near/far S-AF and
+body aperture dial operation after cleanup.
+
+## 2026-12-20 — ringprobe19: resume after a pause
+
+[Camera test](../releases/e-p1-v2.7-ringprobe19-test.md) ·
+[research §32](../../research_notes/E-P1%20lens%20ring/README.md#32-ringprobe19--resume-after-a-pause-2026-12-20).
+Discard an expired UI request and require fresh rotation. Test a
+second clockwise turn after a pause, then anticlockwise, in A.
+
+[Camera result](../releases/e-p1-v2.7-ringprobe19-test.md#camera-results--2026-12-20):
+pause and restart passed. Eight clockwise and four anticlockwise
+calls, f/4.5, focus readings matched. Early stop before renewal.
+
+## 2026-12-20 — ringprobe18: live aperture steps
+
+[Camera test](../releases/e-p1-v2.7-ringprobe18-test.md) ·
+[research §31](../../research_notes/E-P1%20lens%20ring/README.md#31-ringprobe18--live-steps-2026-12-20).
+Request individual item-4 steps **during** signed rotation in A.
+Verify clockwise, stop and reverse within one active window. Check
+the f-number, optical sharpness, clear and capture metadata.
+
+[Camera reports](../releases/e-p1-v2.7-ringprobe18-test.md#camera-results--2026-12-20):
+aperture reached f/4 and stayed there after reflash. The later LCD
+shows state `9`, clear acknowledged, 63 reads and no aperture request.
+The owner confirmed normal body aperture dial operation and reported
+a rise to f/3.5 on the clockwise retry. The aperture stopped with the
+ring and focus held, but turning again after a pause had no effect.
+Anticlockwise also works; neither direction responds once the
+displayed counters settle. At f/2.8 the LCD showed `AV 7` after
+four next and six previous calls. Timeout ended the session.
+
+## 2026-12-20 — ringprobe17: repeated clean windows
+
+[Bench test and results](../../research_notes/E-P1%20lens%20ring/README.md#30-ringprobe17--repeated-windows-2026-12-20).
+Repeat up to eight freshly gated, cleared windows per boot. Superseded
+for camera testing by the requirement to respond during rotation.
+
+## 2026-12-20 — ringprobe16: observed shooting loop
+
+[Camera test](../releases/e-p1-v2.7-ringprobe16-test.md) ·
+[research §29](../../research_notes/E-P1%20lens%20ring/README.md#29-ringprobe16--observed-shooting-loop-2026-12-20).
+Require probe 15's measured caller `6F3BA231` and default table
+`6F4B1988`. Report a different table as `AV C` with its address in
+`RC`. Confirm a single A-mode change each way by f-number and EXIF,
+with no optical focus movement.
+
+[Hands off](../releases/e-p1-v2.7-ringprobe16-test.md#camera-results--2026-12-20):
+f/2.8, isolated +1 ignored, `AV 0`, matching `0513` focus readings.
+Clockwise: **f/2.8 → f/3.2** on the native A display, `AV RC 3 0`,
+`UI CT 6F3BA231 7D0`, `CH 0`. Counterclockwise: **f/3.2 → f/2.8**,
+`AV RC 4 0`, same caller and item, `C6 = C0 = 045C`, `CH 0`.
+The owner confirmed both turns stayed in focus. The 17mm JPEG and ORF
+both record f/3.2; reverse EXIF and controls remain.
+
+## 2026-12-20 — ringprobe15: shooting UI receive
+
+[Camera test](../releases/e-p1-v2.7-ringprobe15-test.md) ·
+[research §28](../../research_notes/E-P1%20lens%20ring/README.md#28-ringprobe15--shooting-ui-receive-2026-12-20).
+Observe `04020060` before the event filter. Only a wake returning to
+the normal shooting loop can take a pending step. Report the caller,
+item, age and separate timeout, focus and eligibility failures. Check
+the actual f-number and sharpness before pressing the shutter again.
+
+[Hands off](../releases/e-p1-v2.7-ringprobe15-test.md#camera-results--2026-12-20):
+one isolated +1, `AV 0`, both focus readings `04F1`, f/2.8 displayed.
+Clockwise: 62 negative, one positive, 65 absent. `AV 9`, `AG 0`,
+`UI CT 6F3BA231 7D0`: wake delivered immediately to a different
+receiver caller, no step, f/2.8.
+
+## 2026-12-20 — ringprobe14: one aperture step
+
+[Camera test](../releases/e-p1-v2.7-ringprobe14-test.md) ·
+[research §27](../../research_notes/E-P1%20lens%20ring/README.md#27-ringprobe14--one-aperture-step-2026-12-20).
+After a complete probe-13 window, request one stock UI step for item 4
+if at least eight replies have one sign and at most one the other.
+Verify zero at rest, opposite changes in A, body dial, AF and MF.
+The native f-number and EXIF, not a stepper call, establish success.
+
+[Hands-off result](../releases/e-p1-v2.7-ringprobe14-test.md#camera-results--2026-12-20):
+one +1, no aperture request, 32 quiet post-clear reads, f/2.8 displayed.
+The clockwise trial qualified with 79 negative and one positive reply,
+but the final display still read f/2.8. The close-up confirms `AV RC 7 0`:
+timeout or interruption before a reported UI step.
+
+## 2026-12-20 — ringprobe13: payload-only reply checks
+
+[Camera test](../releases/e-p1-v2.7-ringprobe13-test.md) ·
+[research §26](../../research_notes/E-P1%20lens%20ring/README.md#26-ringprobe13--payload-only-checksums-2026-12-20).
+Same commands and gates as probe 12. E068 resets its accumulator
+before sending data, so require `12` for set and `02` for clear.
+Check rest first, then opposite turns through the post-clear window.
+
+[First photo](../releases/e-p1-v2.7-ringprobe13-test.md#camera-result--2026-12-20):
+both transfers and windows completed. One `+1` with the ring untouched
+(owner confirmed), 127 absent, then 32 absent after clear. Repeat the
+hands-off baseline before choosing a threshold. The cause and
+directional response are still open.
+
+[First turn attempt](../releases/e-p1-v2.7-ringprobe13-test.md#first-turn-attempt):
+no apparent refocusing, same totals as rest. Motion during the active
+reads is unconfirmed. Begin turning in P and continue through A and
+the post-clear window to remove the need to react to the display.
+
+[Clockwise from P through A](../releases/e-p1-v2.7-ringprobe13-test.md#clockwise-from-p-through-a):
+80 negative replies vs zero at rest, one positive, no recorded focus
+change, 32 quiet replies after clear. Check for a positive majority
+on the reverse turn and confirm optical stability in both directions.
+
+[Counterclockwise from P through A](../releases/e-p1-v2.7-ringprobe13-test.md#counterclockwise-from-p-through-a):
+62 positive and zero negative replies. **Signed rotation demonstrated
+on the original 17mm 1.1 in plain S-AF.** Both turns held their starting
+focus reading and had 32 quiet replies after clear. Owner confirmed
+both stayed sharp. AF/MF controls remain open. The [stock dial trace](../../research_notes/E-P1%20lens%20ring/README.md#265-stock-dial-count-and-step)
+also supersedes the event-only proposal in Stage A.
+
+## 2026-12-20 — ringprobe12: signed rotation and removal on 1.1
+
+**Camera result:** [rest test stopped before sampling](../releases/e-p1-v2.7-ringprobe12-test.md#camera-result--2026-12-20).
+State `C`, no transport errors. The probe wrongly included the header
+in the data checksum. This also affects the uninstalled probe 10.
+
+[Camera test](../releases/e-p1-v2.7-ringprobe12-test.md) ·
+[research §25](../../research_notes/E-P1%20lens%20ring/README.md#25-ringprobe12--original-17mm-v11-rotation-trial-2026-12-20).
+One cold-start P → A trial, plain S-AF. Require the original lens
+record and both probe-11 pages before the masked request. At most 128
+active reads, one masked clear even after uncertain set delivery on the
+same lens, then up to 32 post-clear checks on a normal completion.
+Start with rest. Require opposite signs on separate turns without
+optical movement, silence on continued rotation after clear, and stock
+AF/MF controls. The original 1.1 setter is still an inference. Neither
+transfer checksums nor a static screen alone prove the feature.
+
+## 2026-12-20 — ringprobe11: original 17mm on firmware 1.1
+
+The owner confirmed **lens 1.1**. Probe 10 requires 1.2 and was not
+installed. The [official history](https://dl01.om-digitalsolutions.net/lens/1016/v1200/ENU/index02a.html)
+documents clutch disable in 1.1 and a video C-AF change in 1.2. It does
+not establish identical encoder control. No verified 1.1 image yet.
+
+[Camera test](../releases/e-p1-v2.7-ringprobe11-test.md) ·
+[research §24](../../research_notes/E-P1%20lens%20ring/README.md#24-ringprobe11--17mm-v11-ring-parameters-2026-12-20).
+[Camera result](../releases/e-p1-v2.7-ringprobe11-test.md#camera-result--2026-12-20):
+`FW 1100`, state `8`, `TX 2 ER 0`. W1 `20000001` and the two ring
+parameters `0B0B / 0104` match the decoded 1.2 image. This confirms
+the read layout on 1.1. It does not verify the 1.1 set/clear handler,
+signed motion or stationary optics. Keep the 1.2 gate on probe 10.
+
+## 2026-12-20 — ringprobe10: masked encoder subscription
+
+[Camera test](../releases/e-p1-v2.7-ringprobe10-test.md) ·
+[research §23](../../research_notes/E-P1%20lens%20ring/README.md#23-ringprobe10--masked-encoder-subscription-2026-12-20).
+Original 17mm f/1.8 v1.2 only. In A/plain S-AF, require matching
+identity, a fresh one-word `20000001` and a successful masked set transfer
+before substituting up to 128 status reads. Request masked clear on
+completion, failure or interruption, including uncertain set delivery.
+Block writes after observed lens loss or replacement. No MF ring-on or
+exposure command. The starting assumption is a cold lens on the E-P1;
+the protocol has no demonstrated readback of the enable bit.
+
+Deferred on the owner's 1.1 lens. Still need opposite signs, stationary optics, rest,
+AF-only behaviour and normal controls after removal. This is not a
+45mm protocol.
+
+## 2026-12-20 — ringprobe9: replace timer reads and compare MF
+
+[17mm camera test](../releases/e-p1-v2.7-ringprobe9-test.md): compare
+rest and opposite turns in plain S-AF and user-selected MF under the
+same bounded polling scheme. Only a fresh `20000001` permits substitution.
+The original work item still receives normal status through the stock
+parser. No forced ring-on or exposure adjustment. A positive MF control
+alone is insufficient; require opposite signed results with stationary
+optical focus in S-AF. See research §20.
+
+[Camera results](../releases/e-p1-v2.7-ringprobe9-test.md#camera-results--2026-12-20):
+three completed S-AF screens and two completed MF screens each show
+128 accepted replies, all missing the dial field. Both MF screens show
+focus variation and the owner confirmed normal MF movement. Neither
+timer substitution nor ordinary MF was sufficient
+for directional reporting. The P/MF screen is not an MF baseline.
+The owner confirmed half-presses in P and then A before photo 7:
+AF locked normally, but state `7` showed no latched interruption by the
+photo. The final window state is unconfirmed.
+
+## 2026-12-20 — ringprobe8: signed dial trial on the 17mm
+
+[Camera test](../releases/e-p1-v2.7-ringprobe8-test.md): one window per
+boot, fresh one-word `20000001` required. Up to 64 primary-link
+`C1 00 00 06` polls while A/plain S-AF is idle. Compare separate rest,
+CW and CCW windows, monitor C6 and optical focus, then check AF interruption.
+No ring-on, private lens writes or exposure control. The owner confirmed
+all four photos came from one power-on. They show the same completed
+window with 64 absent dial values. The separate CW and CCW repeats each
+show 64 absent values, C6 `035D`, CH 0. The AF control stopped after
+five valid polls (`ST 9 ER 0`). No independent directional signal was
+observed. [Post-trial research](../../research_notes/E-P1%20lens%20ring/README.md#19-why-the-lens-matters-after-ringprobe8-2026-12-20)
+found no dial-specific enable in the matched E-P5 startup path. The
+reference body selects private status instead of ordinary polling;
+probe 8 interleaves them. Whether that matters is unknown. A stock MF
+control could establish whether the 17mm ever reports turns in this
+configuration, but only stationary-focus S-AF results qualify for exposure.
+
+## 2026-12-20 — ringprobe7: one lens advertises the dial
+
+[Camera results](../releases/e-p1-v2.7-ringprobe7-test.md#camera-results--2026-12-20):
+both lenses answered `C1 02 00 00` on selector 0. The owner confirmed
+photo 1 was the 17mm: ST 7, N 1, W1 `20000001`. Photo 2 (presumed 45mm): ST 6, N 0.
+Both show `110A`, so recheck the actual reply on each boot before any
+private poll. Only the first qualifies. Exposure control still requires
+independent directional motion with stationary focus.
+
+## 2026-12-20 — E-P1 transport analysis before ringprobe7
+
+The E-P1 driver already handles the same command family on selector 0. Its
+`6C04` timeout precedes the final command byte, so `ringprobe5b` cannot
+establish a lens refusal. Both E-P5 1.8 and E-PM2 1.6 process the private
+dial field. The E-P5 sign-extends an individual sample; an event alone does
+not establish motion. The tail offset depends on the poll parameter.
+
+Ringprobe7 used a single tagged inquiry with stock retries suppressed for
+that request only. Require a complete, checksum-valid reply with a nonzero
+count and first function word bit 0 before considering any private poll.
+See [research §16](../../research_notes/E-P1%20lens%20ring/README.md#16-private-status-and-e-p1-transport-2026-12-20).
+
+## E-P5 reference body — 2026-12-20
+
+Both owner photos show **Body 1.7**, with **Lens 1.1** then **Lens 1.2**.
+The requested order was 17mm f/1.8 then 45mm f/1.8; the screens do not name
+the lenses. These are version readings, not a private-status test.
+
+The E108 updater catalog offers 1.8 for a 1.7 body. The
+[E-P5 release notes](https://dl01.om-digitalsolutions.net/ww/ud2/ENU/0001/1080/index08a.html)
+list only a Panasonic H-ES200/H-ES50200 AF correction for 1.8. This does not
+establish binary equivalence. No 1.7 image was available for comparison.
+Keep 1.7 as the camera baseline; use the 1.8 analysis for protocol research
+only. Verify the capability and extended status paths against a matching image
+before relying on any body-specific addresses. Neither
+[17mm](https://dl01.om-digitalsolutions.net/lens/1016/v1200/ENU/index02a.html)
+nor [45mm](https://dl01.om-digitalsolutions.net/ww/ud2/ENU/0004/1011/index02a.html)
+release notes establish independent ring reporting.
+
+## 2026-12-20 research correction: the E-P5 query remains untested
+
+**The `ringprobe5b` timeout does not exclude a private ring counter.** The probe copied the
+E-P5's internal mode number, but E-P1 maps that number to a different operation and link
+selector. E-P3 and E-P5 build `C1 02` for capability and `C1 00` for extended status on
+selector 0. E-P1 builds `C2 E0` and `C1 E2` on selector 1. Only the former E-P1 request
+was attempted. This supersedes the no-route conclusion in the historical rows below.
+
+The 17-word copy found after `ringprobe6` is on the fallback path. A separate saved-record
+match can skip the full inquiry. Zero `CAP N` is not a capability result. See
+[research §15](../../research_notes/E-P1%20lens%20ring/README.md#15-startup-and-packet-identity-2026-12-20)
+for evidence and next experiment. No new build or camera result in this research step.
+
+## Reopened 2026-12-20: passive observation on E-P1
+
+`ringprobe6` checks two gaps. Contrary to the earlier notes §14.9, the stock 0x40 parser
+at 0x6F1D14F4 writes a full little-endian word to 0x601E77C4, like E-P5 0x7E1E6755
+at 0x60526958. The E-P1 0x20 parser writes only a zero-extended halfword there.
+Capture the original 0x40 value and count before parsing. Bit 22 selects a conditional
+0x4F request on E-P5 (0x7E1E173B); it does not prove ring support.
+
+On 0x45 capture the 30 payload bytes of the ordinary 0x0601 poll before stock parsing.
+The stock class-1 event checks A4 bit 16 only after the gate check at 0x6F1CFCA8.
+Count both edges with AF/release indicators, even with the gate down. No new transmissions.
+The 6-byte and 10-byte jumps at 0x6F1D8AED and 0x6F1D8B66 replay argument setup and
+return to the original calls at 0x6F1D8AF3 and 0x6F1D8B7C. No hook on 0x4B.
+Minimum lengths 5/31 include checksum. Observer stack usage 4/28 bytes; state 88 bytes
+at 0xAF33D900; display shadow 276 bytes at 0xAF33DA00. Only the dispatcher writes
+the counters; display reads are live, so use settled photos. See
+[camera test](../releases/e-p1-v2.7-ringprobe6-test.md). Exposure mapping still blocked.
+
+## Historical decision 2026-12-10: no way found to read the ring in AF without the lens moving focus
+
+**Superseded for the original 17mm 1.1 by ringprobe13 above.** The
+historical passive and MF-drive tests did not request encoder reporting.
 
 **Decision (owner, 2026-12-10): parked.** The feature needs the camera to learn that the lens ring was turned while the camera is in an AF mode, with the focus staying where it is (owner's requirement of 2026-12-09). With the owner's lens, the M.Zuiko 17mm f/1.8 (lens ID 0x110A), the E-P1 has no way to get that. The aperture side (posting dial-detent events, section 0) was never the problem and is untouched.
 
@@ -68,6 +524,36 @@ Use the focus-by-wire ring of a native electronic MFT lens as a virtual aperture
 | AC5 | Default, reset, unsupported lens, feature off = stock ring behaviour; tested lens list published | B-stage tests; lens list in README |
 | AC6 | Screen aperture, real exposure and EXIF agree; full RAW/JPEG decode; film burst guard kept | A17: `tools/photo_check.py` 0 errors, EXIF FNumber = screen |
 | AC7 | Hashes, hooks, event evidence, results recorded; recovery and regression gates pass | `bodies/e-p1/NOTES.md` test log; `docs/camera-checklist.md` rows 1-13 |
+| AC8 | Settings regression check for each probe, fix and integrated build before staging or merging | Compare the exact candidate with the accepted baseline as below. Record all differences, including unknown IDs. |
+
+### Settings validation for every E-P1 ring test
+
+Use the latest accepted E-P1 2.7 beta as the control. Record both pins,
+mode, starting settings and inputs. Define the expected changes before
+running the candidate. Take two idle readings, then compare before, action,
+cancel and reload or restart on both images. Match the same checkpoints
+across builds. For an active ring, verify the intended aperture step and
+reverse, no step at rest, during AF alone or at the limit, and no stale
+step after wake. For a passive observer expect no settings changes.
+
+Check current and user values for aperture 4, FOCUS RING 55, Fn 71,
+Picture Mode 174 and their neighbours. Include focus mode 36, S-AF+MF
+115, ISO 9, Auto ISO 175/271/273, aspect 396 and IS 429. Exercise Fn
+with Picture Mode and verify back without moving, back after moving and
+confirmation separately. When assignments are configurable, test saving,
+cancelling and restarting in each supported mode with the other modes
+unchanged. Retain all physical lens, capture, startup and recovery checks.
+
+Use `camera/pen_camera.py snapshot e-p1` and `check` from the main
+checkout. Require an exact reviewed transition for every value of every
+row. If complete reports are unavailable, assert the actual emulator
+getters or bank reads and list the IDs, results and gaps in the test notes.
+Never supply missing rows or infer flash persistence from a user value.
+
+**2026-12-30:** `e-p1-v27-beta1` (`077f4fb7…`) vs `e-p1-v27-ringprobe29`
+(`8254164f…`): 17/17 matching emulator checkpoints, no passive changes,
+only 174 changed on a picker move, and RAM reload matched. Hardware restart
+is unverified. [Commands, exact transitions and limits](../releases/e-p1-v2.7-ringprobe29-test.md#offline-settings-comparison--2026-12-30).
 
 Non-goals (issue): physical aperture-ring lenses, lens firmware changes, manual lenses, other bodies, movie, LUT editing. Not in v1: shutter in S, program shift in P, aperture in M, Fn toggle (section 8).
 
@@ -98,8 +584,8 @@ Non-goals (issue): physical aperture-ring lenses, lens firmware changes, manual 
 | Live-view main state table has records `{0x02030040..43, 1, handler, 0}` -> 0x6F3BE84C / 0x6F3BE85D / 0x6F3BE86E / 0x6F3BE87F, all into 0x6F3BE890 | 0x6F4B3CBC | V |
 | 0x6F3BE890 reads mode `get(35)`, maps (mode, event) to a dial-function setting with 0x6F3B9042 (lists `{u16 mode, u16 setting}` at 0x6F4B15C4 for events ..40/..42 and 0x6F4B15E4 for ..41/..43): P 107 / 108, **A 111 / 112**, S 109 / 110, M 113 / 114; movie 76 = P-like, 77 = A-like | 0x6F3B9042 | V |
 | Defaults of those settings (decoded info table): 107, 108 = 123; 111, 112 = **4**; 109, 110 = 5; 113 = 5, 114 = 4. Function descriptors (36 B, pointer array at 0x6F465B1C, ids 4 / 5 / 123 at 0x6F464628 / 0x6F46464C / 0x6F464694). Reading: 4 = aperture, 5 = shutter, 123 = program shift (fits M: dial 1 shutter, dial 2 aperture) | `ep1-menu/info.txt` (research scratch), descriptors | V data, I meaning |
-| Events are consumed with a coalescing peek `0x6F35446B(event)` -> `0x6F1C0F2E`, so N queued identical events = count N | 0x6F35446B | V |
-| The function that performs the aperture step (below 0x6F37AA6B / 0x6F37AADC / 0x6F37ABBA) was **not traced**; the posted-event route does not need it | - | not found (U) |
+| The event selects a dial. Its signed count is read and cleared separately (`+22` minus `+20`); posting a bare event supplies no turn. | 0x6F35446B → 0x6F1C0F2E | V |
+| For resolved function 4, the adjusted count's sign selects the next / previous stepper, followed by a common update. | 0x6F37AB46–ABAE → 0x6F394534 / 0x6F39445D then 0x6F395584 | V |
 | App event poster used by v25's Fn menu | 0x6F34ABFA | V |
 | Mode codes (setting 35 / prm 0xC011): P 3, A 4, S 5, M 6 | `E-P1 art filters in PASM/README.md`, 0x6F4B15C4 | V |
 | Focus mode prm **0xC021** (0 S-AF, 1 MF, 2 C-AF), S-AF+MF prm **0x8DE1** == 1; live-view flag **0x601F79AD**; getter `fw_get` = 0x6F1C0401 (d0 prm, a0 0, d1 0); setting-id getter 0x6F34CA1E | `focus-af.md` | V |
@@ -114,6 +600,10 @@ New C `ring_probe()` called from `s0_lv` before `_s0_tick`. It draws on the s0 o
 **As built (2026-12-08): `e-p1-v27-ringprobe`** (2.7 work, FIRMWARE still BODY 2.6), `research_notes/E-P1 lens ring/` (README = screen, patch table, owner test script, go / no-go). Differences from the text above: two calls, `ring_sample` before `_s0_tick` (every live-view pass: counters) and `ring_draw` in the branch where the tick owns the plane (so peaking never sees a plane it did not draw); 12 lines (also TakeFcs +0..+3 / +9, 0x601E9B40, signed last change and sum, max change idle vs busy, counts of C6 changes / changes > 1 / A8 changes / changes while busy; counters restart when mode, focus mode or S-AF+MF changes); 1,644 B code (1,024 B was too small for a 301-B font plus formats), 28 B state, a 312-B not-loaded shadow of the drawn text at 0xAF33D800 (stage-B menu space, unused by P). Fallback D1 is not in this build: it is the next probe. **As built (2026-12-09): `e-p1-v27-ringprobe2`** = this probe + fallback D1 (the stock `0x6F23D886({256, get(0x8481)})` once per entry in A / S with S-AF, the 257 for P / M; MF, S-AF+MF, C-AF and leaving live view left to stock's `mode_update` / `mode_end`), readout also in MF with PEAKING; camera result of probe1 (2026-12-09: ring reported only after ring-on) is why. Evidence, screen, tests: `research_notes/E-P1 lens ring/README.md` section 7; owner test `docs/releases/e-p1-v2.7-ringprobe2-test.md`.
 
 ### Stage A: `e-p1-v26-ringav` (feature as a build constant)
+**Historical proposal, not an implementation recipe.** Use the private
+signed samples, never C6 deltas or MF drive. Events 40 and 41 are
+different dials, not opposite directions. See §2.2 above.
+
 `ring_tick()` in the same hook. State: `last` u16, `valid` u8, `acc` s16, `idle` u8 (64 B reserved). Per pass:
 1. Gates, all must hold, else `valid = 0; acc = 0; return` (no post): lens present; `fw_get(0xC011) == 4` (A); `fw_get(0xC021) == 0` and `fw_get(0x8DE1) == 0` (S-AF, not +MF); `*(u8*)0x601F79AD == 1` (live view); display gates of s0 (`0x6025D328 == 60`, `0x60266769 != 0`, LCD, gate 0x6F5220CB == 0 as in `s0_tick`); idle: 0x6023EC70, 0x6023EC74, 0x6023EC76 all 0 (**U**, check with probe).
 2. `cur = *(u16*)0x601E75C6`; first pass after a gate fail only sets `last`.
@@ -254,7 +744,305 @@ files and the toolchain were already in place). The firmware files stay on that 
 | `e-p1-v27-ringprobe3` | `builds/e-p1-v27-ringprobe3.json` | `4ff3385f009a78586bde3a0b1540e86c2e45885c8a56bda4018ddce764f33132` | yes | on a camera 2026-12-09: focus moved for every mf_flg value |
 | `e-p1-v27-ringprobe` | `builds/e-p1-v27-ringprobe.json` | `eeeec7ba0594a50db123ecc16cac39a3327e81c6505eec259fa91265232dcdc4` | no | never flashed alone; it went to the camera as part of `e-p1-v27-probe1` |
 | `e-p1-v27-ringprobe5` | `builds/e-p1-v27-ringprobe5.json` | `7e7f7a7669686e73bceb03d4b606608f8bfe7c8c252b118b3e0ff5a7f857807c` | yes | **on a camera 2026-12-10: sent nothing** (`AK 00`: its own third gate condition, 0x601E9B32 == 1, reads 0; result in `docs/releases/e-p1-v2.7-ringprobe5-test.md`). Superseded by `ringprobe5b`; `build_ring.py` no longer builds it (its source is `ring5.c` with `RH(0x601E9B32) == 1` in `capable()` and the row `LI #2 #2 LK #4`). Supersedes the parked draft `3c4b24c5...030ccf` (branch `park/117-ringprobe5`, commit `2b9da58`), which was never flashed |
-| `e-p1-v27-ringprobe5b` | `builds/e-p1-v27-ringprobe5b.json` | `a9ca13343033a61ad09d6d357a74c461419cf8c24d6d955e83a0d3b2fac2421b` | yes | built 2026-12-10: `ringprobe5` with the gate on lens link flag 0 (0x601E9B30 == 1) and both flags on row 8; **on a camera 2026-12-10: the ask was sent, the lens did not answer** (`LK 01 00`, `AK 03 ER 6C04`, no reply bytes; result in `docs/releases/e-p1-v2.7-ringprobe5b-test.md`). The report-only route is closed |
+| `e-p1-v27-ringprobe5b` | `builds/e-p1-v27-ringprobe5b.json` | `a9ca13343033a61ad09d6d357a74c461419cf8c24d6d955e83a0d3b2fac2421b` | yes | on camera 2026-12-10: `LK 01 00`, `AK 03 ER 6C04`, no reply bytes. Superseded by ringprobe7: the E-P1 builder used selector 1 and `C2 E0`, not the private inquiry. |
+| `e-p1-v27-ringprobe6` | `builds/e-p1-v27-ringprobe6.json` | `af1002d083b37ab07b61737ad1ae0753a9fa49124c4e8484d62813e8a5ab65d9` | yes | on camera 2026-12-20: MF edges present on both lenses. No changes in 30 sampled bytes in the 45mm C–D window or either isolated 17mm S-AF turn (12–13). 45mm A–B masks already partly set. No counted capability reply after the swap back to 17mm or same-lens restart; cache branch unknown. See [camera results](../releases/e-p1-v2.7-ringprobe6-test.md). |
+| `e-p1-v27-ringprobe7` | `builds/e-p1-v27-ringprobe7.json` | `05a135e2d0023d1dc018e49a4869be796dcbe6ffd8236afbaf860b893a78aa42` | yes | on camera 2026-12-20: both replies valid; ST 7, W1 `20000001` then ST 6, N 0. [Camera results](../releases/e-p1-v2.7-ringprobe7-test.md#camera-results--2026-12-20) |
+| `e-p1-v27-ringprobe8` | `builds/e-p1-v27-ringprobe8.json` | `4f3f0d39f775f67031f318c1aefa6580cbdfa84986aa77a43cdc5c3a4fc1947c` | yes | on camera 2026-12-20: baseline, CW and CCW all `ST 8 N 40 NA 40`; AF interrupted `ST 9 N 5 ER 0`. [Camera results](../releases/e-p1-v2.7-ringprobe8-test.md#camera-results--2026-12-20) |
+| `e-p1-v27-ringprobe9` | `builds/e-p1-v27-ringprobe9.json` | `c93ae56dbfcdf32a81d2e143fa792617c1401d65715dd4c335716acd1c4fdf18` | yes | on camera 2026-12-20: `N 80 NA 80` in S-AF and MF. Normal MF movement and AF lock confirmed; photo 7 still in state `7` after lock. [Camera results](../releases/e-p1-v2.7-ringprobe9-test.md#camera-results--2026-12-20) |
+| `e-p1-v27-ringprobe10` | `builds/e-p1-v27-ringprobe10.json` | `8fccb5178bb48b8443819851a24ee141679c6496db702eebe5187e542ac17231` | yes | built, [17mm v1.2 test](../releases/e-p1-v2.7-ringprobe10-test.md) deferred: owner's lens is 1.1 |
+| `e-p1-v27-ringprobe11` | `builds/e-p1-v27-ringprobe11.json` | `b651028586fba2f2a9b1eca8f8868bc7b536677f8a5cf6920fa95f2c020e94af` | yes | [17mm v1.1 metadata test passed](../releases/e-p1-v2.7-ringprobe11-test.md#camera-result--2026-12-20) 2026-12-20: both pages match, no motion test |
+| `e-p1-v27-ringprobe12` | `builds/e-p1-v27-ringprobe12.json` | `322c1dd40c480dfb0591105bf18c2a662c7fe15da95a1832f77c9e812d80cb7d` | yes | on camera, [rest stopped before sampling](../releases/e-p1-v2.7-ringprobe12-test.md#camera-result--2026-12-20); superseded, spec at `1ca3607` |
+| `e-p1-v27-ringprobe13` | `builds/e-p1-v27-ringprobe13.json` | `908178077c063c4b88559832bcaaa3a2a169db5ce7e842eadcbe83df166d5511` | yes | on camera, [opposite signs](../releases/e-p1-v2.7-ringprobe13-test.md#counterclockwise-from-p-through-a) and owner-confirmed sharpness; AF/MF controls pending |
+| `e-p1-v27-ringprobe14` | `builds/e-p1-v27-ringprobe14.json` | `275c34fb5a0ee23cffe651c6aa823a9f641f0f4aeb7a4668d09a5cde8966f7f3` | yes | on camera, [rest passed; clockwise expired, AV 7, still f/2.8](../releases/e-p1-v2.7-ringprobe14-test.md#camera-results--2026-12-20) |
+| `e-p1-v27-ringprobe15` | `builds/e-p1-v27-ringprobe15.json` | `41568be883f551deaf83bad8fb78103635c4998414f4015958d84d6316b41bac` | yes | on camera, [rest passed; clockwise reached 6F3BA231, AV 9](../releases/e-p1-v2.7-ringprobe15-test.md#camera-results--2026-12-20) |
+| `e-p1-v27-ringprobe16` | `builds/e-p1-v27-ringprobe16.json` | `da2e2dd028f5f2bac917e668910fa81c5fbb11785681f3055cacfc3ac33789ff` | yes | on camera, [rest passed; f/2.8 → f/3.2 → f/2.8 with stationary focus](../releases/e-p1-v2.7-ringprobe16-test.md#camera-results--2026-12-20); f/3.2 EXIF verified, reverse EXIF and controls pending |
+| `e-p1-v27-ringprobe17` | `builds/e-p1-v27-ringprobe17.json` | `d772e6a9540fad947255a439a319bfad2c116746d3299d2586097a8f4fb50f29` | yes | built, bench only, superseded by 18; spec at `8725359` |
+| `e-p1-v27-ringprobe18` | `builds/e-p1-v27-ringprobe18.json` | `d3ea740e949935d0348135f976d58f978d4900919936c40db8999ddb8f8dba83` | yes | on camera, [f/3.5, stop and focus passed, turning after pause failed](../releases/e-p1-v2.7-ringprobe18-test.md#camera-results--2026-12-20) |
+| `e-p1-v27-ringprobe19` | `builds/e-p1-v27-ringprobe19.json` | `9870230d879693f446198bc87bd24bfa5c4e77f90ed7072f1cfd8b0af97e64b4` | yes | on camera, [pause and restart passed, stopped before renewal](../releases/e-p1-v2.7-ringprobe19-test.md#camera-results--2026-12-20) |
+| `e-p1-v27-ringprobe20` | `builds/e-p1-v27-ringprobe20.json` | `0b18e14846e5c6deabe2df2f24faef6bcd501cad590a7fe3f5c0898d79abb00a` | yes | on camera, [renewal, post-stop wake, AF and dial passed](../releases/e-p1-v2.7-ringprobe20-test.md#camera-results--2026-12-20) |
+| `e-p1-v27-ringprobe21` | `builds/e-p1-v27-ringprobe21.json` | `92b1f066d867ad0618c4f0c64343e8f0a56302cb9d5bedf34a58ea70691bf871` | yes | on camera, [working while awake, state 9 at sleep](../releases/e-p1-v2.7-ringprobe21-test.md#camera-observations--2026-12-20) |
+| `e-p1-v27-ringprobe22` (bench) | `builds/e-p1-v27-ringprobe22.json` at `928e065` | `da3af484e41c066dc8acbcf8853d7f2d8924ed498d2957b75f8a210b17107542` | yes | superseded before transfer; use that commit for the commands below |
+| `e-p1-v27-ringprobe22` | `builds/e-p1-v27-ringprobe22.json` | `664d83a2559674189ec5e449157440b7cf82e22d82cec6ff3fe36824b7def769` | yes | on camera, [manual restart after sleep passed](../releases/e-p1-v2.7-ringprobe22-test.md#camera-observations--2026-12-20) |
+| `e-p1-v27-ringprobe23` (bench) | `builds/e-p1-v27-ringprobe23.json` at `73407de` | `775f3dc33106ea21d6cdedcb35958476e37a1290d54fac25411495a16652b56a` | yes | superseded before transfer; use that commit for the commands below |
+| `e-p1-v27-ringprobe23` | `builds/e-p1-v27-ringprobe23.json` | `36dc6bd5ef9cfc25af3224de928697961ddccbac57dcc8c028157f0b654d826e` | yes | [passed: automatic recovery after half-press and two shots in A](../releases/e-p1-v2.7-ringprobe23-test.md#camera-observation--2026-12-22) |
+| `e-p1-v27-ringprobe24` | `builds/e-p1-v27-ringprobe24.json` | `151f89e5e1e48f6fa9e351383ee8577acde367832b52da80ba8ac48ac0b03414` | yes | built, [camera test pending](../releases/e-p1-v2.7-ringprobe24-test.md) |
+| `e-p1-v27-ringprobe25` | `builds/e-p1-v27-ringprobe25.json` | `1180433693e528b8b585c95c861713ec20e9c9856f5d3a5cdb78840e59b3fefb` | yes | built, [read-only 45/25mm camera test pending](../releases/e-p1-v2.7-ringprobe25-test.md) |
+| `e-p1-v27-ringprobe27` | `builds/e-p1-v27-ringprobe27.json` | `7a589d64d06eaf7c9e3a73a080ac84077f3c93b436312df080bdab076c89f597` | yes | on camera, [withdrawn after freeze then shutdown](../releases/e-p1-v2.7-ringprobe27-test.md); offline only, spec at `233fb9b` |
+| `e-p1-v27-ringprobe28` | `builds/e-p1-v27-ringprobe28.json` | `fe290ed290d0074ead2efb8c2a201f70a39b0a9044e15e92f30fd1b93edaa3ae` | yes | on camera, [25mm RETRY after GO A](../releases/e-p1-v2.7-ringprobe28-test.md), superseded; spec at `d6b86ac` |
+| `e-p1-v27-ringprobe29` | `builds/e-p1-v27-ringprobe29.json` | `8254164f73d6794e11e1017b21eae5393becc72d900f391b1630babceb9c9a64` | yes | built, [25mm A-only control](../releases/e-p1-v2.7-ringprobe29-test.md) |
+
+Ringprobe29 (rebuilt and [checked offline on 2026-12-30](../releases/e-p1-v2.7-ringprobe29-test.md#local-rebuild-and-offline-validation--2026-12-30)):
+MN10300 in `build/toolchain/bin`,
+`builds/e-p1-v27-beta1.json` from `e-p1-v2.7-beta1`, `ring29.c`,
+`private.h`, `observe.S` without `LEGACY`, `ring27.ld` and stage-0
+declarations and font. Checks stock and beta hashes, call site,
+original hook bytes, placement, references and decoded edits.
+
+```sh
+python3 -I tools/fetch.py e-p1
+python3 -I tools/make.py builds/e-p1-v27-ringprobe29.json
+python3 -I "research_notes/E-P1 lens ring/build_ring.py" build/lens29-rebuild/repro build/lens29-rebuild/rebuilt.json ringprobe29
+cmp build/lens29-rebuild/rebuilt.json builds/e-p1-v27-ringprobe29.json
+```
+
+Ringprobe28 (checked 2026-12-27): same tools, tagged beta, sources and
+checks as 27 below. Compile `ring27.c` with `CONTACT`, assemble `observe.S`
+without `LEGACY`. `test_build_ring6.py` also replays the stock dispatcher
+through its return to a second queued callback.
+
+```sh
+python3 -I tools/fetch.py e-p1
+python3 -I tools/make.py builds/e-p1-v27-ringprobe28.json
+python3 -I "research_notes/E-P1 lens ring/build_ring.py" build/lens28-rebuild/repro build/lens28-rebuild/rebuilt.json ringprobe28
+cmp build/lens28-rebuild/rebuilt.json builds/e-p1-v27-ringprobe28.json
+```
+
+Ringprobe27 (checked 2026-12-26): MN10300 in `build/toolchain/bin`,
+`builds/e-p1-v27-beta1.json` from tag `e-p1-v2.7-beta1`, `ring27.c`,
+`private.h`, `observe.S`, `ring27.ld` and the stage-0 font and declarations.
+The builder verifies the stock and rebuilt beta hashes, call site, hook
+bytes, placement, references and decoded edits. From the repository root:
+
+```sh
+python3 -I tools/fetch.py e-p1
+python3 -I tools/make.py builds/e-p1-v27-ringprobe27.json
+python3 -I "research_notes/E-P1 lens ring/build_ring.py" build/lens27-rebuild/repro build/lens27-rebuild/rebuilt.json ringprobe27
+cmp build/lens27-rebuild/rebuilt.json builds/e-p1-v27-ringprobe27.json
+```
+
+Ringprobe25: MN10300 in `build/toolchain/bin`, `builds/e-p1-v26-s0.json`,
+`ring25.c`, `private.h` (`ANY_LENS`), `capability.S`, `s0mf.c`, `ring7.ld`.
+No timer or UI hooks. Checks stock hash, hook bytes, placement, overlap,
+startup, references and decoded edits. Verified from the repository root:
+
+```sh
+python3 -I tools/fetch.py e-p1
+python3 -I tools/make.py builds/e-p1-v27-ringprobe25.json
+python3 -I "research_notes/E-P1 lens ring/build_ring.py" build/lens25-rebuild/repro build/lens25-rebuild/rebuilt.json ringprobe25
+cmp build/lens25-rebuild/rebuilt.json builds/e-p1-v27-ringprobe25.json
+```
+
+Ringprobe24: MN10300 in `build/toolchain/bin`, `builds/e-p1-v26-s0.json`,
+`ring24.c`, shared headers, assembly and linker from 23. Checks stock
+hash, original hook bytes, placement, overlap, startup, references and
+decoded edits. Verified from the repository root:
+
+```sh
+python3 -I tools/fetch.py e-p1
+python3 -I tools/make.py builds/e-p1-v27-ringprobe24.json
+python3 -I "research_notes/E-P1 lens ring/build_ring.py" build/r24-check/repro build/r24-check/rebuilt.json ringprobe24
+cmp build/r24-check/rebuilt.json builds/e-p1-v27-ringprobe24.json
+```
+
+Ringprobe23: MN10300 in `build/toolchain/bin`, `builds/e-p1-v26-s0.json`,
+`ring23.c`, `postshot.h` and the shared sources and linker from 22.
+Checks stock hash, placement, original hook bytes, startup, overlap,
+references and decoded edits before pinning.
+
+```sh
+python3 -I tools/fetch.py e-p1
+python3 -I tools/make.py builds/e-p1-v27-ringprobe23.json
+python3 -I "research_notes/E-P1 lens ring/build_ring.py" build/r23-check/repro build/r23-check/rebuilt.json ringprobe23
+cmp build/r23-check/rebuilt.json builds/e-p1-v27-ringprobe23.json
+```
+
+Ringprobe22: MN10300 in `build/toolchain/bin`, `builds/e-p1-v26-s0.json`,
+`ring22.c`, same headers, assembly and linker as 21. Checks stock
+hash, hooks, available space, base operations, apply/verify and pin.
+
+```sh
+python3 -I tools/fetch.py e-p1
+python3 -I tools/make.py builds/e-p1-v27-ringprobe22.json
+python3 -I "research_notes/E-P1 lens ring/build_ring.py" build/r22-check/repro build/r22-check/rebuilt.json ringprobe22
+cmp build/r22-check/rebuilt.json builds/e-p1-v27-ringprobe22.json
+```
+
+Ringprobe21: MN10300 in `build/toolchain/bin`, `builds/e-p1-v26-s0.json`,
+`ring21.c`, same headers, assembly and linker as 20. Verifies
+stock hash, hooks, space, base operations, apply/verify and pin.
+
+```sh
+python3 -I tools/fetch.py e-p1
+python3 -I tools/make.py builds/e-p1-v27-ringprobe21.json
+python3 -I "research_notes/E-P1 lens ring/build_ring.py" build/r21-check/repro build/r21-check/rebuilt.json ringprobe21
+cmp build/r21-check/rebuilt.json builds/e-p1-v27-ringprobe21.json
+```
+
+Ringprobe20: MN10300 in `build/toolchain/bin`, `builds/e-p1-v26-s0.json`,
+`ring20.c`, same headers, assembly and linker as 19. Verifies
+stock hash, hooks, space, base operations, apply/verify and pin.
+
+```sh
+python3 -I tools/fetch.py e-p1
+python3 -I tools/make.py builds/e-p1-v27-ringprobe20.json
+python3 -I "research_notes/E-P1 lens ring/build_ring.py" build/r20-check/repro build/r20-check/rebuilt.json ringprobe20
+cmp build/r20-check/rebuilt.json builds/e-p1-v27-ringprobe20.json
+```
+
+Ringprobe19: MN10300 in `build/toolchain/bin`, `builds/e-p1-v26-s0.json`,
+`ring19.c`, the headers and assembly from 18 plus `repeat.h` from 17.
+Verifies stock hash, hook sites, space, base ops, apply/verify and pin.
+
+```sh
+python3 -I tools/fetch.py e-p1
+python3 -I tools/make.py builds/e-p1-v27-ringprobe19.json
+python3 -I "research_notes/E-P1 lens ring/build_ring.py" build/r19-check/repro build/r19-check/rebuilt.json ringprobe19
+cmp build/r19-check/rebuilt.json builds/e-p1-v27-ringprobe19.json
+```
+
+Ringprobe18: MN10300 in `build/toolchain/bin`, `builds/e-p1-v26-s0.json`,
+`ring18.c`, `live.h`, `receive.h`, `aperture.h`, `rotation.h`, `private.h`,
+`capability.S`, `timer.S`, `receive.S`, `av.S`, `table.S`, `ring7.ld`.
+Verifies stock hash, hook sites, space, base ops, apply/verify and pin.
+
+```sh
+python3 -I tools/fetch.py e-p1
+python3 -I tools/make.py builds/e-p1-v27-ringprobe18.json
+python3 -I "research_notes/E-P1 lens ring/build_ring.py" build/r18-check/repro build/r18-check/rebuilt.json ringprobe18
+cmp build/r18-check/rebuilt.json builds/e-p1-v27-ringprobe18.json
+```
+
+Ringprobe17: MN10300 in `build/toolchain/bin`, `builds/e-p1-v26-s0.json`,
+`ring17.c`, `repeat.h`, same headers, assembly and linker as 16. Verifies the
+stock hash, hooks, base operations, space, apply/verify and pin.
+
+```sh
+python3 -I tools/fetch.py e-p1
+python3 -I tools/make.py builds/e-p1-v27-ringprobe17.json
+python3 -I "research_notes/E-P1 lens ring/build_ring.py" build/r17-check/repro build/r17-check/rebuilt.json ringprobe17
+cmp build/r17-check/rebuilt.json builds/e-p1-v27-ringprobe17.json
+```
+
+Ringprobe16: MN10300 toolchain in `build/toolchain/bin`, base spec
+`builds/e-p1-v26-s0.json`, `ring16.c`, `receive.h`, `aperture.h`,
+`rotation.h`, `private.h`, `capability.S`, `timer.S`, `receive.S`,
+`av.S`, `table.S`, `ring7.ld`. Checks stock digest, transport hooks,
+receiver call, placement, preserved base ops, apply/verify and pin.
+Run from root:
+
+```sh
+python3 -I tools/fetch.py e-p1
+python3 -I tools/make.py builds/e-p1-v27-ringprobe16.json
+python3 -I "research_notes/E-P1 lens ring/build_ring.py" build/r16-check/repro build/r16-check/rebuilt.json ringprobe16
+cmp build/r16-check/rebuilt.json builds/e-p1-v27-ringprobe16.json
+```
+
+Ringprobe15: MN10300 toolchain in `build/toolchain/bin`, base spec
+`builds/e-p1-v26-s0.json`, `ring15.c`, `receive.h`, `aperture.h`, `rotation.h`,
+`private.h`, `capability.S`, `timer.S`, `receive.S`, `av.S`, `ring7.ld`.
+Checks stock digest, both transport hooks, receiver call, placement,
+preserved base ops, apply/verify and pin. Run from root:
+
+```sh
+python3 -I tools/fetch.py e-p1
+python3 -I tools/make.py builds/e-p1-v27-ringprobe15.json
+python3 -I "research_notes/E-P1 lens ring/build_ring.py" build/r15-check/repro build/r15-check/rebuilt.json ringprobe15
+cmp build/r15-check/rebuilt.json builds/e-p1-v27-ringprobe15.json
+```
+
+Ringprobe14: MN10300 toolchain in `build/toolchain/bin`, base spec
+`builds/e-p1-v26-s0.json`, `ring14.c`, `aperture.h`, `rotation.h`, `private.h`,
+`capability.S`, `timer.S`, `avtable.S`, `av.S`, `ring7.ld`. Checks stock digest,
+both transport hooks, UI handler slot, placement, preserved base ops,
+apply/verify and pin. Run from root:
+
+```sh
+python3 -I tools/fetch.py e-p1
+python3 -I tools/make.py builds/e-p1-v27-ringprobe14.json
+python3 -I "research_notes/E-P1 lens ring/build_ring.py" build/r14-check/repro build/r14-check/rebuilt.json ringprobe14
+cmp build/r14-check/rebuilt.json builds/e-p1-v27-ringprobe14.json
+```
+
+Ringprobe13: MN10300 toolchain in `build/toolchain/bin`, base spec
+`builds/e-p1-v26-s0.json`, `ring13.c`, `rotation.h`, `private.h`,
+`capability.S`, `timer.S`, `ring7.ld`. Checks stock digest, both hook
+sites, placement, preserved base ops, apply/verify and pin. Run from root:
+
+```sh
+python3 -I tools/fetch.py e-p1
+python3 -I tools/make.py builds/e-p1-v27-ringprobe13.json
+python3 -I "research_notes/E-P1 lens ring/build_ring.py" build/r13-check/repro build/r13-check/rebuilt.json ringprobe13
+cmp build/r13-check/rebuilt.json builds/e-p1-v27-ringprobe13.json
+```
+
+Ringprobe12: MN10300 toolchain in `build/toolchain/bin`, base spec
+`builds/e-p1-v26-s0.json`, `ring12.c`, `rotation.h`, `private.h`, `capability.S`,
+`timer.S`, `ring7.ld`. Checks stock digest, both original hook sites,
+stage-0 and probe placement, preserved base ops, apply/verify and pin.
+Run from the repository root:
+
+```sh
+python3 -I tools/fetch.py e-p1
+python3 -I tools/make.py builds/e-p1-v27-ringprobe12.json
+python3 -I "research_notes/E-P1 lens ring/build_ring.py" build/r12-check/repro build/r12-check/rebuilt.json ringprobe12
+cmp build/r12-check/rebuilt.json builds/e-p1-v27-ringprobe12.json
+```
+
+Ringprobe11: MN10300 toolchain at `build/toolchain/bin`, base spec
+`builds/e-p1-v26-s0.json`, `ring11.c`, `private.h`, `capability.S`,
+`ring7.ld`. Checks stock digest, stock mode-50 site, preserved base ops,
+placement, apply/verify and pin. Run from the repository root:
+
+```sh
+python3 -I tools/fetch.py e-p1
+python3 -I tools/make.py builds/e-p1-v27-ringprobe11.json
+python3 -I "research_notes/E-P1 lens ring/build_ring.py" build/r11-check/repro build/r11-check/rebuilt.json ringprobe11
+cmp build/r11-check/rebuilt.json builds/e-p1-v27-ringprobe11.json
+```
+
+Ringprobe10: MN10300 toolchain at `build/toolchain/bin`, `e-p1-v26-s0`
+base, `ring10.c`, `private.h`, `capability.S`, `timer.S`, `ring7.ld`.
+Checks the two stock sites, stage-0 and probe placement, preserved base
+ops, stock digest, apply/verify and pin. The control code follows the
+stage-0 text in its reserved range. Run from the repository root:
+
+```sh
+python3 -I tools/fetch.py e-p1
+python3 -I tools/make.py builds/e-p1-v27-ringprobe10.json
+python3 -I "research_notes/E-P1 lens ring/build_ring.py" build/r10-check/repro build/r10-check/rebuilt.json ringprobe10
+cmp build/r10-check/rebuilt.json builds/e-p1-v27-ringprobe10.json
+```
+
+Ringprobe9: `e-p1-v26-s0` base and MN10300 toolchain as below,
+`ring9.c`, `private.h`, `capability.S`, `timer.S`, `ring7.ld`. Checks
+both hook sites against stock, the claim and base ops, apply/verify
+and reproducibility including the pin.
+
+```sh
+python3 -I tools/fetch.py e-p1
+python3 -I tools/make.py builds/e-p1-v27-ringprobe9.json
+python3 -I "research_notes/E-P1 lens ring/build_ring.py" build/r9-check/repro build/r9-check/rebuilt.json ringprobe9
+cmp build/r9-check/rebuilt.json builds/e-p1-v27-ringprobe9.json
+```
+
+Ringprobe8 (same `e-p1-v26-s0` base, MN10300 toolchain and checks as
+ringprobe7; `ring8.c` with shared `private.h`, `capability.S` and `ring7.ld`):
+
+```sh
+python3 -I tools/fetch.py e-p1
+python3 -I tools/make.py builds/e-p1-v27-ringprobe8.json
+python3 -I "research_notes/E-P1 lens ring/build_ring.py" build/r8-check/repro build/r8-check/rebuilt.json ringprobe8
+cmp build/r8-check/rebuilt.json builds/e-p1-v27-ringprobe8.json
+```
+
+Ringprobe7 alone (same `e-p1-v26-s0` base and toolchain below; exact
+seven-byte mode-50 builder site, claim, base ops and apply/verify checked):
+
+```sh
+python3 -I tools/fetch.py e-p1
+python3 -I tools/make.py builds/e-p1-v27-ringprobe7.json
+python3 -I "research_notes/E-P1 lens ring/build_ring.py" build/r7-check/repro build/r7-check/rebuilt.json ringprobe7
+cmp build/r7-check/rebuilt.json builds/e-p1-v27-ringprobe7.json
+```
+
+Ringprobe6 alone (same stage 0, toolchain and checks below, plus exact dispatcher site and original-byte assertions):
+
+```sh
+python3 -I tools/fetch.py e-p1
+python3 -I tools/make.py builds/e-p1-v27-ringprobe6.json
+python3 -I "research_notes/E-P1 lens ring/build_ring.py" build/r6-check/repro build/r6-check/rebuilt.json ringprobe6
+cmp build/r6-check/rebuilt.json builds/e-p1-v27-ringprobe6.json
+```
 
 ### 1. Firmware from the build spec
 

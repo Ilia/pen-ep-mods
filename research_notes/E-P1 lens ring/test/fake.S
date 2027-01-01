@@ -62,6 +62,14 @@ FW_GET:                         /* (d0 prm, a0 0, d1 0): 0xC011 LOG+0x200, 0xC02
 	mov	JUNK,d2
 	cmp	0xC011,d0
 	bne	2f
+	/* Optional one-shot UI preemption during the LV mode check. */
+	mov	(LOG+0x554),a1
+	cmp	0,a1
+	beq	1f
+	clr	d0
+	mov	d0,(LOG+0x554)
+	calls	(a1)
+1:
 	mov	(LOG+0x200),d0
 	bra	9f
 2:	cmp	0xC021,d0

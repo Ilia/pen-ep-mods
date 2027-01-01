@@ -669,7 +669,7 @@ Consequences (I): the envelope type 8 / sub-operation 4 pair is what has to be m
 
 ## 14. `ringprobe5`: the E-P5 ring counter asked on the E-P1 (issue #117, built 2026-12-09)
 
-Status: **`ringprobe5` on a camera 2026-12-10: sent nothing (its own link condition was wrong); `ringprobe5b` on a camera 2026-12-10: the ask was sent and the lens did not answer (14.11). The report-only route is closed.** Probe P-d of 11.7. It answers one question: does the owner's lens (ID 0x110A) count ring turns by itself and report them in a poll reply, with no ring-on and no focus movement?
+Status: **`ringprobe5` on a camera 2026-12-10: sent nothing; `ringprobe5b`: timeout for the E-P1 mapping. The E-P5 request was not tested (correction §15).** The original experiment and interpretations below are historical.
 V = read in the firmware bytes, I = inferred, U = unknown until the camera test.
 
 ### 14.1 What it does
@@ -793,6 +793,13 @@ in the built gate at 0x6F33D506 `movhu (0x601E9B30),d0; cmp 1,d0; bne` (V).
 - Opus check before the flash: **OK to flash**, no defect in the code; it corrected one address in my reasoning (the type-5 handler is the tail 0x6F1CF390, not 0x6F1CF46C, which is the type-0 handler) and found the per-link blocks above.
 - U until the camera: everything of 14.9; whether flag 0 reads 1 on the owner's camera (I, strong: with both flags clear no lens request is sent at all).
 
+**Correction 2026-12-20 to §14.9:** E-P1 has a counterpart of the E-P5 word:
+0x40 reply → 0x6F1D14F4 → 0x601E77C4 (32 bits); 0x20 writes only 16 bits
+zero-extended. The 5b timeout below applies to the standalone live-view request.
+See [ringprobe6](../../docs/releases/e-p1-v2.7-ringprobe6-test.md) for the passive
+startup and per-poll check, and the [spec](../../docs/specs/issue-117-lens-ring-aperture.md)
+for dispatcher sites and rebuild commands.
+
 ### 14.11 Camera result of `ringprobe5b` (2026-12-10): the lens does not answer mode 0x50
 
 Three photos, A mode S-AF (`PASS` 0CB0, 0DA8, 0EFE), identical: `ID 110A`, `LI 00 00`, **`LK 01 00`** (flag 0 up, flag 1 down, as inferred in 14.10), **`AK 03 ER 6C04 N 00 LN 0000`**, every reply cell 0, `PL 00`, `PE 00`;
@@ -809,3 +816,2322 @@ Three photos, A mode S-AF (`PASS` 0CB0, 0DA8, 0EFE), identical: `ID 110A`, `LI 0
 
 **The lens (owner, 2026-12-10): M.Zuiko 17mm f/1.8**, ID 0x110A. It has the pull-back manual focus clutch, which fits 11.6 (0x110A = the lowest ID of the clutch / lens-button group). All camera results of sections 4-14 are with this lens.
 
+## 15. Startup and packet identity (2026-12-20)
+
+Static comparison, E068 1.4, E085 1.6, E108 1.8 and the pinned `ringprobe5b` BIN.
+Supersedes the cross-body equivalence assumed in §§11.7 and 14. No bus trace.
+
+### Same internal mode, different request
+
+The type-5 builder reads the unsigned mode, multiplies by four and jumps through
+the following block-0 table. The request object's halfword at +8 is a selector;
+bytes +14/+15 are the command pair, +16/+17 the little-endian parameter.
+These are **constructed request bytes**, not a claim about every byte on the bus.
+
+| Body | Table | Mode 0x50 arm → pair | Mode 0x51 arm → pair | Selector |
+|---|---|---|---|---|
+| E-P1 | 0x6F2F3258 | 0x6F1D8985 → C2 E0 | 0x6F1D8993 → C1 E2 | explicitly set to 1 |
+| E-P3 | 0x6E932FEC | 0x6E72A99D → C1 02 | 0x6E72A9A6 → C1 00 | command pairs independently checked |
+| E-P5 | 0x7E42F84C | 0x7E1F239A → C1 02 | 0x7E1F23A3 → C1 00 | remains 0 |
+
+Evidence: table dispatch at 0x6F1D879D, 0x6E72A7CE, 0x7E1F21A1. E-P5 clears
++8/+10 at 0x7E1F2120, writes the second byte at 0x7E1F232E and submits at
+0x7E1F2408. The normal path through 0x7E1F894A and 0x7E1F8B44 copies selector
+and command/parameter bytes to the lower descriptor at 0x7E1F8BCB–0x7E1F8BF7.
+`C1 00` gets additional poll handling at 0x7E1F8C39–0x7E1F8C6F.
+E-P5 **0x60/0x61**, not 0x50/0x51, use the old E-P1 pairs and selector 1
+(0x7E1F23CE/23DD). Its reply dispatcher sends 0x60/61 to different handlers
+(0x7E1F2703/2713); 0x50 reaches 0x7E1E74DC from 0x7E1F26EA, 0x51 reaches
+0x7E1E7609 with selector argument 2 from 0x7E1F266B–2695.
+
+Verification: decoded each stock container and compared block 0 to the disassembled
+file, read the two little-endian table entries at table + 0x140 and +0x144, then
+compared the complete 83-entry table and [0x6F1D8742, 0x6F1D89CE) between E068
+stock and the SHA-checked pinned `ringprobe5b`: identical. Thus `ER 6C04` says
+only that the old request timed out. `PL 00` means the second mapping was never
+exercised. Link flag 0 permitting submission is not the same as selector 0 in
+the resulting descriptor. The physical reason for the timeout remains unknown.
+
+On E-P1 the selector is operational: 0x6F1DD4DB passes +8 to 0x6F1DEA35,
+which uses it to look up serial timing at 0x6F1DEA6C. 0x6F1DD502 records it
+at 0x601F31F0. The four command bytes are copied directly into 0x601F31E2–E5
+at 0x6F1DD54D–569. The dispatch at 0x6F1DD610 uses key `first byte - 0x5F`
+in the 32-entry key/target table 0x6F2F39A8. Both C1 and C2 reach 0x6F1DD641
+then 0x6F1DD67F. Thus initial state 0x6C04 does not identify the command
+or demonstrate a response from the primary lens.
+
+### Why CAP N can stay zero
+
+* **Fallback, not evidence of negotiation:** 0x6F1CC9D8 calls 0x6F1D058D to
+  copy 17 words and eight halfwords from 0x60189F54/98. Its caller sites include
+  error branches and the missing-link path at 0x6F1CC95B/979. The adjacent
+  0x6F1D0276 restores 136 status words from 0x60189D34. The getter 0x6F1CF628
+  selects these three fallback areas. The inferred RAM-to-ROM offset +0x0F1B8920
+  gives a zero first word at 0x6F342874, unlike the photographed `00034100`.
+* **Saved lens record:** 0x6F1D1040 requests 7,996 bytes into 0x601E75A0
+  via service 6 (0x6F293250, table 0x6F328F84, arm 0x6F2932D4, region
+  0x43D20000). This includes +548 = 0x601E77C4. Success sets 0x601E9B5E.
+  There is a matching conditional save at 0x6F1D10D1–10DD.
+* After mode 3, link 0 up, 0x6F1CD584 checks that flag via 0x6F1D123C,
+  then 0x6F1D0F78 compares a 22-byte identity (2+6+12+2). Match sets
+  0x601E7552 to 1 and goes to 0x6F1CDA44; miss clears it and calls
+  0x6F1CD61D for mode 0x40. **Inference:** a match explains populated RAM
+  and no fresh reply. Ringprobe6 measured neither flag, so not proven on camera.
+* E-P5 has the parallel decision at 0x7E1E127A–12AD: a hit sets 0x605266CE
+  and goes to 0x7E1E19C5, bypassing the fresh inquiry. A miss calls 0x7E1DFBD2
+  (clears private count via 0x7E1E6213) before 0x7E1E1319.
+
+### Fresh inquiry and next decision
+
+Following successful callbacks for ID 0x110A, both bodies build 0x40 → 0x07 →
+0x47 → 0x4C and conditionally 0x4D (two info bytes zero, flag 0x10 clear).
+Mode stores: E-P1 0x6F1CD640/6F8/7B0/8BF/9AF; E-P5 0x7E1E133C/13F4/14AC/15AE/1691.
+E-P1 joins 0x6F1CDA44. E-P5 continues via 0x7E1E1601 or 0x7E1E16BA to
+0x7E1E1726. ID ≥ 0x110A and bit 22 set add 0x4F; the two zero info bytes
+gate 0x50. The photographed RAM value has bit 22 clear. That bit is **not**
+the counter capability; that requires a nonzero reply count and word 1 bit 0
+(0x7E1E621D). Even those do not identify which physical control moves the counter.
+
+Best experiment: observe a **fresh** E-P5 attachment with this 17mm, recording
+cache branch, actual ask completion, count, word 1, and signed samples before
+the sum is cleared. Compare rest, opposite turns and AF with focus stationary
+during the turns. If only E-P1 is available, use a different electronic lens
+between normal power-off lens swaps and repeat ringprobe6 on the 17mm. A nonzero
+CAP N would validate a fresh 0x40, not test private status. Do not clear saved
+records. Before an E-P1 active experiment, review primary-link framing and reply
+length handling against the newer body; do not reuse 5b or globally change its table.
+
+## 16. Private status and E-P1 transport (2026-12-20)
+
+**Verdict:** the E-P1 stock driver has a path for the four bytes `C1 02 00 00`
+on selector 0. Its type-5 **builder** needs a probe-specific exception. Test
+capability alone first. The E-P5 1.8 and E-PM2 1.6 both process a signed lens
+dial value independently of the body's ring-on gate. Neither body image says
+whether the 17mm or 45mm supplies it, or what physically turns it. Static
+block-0 evidence only; no E-P5 1.7 addresses or new camera observations.
+
+### 16.1 What the newer bodies actually request
+
+* The E-P5 asks for page zero at 0x7E1E183A. It receives `N:u8` followed by
+  `N` little-endian u32 function words (0x7E1E74DC–752B). `N != 0` chooses
+  private status; **word 1 bit 0** additionally enables the dial
+  (0x7E1E6203/621D). Bit 3 selects `0x0301` at 0x7E1E188C/190B, labelled
+  “get is macro data”, not `0x0001` “get ring cnt data” (strings from
+  0x7E42C548). The latter's two u16 fields are not the live counter.
+* Mode 0x4F is **EZ** data (`C1 D0`, 0x7E1F2390; console near 0x7E42C2DD).
+  Bit 22 of the ordinary capability word selects this extra inquiry (§15).
+  Its parser 0x7E1E74AC copies the byte count specified at 0x60526982 and sets
+  0x605289E7 via 0x7E1E61F1. Fresh initialization clears it at 0x7E1DFBF1.
+* The 0x54 alternative (`81 E3`, 0x7E1F236A) is **Panasonic** private
+  status. It requires info bytes `(2 or 3, 0)` and 0x60528110 bit 0
+  (0x7E1E6316/60D1; see also 0x7E1E783E). For `(0,0)` the relevant choice
+  is 0x51 (`C1 00`) if N is nonzero, otherwise 0x45 (`C1 80`). The console
+  prints separate Panasonic and Olympus states near 0x7E42E88B.
+* This is recurring traffic. Besides 0x7E1E1DC6, the timer path at
+  0x7E1F79B9–7A40 fills mode/parameter at 0x60532804/06. Timer 0x7E1F7AAA
+  defers to 0x7E1F7AC5; success callback 0x7E1F7B07 processes status via
+  0x7E1E411D and rearms while 0x6053280C is 1. Another path at 0x7E1F7F56
+  starts with two samples. The readers at 0x7E1EC7A5/84F/89D are diagnostics.
+
+### 16.2 Where the signed value is
+
+The builders start at `0x0200` (two-sample path: `0x0202`), add `0x0400`
+unless both 0x605291F8 and ordinary capability mask `0x20000` are set,
+and add `0x0800` if the EZ flag is set (0x7E1E1E49–7F, 0x7E1F79F3–7A3A,
+0x7E1F7FAB–7FF2). 0x605291F8 starts clear (0x7E1DFBC0); 0x7E37ABA7/ABB9/ABD0
+change it via 0x7E1E1F54 and 0x7E1E6518. The photographed E-P1 `00034100`
+includes `0x20000` but not bit 22. It does not determine the E-P5 runtime flag.
+
+0x7E1F266B–2695 passes the parameter's low byte L, high byte H and format
+2 (Olympus) or 6 (Panasonic). For format 2, the first status word starts at
+zero-based payload offset **T**:
+
+| Bytes consumed in order | E-P5 parser |
+|---|---|
+| 12 fixed | 0x7E1E7641–769C |
+| 16 if `H & 2` | 0x7E1E76A2–76C8 |
+| `2 × max(L,1)` even for skipped `0x8000` samples | 0x7E1E76CA–770D |
+| 4 if `H & 8` | 0x7E1E7710–7745 |
+
+Thus T is 30 for `0200`, `0600` or `0601`, 32 for `0602`, 34 for `0E00`,
+36 for `0E02`. `ring5.c`'s 30 was correct **for its proposed `0600`**;
+the poll was never sent. `0x0400` alone does not change the parser offset.
+Format 6 branches away at 0x7E1E7746. Format 2 has **no new count byte**:
+0x7E1E7763 reads N words, then only with both function and status word 1
+bit 0 set reads the u16 at `T + 4N`. For `0600`, N=1, this is bytes 34–35,
+requiring at least 37 bytes including the E-P1 checksum.
+
+0x7E1EC8B5–BF **sign-extends the individual sample** for `ring_cnt`.
+0x7E1E77B7–CA adds it to a 16-bit sum. The event test 0x7E1E41FE–4219 is
+before the ring gate at 0x7E1E421E and does not test for nonzero motion.
+0x7E1E4951–4965 logs the signed sum if enabled and clears it even when
+logging is off. Count events alone cannot show motion; record present/absent,
+positive, negative and zero samples separately. Opposite turns can cancel.
+
+Cross-check: E-PM2 (E101, base 0x7E421020) table 0x7E741568 maps 0x50/51
+to 0x7E52E68D/696 (`C1 02`/`C1 00`). 0x7E522529 tests 0x604F8848 bit 0;
+0x7E523A6F–3ADC tests 0x604F8890 bit 0, stores 0x604F88CC and accumulates
+at 0x604F8F4C. 0x7E5205B4–5CF posts the same `0x02032201` event. E-P3
+also asks page zero (0x6E71C9DB) but 0x6E721FC3–2017 stops after the status
+words. A working private poll does not by itself establish dial support.
+
+### 16.3 Can E-P1 carry the inquiry?
+
+* **Closest stock comparison:** both E-P1 and E-P5 conditionally ask
+  `C1 01 00 00` on selector 0 (mode 0x4D, 0x6F1CD9AF/0x6F1D896E and
+  0x7E1E1691/0x7E1F237E). The E-P1 also polls `C1 80 01 06` via the static
+  work item at 0x601F3024 (0x6F1DC20C–C2F6). Neither E-P1 C1 dispatch table
+  distinguishes these second bytes from `02`.
+* **Handshake:** selector 0 drives line 18, selector 1 line 53
+  (0x6F1DE9DB/9F2); line 49 registers the transition callback (0x6F1DEA08).
+  0x6F1DD67F sets `6C04` and arms a 50-unit timeout. 0x6F1DD6D3 sends
+  bytes 0–2 in order through 0x6F1DEAAB (register 0x98800018); it sets
+  `6C05` **before** writing byte 3. Hence 5b's `6C04` does not even prove
+  that a complete command went out. It cannot be called a lens refusal.
+  Later timeouts include 13/10/40 timer arguments; wall time unknown.
+* **Reply:** 0x6F1DD520–53C computes the command byte sum modulo 256
+  (`C3` for this inquiry). 0x6F1DD977 checks the returned byte against it
+  (`6C17` mismatch). The second dispatch table 0x6F2F3B24 routes C0–C3 via
+  0x6F1DD82D/8B1 to 0x6F1DDEB7/DF2F: **two little-endian length bytes**,
+  not the one-byte reader 0x6F1DDC32. Length at request +20 includes the
+  trailing checksum; zero gives `6C12`. 0x6F1DDC84 selects 0x6F1DDD92
+  for payload and 0x6F1DDD0D for the last byte. Stores stop at 8,224 bytes;
+  the advertised length need not. Final byte must equal the payload byte
+  sum modulo 256 (`6C18`). 0x6F1DD34A–360 forwards the recorded error.
+* **Difference from E-P5:** 0x7E1F6905–6927 packs the same four bytes into
+  0x9A400044 (inquiry `0x000002C1`); E-P3 also uses that peripheral
+  (0x6E72EE4E). E-P5 lower descriptor +18 gets a timing value for `C1 80`,
+  `C1 00` and `81 E3`, **zero for `C1 02`** (0x7E1F8C39–6F, 0x7E1F69ED,
+  0x7E1F6CFB–6D10). The E-P5 also asks for high-speed data (mode 9,
+  0x7E1E110D); if the returned pair fails the fast-path test at 0x7E1E5077,
+  it can continue via ASKDATA mode 6, parameter 1 (0x7E1E11A6), as E-P1
+  does at 0x6F1CD4B1. This is speed selection, distinct from focus mode 6.
+  Fast operation is not a software prerequisite for the inquiry. Electrical
+  compatibility and acceptance after startup remain unmeasured.
+
+### 16.4 Minimum discriminating experiment (inference, not built)
+
+Use the existing E-P1 queue for **one tagged page-zero inquiry** with the
+primary link up and AF idle in settled S-AF. Check eligibility again at
+dispatch, including ring off, no half-press and the expected lens identity.
+No page 1, private poll, focus command or change to either body's saved record.
+
+* Identify the exact pending message M and callback, not just a mode.
+  0x6F1CF3B5–3DE builds wrapper W with `W+0 → M`, `W+16 → M+12`.
+  Type 5 at 0x6F1D7419 calls 0x6F1D8742, which sets `request+0 → W`.
+  The static stock poll has a **null** W+0. Only the owned message should
+  take the private path, with selector 0, ordinary transport and `C1 02 00 00`.
+  Cancel a failed eligibility check on that message; falling through to
+  stock 0x50 would send `C2 E0` again. Preserve the table and every
+  unrelated request. Do not submit directly
+  from the display hook: 0x6F1DD1A7 has a single active slot.
+* One enqueue is **not** one transmission. On error, 0x6F1D8BF6–8C47
+  can resubmit twice on link 0 (60 on link 1, only while that link is up).
+  For a strict single attempt take the terminal error path at 0x6F1D8C49
+  for the owned request only. Verify normal cleanup on success, rejection,
+  timeout and link loss, and that standard polling and AF resume. Shared
+  queue latency cannot be ruled out statically.
+* Capture actual selector/header, submission count, transfer stage, completion,
+  and (only if received) returned sum, length and bounded raw reply **before
+  free**. Pool allocation at 0x6F1DC1D7 does not clear old contents. Accept data only
+  on matched success, valid checksum, `2 ≤ length ≤ 8224` and enough bytes
+  for all words (`length ≥ 2 + 4N`). Report extra bytes separately. Use 15
+  as a conservative analysis limit: 15 words fit from 0x605289F4 up to
+  0x60528A30 and from 0x60528A3C up to 0x60528A78. This is a layout
+  inference, not a protocol maximum. The E-P5 loop itself does not enforce
+  that limit. Never equate a missing or truncated reply with N=0.
+* A valid N=0 or clear function bit 0 ends this route for that lens/session.
+  Only a positive result warrants a separate `C1 00` test with isolated
+  rest/CW/CCW and AF-only controls, signed samples, stationary optical focus
+  and normal AF, MF and S-AF+MF. A timeout leaves timing/initialization open.
+  This supersedes §15's suggested repeat of `ringprobe6`.
+
+## 17. Ringprobe7 — one primary-link capability inquiry (2026-12-20)
+
+`builds/e-p1-v27-ringprobe7.json` · [camera test and LCD key](../../docs/releases/e-p1-v2.7-ringprobe7-test.md)
+· [rebuild instructions](../../docs/specs/issue-117-lens-ring-aperture.md#builds-reproduce-and-rebuild).
+
+The only additional stock instruction site beyond the live-view base is
+`0x6F1D8985–8B`, the start of the mode-50 builder arm. `capability.S` replays
+the selector and command setup for any other message, resuming at `898C`.
+`ring7.c` owns one static message at `0xAF33D9C0` for the entire boot. The
+stock enqueue at `0x6F1CF2F8` can write M+68; the full 72 bytes are reserved.
+Only `0x110A`, info `00 00`, link 0 up, idle A/plain S-AF, live view and both
+ring gates off qualify. This class check cannot distinguish the two lenses.
+
+After 12 consecutive eligible passes, set QUEUED **before** calling enqueue.
+Recheck eligibility, callback, parameter and wrapper data pointer in the
+builder. A cancelled message or failed buffer allocation completes locally
+with `7001` or `7002`. The free routine accepts null (`0x6F1DC099`).
+For a qualifying message, initialize descriptor +8 through +21, including
+phase 0 and ACK sentinel `FFFF`, set the dedicated callback and join stock at
+`0x6F1D89BB`. No extra write to the single active slot. On completion the
+callback copies header, selector, ACK and length, then only parses a successful
+matching reply. It joins `0x6F1D8C49` on **all** outcomes, passing the stock
+status in d2 and descriptor in d3. This delivers the wrapper callback, advances
+the queue and frees the wrapper, reply and descriptor without a dispatcher
+retry. The original message is never returned to the stock pool.
+
+The LCD shows the descriptor, not a wire capture. The shared `IX` value at
+`0x601F31E0` can change before deferred completion. `TX` counts submissions,
+not handshakes. A long reply is rejected before reading beyond the 8,224-byte
+buffer; a valid sum with surplus bytes has its own state. Record all 15 word
+slots even if only the first one is interesting. No private status, saved
+record writes or ring-control calls. As with any extra request, latency and
+real lens behaviour still require the camera check.
+
+`test/scenarios7.py` extracts block 0 from the SHA-checked local stock file
+into test scratch. `test/fake7.S` includes stock enqueue, table, request
+builder and cleanup instructions at their actual addresses. The simulator
+substitutes scheduling, allocation, release and transport. It checks the
+unowned stock path, cancellations, queue rejection, dirty buffers, timeouts,
+malformed and maximum replies, dispatch count, release order, and the LCD
+before and after a plane wipe. The normal test compares `.ring`, `.ringdata`
+and `.caphook` byte-for-byte with the pin. Mutant builds add array bounds traps.
+
+```sh
+uv run --no-project --with pytest python -m pytest "research_notes/E-P1 lens ring/test_build_ring7.py" -q
+nice python3 -I "research_notes/E-P1 lens ring/mutate_ring.py" build/r7-check/mut 2 ring7
+```
+
+### 17.1 Camera evidence — 2026-12-20
+
+Both screens show `C1020000` on selector 0, ACK `C3`, one submission,
+gate off and valid replies. Photo 1 (owner-confirmed 17mm) shows
+`ST 7 LN 6 N 1 W1 20000001`; photo 2 (presumed 45mm) shows `ST 6 LN 2 N 0`. The implied
+payloads with checksum are `01 01 00 00 20 22` and `00 00`, reconstructed
+from parsed fields, not wire traces. Bit 0 is the E-P5 dial gate; bit 29
+is unidentified. The second reply was a valid empty list, not a timeout.
+
+For a follow-up, use fresh capability data, not class `110A` or C6, to
+gate `C1 00`. With parameter `0600` and N=1, require status bit 0 at byte 30
+and length ≥37 including checksum before interpreting bytes 34–35 as signed.
+Compare separate rest, clockwise, counterclockwise and AF-only windows.
+Verify optical focus independently; the clutch, focus motor and physical
+ring remain possible sources until the controls distinguish them.
+
+## 18. Ringprobe8 — 17mm signed status window (2026-12-20)
+
+`builds/e-p1-v27-ringprobe8.json` · [camera test and LCD key](../../docs/releases/e-p1-v2.7-ringprobe8-test.md)
+· [rebuild instructions](../../docs/specs/issue-117-lens-ring-aperture.md#builds-reproduce-and-rebuild).
+
+The E-P1 queue still sees our own type-5 mode `50`, parameter zero, for
+every request. Only the private descriptor changes. The stock mode-51
+builder would send `C1 E2` on selector 1 and is never used. The mode-50
+detour, terminal callback and memory map are shared with probe 7. The
+private probe code occupies 2,384 bytes at `6F33D000`, state 156 bytes
+at `AF33D9C0` and shadow 230 bytes at `AF33DA80`. Outside the probe
+claim the decoded block-0 differences from 7 are the detour displacement
+and the two live-view call displacements. `private.h` factors out the
+shared ABI, eligibility checks and text rendering; probe 7 still rebuilds
+byte-for-byte.
+
+* After 12 eligible passes, ask `C1 02 00 00` (ACK `C3`). Only the exact
+  six-byte reply with N=1 and W1 `20000001` observed on the 17mm unlocks
+  polling. This is a capability match, not a model ID. An empty list,
+  another word or a bad reply stops the trial.
+* After each completion, wait four eligible live-view passes before the
+  next submission. No overlapping requests: the transport callback saves
+  a proposed result, and only the wrapper callback publishes it. A missing
+  reply, error, interruption or 64 valid polls ends the window. A change
+  of mode does not rearm it. Power-cycle for a fresh window.
+* The only poll is `C1 00 00 06` (parameter `0600`, ACK `C7`). Validate
+  selector, command, parameter, status, checksum and length. For this
+  parameter only, byte 30 starts the single status word. Require at least
+  35 bytes including checksum. Bit 0 clear means absent. When set, require
+  at least 37 bytes and sign-extend little-endian bytes 34–35. Record
+  positive and negative magnitudes separately, plus the last nonzero
+  sample. A longer reply leaves any trailing fields uninterpreted.
+* CH counts live-view passes in READY, QUEUED or SENT where C6 differs
+  from the initial reading. A change of optical focus between observations
+  may be missed. The probe never enables the ring, changes AF mode or
+  substitutes its private status for the ordinary stock poll.
+
+`test/scenarios8.py` uses the same local stock instruction slices as §17.
+The script checks both wire headers, in-flight exclusion, settling and
+cancellation, malformed/truncated replies, zero versus absent, both signed
+extremes, separate totals, LCD pixels, cleanup and the 64-poll limit.
+
+```sh
+uv run --no-project --with pytest python -m pytest "research_notes/E-P1 lens ring/test_build_ring7.py" -q
+nice python3 -I "research_notes/E-P1 lens ring/mutate_ring.py" build/r8-check/mut 2 ring8
+```
+
+## 19. Why the lens matters after ringprobe8 (2026-12-20)
+
+Both the 17mm and 45mm have electronic focus-by-wire rings. Detecting
+rotation inside the lens to drive its motor and exporting that rotation
+to the body are distinct functions. The body cannot infer a turn from
+unchanged focus. The [17mm turn trials](../../docs/releases/e-p1-v2.7-ringprobe8-test.md#camera-results--2026-12-20)
+gave **128 valid private status replies, 128 absent values**. The lens
+advertised a function, not a promise to report on every poll. The second
+lens in §17.1 (presumed 45mm) returned an empty list on this inquiry
+despite the same class. This rules out using `110A` alone for compatibility.
+It does not rule out a different reporting path on either lens.
+
+### 19.1 Is there a separate enable in the reference bodies?
+
+Static block 0, E-P5 1.8 and E-PM2 1.6. Scanning for direct PC-relative
+calls/jumps to the function-word bit-0 predicate gives the same four
+uses on both bodies. In each case a separate status-bit test follows.
+
+| Use | E-P5 (`7E1E621D`) | E-PM2 (`7E522529`) |
+|---|---|---|
+| Post dial event | `7E1E41FE` | `7E5205B4` |
+| Read and accumulate | `7E1E779A` | `7E523AA6` |
+| Debug trace | `7E1E7B26` | `7E523E32` |
+| Information display | `7E1EC89D` | `7E528BD1` |
+
+None constructs an enable request. The E-P5's `0001` “get ring cnt
+data” parser stores two halves at `60528A30/32`; the only literal
+references to those addresses are the stores (`7E1E753F/7552`).
+The signed live sample is at `60528A78`. The command name alone does
+not establish that reading `0001` enables or returns live motion.
+
+### 19.2 Between capability and the first poll
+
+Trace the E-P5 success path **assuming** the E-P1 observations carry
+over: class `110A`, info `00 00`, ordinary flags `00034100` and private
+W1 `20000001`. This is a prediction, not a capture of a stock E-P5.
+
+* `7E1E188C–189F`: W1 bit 3 clear skips `0301`. Class below `122A`
+  skips `59` (`7E1E1BA8`); ordinary bit 21 clear skips `4E`
+  (`7E1E19DE`). `7E1E1AD8–1B16` bypasses `53` for Olympus, calls
+  `7E1E783E` with **ordinary** record +560, then completes locally.
+  The bit 29 check there is not a decoder for private W1 bit 29.
+* `7E1E1C18` checks `7E1E1F15`, a constant zero, so `46` is skipped.
+  `7E1E1C09` calls the local lookup `7E1E7956` then `7E1E1CF2`.
+  E-P1 likewise skips `46` (`6F1CDA44`, `6F1CDCE9`).
+* The next type-3 modes look different: E-P5 `65` (`7E1E1D15`) vs
+  E-P1 `F0` (`6F1CDB41`). Both construct **`60 F0 00 00`** with five
+  data bytes. The builders `7E1F1451` and `6F1D8054` use all zeros or
+  the same property IDs `4F41`, `4F51`, `4F6A` (little-endian pair),
+  `4F71`. Runtime property values are not known to match. No extra
+  dial-specific command was found in this sequence.
+* Another candidate, `60 01`, has a five-byte serializer even on the
+  E-P3, which has no signed dial parser (§16.2). Debug mapping / builder:
+  E-P3 `6E92E87C/6E729EFE`, E-PM2 `7E73BEA4/7E52D7E4`, E-P5
+  `7E42A18C/7E1F14F7`. The E-P5 debug console supplies a byte and a
+  word from arguments (`7E1ED80C–832`). No use as a dial enable was
+  established. Do not send guessed control fields.
+
+### 19.3 What remains distinguishable
+
+The E-P5 selects private **instead of** ordinary status at startup and
+in its timer (`7E1E1E27`, `7E1F79CF`, `7E1F7F87`). Probe 8 **added**
+private samples alongside E-P1 `45/0601` (`6F1DC230–241`). Whether a
+standard read consumes a pending change is unknown. `0200` vs `0600`
+also tracks the movie flag: `7E1E6521` controls `lens_set` bit 2 at
+`7E1F122D–1243` and the poll mask together with `7E1E652A`. Bit 3
+of `lens_set` comes from `7E1E78C1` and `60529215`, printed as
+`g_lens_is_mode` at `7E1E7BB6`. Neither is evidence for a dial switch.
+
+The most informative control would be the same bounded readout in
+**ordinary user-selected MF**, clutch forward, observing rest and
+opposite turns. This would be a sensor test where normal MF movement
+is expected, never a route to exposure control. Probe 8 cannot run it:
+`private.h` requires idle plain S-AF. A signed result there would show
+when the field can appear, not that it works independently of focus.
+If absent even there, distinguish poll interleaving from lens-side
+conditions before attributing the field to the physical focus ring.
+
+## 20. ringprobe9: substitute the E068 timer read (2026-12-20)
+
+[Camera protocol](../../docs/releases/e-p1-v2.7-ringprobe9-test.md) ·
+[pin and reproduction](../../docs/specs/issue-117-lens-ring-aperture.md#builds-reproduce-and-rebuild)
+
+One fresh §17 inquiry after 12 eligible A-mode passes. The selected
+mode, TakeFcs +1/+6 and gate must agree (all zero for plain S-AF, all
+one for MF); +MF, active AF/release, wrong class or link block it.
+Only `N=1, W1=20000001` arms substitution. User-selected MF is a
+positive control for physical focus motion. No ring commands are added.
+
+* `6F1DC230–26F`, `6F1DC755–79A` populate static work `601F3024`,
+  data `601F3054`, `45/0601`. The dispatch table at `6F2F3258`
+  shares the **same** arm `6F1D895F` between `45` and `4B`. The hook
+  checks both pointers, mode and parameter. Nonmatches still emit the
+  original `C1 80` with their own parameter. No mutation of shared work.
+* `timer.S` changes only the matching wire descriptor to `C1 00 00 06`
+  with a private callback. It rejoins the ordinary page store at
+  `6F1D8927`, allocation and submission. There is no extra status
+  producer. This tests replacing those regular reads, not the absence
+  of every other possible lens transaction.
+* The callback checks transport, selector, command, page, parameter,
+  `C7`, bounds, sum and §18 field presence before passing the prefix
+  to stock. The first 12 bytes, eight halfwords and one focus halfword
+  align (`6F1D200D–2154`, E-P5 `7E1E7641–770B`); low count zero
+  becomes one. Stock itself skips `8000` for the focus halfword.
+  `CH` compares the raw value to the pre-inquiry C6. It cannot certify
+  stationary optics.
+* Restore page `80`, parameter `0601` and callback `6F1D89CE` **before**
+  joining `6F1D89D3`. Success takes the normal `45` parser at
+  `6F1D8B62–81`. Failed validation returns `6C18`; stock can resubmit
+  the descriptor directly at `6F1D8C40` without rebuilding it. Only
+  ordinary reads may retry. First error or observed eligibility loss
+  stops substitution. The 128th accepted reply closes the window.
+* `test/scenarios9.py` runs the paired stock builder and dispatcher,
+  stock endian helpers, status parser and cleanup on simulated frames.
+  It checks stock record updates, timer callback arguments, ordinary
+  retry, `4B` and unrelated work, MF activity, AF interruption, the
+  limit, absent/zero/opposite signs and rendered LCD. Transport,
+  scheduling, event delivery and the lens itself are simulated.
+
+```sh
+uv run --no-project --with pytest python -m pytest "research_notes/E-P1 lens ring" -q
+nice python3 -I "research_notes/E-P1 lens ring/mutate_ring.py" build/r9-check/mut 2 ring9
+```
+
+Verification: the simulator reached 134/134 measured entry points (C
+basic blocks and the three new assembly entries, `--watch-pc-int`).
+The extracted updater has `6F1D895F → 6F33D988`, `6F33D995 → 6F1D8927`,
+`6F33D9AB → 6F1D89D3`, `6F1D8985 → 6F33D921`. Code 2,480 bytes,
+state 152, shadow 207. The simulator also checks the private callback's
+stack frame against the stock dispatcher's first five bytes.
+
+C including linked header helpers: 409/412 killed after retesting the
+survivors with a fresh message and a stale pool pointer. Three equivalent
+for this binary: both ABI assertions are true, neither 0 nor 1 is a
+rendered glyph, and in a checksum-valid two-byte frame byte 1 must equal
+byte 0. Targeted timer assembly 11/11 and builder configuration 15/15.
+Maximum C CRAP 16 (`active`, lizard and compiled block coverage).
+
+### 20.1 Camera: absent during MF focus variation too
+
+The [probe 9 screens](../../docs/releases/e-p1-v2.7-ringprobe9-test.md#camera-results--2026-12-20)
+give `N 80 ZE 0 NA 80` in both modes. The two completed MF screens
+show `GT 1` and nonzero `CH`: the raw focus halfword varied from the
+starting value during accepted private reads. The owner confirmed normal
+optical focus movement when turning in MF. Yet the signed field was
+never present. This weakens the §19.3 ordinary-poll consumption hypothesis:
+substituting the matching timer reads did not suffice. It also rules out
+assuming that selecting normal MF alone exposes the field on this setup.
+It does not identify the physical source of the reference body's dial
+event. Before another trial, look for a stock consumer that distinguishes
+ordinary focus-by-wire turns from a separate lens control or clutch state.
+
+The owner also confirmed normal S-AF lock in photo 7. The probe still
+showed `7` after the half-press, so the sampled eligibility flags cannot
+be used to certify that no AF lock occurred during a trial.
+
+## 21. Programmable rings across lenses (2026-12-20)
+
+The target is **any focus-by-wire lens**, including non-clutch lenses.
+The first assignment needs two distinguishable directions to open and
+close the aperture while optical focus stays fixed. The 17mm's ability
+to sense turns internally is proven by MF; its ability to send them to
+the camera independently of focus is not. The same distinction applies
+to the 45mm. No common directional input was found.
+
+### 21.1 The 17mm's other capability bit is MF clutch control
+
+Static comparison with Olympus E-M1 4.6 (`E109`, OMDS catalog,
+`OLY_E_109_4600_0000_0000.BIN`, SHA-256
+`0fa4b14cb6361eddfbe6f9e94b4f5e3ded428a522fda79d2ce747bab34b21339`).
+All six-digit references below are **hex offsets in decoded block 0**,
+SHA-256 `39375497f3d794b6f4baca270fef9747dc9311962c247dd7dfca7ce3f6695684`.
+Use `tools/oe.py unpack` and `mn10300-elf-objdump -D -b binary -m mn10300`
+without a VMA adjustment. The pointer base used here is `6DAF1020`,
+checked against strings and function tables. These are not E-P5 addresses.
+
+* `124AC7–124B16` and `12304D–12309E`: relative to the primary record
+  (`[A0A67C08]`), the private count is at `+16F08`, W1 at `+16F10`.
+  The first private **status** word is at `+16F58` (`125B00–125B45`).
+* `11B229–11B287` requires maker bytes `00 00` (`123402`), nonzero
+  class, generation at least `110A` and **W1 bit 29**. It then reads
+  private status bit 29 into `606AFF19`. `11B373–11B3B4` compares
+  this with the desired state from property `F8C1` and queues a change
+  only on mismatch. The `mfcd` console command labels that property
+  **MF CLUTCH DISABLE** (`12F1F6–12F2C4`, strings `443A68–443ABF`).
+  The [original 17mm release notes](https://dl01.om-digitalsolutions.net/lens/1016/v1200/ENU/index02a.html)
+  explicitly list support for disabling Snapshot Focus from v1.1.
+* This identifies a normal sender for the §19.2 private setting format
+  on the **E-M1**. `11B293–11B33E` selects mode `63` or `64`, with a
+  function byte and a mask of `20000000`. Dispatch uses mode **plus one**
+  (`13469F`, table `44442C`). `134749–134760` appends the private fields
+  via `1354CB`; `1349B7–134A0E` serializes them alone. A different use,
+  high-speed aperture in the debug console (`12F00F–12F139`), has mask
+  `02000000`. No observed sender selected the dial bit. Substituting
+  bit 0 would be a guess; a readable capability need not be writable.
+* `11C7C9–11C803` suppresses **ordinary status bit 28** when clutch
+  disable is active. Otherwise that bit feeds the MF switch path
+  (`11C810`, `11B56E–11B58A`, event `02021519`, UI table `9FC8A4`).
+  **Ordinary status bit 29** feeds lens-key events `02002202/02012202`
+  (`11B806–11B840`). Neither is a direction. These are different words
+  from the two private bit-29 tests above.
+
+### 21.2 What the camera actually does with a turn
+
+* **Ordinary focus ring:** `11B647–11B6A2` checks the gate and, for
+  class 1, ordinary bit 16. `11BEED–11BF05` posts `04060053` with
+  argument zero and calls the focus callback with constant 0. The same
+  callback gets 1 for range focus (`11BFF1–11C00A`) and 2 for camera
+  control focus (`11BF4A–11BF59`): these distinguish sources, not signs.
+  The application registers the observer at object `+2176` for `04060053`
+  (`7D45F4`, `7D707C`, `7D738F`). Its `NotifyTurnFocusRing` handler
+  (`7D8972`, vtable `A15CC0`) creates a fixed event `4601` decimal
+  (`7EFA6A`), with no turn amount. The UI maps `04060053` to
+  `EV_CHANGE_FOCUS_RING` (`9FC5F0`, `9A392C`), as on E-P5
+  (`7E911EC8`, `7E8BFCA8`).
+* **Private dial:** the four direct callers of W1 bit-0 test `1230A1`
+  match §19.1: event `11B625`, trace `11D55B`, parser `125B49` and
+  info `12AE2B`. Each also tests private status bit 0. The parser adds
+  the halfword at record `+16F94` to `606B07A6`. Event `02032201`
+  takes the direct or deferred route (`434744/4347C4/434844` tables)
+  to `11F36C`, which conditionally prints the signed sum and always
+  clears it (`11F3B7`). No forwarding to the focus callback or the UI
+  `EV_CHANGE_CTRL_RING` was found. The physical source remains unknown.
+* **SDK monitoring:** `MONITORING_RING_TYPE_MF` is a real help string
+  (`9DD069`), but `744418` calls shooting vtable `9EC530` slot `+672`
+  decimal. The wrapper `773D07` passes the two settings to `70B6AC`,
+  which just returns `F0000001`. It sends nothing to the lens.
+* **Other reads:** `124B19–124B3F` parses `0001` into two halfwords
+  at `+16F4C/4E`, distinct from the live sample. No startup `0001`
+  request was found in `114DB1–116248`. The timer `141174–14120B`
+  and alternate `141847–1418F5` select one or two focus samples and
+  the `0400` option independently of the dial. Their extra `8000`
+  option requires W1 bit 26 (`11D261`, `12312F`), absent on the 17mm.
+  No evidence that `0200`, `0602` or a second inquiry enables turns.
+
+### 21.3 Implications for a common input
+
+[Olympus US9602705B2](https://patents.google.com/patent/US9602705B2/en)
+Fig. 8A T6 sends a **function assignment** to the lens before Fig. 8B
+status requests. That would explain how a lens could report turns instead
+of driving focus, but no matching assignment was identified for either
+tested lens. [US9910243B2](https://patents.google.com/patent/US9910243B2/en)
+Fig. 10B S71–81 separates forward AF command reception from MF rotation
+detection and drive. The clutch-disable branch can even turn off relative
+sensing (S85–89). Neither patent proves a shipping command.
+
+The [ordinary status trials](../../docs/releases/e-p1-v2.7-ringprobe6-test.md)
+found no usable direction on either lens. The [second private inquiry](../../docs/releases/e-p1-v2.7-ringprobe7-test.md#camera-results--2026-12-20)
+(presumed 45mm) returned an empty list; the 17mm omitted the dial field
+even during normal MF (§20.1). Thus neither a clutch setting nor a
+private-function prerequisite can establish general support. The next
+useful evidence would be a stock body or documented lens protocol that
+actually separates rotation from focus drive on a non-clutch lens. Trace
+the assignment and replies, comparing opposite turns against rest and
+AF-only motion. Repeating the same polls cannot supply a missing sign.
+
+## 22. Inside the two lens images (2026-12-20)
+
+**The 17mm has a separate way to subscribe to the MF encoder.** Its
+private status can carry a signed sample without starting the normal
+MF consumer. The 45mm reads a signed encoder too, but its normal command
+handlers differ. Both have a separate diagnostic pair that appears to
+start and finish a measurement. This is a lead for comparing lenses,
+not evidence of continuous reporting in live view.
+
+### 22.1 Sources and confidence
+
+Official original f/1.8 lenses, v1.2 downloads for Panasonic bodies.
+Each archive was retrieved twice; the extracted files matched byte for
+byte. This identifies the **published images**, not the exact revisions
+installed on the owner's lenses. No lens or camera commands were sent.
+
+| OM System download | Archive → member | Member SHA-256 |
+|---|---|---|
+| [17mm](https://support.jp.omsystem.com/en/support/imsg/digicamera/download/software/pana/dl/m_17f18.html) | `OL101612.zip` → `OL101612.BIN` | `4c88563c3e958b19a36610e862dcb074efbfa36a9d37afe2d42589101acc7379` |
+| [45mm](https://support.jp.omsystem.com/en/support/imsg/digicamera/download/software/pana/dl/m_45_dl.html) | `MZD45V12.zip` → `OL101112.BIN` | `b5500926a4072bdab2cc0372011d2412fef08c1f1088b21a5417142394da9968` |
+
+All code and table offsets here are hex relative to the **lens payload**:
+take bytes `[0x20:0x38020]` of each 229,440-byte BIN. Each header gives
+base `FFFC0000` and length `38000`. Add `20` for file offsets, or
+`FFFC0000` for absolute code pointers. RAM/register addresses are given
+directly. These images don't include the entire resident firmware.
+
+Manual byte-level reconstruction, not a verified processor disassembly.
+Recheck a candidate call at `p` as `p + 1 + signed_LE(displacement)`
+using two bytes after `BB`, three after `FB`. Cross-check against absolute
+pointers, repeated operations, branches and known protocol fields. Checked
+47 call targets and 16 pointers across the two files. Targets, constants
+and shared storage are stronger evidence than inferred instruction names,
+electrical meaning, timing or on-camera behaviour.
+
+### 22.2 17mm: why polling alone returned no sample
+
+* **Inquiry.** The `C`-family dispatcher at `E1CF` routes subcommand
+  `02` via `E27A` to `6D00`. Page `0000` copies count `01` from `24B40`
+  and W1 `20000001` from `24B38`, exactly probe 7. Page `0001` reads
+  **constants** `0B0B`, `0104` at `24B3C/3E`. The latter is also a
+  bound in the sample path. Neither is a live count.
+* **Separate setting.** `E154–E1CE` routes `60 01` via `E1C8` to
+  `6498 → 64A0`. This matches the five-byte E-P5 serializer in §19.2.
+  The combined actuation path can also call `64A0` at `6440`. `64A0`
+  checks the word count against `24B40`, updates a settings word at
+  `29FC` and compares the old and new values. The bit-0 change at
+  `650A–6518` calls `10DF4` with the new bit. Bit 29 at `6519–6527`
+  calls `10E20 → 14578` instead (clutch, §21.1). This is lens-side
+  evidence that **bit 0 is writable**, missing from the body search.
+  The exact control encoding and restoration sequence have not been
+  validated on a body.
+* **Enable vs data present.** Initialization `10E3C → 10D2C` clears
+  the words at `2D9C` and `2DA0`. `10DF4` sets `2DA0.0`, clears
+  `2D9C.0` and registers channel **7** (`10E09 → 13CBC`) on enable;
+  the other branch clears both bits and removes 7 (`10E19 → 13D0C`).
+  No MF drive callback is supplied for 7.
+* **Reply.** `C1 80` and `C1 00` share `6AB4` (`E256/E25F`).
+  The private variant enters `10D4C` at `6C65`. `10D68` tests
+  `2DA0.0` before reading channel 7 (`10D72 → 13D44`). A zero
+  sample branches from `10D79` to `10DA1` and **clears** `2D9C.0`.
+  A nonzero sample sets that bit and goes through signed limiting
+  against `24B3E`. `10DBC–10DF0` copies the status word, then appends
+  a halfword only if `2D9C.0` is set. Thus a missing sample is expected
+  both when disabled and at rest. It does **not** acknowledge enable.
+  Probes 8 and 9 never registered channel 7. Normal MF alone uses a
+  different channel.
+
+### 22.3 17mm: connection to physical focus rotation
+
+1. The initialization copy at `11DA7–11DC0` takes `29CC4` to RAM
+   `1800`. Dispatch `71E0` indexes the resulting table at `1970`
+   by the request's `+1A` field. `CAC4/CAD9` and `D599/D5A2` use
+   indices `0C/0D`, corresponding to `29E64/68 → 7200/7214`.
+   Follow `720D → A2A4 → A348`: `A37E/A384` registers channel **2**
+   with callback `A488`. The stop path `7214 → A2CC → A38C` removes
+   2. The callback reaches `A49C → A4C4`, separates sign and magnitude
+   (`9324`), computes a bounded target (`234E/2350`) and can queue
+   focus work at `A5C0`. This is the inferred MF consumer.
+2. Channels **2, 7 and 8** have the same start/stop pointers
+   `14174/141C0` at `264CC + 8*i`, and reader `1428C` at
+   `26514 + 4*i`. `14293 → 13C20` reads the halfword at `01A0`.
+   `14174` maintains an active mask at `3024`; the first registration
+   installs `141DC` via `13BE0`, which supplies `13C30` to the lower
+   layer. `13C30` reads and clears `01A0` and calls through `2E90`.
+   `141DC` distributes samples to selected channels via `14224`;
+   there are startup and suppression checks, including `2F66`.
+3. Each channel has its own `24`-byte record at `2E98 + 24*i`.
+   `14224` updates the accumulator at `+1A`; `140D4` conditionally
+   calls the registered callback. `13D44` reads the channel's sample
+   and can clear it. This connects the signed private sample to the
+   **same input as MF**, without requiring the MF callback to run.
+   It does not establish that AF, clutch changes or shutdown are safe
+   with channel 7 active, or that focus stays fixed on hardware.
+
+### 22.4 45mm: same kind of counter, different reporting
+
+* `5244` dispatches `60 F0` and `60 80`; no matching `60 01` arm.
+  In the latter, mode 6 (`52C2 → 54CE`) copies the MF flag from
+  `041C` to `3E93` and calls `D8E4` at `5524`. Mode `FF` calls
+  `D930` at `552A`. `6698` also has start/stop arms (`66C9/66CF`).
+* `D8E4` schedules `D948` (pointer `D922`, repeated at `D976`).
+  `D955 → DC24` initializes the counter. `D989–D9C4` reads `01A0`
+  until stable, clears it, tests `8000`, separates direction and
+  magnitude, then applies `3E93` bit 0. `D9C9` sets bit 0 of `33B6`.
+  The two directional paths limit a target against `33BC/BE` and feed
+  the focus path, e.g. `DA75 → 8CE0`. Stopping at `D930` clears
+  the counter control bits as well as the activity flag.
+* `7134` dispatches `C0/C1` via `71B2`; `80` reaches `7258` at
+  `71F8`. The stores at `7580–75CE` include `33B6` at reply offset 2:
+  **ordinary status bit 16 is activity**, not the sign. No signed
+  `01A0` read in the status builder or equivalent private subscription
+  was identified. The empty-list fallback (`7229–723A`, `4822–482E`)
+  is consistent with probe 7's second photo; it cannot identify the
+  mounted lens.
+
+### 22.5 Shared diagnostic measurement, not a shooting protocol
+
+Both images have a group `07` with adjacent operations `82/83`.
+These are **internal dispatch values**, not a validated mount request.
+
+| Lens | Dispatch | Start | Read and finish |
+|---|---|---|---|
+| 17mm | `12504 → 12553 → 12A0C`, `12A66/6A` | `12E24` registers channel **8** | `12E34` reads 8, removes it and writes a halfword at `0600` plus extra fields |
+| 45mm | `FA14`, table `FA28`, `FA57 → 10244`, `10272/76` | `10550 → DC24`, the same setup used by MF | `1055C` copies `01A0` to `0600/01`, then clears controls at `01A3` and `03C4` |
+
+The 45mm has callers at `6335` and `7DDF` with different framing.
+`6154–6194` has a separate communication loop; `6310` copies the
+selector pair and handles a fixed buffer at `0600`. On the 17mm,
+`12504` is reached from the vector at payload `0004`. Neither trace
+establishes that normal shooting can enter, repeat or leave these
+diagnostics without disturbing AF, lens state or transport. In particular
+the 45mm finish operation touches the same controls as MF stop. Do not
+turn these selectors into a polling loop.
+
+**Decision:** the 17mm is a credible first candidate for body-only
+control. Verify the standalone setting's bit encoding, current-state
+handling and teardown before proposing a bounded test. Require a positive
+signed response in each direction with no optical movement, silence at
+rest and during AF-only motion, and normal AF/MF after removal. For the
+45mm, look for a normal shooting-mode consumer of the raw counter before
+considering a test. The common diagnostic pair shows that sensing can
+be separated in code; it does not establish universal compatibility.
+
+## 23. Ringprobe10 — masked encoder subscription (2026-12-20)
+
+**The 17mm has separate set and clear operations for encoder reporting.**
+We can change that bit without replacing the settings word, enabling MF
+or changing clutch behaviour. Whether this works on the camera and
+whether focus stays fixed during a turn are still open. See the
+[camera test](../../docs/releases/e-p1-v2.7-ringprobe10-test.md).
+
+### 23.1 Checking the instruction encoding
+
+Use the §22 payload offsets. The [Renesas R32C/100 software manual](https://www.renesas.com/en/document/mas/r32c100-series-software-manual)
+REJ09B0267-0100 Rev 1.00, especially pp. 166–169, 176, 181, 190,
+230–234, 242, 247, 256, 258, 261 and 271, matches the instruction bytes
+including `9F` NOP, `BB/FB` JSR.W/A, conditional branches, nibble moves
+and indexed longword operations. This is a manual decode, not execution
+of the lens firmware. Rechecked 20 direct calls and nine branches.
+
+* `EE71 → 63B8`, `63D2 → E090`, `E0A0 → E154`, `E1C8 → 6498`.
+  `6498` loads the payload pointer from `+0C`; `649B` calls `64A0`.
+  `10 7F 84 10` clears R0L then moves the low nibble of `[A0]` into
+  it. `64AA` compares against `24B40` (1); `93 78` rejects greater
+  values at `6528`. `64B1` saves the index in R0H. `3F 31 20 A6 01`
+  zero-extends and indexes the longword load to save the old value at
+  `[FB-4]`. **Correction to §22: `29FC` is the array base. Index 1
+  selects `2A00`, not `29FC`.**
+* `64C1` uses `10 7F C4 10` (MOVHL) for the high nibble. `64C7/CB/CF`
+  branch to `64D3/E2/EC` respectively. Action 0 shifts the index left
+  two, loads `1[A0]`, complements it (`A6 82`) and ANDs it into the
+  indexed word (`CA C2 FC 29`). Action 1 shifts the same index and ORs
+  `1[A0]` into the word (`DA D1 01 FC 29`). Action 2 uses INDEX2 and
+  MOV to **replace** the word. Other actions skip the write.
+* `64F3` reloads the selected word at `[FB-8]`, XORs it into the old
+  copy, and `6506` requires index 1. `650A/650F` test changed/new
+  bit 0, `6519/651E` bit 5 of the top byte (29). The calls remain
+  `6515 → 10DF4` and `6524 → 10E20`. With a mask of 1 the second
+  call is unreachable. Neither setting command alters any other bit.
+
+**Correction from §25.5:** these are the original, incorrect probe-10
+and probe-12 expectations. The data-phase sums are `12` and `02`.
+
+| Operation | Header | Five data bytes | Incorrect header + data sum |
+|---|---|---|---|
+| Set reporting | `60 01 00 00` | `11 01 00 00 00` | `73` |
+| Clear reporting | `60 01 00 00` | `01 01 00 00 00` | `63` |
+
+The E-P5 1.8 serializer `7E1F14F7–1549` zeros both parameter bytes
+and emits the action/index byte then the little-endian mask. The E-M1
+clutch sender `11B2D6–11B2F0` independently corroborates `11` vs `01`
+and uses **another mask**. Neither body is a hardware test of bit 0.
+
+### 23.2 Initial state, encoder and teardown
+
+* Entry `000C → 10E28 → 10E48 → 11D68` zeroes `[1BEC,303D)` in
+  the startup sequence, covering `2A00`. `10E74 → 13C74` initializes
+  the channel records and masks. `10E3C → 10D2C` clears both private
+  words. Use only a fresh power-on on the E-P1, whose stock `60 80`
+  and `60 F0` do not issue this private setting. No live readback
+  of the enable latch was found. Clearing is restoration for this
+  initial condition, not a way to restore arbitrary prior subscriptions.
+* `10E00` pushes long `02000000` and `10E05` pushes long zero. The
+  eight-byte channel descriptor copied by `13CBC` thus has a null
+  callback and `+7 = 02`. Compare MF's nonzero callback `A488`.
+  `13D44` checks active state `+19`, reads `+1A`, and clears that
+  accumulator for flag `02` (`13D66–6E`). This is a per-read sample.
+  `14287 → 140D4` checks for a callback before indirect dispatch.
+* Registration and removal schedule work via `13D06/13D21 → FB88`
+  with handlers `13DD4/13E8C`. `14174` starts the common reader if
+  mask `3024` was empty. `141C0` ANDs out only the departing bit;
+  `141D6 → 13C0C` stops the reader only if the mask becomes zero.
+  Channel 2's callback is neither installed nor removed by the bit-0
+  setting. Startup suppression and the `2F66 == 1` zero-sample path
+  in `141DC` still apply. Keep the clutch forward. Scheduling latency,
+  shutdown and concurrent AF remain hardware questions.
+
+### 23.3 E068 implementation and limits
+
+`10E43 → 10EE4` builds the 17mm info record. `21974` supplies
+`00034100`; `10F84–10F9B` copies the two `0011` focal halfwords from
+`21A5E/5C`. After the 12 identity bytes `10FC3` stores `1200` (v1.2).
+E068 `6F1D1501–162B` parses these into `601E77C4`, `601E77F4/F6`,
+`601E77F8–7803` and `601E7804`. `ring10.c` checks the exact values,
+maker `0000`, link 0 up and class `110A`, snapshots the 12 bytes,
+and requires fresh one-word `20000001`. The LCD exposes revision and
+focal pair, not the serial. A mismatched record stays unarmed.
+
+* `capability.S` still intercepts only our tagged type-5 work at
+  `6F1D8985`. Controls use the stock 40-byte descriptor with `+28`
+  TX length and `+32` TX pointer. The allocated buffer is also at
+  `+24` for the single type-5 terminal free. No separate TX allocation.
+  Header sum `6F1DD520–53C`; table `6F2F3B24` maps `60` to
+  `6F1DD925 → 6F1DE4E3`; `6F1DE569–5FF` adds the five payload bytes,
+  `6F1DE68C` installs `6F1DD977` to store and check the returned sum
+  (`6C17` on mismatch). **These replies check transport, not the
+  execution of either channel handler.** No retry of the writes.
+* After set success only the §20 timer descriptor is substituted, up
+  to 128 accepted samples. The callback restores the stock retry path.
+  Stop on read error, sampled eligibility loss, ordinary clutch/MF
+  activity, focus discrepancy or 512 eligible LV passes after queuing.
+  A raw focus mismatch can be counted on the final accepted frame;
+  a previously observed stop discards an in-flight sample. The timer
+  only latches stop, never overwrites the LV queue state.
+* LV queues a single clear even on an uncertain enable transfer. Clear
+  does not require idle AF or A mode; it does require the same lens.
+  Identity loss latches, including at dispatch. No further writes to
+  an observed replacement. If LV or queue callbacks cease, this code
+  cannot promise delivery; no blind retry or timeout-based reuse of
+  work. Power off normally on a stuck or uncertain result.
+* `.p10` follows the 829-byte stage-0 prefix in its existing text range
+  (`.text` 2,240 bytes); `.ring` 1,865, state 184, shadow 253 bytes.
+  Extracted updater: `6F1D8985 → 6F33D6BA`, `6F1D895F → 6F33D721`,
+  `6F33D72E → 6F1D8927`, `6F33D744 → 6F1D89D3`. The simulator checks
+  the linked control suffix and ring sections against the pin. The
+  queue, builder, parser, retry and frees use stock instructions with
+  simulated scheduling, transport and lens replies.
+
+### 23.4 Non-clutch follow-up
+
+The full §22 45mm payload has nine literal `A0 01` pairs. `9ACB/9AD9`
+are register compares, `DA82` a branch displacement. `D98A/93/98`
+belong to the stable read/clear loop, `DC13/34` are clears and `1055D`
+the diagnostic read. The only literal callback pointers to `D948`
+are `D922/D976`; `DC24` has calls from `D955/10554`. The sign is
+local at `[FB-1]` (`D9AC–C4`); `3CEC/ED` are compared in the drive
+path and have no literal reference in the status builder. No second
+shooting-mode reader was found. This cannot exclude indirect access
+or code outside the image. Do not use the 17mm command on this lens.
+
+### 23.5 Offline checks
+
+Two independent rebuilds matched the pinned JSON. The ring suite passed
+87 tests. The final probe script runs 15,298 operations, including a
+valid checksum on a deliberately oversized reply so the length check
+has to reject it. MN10300 PC watches reached all 216 measured C block
+entries (function entries, branch targets and conditional fall-throughs).
+Maximum CRAP was 22 for `capture` and 22 for Python `check_places`
+(Lizard complexity, simulator block coverage / Python line and branch
+coverage). These checks do not simulate lens firmware or optical motion.
+
+`nice python3 -I "research_notes/E-P1 lens ring/mutate_ring.py" build/r10-mut 2 ring10`:
+573/576 valid mutants killed (99.5%, nine invalid), including the
+oversize survivors rerun after strengthening the frame fixture. Three
+equivalents remain: both compile-time ABI predicates are true on this
+target; neither 0 nor 1 is a printable shadow glyph; and in a validated
+two-byte reply the one data byte equals its checksum. All 15 focused
+builder configuration mutations were caught, including link failures.
+
+## 24. Ringprobe11 — 17mm v1.1 ring parameters (2026-12-20)
+
+The owner reports **1.1** on the original 17mm f/1.8. The 1.2-only
+probe 10 was not installed. [Olympus's 1.1 notes](https://dl01.om-digitalsolutions.net/ww/ud2/ENU/0004/1016/index01a.html)
+confirm Snapshot Focus disable and improved movie aperture stability.
+[The 1.2 notes](https://dl01.om-digitalsolutions.net/lens/1016/v1200/ENU/index02a.html)
+list video C-AF stability. Neither documents the bit-0 handler. The
+original-lens download in §22 now serves 1.2. No 1.1 image verified;
+the 17mm **II** has its own 1.1, not a substitute.
+
+The first inquiry repeats probe 7. The second is new on camera:
+
+| Header | Expected ACK | Comparison payload before checksum |
+|---|---|---|
+| `C1 02 00 00` | `C3` | `01 01 00 00 20` (one word; also seen on camera) |
+| `C1 02 01 00` | `C4` | `0B 0B 04 01` (v1.2 image and v1.1 camera result) |
+
+E-P5 1.8 `7E1F26D5–26EA` passes descriptor byte `+16` in D1 and
+`+17` in A0. `7E1E752E–7556` requires 1 then 0, and reads two LE
+halfwords. E068 `6F1D8777–8789` orders the parameter low byte first.
+In the 1.2 payload, `E27A → 6D00` dispatches this case to `6D30`;
+`6D34–6D3E` copies halfwords from `24B3C/3E`. These are parameters,
+not signed samples. The second coincides with the limiting value in
+§22.2. Even an exact match cannot prove the 1.1 setter or removal path.
+
+`ring11.c` gates on the §23.3 record with version `1100`, 12 settled
+passes in A/plain S-AF and no clutch or MF activity. It snapshots C6
+and the three serial words. It checks continuity at dispatch, while
+pending and on reply. Only a validated one-word `20000001` permits
+the second request. Both replies require the exact selector, header,
+ACK, length and checksum. A well-formed different parameter pair is
+retained for the [LCD photo](../../docs/releases/e-p1-v2.7-ringprobe11-test.md).
+There is no retry, setting transfer, timer change or lens update.
+
+The rebuilt updater has `6F1D8985 → 6F33D871`, `6F33D872 → 6F33D3EA`
+and `6F33D8AA → 6F33D4B7`. Compared `6F1D8742–8C6F` to stock outside
+the seven-byte detour, including the ordinary timer builder. `.ring`
+2,264 bytes, state 128, shadow 230. The ten LCD rows cover the stage-0
+marker completely.
+
+All 59 selected regression tests passed. Maximum Python CRAP was 22
+(`check_places`). PC watches hit all 119 measured C block entries (function starts,
+branch targets and conditional fall-throughs); maximum firmware CRAP
+14 (`parse`, inlined into `capture`). The 4,145-op simulator script
+includes a normal LV delay with a reply pending, transient loss,
+changed identity, different but valid parameters, corrupt replies and
+terminal cleanup. `nice python3 -I "research_notes/E-P1 lens ring/mutate_ring.py" build/r11-mut 2 ring11`:
+343/345 valid mutants killed (99.4%, eight invalid), including the
+pending-delay survivor on retest. Two equivalents: both ABI assertions
+are true on MN10300, and shadow invalidation with either 0 or 1
+forces every printable glyph to redraw. All 15 builder mutations were
+caught. The card was read back after a read-only remount; the only
+file in `DCOLYMP` matched the pin.
+
+### 24.1 Camera result — 2026-12-20
+
+[One LCD photo](../../docs/releases/e-p1-v2.7-ringprobe11-test.md#camera-result--2026-12-20):
+`FW 1100 FL 00110011`, `ID 110A IN 00034100`, state `8`, `GT 0`,
+`TX 2 ER 0`, `AK C4 LN 5`, `W1 20000001 P1 01040B0B`. `MATCH` is
+reachable only after validation of both pages. The displayed `AK LN`
+is the second reply. Its four bytes decode as `0B0B` and `0104`
+little-endian, with computed checksum `1B`. This confirms the page-1
+read layout on 1.1. Equal `C6 C0` (`035D`) without a turn is not an
+optical control. Neither read exercises `60 01`; the 1.1 encoder
+registration and removal paths still need independent verification.
+
+## 25. Ringprobe12 — original 17mm v1.1 rotation trial (2026-12-20)
+
+[Camera procedure](../../docs/releases/e-p1-v2.7-ringprobe12-test.md) ·
+[rebuild](../../docs/specs/issue-117-lens-ring-aperture.md#builds-reproduce-and-rebuild)
+
+### 25.1 Independent comparison
+
+The original 1.1 image is still missing. As a cross-check, the
+[17mm f/1.8 II download](https://support.jp.omsystem.com/en/support/imsg/digicamera/download/software/pana/dl/m_17f18_2.html)
+(`OL1016II11.zip`, `OL1016II11.BIN`, SHA-256
+`936c5425453d54854ad467220831d8bf6407526968ac232f92021e4632997672`)
+has a distinct hardware byte at header `+4`. Use §22 payload offsets.
+Verified two downloads, seven direct calls and nine table pointers.
+
+* II `E26A → 6CF0` reads the table at `24B30`: W1 **`00000001`**,
+  `0B0B / 0104`, count 1. It lacks the original lens's bit 29. The
+  equality check against `20000001` deliberately rejects this model.
+* II `E1B8 → 6498 → 64A0`. Bytes `64B1–6508` and `650A–6515`
+  match the original 1.2, including the masked actions. The branch
+  displacement at `6509` differs: the II returns at `6519` instead of
+  testing bit 29. `6515 → 10DF0` reaches the same bit-0 handler as
+  original 1.2 `10DF4`, differing only in the two call displacements.
+  It registers channel 7 with no callback (`10E05 → 13CA4`) and
+  removes it (`10E15 → 13CF4`). `10D6E → 13D2C` reads the channel;
+  `13D2C–13D5B` matches original `13D44–13D73`. Channels 2, 7 and 8
+  share start/stop `1415C/141A8` and reader `14278` in the tables at
+  `264C4` and `2650C`. This reinforces separation from the clutch.
+* This is **not** direct verification of the original 1.1 control.
+  Probe 11 verified the exact two read pages there. Together with
+  §§22–23 these are grounds for a bounded experiment, not a claim of
+  compatibility. Do not update the lens or substitute the II image.
+
+### 25.2 Trial and controls
+
+`ring12.c` waits for idle P, then 12 eligible passes in A/plain S-AF.
+Same checks as §23.3 except version `1100`. Latch lens loss on a
+record or serial mismatch. Require fresh, checked `C1 02` pages 0 and
+1, in order, with the exact values in §24.1. Only then submit §23.1
+masked set. No replacement, MF drive or exposure setting. This assumes
+the same cold-start state as §23.2; no enable latch readback is known.
+
+The set must return `73` before timer substitution. Count only exact
+35-byte (absent) or 37-byte (present) private frames with valid header,
+sum and unchanged raw focus. On focus mismatch stop before accepting
+the sample. Preserve stock parsing and ordinary retry as in §20. Stop
+on error, loss of eligibility or 512 LV passes. The timer callback
+never queues a command. LV requests a clear after 128 samples or on
+interruption, including uncertain delivery of a submitted set. A clear
+requires that submission and the same lens, not idle AF. Never reuse
+pending work or retry a write. Queue or LV failure can prevent cleanup.
+
+After normal clear `63` continue checking up to 32 replies. Any
+remaining field, including explicit zero, sets `PX` and stops the run.
+Increment `PN` only on quiet frames so LV cannot report completion
+before the final field check. Compare continuous same-direction motion
+across the boundary. An absent field at rest is expected either way.
+
+### 25.3 Offline checks
+
+Two rebuilds matched. The final updater has 199 operations, 27,513
+changed stock bytes, `.text` 2,497 bytes (829-byte stage-0 prefix),
+`.ring` 1,933, state 192, shadow 299. Checked 14 relative transfers
+and the callback pointer, including `6F1D8985 → 6F33D6FE`,
+`6F1D895F → 6F33D765`, `6F33D772 → 6F1D8927` and
+`6F33D788 → 6F1D89D3`. The rest of `6F1D8742–8C6F` matches stock.
+
+61 regression tests passed. Rechecked the final pin and linked simulator
+after the last-frame ordering change. PC watches reached 249/249 measured
+C block entries; maximum firmware CRAP 28 (`ring_sample`), Python 22
+(`check_places`). All 15 focused builder mutations were detected,
+including five link failures. Stock queue, dispatcher and parser with
+simulated transport and replies cannot validate optical behaviour.
+
+Replaced the verified probe 11 on the owner's card. After a read-only
+remount, the only file in `DCOLYMP` was `E0689999.BIN` (24,182,848
+bytes), matching the probe-12 pin. Card ejected.
+
+16,087 simulator operations. Mutation 619/621 valid killed after
+retesting the short-frame LCD diagnostic (10 invalid). Two equivalents:
+both ABI predicates hold, and shadow invalidation with 0 or 1 forces
+the same printable glyphs to redraw. The simulated replies assumed
+the wrong sums; these tests did not run the transport arithmetic.
+
+### 25.4 Non-clutch comparison
+
+Rechecked the §22 45mm image. Its two calls into the diagnostic
+dispatcher do not look like ordinary timer status:
+
+* Vector `0024 → 6154` enters the separate loop. Its dispatcher at
+  `6194` uses the table at `61A8`; `61DA → 6310`, `6335 → FA14`.
+  By contrast the ordinary `5020` dispatch sends C-family reads via
+  `5090 → 7134`. Its `90` branch at `5147` checks `90/91` and calls
+  `515B → 6238`, not `6310`.
+* Vector stub `014A → 7AE4` takes a byte via `7AE6 → 841C` from
+  `02EE`, checks `90` and state `3C71`, and later branches on `3C73`.
+  The `F2` path reaches `7DDF → FA14`. Neither the physical connection
+  of this receiver nor its availability during shooting is established.
+  The measurement still stops the reader shared with MF (§22.5).
+
+An additional comparison is the [25mm f/1.8 v1.1](https://support.jp.omsystem.com/en/support/imsg/digicamera/download/software/pana/dl/m_25f18.html)
+(`MZD25V11.zip` → `OL102211.BIN`, SHA-256
+`f41ddf98129d21e7b2220087553913a0158ef3408a70ffc84d12ec515f32863d`,
+payload `[20:30020]` hex). Verified two downloads and six calls.
+`9AA8 → 5A30` gates a separate dispatcher, including checks on `0E90`,
+`0E91` and `0F46`. The `0F48 == 09`, `0F47 == 01` arm calls
+`5BB3 → 61DC`. One branch calls `61E2 → 9D28` and clears `1C1E`
+and `01A0`; the other reads `01A0` at `61FD`, clears control bits
+and returns bytes via `0E99/9A`. The same `9D28` and paired `9D30`
+are used by `9D48/9D54`; `AE14 → 9AB4` copies `01A0` to `1C1E` in
+the other reader. This is another start/finish pattern, not evidence
+for a continuous, independent subscription. No new commands proposed
+for either lens.
+
+### 25.5 Camera result — 2026-12-20
+
+[Rest photo](../../docs/releases/e-p1-v2.7-ringprobe12-test.md#camera-result--2026-12-20):
+`C`, `ER CL 0 0`, `TX N 0 0`, OFF `02`, ON consistent with `12`.
+The `60` data phase **resets** the sum at `6F1DE4EF–4F6`. The
+`61` header sum at `6F1DD53C` does not carry over. `6F1DE5CE–5F2`
+adds previous data bytes, `6F1DE5AC–5CC` the final byte. `6F1DD97A–994`
+stores the returned byte at request `+18` and compares it with
+`601F31FA`. A mismatch yields `6C17`. Thus the correct replies are
+`11 + 01 = 12`, `01 + 01 = 02`. Zero transport errors are consistent
+with both transfers. The wrong probe comparisons rejected each one.
+No private timer sample was attempted. Probe 10 has the same error.
+
+## 26. Ringprobe13 — payload-only checksums (2026-12-20)
+
+[Camera procedure](../../docs/releases/e-p1-v2.7-ringprobe13-test.md) ·
+[rebuild](../../docs/specs/issue-117-lens-ring-aperture.md#builds-reproduce-and-rebuild)
+
+Feeding `12/02` to the pinned probe-12 simulator reproduced the
+photograph's `C`, `ER CL 0 0`, `TX N 0 0`. The corrected build shares
+`rotation.h` with the archived variant. Compared the decoded updaters:
+only four bytes differ in block 0. `6F3349A0` and `6F3349C8` compare
+with `12` instead of `73`, `6F3349B4` with `02` instead of `63`;
+`6F33D0BD` is the label digit. Both inquiry gates, the emitted
+commands, timer substitution and cleanup path are identical.
+
+The variant-13 `fake7.S` submit stub now starts with header sum `61`
+and executes the **stock** reset, descriptor length, accumulator,
+increment and final byte instructions from §25.5. A simulated peer
+echoes the result through the stock reply store/compare. The script
+checks `12/02` directly in the descriptor and uses those bytes in the
+success callbacks. It also injects the old `73/63` as negative cases.
+The wire and lens remain simulated. A valid checksum cannot prove that
+the lens enabled or removed channel 7.
+
+Two independent builds matched; the simulator's control suffix,
+`.ring`, state and both hooks matched the pin. Passed 16,087 scripted
+operations, reached 249/249 measured C block entries and detected
+15/15 builder mutations (five link failures). Read back the updater
+after a read-only remount: sole file in `DCOLYMP`, matching the pin.
+
+All 63 regression tests passed. Maximum CRAP was 28 in firmware
+(`ring_sample`) and 22 in Python (`check_places`). `mutate_ring.py` with
+two workers killed 615/617 valid mutations (99.7%, ten invalid).
+Both survivors are equivalent on this target: both ABI assertions
+hold, and neither shadow sentinel (0 or 1) is a printable glyph.
+Separately, omitting the stock accumulator reset at `6F1DE4F6`
+in the simulator copy failed operation 270 on the first set reply.
+
+### 26.1 First camera window — 2026-12-20
+
+[LCD photo](../../docs/releases/e-p1-v2.7-ringprobe13-test.md#camera-result--2026-12-20)
+after rest instructions: state `8`, gate `0`, `ON OFF 12 02`,
+`ER CL 0 0`, `TX N 80 80`, `+ - 1 0`, `ZE NA 0 7F`, `UP DN 1 0`,
+`PN PX 20 0`, `CH 0`. Unlike probes 8 and 9, one accepted active
+reply had bit 0 set and a nonzero signed halfword. `AK LN C7 23`
+and `SW 0` describe only the last quiet frame. The aggregate does
+not identify which frame had the +1 or what caused it. The owner
+confirmed no ring contact. Repeat at rest. Do not map individual counts to
+aperture steps on this evidence.
+
+### 26.2 First turn attempt
+
+[Second photo](../../docs/releases/e-p1-v2.7-ringprobe13-test.md#first-turn-attempt):
+completed with the same apparent single +1 and 127 omissions. Owner
+saw no counter advancing or apparent focus travel. `timer_page` stops
+substitution at 128 active replies; `sample` in AFTER only checks
+focus and field presence, and FINISHED cannot rearm on another mode
+change. Even `ON` stays `12` after clear. Start the next turn in P
+before selecting A and continue through cleanup to ensure overlap.
+Neither the repeated +1 nor zero `CH` identifies the cause of the sample.
+
+### 26.3 Sustained clockwise trial
+
+[Third photo](../../docs/releases/e-p1-v2.7-ringprobe13-test.md#clockwise-from-p-through-a),
+start turning in P before selecting A: state `8`, `ER CL 0 0`,
+`TX N 80 80`, `+ - 1 50`, `PN PX 20 0`, `C6 = C0 = 061D`, `CH 0`.
+The negative column is a **count of replies** (`0x50` = 80), not
+the sum of their magnitudes or a number of aperture steps. The
+hands-off and first-turn screens both had zero negative replies.
+This is the first strong motion signal with stable focus telemetry.
+Check the sign with reversed motion; confirm optical stability and
+continued motion through clear separately from the LCD totals.
+
+### 26.4 Sustained counterclockwise trial
+
+[Fourth photo](../../docs/releases/e-p1-v2.7-ringprobe13-test.md#counterclockwise-from-p-through-a):
+`8`, `12/02`, no errors, `TX N 80 80`, `+ - 3E 0`, `ZE NA 0 42`,
+`PN PX 20 0`, `C6 = C0 = 0621`, `CH 0`. The 62 positive replies and
+66 omissions account for all 128 active reads. With the same P → A
+timing the dominant sign reversed. The original 17mm 1.1 can report
+direction in plain S-AF without a measured focus change. The owner
+confirmed sharpness throughout both turns. AF/MF controls remain open.
+
+### 26.5 Stock dial count and step
+
+Rechecked against E068 block 0 unpacked from the pinned stock image.
+As in the [button/dial trace](../../docs/specs/issue-34-button-dial-combos.md),
+`02030040/41` select channels, not directions. `6F35446B → 6F1C0F2E`
+reads two halfwords under mutex 5, clears them and returns signed
+`entry[+22] - entry[+20]`. Bare events cannot encode a ring step.
+
+* `6F3BE890` may use an already active function rather than the A-mode
+  assignment. `6F37AA6B → 6F37AADC` handles the resolved context.
+  `6F37AB46` drains the count, `6F37AB53 → 6F37AF53` applies direction
+  (setting 364 equal to 16 reverses functions 4 and 5).
+* For function 4, descriptor `6F464628` has zero pointers at +12/+16.
+  A positive adjusted count reaches `6F37AB7F → 6F394534` (next),
+  negative `6F37ABA6 → 6F39445D` (previous). Both take the item in
+  d0, frame `[d2,d3,a2,a3],92`; zero skips both. The common call is
+  `6F37ABAE → 6F395584`. The sign selects a single branch, not a loop
+  over the count. These are UI task observations, not authorization
+  to call steppers from the lens callback or modify physical jog state.
+
+## 27. Ringprobe14 — one aperture step (2026-12-20)
+
+[Camera procedure](../../docs/releases/e-p1-v2.7-ringprobe14-test.md) ·
+[rebuild](../../docs/specs/issue-117-lens-ring-aperture.md#builds-reproduce-and-rebuild)
+
+The two owner-confirmed sharp turns permit a bounded aperture trial.
+Keep the original 17mm 1.1 gates and transport. Only after a successful
+clear and all 32 quiet post-clear replies does the live-view task
+consider the totals. Require ≥8 signed replies in one direction and
+≤1 in the other. This accepts both photographed turns and rejects
+the hands-off +1, a single large jump, or a mixed turn. This is a
+one-step test per boot, not a calibration of steps per degree.
+
+* `6F1C0E4F` registers the full dial event at row +24. Require
+  `601E5994 == 02030040` and a nonzero queue at `601E5988`. Use
+  the 12-byte envelope from `6F1C1170`, service `6F1A04C5`, timeout
+  field zero instead of -1. Request `04020060`, the event used by
+  `6F3BE96D` after a dial change. No write to physical counters.
+* Replace only the handler pointer at `6F4B3BE4` in that shooting
+  record. The UI claims a pending direction once, rechecks state,
+  context (`6023FDCC`, getter `6F37A216`, idle 2000 or item 4),
+  registration, gates, lens identity and focus. The request expires
+  after eight more live-view passes or on interruption. An ordinary
+  matching UI event may consume it before the sender resumes.
+* Clockwise requests `6F394534(4)`, counterclockwise `6F39445D(4)`;
+  follow either with `6F395584(4)` per §26.5. Always continue to
+  `6F3C0063`, including normal events without a request. `AV RC`
+  shows ticket state and the stepper return. Queue delivery, actual
+  aperture direction, refresh and EXIF require hardware observations.
+
+Rebuilt the spec identically; probe 13 also reproduced byte-for-byte.
+200 ops, 27,932 changed stock bytes. Verified the decoded handler
+record and eight linked transfers, simulator control suffix, `.ring`,
+state and three hooks against the updater. Passed 20,363 operations
+including real hook dispatch with fake queue and UI calls. Reached
+283/283 measured C block entries; maximum CRAP 30 (`ring_sample`). Detected
+17/17 builder mutations (seven link failures). Replaced verified
+probe 13, remounted read-only, verified the sole `DCOLYMP` file
+against the pin and ejected.
+
+All 65 regressions passed. Python CRAP peaked at 22 (`check_places`).
+Two-worker firmware mutation: 679/683 valid killed (99.4%, nine
+invalid). Four equivalents for this build: both ABI predicates hold;
+0 and 1 both invalidate a printable shadow cell; changing the `W1 P1`
+row to 8 or 10 produced byte-identical preprocessed source because
+the aperture build selects `AV RC` instead.
+
+### 27.1 Hands-off camera check
+
+[First photo](../../docs/releases/e-p1-v2.7-ringprobe14-test.md#camera-results--2026-12-20):
+state `8`, no errors or recorded focus change, 128 accepted active
+replies, one +1 and 127 omissions, then 32 quiet replies. `AV RC 0 0`
+confirms no request. The f/2.8 display is the baseline for the first
+clockwise turn. No evidence of UI dispatch is expected at rest.
+
+### 27.2 Clockwise camera check and event routing
+
+`+ - 1 4F`, `ZE NA 0 30`, `PN PX 20 0`, no transport errors or
+recorded focus change. This meets NEXT's threshold. The display is
+still f/2.8. The close-up shows `AV RC 7 0`: `av_expire` ran, not
+a reported step. It combines the eighth LV pass and `!continuing()`.
+The later live C6 differs from C0; CH only counts sample mismatches
+and cannot establish when that happened.
+
+Rechecked the path on E068. `6F3543F2` passes queue `221816D4` to
+`6F1C0F0A` (entry +12), then `6F354407 → 6F1C0E4F` registers the
+event at +24. `6F34A98C` uses the same queue (`6F34A9D3`), taking
+the event from message +4. `6F3C114C` calls that receiver when no
+event is pending. `6F3C118B` supplies `6F4B3BDC` to `6F3D8069`,
+which scans 16-byte entries and for type 1 calls the pointer at +8
+via `6F3D80E3`. This verifies the slot statically, not whether the
+camera was in that particular loop or consumed the ticket in time.
+
+## 28. Ringprobe15 — shooting UI receive (2026-12-20)
+
+[Camera procedure](../../docs/releases/e-p1-v2.7-ringprobe15-test.md) ·
+[rebuild](../../docs/specs/issue-117-lens-ring-aperture.md#builds-reproduce-and-rebuild)
+
+Probe 14's `AV 7` can't distinguish a late wake from an interruption.
+Keep the same motion threshold, queue envelope, lens checks, cleanup
+and item-4 calls. Move the check earlier and give the wake 16 LV passes.
+This tests delivery; it doesn't establish that a filter dropped the
+previous event.
+
+* `6F34A98C` merges the internal queue and blocking receive paths.
+  Both reach `6F34AA94` with the event at `(52,sp)` and payload
+  already copied to `6023CD80`. Detour just the five-byte call at
+  `6F34AA96`. For `04020060` read the receiver's caller at `(84,sp)`.
+  Re-load the event, replay `6F34AAD5 [d2],8` and resume at `6F34AA9B`
+  for the optional `6F34B0A4` filter. The probe-14 table slot is stock.
+* Only `6F3C114C → 6F34A98C` (return `6F3C1153`) may step, and only
+  after claiming a pending ticket and passing the fresh checks. The
+  half-press call at `6F3C192D` returns to `6F3C1934` and is rejected.
+  Any matching event can carry the pending ticket; no physical jog
+  counts are touched. `UI CT` records caller and current item, `AG C0`
+  the age and starting focus. `AV 7/9/A/B` separate deadline, other
+  receiver, changed focus and other loss of eligibility.
+* Simulator: execute both E068 CALLs, stock receive from a stubbed
+  internal queue, detour, normalizer, filter and return. Verify the
+  event and payload, a remapping filter, delayed and duplicate delivery,
+  both step directions, foreign caller, expiry and transient focus loss.
+  OS scheduling and item calls are simulated. 20,713 operations passed;
+  a 20,760-operation extension injected UI preemption during LV expiry
+  to check the second pending-ticket read. Reached 293/293 measured C
+  block entries and 8/8 assembly entries, maximum firmware CRAP 30.
+
+200 ops, 28,028 changed stock bytes. Reproduced probes 14 and 15
+byte-for-byte. Matched simulator control suffix, `.ring`, state and
+three hooks to the decoded updater. Verified nine linked transfers
+and the original UI record. Detected 20/20 builder mutations (eight
+link failures). Replaced verified probe 14 on the card, remounted
+read-only, verified the sole updater against the pin and ejected.
+
+The final 20,771-operation script also checks an ordinary dial event
+and the displaced normalizer's `F0800123 → F0800000` transformation,
+including the low half stored at `6023CD7C`. Both pinned variants
+passed the focused simulator and rebuild tests.
+
+### 28.1 Hands-off camera check
+
+[First photo](../../docs/releases/e-p1-v2.7-ringprobe15-test.md#camera-results--2026-12-20):
+state `8`, f/2.8, one +1, 127 omissions, 32 quiet replies and no
+errors. `C6 = C0 = 04F1`, `CH 0`. No request (`AV RC 0 0`), no
+receiver recorded (`UI CT 0 0`), `AG 0`.
+
+### 28.2 Clockwise camera check
+
+`AV RC 9 0`, `UI CT 6F3BA231 7D0`, `AG 0`. The 62 negative replies,
+one positive and 65 omissions qualified. The wake reached the UI
+before the next LV pass, idle item 2000. The caller comparison alone
+refused the step. No transport error, CH 0, still f/2.8.
+
+`6F3BA22A` is the unique E068 receiver call returning to `6F3BA231`.
+This corrects the assumption that this camera was waiting at `6F3C114C`.
+The observed loop installs `6F4B18A0` at `6F3BA0AB`, passes non-key
+`04020060` through `6F3BAD05`, gets its active table from `6F3BA35A`
+at `6F3BA2B9` and dispatches at `6F3BA2C3`. Default `6F4B1988` has
+the wake handler `6F3C984F`, not probe 14's `6F3C0063`. Its dial
+entries start at `6F4B1C68`, route through `6F3C63B8` and use the
+same current-item getter, `6F3C6580 → 6F3B9042` and `6F37AA6B`.
+Other tables can share this receiver; check the default table too.
+
+## 29. Ringprobe16 — observed shooting loop (2026-12-20)
+
+[Camera procedure](../../docs/releases/e-p1-v2.7-ringprobe16-test.md) ·
+[rebuild](../../docs/specs/issue-117-lens-ring-aperture.md#builds-reproduce-and-rebuild)
+
+Accept only `6F3BA231`. After checking item and dial registration,
+call `6F3BA35A,[],4` exactly as at `6F3BA2B9`. The selector returns
+the active table in `a0`. Require `6F4B1988`; report any other table
+as `AV C` with the pointer in `RC`. Recheck eligibility, focus and
+deadline after selection. No changes to the subscription or thresholds.
+
+The simulator executes the observed CALL, both prior CALLs and the
+stock selector's two early returns, with stubbed settings, scheduling
+and steppers. The recorded 1 positive / 62 negative case requests one
+item-4 next step on the default table and none on `6F4B2BF8`. The
+previous caller and half-press loop cannot step. 20,987 operations
+passed. Real exposure and sharpness still need the camera check.
+
+Reproduced both pinned specs. 200 ops, 28,073 changed stock bytes,
+28,081 changed updater bytes. Matched the control suffix, `.ring`,
+state and three hooks to the decoded updater. Verified ten linked
+transfers and stock selector, UI and dial records. Replaced verified
+probe 15, remounted read-only, verified the sole updater and ejected.
+
+Reached 305/305 measured block entries (including nine assembly
+entries); maximum firmware CRAP 30, `av_receive` 11. Focused probe
+16 mutations: 39/39 receiver C and 10/10 assembly killed, 21/21
+builder changes detected (eight failed to link). For probe 15 the
+shared receiver had 35/38 killed; the three survivors are in the
+probe-16-only table check and preprocess identically on 15.
+
+### 29.1 Hands-off camera check
+
+[LCD](../../docs/releases/e-p1-v2.7-ringprobe16-test.md#camera-results--2026-12-20):
+state `8`, one +1 and 127 omissions, 32 quiet replies after clear,
+no errors. `C6 = C0 = 0513`, `CH 0`. No aperture request or receiver
+recorded, f/2.8 displayed.
+
+### 29.2 Clockwise camera check
+
+[Native display](../../docs/releases/e-p1-v2.7-ringprobe16-test.md#camera-results--2026-12-20):
+**f/2.8 → f/3.2**. Of 128 reads, one was positive, 53 negative
+and 74 absent. Clear acknowledged, 32 quiet replies, no errors.
+`UI CT 6F3BA231 7D0`, `AG 0`, `AV RC 3 0`: the observed caller
+passed the table guard and called next for item 4 before the next
+LV pass. On this setup clockwise selects a smaller aperture.
+`C6 = C0`, `CH 0` document sampled stability; the LCD alone cannot
+establish sharpness throughout the turn or the recorded exposure.
+
+### 29.3 Counterclockwise camera check
+
+[Native display](../../docs/releases/e-p1-v2.7-ringprobe16-test.md#camera-results--2026-12-20):
+**f/3.2 → f/2.8** on the following boot. Positive replies only,
+clean teardown, `C6 = C0 = 045C`, `CH 0`. `AV RC 4 0` confirms
+previous for item 4, again at `6F3BA231` with item `7D0` and age
+zero. The owner independently confirmed “images stayed focused”
+throughout both turns on the original 17mm 1.1. Both steps occurred
+after clear, on separate boots; these trials
+do not measure continuous adjustment during a turn.
+
+`PC200883.JPG` and `.ORF` each record 17mm, f/3.2 and 1/80 s. The
+preceding f/2.8 pair is from the 45mm and cannot verify the reverse.
+
+## 30. Ringprobe17 — repeated windows (2026-12-20)
+
+[Rebuild](../../docs/specs/issue-117-lens-ring-aperture.md#builds-reproduce-and-rebuild).
+Bench only. Recheck both pages after four eligible live-view passes,
+retaining the serial and initial focus. At most eight complete windows;
+no restart during UI ownership, after nonzero RC, failure or interruption.
+Every step still waits for clear and 32 quiet replies. The simulator
+completed three next and two previous steps in one boot including idle
+windows and duplicate wake events. The separate fault script exercises
+transport, identity and UI interruption. All 321 measured block entries
+reached, maximum firmware CRAP 30. Both variants 16 and 17 reproduced.
+Superseded for the camera test: the owner wants steps during rotation.
+
+Bench verification at `8725359`: 17,468 session operations, 16,908
+fault operations. 76/76 targeted C mutations and 16/16 builder
+changes detected (five link failures); maximum Python CRAP 27.31.
+
+## 31. Ringprobe18 — live steps (2026-12-20)
+
+[Camera procedure](../../docs/releases/e-p1-v2.7-ringprobe18-test.md) ·
+[rebuild](../../docs/specs/issue-117-lens-ring-aperture.md#builds-reproduce-and-rebuild)
+
+One gated subscription. While READY, the live-view task tracks changes
+in the positive and negative reply counts. Eight same-sign replies qualify;
+a quiet or mixed LV pass discards partial motion, reversal starts fresh.
+Spend the full run on one wake, with at least four LV passes between
+requests. No magnitude multiplier or stored backlog. Clockwise (negative)
+requests next, counterclockwise (positive) previous. The serial task
+only collects samples. The shooting UI retains probe 16's caller,
+table, context, registration, eligibility and focus checks.
+
+A wake expires at age two LV passes. After the table check reject
+opposite motion, over four more samples, an ended window or latched
+stop. The UI owns the request while claimed. Stop the trial on UI
+failure, nonzero return or 12 successful calls. Bound the session at
+1,024 active reads and 1,024 LV passes; clear on the original lens,
+observe 32 quiet reads on normal completion. No step at teardown.
+
+Initial simulator scripts passed 11,582 live and 17,102 fault operations.
+Measured two next and one previous call before clear, duplicates,
+rate limiting, reversal, stale delivery, AF and teardown. A simulated
+stepper cannot prove real-time response on camera. Reproduced spec,
+200 ops, 28,568 changed stock bytes, 28,576 changed updater bytes.
+Matched both simulations' control suffix, `.ring`, state and three
+hooks against the decoded updater and verified 27 linked transfers.
+Replaced verified probe 16, remounted read-only and verified the sole
+updater before ejecting.
+
+The extended scripts ran 12,698 live and 17,173 fault operations,
+including exactly seven fresh replies after a step, UI ownership
+during table lookup and cutoff during delivery. Reached 330/330
+measured block entries. Maximum firmware CRAP 28, Python 27.31.
+Scoped mutations: 74/77 C killed after the seven-reply boundary
+test (12/12 in the focused cooldown rerun). The three survivors
+preprocess identically: two row changes in the probe 17-only `CW CC`
+branch and deletion of the non-live `BLOCKED` assignment. Detected
+16/16 builder changes (five link failures). The historical guard
+needs its original inline layout to reproduce probes 12–17; all
+seven pinned op lists matched and 4/4 guard mutations were caught.
+
+### 31.1 First camera report
+
+The aperture reached f/4 and reportedly stayed there after reflashing.
+The later pre-power-off LCD shows `9`, `TX N 3F 3F`, one isolated
++1 and 62 omissions. `AV 0`, `AT 0`, `CW CC 0 0`: no wake requested.
+`OFF 02` and zero errors indicate acknowledged cleanup, with no
+post-clear window on interruption. Neither the 1,024-read ceiling
+nor the 12-step cap was reached. Live `C6 053C` versus initial
+`C0 053A` is consistent with a guard trip but doesn't date the
+change. `CH 0` counts differences in accepted frames only; a live
+eligibility check can stop the session before `sample` is called.
+
+The owner [confirmed normal aperture dial operation](../../docs/releases/e-p1-v2.7-ringprobe18-test.md#camera-results--2026-12-20).
+`ring_sample` waits for idle P before arming. `FINISHED` and `INTERRUPTED`
+cannot rearm on this build; neither restores the initial aperture.
+A fresh boot in P is enough to retry the live reversal.
+
+### 31.2 Clockwise retry
+
+The owner reported that the f-number rose to f/3.5 on the retry.
+From the requested f/2.8 start, that would span two third-stop steps
+via f/3.2. The starting value, step count and timing are unverified;
+the earlier `CW CC 0 0` display belongs to a different session.
+
+The owner confirmed stop response and stationary focus. Turning again
+after a pause, without rebooting, failed to change aperture. The
+owner also confirmed anticlockwise operation, and said the ring
+stops responding once the numbers settle. A frozen read count
+suggests sampling has stopped.
+
+The [endpoint LCD](../../docs/releases/e-p1-v2.7-ringprobe18-test.md#camera-results--2026-12-20)
+shows A f/2.8, `CW CC 4 6`, `AV RC 7 0`, `TX N 228 228`, `AT 227`,
+`CH 0`, `ER CL 0 0`, `ON OFF 12 02`, state `9`. The last request
+timed out after two LV passes. Probe 18 treated `EXPIRED` like a
+failed send and stopped sampling. It had reached neither cap.
+
+## 32. Ringprobe19 — resume after a pause (2026-12-20)
+
+[Camera procedure](../../docs/releases/e-p1-v2.7-ringprobe19-test.md) ·
+[rebuild](../../docs/specs/issue-117-lens-ring-aperture.md#builds-reproduce-and-rebuild)
+
+Keep the two-pass deadline and the UI's final freshness check.
+On `EXPIRED` count the drop, forget both counters' pending motion
+and retire the ticket. The event carries no direction. A late wake
+without a new ticket cannot step; a new ticket requires eight fresh
+like-signed replies. UI failure, a nonzero step result, focus change,
+loss of eligibility or identity still stop the session.
+
+Allow two quiet LV passes within a slow turn. A longer gap breaks
+a partial run. After 12 requests require eight quiet passes before
+the next burst. No step is posted on a quiet pass. Limit the session
+to 48 successful calls. Reuse the probe 17 clean renewal path for
+up to four windows, retaining original serial, focus, step and drop
+counts. Only a completed clear, 32 quiet replies, no unresolved UI
+work and four further eligible passes permit a new inquiry. Recheck
+both pages. No automatic restart after interruption.
+
+Reproduced the pinned spec: 200 ops, 29,025 changed stock bytes,
+29,033 updater bytes. Matched the production link and both simulator
+control suffixes, state, `.ring` and three hooks to the decoded image;
+verified 29 linked transfers. Simulated the photographed timeout,
+a late wake, new motion in both directions, clean renewals and faults.
+Replaced the verified probe 18 updater on the original card, remounted
+read-only and checked the sole 24,182,848-byte updater against the
+probe 19 pin before ejecting.
+
+The 264-byte state and 299-byte shadow leave 13 bytes in the
+reserved RAM span. The 48 selected regression checks passed;
+probes 12–18 still link to their pinned operations. The extended
+live and fault scripts cover 12,051 and 17,528 operations. Python
+CRAP peaked at 27.31 (`check_places`). Detected all 16 builder
+changes, including five link failures. Reached 357/357 measured
+block entries; peak preprocessed C CRAP 27 (`ring_sample`).
+Scoped C mutations: 141/146 killed (96.6%) after checking the
+negative counter immediately on expiry (5/5 expiry rerun). All
+five survivors change the old probe 18 quiet-pass condition; the
+preprocessor excludes that branch from probe 19, verified by
+comparing each preprocessed mutant to the original.
+
+### 32.1 Camera result
+
+[Pause and restart passed](../../docs/releases/e-p1-v2.7-ringprobe19-test.md#camera-results--2026-12-20).
+`CW CC 8 4`, f/4.5, matching focus and `CH 0`. `DR 0` means actual
+timeout recovery remains a bench result. The camera cleared before
+window completion with `TX N 3BE 3BE`, `WN RS 0 0`, `AV RC 4 0`.
+All reads were accepted. A status-bit rejection would have advanced
+TX but not N. The 1,024-pass limit is the likely explanation: it
+includes setup and post-clear processing in the same budget as
+1,024 reads. Reproduced the endpoint with 958 timer responses
+and 1,024 LV passes on the pinned code (7,030 operations).
+
+## 33. Ringprobe20 — window timing (2026-12-20)
+
+[Camera procedure](../../docs/releases/e-p1-v2.7-ringprobe20-test.md) ·
+[rebuild](../../docs/specs/issue-117-lens-ring-aperture.md#builds-reproduce-and-rebuild)
+
+Allow 1,536 LV passes per 1,024-read window. Only three patch bytes
+differ from probe 19: `6F334645` raises the comparison immediate
+from 1023 to 1535 and `6F33D0BC–BD` changes the label. At the
+inferred rate of 958 reads per 1,024 passes, 1,056 active plus
+confirmation reads would need about 1,129 passes. The timing script
+interleaves reads and display updates up to the old cutoff, steps
+clockwise after that point, completes the clear and 32 quiet replies,
+rechecks both pages, steps anticlockwise and interrupts with AF.
+
+8,511 timing, 12,350 live and 17,528 fault operations passed. Matched
+all three linked control suffixes, state, `.ring` and three hooks to
+the decoded updater. Reproduced the pinned 200-op spec; 29,025
+changed stock bytes, 29,033 updater bytes. Replaced verified probe 19,
+remounted read-only, verified the sole 24,182,848-byte updater by
+SHA-256 and ejected.
+
+40 selected regression tests passed, including the timing comparison
+on both pinned builds. Reached 357/357 measured block entries. Killed
+15/15 timing and renewal mutants and detected 16/16 builder changes
+(five link failures). No survivors. Maximum CRAP: firmware 27
+(`ring_sample`), Python 27.31 (`check_places`).
+
+### 33.1 Camera result
+
+[Renewal passed](../../docs/releases/e-p1-v2.7-ringprobe20-test.md#camera-results--2026-12-20).
+`WN 1` proves one complete clear and post-clear observation. `restart`
+resets `ticket`, `posted` and sample counts but retains the successful
+call counts. Thus `AT 22C`, `AV RC 4 0`, `N 22D` identify a successful
+anticlockwise call in the second window. `CW CC 16 1A` sums to
+`0x30`, the 48-call limit in `live_tick`. End state `9`, `OFF 02`,
+no errors or drops, `C6 = C0 = 04FE`, `CH 0`, native A f/2.2.
+The owner reported sleep after this stop and confirmed normal wake,
+near and distant S-AF and aperture dial operation. No evidence here about
+sleep while subscribed, or whether ring activity resets the stock
+inactivity timer.
+
+## 34. Ringprobe21 — beyond 48 steps (2026-12-20)
+
+[Camera procedure](../../docs/releases/e-p1-v2.7-ringprobe21-test.md) ·
+[rebuild](../../docs/specs/issue-117-lens-ring-aperture.md#builds-reproduce-and-rebuild)
+
+`SESSION_LIMIT 0` disables the cumulative check in both `live_tick`
+and `repeat_window`. Keep four windows, the 12-request burst limit,
+fresh motion, UI expiry, the original serial and focus, and all clear
+and renewal checks. This probe still stops on interruption.
+
+In simulation, 22 clockwise and 26 anticlockwise calls across two
+windows reproduced the previous camera totals. After a pause, steps
+49 and 50 ran in opposite directions. The third window accepted
+step 51 and then cleared on an AF gate. The fixture exercises real
+UI receive and selector code with fake scheduling and stepper calls.
+13,976 live, 8,511 timing and 17,528 fault operations passed.
+Reproduced the pinned 200-op spec; 28,989 changed stock bytes,
+28,997 updater bytes. Verified both production and simulator
+control sections against the decoded updater and 29 linked transfers.
+Reached 354/354 measured block entries. Firmware CRAP peaked at 27.
+Killed 61/61 scoped C mutants, including separate reversions of
+each cutoff, and detected 16/16 builder changes (five link failures).
+Replaced verified probe 20 on the card, remounted read-only and
+verified the sole 24,182,848-byte updater against the probe 21
+SHA-256 pin before ejecting.
+All 47 selected regression checks passed. Maximum Python CRAP was
+27.31 (`check_places`); no measured function exceeded 30.
+
+### 34.1 Camera setup
+
+The [first photo](../../docs/releases/e-p1-v2.7-ringprobe21-test.md#camera-observations--2026-12-20)
+shows state `0` (`WAIT_P`) with S-AF+MF. The owner saw `C6` change
+with optical focus. `ring_draw` reads `C6` even before activation;
+`idle()` excludes the combined mode. Check `F` in P, then `7` in A
+before testing the aperture assignment in plain S-AF.
+
+### 34.2 Interruption
+
+On retry `WN RS 0 2` preceded the first renewal. `CW CC A 11` is
+27 calls. The owner may have touched the shutter. `C6 04E3` is the
+live reading; `C0 04E6` was latched at setup. `CH 0` does not exclude
+a change in the last reply: `timer_result` checks `continuing()`
+before `sample`, then the stock parser can update C6. In 2,058
+simulator operations on pinned 21, separately injecting E70, E74,
+TakeFcs +6, A4 bit 28, shooting mode or focus mode during an
+outstanding read reproduced `9`, `RS 2`, `CH 0`, acknowledged clear
+and the different live focus. The photo does not distinguish them.
+The owner next reported normal control while awake, followed by `9`
+when the sleep timer kicked in. No count or gate photo for that run.
+
+## 35. Ringprobe22 — manual restart (2026-12-20)
+
+[Camera procedure and gate codes](../../docs/releases/e-p1-v2.7-ringprobe22-test.md) ·
+[rebuild](../../docs/specs/issue-117-lens-ring-aperture.md#builds-reproduce-and-rebuild)
+
+The first failed predicate is recorded with the current cached focus.
+For an in-flight validated reply rejected on stop, record its focus
+and flags separately. The live focus remains visible after the stock
+parser runs. `FG` identifies the check, not the cause: a half-press
+to wake the camera may be the first visible interruption.
+
+Only a completed fourth window or an interruption from live view,
+AF/release or leaving A can begin another trial. Require matching
+enable/clear replies, no transport, sample or UI failure, no rejected
+lens fault, the same serial, 12 idle P passes and 12 eligible A
+passes. A deliberate restart captures focus anew after P autofocus
+and clears the session counters. Both private capability pages must
+pass again. Within a session, automatic renewal retains the original
+focus and serial. Sleep alone cannot clear a stop.
+
+Simulated live-view loss during an outstanding read, wake with AF,
+a short P visit, an interrupted P dwell, refocus in P, fresh A
+inquiry and a successful reverse step. Also exercised a second
+restart, the fourth-window boundary, changed serial, bad page,
+unsafe tickets and failed cleanup. State 276 bytes and shadow 299
+fit the reserved 576 bytes. Matched the four simulator scripts and
+production sections to the decoded updater; checked 37 linked
+transfers. Reproduced the 200-op spec (29,524 changed stock bytes,
+29,532 updater bytes).
+
+The initial bench link (`928e065`) checked the fourth window twice
+and bypassed ticket expiry at that boundary. The card build processes
+expiry before the single window check. Passed 13,494 restart, 14,108
+live, 17,741 fault and 8,514 timing operations. Replaced verified
+probe 21, remounted read-only and checked the only 24,182,848-byte
+updater against the final pin before ejecting.
+
+Nine final regression checks passed, including rebuilding the older
+repeat-window pins. All 407 measured block entries were reached.
+Firmware CRAP peaked at 28 (`ring_sample`), Python at 27.31
+(`check_places`). Detected 16/16 builder changes (five link failures).
+Killed 179/181 scoped firmware mutations (98.9%), including simulated
+link, class and maker changes between the two identity reads. The
+two survivors replace 1 with 2 in `st.stop` or `st.rejected`; all
+readers test zero versus nonzero, so both are equivalent.
+
+### 35.1 Sleep observation
+
+[Wake photo](../../docs/releases/e-p1-v2.7-ringprobe22-test.md#camera-observations--2026-12-20):
+`FG 2` is the live-view check. `FS = C0 = 035D` at stop, `CH 0`.
+`OFF 02`, no errors and no pending ticket. The photo shows A, where
+`9` persists by design. Replayed the second-window stop on pinned
+22 (3,176 operations, middle reads fast-forwarded). With stable lens
+identity, a different focus after wake still permits P → `F`, A → `7`.
+A one-pass loss of link, class or serial after clear while live view
+is off latches `st.lost` in `wait_for_p` before its idle check. Each
+case looks identical in A but stays at `9` in P. This is a simulator
+finding, not an observed loss of identity on the camera.
+
+**Camera pass:** the owner confirmed `9` → `F` in P, then `7` in A
+and aperture control in both directions without cycling power. The
+camera therefore took the restart path in this trial. The gesture
+is still required after sleep. [Normal capture and release](../../docs/releases/e-p1-v2.7-ringprobe22-test.md#follow-up-normal-shooting)
+is a separate test.
+
+### 35.2 Capture observation
+
+The [post-shot LCD](../../docs/releases/e-p1-v2.7-ringprobe22-test.md#follow-up-normal-shooting)
+shows A, f/2.8, `9`, `TX N 119 119`, `WN RS 0 2`, `FG FS 9 0287`,
+`C0 0287`, `C6 CH 04DE 0`, `OFF 02`, no errors. Release execution
+(`6023EC76`) failed first. The later focus is consistent with AF;
+the screen cannot date that change more precisely. A 315-operation
+replay on pinned 22 stayed at `9` for 100 eligible A passes after
+clear, even with both shutter contacts released.
+
+## 36. Ringprobe23 — return after release (2026-12-20)
+
+[Camera procedure](../../docs/releases/e-p1-v2.7-ringprobe23-test.md) ·
+[rebuild](../../docs/specs/issue-117-lens-ring-aperture.md#builds-reproduce-and-rebuild)
+
+The E068 key descriptors at `6F2DC4F8` and `6F2DC504` point to
+`6F2DC2F8` and `6F2DC358`. Key `100` is index 1 and `101` index 0,
+both type 2, polarity 0. The scanner stores the levels before posting
+events (`6F1C1EDD`–`6F1C1EF5`). At `6F1C1FE5`, equality with polarity
+produces a press (`02000000` OR key); inequality produces release
+(`02010000` OR key). Thus `(601E5D5C & 2) | (601E5D48 & 1)` using
+byte loads should be `3` with both contacts up. This reads physical
+state, before any logical override. `KY ST` displays levels and stable
+passes while interrupted at gate 9. Confirm on the body.
+
+Only a first stop from READY on release execution with `FS = C0`
+opens the automatic path. After the acknowledged clear, allow up
+to 240 LV passes. Require the original identity and serial, no rejected
+frame, sample change, error or unresolved UI request. Check A, plain
+S-AF and cached fault bits even during release. Busy AF, live-view
+interruption, held switches, wrong context, missing dial registration
+or missing queue prevent the stable count from advancing. Require
+16 consecutive eligible passes at one focus value, then use that
+post-AF baseline, discard pending motion and read both pages anew.
+Keep completed-window and successful step counts. A first stop on
+sleep is still manual. Reuse the two magnitude counters; state and
+shadow remain 276 + 299 of 576 bytes.
+
+Bench build `73407de` passed the repeated-shot sequence but a second
+press after inquiry, before the AF/release cells changed, allowed
+enable and a step (692 operations). Check both physical keys again
+at non-clear dispatch and in the UI freshness check. The clear must
+remain possible while the shutter is held.
+
+Final simulation: 11,725 capture, 13,646 manual restart, 14,284 live,
+18,025 fault and 8,518 timing operations. Includes the photographed
+stop counters, contact bounce, changing focus, an outstanding UI
+wake, repeated shots, both directions and a second press during
+recheck. The scanner inputs, scheduling, lens and item calls are
+simulated. Matched nine production sections to the decoded updater,
+all five scripts' control sections to the pin and checked 119 direct
+transfers, including 24 stock targets. Independent rebuild matched
+all 200 ops (29,839 changed stock bytes; 29,847 updater bytes).
+
+Reached 439/439 measured compiled entries. Maximum firmware CRAP 29
+(`ring_sample`). Killed 133/136 active scoped mutations (97.8%).
+The three equivalent survivors change 1 to 2 in `st.stop` or in
+either true return of `resume_release`; all consumers test nonzero.
+Excluded one deletion of `st.down` compiled out in 23. Detected all
+16 builder changes including five link failures. All 37 selected
+regressions passed, including the earlier pinned sites. Maximum Python
+CRAP 24.78 (`check_places`, combined line and branch coverage).
+
+### 36.1 Camera observation (2026-12-22)
+
+[LCD in A at f/2.5](../../docs/releases/e-p1-v2.7-ringprobe23-test.md#camera-observation--2026-12-22):
+the owner saw a brief `E` and otherwise `7`. `WN RS 1 0`, `CH 0`,
+`ER CL 0 0`, `CW CC 3 4`. `E` (AFTER) requires an acknowledged
+clear at 1,024 reads without a stop. `WN 1` confirms a completed
+window. A release restart clears the gate and reason, retains the
+step counts and does not increment `WN`. The next discriminating
+observation is fresh aperture movement after capture while still in A.
+
+The owner then reported `9` on half-press. This is the state, not
+the gate. `FG 7` or `8` first would stay interrupted even after the
+button comes up; only `FG 9` can set `release_wait`. Record the
+post-release screen before attributing this to a specific check.
+
+Later LCD at f/2.8 after a brief back-and-forth turn of the lens ring: `8`,
+`WN RS 4 0`, `TX N 400 400`, `PN PX 20 0`, `ON OFF 12 02`,
+`ER CL 0 0`, `CH 0`. The last window accepted all 1,024 reads
+and 32 quiet post-clear replies. `repeat_window` now waits for P.
+The owner confirmed the turn was the lens ring, not the mode dial.
+Rotation cannot itself leave `INTERRUPTED`. If continuously in A,
+the camera must have resumed to reach this endpoint from `9`.
+
+**Isolated half-press passed:** the owner confirmed `7 → 9 → 7`
+in A with no picture taken and no intervening dial or ring movement.
+The automatic path therefore works for a half-press alone. Release
+execution (`FG 9`) should not be treated as proof of a saved image.
+
+**Two-shot recovery passed:** the owner confirmed aperture control in
+both directions after each of two photographs without leaving A on
+the original 17mm f/1.8 firmware 1.1. This establishes usable control
+after capture. It does not identify the first gate on each shot or
+measure recovery latency. Clean completion at `WN 4` and sleep still
+require the deliberate P → A gesture.
+
+### 36.2 Long sleep on probe 23 (2026-12-22)
+
+[LCD after waking](../../docs/releases/e-p1-v2.7-ringprobe23-test.md#camera-observation--2026-12-22):
+A, f/4.5, `9`, `TX N 184 184`, `WN RS 3 2`, `FG FS 2 0745`,
+`C0 0745`, `CH 0`, `OFF 02`, no errors. Live view was the first
+failed check, as in the shorter sleep on 22. The owner confirmed
+P → A restored `7`.
+
+## 37. Ringprobe24 — continuous renewal and wake (2026-12-22)
+
+[Camera procedure](../../docs/releases/e-p1-v2.7-ringprobe24-test.md) ·
+[rebuild](../../docs/specs/issue-117-lens-ring-aperture.md#builds-reproduce-and-rebuild)
+
+`REPEAT_WINDOWS 0` removes the four-window cutoff. Each window keeps
+its 1,024-read and 1,536-pass limits, acknowledged clear, 32 quiet
+replies and fresh capability pages. `WN` is diagnostic only.
+
+A first stop on `FG 2` (live view) from READY with `FS = C0` now also
+opens the automatic path. Loss of live view does not identify sleep,
+so wait for the half-only contact (`KY 1`) with live view back, then
+apply the probe 23 release checks and 16 stable passes. The 240-pass
+budget only runs while live view is up. While waiting, row 10 shows
+`KY WT` (contacts, passes left), then `KY ST`. Identity loss, an
+error, a pending UI ticket, a rejected frame or leaving A cancels it;
+P → A remains where cleanup allows. A lens record that drops out
+during sleep still latches `st.lost` and needs a power cycle. Neither
+camera sleep so far showed that. Split the old 32-bit wait counter
+into two halves: state and shadow stay at 276 + 299 of 576 bytes.
+
+Final simulation: 11,046 wake, 11,725 capture, 10,378 live, 8,374
+restart, 8,518 timing and 18,025 fault operations. Replayed the
+photographed counters, 480 passes asleep, contact before live view,
+full-press only, budget expiry and nine renewals in a row. Quiet
+middle reads are fast-forwarded; sleep itself, the scanner and the
+lens are simulated. Matched nine sections to the decoded updater and
+all six scripts to the pin; checked 120 direct transfers including
+24 stock targets. Independent rebuild matched all 200 ops (29,932
+changed stock bytes; 29,940 updater bytes).
+
+Reached 452/452 measured compiled entries. Maximum firmware CRAP 29
+(`ring_sample`), Python 24.78 (`check_places`). Killed 51/52 scoped
+mutations (98.1%) across the scripts. The survivor returns 2 instead
+of 1 from `resume_release`; the caller tests nonzero, so it is
+equivalent. Detected all 16 builder changes including five link
+failures. Passed 36 selected regressions, then the seven probe 24
+cases again after the last test additions.
+
+## 38. 45mm and 25mm: no stationary direction signal found (2026-12-22)
+
+Static only. No camera or lens commands sent. Same official images as
+§22 and §25.4 (hashes rechecked), 45mm v1.2 and 25mm v1.1. Decoded
+with `experiments/2026-11-15-lens-17mm/r32c.py` from `EPM2Mod`
+instead of by hand. A linear sweep leaves about 140 (45mm) and 260
+(25mm) undecoded points and cannot exclude indirect access or code
+outside the images. The 45mm image matches the 1.2 shown for the
+owner's lens; the owner's 25mm version is not known.
+
+**45mm**
+
+* `D989–D9B2` reads and clears the count at `01A0`. The sign goes to
+  a stack byte `[FB-1]` and the magnitude to R0. Neither is stored.
+  They only alter the focus target `3CE8`. `D9C9` sets the activity
+  bit `33B6.0` before the checks that can skip the move (`3EA2`,
+  `3EA7.6`, travel limits). So the lens can report "turned" without
+  moving, but not which way.
+* No direct instruction sets `3EA7.6`. The limits `33BC/33BE` load
+  from lens storage at `BBC0/BBCB`, not from a body command.
+* The normal reads (`7134` dispatch: `C0–C3`, `81 E4`) return status,
+  constants or stored tables. None found returns `01A0` or arbitrary
+  RAM. `C1 FA` (`7824 → F36C`) computes from a table; it is not a
+  memory read.
+* The sensor starts only from `60 80` mode 6 (`5524`) or `A0 B0`
+  (`66C9`), both the MF routine that drives focus.
+* The diagnostic read (`1055C`) is reached by `90`-framed bytes from
+  a second serial receiver (`02EE`, `7AE4`), or from a loop at `6154`
+  that blocks until `90 91 00 00`. That loop belongs with the
+  `90 91 43 4B` entry sequence. Inferred service use. Normal focus
+  and aperture commands are not handled there. Do not send either.
+
+**25mm**
+
+* It does answer `C1 02 00 00` (`3C77 → 4FFC`): one word, `01000000`.
+  The E-M1 uses bit 24 for MTF data (§40.1). The dial bit 0 is clear.
+* Its private status word (`1F20–1F23`, copied at `401E`) is only
+  ever written as zero in the decoded code.
+* `9AB4` handles the ring like the 45mm: count to `1C1E`, sign picks
+  the drive direction, then `1C1E` is cleared. No reply returns it.
+
+**Consequence.** The probe 13–24 method needs private word bit 0 and
+cannot work on these two lenses. With unmodified lens firmware, the
+only direction signal found is focus movement in MF ring mode. That
+needs the owner to revisit the 2026-12-10 decision against moving
+focus. Neither current probe enables anything on these lenses: the
+exact 17mm identity check must pass first.
+
+## 39. Second 45/25mm pass and the read-only probe (2026-12-22)
+
+Same images and decoder as §38. Checked the handlers the first pass
+did not cover, and whether the sensor could be reached indirectly.
+
+* The 45mm's `B2` replies (`6844–701D`) are AF adjustment operations.
+  They drive the motor and report `39F4` (focus position) afterwards.
+  None returns the ring count.
+* A sweep of every decoded instruction for an immediate or pointer to
+  `01A0`, the control bytes `01A2/01A3`, the 25mm count `1C1E` or its
+  private word `1F20` found no other access path. The count is only
+  read by the MF/diagnostic routines already described.
+* The 25mm's status builder (`3CC4`) appends `1F20–1F23` only for
+  subcommand 0, so `C1 00` is the right read. The word is written as
+  zero in the update image. Resident code outside the update could
+  still fill it; that is a camera question, not a static one.
+
+`ringprobe25` (`src/ring25.c`, `ANY_LENS` in `private.h`) is probe 8
+with the 17mm whitelist removed and any nonzero single function word
+accepted. It sends only `C1 02 00 00` then `C1 00 00 06`, no enable,
+focus or ring-on command. The 45mm's empty list and a zero word stop
+before polling. See [camera test](../../docs/releases/e-p1-v2.7-ringprobe25-test.md).
+
+Simulation: 8,797 operations including a non-17mm identity, the 25mm
+word `01000000`, the 17mm word as a control, empty and zero lists,
+signed samples in both directions, 64 polls and the failure cases.
+134/134 measured compiled entries; maximum CRAP 15 (`ring_sample`).
+Detected all 9 builder changes. Killed 352/359 scoped mutants (98.1%).
+The seven survivors are equivalent: a true static assertion, `#if 1`
+to `#if 2`, the shadow byte's unused initial value, nonzero `st.stop`,
+two descriptor fields the stock builder already zeroes at `6F1D8764–67`,
+and an empty-list index that reads the equally zero checksum byte.
+Independent rebuild matched the pin (26,233 changed stock bytes,
+26,241 updater bytes).
+
+### 39.1 What probe 25 can measure (2026-12-26)
+
+**Camera results pending.** The earlier empty list in §17.1 was from
+the presumed 45mm. The two screens showed the same class ID. Label the
+new photos by lens. I rechecked the hashes in §22 and §25.4 and traced
+the following paths in the published images. Addresses are payload
+offsets. [Camera procedure](../../docs/releases/e-p1-v2.7-ringprobe25-test.md).
+
+**45mm f/1.8 v1.2.** `7134` starts with R0 zero. `C1` goes to `71B2`;
+neither `02` nor `00` matches a case. The default `71E7 → 7229` sets
+the payload length to one and the declared length to two. `4822–482D`
+supplies zero data and a zero sum. The predicted `C1 02` reply is thus
+indistinguishable from a valid empty list. `ST 6`, `AK LN C3 2` means
+probe 25 stops after the inquiry. It cannot observe subsequent turns.
+
+The ordinary poll can return a history, but its source is focus position.
+`A998–AA37` uses motor timing and direction or `39F4` to fill the words
+at `3334`. `7712–7742` copies them in reverse order. The ring callback
+instead stores `4` at `3CEE` and sets `33B6.0` for either sign before
+checking whether to drive (`D9C5–D9DE`). At idle, four zero readings
+decrement that counter and the next clears the bit (`DBD3–DBF0`).
+The duration does not encode direction. `DC38–DC4C` and `DC9B–DC9D`
+preserve magnitudes 1 and 2 but scale 3 to 15. Away from travel limits,
+even one count can change the target (`D9DE–DA75`). A threshold in
+the body cannot prevent that first move. These are target units, not
+measurements of optical movement.
+
+**25mm f/1.8 v1.1.** For `C1 00 00 06`, `3D00–3D92` computes a payload
+of `12 + 2 + 16 + 4 = 34` bytes. `3D92` saves the six-byte buffer
+offset separately. `4012–4049` copies `1F20–1F23` to payload bytes
+30–33. `404F` returns the precomputed length; `3CAC–3CBC` adds one
+for the checksum. `0617–065B` ends transmission at that count.
+Changing the status word alone cannot append the signed bytes at
+34–35. The predicted `AK LN C7 23` is too short for the `25` minimum
+(hex). If bit 0 were set in this short reply, probe 25 would show
+`ST 5`, not a signed zero.
+
+An isolated walk of the decoded length calculation matched
+`12 + 2 × clamp(L,1,10) + 2×bit0(H) + 16×bit1(H) + 4×bit3(H) + 4×(page == 0)`
+for all 8,192 combinations of pages `00/80`, L `00–FF` and H `0–F`.
+This checks the published length logic, not a physical lens or every
+instruction in the status builder. Compare the final `NA` count across
+separate rest and turn windows: `SW` only holds the last status word.
+
+## 40. Ring reporting beyond the original 17mm (2026-12-26)
+
+**The 60mm f/2.8 Macro is the strongest new candidate.** It has a
+[free-turning focus ring and a separate range switch](https://neocamera.com/article/mzuiko-premium-roundup/mzuiko_60f28macro).
+Its firmware can report the same encoder that drives MF through a second
+channel with no drive callback. The [17mm II also lacks a clutch](https://digitalcameraworld.com/cameras/lenses/om-system-m-zuiko-17mm-f-1-8-ii-review)
+and has the same separation (§25.1). Neither has passed a camera test.
+Only the original 17mm f/1.8 v1.1 has demonstrated aperture control
+with stationary focus. No lens commands were sent in this comparison.
+
+### 40.1 What the 25mm f/1.8 advertises
+
+E-M1 4.6, block 0 offsets and hashes as in §21.1. `1230C7 → 123073`
+tests W1 mask `01000000`. The direct caller at `114DFE` takes the true
+branch to `114E0B → 114E93`, which queues mode `50`, parameter `1801`
+(`114EB7–114EC1`). The console string at `43F12C` calls this “get mtf
+data”. MTF describes optical contrast transfer. `125418–125591` checks
+selectors `01 18` and parses dimensions and tables at record `+1346C`.
+The ring test at `1230A1` uses mask `00000001` instead.
+
+The original 25mm f/1.8 v1.1 image (§25.4) agrees: `501A–505C` returns
+one word `01000000`. `505F–5066` selects `01 18`, then `5084–5212`
+writes dimensions `05 01 04 06` and reads constant tables including
+`180CA`, `180A8` and `18DFC` (payload offsets). This explains the one
+advertised bit without inferring anything about rotation. It leaves the
+short status reply in §39.1 and the 45mm f/1.8 default reply unchanged.
+
+### 40.2 The 60mm f/2.8 Macro v1.2
+
+R32C, payload base `FFFC0000`. As in §22, some indexed and indirect
+instructions are only partially decoded. Cross-checked 15 direct calls
+against their raw displacements, six table pointers and both pages.
+
+* `FC44` dispatches `C1 02` via `FD6A → 72D0`. `72F1–730F` reads
+  `24D14–24D1C`: one word `00000001`, then page 1 `0B30 / 0174`.
+  This differs from the 17mm II despite identical W1.
+* `60 01` goes through `FCB8 → 6A80`. Masked clear and set at
+  `6AB2/6AC1` change the indexed settings at `2AB8`. `6AE0–6AF4`
+  tests a change in word 1 bit 0 and calls `12860`. Set registers
+  channel 7 (`1286C–12875`, flags `02000000`, null callback);
+  clear removes it (`1287B–12885`). Both clear the sample-present bit.
+* MF registers channel 2 with callback `BAB4` (`B9A4–B9B0`).
+  `BAB4 → 11618` supplies `BAC8`, which calls `BAF0`; `BB49–BBB8`
+  bounds and changes a target at `25F0` and can request drive work.
+  Channel 7 does not register this callback. The two channels share
+  start/stop `160F4/1612C` at `264D8 + 8*i` and reader `16238` at
+  `26518 + 4*i`. `1623F → 15C74` reads `01A0`. The first start
+  installs `16148` via `15C34`; `15C84` reads and clears `01A0`.
+  `16148–16180` checks masks `3082/3084` before distributing counts.
+  `16184` accumulates at `2F68 + 23*i + 19` (hex); `16080` skips
+  callback dispatch for a null pointer.
+* `C1 00 00 06` reaches `7084` via `FD4F`. `7189–722E` accounts for
+  12 + 16 + 2 bytes before private status. `7235 → 127D8` reads
+  channel 7 via `15DE8` when `2E0C.0` is set. Zero clears `2E08.0`.
+  Otherwise it sets that bit, negates the count and limits it to
+  ±`0174` (372). `12829–1285D` contributes four status bytes and,
+  only with bit 0 set, two signed bytes. Predicted `LN` including sum:
+  `23` quiet, `25` with a sample. Physical direction still needs a test.
+
+### 40.3 Five more candidates and two controls
+
+Thumb disassembly (Capstone 5.0.9), hex offsets from byte `20` of each
+BIN. Followed `C1 02` and `C1 00` separately. Cross-checked both pages
+from the immediate byte stores and the signed limits from the compare
+and negative literal in each status builder. The table gives little-endian
+word values, not wire order. **The f/1.2 PRO models are different lenses
+from the owner's f/1.8 pair.**
+
+| Lens | Inquiry handler | W1 / W2 | Page 1 | Status length decision → signed stores | Limit |
+|---|---|---|---|---|---|
+| 8mm f/1.8 Fisheye PRO 1.2 | `11850` | `01000001` | `01900C2C` | `10F44–10F82 → 111E8–111F2` | ±400 |
+| 25mm f/1.2 PRO 1.2 | `1491E` | `21000001` | `01B80DBF` | `13F9C–13FDA → 1423A–14244` | ±440 |
+| 45mm f/1.2 PRO 1.1 | `14DCA` | `21000001` | `01B80DBF` | `14380–143BE → 1461E–14628` | ±440 |
+| 20mm f/1.4 PRO 1.1 | `16E3A` | `01000001 / 00000009` | `01680C27` | `164AC–164EA → 16848–16852` | ±360 |
+| 12–200mm f/3.5–6.3 1.1 | `181B8` | `89000001 / 00000009` | `01B80D8C` | `177E4–17822 → 17B8C–17B96` | ±440 |
+
+On the 8mm, `10A6E–10B36` handles masked bit 0 separately from the
+second reader. `7C24–7C5E` subtracts `7FFF` from a counter and adds
+the signed result to the reporting accumulator if `4934` is true.
+Passing the same reading to `3FA8` additionally requires `4472` at
+`7C60`. `10F44–10F82` accounts for the current count and saved offsets,
+adding two bytes only for a nonzero difference. `48DC` writes bit 0
+of the status byte returned by `42EE`. This is stronger evidence than
+the capability list alone. The other four still need their input and
+drive paths traced. The two f/1.2 builders negate the difference before
+clamping (`1421A`, `145FE`); do not assume a physical direction from
+the sign alone.
+
+Two controls: the 12mm f/2 Silver/Black v1.1 has `71B6 → 79B8` and
+returns count 1 at `23C9C`, W1 `20000000` at `23C84` (clutch only).
+The 75mm f/1.8 v1.2 dispatch at `3004 → 3086–30C5` has no `02` or
+`00` case; `3111–311D` defaults to a one-byte payload. Neither shows
+the dial capability here. This does not rule out other protocols.
+
+**Implications for testing.** Probe 25 is still appropriate for the
+45mm then 25mm f/1.8. It never enables reporting. On a two-word lens
+the predicted inquiry length is `0A` including checksum, so
+`ring25.c:capability` would return `ST 5` before polling. That is a
+parser limit. The 20mm and 12–200mm also write **eight** private status
+bytes (`167CC–16820`, `17B10–17B64`), so bytes 34–35 would be part of
+W2, not rotation. A future reader must validate the count and layout
+before locating a sample. The two f/1.2 models share both pages:
+capabilities alone cannot identify a lens. Keep the 17mm identity
+guard. For the 60mm, verify identity and both pages first, then test
+opposite turns, rest, AF-only motion and cleanup before mapping aperture.
+
+### 40.4 Image provenance
+
+[OM System catalogue](https://support.jp.omsystem.com/en/support/imsg/digicamera/download/software/fourthirds_olylens.html).
+SHA-256 of extracted BINs, including their headers and trailers.
+For previously studied images see §§22.1, 25.1 and 25.4.
+
+| Archive | SHA-256 |
+|---|---|
+| `MZDE60MV12.zip` | `0b799700a19a8326b7d0c0db3976ec549e3deea059bec6ab218850ff6127b430` |
+| `MZDE8FPV12.zip` | `684e274aa2456a016f8d8a6a189c4ff2c53f6ab9b94a8bd36cf5a7be2fea8c9d` |
+| `OL102812.zip` | `ce2541df4464a4ca80f81bd89aa33a5477db3d9d882a01fdf56cef30166d9bcd` |
+| `MZDE45PV11.zip` | `26f6c4fb42a44b26c8f85804097375637f26a6c25e06be50bb87cbd49248127a` |
+| `OL103811.zip` | `17ef8ae95adc03cbe16c00ac0fd28affd102dfa95e391e6eb086cd2cf7fb4290` |
+| `OL103211.zip` | `d5d0910f8a6e0f7d7e9bbaba307ce5fffb62c536bc98fefc9418ee76558beb22` |
+| `MZDE12SBV11.zip` | `7262320dc918ef2dd9bb652af9f1ac7dc2ea91766808c803e1d6687612001e37` |
+| `MZDE75V12.zip` | `00071685de087bb79365a39eeaec058e2002a360e7c5cab09bcdd8dac18b1dc1` |
+
+## 41. Lumix 14mm, 20mm and 30mm (2026-12-26)
+
+**No signed shooting-mode sample established yet.** The available
+20mm is a Lumix, not the OM System 20mm f/1.4 in §40.3. Confirm the
+barrel codes and installed versions before matching the lenses to these
+[Panasonic downloads](https://av.jpn.support.panasonic.com/support/global/cs/dsc/download/index5.html).
+The [Mark II codes](https://av.jpn.support.panasonic.com/support/info/lens_repair_service2)
+are `H-H014A` and `H-H020A`; the original models' images do not establish
+what those versions support.
+
+| Published model | Extracted file | SHA-256 of whole file |
+|---|---|---|
+| [H-H014 1.1](https://av.jpn.support.panasonic.com/support/global/cs/dsc/download/fts/dl/h014.html) | `ES101011.lin` | `b1ac83811e704bfb24795a1fac58255b652176f0b3b263635eeee042c930f6ba` |
+| [H-H020 1.1](https://av.jpn.support.panasonic.com/support/global/cs/dsc/download/fts/dl/h020.html) | `ES100511.bin` | `38bd7839d3f59fc3511e61d20f3ba7262c691bb306f0b2a55d21f190a2795e12` |
+| [H-HS030 1.3](https://av.jpn.support.panasonic.com/support/global/cs/dsc/download/fts/dl/hs030.html) | `ES102413.lin` | `52075855ba63bd2e18b8302b954d63cc708e499a1c02f045431e70f42a1a357e` |
+
+Two downloads of each extracted file matched. Each `PL` record has
+a 32-byte header, payload length at `+0C` (little endian) and 32-byte
+trailer. The 14mm file contains **two** records at `0` and `3E040`,
+each with `3E000` payload bytes. The 20mm has one `3E000` payload and
+the 30mm one `6E000`. Offsets below are relative to each payload.
+
+* Both 14mm records and the 30mm contain `ChkMFRng`, `ChkSet`,
+  `PulseNum`, `PulseThr`, `Result` and `CntPulse` in the same order,
+  starting at `12EC`, `1500` and `1214C` respectively. These look like
+  ring test labels. They do not establish sign, live availability or
+  independence from focus drive. The 20mm has `LUMIX G 20` at `1E2E`
+  and `RX850V4` near `9A5D`; no matching `ChkMFRng` string was found.
+* E-P5 1.8 (§16.1): format 6 at `7E1E7746–775D` takes one halfword
+  and jumps past the Olympus ring accumulator. `7E1E71CB–7202` stores
+  it at `60528A7A`. With both prerequisite bits set, it tests bit 0
+  and updates a single flag (`60528110` mask 4). `7E1E46BD–46E3`
+  compares that flag with its previous value. This path cannot tell
+  clockwise from anticlockwise. The remaining bits and other lens
+  replies still need investigation. These are not E-P5 1.7 addresses.
+
+Probe 25 asks for Olympus pages, not the Panasonic private status
+identified in §16.1. A negative result there would not settle Lumix
+compatibility. Next trace the 30mm's ordinary status sources and compare
+them with the ring test data before considering a camera trial.
+
+## 42. Ringprobe27 on E-P1 2.7 beta 1 (2026-12-26)
+
+**2026-12-27 — withdrawn from camera use.** First 25mm run reached
+`DONE` with no changes in either turn or the AF control. The owner
+subsequently reported that live view freezes after about 10–15 seconds
+of turning in either direction, then the camera shuts down. It restarts
+normally. The overlay was visible. This estimate is time to the freeze,
+not the delay from freeze to shutdown. The last display values are
+unknown. The published beta does not contain the
+probe's two lens hooks or its wrapper around the compositor. The
+bench exercised sequential replies, not concurrent task timing,
+real power management or the physical lens. The cause is unknown.
+
+[Camera procedure](../../docs/releases/e-p1-v2.7-ringprobe27-test.md) ·
+[rebuild](../../docs/specs/issue-117-lens-ring-aperture.md#builds-reproduce-and-rebuild)
+
+**Question:** does the mounted 25mm f/1.8 report a direction-dependent
+change in ordinary shooting status with the MF drive off? Compare the
+same four windows on each lens. This test neither enables the private
+17mm reader nor assumes another maker uses the same private protocol.
+Probe 26 was an unbuilt moving-focus experiment, excluded here.
+
+### Beta integration
+
+The base is tag `e-p1-v2.7-beta1` (`3a094e0`), spec blob
+`7bb22e7ac5ee3af127514a868c972572c06b8b17`. The builder applies its
+577 operations and requires the published SHA-256
+`077f4fb76c294f6d5c7253949c814b5660d8842c16b425cb24a26d150c5da157`
+before writing the new spec. BODY 2.6 is the beta's original display.
+Of the four decoded blocks, only block 0 differs from the beta:
+
+| Runtime address | Change |
+|---|---|
+| `6F33420E` | Redirect `call 6F3348F2,[],0` to `6F33D000` (two bytes of the displacement differ) |
+| `6F1D8AED`, `6F1D8B66` | Probe 6's passive argument detours, 6 and 10 bytes. Resume at `6F1D8AF3` and `6F1D8B7C` |
+| `6F33D000–6F33D89C` | 2,205 bytes of code and constants; 2,178 differ from stock |
+| `AF33D900–AF33D9E7` | 232 bytes of initialised state. The 322-byte LCD shadow starts at `AF33DA00` and needs no image bytes |
+
+`ring_tick` calls the original `ov_tick` first and returns its result
+so peaking and zebra keep their branch. `AF339E03` is the compositor's
+owned-widget mask (`6F3347DA`, `6F334A2D`). Only `04`, BATTERY % alone,
+permits the diagnostic. The last diagnostic pixel is x=279, the first
+battery pixel x=280. Prompts start at y=50 below the stock mode icon.
+The beta owns startup, plane clears, palette, show and hide. Its getter
+thunk at `6F334276` reads the mode and two AF settings.
+
+### What a result means
+
+P requests a fresh trial. The dispatcher resets the measurements and
+acknowledges P before the switch to A. Every phase waits for at least
+one stock poll and counts visible passes, 60 for settling or a gap and
+150 for a recording. Losing the overlay during rest or a turn, including
+the intervening stops, invalidates the run. The AF control can continue
+through a temporary hide. After `DONE` the four windows stay fixed until
+P; live lens fields and the latest wire length can still change.
+
+Accept exactly 30 payload bytes plus the checksum in the `45/0601`
+reply. Discard the checksum. Treat focus `8000`, wrong lengths, no rest
+baseline and renewed lens information during the comparison as errors.
+Each window stores a separate OR of the differences from the same first
+rest reply, per bit. Record focus departures at bytes 28–29 even between
+turns. Count replies away from baseline rather than interpreting a
+latched difference as a count of turns. Report a candidate byte if it
+has a bit unique to one turn and absent at rest and during AF. Opposite
+values can change the same bits, and lighting or exposure changes can
+produce different bits. Require repeatable traces and a separate signed
+decoder before assigning a control. Sampled focus equality alone cannot
+exclude movement between polls.
+
+### Bench checks
+
+The independent spec rebuild and updater matched SHA-256
+`7a589d64d06eaf7c9e3a73a080ac84077f3c93b436312df080bdab076c89f597`.
+All 12 E068 host checks passed on this updater using the tagged beta's
+overlays16 checks in scratch, selecting them for the new name and
+checking the diagnostic beside the battery instead of an empty plane.
+The MN10300 bench runs beta 1's compositor decision and hide bytes,
+with synthetic widget inputs and stock services. The full script has
+747 operations, the bounds-checked mutation script 770 (shortened
+waits). The probe bytes match apart from the two fake return targets.
+
+All 190 sampled instruction sites (labels, transfers and branch
+fall-throughs) were reached. Maximum firmware CRAP 13 (`poll_reply`),
+Python 24.78 (`check_places`), threshold 30. Detected 18/18 targeted
+builder changes and 238/240 valid C mutations (99.2%, two invalid).
+Both survivors are equivalent: `prompts[][7]` becomes `[6]` or `[8]`.
+The renderer reads exactly six characters, never the terminator or
+padding. These tests missed the caller's saved register (§43).
+
+## 43. Deferred lens callbacks and ringprobe28 (2026-12-27)
+
+**Confirmed on the bench:** probe 27 returns the reply length in place
+of the caller's saved `a3`. This happens on an ordinary successful poll,
+even with no turn and no overlay. It is a possible explanation for the
+freeze. There is no trace of the queue at the instant the camera stopped.
+
+* E068 block 0 `6F1DD34A–367` passes the callback, request and status to
+  `6F29A2BB`. This enqueues a 12-byte record at `60233958` via `6F29A32F`.
+  The consumer at `6F29A39E` keeps the base in `a3` and counts pending
+  items in `d3`. `6F29A3BB–C6` uses `a3` to load and call each entry.
+  After the last entry, the consumer uses its saved read-index pointer,
+  not `a3`. With another item pending it needs `a3` again. That distinction
+  explains how a completed run and a later fault could coexist.
+* `6F1D89CE` saves four registers then reserves eight bytes. The return
+  slot is at `sp`, the live work pointer at `sp+4`, saved `a3` at `sp+8`.
+  Probe 27 calls C at `6F33D889` without reserving argument slots.
+  `6F33D52B–532` pushes 36 bytes then stores `d1` at `sp+44`, the
+  dispatcher's `sp+8`. `6F1D8C6D` restores `0000001F` for a normal
+  31-byte poll. A second entry at index 2 would use `00000037` instead
+  of `60233970`. The original `fake6.S` checked the live registers before
+  the dispatcher returned. It could not see this fault.
+* `test/dispatch.S` loads the actual dispatcher, stock poll parser,
+  observer and callback lookup bytes from each built image. It supplies
+  the index × 12, simulates two entries and stubs the info parser, work
+  completion and pool release. It stops before following a corrupted
+  pointer. Beta 1 and probe 28 reach the second callback with the expected
+  argument for both `40` and `45`. Probe 27 passes `40` and fails `45`
+  with exactly the received length. The test does not simulate interrupts
+  or shutdown.
+
+Probe 28 reserves 12 bytes for each C call. `LEGACY` is for reproducing
+6 and 27 only. The new poll still spills at `6F33D536` but writes inside
+that reservation. The tagged beta and probe 28 differ at 2,496 decoded
+bytes in block 0 only. Code ends at `6F33D8DC`, state at `AF33D9EB`.
+No extra commands. The passive test uses 60 visible passes per prompt.
+AF sampling starts at `AF NOW`; only a half-only shutter contact during
+AF starts its countdown. The no-turn comparison comes first so we can
+check AF and stability independently of the ring. A flat result with
+verified AF would apply to `45/0601` on this lens and firmware, not to
+private pages or all focus-by-wire lenses.
+
+Bench: 45 regression cases passed, including the three image replays.
+775 simulator operations with full waits, 798 with shortened waits for
+mutation. The delayed half-press test waits 162 passes and samples a
+press while the overlay is hidden. An adjacent scanner bit exposed a
+missing full-press test, now covered. Detected 261/263 valid C mutants
+(99.2%, two invalid), 6/6 frame changes and 9/9 targeted builder changes.
+The two equivalent survivors change the prompt stride to 6 or 8; the
+renderer reads exactly the same six visible characters. Reached all
+197 sampled instruction sites. Maximum firmware CRAP 26 (`poll_reply`,
+compiled branches), Python 26.25 (`check_places`), threshold 30.
+
+[Camera checks](../../docs/releases/e-p1-v2.7-ringprobe28-test.md) ·
+[build and pin](../../docs/specs/issue-117-lens-ring-aperture.md#builds-reproduce-and-rebuild)
+
+## 44. Probe 29 — start in A without a mode change (2026-12-27)
+
+The 25mm f/1.8 owner showed `GO A`, acknowledged phase 1 and length
+`1F` on 28 in P. The next A photo showed `RETRY`, acknowledged phase
+`0B`, length `1F`, and zero samples. An earlier photo showed the same
+stop at 21:9. A still photo cannot identify a transient mode, a changed
+AF setting, a lens gate or loss of the overlay. No direction inference
+is possible from an empty window.
+
+Probe 29 waits in `CHECK` until A, plain S-AF, primary link, clear
+gate and length 31 coincide. It checks the current reason every visible
+pass. The observer must acknowledge `CHECK` to re-enter `NEAR` after a
+failure. It then watches the cached shutter levels for release, half
+only and release again. A full press resets this sequence. A press is
+not proof of focus lock: ask for visible near-to-far refocusing.
+
+After entry to `WAIT`, latch the first failing check and phase in
+`WHY AT`. As on 28, require visible timed windows and a dispatcher
+acknowledgement. A hidden overlay during rest, either turn or a pause
+stops the trial. The observer still sees shutter contacts if AF hides
+the overlay. The measurement starts at `FAR AF` and its countdown waits
+for a half-only contact. A single trial per boot keeps the readings on
+screen. The independent rest, turn and AF masks and bit exclusions are
+as in §42; `WHY AT` replaces the ID/maker line, `KEY C6` combines the
+contact flags and live focus. No private requests or exposure commands.
+
+The two protected 12-byte reservations are at `6F33D89D` and `6F33D8BB`.
+The beta and probe differ by 2,476 decoded bytes in block 0 only, at
+the two passive detours, compositor call displacement, code through
+`6F33D8D4` and state through `AF33D9E7`. Both spec builds matched. The
+full simulator includes a clean A-only control and a separate synthetic
+trace with different bits in the same noisy byte. Neither trace
+establishes what the physical 25mm transmits.
+
+15 selected regressions passed, including the deferred callback replay.
+The final simulator scripts passed 584 operations with full waits and
+462 with shortened waits. After adding checks for startup, byte zero,
+unequal reply counts and the pause mask, tests detected 248/250 valid
+C mutants (99.2%, three invalid) and 5/5 targeted builder changes.
+Both equivalent survivors change the prompt stride from 7 to 6 or 8;
+the renderer reads exactly six visible characters. All 220 sampled
+instruction sites were reached. Maximum CRAP was 15 in firmware
+(`record`) and 26.25 in Python (`check_places`), threshold 30.
+
+[Camera check](../../docs/releases/e-p1-v2.7-ringprobe29-test.md) ·
+[build and pin](../../docs/specs/issue-117-lens-ring-aperture.md#builds-reproduce-and-rebuild)

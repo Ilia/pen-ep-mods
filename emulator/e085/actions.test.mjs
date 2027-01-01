@@ -161,7 +161,7 @@ function checkSteadyLabels(frames) {
 
 function checkLabelTimeout(frames, normal) {
   // The GUI posts the timeout and repaints on separate tasks. Allow
-  // one tenth of a second for the stock OSD flip, not a second timeout.
+  // six DISPLAY updates for the stock OSD flip, not a second timeout.
   const hidden = frames.findIndex(([, , mode]) => !mode);
   assert.ok(hidden > 0 && hidden < frames.length - 25, 'missing stock icon transition');
   assert.ok(frames.slice(hidden).every(([, , mode]) => !mode), 'mode tile returned without input');

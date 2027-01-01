@@ -122,6 +122,12 @@ of the one-line area. The test switches from a wrapped SD name to
 ORANGE & TEAL on both buffers. The isolated timeout test also checks
 withdrawal and palette restoration without a MOV update.
 
+The LCD replay saw 135 DISPLAY updates in the 4.5-second timeout
+window. Both custom labels cleared at index 21, three updates before
+the mode tile at 24 (about 100 ms). The normal, HALF wake and
+histogram crops were byte-identical for both labels. Each had seven
+tones over neutral video. Both idle crops contained only the scene.
+
 The 1,699-byte DISPLAY routine ends at `0x6EA776C2`. Only the call
 displacement at `0x6EA6D7F2` changed in the 3,993-byte MOV overlay.
 These two edits account for all changes to the 678 operations from

@@ -63,7 +63,9 @@ If it recovers, note roughly how long that takes.
 label test found doubled pixels and only three tones including the scene.
 After review, both `42ff492d` and `e8cd7464` kept the labels after
 the native mode tile cleared. On `9f615516` both labels cleared
-together and returned on HALF. A simulated stock redraw outside the
+together about 100 ms before the mode tile. Both showed seven tones
+and matched pixel for pixel on normal INFO, after HALF wake and on
+histogram INFO. A simulated stock redraw outside the
 name made ORANGE & TEAL vanish on both earlier builds. The new one
 kept the name steady on all three GUI layers and respected overlapping
 icons. The emulator did not reproduce the spontaneous blink, so the

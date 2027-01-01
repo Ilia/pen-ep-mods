@@ -16,9 +16,10 @@ NAME = "e-p5-v27-edges"
 CODE, LABELS, LOW, HIGH = 0x7E126F00, 0x7E127200, 0x7E127800, 0x7E127C00
 WHITE = 0x7E4500C0
 SITES = dict(button=(0x7E9FC17F, 10), assist=(0x7EA07544, 8), live=(0x7E3AA605, 13),
-             curve=(0x7E213DA2, 8), colour=(0x7E407B94, 8), label=(0x7EA238F3, 5))
+             curve=(0x7E213DA2, 8), colour=(0x7E213D71, 5), label=(0x7EA238F3, 5))
 LINK = dict(button_white=0x7E9FC189, button_black=0x7E9FC196, assist_done=0x7EA0754C,
-            effect=0x7E3AA612, upload=0x7E213DAA, cleanup=0x7E407B9C, labels=LABELS,
+            effect=0x7E3AA612, upload=0x7E213DAA, native_rgb=0x7E213D76,
+            rgb_done=0x7E2246EA, labels=LABELS,
             low_delta=LOW-WHITE, high_delta=HIGH-WHITE)
 
 
@@ -69,9 +70,9 @@ def spec(main, parent):
     if sha256(parent).hexdigest() != "84b679e5130f1698d37327e34ca141f365cc1b556828b0a42318f739d8a11781":
         raise ValueError("expected BODY 1.R")
     image = json.loads(parent)
-    image.update(name=NAME, description="#322: BODY 2.A, E-P5 faster peaking colour pass and outline help.",
-                 sha256="b595c4f09541c4d4226725df737265ef478d80cb82e9dcccbb26dab4d87ca348")
-    image["ops"][0].update(new="2.A\0".encode("utf-16le").hex(), note="BODY 2.A")
+    image.update(name=NAME, description="#322: BODY 2.B, E-P5 peaking using the image processor's RGB table.",
+                 sha256="b2e981e622f50805507c9c8b9d49e897b2be62ccdfdcbe888dea366a88b95692")
+    image["ops"][0].update(new="2.B\0".encode("utf-16le").hex(), note="BODY 2.B")
     t = Tables(main, image["ops"])
     profiles(t)
     code, symbols = assemble()

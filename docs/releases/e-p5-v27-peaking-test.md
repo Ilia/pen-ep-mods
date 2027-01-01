@@ -1,14 +1,13 @@
-# E-P5 BODY 2.A · peaking speed and help check
+# E-P5 BODY 2.B · image processor peaking check
 
 **BODY 1.Z camera result:** the owner confirmed the colours and Low.
 Red/Yellow live view was slower than White. The new choices lacked
-the outline explanation. BODY 2.A targets these two findings.
+the outline explanation. **BODY 2.A still lagged significantly on Red.**
 
-**Checked on the computer, not on a camera:** the help records now
-resolve to the full sentences. The colour pass executes 518,400 fewer
-CPU instructions per frame with the same output on test data. The
-emulator cannot measure real display cadence or check text clipping
-on the camera.
+**BODY 2.B removes the CPU scan.** The camera's image processor now
+gets a colour table for the outline. The emulator checks the table
+but cannot show whether the camera displays the intended colours,
+how strong the outlines look or how smoothly they move.
 
 This is a standalone peaking trial. It uses the original Olympus ART
 effects. The BODY 1.Y films and `LOOKS` overrides will be unavailable
@@ -30,7 +29,8 @@ during the trial. Leave the recipe files alone.
 
 | Updater | SHA-256 |
 |---|---|
-| Peaking update 2.A | `b595c4f09541c4d4226725df737265ef478d80cb82e9dcccbb26dab4d87ca348` |
+| Peaking update 2.B | `b2e981e622f50805507c9c8b9d49e897b2be62ccdfdcbe888dea366a88b95692` |
+| Previous peaking trial 2.A | `b595c4f09541c4d4226725df737265ef478d80cb82e9dcccbb26dab4d87ca348` |
 | Previous peaking trial 1.Z | `c5325966cfdb58675ecb1d89cf9a1e428d2c97f34f0f92b430df7ec9de439943` |
 | Previous 1.Y | `daeaeae72051ed1db70b1316d066f516790484a2a547d695a7f6bccb8db10717` |
 | Olympus 1.8 | `cc59a4e13b3bf6c46405bd396975cb9c93a7634b7a4a36822259b1fc498b5cfd` |
@@ -39,22 +39,24 @@ Insert the card with power off. Hold OK and switch on. Wait for the
 steady front lamp followed by the regular completion blink. If the
 blink is rapid or completion is unclear, keep power connected and
 report the pattern. After completion, switch off, wait five seconds,
-release OK and start normally. Check BODY **2.A**, retained settings,
+release OK and start normally. Check BODY **2.B**, retained settings,
 Fn, autofocus, live view and playback.
 
-## Two checks on the same page of text
+## Start with one page of text
 
-1. In Custom Menu D → Peaking Settings, show the help as you did
+1. With manual focus and fixed exposure, compare plain **White**,
+   **Red** and **Yellow** on a sharp letter and a blank margin.
+   What colour do you actually see for each? Check the margin for
+   a tint and press Fn to confirm that the marks disappear immediately.
+   If the colours are wrong, faint or absent, report both results.
+2. Pan across the same text at the same speed. Does Red follow as
+   smoothly as White? How about Yellow? If it stalls, stop the test.
+3. In Custom Menu D → Peaking Settings, show the help as you did
    for White. Highlight **Red**, **Yellow Low** and **Red High**.
    Check for “The subject outline will appear red when peaking is
    running.” or the corresponding yellow sentence. Check for a
    missing last word or clipped letters. White and Black should
    still have their original help.
-2. Use manual focus and fixed exposure. Compare the same slow pan
-   using plain White, Red and Yellow. Try both the blank margin and
-   dense text. Is colour as smooth as White, better than 1.Z but still
-   slower, or unchanged? Check that outlines follow focus and that
-   Fn turns them off promptly. Stop if the camera stalls.
 
 ## Remaining checks if not already done
 

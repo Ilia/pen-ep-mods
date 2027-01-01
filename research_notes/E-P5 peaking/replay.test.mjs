@@ -157,11 +157,11 @@ function reverse(file, image, count) {
   compare(reports + image + '-assigned.json', restored, []);
 }
 
-// Supply the same line YC and finished YC to all three images, at the
-// respective IRQ acknowledgements. The image engine does not draw them.
-function livePixels(e, value, candidate) {
+// Supply line and completion sentinels. Only the previous trial should
+// paint any of these words; the emulator does not draw ISP pixels.
+function livePixels(e, value, software) {
   const line = 0xb5bba900, output = 0xb5e08880, last = 640*480*2 - 4;
-  const tint = candidate && [3, 4, 7, 8, 11, 12].includes(value);
+  const tint = software && [3, 4, 7, 8, 11, 12].includes(value);
   const pair = value % 2 ? 0xff4c544c : 0x94e100e1;
   const threshold = [31, 45, 17][(value-1) >> 2];
   const neutral = 0x713f8c22;
@@ -213,10 +213,61 @@ function livePixels(e, value, candidate) {
   };
 }
 
-function toggle({ e, cpu: { R } }, value, candidate) {
+// Stock uploads either an empty bank or the ordinary live RGB ramp,
+// even when it disables gamma. Pin both from stock, before testing 2.B.
+const emptyRGB = '5f70bf18a086007016e948b04aed3b82103a36bea41755b6cddfaf10ace3c6ef';
+const liveRGB = 'e24e428f437bf5197c0458327ce3c91bf6efef24daa74904f5ceacbff8d788e1';
+
+function isp(e, line, mask, tint, ramp) {
+  let rgb = [], y = [], controls = [], count = 0, enabled = false, restored = 0;
+  return {
+    write(addr, width, word) {
+      if (addr === 0x9c000004) {
+        rgb = []; y = []; controls = [];
+      }
+      for (const [base, table] of [[0x9c005c00, rgb], [0x9c005400, y]]) {
+        if (addr >= base && addr < base + 1024) {
+          assert.equal(width, 4);
+          assert.equal(addr, base + 4*table.length);
+          table.push(word);
+        }
+      }
+      if (addr === 0x9c000c38 || addr === 0x9c000c84) controls.push([addr, word]);
+      if (addr !== 0x9c000040 || word !== 0x01000000) return;
+      const second = e.store.get(0x9c00409c) === line && e.store.get(0x9c004200) === mask;
+      const override = controls.some(([a, v]) => a === 0x9c000c38 && v === 0x30001102);
+      assert.equal(override, second && !!tint);
+      if (!override && controls.length) {
+        const digest = createHash('sha256').update(new Uint32Array(rgb)).digest('hex');
+        assert.ok([emptyRGB, liveRGB].includes(digest), `unexpected native RGB ${digest}`);
+        if (enabled) {
+          assert.ok([0x30000102, 0x30001100].includes(controls[0][1]));
+          if (controls[0][1] === 0x30001100) assert.equal(digest, liveRGB);
+          restored++;
+          enabled = false;
+        }
+      }
+      if (!second) return;
+      assert.equal(enabled, false, 'previous override carried into another line job');
+      count++;
+      assert.deepEqual(controls, [[0x9c000c38, 0x30000102], [0x9c000c84, 0x808001],
+        ...(tint ? [[0x9c000c84, 0], [0x9c000c38, 0x30001102]] : [])]);
+      if (tint) assert.deepEqual(rgb, ramp.map(sample => sample*tint));
+      assert.deepEqual(y, tint ? ramp.map((_, i) => Math.round(1023*i/255)) : ramp);
+      enabled = !!tint;
+    },
+    finish(expected) {
+      assert.equal(count, expected);
+      // Fn Off can end the last frame without another core 0 RGB job.
+      if (tint) assert.ok(restored >= count - 1);
+    },
+  };
+}
+
+function toggle({ e, cpu: { R } }, value, candidate, software = false) {
   const errors = new Map(e.errSeen), requests = [], video = [], curves = [];
   const black = candidate ? [2, 6, 10].includes(value) : value !== 1;
-  const pixels = livePixels(e, value, candidate);
+  const pixels = livePixels(e, value, software);
   const mask = 0xb58a7f00;
   const curve = [0x7e4500c0, 0x7e127800, 0x7e127c00][(value-1) >> 2] + (black ? 512 : 0);
   const shift = [0, -14, 14][(value-1) >> 2];
@@ -224,15 +275,19 @@ function toggle({ e, cpu: { R } }, value, candidate) {
     const index = Math.max(0, Math.min(255, (black ? 255-i : i) + shift));
     return e.r16(0x7e4500c0 + 2*index);
   });
-  let table = null, uploads = 0;
+  const tint = candidate && !software && [3, 4, 7, 8, 11, 12].includes(value) ? (value % 2 ? 1 : 1025) : 0;
+  const checks = isp(e, 0xb5bba900, mask, tint, expectedTable);
   let blends = 0, completed = 0;
   setProbes([0x7e70202a, 0x7e407774, 0x7e40777b, 0x7e213daa,
     0x7e407625, 0x7e407956, 0x7e407b94, 0x7e407b9c], pc => {
     pixels.step(pc);
     if (pc === 0x7e70202a) requests.push(R[0]);
     if (pc === 0x7e213daa) {
-      curves.push(R[5]);
-      if (R[5] === curve) table = [];
+      const cached = e.r32(R[6] + 1452);
+      if (cached === (black ? 0x7e4502c0 : 0x7e4500c0)) {
+        assert.equal(R[5], tint ? 0x7e4482c0 : curve);
+      }
+      curves.push(cached);
     }
     if (pc === 0x7e407774) {
       assert.equal(e.r16(R[6]), black ? 189 : 188);
@@ -250,15 +305,7 @@ function toggle({ e, cpu: { R } }, value, candidate) {
   });
   e.mmioLog = (dir, addr, width, word) => {
     if (dir === 'w' && word === 1) pixels.irq(addr);
-    if (table && dir === 'w' && addr >= 0x9c005400 && addr < 0x9c005800) {
-      assert.deepEqual([addr, width], [0x9c005400 + table.length*4, 4]);
-      table.push(word);
-      if (table.length === 256) {
-        assert.deepEqual(table, expectedTable);
-        table = null;
-        uploads++;
-      }
-    }
+    if (dir === 'w' && addr >= 0x9c000000 && addr < 0x9c006000) checks.write(addr, width, word);
     if (dir === 'w' && addr === 0x9e004424 && word === 1) {
       assert.notEqual(requests.at(-1), 0);
       completed++;
@@ -281,11 +328,12 @@ function toggle({ e, cpu: { R } }, value, candidate) {
     setProbes([], null);
   }
   assert.deepEqual(requests, [black ? 1 : 2, 0]);
-  assert.equal(uploads, blends);
-  assert.equal(curves.filter(x => x === curve).length, blends);
+  checks.finish(blends);
+  assert.equal(curves.filter(x => x === (black ? 0x7e4502c0 : 0x7e4500c0)).length, blends);
   assert.equal(curves.filter(x => x === (black ? 0x7e44fac0 : 0x7e44f8c0)).length, blends);
   const { frames, elapsed } = pixels.result();
   assert.equal(frames, blends);
+  if (tint) assert.ok(elapsed < 0.1);
   console.log({ value, blends, completed, frames, elapsed });
 }
 
@@ -312,9 +360,12 @@ function button(file, image, count) {
 
 // The default lab skips the final video scaler. Supply the missing
 // response byte at the service return, not a scaler or display request.
-function videoPath({ e, cpu: { R, SP } }, expected, extra) {
+function videoPath({ e, cpu: { R, SP } }, tint, extra) {
   const yc = 0xb5e08880 - extra, line = 0xb5bba900 - 2*extra, grey = 0x80408040;
   const banks = new Set(), errors = new Map(e.errSeen);
+  const mask = 0xb58a7f00 - 2*extra;
+  const checks = isp(e, line, mask, tint, Array.from({ length: 256 }, (_, i) =>
+    e.r16((e.r8(0x6042e4cd) === 1 || tint ? 0x7e4500c0 : 0x7e4502c0) + 2*i)));
   let ready = 0, scaled = 0, submitted = 0, shown = 0, pending = 0;
   setProbes([0x7e3a2a3e, 0x7e3a9e76, 0x7e3a3e7c, 0x7e407625, 0x7e407b94, 0x7e3a554d], pc => {
     // Increase just the requested sizes. Let the camera allocator
@@ -342,13 +393,14 @@ function videoPath({ e, cpu: { R, SP } }, expected, extra) {
       assert.equal(ready, scaled + 1);
       assert.deepEqual([e.r8(job + 194), e.r32(job), e.r16(job + 108), e.r16(job + 110)],
         [20, yc, 640, 480]);
-      assert.deepEqual([e.r32(yc), e.r32(yc + 4)], [expected, grey]);
+      assert.deepEqual([e.r32(yc), e.r32(yc + 4)], [grey, grey]);
       assert.equal(pending, 0);
       pending = e.r32(job + 16);
       scaled++;
     }
   });
   e.mmioLog = (dir, addr, width, word) => {
+    if (dir === 'w' && addr >= 0x9c000000 && addr < 0x9c006000) checks.write(addr, width, word);
     if (dir !== 'w' || !pending) return;
     if (addr === 0x9c004424 && word === 1) {
       assert.equal(e.store.get(0x9c00449c), yc);
@@ -374,6 +426,7 @@ function videoPath({ e, cpu: { R, SP } }, expected, extra) {
     setProbes([], null);
   }
   assert.deepEqual([ready, scaled, submitted, shown], [7, 7, 7, 7]);
+  checks.finish(ready);
   assert.deepEqual(banks, new Set([0xbd40e000, 0xbd58e000, 0xbd70e000]));
 }
 
@@ -387,7 +440,7 @@ function display(file, image, count, relocate = false) {
     const name = (relocate ? 'relocated' : 'video') + steps;
     const before = checkpoint(lab, image, name, value, 0, reports + image + '-assigned.json',
       value === 1 ? [] : [pick(1, value)], baseline);
-    videoPath(lab, image === 'edges' ? (steps === 2 ? 0xff4c544c : 0x94e100e1) : 0x80408040,
+    videoPath(lab, image === 'edges' ? (steps === 2 ? 1 : 1025) : 0,
       relocate ? (steps - 1) * 0xc4a80 : 0);
     checkpoint(lab, image, name + '-off', value, 0, before, [], baseline);
   }
@@ -422,6 +475,7 @@ function capture(file, image) {
   const active = checkpoint(lab, image, 'active', value, 0, before, [], 1);
   const events = [];
   const { trace, records } = rawShot(lab, 2, false, new Map([
+    [0x7e12705a, () => events.push('rgb')],
     [0x7e407774, () => events.push('blend')],
     [0x7e1ccf76, () => events.push(lab.cpu.R[0])],
     [0x7e3e6e29, () => events.push('writer')],
@@ -442,7 +496,7 @@ function capture(file, image) {
   checkpoint(lab, image, 'shot', value, 0, active, [], 1);
 }
 
-const candidateDigest = 'b595c4f09541c4d4226725df737265ef478d80cb82e9dcccbb26dab4d87ca348';
+const candidateDigest = 'b2e981e622f50805507c9c8b9d49e897b2be62ccdfdcbe888dea366a88b95692';
 for (const [image, file, count, digest] of [
   ['stock', stock, 2, 'cc59a4e13b3bf6c46405bd396975cb9c93a7634b7a4a36822259b1fc498b5cfd'],
   ['colours', packed('colours'), 4, 'fd9999ba2ceca801b3bf5ccdbdd419fc997a2a117a12438f931ca71a196c2799'],
@@ -483,9 +537,9 @@ if (prior) test('BODY 1.Y flash: retain ART 1, variant and portrait framing', ()
 });
 
 const trial = process.env.E108_TRIAL;
-if (trial) test('BODY 1.Z flash: Yellow High and Fn survive the help and speed update', () => {
+if (trial) test('BODY 2.A flash: Yellow High and Fn survive the RGB update', () => {
   assert.equal(createHash('sha256').update(readFileSync(trial)).digest('hex'),
-    'c5325966cfdb58675ecb1d89cf9a1e428d2c97f34f0f92b430df7ec9de439943');
+    'b595c4f09541c4d4226725df737265ef478d80cb82e9dcccbb26dab4d87ca348');
   assert.equal(createHash('sha256').update(readFileSync(packed('edges'))).digest('hex'), candidateDigest);
   mkdirSync(reports, { recursive: true });
   const lab = boot(trial);
@@ -502,7 +556,7 @@ if (trial) test('BODY 1.Z flash: Yellow High and Fn survive the help and speed u
       const rows = snapshot(restored, path, 2, 0, 1);
       assert.deepEqual(rows[570], colour(12, fast));
       assert.deepEqual(rows[571], off);
-      toggle(restored, 12, true);
+      toggle(restored, 12, true, name === 'old');
       snapshot(restored, path + '-off', 2, 0, 1);
       compare(path + '.json', path + '-off.json', []);
       if (name === 'new') {

@@ -1,5 +1,5 @@
-// Run the installed MN10300 instructions. The image device does not
-// generate pixels, so supply line YC and live YC at completion.
+// Run the installed MN10300 instructions, including native RGB packing.
+// The image device accepts register writes but does not generate pixels.
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync, unlinkSync } from 'node:fs';
@@ -16,13 +16,9 @@ const build = fileURLToPath(new URL('../../build/lab/build/', import.meta.url));
 const file = process.env.E108_EDGES_IMAGE || build + 'e-p5-v27-edges/card/DCOLYMP/E1089999.BIN';
 const main = Buffer.from(readBin(file, 'E108').rom);
 const base = 0x7e101020, setting = 0x6042e4cd, job = 0x60202000, mode = job + 128;
-const line = 0xb5bba900, length = 640 * 480 * 2, output = 0xb5e08880, sp = job + 1024;
-const task = job + 256;
+const sp = job + 1024, context = job + 4096, core = 0x9c000000;
 const values = [3, 4, 1, 2, 5, 6, 7, 8, 9, 10, 11, 12, 0, 13, 255];
 const positive = new Set([1, 3, 4, 5, 7, 8, 9, 11, 12]);
-const fields = [[mode, 0x80002], [task + 12, 0x7ffffff], [task + 36, output],
-  [0xa087d1b0, output], [job, output], [job + 8, output], [job + 12, line],
-  [0x605e919c, line], ...[24, 28, 36, 40].map(offset => [job + offset, 0x1e00280])];
 
 function begin(pc, value) {
   R.fill(0);
@@ -121,108 +117,97 @@ test('Peaking Settings: each choice has its own colour help, separate from the n
   }
 });
 
-// Execute the firmware's own RGB fill up to (but excluding) allocation.
-function nativePair(green) {
-  begin(0x7e3baa9e, 1);
-  R[4] = mode;
-  dbgWrite(mode + 16, Buffer.from([255, green, 0]));
-  stop(0x7e3bab0d);
-  return R[2] >>> 0;
-}
-
-const source = Buffer.alloc(length + 8, 0x80);
-// All 65,536 pairs of lumas, interleaved with varying chroma.
-for (let i = 0; i < length / 4; i++) {
-  source.writeUInt32LE(((i & 255) | ((i & 0xff00) << 8) | ((i * 0x10100) & 0xff00ff00)) >>> 0, 4+i*4);
-}
-source.writeUInt32LE(0xffffffff, length);
-
-function render(v, effect, damaged = -1, invalid = null) {
-  const data = Buffer.alloc(length + 8, Buffer.from([34, 140, 63, 113]));
-  begin(0x7e407b94, v);
-  dbgWrite(line - 4, source);
-  dbgWrite(output - 4, data);
-  st16(mode + 6, effect);
-  R[2] = mode + 2;
-  R[3] = task;
-  R[7] = mode;
-  st32(task + 32, job);
-  fields.forEach(([addr, word], i) => st32(addr, i === damaged ? word + 4 : word));
-  for (const ptr of [line, output]) {
-    st32(ptr - 64, 0x12345678);
-    st32(ptr - 40, ptr);
-    st16(ptr - 34, ptr === line ? 2 : 11);
-    st16(ptr - 32, 1);
+// Use the stock three-pointer packer as an independent register oracle.
+function nativeRGB(v) {
+  begin(0x7e23198a, v);
+  const ramp = job + 8192, zero = ramp + 512, result = zero + 512;
+  const shift = [0, -14, 14][(v-1) >> 2];
+  for (let i = 0; i < 256; i++) {
+    const index = Math.max(0, Math.min(255, i + shift));
+    st16(ramp + 2*i, main.readUInt16LE(0x7e4500c0 - base + 2*index));
+    st16(zero + 2*i, 0);
   }
-  if (invalid) invalid();
-  const headers = [line, output].map(p => Buffer.from(dbgRead(p - 64, 64)));
-  const before = Buffer.from(dbgRead(job, 320));
-  stop(0x7e407b9c);
+  st32(sp + 8, ramp);
+  st32(sp + 16, v % 2 ? zero : ramp);
+  st32(sp + 4, zero);
+  st32(sp + 76, result);
+  stop(0x7e231a69);
+  return Buffer.from(dbgRead(result, 1024));
+}
+
+function render(v, damage) {
+  const tint = !damage && [3, 4, 7, 8, 11, 12].includes(v);
+  const expected = tint && nativeRGB(v);
+  begin(0x7e213d71, v);
+  R[2] = core;
+  R[6] = context;
+  st32(sp + 36, job);
+  st32(job, 0xb5bba900);
+  st32(0x605e919c, 0xb5bba900);
+  st8(job + 194, 18);
+  st8(0x605e8a20, 188);
+  st32(0xa087abb8, 0x10001);
+  st32(context + 1452, 0x7e4500c0);
+  st32(context + 628, 0x30000102);
+  st32(context + 704, 0x808001);
+  damage?.();
+  const window = R[2] >>> 0;
+  st32(sp + 8, window);
+  const before = Buffer.from(dbgRead(context, 2520));
+  const registers = Buffer.alloc(0x6004, 0x55);
+  dbgWrite(core, registers);
+  stop(0x7e213d76, 0x7e213daa);
   const cost = S.insns;
-  assert.deepEqual([R[0], R[2], R[3], R[4], R[6], R[7], R[SP]],
-    [damaged === 0 ? 6 : 2, mode + 2, task, job, task + 32, mode, sp]);
-  assert.ok(before.equals(dbgRead(job, 320)));
-  assert.ok(headers.every((h, i) => h.equals(dbgRead([line, output][i] - 64, 64))));
-  assert.ok(source.equals(dbgRead(line - 4, source.length)));
-  if (!invalid && effect === 188 && damaged < 0 && [3, 4, 7, 8, 11, 12].includes(v)) {
-    const pair = nativePair(v % 2 ? 0 : 255);
-    const threshold = [31, 45, 17][(v-1) >> 2];
-    for (let at = 4; at <= length; at += 4) {
-      if (Math.max(source[at], source[at+2]) >= threshold) data.writeUInt32LE(pair, at);
-    }
+  assert.deepEqual([R[2] >>> 0, R[6], R[SP]], [window, context, sp]);
+  assert.ok(before.equals(dbgRead(context, 2520)));
+  if (tint) {
+    assert.deepEqual([R[PC], R[4] >>> 0, R[5]], [0x7e213daa, core + 0x5400, 0x7e4482c0]);
+    assert.equal(ld32(0xa087abb8), 0x10000);
+    registers.writeUInt32LE(0x30001102, 0xc38);
+    registers.writeUInt32LE(0, 0xc84);
+    expected.copy(registers, 0x5c00);
+  } else {
+    assert.deepEqual([R[PC], R[0] >>> 0, R[5]], [0x7e213d76, window, 1496]);
   }
-  assert.ok(data.equals(dbgRead(output - 4, data.length)), `YC ${v}/${effect}/${damaged}`);
+  assert.ok(registers.equals(dbgRead(core, registers.length)), `RGB job ${v}`);
   return cost;
 }
 
-test('colour pass: average under six instructions per pair plus actual writes', () => {
+test('no frame scan: stock completion and bounded RGB upload', () => {
   load();
-  const saved = Buffer.from(source);
-  const counts = [];
-  try {
-    for (const fill of [0, 255]) {
-      source.fill(fill, 4, length + 4);
-      counts.push(render(3, 188));
-    }
-  } finally { saved.copy(source); }
-  console.log('flat/dense guest instructions', counts);
-  assert.ok(counts[0] < 6*length/4);
-  assert.ok(counts[1] < 7*length/4);
+  assert.equal(main.subarray(0x7e407b94-base, 0x7e407b9c-base).toString('hex'), 'f0639a20f16ef002');
+  const counts = [3, 4, 7, 8, 11, 12].map(v => render(v));
+  console.log('RGB upload instructions, including guards', counts);
+  assert.ok(Math.max(...counts) < 2500);
 });
 
 function rendering() {
-  assert.deepEqual([nativePair(0), nativePair(255)], [0xff4c544c, 0x94e100e1]);
-  for (const v of values) render(v, 188);
-  for (const id of [187, 189, 190]) render(3, id);
-  for (let i = 0; i < fields.length; i++) render(4, 188, i);
-  for (const ptr of [line, output]) {
-    for (const corrupt of [
-      () => st32(ptr - 64, 0),
-      () => st32(ptr - 40, ptr + 64),
-      () => st16(ptr - 34, 1),
-      () => st16(ptr - 32, 0),
-    ]) render(3, 188, -1, corrupt);
-    const other = ptr === line ? output : line;
-    for (const addr of [0, 0xb3118200, 0xb6149d00, 0xffffffc0, ptr + 4, other, other - length, other + length]) {
-      render(4, 188, -1, () => {
-        for (const [field, value] of fields) if (value === ptr) st32(field, addr);
-      });
-    }
-  }
+  for (const v of values) render(v);
+  for (const damage of [
+    () => { R[2] = 0x9e000000; },
+    () => st32(context + 1452, 0x7e4502c0),
+    () => st32(context + 628, 0x30001102),
+    () => st32(context + 704, 0),
+    () => st8(0xa087abba, 0),
+    () => st8(0x605e8a20, 189),
+    () => st8(job + 194, 21),
+    () => { st32(job, 0); st32(0x605e919c, 0); },
+    () => st32(job, 0xb5e08880),
+  ]) render(3, damage);
 }
 
 function load() {
   initMemory(32 << 20);
   resetInterp();
   for (const [addr, size, offset] of [[base, main.length, 0], [0x60200000, 0x300000, 0x1000000],
-    [0x605e9000, 4096, 0x1300000], [0xa087d000, 4096, 0x1310000],
-    [line - 64, length + 68, 0x1400000], [output - 64, length + 68, 0x1500000]]) {
+    [0x605e8000, 8192, 0x1300000], [0xa087a000, 4096, 0x1310000],
+    [core, 0x7000, 0x1400000]]) {
     addRegion({ base: addr, size, off: DRAM_OFF + offset, kind: K_RAM });
   }
   dbgWrite(base, main);
 }
 
-test('packed peaking hooks: activation, pass 12, names, native RGB fill and complete YC frames', () => {
+test('packed peaking hooks: activation, pass 12, names and native RGB packing', () => {
   load();
   activation();
   curves();
@@ -259,13 +244,13 @@ if (process.env.MUTATE_EDGES) test('invert each linked conditional branch indivi
     assert.ok(op in invert, op);
     const pc = parseInt(hex, 16);
     const check = pc < 0x7e126f62 ? activation : pc < 0x7e126f9f ? curves :
-      pc >= 0x7e1270ae && pc < 0x7e1270c9 ? labels : rendering;
+      pc >= 0x7e127083 ? labels : rendering;
     count++;
     st8(pc, invert[op]);
     try { check(); survivors.push(hex); }
     catch (e) { if (!(e instanceof assert.AssertionError)) throw e; }
     finally { st8(pc, main[pc - base]); }
   }
-  assert.equal(count, 49);
+  assert.equal(count, 32);
   assert.deepEqual(survivors, []);
 });

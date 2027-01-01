@@ -1,7 +1,9 @@
 # #146 [E-P3][2.7] Face detection off in MF: build spec (research, 2026-12-23)
 
 Issue: https://github.com/Ilia/pen-ep-mods/issues/146. Milestone E-P3 2.7. Body: E-P3, E085 fw 1.6 (`OLY_E_085_1600_0000_0000.BIN`),
-block 0 runtime base 0x6E601420, block-0 offset = address - 0x6E601420. Virtual flash probe only; no camera result.
+block 0 runtime base 0x6E601420, block-0 offset = address - 0x6E601420.
+The initial probe used virtual flash. The owner later confirmed face
+detection off in MF and the return to AF on the combined BODY 2.7 trial.
 Labels: **V** read from the bytes or disassembly (address given; every V row is re-checked by
 `python3 -I "research_notes/E-P3 live view/e3lv.py" check`), **I** inferred (reason given), **U** unknown (what settles it).
 
@@ -298,11 +300,14 @@ The display wrapper SHA-256 is
 `9c429a542c8221ecd7afe7df3acb87254dcb3be84b7397b5e00cde358c41a1e3`.
 The two adjacent stubs together occupy 122 bytes, SHA-256
 `d1ed268108922086aded3871d78e13af55693b327627d4948187f093594001ca`.
-No standalone firmware build. The combined candidate still requires
-physical verification of the extended reset copy.
+No standalone firmware build. For the camera-tested combined image, see
+the [positioned build and rebuild commands](issue-211-e-p3-ten-art-slots.md#positioned-aids-and-art-timer)
+and the [camera results](../releases/e-p3-v2.7-test.md#grouped-camera-trials).
+The owner did not report separate results for each eye or Myset.
 
 | Build spec | Firmware SHA-256 | Pinned | State |
 |---|---|---|---|
+| `builds/e-p3-v27-ten-position.json` | `42ff492d3be0972fc2f0197577e4c8514d05f18df945f0d035b89ce0e8cd3683` | yes | Face Priority passed on camera |
 | `builds/e-p3-v27.json` at `38cae74` | `6f1376fdb972376bf982c33379b9582fea697d1bb778b60bd7d2d64d86c16ab3` | no | superseded |
 | `builds/e-p3-v27.json` at `eed3722` | `2428db5f9eb7a573c78dc323bb58a29627d396f67c13f1f365885ac64b8ddb5e` | no | superseded; MF displays failed |
 | `builds/e-p3-v27.json` at `10c828c` | `66f1c9c63bc4176f13debe3147885ca46c21bd3ccfe744e1cc3a12adbfe12c43` | no | superseded |

@@ -197,7 +197,7 @@ fault is fixed after changing Image Aspect. The individual ratios and
 lens were not reported. The owner also confirmed that Focus meter works.
 The owner confirmed that face detection switches off in MF and the
 Face Priority check passed on return to AF. Battery % and Film name
-still look jagged. The film name blinks at 21:9. After a capture and
+still look jagged. ORANGE & TEAL blinks at 21:9. After a capture and
 review, both labels stay visible when the shooting icons fade.
 The owner confirmed the camera is now stable. The test duration and
 slots used were not reported. The [camera sheet](../releases/e-p3-v2.7-test.md)

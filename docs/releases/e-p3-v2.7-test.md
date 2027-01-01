@@ -13,7 +13,7 @@ and Face Priority switches off in MF and returns in AF. The owner also
 confirmed the camera is now stable.
 
 **Open display faults on `42ff492d`:** The Battery % and Film name
-lettering looks jagged. At 21:9 the film name blinks. After a photo,
+lettering looks jagged. At 21:9 **ORANGE & TEAL** blinks. After a photo,
 both labels remain when the other shooting information disappears
 with the LCD still on.
 If ART becomes unstable, note the slot, elapsed time, last action and
@@ -60,7 +60,7 @@ Zebra on a bright edge at 3:2, 16:9 and 3:4, then return to 3:2.
 At 3:4, check that moving detail outside the frame does not
 close the focus rectangle on a blank subject.
 
-1. At 21:9 watch the film name while the other icons are visible.
+1. At 21:9 select **ORANGE & TEAL** and watch the name while the other icons are visible.
    Take one photo and leave the display on after review. Both labels
    should disappear with the shooting icons and return when they return.
 2. At 65:24 open Picture Mode via Fn, check for the grey block, select

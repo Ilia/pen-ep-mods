@@ -2,41 +2,31 @@
 
 ## Grouped camera trials
 
-**Next trial: BODY 2.7, `10f901fb`.** This build [uses the camera's in-memory colours](../specs/issue-211-e-p3-ten-art-slots.md#both-enabled-labels-absent).
-The E-P3 card holds the verified updater without `LOOKS`. Keep IS OFF,
-English and RAW + JPEG.
+**Display checks passed on camera: BODY 2.7, `10f901fb`, without `LOOKS`.**
+The owner confirmed smooth, visible Battery % and Film name on LEICA M,
+steady ORANGE & TEAL at 21:9 with and without the histogram, and both
+labels disappearing with shooting information and returning on half-press.
+This build [uses the camera's in-memory colours](../specs/issue-211-e-p3-ten-art-slots.md#both-enabled-labels-absent).
 
-**Check visibility first.** On `9f615516` neither label appeared with
-both enabled. Both builds display 2.7. On normal INFO with the mode
-letter visible, select **LEICA M** and enable Battery % and Film name.
-If either is missing, skip the blink and timeout checks. Note which
-label is missing and whether the stock battery icon is visible.
+**Remaining checks with the current card:** Keep IS OFF, English and
+Large JPEG + RAW. Note the first filename for each group.
 
-1. **Lettering:** At 21:9 select
-   **ORANGE & TEAL**. Compare both labels with the remaining shots
-   on a light and a dark subject. Look for smooth curves, a thin dark
-   edge and a transparent background.
-2. **Blink:** Watch the name on normal and histogram INFO while the
-   shooting icons are visible. It should stay steady above the mode
-   letter, clear of the graph. Both labels should disappear on clean
-   INFO and return together. If the name blinks, note the INFO layout
-   and whether the percentage blinks too.
-3. **After a shot:** Return to normal INFO, take one photo and leave
-   the display on after review. Wait for the shooting icons to clear.
-   Both labels should disappear with them. Half-press and release to
-   bring them back. Watch for trails or colour changes when opening
-   MENU and switching filters.
-4. **Crops and controls:** Check Zebra on a bright edge at 3:2, 16:9
+1. **Crops and controls:** Check Zebra on a bright edge at 3:2, 16:9
    and 3:4. At 3:4, check that moving detail outside the frame does
    not close the focus rectangle on a blank subject. At 65:24 open
    Picture Mode via Fn, check for the grey block, select Muted and
    check the aspect. Restart and check both Fn assignments and aid
    settings.
-5. **Min shutter:** In A with the 25 mm lens, f/4, Auto ISO, flash off
+2. **Min shutter:** In A with the 25 mm lens, f/4, Auto ISO, flash off
    and X-Sync 1/180, set Min shutter to 1/30. Find a scene giving
    about 1/60 at ISO 400–800. Change only Min shutter to 1/180.
    Record both shutter speeds and ISOs. The earlier comparison hit
-   the ISO 3200 ceiling.
+   the ISO 3200 ceiling. Check the saved speed after a normal restart.
+3. **Capture and review:** Compare the first shot of short bursts on
+   LEICA M, PRO-MIST, TRI-X 400 and CINE 800. Check review, return to
+   live view and the first MENU press. Check clean INFO, playback,
+   zoom, a short movie and RAW Data Edit. See [Looks and files](#looks-and-files)
+   for the full capture and metadata checks.
 
 **Later card trials:** Power off before changing files. Try ART10
 alone, then all ten, then remove ART10 and check fallback. No further
@@ -57,9 +47,9 @@ that Focus meter works, peaking stays aligned after Image Aspect changes
 and Face Priority switches off in MF and returns in AF. The owner also
 confirmed the camera is now stable.
 
-**Open display faults on `42ff492d`:** The Battery % and Film name
-lettering looks jagged. At 21:9 **ORANGE & TEAL** blinks. After a photo,
-both labels remain when the other shooting information disappears
+**Earlier display faults on `42ff492d`:** The Battery % and Film name
+lettering looked jagged. At 21:9 **ORANGE & TEAL** blinked. After a photo,
+both labels remained when the other shooting information disappeared
 with the LCD still on.
 If ART becomes unstable, note the slot, elapsed time, last action and
 whether only the picture stops or the buttons stop responding too.
@@ -82,8 +72,8 @@ and matched pixel for pixel on normal INFO, after HALF wake and on
 histogram INFO. A simulated stock redraw outside the
 name made ORANGE & TEAL vanish on both earlier builds. `10f901fb`
 kept the name steady on all three GUI layers and respected overlapping
-icons. The emulator did not reproduce the spontaneous blink, so the
-physical 21:9 check is still needed.
+icons. The emulator did not reproduce the spontaneous blink. The owner
+confirmed the name stayed steady on the camera.
 
 `10f901fb` and `9f615516` each [matched the settings on `42ff492d`](../specs/issue-211-e-p3-ten-art-slots.md#settings-full-resolution-labels-versus-the-installed-build)
 at all 33 paired checkpoints, including the shot, timeout, half-press,
@@ -94,8 +84,7 @@ reported settings and six private shooting aids matched.
 and 77/77 live-view checks. The virtual update from `9f615516` and
 rollback matched all four flash blocks each way. The trial files passed all three
 virtual card layouts with palette readback disabled during shooting.
-The camera must confirm real card timing,
-saved corner shading, LCD colours, legibility and redraw timing.
+The camera must still confirm real card timing and saved corner shading.
 
 The previous `42ff492d` updater passed
 38 firmware replays, 10/10 boot and updater checks and 77/77 live-view

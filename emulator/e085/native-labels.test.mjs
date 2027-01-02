@@ -41,6 +41,7 @@ async function checkLabels(file, writeOnly) {
     assert.ok(e.store.get(counter), 'missing stock counter colour');
     assert.equal(e.mmioRead(counter, 4, false), 0);
     assert.equal(e.mmioRead(counter, 4, true), e.store.get(counter));
+    assert.ok(!e.seen.has(`r 0x${counter.toString(16)}`), 'debug inspection logged a CPU palette read');
   }
   const { rgb } = display(e, snap.pixels);
   if (process.env.E085_LCD_RGB) writeFileSync(process.env.E085_LCD_RGB, rgb);

@@ -53,7 +53,7 @@ active directory. The ready mask for all ten files is `0x3FF`.
 
 | Spec | Firmware SHA-256 | State |
 |---|---|---|
-| `builds/e-p3-v27-ten-native.json` | `10f901fb9b2edca8d1f2b6241813828c6c08a90494fab751891d4c088692972b` | Verified on the E-P3 card without `LOOKS`. Both missing-label checks and the full firmware gate passed. Camera installation and test pending. |
+| `builds/e-p3-v27-ten-native.json` | `10f901fb9b2edca8d1f2b6241813828c6c08a90494fab751891d4c088692972b` | On camera. Lettering, 21:9 stability and post-shot timeout/wake passed without `LOOKS`. Physical SD looks pending. |
 | `builds/e-p3-v27-ten-native.json` at `b9d46e0` | `9f615516c8f720e74eac2f66eb1eafc786cbac49ef155b4230b3763bcf289f0f` | Superseded on-camera trial without `LOOKS`. Both labels absent despite both switches being on. |
 | `builds/e-p3-v27-ten-native.json` at `c3c846c` | `e8cd7464036b393ec98955e6a94c0114cb7cd8ad5f21881c66827fecaa7827d3` | Superseded. Failed the post-shot and controlled 21:9 checks. |
 | `builds/e-p3-v27-ten-native.json` at `3d85524` | `cdeb06eb79930c5d50f46834a751115594af7be117a0297db1b9627a1945c5c1` | Superseded. Rejected by the M-mode timing check. |
@@ -62,6 +62,13 @@ active directory. The ready mask for all ten files is `0x3FF`.
 | `builds/e-p3-v27-ten.json` | `60adc1fca9e1afd7a30f9878a135e52b275365c2108cdb55d73353b547790ad0` | Emulator passed. Superseded (`89776df`), 1.H controls. |
 
 ### Both enabled labels absent
+
+On `10f901fb` the owner confirmed all three requested display checks:
+both labels were visible and smooth on LEICA M, ORANGE & TEAL stayed
+steady at 21:9 with and without the histogram, and both labels cleared
+with the shooting icons after a shot and returned on half-press.
+The [remaining camera checks](../releases/e-p3-v2.7-test.md#grouped-camera-trials)
+use the same firmware.
 
 The authorised E-P3 card transfer replaced `9f615516` with `10f901fb`.
 Uncached readback matched the full 46,596,160-byte updater pin.
@@ -153,6 +160,12 @@ mutation targets the address calculation and checks that the linked
 image changes. All 58 executable guest mutations were caught. Maximum
 guest CRAP was 24.02 in `publish_labels` at 96.6% instruction coverage.
 `colours` had full instruction coverage and CRAP 6.
+
+The readback simulation initially missed a debug read being logged as
+a CPU access. The test now checks the access log as well as the returned
+colour. Both controls passed and it caught all six mutations on rerun.
+Total: 150/150 targeted mutations, no survivors. Maximum CRAP was 24.02
+in firmware, 22.48 in Python and 16.13 in JavaScript, all below 30.
 
 ### ORANGE & TEAL at 21:9 and post-shot idle
 

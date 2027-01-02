@@ -1,5 +1,32 @@
 # E-P3 2.7: combined camera checks
 
+## Next camera test: `a9c09a33`
+
+Both the installed firmware and this trial display BODY 2.7. Identify
+the updater by [its SHA-256](../specs/issue-211-e-p3-ten-art-slots.md#builds-reproduce-and-rebuild).
+Use a charged battery. Keep the existing `LOOKS/ART10.LUT` as the only
+look file. Use English, IS OFF, Large JPEG + RAW and Film name on.
+
+1. **ART10 first.** In A at 3:2, check for **CUSTOM 10** in the picker
+   and on the shooting screen with normal INFO. Take a shot even if the
+   name is missing. Check ART9 still says **Gentle Sepia** in the picker.
+   Select ART10 again, power off normally and restart. Check the name
+   again and take a second shot. Note both file numbers and which boot
+   showed the name. Keep the pairs for the description and crop checks.
+2. **Movie.** Note the still crop. At Full HD, compare the scene edges
+   and pan speed in Program Auto (Natural) and ART5 (TRI-X 400). Choose
+   ART5 in the Movie programme row. Compare **before** pressing Record.
+   Full HD should frame at 16:9. Record a short clip, check playback,
+   framing and sound, then return to A and check the original still crop.
+3. **Min shutter.** In A with Natural, 25 mm, f/4, Auto ISO, flash off
+   and X-Sync 1/180, set Min shutter to 1/30. Find light giving about
+   1/60 at ISO 400–800. Change only Min shutter to 1/180. Note both
+   speeds and ISOs. Expect a faster shutter and higher ISO. If either
+   hits ISO 3200, repeat in brighter light. Check 1/180 survives restart.
+
+Stop on a blank display, restart loop, unresponsive controls or failed
+save. Note the last action. The ten-file and removal trials come later.
+
 ## Grouped camera trials
 
 **Display checks passed on camera: BODY 2.7, `10f901fb`, without `LOOKS`.**
@@ -23,21 +50,12 @@ The [Movie standby replay](../specs/issue-211-e-p3-ten-art-slots.md#movie-standb
 showed five updates over two seconds on ART5 on stock and `10f901fb`,
 versus 119–120 on Natural.
 
-**Combined retest, `a9c09a33`:** Start with just the existing ART10
-file. Check CUSTOM 10 first as described below. Then turn the dial
-to Movie. At Full HD, pan across the same scene in Program Auto
-and in ART5 (TRI-X 400) using the Movie programme row. Check whether
-ART5 now moves as smoothly as Natural. Return to A and check the
-original still crop. The emulator showed 120 updates and 120 completed
+**Combined retest, `a9c09a33`:** The emulator showed 120 updates and 120 completed
 ART5 jobs in two seconds. It cannot confirm the visible motion,
-sensor framing or saved video. Check a short clip for start, stop,
-playback, framing and sound separately.
+sensor framing or saved video.
 
-**Min shutter is untested.** In A with the 25 mm lens, f/4, Auto ISO,
-flash off and X-Sync 1/180, set Min shutter to 1/30. Find a scene
-giving about 1/60 at ISO 400–800. Change only Min shutter to 1/180.
-Record both shutter speeds and ISOs. The earlier comparison hit
-the ISO 3200 ceiling. Check the saved speed after a normal restart.
+**Min shutter remains unconfirmed.** The earlier comparison hit the
+ISO 3200 ceiling.
 
 **SD trial 1 failed: ART10 only.** On `10f901fb`, **CUSTOM 10** did not
 appear. The [returned card](../specs/issue-211-e-p3-ten-art-slots.md#art10-only-card-trial)
@@ -66,8 +84,11 @@ including MENU cancellation, all ten selections and restart.
 The [combined settings comparison](../specs/issue-211-e-p3-ten-art-slots.md#settings-contract-for-movie-and-the-directory-scan)
 matched `10f901fb` at all 46 paired checkpoints (92 complete reports).
 This includes the two committed ART10 boots and Movie ART5 with 3:2
-and 21:9 still settings. The emulator checked the aspect indices;
-compare the visible edges of the scene on the camera.
+and 21:9 still settings. Four more pairs matched with the slow virtual
+SDXC card, bringing the total to 50 pairs. Only the candidate loaded
+CUSTOM 10 on both the first boot and restart, so check both on camera.
+The emulator checked the aspect indices; compare the visible edges of
+the scene on the camera.
 
 **Later card trials:** Power off before changing files. Try all ten,
 then remove ART10 and check fallback. Expect **CUSTOM 1** through **CUSTOM 10**
@@ -76,10 +97,7 @@ in the picker and no film label for that slot. CUSTOM 9 should still
 work. See [Looks and files](#looks-and-files) for captures, first-shot
 timing, movie, playback and RAW Data Edit.
 
-Stop on a blank display, restart loop, unresponsive controls or failed
-save. Note the last action, file name and which looks were present.
-
-### Evidence for the next trial
+### Evidence from previous trials
 
 **Camera results before `9f615516`:** Both Fn buttons, Zebra, peaking levels,
 peaking colours, Battery % and Film name worked. On `42ff492d` the owner confirmed
@@ -652,6 +670,9 @@ needs ten bytes including the UTF-16 terminator. Use `%X.P` at
 `0x6EA7F000` instead: `1.P` and `2.7` each fit in eight bytes.
 
 ## Detailed checks for the final 2.7 trial
+
+These are the full release checks. For `a9c09a33`, use only the
+[three checks at the top](#next-camera-test-a9c09a33) first.
 
 Use English. Start with the standard controls, Natural, 4:3, single
 frame, IS OFF and a charged battery. Keep IS OFF on a body with a faulty

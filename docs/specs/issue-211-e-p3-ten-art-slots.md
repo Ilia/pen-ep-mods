@@ -54,8 +54,8 @@ active directory. The ready mask for all ten files is `0x3FF`.
 | Spec | Firmware SHA-256 | State |
 |---|---|---|
 | `builds/e-p3-v27-ten-scan.json` | `a9c09a3355ba18ce641e05c7f85cbdb6ac2cb988972f60557dd2f1a760c972ea` | Combined trial: late mount, slow scan and ART5 Movie standby. Built locally, not on camera. |
-| `builds/e-p3-v27-ten-movie.json` | `f0931799c6a8b9988e679347a96f236d61711cff0f58a2b169882759594724aa` | Local combined trial. Late mount and ART5 Movie standby. Not on camera. |
-| `builds/e-p3-v27-ten-mount.json` | `a3c038a5423c2d66fe930fdfc62c2c9ee58030c90ba149bef1c7b0b1aed59c64` | Built locally. Late-mount trial, not on camera. |
+| `builds/e-p3-v27-ten-movie.json` | `f0931799c6a8b9988e679347a96f236d61711cff0f58a2b169882759594724aa` | Built and emulator checked. Superseded by the slow-scan trial before camera testing (`dbfec54`). |
+| `builds/e-p3-v27-ten-mount.json` | `a3c038a5423c2d66fe930fdfc62c2c9ee58030c90ba149bef1c7b0b1aed59c64` | Built and emulator checked. Superseded before camera testing (`dbfec54`): misses ART10 on a slow scan and retains the Movie delay. |
 | `builds/e-p3-v27-ten-native.json` | `10f901fb9b2edca8d1f2b6241813828c6c08a90494fab751891d4c088692972b` | On camera. Display checks passed without `LOOKS`. ART10-only trial failed. Movie standby slow on TRI-X 400, framing unexpected. Min shutter untested. |
 | `builds/e-p3-v27-ten-native.json` at `b9d46e0` | `9f615516c8f720e74eac2f66eb1eafc786cbac49ef155b4230b3763bcf289f0f` | Superseded on-camera trial without `LOOKS`. Both labels absent despite both switches being on. |
 | `builds/e-p3-v27-ten-native.json` at `c3c846c` | `e8cd7464036b393ec98955e6a94c0114cb7cd8ad5f21881c66827fecaa7827d3` | Superseded. Failed the post-shot and controlled 21:9 checks. |
@@ -175,6 +175,9 @@ All eight boots reached shooting and passed allocation checks. At
 through-start at 269.95 ms. There was no partial set of nine looks.
 `E085_SCAN_IMAGE` exercises both layouts at +0.5 ms and checks the
 ART10-only label and RAW + JPEG output after restoring normal timing.
+On `10f901fb` this test failed with `ART10 missed after native scan`:
+ATTEMPT was 1 but READY was 0. In contrast, ATTEMPT was 0 in the
+late-mount failure. Both left the built-ins active.
 
 The packed `a9c09a33` passed the late FAT16 and SDXC mounts and the
 slow SDXC scan with ART10 alone and all ten files. The ART10-only
@@ -212,7 +215,11 @@ are unchanged. Decoded MAIN SHA-256:
 `f8c9b35bfa06afa06e9e5a6cd95b7bfd95af62e8bccafaf59507913ef92289db`.
 
 The delayed-mount replay passed on `a3c038a5`, including the name
-and both Dramatic Tone curve pointers. The packed worker check covers
+and both Dramatic Tone curve pointers. With the first FAT16 read
+delayed 80 ms, Natural kept its stock RAW description on both images.
+The ART10 RAW and JPEG both said `CUSTOM 10` on `a3c038a5` and
+`OLYMPUS DIGITAL CAMERA` on `10f901fb`. Both pairs retained the
+ART10 MakerNote values. The packed worker check covers
 all twelve possible wake intervals, no card, delay errors, removal and
 publication during the wait. All 55 look routes, 63 interruptions and
 both delayed payload controls passed. The worker executed all 43
@@ -363,6 +370,17 @@ reversal, fallback and restart checks passed. The six private getters
 were checked outside the reports. Full HD selected index 2 for both
 Natural and TRI-X 400. The previous 3:2 or 21:9 crop returned in A.
 
+Four more pairs used the populated SDXC fixture with ART10 alone
+and +0.5 ms per read during startup. The first run assumed the
+installed image would miss the load again after restarting from
+flash. It did not. Tracing the second boot showed the first open
+finished earlier. ART10 closed at 213.67 ms on both images, within
+the original budget. On a fresh boot only `a9c09a33` loaded ART10,
+closing at 229.76 ms. Its ready mask was `0x200` on both boots.
+All eight full reports matched across Natural, ART10, LEFT then
+RIGHT and OK, and flash-only restart. Reporting made no SD writes.
+Together the two runs covered 50 paired checkpoints, 100 reports.
+
 **Preview table check.** The first staging run stopped after 45
 passing replays. The PRO-MIST replay checked the previous digest of
 the full 29-entry timer table. Reconstructing the two tables from stock
@@ -391,6 +409,22 @@ builder, 16 for the camera-fault gate and 7.01 (rounded up) for the
 reader interruption checks. The three SDXC host checks passed,
 including byte identity against the prepared files. They caught
 30 fixture and 17 trial-file mutations, with no survivors.
+
+Additional host checks caught all eight dial mapping mutations,
+14 late-mount observer mutations,
+eight slow-scan delay mutations, eight interruption mutations, 16
+Movie observer mutations, 15 timer-control mutations, nine Movie
+settings mutations, 15 fallback mutations and six M-mode reference
+mutations. The Movie timing and settings observers were exercised
+with controlled inputs as well as the independent guest runs.
+
+The builder suite passed all four tests, including reconstructing
+both specs from the pinned mount parent, checking the table and
+guard, and verifying the exact four-byte change to operation 655.
+
+```sh
+../.pen-heavy-tools/heavy.sh python3 -I "research_notes/E-P3 live view/test_ten_movie.py"
+```
 
 #### Combined standby trial
 
@@ -425,6 +459,22 @@ during real recording. All 11 guard instructions ran (CRAP 4). A
 mutant skipped the stock quality halfword conversion. Adding an input
 with nonzero upper bits caught it. Final result: 16/16 caught.
 
+In a separate record-button diagnostic with `liveMechanism`, both
+`10f901fb` and `f0931799` emitted the press and release events
+`0x02001209` and `0x02011209`. Both stopped at the same
+[division by zero](issue-144-e-p3-fn-film-looks.md) at `0x6E78AE99`,
+before the observed GUI or flag changed. Supplying storage for the
+CPU 1 window, encoder and range registers did not prevent this.
+This run did not test a recording or prove when the camera leaves
+the standby branch.
+
+A further check using `boot` without `liveMechanism` stopped at the
+same instruction on `10f901fb` and `a9c09a33`. The caller at
+`0x6E78A709` loads a pointer from offset 28, then a halfword from
+offset 256 of that record. Both runs copied zero to the stack slot
+at `0x4700077C` and attempted to divide 120 by it. Neither reached
+the encoder. The isolated timer checks do not rely on that input.
+
 The three virtual card layouts used the [exact trial files](#files-prepared-for-the-combined-camera-trial).
 The manifest and all ten file hashes matched. With the first read
 delayed by 80 ms and just ART10 present, the label and both saved
@@ -457,6 +507,10 @@ separate shooting-aid checks exercise actual MENU cancellation.
 Virtual installation between `10f901fb` and `f0931799` passed in each
 direction. Both cold starts reached stage 2 on both cores with no
 refused device accesses and no stabiliser controller transactions.
+The full Movie trial build passed 10/10 boot and updater checks and
+77/77 live-view checks. The staged local updater matched the verified
+repack byte for byte. Use `a9c09a33` for the camera trial because it
+also covers the slow directory scan.
 
 ### Both enabled labels absent
 

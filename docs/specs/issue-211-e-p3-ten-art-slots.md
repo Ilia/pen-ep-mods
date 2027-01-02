@@ -116,13 +116,19 @@ The stock palette record remained byte-identical after both draws.
 
 The complete updater passed the write-only palette test, the normal
 LCD comparison, the 21:9 redraw and post-shot timeout checks. The
-M-mode test compared the entire zero-delay opening with stock at
-+1.75 ms. With five aids enabled the emulator counted 1,679 frame
+M-mode test matched all 14 key screens and 40 LCD and exposure
+samples of the zero-delay opening to one stock run at +1.75 ms.
+With five aids enabled the emulator counted 1,679 frame
 changes and 4,716 commands over 28 sampled seconds. The longest gap
 was 20.67 ms. `tools/make.py` passed 46 distinct firmware replays
 without skips, 10/10 boot and updater checks and 77/77 live-view
 checks. The staged 46,596,160-byte updater matched the settings-tested
 repack byte for byte.
+
+The virtual updater installed `10f901fb` over `9f615516` and restored
+`9f615516` over `10f901fb`. Both directions reported `BURE_FUZAI`
+and `TYPE_FIRMUP_WRITE_OK`. All four flash blocks matched the
+destination file in each direction.
 
 The [ten trial files](#files-prepared-for-the-combined-camera-trial)
 matched their pinned manifest. On `10f901fb` the virtual reader

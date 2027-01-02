@@ -90,7 +90,8 @@ cancelled changes, all ten virtual SD looks and a restart. All 616
 reported settings and six private shooting aids matched.
 
 `10f901fb` passed 46 firmware replays, 10/10 boot and updater checks
-and 77/77 live-view checks. The actual trial files passed all three
+and 77/77 live-view checks. The virtual update from `9f615516` and
+rollback matched all four flash blocks each way. The trial files passed all three
 virtual card layouts with palette readback disabled during shooting.
 The camera must confirm real card timing,
 saved corner shading, LCD colours, legibility and redraw timing.

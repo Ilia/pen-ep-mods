@@ -97,7 +97,7 @@ colour:
 stock:
 	mov (8,sp),d0
 	mov 1496,a1
-	jmp native_rgb
+	jmp copy_rgb
 
 /* Move the selected mask ramp into RGB. A straight Y table avoids
    applying the threshold twice. Do not change cached parameters. */
@@ -111,27 +111,31 @@ tint:
 2:	add high_delta,a1
 1:	mov d2,a0
 	add 0x5c00,a0
-	clr d1
+	mov 256,d1
 	btst 1,d0
 	bne yellow
 red:
-	movhu (a1),d0
-	mov d0,(d1,a0)
-	add 2,a1
-	add 4,d1
-	cmp 1024,d1
-	blt red
+	.irp i,0,1,2,3,4,5,6,7
+	movhu (2*\i,a1),d0
+	mov d0,(4*\i,a0)
+	.endr
+	add 16,a1
+	add 32,a0
+	add -8,d1
+	bne red
 	bra enable
 yellow:
-	movhu (a1),d0
+	.irp i,0,1,2,3,4,5,6,7
+	movhu (2*\i,a1),d0
 	mov d0,d3
 	asl 10,d3
 	or d3,d0
-	mov d0,(d1,a0)
-	add 2,a1
-	add 4,d1
-	cmp 1024,d1
-	blt yellow
+	mov d0,(4*\i,a0)
+	.endr
+	add 16,a1
+	add 32,a0
+	add -8,d1
+	bne yellow
 enable:
 	/* Override the neutral chroma setting and enable RGB gamma,
 	   as in the native RGB table writer at 0x7e231a69. */
@@ -144,7 +148,7 @@ enable:
 	mov d2,a0
 	add 0x5400,a0
 	mov 0x7e4482c0,a1
-	jmp upload
+	jmp copy_y
 
 /* Private IDs cover ten menu names and the two new help strings. */
 label:
@@ -195,7 +199,7 @@ base_check:
 base_stock:
 	mov (1452,a2),a1
 base_done:
-	jmp upload
+	jmp copy_y
 
 /* Keep the ordinary live rate when peaking alone would raise it
    from 15 to 85. Rejoin before the native timing adjustments. */
@@ -214,3 +218,53 @@ limit:
 	mov 85,d2
 rate_return:
 	jmp rate_done
+
+/* Copy eight entries per iteration on the two live conversions.
+   Keep the width, order and address of every register write. A3 is
+   saved by the native caller and reloaded before its next use. */
+	.macro live_copy fallback
+	cmp 0x9c000000,d2
+	bne \fallback
+	movbu (0x605e8a20),d1
+	cmp 188,d1
+	bne \fallback
+	mov (36,sp),a3
+	movbu (194,a3),d1
+	cmp 18,d1
+	bne \fallback
+	.endm
+
+copy_rgb:
+	live_copy slow_rgb
+	add a2,a1
+	mov d2,a0
+	add 0x5c00,a0
+	clr d3
+1:	.irp i,0,1,2,3,4,5,6,7
+	mov (4*\i,a1),d0
+	mov d0,(4*\i,a0)
+	.endr
+	add 32,a1
+	add 32,a0
+	add 8,d3
+	cmp 256,d3
+	blt 1b
+	jmp rgb_exit
+slow_rgb:
+	jmp native_rgb
+
+copy_y:
+	live_copy slow_y
+	clr d1
+1:	.irp i,0,1,2,3,4,5,6,7
+	movhu (2*\i,a1),d0
+	mov d0,(4*\i,a0)
+	.endr
+	add 16,a1
+	add 32,a0
+	add 8,d1
+	cmp 256,d1
+	blt 1b
+	jmp y_exit
+slow_y:
+	jmp upload

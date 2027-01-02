@@ -17,6 +17,7 @@ const file = process.env.E108_EDGES_IMAGE || build + 'e-p5-v27-edges/card/DCOLYM
 const main = Buffer.from(readBin(file, 'E108').rom);
 const base = 0x7e101020, setting = 0x6042e4cd, job = 0x60202000, mode = job + 128;
 const sp = job + 1024, context = job + 4096, core = 0x9c000000;
+const copyRGB = 0x7e1271ab, copyY = 0x7e127218;
 const values = [3, 4, 1, 2, 5, 6, 7, 8, 9, 10, 11, 12, 0, 13, 255];
 const positive = new Set([1, 3, 4, 5, 7, 8, 9, 11, 12]);
 
@@ -67,7 +68,7 @@ function curves() {
       R[4] = 0x9c000000;
       R[6] = job;
       st32(job + 1452, address);
-      stop(0x7e213daa);
+      stop(copyY);
       const expected = address < 0x7e4500c0 ? address : target + address - 0x7e4500c0;
       assert.deepEqual([R[4] >>> 0, R[5], ld32(job + 1452)], [0x9c005400, expected, address]);
     }
@@ -105,7 +106,7 @@ function timingAndBase() {
       st8(0x605e8a20, effect);
       st32(0xa087d1b0, current);
       st32(context + 1452, 0x7e44f8c0);
-      stop(0x7e213daa);
+      stop(copyY);
       const straight = positive.has(v) && window === core && effect === 188 && type === 18 && input && input === current;
       assert.deepEqual([R[4] >>> 0, R[5], ld32(context + 1452), R[SP]],
         [window + 0x5400, straight ? 0x7e4482c0 : 0x7e44f8c0, 0x7e44f8c0, sp], `base ${v}`);
@@ -132,7 +133,7 @@ function labels() {
     stop(job);
     if (names[i]) {
       const name = Buffer.from(names[i] + '\0', 'utf16le');
-      assert.ok(R[4] >= 0x7e127230 && R[4] + name.length <= 0x7e1273e8);
+      assert.ok(R[4] >= 0x7e127430 && R[4] + name.length <= 0x7e1275e8);
       assert.ok(name.equals(dbgRead(R[4], name.length)));
     } else assert.equal(R[4], 0x12345678);
   }
@@ -200,18 +201,18 @@ function render(v, damage) {
   const before = Buffer.from(dbgRead(context, 2520));
   const registers = Buffer.alloc(0x6004, 0x55);
   dbgWrite(core, registers);
-  stop(0x7e213d76, 0x7e213daa);
+  stop(copyRGB, copyY);
   const cost = S.insns;
   assert.deepEqual([R[2] >>> 0, R[6], R[SP]], [window, context, sp]);
   assert.ok(before.equals(dbgRead(context, 2520)));
   if (tint) {
-    assert.deepEqual([R[PC], R[4] >>> 0, R[5]], [0x7e213daa, core + 0x5400, 0x7e4482c0]);
+    assert.deepEqual([R[PC], R[4] >>> 0, R[5]], [copyY, core + 0x5400, 0x7e4482c0]);
     assert.equal(ld32(0xa087abb8), 0x10000);
     registers.writeUInt32LE(0x30001102, 0xc38);
     registers.writeUInt32LE(0, 0xc84);
     expected.copy(registers, 0x5c00);
   } else {
-    assert.deepEqual([R[PC], R[0] >>> 0, R[5]], [0x7e213d76, window, 1496]);
+    assert.deepEqual([R[PC], R[0] >>> 0, R[5]], [copyRGB, window, 1496]);
   }
   assert.ok(registers.equals(dbgRead(core, registers.length)), `RGB job ${v}`);
   return cost;
@@ -223,6 +224,62 @@ test('no frame scan: stock completion and bounded RGB upload', () => {
   const counts = [3, 4, 7, 8, 11, 12].map(v => render(v));
   console.log('RGB upload instructions, including guards', counts);
   assert.ok(Math.max(...counts) < 2500);
+});
+
+// Count both tables, including the native loops, for the two serial
+// conversions. Test every word against the stock curves and RGB packer.
+function tableCost(v, line, effect = 188, type = 18, window = core) {
+  const tint = line && v !== 1;
+  const rgb = tint ? nativeRGB(v) : Buffer.from(Array.from({ length: 1024 }, (_, i) => i & 255));
+  const yc = line ? 0xb5bba900 : 0xb5e08880;
+  begin(0x7e213d71, v);
+  R[2] = window;
+  R[6] = context;
+  st32(sp + 8, window);
+  st32(sp + 36, job);
+  st32(job, yc);
+  st32(line ? 0x605e919c : 0xa087d1b0, yc);
+  st8(job + 194, type);
+  st8(0x605e8a20, effect);
+  st32(0xa087abb8, 0x10001);
+  st32(context + 1452, line ? 0x7e4500c0 : 0x7e44f8c0);
+  st32(context + 628, 0x30000102);
+  st32(context + 704, line ? 0x808001 : 0);
+  if (!tint) dbgWrite(context + 1496, rgb);
+  const before = Buffer.from(dbgRead(context, 2520));
+  const expected = Buffer.alloc(0x6004, 0x55);
+  dbgWrite(window, expected);
+  stop(0x7e213db8);
+  const fast = effect === 188 && type === 18 && window === core;
+  const curve = line && !tint ? 0x7e4500c0 : fast ? 0x7e4482c0 : 0x7e44f8c0;
+  for (let i = 0; i < 256; i++) {
+    expected.writeUInt32LE(main.readUInt16LE(curve - base + 2*i), 0x5400 + 4*i);
+  }
+  rgb.copy(expected, 0x5c00);
+  if (tint) {
+    expected.writeUInt32LE(0x30001102, 0xc38);
+    expected.writeUInt32LE(0, 0xc84);
+  }
+  assert.ok(expected.equals(dbgRead(window, expected.length)), `table ${v} ${line}`);
+  assert.ok(before.equals(dbgRead(context, 2520)));
+  assert.deepEqual([R[1], R[2] >>> 0, R[4] >>> 0, R[5], R[6], R[SP], ld32(0xa087abb8)],
+    [256, window, window + 0x5800, curve + 512, context, sp, 0x10000]);
+  if (!fast) assert.ok(S.insns > 3300, 'non-peaking job must use stock loops');
+  return S.insns;
+}
+
+function budget() {
+  const totals = [1, 3, 4].map(v => tableCost(v, false) + tableCost(v, true));
+  assert.ok(Math.max(...totals) < 3900, `base + line upload cost: ${totals}`);
+  tableCost(1, false, 189);
+  tableCost(1, false, 188, 21);
+  tableCost(1, false, 188, 18, 0x9e000000);
+  return totals;
+}
+
+test('panning: bound both table uploads per live frame', () => {
+  load();
+  console.log('White/Red/Yellow paired upload instructions', budget());
 });
 
 function rendering() {
@@ -245,7 +302,7 @@ function load() {
   resetInterp();
   for (const [addr, size, offset] of [[base, main.length, 0], [0x60200000, 0x300000, 0x1000000],
     [0x605e8000, 8192, 0x1300000], [0xa087a000, 4096, 0x1310000],
-    [0xa087d000, 4096, 0x1320000], [core, 0x7000, 0x1400000]]) {
+    [0xa087d000, 4096, 0x1320000], [core, 0x7000, 0x1400000], [0x9e000000, 0x7000, 0x1410000]]) {
     addRegion({ base: addr, size, off: DRAM_OFF + offset, kind: K_RAM });
   }
   dbgWrite(base, main);
@@ -278,6 +335,7 @@ if (process.env.MUTATE_EDGES) test('invert each linked conditional branch indivi
   curves();
   labels();
   rendering();
+  budget();
   setProbes([], null);
   console.log('linked instruction coverage', total - missed.size, '/', total);
   assert.deepEqual([...missed].map(x => x.toString(16)), []);
@@ -289,13 +347,13 @@ if (process.env.MUTATE_EDGES) test('invert each linked conditional branch indivi
     assert.ok(op in invert, op);
     const pc = parseInt(hex, 16);
     const check = pc < 0x7e126f62 ? activation : pc < 0x7e126f9d ? curves :
-      pc < 0x7e127081 ? rendering : pc < 0x7e12709c ? labels : timingAndBase;
+      pc < 0x7e1270fd ? rendering : pc < 0x7e127118 ? labels : pc < copyRGB ? timingAndBase : budget;
     count++;
     st8(pc, invert[op]);
     try { check(); survivors.push(hex); }
     catch (e) { if (!(e instanceof assert.AssertionError)) throw e; }
     finally { st8(pc, main[pc - base]); }
   }
-  assert.equal(count, 46);
+  assert.equal(count, 54);
   assert.deepEqual(survivors, []);
 });

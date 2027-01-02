@@ -1,12 +1,12 @@
-# E-P5 BODY 2.D · White peaking brightness and motion check
+# E-P5 BODY 2.E · Fn peaking through OK and panning
 
-**BODY 2.C camera result:** Red looked fine and Fn worked as expected.
-White still showed the dark overlay.
+**BODY 2.D camera result:** White's dark overlay was gone. Panning
+still felt less smooth than Off. Opening the OK panel switched peaking
+off and closing the panel left it off.
 
-**BODY 2.D** uses the same live timing and brightness for White as for
-Red and Yellow at all three levels. White keeps its native outline mask.
-Black retains the Olympus behaviour. Only the camera can show how easy
-it is to see white outlines against a brighter background.
+**BODY 2.E** keeps Fn peaking active through the OK panel. It also
+reduces the processor work to load the White, Red and Yellow tables.
+The main MENU button still cancels peaking.
 
 This is a standalone peaking trial. It uses the original Olympus ART
 effects. The BODY 1.Y films and `LOOKS` overrides will be unavailable
@@ -28,7 +28,8 @@ during the trial. Leave the recipe files alone.
 
 | Updater | SHA-256 |
 |---|---|
-| Peaking update 2.D | `56b04694bcc60bd3f5281bff4e71d02caad6246858b7686d2bc97ebc954e455c` |
+| Peaking update 2.E | `c2ab92ed067dcb67ec558a974bd1bb610b343d4fca8f21d6796461333015b90c` |
+| Previous peaking trial 2.D | `56b04694bcc60bd3f5281bff4e71d02caad6246858b7686d2bc97ebc954e455c` |
 | Previous peaking trial 2.C | `f8266266db9aead8a238aef26dbf9903da0211cd2a3b5a46afff087b81d9dc29` |
 | Previous peaking trial 2.B | `b2e981e622f50805507c9c8b9d49e897b2be62ccdfdcbe888dea366a88b95692` |
 | Previous peaking trial 2.A | `b595c4f09541c4d4226725df737265ef478d80cb82e9dcccbb26dab4d87ca348` |
@@ -40,16 +41,27 @@ Insert the card with power off. Hold OK and switch on. Wait for the
 steady front lamp followed by the regular completion blink. If the
 blink is rapid or completion is unclear, keep power connected and
 report the pattern. After completion, switch off, wait five seconds,
-release OK and start normally. Check BODY **2.D**, retained settings,
+release OK and start normally. Check BODY **2.E**, retained settings,
 Fn, autofocus, live view and playback.
 
-## Start with one page of text
+## Check the OK panel first
+
+1. Choose **White** and point at text in focus. Press **Fn** to turn
+   peaking on. Open the panel with **OK**, move left and back right,
+   then press **OK** to close it. Are the outlines still there?
+2. Press **Fn** once. The outlines should disappear. Open and close
+   the panel again. Peaking should stay off.
+3. Turn peaking on and try exiting the panel with a shutter half-press.
+   Check the outlines again after release.
+
+## Compare motion
 
 1. Lock exposure and focus. Choose **White** and toggle Fn while looking
    at a blank margin and a grey area. Does the background stay as bright
    as Off? Are the outlines still easy to see on light and dark detail?
-2. Pan across the text and toggle Fn. Compare **White** directly with
-   **Off**, then compare with **Red**. Check for lag, freezes, broken
+2. Pan across the text and toggle Fn. Is **White** smoother than on
+   2.D? Does it still lag behind **Off**? Compare **Red** too.
+   Check for freezes, broken
    frames and any delay switching off. Stop if the display stalls.
    Check **Yellow** too if you have not tried it since the timing change.
 3. In Custom Menu D → Peaking Settings, show the help as you did
@@ -58,6 +70,15 @@ Fn, autofocus, live view and playback.
    running.” or the corresponding yellow sentence. Check for a
    missing last word or clipped letters. White and Black should
    still have their original help.
+
+## Checked on the computer, not on a camera
+
+The `Fn survives OK panel` replay reproduced the loss of peaking on
+2.D. The `panning` test counts instructions for both table uploads.
+For White the count fell from 6,785 to 2,851 per frame. The camera
+still processes the image and blends the outlines. The emulator
+doesn't draw those pixels or measure real processing time, so only
+the camera can show whether motion improved.
 
 ## Remaining checks if not already done
 

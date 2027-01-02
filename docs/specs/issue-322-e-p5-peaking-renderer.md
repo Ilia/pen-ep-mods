@@ -10,9 +10,12 @@ The view still looked darker and slower than Off.
 **BODY 2.C camera result:** Red looked fine and Fn worked as expected.
 White, the native control, still showed the overlay. Yellow was not
 reported on this build.
-**BODY 2.D** extends ordinary live timing and a straight base curve
-to White. The [camera check](../releases/e-p5-v27-peaking-test.md)
-compares White with Off and Red. The emulator completes image jobs
+**BODY 2.D camera result:** the White overlay was gone. Panning was
+still less smooth than Off. Opening the OK panel cancelled Fn peaking
+and it did not return on exit.
+**BODY 2.E** keeps peaking through OK and reduces the work per table
+upload. The [camera check](../releases/e-p5-v27-peaking-test.md)
+compares White with 2.D and Off. The emulator completes image jobs
 without producing pixels or modelling memory latency.
 
 The first attempt failed at the live effect selector.
@@ -34,7 +37,8 @@ independently of the button and MF Assist.
 | `builds/e-p5-v27-edges.json` at `dae1f37` | `b595c4f09541c4d4226725df737265ef478d80cb82e9dcccbb26dab4d87ca348` | Pinned 2.A on camera; eight-pair loop still slow on Red |
 | `builds/e-p5-v27-edges.json` at `c3d1f19` | `b2e981e622f50805507c9c8b9d49e897b2be62ccdfdcbe888dea366a88b95692` | Pinned 2.B on camera; colours and Fn work, darker and slower than Off |
 | `builds/e-p5-v27-edges.json` at `cc65ba4` | `f8266266db9aead8a238aef26dbf9903da0211cd2a3b5a46afff087b81d9dc29` | Pinned 2.C on camera; Red and Fn fine, White still dark |
-| `builds/e-p5-v27-edges.json` on `board/322` | `56b04694bcc60bd3f5281bff4e71d02caad6246858b7686d2bc97ebc954e455c` | Built and pinned 2.D; White timing and brightness trial |
+| `builds/e-p5-v27-edges.json` at `fc9c753` | `56b04694bcc60bd3f5281bff4e71d02caad6246858b7686d2bc97ebc954e455c` | Pinned 2.D on camera; White overlay gone, panning and OK issues |
+| `builds/e-p5-v27-edges.json` on `board/322` | `c2ab92ed067dcb67ec558a974bd1bb610b343d4fca8f21d6796461333015b90c` | Rejected first 2.E: unconditional OK change broke capture setup |
 
 Use the [second image window lab](https://github.com/Ilia/pen-ep-mods/blob/13db04c/docs/specs/issue-321-e-p5-second-image.md).
 From this worktree, with an empty `build/lab`, the local MN10300 tools,
@@ -64,12 +68,23 @@ python3 -I '../../research_notes/E-P5 peaking/test_edges.py'
 Skip the builder when reproducing firmware from a saved manifest.
 The builder checks the full MAIN and BODY 1.R manifest digests, links
 the hooks and checks their space before emitting the spec. The current
-spec hashes to `dd7194993db0af3a467725f8075af888494d7087c27e79ff8873a3d2a459a234`.
+spec hashes to `076b6d0ac19f2cb5f17d532b744f5c25f7ab772e0c07bf6ad3eabadf6e81281f`.
 All four BODY 1.Z builds have the same display label. Identify them by
 digest. None of the trials includes the BODY 1.Y film bank or SD loader.
-For the 2.C control, use `git show cc65ba4:builds/e-p5-v27-edges.json`
+For the 2.D control, use `git show fc9c753:builds/e-p5-v27-edges.json`
 to save its spec, build that first and keep its output as
-`build/e-p5-v27-edges-2C-cc65ba4` in the worktree before building 2.D.
+`build/e-p5-v27-edges-2D-fc9c753` in the worktree before building 2.E.
+
+### Camera findings reproduced on 2.D
+
+With `E108_TRIAL` set to the archived 2.D updater as below, set
+`E108_EDGES_IMAGE` to that same absolute path for both tests. Run
+`replay.test.mjs` with `--test-name-pattern='Fn survives'` and
+`guest.test.mjs` without mutation with `--test-name-pattern='panning'`.
+The former fails with `[0,0]` instead of `[1,1]` at panel entry and
+return. The latter fails the 3,900-instruction budget for each colour.
+It tests one part of the frame cost; physical stutter is not modelled.
+Unset `E108_EDGES_IMAGE` to use the new packed image.
 
 ### Camera findings reproduced on 1.Z
 
@@ -114,6 +129,7 @@ own controls. No spare setting or extra persistent bank is required.
 | `0x7E39F94D` | Keep the ordinary live interval for White, Red and Yellow if both active effect selectors agree. |
 | `0x7E213D71` | For the live positive line pass, substitute RGB and straight Y tables for Red/Yellow. Leave cached parameters intact. |
 | `0x7EA238F3` | Resolve private IDs `0x7000–0x700B`; other labels follow the native lookup. |
+| `0x7EC43C7B` | Replace the OK panel's peaking Off action with the native empty action. |
 
 In the observed 640×480 job, the base pass reads `0xB5E08880` and
 writes `0xB5A31400`. Its cached White and Black curves at `0x7E44F8C0`
@@ -249,6 +265,53 @@ White uses the unmodified second-pass upload at Normal and the existing
 Y mask ramps at Low and High. Only Red and Yellow enable RGB gamma.
 Black keeps its raised base, negative blend, reversed mask and timing.
 
+### BODY 2.E: OK panel and live table copies
+
+OK calls `0x7E9F4F9B` from `0x7E9FF215` with list 5. The descriptor
+at `0x7EC43DE4` selects twelve actions starting at `0x7EC43C71`.
+The eleventh, action 26, calls `0x7E9F520F`. In normal shooting
+`0x7E9F5224` calls `0x7E9FC1B1` and the service writes 0 to the
+peaking selector at `0x7E70202A`. Closing the panel sends no new
+request. Changing only that byte from 26 to 16 selects the empty
+return at `0x7E9F50D1` and keeps action 28. That first 2.E passed
+the OK regression, Picture Mode change and 39 available comparisons
+with 2.D. Both capture replays failed before the first capture report:
+after selecting RAW+JPEG and navigating the menus the Fn assignment
+was still 15132 instead of 572. The panels first diverged at the
+sixteenth key, while peaking was off. Restoring just action 26 in
+emulated RAM restored all 43 panel hashes and the correct assignment.
+The build was rejected before any camera write.
+
+2.D already kept interval 15. With the display response supplied,
+one White frame still started eight image operations: type 7 for the
+base, 21 for the auxiliary image, 7 on the other core for the line,
+two type 18 conversions, 24 for the blend, 15 back to YC and 20 for
+display. The emulator assigns a delay to each instead of executing
+the pixel work. Removing a conversion would pass different formats
+to the blend, so this build retains all eight operations.
+
+The two type 18 passes each upload 256 RGB words and 256 Y words.
+2.E groups eight copies per loop iteration. `copy_rgb` and `copy_y`
+require core 0, live effect 188 and job type 18. They rejoin at
+`0x7E213D8D` and `0x7E213DB8` for the native flag clears. Other
+jobs keep the native loops. The guarded Red and Yellow loops also
+process eight samples at a time. The 893-byte hook block begins at
+`0x7E126F00`. Private labels now occupy `[0x7E127400,0x7E1275E8)`.
+
+`tableCost` counts guest instructions from `0x7E213D71` up to
+`0x7E213DB8` for each conversion, checks both complete tables against
+the native packer and curves, and checks the cached context, upload
+flags, final pointers and neighbouring register space.
+
+| Normal colour | 2.D base + line | 2.E base + line |
+|---|---:|---:|
+| White | 6,785 | 2,851 |
+| Red | 6,776 | 2,802 |
+| Yellow | 7,543 | 3,569 |
+
+The counts exclude image processing, bus waits and the rest of the
+frame. They do not predict an equivalent change in display speed.
+
 ### Historical: 1.Z and 2.A CPU rendering
 
 `0x7E3E6064` indexes `0x7E54CF48` by descriptor byte 37. Mode 2
@@ -318,24 +381,24 @@ Run from the parent code directory with the lab present:
 MUTATE_EDGES=1 .pen-heavy-tools/heavy.sh firmware/build/node/bin/node --test \
   'firmware-322/research_notes/E-P5 peaking/guest.test.mjs'
 E108_PRIOR="$PWD/firmware-205/build/e-p5-v27-sd/card/DCOLYMP/E1089999.BIN" \
-  E108_TRIAL="$PWD/firmware-322/build/e-p5-v27-edges-2C-cc65ba4/card/DCOLYMP/E1089999.BIN" \
+  E108_TRIAL="$PWD/firmware-322/build/e-p5-v27-edges-2D-fc9c753/card/DCOLYMP/E1089999.BIN" \
   .pen-heavy-tools/heavy.sh firmware/build/node/bin/node --test \
   'firmware-322/research_notes/E-P5 peaking/replay.test.mjs'
 ```
 
 For the direct comparison, keep the `reports` directory from the
-`cc65ba4` replay alongside the archived updater. Expect no settings
-differences at any of the 38 matching checkpoints:
+`fc9c753` replay alongside the archived updater. Expect no settings
+differences at any of the 45 matching checkpoints:
 
 ```sh
 python3 -I - <<'PY'
 from pathlib import Path
 from subprocess import run
 root = Path('firmware-322/build')
-old = root / 'e-p5-v27-edges-2C-cc65ba4/reports'
+old = root / 'e-p5-v27-edges-2D-fc9c753/reports'
 new = root / 'lab/build/reports'
 names = {p.name for p in old.glob('edges-*.json')}
-assert len(names) == 38 and names <= {p.name for p in new.glob('edges-*.json')}
+assert len(names) == 45 and names == {p.name for p in new.glob('edges-*.json')}
 for name in sorted(names):
     run(['python3', '-I', 'firmware/camera/pen_camera.py', 'check',
          old / name, new / name], check=True)
@@ -480,7 +543,7 @@ from 2.D restored all four blocks of stock and 2.C respectively.
 
 ```sh
 export E108_STILLS_IMAGE="$PWD/build/e-p5-v27-edges/card/DCOLYMP/E1089999.BIN"
-export E108_PRIOR="$PWD/../e-p5-v27-edges-2C-cc65ba4/card/DCOLYMP/E1089999.BIN"
+export E108_PRIOR="$PWD/../e-p5-v27-edges-2D-fc9c753/card/DCOLYMP/E1089999.BIN"
 python3 -I - <<'PY'
 from pathlib import Path
 p = Path('emulator/e108/peaking.test.mjs')
@@ -529,6 +592,8 @@ Combined mutation score: 471/482 (97.7%). No function exceeded 30.
 
 ## Remaining evidence
 
+Check the OK panel with Fn peaking on and off. Confirm OK returns
+to live view with the same state, then check a half-press exit.
 Compare the same pan with peaking Off, White and Red. Toggle Fn over
 grey and white areas and check brightness, edge visibility and return
 to normal live view. Check Yellow if still outstanding. Check the help
@@ -539,4 +604,4 @@ cannot establish physical cadence, text clipping or lens behaviour.
 If still outstanding, compare levels with focus and exposure locked,
 then check crop boundaries, magnification, Fn, MF Assist, half-press,
 release, playback and restart. Inspect RAW and JPEG for marks. The
-2.D build has not been written to the card or tested on the camera.
+2.E build has not been written to the card or tested on the camera.

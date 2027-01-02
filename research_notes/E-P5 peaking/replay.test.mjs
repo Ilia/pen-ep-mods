@@ -137,13 +137,13 @@ function reverse(file, image, count) {
   keys(lab, `MENU UP UP RIGHT DOWN RIGHT RIGHT RIGHT ${down(8)}OK MENU MENU`);
   keys(lab, `DOWN DOWN RIGHT ${down(12)}`.trim());
   const labels = new Set();
-  setWatchpoints([{ lo: 0x7e127200, hi: 0x7e127230, kind: 1, id: 0 }], {
+  setWatchpoints([{ lo: 0x7e127400, hi: 0x7e127430, kind: 1, id: 0 }], {
     log({ addr }) { labels.add(addr); },
   });
   try {
     keys(lab, `RIGHT ${down(11)}OK`);
   } finally { setWatchpoints([], null); }
-  if (image === 'edges') assert.deepEqual(labels, new Set(Array.from({ length: 12 }, (_, i) => 0x7e127200 + i*4)));
+  if (image === 'edges') assert.deepEqual(labels, new Set(Array.from({ length: 12 }, (_, i) => 0x7e127400 + i*4)));
   const picked = checkpoint(lab, image, 'first-colour', count, 0, reports + image + '-assigned.json',
     [pick(1, count)], 2);
   keys(lab, `MENU UP UP UP RIGHT ${down(6)}RIGHT DOWN RIGHT DOWN OK`);
@@ -280,7 +280,7 @@ function checkCadence(straight, frames, rates, skips) {
   else assert.equal(frames, 7);
 }
 
-function toggle({ e, cpu: { R } }, value, candidate, previous = false) {
+function toggle({ e, cpu: { R } }, value, candidate) {
   const errors = new Map(e.errSeen), requests = [], video = [], curves = [];
   const black = candidate ? [2, 6, 10].includes(value) : value !== 1;
   const pixels = livePixels(e);
@@ -292,10 +292,11 @@ function toggle({ e, cpu: { R } }, value, candidate, previous = false) {
     return e.r16(0x7e4500c0 + 2*index);
   });
   const tint = candidate && [3, 4, 7, 8, 11, 12].includes(value) ? (value % 2 ? 1 : 1025) : 0;
-  const straight = candidate && !black && (!previous || !!tint);
+  const straight = candidate && !black;
   const checks = isp(e, 0xb5bba900, mask, tint, expectedTable, straight, black);
   let blends = 0, completed = 0, skips = 0, rates = 0;
-  setProbes([0x7e70202a, 0x7e407774, 0x7e40777b, 0x7e213daa, 0x7e39f954, 0x7e3a325d,
+  const upload = e.r8(0x7ec43c7b) === 16 ? 0x7e127218 : 0x7e213daa;
+  setProbes([0x7e70202a, 0x7e407774, 0x7e40777b, upload, 0x7e39f954, 0x7e3a325d,
     0x7e407625, 0x7e407956, 0x7e407b94, 0x7e407b9c], pc => {
     pixels.step(pc);
     if (pc === 0x7e3a325d) skips++;
@@ -304,7 +305,7 @@ function toggle({ e, cpu: { R } }, value, candidate, previous = false) {
       rates++;
     }
     if (pc === 0x7e70202a) requests.push(R[0]);
-    if (pc === 0x7e213daa) {
+    if (pc === upload) {
       const cached = e.r32(R[6] + 1452);
       if (cached === (black ? 0x7e4502c0 : 0x7e4500c0)) {
         assert.equal(R[5], tint ? 0x7e4482c0 : curve);
@@ -514,7 +515,7 @@ function capture(file, image, count, white = false) {
   const active = checkpoint(lab, image, prefix + 'active', value, 0, before, [], 1);
   const events = [];
   const { trace, records } = rawShot(lab, 2, false, new Map([
-    [0x7e127058, () => events.push('rgb')],
+    [0x7e1270d6, () => events.push('rgb')],
     [0x7e407774, () => events.push('blend')],
     [0x7e1ccf76, () => events.push(lab.cpu.R[0])],
     [0x7e3e6e29, () => events.push('writer')],
@@ -548,7 +549,8 @@ function whiteCapture(file, image, count) {
   capture(file, image, count, true);
 }
 
-const candidateDigest = '56b04694bcc60bd3f5281bff4e71d02caad6246858b7686d2bc97ebc954e455c';
+const previousDigest = '56b04694bcc60bd3f5281bff4e71d02caad6246858b7686d2bc97ebc954e455c';
+const candidateDigest = 'c2ab92ed067dcb67ec558a974bd1bb610b343d4fca8f21d6796461333015b90c';
 for (const [image, file, count, digest] of [
   ['stock', stock, 2, 'cc59a4e13b3bf6c46405bd396975cb9c93a7634b7a4a36822259b1fc498b5cfd'],
   ['colours', packed('colours'), 4, 'fd9999ba2ceca801b3bf5ccdbdd419fc997a2a117a12438f931ca71a196c2799'],
@@ -589,9 +591,8 @@ if (prior) test('BODY 1.Y flash: retain ART 1, variant and portrait framing', ()
 });
 
 const trial = process.env.E108_TRIAL;
-if (trial) for (const value of [1, 12]) test(`BODY 2.C flash: ${value === 1 ? 'White' : 'Yellow High'} and Fn`, () => {
-  assert.equal(createHash('sha256').update(readFileSync(trial)).digest('hex'),
-    'f8266266db9aead8a238aef26dbf9903da0211cd2a3b5a46afff087b81d9dc29');
+if (trial) for (const value of [1, 12]) test(`BODY 2.D flash: ${value === 1 ? 'White' : 'Yellow High'} and Fn`, () => {
+  assert.equal(createHash('sha256').update(readFileSync(trial)).digest('hex'), previousDigest);
   assert.equal(createHash('sha256').update(readFileSync(packed('edges'))).digest('hex'), candidateDigest);
   mkdirSync(reports, { recursive: true });
   const lab = boot(trial);
@@ -608,12 +609,103 @@ if (trial) for (const value of [1, 12]) test(`BODY 2.C flash: ${value === 1 ? 'W
       const rows = snapshot(restored, path, 2, 0, 1);
       assert.deepEqual(rows[570], colour(value, fast));
       assert.deepEqual(rows[571], off);
-      toggle(restored, value, true, name === 'old');
+      toggle(restored, value, true);
       snapshot(restored, path + '-off', 2, 0, 1);
       compare(path + '.json', path + '-off.json', []);
       if (name === 'new') {
         for (const end of ['.json', '-off.json']) compare(prefix + 'old' + end, path + end, []);
       }
+    }
+  }
+});
+
+// Run the real button scans, including an Off control and the main MENU.
+// The active flag alone could outlive the renderer, so require new blends.
+function quickPanel(lab, keep, value) {
+  const { e } = lab;
+  const panel = press(lab, 'OK');
+  press(lab, 'OK');
+  assert.equal(e.r8(0x605e95c2), 0);
+  press(lab, 'FN');
+  assert.equal(e.r8(0x605e95c2), 1);
+  assert.equal(press(lab, 'OK'), panel);
+  const opened = e.r8(0x605e95c2);
+  assert.notEqual(press(lab, 'LEFT'), panel);
+  press(lab, 'RIGHT');
+  assert.notEqual(press(lab, 'OK'), panel);
+  assert.deepEqual([opened, e.r8(0x605e95c2)], keep ? [1, 1] : [0, 0], 'Fn state across OK');
+  const blends = [];
+  setProbes([0x7e407774], () => blends.push(e.r16(lab.cpu.R[6])));
+  try {
+    checkRun(e, e.run({ maxLabMs: 300, maxInsns: 200e6, maxMs: 60000 }));
+  } finally { setProbes([], null); }
+  if (keep) {
+    assert.ok(blends.length >= 2);
+    assert.deepEqual(new Set(blends), new Set([value === 2 ? 189 : 188]));
+  } else assert.equal(blends.length, 0);
+  press(lab, 'FN');
+  assert.equal(e.r8(0x605e95c2), keep ? 0 : 1);
+  if (keep) press(lab, 'FN');
+  assert.equal(e.r8(0x605e95c2), 1);
+  press(lab, 'MENU');
+  press(lab, 'MENU');
+  assert.equal(e.r8(0x605e95c2), 0);
+  assert.equal(e.r8(0x6042e4cd), value);
+}
+
+if (trial) test('Fn survives OK panel and the next Fn still turns it off', () => {
+  mkdirSync(reports, { recursive: true });
+  const candidate = process.env.E108_EDGES_IMAGE || packed('edges');
+  assert.equal(createHash('sha256').update(readFileSync(trial)).digest('hex'), previousDigest);
+  assert.equal(createHash('sha256').update(readFileSync(candidate)).digest('hex'),
+    candidate === trial ? previousDigest : candidateDigest);
+  const lab = boot(trial);
+  keys(lab, english);
+  keys(lab, `MENU UP UP RIGHT DOWN RIGHT RIGHT RIGHT ${down(8)}OK MENU MENU MENU`);
+  const flash = commit(trial, lab);
+  for (const fast of [true, false]) {
+    const prefix = reports + `panel-${fast ? 'fast' : 'ordinary'}-`;
+    for (const [name, file] of [['stock', stock], ['old', trial], ['new', candidate]]) {
+      const restored = boot(file, { flash: structuredClone(flash) }, fast);
+      const path = prefix + name;
+      snapshot(restored, path, 2, 0, 1);
+      for (const value of name === 'stock' ? [1, 2] : [1, 2, 3, 12]) {
+        restored.e.w8(0x6042e4cd, value);
+        quickPanel(restored, name === 'new', value);
+      }
+      restored.e.w8(0x6042e4cd, 1);
+      snapshot(restored, path + '-after', 2, 0, 1);
+      compare(path + '.json', path + '-after.json', []);
+      if (name !== 'stock') compare(prefix + 'stock.json', path + '.json', []);
+    }
+  }
+});
+
+if (trial) test('OK commits Picture Mode with Fn peaking active', () => {
+  mkdirSync(reports, { recursive: true });
+  const lab = boot(trial);
+  keys(lab, english);
+  keys(lab, `MENU UP UP RIGHT DOWN RIGHT RIGHT RIGHT ${down(8)}OK MENU MENU MENU`);
+  const flash = commit(trial, lab);
+  for (const [name, file, digest] of [
+    ['old', trial, previousDigest], ['new', packed('edges'), candidateDigest],
+  ]) {
+    assert.equal(createHash('sha256').update(readFileSync(file)).digest('hex'), digest);
+    const restored = boot(file, { flash: structuredClone(flash) });
+    const path = reports + 'picture-' + name;
+    keys(restored, 'FN');
+    assert.equal(restored.e.r8(0x605e95c2), 1);
+    snapshot(restored, path, 2, 0, 1);
+    keys(restored, 'OK UP RIGHT OK');
+    assert.equal(restored.e.r8(0x605e95c2), Number(name === 'new'));
+    snapshot(restored, path + '-confirmed', 3, 0, 1);
+    compare(path + '.json', path + '-confirmed.json', [
+      change(111, 'Picture Mode', [2,2,2,2,0], [3,3,2,2,0]),
+      change(262, null, [6,6,6,6,0], [111,111,6,6,0]),
+      change(295, null, [9,9,9,9,0], [111,111,9,9,0]),
+    ]);
+    if (name === 'new') {
+      for (const end of ['.json', '-confirmed.json']) compare(reports + 'picture-old' + end, path + end, []);
     }
   }
 });

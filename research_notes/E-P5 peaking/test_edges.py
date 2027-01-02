@@ -62,10 +62,10 @@ class Build(TestCase):
             edges.spec(STOCK[:-1], PARENT)
         with self.assertRaisesRegex(ValueError, "^expected BODY 1.R$"):
             edges.spec(STOCK, PARENT + b" ")
-        with patch.object(edges, "assemble", return_value=(bytes(769), {})):
+        with patch.object(edges, "assemble", return_value=(bytes(1281), {})):
             with self.assertRaisesRegex(ValueError, "^peaking code overlaps labels$"):
                 edges.spec(STOCK, PARENT)
-        with patch.object(edges, "assemble", return_value=(bytes(768), {})):
+        with patch.object(edges, "assemble", return_value=(bytes(1280), {})):
             with self.assertRaisesRegex(KeyError, "button"):
                 edges.spec(STOCK, PARENT)
 

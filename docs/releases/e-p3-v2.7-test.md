@@ -3,8 +3,9 @@
 ## Grouped camera trials
 
 **Next trial: BODY 2.7, `9f615516`** with [full-resolution labels and the shooting icon timeout](../specs/issue-211-e-p3-ten-art-slots.md#orange--teal-at-219-and-post-shot-idle).
-The local updater passed the firmware gate. The installed build `42ff492d` also displays
-2.7. Start without `LOOKS`. Keep IS OFF, English and RAW + JPEG.
+The E-P3 card now holds the verified `9f615516` updater without `LOOKS`.
+The previous build `42ff492d` also displays 2.7. Keep IS OFF, English
+and RAW + JPEG.
 
 1. **Lettering:** Turn on Battery % and Film name. At 21:9 select
    **ORANGE & TEAL**. Compare both labels with the remaining shots

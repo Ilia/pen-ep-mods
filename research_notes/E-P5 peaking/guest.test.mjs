@@ -76,7 +76,6 @@ function curves() {
 
 function timingAndBase() {
   for (const v of values) {
-    const coloured = [3, 4, 7, 8, 11, 12].includes(v);
     for (const [flag, rate, live, selected] of [
       [1, 15, 188, 188], [0, 15, 188, 188], [2, 55, 188, 188],
       [1, 55, 188, 188], [1, 15, 189, 188], [1, 15, 188, 189],
@@ -88,7 +87,7 @@ function timingAndBase() {
       st8(0x605e8a20, live);
       st8(0xa087d195, selected);
       stop(0x7e39f954);
-      const normal = coloured && rate === 15 && live === 188 && selected === 188;
+      const normal = positive.has(v) && rate === 15 && live === 188 && selected === 188;
       assert.deepEqual([R[2], R[6], R[SP]], [flag === 1 && !normal ? 85 : rate, 1, sp], `rate ${v}`);
     }
     const yc = 0xb5e08880;
@@ -107,14 +106,14 @@ function timingAndBase() {
       st32(0xa087d1b0, current);
       st32(context + 1452, 0x7e44f8c0);
       stop(0x7e213daa);
-      const straight = coloured && window === core && effect === 188 && type === 18 && input && input === current;
+      const straight = positive.has(v) && window === core && effect === 188 && type === 18 && input && input === current;
       assert.deepEqual([R[4] >>> 0, R[5], ld32(context + 1452), R[SP]],
         [window + 0x5400, straight ? 0x7e4482c0 : 0x7e44f8c0, 0x7e44f8c0, sp], `base ${v}`);
     }
   }
 }
 
-test('live timing and straight base only on coloured peaking', () => {
+test('live timing and straight base for White, Red and Yellow', () => {
   load();
   timingAndBase();
 });

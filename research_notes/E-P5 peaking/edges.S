@@ -157,16 +157,19 @@ original:
 	mov (d2,a0),a0
 	ret [d2],8
 
-	.macro coloured fallback
+/* White, Red and Yellow all use the positive blend. Black needs
+   the native bright base and reversed mask. */
+	.macro positive fallback
 	movbu (0x605e8a20),d0
 	cmp 188,d0
 	bne \fallback
 	movbu (0x6042e4cd),d0
-	add -3,d0
-	cmp 9,d0
+	add -1,d0
+	cmp 11,d0
 	bhi \fallback
-	btst 2,d0
-	bne \fallback
+	and 3,d0
+	cmp 1,d0
+	beq \fallback
 	.endm
 
 /* Replace only the darkening curve for the live base input. The
@@ -176,7 +179,7 @@ base_check:
 	bne base_done
 	cmp 0x9c000000,d2
 	bne base_done
-	coloured base_done
+	positive base_done
 	mov (36,sp),a1
 	movbu (194,a1),d0
 	cmp 18,d0
@@ -205,7 +208,7 @@ cadence:
 	movbu (0xa087d195),d0
 	cmp 188,d0
 	bne limit
-	coloured limit
+	positive limit
 	bra rate_return
 limit:
 	mov 85,d2

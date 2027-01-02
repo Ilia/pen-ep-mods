@@ -1,12 +1,12 @@
-# E-P5 BODY 2.C · peaking brightness and motion check
+# E-P5 BODY 2.D · White peaking brightness and motion check
 
-**BODY 2.B camera result:** Red and Yellow were correct and as smooth
-as White. Fn worked. Peaking still looked darker and slower than Off.
+**BODY 2.C camera result:** Red looked fine and Fn worked as expected.
+White still showed the dark overlay.
 
-**BODY 2.C** tries normal live-view timing and brightness for Red and
-Yellow at all three levels. White and Black retain the Olympus behaviour
-for comparison. The emulator checks which frames and tables the camera
-submits. Only the camera can show the actual motion and brightness.
+**BODY 2.D** uses the same live timing and brightness for White as for
+Red and Yellow at all three levels. White keeps its native outline mask.
+Black retains the Olympus behaviour. Only the camera can show how easy
+it is to see white outlines against a brighter background.
 
 This is a standalone peaking trial. It uses the original Olympus ART
 effects. The BODY 1.Y films and `LOOKS` overrides will be unavailable
@@ -19,7 +19,7 @@ during the trial. Leave the recipe files alone.
    Check playback, live view and autofocus.
 2. Keep Peaking assigned to Fn (Custom Menu B → Button Function).
    Before updating, pan slowly across a page of text using plain
-   Red, then turn peaking off. If possible, film the screen with a phone
+   White, then turn peaking off. If possible, film the screen with a phone
    so you can compare the same movement after updating.
 3. Only after the owner authorises the SD write, use
    `build/e-p5-v27-edges/card/DCOLYMP/E1089999.BIN` as
@@ -28,7 +28,8 @@ during the trial. Leave the recipe files alone.
 
 | Updater | SHA-256 |
 |---|---|
-| Peaking update 2.C | `f8266266db9aead8a238aef26dbf9903da0211cd2a3b5a46afff087b81d9dc29` |
+| Peaking update 2.D | `56b04694bcc60bd3f5281bff4e71d02caad6246858b7686d2bc97ebc954e455c` |
+| Previous peaking trial 2.C | `f8266266db9aead8a238aef26dbf9903da0211cd2a3b5a46afff087b81d9dc29` |
 | Previous peaking trial 2.B | `b2e981e622f50805507c9c8b9d49e897b2be62ccdfdcbe888dea366a88b95692` |
 | Previous peaking trial 2.A | `b595c4f09541c4d4226725df737265ef478d80cb82e9dcccbb26dab4d87ca348` |
 | Previous peaking trial 1.Z | `c5325966cfdb58675ecb1d89cf9a1e428d2c97f34f0f92b430df7ec9de439943` |
@@ -39,18 +40,18 @@ Insert the card with power off. Hold OK and switch on. Wait for the
 steady front lamp followed by the regular completion blink. If the
 blink is rapid or completion is unclear, keep power connected and
 report the pattern. After completion, switch off, wait five seconds,
-release OK and start normally. Check BODY **2.C**, retained settings,
+release OK and start normally. Check BODY **2.D**, retained settings,
 Fn, autofocus, live view and playback.
 
 ## Start with one page of text
 
-1. Lock exposure and focus. Choose **Red** and toggle Fn while looking
+1. Lock exposure and focus. Choose **White** and toggle Fn while looking
    at a blank margin and a grey area. Does the background stay as bright
    as Off? Are the outlines still easy to see on light and dark detail?
-2. Pan across the text and toggle Fn. Compare **Red** directly with
-   **Off**, then repeat with **Yellow**. Check for lag, freezes, broken
+2. Pan across the text and toggle Fn. Compare **White** directly with
+   **Off**, then compare with **Red**. Check for lag, freezes, broken
    frames and any delay switching off. Stop if the display stalls.
-   White should still show the older timing and brightness.
+   Check **Yellow** too if you have not tried it since the timing change.
 3. In Custom Menu D → Peaking Settings, show the help as you did
    for White. Highlight **Red**, **Yellow Low** and **Red High**.
    Check for “The subject outline will appear red when peaking is
@@ -72,7 +73,7 @@ Fn, autofocus, live view and playback.
    the focus ring in MF. Check activation, timeout, magnification,
    half-press and release. Try a non-default crop and check its borders.
 4. Return to Natural and 4:3. Take two RAW+JPEG pairs of the same
-   scene, first with peaking off and then with Red active. Check
+   scene, first with peaking off and then with White active. Check
    playback, return to live view and check both files saved each time.
    Keep all four originals for inspection. No outlines should be
    recorded. Report the filenames and any difference in responsiveness.

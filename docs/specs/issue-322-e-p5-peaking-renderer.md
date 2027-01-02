@@ -7,9 +7,12 @@ loop optimisation. Yellow timing and physical help display are unknown.
 **BODY 2.B camera result:** replacing the CPU scan with RGB tables
 gave correct Red and Yellow outlines at White's speed. Fn worked.
 The view still looked darker and slower than Off.
-**BODY 2.C** tests ordinary live timing and a straight base curve for
-Red and Yellow. The [camera check](../releases/e-p5-v27-peaking-test.md)
-compares each directly with Off. The emulator completes image jobs
+**BODY 2.C camera result:** Red looked fine and Fn worked as expected.
+White, the native control, still showed the overlay. Yellow was not
+reported on this build.
+**BODY 2.D** extends ordinary live timing and a straight base curve
+to White. The [camera check](../releases/e-p5-v27-peaking-test.md)
+compares White with Off and Red. The emulator completes image jobs
 without producing pixels or modelling memory latency.
 
 The first attempt failed at the live effect selector.
@@ -30,7 +33,8 @@ independently of the button and MF Assist.
 | `builds/e-p5-v27-edges.json` at `f1a287b` | `c5325966cfdb58675ecb1d89cf9a1e428d2c97f34f0f92b430df7ec9de439943` | Pinned 1.Z on camera; colours and Low work, slow colour pass and missing help |
 | `builds/e-p5-v27-edges.json` at `dae1f37` | `b595c4f09541c4d4226725df737265ef478d80cb82e9dcccbb26dab4d87ca348` | Pinned 2.A on camera; eight-pair loop still slow on Red |
 | `builds/e-p5-v27-edges.json` at `c3d1f19` | `b2e981e622f50805507c9c8b9d49e897b2be62ccdfdcbe888dea366a88b95692` | Pinned 2.B on camera; colours and Fn work, darker and slower than Off |
-| `builds/e-p5-v27-edges.json` on `board/322` | `f8266266db9aead8a238aef26dbf9903da0211cd2a3b5a46afff087b81d9dc29` | Built and pinned 2.C; Red/Yellow timing and brightness trial |
+| `builds/e-p5-v27-edges.json` at `cc65ba4` | `f8266266db9aead8a238aef26dbf9903da0211cd2a3b5a46afff087b81d9dc29` | Pinned 2.C on camera; Red and Fn fine, White still dark |
+| `builds/e-p5-v27-edges.json` on `board/322` | `56b04694bcc60bd3f5281bff4e71d02caad6246858b7686d2bc97ebc954e455c` | Built and pinned 2.D; White timing and brightness trial |
 
 Use the [second image window lab](https://github.com/Ilia/pen-ep-mods/blob/13db04c/docs/specs/issue-321-e-p5-second-image.md).
 From this worktree, with an empty `build/lab`, the local MN10300 tools,
@@ -60,12 +64,12 @@ python3 -I '../../research_notes/E-P5 peaking/test_edges.py'
 Skip the builder when reproducing firmware from a saved manifest.
 The builder checks the full MAIN and BODY 1.R manifest digests, links
 the hooks and checks their space before emitting the spec. The current
-spec hashes to `7f47385bb1c20d39b4cbf399c80c64305f675fef0c3a4dcd08b72022b7ca562f`.
+spec hashes to `dd7194993db0af3a467725f8075af888494d7087c27e79ff8873a3d2a459a234`.
 All four BODY 1.Z builds have the same display label. Identify them by
 digest. None of the trials includes the BODY 1.Y film bank or SD loader.
-For the 2.B control, use `git show c3d1f19:builds/e-p5-v27-edges.json`
+For the 2.C control, use `git show cc65ba4:builds/e-p5-v27-edges.json`
 to save its spec, build that first and keep its output as
-`build/e-p5-v27-edges-2B-c3d1f19` in the worktree before building 2.C.
+`build/e-p5-v27-edges-2C-cc65ba4` in the worktree before building 2.D.
 
 ### Camera findings reproduced on 1.Z
 
@@ -106,14 +110,14 @@ own controls. No spare setting or extra persistent bank is required.
 |---|---|
 | `0x7E9FC17F`, `0x7EA07544` | Fn and enabled MF Assist use request 2 except Black (1); invalid values fall back to Black. Disabled assist still sends 0. |
 | `0x7E3AA605` | Live view maps the same groups to 201/202 and hence effects 188/189. |
-| `0x7E213DA2` | Select Low and High during native Y upload. For a Red or Yellow live base job, use straight Y. |
-| `0x7E39F94D` | Keep the ordinary live interval for Red and Yellow if both active effect selectors agree. |
+| `0x7E213DA2` | Select Low and High during native Y upload. For a White, Red or Yellow live base job, use straight Y. |
+| `0x7E39F94D` | Keep the ordinary live interval for White, Red and Yellow if both active effect selectors agree. |
 | `0x7E213D71` | For the live positive line pass, substitute RGB and straight Y tables for Red/Yellow. Leave cached parameters intact. |
 | `0x7EA238F3` | Resolve private IDs `0x7000–0x700B`; other labels follow the native lookup. |
 
 In the observed 640×480 job, the base pass reads `0xB5E08880` and
-writes `0xB5A31400`. Its White and Black curves at `0x7E44F8C0`
-and `0x7E44FAC0` remain stock for those colours. The other pass reads `0xB5BBA900`
+writes `0xB5A31400`. Its cached White and Black curves at `0x7E44F8C0`
+and `0x7E44FAC0` remain stock. The other pass reads `0xB5BBA900`
 and writes `0xB58A7F00`. The blend reads both results and writes back
 to the first. Its signed weight word at `0x9C00013C` is `0x08000800`
 or `0xF8000800`. The next job returns to `0xB5E08880`.
@@ -234,6 +238,17 @@ test passes all settings, including invalid values, mismatched effect
 selectors, an unrelated incoming interval, a different core and job,
 and relocated, zero and mismatched live inputs.
 
+### BODY 2.D: extend the Red fix to White
+
+On 2.C White still used the first pass that subtracts 160 and
+interval 85. With `E108_EDGES_IMAGE` set to the 2.C updater, the
+updated `live timing` guest test fails at `rate 1` (85 instead of
+15). The `positive` check now accepts all values 1–12 except Black
+(2, 6 and 10) for the two 2.C changes. It still requires effect 188.
+White uses the unmodified second-pass upload at Normal and the existing
+Y mask ramps at Low and High. Only Red and Yellow enable RGB gamma.
+Black keeps its raised base, negative blend, reversed mask and timing.
+
 ### Historical: 1.Z and 2.A CPU rendering
 
 `0x7E3E6064` indexes `0x7E54CF48` by descriptor byte 37. Mode 2
@@ -303,13 +318,13 @@ Run from the parent code directory with the lab present:
 MUTATE_EDGES=1 .pen-heavy-tools/heavy.sh firmware/build/node/bin/node --test \
   'firmware-322/research_notes/E-P5 peaking/guest.test.mjs'
 E108_PRIOR="$PWD/firmware-205/build/e-p5-v27-sd/card/DCOLYMP/E1089999.BIN" \
-  E108_TRIAL="$PWD/firmware-322/build/e-p5-v27-edges-2B-c3d1f19/card/DCOLYMP/E1089999.BIN" \
+  E108_TRIAL="$PWD/firmware-322/build/e-p5-v27-edges-2C-cc65ba4/card/DCOLYMP/E1089999.BIN" \
   .pen-heavy-tools/heavy.sh firmware/build/node/bin/node --test \
   'firmware-322/research_notes/E-P5 peaking/replay.test.mjs'
 ```
 
 For the direct comparison, keep the `reports` directory from the
-`c3d1f19` replay alongside the archived updater. Expect no settings
+`cc65ba4` replay alongside the archived updater. Expect no settings
 differences at any of the 38 matching checkpoints:
 
 ```sh
@@ -317,26 +332,26 @@ python3 -I - <<'PY'
 from pathlib import Path
 from subprocess import run
 root = Path('firmware-322/build')
-old = root / 'e-p5-v27-edges-2B-c3d1f19/reports'
+old = root / 'e-p5-v27-edges-2C-cc65ba4/reports'
 new = root / 'lab/build/reports'
 names = {p.name for p in old.glob('edges-*.json')}
-assert len(names) == 38 and names == {p.name for p in new.glob('edges-*.json')}
+assert len(names) == 38 and names <= {p.name for p in new.glob('edges-*.json')}
 for name in sorted(names):
     run(['python3', '-I', 'firmware/camera/pen_camera.py', 'check',
          old / name, new / name], check=True)
 PY
 ```
 
-The six replays per image share the English and Fn assignment
+The seven replays per image share the English and Fn assignment
 baselines. Each image starts from defaults and uses the same inputs.
 The test calls the
 native idle `getmodeinfo` formatter and uses `python3 -I
 firmware/camera/pen_camera.py snapshot e-p5` then `check --expect`.
-All 126 reports had 821 rows. The three-image replay produced 114
-reports: 76 comparisons with stock and 111 within-image checks
-matched. The 38 `edges-*.json` reports also matched their archived
-2.B counterparts using `pen_camera.py check` with no allowed changes.
-Four more reports cover the 1.Y upgrade and eight cover the 2.B
+All 155 reports had 821 rows. The three-image replay produced 135
+reports: 90 comparisons with stock and 126 within-image checks
+matched. The 38 shared `edges-*.json` reports matched their archived
+2.C counterparts using `pen_camera.py check` with no allowed changes.
+Four more reports cover the 1.Y upgrade and 16 cover the 2.C
 upgrade. Expected and observed:
 
 * English idle and cancelling each picker changed nothing. Enabling
@@ -355,10 +370,10 @@ upgrade. Expected and observed:
   and 571. Saved and live Picture Mode stayed Natural (2), variants
   stayed 0 and aspect stayed 4:3 (1). No extra row changed.
 * The Fn test independently supplies each valid current byte after
-  both flash-only starts. Each Red and Yellow interval yielded 42
-  completions and no skips; each White and Black interval had seven
+  both flash-only starts. Each White, Red and Yellow interval yielded 42
+  completions and no skips; each Black interval had seven
   completions and 35 skips. Off stopped jobs and video continued
-  rotating. All 588 candidate base and line pairs matched the expected
+  rotating. All 798 candidate base and line pairs matched the expected
   256 base Y, 256 line RGB and 256 line Y writes per pair.
   White and Black use native RGB controls
   with the selected Y ramp. Red and Yellow use RGB ramps and straight
@@ -381,28 +396,36 @@ upgrade. Expected and observed:
   supplies 1 at SP+320 on return (`0x7E3A3E7C`) during peaking only.
   This is an injected service reply. The firmware then submits the
   real type 20 scaler at `0x7E3A554D` using the live YC source
-  at `0x9C00449C`. All 83 candidate jobs kept both injected grey
-  pairs, submitted the expected Red or Yellow table upstream, and used
+  at `0x9C00449C`. All 125 candidate jobs kept both injected grey
+  pairs, submitted the expected White, Red or Yellow table upstream, and used
   the same three destinations at `0x9C004600` and, after acknowledgement,
   `0x9A900038`: `0xBD40E000`, `0xBD58E000`, `0xBD70E000`. The same
-  menu presses selected White/Black on stock and Red/Yellow on the
+  menu presses selected White/White/Black on stock and White/Red/Yellow on the
   menu control. Both controls kept the supplied grey words. Only 570
   differed from the assigned baseline where the selection changed;
   Fn On/Off changed no settings. Scaled pixels were not simulated.
   `relocated` repeats those inputs after adding two allocator units
-  to both requests for Red, four for Yellow. This changes the sizes
+  to both requests for White and Red, four for Yellow. This changes the sizes
   at the two native call sites, not the returned pointers or headers.
   The expected live/line addresses are `0xB5D43E00`/`0xB5A31400`
-  and `0xB5C7F380`/`0xB58A7F00` respectively. All 83 relocated
+  and `0xB5C7F380`/`0xB58A7F00` respectively. All 125 relocated
   candidate frames reached the scaler with the expected table
   upstream, both pairs unchanged and the same three display banks.
   Both controls retained grey in the relocated runs too.
-  Both runs had 41 Red and 42 Yellow decisions. The original test
+  Both runs had 42 White, 41 Red and 42 Yellow decisions. The original test
   assumed exactly 42 per colour between two key presses 700 ms apart.
   The corrected test allows one input of key-scan variation and
-  requires zero skips and exactly one display submission per coloured
+  requires zero skips and exactly one display submission per positive
   decision. The Fn test also now seeds the middle sentinel it checks;
   that word was previously zero even on stock.
+* `whiteCapture` confirms White immediately after opening the picker.
+  The first run used the two-Down reference below, which failed even
+  on stock. With the same immediate confirmation, stock, the menu draft
+  and 2.D produced identical complete files: ORF
+  `ae36660a760b7f455a06441e2effa7b2836e6be3e1e1bfe8b1c7d003b0046d2c`,
+  JPEG `f65f50f9c74521921a5200824aa7882133a91e6953016fa5e142369308cde01f`.
+  The test pins those stock hashes. All three settings reports
+  (ready, active and after capture) matched for each image.
 * A separate menu-driven test selected RAW+JPEG and assigned Fn.
   Two Down presses selected White on stock and Red on the other
   images. Fn On and capture changed no settings. Both extra `113/1d`
@@ -410,7 +433,7 @@ upgrade. Expected and observed:
   ran between full press and half release. Stock, the menu control
   and archived 2.B produced ORF `d9961d30946b2ce35e06859ec66c57a39b9c1a26b1b8b1279fadefd39393b060`,
   JPEG `ef2731b943b52949432d9b58a7373b070d68b1ebfa5dc44917ecc5a113fbf384`.
-  On 2.C the ORF was `5cea85631b397bcbce32801f4dd272a24cff69b3e5a53d2292d3eac91d5b28dd`,
+  On 2.C and 2.D the ORF was `5cea85631b397bcbce32801f4dd272a24cff69b3e5a53d2292d3eac91d5b28dd`,
   JPEG `c6a7f87c70ba852e4bcae704e1217387cc4451f5fb41e8f7482ffb31cfc2426b`.
   In both files exactly 11 bytes differed, all within the 192-byte
   MakerNote field `0x1600` (relative offsets 1, 10–15 and 38–41).
@@ -433,17 +456,17 @@ upgrade. Expected and observed:
   (`daeaeae72051ed1db70b1316d066f516790484a2a547d695a7f6bccb8db10717`).
   It assigned Fn to Peaking, selected ART 1, variant 1 and 3:4, then
   committed those settings to emulated flash. Fresh machines running
-  1.Y and 2.C received only those flash pages. On each startup path
+  1.Y and 2.D received only those flash pages. On each startup path
   the two reports matched exactly, including rows 47, 111, 271, 363,
   570 and 571. Both saved and live selectors were 100/1 and all
   startup windows were `[9,140,0]`. This checks the saved selection.
-  The standalone 2.C uses the original ART processing.
-* The 2.B upgrade replay assigned Fn and selected Yellow High in
-  the menu before saving flash. Both 2.B and 2.C restored setting
-  570 to 12, kept MF Assist off and retained Fn on both startup paths.
+  The standalone 2.D uses the original ART processing.
+* The 2.C upgrade replays assigned Fn and selected White or Yellow
+  High before saving flash. Both 2.C and 2.D restored setting
+  570 to 1 or 12, kept MF Assist off and retained Fn on both startup paths.
   Fn On/Off left every row unchanged. Each old/new pair matched.
-  Both trials uploaded the Yellow High ramp and left the supplied
-  YC pairs alone.
+  White went from seven to 42 completed frames. Yellow High stayed
+  at 42 on both trials. Neither changed the supplied YC pairs.
 
 From `build/lab`, the 14 stock image, frame and peaking tests passed.
 The four peaking routines also passed against the exact packed image
@@ -451,13 +474,13 @@ with the expanded request expectations. MF Assist supplies getter
 returns at native call boundaries; no physical lens ring was simulated.
 The checks include all four restriction bits, disabled assist, adjacent
 effects, reset and recording. The recovery test started from stock
-and separately from BODY 2.B. Both rejected the damaged update before
-writing firmware and installed the intact 2.C. The reverse updates
-from 2.C restored all four blocks of stock and 2.B respectively.
+and separately from BODY 2.C. Both rejected the damaged update before
+writing firmware and installed the intact 2.D. The reverse updates
+from 2.D restored all four blocks of stock and 2.C respectively.
 
 ```sh
 export E108_STILLS_IMAGE="$PWD/build/e-p5-v27-edges/card/DCOLYMP/E1089999.BIN"
-export E108_PRIOR="$PWD/../e-p5-v27-edges-2B-c3d1f19/card/DCOLYMP/E1089999.BIN"
+export E108_PRIOR="$PWD/../e-p5-v27-edges-2C-cc65ba4/card/DCOLYMP/E1089999.BIN"
 python3 -I - <<'PY'
 from pathlib import Path
 p = Path('emulator/e108/peaking.test.mjs')
@@ -499,16 +522,16 @@ was discarded. The test now rejects unsafe assembler arguments and
 checks case-sensitive names before running the tools. All builder
 functions had 100% coverage. Maximum Python CRAP was 6 counting the
 five branch sites in `spec` recorded by coverage.py. The packed guest
-test executed 181/181 linked instructions and killed 46/46 individual
+test executed 183/183 linked instructions and killed 46/46 individual
 conditional branch inversions. Maximum CRAP was 17 in `colour`
 (16 decisions). `base_check` scored 9 and `cadence` scored 7.
 Combined mutation score: 471/482 (97.7%). No function exceeded 30.
 
 ## Remaining evidence
 
-Compare the same pan with peaking Off, Red and Yellow. Toggle Fn over
+Compare the same pan with peaking Off, White and Red. Toggle Fn over
 grey and white areas and check brightness, edge visibility and return
-to normal live view. Use White as the native control. Check the help
+to normal live view. Check Yellow if still outstanding. Check the help
 for complete words in both lines.
 The first trial established visible colour and Low, but the emulator
 cannot establish physical cadence, text clipping or lens behaviour.
@@ -516,4 +539,4 @@ cannot establish physical cadence, text clipping or lens behaviour.
 If still outstanding, compare levels with focus and exposure locked,
 then check crop boundaries, magnification, Fn, MF Assist, half-press,
 release, playback and restart. Inspect RAW and JPEG for marks. The
-2.C build has not been written to the card or tested on the camera.
+2.D build has not been written to the card or tested on the camera.

@@ -71,9 +71,9 @@ def spec(main, parent):
     if sha256(parent).hexdigest() != "84b679e5130f1698d37327e34ca141f365cc1b556828b0a42318f739d8a11781":
         raise ValueError("expected BODY 1.R")
     image = json.loads(parent)
-    image.update(name=NAME, description="#322: BODY 2.C, normal live timing and base brightness for Red and Yellow peaking.",
-                 sha256="f8266266db9aead8a238aef26dbf9903da0211cd2a3b5a46afff087b81d9dc29")
-    image["ops"][0].update(new="2.C\0".encode("utf-16le").hex(), note="BODY 2.C")
+    image.update(name=NAME, description="#322: BODY 2.D, normal live timing and base brightness for White, Red and Yellow peaking.",
+                 sha256="56b04694bcc60bd3f5281bff4e71d02caad6246858b7686d2bc97ebc954e455c")
+    image["ops"][0].update(new="2.D\0".encode("utf-16le").hex(), note="BODY 2.D")
     t = Tables(main, image["ops"])
     profiles(t)
     code, symbols = assemble()

@@ -292,7 +292,7 @@ function toggle({ e, cpu: { R } }, value, candidate, previous = false) {
     return e.r16(0x7e4500c0 + 2*index);
   });
   const tint = candidate && [3, 4, 7, 8, 11, 12].includes(value) ? (value % 2 ? 1 : 1025) : 0;
-  const straight = !!tint && !previous;
+  const straight = candidate && !black && (!previous || !!tint);
   const checks = isp(e, 0xb5bba900, mask, tint, expectedTable, straight, black);
   let blends = 0, completed = 0, skips = 0, rates = 0;
   setProbes([0x7e70202a, 0x7e407774, 0x7e40777b, 0x7e213daa, 0x7e39f954, 0x7e3a325d,
@@ -387,20 +387,20 @@ function button(file, image, count) {
 
 // The default lab skips the final video scaler. Supply the missing
 // response byte at the service return, not a scaler or display request.
-function videoPath({ e, cpu: { R, SP } }, tint, extra) {
+function videoPath({ e, cpu: { R, SP } }, tint, extra, straight) {
   const yc = 0xb5e08880 - extra, line = 0xb5bba900 - 2*extra, grey = 0x80408040;
   const banks = new Set(), errors = new Map(e.errSeen);
   const mask = 0xb58a7f00 - 2*extra;
   const checks = isp(e, line, mask, tint, Array.from({ length: 256 }, (_, i) =>
     e.r16((e.r8(0x6042e4cd) === 1 || tint ? 0x7e4500c0 : 0x7e4502c0) + 2*i)),
-    !!tint, !tint && e.r8(0x6042e4cd) !== 1);
+    straight, !tint && e.r8(0x6042e4cd) !== 1);
   let ready = 0, scaled = 0, submitted = 0, shown = 0, pending = 0;
   let rates = 0, skips = 0;
   setProbes([0x7e3a2a3e, 0x7e3a9e76, 0x7e3a3e7c, 0x7e407625, 0x7e407b94, 0x7e3a554d,
     0x7e39f954, 0x7e3a325d], pc => {
     if (pc === 0x7e3a325d) skips++;
     if (pc === 0x7e39f954 && e.r8(0x605e95c2) === 1) {
-      assert.equal(R[2], tint ? 15 : 85);
+      assert.equal(R[2], straight ? 15 : 85);
       rates++;
     }
     // Increase just the requested sizes. Let the camera allocator
@@ -461,14 +461,14 @@ function videoPath({ e, cpu: { R, SP } }, tint, extra) {
     setProbes([], null);
   }
   console.log({ extra, tint, ready, scaled, submitted, shown, rates, skips });
-  checkCadence(!!tint, ready, rates, skips);
+  checkCadence(straight, ready, rates, skips);
   assert.deepEqual([scaled, submitted, shown], [ready, ready, ready]);
   checks.finish(ready);
   assert.deepEqual(banks, new Set([0xbd40e000, 0xbd58e000, 0xbd70e000]));
 }
 
 function display(file, image, count, relocate = false) {
-  for (const steps of [2, 3]) {
+  for (const steps of [0, 2, 3]) {
     const lab = boot(file);
     keys(lab, english);
     keys(lab, `MENU UP UP RIGHT DOWN RIGHT RIGHT RIGHT ${down(8)}OK MENU MENU`);
@@ -477,8 +477,8 @@ function display(file, image, count, relocate = false) {
     const name = (relocate ? 'relocated' : 'video') + steps;
     const before = checkpoint(lab, image, name, value, 0, reports + image + '-assigned.json',
       value === 1 ? [] : [pick(1, value)], baseline);
-    videoPath(lab, image === 'edges' ? (steps === 2 ? 1 : 1025) : 0,
-      relocate ? (steps - 1) * 0xc4a80 : 0);
+    const tint = image === 'edges' && steps !== 0 ? (steps === 2 ? 1 : 1025) : 0;
+    videoPath(lab, tint, relocate ? (steps === 3 ? 2 : 1) * 0xc4a80 : 0, image === 'edges');
     checkpoint(lab, image, name + '-off', value, 0, before, [], baseline);
   }
 }
@@ -487,7 +487,7 @@ function relocated(file, image, count) {
   display(file, image, count, true);
 }
 
-function capture(file, image) {
+function capture(file, image, count, white = false) {
   const lab = start({ file, sizeMiB: 240 });
   checkLive(lab, true);
   const { e } = lab;
@@ -497,9 +497,11 @@ function capture(file, image) {
   keys(lab, english);
   keys(lab, `MENU UP UP RIGHT DOWN RIGHT RIGHT RIGHT ${down(8)}OK MENU MENU`);
   assert.equal(e.r16(0x6042bb98), 572);
-  keys(lab, `DOWN DOWN RIGHT ${down(12)}RIGHT DOWN DOWN OK MENU MENU`);
-  const value = image === 'stock' ? 1 : 3;
-  const before = checkpoint(lab, image, 'ready', value, 0, null, [], 1);
+  const steps = white ? 0 : 2;
+  keys(lab, `DOWN DOWN RIGHT ${down(12)}RIGHT ${down(steps)}OK MENU MENU`);
+  const value = steps % count + 1;
+  const prefix = white ? 'white-' : '';
+  const before = checkpoint(lab, image, prefix + 'ready', value, 0, null, [], 1);
   const errors = new Map(e.errSeen);
   let blends = 0;
   setProbes([0x7e407774], () => blends++);
@@ -509,7 +511,7 @@ function capture(file, image) {
     checkRun(e, e.run({ maxLabMs: 700, maxInsns: 400e6, maxMs: 60000 }));
   } finally { setProbes([], null); }
   assert.ok(blends > 0);
-  const active = checkpoint(lab, image, 'active', value, 0, before, [], 1);
+  const active = checkpoint(lab, image, prefix + 'active', value, 0, before, [], 1);
   const events = [];
   const { trace, records } = rawShot(lab, 2, false, new Map([
     [0x7e127058, () => events.push('rgb')],
@@ -527,23 +529,32 @@ function capture(file, image) {
   assert.deepEqual(e.errSeen, errors);
   const files = listFat(e.card.img).filter(f => /\.(JPG|ORF)$/.test(f.path));
   assert.deepEqual(files.map(f => f.path.slice(-3)), ['ORF', 'JPG']);
-  // Independent reference: 2.B with only the live interval held at 15.
-  // The two cadences differ in 11 bytes of MakerNote tag 0x1600.
-  assert.deepEqual(files.map((f, i) => checkFile(f, records[i], 0, false)), image === 'edges' ? [
+  const hashes = files.map((f, i) => checkFile(f, records[i], 0, false));
+  // Confirming White immediately has a separate stock reference from
+  // pressing Down twice, even though both select White on stock.
+  if (white) assert.deepEqual(hashes, [
+    'ae36660a760b7f455a06441e2effa7b2836e6be3e1e1bfe8b1c7d003b0046d2c',
+    'f65f50f9c74521921a5200824aa7882133a91e6953016fa5e142369308cde01f']);
+  // Red reference: 2.B with only the live interval held at 15.
+  else assert.deepEqual(hashes, image === 'edges' ? [
     '5cea85631b397bcbce32801f4dd272a24cff69b3e5a53d2292d3eac91d5b28dd',
     'c6a7f87c70ba852e4bcae704e1217387cc4451f5fb41e8f7482ffb31cfc2426b'] : [
     'd9961d30946b2ce35e06859ec66c57a39b9c1a26b1b8b1279fadefd39393b060',
     'ef2731b943b52949432d9b58a7373b070d68b1ebfa5dc44917ecc5a113fbf384']);
-  checkpoint(lab, image, 'shot', value, 0, active, [], 1);
+  checkpoint(lab, image, prefix + 'shot', value, 0, active, [], 1);
 }
 
-const candidateDigest = 'f8266266db9aead8a238aef26dbf9903da0211cd2a3b5a46afff087b81d9dc29';
+function whiteCapture(file, image, count) {
+  capture(file, image, count, true);
+}
+
+const candidateDigest = '56b04694bcc60bd3f5281bff4e71d02caad6246858b7686d2bc97ebc954e455c';
 for (const [image, file, count, digest] of [
   ['stock', stock, 2, 'cc59a4e13b3bf6c46405bd396975cb9c93a7634b7a4a36822259b1fc498b5cfd'],
   ['colours', packed('colours'), 4, 'fd9999ba2ceca801b3bf5ccdbdd419fc997a2a117a12438f931ca71a196c2799'],
   ['edges', packed('edges'), 12, candidateDigest],
 ]) {
-  for (const replay of [settings, button, reverse, capture, display, relocated]) test(`${image} ${replay.name}`, () => {
+  for (const replay of [settings, button, reverse, capture, whiteCapture, display, relocated]) test(`${image} ${replay.name}`, () => {
     mkdirSync(reports, { recursive: true });
     assert.equal(createHash('sha256').update(readFileSync(file)).digest('hex'), digest);
     replay(file, image, count);
@@ -578,26 +589,26 @@ if (prior) test('BODY 1.Y flash: retain ART 1, variant and portrait framing', ()
 });
 
 const trial = process.env.E108_TRIAL;
-if (trial) test('BODY 2.B flash: Yellow High and Fn survive the timing and brightness update', () => {
+if (trial) for (const value of [1, 12]) test(`BODY 2.C flash: ${value === 1 ? 'White' : 'Yellow High'} and Fn`, () => {
   assert.equal(createHash('sha256').update(readFileSync(trial)).digest('hex'),
-    'b2e981e622f50805507c9c8b9d49e897b2be62ccdfdcbe888dea366a88b95692');
+    'f8266266db9aead8a238aef26dbf9903da0211cd2a3b5a46afff087b81d9dc29');
   assert.equal(createHash('sha256').update(readFileSync(packed('edges'))).digest('hex'), candidateDigest);
   mkdirSync(reports, { recursive: true });
   const lab = boot(trial);
   keys(lab, english);
   keys(lab, `MENU UP UP RIGHT DOWN RIGHT RIGHT RIGHT ${down(8)}OK MENU MENU`);
-  keys(lab, `DOWN DOWN RIGHT ${down(12)}RIGHT ${down(11)}OK MENU MENU`);
+  keys(lab, `DOWN DOWN RIGHT ${down(12)}RIGHT ${down(value - 1)}OK MENU MENU`);
   const flash = commit(trial, lab);
   for (const fast of [true, false]) {
-    const prefix = reports + (fast ? 'trial-fast-' : 'trial-ordinary-');
+    const prefix = reports + `trial-${value}-` + (fast ? 'fast-' : 'ordinary-');
     for (const [name, file] of [['old', trial], ['new', packed('edges')]]) {
       const restored = boot(file, { flash: structuredClone(flash) }, fast);
       assert.equal(restored.e.r16(0x6042bb98), 572);
       const path = prefix + name;
       const rows = snapshot(restored, path, 2, 0, 1);
-      assert.deepEqual(rows[570], colour(12, fast));
+      assert.deepEqual(rows[570], colour(value, fast));
       assert.deepEqual(rows[571], off);
-      toggle(restored, 12, true, name === 'old');
+      toggle(restored, value, true, name === 'old');
       snapshot(restored, path + '-off', 2, 0, 1);
       compare(path + '.json', path + '-off.json', []);
       if (name === 'new') {

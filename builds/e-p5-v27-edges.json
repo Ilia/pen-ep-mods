@@ -1,6 +1,6 @@
 {
   "name": "e-p5-v27-edges",
-  "description": "#322: BODY 2.B, E-P5 peaking using the image processor's RGB table.",
+  "description": "#322: BODY 2.C, normal live timing and base brightness for Red and Yellow peaking.",
   "stock": "OLY_E_108_1800_0000_0000.BIN",
   "stock_sha256": "cc59a4e13b3bf6c46405bd396975cb9c93a7634b7a4a36822259b1fc498b5cfd",
   "ops": [
@@ -8,8 +8,8 @@
       "block": 0,
       "offset": "0x26FF0",
       "expect": "ffffffffffffffff",
-      "new": "32002e0042000000",
-      "note": "BODY 2.B"
+      "new": "32002e0043000000",
+      "note": "BODY 2.C"
     },
     {
       "block": 0,
@@ -138,8 +138,8 @@
       "block": 0,
       "offset": "0x25ee0",
       "note": "Peaking hooks",
-      "expect": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
-      "new": "a001c01aa00cc116f8e003a002c80fca02fcdca87cc47edc72528d00dc7a528d00a001c016a00cc112f8e003a002c80bca029a02dc18068e009a01dc11068e0014a001c017a00cc113f8e003a002c80cca022cc900dcbd3628002cca00dcb5362800fa26ac05fad00054fcd9c000457ec80afcd9c002457ec922fca8cde44260a005c018a00cc114a009c00afcd1407bcdffca08fcd14077cdffdc10ce0e00fcca0000009cc965fa26ac05fcd9c000457ec959fa027402fcc802010030c94dfa02c002fcc801808000c941fca8baab87a0a001c937fca8208a5e60fac8bc00c92b5c24fa40c200a012c921fca59c915e60a500c81770a1c913fca8cde4426028fda009c507f8ec02c80c580825d805dc67cd0e00a004c014a008c20afcd14077cdffca08fcd1407bcdfff1e8fad0005c04f8ec01c912f061f34421022904fac90004c0f4ca16f06183f8c30af21cf34421022904fac90004c0eef1e800fa10840cfccc02110030fa10380cdd7fd60f000000f1e8fad00054fcddc082447edc2ccd0e00fcca00c00100c010fcca30c00100c208fcdc00b2107ef388df8008"
+      "expect": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+      "new": "a001c01aa00cc116f8e003a002c80fca02fcdca87cc47edc72528d00dc7a528d00a001c016a00cc112f8e003a002c80bca029a02dc18068e009a01dc11068e0014a001c017a00cc113f8e003a002c80cca022cc900dcbd3628002cca00dcb5362800fa26ac05fad00054fcd9c000457ec80afcd9c002457ec922fca8cde44260a005c018a00cc114a009c00afcd1407bcdffca08fcd14077cdffcc0201fcca0000009cc965fa26ac05fcd9c000457ec959fa027402fcc802010030c94dfa02c002fcc801808000c941fca8baab87a0a001c937fca8208a5e60fac8bc00c92b5c24fa40c200a012c921fca59c915e60a500c81770a1c913fca8cde4426028fda009c507f8ec02c80c580825d805dc69cd0e00a004c014a008c20afcd14077cdffca08fcd1407bcdfff1e8fad0005c04f8ec01c912f061f34421022904fac90004c0f4ca16f06183f8c30af21cf34421022904fac90004c0eef1e800fa10840cfccc02110030fa10380cdd81d60f000000f1e8fad00054fcddc082447edc2ecd0e00fcca00c00100c010fcca30c00100c208fcdc00b2107ef388df8008fcd9c0f8447ec94bfcca0000009cc943fca8208a5e60fac8bc00c937fca8cde4426028fda009c52bf8ec02c9265d24fa41c200a012c918fca5b0d187a0a500c80e71a1c90afcddc082447eca06fa26ac05dcbdcc0e0014a001c933aa0fc92dfca895d187a0fac8bc00c921fca8208a5e60fac8bc00c915fca8cde4426028fda009c509f8ec02c904ca048a55dc2c882700"
     },
     {
       "block": 0,
@@ -174,14 +174,21 @@
       "offset": "0x112d51",
       "note": "colour",
       "expect": "580825d805",
-      "new": "dc2e32f1ff"
+      "new": "dc2c32f1ff"
     },
     {
       "block": 0,
       "offset": "0x9228d3",
       "note": "label",
       "expect": "f388df8008",
-      "new": "dc903770ff"
+      "new": "dc8e3770ff"
+    },
+    {
+      "block": 0,
+      "offset": "0x29e92d",
+      "note": "cadence",
+      "expect": "14a001c9048a55",
+      "new": "dca577d8ffcbcb"
     },
     {
       "block": 0,
@@ -198,5 +205,5 @@
       "new": "00000000000000000000000000000000000000000000000000000000000000000000110022003200430054006500750086009700a800b800c900da00eb00fc000c011d012e013f014f016001710182019201a301b401c501d601e601f7010802190229023a024b025c026d027d028e029f02b002c002d102e202f302030314032503360347035703680379038a039a03ab03bc03cd03dd03ee03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ff03ee03dd03cd03bc03ab039a038a0379036803570347033603250314030303f302e202d102c002b0029f028e027d026d025c024b023a02290219020802f701e601d601c501b401a30192018201710160014f013f012e011d010c01fc00eb00da00c900b800a80097008600750065005400430032002200110000000000000000000000000000000000000000000000000000000000000000000000"
     }
   ],
-  "sha256": "b2e981e622f50805507c9c8b9d49e897b2be62ccdfdcbe888dea366a88b95692"
+  "sha256": "f8266266db9aead8a238aef26dbf9903da0211cd2a3b5a46afff087b81d9dc29"
 }

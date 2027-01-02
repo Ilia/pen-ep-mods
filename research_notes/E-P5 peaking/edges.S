@@ -2,7 +2,7 @@
    570 holds six pairs of White/Black or Red/Yellow. Only Black uses
    the reverse curve and negative blend. */
 	.text
-	.global button, assist, live, curve, colour, label
+	.global button, assist, live, curve, colour, label, cadence
 	.macro select white,black
 	cmp 1,d0
 	blt \black
@@ -55,7 +55,7 @@ curve:
 	add high_delta,a1
 	bra 4f
 2:	add low_delta,a1
-4:	jmp upload
+4:	jmp base_check
 
 /* RGB upload is already pending. Only substitute for the live line
    job when its Y upload is pending too. The sole caller (0x7e211252)
@@ -156,3 +156,58 @@ label:
 original:
 	mov (d2,a0),a0
 	ret [d2],8
+
+	.macro coloured fallback
+	movbu (0x605e8a20),d0
+	cmp 188,d0
+	bne \fallback
+	movbu (0x6042e4cd),d0
+	add -3,d0
+	cmp 9,d0
+	bhi \fallback
+	btst 2,d0
+	bne \fallback
+	.endm
+
+/* Replace only the darkening curve for the live base input. The
+   native Y loop overwrites d0 and d1 before reading either. */
+base_check:
+	cmp 0x7e44f8c0,a1
+	bne base_done
+	cmp 0x9c000000,d2
+	bne base_done
+	coloured base_done
+	mov (36,sp),a1
+	movbu (194,a1),d0
+	cmp 18,d0
+	bne base_stock
+	mov (0xa087d1b0),d1
+	cmp 0,d1
+	beq base_stock
+	mov (a1),d0
+	cmp d0,d1
+	bne base_stock
+	mov 0x7e4482c0,a1
+	bra base_done
+base_stock:
+	mov (1452,a2),a1
+base_done:
+	jmp upload
+
+/* Keep the ordinary live rate when peaking alone would raise it
+   from 15 to 85. Rejoin before the native timing adjustments. */
+cadence:
+	extbu d0
+	cmp 1,d0
+	bne rate_return
+	cmp 15,d2
+	bne limit
+	movbu (0xa087d195),d0
+	cmp 188,d0
+	bne limit
+	coloured limit
+	bra rate_return
+limit:
+	mov 85,d2
+rate_return:
+	jmp rate_done

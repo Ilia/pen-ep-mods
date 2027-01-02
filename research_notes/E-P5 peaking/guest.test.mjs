@@ -74,6 +74,51 @@ function curves() {
   }
 }
 
+function timingAndBase() {
+  for (const v of values) {
+    const coloured = [3, 4, 7, 8, 11, 12].includes(v);
+    for (const [flag, rate, live, selected] of [
+      [1, 15, 188, 188], [0, 15, 188, 188], [2, 55, 188, 188],
+      [1, 55, 188, 188], [1, 15, 189, 188], [1, 15, 188, 189],
+    ]) {
+      begin(0x7e39f94d, v);
+      R[0] = 0xab00 | flag;
+      R[2] = rate;
+      R[6] = 1;
+      st8(0x605e8a20, live);
+      st8(0xa087d195, selected);
+      stop(0x7e39f954);
+      const normal = coloured && rate === 15 && live === 188 && selected === 188;
+      assert.deepEqual([R[2], R[6], R[SP]], [flag === 1 && !normal ? 85 : rate, 1, sp], `rate ${v}`);
+    }
+    const yc = 0xb5e08880;
+    for (const [window, effect, type, input, current] of [
+      [core, 188, 18, yc, yc], [core, 188, 18, yc - 64, yc - 64],
+      [0x9e000000, 188, 18, yc, yc], [core, 189, 18, yc, yc],
+      [core, 188, 21, yc, yc], [core, 188, 18, yc - 64, yc], [core, 188, 18, 0, 0],
+    ]) {
+      begin(0x7e213da2, v);
+      R[2] = R[4] = window;
+      R[6] = context;
+      st32(sp + 36, job);
+      st32(job, input);
+      st8(job + 194, type);
+      st8(0x605e8a20, effect);
+      st32(0xa087d1b0, current);
+      st32(context + 1452, 0x7e44f8c0);
+      stop(0x7e213daa);
+      const straight = coloured && window === core && effect === 188 && type === 18 && input && input === current;
+      assert.deepEqual([R[4] >>> 0, R[5], ld32(context + 1452), R[SP]],
+        [window + 0x5400, straight ? 0x7e4482c0 : 0x7e44f8c0, 0x7e44f8c0, sp], `base ${v}`);
+    }
+  }
+}
+
+test('live timing and straight base only on coloured peaking', () => {
+  load();
+  timingAndBase();
+});
+
 function labels() {
   const names = ['Red', 'Yellow', 'White Low', 'Black Low', 'Red Low', 'Yellow Low',
     'White High', 'Black High', 'Red High', 'Yellow High',
@@ -201,7 +246,7 @@ function load() {
   resetInterp();
   for (const [addr, size, offset] of [[base, main.length, 0], [0x60200000, 0x300000, 0x1000000],
     [0x605e8000, 8192, 0x1300000], [0xa087a000, 4096, 0x1310000],
-    [core, 0x7000, 0x1400000]]) {
+    [0xa087d000, 4096, 0x1320000], [core, 0x7000, 0x1400000]]) {
     addRegion({ base: addr, size, off: DRAM_OFF + offset, kind: K_RAM });
   }
   dbgWrite(base, main);
@@ -229,6 +274,7 @@ if (process.env.MUTATE_EDGES) test('invert each linked conditional branch indivi
   const missed = new Set(Array.from(text.matchAll(/^([0-9a-f]+):/gm), m => parseInt(m[1], 16)));
   const total = missed.size;
   setProbes([...missed], pc => missed.delete(pc));
+  timingAndBase();
   activation();
   curves();
   labels();
@@ -243,14 +289,14 @@ if (process.env.MUTATE_EDGES) test('invert each linked conditional branch indivi
     if (op === 'bra') continue;
     assert.ok(op in invert, op);
     const pc = parseInt(hex, 16);
-    const check = pc < 0x7e126f62 ? activation : pc < 0x7e126f9f ? curves :
-      pc >= 0x7e127083 ? labels : rendering;
+    const check = pc < 0x7e126f62 ? activation : pc < 0x7e126f9d ? curves :
+      pc < 0x7e127081 ? rendering : pc < 0x7e12709c ? labels : timingAndBase;
     count++;
     st8(pc, invert[op]);
     try { check(); survivors.push(hex); }
     catch (e) { if (!(e instanceof assert.AssertionError)) throw e; }
     finally { st8(pc, main[pc - base]); }
   }
-  assert.equal(count, 32);
+  assert.equal(count, 46);
   assert.deepEqual(survivors, []);
 });

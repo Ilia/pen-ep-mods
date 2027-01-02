@@ -157,13 +157,9 @@ function reverse(file, image, count) {
   compare(reports + image + '-assigned.json', restored, []);
 }
 
-// Supply line and completion sentinels. Only the previous trial should
-// paint any of these words; the emulator does not draw ISP pixels.
-function livePixels(e, value, software) {
+// Neither RGB trial should paint these words. The emulator does not draw ISP pixels.
+function livePixels(e) {
   const line = 0xb5bba900, output = 0xb5e08880, last = 640*480*2 - 4;
-  const tint = software && [3, 4, 7, 8, 11, 12].includes(value);
-  const pair = value % 2 ? 0xff4c544c : 0x94e100e1;
-  const threshold = [31, 45, 17][(value-1) >> 2];
   const neutral = 0x713f8c22;
   const samples = [0, 16, 17, 30, 31, 44, 45, 255];
   const dense = Buffer.alloc(last + 4, 255);
@@ -181,7 +177,7 @@ function livePixels(e, value, software) {
       } else if (addr === 0x9c004024 && state === 'submitted') {
         assert.equal(e.store.get(0x9c004200), output);
         assert.equal(e.store.get(0x9c003cd0), 1280);
-        for (const at of [last, ...samples.map((_, i) => i*4)]) e.w32(output + at, neutral);
+        for (const at of [last, 300000, ...samples.map((_, i) => i*4)]) e.w32(output + at, neutral);
         state = 'ready';
       }
     },
@@ -198,10 +194,10 @@ function livePixels(e, value, software) {
       } else if (pc === 0x7e407b9c) {
         assert.equal(state, 'ready');
         elapsed = Math.max(elapsed, e.labMs() - startTime);
-        samples.forEach((y, i) => assert.equal(e.r32(output + i*4), tint && y >= threshold ? pair : neutral));
-        assert.equal(e.r32(output + last), tint ? pair : neutral);
+        samples.forEach((_, i) => assert.equal(e.r32(output + i*4), neutral));
+        assert.equal(e.r32(output + last), neutral);
         assert.equal(e.r32(line + last), 0x80ff8000);
-        if (frames === 1 && tint) assert.equal(e.r32(output + 300000), pair);
+        assert.equal(e.r32(output + 300000), neutral);
         frames++;
         state = 'idle';
       }
@@ -218,8 +214,12 @@ function livePixels(e, value, software) {
 const emptyRGB = '5f70bf18a086007016e948b04aed3b82103a36bea41755b6cddfaf10ace3c6ef';
 const liveRGB = 'e24e428f437bf5197c0458327ce3c91bf6efef24daa74904f5ceacbff8d788e1';
 
-function isp(e, line, mask, tint, ramp) {
+function isp(e, line, mask, tint, ramp, straight, black) {
   let rgb = [], y = [], controls = [], count = 0, enabled = false, restored = 0;
+  let bases = 0;
+  const identity = ramp.map((_, i) => Math.round(1023*i/255));
+  const base = straight ? identity : ramp.map((_, i) =>
+    Math.min(1023, Math.max(0, 4*i + (black ? 160 : -160))));
   return {
     write(addr, width, word) {
       if (addr === 0x9c000004) {
@@ -235,6 +235,11 @@ function isp(e, line, mask, tint, ramp) {
       if (addr === 0x9c000c38 || addr === 0x9c000c84) controls.push([addr, word]);
       if (addr !== 0x9c000040 || word !== 0x01000000) return;
       const second = e.store.get(0x9c00409c) === line && e.store.get(0x9c004200) === mask;
+      if (controls[0]?.[1] === 0x30000102 && controls[1]?.[1] === 0) {
+        assert.equal(e.store.get(0x9c00409c), e.r32(0xa087d1b0));
+        assert.deepEqual(y, base);
+        assert.equal(bases++, count);
+      }
       const override = controls.some(([a, v]) => a === 0x9c000c38 && v === 0x30001102);
       assert.equal(override, second && !!tint);
       if (!override && controls.length) {
@@ -250,24 +255,35 @@ function isp(e, line, mask, tint, ramp) {
       if (!second) return;
       assert.equal(enabled, false, 'previous override carried into another line job');
       count++;
+      assert.equal(bases, count);
       assert.deepEqual(controls, [[0x9c000c38, 0x30000102], [0x9c000c84, 0x808001],
         ...(tint ? [[0x9c000c84, 0], [0x9c000c38, 0x30001102]] : [])]);
       if (tint) assert.deepEqual(rgb, ramp.map(sample => sample*tint));
-      assert.deepEqual(y, tint ? ramp.map((_, i) => Math.round(1023*i/255)) : ramp);
+      assert.deepEqual(y, tint ? identity : ramp);
       enabled = !!tint;
     },
     finish(expected) {
       assert.equal(count, expected);
+      assert.equal(bases, expected);
       // Fn Off can end the last frame without another core 0 RGB job.
       if (tint) assert.ok(restored >= count - 1);
     },
   };
 }
 
-function toggle({ e, cpu: { R } }, value, candidate, software = false) {
+// The key scan is asynchronous to the 60 Hz input. Count actual
+// decisions, including those between Fn down and the Off request.
+function checkCadence(straight, frames, rates, skips) {
+  assert.equal(rates, frames);
+  assert.ok(Math.abs(rates + skips - 42) <= 1, `${rates} processed, ${skips} skipped`);
+  if (straight) assert.equal(skips, 0);
+  else assert.equal(frames, 7);
+}
+
+function toggle({ e, cpu: { R } }, value, candidate, previous = false) {
   const errors = new Map(e.errSeen), requests = [], video = [], curves = [];
   const black = candidate ? [2, 6, 10].includes(value) : value !== 1;
-  const pixels = livePixels(e, value, software);
+  const pixels = livePixels(e);
   const mask = 0xb58a7f00;
   const curve = [0x7e4500c0, 0x7e127800, 0x7e127c00][(value-1) >> 2] + (black ? 512 : 0);
   const shift = [0, -14, 14][(value-1) >> 2];
@@ -275,17 +291,26 @@ function toggle({ e, cpu: { R } }, value, candidate, software = false) {
     const index = Math.max(0, Math.min(255, (black ? 255-i : i) + shift));
     return e.r16(0x7e4500c0 + 2*index);
   });
-  const tint = candidate && !software && [3, 4, 7, 8, 11, 12].includes(value) ? (value % 2 ? 1 : 1025) : 0;
-  const checks = isp(e, 0xb5bba900, mask, tint, expectedTable);
-  let blends = 0, completed = 0;
-  setProbes([0x7e70202a, 0x7e407774, 0x7e40777b, 0x7e213daa,
+  const tint = candidate && [3, 4, 7, 8, 11, 12].includes(value) ? (value % 2 ? 1 : 1025) : 0;
+  const straight = !!tint && !previous;
+  const checks = isp(e, 0xb5bba900, mask, tint, expectedTable, straight, black);
+  let blends = 0, completed = 0, skips = 0, rates = 0;
+  setProbes([0x7e70202a, 0x7e407774, 0x7e40777b, 0x7e213daa, 0x7e39f954, 0x7e3a325d,
     0x7e407625, 0x7e407956, 0x7e407b94, 0x7e407b9c], pc => {
     pixels.step(pc);
+    if (pc === 0x7e3a325d) skips++;
+    if (pc === 0x7e39f954 && e.r8(0x605e95c2) === 1) {
+      assert.equal(R[2], straight ? 15 : 85);
+      rates++;
+    }
     if (pc === 0x7e70202a) requests.push(R[0]);
     if (pc === 0x7e213daa) {
       const cached = e.r32(R[6] + 1452);
       if (cached === (black ? 0x7e4502c0 : 0x7e4500c0)) {
         assert.equal(R[5], tint ? 0x7e4482c0 : curve);
+      }
+      if (cached === (black ? 0x7e44fac0 : 0x7e44f8c0)) {
+        assert.equal(R[5], straight ? 0x7e4482c0 : cached);
       }
       curves.push(cached);
     }
@@ -334,7 +359,9 @@ function toggle({ e, cpu: { R } }, value, candidate, software = false) {
   const { frames, elapsed } = pixels.result();
   assert.equal(frames, blends);
   if (tint) assert.ok(elapsed < 0.1);
-  console.log({ value, blends, completed, frames, elapsed });
+  console.log({ value, blends, completed, frames, elapsed, rates, skips });
+  assert.equal(completed, frames);
+  checkCadence(straight, frames, rates, skips);
 }
 
 function button(file, image, count) {
@@ -365,9 +392,17 @@ function videoPath({ e, cpu: { R, SP } }, tint, extra) {
   const banks = new Set(), errors = new Map(e.errSeen);
   const mask = 0xb58a7f00 - 2*extra;
   const checks = isp(e, line, mask, tint, Array.from({ length: 256 }, (_, i) =>
-    e.r16((e.r8(0x6042e4cd) === 1 || tint ? 0x7e4500c0 : 0x7e4502c0) + 2*i)));
+    e.r16((e.r8(0x6042e4cd) === 1 || tint ? 0x7e4500c0 : 0x7e4502c0) + 2*i)),
+    !!tint, !tint && e.r8(0x6042e4cd) !== 1);
   let ready = 0, scaled = 0, submitted = 0, shown = 0, pending = 0;
-  setProbes([0x7e3a2a3e, 0x7e3a9e76, 0x7e3a3e7c, 0x7e407625, 0x7e407b94, 0x7e3a554d], pc => {
+  let rates = 0, skips = 0;
+  setProbes([0x7e3a2a3e, 0x7e3a9e76, 0x7e3a3e7c, 0x7e407625, 0x7e407b94, 0x7e3a554d,
+    0x7e39f954, 0x7e3a325d], pc => {
+    if (pc === 0x7e3a325d) skips++;
+    if (pc === 0x7e39f954 && e.r8(0x605e95c2) === 1) {
+      assert.equal(R[2], tint ? 15 : 85);
+      rates++;
+    }
     // Increase just the requested sizes. Let the camera allocator
     // choose the new addresses and initialise the actual headers.
     if (pc === 0x7e3a2a3e || pc === 0x7e3a9e76) {
@@ -425,7 +460,9 @@ function videoPath({ e, cpu: { R, SP } }, tint, extra) {
     e.mmioLog = null;
     setProbes([], null);
   }
-  assert.deepEqual([ready, scaled, submitted, shown], [7, 7, 7, 7]);
+  console.log({ extra, tint, ready, scaled, submitted, shown, rates, skips });
+  checkCadence(!!tint, ready, rates, skips);
+  assert.deepEqual([scaled, submitted, shown], [ready, ready, ready]);
   checks.finish(ready);
   assert.deepEqual(banks, new Set([0xbd40e000, 0xbd58e000, 0xbd70e000]));
 }
@@ -475,7 +512,7 @@ function capture(file, image) {
   const active = checkpoint(lab, image, 'active', value, 0, before, [], 1);
   const events = [];
   const { trace, records } = rawShot(lab, 2, false, new Map([
-    [0x7e12705a, () => events.push('rgb')],
+    [0x7e127058, () => events.push('rgb')],
     [0x7e407774, () => events.push('blend')],
     [0x7e1ccf76, () => events.push(lab.cpu.R[0])],
     [0x7e3e6e29, () => events.push('writer')],
@@ -490,13 +527,17 @@ function capture(file, image) {
   assert.deepEqual(e.errSeen, errors);
   const files = listFat(e.card.img).filter(f => /\.(JPG|ORF)$/.test(f.path));
   assert.deepEqual(files.map(f => f.path.slice(-3)), ['ORF', 'JPG']);
-  assert.deepEqual(files.map((f, i) => checkFile(f, records[i], 0, false)), [
+  // Independent reference: 2.B with only the live interval held at 15.
+  // The two cadences differ in 11 bytes of MakerNote tag 0x1600.
+  assert.deepEqual(files.map((f, i) => checkFile(f, records[i], 0, false)), image === 'edges' ? [
+    '5cea85631b397bcbce32801f4dd272a24cff69b3e5a53d2292d3eac91d5b28dd',
+    'c6a7f87c70ba852e4bcae704e1217387cc4451f5fb41e8f7482ffb31cfc2426b'] : [
     'd9961d30946b2ce35e06859ec66c57a39b9c1a26b1b8b1279fadefd39393b060',
     'ef2731b943b52949432d9b58a7373b070d68b1ebfa5dc44917ecc5a113fbf384']);
   checkpoint(lab, image, 'shot', value, 0, active, [], 1);
 }
 
-const candidateDigest = 'b2e981e622f50805507c9c8b9d49e897b2be62ccdfdcbe888dea366a88b95692';
+const candidateDigest = 'f8266266db9aead8a238aef26dbf9903da0211cd2a3b5a46afff087b81d9dc29';
 for (const [image, file, count, digest] of [
   ['stock', stock, 2, 'cc59a4e13b3bf6c46405bd396975cb9c93a7634b7a4a36822259b1fc498b5cfd'],
   ['colours', packed('colours'), 4, 'fd9999ba2ceca801b3bf5ccdbdd419fc997a2a117a12438f931ca71a196c2799'],
@@ -509,7 +550,7 @@ for (const [image, file, count, digest] of [
   });
 }
 
-// The owner's current firmware has a different ART bank. Keep the
+// The earlier film trial has a different ART bank. Keep the
 // stored selection, not its processing recipe, through the upgrade.
 const prior = process.env.E108_PRIOR;
 if (prior) test('BODY 1.Y flash: retain ART 1, variant and portrait framing', () => {
@@ -537,9 +578,9 @@ if (prior) test('BODY 1.Y flash: retain ART 1, variant and portrait framing', ()
 });
 
 const trial = process.env.E108_TRIAL;
-if (trial) test('BODY 2.A flash: Yellow High and Fn survive the RGB update', () => {
+if (trial) test('BODY 2.B flash: Yellow High and Fn survive the timing and brightness update', () => {
   assert.equal(createHash('sha256').update(readFileSync(trial)).digest('hex'),
-    'b595c4f09541c4d4226725df737265ef478d80cb82e9dcccbb26dab4d87ca348');
+    'b2e981e622f50805507c9c8b9d49e897b2be62ccdfdcbe888dea366a88b95692');
   assert.equal(createHash('sha256').update(readFileSync(packed('edges'))).digest('hex'), candidateDigest);
   mkdirSync(reports, { recursive: true });
   const lab = boot(trial);

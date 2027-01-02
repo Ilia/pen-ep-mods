@@ -38,7 +38,8 @@ independently of the button and MF Assist.
 | `builds/e-p5-v27-edges.json` at `c3d1f19` | `b2e981e622f50805507c9c8b9d49e897b2be62ccdfdcbe888dea366a88b95692` | Pinned 2.B on camera; colours and Fn work, darker and slower than Off |
 | `builds/e-p5-v27-edges.json` at `cc65ba4` | `f8266266db9aead8a238aef26dbf9903da0211cd2a3b5a46afff087b81d9dc29` | Pinned 2.C on camera; Red and Fn fine, White still dark |
 | `builds/e-p5-v27-edges.json` at `fc9c753` | `56b04694bcc60bd3f5281bff4e71d02caad6246858b7686d2bc97ebc954e455c` | Pinned 2.D on camera; White overlay gone, panning and OK issues |
-| `builds/e-p5-v27-edges.json` on `board/322` | `c2ab92ed067dcb67ec558a974bd1bb610b343d4fca8f21d6796461333015b90c` | Rejected first 2.E: unconditional OK change broke capture setup |
+| `builds/e-p5-v27-edges.json` at `38de00f` | `c2ab92ed067dcb67ec558a974bd1bb610b343d4fca8f21d6796461333015b90c` | Superseded first 2.E: unconditional OK change broke capture setup |
+| `builds/e-p5-v27-edges.json` on `board/322` | `5517d7efd64999a31288bf67d5a54087489e84bc87533fcdc4820d56ed819611` | Pinned 2.E: guard OK cancellation and shorten live uploads |
 
 Use the [second image window lab](https://github.com/Ilia/pen-ep-mods/blob/13db04c/docs/specs/issue-321-e-p5-second-image.md).
 From this worktree, with an empty `build/lab`, the local MN10300 tools,
@@ -68,7 +69,7 @@ python3 -I '../../research_notes/E-P5 peaking/test_edges.py'
 Skip the builder when reproducing firmware from a saved manifest.
 The builder checks the full MAIN and BODY 1.R manifest digests, links
 the hooks and checks their space before emitting the spec. The current
-spec hashes to `076b6d0ac19f2cb5f17d532b744f5c25f7ab772e0c07bf6ad3eabadf6e81281f`.
+spec hashes to `97e67cbb299cb2dd0f32926d0f127b97086dcaa87860b7eea1d6b7e4d2ed0c01`.
 All four BODY 1.Z builds have the same display label. Identify them by
 digest. None of the trials includes the BODY 1.Y film bank or SD loader.
 For the 2.D control, use `git show fc9c753:builds/e-p5-v27-edges.json`
@@ -129,7 +130,7 @@ own controls. No spare setting or extra persistent bank is required.
 | `0x7E39F94D` | Keep the ordinary live interval for White, Red and Yellow if both active effect selectors agree. |
 | `0x7E213D71` | For the live positive line pass, substitute RGB and straight Y tables for Red/Yellow. Leave cached parameters intact. |
 | `0x7EA238F3` | Resolve private IDs `0x7000–0x700B`; other labels follow the native lookup. |
-| `0x7EC43C7B` | Replace the OK panel's peaking Off action with the native empty action. |
+| `0x7E9F5224` | Skip the cancellation call only for the OK list while peaking is active. |
 
 In the observed 640×480 job, the base pass reads `0xB5E08880` and
 writes `0xB5A31400`. Its cached White and Black curves at `0x7E44F8C0`
@@ -282,6 +283,21 @@ sixteenth key, while peaking was off. Restoring just action 26 in
 emulated RAM restored all 43 panel hashes and the correct assignment.
 The build was rejected before any camera write.
 
+The pinned replacement keeps the action list intact. At `0x7E9F5224`,
+`panel` skips the Off call only when A2 still names `0x7EC43DE4`
+and `0x605E95C2` equals 1. Otherwise it calls the original function
+with its four-byte frame. Both paths resume at `0x7E9F5229`.
+`panelEntry` checks the OK descriptor and its two neighbours with
+flag values 0, 1 and 2, including stack depth and the list register.
+
+For the half-press exit, start each image from the same Fn-assigned
+flash, attach `attachStill`, press Fn then OK, clear port bit 1 for
+700 ms and set it again for 700 ms as in `shutter.mjs`. On 2.D the
+flag was already zero and neither interval produced a frame at
+`0x7E407B94`. On the replacement it cleared during half-press, then
+returned to 1 with 41 completions in the release interval. One Fn
+press turned peaking off. Neither run added a firmware error.
+
 2.D already kept interval 15. With the display response supplied,
 one White frame still started eight image operations: type 7 for the
 base, 21 for the auxiliary image, 7 on the other core for the line,
@@ -295,7 +311,7 @@ The two type 18 passes each upload 256 RGB words and 256 Y words.
 require core 0, live effect 188 and job type 18. They rejoin at
 `0x7E213D8D` and `0x7E213DB8` for the native flag clears. Other
 jobs keep the native loops. The guarded Red and Yellow loops also
-process eight samples at a time. The 893-byte hook block begins at
+process eight samples at a time. The 923-byte hook block begins at
 `0x7E126F00`. Private labels now occupy `[0x7E127400,0x7E1275E8)`.
 
 `tableCost` counts guest instructions from `0x7E213D71` up to
@@ -311,6 +327,16 @@ flags, final pointers and neighbouring register space.
 
 The counts exclude image processing, bus waits and the rest of the
 frame. They do not predict an equivalent change in display speed.
+
+Repeat the delayed IMG check described for 2.C with White on 2.D and
+the guarded 2.E. In order of 1, 2, 3 and 4 ms per job, **both** builds
+completed 58, 50, 35 and 27 frames in the first second, reaching 60,
+53, 37 and 29 including the Fn Off transition. Each completion reached
+the scaler. No job was left pending and no new error appeared. For
+the fifth frame, trace all core 0 IMG writes while the last submitted
+job at `0x7E208500` has type 18. All 1,887 address, width and value
+triples matched between the two builds at every delay. The shorter
+loops did not increase throughput in this fixed-delay model.
 
 ### Historical: 1.Z and 2.A CPU rendering
 
@@ -410,12 +436,15 @@ baselines. Each image starts from defaults and uses the same inputs.
 The test calls the
 native idle `getmodeinfo` formatter and uses `python3 -I
 firmware/camera/pen_camera.py snapshot e-p5` then `check --expect`.
-All 155 reports had 821 rows. The three-image replay produced 135
-reports: 90 comparisons with stock and 126 within-image checks
-matched. The 38 shared `edges-*.json` reports matched their archived
-2.C counterparts using `pen_camera.py check` with no allowed changes.
-Four more reports cover the 1.Y upgrade and 16 cover the 2.C
-upgrade. Expected and observed:
+All 26 replay cases passed, including a targeted rerun of the six
+capture cases after updating the reference described below. All 171
+reports had 821 rows. The three-image replay produced 135
+reports: 90 comparisons with stock and 126 within-image checkpoints
+matched. All 45 `edges-*.json` reports matched their archived
+2.D counterparts using `pen_camera.py check` with no allowed changes.
+Four more reports cover the 1.Y upgrade, 16 cover the 2.D upgrade,
+12 cover OK navigation and four cover a Picture Mode change.
+Expected and observed:
 
 * English idle and cancelling each picker changed nothing. Enabling
   assist first changed only the first two fields of 571 and 572
@@ -432,6 +461,23 @@ upgrade. Expected and observed:
   Fast startup also copied the selections into field three of 570
   and 571. Saved and live Picture Mode stayed Natural (2), variants
   stayed 0 and aspect stayed 4:3 (1). No extra row changed.
+* `Fn survives OK panel` starts stock, 2.D and 2.E from the same
+  Fn-assigned flash on both startup paths. Opening and closing the
+  panel with peaking off kept it off. After Fn, OK → Left → Right →
+  OK left stock and 2.D off with no new blends. On 2.E the panel
+  matched the Off panel, the flag stayed set and the renderer kept
+  blending with effect 188 or 189. One Fn press then switched it off.
+  Main MENU still cancelled active peaking. The test supplies White
+  and Black to all three and Red and Yellow High to both trials,
+  checks the selection after each round and restores White for the
+  final report. Every row matched. A separate White replay of Fn →
+  OK → OK → OK → OK → Fn gave flags `1,0,0,0,0,1` on 2.D and
+  `1,1,1,1,1,0` on 2.E.
+* `OK commits Picture Mode` presses Fn → OK → Up → Right → OK.
+  Both trials changed the first two fields of 111 from 2 to 3 and
+  the two menu positions 262 and 295 from 6 and 9 to 111. No other
+  setting changed. Both live and saved selectors were 3/0, aspect
+  stayed 1 and only 2.E kept peaking active.
 * The Fn test independently supplies each valid current byte after
   both flash-only starts. Each White, Red and Yellow interval yielded 42
   completions and no skips; each Black interval had seven
@@ -484,7 +530,7 @@ upgrade. Expected and observed:
 * `whiteCapture` confirms White immediately after opening the picker.
   The first run used the two-Down reference below, which failed even
   on stock. With the same immediate confirmation, stock, the menu draft
-  and 2.D produced identical complete files: ORF
+  2.D and 2.E produced identical complete files: ORF
   `ae36660a760b7f455a06441e2effa7b2836e6be3e1e1bfe8b1c7d003b0046d2c`,
   JPEG `f65f50f9c74521921a5200824aa7882133a91e6953016fa5e142369308cde01f`.
   The test pins those stock hashes. All three settings reports
@@ -494,7 +540,7 @@ upgrade. Expected and observed:
   images. Fn On and capture changed no settings. Both extra `113/1d`
   requests at half-press and release got success replies. No blend
   ran between full press and half release. Stock, the menu control
-  and archived 2.B produced ORF `d9961d30946b2ce35e06859ec66c57a39b9c1a26b1b8b1279fadefd39393b060`,
+  archived 2.B and guarded 2.E produced ORF `d9961d30946b2ce35e06859ec66c57a39b9c1a26b1b8b1279fadefd39393b060`,
   JPEG `ef2731b943b52949432d9b58a7373b070d68b1ebfa5dc44917ecc5a113fbf384`.
   On 2.C and 2.D the ORF was `5cea85631b397bcbce32801f4dd272a24cff69b3e5a53d2292d3eac91d5b28dd`,
   JPEG `c6a7f87c70ba852e4bcae704e1217387cc4451f5fb41e8f7482ffb31cfc2426b`.
@@ -506,8 +552,22 @@ upgrade. Expected and observed:
   `0x7E39F954` during the 700 ms Fn interval. With `0x605E95C2`
   equal to 1, set D2 to 15 on 2.B or 85 on 2.C. Both files and both
   writer inputs then matched the opposite build byte for byte. The
-  test pins both whole-file pairs, using 2.B at 15 as the independent
-  reference for 2.C. The simulated image data matched at both rates.
+  2.D test used 2.B at 15 as its reference. The simulated image data
+  matched at both rates.
+* The first guarded 2.E Red run failed the 2.D hash assertion with
+  the exact stock pair above. Both 2.D and 2.E made 41 decisions
+  at interval 15 and 40 Red uploads and blends during Fn activation.
+  The same 11 offsets differed in each writer input. To check the
+  timing sensitivity, retain both idle reports and temporarily swap
+  the 923 bytes at `0x7E126F00` and seven at `0x7E39F94D` only from
+  the ready report through the active report. Running 2.E hooks in
+  2.D reproduced both 2.E writer inputs and files. The reverse swap
+  still gave the stock files, so the loop change alone does not
+  explain all the timing differences. Omitting both idle reports
+  produced identical files across all four runs. The final test
+  requires the complete stock hashes, checks interval 15 and at least
+  40 live decisions, and requires one RGB enable per Red blend and
+  none on White. All six capture cases passed.
   An earlier paired trace repeated the Red capture on 2.A and
   2.B. Between events `0x02000101` and `0x02010100`, all 1,342
   writes to offsets `0x40`, `0xC38`, `0xC84` and `[0x5400,0x6000)`
@@ -519,17 +579,17 @@ upgrade. Expected and observed:
   (`daeaeae72051ed1db70b1316d066f516790484a2a547d695a7f6bccb8db10717`).
   It assigned Fn to Peaking, selected ART 1, variant 1 and 3:4, then
   committed those settings to emulated flash. Fresh machines running
-  1.Y and 2.D received only those flash pages. On each startup path
+  1.Y and 2.E received only those flash pages. On each startup path
   the two reports matched exactly, including rows 47, 111, 271, 363,
   570 and 571. Both saved and live selectors were 100/1 and all
   startup windows were `[9,140,0]`. This checks the saved selection.
-  The standalone 2.D uses the original ART processing.
-* The 2.C upgrade replays assigned Fn and selected White or Yellow
-  High before saving flash. Both 2.C and 2.D restored setting
+  The standalone 2.E uses the original ART processing.
+* The 2.D upgrade replays assigned Fn and selected White or Yellow
+  High before saving flash. Both 2.D and 2.E restored setting
   570 to 1 or 12, kept MF Assist off and retained Fn on both startup paths.
   Fn On/Off left every row unchanged. Each old/new pair matched.
-  White went from seven to 42 completed frames. Yellow High stayed
-  at 42 on both trials. Neither changed the supplied YC pairs.
+  Both colours completed 42 frames on both trials. Neither changed
+  the supplied YC pairs.
 
 From `build/lab`, the 14 stock image, frame and peaking tests passed.
 The four peaking routines also passed against the exact packed image
@@ -537,9 +597,9 @@ with the expanded request expectations. MF Assist supplies getter
 returns at native call boundaries; no physical lens ring was simulated.
 The checks include all four restriction bits, disabled assist, adjacent
 effects, reset and recording. The recovery test started from stock
-and separately from BODY 2.C. Both rejected the damaged update before
-writing firmware and installed the intact 2.D. The reverse updates
-from 2.D restored all four blocks of stock and 2.C respectively.
+and separately from BODY 2.D. Both rejected the damaged update before
+writing firmware and installed the intact 2.E. The reverse updates
+from 2.E restored all four blocks of stock and 2.D respectively.
 
 ```sh
 export E108_STILLS_IMAGE="$PWD/build/e-p5-v27-edges/card/DCOLYMP/E1089999.BIN"
@@ -585,10 +645,11 @@ was discarded. The test now rejects unsafe assembler arguments and
 checks case-sensitive names before running the tools. All builder
 functions had 100% coverage. Maximum Python CRAP was 6 counting the
 five branch sites in `spec` recorded by coverage.py. The packed guest
-test executed 183/183 linked instructions and killed 46/46 individual
+test executed 308/308 linked instructions and killed 56/56 individual
 conditional branch inversions. Maximum CRAP was 17 in `colour`
 (16 decisions). `base_check` scored 9 and `cadence` scored 7.
-Combined mutation score: 471/482 (97.7%). No function exceeded 30.
+`copy_rgb` and `copy_y` each scored 5, and `panel` scored 3.
+Combined mutation score: 481/492 (97.8%). No function exceeded 30.
 
 ## Remaining evidence
 

@@ -17,11 +17,11 @@ CODE, LABELS, LOW, HIGH = 0x7E126F00, 0x7E127400, 0x7E127800, 0x7E127C00
 WHITE = 0x7E4500C0
 SITES = dict(button=(0x7E9FC17F, 10), assist=(0x7EA07544, 8), live=(0x7E3AA605, 13),
              curve=(0x7E213DA2, 8), colour=(0x7E213D71, 5), label=(0x7EA238F3, 5),
-             cadence=(0x7E39F94D, 7))
+             cadence=(0x7E39F94D, 7), panel=(0x7E9F5224, 5))
 LINK = dict(button_white=0x7E9FC189, button_black=0x7E9FC196, assist_done=0x7EA0754C,
             effect=0x7E3AA612, upload=0x7E213DAA, native_rgb=0x7E213D76,
             rgb_done=0x7E2246EA, rgb_exit=0x7E213D8D, y_exit=0x7E213DB8,
-            labels=LABELS, rate_done=0x7E39F954,
+            labels=LABELS, rate_done=0x7E39F954, disable=0x7E9FC1B1, panel_done=0x7E9F5229,
             low_delta=LOW-WHITE, high_delta=HIGH-WHITE)
 
 
@@ -73,13 +73,10 @@ def spec(main, parent):
         raise ValueError("expected BODY 1.R")
     image = json.loads(parent)
     image.update(name=NAME, description="#322: BODY 2.E, retain peaking through OK and shorten live table uploads.",
-                 sha256="c2ab92ed067dcb67ec558a974bd1bb610b343d4fca8f21d6796461333015b90c")
+                 sha256="5517d7efd64999a31288bf67d5a54087489e84bc87533fcdc4820d56ed819611")
     image["ops"][0].update(new="2.E\0".encode("utf-16le").hex(), note="BODY 2.E")
     t = Tables(main, image["ops"])
     profiles(t)
-    # In the OK panel's entry list only, replace action 26 (peaking
-    # Off) with the native empty action 16. Keep the final action 28.
-    t.edit(0x7EC43C7B, b"\x10", "Keep peaking on OK panel entry")
     code, symbols = assemble()
     if len(code) > LABELS - CODE:
         raise ValueError("peaking code overlaps labels")

@@ -295,7 +295,7 @@ function toggle({ e, cpu: { R } }, value, candidate) {
   const straight = candidate && !black;
   const checks = isp(e, 0xb5bba900, mask, tint, expectedTable, straight, black);
   let blends = 0, completed = 0, skips = 0, rates = 0;
-  const upload = e.r8(0x7ec43c7b) === 16 ? 0x7e127218 : 0x7e213daa;
+  const upload = e.r8(0x7e9f5224) === 0xdc ? 0x7e127218 : 0x7e213daa;
   setProbes([0x7e70202a, 0x7e407774, 0x7e40777b, upload, 0x7e39f954, 0x7e3a325d,
     0x7e407625, 0x7e407956, 0x7e407b94, 0x7e407b9c], pc => {
     pixels.step(pc);
@@ -504,14 +504,28 @@ function capture(file, image, count, white = false) {
   const prefix = white ? 'white-' : '';
   const before = checkpoint(lab, image, prefix + 'ready', value, 0, null, [], 1);
   const errors = new Map(e.errSeen);
-  let blends = 0;
-  setProbes([0x7e407774], () => blends++);
+  let blends = 0, tints = 0, rates = 0;
+  setProbes([0x7e407774, 0x7e39f954], pc => {
+    if (pc === 0x7e407774) blends++;
+    if (pc === 0x7e39f954 && e.r8(0x605e95c2) === 1) {
+      assert.equal(lab.cpu.R[2], image === 'edges' ? 15 : 85);
+      rates++;
+    }
+  });
+  e.mmioLog = (dir, addr, width, word) => {
+    if (dir === 'w' && addr === 0x9c000c38 && word === 0x30001102) tints++;
+  };
   try {
     e.pins.set(0x31, 0);
     e.at(e.labMs() + 100, () => e.pins.set(0x31, 1));
     checkRun(e, e.run({ maxLabMs: 700, maxInsns: 400e6, maxMs: 60000 }));
-  } finally { setProbes([], null); }
+  } finally {
+    e.mmioLog = null;
+    setProbes([], null);
+  }
   assert.ok(blends > 0);
+  if (image === 'edges') assert.ok(rates >= 40 && Math.abs(rates - blends) <= 1);
+  assert.equal(tints, image === 'edges' && !white ? blends : 0);
   const active = checkpoint(lab, image, prefix + 'active', value, 0, before, [], 1);
   const events = [];
   const { trace, records } = rawShot(lab, 2, false, new Map([
@@ -536,10 +550,8 @@ function capture(file, image, count, white = false) {
   if (white) assert.deepEqual(hashes, [
     'ae36660a760b7f455a06441e2effa7b2836e6be3e1e1bfe8b1c7d003b0046d2c',
     'f65f50f9c74521921a5200824aa7882133a91e6953016fa5e142369308cde01f']);
-  // Red reference: 2.B with only the live interval held at 15.
-  else assert.deepEqual(hashes, image === 'edges' ? [
-    '5cea85631b397bcbce32801f4dd272a24cff69b3e5a53d2292d3eac91d5b28dd',
-    'c6a7f87c70ba852e4bcae704e1217387cc4451f5fb41e8f7482ffb31cfc2426b'] : [
+  // The shorter uploads on 2.E reproduce the two-Down stock files.
+  else assert.deepEqual(hashes, [
     'd9961d30946b2ce35e06859ec66c57a39b9c1a26b1b8b1279fadefd39393b060',
     'ef2731b943b52949432d9b58a7373b070d68b1ebfa5dc44917ecc5a113fbf384']);
   checkpoint(lab, image, prefix + 'shot', value, 0, active, [], 1);
@@ -550,7 +562,7 @@ function whiteCapture(file, image, count) {
 }
 
 const previousDigest = '56b04694bcc60bd3f5281bff4e71d02caad6246858b7686d2bc97ebc954e455c';
-const candidateDigest = 'c2ab92ed067dcb67ec558a974bd1bb610b343d4fca8f21d6796461333015b90c';
+const candidateDigest = '5517d7efd64999a31288bf67d5a54087489e84bc87533fcdc4820d56ed819611';
 for (const [image, file, count, digest] of [
   ['stock', stock, 2, 'cc59a4e13b3bf6c46405bd396975cb9c93a7634b7a4a36822259b1fc498b5cfd'],
   ['colours', packed('colours'), 4, 'fd9999ba2ceca801b3bf5ccdbdd419fc997a2a117a12438f931ca71a196c2799'],

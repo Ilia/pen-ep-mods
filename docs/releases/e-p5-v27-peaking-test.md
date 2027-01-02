@@ -28,7 +28,7 @@ during the trial. Leave the recipe files alone.
 
 | Updater | SHA-256 |
 |---|---|
-| Peaking update 2.E | `c2ab92ed067dcb67ec558a974bd1bb610b343d4fca8f21d6796461333015b90c` |
+| Peaking update 2.E | `5517d7efd64999a31288bf67d5a54087489e84bc87533fcdc4820d56ed819611` |
 | Previous peaking trial 2.D | `56b04694bcc60bd3f5281bff4e71d02caad6246858b7686d2bc97ebc954e455c` |
 | Previous peaking trial 2.C | `f8266266db9aead8a238aef26dbf9903da0211cd2a3b5a46afff087b81d9dc29` |
 | Previous peaking trial 2.B | `b2e981e622f50805507c9c8b9d49e897b2be62ccdfdcbe888dea366a88b95692` |
@@ -61,8 +61,8 @@ Fn, autofocus, live view and playback.
    as Off? Are the outlines still easy to see on light and dark detail?
 2. Pan across the text and toggle Fn. Is **White** smoother than on
    2.D? Does it still lag behind **Off**? Compare **Red** too.
-   Check for freezes, broken
-   frames and any delay switching off. Stop if the display stalls.
+   Check for freezes, broken frames and any delay switching off.
+   Stop if the display stalls.
    Check **Yellow** too if you have not tried it since the timing change.
 3. In Custom Menu D → Peaking Settings, show the help as you did
    for White. Highlight **Red**, **Yellow Low** and **Red High**.
@@ -74,11 +74,13 @@ Fn, autofocus, live view and playback.
 ## Checked on the computer, not on a camera
 
 The `Fn survives OK panel` replay reproduced the loss of peaking on
-2.D. The `panning` test counts instructions for both table uploads.
-For White the count fell from 6,785 to 2,851 per frame. The camera
-still processes the image and blends the outlines. The emulator
-doesn't draw those pixels or measure real processing time, so only
-the camera can show whether motion improved.
+2.D. On 2.E, peaking survived OK and a Picture Mode change. Half-press
+paused it and release restored it. Both RAW+JPEG capture checks
+matched stock. The `panning` test counts instructions for both table uploads.
+For White the count fell from 6,785 to 2,851 per frame. With fixed
+image-processing delays, both builds delivered the same frame count.
+The emulator doesn't draw those pixels or measure real processing
+time, so only the camera can show whether motion improved.
 
 ## Remaining checks if not already done
 

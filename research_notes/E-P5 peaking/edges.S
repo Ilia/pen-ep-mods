@@ -2,7 +2,7 @@
    570 holds six pairs of White/Black or Red/Yellow. Only Black uses
    the reverse curve and negative blend. */
 	.text
-	.global button, assist, live, curve, colour, label, cadence
+	.global button, assist, live, curve, colour, label, cadence, panel
 	.macro select white,black
 	cmp 1,d0
 	blt \black
@@ -268,3 +268,16 @@ copy_y:
 	jmp y_exit
 slow_y:
 	jmp upload
+
+/* Action 26 is shared. A2 still points to the dispatcher's selected
+   list. Keep the native call even on OK when peaking is already off. */
+panel:
+	cmp 0x7ec43de4,a2
+	bne cancel
+	movbu (0x605e95c2),d1
+	cmp 1,d1
+	beq keep
+cancel:
+	call disable,[],4
+keep:
+	jmp panel_done

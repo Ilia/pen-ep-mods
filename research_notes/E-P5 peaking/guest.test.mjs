@@ -277,6 +277,25 @@ function budget() {
   return totals;
 }
 
+function panelEntry() {
+  for (const list of [0x7ec43dd8, 0x7ec43de4, 0x7ec43df0]) {
+    for (const active of [0, 1, 2]) {
+      begin(0x7e9f5224, 1);
+      R[6] = list;
+      st8(0x605e95c2, active);
+      stop(0x7e9fc1b1, 0x7e9f5229);
+      const keep = list === 0x7ec43de4 && active === 1;
+      assert.deepEqual([R[PC], R[SP], R[6]],
+        [keep ? 0x7e9f5229 : 0x7e9fc1b1, keep ? sp : sp - 4, list]);
+    }
+  }
+}
+
+test('only the OK list with live peaking skips cancellation', () => {
+  load();
+  panelEntry();
+});
+
 test('panning: bound both table uploads per live frame', () => {
   load();
   console.log('White/Red/Yellow paired upload instructions', budget());
@@ -336,6 +355,7 @@ if (process.env.MUTATE_EDGES) test('invert each linked conditional branch indivi
   labels();
   rendering();
   budget();
+  panelEntry();
   setProbes([], null);
   console.log('linked instruction coverage', total - missed.size, '/', total);
   assert.deepEqual([...missed].map(x => x.toString(16)), []);
@@ -347,13 +367,14 @@ if (process.env.MUTATE_EDGES) test('invert each linked conditional branch indivi
     assert.ok(op in invert, op);
     const pc = parseInt(hex, 16);
     const check = pc < 0x7e126f62 ? activation : pc < 0x7e126f9d ? curves :
-      pc < 0x7e1270fd ? rendering : pc < 0x7e127118 ? labels : pc < copyRGB ? timingAndBase : budget;
+      pc < 0x7e1270fd ? rendering : pc < 0x7e127118 ? labels : pc < copyRGB ? timingAndBase :
+      pc < 0x7e12727d ? budget : panelEntry;
     count++;
     st8(pc, invert[op]);
     try { check(); survivors.push(hex); }
     catch (e) { if (!(e instanceof assert.AssertionError)) throw e; }
     finally { st8(pc, main[pc - base]); }
   }
-  assert.equal(count, 54);
+  assert.equal(count, 56);
   assert.deepEqual(survivors, []);
 });

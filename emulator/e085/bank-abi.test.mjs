@@ -232,30 +232,48 @@ function checkLanguage(block, mask, all = false) {
   assert.equal(found, 1);
 }
 
-function checkWorker(reset) {
+function workerRun(reset, steps, loads) {
   const delay = 0x6e6214fc, terminate = 0x6e621518;
-  for (const [status, mounted] of [[0, 0], [0, 2], [-1, 1], [0, 1]]) {
-    reset();
+  reset();
+  enter(0x6e70a0b3);
+  for (const [i, [mounted, status = 0, published = false]] of steps.entries()) {
+    assert.equal(until(delay, collect, terminate), delay);
+    assert.equal(R[0], i ? 10 : 90);
+    if (published) publish();
     st16(mount, mounted);
-    enter(0x6e70a0b3);
-    until(delay);
-    assert.equal(R[0], 90);
     R[0] = status;
     R[SP] += 8;
     R[PC] = R[MDR];
-    if (!status && mounted === 1) {
-      assert.equal(until(collect, terminate), collect);
-      assert.deepEqual([R[SP], R[MDR], ptr(R[SP])], [stack - 28, 0x6ea74625, 0x6ea74625], 'reader call frame');
-      R[PC] = R[MDR];
-    }
-    assert.equal(until(collect, terminate), terminate);
-    assert.deepEqual([R[SP], R[MDR]], [stack - 8, 0x6e70a0ba]);
   }
+  if (loads) {
+    assert.equal(until(delay, collect, terminate), collect);
+    assert.deepEqual([R[SP], R[MDR], ptr(R[SP])], [stack - 28, 0x6ea74625, 0x6ea74625], 'reader call frame');
+    R[PC] = R[MDR];
+  }
+  assert.equal(until(delay, collect, terminate), terminate);
+  assert.deepEqual([R[SP], R[MDR]], [stack - 8, 0x6e70a0ba]);
+  assert.equal(ptr(active + 4), 0);
 }
 
-function interruptions(files, reset) {
+function checkWorker(reset) {
+  workerRun(reset, [[2]], false);
+  workerRun(reset, [[1, -1]], false);
+  workerRun(reset, [[1]], true);
+  // The archived readers branch directly to exit when no card is mounted.
+  if (bytes(0x6ea7461d, 1)[0] === 9) return workerRun(reset, [[0]], false);
+  workerRun(reset, Array(13).fill([0]), false);
+  for (let i = 1; i <= 12; i++) workerRun(reset, [...Array(i).fill([0]), [1], [1]], true);
+  workerRun(reset, [[0], [2]], false);
+  workerRun(reset, [[0], [1, -1]], false);
+  workerRun(reset, [[0], [1], [1, -1]], false);
+  workerRun(reset, [[0], [1], [0]], false);
+  workerRun(reset, [[0], [0, 0, true]], false);
+  workerRun(reset, [[0, 0, true]], false);
+}
+
+function interruptions(files, reset, deadline) {
   for (const when of [open, read, close]) for (const slot of ten ? [0, 2, 5, 6, 7, 8, 9] : [0, 2, 5]) {
-    for (const interrupt of [publish, () => st16(mount, 0), () => st32(counter, (1000 - 100000) & 0x3fffffff)]) {
+    for (const interrupt of [publish, () => st16(mount, 0), () => st32(counter, (1000 - deadline) & 0x3fffffff)]) {
       reset();
       assert.equal(load(files, (i, pc) => {
         if (i === slot && pc === when) interrupt();
@@ -325,6 +343,7 @@ if (image) test(title, async () => {
   const { fw } = await openLab(image, { card: null });
   assert.ok(!fw.stock);
   map(fw.rom);
+  const deadline = ten && bytes(0x6ea73c0b, 4).readUInt32LE() === 139999 ? 140000 : 100000;
   const block = Buffer.from(fw.blocks[1].data);
   const clean = bytes(active, 0x1f00);
   const files = Array.from({ length: slots }, (_, i) => fixture(i));
@@ -342,7 +361,7 @@ if (image) test(title, async () => {
     checkRoutes(initial);
     checkStill(null);
     assert.equal(load(files, (slot, pc) => {
-      if (slot === slots - 1 && pc === close) st32(counter, (1000 - 99999) & 0x3fffffff);
+      if (slot === slots - 1 && pc === close) st32(counter, (1001 - deadline) & 0x3fffffff);
     }), slots);
     assert.equal(ptr(active), initial);
     checkRoutes(initial);
@@ -380,7 +399,7 @@ if (image) test(title, async () => {
       lastSlot(lab, files, reset);
       toneOnly(lab, files, reset, block);
     }
-    interruptions(files, reset);
+    interruptions(files, reset, deadline);
     publicationRace(files, reset);
   } finally {
     setProbes([], null);

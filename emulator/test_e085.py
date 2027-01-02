@@ -26,7 +26,7 @@ class Reports(unittest.TestCase):
             calls = []
 
             def record(path, variable, tests):
-                calls.append((variable, sha256(path.read_bytes()).hexdigest(), next(iter(tests.values()))))
+                calls.extend((variable, sha256(path.read_bytes()).hexdigest(), name) for name in tests.values())
 
             with patch.object(gate, "run_replays", side_effect=record), patch.object(gate, "sha256") as digest:
                 for pin in (gate.SIX_SLOT_IMAGE,
@@ -49,9 +49,24 @@ class Reports(unittest.TestCase):
                 gate.check_camera_faults(main, image)
                 on_camera = calls.copy()
                 calls.clear()
+                digest.return_value.hexdigest.return_value = "10f901fb9b2edca8d1f2b6241813828c6c08a90494fab751891d4c088692972b"
+                gate.check_camera_faults(main, image)
+                first_sd_trial = calls.copy()
+                calls.clear()
+                digest.return_value.hexdigest.return_value = "a3c038a5423c2d66fe930fdfc62c2c9ee58030c90ba149bef1c7b0b1aed59c64"
+                gate.check_camera_faults(main, image)
+                mount_trial = calls.copy()
+                calls.clear()
+                digest.return_value.hexdigest.return_value = "f0931799c6a8b9988e679347a96f236d61711cff0f58a2b169882759594724aa"
+                gate.check_camera_faults(main, image)
+                movie_trial = calls.copy()
+                calls.clear()
                 digest.return_value.hexdigest.return_value = "unknown"
                 gate.check_camera_faults(main, image)
-            self.assertEqual((len(previous), len(native), len(calls)), (6, 9, 14))
+            self.assertEqual((len(previous), len(native), len(calls)), (6, 9, 19))
+            self.assertEqual(first_sd_trial, calls[:-5])
+            self.assertEqual(mount_trial, calls[:-3])
+            self.assertEqual(movie_trial, calls[:-1])
             self.assertEqual(on_camera, calls[:9] + calls[10:13])
             self.assertEqual(previous, calls[:5] + [calls[10]])
             self.assertEqual(native, calls[:7] + calls[10:12])
@@ -70,12 +85,19 @@ class Reports(unittest.TestCase):
                 "E085: Battery % and Film name have native resolution and shaded edges",
                 "E085: ORANGE & TEAL at 21:9 follows the shooting icons through review",
                 "E085: both enabled labels remain visible without LCD palette readback",
+                "E085: CUSTOM 10 loads after a late mount before live view",
+                "E085: CUSTOM 10 on a populated late-mount exFAT card",
+                "E085: only Movie standby changes the effect 83 delay",
+                "E085: Movie standby keeps ART5 processing at Natural preview cadence",
+                "E085: CUSTOM 10 after a long native directory scan",
             ])
             packed = sha256(b"packed").hexdigest()
             self.assertEqual([(var, data) for var, data, _ in calls],
                              [("E085_POSITION_MAIN", sha256(main).hexdigest())] * 10
                              + [("E085_ART_TRIAL_IMAGE", packed), ("E085_NATIVE_LABELS", packed),
-                                 ("E085_LABEL_TRIAL", packed), ("E085_WRITE_ONLY_PALETTE", packed)])
+                                 ("E085_LABEL_TRIAL", packed), ("E085_WRITE_ONLY_PALETTE", packed),
+                                 ("E085_MOUNT_IMAGE", packed), ("E085_SDXC_IMAGE", packed)]
+                             + [("E085_MOVIE_IMAGE", packed)] * 2 + [("E085_SCAN_IMAGE", packed)])
 
     def test_stabiliser_hooks_cannot_be_mixed_with_a_fixed_bypass(self):
         stock = bytearray(0x280000)

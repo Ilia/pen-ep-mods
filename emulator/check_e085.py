@@ -203,10 +203,30 @@ def check_camera_faults(main: bytes, image: Path) -> None:
         run_replays(image, "E085_LABEL_TRIAL", {
             "actions.test.mjs": "E085: ORANGE & TEAL at 21:9 follows the shooting icons through review",
         })
-    if ram_palette:
-        run_replays(image, "E085_WRITE_ONLY_PALETTE", {
-            "native-labels.test.mjs": "E085: both enabled labels remain visible without LCD palette readback",
-        })
+    if not ram_palette:
+        return
+    run_replays(image, "E085_WRITE_ONLY_PALETTE", {
+        "native-labels.test.mjs": "E085: both enabled labels remain visible without LCD palette readback",
+    })
+    if digest == "10f901fb9b2edca8d1f2b6241813828c6c08a90494fab751891d4c088692972b":
+        return
+    run_replays(image, "E085_MOUNT_IMAGE", {
+        "late-look.test.mjs": "E085: CUSTOM 10 loads after a late mount before live view",
+    })
+    run_replays(image, "E085_SDXC_IMAGE", {
+        "late-look.test.mjs": "E085: CUSTOM 10 on a populated late-mount exFAT card",
+    })
+    if digest == "a3c038a5423c2d66fe930fdfc62c2c9ee58030c90ba149bef1c7b0b1aed59c64":
+        return
+    run_replays(image, "E085_MOVIE_IMAGE", {
+        "movie-timer.test.mjs": "E085: only Movie standby changes the effect 83 delay",
+        "movie-standby.test.mjs": "E085: Movie standby keeps ART5 processing at Natural preview cadence",
+    })
+    if digest == "f0931799c6a8b9988e679347a96f236d61711cff0f58a2b169882759594724aa":
+        return
+    run_replays(image, "E085_SCAN_IMAGE", {
+        "late-look.test.mjs": "E085: CUSTOM 10 after a long native directory scan",
+    })
 
 
 def controls_trial(main: bytes) -> str:

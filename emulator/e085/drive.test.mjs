@@ -92,6 +92,19 @@ function checkMist(lab) {
 
 const preview = process.env.E085_PREVIEW_IMAGE;
 const previewTable = '875f8538f1aa87707b59a1457801c78ff09cecc5d966cf1019dc36db21d11b43';
+function checkPreviewTable(e, full) {
+  // Only effect 83 may point at the Movie standby guard. Verify its
+  // entire body before comparing all 29 entries with the earlier table.
+  const table = Buffer.from(e.rd(0x6e9e36d4, 116));
+  if (full && table.readUInt32LE(56) === 0x6ea77700) {
+    assert.equal(createHash('sha256').update(e.rd(0x6ea77700, 42)).digest('hex'),
+      '9945d29420d7416def2dd3a6be2afd7de3ce4053b68482d34c07f2bec4eefb17', 'Movie timer guard');
+    table.writeUInt32LE(0x6e8a18ed, 56);
+  }
+  assert.equal(createHash('sha256').update(table).digest('hex'),
+    full ? previewTable : 'ec8cb6901310f7f58dace6cf8b56db38e08538d76429e5ce4b7c803e567d387e');
+}
+
 const mist = process.env.E085_MIST_IMAGE || preview;
 if (mist) test('E085: PRO-MIST updates as often as ART 1 in A mode', async () => {
   const lab = await liveMechanism(mist);
@@ -104,9 +117,7 @@ if (mist) test('E085: PRO-MIST updates as often as ART 1 in A mode', async () =>
     if (mode === 100) checkPreview(lab, mode, 1);
     else checkMist(lab);
   }
-  // All 29 entries, including the alternate Soft Focus code 78.
-  assert.equal(createHash('sha256').update(lab.e.rd(0x6e9e36d4, 116)).digest('hex'),
-    preview ? previewTable : 'ec8cb6901310f7f58dace6cf8b56db38e08538d76429e5ce4b7c803e567d387e');
+  checkPreviewTable(lab.e, preview);
   for (const key of ['OK', 'LEFT', 'OK']) press(lab, key);
   checkDrive(lab, 100, 0);
   checkPreview(lab, 100);

@@ -596,6 +596,16 @@ function checkEarlierOverlay(meter, menu, marks, combined, ten, bankedCount, smo
   assert.deepEqual(main.subarray(0x473be0, 0x473be0 + size), Buffer.alloc(size), 'E085 overlay state');
 }
 
+function bankDigest(ten) {
+  if (!ten) return 'b4d65f2497477a0b416a715ab0aac41b6e1c0c5acb4c5a3665d52aa9d1d0372f';
+  // The archived 49-byte worker branches to exit instead of the retry
+  // loop. Pin the entire bank in either case, including the unused tail.
+  if (dbgRead(0x6ea7461d, 1)[0] === 9) return '9ed5c04e19c9a99d28b7806cfd3d5c837b9b92e2452ca6be773621964870be89';
+  return dbgRead(0x6ea73c0b, 1)[0] === 0xdf
+    ? 'eff2c89dde9810535d4a0e77a58f4eeb9d17c74bf7742d685ff68306b6ca4a2e'
+    : '918fac441e6381cc53c57ffa82eed5fc52f378c2cbfc19c466a5cf5c76d150c0';
+}
+
 function checkBank(ten) {
   for (const [pc, bytes] of [
     [0x6e70a0b3, 'dd4da536000008'], [0x6e794786, ten ? 'ddb8f32d000004' : 'dd72f32d000004'],
@@ -605,8 +615,7 @@ function checkBank(ten) {
     assert.equal(Buffer.from(dbgRead(pc, bytes.length / 2)).toString('hex'), bytes, `E085 bank site ${pc.toString(16)}`);
   }
   for (const [pc, size, digest] of [
-    [0x6ea71900, 0x2e00, ten ? '9ed5c04e19c9a99d28b7806cfd3d5c837b9b92e2452ca6be773621964870be89'
-      : 'b4d65f2497477a0b416a715ab0aac41b6e1c0c5acb4c5a3665d52aa9d1d0372f'],
+    [0x6ea71900, 0x2e00, bankDigest(ten)],
     [0x6ea77000, 14, '355bc552c61e5728df3339ba19b5eac1966e12e9bb54784b9af4a69c2d6eea71'],
     [0x6e87a700, 115, ten ? '95842d660e8f2302849f18cdf8d7b597faded27c46968e7bb0473c0e7ebf69cf'
       : '243ed2576984d69339d4a0141f98dc253b1c6fddf5f550e78e1e42e8b9bdfcd8'],

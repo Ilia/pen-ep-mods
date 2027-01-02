@@ -57,10 +57,53 @@ worker:
 	bne exit
 	movhu (0x6059c92c),d0
 	cmp 1,d0
+	.ifdef WAIT_MOUNT
+	bne pending
+collect:
+	.else
 	bne exit
+	.endif
 	call _collect,[],0
 exit:
 	mov (16,sp),d0
 	mov d0,mdr
 	add 20,sp
 	jmp terminate
+
+	.ifdef WAIT_MOUNT
+/* Some cards mount after the first check. Yield only this task for
+   up to 12 more ten-tick intervals. Allow a further interval for
+   the native directory scan and recheck the mount before opening. */
+pending:
+	cmp 0,d0
+	bne exit
+	mov 12,d0
+retry:
+	mov d0,(12,sp)
+	mov (0xaea71900),d1
+	cmp 0xaea71a00,d1
+	bne exit
+	mov 10,d0
+	call delay,[d2],8
+	cmp 0,d0
+	bne exit
+	movhu (0x6059c92c),d0
+	cmp 1,d0
+	beq settle
+	cmp 0,d0
+	bne exit
+	mov (12,sp),d0
+	add -1,d0
+	bne retry
+	bra exit
+settle:
+	mov 10,d0
+	call delay,[d2],8
+	cmp 0,d0
+	bne exit
+	movhu (0x6059c92c),d0
+	cmp 1,d0
+	bne exit
+	/* _collect checks ACTIVE again before setting ATTEMPT. */
+	bra collect
+	.endif

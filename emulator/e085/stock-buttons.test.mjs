@@ -178,7 +178,12 @@ if (image) test('E085: default Fn assignments preserve the M-mode meter and full
   const saved = await boot(STOCK, { flashState: first.e.flashStateDoc() });
   const { flash } = saved.e.flashStateDoc();
   const digest = createHash('sha256').update(readFileSync(image)).digest('hex');
-  const nativeLabels = digest === '10f901fb9b2edca8d1f2b6241813828c6c08a90494fab751891d4c088692972b';
+  const nativeLabels = [
+    '10f901fb9b2edca8d1f2b6241813828c6c08a90494fab751891d4c088692972b',
+    'a3c038a5423c2d66fe930fdfc62c2c9ee58030c90ba149bef1c7b0b1aed59c64',
+    'f0931799c6a8b9988e679347a96f236d61711cff0f58a2b169882759594724aa',
+    'a9c09a3355ba18ce641e05c7f85cbdb6ac2cb988972f60557dd2f1a760c972ea',
+  ].includes(digest);
   const earlyBlink = [
     '1d44fe69b74ecc91862f2f5ab81752907c7184f7f0549c130cc91fcd1bf37e57',
     'f519d5ec977fe12cc74347b56c9fcfd9bdec19a3bf9e10def6b83ffd74079aa4',

@@ -17,7 +17,21 @@ were supplied. Keep IS OFF, English and Large JPEG + RAW.
 slowdown before starting a recording and unexpected framing. Compare
 Movie standby on Natural and TRI-X 400 at the same movie quality.
 Note the selected still aspect, the framing in Movie and whether
-the original crop returns on leaving Movie. Recording is unconfirmed.
+the original crop returns on leaving Movie. Full HD uses a 16:9
+preview index even with a different still crop. Recording is unconfirmed.
+The [Movie standby replay](../specs/issue-211-e-p3-ten-art-slots.md#movie-standby-on-tri-x-400)
+showed five updates over two seconds on ART5 on stock and `10f901fb`,
+versus 119–120 on Natural.
+
+**Combined retest, `a9c09a33`:** Start with just the existing ART10
+file. Check CUSTOM 10 first as described below. Then turn the dial
+to Movie. At Full HD, pan across the same scene in Program Auto
+and in ART5 (TRI-X 400) using the Movie programme row. Check whether
+ART5 now moves as smoothly as Natural. Return to A and check the
+original still crop. The emulator showed 120 updates and 120 completed
+ART5 jobs in two seconds. It cannot confirm the visible motion,
+sensor framing or saved video. Check a short clip for start, stop,
+playback, framing and sound separately.
 
 **Min shutter is untested.** In A with the 25 mm lens, f/4, Auto ISO,
 flash off and X-Sync 1/180, set Min shutter to 1/30. Find a scene
@@ -31,6 +45,29 @@ had the correct file. Both ART10 shots, P1020949 and P1020950, kept
 the stock description in both RAW and JPEG. On retest, check the name
 on first selection and after restart, save a RAW + JPEG pair and check
 that ART9 still shows **Gentle Sepia** in the picker.
+
+**Checked on the computer:** The `E085_MOUNT_IMAGE` replay made the
+card mount after the reader had exited on `10f901fb`. The
+[bounded wait trial](../specs/issue-211-e-p3-ten-art-slots.md#bounded-mount-wait)
+targets this timing window. The `E085_SDXC_IMAGE` check uses a virtual
+exFAT volume with the same size and cluster size as the returned card.
+Actual card timing is unknown. The [slow scan check](../specs/issue-211-e-p3-ten-art-slots.md#directory-scan-budget)
+reproduced the missing label and stock descriptions at +0.5 ms per read.
+`a9c09a33` loaded ART10 alone and all ten files at that delay. It saved
+CUSTOM 10 in both descriptions in the single-file trial. At +1 ms even
+stock firmware missed the shooting screen. With only the first read delayed, `a3c038a5`
+loaded ART10 on both virtual boots and `10f901fb` missed it on both.
+All 616 settings and six shooting-aid getters matched at four paired
+checkpoints, including a reversed selection and a flash-only restart.
+The [settings comparison](../specs/issue-211-e-p3-ten-art-slots.md#settings-bounded-mount-wait)
+also matched at 16 checkpoints without `LOOKS` and 14 with ten files,
+including MENU cancellation, all ten selections and restart.
+
+The [combined settings comparison](../specs/issue-211-e-p3-ten-art-slots.md#settings-contract-for-movie-and-the-directory-scan)
+matched `10f901fb` at all 46 paired checkpoints (92 complete reports).
+This includes the two committed ART10 boots and Movie ART5 with 3:2
+and 21:9 still settings. The emulator checked the aspect indices;
+compare the visible edges of the scene on the camera.
 
 **Later card trials:** Power off before changing files. Try all ten,
 then remove ART10 and check fallback. Expect **CUSTOM 1** through **CUSTOM 10**

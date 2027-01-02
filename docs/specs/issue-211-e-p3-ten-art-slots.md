@@ -53,6 +53,9 @@ active directory. The ready mask for all ten files is `0x3FF`.
 
 | Spec | Firmware SHA-256 | State |
 |---|---|---|
+| `builds/e-p3-v27-ten-scan.json` | `a9c09a3355ba18ce641e05c7f85cbdb6ac2cb988972f60557dd2f1a760c972ea` | Combined trial: late mount, slow scan and ART5 Movie standby. Built locally, not on camera. |
+| `builds/e-p3-v27-ten-movie.json` | `f0931799c6a8b9988e679347a96f236d61711cff0f58a2b169882759594724aa` | Local combined trial. Late mount and ART5 Movie standby. Not on camera. |
+| `builds/e-p3-v27-ten-mount.json` | `a3c038a5423c2d66fe930fdfc62c2c9ee58030c90ba149bef1c7b0b1aed59c64` | Built locally. Late-mount trial, not on camera. |
 | `builds/e-p3-v27-ten-native.json` | `10f901fb9b2edca8d1f2b6241813828c6c08a90494fab751891d4c088692972b` | On camera. Display checks passed without `LOOKS`. ART10-only trial failed. Movie standby slow on TRI-X 400, framing unexpected. Min shutter untested. |
 | `builds/e-p3-v27-ten-native.json` at `b9d46e0` | `9f615516c8f720e74eac2f66eb1eafc786cbac49ef155b4230b3763bcf289f0f` | Superseded on-camera trial without `LOOKS`. Both labels absent despite both switches being on. |
 | `builds/e-p3-v27-ten-native.json` at `c3c846c` | `e8cd7464036b393ec98955e6a94c0114cb7cd8ad5f21881c66827fecaa7827d3` | Superseded. Failed the post-shot and controlled 21:9 checks. |
@@ -82,6 +85,197 @@ All four TIFF ImageDescription fields say `OLYMPUS DIGITAL CAMERA`.
 The name also failed outside the display path. These files cannot tell
 us when the reader ran, or whether it applied the tone curve.
 
+**Late mount reproduction.** On a virtual FAT16 card, delaying just
+the first sector completion by 60 ms let the firmware mount at 112.25 ms,
+read ART10 and select mask `0x200`. With an 80 ms delay, task 82 exited
+at 121.81 ms, before the card mounted at 132.27 ms. It opened no files.
+MOV selected the built-ins at 268.85 ms. Both boots passed startup.
+This reproduces a missed load, not the timing of the physical SDXC card.
+
+The expected settings difference from `10f901fb` is zero, with and
+without SD files, including cancellation, reversal and restart.
+Only the active look should change when the card mounts late but its
+files can still be read before MOV chooses the bank.
+
+With the 80 ms delay, `10f901fb` selected the built-ins on both boots
+and `a3c038a5` selected ART10 (`0x200`) on both. The four paired checks
+were Natural in A, ART10, LEFT then RIGHT and OK, and a flash-only
+restart in A. Both images reported Picture Mode 2, 109, 109 and 2.
+All eight reports had 616 settings. The guest formatter at `0x6E8568E5`
+made no card writes. `pen_camera.py snapshot e-p3` and `check` found no
+differences between images or across reversal. Getters 7040–7045 all
+returned zero. These were virtual boots, not hardware power cycles.
+
+The new check `E085_MOUNT_IMAGE` in `emulator/e085/late-look.test.mjs`
+reconstructs the 722 bytes and checks their hash. It failed on `10f901fb`
+with `ART10 missed after late mount`. The card task sets the mount word;
+the test delays only the reply to the first sector read.
+Both the FAT16 and populated exFAT cases failed on the installed image
+and passed on `a3c038a5`. A mutation that delayed the wrong sector
+initially survived. Checking the card's read count at injection caught
+it on both filesystems. All 14 targeted mutations were caught. V8
+coverage of the two late-mount paths gave `lateMount` CRAP 22.21
+and its reply handler 5. The scan paths were measured separately.
+
+**SDXC replay.** An initial SDXC model omitted SD_SPEC3. E085 rejected
+the card with `0x140D` before reading the volume. With that bit supplied,
+both images mounted a 96 MiB exFAT partition with 4 KiB clusters. At
++80 ms only `a3c038a5` opened the file, closing it at 155.83 ms.
+
+`E085_SDXC_IMAGE` repeats the check on a sparse exFAT volume matching
+the returned volume's length (127,764,398,080 bytes) and 128 KiB clusters.
+It uses 66 placeholder JPG/ORF pairs, not the owner's photos or actual
+allocation. The guest owns mounting, scanning and all file operations.
+The independent volume reader checks both boot regions, allocation,
+photo count and the exact ART10 file. PercentInUse starts at `0xFF`
+(unknown), the value the guest writes to the primary boot region.
+
+| Added latency | Installed `10f901fb` | SD trial `a3c038a5` |
+|---|---|---|
+| None | ART10 closed at 123.31 ms | Same |
+| First sector +80 ms | Task exited at 121.81 ms, mount at 135.07 ms, no opens | Mount 135.08 ms, first open 154.79 ms, close 156.23 ms, mask `0x200` before live view at 268.69 ms |
+| Every read +0.25 ms | ART10 closed at 200.76 ms | Same |
+| Every read +0.375 ms | ART10 closed at 212.76 ms | Same |
+| Every read +0.5 ms | Only eight opens before the collector abandoned the attempt | Same |
+| Every read +1 ms | First open still pending at publication, built-ins selected | Same |
+
+At +1 ms the native live-start assertion failed even after eight
+seconds. Stock, installed and trial firmware all started the stream
+and had 463 wakes, but stayed in GUI 1/5 instead of reaching shooting.
+At +0.5 ms all three reached shooting. This second missed load occurs
+during the directory scan after a timely mount. Neither delay measures
+the physical card. A late file cannot replace a bank already in use.
+
+**Matching the saved files.** With +0.5 ms per read during startup
+only, the installed `10f901fb` chose mask zero on the populated SDXC
+fixture. Selecting 3:2 and ART10 gave no CUSTOM 10 label. Both
+`P1010949.ORF` and `P1010949.JPG` retained the stock description
+despite MakerNote effect 20 and strength 2304. The 4032×2688 JPEG,
+centred RAW crop, allocation and original LUT checked out. This
+reproduces the observed symptoms through the guest file writer. The
+virtual encoder supplies lengths and interrupts, not sensor pixels.
+
+### Directory scan budget
+
+In an in-memory timing experiment on `f0931799`, changing the single
+comparison operand at `0x6EA73C0B` from 99,999 to 139,999 allowed
+collection for another 40,000 counter ticks. Task 82 checks elapsed
+time between file operations. This cannot interrupt a blocked call.
+MOV still decides once at through-start without waiting.
+
+| Extra delay per read | Budget | ART10 alone | Ten files |
+|---|---:|---|---|
+| 0.5 ms | 100,000 | Eight opens, no load | Four closes, no load |
+| 0.5 ms | 140,000 | Closed 229.76 ms, mask `0x200` | Last close 252.76 ms, mask `0x3FF` |
+| 0.625 ms | 140,000 | Closed 232.76 ms, mask `0x200` | Last close 257.79 ms, mask `0x3FF` |
+| 0.75 ms | 140,000 | Closed 242.76 ms, mask `0x200` | Ninth close 269.70 ms, mask zero |
+
+All eight boots reached shooting and passed allocation checks. At
++0.75 ms with ten files the reader discarded the whole attempt before
+through-start at 269.95 ms. There was no partial set of nine looks.
+`E085_SCAN_IMAGE` exercises both layouts at +0.5 ms and checks the
+ART10-only label and RAW + JPEG output after restoring normal timing.
+
+The packed `a9c09a33` passed the late FAT16 and SDXC mounts and the
+slow SDXC scan with ART10 alone and all ten files. The ART10-only
+replay checked CUSTOM 10 on the LCD and in both saved descriptions,
+effect 20, strength 2304, the centred 3:2 RAW crop, the 4032×2688
+JPEG, the LUT bytes and exFAT allocation. MAIN SHA-256:
+`335cdd5e7dd6e79449652fe9bde8cb6cec1af1625c07cdf0e1c7e05e4fa5f79f`.
+Restoring the old counter operand reproduced the entire decoded MAIN
+of `f0931799`. All other decoded blocks matched without edits.
+
+The virtual updater installed `a9c09a33` from the installed `10f901fb`
+and restored `10f901fb` from `a9c09a33`. Both runs reported `BURE_FUZAI`
+and `TYPE_FIRMUP_WRITE_OK`. All four flash blocks were identical to
+the requested image in both directions.
+
+Use the [Movie builder](#combined-standby-trial) with the same stock,
+toolchain and pinned mount spec. `--scan` also checks the reader offset,
+comparison and branch bytes before replacing the counter operand.
+
+```sh
+python3 -I tools/fetch.py e-p3
+python3 -I "research_notes/E-P3 live view/ten_movie.py" --scan builds/e-p3-v27-ten-scan.json
+../.pen-heavy-tools/heavy.sh python3 -I tools/make.py builds/e-p3-v27-ten-scan.json
+```
+
+### Bounded mount wait
+
+`a3c038a5` changes only operation 656 of 678. The first 90 ticks and
+the mounted path are unchanged. If the mount word is still zero, task
+82 yields for up to twelve ten-tick intervals. After a late mount it
+yields for another ten ticks for native scanning and checks again.
+An error, a lost mount or a bank already chosen by MOV prevents loading.
+MOV never waits for task 82. The original collector and all consumers
+are unchanged. Decoded MAIN SHA-256:
+`f8c9b35bfa06afa06e9e5a6cd95b7bfd95af62e8bccafaf59507913ef92289db`.
+
+The delayed-mount replay passed on `a3c038a5`, including the name
+and both Dramatic Tone curve pointers. The packed worker check covers
+all twelve possible wake intervals, no card, delay errors, removal and
+publication during the wait. All 55 look routes, 63 interruptions and
+both delayed payload controls passed. The worker executed all 43
+instructions (CRAP 11) and the checks caught 26/26 guest mutations.
+The full `tools/make.py` run passed 10/10 boot and updater checks and
+77/77 live-view checks. Its local `card/DCOLYMP/E0859999.BIN` matched
+the tested `build/ten-mount-trial.bin` byte for byte. A separate
+virtual install from `10f901fb` to `a3c038a5` and back gave
+`BURE_FUZAI`, `TYPE_FIRMUP_WRITE_OK` and exact flash contents in both
+directions. This intermediate build still misses ART10 during a slow
+scan and retains the Movie delay.
+
+Use stock E085 1.6, the pinned `builds/e-p3-v27-ten-native.json` and
+the MN10300 tools under `build/toolchain/bin`. The builder links just the
+worker in `research_notes/E-P3 SD looks/bank.S` with `WAIT_MOUNT`.
+It checks the parent, linked bytes, stock gap, overlap, repack and pin.
+
+```sh
+python3 -I tools/fetch.py e-p3
+python3 -I "research_notes/E-P3 live view/ten_mount.py" builds/e-p3-v27-ten-mount.json
+../.pen-heavy-tools/heavy.sh python3 -I tools/make.py builds/e-p3-v27-ten-mount.json
+../.pen-heavy-tools/heavy.sh env E085_MOUNT_IMAGE=build/ten-mount-trial.bin \
+  E085_SDXC_IMAGE=build/ten-mount-trial.bin build/node/bin/node \
+  --test --test-concurrency=1 --test-reporter=tap emulator/e085/late-look.test.mjs
+```
+
+#### Settings: bounded mount wait
+
+The installed reference `build/ramlcd.bin` is `10f901fb`. The local
+repack `build/ten-mount-trial.bin` is `a3c038a5`. Run the reports
+separately from the timing checks. The formatter changes the timing.
+
+```sh
+../.pen-heavy-tools/heavy.sh env PEN_CAMERA=../firmware/camera/pen_camera.py \
+  E085_SETTINGS_BASELINE=build/ramlcd.bin E085_MENU_IMAGE=build/ten-mount-trial.bin \
+  E085_TEN_IMAGE=build/ten-mount-trial.bin E085_TEN_BASELINE=1 \
+  build/node/bin/node --test --test-concurrency=1 --test-reporter=tap \
+  --test-name-pattern='Zebra settings match|all ten SD looks preserve' \
+  emulator/e085/custom-menu.test.mjs emulator/e085/mist-settings.test.mjs
+```
+
+Both replays passed. Without `LOOKS`, 16 paired checkpoints covered
+the six aid getters, MENU cancellation, committed values and restart.
+With ten files, 14 paired checkpoints covered Natural, an idle repeat,
+ART1–10, reversal and restart from flash without the RAM save. All
+60 reports had 616 rows. `pen_camera.py check` found no differences
+between builds, including unrelated settings. Within each build it
+checked the reviewed setup changes (410, 413, 580, 1012), Picture Mode
+(169), cursor rows (383, 426), variant (512), Diorama (153) and the
+English language reset (1012). Reversal and cancellation each had
+zero unexpected changes. The six private rows are outside the report.
+
+For the additional fallback check, leave the dial at its boot position.
+Changing from A to the default dial position on restart had restored
+Natural, so that run could not test a saved ART10 selection. Select
+ART10, take a shot, boot with the saved RAM banks to commit them, then
+boot twice from identical flash only. Remove just ART10 from the second
+virtual card. Both `10f901fb` and `a3c038a5` retained Picture Mode 109,
+aspect 1 and the emulator default IS 1. Across four full reports no
+setting changed in any column. The mask dropped from `0x3FF` to `0x1FF`
+and the two curve pointers reverted to `0x6E946064` and `0x6E945E64`.
+Keep IS OFF for camera checks.
+
 ### Movie standby on TRI-X 400
 
 On `10f901fb` without `LOOKS`, the owner reported a large drop in
@@ -95,14 +289,174 @@ must establish the selected Movie effect and displayed geometry before
 counting updates. An encoder stall after starting a recording is a
 separate observation.
 
-A first dial replay selected ART5 in A, then turned the dial to
-Movie. On both stock 1.6 and `10f901fb`, Picture Mode changed from
-104 to 7 and returned to 104 in A. The Movie sample therefore did
-not exercise TRI-X 400. Both images logged `0x25000B06` at
-`0x6E78B4E4` in Movie. This is the empty queue path in the routine
+The first dial replay selected ART5 in A, then used group 5 bit 1.
+The emulator called this Movie, but the captured LCD showed **iAUTO**
+and OK opened Live Guide. On both stock 1.6 and `10f901fb`, Picture
+Mode changed from 104 to 7 and returned to 104 in A. Discard this
+sample as Movie evidence. Both images logged `0x25000B06` at
+`0x6E78B4E4` on this path. This is the empty queue path in the routine
 at `0x6E78B4B1`. In A, over two seconds, stock completed 30 effect
 jobs with a 50 ms timer and `10f901fb` completed 120 with a zero
 timer. These counts do not establish the Movie preview rate.
+
+The LCD replay on `10f901fb` confirmed group 5 bit 4 opens the Movie
+screen (GUI 2/15, setting 36 = 76, movie camera symbol, Full HD).
+OK then UP showed Program Auto followed by A, S, M and the ART slots.
+Bits 2 and 3 opened the ART and Scene pickers. `dialSample` now maps
+Movie to bit 4 and iAUTO to bit 1.
+
+From a fresh Movie session, OK, UP, eight RIGHTs and OK selected
+Picture Mode 104, programme 83 and MOV effect 83. On stock 1.6,
+`10f901fb` and `a3c038a5`, the timer requested 470 ms. In two seconds
+MOV woke 120 times but the display buffer changed only five times.
+Natural showed 119–120 updates both before and after ART5. The
+`E085_MOVIE_IMAGE` replay in `emulator/e085/movie-standby.test.mjs`
+failed with `Movie standby frame loss` on `10f901fb` (483.88 ms
+longest gap). These are simulated buffer changes, not measured LCD fps.
+
+On Natural, the still aspect setting and its stored value survived entering Movie
+and returning to A at 3:2 and 21:9 on both modified images. Stock also
+preserved 3:2. The display register box stayed 640×480 in all three
+modes and cannot prove the crop. The live-view index routine at
+`0x6E89F620` selects index 2 (16:9) for Movie qualities 3 and 5, and
+index 0 (4:3) for 4, before consulting the still setting. Full HD
+ART5 returned 2. The physical framing still needs checking.
+
+#### Settings contract for Movie and the directory scan
+
+Compare against the installed `10f901fb`, from the same blank emulator
+settings and with identical inputs. Expect **no differences** between
+the two reports at any checkpoint, including the bank columns. On a
+slow scan only the active look, its output and the ready mask should
+change. Repeat the no-file MENU cancellation, all ten selections,
+reversal, restart and committed ART10 removal checks above.
+
+Confirm 21:9 (8) and 3:2 (2) in A through Live Control. Expect
+programme 4 and Picture Mode 2, then Movie programme 76 with Natural
+(2), 83 with ART5 (104), 83 after RIGHT then LEFT and OK, and 76
+after returning to Natural. The stored still aspect should survive
+every change, including the return to A. Full HD (quality 5) should
+select preview index 2 in both Movie programmes. A should return to
+index 7 or 1 respectively. Restart from the original flash pages
+without importing RAM should give the default aspect (1). This last
+step does not simulate a physical power-off save. IS should remain
+at the emulator default of 1 and the six private aid getters at zero.
+
+Before staging, run the paired checks on the verified local repack:
+
+```sh
+../.pen-heavy-tools/heavy.sh env PEN_CAMERA=../firmware/camera/pen_camera.py \
+  E085_SETTINGS_BASELINE=build/ramlcd.bin E085_MENU_IMAGE=build/ten-scan-trial.bin \
+  E085_TEN_IMAGE=build/ten-scan-trial.bin E085_TEN_BASELINE=1 \
+  E085_MOVIE_SETTINGS=build/ten-scan-trial.bin \
+  build/node/bin/node --test --test-concurrency=1 --test-reporter=tap \
+  --test-name-pattern='Zebra settings match|all ten SD looks preserve|Movie ART5 preserves' \
+  emulator/e085/custom-menu.test.mjs emulator/e085/mist-settings.test.mjs
+```
+
+All three checks passed on `a9c09a33` before staging. There were
+46 paired checkpoints (92 complete 616-row reports): 16 without
+`LOOKS`, 14 with ten files, two with a committed ART10 selection and
+14 in the two Movie sequences. All five columns matched `10f901fb`
+at every checkpoint. The expected menu transitions, MENU cancellation,
+reversal, fallback and restart checks passed. The six private getters
+were checked outside the reports. Full HD selected index 2 for both
+Natural and TRI-X 400. The previous 3:2 or 21:9 crop returned in A.
+
+**Preview table check.** The first staging run stopped after 45
+passing replays. The PRO-MIST replay checked the previous digest of
+the full 29-entry timer table. Reconstructing the two tables from stock
+and the declared edits showed that only entry 14 (effect 83) differed.
+`checkPreviewTable` verifies the full 42-byte guard, substitutes the
+old pointer in a private copy and checks the whole original digest.
+The separate Movie replays require the new timer behaviour. The
+firmware and the settings comparison inputs did not change.
+
+#### Targeted quality checks
+
+The guest checks caught all 50 targeted mutations: 26 in the mount
+worker, eight in the collection limit and 16 in the Movie timer guard.
+The deadline test sets elapsed time to 139,999 ticks at the last close
+and expects all ten slots. At 140,000 ticks it expects complete
+fallback. It exercises each interruption at open, read and close
+across seven slot positions. The tests caught changes of one tick in
+either direction, including across the 30-bit counter wrap.
+
+The builder checks caught 12 mount, 12 Movie, nine deadline and five
+pin-selection mutations. The final camera-fault gate checks caught
+eight mutations, and the full-bank selector caught nine. All 20 Python
+gate tests passed. No survivors in these runs. The largest measured
+CRAP scores here were 11 for the guest worker, 7.18 for the Movie
+builder, 16 for the camera-fault gate and 7.01 (rounded up) for the
+reader interruption checks. The three SDXC host checks passed,
+including byte identity against the prepared files. They caught
+30 fixture and 17 trial-file mutations, with no survivors.
+
+#### Combined standby trial
+
+Use the stock 1.6 archive, the MN10300 toolchain under `build/toolchain/bin`
+and the pinned `builds/e-p3-v27-ten-mount.json` (spec SHA-256
+`d21c14475fedd84c7c72d1ea53205cf5ef62cabe62a28666c53363466f50a659`).
+The builder checks the parent, stock, assembly digest, original table
+entry, free space, overlaps, repack and updater pin.
+
+```sh
+python3 -I tools/fetch.py e-p3
+python3 -I "research_notes/E-P3 live view/ten_movie.py" builds/e-p3-v27-ten-movie.json
+../.pen-heavy-tools/heavy.sh python3 -I tools/make.py builds/e-p3-v27-ten-movie.json
+```
+
+Decoded MAIN SHA-256:
+`76a2d0caeaa893ff71734ed1712bf8810deab3121158df90331cf55709d78268`.
+Compared with `a3c038a5`, only the 4-byte effect 83 table entry at
+`0x6E9E370C` and the 42-byte guard at `0x6EA77700` differ. The guard
+requires the MOV return address `0x6E89D1D4`, GUI 2/15 and zero at
+`0x60605DE8`. Other calls use the original `0x6E8A18ED` branch.
+Only standby takes the zero-delay return, bypassing the second delay
+table. The image processing job still runs.
+
+On `f0931799`, the same two-second replay saw 120 updates on Natural,
+120 on ART5 and 119 back on Natural. All 120 ART5 jobs returned zero.
+The longest ART5 gap was 16.91 ms. The isolated `movie-timer.test.mjs`
+exercises the real timer with three quality values and both setting
+values, alternate callers, neighbouring GUI states and nonzero flags.
+It substitutes the setting read, so it does not establish the state
+during real recording. All 11 guard instructions ran (CRAP 4). A
+mutant skipped the stock quality halfword conversion. Adding an input
+with nonzero upper bits caught it. Final result: 16/16 caught.
+
+The three virtual card layouts used the [exact trial files](#files-prepared-for-the-combined-camera-trial).
+The manifest and all ten file hashes matched. With the first read
+delayed by 80 ms and just ART10 present, the label and both saved
+descriptions were CUSTOM 10. All ten files gave the same result for
+ART10. Removing ART10 cleared the label and restored both original
+curve pointers and the stock descriptions. The reader selected masks
+`0x200`, `0x3FF` and `0x1FF` respectively. The loaded names, parameters,
+curves and flagged vignette tables matched their files. The three
+RAW + JPEG pairs passed the file, MakerNote and description checks.
+
+`f0931799` matched the installed `10f901fb` at 32 paired settings
+checkpoints: 16 without `LOOKS`, 14 with ten slots and two with ART10
+committed to flash (ten files versus nine). All 64 reports had 616 rows.
+The six private getters, reviewed transitions, MENU cancellation,
+reversal, restart and fallback checks passed. Run the [bounded mount
+settings command](#settings-bounded-mount-wait) with both trial paths
+set to `build/ten-movie-trial.bin`. This comparison covers still
+settings. The Movie programme comparison runs separately.
+
+The separate `E085_MOVIE_SETTINGS=build/ten-movie-trial.bin` replay
+against `build/ramlcd.bin` passed 14 paired checkpoints (28 full
+reports) across 21:9 and 3:2. The Movie cursor is row 426, not the
+still cursor 383. With each still crop confirmed in Live Control,
+Natural and ART5 both used Full HD index 2. Returning to A restored
+the original preview index and still setting. Selecting the next
+programme and reversing it before OK kept ART5. This is a reversal,
+not MENU cancellation: MENU on the Movie row entered the menu with
+the new programme already selected on the installed image. The
+separate shooting-aid checks exercise actual MENU cancellation.
+Virtual installation between `10f901fb` and `f0931799` passed in each
+direction. Both cold starts reached stage 2 on both cores with no
+refused device accesses and no stabiliser controller transactions.
 
 ### Both enabled labels absent
 

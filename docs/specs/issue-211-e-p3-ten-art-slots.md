@@ -53,12 +53,94 @@ active directory. The ready mask for all ten files is `0x3FF`.
 
 | Spec | Firmware SHA-256 | State |
 |---|---|---|
-| `builds/e-p3-v27-ten-native.json` | `9f615516c8f720e74eac2f66eb1eafc786cbac49ef155b4230b3763bcf289f0f` | Verified on the E-P3 card without `LOOKS`. Passed the firmware gate, post-shot timeout and controlled 21:9 redraw checks. Camera installation and test pending. |
+| `builds/e-p3-v27-ten-native.json` | `10f901fb9b2edca8d1f2b6241813828c6c08a90494fab751891d4c088692972b` | Built and staged locally with the stock RAM palette. Both missing-label checks and the full firmware gate passed. Camera test pending. |
+| `builds/e-p3-v27-ten-native.json` at `b9d46e0` | `9f615516c8f720e74eac2f66eb1eafc786cbac49ef155b4230b3763bcf289f0f` | Superseded on-camera trial without `LOOKS`. Both labels absent despite both switches being on. |
 | `builds/e-p3-v27-ten-native.json` at `c3c846c` | `e8cd7464036b393ec98955e6a94c0114cb7cd8ad5f21881c66827fecaa7827d3` | Superseded. Failed the post-shot and controlled 21:9 checks. |
 | `builds/e-p3-v27-ten-native.json` at `3d85524` | `cdeb06eb79930c5d50f46834a751115594af7be117a0297db1b9627a1945c5c1` | Superseded. Rejected by the M-mode timing check. |
 | `builds/e-p3-v27-ten-position.json` | `42ff492d3be0972fc2f0197577e4c8514d05f18df945f0d035b89ce0e8cd3683` | Camera stable. Focus meter, peaking alignment and Face Priority passed. Film name blinks at 21:9 and both labels remain after the shooting icons fade. SD looks pending. |
 | `builds/e-p3-v27-ten-count.json` | `7d67e18a563ea34c76b31ba8ac91b9e1862cf8886ff085699b1bc4a8b1dbdec8` | Earlier camera trial without LOOKS: ART instability and displaced peaking after aspect changes. |
 | `builds/e-p3-v27-ten.json` | `60adc1fca9e1afd7a30f9878a135e52b275365c2108cdb55d73353b547790ad0` | Emulator passed. Superseded (`89776df`), 1.H controls. |
+
+### Both enabled labels absent
+
+On `9f615516` the owner could see neither label, so the blink and
+timeout checks could not be completed. With normal emulator readback
+both appeared. Two new checks reproduce their disappearance:
+
+* `E085_WRITE_ONLY_PALETTE` in `emulator/e085/native-labels.test.mjs`
+  returns zero for CPU reads of the P8 palette only. LCD composition
+  still sees the actual writes. On `9f615516` the 100% and LEICA M
+  crops each had one tone, the scene alone.
+* `E085_POSITION_MAIN` in `emulator/e085/overlay-abi.test.mjs` runs
+  the decoded MOV and DISPLAY code with a valid stock upload record
+  and stale palette registers. `9f615516` drew zero pixels for both
+  ORANGE & TEAL and 100%.
+
+This is a controlled reproduction. The physical readback is unknown.
+Stock DISPLAY saves the record pointer at `(sp)` at `0x6E890479`.
+When an upload is due, `0x6E89066F` copies 256 words from offset 1124
+to `0x9A900400`. The new hook takes the same pointer from `(16,sp)`
+after allocating its frame. It checks entries 248–253 in that record
+and uses its counter shades, even on flips with no upload. It only
+writes the six LCD entries. The stock record stays intact.
+
+The expected settings difference from `42ff492d` is zero at every
+paired checkpoint below, including cancellation, restart and all ten
+slots. No settings should change on the 21:9 shot, timeout or wake.
+
+Use the [full-resolution build commands](#full-resolution-battery--and-film-name)
+here for `10f901fb` or at `b9d46e0` for the camera trial. The new
+spec SHA-256 is `12f8a71fe380a8a1b3946057ddaf2ca380efcbfc3a2bae29a744fcc307a99dd9`.
+Decoded MAIN is `afa7a5cc2d1c16d34b6cda9de08b1138bd71b80b81877cab1f125f1cb60c584e`.
+Only operations 517 and 676 of 678 changed. The 3,993-byte MOV overlay
+differs by one byte at `0x6EA6D7F2`, the displacement of the call to
+`prepare_labels`. The DISPLAY code is 1,663 bytes. All other MAIN
+bytes outside these two regions matched the camera trial.
+
+For the isolated reproduction, `E085_POSITION_MAIN` takes decoded
+block zero. `E085_WRITE_ONLY_PALETTE` takes the complete updater.
+Both are mandatory in `tools/make.py` for new combined builds.
+
+```sh
+E085_POSITION_MAIN=build/ramlcd-main.bin build/node/bin/node --test \
+  --test-name-pattern='E085 native OSD: both labels' emulator/e085/overlay-abi.test.mjs
+E085_WRITE_ONLY_PALETTE=build/ramlcd.bin build/node/bin/node --test \
+  emulator/e085/native-labels.test.mjs
+```
+
+On `10f901fb` the decoded check found 3,015 film pixels and 1,337
+battery pixels on each buffer. It checked all six shades against the
+stock record, changed the last source shade between flips and verified
+withdrawal on timeout. An occupied final entry prevented all six writes.
+The stock palette record remained byte-identical after both draws.
+
+The complete updater passed the write-only palette test, the normal
+LCD comparison, the 21:9 redraw and post-shot timeout checks. The
+M-mode test compared the entire zero-delay opening with stock at
++1.75 ms. With five aids enabled the emulator counted 1,679 frame
+changes and 4,716 commands over 28 sampled seconds. The longest gap
+was 20.67 ms. `tools/make.py` passed 46 distinct firmware replays
+without skips, 10/10 boot and updater checks and 77/77 live-view
+checks. The staged 46,596,160-byte updater matched the settings-tested
+repack byte for byte.
+
+The [ten trial files](#files-prepared-for-the-combined-camera-trial)
+matched their pinned manifest. On `10f901fb` the virtual reader
+selected the expected curves, gains, parameters and names with ART10
+alone (`0x200`), all ten files (`0x3FF`) and ART1–9 (`0x1FF`).
+After each boot, with CPU palette reads forced to zero, CUSTOM 10
+appeared on normal and histogram INFO, disappeared on clean INFO
+and returned on normal INFO when its file was present. Without
+ART10 there was no label on any of those screens.
+
+The builder and font checks caught 28/28 targeted mutations, LCD and
+integrity checks 28/28, replay selection 20/20 and timing 10/10. All
+20 Python gate tests passed. One initial substitution of `record + 1124`
+only changed a comment, so it could not affect execution. The corrected
+mutation targets the address calculation and checks that the linked
+image changes. All 58 executable guest mutations were caught. Maximum
+guest CRAP was 24.02 in `publish_labels` at 96.6% instruction coverage.
+`colours` had full instruction coverage and CRAP 6.
 
 ### ORANGE & TEAL at 21:9 and post-shot idle
 
@@ -302,7 +384,7 @@ for JavaScript. No function exceeded 30.
 
 #### Settings: full-resolution labels versus the installed build
 
-`9f615516`, `e8cd7464` and `cdeb06eb` each matched `42ff492d` at all 30 paired
+`10f901fb`, `9f615516`, `e8cd7464` and `cdeb06eb` each matched `42ff492d` at all 30 paired
 checkpoints. For each comparison the reader checked all five values
 in 616 rows on 60 reports. Getters 7040–7045
 also matched. Without `LOOKS` the 16 pairs covered switching the aids
@@ -313,19 +395,19 @@ from flash. Each build selected mask `0x3FF` on both boots. The
 remained the same. The LCD tests run separately because printing a
 report changes emulator timing.
 
-For `9f615516` a separate run of the 21:9 ORANGE & TEAL sequence
+For `10f901fb` and `9f615516` separate runs of the 21:9 ORANGE & TEAL sequence
 added three pairs: before the shot, after the InfoOff timeout and
 after HALF wake. Each used the guest formatter at `0x6E8568E5` and
 `pen_camera.py snapshot e-p3`. All 616 rows matched across builds
 and stayed unchanged across those three points within each build.
 Picture Mode was 102 and Image Aspect was 8. Getters 7040–7045
 returned `1, 0, 1, 0, 0, 0` throughout. Together the runs compared
-66 complete reports at 33 paired checkpoints.
+66 complete reports at 33 paired checkpoints per candidate.
 
 ```sh
 export PEN_CAMERA=../firmware/camera/pen_camera.py
 export E085_SETTINGS_BASELINE=build/e-p3-v27-ten-position/card/DCOLYMP/E0859999.BIN
-candidate=build/follow.bin  # local repack matching the 9f615516 firmware hash above
+candidate=build/ramlcd.bin  # local repack matching the 10f901fb firmware hash above
 E085_MENU_IMAGE="$candidate" E085_TEN_BASELINE=1 E085_TEN_IMAGE="$candidate" \
   build/node/bin/node --test --test-concurrency=1 --test-reporter=tap \
   --test-name-pattern='Zebra settings match|all ten SD looks preserve' \

@@ -1268,9 +1268,14 @@ function nativeCanvas() {
   st32(reg + 8, 0xae4dae00);
   st32(reg + 12, first);
   st32(reg - 16, 15);
+  // DISPLAY saves the current upload record at (sp) before any flips.
+  const record = 0x60605294, colours = record + 1124;
   const palette = [0xf8080cb, 0xf808099, 0xf80804d, 0xf808000, 0x8808000, 0x4808000];
   for (const [i, v] of palette.entries()) {
-    st32(0x9a900400 + 4 * [4, 5, 6, 16, 17, 18][i], v);
+    const offset = 4 * [4, 5, 6, 16, 17, 18][i];
+    st32(colours + offset, v);
+    st32(colours + 4 * (248 + i), 0x808001);
+    st32(0x9a900400 + offset, v);
     st32(0x9a9007e0 + i * 4, 0x808001);
   }
   st16(source, 512);
@@ -1284,6 +1289,7 @@ function nativeCanvas() {
     if (plane) assert.ok(!bytes(plane, size).some(Boolean), 'text on doubled layer');
   };
   const publish = () => {
+    st32(stack, record);
     const regs = [0, 0, 32, 33, 0, 0, 66, 77];
     regs[MDR] = 0x12345678;
     st32(0x6034cbe8, 0x18273645);
@@ -1292,7 +1298,7 @@ function nativeCanvas() {
       [stack, 0x12345678, 0x18273645, 32, 33, 66, 77]);
     return Array.from({ length: 6 }, (_, i) => ld32(0x9a9007e0 + i * 4));
   };
-  return { first, second, draw, publish, table, palette };
+  return { first, second, draw, publish, table, palette, colours };
 }
 
 function tile(base, x, y, width, height) {
@@ -1305,6 +1311,33 @@ function nativeLCD(base, colours) {
 }
 
 const osdTests = positionedMain && readFileSync(positionedMain)[0x28f26d] === 0xdc;
+if (osdTests) test('E085 native OSD: both labels use the current upload even with stale palette registers', () => {
+  const { first, second, draw, publish, palette, colours } = nativeCanvas();
+  st32(0xaea71900, 0xaea71a00);
+  draw(102, 1, 1);
+  const stock = bytes(colours, 1024);
+  for (const address of [first, second]) {
+    st32(reg + 12, address);
+    dbgWrite(0x9a900400, Buffer.alloc(1024));
+    const actual = publish();
+    const counts = [tile(address, 12, 377, 172, 28), tile(address, 24, 55, 72, 28)]
+      .map(buf => buf.filter(v => v >= 248 && v <= 253).length);
+    assert.deepEqual(counts, [3015, 1337], 'ORANGE & TEAL and 100%');
+    assert.deepEqual(actual, palette);
+    assert.ok(bytes(colours, 1024).equals(stock));
+  }
+  st32(colours + 4 * 18, 0x5808000);
+  assert.deepEqual(publish(), [...palette.slice(0, 5), 0x5808000]);
+  st32(0x6067ca54, 1);
+  assert.deepEqual(publish(), Array(6).fill(0x808001));
+  // The last entry alone can be in use. No partial upload is safe,
+  // even when the controller echoes six apparently free entries.
+  st32(0x6067ca54, 0);
+  st32(colours + 4 * 253, 0xf123456);
+  assert.deepEqual(publish(), Array(6).fill(0x808001));
+  assert.equal(bytes(0x6ea7501c, 1)[0], 0);
+});
+
 if (positionedMain) test('E085: blank shooting OSD withdraws both labels without a new INFO state', () => {
   const { first, second, palette, publish } = nativeCanvas();
   st32(0xaea71900, 0xaea71a00);
@@ -1381,7 +1414,7 @@ if (positionedMain) test('E085: 21:9 ORANGE & TEAL ignores redraws outside its s
 });
 
 if (osdTests) test('E085 native OSD: counter values, independent switches and stock priority on both buffers', () => {
-  const { first, second, draw, publish, table, palette } = nativeCanvas();
+  const { first, second, draw, publish, table, palette, colours } = nativeCanvas();
   dbgWrite(table, Buffer.from('W'.repeat(16)));
   const battery = base => tile(base, 24, 55, 72, 28);
   const film = base => tile(base, 12, 364, 172, 54);
@@ -1442,10 +1475,12 @@ if (osdTests) test('E085 native OSD: counter values, independent switches and st
   st32(reg + 12, second);
   publish();
   assert.ok(clear(battery(second)) && clear(film(second)));
+  st32(colours + 248 * 4, 0x0f123456);
   st32(0x9a9007e0, 0x0f123456);
   draw(100, 1, 1);
   assert.equal(publish()[0], 0x0f123456);
   assert.ok(clear(battery(second)) && clear(film(second)), 'occupied palette');
+  st32(colours + 248 * 4, 0x808001);
   st32(0x9a9007e0, 0x808001);
   st32(reg + 8, 0xdeadbeef);
   publish();

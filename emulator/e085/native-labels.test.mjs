@@ -7,6 +7,7 @@ import { checkFilmRow } from './overlay.mjs';
 import { checkBattery } from './percentage.mjs';
 
 const image = process.env.E085_NATIVE_LABELS;
+const noReadback = process.env.E085_WRITE_ONLY_PALETTE;
 
 function crop(rgb, left, top, width, height) {
   const rows = [];
@@ -17,9 +18,15 @@ function crop(rgb, left, top, width, height) {
   return Buffer.concat(rows);
 }
 
-if (image) test('E085: Battery % and Film name have native resolution and shaded edges', async () => {
-  const lab = await openLab(image);
+async function checkLabels(file, writeOnly) {
+  const lab = await openLab(file);
   const { e } = lab;
+  // Keep the real writes for LCD composition. Only CPU reads of the
+  // P8 palette lose their echo. This models a possible hardware limit.
+  if (writeOnly) {
+    const read = e.mmioRead.bind(e);
+    e.mmioRead = (a, w, dbg) => !dbg && a >= 0x9a900400 && a < 0x9a900800 ? 0 : read(a, w, dbg);
+  }
   e.unhook(A.battCheck);
   e.adc[0] = 745;
   assert.equal(runStart(lab).stop, 'labtime');
@@ -29,6 +36,12 @@ if (image) test('E085: Battery % and Film name have native resolution and shaded
   for (const key of 'OK UP RIGHT RIGHT RIGHT RIGHT RIGHT OK'.split(' ')) press(lab, key);
   const snap = capture(lab);
   assert.deepEqual([snap.guiState, snap.picture, e.r32(0x6ea75004) >>> 24], [3, 100, 100]);
+  if (writeOnly) {
+    const counter = 0x9a900410;
+    assert.ok(e.store.get(counter), 'missing stock counter colour');
+    assert.equal(e.mmioRead(counter, 4, false), 0);
+    assert.equal(e.mmioRead(counter, 4, true), e.store.get(counter));
+  }
   const { rgb } = display(e, snap.pixels);
   if (process.env.E085_LCD_RGB) writeFileSync(process.env.E085_LCD_RGB, rgb);
   const battery = crop(rgb, 24, 55, 72, 28);
@@ -55,4 +68,9 @@ if (image) test('E085: Battery % and Film name have native resolution and shaded
       assert.ok(crop(lcd.rgb, 12, 377, 172, 28).equals(film));
     }
   }
-});
+}
+
+if (image) test('E085: Battery % and Film name have native resolution and shaded edges',
+  () => checkLabels(image, false));
+if (noReadback) test('E085: both enabled labels remain visible without LCD palette readback',
+  () => checkLabels(noReadback, true));

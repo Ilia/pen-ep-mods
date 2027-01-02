@@ -11,7 +11,7 @@ from custom_rows import checked
 from native_font import glyphs
 
 PARENT = "d0f3d2e10a8cb98ef749ba0edd964d56fe8c9652a4b449b386c596486be724f1"
-PIN = "9f615516c8f720e74eac2f66eb1eafc786cbac49ef155b4230b3763bcf289f0f"
+PIN = "10f901fb9b2edca8d1f2b6241813828c6c08a90494fab751891d4c088692972b"
 COMMIT, OSD = 0x6E89068D, 0x6EA77020
 
 
@@ -29,7 +29,7 @@ def combine(main, resources):
     for address, data in tables.items():
         ops.append(gap(address, data, "E085 shaded glyph columns for the shooting OSD"))
     ops.append(gap(0x6EA75030, bytes(12), "Tile keys, OSD ownership and palette state"))
-    ops.append(gap(OSD, display, "Follow the stock InfoOff timer and check only the displayed name rows"))
+    ops.append(gap(OSD, display, "Use the stock RAM palette for both labels and follow the InfoOff timer"))
     ops.append(checked(main, COMMIT, bytes.fromhex("fca4e8cb3460"), pack("<BiB", 0xDC, OSD - COMMIT, 0xCB),
                        "Apply labels after the stock palette upload"))
     check_ranges(ops)
@@ -50,7 +50,7 @@ def build():
     if sha256(image).hexdigest() != PIN:
         raise ValueError("unexpected native label image")
     return dict(name="e-p3-v27-ten-native", stock=name, stock_sha256=digest,
-                description="#211 E-P3 BODY 2.7: full-resolution Battery % and Film name follow shooting icons; narrower one-line redraw.",
+                description="#211 E-P3 BODY 2.7: full-resolution Battery % and Film name use the stock RAM palette without LCD readback.",
                 ops=ops, sha256=PIN)
 
 

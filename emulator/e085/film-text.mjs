@@ -82,7 +82,7 @@ function lcdRevision(e) {
   const count = digest(4049) === '6e9ffed95472ce3b4045cf974405a32413cd3da538f2c9127bb99422c752b0a9'
     || digest(4044) === '15c8d8797ac8104070083cbda5896b20adcca1221dfb8e670f60a0990053acc1'
     || digest(4030) === '9faf220e12aaf38caa1cf27f2899a8500e3d49f7d148ce1d7149ccca0a7bc006';
-  const native = digest(3993) === 'ec45868cd294dea0bc679ca8319728a2788fbffda8ba03711539ca192d487332';
+  const native = digest(3993) === '71feab4ce64d3c13c6fe25cc4d6a4ee7e07a62296259ad91142f1d16d66e7aab';
   if (native || count || digest(3998) === 'efbeaa5243d11a11ed5cf99a88895d373212171a6fba05834ed45d2ef988b5f9') {
     assert.equal(Buffer.from(e.rd(0x6f013471, 7)).toString('hex'), 'dd8fa9a5fff028', 'MF bracket call');
     assert.equal(Buffer.from(e.rd(0x6e8904be, 5)).toString('hex'), 'dca2d91d00', 'MF layer branch');

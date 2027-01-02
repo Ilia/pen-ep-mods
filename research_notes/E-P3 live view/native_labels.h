@@ -133,15 +133,16 @@ static OSD int paint(volatile word *row, const word *tile, unsigned width, unsig
     return tile != 0;
 }
 
-static OSD int colours(int enable)
+/* DISPLAY uploads 256 words from record + 1124 at 0x6e89066f.
+   Treat the LCD palette as write-only, even on a flip with no upload.
+   Never change the stock copy or borrow entries in use by the GUI. */
+static OSD int colours(const volatile word *palette, int enable)
 {
     volatile word *tail = (volatile word *)0x9a9007e0;
-    for (unsigned i = 0; i < 6; i++) {
-        word native = W(0x9a900400 + 4 * (i < 3 ? i + 4 : i + 13));
-        if (tail[i] != 0x808001 && !(STATE.coloured && tail[i] == native)) return 0;
-    }
     for (unsigned i = 0; i < 6; i++)
-        tail[i] = enable ? W(0x9a900400 + 4 * (i < 3 ? i + 4 : i + 13)) : 0x808001;
+        if (palette[248 + i] != 0x808001) return 0;
+    for (unsigned i = 0; i < 6; i++)
+        tail[i] = enable ? palette[i < 3 ? i + 4 : i + 13] : 0x808001;
     STATE.coloured = enable;
     return 1;
 }
@@ -159,14 +160,15 @@ static OSD void paint_name(word layers, word address, const word *tile, int wrap
     paint(row + inset * (OSD_PITCH / 4), tile ? tile + inset * 43 : 0, 43, height);
 }
 
-OSD void publish_labels(void)
+OSD void publish_labels(const volatile byte *record)
 {
+    const volatile word *palette = (const volatile word *)(record + 1124);
     word layers = W(0x9a900030), address = lcd_address(0x9a90004c);
     word plane = lcd_address(0x9a900040);
     unsigned i = plane == BACK, buffer = address == 0xae457a00;
     percent_visible = 0;
     if (!(layers & 1) || (!buffer && address != 0xae3d4600)) {
-        if (STATE.coloured) colours(0);
+        if (STATE.coloured) colours(palette, 0);
         return;
     }
     /* The shooting icons time out without changing the INFO layout.
@@ -178,7 +180,7 @@ OSD void publish_labels(void)
     unsigned dirty = STATE.dirty[buffer];
     unsigned update = want | dirty;
     if (!update && !STATE.coloured) return;
-    if (!colours(want != 0)) return;
+    if (!colours(palette, want != 0)) return;
     struct tiles *tiles = TILES(i);
     if (update & 1) {
         int show = (want & 1) && !blocked(layers, 24, 55, 72, 28);

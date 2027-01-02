@@ -136,6 +136,8 @@ labels_active:
 	add -16,sp
 	mov mdr,d0
 	mov d0,(12,sp)
+	/* DISPLAY saved the palette upload record at its original (sp). */
+	mov (16,sp),d0
 	call _publish_labels,[],0
 	mov (12,sp),d0
 	mov d0,mdr

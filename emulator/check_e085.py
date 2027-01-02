@@ -161,6 +161,7 @@ def check_camera_faults(main: bytes, image: Path) -> None:
     native = digest != "42ff492d3be0972fc2f0197577e4c8514d05f18df945f0d035b89ce0e8cd3683"
     # The first native text build predates the 21:9 and idle reports.
     follow_icons = native and digest != "e8cd7464036b393ec98955e6a94c0114cb7cd8ad5f21881c66827fecaa7827d3"
+    ram_palette = follow_icons and digest != "9f615516c8f720e74eac2f66eb1eafc786cbac49ef155b4230b3763bcf289f0f"
     with tempfile.NamedTemporaryFile(dir=ROOT / "build") as data:
         data.write(main)
         data.flush()
@@ -187,6 +188,10 @@ def check_camera_faults(main: bytes, image: Path) -> None:
             run_replays(Path(data.name), "E085_POSITION_MAIN", {
                 "overlay-abi.test.mjs": "E085: blank shooting OSD withdraws both labels without a new INFO state",
             })
+        if ram_palette:
+            run_replays(Path(data.name), "E085_POSITION_MAIN", {
+                "overlay-abi.test.mjs": "E085 native OSD: both labels use the current upload even with stale palette registers",
+            })
     run_replays(image, "E085_ART_TRIAL_IMAGE", {
         "actions.test.mjs": "E085: ART, Image Aspect and shutter review with all five aids",
     })
@@ -197,6 +202,10 @@ def check_camera_faults(main: bytes, image: Path) -> None:
     if follow_icons:
         run_replays(image, "E085_LABEL_TRIAL", {
             "actions.test.mjs": "E085: ORANGE & TEAL at 21:9 follows the shooting icons through review",
+        })
+    if ram_palette:
+        run_replays(image, "E085_WRITE_ONLY_PALETTE", {
+            "native-labels.test.mjs": "E085: both enabled labels remain visible without LCD palette readback",
         })
 
 

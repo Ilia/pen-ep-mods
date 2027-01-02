@@ -45,11 +45,16 @@ class Reports(unittest.TestCase):
                 gate.check_camera_faults(main, image)
                 native = calls.copy()
                 calls.clear()
+                digest.return_value.hexdigest.return_value = "9f615516c8f720e74eac2f66eb1eafc786cbac49ef155b4230b3763bcf289f0f"
+                gate.check_camera_faults(main, image)
+                on_camera = calls.copy()
+                calls.clear()
                 digest.return_value.hexdigest.return_value = "unknown"
                 gate.check_camera_faults(main, image)
-            self.assertEqual((len(previous), len(native), len(calls)), (6, 9, 12))
-            self.assertEqual(previous, calls[:5] + [calls[9]])
-            self.assertEqual(native, calls[:7] + calls[9:11])
+            self.assertEqual((len(previous), len(native), len(calls)), (6, 9, 14))
+            self.assertEqual(on_camera, calls[:9] + calls[10:13])
+            self.assertEqual(previous, calls[:5] + [calls[10]])
+            self.assertEqual(native, calls[:7] + calls[10:12])
             self.assertEqual([name for _, _, name in calls], [
                 "E085: peaking follows the positioned TFT image through all nine aspects",
                 "E085: portrait padding cannot close the focus frame",
@@ -60,15 +65,17 @@ class Reports(unittest.TestCase):
                 "E085 native OSD: all ten built-ins and SD names match the LCD beside the histogram",
                 "E085: 21:9 ORANGE & TEAL ignores redraws outside its single line",
                 "E085: blank shooting OSD withdraws both labels without a new INFO state",
+                "E085 native OSD: both labels use the current upload even with stale palette registers",
                 "E085: ART, Image Aspect and shutter review with all five aids",
                 "E085: Battery % and Film name have native resolution and shaded edges",
                 "E085: ORANGE & TEAL at 21:9 follows the shooting icons through review",
+                "E085: both enabled labels remain visible without LCD palette readback",
             ])
             packed = sha256(b"packed").hexdigest()
             self.assertEqual([(var, data) for var, data, _ in calls],
-                             [("E085_POSITION_MAIN", sha256(main).hexdigest())] * 9
+                             [("E085_POSITION_MAIN", sha256(main).hexdigest())] * 10
                              + [("E085_ART_TRIAL_IMAGE", packed), ("E085_NATIVE_LABELS", packed),
-                                ("E085_LABEL_TRIAL", packed)])
+                                 ("E085_LABEL_TRIAL", packed), ("E085_WRITE_ONLY_PALETTE", packed)])
 
     def test_stabiliser_hooks_cannot_be_mixed_with_a_fixed_bypass(self):
         stock = bytearray(0x280000)

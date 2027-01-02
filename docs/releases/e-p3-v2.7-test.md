@@ -2,12 +2,16 @@
 
 ## Grouped camera trials
 
-**Next trial: BODY 2.7, `9f615516`** with [full-resolution labels and the shooting icon timeout](../specs/issue-211-e-p3-ten-art-slots.md#orange--teal-at-219-and-post-shot-idle).
-The E-P3 card now holds the verified `9f615516` updater without `LOOKS`.
-The previous build `42ff492d` also displays 2.7. Keep IS OFF, English
-and RAW + JPEG.
+**Next trial: BODY 2.7, `10f901fb`.** This build [uses the camera's in-memory colours](../specs/issue-211-e-p3-ten-art-slots.md#both-enabled-labels-absent).
+Start without `LOOKS`. Keep IS OFF, English and RAW + JPEG.
 
-1. **Lettering:** Turn on Battery % and Film name. At 21:9 select
+**Check visibility first.** On `9f615516` neither label appeared with
+both enabled. Both builds display 2.7. On normal INFO with the mode
+letter visible, select **LEICA M** and enable Battery % and Film name.
+If either is missing, skip the blink and timeout checks. Note which
+label is missing and whether the stock battery icon is visible.
+
+1. **Lettering:** At 21:9 select
    **ORANGE & TEAL**. Compare both labels with the remaining shots
    on a light and a dark subject. Look for smooth curves, a thin dark
    edge and a transparent background.
@@ -46,8 +50,8 @@ save. Note the last action, file name and which looks were present.
 
 ### Evidence for the next trial
 
-**Camera results:** Both Fn buttons, Zebra, peaking levels, peaking
-colours, Battery % and Film name work. On `42ff492d` the owner confirmed
+**Camera results before `9f615516`:** Both Fn buttons, Zebra, peaking levels,
+peaking colours, Battery % and Film name worked. On `42ff492d` the owner confirmed
 that Focus meter works, peaking stays aligned after Image Aspect changes
 and Face Priority switches off in MF and returns in AF. The owner also
 confirmed the camera is now stable.
@@ -60,27 +64,35 @@ If ART becomes unstable, note the slot, elapsed time, last action and
 whether only the picture stops or the buttons stop responding too.
 If it recovers, note roughly how long that takes.
 
-**Checked on the computer, not on a camera:** On `42ff492d` the native
+**Checked on the computer, not on a camera:** With LCD palette reads
+forced to zero, `9f615516` showed only the scene in both label areas.
+The decoded display check also found zero lettering pixels. `10f901fb`
+passed both checks, including 3,015 ORANGE & TEAL pixels and 1,337
+battery pixels on each LCD buffer. This models one cause of the
+missing labels. We cannot measure the camera's palette readback in
+the emulator.
+
+On `42ff492d` the native
 label test found doubled pixels and only three tones including the scene.
 After review, both `42ff492d` and `e8cd7464` kept the labels after
 the native mode tile cleared. On `9f615516` both labels cleared
 together about 100 ms before the mode tile. Both showed seven tones
 and matched pixel for pixel on normal INFO, after HALF wake and on
 histogram INFO. A simulated stock redraw outside the
-name made ORANGE & TEAL vanish on both earlier builds. The new one
+name made ORANGE & TEAL vanish on both earlier builds. `10f901fb`
 kept the name steady on all three GUI layers and respected overlapping
 icons. The emulator did not reproduce the spontaneous blink, so the
 physical 21:9 check is still needed.
 
-`9f615516` [matched the installed settings](../specs/issue-211-e-p3-ten-art-slots.md#settings-full-resolution-labels-versus-the-installed-build)
+`10f901fb` and `9f615516` each [matched the settings on `42ff492d`](../specs/issue-211-e-p3-ten-art-slots.md#settings-full-resolution-labels-versus-the-installed-build)
 at all 33 paired checkpoints, including the shot, timeout, half-press,
 cancelled changes, all ten virtual SD looks and a restart. All 616
 reported settings and six private shooting aids matched.
 
-`9f615516` passed 44 firmware replays, 10/10 boot and updater checks
-and 77/77 live-view checks. The virtual update and rollback matched
-all four flash blocks each way. The actual trial files passed all
-three virtual card layouts. The camera must confirm real card timing,
+`10f901fb` passed 46 firmware replays, 10/10 boot and updater checks
+and 77/77 live-view checks. The actual trial files passed all three
+virtual card layouts with palette readback disabled during shooting.
+The camera must confirm real card timing,
 saved corner shading, LCD colours, legibility and redraw timing.
 
 The previous `42ff492d` updater passed

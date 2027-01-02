@@ -60,7 +60,7 @@ test('UI_IN samples retain the caller stack and both edges until the deferred ca
   }
   assert.throws(() => keyEvent(e, 'constructor', false), /Unknown key/);
   for (const [mode, mask] of [['P', 1], ['A', 128], ['S', 64], ['M', 32],
-    ['IAUTO', 16], ['SCN', 8], ['ART', 4], ['MOVIE', 2]]) {
+    ['MOVIE', 16], ['SCN', 8], ['ART', 4], ['IAUTO', 2]]) {
     dialSample(e, mode);
     const { at, data, length } = frames.shift();
     assert.deepEqual([at, memory[at + 4], memory.readUInt16LE(data), length], [0x11880, 5, mask, 1]);

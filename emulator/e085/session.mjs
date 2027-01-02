@@ -44,7 +44,8 @@ export function keyEvent(e, name, released) {
 // Group 5 is a latched one-hot selector. A turn produces one change event,
 // not a key press followed by a release. The firmware owns the mode change.
 export function dialSample(e, mode) {
-  const positions = { P: 0, MOVIE: 1, ART: 2, SCN: 3, IAUTO: 4, M: 5, S: 6, A: 7 };
+  // E085 table 0x6E9105B0: 0x31 opens Live Guide, 0x0A enters Movie.
+  const positions = { P: 0, IAUTO: 1, ART: 2, SCN: 3, MOVIE: 4, M: 5, S: 6, A: 7 };
   assert.ok(Object.hasOwn(positions, mode), `Unknown dial position: ${mode}`);
   sample(e, PAD + 128, 5, 1 << positions[mode], 1);
 }

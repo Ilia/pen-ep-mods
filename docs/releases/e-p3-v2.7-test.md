@@ -25,13 +25,15 @@ giving about 1/60 at ISO 400–800. Change only Min shutter to 1/180.
 Record both shutter speeds and ISOs. The earlier comparison hit
 the ISO 3200 ceiling. Check the saved speed after a normal restart.
 
-**SD trial 1: ART10 only.** The card now has `LOOKS/ART10.LUT` only.
-Power on normally and check ART10 shows **CUSTOM 10** on first selection.
-Take one RAW + JPEG pair. Check that ART9 still shows **Gentle Sepia**
-in the picker. Power off before changing files.
+**SD trial 1 failed: ART10 only.** On `10f901fb`, **CUSTOM 10** did not
+appear. The [returned card](../specs/issue-211-e-p3-ten-art-slots.md#art10-only-card-trial)
+had the correct file. Both ART10 shots, P1020949 and P1020950, kept
+the stock description in both RAW and JPEG. On retest, check the name
+on first selection and after restart, save a RAW + JPEG pair and check
+that ART9 still shows **Gentle Sepia** in the picker.
 
-**Next card trials:** Try all ten, then remove ART10 and check fallback. No further
-firmware update is needed. Expect **CUSTOM 1** through **CUSTOM 10**
+**Later card trials:** Power off before changing files. Try all ten,
+then remove ART10 and check fallback. Expect **CUSTOM 1** through **CUSTOM 10**
 with all files present. With ART10 removed, expect **Dramatic Tone**
 in the picker and no film label for that slot. CUSTOM 9 should still
 work. See [Looks and files](#looks-and-files) for captures, first-shot

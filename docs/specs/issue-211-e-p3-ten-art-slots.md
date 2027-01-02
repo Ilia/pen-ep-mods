@@ -53,7 +53,7 @@ active directory. The ready mask for all ten files is `0x3FF`.
 
 | Spec | Firmware SHA-256 | State |
 |---|---|---|
-| `builds/e-p3-v27-ten-native.json` | `10f901fb9b2edca8d1f2b6241813828c6c08a90494fab751891d4c088692972b` | On camera. Display checks passed without `LOOKS`. Movie standby slow on TRI-X 400, framing unexpected. Min shutter and SD looks untested. |
+| `builds/e-p3-v27-ten-native.json` | `10f901fb9b2edca8d1f2b6241813828c6c08a90494fab751891d4c088692972b` | On camera. Display checks passed without `LOOKS`. ART10-only trial failed. Movie standby slow on TRI-X 400, framing unexpected. Min shutter untested. |
 | `builds/e-p3-v27-ten-native.json` at `b9d46e0` | `9f615516c8f720e74eac2f66eb1eafc786cbac49ef155b4230b3763bcf289f0f` | Superseded on-camera trial without `LOOKS`. Both labels absent despite both switches being on. |
 | `builds/e-p3-v27-ten-native.json` at `c3c846c` | `e8cd7464036b393ec98955e6a94c0114cb7cd8ad5f21881c66827fecaa7827d3` | Superseded. Failed the post-shot and controlled 21:9 checks. |
 | `builds/e-p3-v27-ten-native.json` at `3d85524` | `cdeb06eb79930c5d50f46834a751115594af7be117a0297db1b9627a1945c5c1` | Superseded. Rejected by the M-mode timing check. |
@@ -69,8 +69,18 @@ Uncached readback matched all 722 bytes, SHA-256
 The `10f901fb` updater and all 132 DCIM files retained their hashes,
 including the 112 files in the earlier manifest. The card was ejected.
 Local manifest: `build/e085-pre-art10-f022670a02ac7404.json`.
-Check CUSTOM 10 and an ART10 RAW + JPEG pair, with Gentle Sepia still
-in the ART9 picker. The SD load and capture are not yet confirmed.
+
+**Camera failure.** The owner did not see CUSTOM 10. On return, uncached
+readback of the exFAT card matched the updater and the trial LUT above.
+`LOOKS` contained only `ART10.LUT`, with flags `0x38` and the name
+`CUSTOM 10` at byte 706. All 132 earlier files retained their hashes.
+
+P1020949 and P1020950 each saved a 4032×2688 JPEG and a complete ORF
+with a centred 3:2 crop (0, 168)–(4031, 2855). All four Olympus
+CameraSettings entries `0x052F` start with (20, 2304), confirming ART10.
+All four TIFF ImageDescription fields say `OLYMPUS DIGITAL CAMERA`.
+The name also failed outside the display path. These files cannot tell
+us when the reader ran, or whether it applied the tone curve.
 
 ### Movie standby on TRI-X 400
 
@@ -79,7 +89,7 @@ preview frame rate before recording and unexpected Movie framing on
 TRI-X 400. The exact aspect, Movie quality, measured rate and behaviour
 on Natural are unknown. The owner confirmed the other tested items in
 the [grouped checks](../releases/e-p3-v2.7-test.md#grouped-camera-trials)
-worked. Min shutter and all three physical SD trials are outstanding.
+worked. Min shutter remains untested. The SD results are recorded above.
 The prior ART cadence checks exercised A mode. A Movie standby check
 must establish the selected Movie effect and displayed geometry before
 counting updates. An encoder stall after starting a recording is a

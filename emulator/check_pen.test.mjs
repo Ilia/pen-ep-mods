@@ -337,6 +337,22 @@ test('E085: native label checks reject missing code, glyphs, stale ownership and
   }
 });
 
+test('E085: reader status requires the complete menu, sender and Movie timer', () => {
+  const [main] = filmBlocks('ten-retest');
+  assert.match(check('085', main, true).stdout, /652 live and still parameter stores/);
+  const [previous] = filmBlocks('ten-scan');
+  assert.match(check('085', previous, true).stdout, /652 live and still parameter stores/);
+  for (const [address, reason] of [[0x6e78998a, /first request/], [0x6e8a18bd, /Movie timer/],
+    [0x6ea760ea, /menu code or tables/], [0x6ea744c0, /bank code/], [0x6ea7464f, /bank code/]]) {
+    const broken = Buffer.from(main);
+    broken[address - 0x6e601420] ^= 1;
+    assert.match(check('085', broken, false).stderr, reason);
+  }
+  const help = 0x6ea760c0 - 0x6e601420;
+  previous.copy(main, help, help, help + 64);
+  assert.match(check('085', main, false).stderr, /menu code or tables/);
+});
+
 test('E085: both review scalers must use the new ratios independently of playback', () => {
   const [main] = filmBlocks('');
   const base = 0x6e601420;

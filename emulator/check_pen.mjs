@@ -488,6 +488,18 @@ function checkMenuLayout(installed, moved) {
     assert.equal(main[gui + at], count, 'E085 menu scan');
 }
 
+function menuTableDigest(ten, moved) {
+  if (ten && main[0x6ea73816 - 0x6e601420] === 0xdc) {
+    assert.equal(main.toString('hex', 0x18856a, 0x188570), 'dc76aa2e00cb', 'E085 first request');
+    assert.equal(main.toString('hex', 0x2a0499, 0x2a049e), 'dc072c1d00', 'E085 Movie timer');
+    return 'dd516de4048bc577e4cef208d5a48cd9823be6c83252df34387c07624a423f5f';
+  }
+  if (ten || ['1.H', '1.J', '1.K', '1.N', '1.R', '1.U', '1.X', '1.D', '1.Q'].includes(controlsVersion()))
+    return 'f08fee661e860aa906a7347cb6316ca8fcfec2646c38adacce9580828242470d';
+  return moved ? 'c2bdd53b4aec43ba28da0ee936f968d463fa92b2913ec0f0642e93567d226b8e'
+    : 'bb266fe69898b45f2943f633f485c4f3280489d9e8cf3e80c19f5e2cd993577b';
+}
+
 function checkMenu(installed, moved, ten) {
   const base = 0x6e601420;
   for (const [at, original, jump] of [
@@ -512,10 +524,7 @@ function checkMenu(installed, moved, ten) {
     [0x6ea71000, 0x6ea7172a, ten ? 'a309b8dc6b01c75f4fcaf909de6dadd42c4505d5e89e421b214e30bb4e16c0ce'
       : moved && !controlsVersion() ? '022fd6549998a8d63377af4a72aea4b90de6a9a3f5830994a4edf48bcfeba4a6'
       : 'bae304ba5bf0dce743b341c60e0f9e099bd0ec75833574ceb3576d53a2dd3e5d'],
-    [0x6ea75100, 0x6ea761c0, ten || ['1.H', '1.J', '1.K', '1.N', '1.R', '1.U', '1.X', '1.D', '1.Q'].includes(controlsVersion())
-      ? 'f08fee661e860aa906a7347cb6316ca8fcfec2646c38adacce9580828242470d'
-      : moved ? 'c2bdd53b4aec43ba28da0ee936f968d463fa92b2913ec0f0642e93567d226b8e'
-      : 'bb266fe69898b45f2943f633f485c4f3280489d9e8cf3e80c19f5e2cd993577b'],
+    [0x6ea75100, 0x6ea761c0, menuTableDigest(ten, moved)],
   ]) {
     const data = main.subarray(start - base, end - base);
     assert.equal(createHash('sha256').update(data).digest('hex'), digest, 'E085 menu code or tables');

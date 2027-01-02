@@ -183,7 +183,6 @@ if (image) test('E085: default Fn assignments preserve the M-mode meter and full
     'a3c038a5423c2d66fe930fdfc62c2c9ee58030c90ba149bef1c7b0b1aed59c64',
     'f0931799c6a8b9988e679347a96f236d61711cff0f58a2b169882759594724aa',
     'a9c09a3355ba18ce641e05c7f85cbdb6ac2cb988972f60557dd2f1a760c972ea',
-    'e18ed4b3e71f4a2f5c56c19ee15aebcf347623a82182d95b5ffe4e7f182ef576',
   ].includes(digest);
   const earlyBlink = [
     '1d44fe69b74ecc91862f2f5ab81752907c7184f7f0549c130cc91fcd1bf37e57',
@@ -196,6 +195,7 @@ if (image) test('E085: default Fn assignments preserve the M-mode meter and full
     'b854ef9a87cf29c0072e5c41b24f481d76df88e6d8f5ee2027bf655e059efd03',
     '650530d33ede5703eb5ea66a365c96527dd84ddac55506514e5ffe5983646fbc',
     '42ff492d3be0972fc2f0197577e4c8514d05f18df945f0d035b89ce0e8cd3683',
+    'e18ed4b3e71f4a2f5c56c19ee15aebcf347623a82182d95b5ffe4e7f182ef576',
   ].includes(digest);
   let adjacent;
   for (const delay of [0, 3, 17, 101]) {

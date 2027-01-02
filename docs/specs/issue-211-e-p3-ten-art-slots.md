@@ -53,7 +53,7 @@ active directory. The ready mask for all ten files is `0x3FF`.
 
 | Spec | Firmware SHA-256 | State |
 |---|---|---|
-| `builds/e-p3-v27-ten-retest.json` | `e18ed4b3e71f4a2f5c56c19ee15aebcf347623a82182d95b5ffe4e7f182ef576` | Built for [the first live-view request and both Movie paths](#first-live-view-request-and-both-movie-paths). Emulator checks in progress. |
+| `builds/e-p3-v27-ten-retest.json` | `e18ed4b3e71f4a2f5c56c19ee15aebcf347623a82182d95b5ffe4e7f182ef576` | Built and staged locally for [camera retest](../releases/e-p3-v2.7-test.md#retest-e18ed4b3). Emulator passed. |
 | `builds/e-p3-v27-ten-scan.json` | `a9c09a3355ba18ce641e05c7f85cbdb6ac2cb988972f60557dd2f1a760c972ea` | On camera. Emulator passed. [Camera retest](#combined-camera-retest) failed: ART10 still says Dramatic Tone and Movie still lags after a repeat flash. |
 | `builds/e-p3-v27-ten-movie.json` | `f0931799c6a8b9988e679347a96f236d61711cff0f58a2b169882759594724aa` | Built and emulator checked. Superseded by the slow-scan trial before camera testing (`dbfec54`). |
 | `builds/e-p3-v27-ten-mount.json` | `a3c038a5423c2d66fe930fdfc62c2c9ee58030c90ba149bef1c7b0b1aed59c64` | Built and emulator checked. Superseded before camera testing (`dbfec54`): misses ART10 on a slow scan and retains the Movie delay. |
@@ -88,6 +88,10 @@ display buffer changes over two seconds. Explicit Movie ART1–10 gave
 observed gap was 16.97 ms or less. The seven effects using the job
 path retained the selected effect and returned success with zero
 timer delay. This measures the guest display path, not camera fps.
+The isolated timer replay compared 3,348 calls with a copy using the
+native prologue: both Movie paths and a control caller, six GUI and
+recording combinations, three qualities, two secondary settings and
+effects 68–98. All recording and unrelated cases matched.
 
 The sender at `0x6E78998A` can yield up to 16 times for five ticks
 before queuing the first through-start. It stops when task 82 signals
@@ -96,6 +100,17 @@ keeps its initial 90 ticks and now allows 30 ten-tick mount retries
 and 240,000 counter ticks for collection. MOV never waits or opens
 files. The first through-start still selects the entire bank once.
 Delays are requested ticks, not a bound on the hardware scheduler.
+
+All six boots with the updater and 140 placeholder photos reached
+shooting. ART10 alone gave `0x200`, all ten files gave `0x3FF` and
+every boot reported `224`. The timings below are simulated milliseconds
+from reset. Each pair shows final close / first through-start.
+
+| Added read delay | ART10 alone | All ten |
+|---|---:|---:|
+| 0.925 ms per read | 274.79 / 274.89 | 308.76 / 311.81 |
+| 185 ms on first read | 282.32 / 284.81 | 276.82 / 280.81 |
+| 205 ms on first read | 299.11 / 299.81 | 300.90 / 306.29 |
 
 **Trial diagnostic.** Highlight Film name in Custom Menu D and press
 INFO. The three digits in the help text are independent observations.
@@ -135,6 +150,36 @@ Restoring the sender and timer sites, old ART5 pointer and guard,
 completion flag, open hook, counter, linked hooks, worker and Film
 name help reproduced the entire previous MAIN. The other three
 decoded blocks already matched.
+
+Virtual installation `a9c09a33` → `e18ed4b3` and rollback to
+`a9c09a33` both reported `BURE_FUZAI` and `TYPE_FIRMUP_WRITE_OK`.
+All four flash blocks matched the target in each direction. The
+no-card boot matched the verified IS-off schedule, with zero
+stabiliser transactions against seven on stock.
+
+The first staging attempt stopped at `E085 menu code or tables`.
+The new help entry changes the menu digest from `f08fee66` to
+`dd516de4`. The gate now requires that full digest and both new
+branches for the status reader. The updater bytes did not change.
+
+The next run passed the help LCD and slow-card cases but stopped at
+the M-mode Fn opening. The final HALF release and all 40 samples
+followed the existing early-blink pattern, not the +1.75 ms pattern
+of the previous image. The exact `e18ed4b3` pin now requires the
+entire +3 ms stock replay, including the 14 key screens. An altered
+screen or exposure at each of the 54 positions failed comparison.
+
+The final run matched that entire stock replay, passed 54 firmware
+replays, 10/10 boot and updater checks and 77/77 live-view checks.
+The staged 46,596,160-byte file matched the tested repack byte for
+byte. Camera confirmation is still required.
+
+Scoped quality checks on the final selectors caught 166/166 targeted
+mutations: 79 guest, 18 builder, six Python gate, 22 reader/timer/reset
+test, 29 cadence/card/bank, nine menu and three M-mode selector
+mutations. No survivors. The 54 trace corruptions above are separate.
+Maximum measured CRAP was 14 for the worker, 17 for the Python gate
+and 16.03 for the JavaScript reset-copy check. None exceeded 30.
 
 ```sh
 python3 -I tools/fetch.py e-p3

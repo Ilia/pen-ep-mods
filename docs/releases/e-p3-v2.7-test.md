@@ -8,27 +8,24 @@ steady ORANGE & TEAL at 21:9 with and without the histogram, and both
 labels disappearing with shooting information and returning on half-press.
 This build [uses the camera's in-memory colours](../specs/issue-211-e-p3-ten-art-slots.md#both-enabled-labels-absent).
 
-**Remaining checks with the current card:** Keep IS OFF, English and
-Large JPEG + RAW. Note the first filename for each group.
+The owner also reported the other checks in the no-`LOOKS` group
+worked, including the crop and control checks, restart, clean INFO,
+burst response, playback, zoom and RAW Data Edit. No individual timings
+were supplied. Keep IS OFF, English and Large JPEG + RAW.
 
-1. **Crops and controls:** Check Zebra on a bright edge at 3:2, 16:9
-   and 3:4. At 3:4, check that moving detail outside the frame does
-   not close the focus rectangle on a blank subject. At 65:24 open
-   Picture Mode via Fn, check for the grey block, select Muted and
-   check the aspect. Restart and check both Fn assignments and aid
-   settings.
-2. **Min shutter:** In A with the 25 mm lens, f/4, Auto ISO, flash off
-   and X-Sync 1/180, set Min shutter to 1/30. Find a scene giving
-   about 1/60 at ISO 400–800. Change only Min shutter to 1/180.
-   Record both shutter speeds and ISOs. The earlier comparison hit
-   the ISO 3200 ceiling. Check the saved speed after a normal restart.
-3. **Capture and review:** Compare the first shot of short bursts on
-   LEICA M, PRO-MIST, TRI-X 400 and CINE 800. Check review, return to
-   live view and the first MENU press. Check clean INFO, playback,
-   zoom, a short movie and RAW Data Edit. See [Looks and files](#looks-and-files)
-   for the full capture and metadata checks.
+**Movie fault:** With TRI-X 400 selected, the owner saw a severe
+slowdown before starting a recording and unexpected framing. Compare
+Movie standby on Natural and TRI-X 400 at the same movie quality.
+Note the selected still aspect, the framing in Movie and whether
+the original crop returns on leaving Movie. Recording is unconfirmed.
 
-**Later card trials:** Power off before changing files. Try ART10
+**Min shutter is untested.** In A with the 25 mm lens, f/4, Auto ISO,
+flash off and X-Sync 1/180, set Min shutter to 1/30. Find a scene
+giving about 1/60 at ISO 400–800. Change only Min shutter to 1/180.
+Record both shutter speeds and ISOs. The earlier comparison hit
+the ISO 3200 ceiling. Check the saved speed after a normal restart.
+
+**SD looks are untested on camera.** Power off before changing files. Try ART10
 alone, then all ten, then remove ART10 and check fallback. No further
 firmware update is needed. Expect **CUSTOM 1** through **CUSTOM 10**
 with all files present. With ART10 removed, expect **Dramatic Tone**

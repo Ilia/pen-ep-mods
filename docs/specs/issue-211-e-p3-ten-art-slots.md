@@ -53,13 +53,26 @@ active directory. The ready mask for all ten files is `0x3FF`.
 
 | Spec | Firmware SHA-256 | State |
 |---|---|---|
-| `builds/e-p3-v27-ten-native.json` | `10f901fb9b2edca8d1f2b6241813828c6c08a90494fab751891d4c088692972b` | On camera. Lettering, 21:9 stability and post-shot timeout/wake passed without `LOOKS`. Physical SD looks pending. |
+| `builds/e-p3-v27-ten-native.json` | `10f901fb9b2edca8d1f2b6241813828c6c08a90494fab751891d4c088692972b` | On camera. Display checks passed without `LOOKS`. Movie standby slow on TRI-X 400, framing unexpected. Min shutter and SD looks untested. |
 | `builds/e-p3-v27-ten-native.json` at `b9d46e0` | `9f615516c8f720e74eac2f66eb1eafc786cbac49ef155b4230b3763bcf289f0f` | Superseded on-camera trial without `LOOKS`. Both labels absent despite both switches being on. |
 | `builds/e-p3-v27-ten-native.json` at `c3c846c` | `e8cd7464036b393ec98955e6a94c0114cb7cd8ad5f21881c66827fecaa7827d3` | Superseded. Failed the post-shot and controlled 21:9 checks. |
 | `builds/e-p3-v27-ten-native.json` at `3d85524` | `cdeb06eb79930c5d50f46834a751115594af7be117a0297db1b9627a1945c5c1` | Superseded. Rejected by the M-mode timing check. |
 | `builds/e-p3-v27-ten-position.json` | `42ff492d3be0972fc2f0197577e4c8514d05f18df945f0d035b89ce0e8cd3683` | Camera stable. Focus meter, peaking alignment and Face Priority passed. Film name blinks at 21:9 and both labels remain after the shooting icons fade. SD looks pending. |
 | `builds/e-p3-v27-ten-count.json` | `7d67e18a563ea34c76b31ba8ac91b9e1862cf8886ff085699b1bc4a8b1dbdec8` | Earlier camera trial without LOOKS: ART instability and displaced peaking after aspect changes. |
 | `builds/e-p3-v27-ten.json` | `60adc1fca9e1afd7a30f9878a135e52b275365c2108cdb55d73353b547790ad0` | Emulator passed. Superseded (`89776df`), 1.H controls. |
+
+### Movie standby on TRI-X 400
+
+On `10f901fb` without `LOOKS`, the owner reported a large drop in
+preview frame rate before recording and unexpected Movie framing on
+TRI-X 400. The exact aspect, Movie quality, measured rate and behaviour
+on Natural are unknown. The owner confirmed the other tested items in
+the [grouped checks](../releases/e-p3-v2.7-test.md#grouped-camera-trials)
+worked. Min shutter and all three physical SD trials are outstanding.
+The prior ART cadence checks exercised A mode. A Movie standby check
+must establish the selected Movie effect and displayed geometry before
+counting updates. An encoder stall after starting a recording is a
+separate observation.
 
 ### Both enabled labels absent
 

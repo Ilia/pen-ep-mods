@@ -53,7 +53,7 @@ active directory. The ready mask for all ten files is `0x3FF`.
 
 | Spec | Firmware SHA-256 | State |
 |---|---|---|
-| `builds/e-p3-v27-ten-native.json` | `10f901fb9b2edca8d1f2b6241813828c6c08a90494fab751891d4c088692972b` | Built and staged locally with the stock RAM palette. Both missing-label checks and the full firmware gate passed. Camera test pending. |
+| `builds/e-p3-v27-ten-native.json` | `10f901fb9b2edca8d1f2b6241813828c6c08a90494fab751891d4c088692972b` | Verified on the E-P3 card without `LOOKS`. Both missing-label checks and the full firmware gate passed. Camera installation and test pending. |
 | `builds/e-p3-v27-ten-native.json` at `b9d46e0` | `9f615516c8f720e74eac2f66eb1eafc786cbac49ef155b4230b3763bcf289f0f` | Superseded on-camera trial without `LOOKS`. Both labels absent despite both switches being on. |
 | `builds/e-p3-v27-ten-native.json` at `c3c846c` | `e8cd7464036b393ec98955e6a94c0114cb7cd8ad5f21881c66827fecaa7827d3` | Superseded. Failed the post-shot and controlled 21:9 checks. |
 | `builds/e-p3-v27-ten-native.json` at `3d85524` | `cdeb06eb79930c5d50f46834a751115594af7be117a0297db1b9627a1945c5c1` | Superseded. Rejected by the M-mode timing check. |
@@ -62,6 +62,12 @@ active directory. The ready mask for all ten files is `0x3FF`.
 | `builds/e-p3-v27-ten.json` | `60adc1fca9e1afd7a30f9878a135e52b275365c2108cdb55d73353b547790ad0` | Emulator passed. Superseded (`89776df`), 1.H controls. |
 
 ### Both enabled labels absent
+
+The authorised E-P3 card transfer replaced `9f615516` with `10f901fb`.
+Uncached readback matched the full 46,596,160-byte updater pin.
+All 112 DCIM files matched the previous manifest and kept their hashes
+after the transfer. The card was ejected without `LOOKS` or updater
+sidecars. Local manifest: `build/e085-pre-27-10f901fb-06f4a0b9f8bf2daf.json`.
 
 On `9f615516` the owner could see neither label, so the blink and
 timeout checks could not be completed. With normal emulator readback

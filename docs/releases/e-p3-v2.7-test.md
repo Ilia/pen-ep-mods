@@ -3,7 +3,8 @@
 ## Grouped camera trials
 
 **Next trial: BODY 2.7, `10f901fb`.** This build [uses the camera's in-memory colours](../specs/issue-211-e-p3-ten-art-slots.md#both-enabled-labels-absent).
-Start without `LOOKS`. Keep IS OFF, English and RAW + JPEG.
+The E-P3 card holds the verified updater without `LOOKS`. Keep IS OFF,
+English and RAW + JPEG.
 
 **Check visibility first.** On `9f615516` neither label appeared with
 both enabled. Both builds display 2.7. On normal INFO with the mode

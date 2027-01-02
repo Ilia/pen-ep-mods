@@ -193,6 +193,15 @@ and restored `10f901fb` from `a9c09a33`. Both runs reported `BURE_FUZAI`
 and `TYPE_FIRMUP_WRITE_OK`. All four flash blocks were identical to
 the requested image in both directions.
 
+**Authorised transfer.** Replaced the `10f901fb` updater on the
+verified E-P3 card with `a9c09a33` using `cp -X` and a checked
+temporary file. Uncached readback matched the full pin. The only
+look remained `LOOKS/ART10.LUT` with its original 722 bytes.
+All 136 DCIM hashes matched before and after the transfer (local
+manifest `build/e085-pre-27-a9c09a33-c3cab996547071a1.json`).
+No `._*` files remained. macOS `loginwindow` declined the eject
+request. Safe removal and installation are unconfirmed.
+
 Use the [Movie builder](#combined-standby-trial) with the same stock,
 toolchain and pinned mount spec. `--scan` also checks the reader offset,
 comparison and branch bytes before replacing the counter operand.

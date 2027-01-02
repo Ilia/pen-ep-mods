@@ -22,8 +22,9 @@ look file. Use English, IS OFF, Large JPEG + RAW and Film name on.
    Select ART10 again, power off normally and restart. Check the name
    again and take a second shot. Note both file numbers and which boot
    showed the name. Keep the pairs for the description and crop checks.
-2. **Movie.** Note the still crop. At Full HD, compare the scene edges
-   and pan speed in Program Auto (Natural) and ART5 (TRI-X 400). Choose
+2. **Movie.** Note the still crop. Select Natural in A before turning
+   to Movie. Program Auto can retain an ART effect. At Full HD, compare
+   the scene edges and pan speed in Natural and ART5 (TRI-X 400). Choose
    ART5 in the Movie programme row. Compare **before** pressing Record.
    Full HD should frame at 16:9. Record a short clip, check playback,
    framing and sound, then return to A and check the original still crop.

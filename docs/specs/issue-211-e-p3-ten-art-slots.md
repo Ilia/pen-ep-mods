@@ -102,6 +102,18 @@ The existing +0.5 ms check misses all three. A longer collection
 deadline alone cannot help when the reader never starts or the
 live-view task has already chosen the built-ins.
 
+**Movie entry from ART10.** On both `10f901fb` and `a9c09a33` I
+selected IS OFF, English, A, 3:2 and ART10 with the single test LUT
+active. Turning the dial to Movie selected programme 76 (Program Auto)
+but retained Picture Mode 109 and used effect 97. In GUI 2/15 at
+quality 5 it requested 470 ms and displayed five buffers over 120
+wakes in two seconds. Program Auto alone does not establish Natural.
+Selecting Movie ART5 explicitly gave effect 83: `a9c09a33` showed
+120 changes, longest gap 16.89 ms, whereas `10f901fb` showed five.
+Movie ART6–10 (effects 82, 88, 87, 93 and 97) all gave five on both
+images. This reproduces a slowdown on the trial, but does not establish
+which effect the owner saw.
+
 ### ART10-only card trial
 
 The authorised first trial added only `LOOKS/ART10.LUT` (`CUSTOM 10`).

@@ -1,14 +1,16 @@
 // Distinguish a late mount, competition with the native scan and a late
 // payload. Only inject delays into the virtual card's reply path.
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import test from 'node:test';
+import { readFileSync } from 'node:fs';
 import { buildFat16, listFat } from '../../third_party/om-emu/emu/src/boot/e101card.mjs';
 import { cardDevice, openCardFs } from '../../third_party/om-emu/emu/src/lab/cardfs.mjs';
 import { openVolume } from '../../third_party/om-emu/emu/refs/volume.mjs';
 import { setProbes } from '../../third_party/om-emu/emu/src/core/interp.mjs';
 import { setWatchpoints } from '../../third_party/om-emu/emu/src/core/mem.mjs';
 import { openLab, runStart, startupChecks } from './lv.mjs';
-import { capture, enableAid, press, selectEnglish } from './session.mjs';
+import { capture, display, enableAid, plane, press, selectEnglish } from './session.mjs';
 import { attachRawEngine } from './raw-engine.mjs';
 import { checkRawFile, rawShot } from './raw-capture.mjs';
 import { checkLabel } from './overlay.mjs';
@@ -120,6 +122,67 @@ if (scanImage) test('E085: CUSTOM 10 after a long native directory scan', async 
   for (const all of [false, true]) await lateMount(scanImage, { sdxc: true, scan: true, all });
 });
 
+const retest = process.env.E085_RETEST_IMAGE;
+function checkReaderHelp(lab) {
+  const { e } = lab;
+  const setup = 'MENU DOWN DOWN DOWN RIGHT DOWN RIGHT DOWN OK DOWN DOWN DOWN RIGHT RIGHT DOWN OK MENU LEFT UP RIGHT';
+  for (const key of `${setup} DOWN DOWN DOWN RIGHT DOWN DOWN DOWN INFO`.split(' ')) press(lab, key);
+  assert.deepEqual([e.r16(0x603536a0), e.r16(0x603536a2)], [3, 25]);
+  assert.equal(createHash('sha256').update(display(e, plane(e)).rgb).digest('hex'),
+    '4a122e2911396da63913f124225e9fbe384064d825e4aee55b8074b84fd19f8a', 'Film name help: SD 224');
+}
+
+async function returnedCard(first, each, all) {
+  const files = trialLooks(), data = files.get('LOOKS/ART10.LUT');
+  const disk = populatedCard(data), fs = openCardFs(cardDevice(disk));
+  for (let n = 949; n <= 952; n++) {
+    for (const ext of ['JPG', 'ORF']) fs.put(`DCIM/264OLYMP/P1020${n}.${ext}`, new Uint8Array(1024));
+  }
+  fs.put('DCOLYMP/E0859999.BIN', readFileSync(retest));
+  if (all) for (const [name, bytes] of files) if (bytes !== data) fs.put(name, bytes);
+  const volume = openVolume(disk.read.bind(disk));
+  assert.equal(volume.list(volume.find('DCIM/264OLYMP')).length, 140);
+  assert.deepEqual(volume.check(), []);
+  const lab = await openLab(retest, { card: new Uint8Array(512) });
+  const { e } = lab, post = e.post;
+  attachSdxc(e, disk);
+  let reads = 0;
+  e.post = (cb, desc, ...args) => {
+    if (cb === 0x6e7bf223 && [17, 18].includes(e.r32(desc + 36) & 63)) {
+      const delay = ++reads === 1 ? first || each : each;
+      if (delay) return e.at(e.labMs() + delay, () => post(cb, desc, ...args));
+    }
+    return post(cb, desc, ...args);
+  };
+  const events = [];
+  const sites = new Map([[0x6e7a9c28, 'mount'], [0x6ea7380f, 'open'], [0x6ea73833, 'close'],
+    [0x6e89b159, 'through']]);
+  setProbes(sites.keys(), pc => events.push([sites.get(pc), e.labMs()]));
+  try {
+    const obs = runStart(lab);
+    assert.deepEqual(startupChecks(obs).filter(([, ok]) => !ok), []);
+    console.log({ first, each, all, reads, events });
+    assert.ok(reads >= 140 && events[0][0] === 'mount' && events[0][1] >= first + 50);
+    assert.deepEqual(snapshot(e), [0xaea71b00, 1, all ? 1023 : 512], 'ART10 missed on returned SDXC layout');
+    assert.equal(Buffer.from(e.rd(0xaea760c0, 46)).toString('utf16le'), 'Show film name. SD 224\0');
+    assert.deepEqual(events.map(([name]) => name), ['mount', ...(all ?
+      Array(10).fill(['open', 'close']).flat() : [...Array(10).fill('open'), 'close']), 'through']);
+    assert.ok(events.at(-1)[1] < 450);
+    assert.deepEqual(Buffer.from(e.rd(0xaea73290, 16)), data.subarray(706));
+    assert.deepEqual(volume.check(), []);
+  } finally {
+    e.post = post;
+    setProbes([], null);
+  }
+  if (each && !all) checkReaderHelp(lab);
+}
+
+if (retest) test('E085: returned SDXC layout loads ART10 before first live view', async () => {
+  for (const [first, each] of [[0, 0.925], [185, 0], [205, 0]]) {
+    for (const all of [false, true]) await returnedCard(first, each, all);
+  }
+});
+
 function slowPayload(e, offset) {
   const post = e.post;
   const counts = { sent: 0, returned: 0 };
@@ -198,7 +261,12 @@ async function lateRead(firmware, slot, storePC) {
     assert.ok(stable.equals(e.rd(state, stable.length)));
     assert.ok(extra.equals(e.rd(0xaea76200, extra.length)));
     assert.deepEqual(trace.transfers, [[0xae69e000, 0x3e2000]]);
-    assert.deepEqual(trace.stores.map(row => row.slice(0, 3)), [[state + 4, 4, 1], [state, 4, fallback[0]]]);
+    const expected = [[state + 4, 4, 1], [state, 4, fallback[0]]];
+    if (e.r8(0x6ea73816) === 0xdc) {
+      expected.push([state + 12, 4, 1]);
+      assert.equal(Buffer.from(e.rd(0xaea760e6, 6)).toString('utf16le'), slot === 1 ? '102' : '122');
+    }
+    assert.deepEqual(trace.stores.map(row => row.slice(0, 3)), expected);
     assert.equal(trace.stores[1][3], storePC);
     assert.equal(trace.events.filter(([kind]) => kind === 'open').length, slot);
   } finally {

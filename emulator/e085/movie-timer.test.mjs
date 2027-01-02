@@ -34,7 +34,7 @@ function delay(caller, gui, recording, quality, setting, effect) {
   S.insns = 0;
   S.fault = null;
   S.limit = 200;
-  setBreakpoints([caller + (caller === mov ? 5 : 7)]);
+  setBreakpoints([caller + (caller === other ? 7 : 5)]);
   assert.equal(run(S.limit), RUN_BP, `Movie timer at ${R[PC].toString(16)}`);
   assert.deepEqual([R[SP], R[2], R[3]], [0x80000, 123, 456]);
   return R[0];
@@ -42,6 +42,7 @@ function delay(caller, gui, recording, quality, setting, effect) {
 
 function checkTimer(rom) {
   mapTimer(rom);
+  const archived = Buffer.from(rom.subarray(0x6e9e370c - BASE, 0x6e9e3710 - BASE)).readUInt32LE() === 0x6ea77700;
   for (const quality of [3, 4, 5]) for (const setting of [1, 2]) {
     const native = setting === 2 ? 470 : quality === 4 ? 85 : 150;
     for (const [caller, gui, recording] of [[other, 0xf02, 0], [mov, 0xf02, 1], [mov, 0xf02, 2],
@@ -51,7 +52,9 @@ function checkTimer(rom) {
     assert.equal(delay(mov, 0xf02, 0, quality, setting, 83), 0);
     // Stock zero-extends the quality halfword on entry to effect 83.
     assert.equal(delay(other, 0xf02, 0, quality | 0x10000, setting, 83), native);
-    assert.equal(delay(mov, 0xf02, 0, quality, setting, 82), setting === 2 || quality !== 4 ? 470 : 180);
+    if (archived) {
+      assert.equal(delay(mov, 0xf02, 0, quality, setting, 82), setting === 2 || quality !== 4 ? 470 : 180);
+    }
     assert.equal(delay(mov, 0xf02, 0, quality, setting, 74), 0);
   }
 }
@@ -59,4 +62,35 @@ function checkTimer(rom) {
 const image = process.env.E085_MOVIE_IMAGE;
 if (image) test('E085: only Movie standby changes the effect 83 delay', async () => {
   checkTimer((await openLab(image)).fw.rom);
+});
+
+function timerGrid(rom) {
+  mapTimer(rom);
+  const grid = [];
+  for (const caller of [mov, 0x6e89d28f, other]) {
+    for (const [gui, recording] of [[0xf02, 0], [0xf02, 1], [0xf02, 2], [0xf01, 0], [0xe02, 0], [0x1002, 0]]) {
+      for (const quality of [3, 4, 5]) for (const setting of [1, 2]) {
+        for (let effect = 68; effect <= 98; effect++) {
+          grid.push({ caller, gui, recording, quality, setting, effect,
+            ms: delay(caller, gui, recording, quality, setting, effect) });
+        }
+      }
+    }
+  }
+  return grid;
+}
+
+const retest = process.env.E085_RETEST_IMAGE;
+if (retest) test('E085: both Movie callers preserve recording and unrelated timers', async () => {
+  const { fw } = await openLab(retest);
+  const reference = Buffer.from(fw.rom);
+  assert.equal(reference.readUInt32LE(0x6e9e370c - BASE), 0x6e8a18ed);
+  reference.set(Buffer.from('860c16aa45', 'hex'), 0x6e8a18b9 - BASE);
+  const expected = timerGrid(reference);
+  for (const row of expected) {
+    if (row.caller !== other && row.gui === 0xf02 && !row.recording &&
+        [78, 79, 80, 81, 82, 83, 87, 88, 93, 97].includes(row.effect)) row.ms = 0;
+  }
+  const actual = timerGrid(fw.rom);
+  for (const [i, row] of actual.entries()) assert.deepEqual(row, expected[i]);
 });

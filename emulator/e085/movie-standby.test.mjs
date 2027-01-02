@@ -1,11 +1,13 @@
-// Use the Movie programme row. A still Picture Mode does not select
-// the corresponding Movie effect. Do not start the encoder in this test.
+// Check both explicit Movie programmes and the effect inherited from
+// stills in Program Auto. Do not start the encoder in this test.
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { setProbes } from '../../third_party/om-emu/emu/src/core/interp.mjs';
 import { liveMechanism } from './camtop.mjs';
 import { A, CALL, callAt, replayFor } from './lv.mjs';
-import { capture, dialSample, keyEvent, selectEnglish } from './session.mjs';
+import { capture, dialSample, keyEvent, press, selectEnglish } from './session.mjs';
+import { buildFat16 } from '../../third_party/om-emu/emu/src/boot/e101card.mjs';
+import { trialLooks } from './sdxc.mjs';
 
 function movieKeys(lab, keys) {
   for (const key of keys) {
@@ -79,4 +81,61 @@ if (file) test('E085: Movie standby keeps ART5 processing at Natural preview cad
   checkStandby(lab, true);
   movieKeys(lab, ['OK', ...Array(8).fill('LEFT'), 'OK']);
   checkStandby(lab, false);
+});
+
+const retest = process.env.E085_RETEST_IMAGE;
+const effects = [79, 78, 80, 81, 83, 82, 88, 87, 93, 97];
+
+function checkCadence(slot, effect, { wakes, changes, timers, jobs, results }) {
+  const gap = Math.max(0, ...changes.slice(1).map((t, i) => t - changes[i]));
+  console.log('ART', slot, 'effect', effect, 'frames', changes.length, 'gap', gap);
+  assert.ok(wakes >= 118 && changes.length >= wakes - 1 && gap <= 19, `ART${slot} Movie standby frame loss`);
+  const direct = [1, 3, 4].includes(slot);
+  if (direct) assert.equal(jobs.length, 0);
+  else assert.ok(Math.abs(jobs.length - wakes) <= 1);
+  assert.deepEqual(jobs, Array(jobs.length).fill(effect));
+  assert.deepEqual(timers, Array(jobs.length).fill(0));
+  assert.deepEqual(results, Array(jobs.length).fill(0));
+}
+
+function checkMovieArt(lab, slot, inherited) {
+  const effect = effects[slot - 1];
+  const s = capture(lab);
+  const p = callAt(lab, A.info, CALL.info, { 0: 36 });
+  assert.deepEqual([s.guiSuper, s.guiState, s.picture, p.ok, p.d0, lab.e.r8(0x60605fa0)],
+    [2, 15, 99 + slot, true, inherited ? 76 : effect, effect]);
+  checkCadence(slot, effect, measure(lab));
+}
+
+if (retest) test('E085: Movie inherits ART10 and previews all ten programmes at full cadence', async () => {
+  const data = trialLooks().get('LOOKS/ART10.LUT');
+  const { img } = buildFat16({ entries: [{ name: 'DCIM', dir: { entries: [] } },
+    { name: 'LOOKS', dir: { entries: [{ name: 'ART10.LUT', data }] } }] }, { sizeMiB: 256 });
+  const lab = await liveMechanism(retest, { card: img });
+  const { e } = lab;
+  assert.equal(e.r32(0xaea71908), 512);
+  for (const key of 'MENU DOWN RIGHT DOWN RIGHT UP OK MENU'.split(' ')) press(lab, key);
+  selectEnglish(lab);
+  dialSample(e, 'A');
+  assert.equal(replayFor(e, 5200).why, 'labtime');
+  for (const key of ['OK', 'DOWN', 'DOWN', 'RIGHT', 'RIGHT', 'OK',
+    'OK', 'UP', 'UP', 'UP', ...Array(14).fill('RIGHT'), 'OK']) press(lab, key);
+  assert.equal(capture(lab).picture, 109);
+  dialSample(e, 'MOVIE');
+  assert.equal(replayFor(e, 5200).why, 'labtime');
+  const get = tag => {
+    const r = callAt(lab, A.getter, CALL.getter, { 0: tag, 1: 0, 4: 0 });
+    assert.ok(r.ok);
+    return r.d0;
+  };
+  assert.deepEqual([get(0x3151), get(0x3081), get(0x8561)], [0, 2, 5]);
+  checkMovieArt(lab, 10, true);
+  movieKeys(lab, ['OK']);
+  for (let i = 0; i < 11 && get(0x3162) !== 252; i++) movieKeys(lab, ['UP']);
+  assert.equal(get(0x3162), 252);
+  movieKeys(lab, [...Array(4).fill('RIGHT'), 'OK']);
+  for (let slot = 1; slot <= 10; slot++) {
+    if (slot > 1) movieKeys(lab, ['OK', 'RIGHT', 'OK']);
+    checkMovieArt(lab, slot, false);
+  }
 });

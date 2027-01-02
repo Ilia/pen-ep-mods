@@ -65,6 +65,26 @@ collect:
 	.endif
 	call _collect,[],0
 exit:
+	.ifdef RETEST
+	/* Report the outcome separately from READY. An empty directory
+	   is also a completed scan, so the sender need not wait for it. */
+	mov 49,d0
+	mov (0xaea71904),d1
+	cmp 0,d1
+	beq finished
+	mov 50,d0
+	mov (0xaea71908),d1
+	cmp 0,d1
+	beq finished
+	mov 51,d0
+	and 512,d1
+	beq finished
+	mov 52,d0
+finished:
+	movbu d0,(0xaea760ea)
+	mov 1,d0
+	mov d0,(0xaea7190c)
+	.endif
 	mov (16,sp),d0
 	mov d0,mdr
 	add 20,sp
@@ -77,7 +97,11 @@ exit:
 pending:
 	cmp 0,d0
 	bne exit
+	.ifdef RETEST
+	mov 30,d0
+	.else
 	mov 12,d0
+	.endif
 retry:
 	mov d0,(12,sp)
 	mov (0xaea71900),d1

@@ -61,12 +61,17 @@ class Reports(unittest.TestCase):
                 gate.check_camera_faults(main, image)
                 movie_trial = calls.copy()
                 calls.clear()
+                digest.return_value.hexdigest.return_value = "a9c09a3355ba18ce641e05c7f85cbdb6ac2cb988972f60557dd2f1a760c972ea"
+                gate.check_camera_faults(main, image)
+                scan_trial = calls.copy()
+                calls.clear()
                 digest.return_value.hexdigest.return_value = "unknown"
                 gate.check_camera_faults(main, image)
-            self.assertEqual((len(previous), len(native), len(calls)), (6, 9, 19))
-            self.assertEqual(first_sd_trial, calls[:-5])
-            self.assertEqual(mount_trial, calls[:-3])
-            self.assertEqual(movie_trial, calls[:-1])
+            self.assertEqual((len(previous), len(native), len(calls)), (6, 9, 22))
+            self.assertEqual(first_sd_trial, calls[:14])
+            self.assertEqual(mount_trial, calls[:16])
+            self.assertEqual(movie_trial, calls[:18])
+            self.assertEqual(scan_trial, calls[:19])
             self.assertEqual(on_camera, calls[:9] + calls[10:13])
             self.assertEqual(previous, calls[:5] + [calls[10]])
             self.assertEqual(native, calls[:7] + calls[10:12])
@@ -90,6 +95,9 @@ class Reports(unittest.TestCase):
                 "E085: only Movie standby changes the effect 83 delay",
                 "E085: Movie standby keeps ART5 processing at Natural preview cadence",
                 "E085: CUSTOM 10 after a long native directory scan",
+                "E085: returned SDXC layout loads ART10 before first live view",
+                "E085: both Movie callers preserve recording and unrelated timers",
+                "E085: Movie inherits ART10 and previews all ten programmes at full cadence",
             ])
             packed = sha256(b"packed").hexdigest()
             self.assertEqual([(var, data) for var, data, _ in calls],
@@ -97,7 +105,8 @@ class Reports(unittest.TestCase):
                              + [("E085_ART_TRIAL_IMAGE", packed), ("E085_NATIVE_LABELS", packed),
                                  ("E085_LABEL_TRIAL", packed), ("E085_WRITE_ONLY_PALETTE", packed),
                                  ("E085_MOUNT_IMAGE", packed), ("E085_SDXC_IMAGE", packed)]
-                             + [("E085_MOVIE_IMAGE", packed)] * 2 + [("E085_SCAN_IMAGE", packed)])
+                             + [("E085_MOVIE_IMAGE", packed)] * 2 + [("E085_SCAN_IMAGE", packed)]
+                             + [("E085_RETEST_IMAGE", packed)] * 3)
 
     def test_stabiliser_hooks_cannot_be_mixed_with_a_fixed_bypass(self):
         stock = bytearray(0x280000)

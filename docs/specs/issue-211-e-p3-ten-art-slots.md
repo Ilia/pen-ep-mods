@@ -53,6 +53,7 @@ active directory. The ready mask for all ten files is `0x3FF`.
 
 | Spec | Firmware SHA-256 | State |
 |---|---|---|
+| `builds/e-p3-v27-ten-retest.json` | `e18ed4b3e71f4a2f5c56c19ee15aebcf347623a82182d95b5ffe4e7f182ef576` | Built for [the first live-view request and both Movie paths](#first-live-view-request-and-both-movie-paths). Emulator checks in progress. |
 | `builds/e-p3-v27-ten-scan.json` | `a9c09a3355ba18ce641e05c7f85cbdb6ac2cb988972f60557dd2f1a760c972ea` | On camera. Emulator passed. [Camera retest](#combined-camera-retest) failed: ART10 still says Dramatic Tone and Movie still lags after a repeat flash. |
 | `builds/e-p3-v27-ten-movie.json` | `f0931799c6a8b9988e679347a96f236d61711cff0f58a2b169882759594724aa` | Built and emulator checked. Superseded by the slow-scan trial before camera testing (`dbfec54`). |
 | `builds/e-p3-v27-ten-mount.json` | `a3c038a5423c2d66fe930fdfc62c2c9ee58030c90ba149bef1c7b0b1aed59c64` | Built and emulator checked. Superseded before camera testing (`dbfec54`): misses ART10 on a slow scan and retains the Movie delay. |
@@ -63,6 +64,114 @@ active directory. The ready mask for all ten files is `0x3FF`.
 | `builds/e-p3-v27-ten-position.json` | `42ff492d3be0972fc2f0197577e4c8514d05f18df945f0d035b89ce0e8cd3683` | Camera stable. Focus meter, peaking alignment and Face Priority passed. Film name blinks at 21:9 and both labels remain after the shooting icons fade. SD looks pending. |
 | `builds/e-p3-v27-ten-count.json` | `7d67e18a563ea34c76b31ba8ac91b9e1862cf8886ff085699b1bc4a8b1dbdec8` | Earlier camera trial without LOOKS: ART instability and displaced peaking after aspect changes. |
 | `builds/e-p3-v27-ten.json` | `60adc1fca9e1afd7a30f9878a135e52b275365c2108cdb55d73353b547790ad0` | Emulator passed. Superseded (`89776df`), 1.H controls. |
+
+### First live-view request and both Movie paths
+
+The two new packed-image tests failed on the camera trial `a9c09a33`.
+On the returned SDXC layout with +0.925 ms per read, seven opens ran
+before the reader gave up. Switching from A with ART10 to Movie gave
+five display changes in two seconds, with a 483.81 ms gap. With IS OFF,
+Natural and inherited TRI-X 400 each gave 120 changes. Explicit ART1–4
+gave five or six. ART1, 3 and 4 used the second timer caller
+(`0x6E89D28F`); the other seven used `0x6E89D1CF`. The earlier ART5
+guard missed the second caller and nine effects.
+
+The new timer hook at `0x6E8A18B9` checks both return addresses, GUI
+2/15, recording byte zero and effect 78–83, 87, 88, 93 or 97. It
+returns zero before the secondary table can force 470 ms. Otherwise
+it replays the displaced instructions and uses the original tables,
+including the original effect 83 pointer. This changes standby only.
+
+On `e18ed4b3` the inherited ART10 comparison went from five to 120
+display buffer changes over two seconds. Explicit Movie ART1–10 gave
+120, 120, 120, 120, 119, 120, 120, 120, 120 and 119. The longest
+observed gap was 16.97 ms or less. The seven effects using the job
+path retained the selected effect and returned success with zero
+timer delay. This measures the guest display path, not camera fps.
+
+The sender at `0x6E78998A` can yield up to 16 times for five ticks
+before queuing the first through-start. It stops when task 82 signals
+completion at `0xAEA7190C`, even for an empty directory. The worker
+keeps its initial 90 ticks and now allows 30 ten-tick mount retries
+and 240,000 counter ticks for collection. MOV never waits or opens
+files. The first through-start still selects the entire bank once.
+Delays are requested ticks, not a bound on the hardware scheduler.
+
+**Trial diagnostic.** Highlight Film name in Custom Menu D and press
+INFO. The three digits in the help text are independent observations.
+They do not control selection or write to the card.
+
+| Digit | Meaning |
+|---|---|
+| First | 0: sender not observed; 1: wait expired or delay failed; 2: sender saw the reader finish |
+| Second | 0: no ART10 open result; 1: open returned no stream; 2: opened |
+| Third | 0: worker exit not observed; 1: no collection attempt; 2: attempted, no ready mask; 3: other slots ready; 4: ART10 ready |
+
+`224` means the reader finished and included ART10. Check the picker
+and saved files too: a ready mask alone cannot prove publication.
+`212` is expected on a mounted card without looks. An open failure
+does not distinguish a missing file from a file-service error.
+I inspected the English 720×480 LCD composite with ART10 alone.
+Custom D, row 25 showed the complete help text `Show film name. SD 224`.
+
+The isolated reader replay passed 55 look routes, 63 interrupted
+reads and all 30 mount retries. The sender replay covered immediate
+completion, every delay count up to the limit, failed delay and
+an already published directory. Late ART1 and ART10 payloads closed
+without replacing the built-ins. The guest tests caught 79/79 targeted
+instruction mutations with no survivors. Instruction coverage and
+CRAP were 29/29 and 5 for the sender, 13/13 and 4 for the open result,
+29/29 and 11 for the timer and 59/59 and 14 for the worker.
+
+Rebuild with the pinned scan spec, stock E085 1.6 and the MN10300
+toolchain in `build/toolchain/bin`. The builder links `bank.S` with
+`bank.ld` and `ten_retest.S`, verifies the parent digest, stock sites
+and free ranges, checks for overlaps and verifies the packed image
+and its SHA-256. The decoded MAIN pin is
+`43fc6ae58ebd3eb12f2ccd2428d780e83330fda68df5d4ed5cd3d8ac254a4f60`.
+The spec SHA-256 is
+`722ba8a16e92da5be437b8b6eb92c75e10f0661299874a7145e08330feeeac6f`.
+Restoring the sender and timer sites, old ART5 pointer and guard,
+completion flag, open hook, counter, linked hooks, worker and Film
+name help reproduced the entire previous MAIN. The other three
+decoded blocks already matched.
+
+```sh
+python3 -I tools/fetch.py e-p3
+../.pen-heavy-tools/heavy.sh python3 -I "research_notes/E-P3 live view/ten_retest.py" builds/e-p3-v27-ten-retest.json
+../.pen-heavy-tools/heavy.sh python3 -I tools/make.py builds/e-p3-v27-ten-retest.json
+```
+
+#### Settings: first request and Movie
+
+The camera trial `a9c09a33` and retest `e18ed4b3` matched at 46
+paired checkpoints: 92 complete 616-row reports plus private getters
+7040–7045. The [same still checks](#settings-bounded-mount-wait) covered
+16 points without looks, 14 with all ten files and two with committed
+ART10 present and removed. The remaining 14 compared 3:2 and 21:9
+through Natural, explicit Movie ART5, reversal, return and flash-only
+restart. Full HD used the 16:9 index and A recovered the selected
+still crop on dial return. These settings tests start with blank
+emulator settings (IS 1). Keep IS OFF on the camera.
+
+An additional 16 pairs used IS OFF, English and identical sparse
+SDXC layouts with the previous updater, 140 photo placeholders,
+ART10 alone and +0.925 ms per read during startup. The previous
+image gave mask zero and the new image gave `0x200`. All 32 complete
+reports matched across builds, including all five columns, and the
+six private getters stayed off. The checkpoints were A, 3:2, ART10,
+inherited Movie, explicit Movie ART1–10, LEFT then RIGHT reversal
+and return to A. Reversal also matched within each build.
+
+```sh
+../.pen-heavy-tools/heavy.sh env PEN_CAMERA=../firmware/camera/pen_camera.py \
+  E085_SETTINGS_BASELINE=build/ten-scan-trial.bin E085_MENU_IMAGE=build/ten-retest-trial.bin \
+  E085_TEN_IMAGE=build/ten-retest-trial.bin E085_TEN_BASELINE=1 \
+  E085_MOVIE_SETTINGS=build/ten-retest-trial.bin build/node/bin/node \
+  --test --test-concurrency=1 --test-reporter=tap \
+  --test-name-pattern='Zebra settings match|all ten SD looks preserve|Movie ART5 preserves' \
+  emulator/e085/custom-menu.test.mjs emulator/e085/mist-settings.test.mjs
+```
 
 ### Combined camera retest
 

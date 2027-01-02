@@ -1,5 +1,40 @@
 # E-P3 2.7: combined camera checks
 
+## Retest: `e18ed4b3`
+
+Use the existing ART10-only card layout, English, IS OFF, Film name on
+and Large JPEG + RAW. BODY still shows 2.7. Use a charged battery.
+Stop on a blank screen, restart loop, failed save or stuck controls.
+
+1. **ART10 and restart.** In A at 3:2, look for **CUSTOM 10** in the
+   picker and on screen with shooting information visible. Take a shot
+   even if the name is missing. Highlight **Film name** in Custom Menu D
+   and press INFO. Note the **SD code** (expected **224**) or photograph
+   the help box. Check ART9 still says Gentle Sepia. Reselect ART10,
+   power off normally, restart and repeat the name, shot and SD code
+   checks. Keep both file numbers and RAW + JPEG pairs.
+2. **Movie standby.** Turn directly from A with ART10 to Movie. Pan
+   before recording. Compare with Natural (select it in A first),
+   then explicitly choose ART1, TRI-X 400 and ART10 in the Movie
+   programme row. Note which lag. At Full HD, check 16:9 framing,
+   record a short clip and check playback, sound and framing. Return
+   to A and check that 3:2 is back.
+3. **Min shutter** is still outstanding. Use the [same exposure
+   comparison](#combined-camera-retest-a9c09a33) in step 3 below.
+
+Keep the ten-file trial on hold until ART10 passes on its own.
+
+### Checked on the computer, not on a camera
+
+The [SD and Movie checks](../specs/issue-211-e-p3-ten-art-slots.md#first-live-view-request-and-both-movie-paths)
+use simulated card delays and count display buffer changes. They
+cannot establish the real card's timing, processing speed, LCD motion,
+sensor framing, saved video or sound. The Movie change targets standby.
+The [settings comparison](../specs/issue-211-e-p3-ten-art-slots.md#settings-first-request-and-movie)
+matched at 62 paired checkpoints, including cancellation, reversal,
+ART10 removal, both still crops, flash-only restart and all ten Movie
+programmes with IS OFF on simulated slow SDXC.
+
 <a id="next-camera-test-a9c09a33"></a>
 
 ## Combined camera retest: `a9c09a33`

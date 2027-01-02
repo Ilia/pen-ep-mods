@@ -227,6 +227,13 @@ def check_camera_faults(main: bytes, image: Path) -> None:
     run_replays(image, "E085_SCAN_IMAGE", {
         "late-look.test.mjs": "E085: CUSTOM 10 after a long native directory scan",
     })
+    if digest == "a9c09a3355ba18ce641e05c7f85cbdb6ac2cb988972f60557dd2f1a760c972ea":
+        return
+    run_replays(image, "E085_RETEST_IMAGE", {
+        "late-look.test.mjs": "E085: returned SDXC layout loads ART10 before first live view",
+        "movie-timer.test.mjs": "E085: both Movie callers preserve recording and unrelated timers",
+        "movie-standby.test.mjs": "E085: Movie inherits ART10 and previews all ten programmes at full cadence",
+    })
 
 
 def controls_trial(main: bytes) -> str:

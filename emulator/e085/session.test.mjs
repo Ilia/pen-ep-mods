@@ -864,6 +864,13 @@ function checkResetCopy(rom, copied, running) {
     assert.deepEqual([0, 4, 8].map(i => expected.readUInt32LE(state + i)), [0xaea71a00, 0, 0], 'initial bank');
     expected.writeUInt32LE(0xaea71c00, state);
     expected.writeUInt32LE(1, state + 4);
+    if (expected[0x6ea73816 - extension] === 0xdc) {
+      const help = 0x6ea760e6 - extension;
+      assert.equal(expected.readUInt32LE(state + 12), 0, 'initial reader completion');
+      assert.equal(expected.toString('utf16le', help, help + 6), '000', 'initial SD status');
+      expected.writeUInt32LE(1, state + 12);
+      expected.write('212', help, 'utf16le'); // finished, ART10 absent, no accepted files
+    }
   } else if (marks || ['%X.S\0', '%X.T\0', '%X.O\0', '%X.M\0', '%X.B\0'].includes(marker)) {
     const path = (marker === '%X.S\0' ? 0x6ea775b0 : 0x6ea775e8) - extension;
     assert.equal(expected.toString('latin1', path, path + 18), 'C:\\LOOKS\\ART1.LUT\0', 'initial look path');
@@ -874,13 +881,18 @@ function checkResetCopy(rom, copied, running) {
   assert.ok(running.equals(expected), 'unexpected writes after segment-1 reset copy');
 }
 
-for (const [version, size, call] of [
+for (const [version, size, call, status] of [
   ['B', 32], ['Z', 40], ['G', 40], ['H', 40], ['J', 40], ['K', 40], ['N', 40], ['R', 40],
   ['U', 40], ['X', 40], ['D', 44], ['Q', 44], ['2.7', 40], ['2.7', 44, 'dd930200000000'], ['2.7', 44, 'ddc30200000000'],
   ['2.7', 44, 'ddd00100000000'],
-]) test(`menu reset permits only native row links, five AC samples and expected reader writes (${version}, ${size} bytes${call ? ', ' + call : ''})`, () => {
+  ['2.7', 44, 'ddd00100000000', true],
+]) test(`menu reset permits only native row links, five AC samples and expected reader writes (${version}, ${size} bytes${call ? ', ' + call : ''}${status ? ', SD' : ''})`, () => {
   const rom = Buffer.alloc(copyEnd - BASE);
   if (call) rom.write(call, 0x6ea6d003 - BASE, 'hex');
+  if (status) {
+    rom[0x6ea73816 - BASE] = 0xdc;
+    rom.write('000', 0x6ea760e6 - BASE, 'utf16le');
+  }
   rom.write(version === '2.7' ? '2.7\0\0' : `%X.${version}\0`, 0x6ea7f000 - BASE, 'utf16le');
   rom.fill(255, 0x6ea75000 - BASE + size, 0x6ea75000 - BASE + 45);
   if (version === '2.7') rom.writeUInt32LE(0xaea71a00, 0x6ea71900 - BASE);
@@ -889,6 +901,10 @@ for (const [version, size, call] of [
   if (version === '2.7') {
     running.writeUInt32LE(0xaea71c00, 0x6ea71900 - extension);
     running.writeUInt32LE(1, 0x6ea71904 - extension);
+    if (status) {
+      running.writeUInt32LE(1, 0x6ea7190c - extension);
+      running.write('212', 0x6ea760e6 - extension, 'utf16le');
+    }
   } else if (version === 'B' || version === 'Z') {
     running[0x6ea775f4 - extension] = 54;
     running[0x6ea78810 - extension] = 1;
@@ -901,6 +917,7 @@ for (const [version, size, call] of [
   const ranges = [[0x6ea75000, size, /initial overlay/], [0x6ea75b00, 48, /initial menu/]];
   if (call === 'ddd00100000000') ranges.push([0x6ea75030, 12, /initial label/]);
   if (version === '2.7') ranges.push([0x6ea71900, 12, /initial bank/]);
+  if (status) ranges.push([0x6ea7190c, 4, /initial reader completion/], [0x6ea760e6, 6, /initial SD status/]);
   for (const [address, count, reason] of ranges) {
     for (let i = 0; i < count; i++) {
       const at = address + i;

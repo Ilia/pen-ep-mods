@@ -601,6 +601,7 @@ function bankDigest(ten) {
   // The archived 49-byte worker branches to exit instead of the retry
   // loop. Pin the entire bank in either case, including the unused tail.
   if (dbgRead(0x6ea7461d, 1)[0] === 9) return '9ed5c04e19c9a99d28b7806cfd3d5c837b9b92e2452ca6be773621964870be89';
+  if (dbgRead(0x6ea73816, 1)[0] === 0xdc) return 'e2f2e5dc1ed02d87f4deb42b8abaa2e7604012a3ec6bc7f28863fa1e49469036';
   return dbgRead(0x6ea73c0b, 1)[0] === 0xdf
     ? 'eff2c89dde9810535d4a0e77a58f4eeb9d17c74bf7742d685ff68306b6ca4a2e'
     : '918fac441e6381cc53c57ffa82eed5fc52f378c2cbfc19c466a5cf5c76d150c0';

@@ -183,6 +183,7 @@ if (image) test('E085: default Fn assignments preserve the M-mode meter and full
     'a3c038a5423c2d66fe930fdfc62c2c9ee58030c90ba149bef1c7b0b1aed59c64',
     'f0931799c6a8b9988e679347a96f236d61711cff0f58a2b169882759594724aa',
     'a9c09a3355ba18ce641e05c7f85cbdb6ac2cb988972f60557dd2f1a760c972ea',
+    'e18ed4b3e71f4a2f5c56c19ee15aebcf347623a82182d95b5ffe4e7f182ef576',
   ].includes(digest);
   const earlyBlink = [
     '1d44fe69b74ecc91862f2f5ab81752907c7184f7f0549c130cc91fcd1bf37e57',

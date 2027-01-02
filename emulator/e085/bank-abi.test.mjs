@@ -20,6 +20,7 @@ const stack = 0x6025f000, done = stack + 0x100, ctx = 0x60200000;
 const open = 0x6e7b7518, read = 0x6e7b75d8, close = 0x6e7b7540;
 const bytes = (at, n) => Buffer.from(dbgRead(at, n));
 const ptr = at => ld32(at) >>> 0;
+const coordinated = () => ten && bytes(0x6ea73816, 1)[0] === 0xdc;
 
 function map(rom) {
   initMemory(32 << 20);
@@ -34,6 +35,7 @@ function map(rom) {
   const allowed = [[active, 12], [privateDir, ten ? 128 : 108], [0xaea72000, 4416], [0xaea73200, 16 * slots],
     [0xaea73300, 4 * slots], [0xaea73340, 4 * slots], [0xaea73400, 44 * slots]];
   if (ten) allowed.push([0xaea76200, 2944]);
+  if (coordinated()) allowed.push([active + 12, 4], [0xaea760e6, 1], [0xaea760e8, 1], [0xaea760ea, 1]);
   const watches = [BASE, BASE + 0x40000000].map(lo => ({ lo, hi: lo + rom.length, kind: 2 }));
   // Probe the index before the resolver reads its ID tables.
   setProbes([ten ? 0x6ea74110 : 0x6ea740a7], () =>
@@ -232,7 +234,7 @@ function checkLanguage(block, mask, all = false) {
   assert.equal(found, 1);
 }
 
-function workerRun(reset, steps, loads) {
+function workerRun(reset, steps, loads, mask = null) {
   const delay = 0x6e6214fc, terminate = 0x6e621518;
   reset();
   enter(0x6e70a0b3);
@@ -248,11 +250,42 @@ function workerRun(reset, steps, loads) {
   if (loads) {
     assert.equal(until(delay, collect, terminate), collect);
     assert.deepEqual([R[SP], R[MDR], ptr(R[SP])], [stack - 28, 0x6ea74625, 0x6ea74625], 'reader call frame');
+    if (mask !== null) {
+      st32(active + 4, 1);
+      st32(active + 8, mask);
+    }
     R[PC] = R[MDR];
   }
   assert.equal(until(delay, collect, terminate), terminate);
   assert.deepEqual([R[SP], R[MDR]], [stack - 8, 0x6e70a0ba]);
-  assert.equal(ptr(active + 4), 0);
+  assert.equal(ptr(active + 4), Number(mask !== null));
+  if (coordinated()) {
+    assert.equal(ptr(active + 12), 1);
+    assert.equal(bytes(0xaea760ea, 1)[0], mask === null ? 49 : !mask ? 50 : mask & 512 ? 52 : 51);
+  }
+}
+
+// Enter from the task that queues the first through-start, not MOV.
+function checkRequest(reset, count, status, published = false) {
+  reset();
+  if (published) publish();
+  enter(0x6e78998a);
+  R[5] = 111;
+  R[6] = 222;
+  const delay = 0x6e6214fc, resume = 0x6e789990;
+  for (let i = 0; i < count; i++) {
+    assert.equal(until(delay, resume), delay);
+    assert.deepEqual([R[0], R[SP]], [5, stack - 32]);
+    R[0] = status;
+    R[5] = 0;
+    R[SP] += 8;
+    R[PC] = R[MDR];
+  }
+  if (!status && count < 16) st32(active + 12, 1);
+  assert.equal(until(delay, resume), resume);
+  assert.deepEqual([R[SP], R[MDR], R[5], R[6], R[0]], [stack, done, 111, 222, bytes(0x6e697d34, 2).readUInt16LE()]);
+  assert.equal(bytes(0xaea760e6, 1)[0], published ? 48 : status || count === 16 ? 49 : 50);
+  assert.equal(ptr(active), published ? fallback : initial);
 }
 
 function checkWorker(reset) {
@@ -261,8 +294,15 @@ function checkWorker(reset) {
   workerRun(reset, [[1]], true);
   // The archived readers branch directly to exit when no card is mounted.
   if (bytes(0x6ea7461d, 1)[0] === 9) return workerRun(reset, [[0]], false);
-  workerRun(reset, Array(13).fill([0]), false);
-  for (let i = 1; i <= 12; i++) workerRun(reset, [...Array(i).fill([0]), [1], [1]], true);
+  const retries = coordinated() ? 30 : 12;
+  workerRun(reset, Array(retries + 1).fill([0]), false);
+  for (let i = 1; i <= retries; i++) workerRun(reset, [...Array(i).fill([0]), [1], [1]], true);
+  if (coordinated()) {
+    for (const mask of [0, 1, 511, 512, 1023]) workerRun(reset, [[1]], true, mask);
+    for (let n = 0; n <= 16; n++) checkRequest(reset, n, 0);
+    checkRequest(reset, 1, -1);
+    checkRequest(reset, 0, 0, true);
+  }
   workerRun(reset, [[0], [2]], false);
   workerRun(reset, [[0], [1, -1]], false);
   workerRun(reset, [[0], [1], [1, -1]], false);
@@ -317,6 +357,7 @@ function lastSlot(lab, files, reset) {
     reset();
     const card = [...Array(9).fill(null), data];
     assert.equal(load(card, undefined, fail), 10);
+    if (coordinated()) assert.equal(bytes(0xaea760e8, 1)[0], data ? 50 : 49);
     publish();
     assert.deepEqual([ptr(active), ptr(active + 8)], [mask ? privateDir : fallback, mask]);
     checkExtraSlots(lab, card, mask);
@@ -343,7 +384,7 @@ if (image) test(title, async () => {
   const { fw } = await openLab(image, { card: null });
   assert.ok(!fw.stock);
   map(fw.rom);
-  const deadline = ten && bytes(0x6ea73c0b, 4).readUInt32LE() === 139999 ? 140000 : 100000;
+  const deadline = coordinated() ? 240000 : ten && bytes(0x6ea73c0b, 4).readUInt32LE() === 139999 ? 140000 : 100000;
   const block = Buffer.from(fw.blocks[1].data);
   const clean = bytes(active, 0x1f00);
   const files = Array.from({ length: slots }, (_, i) => fixture(i));
@@ -351,6 +392,7 @@ if (image) test(title, async () => {
   const lab = { enter, until, stack, done, ctx };
   function reset() {
     dbgWrite(active, clean);
+    if (coordinated()) dbgWrite(0xaea760e6, Buffer.from('000', 'utf16le'));
     if (ten) dbgWrite(0xaea76200, extraRows);
     st16(mount, 1);
     st32(counter, 1000);

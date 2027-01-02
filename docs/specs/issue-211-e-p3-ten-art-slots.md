@@ -61,6 +61,17 @@ active directory. The ready mask for all ten files is `0x3FF`.
 | `builds/e-p3-v27-ten-count.json` | `7d67e18a563ea34c76b31ba8ac91b9e1862cf8886ff085699b1bc4a8b1dbdec8` | Earlier camera trial without LOOKS: ART instability and displaced peaking after aspect changes. |
 | `builds/e-p3-v27-ten.json` | `60adc1fca9e1afd7a30f9878a135e52b275365c2108cdb55d73353b547790ad0` | Emulator passed. Superseded (`89776df`), 1.H controls. |
 
+### ART10-only card trial
+
+The authorised first trial added only `LOOKS/ART10.LUT` (`CUSTOM 10`).
+Uncached readback matched all 722 bytes, SHA-256
+`45b6164e86ceb5297dd096bd4f995c17800be70e546cfc121a4c2ed568707ea1`.
+The `10f901fb` updater and all 132 DCIM files retained their hashes,
+including the 112 files in the earlier manifest. The card was ejected.
+Local manifest: `build/e085-pre-art10-f022670a02ac7404.json`.
+Check CUSTOM 10 and an ART10 RAW + JPEG pair, with Gentle Sepia still
+in the ART9 picker. The SD load and capture are not yet confirmed.
+
 ### Movie standby on TRI-X 400
 
 On `10f901fb` without `LOOKS`, the owner reported a large drop in
@@ -73,6 +84,15 @@ The prior ART cadence checks exercised A mode. A Movie standby check
 must establish the selected Movie effect and displayed geometry before
 counting updates. An encoder stall after starting a recording is a
 separate observation.
+
+A first dial replay selected ART5 in A, then turned the dial to
+Movie. On both stock 1.6 and `10f901fb`, Picture Mode changed from
+104 to 7 and returned to 104 in A. The Movie sample therefore did
+not exercise TRI-X 400. Both images logged `0x25000B06` at
+`0x6E78B4E4` in Movie. This is the empty queue path in the routine
+at `0x6E78B4B1`. In A, over two seconds, stock completed 30 effect
+jobs with a 50 ms timer and `10f901fb` completed 120 with a zero
+timer. These counts do not establish the Movie preview rate.
 
 ### Both enabled labels absent
 

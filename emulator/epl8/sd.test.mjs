@@ -1,11 +1,13 @@
 import assert from 'node:assert/strict';
 import {spawnSync} from 'node:child_process';
-import {existsSync,mkdtempSync,rmSync,writeFileSync} from 'node:fs';
+import {createHash} from 'node:crypto';
+import {existsSync,mkdtempSync,readFileSync,rmSync,writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {test} from 'node:test';
 import {fileURLToPath} from 'node:url';
 import {buildFat16} from '../../third_party/om-emu/emu/src/boot/e101card.mjs';
+import {traceCardWrites,trialBufferedLut} from './sd-read.mjs';
 
 function lut(i) {
   const data = Buffer.alloc(722);
@@ -28,20 +30,213 @@ const boot = fileURLToPath(new URL('./boot.mjs',import.meta.url));
 function session(t,trial,files,keys=[],config) {
   const dir = mkdtempSync(join(tmpdir(),'e126-sd-'));
   t.after(()=>rmSync(dir,{recursive:true,force:true}));
-  const img = join(dir,'card.img');
-  writeFileSync(img,card(files,config));
+  const img = Array.isArray(files)?join(dir,'card.img'):files;
+  if(Array.isArray(files)) writeFileSync(img,card(files,config));
   const result = spawnSync(process.execPath,[boot,join(dir,'screen.png'),'--candidate',trial,
     ...(/integration-[45]$/.test(trial) ? ['--assume-patched-head'] : []),
-    '--card',img,...keys],{encoding:'utf8',timeout:180000});
+    ...(img?['--card',img]:[]),...keys],{encoding:'utf8',timeout:180000});
   assert.ifError(result.error);
   assert.equal(result.status,0,result.stderr);
   const frames = result.stdout.trim().split('\n').map(line=>JSON.parse(line));
-  assert.deepEqual(frames[0].sd.unknown,[]);
+  if(img) assert.deepEqual(frames[0].sd.unknown,[]);
   return frames;
 }
 
-for (const stage of [2,3,4,5,6]) {
-const trial = `e-pl8-v27-integration-${stage}`;
+const stockFn = 'e-pl8-v27-crops-sd-exif';
+const baseline='e-pl8-v27-crops-exif-2';
+const bankImage=process.env.E126_PACKED_BANK==='1'?'e-pl8-v27-crops-sd-bank-4':baseline;
+const nativeBank={skip:bankImage===baseline&&!existsSync(`build/${baseline}/card/DCOLYMP/E1269999.BIN`)};
+const defaults=[0,8,12,20,4,12];
+const expanded=process.env.E126_ART_LIVE==='1'?'e-pl8-v27-crops-sd-14-4':
+  process.env.E126_ART_SINGLE==='1'?'e-pl8-v27-crops-sd-14-3':
+  process.env.E126_ART_PASSES==='1'?'e-pl8-v27-crops-sd-14-2':'e-pl8-v27-crops-sd-14';
+const has14=existsSync(`build/${expanded}/card/DCOLYMP/E1269999.BIN`);
+test('E126 Picture Mode: all fourteen first-variant labels change independently',{skip:!has14},t=>{
+  const keys=['--native','--trial-sd-bank','1','MENU','UP','RIGHT','DOWN','RIGHT','DOWN',
+    'OK','MENU','OK','UP',...Array(20).fill('RIGHT')];
+  const screens=mask=>{
+    const files=Array.from({length:14},(_,i)=>mask&(1<<i)?lut(i):null);
+    const frames=session(t,expanded,files,keys);
+    assert.equal(frames.at(-1).sdBank.mask,mask);
+    return frames.slice(-14).map(f=>f.sha256);
+  };
+  const stock=screens(0),full=screens(0x3fff);
+  for(let i=0;i<14;i++) assert.notEqual(full[i],stock[i],`ART${i+1}`);
+  assert.deepEqual(screens(0x1555),full.map((v,i)=>i%2?stock[i]:v));
+});
+for(const [kind,mask,delay] of [['full',16383,1],['slow',16383,150],['high only',8192,5],
+  ['mixed',0x2555,1],['original',16,1],['empty',0,0]]){
+  test(`E126 native fourteen ART: ${kind}`,{skip:!has14},t=>{
+    const files=kind==='original'?art5Card():Array.from({length:14},(_,i)=>
+      mask&(1<<i)?lut(i):kind==='mixed'&&i%2?Buffer.alloc(722):null);
+    const frames=session(t,expanded,files,['--native','--trial-sd-bank',String(delay),
+      ...Array(delay===150?32:6).fill('WAIT'),'MENU','MENU','HALF']);
+    const last=frames.at(-1),b=last.sdBank;
+    assert.ok(last.live.processed>59 && b.watchdog.some(ms=>ms>=3000));
+    assert.equal(b.phase,mask?3:4);
+    assert.equal(b.mask,mask);
+    assert.equal(b.reading,false);
+    assert.ok(b.events.filter(e=>e.name==='sealed').length>=2);
+    for(const {sdBank:s} of frames){
+      const active=mask && s.events.some(e=>e.name==='done');
+      assert.equal(s.mask,active?mask:0);
+      if(!active) assert.deepEqual(s.first,defaults);
+      else for(let i=0;i<14;i++){
+        if(mask&(1<<i)) assert.equal(s.first[i],kind==='original'?4:21+i);
+        else if(i<6) assert.equal(s.first[i],defaults[i]);
+      }
+    }
+    t.diagnostic(`${b.reads} reads, completed at ${b.events.find(e=>e.name==='complete').ms} ms`);
+  });
+}
+test('SD bank replay rejects menu sessions and invalid delays',nativeBank,t=>{
+  const dir=mkdtempSync(join(tmpdir(),'e126-reject-'));
+  t.after(()=>rmSync(dir,{recursive:true,force:true}));
+  for(const [args,reason] of [[['1'],/requires --native/],[['8','--native'],/Expected SD delay/]]){
+    const result=spawnSync(process.execPath,[boot,join(dir,'screen.png'),'--candidate',baseline,
+      '--trial-sd-bank',...args],{encoding:'utf8'});
+    assert.notEqual(result.status,0);
+    assert.match(result.stderr,reason);
+  }
+});
+function checkBoot(frames,mask,first,finalPhase=mask?3:4){
+  const last=frames.at(-1);
+  assert.ok(last.live.processed>59);
+  assert.ok(last.sdBank.watchdog.some(ms=>ms>=3000));
+  assert.ok(last.sdBank.events.filter(e=>e.name==='sealed').length>=2);
+  assert.equal(last.sdBank.reading,false);
+  assert.equal(last.sdBank.phase,finalPhase);
+  for(const {sdBank:b,sd} of frames){
+    assert.equal(sd?.mainTransfers,undefined);
+    const selected=mask!==0 && b.events.some(e=>e.name==='done');
+    assert.notEqual(b.phase,2);
+    if(selected) assert.equal(b.phase,3);
+    assert.equal(b.mask,selected?mask:0);
+    assert.deepEqual(b.first,selected?first:defaults);
+  }
+  assert.equal(last.sdBank.mask,mask);
+  return last.sdBank;
+}
+function art5Card(){
+  const spec=JSON.parse(readFileSync(`builds/${baseline}.json`));
+  const curve=spec.ops.find(op=>op.block===0 && Number(op.offset)===0xe6230);
+  const fixture=Buffer.alloc(722);
+  fixture.write('LUT1'); fixture[6]=32; fixture.write('SD TRI-X',706);
+  fixture.write(curve.new,16,512,'hex');
+  assert.equal(createHash('sha256').update(fixture).digest('hex'),
+    'de665479a08a8c16001300c50daedcbd6a4c3d02cf3c29c399a15952529bff63');
+  return [null,null,null,null,fixture];
+}
+test('E126 native SD bank: original ART5 card at creation and remount',nativeBank,t=>{
+  const dir=mkdtempSync(join(tmpdir(),'e126-remount-'));
+  t.after(()=>rmSync(dir,{recursive:true,force:true}));
+  const keys=['--native','--trial-sd-bank','1',...Array(6).fill('WAIT'),'MENU','MENU','HALF'];
+  const img=join(dir,'album.img');
+  const frames=session(t,bankImage,art5Card(),['--save-card',img,...keys]);
+  for(const run of [frames,session(t,bankImage,img,keys)]){
+    const b=checkBoot(run,16,defaults);
+    assert.ok(b.reads>0);
+    assert.equal(b.word&1024,1024);
+  }
+});
+test('E126 native SD bank: only ART5 changes on the English Picture Mode screen',nativeBank,t=>{
+  function screens(files,delay,mask){
+    const frames=session(t,bankImage,files,['--native','--trial-sd-bank',String(delay),
+      'MENU','UP','RIGHT','DOWN','RIGHT','DOWN','OK','MENU','OK','UP',...Array(12).fill('RIGHT')]);
+    const b=checkBoot(frames,mask,defaults);
+    assert.ok(b.reads>0 && b.watchdog.some(ms=>ms>=6000));
+    return frames.slice(-6).map(f=>f.sha256);
+  }
+  const diagnostic=screens([],1,0);
+  assert.notEqual(diagnostic[4],'69485a4815067bb10bffa4a6dfd0c5b346cd7319ec5242391de2c1e9d0bd91dc');
+  const expected=diagnostic.slice();
+  expected[4]='4973e8b40b4ec7f756bc4eceadedbd0b62034ab6bf5f0dbe0c7b5e2af4c5b835';
+  assert.deepEqual(screens(art5Card(),50,16),expected);
+});
+test('E126 native SD bank: empty slot, blank card and malformed files',nativeBank,t=>{
+  const keys=['--native','--trial-sd-bank','0',...Array(6).fill('WAIT'),'MENU','MENU','HALF'];
+  const empty=checkBoot(session(t,bankImage,null,keys),0,defaults,0);
+  assert.equal(empty.events.some(e=>e.name==='claim'),false);
+  const blank=checkBoot(session(t,bankImage,'blank',keys),0,defaults);
+  assert.ok(blank.events.some(e=>e.name==='complete'));
+  assert.equal(blank.word&1024,0);
+  const files=[lut(0),null,lut(2).subarray(0,721),Buffer.concat([lut(3),Buffer.alloc(303)]),
+    lut(4).fill(65,706),lut(5)];
+  checkBoot(session(t,bankImage,files,keys),33,[21,8,12,20,4,26]);
+});
+test('E126 native SD bank: accept only complete files within the size limits',nativeBank,t=>{
+  const files=[527,528,722,1024,1025,2048].map((size,i)=>{
+    const data=Buffer.alloc(size);
+    lut(i).copy(data);
+    data[6]=0;
+    return data;
+  });
+  const frames=session(t,bankImage,files,
+    ['--native','--trial-sd-bank','1',...Array(6).fill('WAIT'),'MENU','MENU','HALF']);
+  const b=checkBoot(frames,14,[0,22,23,24,4,12]);
+  assert.ok(b.reads>0 && b.reads<22); // The old 1025-byte probe needed 22 queued reads.
+  t.diagnostic(`${b.reads} queued reads including directory lookups`);
+});
+for(const delay of [1,5,50,150]){
+  test(`E126 native SD bank: six files, ${delay} ms per queued read`,nativeBank,t=>{
+    const frames=session(t,bankImage,Array.from({length:6},(_,i)=>lut(i)),
+      ['--native','--trial-sd-bank',String(delay),...Array(9).fill('WAIT'),'MENU','MENU','HALF']);
+    const timely=delay===1;
+    const b=checkBoot(frames,63,[21,22,23,24,25,26]);
+    assert.ok(b.reads>=12);
+    const complete=b.events.find(e=>e.name==='complete');
+    const seal=b.events.find(e=>e.name==='seal');
+    t.diagnostic(`${b.reads} queued reads, stream ${seal.ms} ms, load finished ${complete.ms} ms`);
+    assert.equal(complete.ms<seal.ms,timely);
+    assert.equal(b.word&1024,1024);
+    const streams=b.events.filter(e=>e.name==='sealed');
+    assert.equal(streams[0].word>>>24,timely?3:1);
+    assert.equal(complete.word>>>24,1);
+    const done=b.events.find(e=>e.name==='done');
+    assert.equal(done.word>>>24,3);
+    assert.ok(done.ms<streams[1].ms);
+    assert.equal(frames.filter(f=>f.key==='WAIT').at(-1).sdBank.mask,63);
+  });
+}
+test('SD transfer trace includes partial overlaps and passes the complete payload through',()=>{
+  const calls=[];
+  const trace=traceCardWrites({wr:(address,data)=>calls.push([address,data])},1024,2048);
+  const sector=Buffer.alloc(512,0xa5);
+  const starts=[512,513,1024,3071,3072];
+  for (const address of starts) trace.write(address,sector);
+  assert.deepEqual(calls,starts.map(address=>[address,sector]));
+  assert.deepEqual(trace.transfers,[-511,0,2047].map(offset=>({offset,bytes:512})));
+});
+
+test('Buffered LUT experiment changes only the pinned wrapper mode',()=>{
+  const fw={rom:Buffer.alloc(0x40000)};
+  assert.throws(()=>trialBufferedLut(fw),/requires the withdrawn/);
+  fw.candidateDigest='f302eb94ba621fb56d5240fd05e51639f666481e4f60a08c0103b8a925c5d12f';
+  assert.throws(()=>trialBufferedLut(fw),assert.AssertionError);
+  fw.rom.write('rd\0',0x3a456);
+  const expected=Buffer.from(fw.rom);
+  expected.write('r\0',0x3a456);
+  trialBufferedLut(fw);
+  assert.deepEqual(fw.rom,expected);
+});
+
+test('E126 buffered LUT reads avoid direct card transfers into MAIN', {
+  skip:!existsSync(new URL(`../../build/${stockFn}/card/DCOLYMP/E1269999.BIN`,import.meta.url)),
+}, t=>{
+  const files=Array.from({length:6},(_,i)=>lut(i));
+  const [direct]=session(t,stockFn,files,['--native']);
+  const [buffered]=session(t,stockFn,files,['--native','--trial-buffered-lut']);
+  assert.deepEqual(direct.sd.mainTransfers,files.map((_,i)=>({offset:0x3b400+1028*i,bytes:512})));
+  assert.equal(buffered.sd.mainTransfers,undefined);
+  assert.deepEqual(direct.looks,{mask:63,first:[21,22,23,24,25,26]});
+  assert.deepEqual(buffered.looks,direct.looks);
+  assert.equal(buffered.live.processed,40);
+  assert.equal(buffered.sha256,direct.sha256);
+  assert.equal(buffered.sd.writes,direct.sd.writes);
+});
+
+for (const stage of [2,3,4,5,6,null]) {
+const trial = stage===null ? stockFn : `e-pl8-v27-integration-${stage}`;
 const built = existsSync(new URL(`../../build/${trial}/card/DCOLYMP/E1269999.BIN`,import.meta.url));
 if (stage>=4) {
   const checks = {
@@ -67,11 +262,13 @@ if (stage>=4) {
     });
   }
 }
-test(`${trial}: six LUT1 names via Fn in M`, {skip:!built}, t=>{
+test(`${trial}: six LUT1 names via ${trial===stockFn?'OK':'Fn'} in M`, {skip:!built}, t=>{
+  const select = trial===stockFn ? ['OK','UP'] : [
+    'MENU','DOWN','DOWN','DOWN','RIGHT','DOWN','RIGHT','RIGHT','RIGHT',...Array(10).fill('DOWN'),
+    'OK','MENU','MENU','MENU','FN'];
   const frames = session(t,trial,Array.from({length:6},(_,i)=>lut(i)),[
     'MENU','UP','RIGHT','DOWN','RIGHT','DOWN','OK','MENU',
-    'MENU','DOWN','DOWN','DOWN','RIGHT','DOWN','RIGHT','RIGHT','RIGHT',...Array(10).fill('DOWN'),
-    'OK','MENU','MENU','MENU','FN',...Array(12).fill('RIGHT')]);
+    ...select,...Array(12).fill('RIGHT')]);
   assert.deepEqual(frames[0].looks,{mask:63,first:[21,22,23,24,25,26]});
   assert.deepEqual(frames.slice(-6).map(f=>f.sha256),[
     'eb32938a18455a2c343737ce08278d58b580a8cef505b7f3d301419e3fc2112c',

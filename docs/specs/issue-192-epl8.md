@@ -4,6 +4,11 @@
 
 | Spec | SHA-256 | State |
 |---|---|---|
+| `builds/e-pl8-v27-crops-film-2.json` | `f671ed6963680e9ded0307a44f93a15c82b70e0dc3a35bf2cab6347af38af5ae` | On camera, badge passed. The startup report was for XPN. |
+| `builds/e-pl8-v27-crops-display-4.json` | `51e32839524e3fe57ff212896e3cbc8867734b8b0ef36025a14b725dc257c887` | On camera, shared immediate review check passed; 21:9 peaking edges pending |
+| `builds/e-pl8-v27-crops-display-3.json` | `1fd71f53815f9edc6c85fe3ab2b18e49412e0c8f3a2bea1a2bb0a3e7a52dd30f` | Superseded `a9f3096`: live preview and overlay passed, immediate review failed on XPN |
+| `builds/e-pl8-v27-crops-display-2.json` | `bfb6a771109c30d02d567f1d5d390a00f702302f6ba31a0ee47177cc8f0077d4` | Superseded `aba9b27`: boot and boxes passed, grid and wide preview failed |
+| `builds/e-pl8-v27-crops-display.json` | `264eb1e49aa8ec44ed634ccb0c18f7530699a3ea853019d5a3bc098337219566` | Superseded `5f81924`, missing restart icon |
 | `builds/e-pl8-v27-219.json` | `6a383634e53c5bbfa5a8f5fa5dee3679d7ae41d0c2df0ea38bf476c714d797f4` | Built, emulator checked |
 | `builds/e-pl8-v27-crops.json` | `92f00c3caff19313db431164a5386dc791ea72f3c04ae27148b4330692373af3` | `_C270218` Large JPEG and ORF passed; framing failed (320×228 lookup) |
 | `builds/e-pl8-v27-219.json` | `ffe84b6899528c2f0e87b2ff1dc874732132265fdc5dddd46215729f70e00017` | Superseded `6ef5a9d` |
@@ -15,10 +20,32 @@ python3 -I tools/epl8_crops.py
 python3 -I tools/make.py builds/e-pl8-v27-219.json builds/e-pl8-v27-crops.json
 ```
 
-Omit the middle step to use the checked-in specs. The Python generator
+Badge: `python3 -I tools/fetch.py e-pl8`, optionally `python3 -I tools/epl8_crop_badge.py`
+from the pinned stock-Fn film spec, then `python3 -I tools/make.py builds/e-pl8-v27-crops-film-2.json`.
+[Checks and camera test](../releases/e-pl8-v27-crops-test.md#right-hand-badge-after-ok-on-the-aspect-tile).
+
+Trial 4: `python3 -I tools/fetch.py e-pl8`, then
+`python3 -I tools/make.py builds/e-pl8-v27-crops-display-4.json`.
+To regenerate the spec, `python3 -I tools/epl8_crop_review.py` checks
+stock, the pinned display-3 spec and both review dispatches. No compiler needed.
+[Camera results and test](../releases/e-pl8-v27-crops-test.md).
+
+Trial 3: `python3 -I tools/fetch.py e-pl8`, then
+`python3 -I tools/make.py builds/e-pl8-v27-crops-display-3.json`.
+To regenerate the spec before building, `python3 -I tools/epl8_crop_panel.py`
+checks stock, the exact display-2 spec and free space. Requires Node and om-emu.
+
+Earlier display trials: `python3 -I tools/fetch.py e-pl8`, then
+`python3 -I tools/make.py builds/e-pl8-v27-crops-display-2.json`. For the first trial use
+`python3 -I tools/make.py builds/e-pl8-v27-crops-display.json`. To regenerate
+the spec first, run `python3 -I tools/epl8_crop_display.py` after fetching.
+It checks the `e-pl8-v27-crops.json` parent pin and compares both rebuilt
+blocks with the lab edits. Requires Node and om-emu, no compiler.
+
+For the earlier builds, omit the middle step to use the checked-in specs. The Python generator
 checks stock 1.1, size mirrors and padding and writes all five specs.
 No base spec or compiler. Building requires om-emu and `build/node/bin/node`.
-[Evidence and camera test](../releases/e-pl8-v27-crops-test.md). No camera pass.
+[Evidence and camera test](../releases/e-pl8-v27-crops-test.md).
 
 ## Can E126 reuse the 7:5 slot?
 
@@ -53,4 +80,4 @@ The stock arithmetic failure is reproducible. Test the bars independently of int
 3. Test both selectors, wrap/cancel/reboot and all native choices. Shoot a fixed grid at each size, JPEG, RAW+JPEG and RAW alone. Check top/bottom symmetry, circles, AF, playback/zoom, thumbnails and actual JPEG dimensions. Verify detail outside the frame in uncropped RAW and match numeric crop tags and playback outline to the JPEG. Reject 7:5 tags, baked bars or an XPN-sized crop. Restore 4:3 and keep originals.
 
 ### Gaps
-- No E126 camera result or build pin yet. The synthetic geometry branch bypasses the caller and is not proof of the physical display rectangle.
+- The Large pair passed. Check playback and false peaking along both 21:9 mask edges on camera.

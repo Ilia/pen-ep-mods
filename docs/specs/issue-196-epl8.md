@@ -1,16 +1,51 @@
 # E-PL8 2.7 — six startup LUT files (#196)
 
-**Development trial.** [Scope](https://github.com/Ilia/pen-ep-mods/issues/196): `LOOKS/ART1.LUT` through `ART6.LUT`, no PENluts or live reload.
+**[Revision 4 passed on camera](../releases/e-pl8-v27-sd-bank-test.md#revision-4-art4-control).**
+[Scope](https://github.com/Ilia/pen-ep-mods/issues/196): `LOOKS/ART1.LUT` through `ART6.LUT`, no PENluts or live reload.
+All six slots selected card data across restarts. Invalid and missing
+files fell back independently. ART2/4 rendered the card curves but
+retained [stock photo descriptions](issue-199-epl8.md).
 
 ## Builds: reproduce and rebuild
 
 | Spec | SHA-256 | State |
 |---|---|---|
+| `builds/e-pl8-v27-crops-sd-bank-4.json` | `81158031a0054f1dd7f1b8f2c5747aeb0b74ceab5cffbecb1fa7dbcbc85b4593` | Passed: [six slots, restart, mixed fallback and 15-character name](../releases/e-pl8-v27-sd-bank-test.md#revision-4-art4-control). |
+| `builds/e-pl8-v27-crops-sd-bank-3.json` | `3c3361ac2b02b9edccc24cad0106b46b32e003d5792a20b6a184ef5a84a3b446` | On camera, [ART5 accepted but both pairs kept TRI-X 400](../releases/e-pl8-v27-sd-bank-test.md#revision-3-art5-only). |
+| `builds/e-pl8-v27-crops-sd-bank-2.json` | `74e01f44aef695afe5a19e0a82dd8a38b7c7847730b7a53f2945ae5cc5655e81` | On camera, ART5 boot and playback passed. [SD name and dark curve failed](../releases/e-pl8-v27-sd-bank-test.md#camera-result-with-six-files). |
+| `builds/e-pl8-v27-crops-sd-bank.json` | `4288c5d397e2b98dbf108b9540c4302374f6ef64d38c39eedcf7cc09d2783bc1` | Superseded (`330d05e`): [no reads on exFAT](../releases/e-pl8-v27-sd-bank-test.md#sdxc-and-exfat). Lab only. |
+| `builds/e-pl8-v27-crops-sd-probe.json` | `530380c4e413e91e8e0079db21e52df69b5242d18e30202df8d8974a8ebd84ba` | Built, [read and discard, emulator only](../releases/e-pl8-v27-sd-exif-test.md#read-and-discard-control) |
+| `builds/e-pl8-v27-crops-sd-exif.json` | `f302eb94ba621fb56d5240fd05e51639f666481e4f60a08c0103b8a925c5d12f` | Withdrawn: [camera boot loop](../releases/e-pl8-v27-sd-exif-test.md). Local replay only. |
 | `builds/e-pl8-v27-sd-1.json` | `919d1b929309191553595194af6c39a6948b9f937971b4daa4417f8772de8a77` | Built, retained processing-only control, generator `32c73bd` |
 | `builds/e-pl8-v27-sd-2.json` | `b1f5ba5040aa198ed8ce729aeb39d1c111a63382c43cb4323e18028416b38865` | Built with English labels, generator `aee1d53` |
 | `builds/e-pl8-v27-integration-2.json` | `36b2e8933bed915b11a64a02a3715de0d17adf96e3cdd5cc28bb216e4006df89` | Built, [combined trial and jq command](issue-207-epl8.md) |
 
-From the root with `build/toolchain/bin/mn10300-elf-{gcc,as,ld,objcopy}`,
+Private bank revision 4: from the root, run `python3 -I tools/fetch.py e-pl8`,
+then `python3 -I tools/make.py builds/e-pl8-v27-crops-sd-bank-4.json`.
+To regenerate the spec, run `python3 -I tools/epl8_sd_bank.py` between
+those commands. It requires the pinned `builds/e-pl8-v27-crops-exif-2.json`,
+Node and `build/toolchain/bin/mn10300-elf-{as,gcc,ld,nm,objcopy}`.
+It checks both input hashes, the baseline MAIN, padding, redirect targets
+and the three decoded blocks against the linked MAIN and original resources.
+[Build checks and replay](issue-207-epl8.md#private-sd-bank).
+For revision 3 use `f6cad01`, the same fetch and generator commands and
+`python3 -I tools/make.py builds/e-pl8-v27-crops-sd-bank-3.json`.
+For revision 2 use `03f2ac9`, the same fetch and generator commands and
+`python3 -I tools/make.py builds/e-pl8-v27-crops-sd-bank-2.json`.
+For the superseded first bank use `330d05e`, the same fetch and generator
+commands and `python3 -I tools/make.py builds/e-pl8-v27-crops-sd-bank.json`.
+
+Read control: `python3 -I tools/fetch.py e-pl8`, optionally
+`python3 -I tools/epl8_sd_probe.py` with the pinned badge spec and
+MN10300 assembler, linker and objcopy, then
+`python3 -I tools/make.py builds/e-pl8-v27-crops-sd-probe.json`.
+[Checks and tests](issue-207-epl8.md#isolated-startup-controls).
+
+Withdrawn trial (lab only): `python3 -I tools/fetch.py e-pl8`, optionally [regenerate
+with jq from the pinned badge, film and EXIF specs](issue-207-epl8.md#sd-looks-and-exif-with-stock-fn),
+then `python3 -I tools/make.py builds/e-pl8-v27-crops-sd-exif.json`.
+
+For the original trials, from the root with `build/toolchain/bin/mn10300-elf-{gcc,as,ld,objcopy}`,
 the pinned film spec, Node and om-emu. Skip the generator for pinned builds.
 To regenerate stage 1 use the three `tools/epl8_sd.*` sources from `32c73bd`
 instead of stage 2. The generator checks stock, the film image digest, free
@@ -27,6 +62,59 @@ node --test emulator/epl8/sd.test.mjs
 
 ### Trial results
 
+The [original private bank replay](../releases/e-pl8-v27-sd-exif-test.md#guest-side-bank-selection)
+uses the camera-tested `e-pl8-v27-crops-exif-2` image in memory. The
+guest stages buffered reads, makes one selection at first stream start
+and returns the selected pointers from the image routines. File and OS
+lock replies are supplied in this test. The state byte and the pool
+reservation are experimental. The packed trial above adds ownership
+and pool pressure checks to this design. Revision 3 permits an album
+open or read to finish after first live view. The next stream start
+selects a ready bank. The loader does not reread files on restart.
+
+```sh
+node --test emulator/epl8/sd-bank.test.mjs
+node --test --test-name-pattern='E126 native SD bank' emulator/epl8/sd.test.mjs
+```
+
+The [expanded regression](../releases/e-pl8-v27-sd-exif-test.md#native-bank-results)
+passed all eight native tests across twelve boots with menu routing,
+file-length validation, early cancellation and guard watchpoints enabled.
+
+The [native reservation check](../releases/e-pl8-v27-sd-exif-test.md#native-reservation-check)
+found slot 34 in use before the album open. The original experiment
+skipped every file. The revised test checks that the guest actually
+submits reads, including on the archived ART5 input and slow cards.
+
+The [cancellation retest](../releases/e-pl8-v27-sd-exif-test.md#stop-unnecessary-opens-after-fallback)
+passed nine native boots, including a periodic watchdog call and stream
+restart on each. With 150 ms read delays the guest stopped after two
+queued reads and returned to built-ins. This is an emulator result only.
+
+The [English lookup](../releases/e-pl8-v27-sd-exif-test.md#english-names-from-the-selected-bank)
+now returns selected plain and icon-prefixed names without changing
+the resource block. Bounded replay checks the original pointers while
+loading and after fallback, all 2,536 English entries after selection,
+and the twelve affected IDs in each of the other 33 languages.
+
+The [experimental file reader](../releases/e-pl8-v27-sd-exif-test.md#check-the-complete-file-before-accepting-a-look)
+uses the E126 length and position fields to reject incomplete reads,
+including a valid LUT prefix of a larger file. The pinned historical
+loaders below use the original 1025-byte request.
+
+The [direct and buffered read comparison](../releases/e-pl8-v27-sd-exif-test.md#direct-and-buffered-reads)
+found card transfers directly into MAIN with `rd`. The `r` control uses
+a filesystem buffer and still copies into MAIN. Run with the withdrawn
+image locally in the emulator only:
+
+```sh
+node --test --test-name-pattern='SD transfer trace|[Bb]uffered LUT' emulator/epl8/sd.test.mjs
+```
+
+The separate [allocator experiment](../releases/e-pl8-v27-sd-exif-test.md#temporary-buffer-ownership)
+verified temporary input ownership, not permanent table storage. At
+5 ms per queued read the guest already finished after the first frame.
+
 The album task opens `C:\ALBM\ALB67ZZ5.BIN` for reading at MAIN +`e0bdc8`
 on an existing card and for writing at +`e0d658` on both tested cards.
 The wrapper runs once before that first open, then restores the arguments.
@@ -38,9 +126,10 @@ fresh empty card, six valid files and a 15-character English label via Fn.
 Stage 2 redirects plain and icon-prefixed English records to +`3d400`.
 
 The loader applies Y curves, five wheels and the slot 1 matrix. It validates
-but does not apply WB, radial gains or camera adjustments. Publication timing
-on hardware, short I/O versus EOF, card removal, write-protected media,
-late insertion, cache behaviour and rendered photos remain open. No camera pass.
+but does not apply WB, radial gains or camera adjustments. Revision 4
+uses buffered reads into a private bank and selects it on completion.
+Physical timing, removal, write protection, late insertion and cache
+behaviour were not measured in the startup tests.
 
 ## E126 1.1 evidence
 

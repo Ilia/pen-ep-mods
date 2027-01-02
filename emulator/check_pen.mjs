@@ -95,7 +95,9 @@ function checkExif(p) {
 
 function controlsVersion() {
   const marker = main.toString('utf16le', 0x47dbe0, 0x47dbea);
-  return marker === '%X.H\0' ? '1.H' : marker === '%X.G\0' ? '1.G' : null;
+  return ({ '%X.G\0': '1.G', '%X.H\0': '1.H', '%X.J\0': '1.J', '%X.K\0': '1.K',
+    '%X.N\0': '1.N', '%X.R\0': '1.R', '%X.U\0': '1.U', '%X.X\0': '1.X', '%X.D\0': '1.D',
+    '%X.Q\0': '1.Q' })[marker] ?? null;
 }
 
 function checkE085Exif(p, example) {
@@ -486,7 +488,7 @@ function checkMenuLayout(installed, moved) {
     assert.equal(main[gui + at], count, 'E085 menu scan');
 }
 
-function checkMenu(installed, moved) {
+function checkMenu(installed, moved, ten) {
   const base = 0x6e601420;
   for (const [at, original, jump] of [
     [0x6e733dde, 'f8ba08f1e3', 'dca2923300'],
@@ -507,9 +509,10 @@ function checkMenu(installed, moved) {
   checkMenuLayout(installed, moved);
   if (!installed) return;
   for (const [start, end, digest] of [
-    [0x6ea71000, 0x6ea7172a, moved && !controlsVersion() ? '022fd6549998a8d63377af4a72aea4b90de6a9a3f5830994a4edf48bcfeba4a6'
+    [0x6ea71000, 0x6ea7172a, ten ? 'a309b8dc6b01c75f4fcaf909de6dadd42c4505d5e89e421b214e30bb4e16c0ce'
+      : moved && !controlsVersion() ? '022fd6549998a8d63377af4a72aea4b90de6a9a3f5830994a4edf48bcfeba4a6'
       : 'bae304ba5bf0dce743b341c60e0f9e099bd0ec75833574ceb3576d53a2dd3e5d'],
-    [0x6ea75100, 0x6ea761c0, controlsVersion() === '1.H'
+    [0x6ea75100, 0x6ea761c0, ten || ['1.H', '1.J', '1.K', '1.N', '1.R', '1.U', '1.X', '1.D', '1.Q'].includes(controlsVersion())
       ? 'f08fee661e860aa906a7347cb6316ca8fcfec2646c38adacce9580828242470d'
       : moved ? 'c2bdd53b4aec43ba28da0ee936f968d463fa92b2913ec0f0642e93567d226b8e'
       : 'bb266fe69898b45f2943f633f485c4f3280489d9e8cf3e80c19f5e2cd993577b'],
@@ -519,12 +522,68 @@ function checkMenu(installed, moved) {
   }
 }
 
-function checkOverlay(installed, meter, menu, marks, combined) {
+function checkPositionedOverlay(native) {
+  const base = 0x6e601420;
+  assert.equal(main.toString('hex', 0x6e89d232 - base, 0x6e89d249 - base),
+    'fc82ae5f6060dd352edaff800888dd0069d8ff00008001', 'MOV timer publication');
+  if (native) {
+    assert.equal(main.toString('hex', 0x28f26d, 0x28f273), 'dc93691e00cb', 'E085 OSD commit');
+    assert.deepEqual(main.subarray(0x473c10, 0x473c1c), Buffer.alloc(12), 'E085 OSD state');
+    for (const [pc, size, digest] of [
+      [0x6ea6cd80, 640 + 3993, '9d62b68866cde25352adb940150c9a1ead8c136e10d6f9b0376635c53a869c24'],
+      [0x6ea74700, 2256, 'bd2dc8c533a8d8fa73c3d4643eefa599e9e65a55efa8dd29be7ce4e1d279059d'],
+      [0x6ea7c800, 5604, 'f028e9d9439f1d0b2e70d9a34059e9220ff22963ca71ec7cb92bae72f59121fe'],
+      [0x6ea77020, 1663, '08e5805391fc8031588d373c9f9a4ddea04b6b64178569b7fd938b9eeb95e18f'],
+    ]) assert.equal(createHash('sha256').update(main.subarray(pc - base, pc - base + size)).digest('hex'),
+      digest, `E085 OSD code or glyphs ${pc.toString(16)}`);
+    return;
+  }
+  const linked = main.subarray(0x6ea6cd80 - base, 0x6ea6d000 - base + 4044);
+  assert.equal(createHash('sha256').update(linked).digest('hex'),
+    '15fdd8b825c4dd997ad8ddc50187ddb7d8828cdc671d1aadc29a305cec765077', 'E085 positioned overlay and figures');
+}
+
+function checkOverlay(installed, meter, menu, marks, combined, ten) {
   const store = main.toString('hex', 0x28f0a3, 0x28f0a9);
   assert.equal(store, installed ? 'dc51cb1d00cb' : 'fc814000909a', 'E085 overlay store');
+  const prepare = main.toString('hex', 0x46bbe3, 0x46bbea);
+  const native = ten && prepare === 'ddd00100000000';
+  const positioned = native || (ten && prepare === 'ddc30200000000');
+  const bankedCount = positioned || (ten && prepare === 'dd930200000000');
+  const smooth = bankedCount || ['1.D', '1.Q'].includes(controlsVersion());
+  assert.equal(main.toString('hex', 0x28f09e, 0x28f0a3),
+    smooth ? 'dca2d91d00' : '70a000c819', 'E085 native frame input');
+  assert.equal(main.toString('hex', 0xa12051, 0xa12058),
+    smooth ? 'dd8fa9a5fff028' : 'dd7ffdfcfff028', 'E085 shooting target draw');
   if (!installed) return;
-  const [length, size, digest] = combined
+  if (bankedCount) checkSelector();
+  if (positioned) {
+    checkPositionedOverlay(native);
+    assert.deepEqual(main.subarray(0x473be0, 0x473be0 + 44), Buffer.alloc(44), 'E085 overlay state');
+    return;
+  }
+  checkEarlierOverlay(meter, menu, marks, combined, ten, bankedCount, smooth);
+}
+
+function checkEarlierOverlay(meter, menu, marks, combined, ten, bankedCount, smooth) {
+  const [length, size, digest] = bankedCount
+    ? [4030, 44, '9faf220e12aaf38caa1cf27f2899a8500e3d49f7d148ce1d7149ccca0a7bc006']
+    : ten
+    ? [3092, 40, 'e9afa1ac61880b35fce7d94087263dee49a347003319621683dc617f4dbf70f0']
+    : combined
     ? [3088, 40, '8b9d387aca1a2cbae1b17d06480bce7fed9d4f88b01bb20385c8f7d4e1d6211b']
+    : controlsVersion() === '1.Q'
+    ? [4049, 44, '6e9ffed95472ce3b4045cf974405a32413cd3da538f2c9127bb99422c752b0a9']
+    : smooth
+    ? [3998, 44, 'efbeaa5243d11a11ed5cf99a88895d373212171a6fba05834ed45d2ef988b5f9']
+    : controlsVersion() === '1.X'
+    ? [3372, 40, '37eeaba83c446a54c9593be0867dd662f0ba2526cb5c0064943847f63bdaaf24']
+    : ['1.N', '1.R', '1.U'].includes(controlsVersion())
+    ? [3016, 40, '27ce977e9b99841a6362eb2404996b6ea0e7dfa898d8acd1d328a858612210ae']
+    : controlsVersion() === '1.K'
+    ? [2988, 40, '3b51651a742a3e37964fc6b567d6a49d4f3a30afa53ae8e542aab7fbf74268e1']
+    : controlsVersion() === '1.J'
+    ? [3040, 40, 'fa1bb66e4cd81ba95ed56b90eb1e7720598a40e9f2d51348f503da7befa5fb45']
     : controlsVersion() === '1.H'
     ? [3020, 40, '6b05f6e1fd1e666f9945c26a84cdcebfc17fc887d7665a86360b567c9410733e']
     : marks
@@ -537,32 +596,57 @@ function checkOverlay(installed, meter, menu, marks, combined) {
   assert.deepEqual(main.subarray(0x473be0, 0x473be0 + size), Buffer.alloc(size), 'E085 overlay state');
 }
 
-function checkBank() {
+function bankDigest(ten) {
+  if (!ten) return 'b4d65f2497477a0b416a715ab0aac41b6e1c0c5acb4c5a3665d52aa9d1d0372f';
+  // The archived 49-byte worker branches to exit instead of the retry
+  // loop. Pin the entire bank in either case, including the unused tail.
+  if (dbgRead(0x6ea7461d, 1)[0] === 9) return '9ed5c04e19c9a99d28b7806cfd3d5c837b9b92e2452ca6be773621964870be89';
+  if (dbgRead(0x6ea73816, 1)[0] === 0xdc) return 'e2f2e5dc1ed02d87f4deb42b8abaa2e7604012a3ec6bc7f28863fa1e49469036';
+  return dbgRead(0x6ea73c0b, 1)[0] === 0xdf
+    ? 'eff2c89dde9810535d4a0e77a58f4eeb9d17c74bf7742d685ff68306b6ca4a2e'
+    : '918fac441e6381cc53c57ffa82eed5fc52f378c2cbfc19c466a5cf5c76d150c0';
+}
+
+function checkBank(ten) {
   for (const [pc, bytes] of [
-    [0x6e70a0b3, 'dd4da536000008'], [0x6e794786, 'dd72f32d000004'], [0x6e89b153, 'dce8891d00cb'],
+    [0x6e70a0b3, 'dd4da536000008'], [0x6e794786, ten ? 'ddb8f32d000004' : 'dd72f32d000004'],
+    [0x6e89b153, ten ? 'dc2e8a1d00cb' : 'dce8891d00cb'],
     [0x6e8d9927, 'ddb99fe7ff0004'],
   ]) {
     assert.equal(Buffer.from(dbgRead(pc, bytes.length / 2)).toString('hex'), bytes, `E085 bank site ${pc.toString(16)}`);
   }
   for (const [pc, size, digest] of [
-    [0x6ea71900, 0x2e00, 'b4d65f2497477a0b416a715ab0aac41b6e1c0c5acb4c5a3665d52aa9d1d0372f'],
+    [0x6ea71900, 0x2e00, bankDigest(ten)],
     [0x6ea77000, 14, '355bc552c61e5728df3339ba19b5eac1966e12e9bb54784b9af4a69c2d6eea71'],
-    [0x6e87a700, 115, '243ed2576984d69339d4a0141f98dc253b1c6fddf5f550e78e1e42e8b9bdfcd8'],
+    [0x6e87a700, 115, ten ? '95842d660e8f2302849f18cdf8d7b597faded27c46968e7bb0473c0e7ebf69cf'
+      : '243ed2576984d69339d4a0141f98dc253b1c6fddf5f550e78e1e42e8b9bdfcd8'],
+    ...(ten ? [
+      [0x6ea6ca00, 510, '6bf063c7ea8d2182c190104969e694ca25a831f9aceb1723fcf8f9c7fd362dd1'],
+      [0x6ea6e000, 8968, '212e1887d69b6d141bd43222d127c6a6ad8a7b42b8aeb0595c5a4f4deb4050a1'],
+    ] : []),
     [0x6e87a840, 94, '777304b887d90b221281b1f26135217491d43ff8ec4332685f1d2ea833e01b25'],
   ]) {
     assert.equal(createHash('sha256').update(dbgRead(pc, size)).digest('hex'), digest, `E085 bank code ${pc.toString(16)}`);
   }
+  if (ten) assert.ok(Buffer.from(dbgRead(0x6ea76200, 2944)).equals(Buffer.alloc(2944)), 'extra look rows');
+}
+
+function checkSelector() {
+  assert.equal(Buffer.from(dbgRead(0x6f0703ef, 6)).toString('hex'), 'dc11c99fffcb', 'selector entry');
+  assert.equal(createHash('sha256').update(dbgRead(0x6ea6cd00, 51)).digest('hex'),
+    '30d32fb099d239362c17ee7fb59de5591c3066c7cc678b8327626388cda10c83', 'selector transition');
 }
 
 function checkNoReader() {
   const body = controlsVersion();
+  if (['1.J', '1.K', '1.N', '1.R', '1.U', '1.X', '1.D', '1.Q'].includes(body)) checkSelector();
   for (const [at, bytes] of [
     [0x6e70a0b3, 'dd6574f1ff0008'], [0x6e89b153, 'fccc00000008'], [0x6e794786, 'ddcf3314000004'],
     [0x6ea78810, '000000'],
   ]) assert.equal(Buffer.from(dbgRead(at, bytes.length / 2)).toString('hex'), bytes, `${body} site ${at.toString(16)}`);
   assert.ok(!main.includes('C:\\LOOKS\\'), `${body} contains a LUT path`);
   for (const [at, size, digest] of [
-    [0x6ea6ca00, 510, body === '1.H' ? '6bf063c7ea8d2182c190104969e694ca25a831f9aceb1723fcf8f9c7fd362dd1'
+    [0x6ea6ca00, 510, body !== '1.G' ? '6bf063c7ea8d2182c190104969e694ca25a831f9aceb1723fcf8f9c7fd362dd1'
       : '82e8c7319a961c36d5fcf778fa5e14a1f445ee77a5c2d1531ece9dd7e4e43102'],
     [0x6ea71900, 0x2e00, 'f80cde511df9c8e429a09ebd12811dc23d6981bb6c1e07b8833f5f33c6833034'],
     [0x6ea77000, 0x800, '1d5b8b10905aad33a6ffc148657d2200fb75327a211e67a4e2a34a24ab4b3d63'],
@@ -573,12 +657,12 @@ function checkNoReader() {
   console.log(`PASS E085: BODY ${body} built-ins only, MOV resume and corrected SCP badges`);
 }
 
-function checkLoader(installed, settings, overlay, combined) {
+function checkLoader(installed, settings, overlay, combined, ten) {
   const call = main.toString('hex', 0x299b47, 0x299b50);
   const entry = overlay ? 'dc99201d00cbcbcbcb' : 'dc99c01d00cbcbcbcb';
   assert.equal(call, installed ? entry : '004208fca4705e6060', 'E085 loader entry');
   if (!installed) return;
-  if (combined) return checkBank();
+  if (combined) return checkBank(ten);
   if (controlsVersion()) return checkNoReader();
   const code = main.subarray(0x475be0, 0x475be0 + (settings ? 1530 : 1474));
   const expected = settings ? '81786af45be225afbe180a3e3ad601da3cb408e37a65c9cf70d36d1b53f29767'
@@ -628,6 +712,8 @@ function checkFacePriority(combined) {
 function checkFilmHooks() {
   const marker = main.toString('utf16le', 0x47dbe0, 0x47dbea);
   const combined = marker === '2.7\0\0';
+  const ten = main.includes('C:\\LOOKS\\ART10.LUT\0');
+  if (ten) assert.ok(combined, 'ten-slot reader requires BODY 2.7');
   const controls = combined || !!controlsVersion();
   if (controls) checkStockExposure();
   checkFacePriority(controls);
@@ -635,14 +721,14 @@ function checkFilmHooks() {
   const menu = marks || marker === '%X.B\0';
   const meter = menu || marker === '%X.M\0';
   const overlay = meter || marker === '%X.O\0';
-  checkOverlay(overlay, meter, menu, marks, combined);
-  checkMenu(menu, controls);
+  checkOverlay(overlay, meter, menu, marks, combined, ten);
+  checkMenu(menu, controls, ten);
   const settings = overlay || marker === '%X.T\0';
   const loader = settings || marker === '%X.S\0';
-  checkLoader(loader, settings, overlay, combined);
-  checkLookParams({ enter, until, ctx, stack }, settings, combined);
+  checkLoader(loader, settings, overlay, combined, ten);
+  checkLookParams({ enter, until, ctx, stack }, settings, combined, ten);
   const vignette = loader || marker === '%X.V\0';
-  checkVignette({ enter, until, ctx, out, stack }, vignette, combined);
+  checkVignette({ enter, until, ctx, out, stack }, vignette, combined, ten);
   const colour = vignette || marker === '%X.C\0';
   const looks = colour || marker === '%X.L\0';
   assert.equal(main.toString('hex', 0x2a0958, 0x2a095f), colour ? 'dd88d61d000000' : 'ddb9adeaff0000', 'live blend call');
@@ -685,7 +771,7 @@ function checkE085Art(verifyLooks) {
     assert.deepEqual(mismatches, [], 'E085 film table mismatches');
     checkOtherCurves(cases);
     checkProcessing(colour);
-    if (vignette) console.log('PASS E085: still and preview vignette maps, six overrides and ART bracketing');
+    if (vignette) console.log('PASS E085: still and preview vignette maps, slot overrides and ART bracketing');
   }
   if (mismatches.length) console.error(`E085 film table mismatches: ${mismatches.join(', ')}`);
   return strict;

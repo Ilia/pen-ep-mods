@@ -60,7 +60,7 @@ test('UI_IN samples retain the caller stack and both edges until the deferred ca
   }
   assert.throws(() => keyEvent(e, 'constructor', false), /Unknown key/);
   for (const [mode, mask] of [['P', 1], ['A', 128], ['S', 64], ['M', 32],
-    ['IAUTO', 16], ['SCN', 8], ['ART', 4], ['MOVIE', 2]]) {
+    ['MOVIE', 16], ['SCN', 8], ['ART', 4], ['IAUTO', 2]]) {
     dialSample(e, mode);
     const { at, data, length } = frames.shift();
     assert.deepEqual([at, memory[at + 4], memory.readUInt16LE(data), length], [0x11880, 5, mask, 1]);
@@ -848,13 +848,29 @@ function checkResetCopy(rom, copied, running) {
   // keeps the paths read-only and selects the built-ins once.
   const marker = expected.toString('utf16le', 0x6ea7f000 - extension, 0x6ea7f00a - extension);
   if (marker === '%X.B\0') menuStartup(expected, 32);
-  const marks = marker === '%X.Z\0' || marker === '2.7\0\0';
-  if (marks || marker === '%X.G\0' || marker === '%X.H\0') menuStartup(expected, 40);
+  if (marker === '%X.D\0' || marker === '%X.Q\0') menuStartup(expected, 44);
+  const marks = marker === '%X.Z\0';
+  if (marker === '2.7\0\0') {
+    const call = expected.toString('hex', 0x6ea6d003 - extension, 0x6ea6d00a - extension);
+    menuStartup(expected, ['dd930200000000', 'ddc30200000000', 'ddd00100000000'].includes(call) ? 44 : 40);
+    if (call === 'ddd00100000000') {
+      const state = 0x6ea75030 - extension;
+      assert.ok(expected.subarray(state, state + 12).equals(Buffer.alloc(12)), 'initial label state');
+    }
+  }
+  if (marks || ['%X.G\0', '%X.H\0', '%X.J\0', '%X.K\0', '%X.N\0', '%X.R\0', '%X.U\0', '%X.X\0'].includes(marker)) menuStartup(expected, 40);
   if (marker === '2.7\0\0') {
     const state = 0x6ea71900 - extension;
     assert.deepEqual([0, 4, 8].map(i => expected.readUInt32LE(state + i)), [0xaea71a00, 0, 0], 'initial bank');
     expected.writeUInt32LE(0xaea71c00, state);
     expected.writeUInt32LE(1, state + 4);
+    if (expected[0x6ea73816 - extension] === 0xdc) {
+      const help = 0x6ea760e6 - extension;
+      assert.equal(expected.readUInt32LE(state + 12), 0, 'initial reader completion');
+      assert.equal(expected.toString('utf16le', help, help + 6), '000', 'initial SD status');
+      expected.writeUInt32LE(1, state + 12);
+      expected.write('212', help, 'utf16le'); // finished, ART10 absent, no accepted files
+    }
   } else if (marks || ['%X.S\0', '%X.T\0', '%X.O\0', '%X.M\0', '%X.B\0'].includes(marker)) {
     const path = (marker === '%X.S\0' ? 0x6ea775b0 : 0x6ea775e8) - extension;
     assert.equal(expected.toString('latin1', path, path + 18), 'C:\\LOOKS\\ART1.LUT\0', 'initial look path');
@@ -865,16 +881,30 @@ function checkResetCopy(rom, copied, running) {
   assert.ok(running.equals(expected), 'unexpected writes after segment-1 reset copy');
 }
 
-for (const [version, size] of [['B', 32], ['Z', 40], ['G', 40], ['H', 40], ['2.7', 40]]) test(`menu reset permits only native row links, five AC samples and expected reader writes (${version})`, () => {
+for (const [version, size, call, status] of [
+  ['B', 32], ['Z', 40], ['G', 40], ['H', 40], ['J', 40], ['K', 40], ['N', 40], ['R', 40],
+  ['U', 40], ['X', 40], ['D', 44], ['Q', 44], ['2.7', 40], ['2.7', 44, 'dd930200000000'], ['2.7', 44, 'ddc30200000000'],
+  ['2.7', 44, 'ddd00100000000'],
+  ['2.7', 44, 'ddd00100000000', true],
+]) test(`menu reset permits only native row links, five AC samples and expected reader writes (${version}, ${size} bytes${call ? ', ' + call : ''}${status ? ', SD' : ''})`, () => {
   const rom = Buffer.alloc(copyEnd - BASE);
+  if (call) rom.write(call, 0x6ea6d003 - BASE, 'hex');
+  if (status) {
+    rom[0x6ea73816 - BASE] = 0xdc;
+    rom.write('000', 0x6ea760e6 - BASE, 'utf16le');
+  }
   rom.write(version === '2.7' ? '2.7\0\0' : `%X.${version}\0`, 0x6ea7f000 - BASE, 'utf16le');
-  rom.fill(255, 0x6ea75000 - BASE + size, 0x6ea75000 - BASE + 41);
+  rom.fill(255, 0x6ea75000 - BASE + size, 0x6ea75000 - BASE + 45);
   if (version === '2.7') rom.writeUInt32LE(0xaea71a00, 0x6ea71900 - BASE);
   else if (version === 'B' || version === 'Z') rom.write('C:\\LOOKS\\ART1.LUT\0', 0x6ea775e8 - BASE);
   const copied = Buffer.from(rom.subarray(extension - BASE)), running = Buffer.from(copied);
   if (version === '2.7') {
     running.writeUInt32LE(0xaea71c00, 0x6ea71900 - extension);
     running.writeUInt32LE(1, 0x6ea71904 - extension);
+    if (status) {
+      running.writeUInt32LE(1, 0x6ea7190c - extension);
+      running.write('212', 0x6ea760e6 - extension, 'utf16le');
+    }
   } else if (version === 'B' || version === 'Z') {
     running[0x6ea775f4 - extension] = 54;
     running[0x6ea78810 - extension] = 1;
@@ -885,7 +915,9 @@ for (const [version, size] of [['B', 32], ['Z', 40], ['G', 40], ['H', 40], ['2.7
   checkResetCopy(rom, copied, running);
   assert.throws(() => checkResetCopy(rom, running, running), /segment-1 reset copy/);
   const ranges = [[0x6ea75000, size, /initial overlay/], [0x6ea75b00, 48, /initial menu/]];
+  if (call === 'ddd00100000000') ranges.push([0x6ea75030, 12, /initial label/]);
   if (version === '2.7') ranges.push([0x6ea71900, 12, /initial bank/]);
+  if (status) ranges.push([0x6ea7190c, 4, /initial reader completion/], [0x6ea760e6, 6, /initial SD status/]);
   for (const [address, count, reason] of ranges) {
     for (let i = 0; i < count; i++) {
       const at = address + i;
@@ -1166,17 +1198,47 @@ function burst(lab, previous, name, expected, halfUpMs) {
   return { hashes: checkBurstFiles(files, previous, exposures, name), pairs };
 }
 
+// Select expectations before shooting. Scrolling through PRO-MIST shifts
+// the ART 4 burst. Holding HALF longer on ART 5 also shifts ART 6.
+function burstCases(e, modified) {
+  const mist = e.r32(0x6e9e36d4) === 0x6e8a194b;
+  const triX = e.r32(0x6e9e36e8) === 0x6e8a194b;
+  const cine = triX ? 1 : modified ? 'boundary' : 2;
+  // First slot (zero-based), HALF up for each shot, then the two
+  // expected pause/resume counts: 1 means released, 2 means held.
+  const cases = [
+    [0, 850, 770, 1, 1], [0, 850, 1050, 1, 2], [0, 850, 850, 1, mist ? 1 : 2],
+    [2, 850, 770, 1, 1], [2, 850, 1050, 1, 2], [2, 850, 850, 1, mist ? 1 : 2],
+    [4, 850, 770, triX ? 1 : 2, 1], [4, 850, 1050, triX ? 1 : 2, 2], [4, 850, 850, triX ? 1 : 2, cine],
+  ];
+  if (triX) cases.push([4, 770, 850, 1, 1], [4, 1050, 850, 2, 2]);
+  return cases;
+}
+
+test('burst release controls distinguish the two preview timers and the ART 5 lead-in', () => {
+  const cases = (addresses, modified = true) => burstCases({
+    r32: at => addresses.includes(at) ? 0x6e8a194b : 0,
+  }, modified);
+  const paths = rows => rows.map(([, , , first, last]) => `${first}${last}`);
+  assert.deepEqual(paths(cases([], false)), ['11', '12', '12', '11', '12', '12', '21', '22', '22']);
+  assert.deepEqual(paths(cases([0x6e9e36d4])), ['11', '12', '11', '11', '12', '11', '21', '22', '2boundary']);
+  const preview = cases([0x6e9e36d4, 0x6e9e36e8]);
+  assert.deepEqual(paths(preview), ['11', '12', '11', '11', '12', '11', '11', '12', '11', '11', '22']);
+  for (const slot of [0, 2, 4]) {
+    const times = preview.filter(([start]) => start === slot).map(([, a, b]) => [a, b]);
+    const expected = [[850, 770], [850, 1050], [850, 850]];
+    if (slot === 4) expected.push([770, 850], [1050, 850]);
+    assert.deepEqual(times, expected);
+  }
+});
+
 const burstImage = process.env.E085_EXIF_IMAGE || process.env.E085_BURST_IMAGE;
 if (burstImage || !integration.skip) test('E085: sequential capture saves each exposure in the six film slots', async () => {
-  // Hold FULL for 300 ms. On ART 6 the original 850 ms HALF release
-  // straddles the end of capture. Require both stock paths separately,
-  // then replay the boundary too. Repeat the same ART 5 lead-in each time.
   const names = ['LEICA M', 'PRO-MIST', 'ORANGE & TEAL', 'EVERYTHING', 'TRI-X 400', 'CINE 800'];
-  for (const [start, lastUp, firstPairs, lastPairs] of [
-    [0, 850, 1, 2], [2, 850, 1, 2], [4, 1050, 2, 2],
-    [4, 770, 2, 1], [4, 850, 2, burstImage ? 'boundary' : 2],
-  ]) {
-    const lab = await boot(burstImage || STOCK);
+  let lab = await boot(burstImage || STOCK);
+  const cases = burstCases(lab.e, Boolean(burstImage));
+  for (const [start, firstUp, lastUp, firstPairs, lastPairs] of cases) {
+    lab ??= await boot(burstImage || STOCK);
     selectEnglish(lab);
     let previous = [];
     for (let i = start; i < start + 2; i++) {
@@ -1193,12 +1255,16 @@ if (burstImage || !integration.skip) test('E085: sequential capture saves each e
       assert.deepEqual([s.guiSuper, s.guiState, s.picture], [2, 3, 100 + i]);
       const drive = callAt(lab, A.info, CALL.info, { 0: 50 });
       assert.deepEqual([drive.ok, drive.d0], [true, 1]);
-      const up = i === start ? 850 : lastUp;
+      const up = i === start ? firstUp : lastUp;
       const { hashes, pairs } = burst(lab, previous, burstImage ? names[i] : 'OLYMPUS DIGITAL CAMERA',
         i === start ? firstPairs : lastPairs, up);
+      if (start === 4 && lab.e.r32(0x6e9e36e8) === 0x6e8a194b) {
+        assert.equal(hashes.length - previous.length, 4, `ART ${i + 1} exposures`);
+      }
       console.log(`ART ${i + 1}: ${hashes.length - previous.length} exposures and matching files, HALF up ${up} ms, ${pairs} pause/resume pair(s)`);
       previous = hashes;
     }
+    lab = null;
   }
 });
 

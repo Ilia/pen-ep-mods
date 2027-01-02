@@ -72,7 +72,8 @@ that ends the main segment (0x6EA6C928, 19 entries, read with an explicit count 
 | 0x6EA77000-0x6EA7FFFF | left for the E-P3 menu / rows code (#138, #89) | #138 to claim |
 | RAM 0x6EA80000-0x6EA9A3FF (0xAEA80000, not loaded) | the overlay plane, 448 x 240 B (section 2.3) | #147 |
 | RAM 0x6EA9A400-0x6EAB47FF | second private plane in BODY 1.O | #147 |
-| RAM 0x6EAB4800-0x6EAEEE00 | unclaimed run-time RAM | |
+| RAM 0x6EAB4800-0x6EABA04F | two pairs of [full-resolution label tiles](issue-211-e-p3-ten-art-slots.md#full-resolution-battery-and-film-name) | #211 |
+| RAM 0x6EABA050-0x6EAEEE00 | unclaimed run-time RAM | |
 
 ### 2.2 Live-view hook: the mov task's wait wrapper, the E-P2 form (V)
 

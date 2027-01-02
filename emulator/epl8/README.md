@@ -63,9 +63,67 @@ bytes. The lab handles synchronous requests at `0x7de97cc7` and queued
 requests at `0x7de9719c`, delivering callbacks via IRQ 32. Card sessions
 use a clock starting at 2026-01-01 UTC and a nominal 30 fps value for the
 guest's remaining-time calculation. Settings are a 192 KiB RAM snapshot
-starting at `0x609eaac0`, restored at the first live-view start after
-defaults load. This bypasses flash persistence and the power-off sequence.
-Only the aspect change has been checked across a restart.
+starting at `0x609eaac0`. Native mode restores it once at MAIN `+724a79`,
+before the guest calculates the initial still and movie rectangles. The
+menu-only lab restores it at the first simulated TAKE 25 reply. Neither
+path emulates flash persistence or the power-off sequence.
+
+### Trace SD reads into MAIN
+
+When the card model transfers data into the loaded MAIN image, `sd.mainTransfers`
+lists the starting offsets relative to MAIN and the transfer lengths in bytes.
+This records writes by the card model, which CPU watchpoints miss. It does
+not include later CPU copies or simulate cache coherence.
+
+With the withdrawn stock-Fn SD/EXIF image available locally, compare its
+direct reads with the firmware's buffered path:
+
+```sh
+node --test --test-name-pattern='SD transfer trace|[Bb]uffered LUT' emulator/epl8/sd.test.mjs
+```
+
+`--trial-buffered-lut` accepts only that pinned image. It changes `rd` to
+`r` in the decoded wrapper for one session. The test compares six virtual
+files on two native boots. See the [SD investigation](../../docs/releases/e-pl8-v27-sd-exif-test.md#direct-and-buffered-reads)
+for why avoiding direct transfers still leaves the physical reset open.
+
+### Replay SD bank selection during native startup
+
+Use the pinned `e-pl8-v27-crops-exif-2` updater and the local MN10300
+toolchain. `--trial-sd-bank` links the loader in memory on this parent.
+With `--candidate e-pl8-v27-crops-sd-14` it checks the packed fourteen-slot
+trial against the independently linked parent. The mask uses bits 0–13.
+Only read samples for accepted slots or the first six built-ins: the
+remaining slots use the native paths when their files are absent.
+See [fourteen SD looks](../../docs/specs/issue-209-epl8.md).
+
+With `--candidate e-pl8-v27-crops-sd-bank-4` it instead executes the
+packed trial, checking its MAIN against a separately linked parent.
+Set `E126_PACKED_BANK=1` on the native test command to exercise this path.
+It accepts `0`, `1`, `5`, `50` or `150` milliseconds of delay per queued
+CMD17/18 completion during the loader. This delays the interrupt, not
+the card model's data copy. It leaves the camera updater untouched.
+
+```sh
+node --test emulator/epl8/sd-bank.test.mjs
+node --test --test-name-pattern='E126 native SD bank' emulator/epl8/sd.test.mjs
+node emulator/epl8/boot.mjs screen.png --native --candidate e-pl8-v27-crops-exif-2 \
+  --card build/epl8.img --trial-sd-bank 5 WAIT WAIT WAIT WAIT WAIT WAIT MENU MENU HALF
+```
+
+`sdBank.events` records the allocator word and the cumulative read count
+at each guest callback. Check `reads` before interpreting a delay test:
+a skipped reservation can otherwise look like a fast load. `phase` is
+0 before the album hook, 1 during reads and 3 when active. Revision 4
+publishes at completion, skipping revision 3's ready phase (2). For states 4–9 see the
+[ART5 diagnostics](../../docs/releases/e-pl8-v27-sd-bank-test.md#revision-3-camera-test).
+`first` samples the selected tables, not the displayed image. `watchdog`
+records calls to the service routine, not hardware expiry. The test
+checks both MAIN and slot 42 guard aliases for CPU stores and uses
+`sd.mainTransfers` for card writes into MAIN. The bounded suite also
+checks the English plain and icon-prefixed menu lookups against the
+selected bank. The [investigation](../../docs/releases/e-pl8-v27-sd-exif-test.md#guest-side-bank-selection)
+describes the remaining memory assumptions.
 
 ### Run the firmware's live-view tasks
 
@@ -88,6 +146,9 @@ The JSON `live` field separates guest activity from simulated hardware:
   entries to the firmware's frame-end handler at MAIN `+0x20bea0`.
 - `faces` counts guest IRQ 107 handlers, not detected faces. `images`
   counts simulated image-engine completions on CPU 2, not photographs.
+- `firstThrough` and `through` show the first and most recent rectangles
+  compared at MAIN `+4d3f16`: `[aspect, centreX, centreY, width, height]`.
+  These records do not show the sensor pixels or the panel's first refresh.
 
 The lab supplies mechanism and serial callbacks, an empty face detector,
 and a neutral sample where missing statistics cause floating-point overflow.

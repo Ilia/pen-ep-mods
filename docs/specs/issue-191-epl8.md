@@ -4,6 +4,11 @@
 
 | Spec | SHA-256 | State |
 |---|---|---|
+| `builds/e-pl8-v27-crops-film-2.json` | `f671ed6963680e9ded0307a44f93a15c82b70e0dc3a35bf2cab6347af38af5ae` | On camera, badge passed. The startup report was for XPN. |
+| `builds/e-pl8-v27-crops-display-4.json` | `51e32839524e3fe57ff212896e3cbc8867734b8b0ef36025a14b725dc257c887` | On camera, shared immediate review check passed; confirm 5:4 framing and playback |
+| `builds/e-pl8-v27-crops-display-3.json` | `1fd71f53815f9edc6c85fe3ab2b18e49412e0c8f3a2bea1a2bb0a3e7a52dd30f` | Superseded `a9f3096`: live preview and overlay passed, immediate review failed on XPN |
+| `builds/e-pl8-v27-crops-display-2.json` | `bfb6a771109c30d02d567f1d5d390a00f702302f6ba31a0ee47177cc8f0077d4` | Superseded `aba9b27`: boot and boxes passed, grid and wide preview failed |
+| `builds/e-pl8-v27-crops-display.json` | `264eb1e49aa8ec44ed634ccb0c18f7530699a3ea853019d5a3bc098337219566` | Superseded `5f81924`, missing restart icon |
 | `builds/e-pl8-v27-54.json` | `329279f595f010b614cc25939a7b67a657bc70895de890130403b3f29b20f445` | On camera, Large JPEG and ORF passed |
 | `builds/e-pl8-v27-crops.json` | `92f00c3caff19313db431164a5386dc791ea72f3c04ae27148b4330692373af3` | `_C270216` Large JPEG and ORF passed; 5:4 preview unverified |
 | `builds/e-pl8-v27-54.json` | `5b6c0a74cf7a664f10d6f26d56dae63bedd81ad4d511ad29bc91a03295f30a79` | Superseded `6ef5a9d` |
@@ -15,7 +20,29 @@ python3 -I tools/epl8_crops.py
 python3 -I tools/make.py builds/e-pl8-v27-54.json builds/e-pl8-v27-crops.json
 ```
 
-Omit the middle step to use the checked-in specs. The Python generator
+Badge: `python3 -I tools/fetch.py e-pl8`, optionally `python3 -I tools/epl8_crop_badge.py`
+from the pinned stock-Fn film spec, then `python3 -I tools/make.py builds/e-pl8-v27-crops-film-2.json`.
+[Checks and camera test](../releases/e-pl8-v27-crops-test.md#right-hand-badge-after-ok-on-the-aspect-tile).
+
+Trial 4: `python3 -I tools/fetch.py e-pl8`, then
+`python3 -I tools/make.py builds/e-pl8-v27-crops-display-4.json`.
+To regenerate the spec, `python3 -I tools/epl8_crop_review.py` checks
+stock, the pinned display-3 spec and both review dispatches. No compiler needed.
+[Camera results and test](../releases/e-pl8-v27-crops-test.md).
+
+Trial 3: `python3 -I tools/fetch.py e-pl8`, then
+`python3 -I tools/make.py builds/e-pl8-v27-crops-display-3.json`.
+To regenerate the spec before building, `python3 -I tools/epl8_crop_panel.py`
+checks stock, the exact display-2 spec and free space. Requires Node and om-emu.
+
+Earlier display trials: `python3 -I tools/fetch.py e-pl8`, then
+`python3 -I tools/make.py builds/e-pl8-v27-crops-display-2.json`. For the first trial use
+`python3 -I tools/make.py builds/e-pl8-v27-crops-display.json`. To regenerate
+the spec first, run `python3 -I tools/epl8_crop_display.py` after fetching.
+It checks the `e-pl8-v27-crops.json` parent pin and compares both rebuilt
+blocks with the lab edits. Requires Node and om-emu, no compiler.
+
+For the earlier builds, omit the middle step to use the checked-in specs. The Python generator
 checks stock 1.1, size mirrors and padding and writes all five specs.
 No base spec or compiler. Building requires om-emu and `build/node/bin/node`.
 [Evidence and camera test](../releases/e-pl8-v27-crops-test.md). On 27 December
@@ -72,4 +99,4 @@ Keep stock arithmetic as the test oracle. Compare unmodified and selected paths 
 3. Shoot each listed size in JPEG and RAW+JPEG plus RAW alone. Compare JPEG dimensions and edge landmarks with preview, thumbnail, playback and zoom. Decode RAW ignoring crop; prove both side strips remain against 4:3. Inspect numerical crop rectangle and aspect tags and check RAW playback outlines the JPEG. Repeat all five native settings including 3:4 after switching back, and verify stock 4:3 playback editing. Keep originals and restore 4:3.
 
 ### Gaps
-- No camera files, build pin or verified label mapping yet. The 448×288 coordinate system has not been tied to a physical display.
+- The Large pairs passed. Compare the 5:4 frame and playback with the saved JPEG on camera.

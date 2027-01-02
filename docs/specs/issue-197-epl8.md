@@ -40,6 +40,8 @@ Run `python3 -I tools/fetch.py e-pl8` and `python3 -I tools/oe.py unpack firmwar
 
 | Spec | SHA-256 | State |
 |---|---|---|
+| `builds/e-pl8-v27-crops-film.json` | `f7e765afbc381a1116b2f17e56bae3188c93ede93ba1057243b09cd0ace34534` | [Camera: six ART pairs decoded](../releases/e-pl8-v27-film-test.md). ExposureProgram 5 does not establish PASM coverage. |
+| `builds/e-pl8-v27-crops-fn-film.json` | `7c6ede3b24741da73b37b05f69067d2681b5183eb1a639e4eb129fba7a0594e9` | [Withdrawn: camera switched off on Fn press](../releases/e-pl8-v27-fn-test.md). PASM checks outstanding. |
 | `builds/e-pl8-v27-film.json` | `d353fa6d2b50d5ca10f30889b9fbe8a86674ed941d2f86d2cee4880fb0fc7294` | Built, emulator only |
 | `builds/e-pl8-v27-integration-1.json` | `e08696648d4d71d48733386871b84058e68ba80099fbcfa24b7cae6cc5b4a0eb` | Built, [partial integration and exact jq command](issue-207-epl8.md) |
 
@@ -47,11 +49,16 @@ Run `python3 -I tools/fetch.py e-pl8` and `python3 -I tools/oe.py unpack firmwar
 python3 -I tools/fetch.py e-pl8
 python3 -I tools/epl8_film.py
 python3 -I tools/make.py builds/e-pl8-v27-film.json
+python3 -I tools/make.py builds/e-pl8-v27-crops-film.json
+python3 -I tools/make.py builds/e-pl8-v27-crops-fn-film.json
 python3 -I tools/make.py builds/e-pl8-v27-integration-1.json
 node --test emulator/epl8/boot.test.mjs
 ```
 
-Skip the generator to use the committed spec. It needs Git history at
+For the stock Fn trial, [combine display-4 and film with jq](issue-207-epl8.md#crop-display-trial-4-with-six-looks-and-stock-fn).
+For the withdrawn direct Fn build, [regenerate from the pinned Fn and film specs
+with jq](issue-207-epl8.md#builds-reproduce-and-rebuild). Skip the
+generators to use the committed specs. The film generator needs Git history at
 `3a094e03a33f792db6f49fc38936274cda3867f1:builds/e-p1-v27-beta1.json`,
 checks stock 1.1, free space and selector keys, and emits expected hashes.
 Make checks the output pin and runs the MN10300 guest with om-emu.

@@ -35,9 +35,8 @@ test('E085: distinguish short reads, alias disagreement, direct mode and close e
   }
 });
 
-const image = process.env.E085_EXIF_IMAGE;
-if (image) test('E085: buffered LUT reads preserve both aliases and reject oversized files', async () => {
-  const files = [722, 0, 1024, 1025, 721, 2048].map((size, i) => {
+function cardFiles(sizes) {
+  return sizes.map((size, i) => {
     if (!size) return null;
     const data = Buffer.alloc(size);
     data.write('LUT1');
@@ -47,6 +46,10 @@ if (image) test('E085: buffered LUT reads preserve both aliases and reject overs
     data.fill(0x81 + i, Math.min(722, size));
     return { name: `ART${i + 1}.LUT`, data };
   });
+}
+
+async function readCard(image, sizes, mask) {
+  const files = cardFiles(sizes);
   const entries = files.filter(Boolean);
   const { img, info } = buildFat16({ entries: [
     { name: 'DCIM', dir: { entries: [] } }, { name: 'LOOKS', dir: { entries } },
@@ -56,16 +59,33 @@ if (image) test('E085: buffered LUT reads preserve both aliases and reject overs
   const bank = Buffer.from(lab.fw.rom.subarray(0x47dbe0, 0x47dbea)).toString('utf16le') === '2.7\0\0';
   const obs = observeReads(lab, info, files, () => runStart(lab), bank);
   assert.deepEqual(startupChecks(obs).filter(([, ok]) => !ok), [], obs.message);
-  if (bank) assert.deepEqual([0, 4, 8].map(i => lab.e.r32(0xaea71900 + i)), [0xaea71b00, 1, 5]);
-  else assert.deepEqual([...lab.e.rd(0x6ea78810, 3)], [1, 5, 5]);
-  const rows = [0x6e948c64, 0x6e948a64, 0x6e948e64, 0x6e949064, 0x6ea7f200, 0x6e949264];
-  for (const [i, at] of rows.entries()) {
+  if (files.length === 10) assert.ok(bank, 'ten slots require the isolated reader');
+  if (bank) assert.deepEqual([0, 4, 8].map(i => lab.e.r32(0xaea71900 + i)), [mask ? 0xaea71b00 : 0xaea71c00, 1, mask]);
+  else assert.deepEqual([...lab.e.rd(0x6ea78810, 3)], [1, mask, mask]);
+  const rows = [0x6e948c64, 0x6e948a64, 0x6e948e64, 0x6e949064, 0x6ea7f200, 0x6e949264,
+    0x6e949664, 0x6e949864, 0x6e949a64, 0x6e946064, 0x6e945e64];
+  const active = bank && lab.e.r32(0xaea71900);
+  for (const [i, at] of rows.slice(0, files.length === 10 ? 11 : 6).entries()) {
+    const slot = Math.min(i, 9); // Both Dramatic Tone variants use ART10.
     const builtIn = lab.fw.rom.subarray(at - BASE, at - BASE + 512);
-    const expected = i === 0 || i === 2 ? files[i].data.subarray(16, 528) : builtIn;
-    const selected = bank ? lab.e.r32(0xaea71b00 + 4 * [1, 0, 2, 3, 5, 4][i]) : at;
+    const expected = mask & (1 << slot) ? files[slot].data.subarray(16, 528) : builtIn;
+    const selected = bank ? lab.e.r32(active + 4 * [1, 0, 2, 3, 5, 4, 27, 28, 29, 30, 31][i]) : at;
     if (bank) assert.ok(Buffer.from(lab.e.rd(at, 512)).equals(builtIn), `overwritten built-in ${i + 1}`);
     assert.ok(Buffer.from(lab.e.rd(selected, 512)).equals(expected), `ART ${i + 1} curve`);
   }
   assert.deepEqual(listFat(img).filter(f => f.path.startsWith('/LOOKS/')).map(f => [f.path, Buffer.from(f.data())]),
     entries.map(f => [`/LOOKS/${f.name}`, f.data]));
+}
+
+const image = process.env.E085_EXIF_IMAGE;
+if (image) test('E085: buffered LUT reads preserve both aliases and reject oversized files', async () => {
+  await readCard(image, [722, 0, 1024, 1025, 721, 2048], 5);
+});
+
+const ten = process.env.E085_TEN_IMAGE;
+if (ten) test('E085: buffered ART1–10 reads, ART10 alone and per-slot fallback', async () => {
+  await readCard(ten, Array(10).fill(722), 1023);
+  await readCard(ten, [...Array(9).fill(0), 1024], 512);
+  await readCard(ten, [722, 0, 1024, 1025, 721, 2048, 1024, 721, 722, 1025], 325);
+  await readCard(ten, [...Array(9).fill(0), 2048], 0);
 });

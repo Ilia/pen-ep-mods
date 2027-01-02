@@ -17,6 +17,97 @@ class Reports(unittest.TestCase):
     stock = f"STAGE 2: PASS\nI2C | BC transactions 11\n[damage info]:Damage OFF : 823c\n{gate.DEFAULT}\nready"
     patched = f"STAGE 2: PASS\nI2C | BC transactions 0\n{gate.DEFAULT}\nready"
 
+    def test_camera_faults_use_decoded_candidate_then_the_whole_image(self):
+        main = bytearray(0x47DBEA)
+        main[-10:] = "2.7\0\0".encode("utf-16le")
+        with tempfile.TemporaryDirectory() as directory:
+            image = Path(directory) / "candidate.BIN"
+            image.write_bytes(b"packed")
+            calls = []
+
+            def record(path, variable, tests):
+                calls.extend((variable, sha256(path.read_bytes()).hexdigest(), name) for name in tests.values())
+
+            with patch.object(gate, "run_replays", side_effect=record), patch.object(gate, "sha256") as digest:
+                for pin in (gate.SIX_SLOT_IMAGE,
+                            "60adc1fca9e1afd7a30f9878a135e52b275365c2108cdb55d73353b547790ad0",
+                            "7d67e18a563ea34c76b31ba8ac91b9e1862cf8886ff085699b1bc4a8b1dbdec8"):
+                    digest.return_value.hexdigest.return_value = pin
+                    gate.check_camera_faults(main, image)
+                digest.return_value.hexdigest.return_value = "unknown"
+                gate.check_camera_faults(bytes(len(main)), image)
+                self.assertEqual(calls, [])
+                digest.return_value.hexdigest.return_value = "42ff492d3be0972fc2f0197577e4c8514d05f18df945f0d035b89ce0e8cd3683"
+                gate.check_camera_faults(main, image)
+                previous = calls.copy()
+                calls.clear()
+                digest.return_value.hexdigest.return_value = "e8cd7464036b393ec98955e6a94c0114cb7cd8ad5f21881c66827fecaa7827d3"
+                gate.check_camera_faults(main, image)
+                native = calls.copy()
+                calls.clear()
+                digest.return_value.hexdigest.return_value = "9f615516c8f720e74eac2f66eb1eafc786cbac49ef155b4230b3763bcf289f0f"
+                gate.check_camera_faults(main, image)
+                on_camera = calls.copy()
+                calls.clear()
+                digest.return_value.hexdigest.return_value = "10f901fb9b2edca8d1f2b6241813828c6c08a90494fab751891d4c088692972b"
+                gate.check_camera_faults(main, image)
+                first_sd_trial = calls.copy()
+                calls.clear()
+                digest.return_value.hexdigest.return_value = "a3c038a5423c2d66fe930fdfc62c2c9ee58030c90ba149bef1c7b0b1aed59c64"
+                gate.check_camera_faults(main, image)
+                mount_trial = calls.copy()
+                calls.clear()
+                digest.return_value.hexdigest.return_value = "f0931799c6a8b9988e679347a96f236d61711cff0f58a2b169882759594724aa"
+                gate.check_camera_faults(main, image)
+                movie_trial = calls.copy()
+                calls.clear()
+                digest.return_value.hexdigest.return_value = "a9c09a3355ba18ce641e05c7f85cbdb6ac2cb988972f60557dd2f1a760c972ea"
+                gate.check_camera_faults(main, image)
+                scan_trial = calls.copy()
+                calls.clear()
+                digest.return_value.hexdigest.return_value = "unknown"
+                gate.check_camera_faults(main, image)
+            self.assertEqual((len(previous), len(native), len(calls)), (6, 9, 22))
+            self.assertEqual(first_sd_trial, calls[:14])
+            self.assertEqual(mount_trial, calls[:16])
+            self.assertEqual(movie_trial, calls[:18])
+            self.assertEqual(scan_trial, calls[:19])
+            self.assertEqual(on_camera, calls[:9] + calls[10:13])
+            self.assertEqual(previous, calls[:5] + [calls[10]])
+            self.assertEqual(native, calls[:7] + calls[10:12])
+            self.assertEqual([name for _, _, name in calls], [
+                "E085: peaking follows the positioned TFT image through all nine aspects",
+                "E085: portrait padding cannot close the focus frame",
+                "E085: discard stale marks on a flip and restore full-buffer sampling",
+                "E085 focus: a null native frame during HALF must not hide the MF meter",
+                "E085: ART cannot lose expiry when MOV restores interrupts",
+                "E085 native OSD: counter values, independent switches and stock priority on both buffers",
+                "E085 native OSD: all ten built-ins and SD names match the LCD beside the histogram",
+                "E085: 21:9 ORANGE & TEAL ignores redraws outside its single line",
+                "E085: blank shooting OSD withdraws both labels without a new INFO state",
+                "E085 native OSD: both labels use the current upload even with stale palette registers",
+                "E085: ART, Image Aspect and shutter review with all five aids",
+                "E085: Battery % and Film name have native resolution and shaded edges",
+                "E085: ORANGE & TEAL at 21:9 follows the shooting icons through review",
+                "E085: both enabled labels remain visible without LCD palette readback",
+                "E085: CUSTOM 10 loads after a late mount before live view",
+                "E085: CUSTOM 10 on a populated late-mount exFAT card",
+                "E085: only Movie standby changes the effect 83 delay",
+                "E085: Movie standby keeps ART5 processing at Natural preview cadence",
+                "E085: CUSTOM 10 after a long native directory scan",
+                "E085: returned SDXC layout loads ART10 before first live view",
+                "E085: both Movie callers preserve recording and unrelated timers",
+                "E085: Movie inherits ART10 and previews all ten programmes at full cadence",
+            ])
+            packed = sha256(b"packed").hexdigest()
+            self.assertEqual([(var, data) for var, data, _ in calls],
+                             [("E085_POSITION_MAIN", sha256(main).hexdigest())] * 10
+                             + [("E085_ART_TRIAL_IMAGE", packed), ("E085_NATIVE_LABELS", packed),
+                                 ("E085_LABEL_TRIAL", packed), ("E085_WRITE_ONLY_PALETTE", packed),
+                                 ("E085_MOUNT_IMAGE", packed), ("E085_SDXC_IMAGE", packed)]
+                             + [("E085_MOVIE_IMAGE", packed)] * 2 + [("E085_SCAN_IMAGE", packed)]
+                             + [("E085_RETEST_IMAGE", packed)] * 3)
+
     def test_stabiliser_hooks_cannot_be_mixed_with_a_fixed_bypass(self):
         stock = bytearray(0x280000)
         stock[0x10ADEE] = 1
@@ -226,7 +317,7 @@ class Reports(unittest.TestCase):
                     self.assertEqual(run.call_args.args[2], tests)
 
     def test_combined_build_requires_stabiliser_even_if_the_entire_patch_was_removed(self):
-        for version in [*"IEAFWLCVSTOMBZG", "2.7"]:
+        for version in [*"IEAFWLCVSTOMBZGHJKNRUX", "2.7"]:
             stock = bytes(0x8FEDAA if version in "IE" else 0x47DBEA)
             marker = "2.7\0\0" if version == "2.7" else f"%X.{version}\0"
             candidate = stock[:-10] + marker.encode("utf-16le")
@@ -269,13 +360,45 @@ class Reports(unittest.TestCase):
             "actions.test.mjs": "E085: both Fn actions with the native live mechanism state",
             "aids.test.mjs": "E085: menu-enabled MF meter, peaking and zebra with the native live mechanism state",
         }))
+        expected.append((image, "E085_SELECTOR_IMAGE", {
+            "actions.test.mjs": "E085: Picture Mode leaves the flash selector background clear at 65:24",
+        }))
+        expected.append((image, "E085_WIDGETS_IMAGE", {
+            "aids.test.mjs": "E085: five shooting aids with display bus address readback",
+        }))
+        expected.append((image, "E085_ZEBRA_IMAGE", {
+            "actions.test.mjs": "E085: Zebra ignores bright row padding and keeps both real highlights at 3:2",
+        }))
+        expected.append((image, "E085_ZEBRA_COVERAGE_IMAGE", {
+            "actions.test.mjs": "E085: clipped 3:2 video covers the entire LCD with Zebra regardless of row padding",
+        }))
+        expected.append((image, "E085_REFRESH_IMAGE", {
+            "aids.test.mjs": "E085: Zebra stays visible when DISPLAY interrupts a MOV redraw",
+        }))
+        expected.append((image, "E085_PREVIEW_IMAGE", {
+            "drive.test.mjs": "E085: PRO-MIST updates as often as ART 1 in A mode",
+        }))
+        expected.append((image, "E085_PREVIEW_IMAGE", {
+            "drive.test.mjs": "E085: all ten ART previews refresh on every display tick in A mode",
+        }))
         expected.append((image, "E085_METERING_IMAGE", {
             "min-shutter.test.mjs": "E085: Auto ISO responds to the menu speed before reaching its ceiling",
         }))
-        self.assertEqual(requested("2.7\0\0"), expected)
+        with patch.object(gate, "sha256") as digest:
+            digest.return_value.hexdigest.return_value = "15818364612284a2136d85222a24190acfde8838e0779fabbe89f1c5042c2790"
+            self.assertEqual(requested("2.7\0\0"), [*expected[:3], expected[-1]])
         self.assertEqual(requested("2.7\0X"), [])
-        for key in ("bank-abi", "late-look", "looks", "lut-reads", "raw-capture", "version"):
+        for key in ("bank-abi", "late-look", "looks", "lut-reads", "raw-capture"):
             del tests[f"{key}.test.mjs"]
+        ten = (image, "E085_TEN_IMAGE", {
+            "looks.test.mjs": "E085: ten LUT1 slots, named captures and ART10 fallback on restart",
+            "lut-reads.test.mjs": "E085: buffered ART1–10 reads, ART10 alone and per-slot fallback",
+            "bank-abi.test.mjs": "E085: 55 look routes, ten ART slots and 63 interrupted reads",
+            "raw-capture.test.mjs": "E085: Natural RAW and all ten ART pairs preserve names, effects and colour data",
+            "late-look.test.mjs": "E085: late ART1 and ART10 reads close without replacing built-ins",
+        })
+        self.assertEqual(requested("2.7\0\0"), [*expected[:3], ten, *expected[3:]])
+        del tests["version.test.mjs"]
         expected.append((image, "E085_CONTROLS_IMAGE", {
             "version.test.mjs": "E085: Setup shows BODY 1.G and preserves the other component formats",
             "raw-capture.test.mjs": "E085: BODY 1.G ignores LUT files and saves built-in names in RAW and JPEG",
@@ -288,20 +411,82 @@ class Reports(unittest.TestCase):
         })
         self.assertEqual(requested("%X.H\0"), expected)
         self.assertEqual(requested("%X.HX"), [])
+        expected[-1] = (image, "E085_DISPLAY_IMAGE", {
+            "version.test.mjs": "E085: Setup shows BODY 1.J and preserves the other component formats",
+            "raw-capture.test.mjs": "E085: BODY 1.J ignores LUT files and saves built-in names in RAW and JPEG",
+        })
+        self.assertEqual(requested("%X.J\0"), expected)
+        self.assertEqual(requested("%X.JX"), [])
+        expected[-1] = (image, "E085_ZEBRA_TRIAL", {
+            "version.test.mjs": "E085: Setup shows BODY 1.K and preserves the other component formats",
+            "raw-capture.test.mjs": "E085: BODY 1.K ignores LUT files and saves built-in names in RAW and JPEG",
+        })
+        self.assertEqual(requested("%X.K\0"), expected)
+        self.assertEqual(requested("%X.KX"), [])
+        expected[-1] = (image, "E085_STEADY_TRIAL", {
+            "version.test.mjs": "E085: Setup shows BODY 1.N and preserves the other component formats",
+            "raw-capture.test.mjs": "E085: BODY 1.N ignores LUT files and saves built-in names in RAW and JPEG",
+        })
+        self.assertEqual(requested("%X.N\0"), expected)
+        self.assertEqual(requested("%X.NX"), [])
+        expected[-1] = (image, "E085_MIST_TRIAL", {
+            "version.test.mjs": "E085: Setup shows BODY 1.R and preserves the other component formats",
+            "raw-capture.test.mjs": "E085: BODY 1.R ignores LUT files and saves built-in names in RAW and JPEG",
+        })
+        self.assertEqual(requested("%X.R\0"), expected)
+        self.assertEqual(requested("%X.RX"), [])
+        expected[-1] = (image, "E085_PREVIEW_TRIAL", {
+            "version.test.mjs": "E085: Setup shows BODY 1.U and preserves the other component formats",
+            "raw-capture.test.mjs": "E085: BODY 1.U ignores LUT files and saves built-in names in RAW and JPEG",
+        })
+        self.assertEqual(requested("%X.U\0"), expected)
+        self.assertEqual(requested("%X.UX"), [])
+        expected[-1] = (image, "E085_FRAME_TRIAL", {
+            "version.test.mjs": "E085: Setup shows BODY 1.X and preserves the other component formats",
+            "raw-capture.test.mjs": "E085: BODY 1.X ignores LUT files and saves built-in names in RAW and JPEG",
+        })
+        self.assertEqual(requested("%X.X\0"), expected)
+        self.assertEqual(requested("%X.XX"), [])
+        expected[-1] = (image, "E085_SMOOTH_TRIAL", {
+            "version.test.mjs": "E085: Setup shows BODY 1.D and preserves the other component formats",
+            "raw-capture.test.mjs": "E085: BODY 1.D ignores LUT files and saves built-in names in RAW and JPEG",
+        })
+        self.assertEqual(requested("%X.D\0"), expected)
+        self.assertEqual(requested("%X.DX"), [])
+        expected[-1] = (image, "E085_COUNT_TRIAL", {
+            "version.test.mjs": "E085: Setup shows BODY 1.Q and preserves the other component formats",
+            "raw-capture.test.mjs": "E085: BODY 1.Q ignores LUT files and saves built-in names in RAW and JPEG",
+        })
+        self.assertEqual(requested("%X.Q\0"), expected)
+        self.assertEqual(requested("%X.QX"), [])
 
     def test_only_archived_controls_can_skip_the_camera_regressions(self):
         image = Path("trial.bin")
         with patch.object(gate, "run_replays") as run, patch.object(gate, "sha256") as digest, \
                 patch.object(Path, "read_bytes", return_value=b"trial"):
-            for pin in ("1d44fe69b74ecc91862f2f5ab81752907c7184f7f0549c130cc91fcd1bf37e57",
-                        "15818364612284a2136d85222a24190acfde8838e0779fabbe89f1c5042c2790"):
+            live = ["E085_COLD_IMAGE", "E085_LIVE_CONTROLS"]
+            display = live + ["E085_SELECTOR_IMAGE", "E085_WIDGETS_IMAGE"]
+            zebra = display + ["E085_ZEBRA_IMAGE", "E085_ZEBRA_COVERAGE_IMAGE"]
+            for pin, checks in [
+                ("1d44fe69b74ecc91862f2f5ab81752907c7184f7f0549c130cc91fcd1bf37e57", []),
+                ("15818364612284a2136d85222a24190acfde8838e0779fabbe89f1c5042c2790", []),
+                ("f519d5ec977fe12cc74347b56c9fcfd9bdec19a3bf9e10def6b83ffd74079aa4", live),
+                ("60adc1fca9e1afd7a30f9878a135e52b275365c2108cdb55d73353b547790ad0", live),
+                ("464bbe790afae09b84916eeb2963107163f8d9a4413c6d44fbf4de3f1b080ac0", display),
+                ("af0923bc6cba8d647deb0b954477a9f3d091ea4b1b9eef1e3fb09d27bd6514a8", zebra),
+                ("3bf5adf8480a843255f80d025d1306f60bac9cb3f6c0be559340150c91044e9a", zebra + ["E085_REFRESH_IMAGE"]),
+                ("98798ac5781609182c1a940e6e132ec313787f0a2b7031082cc772c2189c95af",
+                 zebra + ["E085_REFRESH_IMAGE", "E085_MIST_IMAGE"]),
+            ]:
                 digest.return_value.hexdigest.return_value = pin
                 gate.check_live_controls(image)
                 digest.assert_called_with(b"trial")
-                run.assert_not_called()
-                digest.return_value.hexdigest.return_value = pin[:-1] + "f"
+                self.assertEqual([c.args[1] for c in run.call_args_list], checks)
+                run.reset_mock()
+                digest.return_value.hexdigest.return_value = pin[:-1] + ("0" if pin.endswith("f") else "f")
                 gate.check_live_controls(image)
-                self.assertEqual([c.args[1] for c in run.call_args_list], ["E085_COLD_IMAGE", "E085_LIVE_CONTROLS"])
+                self.assertEqual([c.args[1] for c in run.call_args_list],
+                                 zebra + ["E085_REFRESH_IMAGE", "E085_PREVIEW_IMAGE", "E085_PREVIEW_IMAGE"])
                 run.reset_mock()
 
     def test_partial_button_patch_requires_the_named_candidate_replay(self):
@@ -311,7 +496,7 @@ class Reports(unittest.TestCase):
             gate.check_buttons(stock, stock, image)
             run.assert_not_called()
             for offset, length in [(0xBE7E64, 4), (0x414DE4, 16), (0x414E0C, 16), (0x46B5E0, 510),
-                                   (0xA6E00B, 6), (0xBB89CC, 4),
+                                   (0xA6E00B, 6), (0xBB89CC, 4), (0xA6EFCF, 6), (0x46B8E0, 51),
                                    (0xACBAA8, 4), (0xACBFBA, 4)]:
                 for site in (offset, offset + length - 1):
                     main = bytearray(stock)

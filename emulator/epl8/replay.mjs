@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { R, S, PC, SP, MDR, A0, D0, resetCpu } from '../../third_party/om-emu/emu/src/core/cpu.mjs';
 import { resetInterp } from '../../third_party/om-emu/emu/src/core/interp.mjs';
-import { initMemory, addRegion, K_RAM, DRAM_OFF, dbgWrite, dbgRead, ld16, st8, st16, st32 } from '../../third_party/om-emu/emu/src/core/mem.mjs';
+import { initMemory, addRegion, K_RAM, DRAM_OFF, dbgWrite, dbgRead, ld8, ld16, ld32, st8, st16, st32 } from '../../third_party/om-emu/emu/src/core/mem.mjs';
 
 // The loader has already supplied the reset head. Model the controller's
 // early reads from MAIN only, not adjustment data, storage or flash writes.
@@ -143,6 +143,41 @@ function framing({enter, until, base, ctx, out}, {id, window}) {
   return {id,width,height,left,top,matches};
 }
 
+// Run both CapRev_RecView scalers with a synthetic 4:3 display. Supply
+// setting reads only; the firmware computes the sizes before LCD drawing.
+function reviewArea({enter, until, base, ctx, out, stack, done}, id, height, secondary, mode) {
+  enter(base + (secondary ? 0x73fb2f : 0x73fa4d), secondary ? 28 : 32);
+  R[A0] = ctx;
+  R[A0+1] = out;
+  R[D0] = secondary ? 640 : 1;
+  R[D0+1] = height;
+  st16(ctx+396,4);
+  st16(ctx+398,3);
+  st16(ctx+404,640);
+  st16(ctx+406,height);
+  const settings = secondary ? [[270,id]] : [[270,id],[10,mode]];
+  for (const [key,value] of settings) {
+    until(base+0x29ad35);
+    assert.equal(R[D0],key);
+    R[D0] = value;
+    R[PC] = R[MDR];
+    R[SP] += 4;
+  }
+  until(done);
+  assert.equal(R[SP],stack);
+  return [ld32(out),ld32(out+4)];
+}
+
+function review(machine, id) {
+  return {
+    id,
+    display: reviewArea(machine,id,436,false,0),
+    full: reviewArea(machine,id,480,false,0),
+    secondary: reviewArea(machine,id,480,true,0),
+    override: reviewArea(machine,id,436,false,4),
+  };
+}
+
 function releases({enter, until, base}) {
   // Start immediately after key classification. These are not hardware key codes.
   return [[0x8c8186,0x8c81a0,0x8c7f32], [0x8c814a,0x8c8159,0x8c8159]].map(
@@ -166,7 +201,7 @@ function tones({enter, until, base}, flag) {
   });
 }
 
-function exif({enter, until, base, ctx, out, done, stack}, type, shot) {
+export function exif({enter, until, base, ctx, out, done, stack}, type, shot) {
   enter(base + 0x4c42da, 40);
   R[A0] = ctx;
   R[A0+1] = out;
@@ -177,7 +212,9 @@ function exif({enter, until, base, ctx, out, done, stack}, type, shot) {
     st8(ctx+18187,shot.id);
     st8(ctx+18889,shot.variant);
     st16(ctx+3554,shot.art);
+    st16(ctx+3556,shot.artDetail ?? 0);
     st16(ctx+3754,shot.effect);
+    st16(ctx+3756,shot.effectDetail ?? 0);
   }
   until(done);
   assert.equal(R[SP], stack);
@@ -212,15 +249,57 @@ function shotFields({enter,until,base,stack,ctx},id) {
   st8(ctx+18187,id);
   st8(ctx+18889,1);
   until(base+0x4a662f);
-  return {id,variant:1,art:ld16(ctx+3554),effect:ld16(ctx+3754)};
+  return {id,variant:1,art:ld16(ctx+3554),effect:ld16(ctx+3754),effectDetail:ld16(ctx+3756)};
 }
 
-function filmDescriptions(machine) {
+const orfTrial='40b1e137add6820469f0d77cf103cf80579c4e5d34a49d115ea680e1f97cc222';
+const sdBankTrial='279ed53b6880ee0fbffb5cedfa46ec8b7ff7915dfaf8663ade6e15c369e89e5d';
+const sdBankExfat='177c544e8de8cd710d86e773e510e569f51df03ef23d5ca8af03b0dfa52d0c18';
+const sdBankRestart='a261cb494571c70044a5e46f311f7a1648c42ca4283b9e26004ce6a1fb736d0d';
+const sdBankComplete='92b490ec5a59ab3c29a84c1e415c22569e254216c0c476479d43b8b9e2e4c3b3';
+const sdBank14='7a488dd167f85b523c04fbc657616132b2e3abdefaf748f74f735f5d56575ceb';
+const sdBankPasses='d1f9cbffabbb0e260c22994550f90a3ad88b587ae76762a4235b8d5239f1289d';
+const sdBankSingle='b03e9474c485600df447e56990792b3be1aa8805e7c2f8cc1ee64f37c55325e8';
+const sdBankLive='1417e1caf5719a48c2d2649fb0ad64efdde86f714c9bbb80ce7a1aa888ad06d5';
+const sdBanks=[sdBankTrial,sdBankExfat,sdBankRestart,sdBankComplete,sdBank14,sdBankPasses,sdBankSingle,sdBankLive];
+
+function rawDescription(machine,slot,expected) {
+  const {base,ctx,stack,out,until,done}=machine;
+  const input='OLYMPUS DIGITAL CAMERA';
+  const shot=shotFields(machine,100+slot);
+  // Run the stock ORF transition. Skip two unrelated copies and the
+  // diagnostic call; use the real ART reset and output-type dispatch.
+  R[PC]=base+0x4a6e70;
+  R[SP]=stack-32;
+  st32(stack-20,out);
+  st32(out+124,ctx);
+  R[A0+3]=ctx;
+  st16(ctx+18164,3);
+  until(base+0x4a6e8d);
+  R[PC]=base+0x4a6eb4;
+  until(base+0x4a7fd4);
+  R[PC]=R[MDR];
+  R[SP]+=172;
+  until(done);
+  const detail=[1280,4352,1280,1280,1280,4352][slot];
+  assert.deepEqual([R[SP],ld16(ctx+18084),ld16(ctx+3554),ld16(ctx+3556),ld16(ctx+3754),ld16(ctx+3756)],
+    [stack,2,0,0,shot.effect,detail]);
+  assert.deepEqual([ld8(ctx+18187),ld8(ctx+18889)],[shot.id,1]);
+  const raw={...shot,input,art:0,effectDetail:detail};
+  exif(machine,2,{...raw,expected});
+  for (const type of [0,1]) exif(machine,type,{...raw,expected:input});
+  for (const change of [{art:99},{artDetail:1},{effect:0},{effectDetail:detail+1},{variant:2},{id:106}])
+    exif(machine,2,{...raw,...change,expected:input});
+  exif(machine,2,{...raw,input:'User text',expected:'User text'});
+}
+
+function filmDescriptions(machine,hash) {
   const {main,base} = machine;
   if (main[0x4c4922]!==0xdc) return false;
   const names = ['LEICA M','PRO-MIST','ORANGE & TEAL','EVERYTHING','TRI-X 400','CINE 800'];
   const input = 'OLYMPUS DIGITAL CAMERA';
   for (let slot=0;slot<6;slot++) {
+    rawDescription(machine,slot,hash===orfTrial || sdBanks.includes(hash) ? names[slot] : input);
     const shot = {...shotFields(machine,100+slot),input};
     const ptr = base+0x3d400+44*slot+12;
     const saved = Buffer.from(dbgRead(ptr,32));
@@ -231,7 +310,9 @@ function filmDescriptions(machine) {
       const card = exif(machine,type,{...shot,expected:custom});
       assert.ok(built.equals(card),'card label changed other metadata');
       dbgWrite(ptr,saved);
-      for (const change of [{variant:2},{art:0},{effect:0},{id:106},{id:0}])
+      // Type 2 with both ART words cleared and a matching effect is
+      // the valid ORF case in rawDescription. Reject a partial clear.
+      for (const change of [{variant:2},{art:0,artDetail:type===2?1:0},{effect:0},{id:106},{id:0}])
         exif(machine,type,{...shot,...change,expected:input});
       exif(machine,type,{...shot,input:'User text',expected:'User text'});
     }
@@ -300,16 +381,22 @@ function filmTables({enter, until, base, ctx, done, stack, main}) {
 
 export function replay(machine) {
   const hash = createHash('sha256').update(machine.main).digest('hex');
+  // No album open in this fixture. Replay the SD trial with an empty
+  // allocator bitmap; the private tables must not be consulted.
+  if (sdBanks.includes(hash)) {
+    addRegion({base:0xa0ab0000,size:0x10000,off:DRAM_OFF+0x1320000,kind:K_RAM,name:'pool bitmap'});
+  }
   const ratios=Array.from({length:9}, (_,i) => crops(machine, i+1));
   const report = {
     hash,
     filmTables: filmTables(machine),
-    filmDescriptions: filmDescriptions(machine),
+    filmDescriptions: filmDescriptions(machine,hash),
     defaults: defaults(machine),
     releases: releases(machine),
     tones: [0,1].map(flag => tones(machine, flag)),
     crops: ratios,
     framing: ratios.map(row=>framing(machine,row)),
+    review: [0,1,2,3,4,5,6,7,8,9,10,255].map(id=>review(machine,id)),
     exif: [0,1,2].map(type => exif(machine, type)),
     // Last: the early DRAM aliases replace the isolated routine fixtures.
     reset: resetPrefix(machine),
@@ -332,6 +419,27 @@ export function replay(machine) {
     '9cb4d5ee255d575da3cbc086cbe008d24e6016b8bdf216864d0d9cf930aff9ea': '0165f41db33003480f1b482d12bb6bef6515f9098ec52caf16d4c21b29d73d43',
     '49def60a62b5f38f32b763bfb57292c739d1ba67cf33a3ffc3cb43683d1f9437': '0165f41db33003480f1b482d12bb6bef6515f9098ec52caf16d4c21b29d73d43',
     '82c769cd3cd828877445172417a6d931d5573577c568d8960541283414326e24': '0165f41db33003480f1b482d12bb6bef6515f9098ec52caf16d4c21b29d73d43',
+    'f4209ce4313b275d21d99790792d5bd01030e8df9446ff351ccdf302b3ddb626': '0165f41db33003480f1b482d12bb6bef6515f9098ec52caf16d4c21b29d73d43',
+    '00d966aef3052dcfffae549adaddc7dc1c8ce9876df0831ed54e67b26e9bf035': '0165f41db33003480f1b482d12bb6bef6515f9098ec52caf16d4c21b29d73d43',
+    '71fb92af1863dde630d16cac1a4bd1eb910312203b4cc339cc607935250f2c58': '0165f41db33003480f1b482d12bb6bef6515f9098ec52caf16d4c21b29d73d43',
+    '1a5fd4c8e166d7094444c6fa833edbd1820259363e4f72edfddf722ff411bdf0': '0165f41db33003480f1b482d12bb6bef6515f9098ec52caf16d4c21b29d73d43',
+    'e5cc4ffd70108f757bbb1f5f7101b4756765595bb5c9a712ae939495a8d2b428': '0165f41db33003480f1b482d12bb6bef6515f9098ec52caf16d4c21b29d73d43',
+    'fda0be8e14cac1d934bdeda18ebfe1dc24019e32a86df3aed4dcf5ce182c1ce9': '0165f41db33003480f1b482d12bb6bef6515f9098ec52caf16d4c21b29d73d43',
+    '85b4a1f1afb53a7e8360790a7324ae86e25f5fc167e8ee7179cedcd977b37954': '0165f41db33003480f1b482d12bb6bef6515f9098ec52caf16d4c21b29d73d43',
+    '8ee323d5e399747ef85d27622290338c325ee9a8b4eba1bc2b9926454cbff8d9': '0165f41db33003480f1b482d12bb6bef6515f9098ec52caf16d4c21b29d73d43',
+    'a60addccf0dafb600fdb6dc292967f5dd3c258f302528317f258978116c1a8dd': '0165f41db33003480f1b482d12bb6bef6515f9098ec52caf16d4c21b29d73d43',
+    'e9cda4436884a5f91e12904a096dd9b89d99c6c9f0053d6aac551f76b1cc9de8': '0165f41db33003480f1b482d12bb6bef6515f9098ec52caf16d4c21b29d73d43',
+    '2607bf80e09ce18470c06c7aa4f6b353f6f7178050de7ae8e9388edd252c0b77': '0165f41db33003480f1b482d12bb6bef6515f9098ec52caf16d4c21b29d73d43',
+    '94df73f034c0991d5c14b04b0355aade0297508b4549547ffb639e529715e69f': '0165f41db33003480f1b482d12bb6bef6515f9098ec52caf16d4c21b29d73d43',
+    [orfTrial]: '0165f41db33003480f1b482d12bb6bef6515f9098ec52caf16d4c21b29d73d43',
+    [sdBankTrial]: '0165f41db33003480f1b482d12bb6bef6515f9098ec52caf16d4c21b29d73d43',
+    [sdBankExfat]: '0165f41db33003480f1b482d12bb6bef6515f9098ec52caf16d4c21b29d73d43',
+    [sdBankRestart]: '0165f41db33003480f1b482d12bb6bef6515f9098ec52caf16d4c21b29d73d43',
+    [sdBankComplete]: '0165f41db33003480f1b482d12bb6bef6515f9098ec52caf16d4c21b29d73d43',
+    [sdBank14]: '0165f41db33003480f1b482d12bb6bef6515f9098ec52caf16d4c21b29d73d43',
+    [sdBankPasses]: '0165f41db33003480f1b482d12bb6bef6515f9098ec52caf16d4c21b29d73d43',
+    [sdBankSingle]: '0165f41db33003480f1b482d12bb6bef6515f9098ec52caf16d4c21b29d73d43',
+    [sdBankLive]: '0165f41db33003480f1b482d12bb6bef6515f9098ec52caf16d4c21b29d73d43',
   };
   assert.equal(createHash('sha256').update(JSON.stringify(report.crops)).digest('hex'),
     cropTrials[report.hash] ?? '08b400289b8c9b9c386e0b9eca6a6838ea6a000b25334dfc5cfe1d39258455ab', 'E126 crop regression');

@@ -7,12 +7,14 @@ import { parseArgs } from 'node:util';
 import { createInterface } from 'node:readline';
 import { MODELS } from '../../third_party/om-emu/emu/src/fw/models.mjs';
 import { FACTS, PORTS } from '../../third_party/om-emu/emu/src/fw/ports.mjs';
+import { traceCardWrites, trialBufferedLut } from './sd-read.mjs';
 
 const keys={MENU:0x89,OK:4,UP:5,DOWN:6,LEFT:7,RIGHT:8,INFO:0x1205,FN:11,WAIT:null};
 const {values:options,positionals:[output,...args]}=parseArgs({allowPositionals:true,options:{
   interactive:{type:'boolean'},native:{type:'boolean'},card:{type:'string'},'save-card':{type:'string'},
   settings:{type:'string'},'save-settings':{type:'string'},candidate:{type:'string'},
   'assume-patched-head':{type:'boolean'},'trial-crop-icons':{type:'boolean'},
+  'trial-buffered-lut':{type:'boolean'},'trial-sd-bank':{type:'string'},
 }});
 const {interactive,card,native}=options;
 if(native) Object.assign(keys,{HALF:0x100,FULL:0x101});
@@ -48,13 +50,12 @@ const { BootLab } = await import(new URL('src/boot/bootlab.mjs', om));
 const { R,S,PC,SP,D0,A0,MDR } = await import(new URL('src/core/cpu.mjs', om));
 const { BLOCKS } = await import(new URL('src/boot/e101.mjs', om));
 const devices = await import(new URL('src/boot/e101dev.mjs', om));
-function loadFirmware(){
-  if(options.candidate===undefined){
+function loadFirmware(name=options.candidate){
+  if(name===undefined){
     const stock=readBin(new URL(`../../firmware/${MODELS.E126.bin}`,import.meta.url),'E126');
     assert.ok(stock.stock);
     return stock;
   }
-  const name=options.candidate;
   assert.match(name,/^e-pl8-[a-z0-9-]+$/);
   const spec=JSON.parse(readFileSync(new URL(`../../builds/${name}.json`,import.meta.url)));
   assert.equal(spec.stock,MODELS.E126.bin);
@@ -73,6 +74,20 @@ function loadFirmware(){
   return {...fw, candidateDigest:spec.sha256};
 }
 const fw=loadFirmware();
+let bankTrial;
+if(options['trial-sd-bank']!==undefined){
+  assert.ok(native,'SD bank replay requires --native');
+  const {bankReplay}=await import('./sd-bank.mjs');
+  const wide=options.candidate==='e-pl8-v27-crops-sd-14-4'?'live':
+    options.candidate==='e-pl8-v27-crops-sd-14-3'?'single':
+    options.candidate==='e-pl8-v27-crops-sd-14-2'?'passes':options.candidate==='e-pl8-v27-crops-sd-14';
+  const parent=wide || options.candidate==='e-pl8-v27-crops-sd-bank-4' ? loadFirmware('e-pl8-v27-crops-exif-2').rom : undefined;
+  bankTrial=bankReplay(fw.rom,options['trial-sd-bank'],parent,wide);
+}
+if(options['trial-buffered-lut']){
+  trialBufferedLut(fw);
+  console.error('Lab only: buffered LUT reads in the decoded SD/EXIF trial');
+}
 if (options['trial-crop-icons']) {
   const {trialIcons}=await import('./crop-icons.mjs');
   trialIcons(fw);
@@ -91,8 +106,11 @@ if(card){
   // command, data and status fields four bytes later (MAIN +0x526ca7).
   const sd=Object.create(e);
   sd.pins=new Map();
+  const trace=traceCardWrites(e,base,fw.rom.length);
+  sd.wr=trace.write;
   sd.r16=a=>e.r16(a-4); // attachCard only reads the type as a halfword.
   e.card=attachCard(sd,img);
+  e.card.mainTransfers=trace.transfers;
   e.ports&=~4;
   function exchange(c){
     const status=sd.sdCmd(c+4);
@@ -102,7 +120,10 @@ if(card){
   e.hook(0x7de97cc7,'SD exchange',()=>e.ret(exchange(R[A0+1]>>>0)));
   e.hook(0x7de9719c,'SD submit',()=>{
     const c=R[A0]>>>0,status=exchange(c),callback=e.r32(c+8);
-    if(callback) post(callback,c,status);
+    if(callback) {
+      if(bankTrial) bankTrial.submit(callback,c,status);
+      else post(callback,c,status);
+    }
     e.ret(0);
   });
 }
@@ -126,6 +147,7 @@ e.block(0x9b800000,'GIO',{
   write:(a,v)=>gio.write(a-0x1700000,v)
 });
 const mem = await import(new URL('src/core/mem.mjs', om));
+bankTrial?.attach(e,mem,post);
 e.block(0x98900000,'counter',{write(){},read(a){
   if(a===0x98900074) return 0x3fffffff-(S.insns&0x3fffffff);
 }});
@@ -172,6 +194,16 @@ e.hook(base+0x210f3,'UI queue write',()=>{
 let replies=0;
 const live={requests:[],completed:[],ticks:0,processed:0,faces:0,images:0};
 const pending=new Map();
+// TAKE 25 is already too late: both startup rectangles have been computed.
+// Seed the native session once, before the first still/movie pair is built.
+if(native && settings) {
+  let restored=false;
+  e.hook(base+0x724a79,'restore saved settings',()=>{
+    if(restored) return;
+    e.wr(bankStart,settings);
+    restored=true;
+  });
+}
 // Menu background: acknowledge the image engine's completion flag.
 // The video plane remains empty; the firmware renders the OSD separately.
 e.hook(base+0x1850f,'image completion',()=>{
@@ -186,15 +218,14 @@ e.hook(base+0x2997e0,'sensor start',()=>{
   if(R[D0]!==108 || ![0,0x19].includes(e.r32(request+8))) return;
   // Supply a nominal rate for the recording-time calculation at +0x4de28a.
   if(card) e.w8(0xa0ac6d14,30);
-  // The guest resets defaults more than once. Restore after the last reset
-  // and before the first shooting screen, never when returning from menus.
-  if(settings && (native?live.requests.length:replies)===1 && e.r32(request+8)===0x19) e.wr(bankStart,settings);
   if(native){
     const command=e.r32(request+8);
     live.requests.push(command);
     pending.set(e.r32(request+4),command);
     return;
   }
+  // Keep the menu-only fixture at the first simulated live-view reply.
+  if(settings && replies===1 && e.r32(request+8)===0x19) e.wr(bankStart,settings);
   const reply=0x12000+16*(replies++&63);
   e.w32(reply,0);
   e.w32(reply+4,e.r32(request+4));
@@ -356,6 +387,13 @@ if(native){
     e.ret(0);
   });
   e.hook(base+0x20bea0,'guest frame end',()=>{live.processed++;});
+  // The frame comparison reads the still-image rectangle after the guest
+  // has copied Update_Through into its rotating records. These are not LCD pixels.
+  e.hook(base+0x4d3f16,'through image',()=>{
+    const p=R[A0+1];
+    live.through=[e.r8(p+29),e.r16(p+4),e.r16(p+6),e.r16(p+8),e.r16(p+10)];
+    live.firstThrough ??= live.through;
+  });
 }
 const {Cores} = await import(new URL('src/core/cores.mjs',om));
 // Reuse the engine's context allocator. Both workers share core 0's bus.
@@ -461,13 +499,15 @@ function snapshot(key){
   const image=frame();
   writePng(output,image);
   console.log(JSON.stringify({key,keyEvents:keyEvents.splice(0),ms:Math.floor(e.labMs()),commands:e.draw.cmds,
+    sdBank:bankTrial?.snapshot(),
     trialCropIcons:options['trial-crop-icons'],
     aspectBanks:[e.r8(bankStart+0x1001b),e.r8(bankStart+0x2075c)],
     looks:key==='START' && e.r8(base+0x3b3fc)===1 ? {
       mask:e.r8(base+0x3b3fd),first:Array.from({length:6},(_,i)=>e.r16(base+0xe5a30+i*512))
     } : undefined,
     live:native?live:undefined,
-    sd:e.card && {reads:e.card.reads,writes:e.card.writes,unknown:[...e.card.unknown]},
+    sd:e.card && {reads:e.card.reads,writes:e.card.writes,unknown:[...e.card.unknown],
+      mainTransfers:e.card.mainTransfers.length ? e.card.mainTransfers : undefined},
     paletteBank,sha256:createHash('sha256').update(image.rgb).digest('hex'),
     diagnostics:[...new Set(serial.split(/[\r\n]+/).filter(line=>/error|damage|timeout|^res |^take |^face /i.test(line)))]}));
   serial='';

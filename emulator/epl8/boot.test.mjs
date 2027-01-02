@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -47,6 +47,88 @@ test('E126 rejects missing, truncated and conflicting session files', t => {
 const fnCard = new URL('../../build/e-pl8-v27-fn/card/DCOLYMP/E1269999.BIN', import.meta.url);
 const fnMenu = ['MENU','DOWN','DOWN','DOWN','RIGHT','DOWN','RIGHT','RIGHT','RIGHT'];
 const fnArgs = ['--candidate','e-pl8-v27-fn','--card','blank'];
+const cropFn = 'e-pl8-v27-crops-fn';
+const directFn = 'e-pl8-v27-crops-fn-2';
+const directFilm = 'e-pl8-v27-crops-fn-film';
+const updater = name=>new URL(`../../build/${name}/card/DCOLYMP/E1269999.BIN`,import.meta.url);
+const cropFnCard = updater(cropFn);
+for (const name of [cropFn,directFilm]) {
+  test(`Crop Fn: ${name} native aspect changes reach live frames and wrap after reboot`,
+    {skip:!existsSync(updater(name))}, t=>checkNativeAspect(t,name));
+}
+function checkNativeAspect(t,name) {
+  const dir = mkdtempSync(join(tmpdir(),'e126-crop-fn-'));
+  t.after(()=>rmSync(dir,{recursive:true,force:true}));
+  const banks = join(dir,'settings');
+  const args = ['--candidate',name,'--native','--card','blank'];
+  const result = run(t,[...args,'--save-settings',banks,...fnMenu,...Array(9).fill('DOWN'),
+    'OK','MENU','MENU','MENU','HALF',...Array(8).fill('FN')]);
+  assert.equal(result.status,0,result.stderr);
+  const frames = result.stdout.trim().split('\n').map(line=>JSON.parse(line));
+  const sizes = [[1,640,436],[3,640,326],[2,640,386],[4,480,436],[9,360,436],
+    [5,600,436],[6,640,290],[8,640,248],[7,640,214]];
+  for (const [i,[id,w,h]] of sizes.entries()) {
+    const frame = frames.at(i-9);
+    assert.deepEqual(frame.aspectBanks,[id,id]);
+    assert.deepEqual(frame.live.through,[id,320,218,w,h]);
+  }
+  const restored = run(t,[...args,'--settings',banks,'FN','FN']);
+  assert.equal(restored.status,0,restored.stderr);
+  const after = restored.stdout.trim().split('\n').map(line=>JSON.parse(line));
+  assert.deepEqual(after.map(f=>f.aspectBanks),[[7,7],[1,1],[3,3]]);
+}
+
+for (const candidate of [directFn,directFilm]) {
+  const card = updater(candidate);
+  test(`Direct Fn: ${candidate} opens the choices and preserves ordinary OK`, {skip:!existsSync(card)}, t=>{
+    const dir = mkdtempSync(join(tmpdir(),'e126-direct-'));
+    t.after(()=>rmSync(dir,{recursive:true,force:true}));
+    const banks = join(dir,'banks'), grid = join(dir,'grid');
+    function session(...args) {
+      const result = run(t,['--candidate',candidate,'--card','blank',...args]);
+      assert.equal(result.status,0,result.stderr);
+      return result.stdout.trim().split('\n').map(line=>JSON.parse(line));
+    }
+    // The reference is the stock Flat selector reached by OK on the grid tile.
+    const flat = '59f72d231882f341bf3368eff5b0400eaf9698745aab9df48aec99fdce6f1eb0';
+    const strip = session('--save-settings',banks,...fnMenu,...Array(10).fill('DOWN'),
+      'OK','MENU','MENU','MENU','FN','RIGHT','OK','FN','WAIT','OK','OK','WAIT');
+    assert.deepEqual(strip.at(-8).keyEvents,[0x0200000b,0x0201000b,0x02000004,0x02010004]);
+    assert.equal(strip.at(-7).sha256,flat);
+    assert.equal(strip.at(-5).sha256,flat);
+    assert.equal(strip.at(-1).sha256,'90723618c486e5ad827fc57214d43b0c5dadbc1de2bf6cc11ce8051f139b0999');
+    // Replay the five settings bytes changed by selecting SCP only in Custom D.
+    const saved = readFileSync(banks);
+    saved[0x101ae]=2;
+    saved[0x2070c]=saved[0x22e34]=0;
+    saved[0x20710]=saved[0x22e35]=1;
+    writeFileSync(grid,saved);
+    const panel = session('--settings',grid,'OK','WAIT','MENU','MENU','FN','WAIT','OK','OK','WAIT');
+    assert.equal(panel[2].sha256,'8ae5a2d0520f3eeb44bd06cadf666fee1c1758177ed4a57abc9f066afba48a4a');
+    assert.equal(panel[5].sha256,flat);
+    assert.equal(panel[6].sha256,flat);
+    assert.equal(panel.at(-1).sha256,panel[2].sha256);
+  });
+}
+
+test('Direct film: six English labels and confirmed CINE 800', {skip:!existsSync(updater(directFilm))}, t=>{
+  const result = run(t,['--candidate',directFilm,'--card','blank',
+    'MENU','UP','RIGHT','DOWN','RIGHT','DOWN','OK','MENU',
+    ...fnMenu,...Array(10).fill('DOWN'),'OK','MENU','MENU','MENU',
+    'FN',...Array(12).fill('RIGHT'),'OK','FN','WAIT']);
+  assert.equal(result.status,0,result.stderr);
+  const frames = result.stdout.trim().split('\n').map(line=>JSON.parse(line));
+  assert.deepEqual(frames.slice(-9,-3).map(f=>f.sha256),[
+    'cb3cba955084f5f5c4247a485ecac93065c913ca845cd56d1784cfb8e25883b3',
+    '0ed88274d51a194317c75173e1916769053a77429c21416e48051bf9ebede5c3',
+    'f707aae58b5f80348859caa4051a526cd27e955fb6092bc3bc0e475dccadb64e',
+    '58f519efad4cc831bcc97f21ce259328b5638a0a8329667b678fb4d16ce37ea8',
+    '44d4ae1b8edf7f9e9276f4b01fbdc5ed7912ca933bc96062e0d42ecfc3d9c052',
+    'af9100a276d1862aac331f2054b793df32947d4bbc5a556506f439fdc3f76c55',
+  ]);
+  assert.equal(frames.at(-1).sha256,'8a82df03ea9d996d2773077b1d07ba5574c8e86fb5e4247e919ff8fbca33d1e6');
+});
+
 const integration = 'e-pl8-v27-integration-1';
 const integrationCard = new URL(`../../build/${integration}/card/DCOLYMP/E1269999.BIN`,import.meta.url);
 test('Integrated Fn cycles all nine aspects in both banks', {skip: !existsSync(integrationCard)}, t => {
@@ -58,7 +140,9 @@ test('Integrated Fn cycles all nine aspects in both banks', {skip: !existsSync(i
     [1,3,2,4,9,5,6,8,7,1,3].map(id=>[id,id]));
 });
 
-for (const candidate of ['e-pl8-v27-film',integration]) {
+const builtInExif = 'e-pl8-v27-crops-exif';
+const rawExif = 'e-pl8-v27-crops-exif-2';
+for (const candidate of ['e-pl8-v27-film','e-pl8-v27-crops-film',builtInExif,rawExif,'e-pl8-v27-crops-sd-exif',integration]) {
   const card = new URL(`../../build/${candidate}/card/DCOLYMP/E1269999.BIN`,import.meta.url);
   test(`${candidate}: six English Live Control labels in M`, {skip: !existsSync(card)}, t => {
     const select = candidate === integration
@@ -77,14 +161,17 @@ for (const candidate of ['e-pl8-v27-film',integration]) {
     ]);
   });
 }
-for (const [name, steps] of [['Image Aspect',9], ['Picture Mode',10]]) {
-  test(`Fn: assign ${name} in Custom B and reboot`, {skip: !existsSync(fnCard)}, t => {
+for (const [name, steps, args, card] of [
+  ['Image Aspect',9,fnArgs,fnCard], ['Picture Mode',10,fnArgs,fnCard],
+  ['Picture Mode on Trial 4',10,['--candidate',cropFn,'--card','blank'],cropFnCard],
+]) {
+  test(`Fn: assign ${name} in Custom B and reboot`, {skip: !existsSync(card)}, t => {
     const dir = mkdtempSync(join(tmpdir(), 'e126-fn-'));
     t.after(() => rmSync(dir, {recursive:true, force:true}));
     const banks = join(dir,'settings');
     const aspect = steps === 9;
     const actions = aspect ? Array(6).fill('FN') : ['FN','RIGHT','OK'];
-    const result = run(t,[...fnArgs,'--save-settings',banks,...fnMenu,...Array(steps).fill('DOWN'),
+    const result = run(t,[...args,'--save-settings',banks,...fnMenu,...Array(steps).fill('DOWN'),
       'OK','MENU','MENU','MENU',...actions]);
     assert.equal(result.status,0,result.stderr);
     const frames = result.stdout.trim().split('\n').map(line=>JSON.parse(line));
@@ -102,7 +189,7 @@ for (const [name, steps] of [['Image Aspect',9], ['Picture Mode',10]]) {
       assert.deepEqual(presses[0].keyEvents,events);
       assert.equal(frames.at(-2).sha256,'738d5d76a02b86150f82a2a4ee6208036bb726b48c488d2db29ea40732ced611');
     }
-    const restored = run(t,[...fnArgs,'--settings',banks,'FN',aspect?'MENU':'RIGHT']);
+    const restored = run(t,[...args,'--settings',banks,'FN',aspect?'MENU':'RIGHT']);
     assert.equal(restored.status,0,restored.stderr);
     const after = restored.stdout.trim().split('\n').map(line=>JSON.parse(line));
     assert.deepEqual(after[1].keyEvents,events);
@@ -137,6 +224,114 @@ test('Trial crop icons survive OK, reopening Live Control and moving off the asp
     assert.equal(settled.sha256,selection.sha256);
   }
   assert.equal(frames[11].sha256.slice(0,16),'f57b065ba14e0614'); // XPN, drive row selected
+});
+
+const display = 'e-pl8-v27-crops-display-2';
+const panel = 'e-pl8-v27-crops-display-3';
+const panelCard = new URL(`../../build/${panel}/card/DCOLYMP/E1269999.BIN`, import.meta.url);
+test('Crop panel shows each saved addition on and off the aspect tile', {skip:!existsSync(panelCard)}, t=>{
+  // Custom D > Control Settings > P/A/S/M > LV Super Control Panel.
+  const enable = ['MENU','DOWN','DOWN','DOWN','RIGHT','DOWN','DOWN','DOWN','RIGHT',
+    'DOWN','DOWN','RIGHT','DOWN','RIGHT','DOWN','OK','MENU','MENU','MENU','MENU'];
+  const result = run(t,['--candidate',panel,'--card','blank',...enable,'OK','DOWN','DOWN',
+    ...Array(4).fill(['LEFT','INFO','UP','DOWN','INFO']).flat()]);
+  assert.equal(result.status,0,result.stderr);
+  const frames = result.stdout.trim().split('\n').map(line=>JSON.parse(line)).slice(-20);
+  for (const [i,[id,selected,inactive]] of [
+    [7,'3046fd2c3ffb3764','2934bc0d19e796e0'],
+    [8,'c9b526c281860855','7c094f13d1fbdcb0'],
+    [6,'327dfc8707e12e09','b73019c6c6be80c7'],
+    [5,'c7041482e3c0e1bc','342ab922beca2312'],
+  ].entries()) {
+    const [strip,tile,up,down,back] = frames.slice(i*5,i*5+5);
+    assert.deepEqual(tile.aspectBanks,[id,id]);
+    assert.equal(tile.sha256.slice(0,16),selected);
+    assert.equal(up.sha256.slice(0,16),inactive);
+    assert.equal(down.sha256,tile.sha256);
+    assert.equal(back.sha256,strip.sha256);
+  }
+});
+
+const badgeTrial = 'e-pl8-v27-crops-film-2';
+for (const [name,id,height] of [['stock',3,326],[badgeTrial,7,214],[builtInExif,7,214],[rawExif,7,214],['e-pl8-v27-crops-sd-exif',7,214]]) {
+  const args = name==='stock' ? [] : ['--candidate',name];
+  test(`First native crop: ${name} restores the saved ratio before the first frame comparison`,
+    {skip:!existsSync(name==='stock' ? stock : updater(name))}, t=>{
+      const dir = mkdtempSync(join(tmpdir(),'e126-first-'));
+      t.after(()=>rmSync(dir,{recursive:true,force:true}));
+      const banks = join(dir,'settings');
+      const save = run(t,[...args,'--card','blank','--save-settings',banks,
+        'OK','DOWN','DOWN',id===7?'LEFT':'RIGHT','OK']);
+      assert.equal(save.status,0,save.stderr);
+      // Live Control reopens on the saved aspect row. Return to 4:3,
+      // then restart the stream to catch a repeated settings restore.
+      const result = run(t,[...args,'--native','--card','blank','--settings',banks,
+        'WAIT','MENU','MENU','HALF','OK',id===7?'RIGHT':'LEFT','OK','MENU','MENU','HALF']);
+      assert.equal(result.status,0,result.stderr);
+      const frames = result.stdout.trim().split('\n').map(line=>JSON.parse(line));
+      const expected = [id,320,218,640,height];
+      assert.deepEqual(frames[0].live.firstThrough,expected);
+      assert.deepEqual(frames[1].live.through,expected);
+      assert.deepEqual(frames.at(-1).live.firstThrough,expected);
+      assert.deepEqual(frames.at(-1).aspectBanks,[1,1]);
+      assert.deepEqual(frames.at(-1).live.through,[1,320,218,640,436]);
+    });
+}
+
+test('Direct aspect badge follows all nine choices from the grid and wraps',
+  {skip:!existsSync(updater(badgeTrial))}, t=>{
+    // Custom D: enable the grid, disable Live Control, then OK on Image Aspect.
+    const result = run(t,['--candidate',badgeTrial,'--card','blank',
+      'MENU','DOWN','DOWN','DOWN','RIGHT','DOWN','DOWN','DOWN','RIGHT',
+      'DOWN','DOWN','RIGHT','DOWN','RIGHT','DOWN','OK','UP','OK',
+      'MENU','MENU','MENU','MENU','OK','DOWN','DOWN','DOWN','RIGHT','RIGHT','OK',
+      'WAIT',...Array(9).fill('RIGHT')]);
+    assert.equal(result.status,0,result.stderr);
+    const frames = result.stdout.trim().split('\n').slice(-10).map(line=>JSON.parse(line));
+    assert.deepEqual(frames.map(f=>f.aspectBanks),[1,3,2,4,9,5,6,8,7,1].map(id=>[id,id]));
+    // First five frames match the parent. Only the right-hand badge changed
+    // on the four additions, independently of the yellow selection below.
+    assert.deepEqual(frames.map(f=>f.sha256.slice(0,16)),[
+      'd3b1475fbfb3b2db','6aebe65d66b08bd6','52427a8301fba454','1045230636112275',
+      '6f0b7c4061a58d15','b1e07d6ab26bb59c','a3c453ec0dab6d13','899e76887ac8f6f5',
+      '099dc1687cc4c361','d3b1475fbfb3b2db',
+    ]);
+  });
+
+test('Native crop panel: rotating through frames follow all nine selections', {skip:!existsSync(panelCard)}, t=>{
+  const result = run(t,['--candidate',panel,'--native','--card','blank','MENU','MENU','HALF',
+    'OK','DOWN','DOWN',...Array(8).fill('RIGHT'),'OK','WAIT']);
+  assert.equal(result.status,0,result.stderr);
+  const frames = result.stdout.trim().split('\n').map(line=>JSON.parse(line)).slice(-11);
+  const sizes = [[1,640,436],[3,640,326],[2,640,386],[4,480,436],[9,360,436],
+    [5,600,436],[6,640,290],[8,640,248],[7,640,214],[7,640,214],[7,640,214]];
+  let previous = 0;
+  for (const [i,[id,w,h]] of sizes.entries()){
+    const {aspectBanks,live} = frames[i];
+    assert.deepEqual(aspectBanks,[id,id]);
+    assert.ok(live.processed>previous);
+    previous=live.processed;
+    assert.deepEqual(live.through,[id,320,218,w,h]);
+  }
+});
+
+const displayCard = new URL(`../../build/${display}/card/DCOLYMP/E1269999.BIN`, import.meta.url);
+test('Pinned crop display keeps XPN on the shooting screen before OK after restart', {skip:!existsSync(displayCard)}, t=>{
+  const dir = mkdtempSync(join(tmpdir(),'e126-crop-'));
+  t.after(()=>rmSync(dir,{recursive:true,force:true}));
+  const banks = join(dir,'settings');
+  const args = ['--candidate',display,'--card','blank'];
+  const first = run(t,[...args,'--save-settings',banks,'OK','DOWN','DOWN','LEFT','OK']);
+  assert.equal(first.status,0,first.stderr);
+  const result = run(t,[...args,'--settings',banks,'WAIT','OK','WAIT','UP','OK','OK','WAIT']);
+  assert.equal(result.status,0,result.stderr);
+  const frames = result.stdout.trim().split('\n').map(line=>JSON.parse(line));
+  for (const frame of frames) assert.deepEqual(frame.aspectBanks,[7,7]);
+  // Startup uses the alternate map, which omits 4:3. Check it before
+  // opening the overlay, since OK switches back to the full shooting map.
+  assert.deepEqual(frames.map(f=>f.sha256.slice(0,16)).filter((_,i)=>[0,1,3,5,7].includes(i)),[
+    '291d84d3fb6a9798','af53d12f558445af','ea1e33e2b9e9b320','e1d5f1042295e015','f57b065ba14e0614',
+  ]);
 });
 
 test('Live Control renders each added crop and its Large dimensions', { skip: !existsSync(cropCard) }, t => {

@@ -19,9 +19,42 @@ b0 SHA-256 `14c68eba790445f4b33692a80eafd10b1265eb6633c1e180b6089c8c225fedbd`; b
 * **Verified enable path.** `0x7e08ef69 → 0x7e08fec0` tests colour, `0x7e08ef76 → 0x7e08fec7` checks restriction bits `0xf0`; only the enabled path ORs `0x4000` at `0x7e08ef82`. Neither bit nor controller+392 is sensitivity. b1 UTF-16LE `0x541bde` MF Assist, `0x558740` Peaking and `0x558c32–0x558dbb` Peaking Settings with White/Black help establish related resources, not three reachable levels.
 * **Geometry leads.** In the through-update diagnostics (b0 `0xaafe40` onwards), `0x7e08f136/13b` read display WH and `0x7e08f187/18d/1a3/1a8` read image_clip XY/WH as halfwords at sp+144/146/148/150. `0x7e09523f–258` tests object+312 == 1 and copies halfwords at +264/+266 in the MF-assist clip branch (`0xab2301`). These coordinates may be in different units; neither proves the visible LCD boundary.
 
+## Where E126 drops the level
+
+The [native colour experiment](issue-182-epl8.md#native-colour-experiment)
+located the level byte upstream of the logger. In MAIN file offsets,
+`+4cceaa` copies record +472 to +565. `+4ecf7b` and `+4efb8d` copy that
+byte to diagnostic +87. `+4d5b62` and `+4df81f` also read it for output
++1723 on the enabled path. This establishes a producer, not a threshold.
+`node --test emulator/epl8/peaking.test.mjs` replays the stock comparator
+at `+4d40f6`. A colour change with +302 enabled returns 2 through the
+output pointer. A level-only or highlight-only change returns 0 in the
+same fixture. A menu edit therefore needs a verified refresh path and
+an observable change in edge coverage.
+
+The E126 replay runs `+4d5818` with peaking enabled and disabled. It
+copies or clears +1723/+1724 respectively. The next tested transfer,
+`+4e5d6c` to `+4e5dec`, copies +1721 and +1725 to +5480 and +5482
+but skips the level and highlight. Its output stayed identical across
+six input pairs including `255,255`. This is evidence for that transfer
+only. It rules out simply exposing the upstream byte as a working level.
+
+The same test runs the stock PEN-F 3.1 routines using the local image
+described in the [colour check](issue-182-epl8.md#native-colour-experiment).
+On that body `+54e9bf` copies +1723/+1724 to +5705/+5706, and `+4b662c`
+copies those fields from the image subrecord at +36 to +1119/+1120.
+For `f012` and resource 932 only, `+491314` to `+49142b` sets bit `1000`
+hex and writes bits 16–23 at command +72. With the other inputs zero,
+levels 1/2/3 give 48/36/24; 0 and 255 give 36. Changing the type to
+`f011` or resource to 931 leaves both words intact. These are sample
+table entries, not universal thresholds. The firmware also indexes by
+other image parameters. E126 branches directly from `+43ed45` to
+`+43ed97` where PEN-F has the extra code after the corresponding store.
+Do not assume E126 supports that command bit or those thresholds.
+
 ## Implementation order
 
-1. Record stock menu and ring/Fn behaviour. With [peaking colour](https://github.com/Ilia/pen-ep-mods/issues/182), follow the through call `0x7e08f243 → 0x7dc1fa23` and identify the producer of the diagnostic record. Trace writes to +87 relative to a proven instance, then its reads through the display command. Derive legal values from validation or tables. Compare two level requests with identical frame, crop, colour and focus. Stop the native approach if constant-folded, ignored or inseparable from AF tuning.
+1. Trace the E126 `f012` mask producer and compare its output and register writer with PEN-F. Check that a threshold actually reaches the E126 display processor before adding a level control. Compare two level requests with identical frame, crop, colour and focus. Stop the native approach if constant-folded, ignored or inseparable from AF tuning.
 2. Prefer a verified native control. Otherwise require a read-only displayed frame, known stride, luma range, active rectangle and display-only output with measured time budget. Use the [beta reference](https://github.com/Ilia/pen-ep-mods/releases/tag/e-p1-v2.7-beta1), `git show 'e-p1-v2.7-beta1:research_notes/E-P1 screen aids/src/sa.S'`: `d = |Y−Yright| + |Y−Ydown|`, mark at `d ≥ 64/40/24` respectively on 8-bit Y. Those are comparison fixtures, not E126 enum values. Calibrate against stock; never stack two edge renderers.
 3. Map the actual displayed crop to sample coordinates. Require centre, both neighbours and output footprint inside the picture. Exclude uncertain edge rows/columns before differentiation; clear marks on geometry changes. [Earlier crop trial](issue-163-crop-border-peaking.md) explains odd boundaries; tagged `sa.S` GUARD adds a two-row margin because real boundaries differed. Measure E126 rounding on all sides including zoom and ART. Native edges that cannot be clipped must pass the same flat-field test.
 4. Bind Custom Menu A to a verified independent setting, adjacent to peaking where possible. Default/invalid → NORMAL; preserve choice when peaking is off. Check menu edit, cancel, reopen, power-cycle, reset, languages and coexistence with colour. Do not alter AF, sharpness or saved processing.

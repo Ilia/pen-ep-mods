@@ -79,9 +79,9 @@ function compare(stock, candidate, delay) {
   for (const [i, tick] of a.changes.entries()) assert.ok(Math.abs(tick - b.changes[i]) <= 1, 'blink phase');
 }
 
-// With the reader removed, the last HALF release can land one blink
-// sample earlier. Require the complete +3 ms stock trace, including all
-// 14 key screens. Keep the original comparison for every other binary.
+// On the pinned early-blink builds the last HALF release lands one
+// blink sample earlier. Require the complete +3 ms stock trace,
+// including all 14 key screens.
 function controlsOpening(stock, adjacent, candidate) {
   compare(stock, adjacent, 3);
   const phases = seq => Array.from(seq, i => [-30, shooting[i]]);
@@ -91,6 +91,28 @@ function controlsOpening(stock, adjacent, candidate) {
   assert.deepEqual(adjacent.screens, [...stock.screens.slice(0, 13), shooting[0]]);
   assert.deepEqual(candidate, adjacent);
 }
+
+// The native-label build keeps the same 14 key screens. On stock,
+// starting 1.75 ms later moves the icon fade by two 100 ms samples.
+// Require that entire stock run, including the meter under the icons.
+function nativeOpening(stock, adjacent, candidate) {
+  const phases = seq => Array.from(seq, i => [-30, shooting[i]]);
+  assert.deepEqual(stock.samples, phases('0001110000111000111100013332223333222333'));
+  assert.deepEqual(adjacent.screens, stock.screens);
+  assert.deepEqual(adjacent.samples, phases('0001110000111000111100011133222333222233'));
+  assert.deepEqual(candidate, adjacent);
+}
+
+test('E085: reject a mixed M-mode trace even when it matches a changed reference', () => {
+  const samples = phases => Array.from(phases, i => [-30, shooting[i]]);
+  const stock = { screens: [...shooting], samples: samples('0001110000111000111100013332223333222333') };
+  const adjacent = { ...stock, samples: samples('0001110000111000111100011133222333222233') };
+  const mixed = structuredClone(adjacent);
+  mixed.samples[24] = stock.samples[24];
+  nativeOpening(stock, adjacent, structuredClone(adjacent));
+  assert.throws(() => nativeOpening(stock, adjacent, mixed), { code: 'ERR_ASSERTION' });
+  assert.throws(() => nativeOpening(stock, mixed, mixed), { code: 'ERR_ASSERTION' });
+});
 
 function replayKey(lab, events, [key, group, state]) {
   const { e } = lab;
@@ -155,15 +177,33 @@ if (image) test('E085: default Fn assignments preserve the M-mode meter and full
   const first = await boot(STOCK);
   const saved = await boot(STOCK, { flashState: first.e.flashStateDoc() });
   const { flash } = saved.e.flashStateDoc();
-  const controls = [
+  const digest = createHash('sha256').update(readFileSync(image)).digest('hex');
+  const nativeLabels = [
+    '10f901fb9b2edca8d1f2b6241813828c6c08a90494fab751891d4c088692972b',
+    'a3c038a5423c2d66fe930fdfc62c2c9ee58030c90ba149bef1c7b0b1aed59c64',
+    'f0931799c6a8b9988e679347a96f236d61711cff0f58a2b169882759594724aa',
+    'a9c09a3355ba18ce641e05c7f85cbdb6ac2cb988972f60557dd2f1a760c972ea',
+    'e18ed4b3e71f4a2f5c56c19ee15aebcf347623a82182d95b5ffe4e7f182ef576',
+  ].includes(digest);
+  const earlyBlink = [
     '1d44fe69b74ecc91862f2f5ab81752907c7184f7f0549c130cc91fcd1bf37e57',
     'f519d5ec977fe12cc74347b56c9fcfd9bdec19a3bf9e10def6b83ffd74079aa4',
-  ].includes(createHash('sha256').update(readFileSync(image)).digest('hex'));
+    '464bbe790afae09b84916eeb2963107163f8d9a4413c6d44fbf4de3f1b080ac0',
+    'af0923bc6cba8d647deb0b954477a9f3d091ea4b1b9eef1e3fb09d27bd6514a8',
+    '3bf5adf8480a843255f80d025d1306f60bac9cb3f6c0be559340150c91044e9a',
+    '98798ac5781609182c1a940e6e132ec313787f0a2b7031082cc772c2189c95af',
+    'd82eddbf45001f0dedefb47703a120d0000fd9324008dc5d9ad94c82e427e375',
+    'b854ef9a87cf29c0072e5c41b24f481d76df88e6d8f5ee2027bf655e059efd03',
+    '650530d33ede5703eb5ea66a365c96527dd84ddac55506514e5ffe5983646fbc',
+    '42ff492d3be0972fc2f0197577e4c8514d05f18df945f0d035b89ce0e8cd3683',
+  ].includes(digest);
   let adjacent;
   for (const delay of [0, 3, 17, 101]) {
     const stock = delay === 3 && adjacent ? adjacent : await replay(STOCK, flash, delay);
     const candidate = await replay(image, flash, delay);
-    if (controls && delay === 0) {
+    if (nativeLabels && delay === 0) {
+      nativeOpening(stock, await replay(STOCK, flash, 1.75), candidate);
+    } else if (earlyBlink && delay === 0) {
       adjacent = await replay(STOCK, flash, 3);
       controlsOpening(stock, adjacent, candidate);
     } else if (delay === 101) compareOpening(stock, await replay(STOCK, flash, 102), candidate);

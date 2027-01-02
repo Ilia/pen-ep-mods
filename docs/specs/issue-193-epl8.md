@@ -4,6 +4,13 @@
 
 | Spec | SHA-256 | State |
 |---|---|---|
+| `builds/e-pl8-v27-crops-exif-2.json` | `c560da58907b56ec20bd0fd3046343fa972dc324294c9863ed130f1426596326` | On camera, [XPN capture and both descriptions passed with two looks and Natural](../releases/e-pl8-v27-crops-exif-test.md#orf-revision-camera-result). Startup remains open. |
+| `builds/e-pl8-v27-crops-exif.json` | `c30735abbe80b573add83479fcd22bd6e9e6998a6e145ccaaf997dfad0f5fd5d` | On camera, [XPN files with TRI-X 400, LEICA M and Natural passed](../releases/e-pl8-v27-crops-exif-test.md#first-camera-result). Startup remains open. |
+| `builds/e-pl8-v27-crops-film-2.json` | `f671ed6963680e9ded0307a44f93a15c82b70e0dc3a35bf2cab6347af38af5ae` | On camera, badge passed. [XPN live view briefly looks squashed at power-on](../releases/e-pl8-v27-crops-test.md#brief-distortion-on-power-up), then corrects itself. |
+| `builds/e-pl8-v27-crops-display-4.json` | `51e32839524e3fe57ff212896e3cbc8867734b8b0ef36025a14b725dc257c887` | On camera, immediate review passed; film look pending |
+| `builds/e-pl8-v27-crops-display-3.json` | `1fd71f53815f9edc6c85fe3ab2b18e49412e0c8f3a2bea1a2bb0a3e7a52dd30f` | Superseded `a9f3096`: live preview, overlay, XPN files and playback passed; immediate review failed |
+| `builds/e-pl8-v27-crops-display-2.json` | `bfb6a771109c30d02d567f1d5d390a00f702302f6ba31a0ee47177cc8f0077d4` | Superseded `aba9b27`: boot and boxes passed, grid and wide preview failed |
+| `builds/e-pl8-v27-crops-display.json` | `264eb1e49aa8ec44ed634ccb0c18f7530699a3ea853019d5a3bc098337219566` | Superseded `5f81924`, missing restart icon |
 | `builds/e-pl8-v27-xpn.json` | `9dacada91f0f6cead8d98b8d45257aba65822d830a2c1dfc0767b69f02ef11b9` | Built, emulator checked |
 | `builds/e-pl8-v27-crops.json` | `92f00c3caff19313db431164a5386dc791ea72f3c04ae27148b4330692373af3` | `_C270219` Large JPEG and ORF passed; framing failed (288×240 lookup) |
 | `builds/e-pl8-v27-xpn.json` | `2cab726c87e09f1eedca0908ac89ded2126767ee54b76bb212ae382438754aab` | Superseded `6ef5a9d` |
@@ -15,10 +22,41 @@ python3 -I tools/epl8_crops.py
 python3 -I tools/make.py builds/e-pl8-v27-xpn.json builds/e-pl8-v27-crops.json
 ```
 
-Omit the middle step to use the checked-in specs. The Python generator
+ORF revision: `python3 -I tools/fetch.py e-pl8`, optionally
+`python3 -I tools/epl8_exif.py --orf` with the pinned built-in EXIF spec
+and [MN10300 toolchain](issue-207-epl8.md#orf-description-revision), then
+`python3 -I tools/make.py builds/e-pl8-v27-crops-exif-2.json`.
+
+Built-in EXIF: `python3 -I tools/fetch.py e-pl8`, optionally [regenerate
+with jq from the pinned badge and EXIF specs](issue-207-epl8.md#isolated-startup-controls),
+then `python3 -I tools/make.py builds/e-pl8-v27-crops-exif.json`.
+
+Badge: `python3 -I tools/fetch.py e-pl8`, optionally `python3 -I tools/epl8_crop_badge.py`
+from the pinned stock-Fn film spec, then `python3 -I tools/make.py builds/e-pl8-v27-crops-film-2.json`.
+[Checks and camera test](../releases/e-pl8-v27-crops-test.md#right-hand-badge-after-ok-on-the-aspect-tile).
+
+Trial 4: `python3 -I tools/fetch.py e-pl8`, then
+`python3 -I tools/make.py builds/e-pl8-v27-crops-display-4.json`.
+To regenerate the spec, `python3 -I tools/epl8_crop_review.py` checks
+stock, the pinned display-3 spec and both review dispatches. No compiler needed.
+[Camera results and test](../releases/e-pl8-v27-crops-test.md).
+
+Trial 3: `python3 -I tools/fetch.py e-pl8`, then
+`python3 -I tools/make.py builds/e-pl8-v27-crops-display-3.json`.
+To regenerate the spec before building, `python3 -I tools/epl8_crop_panel.py`
+checks stock, the exact display-2 spec and free space. Requires Node and om-emu.
+
+Earlier display trials: `python3 -I tools/fetch.py e-pl8`, then
+`python3 -I tools/make.py builds/e-pl8-v27-crops-display-2.json`. For the first trial use
+`python3 -I tools/make.py builds/e-pl8-v27-crops-display.json`. To regenerate
+the spec first, run `python3 -I tools/epl8_crop_display.py` after fetching.
+It checks the `e-pl8-v27-crops.json` parent pin and compares both rebuilt
+blocks with the lab edits. Requires Node and om-emu, no compiler.
+
+For the earlier builds, omit the middle step to use the checked-in specs. The Python generator
 checks stock 1.1, size mirrors and padding and writes all five specs.
 No base spec or compiler. Building requires om-emu and `build/node/bin/node`.
-[Evidence and camera test](../releases/e-pl8-v27-crops-test.md). No camera pass.
+[Evidence and camera test](../releases/e-pl8-v27-crops-test.md).
 
 ## Which slot can carry XPN without losing 3:4?
 
@@ -53,4 +91,4 @@ Compare the two ratios on the same marked subject and preserve the 3:4 control. 
 4. Capture every size as JPEG and RAW+JPEG, plus RAW alone; repeat with a film look and Natural. Verify dimensions and absence of baked bars. Decode full RAW against 4:3, inspect numeric crop tags and compare the RAW frame to JPEG landmarks. Reject stale 6:5 or 21:9 tags, cropped RAW, shifted framing, look loss or native regressions. Retain originals and return to 4:3.
 
 ### Gaps
-- Synthetic runs bypass selection and hardware. Camera evidence, film integration and a pinned build are outstanding.
+- The owner confirmed the immediate review correction. XPN files with TRI-X 400 and LEICA M passed on both built-in EXIF builds. The brief power-on distortion remains open.

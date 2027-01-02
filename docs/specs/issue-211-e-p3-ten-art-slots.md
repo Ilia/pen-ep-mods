@@ -199,8 +199,10 @@ temporary file. Uncached readback matched the full pin. The only
 look remained `LOOKS/ART10.LUT` with its original 722 bytes.
 All 136 DCIM hashes matched before and after the transfer (local
 manifest `build/e085-pre-27-a9c09a33-c3cab996547071a1.json`).
-No `._*` files remained. macOS `loginwindow` declined the eject
-request. Safe removal and installation are unconfirmed.
+No `._*` files remained. After macOS declined the first eject request,
+a fresh uncached read confirmed the updater, CUSTOM 10 and all 136
+DCIM hashes. The card ejected successfully. Camera installation and
+testing are pending.
 
 Use the [Movie builder](#combined-standby-trial) with the same stock,
 toolchain and pinned mount spec. `--scan` also checks the reader offset,

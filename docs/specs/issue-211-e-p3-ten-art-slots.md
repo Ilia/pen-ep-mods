@@ -53,7 +53,7 @@ active directory. The ready mask for all ten files is `0x3FF`.
 
 | Spec | Firmware SHA-256 | State |
 |---|---|---|
-| `builds/e-p3-v27-ten-scan.json` | `a9c09a3355ba18ce641e05c7f85cbdb6ac2cb988972f60557dd2f1a760c972ea` | Combined trial: late mount, slow scan and ART5 Movie standby. Built locally, not on camera. |
+| `builds/e-p3-v27-ten-scan.json` | `a9c09a3355ba18ce641e05c7f85cbdb6ac2cb988972f60557dd2f1a760c972ea` | Late mount, slow scan and ART5 Movie standby. Built, emulator passed, awaiting [camera checks](../releases/e-p3-v2.7-test.md#next-camera-test-a9c09a33). |
 | `builds/e-p3-v27-ten-movie.json` | `f0931799c6a8b9988e679347a96f236d61711cff0f58a2b169882759594724aa` | Built and emulator checked. Superseded by the slow-scan trial before camera testing (`dbfec54`). |
 | `builds/e-p3-v27-ten-mount.json` | `a3c038a5423c2d66fe930fdfc62c2c9ee58030c90ba149bef1c7b0b1aed59c64` | Built and emulator checked. Superseded before camera testing (`dbfec54`): misses ART10 on a slow scan and retains the Movie delay. |
 | `builds/e-p3-v27-ten-native.json` | `10f901fb9b2edca8d1f2b6241813828c6c08a90494fab751891d4c088692972b` | On camera. Display checks passed without `LOOKS`. ART10-only trial failed. Movie standby slow on TRI-X 400, framing unexpected. Min shutter untested. |
@@ -390,6 +390,14 @@ old pointer in a private copy and checks the whole original digest.
 The separate Movie replays require the new timer behaviour. The
 firmware and the settings comparison inputs did not change.
 
+The rerun passed 51 firmware replays, 10/10 boot and updater checks
+and 77/77 live-view checks. The 46,596,160-byte staged updater matched
+`build/ten-scan-trial.bin` byte for byte. Both PRO-MIST and the ten-slot
+preview check passed in A. In Movie standby the display changed 120,
+120 and 119 times in separate two-second samples on Natural,
+TRI-X 400 and Natural. All 120 TRI-X 400 jobs completed, with a longest
+display gap of 16.91 ms.
+
 #### Targeted quality checks
 
 The guest checks caught all 50 targeted mutations: 26 in the mount
@@ -414,9 +422,18 @@ Additional host checks caught all eight dial mapping mutations,
 14 late-mount observer mutations,
 eight slow-scan delay mutations, eight interruption mutations, 16
 Movie observer mutations, 15 timer-control mutations, nine Movie
-settings mutations, 15 fallback mutations and six M-mode reference
-mutations. The Movie timing and settings observers were exercised
+settings mutations, 15 fallback mutations, six M-mode reference
+mutations and 12 mutations in the slow-card capture check.
+`checkScanShot` had full V8 range coverage (CRAP 3).
+The Movie timing and settings observers were exercised
 with controlled inputs as well as the independent guest runs.
+
+`checkPreviewTable` caught 13/13 mutations with full V8 range
+coverage (CRAP 4). It also rejected separate bit flips in each
+of the 116 table bytes and 42 guard bytes. Counting the final
+mutation runs above gives 276/276 caught (100%), zero survivors:
+50 guest, 38 builder, 17 gate and bank selector, 47 fixture and
+124 observer mutations. No measured function exceeded CRAP 30.
 
 The builder suite passed all four tests, including reconstructing
 both specs from the pinned mount parent, checking the table and
@@ -474,6 +491,16 @@ same instruction on `10f901fb` and `a9c09a33`. The caller at
 offset 256 of that record. Both runs copied zero to the stack slot
 at `0x4700077C` and attempted to divide 120 by it. Neither reached
 the encoder. The isolated timer checks do not rely on that input.
+
+In a diagnostic only, supplying 30 for the missing input at
+`0x6057635C` let both images process the record button. The guest
+changed `0x60605DE8` from 0 to 1 while the GUI remained 2/15.
+The candidate took the zero-delay branch 42 times before that
+transition. After it, all 66 observed calls on each image reached
+the stock effect 83 routine at `0x6E8A18ED`. Both then stopped on
+CPU 1 at `0x6EB7774C` writing `0x98100444`, before encoder start.
+This checks the branch transition with synthetic input. The actual
+sensor value, saved clip, framing, sound and playback need a camera.
 
 The three virtual card layouts used the [exact trial files](#files-prepared-for-the-combined-camera-trial).
 The manifest and all ten file hashes matched. With the first read

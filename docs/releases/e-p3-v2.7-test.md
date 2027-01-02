@@ -50,9 +50,14 @@ The [Movie standby replay](../specs/issue-211-e-p3-ten-art-slots.md#movie-standb
 showed five updates over two seconds on ART5 on stock and `10f901fb`,
 versus 119–120 on Natural.
 
-**Combined retest, `a9c09a33`:** The emulator showed 120 updates and 120 completed
-ART5 jobs in two seconds. It cannot confirm the visible motion,
-sensor framing or saved video.
+**Combined retest, `a9c09a33`:** The staged updater passed 51 firmware
+replays, 10/10 boot and updater checks and 77/77 live-view checks.
+The virtual update and rollback matched all four flash blocks in both
+directions. The emulator showed 120 updates and 120 completed ART5
+jobs in two seconds. With a simulated input, all 66 observed
+timer calls after the recording flag changed took the stock path.
+Both builds stopped before the encoder started, so check visible
+motion, sensor framing and the saved clip on the camera.
 
 **Min shutter remains unconfirmed.** The earlier comparison hit the
 ISO 3200 ceiling.

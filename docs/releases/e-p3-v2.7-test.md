@@ -1,8 +1,17 @@
 # E-P3 2.7: combined camera checks
 
-## Next camera test: `a9c09a33`
+<a id="next-camera-test-a9c09a33"></a>
 
-Both the installed firmware and this trial display BODY 2.7. Identify
+## Combined camera retest: `a9c09a33`
+
+**Failed after a repeat flash.** ART10 still showed Dramatic Tone and
+Movie still lagged. Both RAW + JPEG pairs from before the repeat flash
+kept the stock description. The [returned card and picker comparison](../specs/issue-211-e-p3-ten-art-slots.md#combined-camera-retest)
+confirmed that the file was intact and both simulated pickers could
+show CUSTOM 10. The cause on the camera is unknown. Keep the ten-file
+trial on hold. The steps below record the test conditions.
+
+Both the previous firmware and this trial display BODY 2.7. Identify
 the updater by [its SHA-256](../specs/issue-211-e-p3-ten-art-slots.md#builds-reproduce-and-rebuild).
 Use a charged battery. Keep the existing `LOOKS/ART10.LUT` as the only
 look file. Use English, IS OFF, Large JPEG + RAW and Film name on.
@@ -676,8 +685,8 @@ needs ten bytes including the UTF-16 terminator. Use `%X.P` at
 
 ## Detailed checks for the final 2.7 trial
 
-These are the full release checks. For `a9c09a33`, use only the
-[three checks at the top](#next-camera-test-a9c09a33) first.
+These are the full release checks. The [combined camera retest](#combined-camera-retest-a9c09a33)
+records the narrower scope of the failed `a9c09a33` trial.
 
 Use English. Start with the standard controls, Natural, 4:3, single
 frame, IS OFF and a charged battery. Keep IS OFF on a body with a faulty

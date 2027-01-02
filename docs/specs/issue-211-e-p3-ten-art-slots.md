@@ -53,16 +53,54 @@ active directory. The ready mask for all ten files is `0x3FF`.
 
 | Spec | Firmware SHA-256 | State |
 |---|---|---|
-| `builds/e-p3-v27-ten-scan.json` | `a9c09a3355ba18ce641e05c7f85cbdb6ac2cb988972f60557dd2f1a760c972ea` | Late mount, slow scan and ART5 Movie standby. Built, emulator passed, awaiting [camera checks](../releases/e-p3-v2.7-test.md#next-camera-test-a9c09a33). |
+| `builds/e-p3-v27-ten-scan.json` | `a9c09a3355ba18ce641e05c7f85cbdb6ac2cb988972f60557dd2f1a760c972ea` | On camera. Emulator passed. [Camera retest](#combined-camera-retest) failed: ART10 still says Dramatic Tone and Movie still lags after a repeat flash. |
 | `builds/e-p3-v27-ten-movie.json` | `f0931799c6a8b9988e679347a96f236d61711cff0f58a2b169882759594724aa` | Built and emulator checked. Superseded by the slow-scan trial before camera testing (`dbfec54`). |
 | `builds/e-p3-v27-ten-mount.json` | `a3c038a5423c2d66fe930fdfc62c2c9ee58030c90ba149bef1c7b0b1aed59c64` | Built and emulator checked. Superseded before camera testing (`dbfec54`): misses ART10 on a slow scan and retains the Movie delay. |
-| `builds/e-p3-v27-ten-native.json` | `10f901fb9b2edca8d1f2b6241813828c6c08a90494fab751891d4c088692972b` | On camera. Display checks passed without `LOOKS`. ART10-only trial failed. Movie standby slow on TRI-X 400, framing unexpected. Min shutter untested. |
+| `builds/e-p3-v27-ten-native.json` | `10f901fb9b2edca8d1f2b6241813828c6c08a90494fab751891d4c088692972b` | Previous camera trial. Display checks passed without `LOOKS`. ART10-only trial failed. Movie standby slow on TRI-X 400, framing unexpected. Min shutter untested. |
 | `builds/e-p3-v27-ten-native.json` at `b9d46e0` | `9f615516c8f720e74eac2f66eb1eafc786cbac49ef155b4230b3763bcf289f0f` | Superseded on-camera trial without `LOOKS`. Both labels absent despite both switches being on. |
 | `builds/e-p3-v27-ten-native.json` at `c3c846c` | `e8cd7464036b393ec98955e6a94c0114cb7cd8ad5f21881c66827fecaa7827d3` | Superseded. Failed the post-shot and controlled 21:9 checks. |
 | `builds/e-p3-v27-ten-native.json` at `3d85524` | `cdeb06eb79930c5d50f46834a751115594af7be117a0297db1b9627a1945c5c1` | Superseded. Rejected by the M-mode timing check. |
 | `builds/e-p3-v27-ten-position.json` | `42ff492d3be0972fc2f0197577e4c8514d05f18df945f0d035b89ce0e8cd3683` | Camera stable. Focus meter, peaking alignment and Face Priority passed. Film name blinks at 21:9 and both labels remain after the shooting icons fade. SD looks pending. |
 | `builds/e-p3-v27-ten-count.json` | `7d67e18a563ea34c76b31ba8ac91b9e1862cf8886ff085699b1bc4a8b1dbdec8` | Earlier camera trial without LOOKS: ART instability and displaced peaking after aspect changes. |
 | `builds/e-p3-v27-ten.json` | `60adc1fca9e1afd7a30f9878a135e52b275365c2108cdb55d73353b547790ad0` | Emulator passed. Superseded (`89776df`), 1.H controls. |
+
+### Combined camera retest
+
+The owner saw **Dramatic Tone** instead of **CUSTOM 10** and severe
+Movie lag. After a second flash from the verified `a9c09a33` card,
+the owner confirmed both faults persisted. The original Movie report
+was TRI-X 400 before recording. The repeat test did not establish the
+programme, quality, Natural comparison or visible framing.
+
+Before the repeat flash, uncached checks matched the updater and the
+sole `LOOKS/ART10.LUT`. All 136 earlier DCIM files kept their hashes.
+P1020951 and P1020952 each added a complete RAW + JPEG pair. All four
+files had ART10 `(20, 2304)` at `0x052F` and the stock description
+`OLYMPUS DIGITAL CAMERA`. Both JPEGs were 4032×2688. Both ORFs had
+the centred crop (0, 168)–(4031, 2855) and complete strips. These files
+show the name failure extends beyond the picker. They do not establish
+the curve, the installed build or whether the camera restarted between
+shots. The card was verified again and ejected without any edits.
+
+In two English emulator boots of `a9c09a33`, the same ART10 file on
+virtual FAT16 gave mask `0x200`, and an empty `LOOKS` gave zero.
+I inspected both A-mode Live Control and the ART dial after nine DOWN
+presses. Both showed CUSTOM 10 with the file and Dramatic Tone without
+it. The rendered ART dial screens for slots 1–9 matched across boots.
+This rules out an unconditional stock name on the simulated ART dial.
+It does not explain why the camera missed the file.
+
+I also replayed the packed `a9c09a33` with the updater, the ART10
+file and 140 placeholder photo files on the sparse SDXC volume.
+All seven boots reached shooting. With extra read delays of 0, 0.5,
+0.75 and 0.875 ms, ART10 loaded. At 0.925 ms per read, only seven
+opens ran before the deadline, leaving the built-ins active. Delaying
+only the first read by 185 ms allowed four opens before live view
+chose the built-ins. At 205 ms the reader never attempted an open.
+These are simulated failure cases, not measurements of the card.
+The existing +0.5 ms check misses all three. A longer collection
+deadline alone cannot help when the reader never starts or the
+live-view task has already chosen the built-ins.
 
 ### ART10-only card trial
 
@@ -201,8 +239,8 @@ All 136 DCIM hashes matched before and after the transfer (local
 manifest `build/e085-pre-27-a9c09a33-c3cab996547071a1.json`).
 No `._*` files remained. After macOS declined the first eject request,
 a fresh uncached read confirmed the updater, CUSTOM 10 and all 136
-DCIM hashes. The card ejected successfully. Camera installation and
-testing are pending.
+DCIM hashes. The card ejected successfully. See the
+[combined camera retest](#combined-camera-retest) for the results.
 
 Use the [Movie builder](#combined-standby-trial) with the same stock,
 toolchain and pinned mount spec. `--scan` also checks the reader offset,
@@ -547,8 +585,8 @@ direction. Both cold starts reached stage 2 on both cores with no
 refused device accesses and no stabiliser controller transactions.
 The full Movie trial build passed 10/10 boot and updater checks and
 77/77 live-view checks. The staged local updater matched the verified
-repack byte for byte. Use `a9c09a33` for the camera trial because it
-also covers the slow directory scan.
+repack byte for byte. The camera trial used `a9c09a33` because it
+also covered the slow directory scan.
 
 ### Both enabled labels absent
 
